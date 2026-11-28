@@ -57,9 +57,9 @@ export function answerList(env: PlayEnv, round: Round, title: string, steps: rea
   return h("section", { class: "qp-recap", "data-recap": round.id }, h("h2", { class: "qp-recap-title" }, title), list, ...(extra ? [extra] : []));
 }
 
-/** The smallest a crowded list is drawn at, against its normal size. */
-const FIT_MIN = 0.6;
-const FIT_STEP = 0.05;
+/** The smallest a crowded list is drawn at, against its normal size, in steps of 1/20 (whole numbers: no drift). */
+const FIT_MIN_STEPS = 11;
+const FIT_STEPS = 20;
 
 /**
  * Makes a list of long answers fit the room it has on a wide stage: drawn a little smaller, step by
@@ -71,7 +71,7 @@ export function fitRecap(root: HTMLElement): void {
   if (!list) return;
   list.style.removeProperty("--qp-recap-fit");
   if (getComputedStyle(list).overflowY !== "hidden") return;
-  for (let fit = 1; fit >= FIT_MIN && list.scrollHeight > list.clientHeight + 1; fit -= FIT_STEP) list.style.setProperty("--qp-recap-fit", fit.toFixed(2));
+  for (let step = FIT_STEPS; step >= FIT_MIN_STEPS && list.scrollHeight > list.clientHeight + 1; step -= 1) list.style.setProperty("--qp-recap-fit", (step / FIT_STEPS).toFixed(2));
 }
 
 /**

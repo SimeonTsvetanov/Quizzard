@@ -371,6 +371,23 @@
   }
 }
 
+/* A wide stage (not a phone on its side): the teams stand in one column (two from seven teams on), and each
+   row is as high as the list's own height allows (`cqh` of the list) — never wrapped into an extra column,
+   which would leave the names no width at all. A long title or a long list of answers only makes the rows lower. */
+[data-shape="wide"]:not([data-compact]) .qp-score-rows {
+  container-type: size;
+  grid-template-rows: repeat(var(--qp-rows, 4), auto);
+
+  & .qp-score-row {
+    --qp-row: max(var(--qp-need), min(108px, calc(470px / var(--qp-rows, 4)), calc(100cqh / var(--qp-rows, 4))));
+  }
+
+  /* Two columns of teams: each row is half as wide, so its stepper and type stay smaller and the name keeps room. */
+  [data-split] & .qp-score-row {
+    --qp-row: max(var(--qp-need), min(80px, calc(100cqh / var(--qp-rows, 4))));
+  }
+}
+
 .qp-score-row {
   height: var(--qp-row);
   border-radius: calc(var(--qp-row) * 0.3);

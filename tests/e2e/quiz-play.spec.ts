@@ -653,3 +653,21 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1920, height: 1080
     });
   });
 }
+
+test("score entry of an 'answers together' round with long answers: every team in one column with its name, every answer shown", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the wide stage of a laptop window");
+  await page.setViewportSize({ width: 1000, height: 612 });
+  const answers = ["Extraction (2020)", "V For Vendetta (2005)", "LOST", "Sweet Tooth", "Rebel Moon - Part One: A Child of Fire (2023)", "Бъзик бре!", "MONA - Жива", "Ren X Chinchilla - Chalk Outlines", "Jonathan Roy - Keeping Me Alive", "F.O. & PEEVA / МИТЕВИ F.M.- Фамилни работи", "Apashe & Alina Pash - Kyiv"];
+  const round = { id: "rv", kind: "standard", name: "Video / Audio round", answersTogether: true, defaults: QUIZ.quiz.rounds[0]?.defaults, questions: answers.map((text, n) => ({ id: `v${String(n)}`, kind: "text", prompt: `Clip ${String(n + 1)}?`, answer: { type: "open", text } })) };
+  await play(page, { ...QUIZ, quiz: { ...QUIZ.quiz, settings: { teams: 5 }, rounds: [...QUIZ.quiz.rounds, round] } });
+  await page.keyboard.press("KeyM");
+  await page.locator('[data-dialog="menu"] [data-jump-screen="score"]').last().evaluate((tile: HTMLElement) => { tile.click(); });
+  const score = view(page, "score");
+  await expect(score.locator("[data-score-row]")).toHaveCount(5);
+  // Five teams stand in one column (no row pushed beside another), each with its name readable.
+  const rows = await score.locator("[data-score-row]").evaluateAll((list) => list.map((row) => ({ x: Math.round(row.getBoundingClientRect().x), name: row.querySelector(".qp-score-name")?.getBoundingClientRect().width ?? 0 })));
+  expect(new Set(rows.map((row) => row.x)).size).toBe(1);
+  for (const row of rows) expect(row.name).toBeGreaterThan(60);
+  // The list of answers is not cut off.
+  expect(await score.locator(".qp-recap-lines").evaluate((list) => list.scrollHeight - list.clientHeight)).toBeLessThanOrEqual(1);
+});

@@ -4,6 +4,11 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.39.1] - 2026-11-28
+### Fixed
+- **Points entry after a round:** with a long title ("Answers and scores") or long answers, a team no longer jumps into a second column over the others, and every team's name shows again. The teams stay in one column (two from seven teams on) and the rows get lower to fit; with many teams the stepper and the type stay smaller, so the names keep their room.
+- The list of answers beside the points is drawn a little smaller when it is long, so its last answers are no longer cut off.
+
 ## [0.39.0] - 2026-11-28
 ### Added
 - **Make a quiz with AI — a form instead of a chat.** Choose the topic, who plays, the difficulty, the language, the number of rounds and questions, the time, the points, the kinds of answer and the special rounds — each with an ⓘ that says what it is — and the assistant writes the quiz at once, without questions. Your choices are kept for the next time.
