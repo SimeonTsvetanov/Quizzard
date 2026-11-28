@@ -135,6 +135,11 @@ export function createStage(env: PlayEnv, { canEdit, isLive }: StageOptions): St
     curtain.layout();
   });
   observer.observe(element);
+  // A font that arrives after the screen was laid out changes the size of its texts (a long answer list): lay it out again.
+  const relayout = (): void => { drawn?.view.layout?.(); };
+  // (A test's document may have no font set.)
+  const fonts = "fonts" in document ? document.fonts : null;
+  fonts?.addEventListener("loadingdone", relayout);
   return {
     element,
     show(state) {
@@ -156,6 +161,8 @@ export function createStage(env: PlayEnv, { canEdit, isLive }: StageOptions): St
         drawn = { key, index: state.index, view };
         fit(element, canvas, isLive);
         view.layout?.();
+        // Once more a frame later: the first look can come before the screen's own layout has settled.
+        requestAnimationFrame(() => { if (drawn?.view === view) view.layout?.(); });
       }
       clip?.sync(state.media);
       curtain.show(state);
@@ -163,6 +170,7 @@ export function createStage(env: PlayEnv, { canEdit, isLive }: StageOptions): St
     },
     destroy() {
       observer.disconnect();
+      fonts?.removeEventListener("loadingdone", relayout);
       clip?.destroy();
       clip = null;
     },

@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.39.2] - 2026-11-28
+### Fixed
+- The list of answers beside the points is fitted again once the stage's fonts have arrived, so its last answer is not cut off on the first visit.
+
 ## [0.39.1] - 2026-11-28
 ### Fixed
 - **Points entry after a round:** with a long title ("Answers and scores") or long answers, a team no longer jumps into a second column over the others, and every team's name shows again. The teams stay in one column (two from seven teams on) and the rows get lower to fit; with many teams the stepper and the type stay smaller, so the names keep their room.
