@@ -5,7 +5,7 @@
 // prepared like a picture the person picked (media/import.ts). What cannot be found comes back as an issue for the
 // assistant — that is what stops a made-up picture. Nothing but titles, codes and file names leaves the device.
 import type { MediaEntry } from "@simeonts/quizzard-quiz-core";
-import type { DraftCode, DraftIssue, PendingPicture, PictureRef } from "@simeonts/quizzard-quiz-core/draft";
+import { type DraftCode, type DraftIssue, type PendingPicture, type PictureRef, pictureKey } from "@simeonts/quizzard-quiz-core/draft";
 import { hasRoomFor } from "../../storage/space.ts";
 import { articlePictures } from "./pictures/articles.ts";
 import { artworkFile } from "./pictures/artworks.ts";
@@ -39,7 +39,7 @@ async function sourcesOf(pictures: readonly PendingPicture[], signal: AbortSigna
     const { ref } = picture;
     let source: Source | undefined;
     if (ref.from === "file") source = { commons: ref.title };
-    else if (ref.from === "article") source = articles.get(JSON.stringify(ref));
+    else if (ref.from === "article") source = articles.get(pictureKey(ref));
     else if (ref.from === "flag") source = codes.has(ref.code) ? { direct: flagFile(ref.code) } : undefined;
     else {
       const work = await artworkFile(ref.title, ref.artist, signal);

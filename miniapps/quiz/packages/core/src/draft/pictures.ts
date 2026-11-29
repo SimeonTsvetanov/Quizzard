@@ -4,7 +4,7 @@
 // - a Wikipedia article's title ("Eiffel Tower"): its picture through Wikidata (P18), else the article's free
 //   main picture; `{ "of": "Japan", "show": "flag" | "logo" | "coat of arms" | "map" }` for another of its pictures;
 // - `{ "flag": "jp" }`: a country's flag from FlagCDN (public domain), by its ISO 3166 code;
-// - `{ "artwork": "Nighthawks", "artist": "Edward Hopper" }`: a public-domain work of the Art Institute of Chicago;
+// - `{ "artwork": "A Sunday on La Grande Jatte", "artist": "Georges Seurat" }`: a public-domain work of the Art Institute of Chicago;
 // - `"File:Name.jpg"`: an exact file of Wikimedia Commons.
 // Here: how each is read, and the list of pictures a converted draft still waits for.
 
@@ -147,4 +147,15 @@ export function pictureFrom(value: unknown): PictureRef | undefined {
   const wiki = text(raw["wiki"], 5)?.toLowerCase();
   const show = SHOWS[(text(raw["show"], 30) ?? "photo").toLowerCase()] ?? "photo";
   return { ...article, from: "article", ...(wiki === "bg" || wiki === "en" ? { wiki } : {}), show };
+}
+
+/**
+ * One key per picture, whatever the order of its fields in the draft: the same picture named twice is one file.
+ * @param ref - what a picture names
+ */
+export function pictureKey(ref: PictureRef): string {
+  if (ref.from === "article") return `article|${ref.wiki}|${ref.title}|${ref.show}`;
+  if (ref.from === "flag") return `flag|${ref.code}`;
+  if (ref.from === "artwork") return `artwork|${ref.title}|${ref.artist}`;
+  return `file|${ref.title}`;
 }

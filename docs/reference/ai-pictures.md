@@ -22,7 +22,7 @@ The assistant names each picture in one of five ways.
 | A Wikipedia article | `"Eiffel Tower"` | The article's picture, from Wikimedia Commons |
 | Another picture of an article | `{ "of": "Barcelona", "show": "flag" }` | The article's flag, logo, coat of arms or location map |
 | A country's flag | `{ "flag": "jp" }` | The flag from FlagCDN |
-| An artwork | `{ "artwork": "Nighthawks", "artist": "Edward Hopper" }` | A public-domain work of the Art Institute of Chicago |
+| An artwork | `{ "artwork": "A Sunday on La Grande Jatte", "artist": "Georges Seurat" }` | A public-domain work of the Art Institute of Chicago |
 | A Wikimedia Commons file | `"File:Name.jpg"` | That exact file |
 
 ### A Wikipedia article
@@ -76,7 +76,7 @@ The country's ISO 3166 code, in `flag`:
 A work of the Art Institute of Chicago, by its title and its artist:
 
 ```json
-{ "q": "Who painted this?", "a": "Edward Hopper", "picture": { "artwork": "Nighthawks", "artist": "Edward Hopper" } }
+{ "q": "Who painted this?", "a": "Georges Seurat", "picture": { "artwork": "A Sunday on La Grande Jatte", "artist": "Georges Seurat" } }
 ```
 
 - Quizzard searches the museum's public-domain works only. The title must match, and so must the artist's last name when `artist` is given.

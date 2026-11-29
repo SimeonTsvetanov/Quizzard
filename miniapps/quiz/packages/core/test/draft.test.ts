@@ -374,19 +374,19 @@ describe("pictures: only files of Wikimedia Commons, one media file per file", (
     expect(pictureFrom({ of: "NASA", show: "logo" })).toEqual({ from: "article", wiki: "en", title: "NASA", show: "logo" });
     expect(pictureFrom({ of: "Sofia", show: "coat of arms", wiki: "bg" })).toEqual({ from: "article", wiki: "bg", title: "Sofia", show: "arms" });
     expect(pictureFrom({ of: "Varna", show: "something" })).toEqual({ from: "article", wiki: "en", title: "Varna", show: "photo" });
-    expect(pictureFrom({ artwork: "Nighthawks", artist: "Edward Hopper" })).toEqual({ from: "artwork", title: "Nighthawks", artist: "Edward Hopper" });
+    expect(pictureFrom({ artwork: "A Sunday on La Grande Jatte", artist: "Georges Seurat" })).toEqual({ from: "artwork", title: "A Sunday on La Grande Jatte", artist: "Georges Seurat" });
     expect(pictureFrom({ file: "File:Paris.jpg" })).toEqual({ from: "file", title: "File:Paris.jpg" });
     expect(pictureFrom(["Adele"])).toBeUndefined();
     const result = make({ name: "Q", rounds: [{ name: "R", questions: [
       { q: "Whose flag?", a: "Japan", picture: { flag: "jp" } },
       { q: "Same flag?", a: "Japan", answerPicture: { flag: "jp" } },
-      { q: "Which painter?", a: "Hopper", picture: { artwork: "Nighthawks", artist: "Edward Hopper" } },
+      { q: "Which painter?", a: "Seurat", picture: { artwork: "A Sunday on La Grande Jatte", artist: "Georges Seurat" } },
     ] }] });
     expect(result.pictures).toHaveLength(2);
     const no = (code: DraftIssue["code"], values: Record<string, string | number>): string => issueText({ level: "error", path: "x", code, values });
     expect(no("picture-no-article", { title: "Sofia", wiki: "bg", show: "arms" })).toContain('has no article "Sofia" with a free coat of arms');
     expect(issueText({ level: "error", path: "x", code: "picture-no-article", values: { title: "София", wiki: "bg", show: "arms" } }, "bg")).toContain('няма статия "София" със свободен герб');
-    expect(no("picture-no-artwork", { title: "Nighthawks", artist: "Edward Hopper" })).toContain('no public-domain artwork "Nighthawks" (Edward Hopper)');
+    expect(no("picture-no-artwork", { title: "A Sunday on La Grande Jatte", artist: "Georges Seurat" })).toContain('no public-domain artwork "A Sunday on La Grande Jatte" (Georges Seurat)');
     expect(no("picture-no-flag", { code: "xx" })).toContain('FlagCDN has no flag "xx"');
   });
 

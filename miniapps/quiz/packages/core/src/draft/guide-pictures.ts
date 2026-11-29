@@ -57,7 +57,7 @@ export function pictureSection(ask: PictureAsk): readonly string[] {
     "- A person, place, animal, object: the exact title of its English Wikipedia article — `\"picture\": \"Adele\"`, `\"Eiffel Tower\"`, `\"Red panda\"`.",
     "- A country's flag: its ISO 3166 code — `{ \"flag\": \"jp\" }` (`\"us-ca\"` for a US state, `\"eu\"`). Use it for every country flag.",
     "- A city's or region's flag, a logo, a coat of arms, a location map: `{ \"of\": \"Barcelona\", \"show\": \"flag\" }`, `show` one of `flag`, `logo`, `coat of arms`, `map`. Logos only where free (simple or public ones, e.g. NASA).",
-    "- A painting: its Wikipedia article (`\"The Starry Night\"`), or a work of the Art Institute of Chicago — `{ \"artwork\": \"Nighthawks\", \"artist\": \"Edward Hopper\" }`.",
+    "- A painting: its Wikipedia article (`\"The Starry Night\"`), or a public-domain work of the Art Institute of Chicago — `{ \"artwork\": \"A Sunday on La Grande Jatte\", \"artist\": \"Georges Seurat\" }`.",
     "- Only if you opened its page: an exact Wikimedia Commons file, `\"File:Name.jpg\"`. NEVER invent or guess a file name.",
     "Rules:",
     "- Real titles only, as the article writes them. Quizzard checks every picture and sends back the ones it cannot find — then give another.",

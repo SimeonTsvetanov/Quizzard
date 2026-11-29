@@ -2,8 +2,8 @@
 // question to its Wikipedia (up to 50 titles), then the item's pictures in one question to Wikidata (up to 50
 // items) — its image (P18), flag (P41, or FlagCDN by its ISO code P297), logo (P154), coat of arms (P94) and
 // location map (P242), each a Commons file. A deprecated value, or one that has ended (P582), is skipped.
-import type { PictureRef } from "@simeonts/quizzard-quiz-core/draft";
-import { flagFile } from "./flags.ts";
+import { type PictureRef, pictureKey } from "@simeonts/quizzard-quiz-core/draft";
+import { flagCodes, flagFile } from "./flags.ts";
 import { BATCH, followed, getJson, renames } from "./net.ts";
 import type { Source } from "./sources.ts";
 
@@ -49,10 +49,22 @@ interface Claim {
   readonly qualifiers?: Readonly<Record<string, unknown>>;
 }
 
-/** The value of a property that holds now: preferred first, never a deprecated one or one that has ended. */
+/** When a claim ended (its P582 time), for ordering; 0 when it has none. */
+function endOf(claim: Claim): number {
+  const ends = claim.qualifiers?.["P582"];
+  const time = Array.isArray(ends) ? (ends[0] as { datavalue?: { value?: { time?: unknown } } } | undefined)?.datavalue?.value?.time : undefined;
+  return typeof time === "string" ? Number.parseInt(time.replace(/^\+/, ""), 10) || 0 : 0;
+}
+
+/**
+ * The value of a property: one that holds now — preferred first — and, for a thing that no longer exists (a former
+ * state's flag, its coat of arms), the preferred one, else the one that ended last. Never a deprecated value.
+ */
 function best(claims: Readonly<Record<string, readonly Claim[] | undefined>>, property: string): string | undefined {
-  const usable = (claims[property] ?? []).filter((claim) => claim.rank !== "deprecated" && claim.qualifiers?.["P582"] === undefined && typeof claim.mainsnak?.datavalue?.value === "string");
-  const chosen = usable.find((claim) => claim.rank === "preferred") ?? usable[0];
+  const usable = (claims[property] ?? []).filter((claim) => claim.rank !== "deprecated" && typeof claim.mainsnak?.datavalue?.value === "string");
+  const current = usable.filter((claim) => claim.qualifiers?.["P582"] === undefined);
+  const latest = [...usable].sort((one, other) => endOf(other) - endOf(one));
+  const chosen = current.find((claim) => claim.rank === "preferred") ?? current[0] ?? usable.find((claim) => claim.rank === "preferred") ?? latest[0];
   const value = chosen?.mainsnak?.datavalue?.value;
   return typeof value === "string" ? value : undefined;
 }
@@ -69,12 +81,11 @@ async function claimsOf(items: readonly string[], signal: AbortSignal): Promise<
 }
 
 /** The picture of one article: what its item has for the kind asked, else (for a photo) its free main picture. */
-function pictureOf(ref: ArticleRef, page: Page | undefined, claims: Readonly<Record<string, readonly Claim[] | undefined>> | undefined): Source | undefined {
+function pictureOf(ref: ArticleRef, page: Page | undefined, claims: Readonly<Record<string, readonly Claim[] | undefined>> | undefined, flags: ReadonlySet<string>): Source | undefined {
   if (!page) return undefined;
-  if (ref.show === "flag" && claims) {
-    const code = best(claims, "P297");
-    if (code !== undefined) return { direct: flagFile(code.toLowerCase()) };
-  }
+  // A country's flag comes from FlagCDN when it has one for the country's code; a former state's from Wikidata.
+  const code = ref.show === "flag" && claims ? best(claims, "P297")?.toLowerCase() : undefined;
+  if (code !== undefined && flags.has(code)) return { direct: flagFile(code) };
   const file = claims ? best(claims, PROPERTY[ref.show]) : undefined;
   if (file !== undefined) return { commons: `File:${file.replace(/_/g, " ")}` };
   return ref.show === "photo" && page.image !== undefined ? { commons: `File:${page.image.replace(/_/g, " ")}` } : undefined;
@@ -84,9 +95,10 @@ function pictureOf(ref: ArticleRef, page: Page | undefined, claims: Readonly<Rec
  * The pictures of articles: one source each, or nothing when the article or that picture of it is missing.
  * @param refs - the article pictures asked for
  * @param signal - aborted when the window closes
- * @returns by `JSON.stringify(ref)`
+ * @returns by `pictureKey(ref)`
  */
 export async function articlePictures(refs: readonly ArticleRef[], signal: AbortSignal): Promise<Map<string, Source>> {
+  const flags = refs.some((ref) => ref.show === "flag") ? await flagCodes(signal) : new Set<string>();
   const found = new Map<string, Source>();
   const byWiki = new Map<string, Map<string, Page>>();
   for (const wiki of new Set(refs.map((ref) => ref.wiki))) {
@@ -96,8 +108,8 @@ export async function articlePictures(refs: readonly ArticleRef[], signal: Abort
   const claims = items.length > 0 ? await claimsOf(items, signal) : new Map<string, Readonly<Record<string, readonly Claim[] | undefined>>>();
   for (const ref of refs) {
     const page = byWiki.get(ref.wiki)?.get(ref.title);
-    const source = pictureOf(ref, page, page?.item === undefined ? undefined : claims.get(page.item));
-    if (source) found.set(JSON.stringify(ref), source);
+    const source = pictureOf(ref, page, page?.item === undefined ? undefined : claims.get(page.item), flags);
+    if (source) found.set(pictureKey(ref), source);
   }
   return found;
 }

@@ -8,7 +8,7 @@ import { type Env, defaultEnv } from "../ops.ts";
 import type { RoundKind } from "../rounds/round-kind.ts";
 import { digitAnswer, listAnswer, standardAnswer } from "./answers.ts";
 import type { DraftIssue } from "./issue.ts";
-import { type PendingPicture, pictureFrom } from "./pictures.ts";
+import { type PendingPicture, pictureFrom, pictureKey } from "./pictures.ts";
 import { type Raw, type Reader, isRaw, listOf, note, numberOf, pick, textOf } from "./reader.ts";
 
 /** The languages a quiz can be played in. */
@@ -101,7 +101,7 @@ function pictureRef(job: RoundJob, reader: Reader, value: unknown, path: string)
     note(reader, "error", path, "picture-not-commons", { value: typeof value === "string" ? value : JSON.stringify(value) });
     return undefined;
   }
-  const key = JSON.stringify(ref);
+  const key = pictureKey(ref);
   const known = job.pictures.byTitle.get(key);
   if (known !== undefined) return { id: known };
   const id = job.env.ids();
