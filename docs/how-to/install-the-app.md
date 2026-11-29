@@ -39,7 +39,7 @@ The AI window you copied the instructions from opens again — in its quiz or ro
 
 Open Quizzard once while you are online. It shows **Ready to work offline ✓** when the offline copy is complete. After that, all four tools work without internet, whether you installed Quizzard or not. Your names, players, scores, answers and quizzes are saved on the device either way.
 
-When you are offline, a small **Offline — still works** label appears in the header. Sharing to another app needs that app's own connection, and opening GitHub from **Report a problem** needs internet. So does **Make a quiz with AI**: your assistant runs online, and Quizzard downloads the pictures from Wikimedia Commons.
+When you are offline, a small **Offline — still works** label appears in the header. Sharing to another app needs that app's own connection, and opening GitHub from **Report a problem** needs internet. So does **Make a quiz with AI**: your assistant runs online, and Quizzard downloads the pictures its answer names from Wikimedia, FlagCDN or the Art Institute of Chicago.
 
 ## Update Quizzard
 

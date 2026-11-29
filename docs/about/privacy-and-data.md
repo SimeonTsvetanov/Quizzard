@@ -4,7 +4,7 @@ Quizzard keeps your names, players, scores and answers on your device and nowher
 
 ## Everything stays on your device
 
-Quizzard has no server of its own for your data, no accounts, no ads, no tracking, no cookies and no analytics. It loads nothing from other websites, with one exception: the pictures from Wikimedia Commons that an AI assistant's answer names, which can be the main pictures of Wikipedia articles (see [When data leaves your device](#when-data-leaves-your-device)). Your names, players, scores and answers are never put in the page address. Only the number of teams can be, for example `#/teams?teams=4`. The author can't see, back up or recover your data. Use **Export my data** if you want a copy, and enter only names of people who are fine with it.
+Quizzard has no server of its own for your data, no accounts, no ads, no tracking, no cookies and no analytics. It loads nothing from other websites, with one exception: the free pictures that an AI assistant's answer names, which Quizzard downloads from Wikimedia, FlagCDN or the Art Institute of Chicago (see [When data leaves your device](#when-data-leaves-your-device)). Your names, players, scores and answers are never put in the page address. Only the number of teams can be, for example `#/teams?teams=4`. The author can't see, back up or recover your data. Use **Export my data** if you want a copy, and enter only names of people who are fine with it.
 
 Quizzard keeps the following in your browser's local storage on this device:
 
@@ -12,7 +12,7 @@ Quizzard keeps the following in your browser's local storage on this device:
 - **Teams:** your last list of names, the number of teams, and a short code made from the last list you made teams from, with how many times in a row teams were made from it. The code is not the names.
 - **Scores:** the players, the colour you gave a name, their scores, when each player was added, and for each player the points and time of up to 50 recent changes.
 - **Answer sheet:** each round's name, your answers, whether each is marked right or wrong, the points of each round and question, and the bonus points.
-- **Quiz creator:** your quizzes (their rounds, questions, answers, explanations and host notes) and the pictures, audio and video you added to them, including each picture shown with an answer and the author and licence of each picture from Wikimedia Commons. These are kept in your browser's IndexedDB database on this device (`quizzard-quiz`), because they can be large. In local storage it keeps the game of each quiz you play (where the game is, the team names, the points, whether questions run by themselves, whether the time-up sound is on, and the language you picked in the player's menu), whether you look at a round as cards or as a list, your last choices in the AI windows' form, the assistant you picked, which AI window you gave instructions from last, and, for a moment, the last change that is not yet written to the database.
+- **Quiz creator:** your quizzes (their rounds, questions, answers, explanations and host notes) and the pictures, audio and video you added to them, including each picture shown with an answer and the author and licence of each picture downloaded for a quiz made with AI. These are kept in your browser's IndexedDB database on this device (`quizzard-quiz`), because they can be large. In local storage it keeps the game of each quiz you play (where the game is, the team names, the points, whether questions run by themselves, whether the time-up sound is on, and the language you picked in the player's menu), whether you look at a round as cards or as a list, your last choices in the AI windows' form, the assistant you picked, which AI window you gave instructions from last, and, for a moment, the last change that is not yet written to the database.
 
 A photo is scaled down and saved again without the notes the camera wrote into it, such as the place it was taken. When you cut and shrink a clip, your browser makes the smaller file on your device; the clip is not uploaded, and only the cut file is kept.
 
@@ -40,7 +40,12 @@ Data leaves your device only in the following cases, and only when you start the
 - **Report a problem:** **Open on GitHub** opens GitHub with the text you wrote in the page address, so GitHub receives it when the page opens. It becomes a public issue only when you submit it there. The technical details you leave ticked don't contain names, players, scores or answers.
 - **Quiz files and exported quizzes:** **Save quiz file**, **Share** and **Export** in Quiz creator make a file with the quiz and its pictures, audio and video. The file goes where you save or send it; Quizzard uploads nothing. An exported quiz plays from that file alone and loads nothing from the internet. Its Quizzard logo is a link to the Quizzard website and opens it only when you select it.
 - **Make a quiz with AI:** Quizzard doesn't contact any AI service. You carry the text: **Copy and open** copies the instructions and opens the assistant's own website in another tab, **Share to an app** hands them to the app you choose, and you paste the assistant's answer back. The answer is read and checked on your device. **Paste** reads your clipboard only when you select it. What you give the assistant is covered by that assistant's privacy terms.
-- **Pictures from Wikimedia Commons:** Quizzard contacts Wikimedia only when an assistant's answer names pictures and you select the button that takes the answer, such as **Make the quiz**. It asks Wikipedia (English or Bulgarian) for the main picture of each article the answer names, then downloads the files from Wikimedia Commons. Both are run by the Wikimedia Foundation. Wikimedia receives what any web request carries: your IP address, your browser and the names of the articles and files. Its own privacy policy applies.
+- **Pictures for a quiz made with AI:** Quizzard downloads pictures only when an assistant's answer names them and you select the button that takes the answer, such as **Make the quiz**. It asks only free sources:
+  - **Wikimedia**, run by the Wikimedia Foundation: Wikipedia (English or Bulgarian) and Wikidata for the pictures of the articles named, then Wikimedia Commons for the files. Its [privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy) applies.
+  - **FlagCDN** (by Flagpedia.net) for country flags.
+  - **The Art Institute of Chicago** for public-domain artworks. Its [privacy policy](https://www.artic.edu/privacy-policy) applies.
+
+  Each of them receives what any web request carries — your IP address and your browser — and the titles, codes or file names asked for, nothing else. Quizzard sends no cookies with these requests. The pictures are kept in your quiz with their author and licence, which the question's editor shows. Every source is listed in [Pictures for a quiz made with AI](../reference/ai-pictures.md).
 - **Hosting:** Quizzard is hosted on GitHub Pages, which logs visitor IP addresses for security.
 
 Once a text is shared, the app you chose and its privacy terms apply. Nothing is ever shared automatically.
@@ -53,6 +58,7 @@ Yes, in some cases. Clearing the site's data in your browser removes it. Safari 
 
 - [Back up and move your data](../how-to/back-up-and-move-your-data.md)
 - [Make a quiz](../how-to/make-a-quiz.md)
+- [Pictures for a quiz made with AI](../reference/ai-pictures.md)
 - [Install the app](../how-to/install-the-app.md)
 - [Settings](../reference/settings.md)
 - [Quizzard user documentation](../index.md)

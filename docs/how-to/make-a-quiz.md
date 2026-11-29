@@ -27,10 +27,10 @@ The buttons on a quiz's card rename it, make a copy or delete it. A deleted quiz
 Your own assistant — ChatGPT, Gemini, Claude or another — can write the questions. Quizzard does not talk to it: you carry a text to the assistant and its answer back.
 
 1. In **Your quizzes**, select **Make a quiz with AI**.
-2. Under **What do you want?**, choose the topic, who plays, the difficulty, the language, the number of rounds and questions, the time and points, the kinds of answer and the special rounds. The **ⓘ** beside a special round says what it is. **Language of the questions** starts as the language of the app, and **Pictures from Wikimedia Commons** is ticked to start with. Your choices are kept for the next time, except the name and the language of the quiz.
+2. Under **What do you want?**, choose the topic, who plays, the difficulty, the language, the number of rounds and questions, the time and points, the kinds of answer and the special rounds. The **ⓘ** beside a special round says what it is. **Language of the questions** starts as the language of the app, and **Pictures from free sources** is ticked to start with. Your choices are kept for the next time, except the name and the language of the quiz.
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/ai-dark.png">
-     <img src="../images/make-a-quiz/ai-light.png" alt="Make a quiz with AI on a phone: the special rounds, Safe ticked with its ⓘ open, and the tick Pictures from Wikimedia Commons." width="390">
+     <img src="../images/make-a-quiz/ai-light.png" alt="Make a quiz with AI on a phone: the special rounds, Safe ticked with its ⓘ open, and the tick Pictures from free sources." width="390">
    </picture>
 
 3. Under **Give it to your assistant**, select your assistant, then **Copy and open ChatGPT** (or Gemini, Claude; **Copy the instructions** for another assistant) — the instructions are copied and the assistant opens in a new tab. Paste them into a new chat. On a phone, **Share to an app** sends them straight to the assistant's app.
@@ -44,13 +44,25 @@ If something in the answer does not fit, Quizzard lists what must be fixed, in t
 
 Check the answers before you play: an assistant can get a fact wrong.
 
-### Pictures from Wikimedia Commons
+### Pictures
 
-**Pictures from Wikimedia Commons** is ticked to start with; untick it for a quiz without pictures. With the tick and two or more standard rounds, the assistant makes one standard round all of pictures and gives about one in four of the other questions a picture too, with the question or with its answer. With one standard round, about one in three of its questions gets a picture. **Write rounds with AI** and **Write questions with AI** ask for pictures in the same way.
+**Pictures from free sources** is ticked to start with; untick it for a quiz without pictures. With the tick and two or more standard rounds, the assistant makes one standard round all of pictures and gives about one in four of the other questions a picture too, with the question or with its answer. With one standard round, about one in three of its questions gets a picture. **Write rounds with AI** and **Write questions with AI** ask for pictures in the same way.
 
-The assistant names each picture by the title of an English Wikipedia article, such as "Eiffel Tower" or "Flag of Japan", or by an exact file of [Wikimedia Commons](https://commons.wikimedia.org/). It doesn't have to open a web page. Quizzard takes an article's main picture only when its licence is free. It downloads each picture from Wikimedia Commons, makes it the right size and keeps its author and licence, which the question's editor shows under the file name (the slide shows the picture alone). A title or a file name that does not exist, or an article without a free picture, is listed as a problem for the assistant to fix, so a made-up picture never gets in. Downloading needs an internet connection.
+The assistant doesn't have to open a web page. It names what each picture shows in one of five ways, and Quizzard downloads the picture itself, from free sources only:
+
+- **A Wikipedia article**, such as "Eiffel Tower" or "Adele": the article's picture, from Wikimedia Commons.
+- **Another picture of an article**: its flag, logo, coat of arms or location map, such as the flag of Barcelona.
+- **A country's flag** by its code, such as `jp` for Japan: from FlagCDN.
+- **A painting** of the Art Institute of Chicago, by its title and artist.
+- **An exact file** of [Wikimedia Commons](https://commons.wikimedia.org/).
+
+Quizzard makes each picture the right size and keeps its author and licence, which the question's editor shows under the file name. The slide shows the picture alone. A picture that can't be found, or has no free licence, is listed as a problem for the assistant to fix, so a made-up picture never gets in. Downloading needs an internet connection.
+
+Album covers, film posters and most modern logos are not free, so no assistant can name them. For one of those, add your own picture: open the question, select **Picture** under **Kind of question**, then **Choose a picture**.
 
 If the answer has fewer than half of the pictures that were asked for, Quizzard lists that as a problem too. Send the list to the assistant, or select **Make it as it is** to take the answer without them.
+
+Every way to name a picture, the licence of each source and the exact numbers are in [Pictures for a quiz made with AI](../reference/ai-pictures.md).
 
 ### More rounds, more questions, a check of the answers
 
@@ -216,5 +228,6 @@ To make a file that plays the quiz on a TV, see [Play on a TV or projector](play
 
 - [Play a quiz](play-a-quiz.md)
 - [Limits](../reference/limits.md): characters, files, rounds and points
+- [Pictures for a quiz made with AI](../reference/ai-pictures.md)
 - [Privacy and data](../about/privacy-and-data.md)
 - [Quizzard user documentation](../index.md)

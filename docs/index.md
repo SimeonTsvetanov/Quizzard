@@ -24,6 +24,7 @@ The following guides each cover one task:
 
 - [Settings](reference/settings.md) — the home screen, the menu, the footer and every option in **Settings**.
 - [Limits](reference/limits.md) — how many names, players, rounds, answers, questions and megabytes each tool takes.
+- [Pictures for a quiz made with AI](reference/ai-pictures.md) — every way an assistant can name a picture, where Quizzard downloads it from, its licence, and how many pictures are required.
 
 ## About
 

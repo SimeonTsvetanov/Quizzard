@@ -120,7 +120,7 @@ The form of **Make a quiz with AI**, **Write rounds with AI** and **Write questi
 | **Points per question** | 1, 2, 3 or 5 | 1 |
 | **Kinds of answer** | **Open answer**, **Multiple choice**, **True / false**; at least one | All three |
 | **Special rounds** | **Golden pyramid**, **Safe**, **Make the quizmaster laugh**, **Free game** | None |
-| **Pictures from Wikimedia Commons** | Ticked or not | Ticked |
+| **Pictures from free sources** | Ticked or not | Ticked |
 | **Anything else? (optional)** | Up to 300 characters | Empty |
 | The assistant's answer | Up to 1,000,000 characters | — |
 
@@ -130,8 +130,29 @@ Other rules:
 - **Write questions with AI** has no rounds, time, points or special rounds: the assistant is told the round's own time and points.
 - The form keeps every other choice for the next time.
 - With no standard round and no special round, Quizzard says "Choose at least one round."
-- With **Pictures from Wikimedia Commons** ticked, an answer with fewer than half of the pictures that were asked for is listed as a problem; **Make it as it is** takes it anyway.
+- With **Pictures from free sources** ticked, an answer with fewer than half of the pictures that were asked for is listed as a problem; **Make it as it is** takes it anyway.
 - The pictures of a quiz made with AI count towards its 250 MB, like any picture.
+
+### Pictures from an assistant
+
+| Limit | Value |
+|---|---|
+| Pictures required, two or more standard rounds | One standard round all of picture questions, and about one in four of the other standard rounds' questions (at least 1) |
+| Pictures required, one standard round | About one in three of its questions (at least 1) |
+| Pictures required, **Write questions with AI** | About one in four of the questions asked for (at least 1) |
+| Pictures per question | One with the question and one with the answer |
+| Rounds that take pictures | Standard rounds and a Safe; in other rounds they are left out |
+| Ways to name a picture | A Wikipedia article (English, or Bulgarian by its address or `"wiki": "bg"`), an article's flag, logo, coat of arms or location map, a country's ISO 3166 code, an artwork of the Art Institute of Chicago, an exact Wikimedia Commons file |
+| Size downloaded | Wikimedia Commons: about 1,600 px on the long side; FlagCDN: 1,280 px wide; Art Institute of Chicago: 843 px wide |
+| Credit line (author and licence) | Up to 140 characters, shown in the question's editor, not on the slide |
+
+Other rules:
+
+- Only pictures with a free licence or in the public domain are taken. Album covers, film posters and most modern logos are not; add your own picture for them.
+- A picture that can't be found is listed as a problem, and the quiz is made only when every picture is found.
+- A picture named by several questions is downloaded once and counts once.
+
+Every way to name a picture is in [Pictures for a quiz made with AI](ai-pictures.md).
 
 ## Import
 
@@ -148,4 +169,5 @@ A file over a limit is refused before Quizzard writes anything. A real export is
 - [Keep score](../how-to/keep-score.md)
 - [Use the answer sheet](../how-to/use-the-answer-sheet.md)
 - [Make a quiz](../how-to/make-a-quiz.md)
+- [Pictures for a quiz made with AI](ai-pictures.md)
 - [Quizzard user documentation](../index.md)

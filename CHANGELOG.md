@@ -6,7 +6,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [0.41.0] - 2026-11-29
 ### Added
-- **More picture sources for a quiz made with AI.** Besides a Wikipedia article's picture, the assistant can now ask for a country's flag by its code (from FlagCDN, public domain), a city's or region's flag, a logo, a coat of arms or a location map of an article (through Wikidata), and a painting from the Art Institute of Chicago (public domain). The instructions tell the assistant which way fits which question; everything is still checked before the quiz is made, and each picture keeps its author and licence in the question's editor.
+- **More picture sources for a quiz made with AI.** Besides a Wikipedia article's picture, the assistant can now ask for a country's flag by its code (from FlagCDN, public domain), a city's or region's flag, a logo, a coat of arms or a location map of an article (through Wikidata), and a painting from the Art Institute of Chicago (public domain). The instructions tell the assistant which way fits which question; everything is still checked before the quiz is made, and each picture keeps its author and licence in the question's editor. The tick is now called **Pictures from free sources**, and a new reference page, *Pictures for a quiz made with AI*, lists every way to name a picture.
 
 ## [0.40.0] - 2026-11-29
 ### Added

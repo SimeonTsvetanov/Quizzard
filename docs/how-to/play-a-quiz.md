@@ -39,7 +39,7 @@ The screen stays awake while you play.
 
 ## Show pictures, audio and video
 
-A picture or a video is as large as the slide allows. A picture from Wikimedia Commons shows alone too: its author and licence are kept with the quiz and shown in the question's editor, under the file's name, not on the slide. To show it over the whole stage, select the picture, or the zoom button in the corner of the video, or press Z. Press Esc or Z to go back; a video keeps playing.
+A picture or a video is as large as the slide allows. A picture downloaded for a quiz made with AI shows alone too: its author and licence are kept with the quiz and shown in the question's editor, under the file's name, not on the slide. To show it over the whole stage, select the picture, or the zoom button in the corner of the video, or press Z. Press Esc or Z to go back; a video keeps playing.
 
 A question with music plays its song by itself while the timer runs: pausing the timer rests it, and it stops when the time is up. The song plays from your own window, also when the audience window is open.
 
