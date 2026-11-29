@@ -4,6 +4,12 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.39.3] - 2026-11-29
+### Fixed
+- **A long question beside a picture no longer lies over the options or the timer.** The slide now checks that none of its parts — the top line, the question, the picture, the options, the explanation — cover each other, on every layout, and draws the texts smaller until they do not.
+### Changed
+- **Pictures from Wikimedia Commons show alone on the slide.** Their author and licence are kept with the quiz and shown in the question's editor, under the file's name.
+
 ## [0.39.2] - 2026-11-28
 ### Fixed
 - The list of answers beside the points is fitted again once the stage's fonts have arrived, so its last answer is not cut off on the first visit.

@@ -35,7 +35,7 @@ export const enAi = {
     pictures: "Pictures from Wikimedia Commons",
     picturesAbout: "About pictures from Wikimedia Commons",
     keepOneAnswer: "Keep at least one kind of answer.",
-    picturesInfo: "The assistant picks free photos from Wikimedia Commons; Quizzard downloads them and shows each one's author and licence. Only for an assistant that can open web pages. A picture that does not exist is sent back to the assistant to fix.",
+    picturesInfo: "The assistant picks free photos from Wikimedia Commons; Quizzard downloads them; each one's author and licence are kept in the question's editor. Only for an assistant that can open web pages. A picture that does not exist is sent back to the assistant to fix.",
     nothing: "Choose at least one round.",
     fewerRounds_one: "Only {{count}} more round fits in this quiz. Choose fewer standard or special rounds.",
     fewerRounds_other: "Only {{count}} more rounds fit in this quiz. Choose fewer standard or special rounds.",

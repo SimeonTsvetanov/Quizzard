@@ -133,6 +133,10 @@ test.describe("AI windows", () => {
     const [made] = await files(page);
     expect(made?.quiz.rounds[0]?.questions[0]).toMatchObject({ kind: "picture", media: { id: made?.media[0]?.id } });
     expect(made?.media[0]?.credit).toBe("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons");
+    // The question's editor shows them under the file's name.
+    await root(page).locator('[data-focus^="round:"]').first().click();
+    await root(page).locator('[data-focus^="question:"]').first().click();
+    await expect(root(page).locator("[data-media-credit]")).toHaveText("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons");
   });
 
   test("no connection: the pictures cannot be fetched, the window says so and nothing is made", async ({ page }) => {
@@ -287,6 +291,31 @@ test.describe("AI windows", () => {
     await page.waitForTimeout(500);
     expect(await files(page)).toHaveLength(0);
     await expect(screen(page, "library")).toBeVisible();
+  });
+
+  test("a portrait beside a long question: on the stage the question never lies over the options or the timer, and the picture shows alone", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the wide stage");
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.route("https://commons.wikimedia.org/w/api.php**", (route) => route.fulfill({ json: { query: { pages: [{ title: "File:Adele.png", imageinfo: [{ mime: "image/png", thumburl: "https://thumb.wikimedia.org/a.png", extmetadata: { Artist: { value: "Marc E." }, LicenseShortName: { value: "CC BY 2.0" } } }] }] } }, headers: { "access-control-allow-origin": "*" } }));
+    await page.route("https://thumb.wikimedia.org/**", (route) => route.fulfill({ body: readFileSync(PICTURES.tall), contentType: "image/png", headers: { "access-control-allow-origin": "*" } }));
+    await openNew(page);
+    const question = { q: "В коя година британската певица, позната с албумите „19“, „21“, „25“ и „30“, спечели първата си награда „Грами“ за най-добър нов изпълнител?", options: ["Дуа Липа", "Адел", "Сия", "Лейди Гага"], correct: 2, picture: "File:Adele.png" };
+    await field(page).fill(fence({ name: "Portrait", language: "bg", rounds: [{ name: "Познай по снимката", seconds: 45, questions: [question] }] }));
+    await make(page).click();
+    await root(page).locator("[data-play-quiz]").click();
+    const live = page.locator('.qp-stage[data-stage="live"]');
+    await live.locator('[data-view="title"]').waitFor();
+    for (let step = 0; step < 6 && (await live.locator(".quiz-slide-prompt").count()) === 0; step += 1) await page.keyboard.press("Space");
+    await expect(live.locator(".quiz-slide-option")).toHaveCount(4);
+    await expect(live.locator(".quiz-slide-frame img")).toBeVisible();
+    // Every part of the slide in a box of its own: the top line with the timer, the question, the picture, the options.
+    await expect.poll(() => live.locator(".quiz-slide-canvas").evaluate((canvas) => {
+      const boxes = [...canvas.children].map((part) => part.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
+      return boxes.flatMap((one, index) => boxes.slice(index + 1).filter((other) => Math.min(one.right, other.right) - Math.max(one.left, other.left) > 2 && Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 2)).length;
+    })).toBe(0);
+    // The author and licence are kept for the editor, not drawn on the slide.
+    await expect(live.getByText("CC BY 2.0")).toHaveCount(0);
+    expect((await files(page))[0]?.media[0]?.credit).toBe("Marc E. · CC BY 2.0 · Wikimedia Commons");
   });
 
   test("the service worker takes the system's share on the device and keeps the text for the creator", async ({ page }) => {

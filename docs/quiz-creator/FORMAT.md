@@ -28,7 +28,7 @@ Header:
   (`first`, `second`: the two prizes) and `task` (`points`: the most a team can get), whole numbers 0–20;
   the answer type `none` (`{ "type": "none" }`) of those kinds' one question.
 - Optional since 2026-11-28: a media entry's `credit` — the author and licence of a picture taken from
-  Wikimedia Commons by "Make a quiz with AI" ("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons"), shown with it on the slide.
+  Wikimedia Commons by "Make a quiz with AI" ("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons"), shown in the question's editor (not on the slide since 2026-11-29).
 - `parts` gives the order and the exact size of each media file. The file's total size must be
   `16 + N + Σ parts.bytes`.
 

@@ -63,6 +63,10 @@ function current(context: KindEditorContext, type: MediaType, choose: () => void
     cut.addEventListener("click", () => { fix(null); });
     actions.prepend(cut);
   }
+  // A picture from a free source keeps its author and licence here, for the person who runs the quiz; the slide
+  // shows the picture alone (Moni 2026-11-29).
+  const credit = files.entry?.credit ?? "";
+  if (credit !== "") lines.append(h("span", { class: "quiz-hint", [hook("credit")]: "" }, credit));
   if (files.sharedWith > 0) lines.append(h("span", { class: "quiz-hint" }, t("media.shared", { count: files.sharedWith })));
   return h("div", { class: "quiz-file", [hook("file")]: "" }, h("span", { class: "quiz-file-thumb", "aria-hidden": "true" }, thumb), lines, actions);
 }

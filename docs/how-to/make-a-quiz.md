@@ -44,7 +44,7 @@ Check the answers before you play: an assistant can get a fact wrong.
 
 ### Pictures from Wikimedia Commons
 
-Tick **Pictures from Wikimedia Commons** and the assistant adds photos to some questions — only files of [Wikimedia Commons](https://commons.wikimedia.org/), which are free to use. Quizzard downloads each one, makes it the right size and shows its author and licence in a corner of the picture. A file name that does not exist on Commons is listed as a problem for the assistant to fix, so a made-up picture never gets in. This works with an assistant that can open web pages; downloading needs an internet connection.
+Tick **Pictures from Wikimedia Commons** and the assistant adds photos to some questions — only files of [Wikimedia Commons](https://commons.wikimedia.org/), which are free to use. Quizzard downloads each one, makes it the right size and keeps its author and licence, which the question's editor shows under the file name (the slide shows the picture alone). A file name that does not exist on Commons is listed as a problem for the assistant to fix, so a made-up picture never gets in. This works with an assistant that can open web pages; downloading needs an internet connection.
 
 ### More rounds, more questions, a check of the answers
 

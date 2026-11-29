@@ -78,7 +78,7 @@
   the Wikimedia Foundation) for those files and downloads them. Wikimedia then receives the usual
   data of a web request — your IP address, your browser's user agent and the names of the files —
   under its own [privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy). The
-  pictures are stored in your quiz with their author and licence, which are shown with them.
+  pictures are stored in your quiz with their author and licence, which the question's editor shows.
 - **Sharing to the installed app (Android):** when you share a text from another app to the installed
   {App}, the app's service worker takes it on your device, keeps it for a moment in the browser's
   Cache Storage and deletes it as soon as the Quiz creator shows it in an AI window. Nothing is sent

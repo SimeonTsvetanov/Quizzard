@@ -126,7 +126,7 @@ function pictureSection(): readonly string[] {
     "- Choose pictures that make the question clear: landmarks, flags, maps, animals, plants, objects, artworks, well-known public figures in their public role. No private people and no pictures of children.",
     "- Pictures go only on questions of standard and Safe rounds (a Golden pyramid shows its questions as text; Make the quizmaster laugh and a free game have none).",
     "- At most one picture with the question and one with the answer; about one question in three with a picture is enough unless the person asks for more.",
-    "- Quizzard shows each picture's author and licence by itself: do not write them.",
+    "- Quizzard keeps each picture's author and licence by itself: do not write them.",
   ];
 }
 
