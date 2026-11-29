@@ -1,6 +1,6 @@
 # Install the app
 
-This guide shows you how to install Quizzard so it opens like an app, how to open a tool directly from its icon, and how Quizzard behaves without internet.
+This guide shows you how to install Quizzard so it opens like an app, how to open a tool directly from its icon, how to share an AI assistant's answer to it on Android, and how Quizzard behaves without internet.
 
 ## Install on Android or a computer, in Chrome or Edge
 
@@ -26,11 +26,20 @@ Quizzard appears on your Home Screen and opens in its own window. A site you onl
 
 Long-press the icon of the installed app. Where your device supports app shortcuts, a list shows **Teams**, **Scores**, **Answer sheet** and **Quiz creator**. Select one to open that tool directly. Not every device shows shortcuts.
 
+## Share an assistant's answer to Quizzard (Android)
+
+Once Quizzard is installed on an Android phone, it is in the list of apps that **Share** offers.
+
+1. In Quizzard, give the instructions of an AI window, such as **Make a quiz with AI**, to your assistant. See [Make a quiz](make-a-quiz.md).
+2. In the assistant's app, select **Share** on its answer and pick **Quizzard**.
+
+The AI window you copied the instructions from opens again — in its quiz or round — with the answer already pasted. Select the window's button, such as **Make the quiz**. The shared text stays on your phone.
+
 ## Use Quizzard offline
 
 Open Quizzard once while you are online. It shows **Ready to work offline ✓** when the offline copy is complete. After that, all four tools work without internet, whether you installed Quizzard or not. Your names, players, scores, answers and quizzes are saved on the device either way.
 
-When you are offline, a small **Offline — still works** label appears in the header. Sharing to another app needs that app's own connection, and opening GitHub from **Report a problem** needs internet.
+When you are offline, a small **Offline — still works** label appears in the header. Sharing to another app needs that app's own connection, and opening GitHub from **Report a problem** needs internet. So does **Make a quiz with AI**: your assistant runs online, and Quizzard downloads the pictures from Wikimedia Commons.
 
 ## Update Quizzard
 

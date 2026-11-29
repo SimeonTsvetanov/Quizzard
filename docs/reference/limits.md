@@ -100,6 +100,37 @@ Other rules:
 - A slide never cuts a question, an answer, an option or an explanation: long texts are drawn smaller until all of them fit. A word of the answer is not broken over two lines either: the answer is drawn smaller until the word is whole.
 - On a slide a time of whole or half minutes, from one minute up, reads as minutes ("1 min", "1.5 min", "5 min"); other times read as seconds.
 - The search field in **Your quizzes** shows from 6 quizzes.
+- On a wide stage, the points entry after a round shows the teams in one column up to 6 teams and in two columns from 7 teams on. A long title or a long list of answers makes the rows lower, never a new column. On an upright screen the teams are in one column that scrolls.
+
+## Make a quiz with AI
+
+The form of **Make a quiz with AI**, **Write rounds with AI** and **Write questions with AI** has the following choices.
+
+| Choice | Values | To start with |
+|---|---|---|
+| **Topic** | Up to 200 characters | Empty |
+| **Who plays** | **Friends**, **Colleagues**, **Family, with children**, **Children, 8–12**, **Teenagers**, **Quiz fans** | **Friends** |
+| **Difficulty** | **Easy**, **Medium**, **Hard**, **Mixed** | **Medium** |
+| **Name of the quiz** | Up to 80 characters; empty lets the assistant pick one | Empty |
+| **Language of the questions** | **Български**, **English** | The language of the app |
+| **Standard rounds** | 0 to 10, and no more than the quiz has room for | 3 |
+| **Questions per round** | 3, 4, 5, 6, 7, 8, 10, 12, 15 or 20 | 6 |
+| **New questions** (**Write questions with AI**) | 1 to 6, 8, 10, 12, 15 or 20, and no more than the round has room for | 5 |
+| **Time per question** | 10, 15, 20, 30 or 45 s, 1, 1.5 or 2 min | 30 s |
+| **Points per question** | 1, 2, 3 or 5 | 1 |
+| **Kinds of answer** | **Open answer**, **Multiple choice**, **True / false**; at least one | All three |
+| **Special rounds** | **Golden pyramid**, **Safe**, **Make the quizmaster laugh**, **Free game** | None |
+| **Pictures from Wikimedia Commons** | Ticked or not | Ticked |
+| **Anything else? (optional)** | Up to 300 characters | Empty |
+| The assistant's answer | Up to 1,000,000 characters | — |
+
+Other rules:
+
+- **Name of the quiz** and **Language of the questions** are only in **Make a quiz with AI**. Rounds and questions written for a quiz are in the language of that quiz.
+- **Write questions with AI** has no rounds, time, points or special rounds: the assistant is told the round's own time and points.
+- The form keeps every other choice for the next time.
+- With no standard round and no special round, Quizzard says "Choose at least one round."
+- The pictures of a quiz made with AI count towards its 250 MB, like any picture.
 
 ## Import
 

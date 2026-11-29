@@ -21,8 +21,11 @@ export interface AiWindow {
   readonly signal: AbortSignal;
   /** Says something in the status line; `""` empties it. */
   say(text: string, isError?: boolean): void;
-  /** Shows what must be fixed, ready to be copied back to the assistant; the next Paste replaces the old answer. */
-  showProblems(issues: readonly DraftIssue[]): void;
+  /**
+   * Shows what must be fixed, ready to be copied back to the assistant; the next Paste replaces the old answer.
+   * With `asIs`, a second button takes the answer as it is: it is called, then the job runs again.
+   */
+  showProblems(issues: readonly DraftIssue[], asIs?: () => void): void;
   /** Shows the job's own result in the window (the check's findings). */
   showResult(element: HTMLElement): void;
   /** Closes the window; resolves once it is gone, so a toast after it lands on the page, not in the window. */
@@ -64,7 +67,7 @@ function statusLine(): { readonly element: HTMLElement; readonly say: AiWindow["
 }
 
 /** The list of what must be fixed, in the app's language, and the button that copies it for the assistant. */
-function problemsView(app: App, issues: readonly DraftIssue[], target: IssueTarget, say: AiWindow["say"]): HTMLElement[] {
+function problemsView(app: App, issues: readonly DraftIssue[], target: IssueTarget, say: AiWindow["say"], asIs?: () => void): HTMLElement[] {
   const { t } = app;
   const lang: IssueLang = app.lang === "bg" ? "bg" : "en";
   const errors = issues.filter((issue) => issue.level === "error");
@@ -73,7 +76,11 @@ function problemsView(app: App, issues: readonly DraftIssue[], target: IssueTarg
     void copyText(issuesForAssistant(issues, lang, target)).then((isCopied) => { say(t(isCopied ? "ai.problemsCopied" : "ai.copyFailed"), !isCopied); });
   });
   const list = h("ul", { class: "quiz-ai-problems" }, ...errors.map((issue) => h("li", {}, issueText(issue, lang))));
-  return [h("h3", { tabindex: "-1" }, t("ai.problems", { count: errors.length })), h("p", { class: "quiz-ai-text" }, t("ai.problemsText")), list, copy];
+  if (!asIs) return [h("h3", { tabindex: "-1" }, t("ai.problems", { count: errors.length })), h("p", { class: "quiz-ai-text" }, t("ai.problemsText")), list, copy];
+  // Only a wish not met (too few pictures) can be taken as it is: the answer itself is whole.
+  const anyway = labelButton(null, t("ai.asIs"), { class: "button", "data-ai-as-is": "" });
+  anyway.addEventListener("click", asIs);
+  return [h("h3", { tabindex: "-1" }, t("ai.problems", { count: errors.length })), h("p", { class: "quiz-ai-text" }, t("ai.problemsTextAsIs")), list, h("div", { class: "quiz-ai-actions" }, copy, anyway)];
 }
 
 /** The window's parts that the steps and the job share. */
@@ -168,9 +175,13 @@ export function openAiWindow(app: App, build: (say: AiWindow["say"]) => AiJob, s
     field: parts.field,
     signal: stop.signal,
     say: status.say,
-    showProblems: (issues) => {
+    showProblems: (issues, asIs) => {
       parts.isRefused = true;
-      show(problemsView(app, issues, job.target, status.say));
+      show(problemsView(app, issues, job.target, status.say, asIs && (() => {
+        asIs();
+        parts.isRefused = false;
+        parts.go.click();
+      })));
     },
     showResult: (element) => { show([element]); },
     close: () => new Promise<void>((resolve) => {

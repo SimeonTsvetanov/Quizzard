@@ -74,9 +74,10 @@
   assistant's own privacy terms. Your choices in its form, the assistant you picked and which AI
   window you used last are kept in this browser's local storage for the next time.
 - **Pictures from Wikimedia Commons:** only when an assistant's answer names pictures, {App}
-  asks Wikimedia Commons (commons.wikimedia.org, thumb.wikimedia.org, upload.wikimedia.org, run by
-  the Wikimedia Foundation) for those files and downloads them. Wikimedia then receives the usual
-  data of a web request — your IP address, your browser's user agent and the names of the files —
+  asks Wikipedia (en.wikipedia.org or bg.wikipedia.org) for the main picture of the articles it names, then
+  Wikimedia Commons (commons.wikimedia.org, thumb.wikimedia.org, upload.wikimedia.org; all run by
+  the Wikimedia Foundation) for those files, and downloads them. Wikimedia then receives the usual
+  data of a web request — your IP address, your browser's user agent and the names of the articles and files —
   under its own [privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy). The
   pictures are stored in your quiz with their author and licence, which the question's editor shows.
 - **Sharing to the installed app (Android):** when you share a text from another app to the installed

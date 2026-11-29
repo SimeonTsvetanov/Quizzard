@@ -2,7 +2,7 @@
 // what is wrong with it comes back as issues an assistant can act on.
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
-import { DRAFT_EXAMPLE, type DraftOptions, type QuizWishes, addQuestionsPrompt, addRoundsPrompt, checkPrompt, commonsTitle, draftGuide, fromDraft, issueText, issuesForAssistant, newQuizPrompt, questionsFromDraft, readCheck, readPasted, roundsFromDraft } from "../src/draft/index.ts";
+import { DRAFT_EXAMPLE, type DraftOptions, type QuizWishes, addQuestionsPrompt, addRoundsPrompt, articleTitle, checkPrompt, commonsTitle, picturesNeeded, draftGuide, fromDraft, issueText, issuesForAssistant, newQuizPrompt, questionsFromDraft, readCheck, readPasted, roundsFromDraft } from "../src/draft/index.ts";
 import { testEnv } from "./helpers.ts";
 
 const OPTIONS: DraftOptions = { now: "2026-11-28T10:00:00.000Z", language: "en", quizName: "New quiz", roundName: (number) => `Round ${String(number)}` };
@@ -347,10 +347,25 @@ describe("pictures: only files of Wikimedia Commons, one media file per file", (
     expect(result.pictures).toEqual([{ id: city?.media?.id, title: "File:Paris.jpg", path: "rounds[0].questions[0].picture", place: { round: 1, question: 1 } }]);
   });
 
+  it("a Wikipedia article's title or address names its main picture; the same article is one file", () => {
+    const result = make({ name: "Q", rounds: [{ name: "R", questions: [
+      { q: "Who is this?", a: "Adele", picture: "Adele" },
+      { q: "Which tower?", a: "Eiffel", picture: "https://en.wikipedia.org/wiki/Eiffel_Tower" },
+      { q: "Again?", a: "Adele", answerPicture: "adele" },
+      { q: "Флаг?", a: "България", picture: "https://bg.wikipedia.org/wiki/%D0%A4%D0%BB%D0%B0%D0%B3" },
+    ] }] });
+    expect(result.quiz).toBeDefined();
+    expect(result.pictures.map((one) => `${one.wiki ?? "file"}:${one.title}`)).toEqual(["en:Adele", "en:Eiffel Tower", "bg:Флаг"]);
+    expect(result.quiz?.rounds[0]?.questions[2]?.answerMedia?.id).toBe(result.pictures[0]?.id);
+    expect(articleTitle("www.example.com/x.jpg")).toBeUndefined();
+    expect(articleTitle("Special:Random")).toBeUndefined();
+    expect(articleTitle("Star Wars: The Mandalorian")).toEqual({ wiki: "en", title: "Star Wars: The Mandalorian" });
+  });
+
   it("a name that is no Commons file stops the quiz with a message that says how to find one", () => {
     const result = make({ name: "Q", rounds: [{ name: "R", questions: [{ q: "?", a: "!", picture: "https://example.com/x.jpg" }] }] });
     expect(result.quiz).toBeUndefined();
-    expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} })).toContain("is not a file of Wikimedia Commons");
+    expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} })).toContain("is neither the title of an English Wikipedia article nor a file of Wikimedia Commons");
   });
 });
 
@@ -416,7 +431,8 @@ describe("the prompts with the person's choices", () => {
     expect(prompt).toContain("### Round type `safe`");
     expect(prompt).not.toContain("### Round type `pyramid`");
     expect(prompt).toContain("## Pictures");
-    expect(prompt).toContain("NEVER invent, guess, complete, translate or remember a file name");
+    expect(prompt).toContain("You do NOT need to open any web page for them.");
+    expect(prompt).toContain("NEVER invent or guess a file name.");
     expect(prompt).toContain('press "Постави" and "Направи куиза"');
     expect(newQuizPrompt({ ...wishes, pictures: false })).not.toContain("## Pictures");
   });
@@ -432,6 +448,10 @@ describe("the prompts with the person's choices", () => {
     expect(addQuestionsPrompt(quiz, round, { ...wishes, perRound: 8 })).toContain("REQUIRED: at least 2 of the 8 new questions have a picture");
     expect(addRoundsPrompt(quiz, { ...wishes, rounds: 2, perRound: 8 })).toContain("ONE of the 2 standard rounds is a picture round");
     expect(newQuizPrompt({ ...wishes, pictures: false })).not.toContain("REQUIRED");
+    expect(picturesNeeded({ target: "quiz", rounds: 3, perRound: 6 })).toBe(9);
+    expect(picturesNeeded({ target: "quiz", rounds: 1, perRound: 6 })).toBe(2);
+    expect(picturesNeeded({ target: "questions", rounds: 1, perRound: 8 })).toBe(2);
+    expect(picturesNeeded({ target: "quiz", rounds: 0, perRound: 6 })).toBe(0);
   });
 
   it("for more rounds and more questions, name what the quiz already has so nothing is asked twice", () => {

@@ -7,6 +7,7 @@ export * from "./check.ts";
 export * from "./check-prompt.ts";
 export * from "./convert.ts";
 export * from "./guide.ts";
+export { type PictureAsk, picturesNeeded } from "./guide-pictures.ts";
 export * from "./issue.ts";
 export * from "./pictures.ts";
 export * from "./read-text.ts";

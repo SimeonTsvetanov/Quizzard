@@ -4,7 +4,7 @@ This guide shows you how to run a quiz you made with **Quiz creator**: in Quizza
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/stage-dark.png">
-  <img src="../images/play-a-quiz/stage-light.png" alt="The stage with question 1/3 of round 1/2: Which river flows through Paris? Under it the control bar with the yellow Next button." width="640">
+  <img src="../images/play-a-quiz/stage-light.png" alt="The stage with question 1/3 of round 1/2: Which river flows through Paris? Under it the control bar with the Next button in the middle." width="640">
 </picture>
 
 ## Play in Quizzard
@@ -21,6 +21,8 @@ If first place is shared at the end, **A tie for first place** shows the teams t
 
 ## What the stage shows
 
+The stage follows the theme you chose in **Settings**: a calm night sky in the dark theme, warm paper in the light one. An exported quiz follows the light or dark setting of the device that opens it. Nothing on a slide has an outline around it: the question's number and the answer options are soft tiles, the round, the time and the points are plain words, and the timer is a thin ring. Green marks only the right answer.
+
 - **Where you are:** the question as "3/10" and the round as "Round 1/3", with the total dimmer.
 - **The timer:** seconds, or a clock such as "5:00" for a time over 99 seconds. A round's rules give whole minutes as minutes, for example "5 min per question".
 - **The answer:** each answer is one slide and one press of **Next**. The question stands at the top, smaller, and about a second later the answer comes in as the large text in the middle. The explanation shows in full under it; a long one is set smaller. If the question has a file with its answer (**Picture, audio or video with the answer (optional)**), that picture or clip takes the place of the question's own picture or clip.
@@ -30,13 +32,14 @@ If first place is shared at the end, **A tie for first place** shows the teams t
   <img src="../images/play-a-quiz/answer-light.png" alt="The answer slide of question 1/3: the question at the top, smaller, the answer The Seine large in the middle, and the explanation under it." width="640">
 </picture>
 
+- **Long texts:** a long question, answer or option is drawn smaller until it fits. The slide also keeps its parts apart — the top line, the question, the picture, the options and the explanation never cover each other — so nothing is cut off or hidden.
 - **The Quizzard logo:** large on the title and the final screen, small in a corner on the others. In an exported quiz the logo is a link to the Quizzard website, which opens in another tab.
 
 The screen stays awake while you play.
 
 ## Show pictures, audio and video
 
-A picture or a video is as large as the slide allows. To show it over the whole stage, select the picture, or the zoom button in the corner of the video, or press Z. Press Esc or Z to go back; a video keeps playing.
+A picture or a video is as large as the slide allows. A picture from Wikimedia Commons shows alone too: its author and licence are kept with the quiz and shown in the question's editor, under the file's name, not on the slide. To show it over the whole stage, select the picture, or the zoom button in the corner of the video, or press Z. Press Esc or Z to go back; a video keeps playing.
 
 A question with music plays its song by itself while the timer runs: pausing the timer rests it, and it stops when the time is up. The song plays from your own window, also when the audience window is open.
 
@@ -46,9 +49,9 @@ A clip that is longer than the time of its question plays from its start and sto
 
 ## Enter the scores
 
-After the answers of a round, the **Scores** screen lists all of them in short, for example "1 — A: Caterpillar", "2 — True", "3 — A cow". On a computer or TV the list stands beside the points of each team. On a phone the list comes first, and **Next** brings the points.
+After the answers of a round, the **Scores** screen lists all of them in short, for example "1 — A: Caterpillar", "2 — True", "3 — A cow". If the round shows all its answers at once (**Show the answers one by one** off), this screen is the only place they appear, and its title reads **Answers and scores**. On a computer or TV the list stands beside the points of each team; a long list is drawn smaller, so its last answers still show. On a phone the list comes first, and **Next** brings the points.
 
-Enter each team's points with the field or the plus and minus buttons. Next to them, **Points in this round** shows what each question gives. To correct a round later, select **Scores** in the control bar or press S: a table shows every team's points per round, and you can change any number.
+Enter each team's points with the field or the plus and minus buttons. On a computer or TV the teams stand in one column up to six teams, and in two columns from seven teams on. With many teams the rows get lower and the buttons smaller, so every team's name keeps its room. Next to them, **Points in this round** shows what each question gives. To correct a round later, select **Scores** in the control bar or press S: a table shows every team's points per round, and you can change any number.
 
 To start a break from the score screen, select **5 min**, **10 min** or **15 min** next to **Break**. During a break the stage shows the countdown, the standings so far and the answers of the round that ended. If the quiz has music, the break plays its songs one after the other from the first; pausing the break rests the music, and it stops when the break ends.
 
@@ -92,6 +95,8 @@ The same bar is under the stage and, when the audience window is open, under the
 Two keys have no button in the bar: P plays or pauses the clip, and Z enlarges the picture or video. On a phone the bar keeps **Back to the quiz**, **Back**, the timer, the main button and **Menu**; the other tools are in the menu. A presentation clicker works: it sends the Page keys.
 
 ## The menu
+
+The menu, the scores, the break and every question that asks you to confirm open in the same window: a rounded sheet over the blurred stage. A button that clears or removes something, such as **Start the game again**, is in red words, never a red block.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/menu-dark.png">

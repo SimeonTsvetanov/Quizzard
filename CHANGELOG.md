@@ -4,7 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
-## [0.39.6] - 2026-11-29
+## [0.40.0] - 2026-11-29
+### Added
+- **Pictures without browsing.** An assistant can name a picture by the title of a Wikipedia article ("Adele", "Eiffel Tower", "Flag of Japan"): Quizzard downloads that article's main picture from Wikimedia Commons by itself, only when its licence is free. Every assistant can do this — none has to open a web page — so a quiz with pictures no longer depends on the assistant browsing. A title that does not exist or has no free picture goes back to the assistant.
+- **Too few pictures?** When pictures were asked for and the answer has fewer than half of them, Quizzard says so and gives the assistant the numbers to fix — or **Make it as it is** takes the quiz anyway.
 ### Changed
 - **Make a quiz with AI:** "Pictures from Wikimedia Commons" is ticked from the start.
 - A quiz made with AI takes the language chosen in the form (Bulgarian when Quizzard is in Bulgarian, unless you change it), even if the assistant's answer names another. An answer pasted without copying the instructions first keeps its own language.

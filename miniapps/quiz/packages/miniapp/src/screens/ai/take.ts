@@ -2,7 +2,7 @@
 // text, fetching the pictures it names, the rules text of special rounds, a free quiz name, and keeping the
 // fetched files. A job that is stopped (its window closed) changes nothing.
 import type { MediaEntry, Round } from "@simeonts/quizzard-quiz-core";
-import { type DraftIssue, type PendingPicture, readPasted } from "@simeonts/quizzard-quiz-core/draft";
+import { type DraftIssue, type PendingPicture, type QuizWishes, picturesNeeded, readPasted } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import { givenRules } from "../round-rules.ts";
 import { fetchPictures } from "./pictures.ts";
@@ -76,4 +76,17 @@ export async function keepFiles(app: App, quizId: string, files: ReadonlyMap<str
 /** The media list with the fetched pictures added. */
 export function withFetched(media: readonly MediaEntry[], fetched: Fetched, add: (list: readonly MediaEntry[], entry: MediaEntry) => readonly MediaEntry[]): readonly MediaEntry[] {
   return fetched.entries.reduce<readonly MediaEntry[]>((list, entry) => add(list, entry), media);
+}
+
+/**
+ * Too few pictures for what the instructions asked (fewer than half the number they required): the issue that
+ * says so, for the assistant — or nothing when pictures were not asked, or the person takes the answer as it is.
+ * @param asked - the choices the instructions went out with; `undefined` when none went out from this window
+ * @param target - what was asked for
+ * @param found - pictures the answer names
+ */
+export function pictureShortfall(asked: QuizWishes | undefined, target: "quiz" | "rounds" | "questions", found: number): DraftIssue | undefined {
+  if (asked?.pictures !== true) return undefined;
+  const needed = picturesNeeded({ target, rounds: asked.rounds, perRound: asked.perRound });
+  return found * 2 < needed ? { level: "error", path: "", code: "pictures-missing", values: { found, needed } } : undefined;
 }

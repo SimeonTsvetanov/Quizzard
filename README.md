@@ -6,7 +6,7 @@
 
 ### The Quiz Toolkit
 
-Free tools for pub quizzes and game nights — a **quiz maker** that plays on a big screen, **random teams**, a **score keeper** and a **team answer sheet**.<br />
+Free tools for pub quizzes and game nights — a **quiz maker** that plays on a big screen (write the quiz yourself or let your own AI assistant write it), **random teams**, a **score keeper** and a **team answer sheet**.<br />
 Works offline, needs no account, and everything you enter stays on your device.
 
 <p>
@@ -84,8 +84,9 @@ Your team's sheet at a pub quiz, instead of paper. Write the answers of each rou
 Build your own quiz night and run it from the same app.
 
 - **Make it:** rounds and questions with open, multiple-choice or true/false answers; pictures, audio and video; cut and shrink a clip on the device while you add it; a picture or a clip shown with the answer; music under the questions — one song each, or a whole folder handed out over the quiz; time and points per round or per question; a live preview of every slide. The questions stay blurred until you ask to see them.
+- **Or let AI write it:** **Make a quiz with AI** is a short form — topic, who plays, difficulty, language, rounds, questions, time, points, kinds of answer and special rounds. Pick ChatGPT, Gemini, Claude or another assistant once; one press (**Copy and open ChatGPT**, for example) copies the instructions and opens it, and you paste its answer back. Quizzard checks the answer, lists what must be fixed in words you can copy back to the assistant, and makes the quiz in the language chosen in the form. **Pictures from Wikimedia Commons** is ticked from the start: with two or more standard rounds, one of them is all picture questions and about one in four of the other questions gets a picture too. Quizzard downloads each one and keeps its author and licence in the question's editor. In a quiz, **Write rounds with AI** and **Write questions with AI** add to what you have (**Undo** takes them away), and **Check the answers with AI** lists the answers your assistant doubts. On Android, with Quizzard installed, **Share** the assistant's answer to Quizzard. Quizzard sends nothing to any AI service: you carry the text.
 - **Round kinds:** *Standard*, *Golden pyramid* (4 questions that ask for 1, 2, 3 and 4 answers — 10 points), *Safe* (5 one-digit answers that open a vault, with a bonus for the full code), *Make the quizmaster laugh* (one ready-made screen: every team tells a joke; the two funniest score) and *Free game* (your own task — draw, build, sing — with a timer and points).
-- **Play it:** a stage for the big screen with a timer, the answers of each round — one by one or all at once, as the round is set — points entry, standings and a break with music; questions that follow by themselves, clips that start with their timer; an audience window with a host panel beside it (timer, break, scores, your notes); the stage in English or Bulgarian, whatever the quiz's language.
+- **Play it:** a calm stage for the big screen, dark or light as your theme, where long texts are drawn smaller so nothing on a slide overlaps; a timer, the answers of each round — one by one or all at once, as the round is set — points entry with every team's name in view (one column of teams, two from seven teams on a wide screen), standings and a break with music; questions that follow by themselves, clips that start with their timer; an audience window with a host panel beside it (timer, break, scores, your notes); the stage in English or Bulgarian, whatever the quiz's language.
 - **Take it with you:** export the quiz as one HTML file that plays offline in any browser, or save it as a quiz file to move it to another device.
 
 ## Why people use it
@@ -121,7 +122,7 @@ The user guide lives in [`docs/`](docs/index.md) and is mirrored to the reposito
 - [Make random teams](docs/how-to/make-teams.md)
 - [Keep score](docs/how-to/keep-score.md)
 - [Use the answer sheet](docs/how-to/use-the-answer-sheet.md)
-- [Make a quiz](docs/how-to/make-a-quiz.md)
+- [Make a quiz](docs/how-to/make-a-quiz.md) — by hand or with your own AI assistant
 - [Play a quiz](docs/how-to/play-a-quiz.md)
 - [Install the app](docs/how-to/install-the-app.md)
 - [Change the language and theme](docs/how-to/change-language-and-theme.md)
@@ -147,6 +148,7 @@ flowchart LR
   Sheet --- A[("quizzard-sheet")]
   Quiz --- Q[("quizzard-quiz<br/>IndexedDB")]
   Quiz -->|export| File["one HTML file<br/>plays offline"]
+  Quiz -.->|"pictures an AI answer names"| Commons["Wikimedia Commons"]
 ```
 
 - **TypeScript, strict.** Vite, pnpm workspace, no backend, hosted on GitHub Pages.
@@ -180,7 +182,8 @@ Node 24 and pnpm (via Corepack). Contributor notes for people and coding agents 
 
 ## Privacy
 
-Runs in your browser — what you enter never leaves your device. No accounts, no tracking, no cookies.
+Runs in your browser — what you enter never leaves your device unless you share it yourself. No accounts, no tracking, no cookies.
+**Make a quiz with AI** contacts no AI service: you copy the instructions to your assistant and paste its answer back. Only the pictures that answer names are downloaded from Wikimedia Commons.
 Details: [Privacy](https://simeontsvetanov.github.io/Quizzard/privacy/) · [Security policy](SECURITY.md).
 
 ## Support

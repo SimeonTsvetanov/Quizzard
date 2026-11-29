@@ -1,14 +1,18 @@
-// Pictures of a draft (guide.ts, "Pictures"): an assistant names a file of Wikimedia Commons — the only
-// source, so every picture is free to use and carries its author and licence — and Quizzard fetches it
-// itself (the creator's ai/pictures.ts). Here: what counts as a Commons file name, and the list of
-// pictures a converted draft still waits for.
+// Pictures of a draft (guide.ts, "Pictures"): an assistant names a Wikipedia article whose main picture shows
+// the subject ("Eiffel Tower"), or an exact file of Wikimedia Commons. Either way the picture is a Commons
+// file — free to use, with its author and licence — and Quizzard fetches it itself (the creator's
+// ai/pictures.ts): an article's main picture is taken only when its licence is free. No assistant needs to
+// open a web page for it (Moni 2026-11-29: Gemini left every picture out rather than browse). Here: what
+// counts as a file name or an article title, and the list of pictures a converted draft still waits for.
 
 /** A picture a converted draft points at and the creator must still fetch. */
 export interface PendingPicture {
   /** The media id the question already points at. */
   readonly id: string;
-  /** The file's title on Commons, `File:…` with spaces. */
+  /** The file's title on Commons, `File:…` with spaces — or, with `wiki`, the title of a Wikipedia article. */
   readonly title: string;
+  /** The Wikipedia ("en", "bg") of an article whose main picture is meant; absent for a Commons file. */
+  readonly wiki?: string;
   /** Where in the draft it was named, for the issue when it cannot be fetched. */
   readonly path: string;
   /** `round` and `question` of the place (from 1), for the issue's words. */
@@ -59,4 +63,30 @@ export function commonsTitle(value: string): string | undefined {
     if (part !== undefined) return asTitle(decoded(part.replace(/\+/g, " ")));
   }
   return /^[a-z]+:\/\//i.test(text) ? undefined : asTitle(text);
+}
+
+/** The Wikipedias whose articles' main pictures can be fetched (the app's connect-src lists their hosts). */
+export const PICTURE_WIKIS = ["en", "bg"] as const;
+
+/** An article page of one of those Wikipedias: `https://en.wikipedia.org/wiki/Eiffel_Tower`. */
+const ARTICLE_PAGE = /^https?:\/\/(en|bg)\.(?:m\.)?wikipedia\.org\/wiki\/([^?#]+)/i;
+
+/** Longest article title MediaWiki allows, in characters. */
+const TITLE_MAX = 255;
+
+/**
+ * The Wikipedia article a draft's picture names, when it names no Commons file: a title as the article has it
+ * ("Eiffel Tower", "Flag of Japan", "Adele") — English Wikipedia unless an article's address says otherwise;
+ * `undefined` for an address elsewhere or text that cannot be a title. Whether the article exists and has a free
+ * main picture is for Wikipedia to say.
+ * @param value - what the draft holds
+ */
+export function articleTitle(value: string): { readonly wiki: string; readonly title: string } | undefined {
+  const written = value.trim();
+  const page = ARTICLE_PAGE.exec(written);
+  const raw = page ? decoded(page[2] ?? "") : written;
+  if (!page && /^[a-z]+:\/\/|^www\.|\.(?:org|com|net)\//i.test(written)) return undefined;
+  const title = raw.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+  if (title === "" || title.length > TITLE_MAX || /[#<>[\]|{}\n]/.test(title) || /^(?:file|image|файл|special):/i.test(title)) return undefined;
+  return { wiki: (page?.[1] ?? "en").toLowerCase(), title: `${title.charAt(0).toUpperCase()}${title.slice(1)}` };
 }

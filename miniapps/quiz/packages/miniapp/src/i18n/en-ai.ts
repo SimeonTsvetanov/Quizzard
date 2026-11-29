@@ -76,6 +76,8 @@ export const enAi = {
     problems_one: "{{count}} thing must be fixed first",
     problems_other: "{{count}} things must be fixed first",
     problemsText: "Send this list to your assistant — it will answer with a corrected version. Then press “Paste” above: the new answer takes the place of the old one.",
+    problemsTextAsIs: "Send this to your assistant and paste its new answer above — or take the quiz as it is.",
+    asIs: "Make it as it is",
     copyProblems: "Copy for the assistant",
     problemsCopied: "Copied — paste it into your assistant",
     added: "“{{name}}” is in your quizzes. Check its answers before you play.",

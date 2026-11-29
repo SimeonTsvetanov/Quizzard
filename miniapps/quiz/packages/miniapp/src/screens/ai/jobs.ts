@@ -8,7 +8,7 @@ import { type QuizWishes, addQuestionsPrompt, addRoundsPrompt, fromDraft, newQui
 import type { App } from "../../app/state.ts";
 import { offerUndo } from "../common.ts";
 import { wishForm } from "./form.ts";
-import { draftOptions, freeName, keepFiles, pasted, pictures, withFetched, withRules } from "./take.ts";
+import { draftOptions, freeName, keepFiles, pasted, pictureShortfall, pictures, withFetched, withRules } from "./take.ts";
 import type { AiJob, AiWindow } from "./window.ts";
 
 /** Most rounds in a quiz and questions in a round (core model limits). */
@@ -46,8 +46,10 @@ async function storeNew(app: App, window: AiWindow, quiz: Quiz, entries: readonl
 export function newQuizJob(app: App, say: AiWindow["say"]): AiJob {
   const { t } = app;
   const form = wishForm(app, "quiz", app.lang === "bg" ? "bg" : "en", { rounds: 10, questions: MAX_QUESTIONS }, say);
-  // The language the instructions went out with, once they did: the person chose it, so it wins over the answer's.
-  let asked: "en" | "bg" | undefined;
+  // The choices the instructions went out with, once they did: their language wins over the answer's, and their
+  // pictures are counted. "As it is" takes an answer with too few pictures all the same.
+  let asked: QuizWishes | undefined;
+  let isAsIs = false;
   return {
     title: t("ai.open"),
     intro: t("ai.intro"),
@@ -55,7 +57,7 @@ export function newQuizJob(app: App, say: AiWindow["say"]): AiJob {
     form,
     prompt: () => {
       const wishes = form.wishes();
-      asked = wishes.language;
+      asked = wishes;
       return newQuizPrompt(wishes);
     },
     refusal: () => nothingChosen(app, form.wishes()),
@@ -69,6 +71,11 @@ export function newQuizJob(app: App, say: AiWindow["say"]): AiJob {
         window.showProblems(result.issues);
         return;
       }
+      const short = isAsIs ? undefined : pictureShortfall(asked, "quiz", result.pictures.length);
+      if (short) {
+        window.showProblems([short], () => { isAsIs = true; });
+        return;
+      }
       const fetched = await pictures(app, window, result.pictures, 0);
       if (!fetched) return;
       if (fetched.issues.length > 0) {
@@ -77,7 +84,7 @@ export function newQuizJob(app: App, say: AiWindow["say"]): AiJob {
       }
       // The language the instructions asked for wins over what the assistant wrote; an answer pasted without
       // them (shared, or from elsewhere) keeps its own.
-      const language = asked ?? result.quiz.language;
+      const language = asked?.language ?? result.quiz.language;
       const rounds = await withRules(app, result.quiz.rounds, language);
       await storeNew(app, window, { ...result.quiz, language, rounds, name: freeName(app, result.quiz.name) }, fetched.entries, fetched.files, result.issues.length);
     },
@@ -104,12 +111,17 @@ export function addRoundsJob(app: App, quiz: Quiz, say: AiWindow["say"]): AiJob 
   const language = quiz.language === "bg" ? "bg" : "en";
   const room = (): number => MAX_ROUNDS - (app.current?.quiz ?? quiz).rounds.length;
   const form = wishForm(app, "rounds", language, { rounds: room(), questions: MAX_QUESTIONS }, say);
+  let asked: QuizWishes | undefined;
+  let isAsIs = false;
   return {
     title: t("ai.addRounds"),
     intro: t("ai.introRounds", { name: quiz.name }),
     target: "rounds",
     form,
-    prompt: () => addRoundsPrompt(app.current?.quiz ?? quiz, { ...form.wishes(), language }),
+    prompt: () => {
+      asked = { ...form.wishes(), language };
+      return addRoundsPrompt(app.current?.quiz ?? quiz, asked);
+    },
     refusal: () => {
       const wishes = form.wishes();
       const left = room();
@@ -125,6 +137,11 @@ export function addRoundsJob(app: App, quiz: Quiz, say: AiWindow["say"]): AiJob 
       const result = roundsFromDraft(draft, now.quiz, draftOptions(app), app.env);
       if (!result.rounds) {
         window.showProblems(result.issues);
+        return;
+      }
+      const short = isAsIs ? undefined : pictureShortfall(asked, "rounds", result.pictures.length);
+      if (short) {
+        window.showProblems([short], () => { isAsIs = true; });
         return;
       }
       const fetched = await pictures(app, window, result.pictures, usedMediaBytes(now.quiz, now.media));
@@ -159,12 +176,17 @@ export function addQuestionsJob(app: App, quiz: Quiz, round: Round, say: AiWindo
   const language = quiz.language === "bg" ? "bg" : "en";
   const current = (): Round => app.current?.quiz.rounds.find((one) => one.id === round.id) ?? round;
   const form = wishForm(app, "questions", language, { rounds: 0, questions: MAX_QUESTIONS - round.questions.length }, say);
+  let asked: QuizWishes | undefined;
+  let isAsIs = false;
   return {
     title: t("ai.addQuestions"),
     intro: t("ai.introQuestions", { name: round.name }),
     target: "questions",
     form,
-    prompt: () => addQuestionsPrompt(app.current?.quiz ?? quiz, current(), { ...form.wishes(), language, rounds: 1 }),
+    prompt: () => {
+      asked = { ...form.wishes(), language, rounds: 1 };
+      return addQuestionsPrompt(app.current?.quiz ?? quiz, current(), asked);
+    },
     refusal: () => (current().questions.length >= MAX_QUESTIONS ? t("ai.roundFull", { max: MAX_QUESTIONS }) : null),
     last: { kind: "questions", quizId: quiz.id, roundId: round.id },
     make: t("ai.makeQuestions"),
@@ -175,6 +197,11 @@ export function addQuestionsJob(app: App, quiz: Quiz, round: Round, say: AiWindo
       const result = questionsFromDraft(draft, current(), app.env);
       if (!result.questions) {
         window.showProblems(result.issues);
+        return;
+      }
+      const short = isAsIs ? undefined : pictureShortfall(asked, "questions", result.pictures.length);
+      if (short) {
+        window.showProblems([short], () => { isAsIs = true; });
         return;
       }
       const fetched = await pictures(app, window, result.pictures, usedMediaBytes(now.quiz, now.media));

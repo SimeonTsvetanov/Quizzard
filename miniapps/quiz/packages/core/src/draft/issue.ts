@@ -28,6 +28,8 @@ export type DraftCode =
   | "picture-not-commons"
   | "picture-not-found"
   | "picture-not-image"
+  | "picture-no-article"
+  | "pictures-missing"
   | "name-missing"
   | "list-too-long"
   | "field-ignored"
@@ -94,9 +96,11 @@ const EN: IssueWords = {
     "accepted-too-few": "Answers this Golden pyramid question asks for: {needed}, so \"accepted\" must list at least that many; it lists {found}.",
     "digit-invalid": "A Safe question is answered with one digit. Set \"digit\" to a whole number from 0 to 9.",
     "task-no-text": "A free game needs its task. Put what the teams must do in \"text\".",
-    "picture-not-commons": "\"{value}\" is not a file of Wikimedia Commons. Give the exact file name from commons.wikimedia.org (\"File:….jpg\"), or leave the picture out.",
-    "picture-not-found": "There is no file \"{title}\" on Wikimedia Commons. Open commons.wikimedia.org, find a picture that exists and copy its exact file name — never guess one. If you cannot open the site, leave the picture out.",
+    "picture-not-commons": "\"{value}\" is neither the title of an English Wikipedia article nor a file of Wikimedia Commons. Write the article's exact title (\"Eiffel Tower\"), or leave the picture out.",
+    "picture-not-found": "There is no file \"{title}\" on Wikimedia Commons. Give the exact title of a Wikipedia article whose main picture shows it instead (\"Eiffel Tower\") — never guess a file name.",
     "picture-not-image": "\"{title}\" on Wikimedia Commons is not a picture Quizzard can show. Choose a photo or a drawing (JPEG, PNG, WebP or GIF).",
+    "picture-no-article": "Wikipedia ({wiki}) has no article \"{title}\" with a free main picture. Give the exact title of another article whose main picture shows it (a person, a place, a flag, an animal…) — album covers, film posters and logos are not free.",
+    "pictures-missing": "The person asked for pictures and the quiz has {found}. At least {needed} questions need one (one standard round all of pictures, about one in four of the others): add them as the section Pictures says.",
     "name-missing": "The name was missing; \"{used}\" was used.",
     "list-too-long": "Entries a list may have: {max}; only the first {max} were kept.",
     "field-ignored": "\"{field}\" is not used in a \"{type}\" round and was left out.",
@@ -135,9 +139,11 @@ const BG: IssueWords = {
     "accepted-too-few": "Отговори, които този въпрос от Златната пирамида иска: {needed}, затова \"accepted\" трябва да изброи поне толкова; изброява {found}.",
     "digit-invalid": "На въпрос от Сейфа се отговаря с една цифра. Сложи в \"digit\" цяло число от 0 до 9.",
     "task-no-text": "Свободната игра има нужда от задача. Напиши в \"text\" какво правят отборите.",
-    "picture-not-commons": "\"{value}\" не е файл от Wikimedia Commons. Дай точното име на файла от commons.wikimedia.org (\"File:….jpg\") или махни снимката.",
-    "picture-not-found": "В Wikimedia Commons няма файл \"{title}\". Отвори commons.wikimedia.org, намери снимка, която съществува, и копирай точното ѝ име — никога не го измисляй. Ако не можеш да отвориш сайта, махни снимката.",
+    "picture-not-commons": "\"{value}\" не е нито заглавие на статия от английската Уикипедия, нито файл от Wikimedia Commons. Напиши точното заглавие на статията (\"Eiffel Tower\") или махни снимката.",
+    "picture-not-found": "В Wikimedia Commons няма файл \"{title}\". Вместо това дай точното заглавие на статия от Уикипедия, чиято главна снимка го показва (\"Eiffel Tower\") — никога не измисляй име на файл.",
     "picture-not-image": "\"{title}\" в Wikimedia Commons не е изображение, което Quizzard може да покаже. Избери снимка или рисунка (JPEG, PNG, WebP или GIF).",
+    "picture-no-article": "В Уикипедия ({wiki}) няма статия \"{title}\" със свободна главна снимка. Дай точното заглавие на друга статия, чиято главна снимка го показва (човек, място, знаме, животно…) — обложки на албуми, плакати на филми и логота не са свободни.",
+    "pictures-missing": "Човекът поиска снимки, а в куиза има {found}. Поне {needed} въпроса трябва да имат снимка (един обикновен рунд изцяло от снимки, около един от четири от останалите): добави ги, както казва разделът Pictures.",
     "name-missing": "Липсваше име; използвано е \"{used}\".",
     "list-too-long": "Записи, които един списък може да има: {max}; запазени са първите {max}.",
     "field-ignored": "\"{field}\" не се използва в рунд от вида \"{type}\" и е пропуснато.",

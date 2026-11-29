@@ -18,7 +18,7 @@ The following image shows **Settings** with **Your data**, **Storage**, **Export
 1. Go to **Menu** > **Settings**.
 2. Under **Storage**, select **Export my data**.
 
-Your browser saves a file named `quizzard-data-` followed by the date and `.json`, for example `quizzard-data-2026-11-23.json`. The file holds the settings of Quizzard (theme, background and language) and the data of every tool: your list of names and number of teams, the Scores game and its history, the Answer sheet game, and the Quiz creator's games in progress and choice of cards or list. The quizzes themselves are not in it.
+Your browser saves a file named `quizzard-data-` followed by the date and `.json`, for example `quizzard-data-2026-11-23.json`. The file holds the settings of Quizzard (theme, background and language) and the data of every tool: your list of names and number of teams, the Scores game and its history, the Answer sheet game, and the Quiz creator's games in progress, choice of cards or list, and your last choices in the AI windows with the assistant you picked. The quizzes themselves are not in it.
 
 ## Restore your data
 

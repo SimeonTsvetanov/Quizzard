@@ -1,6 +1,6 @@
 # Quizzard user documentation
 
-Quizzard is a free toolkit for pub quizzes and game nights. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quiz creator** makes a quiz with rounds, pictures, audio and video and plays it on a big screen. Quizzard runs in your browser, works offline, needs no account and keeps your data on your device. Open it at [simeontsvetanov.github.io/Quizzard](https://simeontsvetanov.github.io/Quizzard/).
+Quizzard is a free toolkit for pub quizzes and game nights. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quiz creator** makes a quiz with rounds, pictures, audio and video — by hand or with your own AI assistant — and plays it on a big screen. Quizzard runs in your browser, works offline, needs no account and keeps your data on your device. Open it at [simeontsvetanov.github.io/Quizzard](https://simeontsvetanov.github.io/Quizzard/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/home-dark.png">
@@ -14,9 +14,9 @@ The following guides each cover one task:
 - [Make teams](how-to/make-teams.md) — type or paste names, choose how many teams, shuffle again, copy or share the result.
 - [Keep score](how-to/keep-score.md) — add players, change scores, read the leaderboard and share it as text.
 - [Use the answer sheet](how-to/use-the-answer-sheet.md) — write your team's answers, mark them and count the points round by round.
-- [Make a quiz](how-to/make-a-quiz.md) — name it, add rounds of five kinds and questions with pictures, audio and video, cut a clip, save and print it.
+- [Make a quiz](how-to/make-a-quiz.md) — let your AI assistant write it, or name it, add rounds of five kinds and questions with pictures, audio and video, cut a clip, save and print it.
 - [Play a quiz](how-to/play-a-quiz.md) — run it in Quizzard, on a TV from one file, or from a host panel with a window for the audience.
-- [Install the app](how-to/install-the-app.md) — open Quizzard like an app, with shortcuts to the tools and without internet.
+- [Install the app](how-to/install-the-app.md) — open Quizzard like an app, with shortcuts to the tools, without internet, and as a place to share an assistant's answer to on Android.
 - [Back up and move your data](how-to/back-up-and-move-your-data.md) — save everything to one file, load it on another device or delete it.
 - [Change the language and theme](how-to/change-language-and-theme.md) — switch between English and Български, and between light and dark.
 

@@ -27,7 +27,7 @@ The buttons on a quiz's card rename it, make a copy or delete it. A deleted quiz
 Your own assistant — ChatGPT, Gemini, Claude or another — can write the questions. Quizzard does not talk to it: you carry a text to the assistant and its answer back.
 
 1. In **Your quizzes**, select **Make a quiz with AI**.
-2. Under **What do you want?**, choose the topic, who plays, the difficulty, the language, the number of rounds and questions, the time and points, the kinds of answer and the special rounds. The **ⓘ** beside a special round says what it is. Your choices are kept for the next time.
+2. Under **What do you want?**, choose the topic, who plays, the difficulty, the language, the number of rounds and questions, the time and points, the kinds of answer and the special rounds. The **ⓘ** beside a special round says what it is. **Language of the questions** starts as the language of the app, and **Pictures from Wikimedia Commons** is ticked to start with. Your choices are kept for the next time, except the name and the language of the quiz.
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/ai-dark.png">
      <img src="../images/make-a-quiz/ai-light.png" alt="Make a quiz with AI on a phone: the special rounds, Safe ticked with its ⓘ open, and the tick Pictures from Wikimedia Commons." width="390">
@@ -38,13 +38,17 @@ Your own assistant — ChatGPT, Gemini, Claude or another — can write the ques
 
 The quiz opens, ready to edit and play. The assistant writes text questions (open answer, multiple choice, true / false) and the rounds Golden pyramid, Safe, Make the quizmaster laugh and Free game.
 
+The quiz is in the language you chose in the form, even if the assistant's answer names another. This holds when you copied or shared the instructions from the same window. An answer that comes without them, for example one shared to Quizzard from another app, keeps its own language.
+
 If something in the answer does not fit, Quizzard lists what must be fixed, in the language of the app. Select **Copy for the assistant**, paste the list into the chat, and paste the corrected answer back: **Paste** puts it in place of the old one.
 
 Check the answers before you play: an assistant can get a fact wrong.
 
 ### Pictures from Wikimedia Commons
 
-Tick **Pictures from Wikimedia Commons** and the assistant makes one standard round all of pictures and gives about one in four of the other questions a picture too, with the question or with its answer — only files of [Wikimedia Commons](https://commons.wikimedia.org/), which are free to use. Quizzard downloads each one, makes it the right size and keeps its author and licence, which the question's editor shows under the file name (the slide shows the picture alone). A file name that does not exist on Commons is listed as a problem for the assistant to fix, so a made-up picture never gets in. This works with an assistant that can open web pages; downloading needs an internet connection.
+**Pictures from Wikimedia Commons** is ticked to start with; untick it for a quiz without pictures. With the tick and two or more standard rounds, the assistant makes one standard round all of pictures and gives about one in four of the other questions a picture too, with the question or with its answer. With one standard round, about one in three of its questions gets a picture. **Write rounds with AI** and **Write questions with AI** ask for pictures in the same way.
+
+The assistant uses only files of [Wikimedia Commons](https://commons.wikimedia.org/), which are free to use. Quizzard downloads each one, makes it the right size and keeps its author and licence, which the question's editor shows under the file name (the slide shows the picture alone). A file name that does not exist on Commons is listed as a problem for the assistant to fix, so a made-up picture never gets in. This works with an assistant that can open web pages; downloading needs an internet connection.
 
 ### More rounds, more questions, a check of the answers
 

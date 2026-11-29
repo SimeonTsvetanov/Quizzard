@@ -33,7 +33,7 @@ The following options are in **Settings**, in the order of the window.
 |---|---|---|---|
 | **Theme** | Sets the colours of Quizzard. | **System**, **Light**, **Dark** | **System** (follows your device) |
 | **Background** | Behind every screen: a starry night sky in the dark theme and soft mountains under abstract clouds in the light theme, moving slowly; **Simple** is a quiet glow. Nothing moves when your device asks for reduced motion. | **Animated**, **Simple** | **Animated** |
-| **Language** | Sets the language of Quizzard, its tools and **Help**. | **English**, **Български** | **English** |
+| **Language** | Sets the language of Quizzard, its tools and **Help**. A quiz you create, also with AI, starts in this language; what an assistant's answer must fix is listed in it too. | **English**, **Български** | **English** |
 | **Your data** | Lists the data each tool and Quizzard itself saved, with its size. **Clear** deletes the data of one tool, after you confirm; for **Quiz creator** that is every quiz with its pictures, audio and video. Shows **Nothing saved** for an empty tool. | **Teams**, **Scores**, **Answer sheet**, **Quiz creator**, **Quizzard settings** | — |
 | **Space used** | The space the browser reports for this website, including the offline copy. It is not the size of your data. | — | — |
 | **Kept permanently** | Whether the browser promises not to clear Quizzard's data when space runs low. | **Yes ✓**, **Not yet** | **Not yet** |

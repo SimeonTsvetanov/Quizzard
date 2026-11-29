@@ -9,7 +9,7 @@ This guide shows you how to split a group of people into fair random teams with 
 3. Under **Teams**, select **+** or **−** until the number you want shows. The choice is 2 to 10 teams.
 4. Select **Generate teams**.
 
-The **Your teams** list shows each team with its number of members, and a line such as "3 teams are ready". Team sizes differ by at most one person, and the bigger teams come first. Every possible split is equally likely.
+The **Your teams** list shows each team with its number of members, such as "3 members", and a line such as "3 teams are ready". Team sizes differ by at most one person, and the bigger teams come first. Every possible split is equally likely.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/teams-result-dark.png">

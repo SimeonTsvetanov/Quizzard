@@ -8,7 +8,7 @@ import { type Env, defaultEnv } from "../ops.ts";
 import type { RoundKind } from "../rounds/round-kind.ts";
 import { digitAnswer, listAnswer, standardAnswer } from "./answers.ts";
 import type { DraftIssue } from "./issue.ts";
-import { type PendingPicture, commonsTitle } from "./pictures.ts";
+import { type PendingPicture, articleTitle, commonsTitle } from "./pictures.ts";
 import { type Raw, type Reader, isRaw, listOf, note, numberOf, pick, textOf } from "./reader.ts";
 
 /** The languages a quiz can be played in. */
@@ -93,21 +93,24 @@ function extras(job: RoundJob, raw: Raw, path: string): Partial<Question> {
 const PICTURE = ["picture", "image", "photo"];
 const ANSWER_PICTURE = ["answerPicture", "answerImage", "answerPhoto"];
 
-/** The media id of a picture a draft names, the same one for the same file; `undefined` (and an error) for a name that is no Commons file. */
+/** The media id of a picture a draft names (a Commons file or a Wikipedia article), the same one for the same name; `undefined` (and an error) for anything else. */
 function pictureRef(job: RoundJob, reader: Reader, value: unknown, path: string): { readonly id: string } | undefined {
   if (value === undefined || value === null || value === "") return undefined;
-  const title = typeof value === "string" ? commonsTitle(value) : undefined;
+  const file = typeof value === "string" ? commonsTitle(value) : undefined;
+  const article = typeof value === "string" && file === undefined ? articleTitle(value) : undefined;
+  const title = file ?? article?.title;
   if (title === undefined) {
     note(reader, "error", path, "picture-not-commons", { value: typeof value === "string" ? value : JSON.stringify(value) });
     return undefined;
   }
-  const known = job.pictures.byTitle.get(title);
+  const key = article ? `${article.wiki}:${title}` : title;
+  const known = job.pictures.byTitle.get(key);
   if (known !== undefined) return { id: known };
   const id = job.env.ids();
-  job.pictures.byTitle.set(title, id);
+  job.pictures.byTitle.set(key, id);
   const place: Record<string, number> = {};
-  for (const [key, number] of Object.entries(reader.place)) if (typeof number === "number") place[key] = number;
-  job.pictures.list.push({ id, title, path, place });
+  for (const [name, number] of Object.entries(reader.place)) if (typeof number === "number") place[name] = number;
+  job.pictures.list.push({ id, title, path, place, ...(article ? { wiki: article.wiki } : {}) });
   return { id };
 }
 

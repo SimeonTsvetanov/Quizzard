@@ -44,6 +44,11 @@ async function onlyCopy(page: Page): Promise<void> {
   await dialog(page).locator('[data-ai-assistant="other"]').click();
 }
 
+/** Unticks the pictures (ticked from the start): the answers these tests paste have none. */
+async function noPictures(page: Page): Promise<void> {
+  await dialog(page).locator("[data-ai-pictures]").uncheck();
+}
+
 /** Answers Wikimedia Commons: the files of `known` exist (a picture each), every other name is missing. */
 async function fakeCommons(page: Page, known: readonly string[]): Promise<{ readonly asked: string[] }> {
   const asked: string[] = [];
@@ -116,6 +121,7 @@ test.describe("AI windows", () => {
     await openNew(page);
     await expect(dialog(page).locator("[data-ai-pictures]")).toBeChecked();
     await dialog(page).locator("[data-ai-language]").selectOption("bg");
+    await noPictures(page);
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Language of the questions: Bulgarian ("bg")');
@@ -150,6 +156,43 @@ test.describe("AI windows", () => {
     await root(page).locator('[data-focus^="round:"]').first().click();
     await root(page).locator('[data-focus^="question:"]').first().click();
     await expect(root(page).locator("[data-media-credit]")).toHaveText("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons");
+  });
+
+  test("a Wikipedia article's title brings its main picture; a title without one goes back to the assistant", async ({ page }) => {
+    const asked: string[] = [];
+    await page.route("https://en.wikipedia.org/w/api.php**", async (route) => {
+      const titles = (new URL(route.request().url()).searchParams.get("titles") ?? "").split("|");
+      asked.push(...titles);
+      const pages = titles.map((title) => (title === "Adele" ? { title, pageimage: "Adele_2016.jpg" } : { title, missing: true }));
+      await route.fulfill({ json: { query: { pages } }, headers: { "access-control-allow-origin": "*" } });
+    });
+    await fakeCommons(page, ["File:Adele 2016.jpg"]);
+    await openNew(page);
+    const draft = { name: "Singers", rounds: [{ name: "R", questions: [{ q: "Who is this?", a: "Adele", picture: "Adele" }, { q: "And this?", a: "Nobody", picture: "Made Up Singer" }] }] };
+    await field(page).fill(fence(draft));
+    await make(page).click();
+    await expect(dialog(page).locator("[data-ai-problems] li")).toHaveText([/^Round 1, question 2: Wikipedia \(en\) has no article "Made Up Singer" with a free main picture\./]);
+    expect(asked).toEqual(["Adele", "Made Up Singer"]);
+    draft.rounds[0]?.questions.splice(1, 1);
+    await field(page).fill(fence(draft));
+    await make(page).click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    const made = (await files(page)).find((one) => one.quiz.name === "Singers");
+    expect(made?.media[0]?.credit).toBe("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons");
+  });
+
+  test("pictures asked but the answer has too few: the window says so, and the quiz can still be made as it is", async ({ page }) => {
+    await openNew(page);
+    await expect(dialog(page).locator("[data-ai-pictures]")).toBeChecked();
+    await onlyCopy(page);
+    await dialog(page).locator("[data-ai-copy]").click();
+    await field(page).fill(fence({ ...DRAFT, name: "No pictures" }));
+    await make(page).click();
+    const problems = dialog(page).locator("[data-ai-problems]");
+    await expect(problems.locator("li")).toHaveText([/^The person asked for pictures and the quiz has 0\. At least \d+ questions need one/]);
+    await problems.locator("[data-ai-as-is]").click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    expect((await files(page)).some((one) => one.quiz.name === "No pictures")).toBe(true);
   });
 
   test("no connection: the pictures cannot be fetched, the window says so and nothing is made", async ({ page }) => {
@@ -214,6 +257,7 @@ test.describe("AI windows", () => {
   test("rounds added with AI come after the quiz's own, the prompt names what it has, and Undo takes them away", async ({ page }) => {
     await openQuiz(page, pubNight());
     await root(page).locator("[data-ai-open-rounds]").click();
+    await noPictures(page);
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
     const prompt = await page.evaluate(() => navigator.clipboard.readText());
@@ -273,6 +317,7 @@ test.describe("AI windows", () => {
   test("a shared answer goes to the window its instructions came from: Write rounds in its quiz", async ({ page }) => {
     await openQuiz(page, pubNight());
     await root(page).locator("[data-ai-open-rounds]").click();
+    await noPictures(page);
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
     await page.keyboard.press("Escape");
