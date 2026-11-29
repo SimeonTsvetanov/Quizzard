@@ -112,6 +112,19 @@ test.describe("AI windows", () => {
     await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
   });
 
+  test("pictures are ticked at first, and the language the instructions asked for wins over the one the answer names", async ({ page }) => {
+    await openNew(page);
+    await expect(dialog(page).locator("[data-ai-pictures]")).toBeChecked();
+    await dialog(page).locator("[data-ai-language]").selectOption("bg");
+    await onlyCopy(page);
+    await dialog(page).locator("[data-ai-copy]").click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Language of the questions: Bulgarian ("bg")');
+    await field(page).fill(fence({ ...DRAFT, name: "Asked in Bulgarian", language: "en" }));
+    await make(page).click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    expect((await files(page)).find((one) => one.quiz.name === "Asked in Bulgarian")?.quiz.language).toBe("bg");
+  });
+
   test("pictures: one request to Commons, a made-up name goes back to the assistant, the real ones come with their credit", async ({ page }) => {
     const commons = await fakeCommons(page, ["File:Paris.jpg"]);
     await openNew(page);

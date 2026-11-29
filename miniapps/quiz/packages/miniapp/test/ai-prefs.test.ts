@@ -16,9 +16,10 @@ function prefs(start: Record<string, unknown> = {}): { get<T>(key: string, fallb
 
 describe("what the AI windows remember", () => {
   it("reads defaults when nothing or something broken is kept", () => {
-    expect(readWishes(prefs()).rounds).toBe(3);
+    expect(readWishes(prefs())).toMatchObject({ rounds: 3, pictures: true });
+    expect(readWishes(prefs({ "ai.wishes": { pictures: false } })).pictures).toBe(false);
     const odd = readWishes(prefs({ "ai.wishes": { audience: "aliens", rounds: 99, answers: ["nope"], specials: "safe", topic: 7, pictures: "yes" } }));
-    expect(odd).toMatchObject({ audience: "friends", rounds: 3, answers: ["open", "choice", "trueFalse"], specials: [], topic: "", pictures: false });
+    expect(odd).toMatchObject({ audience: "friends", rounds: 3, answers: ["open", "choice", "trueFalse"], specials: [], topic: "", pictures: true });
     expect(readWishes(prefs({ "ai.wishes": [1, 2] })).audience).toBe("friends");
   });
 

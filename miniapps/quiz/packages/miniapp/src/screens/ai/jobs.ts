@@ -46,12 +46,18 @@ async function storeNew(app: App, window: AiWindow, quiz: Quiz, entries: readonl
 export function newQuizJob(app: App, say: AiWindow["say"]): AiJob {
   const { t } = app;
   const form = wishForm(app, "quiz", app.lang === "bg" ? "bg" : "en", { rounds: 10, questions: MAX_QUESTIONS }, say);
+  // The language the instructions went out with, once they did: the person chose it, so it wins over the answer's.
+  let asked: "en" | "bg" | undefined;
   return {
     title: t("ai.open"),
     intro: t("ai.intro"),
     target: "quiz",
     form,
-    prompt: () => newQuizPrompt(form.wishes()),
+    prompt: () => {
+      const wishes = form.wishes();
+      asked = wishes.language;
+      return newQuizPrompt(wishes);
+    },
     refusal: () => nothingChosen(app, form.wishes()),
     last: { kind: "quiz" },
     make: t("ai.make"),
@@ -69,8 +75,11 @@ export function newQuizJob(app: App, say: AiWindow["say"]): AiJob {
         window.showProblems(fetched.issues);
         return;
       }
-      const rounds = await withRules(app, result.quiz.rounds, result.quiz.language);
-      await storeNew(app, window, { ...result.quiz, rounds, name: freeName(app, result.quiz.name) }, fetched.entries, fetched.files, result.issues.length);
+      // The language the instructions asked for wins over what the assistant wrote; an answer pasted without
+      // them (shared, or from elsewhere) keeps its own.
+      const language = asked ?? result.quiz.language;
+      const rounds = await withRules(app, result.quiz.rounds, language);
+      await storeNew(app, window, { ...result.quiz, language, rounds, name: freeName(app, result.quiz.name) }, fetched.entries, fetched.files, result.issues.length);
     },
   };
 }

@@ -28,7 +28,7 @@ export type Assistant = (typeof ASSISTANTS)[number];
 /** What a form remembers: everything but the quiz's own name and language. */
 export type KeptWishes = Omit<QuizWishes, "name" | "language" | "ui">;
 
-const DEFAULTS: KeptWishes = { topic: "", audience: "friends", difficulty: "medium", rounds: 3, perRound: 6, answers: ["open", "choice", "trueFalse"], seconds: 30, points: 1, specials: [], pictures: false, extra: "" };
+const DEFAULTS: KeptWishes = { topic: "", audience: "friends", difficulty: "medium", rounds: 3, perRound: 6, answers: ["open", "choice", "trueFalse"], seconds: 30, points: 1, specials: [], pictures: true, extra: "" };
 
 /** One of the allowed values, else the fallback. */
 function oneOf<T>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -62,7 +62,7 @@ export function readWishes(prefs: Prefs): KeptWishes {
     seconds: oneOf(raw["seconds"], SECONDS, DEFAULTS.seconds),
     points: oneOf(raw["points"], POINTS, DEFAULTS.points),
     specials: someOf(raw["specials"], SPECIALS, DEFAULTS.specials),
-    pictures: raw["pictures"] === true,
+    pictures: typeof raw["pictures"] === "boolean" ? raw["pictures"] : DEFAULTS.pictures,
     extra: text(raw["extra"]),
   };
 }
