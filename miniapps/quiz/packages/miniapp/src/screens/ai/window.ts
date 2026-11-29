@@ -44,7 +44,7 @@ export interface AiJob {
   /** Why nothing can be sent yet (nothing chosen, no room), or `null`. */
   refusal?(): string | null;
   /** The job a prompt is given for, kept so an answer shared back from another app comes to it. */
-  readonly last: LastJob;
+  last(): LastJob;
   /** The words of the last step's button. */
   readonly make: string;
   /** Reads what was pasted and does the job. */
@@ -199,7 +199,7 @@ export function openAiWindow(app: App, build: (say: AiWindow["say"]) => AiJob, s
     await job.take(parts.field.value, window).catch(() => { if (!stop.signal.aborted) status.say(t("ai.failed"), true); });
   };
   const sendNumber = job.form ? 2 : 1;
-  const remember = (): void => { writeLastJob(app.context.storage.prefs, job.last); };
+  const remember = (): void => { writeLastJob(app.context.storage.prefs, job.last()); };
   const steps = [
     ...(job.form ? [h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepWish")), job.form.element)] : []),
     sendStep(app, { number: sendNumber, prompt: () => job.prompt(), say: status.say, onSent: remember, ...(job.refusal ? { refusal: () => job.refusal?.() ?? null } : {}) }),

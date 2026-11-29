@@ -2,7 +2,8 @@
 // text, fetching the pictures it names, the rules text of special rounds, a free quiz name, and keeping the
 // fetched files. A job that is stopped (its window closed) changes nothing.
 import type { MediaEntry, Round } from "@simeonts/quizzard-quiz-core";
-import { type DraftIssue, type PendingPicture, type QuizWishes, picturesNeeded, readPasted } from "@simeonts/quizzard-quiz-core/draft";
+import { type DraftIssue, type PendingPicture, picturesNeeded, readPasted } from "@simeonts/quizzard-quiz-core/draft";
+import type { Asked } from "../../storage/ai-prefs.ts";
 import type { App } from "../../app/state.ts";
 import { givenRules } from "../round-rules.ts";
 import { fetchPictures } from "./pictures.ts";
@@ -81,12 +82,20 @@ export function withFetched(media: readonly MediaEntry[], fetched: Fetched, add:
 /**
  * Too few pictures for what the instructions asked (fewer than half the number they required): the issue that
  * says so, for the assistant — or nothing when pictures were not asked, or the person takes the answer as it is.
- * @param asked - the choices the instructions went out with; `undefined` when none went out from this window
+ * @param asked - what the instructions asked (from this window, or kept with the job a shared answer comes back to)
  * @param target - what was asked for
  * @param found - pictures the answer names
  */
-export function pictureShortfall(asked: QuizWishes | undefined, target: "quiz" | "rounds" | "questions", found: number): DraftIssue | undefined {
+export function pictureShortfall(asked: Asked | undefined, target: "quiz" | "rounds" | "questions", found: number): DraftIssue | undefined {
   if (asked?.pictures !== true) return undefined;
   const needed = picturesNeeded({ target, rounds: asked.rounds, perRound: asked.perRound });
   return found * 2 < needed ? { level: "error", path: "", code: "pictures-missing", values: { found, needed } } : undefined;
+}
+
+/**
+ * What a job's instructions ask, to be kept: its language and pictures.
+ * @param wishes - the choices the prompt is made from
+ */
+export function askedFrom(wishes: { readonly language: "en" | "bg"; readonly pictures: boolean; readonly rounds: number; readonly perRound: number }): Asked {
+  return { language: wishes.language, pictures: wishes.pictures, rounds: wishes.rounds, perRound: wishes.perRound };
 }

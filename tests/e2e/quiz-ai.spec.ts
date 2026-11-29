@@ -376,6 +376,21 @@ test.describe("AI windows", () => {
     expect((await files(page))[0]?.media[0]?.credit).toBe("Marc E. · CC BY 2.0 · Wikimedia Commons");
   });
 
+  test("an answer shared back after the instructions were copied takes their language", async ({ page }) => {
+    await openNew(page);
+    await dialog(page).locator("[data-ai-language]").selectOption("bg");
+    await noPictures(page);
+    await onlyCopy(page);
+    await dialog(page).locator("[data-ai-copy]").click();
+    await page.keyboard.press("Escape");
+    await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence({ ...DRAFT, name: "Shared in Bulgarian", language: "en" }));
+    await page.goto("#/quiz?shared=1");
+    await expect(field(page)).toHaveValue(/Shared in Bulgarian/);
+    await make(page).click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    expect((await files(page)).find((one) => one.quiz.name === "Shared in Bulgarian")?.quiz.language).toBe("bg");
+  });
+
   test("the service worker takes the system's share on the device and keeps the text for the creator", async ({ page }) => {
     await page.goto("#/quiz");
     await screen(page, "library").waitFor();

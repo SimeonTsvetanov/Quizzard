@@ -8,7 +8,8 @@ import { type QuizWishes, addQuestionsPrompt, addRoundsPrompt, fromDraft, newQui
 import type { App } from "../../app/state.ts";
 import { offerUndo } from "../common.ts";
 import { wishForm } from "./form.ts";
-import { draftOptions, freeName, keepFiles, pasted, pictureShortfall, pictures, withFetched, withRules } from "./take.ts";
+import type { Asked } from "../../storage/ai-prefs.ts";
+import { askedFrom, draftOptions, freeName, keepFiles, pasted, pictureShortfall, pictures, withFetched, withRules } from "./take.ts";
 import type { AiJob, AiWindow } from "./window.ts";
 
 /** Most rounds in a quiz and questions in a round (core model limits). */
@@ -42,13 +43,14 @@ async function storeNew(app: App, window: AiWindow, quiz: Quiz, entries: readonl
  * "Make a quiz with AI".
  * @param app - the mounted creator
  * @param say - the window's status line
+ * @param previous - what instructions given earlier asked, for an answer shared back to this job
  */
-export function newQuizJob(app: App, say: AiWindow["say"]): AiJob {
+export function newQuizJob(app: App, say: AiWindow["say"], previous?: Asked): AiJob {
   const { t } = app;
   const form = wishForm(app, "quiz", app.lang === "bg" ? "bg" : "en", { rounds: 10, questions: MAX_QUESTIONS }, say);
   // The choices the instructions went out with, once they did: their language wins over the answer's, and their
   // pictures are counted. "As it is" takes an answer with too few pictures all the same.
-  let asked: QuizWishes | undefined;
+  let asked: Asked | undefined = previous;
   let isAsIs = false;
   return {
     title: t("ai.open"),
@@ -57,11 +59,11 @@ export function newQuizJob(app: App, say: AiWindow["say"]): AiJob {
     form,
     prompt: () => {
       const wishes = form.wishes();
-      asked = wishes;
+      asked = askedFrom(wishes);
       return newQuizPrompt(wishes);
     },
     refusal: () => nothingChosen(app, form.wishes()),
-    last: { kind: "quiz" },
+    last: () => ({ kind: "quiz", ...(asked ? { asked } : {}) }),
     make: t("ai.make"),
     async take(_text, window) {
       const draft = pasted(app, window);
@@ -105,13 +107,14 @@ function stillOpen(app: App, window: AiWindow, quizId: string, roundId?: string)
  * @param app - the mounted creator
  * @param quiz - the open quiz
  * @param say - the window's status line
+ * @param previous - what instructions given earlier asked, for an answer shared back to this job
  */
-export function addRoundsJob(app: App, quiz: Quiz, say: AiWindow["say"]): AiJob {
+export function addRoundsJob(app: App, quiz: Quiz, say: AiWindow["say"], previous?: Asked): AiJob {
   const { t } = app;
   const language = quiz.language === "bg" ? "bg" : "en";
   const room = (): number => MAX_ROUNDS - (app.current?.quiz ?? quiz).rounds.length;
   const form = wishForm(app, "rounds", language, { rounds: room(), questions: MAX_QUESTIONS }, say);
-  let asked: QuizWishes | undefined;
+  let asked: Asked | undefined = previous;
   let isAsIs = false;
   return {
     title: t("ai.addRounds"),
@@ -119,8 +122,9 @@ export function addRoundsJob(app: App, quiz: Quiz, say: AiWindow["say"]): AiJob 
     target: "rounds",
     form,
     prompt: () => {
-      asked = { ...form.wishes(), language };
-      return addRoundsPrompt(app.current?.quiz ?? quiz, asked);
+      const wishes: QuizWishes = { ...form.wishes(), language };
+      asked = askedFrom(wishes);
+      return addRoundsPrompt(app.current?.quiz ?? quiz, wishes);
     },
     refusal: () => {
       const wishes = form.wishes();
@@ -128,7 +132,7 @@ export function addRoundsJob(app: App, quiz: Quiz, say: AiWindow["say"]): AiJob 
       if (left <= 0) return t("ai.quizFull", { max: MAX_ROUNDS });
       return wishes.rounds + wishes.specials.length > left ? t("ai.fewerRounds", { count: left }) : nothingChosen(app, wishes);
     },
-    last: { kind: "rounds", quizId: quiz.id },
+    last: () => ({ kind: "rounds", quizId: quiz.id, ...(asked ? { asked } : {}) }),
     make: t("ai.makeRounds"),
     async take(_text, window) {
       const now = stillOpen(app, window, quiz.id);
@@ -170,13 +174,14 @@ export function addRoundsJob(app: App, quiz: Quiz, say: AiWindow["say"]): AiJob 
  * @param quiz - the open quiz
  * @param round - the round they are for
  * @param say - the window's status line
+ * @param previous - what instructions given earlier asked, for an answer shared back to this job
  */
-export function addQuestionsJob(app: App, quiz: Quiz, round: Round, say: AiWindow["say"]): AiJob {
+export function addQuestionsJob(app: App, quiz: Quiz, round: Round, say: AiWindow["say"], previous?: Asked): AiJob {
   const { t } = app;
   const language = quiz.language === "bg" ? "bg" : "en";
   const current = (): Round => app.current?.quiz.rounds.find((one) => one.id === round.id) ?? round;
   const form = wishForm(app, "questions", language, { rounds: 0, questions: MAX_QUESTIONS - round.questions.length }, say);
-  let asked: QuizWishes | undefined;
+  let asked: Asked | undefined = previous;
   let isAsIs = false;
   return {
     title: t("ai.addQuestions"),
@@ -184,11 +189,12 @@ export function addQuestionsJob(app: App, quiz: Quiz, round: Round, say: AiWindo
     target: "questions",
     form,
     prompt: () => {
-      asked = { ...form.wishes(), language, rounds: 1 };
-      return addQuestionsPrompt(app.current?.quiz ?? quiz, current(), asked);
+      const wishes: QuizWishes = { ...form.wishes(), language, rounds: 1 };
+      asked = askedFrom(wishes);
+      return addQuestionsPrompt(app.current?.quiz ?? quiz, current(), wishes);
     },
     refusal: () => (current().questions.length >= MAX_QUESTIONS ? t("ai.roundFull", { max: MAX_QUESTIONS }) : null),
-    last: { kind: "questions", quizId: quiz.id, roundId: round.id },
+    last: () => ({ kind: "questions", quizId: quiz.id, roundId: round.id, ...(asked ? { asked } : {}) }),
     make: t("ai.makeQuestions"),
     async take(_text, window) {
       const now = stillOpen(app, window, quiz.id, round.id);

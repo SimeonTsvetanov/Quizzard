@@ -38,7 +38,7 @@ Your own assistant — ChatGPT, Gemini, Claude or another — can write the ques
 
 The quiz opens, ready to edit and play. The assistant writes text questions (open answer, multiple choice, true / false) and the rounds Golden pyramid, Safe, Make the quizmaster laugh and Free game.
 
-The quiz is in the language you chose in the form, even if the assistant's answer names another. This holds when you copied or shared the instructions from the same window. An answer that comes without them, for example one shared to Quizzard from another app, keeps its own language.
+The quiz is in the language you chose in the form, even if the assistant's answer names another. This holds once you copied, shared or opened the instructions in that window, and also for the answer you share back to Quizzard from the assistant's app. An answer pasted into a window that gave out no instructions keeps its own language.
 
 If something in the answer does not fit, Quizzard lists what must be fixed, in the language of the app. Select **Copy for the assistant**, paste the list into the chat, and paste the corrected answer back: **Paste** puts it in place of the old one.
 
@@ -48,7 +48,9 @@ Check the answers before you play: an assistant can get a fact wrong.
 
 **Pictures from Wikimedia Commons** is ticked to start with; untick it for a quiz without pictures. With the tick and two or more standard rounds, the assistant makes one standard round all of pictures and gives about one in four of the other questions a picture too, with the question or with its answer. With one standard round, about one in three of its questions gets a picture. **Write rounds with AI** and **Write questions with AI** ask for pictures in the same way.
 
-The assistant uses only files of [Wikimedia Commons](https://commons.wikimedia.org/), which are free to use. Quizzard downloads each one, makes it the right size and keeps its author and licence, which the question's editor shows under the file name (the slide shows the picture alone). A file name that does not exist on Commons is listed as a problem for the assistant to fix, so a made-up picture never gets in. This works with an assistant that can open web pages; downloading needs an internet connection.
+The assistant names each picture by the title of an English Wikipedia article, such as "Eiffel Tower" or "Flag of Japan", or by an exact file of [Wikimedia Commons](https://commons.wikimedia.org/). It doesn't have to open a web page. Quizzard takes an article's main picture only when its licence is free. It downloads each picture from Wikimedia Commons, makes it the right size and keeps its author and licence, which the question's editor shows under the file name (the slide shows the picture alone). A title or a file name that does not exist, or an article without a free picture, is listed as a problem for the assistant to fix, so a made-up picture never gets in. Downloading needs an internet connection.
+
+If the answer has fewer than half of the pictures that were asked for, Quizzard lists that as a problem too. Send the list to the assistant, or select **Make it as it is** to take the answer without them.
 
 ### More rounds, more questions, a check of the answers
 

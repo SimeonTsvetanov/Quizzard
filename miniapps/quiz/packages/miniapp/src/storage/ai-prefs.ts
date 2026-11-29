@@ -96,11 +96,31 @@ export function writeAssistant(prefs: Prefs, assistant: Assistant): void {
   prefs.set(ASSISTANT, assistant);
 }
 
-/** The job a prompt was last given for: its kind, and the quiz and round it was about. */
+/** What the instructions asked for, as far as taking the answer needs it: its language and its pictures. */
+export interface Asked {
+  readonly language: "en" | "bg";
+  readonly pictures: boolean;
+  readonly rounds: number;
+  readonly perRound: number;
+}
+
+/** The job a prompt was last given for: its kind, the quiz and round it was about, and what it asked. */
 export interface LastJob {
   readonly kind: "quiz" | "rounds" | "questions" | "check";
   readonly quizId?: string;
   readonly roundId?: string;
+  readonly asked?: Asked;
+}
+
+/** A stored `asked`, checked; `undefined` when it is not one. */
+function askedOf(value: unknown): Asked | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const raw = value as Record<string, unknown>;
+  const count = (one: unknown): number | undefined => (typeof one === "number" && Number.isInteger(one) && one >= 0 && one <= 50 ? one : undefined);
+  const rounds = count(raw["rounds"]);
+  const perRound = count(raw["perRound"]);
+  if ((raw["language"] !== "en" && raw["language"] !== "bg") || typeof raw["pictures"] !== "boolean" || rounds === undefined || perRound === undefined) return undefined;
+  return { language: raw["language"], pictures: raw["pictures"], rounds, perRound };
 }
 
 /** The job a prompt was last given for; a new quiz when none is known. */
@@ -112,7 +132,8 @@ export function readLastJob(prefs: Prefs): LastJob {
   const id = (value: unknown): string | undefined => (typeof value === "string" && value !== "" ? value : undefined);
   const quizId = id(raw["quizId"]);
   const roundId = id(raw["roundId"]);
-  return { kind, ...(quizId === undefined ? {} : { quizId }), ...(roundId === undefined ? {} : { roundId }) };
+  const asked = askedOf(raw["asked"]);
+  return { kind, ...(quizId === undefined ? {} : { quizId }), ...(roundId === undefined ? {} : { roundId }), ...(asked ? { asked } : {}) };
 }
 
 /** Keeps the job a prompt was just given for. */

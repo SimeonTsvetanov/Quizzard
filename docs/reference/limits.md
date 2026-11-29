@@ -130,6 +130,7 @@ Other rules:
 - **Write questions with AI** has no rounds, time, points or special rounds: the assistant is told the round's own time and points.
 - The form keeps every other choice for the next time.
 - With no standard round and no special round, Quizzard says "Choose at least one round."
+- With **Pictures from Wikimedia Commons** ticked, an answer with fewer than half of the pictures that were asked for is listed as a problem; **Make it as it is** takes it anyway.
 - The pictures of a quiz made with AI count towards its 250 MB, like any picture.
 
 ## Import

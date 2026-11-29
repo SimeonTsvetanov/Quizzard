@@ -47,7 +47,7 @@ export function checkJob(app: App, quiz: Quiz): AiJob {
     intro: t("ai.introCheck"),
     target: "quiz",
     prompt: () => checkPrompt(app.current?.quiz ?? quiz, language),
-    last: { kind: "check", quizId: quiz.id },
+    last: () => ({ kind: "check", quizId: quiz.id }),
     make: t("ai.makeCheck"),
     async take(text, window) {
       await Promise.resolve();

@@ -3,7 +3,7 @@
 import type { App } from "../app/state.ts";
 import { labelButton } from "../dom/controls.ts";
 import type { TextKey } from "../i18n/translate.ts";
-import { readLastJob } from "../storage/ai-prefs.ts";
+import { type Asked, readLastJob } from "../storage/ai-prefs.ts";
 import { forgetSharedText, readSharedText } from "../storage/shared.ts";
 import type { AiKind } from "./ai/index.ts";
 
@@ -17,7 +17,7 @@ let isOpening = false;
  * @param options - the round for new questions; text shared from another app
  * @returns whether a window opened
  */
-export async function openAiLazily(app: App, kind: AiKind, options: { readonly roundId?: string; readonly shared?: string } = {}): Promise<boolean> {
+export async function openAiLazily(app: App, kind: AiKind, options: { readonly roundId?: string; readonly shared?: string; readonly asked?: Asked } = {}): Promise<boolean> {
   if (isOpening || app.host.querySelector("[data-ai-dialog]")) return false;
   isOpening = true;
   try {
@@ -49,7 +49,9 @@ export async function takeShared(app: App): Promise<void> {
     await app.shown();
     if (app.current?.quiz.id === last.quizId && app.route.screen !== "library") kind = last.kind;
   }
-  const options = last.roundId === undefined ? { shared: text } : { shared: text, roundId: last.roundId };
+  // What the instructions asked goes with the answer: the quiz takes their language, and their pictures are counted.
+  const asked = kind === last.kind && last.asked ? { asked: last.asked } : {};
+  const options = last.roundId === undefined ? { shared: text, ...asked } : { shared: text, roundId: last.roundId, ...asked };
   const isShown = (await openAiLazily(app, kind, options)) || (kind !== "quiz" && (await openAiLazily(app, "quiz", { shared: text })));
   if (isShown) await forgetSharedText();
 }
