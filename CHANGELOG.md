@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-11-29
+### Added
+- **More picture sources for a quiz made with AI.** Besides a Wikipedia article's picture, the assistant can now ask for a country's flag by its code (from FlagCDN, public domain), a city's or region's flag, a logo, a coat of arms or a location map of an article (through Wikidata), and a painting from the Art Institute of Chicago (public domain). The instructions tell the assistant which way fits which question; everything is still checked before the quiz is made, and each picture keeps its author and licence in the question's editor.
+
 ## [0.40.0] - 2026-11-29
 ### Added
 - **Pictures without browsing.** An assistant can name a picture by the title of a Wikipedia article ("Adele", "Eiffel Tower", "Flag of Japan"): Quizzard downloads that article's main picture from Wikimedia Commons by itself, only when its licence is free. Every assistant can do this — none has to open a web page — so a quiz with pictures no longer depends on the assistant browsing. A title that does not exist or has no free picture goes back to the assistant.

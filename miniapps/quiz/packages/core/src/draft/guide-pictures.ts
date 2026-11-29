@@ -1,6 +1,6 @@
-// The "Pictures" part of the AI prompts (draft/guide.ts): how an assistant names a picture — the title of the
-// Wikipedia article whose main picture shows the subject, which every assistant knows without opening a page,
-// or an exact Commons file — and, when the person ticked pictures, how many there MUST be: one standard round
+// The "Pictures" part of the AI prompts (draft/guide.ts): how an assistant names a picture — a Wikipedia
+// article's title, a flag's country code, an article's flag, logo, coat of arms or map, an artwork, or an exact
+// Commons file (draft/pictures.ts), all of which an assistant knows without opening a page — and, when the person ticked pictures, how many there MUST be: one standard round
 // all of pictures, and about a quarter of the other questions with one (Moni 2026-11-29: an assistant left to
 // itself added none, and one that could not browse took "then leave them out").
 
@@ -50,17 +50,22 @@ function howMany(ask: PictureAsk): readonly string[] {
 export function pictureSection(ask: PictureAsk): readonly string[] {
   return [
     "## Pictures",
-    "The person wants pictures: they are part of the job, not an extra. You do NOT need to open any web page for them.",
-    "- Name a picture by the exact title of the English Wikipedia article whose main picture shows it: `\"picture\": \"Adele\"`, `\"picture\": \"Eiffel Tower\"`, `\"picture\": \"Flag of Japan\"`, `\"picture\": \"Red panda\"`. Quizzard downloads that article's main picture from Wikimedia Commons by itself, only when its licence is free.",
-    "- `picture` shows it with the question (\"Who is this?\"); `answerPicture` shows it with the answer (the answer's subject, to see what it looks like). A picture question still needs its text in `q`.",
+    "The person wants pictures: they are part of the job. You do NOT need to open any web page for them. You name what a picture shows; Quizzard downloads it from free sources (Wikimedia Commons via Wikipedia and Wikidata, FlagCDN, the Art Institute of Chicago).",
+    "- `picture` shows it with the question, `answerPicture` with the answer. A picture question still needs its text in `q`.",
     ...howMany(ask),
-    "- Choose subjects whose article has a clear, free main picture: people in their public role, cities, buildings, landmarks, flags (\"Flag of …\"), maps, animals, plants, objects, paintings. Album covers, film posters, game covers and logos are NOT free: for a song, a film or a game, picture the singer, an actor, the director or a place instead.",
-    "- Use real titles only, as the article writes them (\"Leonardo DiCaprio\", not \"Leo DiCaprio\"). Quizzard checks every title before it takes the quiz and sends back the ones that do not exist or have no free picture — then give another title.",
-    "- If you can open web pages, you may give an exact Wikimedia Commons file instead (`\"File:Name.jpg\"`, copied from its page). NEVER invent or guess a file name.",
+    "Name each picture in ONE of these ways:",
+    "- A person, place, animal, object: the exact title of its English Wikipedia article — `\"picture\": \"Adele\"`, `\"Eiffel Tower\"`, `\"Red panda\"`.",
+    "- A country's flag: its ISO 3166 code — `{ \"flag\": \"jp\" }` (`\"us-ca\"` for a US state, `\"eu\"`). Use it for every country flag.",
+    "- A city's or region's flag, a logo, a coat of arms, a location map: `{ \"of\": \"Barcelona\", \"show\": \"flag\" }`, `show` one of `flag`, `logo`, `coat of arms`, `map`. Logos only where free (simple or public ones, e.g. NASA).",
+    "- A painting: its Wikipedia article (`\"The Starry Night\"`), or a work of the Art Institute of Chicago — `{ \"artwork\": \"Nighthawks\", \"artist\": \"Edward Hopper\" }`.",
+    "- Only if you opened its page: an exact Wikimedia Commons file, `\"File:Name.jpg\"`. NEVER invent or guess a file name.",
+    "Rules:",
+    "- Real titles only, as the article writes them. Quizzard checks every picture and sends back the ones it cannot find — then give another.",
+    "- Album covers, film posters and most brand logos are NOT free: for a song or a film, picture the singer, an actor or a place.",
     "- No private people and no pictures of children.",
-    "- Pictures go only on questions of standard and Safe rounds (a Golden pyramid shows its questions as text; Make the quizmaster laugh and a free game have none).",
+    "- Pictures only in standard and Safe rounds.",
     "- At most one picture with the question and one with the answer.",
-    "- Before you answer, count the pictures against the REQUIRED lines above.",
-    "- Quizzard keeps each picture's author and licence by itself: do not write them.",
+    "- Before you answer, count the pictures against the REQUIRED lines.",
+    "- Do not write authors or licences.",
   ];
 }

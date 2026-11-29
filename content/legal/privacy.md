@@ -9,8 +9,8 @@
   entirely on your device. Names,
   players and scores are not uploaded anywhere, and they are never put in the page address (only
   the number of teams can be, e.g. `#/teams?teams=4`). There is no server of our own, and the app
-  loads no fonts, scripts, images or trackers from third parties. The one exception: pictures from
-  Wikimedia Commons, fetched only when an AI assistant's answer names them (see below).
+  loads no fonts, scripts, images or trackers from third parties. The one exception: free pictures
+  (Wikimedia, FlagCDN, the Art Institute of Chicago), fetched only when an AI assistant's answer names them (see below).
 - **Stored on your device only:** everything below is kept in your browser's local storage on this
   device; the quizzes you make with the Quiz creator are kept in your browser's IndexedDB database
   on this device. Nothing is kept in cookies or the browser's private file storage.
@@ -73,13 +73,19 @@
   assistant's own website in a new tab. What you type into the assistant is covered by that
   assistant's own privacy terms. Your choices in its form, the assistant you picked and which AI
   window you used last are kept in this browser's local storage for the next time.
-- **Pictures from Wikimedia Commons:** only when an assistant's answer names pictures, {App}
-  asks Wikipedia (en.wikipedia.org or bg.wikipedia.org) for the main picture of the articles it names, then
-  Wikimedia Commons (commons.wikimedia.org, thumb.wikimedia.org, upload.wikimedia.org; all run by
-  the Wikimedia Foundation) for those files, and downloads them. Wikimedia then receives the usual
-  data of a web request — your IP address, your browser's user agent and the names of the articles and files —
-  under its own [privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy). The
-  pictures are stored in your quiz with their author and licence, which the question's editor shows.
+- **Pictures for a quiz made with AI:** only when an assistant's answer names pictures, {App}
+  fetches them itself, from free sources only:
+  - **Wikimedia** (run by the Wikimedia Foundation): Wikipedia (en.wikipedia.org, bg.wikipedia.org)
+    and Wikidata (www.wikidata.org) for the pictures of the articles named, then Wikimedia Commons
+    (commons.wikimedia.org, thumb.wikimedia.org, upload.wikimedia.org) for the files, under its own
+    [privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy);
+  - **FlagCDN** (flagcdn.com, by Flagpedia.net) for country flags;
+  - **the Art Institute of Chicago** (api.artic.edu, www.artic.edu) for public-domain artworks, under
+    its own [privacy policy](https://www.artic.edu/privacy-policy).
+
+  Each of them receives the usual data of a web request — your IP address, your browser's user agent
+  and the titles, codes or file names asked for — and nothing else. The pictures are stored in your
+  quiz with their author and licence, which the question's editor shows.
 - **Sharing to the installed app (Android):** when you share a text from another app to the installed
   {App}, the app's service worker takes it on your device, keeps it for a moment in the browser's
   Cache Storage and deletes it as soon as the Quiz creator shows it in an AI window. Nothing is sent

@@ -88,7 +88,7 @@ export const app = {
   description: "Free pub quiz and game night toolkit: quiz maker, random team generator, score keeper and answer sheet. Works offline, no account, data stays with you.",
   url: "https://simeontsvetanov.github.io/Quizzard/",
   repo: "https://github.com/SimeonTsvetanov/Quizzard",
-  version: "0.40.0",
+  version: "0.41.0",
   languages: ["en", "bg"],
   // Palette C · Emerald (DECISIONS 2026-11-22): white text on the light one (5.00:1), dark text on the dark one.
   accent: { light: "#00804F", dark: "#34D399" },
@@ -128,7 +128,7 @@ export const app = {
   feedback: { webhook: null },
   // "Make a quiz with AI" fetches the pictures an assistant named from Wikimedia Commons (its API and its
   // file hosts), only when a quiz has pictures (DECISIONS 2026-11-28, privacy "Make a quiz with AI").
-  csp: { connect: ["https://commons.wikimedia.org", "https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://en.wikipedia.org", "https://bg.wikipedia.org"] },
+  csp: { connect: ["https://commons.wikimedia.org", "https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://en.wikipedia.org", "https://bg.wikipedia.org", "https://www.wikidata.org", "https://flagcdn.com", "https://api.artic.edu", "https://www.artic.edu"] },
   modes: { urlParams: [] },
   help: {
     steps: [

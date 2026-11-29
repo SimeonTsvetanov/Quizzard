@@ -2,7 +2,7 @@
 // what is wrong with it comes back as issues an assistant can act on.
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
-import { DRAFT_EXAMPLE, type DraftOptions, type QuizWishes, addQuestionsPrompt, addRoundsPrompt, articleTitle, checkPrompt, commonsTitle, picturesNeeded, draftGuide, fromDraft, issueText, issuesForAssistant, newQuizPrompt, questionsFromDraft, readCheck, readPasted, roundsFromDraft } from "../src/draft/index.ts";
+import { DRAFT_EXAMPLE, type DraftIssue, type DraftOptions, type QuizWishes, addQuestionsPrompt, addRoundsPrompt, articleTitle, checkPrompt, commonsTitle, pictureFrom, picturesNeeded, draftGuide, fromDraft, issueText, issuesForAssistant, newQuizPrompt, questionsFromDraft, readCheck, readPasted, roundsFromDraft } from "../src/draft/index.ts";
 import { testEnv } from "./helpers.ts";
 
 const OPTIONS: DraftOptions = { now: "2026-11-28T10:00:00.000Z", language: "en", quizName: "New quiz", roundName: (number) => `Round ${String(number)}` };
@@ -344,7 +344,7 @@ describe("pictures: only files of Wikimedia Commons, one media file per file", (
     expect(tower?.kind).toBe("text");
     expect(tower?.answerMedia).toEqual(city?.media);
     expect(plain?.media).toBeUndefined();
-    expect(result.pictures).toEqual([{ id: city?.media?.id, title: "File:Paris.jpg", path: "rounds[0].questions[0].picture", place: { round: 1, question: 1 } }]);
+    expect(result.pictures).toEqual([{ id: city?.media?.id, ref: { from: "file", title: "File:Paris.jpg" }, path: "rounds[0].questions[0].picture", place: { round: 1, question: 1 } }]);
   });
 
   it("a Wikipedia article's title or address names its main picture; the same article is one file", () => {
@@ -355,17 +355,45 @@ describe("pictures: only files of Wikimedia Commons, one media file per file", (
       { q: "Флаг?", a: "България", picture: "https://bg.wikipedia.org/wiki/%D0%A4%D0%BB%D0%B0%D0%B3" },
     ] }] });
     expect(result.quiz).toBeDefined();
-    expect(result.pictures.map((one) => `${one.wiki ?? "file"}:${one.title}`)).toEqual(["en:Adele", "en:Eiffel Tower", "bg:Флаг"]);
+    expect(result.pictures.map((one) => one.ref)).toEqual([
+      { from: "article", wiki: "en", title: "Adele", show: "photo" },
+      { from: "article", wiki: "en", title: "Eiffel Tower", show: "photo" },
+      { from: "article", wiki: "bg", title: "Флаг", show: "photo" },
+    ]);
     expect(result.quiz?.rounds[0]?.questions[2]?.answerMedia?.id).toBe(result.pictures[0]?.id);
     expect(articleTitle("www.example.com/x.jpg")).toBeUndefined();
     expect(articleTitle("Special:Random")).toBeUndefined();
     expect(articleTitle("Star Wars: The Mandalorian")).toEqual({ wiki: "en", title: "Star Wars: The Mandalorian" });
   });
 
+  it("a flag by its code, another picture of an article, an artwork, a file — each read as what it names", () => {
+    expect(pictureFrom({ flag: "JP" })).toEqual({ from: "flag", code: "jp" });
+    expect(pictureFrom({ flag: "us-ca" })).toEqual({ from: "flag", code: "us-ca" });
+    expect(pictureFrom({ flag: "Japan" })).toBeUndefined();
+    expect(pictureFrom({ of: "Barcelona", show: "Flag" })).toEqual({ from: "article", wiki: "en", title: "Barcelona", show: "flag" });
+    expect(pictureFrom({ of: "NASA", show: "logo" })).toEqual({ from: "article", wiki: "en", title: "NASA", show: "logo" });
+    expect(pictureFrom({ of: "Sofia", show: "coat of arms", wiki: "bg" })).toEqual({ from: "article", wiki: "bg", title: "Sofia", show: "arms" });
+    expect(pictureFrom({ of: "Varna", show: "something" })).toEqual({ from: "article", wiki: "en", title: "Varna", show: "photo" });
+    expect(pictureFrom({ artwork: "Nighthawks", artist: "Edward Hopper" })).toEqual({ from: "artwork", title: "Nighthawks", artist: "Edward Hopper" });
+    expect(pictureFrom({ file: "File:Paris.jpg" })).toEqual({ from: "file", title: "File:Paris.jpg" });
+    expect(pictureFrom(["Adele"])).toBeUndefined();
+    const result = make({ name: "Q", rounds: [{ name: "R", questions: [
+      { q: "Whose flag?", a: "Japan", picture: { flag: "jp" } },
+      { q: "Same flag?", a: "Japan", answerPicture: { flag: "jp" } },
+      { q: "Which painter?", a: "Hopper", picture: { artwork: "Nighthawks", artist: "Edward Hopper" } },
+    ] }] });
+    expect(result.pictures).toHaveLength(2);
+    const no = (code: DraftIssue["code"], values: Record<string, string | number>): string => issueText({ level: "error", path: "x", code, values });
+    expect(no("picture-no-article", { title: "Sofia", wiki: "bg", show: "arms" })).toContain('has no article "Sofia" with a free coat of arms');
+    expect(issueText({ level: "error", path: "x", code: "picture-no-article", values: { title: "София", wiki: "bg", show: "arms" } }, "bg")).toContain('няма статия "София" със свободен герб');
+    expect(no("picture-no-artwork", { title: "Nighthawks", artist: "Edward Hopper" })).toContain('no public-domain artwork "Nighthawks" (Edward Hopper)');
+    expect(no("picture-no-flag", { code: "xx" })).toContain('FlagCDN has no flag "xx"');
+  });
+
   it("a name that is no Commons file stops the quiz with a message that says how to find one", () => {
     const result = make({ name: "Q", rounds: [{ name: "R", questions: [{ q: "?", a: "!", picture: "https://example.com/x.jpg" }] }] });
     expect(result.quiz).toBeUndefined();
-    expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} })).toContain("is neither the title of an English Wikipedia article nor a file of Wikimedia Commons");
+    expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} })).toContain("names no picture Quizzard can fetch");
   });
 });
 
@@ -432,6 +460,7 @@ describe("the prompts with the person's choices", () => {
     expect(prompt).not.toContain("### Round type `pyramid`");
     expect(prompt).toContain("## Pictures");
     expect(prompt).toContain("You do NOT need to open any web page for them.");
+    expect(prompt).toContain('{ "flag": "jp" }');
     expect(prompt).toContain("NEVER invent or guess a file name.");
     expect(prompt).toContain('press "Постави" and "Направи куиза"');
     expect(newQuizPrompt({ ...wishes, pictures: false })).not.toContain("## Pictures");

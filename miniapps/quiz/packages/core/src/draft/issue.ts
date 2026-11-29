@@ -29,6 +29,8 @@ export type DraftCode =
   | "picture-not-found"
   | "picture-not-image"
   | "picture-no-article"
+  | "picture-no-flag"
+  | "picture-no-artwork"
   | "pictures-missing"
   | "name-missing"
   | "list-too-long"
@@ -62,6 +64,8 @@ interface IssueWords {
   /** The message's first line — the same in every job, the prompts name it — and what to send again, per job. */
   readonly head: string;
   readonly again: Readonly<Record<IssueTarget, string>>;
+  /** The words for which picture of an article was asked (`{show}`). */
+  readonly shows: Readonly<Record<string, string>>;
 }
 
 /** What the assistant was asked for: a whole quiz, rounds to add, questions to add. */
@@ -76,6 +80,7 @@ const EN: IssueWords = {
     rounds: "Fix these problems and send ALL the new rounds again, as one list in one code block — not the quiz's own rounds:",
     questions: "Fix these problems and send ALL the new questions again, as { \"questions\": [ … ] } in one code block:",
   },
+  shows: { photo: "main picture", flag: "flag", logo: "logo", arms: "coat of arms", map: "location map" },
   rules: {
     "not-object": "The quiz must be one JSON object with a \"rounds\" list.",
     "wrong-type": "This must be {expected}.",
@@ -96,10 +101,12 @@ const EN: IssueWords = {
     "accepted-too-few": "Answers this Golden pyramid question asks for: {needed}, so \"accepted\" must list at least that many; it lists {found}.",
     "digit-invalid": "A Safe question is answered with one digit. Set \"digit\" to a whole number from 0 to 9.",
     "task-no-text": "A free game needs its task. Put what the teams must do in \"text\".",
-    "picture-not-commons": "\"{value}\" is neither the title of an English Wikipedia article nor a file of Wikimedia Commons. Write the article's exact title (\"Eiffel Tower\"), or leave the picture out.",
+    "picture-not-commons": "\"{value}\" names no picture Quizzard can fetch. Write the exact title of an English Wikipedia article (\"Eiffel Tower\"), { \"of\": \"Japan\", \"show\": \"flag\" }, { \"flag\": \"jp\" }, { \"artwork\": \"…\", \"artist\": \"…\" } or an exact Commons file (\"File:….jpg\").",
     "picture-not-found": "There is no file \"{title}\" on Wikimedia Commons. Give the exact title of a Wikipedia article whose main picture shows it instead (\"Eiffel Tower\") — never guess a file name.",
     "picture-not-image": "\"{title}\" on Wikimedia Commons is not a picture Quizzard can show. Choose a photo or a drawing (JPEG, PNG, WebP or GIF).",
-    "picture-no-article": "Wikipedia ({wiki}) has no article \"{title}\" with a free main picture. Give the exact title of another article whose main picture shows it (a person, a place, a flag, an animal…) — album covers, film posters and logos are not free.",
+    "picture-no-article": "Wikipedia ({wiki}) has no article \"{title}\" with a free {show}. Give the exact title of another article that has one (a person, a place, a country, an animal…) — album covers, film posters and most modern logos are not free.",
+    "picture-no-flag": "FlagCDN has no flag \"{code}\". Use the country's two-letter ISO 3166 code (\"bg\", \"jp\", \"us-ca\" for a US state), or { \"of\": \"…\", \"show\": \"flag\" } for another flag.",
+    "picture-no-artwork": "The Art Institute of Chicago has no public-domain artwork \"{title}\"{artist}. Name the work by its Wikipedia article instead ({ \"of\": \"The Starry Night\" }), or choose another one.",
     "pictures-missing": "The person asked for pictures and the quiz has {found}. At least {needed} questions need one (one standard round all of pictures, about one in four of the others): add them as the section Pictures says.",
     "name-missing": "The name was missing; \"{used}\" was used.",
     "list-too-long": "Entries a list may have: {max}; only the first {max} were kept.",
@@ -119,6 +126,7 @@ const BG: IssueWords = {
     rounds: "Поправи тези проблеми и изпрати ВСИЧКИ нови рундове отново, като един списък в един блок с код — не рундовете, които куизът вече има:",
     questions: "Поправи тези проблеми и изпрати ВСИЧКИ нови въпроси отново, като { \"questions\": [ … ] } в един блок с код:",
   },
+  shows: { photo: "свободна главна снимка", flag: "свободно знаме", logo: "свободно лого", arms: "свободен герб", map: "свободна карта" },
   rules: {
     "not-object": "Куизът трябва да е един JSON обект със списък \"rounds\".",
     "wrong-type": "Тук трябва да има {expected}.",
@@ -139,10 +147,12 @@ const BG: IssueWords = {
     "accepted-too-few": "Отговори, които този въпрос от Златната пирамида иска: {needed}, затова \"accepted\" трябва да изброи поне толкова; изброява {found}.",
     "digit-invalid": "На въпрос от Сейфа се отговаря с една цифра. Сложи в \"digit\" цяло число от 0 до 9.",
     "task-no-text": "Свободната игра има нужда от задача. Напиши в \"text\" какво правят отборите.",
-    "picture-not-commons": "\"{value}\" не е нито заглавие на статия от английската Уикипедия, нито файл от Wikimedia Commons. Напиши точното заглавие на статията (\"Eiffel Tower\") или махни снимката.",
+    "picture-not-commons": "\"{value}\" не посочва снимка, която Quizzard може да изтегли. Напиши точното заглавие на статия от английската Уикипедия (\"Eiffel Tower\"), { \"of\": \"Japan\", \"show\": \"flag\" }, { \"flag\": \"jp\" }, { \"artwork\": \"…\", \"artist\": \"…\" } или точен файл от Commons (\"File:….jpg\").",
     "picture-not-found": "В Wikimedia Commons няма файл \"{title}\". Вместо това дай точното заглавие на статия от Уикипедия, чиято главна снимка го показва (\"Eiffel Tower\") — никога не измисляй име на файл.",
     "picture-not-image": "\"{title}\" в Wikimedia Commons не е изображение, което Quizzard може да покаже. Избери снимка или рисунка (JPEG, PNG, WebP или GIF).",
-    "picture-no-article": "В Уикипедия ({wiki}) няма статия \"{title}\" със свободна главна снимка. Дай точното заглавие на друга статия, чиято главна снимка го показва (човек, място, знаме, животно…) — обложки на албуми, плакати на филми и логота не са свободни.",
+    "picture-no-article": "В Уикипедия ({wiki}) няма статия \"{title}\" със {show}. Дай точното заглавие на друга статия, която има (човек, място, държава, животно…) — обложки на албуми, плакати на филми и повечето съвременни логота не са свободни.",
+    "picture-no-flag": "FlagCDN няма знаме \"{code}\". Използвай двубуквения код ISO 3166 на държавата (\"bg\", \"jp\", \"us-ca\" за щат в САЩ) или { \"of\": \"…\", \"show\": \"flag\" } за друго знаме.",
+    "picture-no-artwork": "Art Institute of Chicago няма произведение в обществено достояние \"{title}\"{artist}. Посочи произведението чрез статията му в Уикипедия ({ \"of\": \"The Starry Night\" }) или избери друго.",
     "pictures-missing": "Човекът поиска снимки, а в куиза има {found}. Поне {needed} въпроса трябва да имат снимка (един обикновен рунд изцяло от снимки, около един от четири от останалите): добави ги, както казва разделът Pictures.",
     "name-missing": "Липсваше име; използвано е \"{used}\".",
     "list-too-long": "Записи, които един списък може да има: {max}; запазени са първите {max}.",
@@ -178,7 +188,14 @@ function placeOf(values: IssueValues, words: IssueWords): string {
  */
 export function issueText(issue: DraftIssue, lang: IssueLang = "en"): string {
   const words = WORDS[lang];
-  return `${placeOf(issue.values, words)}${fill(words.rules[issue.code], issue.values)} (${issue.path === "" ? "quiz" : issue.path})`;
+  const show = issue.values["show"];
+  const artist = issue.values["artist"];
+  const values = {
+    ...issue.values,
+    ...(typeof show === "string" ? { show: words.shows[show] ?? show } : {}),
+    ...(artist === undefined ? {} : { artist: artist === "" ? "" : ` (${String(artist)})` }),
+  };
+  return `${placeOf(values, words)}${fill(words.rules[issue.code], values)} (${issue.path === "" ? "quiz" : issue.path})`;
 }
 
 /**

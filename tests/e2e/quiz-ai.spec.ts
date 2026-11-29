@@ -181,6 +181,37 @@ test.describe("AI windows", () => {
     expect(made?.media[0]?.credit).toBe("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons");
   });
 
+  test("flags from FlagCDN, an article's flag and logo through Wikidata, an artwork from the Art Institute — each with its credit", async ({ page }) => {
+    const png = readFileSync(PICTURES.landscape);
+    const open = { "access-control-allow-origin": "*" };
+    await page.route("https://flagcdn.com/en/codes.json", (route) => route.fulfill({ json: { bg: "Bulgaria", jp: "Japan", "us-ca": "California" }, headers: open }));
+    await page.route("https://flagcdn.com/w1280/**", (route) => route.fulfill({ body: png, contentType: "image/jpeg", headers: open }));
+    await page.route("https://en.wikipedia.org/w/api.php**", (route) => {
+      const titles = (new URL(route.request().url()).searchParams.get("titles") ?? "").split("|");
+      const items: Record<string, string> = { Barcelona: "Q1492", NASA: "Q23548" };
+      return route.fulfill({ json: { query: { pages: titles.map((title) => ({ title, pageprops: { wikibase_item: items[title] } })) } }, headers: open });
+    });
+    await page.route("https://www.wikidata.org/w/api.php**", (route) => route.fulfill({ headers: open, json: { entities: {
+      Q1492: { claims: { P41: [{ rank: "deprecated", mainsnak: { datavalue: { value: "Old flag.svg" } } }, { rank: "normal", mainsnak: { datavalue: { value: "Flag of Barcelona.svg" } } }] } },
+      Q23548: { claims: { P154: [{ rank: "normal", mainsnak: { datavalue: { value: "NASA logo.svg" } } }] } },
+    } } }));
+    await page.route("https://api.artic.edu/api/v1/artworks/search**", (route) => route.fulfill({ headers: open, json: { data: [{ id: 1, title: "Nighthawks", artist_title: "Edward Hopper", image_id: "abc-123" }] } }));
+    await page.route("https://www.artic.edu/iiif/2/**", (route) => route.fulfill({ body: png, contentType: "image/jpeg", headers: open }));
+    await fakeCommons(page, ["File:Flag of Barcelona.svg", "File:NASA logo.svg"]);
+    await openNew(page);
+    const question = (q: string, picture: unknown): object => ({ q, a: "?", picture });
+    const draft = { name: "Sources", rounds: [{ name: "R", questions: [question("Whose flag?", { flag: "jp" }), question("Which city?", { of: "Barcelona", show: "flag" }), question("Which agency?", { of: "NASA", show: "logo" }), question("Who painted it?", { artwork: "Nighthawks", artist: "Edward Hopper" }), question("And this?", { flag: "xx" })] }] };
+    await field(page).fill(fence(draft));
+    await make(page).click();
+    await expect(dialog(page).locator("[data-ai-problems] li")).toHaveText([/^Round 1, question 5: FlagCDN has no flag "xx"\./]);
+    draft.rounds[0]?.questions.pop();
+    await field(page).fill(fence(draft));
+    await make(page).click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    const credits = (await files(page)).find((one) => one.quiz.name === "Sources")?.media.map((entry) => entry.credit);
+    expect(credits).toEqual(["Flag · public domain · FlagCDN (flagpedia.net)", "Jane Doe · CC BY-SA 4.0 · Wikimedia Commons", "Jane Doe · CC BY-SA 4.0 · Wikimedia Commons", "Edward Hopper · Nighthawks · Art Institute of Chicago · CC0"]);
+  });
+
   test("pictures asked but the answer has too few: the window says so, and the quiz can still be made as it is", async ({ page }) => {
     await openNew(page);
     await expect(dialog(page).locator("[data-ai-pictures]")).toBeChecked();

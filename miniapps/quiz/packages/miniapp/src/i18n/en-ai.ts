@@ -35,7 +35,7 @@ export const enAi = {
     pictures: "Pictures from Wikimedia Commons",
     picturesAbout: "About pictures from Wikimedia Commons",
     keepOneAnswer: "Keep at least one kind of answer.",
-    picturesInfo: "One standard round is all pictures, and about one in four of the other questions gets one too. The assistant names a Wikipedia article (\"Eiffel Tower\") or a Wikimedia Commons file, and Quizzard downloads the free picture itself — no assistant has to open a web page. A name that does not exist goes back to the assistant; the author and licence are kept in the question's editor.",
+    picturesInfo: "One standard round is all pictures, and about one in four of the other questions gets one too. The assistant only names what a picture shows — a Wikipedia article, a country's flag, a logo or coat of arms, a painting — and Quizzard downloads the free picture itself from Wikimedia, FlagCDN or the Art Institute of Chicago. What cannot be found goes back to the assistant; the author and licence are kept in the question's editor.",
     nothing: "Choose at least one round.",
     fewerRounds_one: "Only {{count}} more round fits in this quiz. Choose fewer standard or special rounds.",
     fewerRounds_other: "Only {{count}} more rounds fit in this quiz. Choose fewer standard or special rounds.",

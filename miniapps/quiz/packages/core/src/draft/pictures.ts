@@ -1,18 +1,29 @@
-// Pictures of a draft (guide.ts, "Pictures"): an assistant names a Wikipedia article whose main picture shows
-// the subject ("Eiffel Tower"), or an exact file of Wikimedia Commons. Either way the picture is a Commons
-// file — free to use, with its author and licence — and Quizzard fetches it itself (the creator's
-// ai/pictures.ts): an article's main picture is taken only when its licence is free. No assistant needs to
-// open a web page for it (Moni 2026-11-29: Gemini left every picture out rather than browse). Here: what
-// counts as a file name or an article title, and the list of pictures a converted draft still waits for.
+// Pictures of a draft (guide.ts, "Pictures"): an assistant names what a picture shows, and Quizzard fetches it
+// itself (the creator's ai/pictures.ts) from free sources only — no assistant needs to open a web page (Moni
+// 2026-11-29: Gemini left every picture out rather than browse). The ways to name one:
+// - a Wikipedia article's title ("Eiffel Tower"): its picture through Wikidata (P18), else the article's free
+//   main picture; `{ "of": "Japan", "show": "flag" | "logo" | "coat of arms" | "map" }` for another of its pictures;
+// - `{ "flag": "jp" }`: a country's flag from FlagCDN (public domain), by its ISO 3166 code;
+// - `{ "artwork": "Nighthawks", "artist": "Edward Hopper" }`: a public-domain work of the Art Institute of Chicago;
+// - `"File:Name.jpg"`: an exact file of Wikimedia Commons.
+// Here: how each is read, and the list of pictures a converted draft still waits for.
+
+/** Which of an article's pictures: its photo, flag, logo, coat of arms or location map (Wikidata P18, P41, P154, P94, P242). */
+export type PictureShow = "photo" | "flag" | "logo" | "arms" | "map";
+
+/** What a draft's picture names. */
+export type PictureRef =
+  | { readonly from: "file"; readonly title: string }
+  | { readonly from: "article"; readonly wiki: string; readonly title: string; readonly show: PictureShow }
+  | { readonly from: "flag"; readonly code: string }
+  | { readonly from: "artwork"; readonly title: string; readonly artist: string };
 
 /** A picture a converted draft points at and the creator must still fetch. */
 export interface PendingPicture {
   /** The media id the question already points at. */
   readonly id: string;
-  /** The file's title on Commons, `File:…` with spaces — or, with `wiki`, the title of a Wikipedia article. */
-  readonly title: string;
-  /** The Wikipedia ("en", "bg") of an article whose main picture is meant; absent for a Commons file. */
-  readonly wiki?: string;
+  /** What it is: a file, an article's picture, a flag or an artwork. */
+  readonly ref: PictureRef;
   /** Where in the draft it was named, for the issue when it cannot be fetched. */
   readonly path: string;
   /** `round` and `question` of the place (from 1), for the issue's words. */
@@ -89,4 +100,51 @@ export function articleTitle(value: string): { readonly wiki: string; readonly t
   const title = raw.replace(/_/g, " ").replace(/\s+/g, " ").trim();
   if (title === "" || title.length > TITLE_MAX || /[#<>[\]|{}\n]/.test(title) || /^(?:file|image|файл|special):/i.test(title)) return undefined;
   return { wiki: (page?.[1] ?? "en").toLowerCase(), title: `${title.charAt(0).toUpperCase()}${title.slice(1)}` };
+}
+
+/** The words a draft may use for `show`, and what each means. */
+const SHOWS: Readonly<Record<string, PictureShow>> = {
+  photo: "photo", picture: "photo", image: "photo", portrait: "photo", artwork: "photo", painting: "photo",
+  flag: "flag", logo: "logo", "coat of arms": "arms", "coat-of-arms": "arms", arms: "arms", emblem: "arms", "map": "map", "location map": "map",
+};
+
+/** A short text of a draft, trimmed; `undefined` when it is none. */
+function text(value: unknown, max = 255): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const plain = value.replace(/\s+/g, " ").trim();
+  return plain === "" || plain.length > max ? undefined : plain;
+}
+
+/** A flag's code as FlagCDN writes it: two letters, or a region after a dash ("us-ca", "gb-sct"); "eu" and "un" too. */
+const FLAG_CODE = /^[a-z]{2}(?:-[a-z0-9]{1,3})?$/;
+
+/**
+ * What a draft's picture names: a Commons file, a Wikipedia article's picture, a flag or an artwork (see the top of
+ * this file); `undefined` for anything else. Whether it exists is for its source to say.
+ * @param value - what the draft holds under `picture` or `answerPicture`
+ */
+export function pictureFrom(value: unknown): PictureRef | undefined {
+  if (typeof value === "string") {
+    const file = commonsTitle(value);
+    if (file !== undefined) return { from: "file", title: file };
+    const article = articleTitle(value);
+    return article ? { from: "article", ...article, show: "photo" } : undefined;
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const raw = value as Readonly<Record<string, unknown>>;
+  const flag = text(raw["flag"], 10)?.toLowerCase();
+  if (flag !== undefined) return FLAG_CODE.test(flag) ? { from: "flag", code: flag } : undefined;
+  const artwork = text(raw["artwork"]);
+  if (artwork !== undefined) return { from: "artwork", title: artwork, artist: text(raw["artist"]) ?? "" };
+  const file = text(raw["file"]);
+  if (file !== undefined) {
+    const title = commonsTitle(file);
+    return title === undefined ? undefined : { from: "file", title };
+  }
+  const of = text(raw["of"] ?? raw["article"] ?? raw["title"]);
+  const article = of === undefined ? undefined : articleTitle(of);
+  if (!article) return undefined;
+  const wiki = text(raw["wiki"], 5)?.toLowerCase();
+  const show = SHOWS[(text(raw["show"], 30) ?? "photo").toLowerCase()] ?? "photo";
+  return { ...article, from: "article", ...(wiki === "bg" || wiki === "en" ? { wiki } : {}), show };
 }
