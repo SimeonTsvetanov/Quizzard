@@ -42,8 +42,8 @@ export interface MediaEntry {
    */
   readonly poster?: string;
   /**
-   * Who made the file and under which licence, as shown with it on the slide ("Jane Doe · CC BY-SA 4.0 ·
-   * Wikimedia Commons"): set for a picture taken from a free source, absent for the person's own file.
+   * Who made the file and under which licence ("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons"), shown in the
+   * question's editor (not on the slide): set for a picture taken from a free source, absent for the person's own file.
    */
   readonly credit?: string;
 }

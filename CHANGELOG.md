@@ -4,6 +4,11 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.39.4] - 2026-11-29
+### Fixed
+- A long author and licence under a picture's name in the question's editor wraps inside its card.
+- The check that keeps a slide's parts apart is skipped in a browser that measures zoomed text differently, so no slide there is drawn smaller than it needs.
+
 ## [0.39.3] - 2026-11-29
 ### Fixed
 - **A long question beside a picture no longer lies over the options or the timer.** The slide now checks that none of its parts — the top line, the question, the picture, the options, the explanation — cover each other, on every layout, and draws the texts smaller until they do not.

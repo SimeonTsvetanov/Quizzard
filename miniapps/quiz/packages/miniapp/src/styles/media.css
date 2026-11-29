@@ -100,6 +100,8 @@
     display: grid;
     gap: var(--space-1);
     min-width: 0;
+    /* A long author and licence (a picture's credit) wraps inside the card. */
+    overflow-wrap: anywhere;
   }
 
   .quiz-file-name {

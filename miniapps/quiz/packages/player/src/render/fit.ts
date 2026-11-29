@@ -37,12 +37,35 @@ function isSqueezed(block: HTMLElement): boolean {
 /** How far two boxes cover each other, in pixels; the slack is a hair (rounding, a letter's own overhang). */
 const OVERLAP_SLACK = 2;
 
+/** Whether this browser measures a zoomed element in the page's own pixels, like its unzoomed neighbours (asked once). */
+let standardZoom: boolean | undefined;
+
+/**
+ * Whether boxes of zoomed and unzoomed parts can be compared: a probe at `zoom: 0.5` must measure half of its twin.
+ * A browser that measures it otherwise (an older WebKit) is not asked about overlaps at all — the fit then works as
+ * before the check, rather than drawing every slide at its smallest.
+ */
+function hasStandardZoom(canvas: HTMLElement): boolean {
+  if (standardZoom !== undefined) return standardZoom;
+  const plain = document.createElement("div");
+  const zoomed = document.createElement("div");
+  for (const probe of [plain, zoomed]) probe.style.cssText = "position:absolute;visibility:hidden;width:100px;height:10px";
+  zoomed.style.setProperty("zoom", "0.5");
+  canvas.append(plain, zoomed);
+  const ratio = zoomed.getBoundingClientRect().width / (plain.getBoundingClientRect().width || 1);
+  plain.remove();
+  zoomed.remove();
+  standardZoom = Math.abs(ratio - 0.5) < 0.05;
+  return standardZoom;
+}
+
 /**
  * Whether two parts of the slide lie over each other: a question taller than its place in a grid spills
  * over the options or the timer above it without being cut anywhere (Moni 2026-11-29, a portrait beside
  * a long question), so the parts are compared as boxes, whatever the layout.
  */
 function isOverlapping(canvas: HTMLElement): boolean {
+  if (!hasStandardZoom(canvas)) return false;
   const boxes = [...canvas.children].map((part) => part.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
   return boxes.some((one, index) => boxes.slice(index + 1).some((other) =>
     Math.min(one.right, other.right) - Math.max(one.left, other.left) > OVERLAP_SLACK
