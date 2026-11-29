@@ -6,6 +6,7 @@
 // answers — with what the person chose in its form.
 import type { Quiz, Round } from "../model.ts";
 import { DRAFT_EXAMPLE } from "./example.ts";
+import { pictureSection } from "./guide-pictures.ts";
 import { quizLines } from "./quiz-lines.ts";
 
 export { DRAFT_EXAMPLE } from "./example.ts";
@@ -115,21 +116,6 @@ function roundSections(target: Target): readonly string[] {
   return target === "quiz" ? [...quiz, ...round] : round;
 }
 
-/** "Pictures": the only source, how a file is named, and that a name is never made up. */
-function pictureSection(): readonly string[] {
-  return [
-    "## Pictures",
-    "Questions may have pictures. A picture is a file of Wikimedia Commons — no other website.",
-    "- `\"picture\": \"File:Name.jpg\"` shows it with the question (\"Which city is this?\"); `\"answerPicture\": \"File:Name.jpg\"` shows it with the answer. A picture question still needs its text in `q`.",
-    "- Use ONLY a file you have opened in this conversation: search commons.wikimedia.org, open the file's own page (https://commons.wikimedia.org/wiki/File:Name.jpg), make sure the page exists and shows the picture, and copy its exact name. NEVER invent, guess, complete, translate or remember a file name. Quizzard downloads every file before it takes the quiz and refuses names that do not exist.",
-    "- If you cannot open web pages, write the questions without pictures and say so in the one line after the code block.",
-    "- Choose pictures that make the question clear: landmarks, flags, maps, animals, plants, objects, artworks, well-known public figures in their public role. No private people and no pictures of children.",
-    "- Pictures go only on questions of standard and Safe rounds (a Golden pyramid shows its questions as text; Make the quizmaster laugh and a free game have none).",
-    "- At most one picture with the question and one with the answer; about one question in three with a picture is enough unless the person asks for more.",
-    "- Quizzard keeps each picture's author and licence by itself: do not write them.",
-  ];
-}
-
 /** "Write good questions". */
 function qualitySection(): readonly string[] {
   return [
@@ -199,7 +185,7 @@ export function draftGuide(): string {
     "You are helping a person make a quiz for Quizzard, a free quiz app (https://simeontsvetanov.github.io/Quizzard/). You write the quiz as JSON in the format below; the person pastes it into Quizzard, which checks it and turns it into a quiz they can edit, play on a big screen and export.",
     ...askSection(),
     ...formatSections("quiz", ALL_SPECIALS),
-    ...pictureSection(),
+    ...pictureSection({ target: "guide", rounds: 0, perRound: 0 }),
     ...qualitySection(),
     ...handOverSection("quiz"),
   ].join("\n\n")}\n`;
@@ -222,7 +208,7 @@ function wishLines(wishes: QuizWishes, target: Target): readonly string[] {
     `- Language of the questions: ${LANGUAGE_NAMES[wishes.language]} ("${wishes.language}")`,
     standard,
     ...specials,
-    `- Pictures: ${wishes.pictures ? "yes — follow the section Pictures" : "no"}`,
+    `- Pictures: ${wishes.pictures ? "YES — required, in the numbers the section Pictures gives" : "no"}`,
     ...(wishes.extra.trim() === "" ? [] : [`- More wishes, in the person's words: ${wishes.extra.trim()}`]),
   ];
 }
@@ -247,7 +233,7 @@ export function newQuizPrompt(wishes: QuizWishes): string {
     "You are making a quiz for a person who uses Quizzard, a free quiz app. You write it as JSON in the format below; the person pastes it into Quizzard, which checks it and turns it into a quiz they can edit and play on a big screen.",
     ...wishSection(wishes, "quiz"),
     ...formatSections("quiz", wishes.specials),
-    ...(wishes.pictures ? pictureSection() : []),
+    ...(wishes.pictures ? pictureSection({ target: "quiz", rounds: wishes.rounds, perRound: wishes.perRound }) : []),
     ...qualitySection(),
     ...handOverSection("quiz", wishes.ui ?? wishes.language),
   ].join("\n\n")}\n`;
@@ -266,7 +252,7 @@ export function addRoundsPrompt(quiz: Quiz, wishes: QuizWishes): string {
     "## The quiz so far",
     `It has ${String(quiz.rounds.length)} of at most ${String(l.MAX_ROUNDS)} rounds: write at most ${String(l.MAX_ROUNDS - quiz.rounds.length)} new rounds. Do not repeat a question it already has.\n\n${quizLines(quiz, false)}`,
     ...formatSections("rounds", wishes.specials),
-    ...(wishes.pictures ? pictureSection() : []),
+    ...(wishes.pictures ? pictureSection({ target: "rounds", rounds: wishes.rounds, perRound: wishes.perRound }) : []),
     ...qualitySection(),
     ...handOverSection("rounds", wishes.ui ?? wishes.language),
   ].join("\n\n")}\n`;
@@ -287,7 +273,7 @@ export function addQuestionsPrompt(quiz: Quiz, round: Round, wishes: QuizWishes)
     "## The round so far",
     `Do not repeat a question it already has${own === "" ? " (it has none yet)" : ""}.${own === "" ? "" : `\n\n${own}`}`,
     ...formatSections("questions", []),
-    ...(wishes.pictures ? pictureSection() : []),
+    ...(wishes.pictures ? pictureSection({ target: "questions", rounds: 1, perRound: wishes.perRound }) : []),
     ...qualitySection(),
     ...handOverSection("questions", wishes.ui ?? wishes.language),
   ].join("\n\n")}\n`;

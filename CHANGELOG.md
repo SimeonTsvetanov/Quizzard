@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.39.5] - 2026-11-29
+### Changed
+- **Make a quiz with AI, with pictures ticked:** the instructions now require one standard round made only of picture questions, and a picture for about one in four of the other questions (with the question or with its answer) — the assistant is told the exact numbers and to count them before it answers. "Write rounds" and "Write questions" ask the same.
+
 ## [0.39.4] - 2026-11-29
 ### Fixed
 - A long author and licence under a picture's name in the question's editor wraps inside its card.

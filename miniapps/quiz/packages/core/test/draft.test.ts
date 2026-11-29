@@ -421,6 +421,19 @@ describe("the prompts with the person's choices", () => {
     expect(newQuizPrompt({ ...wishes, pictures: false })).not.toContain("## Pictures");
   });
 
+  it("with pictures ticked, require one round of pictures and about a quarter of the other questions with one", () => {
+    const prompt = newQuizPrompt({ ...wishes, rounds: 3, perRound: 6 });
+    expect(prompt).toContain("- Pictures: YES — required");
+    expect(prompt).toContain("REQUIRED: ONE of the 3 standard rounds is a picture round: EVERY one of its 6 questions has a `picture`");
+    expect(prompt).toContain("REQUIRED: in the other standard rounds, at least 3 questions (about one in four) have a picture too");
+    expect(newQuizPrompt({ ...wishes, rounds: 1, perRound: 6 })).toContain("REQUIRED: at least 2 of the 6 questions of the standard round have a picture");
+    const quiz = must(make(DRAFT_EXAMPLE).quiz);
+    const round = must(quiz.rounds[0]);
+    expect(addQuestionsPrompt(quiz, round, { ...wishes, perRound: 8 })).toContain("REQUIRED: at least 2 of the 8 new questions have a picture");
+    expect(addRoundsPrompt(quiz, { ...wishes, rounds: 2, perRound: 8 })).toContain("ONE of the 2 standard rounds is a picture round");
+    expect(newQuizPrompt({ ...wishes, pictures: false })).not.toContain("REQUIRED");
+  });
+
   it("for more rounds and more questions, name what the quiz already has so nothing is asked twice", () => {
     const quiz = must(make(DRAFT_EXAMPLE).quiz);
     const rounds = addRoundsPrompt(quiz, wishes);
