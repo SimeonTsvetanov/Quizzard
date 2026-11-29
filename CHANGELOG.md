@@ -4,6 +4,12 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.39.6] - 2026-11-29
+### Changed
+- **Make a quiz with AI:** "Pictures from Wikimedia Commons" is ticked from the start.
+- A quiz made with AI takes the language chosen in the form (Bulgarian when Quizzard is in Bulgarian, unless you change it), even if the assistant's answer names another. An answer pasted without copying the instructions first keeps its own language.
+- Help, the user guide, the README and the wiki describe everything new since 0.37.0.
+
 ## [0.39.5] - 2026-11-29
 ### Changed
 - **Make a quiz with AI, with pictures ticked:** the instructions now require one standard round made only of picture questions, and a picture for about one in four of the other questions (with the question or with its answer) — the assistant is told the exact numbers and to count them before it answers. "Write rounds" and "Write questions" ask the same.
