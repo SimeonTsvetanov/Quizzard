@@ -2,7 +2,6 @@ import { standings, type Standing } from "../game/scores.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
 import type { PlayEnv, ViewEntry } from "./context.ts";
-import { heroMode, heroesApi } from "./heroes.ts";
 import { heading, kicker, scoreDigest, shareRows, viewRoot } from "./parts.ts";
 
 /** From more teams than this the board has two columns on a wide stage. */
@@ -50,6 +49,6 @@ export const boardView: ViewEntry = {
     list.toggleAttribute("data-empty", isEmpty);
     const root = isEmpty ? viewRoot("board", head, h("p", { class: "qp-sub", "data-board-empty": "" }, env.t("board.empty")), list) : viewRoot("board", head, list);
     // With the heroes, a hero stage beside the list plays the round's change (heroes PLAN §3.4).
-    return { ...heroesApi(context)?.board({ lang: env.lang, mode: heroMode(context), teams: state.teams, lines, round, root, list }), element: root };
+    return { element: root, heroes: { lines, list } };
   },
 };

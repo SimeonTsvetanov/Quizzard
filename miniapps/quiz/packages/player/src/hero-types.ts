@@ -119,6 +119,47 @@ export interface BoardHeroes {
   destroy(): void;
 }
 
+/** The game as the heroes of a screen read it: its teams, and the tiebreak's points and pick. */
+export interface HeroGame {
+  readonly teams: readonly HeroTeam[];
+  /** Tiebreak points by team id. */
+  readonly bonus: Readonly<Record<string, number>>;
+  /** The team the host named the winner of a tie; `null` = not picked. */
+  readonly winner: string | null;
+}
+
+/** A view's context as the heroes of its screen read it (the player's `ViewContext` is one). */
+export interface SceneContext {
+  readonly env: { readonly lang: Lang };
+  /** The screen on show: its name picks the scene (board, tie, final). */
+  readonly screen: { readonly screen: string };
+  readonly state: HeroGame;
+  /** The game this stage showed last: what changed since is a reaction (the tie's cheers); `null` on a first draw. */
+  readonly before: HeroGame | null;
+  /** The screen's round: the board's scene is seeded by its id and announced with its name. */
+  readonly round?: { readonly id: string; readonly name: string } | undefined;
+}
+
+/** What a view hands its heroes besides its root: the standings it shows (best first), and the board's list of them. */
+export interface SceneData {
+  readonly lines?: readonly HeroStanding[];
+  readonly list?: HTMLElement;
+}
+
+/** A drawn view as the heroes of its screen get it. */
+export interface SceneView {
+  readonly element: HTMLElement;
+  readonly heroes?: SceneData;
+}
+
+/** What the heroes of a screen hand back to its view: its layout and its end (heroes PLAN §3.1). */
+export interface SceneHeroes {
+  /** Fits the view with its heroes to the stage; a scene starts on a layout of its own choosing. */
+  readonly layout?: () => void;
+  /** Stops the scene, its timers and animations. */
+  readonly destroy?: () => void;
+}
+
 /** The heroes' code, as main code gets it: grows with the scenes (heroes PLAN §5). */
 export interface HeroesApi {
   /**
@@ -128,8 +169,16 @@ export interface HeroesApi {
   figure(options: FigureOptions): HeroFigure;
   /** Creates the heroes of a teams list: figures beside the names, the host's picker, waves (heroes PLAN §3.3). */
   teams(options: TeamsHeroesOptions): TeamsHeroes;
-  /** Puts the hero stage on the board after a round and plays its scene once in `play` mode (heroes PLAN §3.4). */
-  board(options: BoardHeroesOptions): BoardHeroes;
+  /**
+   * Draws the heroes of a drawn view on the screen's own terms: the board's hero stage (heroes PLAN §3.4), the
+   * tie's standoff (§3.5), the award ceremony (§3.6); each plays its scene once in `play` mode. One call for every
+   * view, so the views carry no hero code of their own (the exported page's main script stays small).
+   * @param context - the view's context
+   * @param view - the drawn view: its root and what it hands its heroes
+   * @param mode - how the heroes move
+   * @returns the view's layout and end, or nothing for a screen without heroes of its own
+   */
+  scene(context: SceneContext, view: SceneView, mode: HeroMode): SceneHeroes | undefined;
 }
 
 /** How a player gets the heroes: here already (the exported page) or loaded on first need (the app's lazy chunk). */

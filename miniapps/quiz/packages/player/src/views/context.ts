@@ -5,6 +5,7 @@
 import type { MediaEntry, Question, QuizFile, Registry, RegistryEntry, Round } from "@simeonts/quizzard-quiz-core/play";
 import type { GameAction, GameScreen, GameState } from "../game/state.ts";
 import type { Cast } from "../hero-cast.ts";
+import type { SceneData } from "../hero-types.ts";
 import type { Lang, Translate } from "../i18n/translate.ts";
 import type { SlideLabels, SlideMedia, StageRegistries } from "../render/registry.ts";
 
@@ -85,6 +86,8 @@ export interface DrawnView {
   readonly layout?: () => void;
   /** Stops whatever the view runs (a scene's timers and animations): called whenever the view is dropped. */
   readonly destroy?: () => void;
+  /** What the view hands the heroes of its screen (ui/screen-slot.ts passes it on): the standings it shows. */
+  readonly heroes?: SceneData;
 }
 
 /** The answer of the screen on show, for the host before the reveal. */

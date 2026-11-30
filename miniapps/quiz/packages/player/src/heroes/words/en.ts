@@ -36,7 +36,7 @@ export interface HeroWords {
   readonly place: string;
   /** Points a team gained this round, over its hero. */
   readonly gained: string;
-  /** The award ceremony's caption: `line` holds the parts, joined with commas. */
+  /** The award ceremony's caption: `line` holds the parts, joined as a list ("A win the cup, B applaud and C sulk"). */
   readonly ceremony: {
     readonly win: string;
     readonly clap: string;
@@ -45,7 +45,6 @@ export interface HeroWords {
     readonly line: string;
     readonly share: string;
   };
-  readonly tie: { readonly standoff: string; readonly won: string };
   /** The hero picker: its title, the host's hero button (`{{n}}` = the number it shows, first: label in name; `{{team}}`, `{{hero}}`), the chosen option's tag, the hint under the list. */
   readonly picker: { readonly title: string; readonly button: string; readonly current: string; readonly hint: string };
   /** The word before the last item of a list ("Owls, Foxes and Bears"), with its spaces. */
@@ -93,11 +92,10 @@ export const en: HeroWords = {
     win: "{{a}} win the cup",
     clap: "{{a}} applaud",
     grumpy: "{{a}} clap sourly",
-    sulk: "and {{a}} sulk",
+    sulk: "{{a}} sulk",
     line: "Award ceremony! {{parts}}.",
     share: "{{list}} share the win",
   },
-  tie: { standoff: "{{list}} are level: fists up!", won: "{{a}} win the tiebreak" },
   picker: { title: "Choose a hero", button: "{{n}}. Hero of {{team}}: {{hero}}. Change", current: "chosen", hint: "Tap a hero to change it." },
   and: " and ",
 };

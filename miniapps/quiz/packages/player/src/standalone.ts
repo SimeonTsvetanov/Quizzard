@@ -21,7 +21,7 @@ import { openAudienceWindow, openerTransport } from "./windows.ts";
 const AUDIENCE_HASH = "#audience";
 
 /** The functions of the heroes' API, every one: a function added to HeroesApi is added here too. */
-const HEROES_API_PARTS: readonly (keyof HeroesApi)[] = ["figure", "teams", "board"];
+const HEROES_API_PARTS: readonly (keyof HeroesApi)[] = ["figure", "teams", "scene"];
 
 /** The game of one quiz in this browser's localStorage. */
 function browserStorage(quizId: string): GameStorage {

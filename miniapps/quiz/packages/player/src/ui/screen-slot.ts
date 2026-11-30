@@ -54,9 +54,17 @@ function keyOf(env: PlayEnv, state: GameState): string {
   return `${String(state.index)}:${String(state.step)}:${entry.structure?.(state) ?? ""}:${heroesKey(env, state)}`;
 }
 
-/** Marks a view with how its heroes move, when they are on and here (later scenes and the e2e read it). */
-function markHeroMode(view: DrawnView, context: ViewContext): void {
-  if (heroesApi(context) !== null) view.element.setAttribute("data-hero-mode", heroMode(context));
+/**
+ * Gives a drawn view its heroes, when they are on and here: marks how they move (the e2e reads it) and lets the
+ * heroes of its screen draw themselves into it (the board's stage, the tie's standoff, the award ceremony); the
+ * view takes the layout and end they hand back. Views without heroes of their own come back unchanged.
+ */
+function withHeroes(view: DrawnView, context: ViewContext): DrawnView {
+  const api = heroesApi(context);
+  if (api === null) return view;
+  const mode = heroMode(context);
+  view.element.setAttribute("data-hero-mode", mode);
+  return { ...view, ...api.scene(context, view, mode) };
 }
 
 /**
@@ -97,8 +105,7 @@ export function createScreenSlot(parts: SlotParts): ScreenSlot {
     const arrived = options.isLive && !isFirst && drawn !== null && drawn.index !== state.index;
     const context = contextOf(env, state, { canEdit: options.canEdit, isLive: options.isLive, arrived, before, ...parts.extras(state) });
     parts.onReplace();
-    const view = (env.views.get(context.screen.screen) ?? fallbackView).stage(context);
-    markHeroMode(view, context);
+    const view = withHeroes((env.views.get(context.screen.screen) ?? fallbackView).stage(context), context);
     putView(parts, drawn, view, state.index);
     drawn = { key, index: state.index, view };
     isFirst = false;

@@ -18,7 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "vite";
+import { type Plugin, build } from "vite";
 import { EXPORT_DATA_MARK } from "../core/src/export.ts";
 import { HEROES_GLOBAL } from "./src/hero-types.ts";
 import { HEROES_MARK } from "./src/heroes/mark.ts";
@@ -85,17 +85,35 @@ interface BundleEntry {
 const PLAYER: BundleEntry = { entry: "src/standalone.ts", name: "QuizzardPlayer", fileName: "player" };
 const HEROES: BundleEntry = { entry: "src/heroes/standalone.ts", name: HEROES_GLOBAL, fileName: "heroes" };
 
+/**
+ * The heroes' art (`src/heroes/art/*.svg?raw`) without the line breaks between its tags: the files keep one tag a
+ * line to stay readable, the page carries them stripped (heroes PLAN §1.2; art/markup.ts reads both the same).
+ */
+const compactArt: Plugin = {
+  name: "quizzard-compact-art",
+  enforce: "pre",
+  load(id) {
+    if (!id.endsWith(".svg?raw")) return null;
+    const art = readFileSync(id.slice(0, -"?raw".length), "utf8").replace(/>\s+</g, "><").trim();
+    return `export default ${JSON.stringify(art)}`;
+  },
+};
+
 /** Bundles one entry; returns its script and its stylesheet. */
 async function bundle({ entry, name, fileName }: BundleEntry): Promise<Bundle> {
   const result = await build({
     configFile: false,
     root,
     logLevel: "warn",
+    plugins: [compactArt],
     build: {
       write: false,
       target: "es2022",
       cssTarget: ["chrome123", "firefox121", "safari17.5"],
-      minify: true,
+      // Terser, two passes, instead of Vite's default (Oxc): smaller gzip on both scripts — the heroes' budget was
+      // measured with terser (heroes PLAN §1.6), and the main script's characters count for AC6 (DECISIONS 2026-11-30).
+      minify: "terser",
+      terserOptions: { ecma: 2020, compress: { passes: 2 } },
       lib: { entry: join(root, entry), formats: ["iife"], name, fileName, cssFileName: fileName },
     },
   });

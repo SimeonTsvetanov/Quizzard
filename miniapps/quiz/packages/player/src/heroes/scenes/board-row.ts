@@ -9,6 +9,7 @@ import { type Figure, createFigure, paintTeam } from "../rig/figure.ts";
 import { prefersReducedMotion, stopAnimation } from "../rig/play.ts";
 import { wordsOf } from "../words/fill.ts";
 import type { StageTeam } from "../director/stage-actors.ts";
+import { createTimers } from "./start.ts";
 
 /** One wave starts this long after the one before (they overlap: a ripple along the row). */
 export const ROW_WAVE_GAP_MS = 400;
@@ -49,7 +50,7 @@ export function createHeroRow({ lang, teams, mode }: HeroRowOptions): HeroRow {
   });
   const element = h("div", { class: "qh-stage qh-row", "data-qh": HEROES_MARK, "data-scene": "done", "aria-hidden": "true" }, h("div", { class: "qh-ground" }), h("div", { class: "qh-row-line" }, ...items));
   const caption = h("p", { class: "qh-caption", "data-qh": HEROES_MARK, "aria-hidden": "true" }, wordsOf(lang).scene.row);
-  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const timers = createTimers();
   let isStopped = false;
   return {
     element,
@@ -58,17 +59,12 @@ export function createHeroRow({ lang, teams, mode }: HeroRowOptions): HeroRow {
       if (isStopped || prefersReducedMotion() || figures.length === 0) return;
       element.dataset["scene"] = "run";
       const waves = figures.map((figure, index) => new Promise<void>((resolve) => {
-        const timer = setTimeout(() => {
-          timers.delete(timer);
-          void figure.wave().then(resolve);
-        }, index * ROW_WAVE_GAP_MS);
-        timers.add(timer);
+        timers.later(index * ROW_WAVE_GAP_MS, () => { void figure.wave().then(resolve); });
       }));
       void Promise.all(waves).then(() => { if (!isStopped) element.dataset["scene"] = "done"; });
     },
     destroy() {
       isStopped = true;
-      for (const timer of timers) clearTimeout(timer);
       timers.clear();
       for (const figure of figures) stopAnimation(figure.art);
     },

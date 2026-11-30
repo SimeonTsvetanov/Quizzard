@@ -11,6 +11,7 @@ import { fill, textOf, wordsOf } from "../words/fill.ts";
 import { fitBoard, placeBoard, statusLine } from "./board-layout.ts";
 import { type BoardScene, boardAnnouncement, boardPlaces, boardScene } from "./board-plan.ts";
 import { createHeroRow } from "./board-row.ts";
+import { sceneStart } from "./start.ts";
 
 /** What the board's heroes stand on: the hero stage, or the row before the first points. */
 interface Show {
@@ -86,28 +87,20 @@ export function createBoardHeroes(options: BoardHeroesOptions): BoardHeroes {
   const parts = placeBoard({ root: options.root, list: options.list, stage: show.element, caption: show.caption }, options.lines.length);
   // The points over the heroes wait for the scene, which pops them.
   parts.grid.toggleAttribute("data-waiting", hasArrived);
-  // "new" before the first layout, "waiting" for the frame after it, "framed" once that frame has passed,
-  // "started" once the scene runs (and from the start where nothing plays).
-  let phase: "new" | "waiting" | "framed" | "started" = hasArrived ? "new" : "started";
-  let frame = 0;
   let status: HTMLElement | null = null;
+  const start = sceneStart(hasArrived, () => {
+    parts.grid.removeAttribute("data-waiting");
+    show.start();
+    status = announce(options, scene);
+  });
   return {
     layout() {
       fitBoard(parts);
       show.layout();
-      if (phase === "new") {
-        phase = "waiting";
-        // Asked for before the screen slot's own next-frame layout, so it runs first and that layout starts the scene.
-        frame = requestAnimationFrame(() => { phase = "framed"; });
-      }
-      if (phase !== "framed") return;
-      phase = "started";
-      parts.grid.removeAttribute("data-waiting");
-      show.start();
-      status = announce(options, scene);
+      start.layout();
     },
     destroy() {
-      cancelAnimationFrame(frame);
+      start.stop();
       show.destroy();
       if (status !== null) status.textContent = "";
     },

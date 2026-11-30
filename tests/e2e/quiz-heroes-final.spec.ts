@@ -1,0 +1,197 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { putInLibrary } from "./support/quiz-db.ts";
+
+// Heroes on stage (docs/quiz-creator/HEROES-PLAN.md H-09): the tiebreak and the final. On the tie each level team's
+// hero stands at the top of its card and faces the others; an arrival shakes fists, then they sulk; a tiebreak point
+// makes that hero cheer for a moment; a picked winner cheers on (with the crown on its head) while the others sulk.
+// On the final the podium's heroes play the award ceremony once (`data-scene` run → done): the winner jumps with the
+// trophy in hand, confetti falls behind the texts, the others applaud, the last of more than three sulks; a shared
+// win puts the trophy on the winners' blocks. Games are seeded as saved games; the menu's jump is an arrival.
+const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
+const stage = (page: Page) => page.locator('.qp-stage[data-stage="live"]');
+const shown = (page: Page) => stage(page).locator(".qp-view");
+const menu = (page: Page) => page.locator('[data-dialog="menu"]');
+
+const QUIZ_ID = "heroes-final";
+const QUIZ = {
+  format: "quizzard-quiz", version: 1, media: [],
+  quiz: {
+    id: QUIZ_ID, name: "Final night", createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z", language: "en", settings: { teams: 4 },
+    rounds: [{
+      id: "r1", kind: "standard", name: "History", defaults: { seconds: 30, points: { value: 1 }, questionKind: "text", answerType: "open" },
+      questions: [{ id: "r1q", kind: "text", prompt: "A question of History?", answer: { type: "open", text: "Yes" } }],
+    }],
+  },
+};
+
+/** A saved game on the title screen: teams t1… named by `names` with these points in the one round. */
+function savedGame(names: readonly string[], points: readonly number[]): object {
+  const teams = names.map((name, index) => ({ id: `t${String(index + 1)}`, name }));
+  const scores = { r1: Object.fromEntries(points.map((value, index) => [`t${String(index + 1)}`, value])) };
+  return { v: 1, index: 0, step: 0, teams, nextTeam: teams.length + 1, scores, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
+}
+
+/** Puts the quiz and its saved game in place and plays it: the title on the stage, the heroes here. */
+async function playSaved(page: Page, game: object): Promise<void> {
+  await page.goto("./#/quiz");
+  await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
+  await putInLibrary(page, [QUIZ]);
+  await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(game) });
+  await page.reload();
+  await root(page).locator(".quiz-card button").first().click();
+  await root(page).locator("[data-play-quiz]").click();
+  await expect(shown(page)).toHaveAttribute("data-view", "title");
+  await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
+}
+
+/** Jumps to a screen by the menu: the live stage arrives there. */
+async function jump(page: Page, screen: "tie" | "final"): Promise<void> {
+  await page.keyboard.press("KeyM");
+  await menu(page).locator(`[data-jump-screen="${screen}"]`).click();
+  await expect(shown(page)).toHaveAttribute("data-view", screen);
+}
+
+/** What each hero's art plays, in the order of its cards or lines. */
+const anims = (scope: Locator): Promise<string[]> => scope.locator(".qh-figure > .ch").evaluateAll((arts) => arts.map((art) => (art as SVGElement).dataset["anim"] ?? ""));
+
+/** The running animations inside a part of the page (CSS and Web Animations). */
+const running = (scope: Locator): Promise<number> => scope.evaluate((element) => document.getAnimations().filter((animation) => {
+  const target = (animation.effect as KeyframeEffect | null)?.target;
+  return animation.playState === "running" && target instanceof Element && element.contains(target);
+}).length);
+
+test.describe("the tiebreak", () => {
+  test("each level team's hero stands on its card and faces the other; the arrival shakes fists, then they sulk", async ({ page }) => {
+    await playSaved(page, savedGame(["Owls", "Foxes", "Bears"], [5, 5, 2]));
+    await jump(page, "tie");
+    const tie = shown(page);
+    await expect(tie).toHaveAttribute("data-scene", "run");
+    await expect(tie.locator(".qp-tie-card .qh-tie-hero .qh-figure")).toHaveCount(2);
+    const scales = await tie.locator(".qh-tie-hero > .qh-figure").evaluateAll((figures) => figures.map((figure) => getComputedStyle(figure).scale));
+    expect(scales).toEqual(["none", "-1 1"]);
+    await expect(tie.locator('.ch[data-anim="shake-fist"]').first()).toBeAttached();
+    await expect(tie).toHaveAttribute("data-scene", "done", { timeout: 5000 });
+    await expect.poll(() => anims(tie)).toEqual(["sulk", "sulk"]);
+    // No winner yet: no crown on any head.
+    await expect(tie.locator(".qh-tie-hero > .qp-tie-crown").first()).toBeHidden();
+  });
+
+  test("a tiebreak point makes that hero cheer for a moment; the picked winner cheers on with the crown, the other sulks", async ({ page }) => {
+    await playSaved(page, savedGame(["Owls", "Foxes"], [5, 5]));
+    await jump(page, "tie");
+    await expect(shown(page)).toHaveAttribute("data-scene", "done", { timeout: 5000 });
+    await shown(page).locator('[data-focus="tie-more:t2"]').click();
+    await expect.poll(() => anims(shown(page))).toEqual(["sulk", "cheer"]);
+    await expect.poll(() => anims(shown(page)), { timeout: 4000 }).toEqual(["sulk", "sulk"]);
+    await shown(page).locator('[data-pick-winner="t1"]').click();
+    await expect.poll(() => anims(shown(page))).toEqual(["cheer", "sulk"]);
+    await expect(shown(page).locator('[data-tie-team="t1"] .qh-tie-hero > .qp-tie-crown')).toBeVisible();
+    await expect(shown(page).locator('[data-tie-team="t2"] .qh-tie-hero > .qp-tie-crown')).toBeHidden();
+  });
+});
+
+test.describe("the award ceremony", () => {
+  test("the winner jumps with the trophy in hand, confetti falls behind the texts, the others applaud and the last of five sulks", async ({ page }) => {
+    await playSaved(page, savedGame(["Owls", "Foxes", "Bears", "Moles", "Cats"], [9, 7, 5, 3, 1]));
+    await jump(page, "final");
+    const final = shown(page);
+    await expect(final).toHaveAttribute("data-scene", "run");
+    await expect(final.locator(".qp-podium .qh-figure")).toHaveCount(3);
+    await expect(final.locator(".qp-rest-name > .qh-figure")).toHaveCount(2);
+    // The trophy is in the winner's art from the start, hidden until the jump.
+    await expect(final.locator('.qp-podium-step[data-rank="1"] .ch .qh-cup')).toHaveCount(1);
+    await expect(final.locator(".qh-confetti > i").first()).toBeAttached({ timeout: 5000 });
+    expect(await final.locator(".qh-confetti > i").count()).toBeGreaterThan(0);
+    await expect.poll(() => running(final.locator(".qh-confetti"))).toBeGreaterThan(0);
+    await expect(final).toHaveAttribute("data-scene", "done", { timeout: 6000 });
+    expect(await anims(final)).toEqual(["win", "clap", "clap-grumpy", "clap", "sulk"]);
+    await expect(final.locator(".qh-caption")).toHaveText("Award ceremony! Owls win the cup, Foxes applaud, Bears clap sourly and Cats sulk.");
+    // Behind every text: the confetti's layer is under the view's own content.
+    expect(await final.locator(".qh-confetti").evaluate((layer) => getComputedStyle(layer).zIndex)).toBe("-1");
+  });
+
+  test("reduced motion: the ceremony's end at once, the confetti lying still", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await playSaved(page, savedGame(["Owls", "Foxes", "Bears", "Moles"], [9, 7, 5, 3]));
+    await jump(page, "final");
+    const final = shown(page);
+    await expect(final).toHaveAttribute("data-scene", "done", { timeout: 1000 });
+    expect(await final.locator(".qh-confetti > i").count()).toBeGreaterThan(0);
+    expect(await running(final.locator(".qh-confetti"))).toBe(0);
+    await expect.poll(() => anims(final)).toEqual(["win", "clap", "clap-grumpy", "sulk"]);
+  });
+
+  test("a shared win: every winner jumps, the trophy stands on their blocks, the caption says they share it", async ({ page }) => {
+    await playSaved(page, savedGame(["Owls", "Foxes", "Bears"], [6, 6, 2]));
+    await jump(page, "final");
+    const final = shown(page);
+    await expect(final).toHaveAttribute("data-scene", "done", { timeout: 6000 });
+    expect(await anims(final)).toEqual(["win", "win", "clap-grumpy"]);
+    await expect(final.locator(".qp-podium > .qh-trophy")).toHaveCount(1);
+    await expect(final.locator(".ch .qh-cup")).toHaveCount(0);
+    await expect(final.locator(".qh-caption")).toHaveText("Award ceremony! Owls and Foxes share the win and Bears clap sourly.");
+    // On the blocks: its middle between the two winners' blocks, its top inside them.
+    const [trophy, left, right] = await Promise.all([
+      final.locator(".qh-trophy").boundingBox(),
+      final.locator('.qp-podium-step[data-podium-team="t1"] .qp-podium-block').boundingBox(),
+      final.locator('.qp-podium-step[data-podium-team="t2"] .qp-podium-block').boundingBox(),
+    ]);
+    if (trophy === null || left === null || right === null) throw new Error("the trophy or a block is not there");
+    const middle = trophy.x + trophy.width / 2;
+    expect(middle).toBeGreaterThan(Math.min(left.x, right.x) + Math.min(left.width, right.width) / 2);
+    expect(middle).toBeLessThan(Math.max(left.x, right.x) + Math.max(left.width, right.width) / 2);
+    expect(trophy.y).toBeGreaterThanOrEqual(left.y - 1);
+  });
+});
+
+/** A name of 40 characters: the longest a team can have. */
+const longName = (index: number): string => `Team ${String(index + 1)} of the very long names, 2026!!!`.padEnd(40, "!").slice(0, 40);
+
+/** What is wrong with a view's layout: its parts over each other, past the canvas, or past the box that holds them. */
+const layoutProblems = (page: Page, partsSelector: string, innerSelector: string, boxSelector: string): Promise<string[]> => shown(page).evaluate((view, [parts, inner, holder]) => {
+  const problems: string[] = [];
+  const frame = view.closest(".qp-canvas")?.getBoundingClientRect();
+  const boxes = [...view.querySelectorAll(parts)].map((part) => ({ name: part.className, rect: part.getBoundingClientRect() }));
+  for (const { name, rect } of boxes) {
+    if (frame && (rect.left < frame.left - 1 || rect.right > frame.right + 1 || rect.top < frame.top - 1 || rect.bottom > frame.bottom + 1)) problems.push(`${name} is outside the canvas`);
+  }
+  boxes.forEach((one, index) => {
+    for (const other of boxes.slice(index + 1)) {
+      const isOver = Math.min(one.rect.right, other.rect.right) - Math.max(one.rect.left, other.rect.left) > 2 && Math.min(one.rect.bottom, other.rect.bottom) - Math.max(one.rect.top, other.rect.top) > 2;
+      if (isOver) problems.push(`${one.name} is over ${other.name}`);
+    }
+  });
+  const holderBox = view.querySelector(holder)?.getBoundingClientRect();
+  for (const part of view.querySelectorAll(inner)) {
+    const rect = part.getBoundingClientRect();
+    if (holderBox && (rect.top < holderBox.top - 2 || rect.bottom > holderBox.bottom + 2)) problems.push(`${part.className} "${part.textContent}" is outside its box`);
+  }
+  return problems;
+}, [partsSelector, innerSelector, boxSelector] as const);
+
+for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]] as const) {
+  test.describe(`${String(width)} × ${String(height)}`, () => {
+    test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the fit sets its own window sizes: the Chromium project runs it");
+    test.use({ viewport: { width, height }, reducedMotion: "reduce" });
+
+    test("a tie of four with 40-character names: nothing overlaps or leaves the canvas", async ({ page }) => {
+      const names = Array.from({ length: 6 }, (_unused, index) => longName(index));
+      await playSaved(page, savedGame(names, [8, 8, 8, 8, 3, 1]));
+      await jump(page, "tie");
+      await expect(shown(page)).toHaveAttribute("data-heroes", "");
+      if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/tie-${String(width)}x${String(height)}.png` });
+      expect(await layoutProblems(page, ":scope > .qp-view-head, :scope > .qp-hint, .qp-tie-card", ".qp-tie-card", ".qp-tie-cards")).toEqual([]);
+    });
+
+    for (const count of [5, 12]) {
+      test(`a final of ${String(count)} teams with 40-character names: nothing overlaps or leaves the canvas`, async ({ page }) => {
+        const names = Array.from({ length: count }, (_unused, index) => longName(index));
+        await playSaved(page, savedGame(names, names.map((_name, index) => 2 * (count - index))));
+        await jump(page, "final");
+        await expect(shown(page)).toHaveAttribute("data-scene", "done");
+        if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/final-${String(width)}x${String(height)}-${String(count)}.png` });
+        expect(await layoutProblems(page, ":scope > .qp-view-head, .qp-podium-team, .qp-podium-block, .qp-rest-line, :scope > .qh-caption, :scope > .qp-final-foot", ".qp-podium-step", ".qp-podium")).toEqual([]);
+      });
+    }
+  });
+}

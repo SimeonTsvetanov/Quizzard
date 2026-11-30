@@ -142,7 +142,8 @@ in `scripts/size-budget.ts`, review after H-04):
   that: the director's stage CSS (`page.css`, 3.1 KB), second copies of `h`/`svg`/the `{{x}}` filler in the IIFE,
   texts EN + BG, picker, scenes → honest estimate 40–46 KB: tight. Gate: H-01 builds and measures a stub heroes
   bundle (art + CSS), H-02 adds the director; above 38 KB at H-02 the Risk-1 cuts are applied before H-05. Over 45
-  after the cuts → stop and ask Moni; never raise it silently.
+  after the cuts → stop and ask Moni; never raise it silently. (H-09, DECISIONS) The template's bundles are minified with
+  terser (as this estimate was) and the art's line breaks are dropped in the template: 45.77 → 44.98 KB with H-09.
 - `checkTemplateBudget` strips the two heroes blocks (like the fonts) before measuring; `PLAYER_TEMPLATE_BUDGET_KB`
   stays 80 (today 74.4; main-side hero code — cast holder, switch, view hooks, board/final/tie layouts in
   `player/src/styles`, menu, 3 texts — expected 2–3 KB of the 5.6 KB headroom; measured at H-06 and H-08).
@@ -284,6 +285,9 @@ first place (`finalStandings` gives several rank-1 lines when no tiebreak winner
 titles it `final.winners`): all rank-1 heroes wave and jump together, nobody holds the trophy — it stands on the
 block between them; caption `ceremony.share` "Owls and Foxes share the win"; then 2nd/3rd as above by rank. A game
 without points: no ceremony, heroes `end`. Fit: `layout()` steps the figure size down until the body fits.
+(H-09, DECISIONS) One door for every scene: `HeroesApi.scene(context, view, mode)` (replaces `board()`), called by the screen
+slot; views hand plain data in `DrawnView.heroes`. The final's fit zooms every part but the confetti (`--qh-fit` 1 → 0.5), the
+figures keep their size; the tie keeps the figure fit; an upright tie of four or more shows two columns (main CSS).
 
 ### 3.7 Small heroes elsewhere (restrained) and where never
 Allowed: a head (catalogue crop, `still`) beside each team name in score entry (stage + host panel), board list
@@ -323,10 +327,10 @@ Heroes (`heroes/words`):
 | live.after | After {{round}}: {{list}} | След {{round}}: {{list}} |
 | place (`{{nth}}` = ordinal, H-05) | 1st place … 5th place | 1-во място · 2-ро място · 3-то място · 4-то място · 5-о място |
 | gained | +{{n}} | +{{n}} |
-| ceremony.win / clap / grumpy / sulk | {{a}} win the cup / {{a}} applaud / {{a}} clap sourly / and {{a}} sulk | {{a}} печели купата / {{a}} ръкопляска / {{a}} пляска кисело / а {{a}} се цупи |
+| ceremony.win / clap / grumpy / sulk | {{a}} win the cup / {{a}} applaud / {{a}} clap sourly / {{a}} sulk (H-09: one part per team, joined as a list) | {{a}} печели купата / {{a}} ръкопляска / {{a}} пляска кисело / {{a}} се цупи |
 | ceremony.line | Award ceremony! {{parts}}. | Награждаване! {{parts}}. |
 | ceremony.share | {{list}} share the win | {{list}} делят победата |
-| tie.standoff / tie.won | {{list}} are level: fists up! / {{a}} win the tiebreak | {{list}} са наравно: юмруците горе! / {{a}} печели баража |
+| ~~tie.standoff / tie.won~~ | removed in H-09: the tie has no caption (§3.5) | |
 | picker.title / button / current | Choose a hero / {{n}}. Hero of {{team}}: {{hero}}. Change / chosen | Избери герой / {{n}}. Героят на {{team}}: {{hero}}. Смени / избран |
 A test holds `bg` to `en` (same keys) like `test/relang.test.ts`; Moni reads the BG lines at the gate.
 

@@ -6,6 +6,7 @@
 import { partsOverlap } from "../../render/fit.ts";
 import { h } from "../../render/h.ts";
 import { HEROES_MARK } from "../mark.ts";
+import { SLACK, fitDown, overflows } from "./fit.ts";
 
 /** From more teams than this the list stands under the hero stage, in two columns; up to it, beside it in one. */
 export const SIDE_UP_TO = 8;
@@ -14,8 +15,6 @@ const SIDE_ROWS = 6;
 /** The smallest the list and the head are drawn at, against their normal size, and the step down to it. */
 const FIT_MIN = 0.6;
 const FIT_STEP = 0.05;
-/** A hair of a box past another (rounding, a letter's own overhang) is not a cut. */
-const SLACK = 1;
 
 /** The parts of a board with its heroes. */
 export interface BoardParts {
@@ -60,7 +59,7 @@ function isPast(inner: DOMRect, outer: DOMRect): boolean {
 
 /** Whether anything of the board is lost: the list's rows below its box, a part past the grid, parts over each other. */
 function isCut({ root, list, grid, pane, caption }: BoardParts): boolean {
-  if (list.scrollHeight > list.clientHeight + SLACK) return true;
+  if (overflows(list)) return true;
   const frame = grid.getBoundingClientRect();
   if (isPast(pane.getBoundingClientRect(), frame) || isPast(caption.getBoundingClientRect(), frame)) return true;
   // The head (and the line "No points yet") over the grid's parts, or two of those over each other.
@@ -73,10 +72,7 @@ function isCut({ root, list, grid, pane, caption }: BoardParts): boolean {
  * @param parts - from placeBoard(), in the page
  */
 export function fitBoard(parts: BoardParts): void {
-  const { root } = parts;
-  if (root.clientHeight === 0) return;
-  root.style.setProperty("--qh-fit", "1");
-  for (let fit = 1 - FIT_STEP; isCut(parts) && fit >= FIT_MIN - 0.001; fit -= FIT_STEP) root.style.setProperty("--qh-fit", fit.toFixed(2));
+  fitDown(parts.root, () => isCut(parts), FIT_MIN, FIT_STEP);
 }
 
 /**

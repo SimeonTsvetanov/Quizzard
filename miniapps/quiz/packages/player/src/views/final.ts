@@ -51,6 +51,7 @@ export const finalView: ViewEntry = {
         h("ol", { class: "qp-podium", "data-count": String(top.length), ...(hasPoints ? {} : { "data-empty": "" }) }, ...top.map((line) => podiumStep(env, line))),
         ...(rest.length > 0 ? [others] : [])),
       h("footer", { class: "qp-final-foot" }, h("p", { class: "qp-sub" }, env.t("final.thanks")), brand(env, "hero")));
-    return { element: root };
+    // With the heroes, the podium's teams are their heroes and play the award ceremony (heroes PLAN §3.6).
+    return { element: root, heroes: { lines } };
   },
 };

@@ -75,6 +75,12 @@ describe("the player template", () => {
     expect(built.css).not.toContain(".qh-figure");
   });
 
+  it("carries the heroes' art without the line breaks between its tags (the files keep one tag a line)", () => {
+    expect(readFileSync(join(SRC, "heroes/art/wizard.svg"), "utf8")).toMatch(/>\n</);
+    expect(built.heroes.js).toContain('<svg class="ch" viewBox="0 0 200 240"><ellipse class="ch-shadow"');
+    expect(built.heroes.js).not.toMatch(/>\\n\s*</);
+  });
+
   it("has the data mark exactly once, before its script, so the quiz is on the page when the script runs", () => {
     const mark = "<!--quizzard:data-->";
     expect(built.html.split(mark)).toHaveLength(2);

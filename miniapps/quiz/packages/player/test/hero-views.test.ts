@@ -11,7 +11,7 @@ import { newGame, quizFile } from "./helpers.ts";
 
 const game = newGame();
 describe("heroMode and the API", () => {
-  const api: HeroesApi = { figure: () => { throw new Error("not drawn here"); }, teams: () => { throw new Error("not drawn here"); }, board: () => { throw new Error("not drawn here"); } };
+  const api: HeroesApi = { figure: () => { throw new Error("not drawn here"); }, teams: () => { throw new Error("not drawn here"); }, scene: () => undefined };
   const env = createEnv({ file: quizFile([2, 1]), dispatch: () => undefined, cast: createCast(api) });
 
   it("plays only on a live stage that arrived; ends on a first draw; stands still off the live stage", () => {

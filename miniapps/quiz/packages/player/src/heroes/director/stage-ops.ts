@@ -105,11 +105,12 @@ function travel(state: StageState, geometry: Geometry, actor: Actor, op: Extract
 }
 
 /**
- * Shows a caption under the stage: team names in bold, two merged captions joined by " · ". Text nodes only.
- * @param state - the stage
+ * Shows a caption under the stage (or under the podium): team names in bold, two merged captions joined by " · ".
+ * Text nodes only.
+ * @param state - the stage, or anything with a caption element
  * @param parts - the filled caption
  */
-export function showCaption(state: StageState, parts: readonly Part[]): void {
+export function showCaption(state: Pick<StageState, "caption">, parts: readonly Part[]): void {
   state.caption.replaceChildren(...parts.map((part) => (typeof part === "string" ? part : h("b", {}, part.name))));
 }
 

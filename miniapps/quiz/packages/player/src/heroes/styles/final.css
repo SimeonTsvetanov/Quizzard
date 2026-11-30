@@ -1,0 +1,132 @@
+/* The tiebreak and the final screen with heroes (scenes/standoff.ts, scenes/ceremony.ts; heroes PLAN §3.5–3.6). The
+   player's own stylesheet is unlayered and wins over every layered rule here, so these rules only add what it does
+   not set: the fit (`--qh-fit`, set by TS: the tie's heroes, the final's texts and podium as a whole — as the
+   board's list, by `zoom` — drawn smaller until the view fits), places, the crown's new spot, the trophy and the
+   confetti. Sizes are canvas px or em of the card (the canvas is scaled as a whole). */
+@layer components {
+  /* || Components: tiebreak with heroes — a hero at the top of each card, the crown on the winner's. */
+  .qp-tie[data-heroes] {
+    --qh-fit: 1;
+  }
+
+  .qh-tie-hero {
+    position: relative;
+    display: grid;
+    justify-items: center;
+
+    & > .qh-figure {
+      --qh-size: calc(3.4em * var(--qh-fit));
+    }
+
+    /* The crown sits on the head of the picked winner only; it keeps the gold of a winner's crown. */
+    & > .qp-tie-crown {
+      position: absolute;
+      inset-block-start: -0.55em;
+      inset-inline-start: 50%;
+      visibility: hidden;
+      translate: -50% 0;
+
+      & > svg {
+        color: var(--qp-gold);
+      }
+    }
+
+    [data-winner] > & > .qp-tie-crown {
+      visibility: visible;
+    }
+  }
+
+  /* || Components: final with heroes — heroes on the podium and before the names below it, the caption, the props. */
+  .qp-final[data-heroes] {
+    --qh-fit: 1;
+
+    /* The confetti (z-index -1) falls behind every text of the view, never over a name or points. */
+    isolation: isolate;
+
+    /* Every part but the confetti is drawn smaller together; the final has no control a zoom could shrink. */
+    & > :not(.qh-confetti) {
+      zoom: var(--qh-fit);
+    }
+
+    & > .qh-caption {
+      flex: none;
+      min-block-size: 0;
+      font-size: 26px;
+      text-align: center;
+    }
+
+    & .qp-podium {
+      position: relative;
+    }
+  }
+
+  .qp-podium-mark > .qh-figure {
+    --qh-size: 120px;
+
+    /* A podium without points hides its marks (the player's rule), not its heroes. */
+    visibility: visible;
+
+    [data-rank="1"] > .qp-podium-team > & {
+      --qh-size: 170px;
+    }
+  }
+
+  .qp-rest-name > .qh-figure {
+    --qh-size: 1.5em;
+
+    margin-inline-end: 0.3em;
+    vertical-align: middle;
+  }
+
+  /* The trophy: in the winner's hand (inside the art), or standing on the blocks of a shared win (placed by TS). */
+  .qh-cup {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    stroke: var(--qh-ink);
+    stroke-linejoin: round;
+    stroke-width: 3.5;
+  }
+
+  .qh-cup-handles {
+    fill: none;
+  }
+
+  .qh-cup-gold {
+    fill: var(--qh-block-1);
+  }
+
+  .qh-cup-stem {
+    fill: var(--qh-block-1-d);
+  }
+
+  .qh-cup-shine {
+    fill: var(--qh-white);
+    stroke: none;
+    opacity: 0.7;
+  }
+
+  .qh-trophy {
+    position: absolute;
+    inline-size: 110px;
+    overflow: visible;
+    translate: -50% 14px;
+    pointer-events: none;
+  }
+
+  /* Bits of colour (each one's colour and place set by TS) falling inside the view's box. */
+  .qh-confetti {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+
+    & > i {
+      position: absolute;
+      inset-block-start: -16px;
+      inline-size: 12px;
+      block-size: 18px;
+      border-radius: 3px;
+    }
+  }
+}
