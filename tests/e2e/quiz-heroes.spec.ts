@@ -108,7 +108,7 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await toTeams(page);
   const buttons = heroButtons(shown(page));
   await expect(buttons).toHaveText(["1", "2", "3"]); // the number on the hero's corner
-  expect(await Promise.all([0, 1, 2].map((index) => buttons.nth(index).getAttribute("aria-label")))).toEqual(["Hero of Team 1: Quizzard the Wizard. Change", "Hero of Team 2: Brainy Banana. Change", "Hero of Team 3: Grumpy Banana. Change"]);
+  expect(await Promise.all([0, 1, 2].map((index) => buttons.nth(index).getAttribute("aria-label")))).toEqual(["1. Hero of Team 1: Quizzard the Wizard. Change", "2. Hero of Team 2: Brainy Banana. Change", "3. Hero of Team 3: Grumpy Banana. Change"]);
   await expect(shown(page).locator(".qp-team-number")).toHaveCount(0);
   await expect(shown(page).locator(".qp-hint")).toContainText("Tap a hero to change it.");
   // The mouse: the picker opens on the team's hero, a click on another closes it and the same button shows it.
@@ -122,7 +122,7 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await axe(page, "hero picker");
   await option(page, "The Alien").click();
   await expect(picker(page)).toHaveCount(0);
-  await expect(buttons.first()).toHaveAttribute("aria-label", "Hero of Team 1: The Alien. Change");
+  await expect(buttons.first()).toHaveAttribute("aria-label", "1. Hero of Team 1: The Alien. Change");
   await expect(buttons.first()).toHaveAttribute("data-was", ""); // swapped inside the same button
   expect(await heroKeys(shown(page))).toEqual(["alien:0", "banana-nerd:1", "banana-grump:2"]);
   // The keyboard: Escape changes nothing and gives the focus back.
@@ -139,14 +139,14 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await page.keyboard.press("Escape");
   await expect(picker(page)).toHaveCount(0);
   await expect(buttons.nth(1)).toBeFocused();
-  await expect(buttons.nth(1)).toHaveAttribute("aria-label", "Hero of Team 2: Brainy Banana. Change");
+  await expect(buttons.nth(1)).toHaveAttribute("aria-label", "2. Hero of Team 2: Brainy Banana. Change");
   // Enter chooses, and the focus is back on the hero button, which now shows the new hero.
   await page.keyboard.press("Enter");
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   await expect(picker(page)).toHaveCount(0);
   await expect(buttons.nth(1)).toBeFocused();
-  await expect(buttons.nth(1)).toHaveAttribute("aria-label", "Hero of Team 2: The Unicorn. Change");
+  await expect(buttons.nth(1)).toHaveAttribute("aria-label", "2. Hero of Team 2: The Unicorn. Change");
   // Space chooses too.
   await page.keyboard.press("Space");
   await page.keyboard.press("Home");
@@ -173,7 +173,7 @@ test("Teams screen: a team added waves hello, alone; a renamed one waves once it
   expect(await heroKeys(shown(page))).toEqual(["wizard:0", "banana-nerd:1", "banana-grump:2", "banana-goof:3"]);
   await shown(page).getByRole("textbox", { name: "Name of team 2" }).fill("Foxes");
   await expect(shown(page).locator(".qp-team").nth(1).locator('.ch[data-anim="wave"]')).toHaveCount(1);
-  await expect(heroButtons(shown(page)).nth(1)).toHaveAttribute("aria-label", "Hero of Foxes: Brainy Banana. Change");
+  await expect(heroButtons(shown(page)).nth(1)).toHaveAttribute("aria-label", "2. Hero of Foxes: Brainy Banana. Change");
 });
 
 test("presenter mode: the host panel's list picks heroes too, and the room's window and the panel's preview show the new hero", async ({ page, context }) => {
@@ -194,7 +194,7 @@ test("presenter mode: the host panel's list picks heroes too, and the room's win
   await option(page, "Rubber Duck").click();
   await expect(picker(page)).toHaveCount(0);
   await expect(heroButtons(controls).nth(2)).toBeFocused();
-  await expect(heroButtons(controls).nth(2)).toHaveAttribute("aria-label", "Hero of Team 3: Rubber Duck. Change");
+  await expect(heroButtons(controls).nth(2)).toHaveAttribute("aria-label", "3. Hero of Team 3: Rubber Duck. Change");
   await expect.poll(() => heroKeys(shown(audience))).toEqual(["wizard:0", "banana-nerd:1", "duck:2"]);
   await expect.poll(() => heroKeys(preview)).toEqual(["wizard:0", "banana-nerd:1", "duck:2"]);
   // The panel's own list and its preview stand still: no animation at all.

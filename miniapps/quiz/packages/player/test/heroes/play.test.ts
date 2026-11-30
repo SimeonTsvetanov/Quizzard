@@ -46,8 +46,10 @@ async function settled(promise: Promise<void>): Promise<boolean> {
 }
 
 describe("the animation table", () => {
-  it("has the pack's 19 animations: 7 loops, the rest timed as in the pack", () => {
-    expect(Object.keys(ANIMATIONS)).toHaveLength(19);
+  it("has the 17 of the pack's 19 animations a scene plays (no \"pull\", no \"fall\": heroes PLAN Risk 1): 7 loops, the rest timed as in the pack", () => {
+    expect(Object.keys(ANIMATIONS)).toHaveLength(17);
+    expect(Object.keys(ANIMATIONS)).not.toContain("pull");
+    expect(Object.keys(ANIMATIONS)).not.toContain("fall");
     const loops = Object.entries(ANIMATIONS).filter(([, spec]) => spec.kind === "loop").map(([name]) => name);
     expect(loops.sort()).toEqual(["cheer", "clap", "clap-grumpy", "idle", "sulk", "trudge", "walk"]);
     expect(ANIMATIONS.getup).toEqual({ kind: "once", ms: 2200 });
@@ -77,10 +79,10 @@ describe("play", () => {
 
   it("'hold' keeps its end pose", async () => {
     const { art, all } = makeArt();
-    const done = play(art, "fall");
-    animationEnd(all, "ch-fall-all");
+    const done = play(art, "land");
+    animationEnd(all, "ch-land-all");
     expect(await settled(done)).toBe(true);
-    expect(art.dataset["anim"]).toBe("fall");
+    expect(art.dataset["anim"]).toBe("land");
   });
 
   it("sets --d for a direction and removes it for a play without one", () => {

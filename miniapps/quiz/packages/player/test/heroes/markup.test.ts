@@ -12,6 +12,23 @@ const IDS = Object.keys(HEROES) as HeroId[];
 /** The parts every hero has, so every animation of the pack moves every hero. */
 const RIG_PARTS = [".ch-all", ".ch-body", ".ch-head", ".ch-prop", ".ch-fx-spark", ".ch-shadow", ".ch-eye-l", ".ch-eye-r", ".ch-arm-l", ".ch-arm-r", ".ch-leg-l", ".ch-leg-r"];
 
+const NUMBER = String.raw`[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?`;
+/** One arc's seven arguments by the SVG path grammar (flags are one character, so "0174.7" is 0, 1, 74.7). */
+const ARC = new RegExp(String.raw`^[\s,]*(${NUMBER})[\s,]*(${NUMBER})[\s,]*(${NUMBER})[\s,]*([01])[\s,]*([01])[\s,]*(${NUMBER})[\s,]*(${NUMBER})`);
+
+/** Reads the arguments of one A command (one or more arcs) or returns null when they are not well formed. */
+function arcArguments(text: string): string[][] | null {
+  const arcs: string[][] = [];
+  let rest = text;
+  while (rest.trim() !== "") {
+    const match = ARC.exec(rest);
+    if (match === null) return null;
+    arcs.push(match.slice(1));
+    rest = rest.slice(match[0].length);
+  }
+  return arcs.length > 0 ? arcs : null;
+}
+
 describe("readArt — the seven drawings", () => {
   it.each(IDS)("%s reads into an svg.ch root with every rig part", (id) => {
     const { template } = readArt(HEROES[id].art);
@@ -27,6 +44,12 @@ describe("readArt — the seven drawings", () => {
     for (const attribute of ["aria-label", "role", "data-anim", "style"]) expect(template.hasAttribute(attribute), attribute).toBe(false);
     expect(template.querySelector("[style]")).toBeNull();
     expect(styles.length).toBeGreaterThan(0);
+  });
+
+  it.each(IDS)("%s has well-formed path data: every arc's two flags are single 0s or 1s (the size cut kept them)", (id) => {
+    const { template } = readArt(HEROES[id].art);
+    const arcs = [...template.querySelectorAll("path")].flatMap((path) => [...(path.getAttribute("d") ?? "").matchAll(/[Aa]([^A-Za-z]*)/g)].map((match) => match[1] ?? ""));
+    for (const arc of arcs) expect(arcArguments(arc), `${id}: A${arc}`).not.toBeNull();
   });
 
   it("the duck turns round and the unicorn has a horn: the two optional shared parts", () => {

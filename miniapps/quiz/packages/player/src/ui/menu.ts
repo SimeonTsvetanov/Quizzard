@@ -61,14 +61,15 @@ function menuSwitch({ mark, isOn, label, note, onChange }: MenuSwitch): HTMLElem
 
 /**
  * The switches "Questions run by themselves", "Sound when time is up" (off unless the host turns it on) and
- * "Heroes on stage" (on unless turned off; turning it on starts loading the heroes at once).
+ * "Heroes on stage" (on unless turned off; turning it on starts loading the heroes at once). When the heroes
+ * could not be loaded, their switch says so and what to do instead of its hint: it may be on with nothing behind it.
  */
 function switches({ env: { t, cast }, state, commands: { dispatch } }: MenuOptions): HTMLElement[] {
   return [
     menuSwitch({ mark: "data-auto", isOn: state.auto, label: t("menu.auto"), note: t("menu.autoHint"), onChange: (value) => { dispatch({ type: "setAuto", value }); } }),
     menuSwitch({ mark: "data-sound", isOn: state.sound === true, label: t("menu.sound"), note: t("menu.soundHint"), onChange: (value) => { dispatch({ type: "setSound", value }); } }),
     menuSwitch({
-      mark: "data-heroes", isOn: heroesShown(state), label: t("menu.heroes"), note: t("menu.heroesHint"),
+      mark: "data-heroes", isOn: heroesShown(state), label: t("menu.heroes"), note: t(cast.hasFailed() ? "menu.heroesFailed" : "menu.heroesHint"),
       onChange: (value) => {
         if (value) cast.want();
         dispatch({ type: "setHeroes", value });

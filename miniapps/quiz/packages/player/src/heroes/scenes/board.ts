@@ -1,8 +1,9 @@
 // The board after a round with its heroes (heroes PLAN §3.4): a hero stage beside (or over) the list of
 // standings — podium blocks 1–3 and ground spots 4–5, every hero with its team's name and the points it gained —
 // that plays the round's change once when the live stage arrives (board-plan.ts says which scene), shows the end
-// state on a first draw or a redraw, and stands still in previews. The scene starts with the view's second
-// layout, once its first frame has settled; the stage's status line then reads the standings out.
+// state on a first draw or a redraw, and stands still in previews. The scene starts with the first layout after
+// the view's first frame (ui/screen-slot.ts lays it out again then, settled); a layout before that frame — a font
+// that arrived, a resize — starts nothing. The stage's status line then reads the standings out.
 import type { BoardHeroes, BoardHeroesOptions } from "../../hero-types.ts";
 import { type StageTeam, createHeroStage } from "../director/stage.ts";
 import { heroOf } from "../resolve.ts";
@@ -85,20 +86,28 @@ export function createBoardHeroes(options: BoardHeroesOptions): BoardHeroes {
   const parts = placeBoard({ root: options.root, list: options.list, stage: show.element, caption: show.caption }, options.lines.length);
   // The points over the heroes wait for the scene, which pops them.
   parts.grid.toggleAttribute("data-waiting", hasArrived);
-  let layouts = 0;
+  // "new" before the first layout, "waiting" for the frame after it, "framed" once that frame has passed,
+  // "started" once the scene runs (and from the start where nothing plays).
+  let phase: "new" | "waiting" | "framed" | "started" = hasArrived ? "new" : "started";
+  let frame = 0;
   let status: HTMLElement | null = null;
   return {
     layout() {
       fitBoard(parts);
       show.layout();
-      layouts += 1;
-      // The first layout comes as the view enters the page, the second once its first frame has settled (ui/stage.ts).
-      if (layouts !== 2 || !hasArrived) return;
+      if (phase === "new") {
+        phase = "waiting";
+        // Asked for before the screen slot's own next-frame layout, so it runs first and that layout starts the scene.
+        frame = requestAnimationFrame(() => { phase = "framed"; });
+      }
+      if (phase !== "framed") return;
+      phase = "started";
       parts.grid.removeAttribute("data-waiting");
       show.start();
       status = announce(options, scene);
     },
     destroy() {
+      cancelAnimationFrame(frame);
       show.destroy();
       if (status !== null) status.textContent = "";
     },

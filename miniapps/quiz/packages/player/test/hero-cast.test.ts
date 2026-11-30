@@ -90,9 +90,7 @@ describe("createCast", () => {
     await settle();
     expect(cast.hasFailed()).toBe(true);
     expect(warn).toHaveBeenCalledTimes(1);
-    const logged: unknown = warn.mock.calls[0]?.[1];
-    expect(logged).toBeInstanceOf(Error);
-    expect(logged instanceof Error ? logged.cause : null).toBe(cause);
+    expect(warn.mock.calls[0]?.[1]).toBe(cause);
   });
 
   it("tells its failure listeners once, and never after a load that worked", async () => {

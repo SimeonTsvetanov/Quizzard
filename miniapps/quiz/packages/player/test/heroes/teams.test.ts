@@ -81,16 +81,17 @@ describe("the audience's list", () => {
 });
 
 describe("the host's list", () => {
-  it("makes each hero a button named after its team and hero, kept by its focus key", () => {
+  it("makes each hero a button named after its number, team and hero (the number it shows first: label in name), kept by its focus key", () => {
     const { slots } = list({ canEdit: true });
-    expect(slots.map((slot) => slot.getAttribute("aria-label"))).toEqual(["Hero of Owls: Quizzard the Wizard. Change", "Hero of Foxes: The Alien. Change", "Hero of Bears: Grumpy Banana. Change"]);
+    expect(slots.map((slot) => slot.getAttribute("aria-label"))).toEqual(["1. Hero of Owls: Quizzard the Wizard. Change", "2. Hero of Foxes: The Alien. Change", "3. Hero of Bears: Grumpy Banana. Change"]);
+    expect(slots.map((slot) => slot.getAttribute("aria-label")?.startsWith(slot.textContent))).toEqual([true, true, true]);
     expect(slots.map((slot) => slot.getAttribute("data-focus"))).toEqual(["hero-t1", "hero-t2", "hero-t3"]);
     expect(slots[0]?.getAttribute("aria-hidden")).toBeNull();
   });
 
   it("names them in Bulgarian with the team in quotes, and says how to change one", () => {
     const heroes = list({ canEdit: true, lang: "bg" });
-    expect(heroes.slots[1]?.getAttribute("aria-label")).toBe("Героят на „Foxes“: Извънземното. Смени");
+    expect(heroes.slots[1]?.getAttribute("aria-label")).toBe("2. Героят на „Foxes“: Извънземното. Смени");
     expect(heroes.hint).toBe("Докосни героя, за да го смениш.");
     expect(createTeamsHeroes({ lang: "en", teams: TEAMS, mode: "end", canEdit: true, choose: () => undefined }).hint).toBe("Tap a hero to change it.");
   });
@@ -118,7 +119,7 @@ describe("the host's list", () => {
     options(dialog.shown())[5]?.click();
     expect(order).toEqual(["close", "setHero t1 duck"]);
     heroes.sync([{ ...TEAMS[0], id: "t1", name: "Owls", hero: "duck", colour: 0 }, ...TEAMS.slice(1)]);
-    expect(heroes.slots[0]?.getAttribute("aria-label")).toBe("Hero of Owls: Rubber Duck. Change");
+    expect(heroes.slots[0]?.getAttribute("aria-label")).toBe("1. Hero of Owls: Rubber Duck. Change");
   });
 
   it("opens nothing where no dialog can open", () => {
@@ -224,6 +225,15 @@ describe("the waves", () => {
     heroes.destroy();
     await vi.advanceTimersByTimeAsync(RENAME_WAVE_MS * 2);
     expect(anim(heroes.slots[0])).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("destroy also ends a wave already running: no safety timer left on a figure no longer in the page", async () => {
+    const heroes = list({ before: TEAMS.slice(0, 2) });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(anim(heroes.slots[2])).toBe("wave");
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    heroes.destroy();
     expect(vi.getTimerCount()).toBe(0);
   });
 });

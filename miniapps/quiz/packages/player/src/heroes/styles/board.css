@@ -71,6 +71,11 @@
     [data-shape="tall"] & > .qh-stage {
       --h: min(132px, 16.5cqi);
     }
+
+    /* Upright with nine teams and more: a lower stage, so the list keeps its type size. */
+    [data-shape="tall"] [data-layout="top"] > & > .qh-stage {
+      --h: min(132px, 12cqi);
+    }
   }
 
   /* || Components: board heroes' points — "+3" over a hero that gained points; it pops as the scene starts. */

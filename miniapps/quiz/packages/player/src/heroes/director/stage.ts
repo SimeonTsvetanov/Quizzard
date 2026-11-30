@@ -61,6 +61,8 @@ export interface HeroStage {
 const TAIL_HOLD_MS = 1600;
 /** The cross-fade that replaces a scene under reduced motion. */
 const FADE_MS = 250;
+/** Below this height of a hero on the screen, in px, its name tag is too small to read (a phone; styles/stage.css). */
+const SMALL_ACTOR_PX = 80;
 
 /** A scene that waits for the settled layout, runs, or plays its tail. */
 interface Scene {
@@ -218,6 +220,8 @@ function layout(director: Director): void {
   if (director.isDestroyed || width <= 0) return;
   state.geometry = measure(state.model, { width, height: state.element.clientHeight, actor: director.gauge.offsetHeight, ground: director.ground.offsetHeight });
   state.element.style.setProperty("--qh-slot", `${state.geometry.slot.toFixed(1)}px`);
+  // On the real screen (the canvas is scaled): a hero this small has a name tag too small to read; it is left out.
+  state.element.toggleAttribute("data-small", director.gauge.getBoundingClientRect().height < SMALL_ACTOR_PX);
   placeBlocks(director.state, director.places);
   if (director.settledWidth !== null && width !== director.settledWidth) {
     // Never drawn at a stale scale: the scene ends, everybody stands at the new places.

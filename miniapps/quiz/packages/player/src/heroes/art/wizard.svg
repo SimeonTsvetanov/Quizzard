@@ -31,9 +31,9 @@
 <path class="c-hat" d="M44 92Q60 64 70 40L110 32Q120 62 132 92Q88 108 44 92Z"/>
 <path class="c-hatd ns" d="M101 36l7-1.5Q118 62 128.5 90.5q-5 2-10 3Q114 62 101 36Z"/>
 <path class="c-hatd ns" d="M50 85Q88 99 126 85L129 91Q88 105.5 47 91Z"/>
-<path class="c-star ns" transform="translate(85 57)rotate(-8)scale(1.15)" d="M0-8 2.1-2.900 7.6-2.5 3.4 1.1 4.700 6.5 0 3.6-4.700 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
-<path class="c-star ns" transform="translate(67 76)rotate(10)scale(.8)" d="M0-8 2.1-2.900 7.6-2.5 3.4 1.1 4.700 6.5 0 3.6-4.700 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
-<path class="c-star ns" transform="translate(104 74)rotate(14)scale(.95)" d="M0-8 2.1-2.900 7.6-2.5 3.4 1.1 4.700 6.5 0 3.6-4.700 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
+<path class="c-star ns" transform="translate(85 57)rotate(-8)scale(1.15)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.9z"/>
+<path class="c-star ns" transform="translate(67 76)rotate(10)scale(.8)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.9z"/>
+<path class="c-star ns" transform="translate(104 74)rotate(14)scale(.95)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.9z"/>
 </g>
 </g>
 <g class="ch-arm-l" style="transform-origin:48px 170px"><g transform="translate(48 170)rotate(30)"><circle class="c-skin" cy="26" r="7.5"/><path class="c-hat" d="M-8-4Q0-10 8-4L12 20Q0 25-12 20Z"/></g></g>
@@ -45,12 +45,12 @@
 </g>
 <g class="ch-fx">
 <g transform="translate(280 142)"><path class="ch-fx-flash ns" fill="#fff" d="M0-17 4-4 17 0 4 4 0 17-4 4-17 0-4-4z"/>
-<path class="ch-fx-spark c-star ns" style="--sx:96px;--sy:-34px;--ss:1.5" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
-<path class="ch-fx-spark c-star ns" style="--sx:120px;--sy:2px;--ss:1.9" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
-<path class="ch-fx-spark c-star ns" style="--sx:92px;--sy:36px;--ss:1.2" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
-<path class="ch-fx-spark c-star ns" style="--sx:60px;--sy:-58px;--ss:1" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
-<path class="ch-fx-spark ns" fill="#fff" style="--sx:70px;--sy:18px;--ss:.9" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/></g>
-<g class="ch-fx-daze" transform="translate(78 96)scale(1 .4)"><g class="ch-fx-orbit"><path class="c-star ns" transform="translate(30 0)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/><path class="c-star ns" transform="translate(-15 26)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/><path class="c-star ns" transform="translate(-15 -26)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/></g></g>
+<path class="ch-fx-spark c-star ns" style="--sx:96px;--sy:-34px;--ss:1.5" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.9z"/>
+<path class="ch-fx-spark c-star ns" style="--sx:120px;--sy:2px;--ss:1.9" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.9z"/>
+<path class="ch-fx-spark c-star ns" style="--sx:92px;--sy:36px;--ss:1.2" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.9z"/>
+<path class="ch-fx-spark c-star ns" style="--sx:60px;--sy:-58px;--ss:1" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.9z"/>
+<path class="ch-fx-spark ns" fill="#fff" style="--sx:70px;--sy:18px;--ss:.9" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.9z"/></g>
+<g class="ch-fx-daze" transform="translate(78 96)scale(1 .4)"><g class="ch-fx-orbit"><path class="c-star ns" transform="translate(30 0)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.9z"/><path class="c-star ns" transform="translate(-15 26)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.9z"/><path class="c-star ns" transform="translate(-15 -26)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.9z"/></g></g>
 <g transform="translate(150 118)scale(1.5)"><g class="ch-fx-soul"><path fill="#fff" stroke-width="2.5" d="M-10 11V-2a10 10 0 0120 0V11l-5-4-5 4-5-4z"/><circle class="c-ink ns" cx="-3.5" cy="-2" r="1.8"/><circle class="c-ink ns" cx="3.5" cy="-2" r="1.8"/></g></g>
 </g>
 </svg>

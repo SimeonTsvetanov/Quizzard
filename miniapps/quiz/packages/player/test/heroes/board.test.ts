@@ -2,7 +2,7 @@
 // The board's heroes (heroes/scenes/board.ts, board-layout.ts, board-row.ts) with fake timers and the hero stage's
 // stubs (no layout, Web Animations, getBBox, matchMedia or ResizeObserver in jsdom). Covered: the stage and caption
 // go into one grid with the list (one narrow column up to eight teams, the view's two from nine); a scene starts only
-// with the view's second layout and plays to the standings, a first draw shows them at once, a preview stands still;
+// with the first layout after the view's first frame and plays to the standings, a first draw shows them at once, a preview stands still;
 // the live stage's one status line reads the standings once per arrival and is cleared when the board goes; the row
 // before the first points waves along; destroy leaves no timer.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -111,7 +111,7 @@ describe("the scene", () => {
   // Before: Owls 3, Foxes 2, Bears 1, Moles 0; Moles gain 5.
   const change = lines(teams, [3, 2, 1, 0], [0, 0, 0, 5]);
 
-  it("starts with the second layout, reads the standings out once, and ends at the new places", async () => {
+  it("starts with the first layout after the view's first frame, reads the standings out once, and ends at the new places", async () => {
     const { options, root, live } = board("play", change, teams);
     const heroes = createBoardHeroes(options);
     const stage = root.querySelector<HTMLElement>(".qh-stage");
@@ -120,6 +120,7 @@ describe("the scene", () => {
     expect(places(root)).toEqual(["t1", "t2", "t3", "t4"]); // the order before the round
     expect(root.querySelector(".qh-board")?.hasAttribute("data-waiting")).toBe(true);
     expect(live.querySelector("[data-qh-status]")).toBeNull();
+    vi.advanceTimersToNextFrame();
     heroes.layout();
     expect(stage?.dataset["scene"]).toBe("run");
     expect(root.querySelector(".qh-board")?.hasAttribute("data-waiting")).toBe(false);
@@ -138,10 +139,22 @@ describe("the scene", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("a layout before the first frame (a font that arrived, a resize) starts nothing; destroy then leaves no frame asked for", () => {
+    const { options, root } = board("play", change, teams);
+    const heroes = createBoardHeroes(options);
+    heroes.layout();
+    heroes.layout();
+    expect(root.querySelector<HTMLElement>(".qh-stage")?.dataset["scene"]).toBeUndefined();
+    expect(root.querySelector(".qh-board")?.hasAttribute("data-waiting")).toBe(true);
+    heroes.destroy();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("destroy during the scene stops every timer and empties the stage", () => {
     const { options, root } = board("play", change, teams);
     const heroes = createBoardHeroes(options);
     heroes.layout();
+    vi.advanceTimersToNextFrame();
     heroes.layout();
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     heroes.destroy();
@@ -169,6 +182,7 @@ describe("the scene", () => {
     const { options, root } = board("play", change, teams);
     const heroes = createBoardHeroes(options);
     heroes.layout();
+    vi.advanceTimersToNextFrame();
     heroes.layout();
     expect(root.querySelector<HTMLElement>(".qh-stage")?.dataset["scene"]).toBe("done");
     expect(places(root)).toEqual(["t4", "t1", "t2", "t3"]);
@@ -185,6 +199,7 @@ describe("before the first points", () => {
     expect(root.querySelector(".qh-caption")?.textContent).toBe("Everyone is here. Waiting for the first points.");
     heroes.layout();
     expect(row?.dataset["scene"]).toBe("done");
+    vi.advanceTimersToNextFrame();
     heroes.layout();
     expect(row?.dataset["scene"]).toBe("run");
     expect(live.querySelector("[data-qh-status]")).toBeNull(); // the list itself says "No points yet"

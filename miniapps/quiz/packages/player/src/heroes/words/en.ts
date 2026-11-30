@@ -46,7 +46,7 @@ export interface HeroWords {
     readonly share: string;
   };
   readonly tie: { readonly standoff: string; readonly won: string };
-  /** The hero picker: its title, the host's hero button (`{{team}}`, `{{hero}}`), the chosen option's tag, the hint under the list. */
+  /** The hero picker: its title, the host's hero button (`{{n}}` = the number it shows, first: label in name; `{{team}}`, `{{hero}}`), the chosen option's tag, the hint under the list. */
   readonly picker: { readonly title: string; readonly button: string; readonly current: string; readonly hint: string };
   /** The word before the last item of a list ("Owls, Foxes and Bears"), with its spaces. */
   readonly and: string;
@@ -98,6 +98,6 @@ export const en: HeroWords = {
     share: "{{list}} share the win",
   },
   tie: { standoff: "{{list}} are level: fists up!", won: "{{a}} win the tiebreak" },
-  picker: { title: "Choose a hero", button: "Hero of {{team}}: {{hero}}. Change", current: "chosen", hint: "Tap a hero to change it." },
+  picker: { title: "Choose a hero", button: "{{n}}. Hero of {{team}}: {{hero}}. Change", current: "chosen", hint: "Tap a hero to change it." },
   and: " and ",
 };

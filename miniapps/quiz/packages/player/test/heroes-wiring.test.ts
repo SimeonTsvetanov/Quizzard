@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The host's switch "Heroes on stage" (ui/menu.ts) and the host's hold on its heroes (ui/heroes-wiring.ts):
-// switching on starts the load at once, the arrival draws the screen again, a failed load is told once.
+// switching on starts the load at once, the arrival draws the screen again, a failed load is told once and the
+// switch then says it, with the next step, in place of its hint.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEnv } from "../src/env.ts";
 import type { GameAction, GameState } from "../src/game/state.ts";
@@ -17,15 +18,15 @@ const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolv
 const t = createTranslator("en");
 afterEach(() => { vi.restoreAllMocks(); });
 
-/** A cast that only records being asked (`want`). */
-function fakeCast(): { cast: Cast; want: ReturnType<typeof vi.fn> } {
+/** A cast that only records being asked (`want`); `hasFailed` = its load failed. */
+function fakeCast(hasFailed = false): { cast: Cast; want: ReturnType<typeof vi.fn> } {
   const want = vi.fn();
-  return { cast: { get: () => null, hasFailed: () => false, want, onReady: () => () => undefined, onFailed: () => () => undefined }, want };
+  return { cast: { get: () => null, hasFailed: () => hasFailed, want, onReady: () => () => undefined, onFailed: () => () => undefined }, want };
 }
 
 /** The menu of a game, its heroes switch and what it dispatched. */
-function menuFor(state: GameState): { box: HTMLInputElement; want: ReturnType<typeof vi.fn>; actions: GameAction[] } {
-  const { cast, want } = fakeCast();
+function menuFor(state: GameState, hasFailed = false): { box: HTMLInputElement; want: ReturnType<typeof vi.fn>; actions: GameAction[] } {
+  const { cast, want } = fakeCast(hasFailed);
   const actions: GameAction[] = [];
   const commands: Commands = { dispatch: (action) => { actions.push(action); }, openMenu: () => undefined, openScores: () => undefined, toggleFullscreen: () => undefined, toggleAudience: () => undefined, exit: null };
   const env = createEnv({ file: quizFile([1]), dispatch: commands.dispatch, cast });
@@ -42,6 +43,12 @@ describe("the menu's switch Heroes on stage", () => {
     const { box } = menuFor(newGame());
     expect(box.checked).toBe(true);
     expect(box.closest(".qp-menu-option")?.textContent).toBe(`${t("menu.heroes")}${t("menu.heroesHint")}`);
+  });
+
+  it("after a failed load says so and what to do, in place of its hint", () => {
+    const { box } = menuFor(newGame(), true);
+    expect(box.checked).toBe(true);
+    expect(box.closest(".qp-menu-option")?.textContent).toBe("Heroes on stageHeroes did not load. Reload the page when online.");
   });
 
   it("switching off dispatches the setting and loads nothing", () => {

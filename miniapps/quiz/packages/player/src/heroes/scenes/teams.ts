@@ -9,6 +9,7 @@ import { HEROES_MARK } from "../mark.ts";
 import { createPicker } from "../picker.ts";
 import { heroOf, type TeamHero } from "../resolve.ts";
 import { createFigure, type Figure } from "../rig/figure.ts";
+import { stopAnimation } from "../rig/play.ts";
 import type { HeroWords } from "../words/en.ts";
 import { fill, teamName, textOf, wordsOf } from "../words/fill.ts";
 
@@ -72,9 +73,9 @@ interface List {
   readonly teams: () => readonly HeroTeam[];
 }
 
-/** The host's name of a hero button: "Hero of Owls: The Alien. Change". */
-function labelOf({ options, words }: List, name: string, look: TeamHero): string {
-  return textOf(fill(words.picker.button, { team: teamName(options.lang, name), hero: words.name[look.hero] }));
+/** The host's name of a hero button: "1. Hero of Owls: The Alien. Change" — it starts with the number the button shows (WCAG 2.5.3). */
+function labelOf({ options, words }: List, name: string, look: TeamHero, index: number): string {
+  return textOf(fill(words.picker.button, { n: index + 1, team: teamName(options.lang, name), hero: words.name[look.hero] }));
 }
 
 /** Opens the picker for a slot's team (the host's window only: the audience has no dialog). */
@@ -109,7 +110,7 @@ function createSlot(list: List, team: HeroTeam, index: number): Slot {
   const key = keyOf(look);
   const marks = { "data-qh": HEROES_MARK, "data-qh-key": key };
   if (!list.options.canEdit) return { element: h("span", { class: "qh-slot", ...marks, "aria-hidden": "true" }, figure.element, number), teamId: team.id, figure, key, name: team.name };
-  const button = h("button", { type: "button", class: "qh-slot qh-pick", ...marks, "data-focus": `hero-${team.id}`, "aria-label": labelOf(list, team.name, look) }, figure.element, number);
+  const button = h("button", { type: "button", class: "qh-slot qh-pick", ...marks, "data-focus": `hero-${team.id}`, "aria-label": labelOf(list, team.name, look, index) }, figure.element, number);
   const slot: Slot = { element: button, teamId: team.id, figure, key, name: team.name };
   // Like every button on the stage: after a click with the pointer, Space is the game's "next" again.
   releaseAfterPointer(button);
@@ -133,7 +134,7 @@ function updateSlot(list: List, waves: Waves, slot: Slot, team: HeroTeam, index:
   }
   slot.name = team.name;
   if (isRenamed) waves.waveLater(slot);
-  if (list.options.canEdit && (isNewHero || isRenamed)) slot.element.setAttribute("aria-label", labelOf(list, team.name, look));
+  if (list.options.canEdit && (isNewHero || isRenamed)) slot.element.setAttribute("aria-label", labelOf(list, team.name, look, index));
 }
 
 /**
@@ -164,6 +165,10 @@ export function createTeamsHeroes(options: TeamsHeroesOptions): TeamsHeroes {
       });
     },
     hint: words.picker.hint,
-    destroy() { waves.stop(); },
+    destroy() {
+      waves.stop();
+      // A wave already running would keep its safety timer on a figure no longer in the page.
+      for (const slot of slots.values()) stopAnimation(slot.figure.art);
+    },
   };
 }

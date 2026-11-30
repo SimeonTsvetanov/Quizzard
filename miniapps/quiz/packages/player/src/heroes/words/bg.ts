@@ -48,6 +48,6 @@ export const bg: HeroWords = {
     share: "{{list}} делят победата",
   },
   tie: { standoff: "{{list}} са наравно: юмруците горе!", won: "{{a}} печели баража" },
-  picker: { title: "Избери герой", button: "Героят на {{team}}: {{hero}}. Смени", current: "избран", hint: "Докосни героя, за да го смениш." },
+  picker: { title: "Избери герой", button: "{{n}}. Героят на {{team}}: {{hero}}. Смени", current: "избран", hint: "Докосни героя, за да го смениш." },
   and: " и ",
 };

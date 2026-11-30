@@ -224,7 +224,7 @@ export const en = {
     soundHint: "A soft sound when a question's time runs out. It plays in this window.",
     heroes: "Heroes on stage",
     heroesHint: "Each team has a hero that acts out the standings and the award ceremony.",
-    heroesFailed: "Heroes could not be loaded.",
+    heroesFailed: "Heroes did not load. Reload the page when online.",
     screensOf_one: "Show the {{count}} screen of {{round}}",
     screensOf_other: "Show the {{count}} screens of {{round}}",
   },

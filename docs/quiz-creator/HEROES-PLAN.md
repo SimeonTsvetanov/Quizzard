@@ -200,7 +200,7 @@ in `scripts/size-budget.ts`, review after H-04):
   into the API returning `null` when off / not loaded — today's DOM is then untouched.
 - (H-06, DECISIONS) `ViewContext.isLive` too (`heroMode` needs live vs preview/panel); `Stage.rest()` (in `attach()`)
   ends the live view and makes the next show a first draw; while heroes are on and loaded each drawn view root carries
-  `data-hero-mode` (`play`/`end`/`still`); `Cast.onFailed()` feeds the one "Heroes could not be loaded" toast.
+  `data-hero-mode` (`play`/`end`/`still`); `Cast.onFailed()` feeds the one "Heroes did not load…" toast (wording: review after H-08).
 
 ### 3.2 Modes (every hero element)
 | Mode | When | Behaviour |
@@ -219,8 +219,8 @@ font load changes text only. The scenes never touch the game: no ticks, no state
 The figure (idle off: `still`, one `wave` at a time) takes the number badge's slot; the number becomes a small
 overlay on its corner — no extra width, so the name keeps today's room (M9: every field ≥ 180 px with 12 teams on a
 360 px phone; the upright two-column audience list). M9 is measured with a stub figure before any styling. Host
-(`canEdit`): the slot is a button `qh-pick` (≥ `--qp-touch`, `data-focus="hero-<id>"`), `aria-label` "Hero of Team
-1: Quizzard the Wizard. Change"; it opens the dialog "Choose a hero" with the picker (1.2: buttons with
+(`canEdit`): the slot is a button `qh-pick` (≥ `--qp-touch`, `data-focus="hero-<id>"`), `aria-label` "1. Hero of
+Team 1: Quizzard the Wizard. Change" (the number it shows first: WCAG 2.5.3, review after H-08); it opens the dialog "Choose a hero" with the picker (1.2: buttons with
 `aria-pressed`; arrows move focus, Enter/Space choose; each option idle when focused or hovered, else `still`).
 Choosing closes the dialog FIRST, then dispatches `setHero`; `sync` swaps the figure inside the same button (2), so
 focus returns to it. Audience: figures only. Wave (a reaction, 3.1): an added team waves; a rename waves once the
@@ -327,7 +327,7 @@ Heroes (`heroes/words`):
 | ceremony.line | Award ceremony! {{parts}}. | Награждаване! {{parts}}. |
 | ceremony.share | {{list}} share the win | {{list}} делят победата |
 | tie.standoff / tie.won | {{list}} are level: fists up! / {{a}} win the tiebreak | {{list}} са наравно: юмруците горе! / {{a}} печели баража |
-| picker.title / button / current | Choose a hero / Hero of {{team}}: {{hero}}. Change / chosen | Избери герой / Героят на {{team}}: {{hero}}. Смени / избран |
+| picker.title / button / current | Choose a hero / {{n}}. Hero of {{team}}: {{hero}}. Change / chosen | Избери герой / {{n}}. Героят на {{team}}: {{hero}}. Смени / избран |
 A test holds `bg` to `en` (same keys) like `test/relang.test.ts`; Moni reads the BG lines at the gate.
 
 ## 5. Tasks (one builder each; every task ends with `pnpm verify` green; e2e as named)
@@ -432,3 +432,17 @@ shows its final line at once) — a setup change recorded in DECISIONS, not a we
 36. `size-check.ts` over 300 lines — heroes checks in `size-heroes.ts`; `player.ts` wiring moves in H-06.
 37. `heroes/standalone.ts` "not imported" — a build entry like `src/standalone.ts`; warning accepted (DECISIONS).
 38. Heroes could import `windows.ts` — banned. 39. `pack.css`/`rig.css` over the CSS size rule — DECISIONS exception.
+
+### Review after H-08 (2026-11-30; 2 reviews, 20 findings, each checked against the code and the shots; DECISIONS 2026-11-30)
+40. Heroes 44.3 KB of 45 — Risk-1 cuts: path data to one decimal, "pull", "fall" (but `ch-fall-twitch`, used by "land")
+    and the unused `ch-on`/`ch-off` gone; a test holds every `data-anim` to `play()`'s table and every keyframe to a rule → 43.0 KB.
+41. AC6 had ~60 characters → H-09/H-10 put their main-side work behind the heroes API; a task that still crosses the bound stops
+    and asks Moni (re-baseline, or one OFL text for both fonts). This review's fixes left 12 characters.
+42. `ui/stage.ts` 304 lines → `ui/screen-slot.ts` (pure move, own commit). 43. Failed load: text with a next step, shown as the
+    switch's note (`cast.hasFailed()`). 44. Hero button label starts with its number (label in name). 45. Board scene starts on
+    the first layout after a frame, not on any second layout. 46. Teams `destroy` ends a running wave. 47. The page's heroes
+    global must have every API function; a missing one is logged. 48. `reactions()` (unused) removed; H-09 writes the tie's in
+    the heroes. 49. Name tags hidden where a hero is < 80 px on the screen (phones, previews), a little larger elsewhere; the
+    upright stage is lower from nine teams. 50. Canvas-px literals in the heroes' CSS: DECISIONS exception (like `player/src/styles`).
+    Not changed: endless idle loops (Moni: the switch stops them), 33 × 44 hero button (H-07), picker scroll cue in landscape,
+    stage size at 16:9 (grid of the plan); WebKit/Firefox e2e not runnable here (CI before H-09).

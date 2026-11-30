@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 import { TEAM_COLOURS } from "../../src/heroes/catalogue.ts";
+import { ANIMATIONS } from "../../src/heroes/rig/play.ts";
 
 const FOLDER = new URL("../../src/heroes/styles/", import.meta.url).pathname;
 const STYLES = readdirSync(FOLDER)
@@ -62,6 +63,15 @@ describe("the heroes' stylesheets", () => {
     expect(names.length).toBeGreaterThan(160);
     expect(names.filter((name) => !name.startsWith("ch-"))).toEqual([]);
     expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("carry only what a scene plays: every data-anim is one of play()'s animations, every keyframe is used (heroes PLAN Risk 1)", () => {
+    const css = STYLES.map((file) => file.css).join("\n");
+    const anims = new Set([...css.matchAll(/data-anim=([\w-]+)/g)].map((match) => match[1] ?? ""));
+    expect([...anims].sort()).toEqual(Object.keys(ANIMATIONS).sort());
+    const used = new Set([...css.matchAll(/animation(?:-name)?:([^;}]+)/g)].flatMap((match) => [...(match[1] ?? "").matchAll(/\bch-[\w-]+/g)].map((name) => name[0])));
+    const unused = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((match) => match[1] ?? "").filter((name) => !used.has(name));
+    expect(unused).toEqual([]);
   });
 
   it("use !important only inside the reduced-motion blocks", () => {

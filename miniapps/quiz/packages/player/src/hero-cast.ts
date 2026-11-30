@@ -27,6 +27,15 @@ export interface Cast {
   onFailed(listener: () => void): () => void;
 }
 
+/**
+ * Logs that a player goes on without its heroes, with why (a chunk that did not load, a page without their
+ * bundle): not a crash, but never silent.
+ * @param cause - the load's error, or what the page held in place of the heroes
+ */
+export function warnNoHeroes(cause: unknown): void {
+  console.warn("Quizzard: no heroes", cause);
+}
+
 /** Calls every listener of a set once and empties it (a listener may stop listening while it runs). */
 function callAll(listeners: Set<() => void>): void {
   const waiting = [...listeners];
@@ -60,8 +69,8 @@ export function createCast(source: HeroesSource | undefined): Cast {
           hasFailed = true;
           listeners.clear();
           callAll(failListeners);
-          // Offline before the chunk was cached, or an old chunk gone after a deploy: not a crash, but never silent.
-          console.warn("Quizzard: the heroes could not be loaded; the screens go on without them.", new Error("heroes load failed", { cause: error }));
+          // Offline before the chunk was cached, or an old chunk gone after a deploy.
+          warnNoHeroes(error);
         },
       );
     },

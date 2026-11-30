@@ -1,7 +1,8 @@
 /* The shared rig of the seven heroes (approved animation pack, 2026-11-30): every hero's art has the same
    .ch-* parts, and these @keyframes, chosen by the root's data-anim, move them. Imported from the prototype's
    rig with only these changes: colours and per-figure hooks are tokens (palette.css) with their defaults on .ch,
-   and the page-only reduced-motion lines are gone. The keyframes are unchanged. */
+   and the page-only reduced-motion lines are gone. The keyframes are unchanged; "pull", "fall" and the unused
+   ch-on/ch-off are left out (no scene plays them: heroes PLAN Risk 1; "land" keeps ch-fall-twitch). */
 @layer components {
   /* The defaults of every per-figure value: TS sets them with style.setProperty on the root (the team colour
      from rig/figure.ts, --fx-ox/--fx-oy/--ch-wave-x/--ch-wave-y from catalogue.ts, --d/--ch-air from rig/play.ts)
@@ -15,8 +16,6 @@
   .ch-eye-happy,.ch-eye-dead,.ch-mouth-open,.ch-fx-spark,.ch-fx-flash,.ch-fx-glow,.ch-fx-soul,.ch-fx-daze{opacity:0}
   .ch-eye-l,.ch-eye-r{animation:ch-blink 4.6s infinite}
   @keyframes ch-blink{0%,46%,52%,100%{transform:scale(1,1)}49%{transform:scale(1,.08)}}
-  @keyframes ch-on{0%,100%{opacity:1}}
-  @keyframes ch-off{0%,100%{opacity:0}}
 
   /* ---- idle ---- */
   [data-anim=idle] .ch-body{animation:ch-idle-body 3.2s ease-in-out infinite}
@@ -139,40 +138,6 @@
   @keyframes ch-mid-on{0%,28%,74%,100%{opacity:0}30%,72%{opacity:1}}
   @keyframes ch-mid-off{0%,28%,74%,100%{opacity:1}30%,72%{opacity:0}}
 
-  /* ---- pull ---- */
-  [data-anim=pull] .ch-all{animation:ch-pull-all 1.5s}
-  [data-anim=pull] .ch-arm-l{animation:ch-pull-arml 1.5s}
-  [data-anim=pull] .ch-arm-r{animation:ch-pull-armr 1.5s}
-  [data-anim=pull] .ch-prop{animation:ch-pull-prop 1.5s}
-  [data-anim=pull] .ch-leg-l,[data-anim=pull] .ch-leg-r{animation:ch-pull-leg 1.5s}
-  [data-anim=pull] .ch-head{animation:ch-pull-head 1.5s}
-  [data-anim=pull] .ch-hat-tip{animation:ch-pull-tip 1.5s}
-  [data-anim=pull] .ch-beard{animation:ch-pull-beard 1.5s}
-  [data-anim=pull] .ch-eye-l,[data-anim=pull] .ch-eye-r{animation:ch-pull-eye 1.5s}
-  [data-anim=pull] .ch-brow-l{animation:ch-strain-browl 1.5s}
-  [data-anim=pull] .ch-brow-r{animation:ch-strain-browr 1.5s}
-  [data-anim=pull] .ch-mouth-open{animation:ch-mid-on 1.5s}
-  [data-anim=pull] .ch-mouth-shut{animation:ch-mid-off 1.5s}
-  [data-anim=pull] .ch-shadow{animation:ch-pull-shadow 1.5s}
-  @keyframes ch-pull-all{
-    0%,100%{transform:translateX(0) rotate(0) scale(1,1)}
-    14%{transform:translateX(8px) rotate(10deg) scale(1,1);animation-timing-function:cubic-bezier(.5,0,.8,.4)}
-    30%{transform:translateX(-5px) rotate(-17deg) scale(1.04,.96)}
-    40%{transform:translateX(-2px) rotate(-10deg) scale(1,1);animation-timing-function:cubic-bezier(.5,0,.8,.4)}
-    54%{transform:translateX(-8px) rotate(-21deg) scale(1.04,.96)}
-    64%{transform:translateX(-5px) rotate(-13deg) scale(1,1);animation-timing-function:cubic-bezier(.5,0,.8,.4)}
-    78%{transform:translateX(-13px) rotate(-27deg) scale(1.06,.95)}
-    90%{transform:translateX(3px) rotate(5deg) scale(.98,1.02)}}
-  @keyframes ch-pull-arml{0%,100%{transform:rotate(0)}14%{transform:rotate(-126deg)}30%{transform:rotate(-98deg)}40%{transform:rotate(-112deg)}54%{transform:rotate(-94deg)}64%{transform:rotate(-108deg)}78%{transform:rotate(-88deg)}90%{transform:rotate(-10deg)}}
-  @keyframes ch-pull-armr{0%,100%{transform:rotate(0)}14%{transform:rotate(-70deg)}30%{transform:rotate(-42deg)}40%{transform:rotate(-56deg)}54%{transform:rotate(-38deg)}64%{transform:rotate(-52deg)}78%{transform:rotate(-32deg)}90%{transform:rotate(6deg)}}
-  @keyframes ch-pull-prop{0%,100%{transform:rotate(0)}14%{transform:rotate(46deg)}30%{transform:rotate(46deg)}78%{transform:rotate(48deg)}90%{transform:rotate(-4deg)}}
-  @keyframes ch-pull-leg{0%,100%{transform:translateX(0) rotate(0)}14%{transform:translateX(0) rotate(-10deg)}30%{transform:translateX(6px) rotate(8deg)}40%{transform:translateX(6px) rotate(3deg)}54%{transform:translateX(7px) rotate(10deg)}64%{transform:translateX(7px) rotate(5deg)}78%{transform:translateX(10px) rotate(12deg)}90%{transform:translateX(0) rotate(-5deg)}}
-  @keyframes ch-pull-head{0%,100%{transform:rotate(0)}14%{transform:rotate(4deg)}30%{transform:rotate(-8deg)}40%{transform:rotate(3deg)}54%{transform:rotate(-10deg)}64%{transform:rotate(3deg)}78%{transform:rotate(-13deg)}90%{transform:rotate(4deg)}}
-  @keyframes ch-pull-tip{0%,100%{transform:rotate(0)}14%{transform:rotate(-14deg)}30%{transform:rotate(20deg)}40%{transform:rotate(-6deg)}54%{transform:rotate(22deg)}64%{transform:rotate(-6deg)}78%{transform:rotate(26deg)}90%{transform:rotate(-12deg)}}
-  @keyframes ch-pull-beard{0%,100%{transform:rotate(0)}14%{transform:rotate(8deg)}30%{transform:rotate(-12deg)}40%{transform:rotate(4deg)}54%{transform:rotate(-13deg)}64%{transform:rotate(4deg)}78%{transform:rotate(-16deg)}90%{transform:rotate(8deg)}}
-  @keyframes ch-pull-eye{0%,12%,40%,64%,88%,100%{transform:scale(1,1)}30%,54%,78%{transform:scale(1.1,.34)}}
-  @keyframes ch-pull-shadow{0%,100%{transform:translateX(0)}30%,78%{transform:translateX(-6px)}}
-
   /* ---- pushed  (--d:1 shoved from the front, --d:-1 shoved from behind) ---- */
   [data-anim=pushed] .ch-all{animation:ch-pushed-all 1.2s}
   [data-anim=pushed] .ch-arm-l{animation:ch-pushed-arml 1.2s}
@@ -212,54 +177,7 @@
   @keyframes ch-shock-on{0%,4%,72%,100%{opacity:0}6%,70%{opacity:1}}
   @keyframes ch-shock-off{0%,4%,72%,100%{opacity:1}6%,70%{opacity:0}}
 
-  /* ---- fall (slips, lands flat on his back, stays down) ---- */
-  [data-anim=fall] .ch-all{animation:ch-fall-all 1.6s forwards}
-  [data-anim=fall] .ch-arm-l{animation:ch-fall-arml 1.6s forwards}
-  [data-anim=fall] .ch-arm-r{animation:ch-fall-armr 1.6s forwards}
-  [data-anim=fall] .ch-prop{animation:ch-fall-prop 1.6s forwards}
-  [data-anim=fall] .ch-leg-l{animation:ch-fall-legl 1.6s forwards}
-  [data-anim=fall] .ch-leg-r{animation:ch-fall-legr 1.6s forwards,ch-fall-twitch 2.4s 1.7s infinite}
-  [data-anim=fall] .ch-head{animation:ch-fall-head 1.6s forwards}
-  [data-anim=fall] .ch-hat{animation:ch-fall-hat 1.6s forwards}
-  [data-anim=fall] .ch-hat-tip{animation:ch-fall-tip 1.6s forwards}
-  [data-anim=fall] .ch-beard{animation:ch-fall-beard 1.6s forwards}
-  [data-anim=fall] .ch-eye-l,[data-anim=fall] .ch-eye-r{animation:ch-fall-eye 1.6s forwards}
-  [data-anim=fall] .ch-eye-open{animation:ch-fall-eo 1.6s forwards}
-  [data-anim=fall] .ch-eye-dead{animation:ch-fall-ed 1.6s forwards}
-  [data-anim=fall] .ch-brow-l{animation:ch-fall-browl 1.6s forwards}
-  [data-anim=fall] .ch-brow-r{animation:ch-fall-browr 1.6s forwards}
-  [data-anim=fall] .ch-mouth-open{opacity:1}
-  [data-anim=fall] .ch-mouth-shut{opacity:0}
-  [data-anim=fall] .ch-shadow{animation:ch-fall-shadow 1.6s forwards}
-  [data-anim=fall] .ch-fx-soul{animation:ch-fx-soul 3.4s ease-in-out 1.3s infinite}
-  [data-anim=fall] .ch-fx-daze{animation:ch-fx-in .3s .8s forwards}
-  [data-anim=fall] .ch-fx-orbit{animation:ch-fx-orbit 1.3s linear infinite}
-  @keyframes ch-fall-all{
-    0%{transform:translate(0,0) rotate(0) scale(1,1);animation-timing-function:ease-out}
-    8%{transform:translate(-5px,0) rotate(7deg) scale(1.06,.93);animation-timing-function:ease-out}
-    22%{transform:translate(44px,-36px) rotate(-42deg) scale(.96,1.05);animation-timing-function:linear}
-    33%{transform:translate(88px,-72px) rotate(-76deg) scale(1,1);animation-timing-function:cubic-bezier(.6,0,1,.6)}
-    46%{transform:translate(122px,-52px) rotate(-90deg) scale(.84,1.06);animation-timing-function:ease-out}
-    56%{transform:translate(122px,-74px) rotate(-85deg) scale(1.04,.98);animation-timing-function:ease-in}
-    66%{transform:translate(122px,-56px) rotate(-90deg) scale(.92,1.03);animation-timing-function:ease-out}
-    74%{transform:translate(122px,-64px) rotate(-89deg) scale(1.01,1);animation-timing-function:ease-in}
-    82%,100%{transform:translate(122px,-60px) rotate(-90deg) scale(1,1)}}
-  @keyframes ch-fall-arml{0%{transform:rotate(0)}8%{transform:rotate(-40deg)}22%{transform:rotate(130deg)}33%{transform:rotate(150deg)}46%{transform:rotate(40deg)}56%{transform:rotate(80deg)}66%{transform:rotate(-16deg)}76%,100%{transform:rotate(-8deg)}}
-  @keyframes ch-fall-armr{0%{transform:rotate(0)}8%{transform:rotate(30deg)}22%{transform:rotate(-120deg)}33%{transform:rotate(-140deg)}46%{transform:rotate(-70deg)}56%{transform:rotate(-110deg)}68%{transform:rotate(34deg)}78%{transform:rotate(12deg)}86%,100%{transform:rotate(20deg)}}
-  @keyframes ch-fall-prop{0%{transform:translate(0,0) rotate(0)}8%{transform:translate(0,0) rotate(-20deg)}22%{transform:translate(0,0) rotate(60deg)}33%{transform:translate(0,0) rotate(90deg)}46%{transform:translate(0,0) rotate(60deg);animation-timing-function:ease-out}58%{transform:translate(10px,-40px) rotate(-70deg);animation-timing-function:ease-in}74%{transform:translate(-124px,0) rotate(-31deg)}80%{transform:translate(-116px,0) rotate(-38deg)}88%,100%{transform:translate(-124px,0) rotate(-31deg)}}
-  @keyframes ch-fall-legl{0%{transform:rotate(0)}8%{transform:rotate(10deg)}22%{transform:rotate(-40deg)}33%{transform:rotate(-30deg)}46%{transform:rotate(10deg)}56%{transform:rotate(-25deg)}66%{transform:rotate(14deg)}80%,100%{transform:rotate(8deg)}}
-  @keyframes ch-fall-legr{0%{transform:rotate(0)}8%{transform:rotate(-20deg)}22%{transform:rotate(-60deg)}33%{transform:rotate(-45deg)}46%{transform:rotate(-5deg)}56%{transform:rotate(-40deg)}66%{transform:rotate(-10deg)}80%,100%{transform:rotate(-16deg)}}
   @keyframes ch-fall-twitch{0%,70%,100%{transform:rotate(-16deg)}76%{transform:rotate(-36deg)}82%{transform:rotate(-12deg)}88%{transform:rotate(-30deg)}94%{transform:rotate(-16deg)}}
-  @keyframes ch-fall-head{0%{transform:rotate(0)}22%{transform:rotate(-10deg)}46%{transform:rotate(8deg)}56%{transform:rotate(-6deg)}66%,100%{transform:rotate(3deg)}}
-  @keyframes ch-fall-hat{0%,40%{transform:translate(0,0) rotate(0)}46%{transform:translate(4px,-4px) rotate(4deg)}58%{transform:translate(28px,-16px) rotate(24deg)}72%{transform:translate(2px,6px) rotate(-18deg)}82%{transform:translate(-5px,12px) rotate(-9deg)}90%,100%{transform:translate(-4px,9px) rotate(-13deg)}}
-  @keyframes ch-fall-tip{0%{transform:rotate(0)}22%{transform:rotate(18deg)}33%{transform:rotate(22deg)}46%{transform:rotate(-34deg)}58%{transform:rotate(-10deg)}72%{transform:rotate(-30deg)}86%,100%{transform:rotate(-22deg)}}
-  @keyframes ch-fall-beard{0%{transform:rotate(0)}22%{transform:rotate(-12deg)}46%{transform:rotate(10deg)}56%{transform:rotate(-4deg)}66%,100%{transform:rotate(6deg)}}
-  @keyframes ch-fall-eye{0%,46%,100%{transform:scale(1,1)}6%,44%{transform:scale(1.4,1.4)}}
-  @keyframes ch-fall-eo{0%,45%{opacity:1}46%,100%{opacity:0}}
-  @keyframes ch-fall-ed{0%,45%{opacity:0}46%,100%{opacity:1}}
-  @keyframes ch-fall-browl{0%{transform:translateY(0) rotate(0)}6%,44%{transform:translateY(-4px) rotate(-28deg)}50%,100%{transform:translateY(-1px) rotate(-34deg)}}
-  @keyframes ch-fall-browr{0%{transform:translateY(0) rotate(0)}6%,44%{transform:translateY(-4px) rotate(28deg)}50%,100%{transform:translateY(-1px) rotate(34deg)}}
-  @keyframes ch-fall-shadow{0%{transform:translateX(0) scale(1,1)}22%{transform:translateX(6px) scale(.8,.8)}33%{transform:translateX(6px) scale(1.2,.8)}46%,100%{transform:translateX(5px) scale(1.95,1.15)}}
   @keyframes ch-fx-soul{0%{opacity:0;transform:translate(0,12px) scale(.3)}14%{opacity:.95;transform:translate(-4px,-8px) scale(1)}40%{opacity:.95;transform:translate(5px,-32px) scale(1)}66%{opacity:.85;transform:translate(-4px,-56px) scale(1)}100%{opacity:0;transform:translate(4px,-84px) scale(1.1)}}
   @keyframes ch-fx-in{to{opacity:1}}
   @keyframes ch-fx-orbit{to{transform:rotate(360deg)}}
@@ -351,7 +269,7 @@
   @media (prefers-reduced-motion:reduce){
     .ch,.ch *{animation-play-state:paused!important;animation-delay:var(--ch-pose)!important}
     .ch[data-anim=walk]{--ch-pose:-.14s}.ch[data-anim=cheer]{--ch-pose:-.35s}.ch[data-anim=push]{--ch-pose:-.53s}
-    .ch[data-anim=pull]{--ch-pose:-.81s}.ch[data-anim=pushed]{--ch-pose:-.33s}.ch[data-anim=fall]{--ch-pose:-5s}
+    .ch[data-anim=pushed]{--ch-pose:-.33s}
     .ch[data-anim=cast]{--ch-pose:-.88s}.ch[data-anim=climb]{--ch-pose:-.47s}
   }
 }

@@ -140,7 +140,7 @@
     background: var(--quiz-stage-sheet);
     box-shadow: var(--quiz-stage-lift);
     color: var(--qp-ink);
-    font-size: max(9px, calc(var(--h) * 0.082));
+    font-size: max(9px, calc(var(--h) * 0.095));
     font-weight: 700;
     line-height: 1.25;
     text-overflow: ellipsis;
@@ -160,6 +160,11 @@
 
     .qh-notag & {
       opacity: 0;
+    }
+
+    /* A hero small on the screen (a phone, a preview): its tag would be unreadable; the list names every team. */
+    [data-small] & {
+      display: none;
     }
 
     @media (prefers-reduced-motion: reduce) {
