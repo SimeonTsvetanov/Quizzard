@@ -162,7 +162,7 @@ export const en = {
     hint: "Play a tiebreak question, then name the winner or add points.",
     pick: "Winner",
     picked: "Winner",
-    pickName: "{{team}} wins the tiebreak",
+    pickName: "Winner: {{team}} wins the tiebreak",
     add: "Add a point to {{team}}",
     less: "Take a point from {{team}}",
     bonus: "+{{n}} tiebreak",

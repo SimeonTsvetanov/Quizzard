@@ -6,7 +6,8 @@ import { axe } from "./support/quiz-ux.ts";
 // Every view on a live stage or a preview is marked `data-hero-mode` while the heroes are on and loaded:
 // `play` = the stage arrived from another screen (its scene plays once), `end` = a first draw or a redraw
 // (no scene), `still` = a preview. The teams screen and the hero picker (H-07): each hero stands in place of
-// its team's number badge, the host's is a button that opens the picker.
+// its team's number badge, the host's is a button that opens the picker. The whole feature (H-11): no serious
+// accessibility problem on the heroes' screens, in both themes.
 const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
 const stage = (page: Page) => page.locator('.qp-stage[data-stage="live"]');
 const shown = (page: Page) => stage(page).locator(".qp-view");
@@ -29,11 +30,16 @@ const QUIZ = {
   },
 };
 
-/** Puts the quiz into the creator's library and starts playing it: the title on the stage. */
-async function play(page: Page): Promise<void> {
+/**
+ * Puts the quiz into the creator's library and starts playing it: the title on the stage.
+ * @param page - the page
+ * @param game - a saved game of the quiz to go on with; left out = a new game
+ */
+async function play(page: Page, game?: object): Promise<void> {
   await page.goto("./#/quiz");
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
   await putInLibrary(page, [QUIZ]);
+  if (game) await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ.quiz.id}`, value: JSON.stringify(game) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
   await root(page).locator("[data-play-quiz]").click();
@@ -202,3 +208,49 @@ test("presenter mode: the host panel's list picks heroes too, and the room's win
   await expect(preview.locator(".qh-figure:not(.qh-still)")).toHaveCount(0);
   await audience.close();
 });
+
+/** A saved game on the title screen: teams t1… named by `names` with these points in the one round. */
+function savedGame(names: readonly string[], points: readonly number[]): object {
+  const teams = names.map((name, index) => ({ id: `t${String(index + 1)}`, name }));
+  const scores = { r1: Object.fromEntries(points.map((value, index) => [`t${String(index + 1)}`, value])) };
+  return { v: 1, index: 0, step: 0, teams, nextTeam: teams.length + 1, scores, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
+}
+
+/** Jumps by the menu to a screen (the live stage arrives there) and waits until its heroes' scene has played. */
+async function arrive(page: Page, tile: string, view: string): Promise<void> {
+  await page.keyboard.press("KeyM");
+  await menu(page).locator(tile).first().click();
+  await expect(shown(page)).toHaveAttribute("data-view", view);
+  await expect(shown(page)).toHaveAttribute("data-hero-mode", "play");
+  const scene = view === "board" ? shown(page).locator(".qh-stage") : shown(page);
+  await expect(scene).toHaveAttribute("data-scene", "done", { timeout: 15_000 });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`no serious accessibility problem on the heroes' screens: teams, picker, board, tiebreak and award ceremony (${colorScheme})`, async ({ page }) => {
+    test.slow(); // three scenes played to their end and five axe runs
+    await page.emulateMedia({ colorScheme });
+    // Owls and Foxes level on top after the round: the board, then the tiebreak, then Owls win.
+    await play(page, savedGame(["Owls", "Foxes", "Bears"], [3, 3, 1]));
+    await page.keyboard.press("Space");
+    await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+    await expect(heroButtons(shown(page))).toHaveCount(3);
+    await axe(page, "teams");
+    await heroButtons(shown(page)).first().focus();
+    await page.keyboard.press("Enter");
+    await expect(option(page, "Quizzard the Wizard")).toBeFocused();
+    await axe(page, "hero picker");
+    await page.keyboard.press("Escape");
+    await expect(picker(page)).toHaveCount(0);
+    await arrive(page, '[data-jump-screen="board"]', "board");
+    await expect(shown(page).locator(".qh-actor")).toHaveCount(3);
+    await axe(page, "board");
+    await arrive(page, '[data-jump-screen="tie"]', "tie");
+    await expect(shown(page).locator(".qh-tie-hero .qh-figure")).toHaveCount(2);
+    await axe(page, "tiebreak");
+    await shown(page).locator('[data-pick-winner="t1"]').click();
+    await arrive(page, '[data-jump="end"]', "final");
+    await expect(shown(page).locator(".qp-podium .qh-figure")).toHaveCount(3);
+    await axe(page, "award ceremony");
+  });
+}

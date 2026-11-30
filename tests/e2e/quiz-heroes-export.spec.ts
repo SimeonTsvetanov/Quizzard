@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { watchCsp } from "./support/csp.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
 
@@ -7,7 +7,8 @@ import { putInLibrary } from "./support/quiz-db.ts";
 // from the player's — in the exported file as a second inline bundle allowed by its own hashes, in the app as a
 // lazy chunk — and a hero figure is a copy of read art whose inline styles are set through the CSSOM, never as a
 // copied `style` attribute, so the exported file's hashed `style-src` blocks nothing. Run in chromium, firefox
-// and webkit (H-04); H-11 adds the whole exported game.
+// and webkit (H-04). The whole exported game (H-11): played from disk with the network off, the board's scene
+// plays in the file and in the room's window the file opens, and nothing is requested or blocked.
 
 /** The built template (the player's `pnpm build`), opened from disk as an exported file is. */
 const TEMPLATE = pathToFileURL(new URL("../../miniapps/quiz/packages/player/dist/template.html", import.meta.url).pathname).href;
@@ -21,10 +22,16 @@ const QUIZ = {
   media: [],
   quiz: {
     id: "heroes-quiz", name: "Heroes night", createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z", language: "en", settings: { teams: 3 },
-    rounds: [{
-      id: "r1", kind: "standard", name: "History", defaults: { seconds: 30, points: { value: 1 }, questionKind: "text", answerType: "open" },
-      questions: [{ id: "q1", kind: "text", prompt: "Which river flows through Paris?", answer: { type: "open", text: "The Seine" } }],
-    }],
+    rounds: [
+      {
+        id: "r1", kind: "standard", name: "History", defaults: { seconds: 30, points: { value: 1 }, questionKind: "text", answerType: "open" },
+        questions: [{ id: "q1", kind: "text", prompt: "Which river flows through Paris?", answer: { type: "open", text: "The Seine" } }],
+      },
+      {
+        id: "r2", kind: "standard", name: "Music", defaults: { seconds: 30, points: { value: 1 }, questionKind: "text", answerType: "open" },
+        questions: [{ id: "q2", kind: "text", prompt: "Who sang Bohemian Rhapsody?", answer: { type: "open", text: "Queen" } }],
+      },
+    ],
   },
 };
 
@@ -77,4 +84,124 @@ test("in the app, a game with the heroes on loads their own chunk without a CSP 
   await expect(page.locator('.qp-stage[data-stage="live"] [data-view="title"]')).toBeVisible();
   expect((await chunk).ok()).toBe(true);
   expect(violations).toEqual([]);
+});
+
+const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
+const shown = (page: Page) => page.locator('.qp-stage[data-stage="live"] .qp-view');
+const heroStage = (scope: Locator) => scope.locator(".qh-stage");
+const panel = (page: Page) => page.locator("[data-panel]");
+const menu = (page: Page) => page.locator('[data-dialog="menu"]');
+
+/** Exports the quiz from the app and saves the downloaded page; returns its path. */
+async function exportFile(page: Page, testInfo: TestInfo): Promise<string> {
+  await page.goto("./#/quiz");
+  await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
+  await putInLibrary(page, [QUIZ]);
+  await page.reload();
+  await root(page).locator(".quiz-card button").first().click();
+  const download = page.waitForEvent("download");
+  await root(page).locator("[data-export]").click();
+  const path = testInfo.outputPath("Heroes night.html");
+  await (await download).saveAs(path);
+  return path;
+}
+
+/** What the file's pages did that an offline, self-contained file must never do. */
+interface Watch {
+  readonly requests: string[];
+  readonly errors: string[];
+  readonly violations: string[];
+}
+
+/** A context with the network off that records every request past the file, every error and every CSP violation of its pages. */
+async function offlineContext(browser: Browser): Promise<{ context: BrowserContext; watch: Watch }> {
+  const context = await browser.newContext({ offline: true, viewport: { width: 1280, height: 720 } });
+  const watch: Watch = { requests: [], errors: [], violations: await watchCsp(context) };
+  await context.route(/^(?!file:|data:|blob:)/, (route) => {
+    watch.requests.push(route.request().url());
+    return route.abort();
+  });
+  context.on("request", (request) => { if (!/^(file|data|blob):/.test(request.url())) watch.requests.push(request.url()); });
+  context.on("weberror", (error) => watch.errors.push(error.error().message));
+  context.on("console", (message) => { if (message.type() === "error") watch.errors.push(message.text()); });
+  return { context, watch };
+}
+
+/**
+ * Sets a team's points in a round in the scores dialog (S).
+ * @param page - the host's page
+ * @param cell - `<team>:<round>`, e.g. `t2:r1`
+ * @param value - the points
+ */
+async function setPoints(page: Page, cell: string, value: number): Promise<void> {
+  await page.keyboard.press("KeyS");
+  await page.locator(`[data-cell="${cell}"]`).fill(String(value));
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[data-dialog="scores"]')).toHaveCount(0);
+}
+
+/** Jumps by the menu to the nth screen of a kind: the live stage arrives there. */
+async function jump(page: Page, screen: string, nth: number): Promise<void> {
+  await page.keyboard.press("KeyM");
+  await menu(page).locator(`[data-jump-screen="${screen}"]`).nth(nth).click();
+  await expect(shown(page)).toHaveAttribute("data-view", screen);
+}
+
+/** The team on each place of a hero stage, best first. */
+const places = (scope: Locator): Promise<string[]> => heroStage(scope).locator(".qh-actor").evaluateAll((actors) => actors
+  .filter((actor) => (actor as HTMLElement).style.visibility !== "hidden")
+  .sort((a, b) => Number((a as HTMLElement).dataset["place"]) - Number((b as HTMLElement).dataset["place"]))
+  .map((actor) => (actor as HTMLElement).dataset["team"] ?? ""));
+
+/** Waits until the board's scene has played every planned operation, nothing skipped. */
+async function playedOut(board: Locator): Promise<void> {
+  await expect(heroStage(board)).toHaveAttribute("data-scene", "done", { timeout: 15_000 });
+  await expect(heroStage(board)).not.toHaveAttribute("data-skipped", "");
+  const planned = await heroStage(board).getAttribute("data-ops-planned");
+  expect(Number(planned)).toBeGreaterThan(0);
+  await expect(heroStage(board)).toHaveAttribute("data-ops", planned ?? "");
+}
+
+test("the exported file, offline: the board's scene plays in the file and in the room's window it opens, with no request and no CSP violation", async ({ page, browser }, testInfo) => {
+  const path = await exportFile(page, testInfo);
+  const { context, watch } = await offlineContext(browser);
+  const host = await context.newPage();
+  await host.goto(pathToFileURL(path).href);
+  await expect(shown(host)).toHaveAttribute("data-view", "title");
+  // The heroes are inside the file: the first frame has them, nothing is loaded later.
+  await expect(shown(host)).toHaveAttribute("data-hero-mode", "end");
+  // Round 1: Team 2 scores; the board after it is the heroes' entrance, played once to its end.
+  await setPoints(host, "t2:r1", 1);
+  await jump(host, "board", 0);
+  await expect(shown(host)).toHaveAttribute("data-hero-mode", "play");
+  await expect(heroStage(shown(host))).toHaveAttribute("data-scene", "run");
+  await playedOut(shown(host));
+  expect(await places(shown(host))).toEqual(["t2", "t1", "t3"]);
+  // Round 2: Team 3 takes the lead; the room's window, opened from the file, plays the change.
+  await setPoints(host, "t3:r2", 2);
+  await jump(host, "score", 1);
+  const opened = context.waitForEvent("page");
+  await host.locator('.qp-bar [data-control="audience"]').click();
+  const audience = await opened;
+  await expect(audience).toHaveURL(/#audience$/);
+  await expect(shown(audience)).toHaveAttribute("data-view", "score");
+  await expect(shown(audience)).toHaveAttribute("data-hero-mode", "end");
+  await panel(host).locator('[data-control="next"]').click();
+  const room = shown(audience);
+  await expect(room).toHaveAttribute("data-view", "board");
+  await expect(room).toHaveAttribute("data-hero-mode", "play");
+  await playedOut(room);
+  expect(await places(room)).toEqual(["t3", "t2", "t1"]);
+  await expect(heroStage(room).locator(".qh-gain")).toHaveText(["+2"]);
+  // The host's preview stands still in the same end state.
+  const preview = panel(host).locator('[data-card="now"]');
+  await expect(heroStage(preview)).toHaveClass(/qh-still/);
+  expect(await places(preview)).toEqual(["t3", "t2", "t1"]);
+  await audience.close();
+  await expect(panel(host)).toHaveCount(0);
+
+  expect(watch.requests).toEqual([]);
+  expect(watch.errors).toEqual([]);
+  expect(watch.violations).toEqual([]);
+  await context.close();
 });
