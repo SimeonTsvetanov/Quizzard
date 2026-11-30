@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The player's hold on its heroes (heroes PLAN §1.5): an API given at once is there at once, a loader runs
-// once on the first want(), and a failed load leaves the heroes off without a second try.
+// once on the first want(), and a failed load leaves the heroes off without a second try, kept and logged.
 import { describe, expect, it, vi } from "vitest";
 import { createCast } from "../src/hero-cast.ts";
 import type { HeroFigure, HeroesApi } from "../src/hero-types.ts";
@@ -64,6 +64,7 @@ describe("createCast", () => {
   });
 
   it("stays without heroes when the load fails: get() is null, no listener runs, no second load", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const load = vi.fn(() => Promise.reject(new Error("chunk failed")));
     const cast = createCast(load);
     const ready = vi.fn();
@@ -75,5 +76,28 @@ describe("createCast", () => {
     expect(cast.get()).toBeNull();
     expect(ready).not.toHaveBeenCalled();
     expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a failed load and logs it with its cause: never a silent failure", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const cause = new Error("chunk failed");
+    const cast = createCast(() => Promise.reject(cause));
+    expect(cast.hasFailed()).toBe(false);
+    cast.want();
+    expect(cast.hasFailed()).toBe(false); // on its way
+    await settle();
+    expect(cast.hasFailed()).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
+    const logged: unknown = warn.mock.calls[0]?.[1];
+    expect(logged).toBeInstanceOf(Error);
+    expect(logged instanceof Error ? logged.cause : null).toBe(cause);
+  });
+
+  it("has not failed after a load that worked, or with an API given at once", async () => {
+    const cast = createCast(() => Promise.resolve(api));
+    cast.want();
+    await settle();
+    expect(cast.hasFailed()).toBe(false);
+    expect(createCast(api).hasFailed()).toBe(false);
   });
 });

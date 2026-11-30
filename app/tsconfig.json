@@ -29,7 +29,7 @@
     "../scripts/share-target.ts",
     "../scripts/check-miniapp-tokens.ts",
     "../scripts/css-colors.ts",
-    "../scripts/size-check.ts"
+    "../scripts/size-budget.ts"
   ],
   "references": [
     {

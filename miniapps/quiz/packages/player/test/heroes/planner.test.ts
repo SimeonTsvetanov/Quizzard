@@ -5,8 +5,8 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type How, type Plan, type PlanOptions, type Step, plan, planEntrance, sceneSeed } from "../../src/heroes/director/planner.ts";
-import { simulate } from "../../src/heroes/director/simulate.ts";
 import { perms, rng, shuffled } from "./director-helpers.ts";
+import { simulate } from "./simulate.ts";
 
 const MODES: readonly How[] = ["push", "magic", "mixed"];
 
@@ -147,12 +147,18 @@ describe("plan()", () => {
     expect(steps(plan([], []))).toBe("settle");
   });
 
-  it("places default to 5; below 1 or not a number counts as 5; fractions round down", () => {
+  it("places default to 5; 0, not a number or not finite counts as 5; below 0 → 1, above 12 → 12; fractions round down", () => {
     expect(plan(["a"], ["a"]).V).toBe(5);
     expect(plan(["a"], ["a"], { V: 0 }).V).toBe(5);
+    expect(plan(["a"], ["a"], { V: 0.5 }).V).toBe(5);
     expect(plan(["a"], ["a"], { V: Number.NaN }).V).toBe(5);
+    expect(plan(["a"], ["a"], { V: Number.POSITIVE_INFINITY }).V).toBe(5);
+    expect(plan(["a"], ["a"], { V: Number.NEGATIVE_INFINITY }).V).toBe(5);
     expect(plan(["a"], ["a"], { V: -3 }).V).toBe(1);
     expect(plan(["a"], ["a"], { V: 3.9 }).V).toBe(3);
+    expect(plan(["a"], ["a"], { V: 99 }).V).toBe(12);
+    expect(planEntrance(["a"], Number.POSITIVE_INFINITY).V).toBe(5);
+    expect(planEntrance(["a"], 1e9).V).toBe(12);
   });
 
   it("refuses a repeated id or lists that do not hold the same teams", () => {

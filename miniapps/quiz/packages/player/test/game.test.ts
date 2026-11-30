@@ -326,6 +326,17 @@ describe("heroes", () => {
     expect(on).toEqual(game);
   });
 
+  it("setHeroes without a boolean value (a malformed action from the audience's window) changes nothing", () => {
+    const game = newGame([1]);
+    const off = step(game, { type: "setHeroes", value: false });
+    for (const value of [undefined, null, 0, 1, "", "false", "true"]) {
+      // Built as the wire delivers it: the channel checks only that `type` is a string.
+      const action: unknown = value === undefined ? { type: "setHeroes" } : { type: "setHeroes", value };
+      expect(step(game, action as GameAction), String(value)).toBe(game);
+      expect(step(off, action as GameAction), String(value)).toBe(off);
+    }
+  });
+
   it("an added team gets the least-used hero and the lowest free colour; removing a team keeps everyone else's", () => {
     let game = play(newGame([1], 3), { type: "setHero", teamId: "t1", hero: "duck" }, { type: "removeTeam", teamId: "t2" });
     expect(castOf(game.teams)).toEqual(["duck 0", "banana-grump 2"]);

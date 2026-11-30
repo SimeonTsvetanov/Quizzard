@@ -194,6 +194,10 @@ describe("slotModel() and route()", () => {
     expect(model.edge()).toBeGreaterThan(model.lo);
   });
 
+  it("refuses a count of places that is not a whole number ≥ 1 (Infinity would never end its loop)", () => {
+    for (const places of [Number.POSITIVE_INFINITY, Number.NaN, 0, -1, 2.5]) expect(() => slotModel(places), String(places)).toThrow(RangeError);
+  });
+
   it("a stage with fewer places keeps only those", () => {
     expect(slotModel(1).order).toEqual([1]);
     expect(slotModel(2).order).toEqual([2, 1]);

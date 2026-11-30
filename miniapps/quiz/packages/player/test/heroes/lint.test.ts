@@ -52,7 +52,7 @@ describe("the heroes' lint boundary", () => {
   });
 
   it("keeps the player's screens, words and game out of the heroes", async () => {
-    for (const path of ["../ui/x.ts", "../../ui/dialog.ts", "../../views/board.ts", "../../i18n/en.ts", "../../game/step.ts", "../../player.ts", "../../audience.ts", "../../channel.ts"]) {
+    for (const path of ["../ui/x.ts", "../../ui/dialog.ts", "../../views/board.ts", "../../i18n/en.ts", "../../game/step.ts", "../../player.ts", "../../audience.ts", "../../channel.ts", "../../windows.ts"]) {
       expect(await broken(`${PLAYER}/heroes/scenes/board.ts`, `import { x } from "${path}";\nexport const y = x;`), path).toEqual(["no-restricted-imports"]);
     }
   });
@@ -64,6 +64,16 @@ describe("the heroes' lint boundary", () => {
     expect(await broken(`${PLAYER}/heroes/rig/figure.ts`, "export const y = localStorage.length;")).toEqual(["no-restricted-globals"]);
   });
 
+  it("keeps the player-wide bans in the stricter game/ and render/ blocks (they set the same rules again)", async () => {
+    for (const file of [`${PLAYER}/game/cast.ts`, `${PLAYER}/render/slide.ts`]) {
+      for (const source of ["zod", "@simeonts/quizzard-quiz-core", "../../../miniapp/src/app/state.ts", "../../../core/src/export.ts", "../../../../../../app/src/main.ts"]) {
+        expect(await broken(file, `import { x } from "${source}";\nexport const y = x;`), `${file} ← ${source}`).toEqual(["no-restricted-imports"]);
+      }
+      expect(await broken(file, 'import { x } from "@simeonts/quizzard-quiz-core/play";\nexport const y = x;'), file).toEqual([]);
+    }
+    expect(await broken(`${PLAYER}/game/cast.ts`, "export const y = [caches, localStorage];")).toEqual(["no-restricted-globals", "no-restricted-globals"]);
+  });
+
   it("lets main code import the heroes' types but never their code", async () => {
     expect(await broken(`${PLAYER}/views/board.ts`, 'import { heroes } from "../heroes/index.ts";\nexport const y = heroes;')).toEqual(["@typescript-eslint/no-restricted-imports"]);
     expect(await broken(`${PLAYER}/player.ts`, 'import { heroOf } from "./heroes/resolve.ts";\nexport const y = heroOf;')).toEqual(["@typescript-eslint/no-restricted-imports"]);
@@ -71,7 +81,7 @@ describe("the heroes' lint boundary", () => {
   });
 
   it("keeps the director's planning pure: no DOM, no clock, no storage", async () => {
-    for (const file of ["planner", "simulate", "route", "schedule", "schedule-context", "schedule-steps", "captions"]) {
+    for (const file of ["planner", "route", "schedule", "schedule-context", "schedule-steps", "captions"]) {
       expect(await broken(`${PLAYER}/heroes/director/${file}.ts`, "export const y = [document, window, performance.now(), setTimeout, localStorage];"), file).toEqual(Array<string>(5).fill("no-restricted-globals"));
     }
     // The stage that runs a scene is not planning: it uses the DOM and timers.

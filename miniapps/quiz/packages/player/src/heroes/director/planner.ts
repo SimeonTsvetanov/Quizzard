@@ -2,6 +2,7 @@
 // goes from one order of teams to the next. Pure — no DOM, no clock, no Math.random — and the approved
 // director prototype's logic unchanged: the change is split into permutation cycles over the places; each
 // cycle starts with its biggest riser and follows the chain of displacements until it closes.
+import { placesOn } from "./route.ts";
 
 /** How a hero takes a place from another: walks up and pushes, or casts its own magic. */
 export type Takeover = "push" | "magic";
@@ -52,7 +53,7 @@ export interface Plan {
 
 /** What plan() may be told. */
 export interface PlanOptions {
-  /** Places on the stage (default 5; below 1 or not a number → 5). */
+  /** Places on the stage (default 5), held to 1–12 by route.ts {@link placesOn}. */
   readonly V?: number;
   /** Default "push". */
   readonly how?: How;
@@ -79,10 +80,6 @@ interface Change {
 
 /** A guard against a broken cycle (the prototype's): a real chain is never longer than the number of teams. */
 const MAX_CHAIN = 64;
-
-function placesOn(places: number | undefined): number {
-  return Math.max(1, Math.floor(Number(places)) || 5);
-}
 
 /** The place of a node that must be a place (a broken invariant otherwise). */
 function placeOf(node: StageNode): number {
@@ -264,7 +261,7 @@ export function plan(prev: readonly string[], next: readonly string[], options: 
  * Plans the first appearance: nobody stands on the stage, then the teams walk in from place V (or the last
  * team) up to the leader, last — each through the door, waving, then into its place.
  * @param next - team ids, best first
- * @param places - places on the stage (V; default 5)
+ * @param places - places on the stage (V; default 5; held to 1–12 by {@link placesOn})
  * @throws {@link Error} when an id repeats
  */
 export function planEntrance(next: readonly string[], places?: number): Plan {

@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import type { Plugin } from "vite";
-import { miniAppChunkPrefix } from "../../scripts/size-check.ts";
+import { miniAppChunkPrefix } from "../../scripts/size-budget.ts";
 
 /** Vite's default chunk name pattern (build.assetsDir "assets"). */
 const DEFAULT_CHUNK_FILE_NAMES = "assets/[name]-[hash].js";

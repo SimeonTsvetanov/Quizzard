@@ -1,8 +1,8 @@
 // Checks a plan by playing its steps on a model of the stage (heroes PLAN §1.2): the final placement is
 // `next`, every moved team arrives exactly once (takeover, step-in, landing on a place, or exit), teams that
-// keep their place only react, and no step claims a place held by someone it does not displace. Pure; used by
-// the tests (the prototype's self-test, ported) and nowhere at run time.
-import type { Plan, Step } from "./planner.ts";
+// keep their place only react, and no step claims a place held by someone it does not displace. The test
+// oracle of the planner (the prototype's self-test, ported): it lives with the tests, nothing runs it in a page.
+import type { Plan, Step } from "../../src/heroes/director/planner.ts";
 
 /** The result of simulate(): ok, or the first problems found (one line each). */
 export interface Simulation {

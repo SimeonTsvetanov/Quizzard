@@ -232,8 +232,10 @@ const setHero: Handler<"setHero"> = (state, { teamId, hero }) => {
 };
 
 /** Heroes on leaves `heroes` out of the state (left out = on); off is saved as `false`. */
-const setHeroes: Handler<"setHeroes"> = (state, { value }) => {
-  if ((state.heroes !== false) === value) return state;
+const setHeroes: Handler<"setHeroes"> = (state, action) => {
+  // The audience's window sends actions too, and the channel checks only their type: no boolean, no change.
+  const value: unknown = action.value;
+  if (typeof value !== "boolean" || (state.heroes !== false) === value) return state;
   if (!value) return { ...state, heroes: false };
   // A fresh copy, so taking the key out of it leaves the given state as it was.
   const on: { -readonly [K in keyof GameState]: GameState[K] } = { ...state };

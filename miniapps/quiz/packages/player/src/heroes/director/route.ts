@@ -87,11 +87,30 @@ function levelOf(place: number): number {
   return place === 3 ? 1 : 0;
 }
 
+/** Default places on the stage (heroes PLAN §3.4: V = 5). */
+const DEFAULT_PLACES = 5;
+/** Most places a stage can have: the quiz core's MAX_TEAMS (a game never has more teams; heroes import nothing of the core). */
+const MOST_PLACES = 12;
+
+/**
+ * Returns the places a plan uses, a whole number 1–12: rounded down; 0, not a number or not finite → 5
+ * (the default); below 0 → 1; above 12 → 12.
+ * @param places - the places asked for (PlanOptions.V)
+ */
+export function placesOn(places: number | undefined): number {
+  const whole = Math.floor(Number(places));
+  // The prototype's rule (0 and NaN → the default, below 0 → 1), plus a ceiling and Infinity → the default.
+  if (!Number.isFinite(whole) || whole === 0) return DEFAULT_PLACES;
+  return Math.min(MOST_PLACES, Math.max(1, whole));
+}
+
 /**
  * Returns the slot model of a stage with `V` places (1–3 on the podium, 4–V on the ground).
- * @param places - V: how many places stand on the stage (≥ 1)
+ * @param places - V: how many places stand on the stage, a whole number ≥ 1 (plan() gives one)
+ * @throws {@link RangeError} for anything else (Infinity would never end the walk over the places)
  */
 export function slotModel(places: number): SlotModel {
+  if (!Number.isInteger(places) || places < 1) throw new RangeError(`slotModel: ${String(places)} is not a number of places`);
   const order = [2, 1, 3].filter((place) => place <= places);
   for (let place = 4; place <= places; place++) order.push(place);
   const slotOf: number[] = [];

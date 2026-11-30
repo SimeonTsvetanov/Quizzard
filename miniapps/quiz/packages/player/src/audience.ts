@@ -81,11 +81,12 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
     if (latest) stage.show(latest);
   };
   channel.on((message) => {
+    // The host may switch the heroes on in the middle of a game: every state asks, want() loads only once.
+    if ((message.kind === "init" || message.kind === "state") && message.state.heroes !== false) cast.want();
     if (message.kind === "init") {
       inits += 1;
       const mine = inits;
       latest = message.state;
-      if (latest.heroes !== false) cast.want();
       if (!options.prepare) {
         open(message.file, options.mediaUrl);
         return;
