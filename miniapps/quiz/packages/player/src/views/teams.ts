@@ -1,13 +1,15 @@
 import { MAX_TEAMS, MIN_TEAMS } from "@simeonts/quizzard-quiz-core/play";
 import { TEAM_NAME_MAX, type GameState } from "../game/state.ts";
+import type { TeamsHeroes } from "../hero-types.ts";
 import { h } from "../render/h.ts";
 import type { DrawnView, ViewContext, ViewEntry } from "./context.ts";
+import { heroMode, heroesApi } from "./heroes.ts";
 import { heading, pillButton, roundButton, teamDigest, viewRoot } from "./parts.ts";
 
-/** One team's line: its number and its name — a field for the host, words for the audience. */
-function teamItem({ env, state }: ViewContext, index: number, isEditable: boolean): HTMLElement {
+/** One team's line: its number (or its hero, the number on its corner) and its name — a field for the host, words for the audience. */
+function teamItem({ env, state }: ViewContext, index: number, isEditable: boolean, heroes: TeamsHeroes | undefined): HTMLElement {
   const team = state.teams[index];
-  const item = h("li", { class: "qp-team" }, h("span", { class: "qp-team-number", "aria-hidden": "true" }, String(index + 1)));
+  const item = h("li", { class: "qp-team" }, heroes?.slot(index) ?? h("span", { class: "qp-team-number", "aria-hidden": "true" }, String(index + 1)));
   if (!team) return item;
   if (!isEditable) {
     item.append(h("span", { class: "qp-team-name", "data-team-name": team.id }, team.name));
@@ -27,10 +29,11 @@ function teamItem({ env, state }: ViewContext, index: number, isEditable: boolea
   return item;
 }
 
-/** The list of teams and, for the host, "Add team". */
-function teamList(context: ViewContext, isEditable: boolean): DrawnView {
+/** The list of teams and, for the host, "Add team"; with the heroes on, the hint under it says how to change one. */
+function teamList(context: ViewContext, isEditable: boolean): DrawnView & { readonly hint: string } {
   const { env, state } = context;
-  const list = h("ol", { class: "qp-teams", "data-count": String(state.teams.length) }, ...state.teams.map((_team, index) => teamItem(context, index, isEditable)));
+  const heroes = heroesApi(context)?.teams({ lang: env.lang, teams: state.teams, before: context.before?.teams, mode: heroMode(context), canEdit: isEditable, choose: env.dispatch, openDialog: env.openDialog });
+  const list = h("ol", { class: "qp-teams", "data-count": String(state.teams.length) }, ...state.teams.map((_team, index) => teamItem(context, index, isEditable, heroes)));
   const box = h("div", { class: "qp-teams-box" }, list);
   if (isEditable && state.teams.length < MAX_TEAMS) {
     const add = pillButton("plus", env.t("teams.add"), { "data-add-team": "", "data-focus": "team-add" });
@@ -44,8 +47,9 @@ function teamList(context: ViewContext, isEditable: boolean): DrawnView {
         if (document.activeElement !== shown) shown.value = team.name;
       } else if (shown) shown.textContent = team.name;
     }
+    heroes?.sync(next.teams);
   };
-  return { element: box, sync };
+  return { element: box, sync, destroy: () => heroes?.destroy(), hint: heroes ? ` ${heroes.hint}` : "" };
 }
 
 /** The teams screen: who plays. The host types the names here, or in the host panel. */
@@ -57,8 +61,8 @@ export const teamsView: ViewEntry = {
     const { env, canEdit } = context;
     const list = teamList(context, canEdit);
     const root = viewRoot("teams-view", heading(env.t("teams.title")), list.element);
-    if (canEdit) root.append(h("p", { class: "qp-hint" }, env.t("teams.hint", { min: MIN_TEAMS, max: MAX_TEAMS })));
-    return { element: root, ...(list.sync ? { sync: list.sync } : {}) };
+    if (canEdit) root.append(h("p", { class: "qp-hint" }, env.t("teams.hint", { min: MIN_TEAMS, max: MAX_TEAMS }) + list.hint));
+    return { ...list, element: root };
   },
   panel: (context) => teamList(context, true),
 };

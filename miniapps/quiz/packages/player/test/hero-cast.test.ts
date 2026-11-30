@@ -7,6 +7,7 @@ import type { HeroFigure, HeroesApi } from "../src/hero-types.ts";
 
 const api: HeroesApi = {
   figure: (): HeroFigure => ({ element: document.createElement("span"), setMode: () => undefined, wave: () => Promise.resolve() }),
+  teams: () => ({ slot: () => document.createElement("span"), sync: () => undefined, hint: "", destroy: () => undefined }),
 };
 
 /** Lets the loader's promise settle. */

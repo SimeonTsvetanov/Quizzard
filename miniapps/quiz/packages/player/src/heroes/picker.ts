@@ -1,0 +1,91 @@
+// The hero picker (heroes PLAN §3.3): the seven heroes as buttons with `aria-pressed` in a group named after
+// the team, inside the player's own dialog (scenes/teams.ts opens it). One tab stop: the chosen hero; the
+// arrows move the focus, Enter or Space choose (native buttons). An option moves (idle) only while it has the
+// focus or the pointer, so at most two figures of the seven animate. The options wear the menu's own button
+// look (`qp-menu-button`, pressed = accent) — the same window, the same buttons.
+import { HERO_IDS } from "../game/cast.ts";
+import type { HeroId, Lang } from "../hero-types.ts";
+import { h } from "../render/h.ts";
+import { HEROES_MARK } from "./mark.ts";
+import { createFigure } from "./rig/figure.ts";
+import { wordsOf } from "./words/fill.ts";
+
+/** Inputs of {@link createPicker}. */
+export interface PickerOptions {
+  readonly lang: Lang;
+  /** The group's accessible name: the team's name. */
+  readonly label: string;
+  /** The team's hero now (pressed, and the one tab stop). */
+  readonly current: HeroId;
+  /** The team's colour, 0–11: every option shows it. */
+  readonly colour: number;
+  /** Called with the hero the host chose (the current one too). */
+  readonly onChoose: (hero: HeroId) => void;
+}
+
+/** A drawn picker. */
+export interface Picker {
+  readonly element: HTMLElement;
+  /** Puts the focus on the chosen hero (call it once the picker is in the page). */
+  focus(): void;
+}
+
+/** Keys that move the focus, and where to: one step back or on, or the first or last option. */
+const MOVES: Readonly<Record<string, (at: number, size: number) => number>> = {
+  ArrowRight: (at, size) => (at + 1) % size,
+  ArrowDown: (at, size) => (at + 1) % size,
+  ArrowLeft: (at, size) => (at - 1 + size) % size,
+  ArrowUp: (at, size) => (at - 1 + size) % size,
+  Home: () => 0,
+  End: (_at, size) => size - 1,
+};
+
+/** One option: the hero in the team's colour, its name, and for the chosen one a small tag. */
+function createOption(hero: HeroId, { lang, current, colour }: PickerOptions): HTMLButtonElement {
+  const words = wordsOf(lang);
+  const isCurrent = hero === current;
+  const figure = createFigure({ hero, colour, mode: "still" });
+  const name = h("span", { class: "qh-choice-name" }, words.name[hero]);
+  // The pressed state says it to assistive technology already; the tag is for the eye.
+  if (isCurrent) name.append(h("small", { class: "qh-choice-tag", "aria-hidden": "true" }, words.picker.current));
+  const button = h("button", { type: "button", class: "qp-menu-button qh-choice", "data-hero": hero, "aria-pressed": String(isCurrent), tabindex: isCurrent ? "0" : "-1" }, figure.element, name);
+  let isHovered = false;
+  const follow = (): void => { figure.setMode(isHovered || document.activeElement === button ? "idle" : "still"); };
+  button.addEventListener("focus", follow);
+  button.addEventListener("blur", follow);
+  button.addEventListener("pointerenter", () => { isHovered = true; follow(); });
+  button.addEventListener("pointerleave", () => { isHovered = false; follow(); });
+  return button;
+}
+
+/** Moves the focus (and the one tab stop) between the options with the arrow keys, Home and End. */
+function roveFocus(group: HTMLElement, options: readonly HTMLButtonElement[]): void {
+  group.addEventListener("keydown", (event) => {
+    const move = MOVES[event.key];
+    const at = options.findIndex((option) => option === document.activeElement);
+    if (move === undefined || at < 0) return;
+    event.preventDefault();
+    const target = options[move(at, options.length)];
+    if (target === undefined) return;
+    for (const option of options) option.tabIndex = option === target ? 0 : -1;
+    target.focus();
+  });
+}
+
+/**
+ * Creates the hero picker of one team.
+ * @param options - the language, the team's name, hero and colour, and what a choice does
+ */
+export function createPicker(options: PickerOptions): Picker {
+  const buttons = HERO_IDS.map((hero) => {
+    const button = createOption(hero, options);
+    button.addEventListener("click", () => { options.onChoose(hero); });
+    return button;
+  });
+  const element = h("div", { class: "qp-menu-list qh-picker", "data-qh": HEROES_MARK, role: "group", "aria-label": options.label }, ...buttons);
+  roveFocus(element, buttons);
+  return {
+    element,
+    focus() { buttons.find((button) => button.tabIndex === 0)?.focus(); },
+  };
+}

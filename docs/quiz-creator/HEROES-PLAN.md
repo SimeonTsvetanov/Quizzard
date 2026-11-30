@@ -225,6 +225,8 @@ overlay on its corner — no extra width, so the name keeps today's room (M9: ev
 Choosing closes the dialog FIRST, then dispatches `setHero`; `sync` swaps the figure inside the same button (2), so
 focus returns to it. Audience: figures only. Wave (a reaction, 3.1): an added team waves; a rename waves once the
 name has been unchanged for 600 ms (no wave per keystroke). Hint line (host): "Tap a hero to change it."
+(H-07, DECISIONS) The hint is `picker.hint` of the heroes' words (AC6's character bound), the added-team wave compares
+`before` ids inside the heroes; the host's button is a finger high and ¾ of it wide; the options use the menu's buttons.
 
 ### 3.4 Board ("Standings") — the hero stage
 `V = 5`: blocks 1–3, ground spots 4–5 (fewer teams → fewer places), others off stage; the list stays (rank, name,

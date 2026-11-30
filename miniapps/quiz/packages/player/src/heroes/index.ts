@@ -3,8 +3,10 @@
 // the exported page carries it as a second bundle (standalone.ts). Grows with the scenes (H-05 on).
 import type { HeroesApi } from "../hero-types.ts";
 import { createFigure } from "./rig/figure.ts";
+import { createTeamsHeroes } from "./scenes/teams.ts";
 
 /** The heroes' API. */
 export const heroes: HeroesApi = {
   figure: createFigure,
+  teams: createTeamsHeroes,
 };

@@ -3,15 +3,10 @@
 // Thin on purpose: with the heroes off or not loaded every call says so (null, "off") and the views draw
 // today's screens untouched.
 import type { GameState } from "../game/state.ts";
-import type { HeroesApi } from "../hero-types.ts";
+import type { HeroesApi, HeroMode } from "../hero-types.ts";
 import type { PlayEnv, ViewContext } from "./context.ts";
 
-/**
- * How a view's hero elements move: `play` = the screen's scene once (the live stage arrived from another
- * screen); `end` = the end state, idle loops only (a first draw, a redraw of the same screen); `still` = no
- * animation at all (previews and the host panel).
- */
-export type HeroMode = "play" | "end" | "still";
+export type { HeroMode } from "../hero-types.ts";
 
 /** What one team's hero reacts to: a short animation on that hero, never a scene (PLAN §3.1). */
 export type HeroReactionKind = "added" | "hero" | "renamed" | "tiePoint" | "winner";

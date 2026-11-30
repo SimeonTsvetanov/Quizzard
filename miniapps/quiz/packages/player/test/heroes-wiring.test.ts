@@ -12,7 +12,7 @@ import { wireHeroes } from "../src/ui/heroes-wiring.ts";
 import { menuContent } from "../src/ui/menu.ts";
 import { newGame, quizFile } from "./helpers.ts";
 
-const api: HeroesApi = { figure: () => { throw new Error("not drawn here"); } };
+const api: HeroesApi = { figure: () => { throw new Error("not drawn here"); }, teams: () => { throw new Error("not drawn here"); } };
 const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 0); });
 const t = createTranslator("en");
 afterEach(() => { vi.restoreAllMocks(); });

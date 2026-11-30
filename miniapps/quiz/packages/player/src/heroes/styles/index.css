@@ -1,10 +1,11 @@
 /* The heroes' stylesheet, in cascade order: the palette's tokens first, then the rig, the paint, the
-   animation pack, the figure, the hero stage and its effects. Imported by the exported page's heroes bundle (standalone.ts) and by the
+   animation pack, the figure, the teams list and its picker, the hero stage and its effects. Imported by the exported page's heroes bundle (standalone.ts) and by the
    creator's styles/heroes.css (which the app scopes to the quiz mini-app). Class prefix `qh-`, rig `ch-`. */
 @import "./palette.css";
 @import "./rig.css";
 @import "./paint.css";
 @import "./pack.css";
 @import "./figure.css";
+@import "./picker.css";
 @import "./stage.css";
 @import "./fx.css";

@@ -1,0 +1,92 @@
+/* The heroes of a teams list and the hero picker (scenes/teams.ts, picker.ts). A team's hero takes the place
+   of its number badge — the badge's own box (1.55em at 0.8em = 1.24em of the team's line), the figure standing
+   a little out of it — and the number sits on the hero's corner, so the name keeps its room (heroes PLAN §3.3,
+   M9). The host's hero is a button a finger high. The picker's options wear the menu's button look
+   (`qp-menu-button`); only what is the heroes' own is here. */
+@layer components {
+  /* || Components: hero slot */
+  .qh-slot {
+    position: relative;
+    flex: none;
+    inline-size: 1.24em;
+    block-size: 1.24em;
+
+    /* Taller than the badge it replaces, anchored at its foot: the head rises into the line's padding. */
+    & .qh-figure {
+      --qh-size: 145%;
+
+      position: absolute;
+      inset-block-end: -10%;
+      inset-inline-start: 50%;
+      translate: -50% 0;
+    }
+  }
+
+  .qh-number {
+    position: absolute;
+    inset-block-end: -0.2em;
+    inset-inline-end: -0.45em;
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.4em;
+    block-size: 1.4em;
+    padding-inline: 0.25em;
+    border-radius: 0.7em;
+    background: var(--qp-fill);
+    color: var(--qp-on-fill);
+    font-family: var(--qp-display);
+    font-size: 0.5em;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* || Components: the host's hero button: a finger high, and only as wide as the hero standing in it (three
+     quarters of that, well over the 24 px minimum), so the name field beside it loses as little as it can. */
+  .qh-pick {
+    inline-size: max(1.24em, calc(var(--qp-touch) * 0.75));
+    block-size: max(1.24em, var(--qp-touch));
+    /* The player's own short ease (brand.css): the exported page has no other duration tokens. */
+    transition: scale 160ms var(--qp-ease);
+
+    /* A little taller than the button, like the badge's hero: the head rises into the line's padding. */
+    & .qh-figure {
+      --qh-size: 125%;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        scale: 1.06;
+      }
+    }
+
+    &:active {
+      scale: 0.94;
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--qp-gold);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  /* || Components: hero picker */
+  .qh-choice {
+    & .qh-figure {
+      --qh-size: 56px;
+    }
+  }
+
+  .qh-choice-name {
+    display: grid;
+    gap: 2px;
+  }
+
+  .qh-choice-tag {
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
