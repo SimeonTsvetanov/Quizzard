@@ -3,6 +3,7 @@
 // move (save.ts) and sent as it is to the audience window (channel.ts). No DOM, no clock: time comes
 // in through the `tick` action.
 import type { Playback, PlaybackCommand } from "@simeonts/quizzard-quiz-core/play";
+import type { HeroId } from "../hero-types.ts";
 
 /** The player's own screens around the rounds; a round's screens come from its round kind (core). */
 export const PLAYER_SCREENS = {
@@ -56,6 +57,10 @@ export interface GameScreen {
 export interface Team {
   readonly id: string;
   readonly name: string;
+  /** The hero that plays the team on stage (game/cast.ts gives one; the host may change it). */
+  readonly hero: HeroId;
+  /** The team's colour: an index 0–11 into the heroes' team colours, distinct within a game. */
+  readonly colour: number;
 }
 
 /**
@@ -101,6 +106,8 @@ export interface GameState {
   readonly sound?: boolean;
   /** The language the host picked for this game ("en", "bg"); left out = the quiz's own. */
   readonly lang?: string;
+  /** The heroes are off; left out = on (the host switches them off in the menu). */
+  readonly heroes?: false;
   readonly timer: Timer;
   /** The picture or clip of the screen on show; at rest on every new screen. */
   readonly media: Playback;
@@ -141,6 +148,10 @@ export type GameAction =
   | { readonly type: "pickWinner"; readonly teamId: string | null }
   | { readonly type: "setAuto"; readonly value: boolean }
   | { readonly type: "setSound"; readonly value: boolean }
+  /** The host picks a team's hero; an id that is not a hero changes nothing. */
+  | { readonly type: "setHero"; readonly teamId: string; readonly hero: string }
+  /** The heroes on or off. */
+  | { readonly type: "setHeroes"; readonly value: boolean }
   /** The host picks the language of the stage; the player starts again in it, where the game is (play.ts). */
   | { readonly type: "setLang"; readonly lang: string }
   /** The question's picture or clip: play, pause, restart, zoom (a picture, a video) — and what the playing window reports. */

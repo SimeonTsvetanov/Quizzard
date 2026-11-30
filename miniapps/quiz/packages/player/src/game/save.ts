@@ -4,6 +4,7 @@
 // inside the list, scores of rounds and teams that are gone are dropped). Read with a hand check:
 // the stored value may be anything.
 import { MAX_TEAMS, MIN_TEAMS, clamp, cut } from "@simeonts/quizzard-quiz-core/play";
+import { type TeamDraft, castTeams } from "./cast.ts";
 import { roundIds } from "./scores.ts";
 import { MAX_SCORE, TEAM_NAME_MAX, type GameState, type Team, type Timer, type TimerStatus, freshTimer } from "./state.ts";
 
@@ -25,6 +26,8 @@ export interface SavedGame {
   readonly sound?: boolean;
   /** The language the host picked; left out = the quiz's own. */
   readonly lang?: string;
+  /** The heroes are off; left out = on (also by games saved before heroes existed). */
+  readonly heroes?: false;
   readonly timer: Timer;
 }
 
@@ -45,7 +48,7 @@ export function restingTimer(timer: Timer): Timer {
  */
 export function toSaved(state: GameState): SavedGame {
   const { index, step, teams, nextTeam, scores, bonus, winner, auto } = state;
-  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), timer: restingTimer(state.timer) };
+  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), ...(state.heroes === false ? { heroes: false } : {}), timer: restingTimer(state.timer) };
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -56,14 +59,23 @@ function whole(value: unknown, min: number, max: number, fallback: number): numb
   return typeof value === "number" && Number.isInteger(value) ? clamp(value, min, max) : fallback;
 }
 
+/** One saved team; its hero and colour are taken as they come and checked by castTeams(). */
+function readTeam(entry: unknown): TeamDraft | null {
+  if (!isRecord(entry) || typeof entry["id"] !== "string" || entry["id"] === "" || typeof entry["name"] !== "string") return null;
+  const { hero, colour } = entry;
+  return { id: entry["id"], name: cut(entry["name"], TEAM_NAME_MAX), ...(typeof hero === "string" ? { hero } : {}), ...(typeof colour === "number" ? { colour } : {}) };
+}
+
+/** The saved teams with a hero and a distinct colour each (a game saved before heroes gets them by team order). */
 function readTeams(value: unknown): readonly Team[] | null {
   if (!Array.isArray(value) || value.length < MIN_TEAMS || value.length > MAX_TEAMS) return null;
-  const teams: Team[] = [];
+  const teams: TeamDraft[] = [];
   for (const entry of value) {
-    if (!isRecord(entry) || typeof entry["id"] !== "string" || entry["id"] === "" || typeof entry["name"] !== "string") return null;
-    teams.push({ id: entry["id"], name: cut(entry["name"], TEAM_NAME_MAX) });
+    const team = readTeam(entry);
+    if (team === null) return null;
+    teams.push(team);
   }
-  return new Set(teams.map((team) => team.id)).size === teams.length ? teams : null;
+  return new Set(teams.map((team) => team.id)).size === teams.length ? castTeams(teams) : null;
 }
 
 /** The points of known teams only, each inside 0–999. */
@@ -115,6 +127,7 @@ export function restore(fresh: GameState, saved: unknown): GameState {
     auto: saved["auto"] !== false,
     ...(saved["sound"] === true ? { sound: true } : {}),
     ...(typeof saved["lang"] === "string" ? { lang: saved["lang"] } : {}),
+    ...(saved["heroes"] === false ? { heroes: false } : {}),
     timer: readTimer(saved["timer"], freshTimer(screen?.seconds ?? 0)),
   };
 }

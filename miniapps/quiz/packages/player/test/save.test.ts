@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SAVE_VERSION, restingTimer, restore, toSaved } from "../src/game/save.ts";
 import type { GameAction, GameState } from "../src/game/state.ts";
 import { step } from "../src/game/step.ts";
-import { at, newGame } from "./helpers.ts";
+import { at, castOf, newGame, withoutHeroes } from "./helpers.ts";
 
 const play = (state: GameState, ...actions: GameAction[]): GameState => actions.reduce((game, action) => step(game, action), state);
 /** What storage gives back: the saved value through JSON. */
@@ -77,5 +77,40 @@ describe("the saved game", () => {
     const fresh = newGame([1]);
     const saved = { ...toSaved(fresh), teams: [{ id: "a", name: "x".repeat(200) }, { id: "b", name: "B" }] };
     expect(restore(fresh, saved).teams[0]?.name).toHaveLength(40);
+  });
+
+  it("keeps the teams' heroes and colours, and the heroes switch when it is off (left out = on)", () => {
+    const fresh = newGame([1]);
+    const played = play(fresh, { type: "setHero", teamId: "t2", hero: "duck" }, { type: "setHeroes", value: false });
+    expect(toSaved(played).heroes).toBe(false);
+    expect(restore(fresh, stored(played))).toEqual(played);
+    expect("heroes" in toSaved(fresh)).toBe(false);
+    expect(restore(fresh, stored(fresh)).heroes).toBeUndefined();
+  });
+
+  it("reads the switch only when it is exactly false", () => {
+    const fresh = newGame([1]);
+    for (const heroes of [true, "false", 0, null]) expect(restore(fresh, { ...toSaved(fresh), heroes }).heroes).toBeUndefined();
+  });
+
+  it("a game saved before heroes existed gets them by team order: team i → hero i % 7, colour i", () => {
+    const fresh = newGame([1], 9);
+    const old = { ...toSaved(fresh), teams: withoutHeroes(fresh.teams).map((team, index) => ({ ...team, name: `Old ${String(index)}` })) };
+    const game = restore(fresh, JSON.parse(JSON.stringify(old)));
+    expect(game.teams.map((team) => team.name)).toEqual(old.teams.map((team) => team.name));
+    expect(castOf(game.teams)).toEqual(["wizard 0", "banana-nerd 1", "banana-grump 2", "banana-goof 3", "alien 4", "duck 5", "unicorn 6", "wizard 7", "banana-nerd 8"]);
+  });
+
+  it("an unknown hero falls back; a bad or duplicate colour is given anew; the game still opens", () => {
+    const fresh = newGame([1], 4);
+    const teams = [
+      { id: "t1", name: "A", hero: "dragon", colour: 5 },
+      { id: "t2", name: "B", hero: "duck", colour: 5 },
+      { id: "t3", name: "C", hero: 7, colour: "1" },
+      { id: "t4", name: "D", hero: "alien", colour: 40 },
+    ];
+    const game = restore(fresh, { ...toSaved(fresh), teams });
+    expect(game).not.toBe(fresh);
+    expect(castOf(game.teams)).toEqual(["wizard 5", "duck 0", "banana-nerd 1", "alien 2"]);
   });
 });

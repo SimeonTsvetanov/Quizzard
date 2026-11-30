@@ -6,7 +6,7 @@ import { type ScreenKind, createScreenKinds } from "../src/game/kinds.ts";
 import { total } from "../src/game/scores.ts";
 import { CUE_MS, MAX_SCORE, TEAM_NAME_MAX, type GameAction, type GameState, freshTimer } from "../src/game/state.ts";
 import { peekNext, step } from "../src/game/step.ts";
-import { at, deepFreeze, newGame, quizFile, screenNames } from "./helpers.ts";
+import { at, castOf, deepFreeze, newGame, quizFile, screenNames } from "./helpers.ts";
 
 /** The moves that need nothing but their name. */
 type PlainMove = "next" | "back" | "reveal" | "timerStart" | "timerPause" | "timerToggle" | "timerReset" | "restart";
@@ -47,7 +47,8 @@ describe("createGame", () => {
   it("starts on the title with the quiz's number of teams (kept inside 2–12), no scores, questions running by themselves", () => {
     const game = newGame([1], 5);
     expect(at(game)).toBe("title");
-    expect(game.teams).toEqual([1, 2, 3, 4, 5].map((n) => ({ id: `t${String(n)}`, name: `Team ${String(n)}` })));
+    expect(game.teams.map(({ id, name }) => ({ id, name }))).toEqual([1, 2, 3, 4, 5].map((n) => ({ id: `t${String(n)}`, name: `Team ${String(n)}` })));
+    expect(castOf(game.teams)).toEqual(["wizard 0", "banana-nerd 1", "banana-grump 2", "banana-goof 3", "alien 4"]);
     expect(game).toMatchObject({ nextTeam: 6, scores: {}, bonus: {}, winner: null, auto: true, step: 0 });
     expect(firstTeams(1, String)).toHaveLength(MIN_TEAMS);
     expect(firstTeams(99, String)).toHaveLength(MAX_TEAMS);
@@ -267,7 +268,7 @@ describe("the timer", () => {
 describe("teams", () => {
   it("names are set as typed, cut to the longest name; an unknown team or the same name changes nothing", () => {
     const game = newGame([1]);
-    expect(step(game, { type: "setTeamName", teamId: "t2", name: "The Foxes" }).teams[1]).toEqual({ id: "t2", name: "The Foxes" });
+    expect(step(game, { type: "setTeamName", teamId: "t2", name: "The Foxes" }).teams[1]).toEqual({ id: "t2", name: "The Foxes", hero: "banana-nerd", colour: 1 });
     expect(step(game, { type: "setTeamName", teamId: "t2", name: "x".repeat(99) }).teams[1]?.name).toHaveLength(TEAM_NAME_MAX);
     expect(step(game, { type: "setTeamName", teamId: "t2", name: "Team 2" })).toBe(game);
     expect(step(game, { type: "setTeamName", teamId: "nope", name: "x" })).toBe(game);
@@ -295,6 +296,55 @@ describe("teams", () => {
     expect(game.bonus).toEqual({});
     expect(game.winner).toBeNull();
     expect(step(game, { type: "removeTeam", teamId: "t3" })).toBe(game);
+  });
+});
+
+describe("heroes", () => {
+  it("setHero gives a team another hero and keeps its colour; an unknown hero or team, or the same hero, changes nothing", () => {
+    const game = newGame([1]);
+    const changed = step(game, { type: "setHero", teamId: "t2", hero: "unicorn" });
+    expect(castOf(changed.teams)).toEqual(["wizard 0", "unicorn 1", "banana-grump 2"]);
+    expect(step(changed, { type: "setHero", teamId: "t2", hero: "unicorn" })).toBe(changed);
+    for (const hero of ["dragon", "", "__proto__", "Wizard"]) expect(step(game, { type: "setHero", teamId: "t1", hero })).toBe(game);
+    expect(step(game, { type: "setHero", teamId: "t9", hero: "duck" })).toBe(game);
+  });
+
+  it("two teams may share a hero: the colour tells them apart", () => {
+    const game = step(newGame([1]), { type: "setHero", teamId: "t2", hero: "wizard" });
+    expect(castOf(game.teams)).toEqual(["wizard 0", "wizard 1", "banana-grump 2"]);
+  });
+
+  it("setHeroes: off is kept as false, on leaves it out (left out = on); the same value changes nothing", () => {
+    const game = newGame([1]);
+    expect(game.heroes).toBeUndefined();
+    expect(step(game, { type: "setHeroes", value: true })).toBe(game);
+    const off = step(game, { type: "setHeroes", value: false });
+    expect(off.heroes).toBe(false);
+    expect(step(off, { type: "setHeroes", value: false })).toBe(off);
+    const on = step(off, { type: "setHeroes", value: true });
+    expect("heroes" in on).toBe(false);
+    expect(on).toEqual(game);
+  });
+
+  it("an added team gets the least-used hero and the lowest free colour; removing a team keeps everyone else's", () => {
+    let game = play(newGame([1], 3), { type: "setHero", teamId: "t1", hero: "duck" }, { type: "removeTeam", teamId: "t2" });
+    expect(castOf(game.teams)).toEqual(["duck 0", "banana-grump 2"]);
+    game = play(game, { type: "addTeam", name: "Late" }, { type: "addTeam", name: "Later" });
+    expect(castOf(game.teams)).toEqual(["duck 0", "banana-grump 2", "wizard 1", "banana-nerd 3"]);
+  });
+
+  it("twelve teams wear twelve different colours", () => {
+    let game = newGame([1], 2);
+    for (let n = 0; n < 10; n += 1) game = step(game, { type: "addTeam", name: `New ${String(n)}` });
+    expect(new Set(game.teams.map((team) => team.colour)).size).toBe(12);
+    expect(castOf(game.teams).slice(7)).toEqual(["wizard 7", "banana-nerd 8", "banana-grump 9", "banana-goof 10", "alien 11"]);
+  });
+
+  it("restart keeps every team's hero and colour and the heroes switch", () => {
+    const played = play(newGame([1]), { type: "setHero", teamId: "t3", hero: "alien" }, { type: "setHeroes", value: false }, { type: "setScore", roundId: "r1", teamId: "t1", value: 2 });
+    const again = step(played, { type: "restart" });
+    expect(again.teams).toBe(played.teams);
+    expect(again.heroes).toBe(false);
   });
 });
 

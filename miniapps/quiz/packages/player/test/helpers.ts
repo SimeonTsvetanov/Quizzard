@@ -1,8 +1,8 @@
 // Shared by the player's tests: a small quiz file builder (plain data — the player never needs the
-// creator's ops), a frozen new game and the place a game is at.
+// creator's ops), a frozen new game, the place a game is at and who plays whom.
 import type { Question, QuizFile, Round } from "@simeonts/quizzard-quiz-core/play";
 import { createGame } from "../src/game/create.ts";
-import type { GameState } from "../src/game/state.ts";
+import type { GameState, Team } from "../src/game/state.ts";
 
 /** Freezes a value and everything inside it, so any mutation of a reducer's input throws. */
 export function deepFreeze<T>(value: T): T {
@@ -59,4 +59,14 @@ export function at(state: GameState): string {
 /** The names of a game's screens in play order. */
 export function screenNames(state: GameState): string[] {
   return state.screens.map((screen) => [screen.screen, screen.questionId ?? screen.roundId].filter((part) => part !== undefined).join(" "));
+}
+
+/** Who plays whom, team by team: `["wizard 0", "banana-nerd 1", …]`. */
+export function castOf(teams: readonly Pick<Team, "hero" | "colour">[]): string[] {
+  return teams.map((team) => `${team.hero} ${String(team.colour)}`);
+}
+
+/** Teams as a game saved before heroes existed holds them: id and name only. */
+export function withoutHeroes(teams: readonly Team[]): { id: string; name: string }[] {
+  return teams.map(({ id, name }) => ({ id, name }));
 }

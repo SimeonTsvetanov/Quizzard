@@ -4,6 +4,7 @@
 import fc from "fast-check";
 import { MAX_TEAMS, MIN_TEAMS } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
+import { HERO_IDS, isHeroId, isTeamColour } from "../src/game/cast.ts";
 import { createGame } from "../src/game/create.ts";
 import { restingTimer, restore, toSaved } from "../src/game/save.ts";
 import { finalStandings, roundIds, roundScore, roundsTotal, standings, total } from "../src/game/scores.ts";
@@ -30,6 +31,8 @@ const anyAction: fc.Arbitrary<GameAction> = fc.oneof(
   fc.record({ type: fc.constant("addBonus" as const), teamId, by: fc.oneof(fc.integer({ min: -3, max: 3 }), fc.double()) }),
   fc.record({ type: fc.constant("pickWinner" as const), teamId: fc.option(teamId, { nil: null }) }),
   fc.record({ type: fc.constant("setAuto" as const), value: fc.boolean() }),
+  fc.record({ type: fc.constant("setHero" as const), teamId, hero: fc.oneof(fc.constantFrom(...HERO_IDS), fc.string({ maxLength: 12 })) }),
+  fc.record({ type: fc.constant("setHeroes" as const), value: fc.boolean() }),
 );
 
 /** A new game of 1–3 rounds with 0–4 questions each and 2–6 teams, frozen. */
@@ -53,6 +56,10 @@ function assertSound(state: GameState): void {
   expect(state.teams.length).toBeGreaterThanOrEqual(MIN_TEAMS);
   expect(state.teams.length).toBeLessThanOrEqual(MAX_TEAMS);
   expect(new Set(state.teams.map((team) => team.id)).size).toBe(state.teams.length);
+  // Every team has a hero and a colour of its own.
+  expect(state.teams.every((team) => isHeroId(team.hero) && isTeamColour(team.colour))).toBe(true);
+  expect(new Set(state.teams.map((team) => team.colour)).size).toBe(state.teams.length);
+  expect([undefined, false]).toContain(state.heroes);
   expect(state.timer.totalMs).toBe((screen?.seconds ?? 0) * 1000);
   expect(state.timer.leftMs).toBeGreaterThanOrEqual(0);
   expect(state.timer.leftMs).toBeLessThanOrEqual(state.timer.totalMs);
@@ -160,7 +167,7 @@ describe("game properties", () => {
     fc.assert(fc.property(anyGame, fc.jsonValue(), (game, value) => {
       assertSound(restore(game, value));
     }));
-    fc.assert(fc.property(anyGame, actions, fc.dictionary(fc.constantFrom("index", "step", "teams", "nextTeam", "scores", "bonus", "winner", "auto", "timer"), fc.jsonValue()), (game, moves, damage) => {
+    fc.assert(fc.property(anyGame, actions, fc.dictionary(fc.constantFrom("index", "step", "teams", "nextTeam", "scores", "bonus", "winner", "auto", "heroes", "timer"), fc.jsonValue()), (game, moves, damage) => {
       const saved = { ...(JSON.parse(JSON.stringify(toSaved(run(game, moves)))) as object), ...damage };
       assertSound(restore(game, saved));
     }));
