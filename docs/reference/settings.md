@@ -1,6 +1,6 @@
 # Settings
 
-This page lists the home screen, the header, every option in **Settings**, every entry of the menu and the footer. To open the menu, select the button with three lines at the right end of the header. To open **Settings**, go to **Menu** > **Settings**.
+This page lists the home screen, the header, every option in **Settings**, every entry of the menu, the switches of the quiz player's menu and the footer. To open the menu, select the button with three lines at the right end of the header. To open **Settings**, go to **Menu** > **Settings**.
 
 ## Home screen
 
@@ -65,6 +65,18 @@ The menu has four groups. The following table lists the entries in the order of 
 
 The **Report a problem** form has a **Type** (**Problem**, **Idea** or **Question**), a **Short title** and a **What happened / your idea** field. A list of technical details is attached, and you can untick each one: the app version, your browser, the screen size, whether Quizzard is installed, your browser's language and the time. They never contain names, players, scores or answers. Quizzard sends nothing by itself. **Open on GitHub** opens GitHub with your text filled in. The issue is public and needs a free GitHub account.
 
+## Quiz player menu
+
+The menu of the quiz player (select **Menu** or press M while you play a quiz) has three switches. They belong to the game you play, not to **Settings**, and Quizzard remembers them for that game.
+
+| Switch | What it does | Default |
+|---|---|---|
+| **Questions run by themselves** | Starts the timer with each question and goes on to the next one when time is up. | On |
+| **Sound when time is up** | Plays a soft sound in this window when a question's time runs out. | Off |
+| **Heroes on stage** | Gives each team a hero that acts out the standings, the tie and the award ceremony. Off, every screen is drawn without heroes and a team you add is called "Team 5", and so on. See [Heroes](heroes.md). | On |
+
+The rest of the player's menu is described in [Play a quiz](../how-to/play-a-quiz.md#the-menu).
+
 ## Footer
 
 The footer at the end of the page has the following links. The page shown for an address that does not exist has **More free tools** too.
@@ -79,6 +91,7 @@ The footer at the end of the page has the following links. The page shown for an
 ## Related
 
 - [Limits](limits.md)
+- [Heroes](heroes.md)
 - [Change the language and theme](../how-to/change-language-and-theme.md)
 - [Back up and move your data](../how-to/back-up-and-move-your-data.md)
 - [Quizzard user documentation](../index.md)

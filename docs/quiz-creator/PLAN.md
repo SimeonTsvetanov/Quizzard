@@ -135,6 +135,13 @@ Shipped in 0.23.0 (media/cut/): Chromium checked; reports from an iPhone and an 
 - Mediabunny is loaded only when the bar opens; the CSP and the offline copy are checked with it; the original stays until the
   new file is confirmed.
 
+### Slice 8 — heroes on stage (0.42.0, 2026-11-30)
+Shipped in 0.42.0; the plan, the tasks H-01 … H-13 and the review logs are in `HEROES-PLAN.md`. A hero for every team that acts out the
+board after each round, the tie and the award ceremony; the picker; small heads; the menu switch; a second bundle in the exported file
+under its own budget (`PLAYER_HEROES_BUDGET_KB` 48); the random cast and the mascot registry (`player/src/mascots.ts`, `MASCOTS.md`).
+Checked in Chromium only (desktop and phone profiles); the five-browser `ci.yml` run on the branch is open (WebKit, Firefox, Risk 8).
+User docs: `docs/reference/heroes.md`, `docs/how-to/play-a-quiz.md`.
+
 ## 4. Definition of done (every task)
 `pnpm verify` green; the Chromium e2e suites green locally; screenshots looked at on 360, 412, 800 and 1280 px in
 light and dark, EN and BG; no `infinite` animation, no backdrop blur on repeated items; docs and CHANGELOG updated;

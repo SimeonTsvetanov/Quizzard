@@ -1,0 +1,99 @@
+# Heroes
+
+This page lists the heroes of the quiz player, how a team gets its hero, and what the heroes do on each screen. To choose or switch off heroes, see [Play a quiz](../how-to/play-a-quiz.md).
+
+## The seven heroes
+
+Every hero has a name that is the same in English and Български. The following table lists them in the order of **Choose a hero**.
+
+| Name | Looks like | Its magic |
+|---|---|---|
+| Quizzard | A wizard with a blue hat and a staff | Casts stars |
+| B1 | A banana with glasses and a bow tie | Pelts with bananas |
+| B2 | A grumpy banana | Pelts with bananas; always claps sourly |
+| B3 | A goofy banana with glasses | Pelts with bananas |
+| Resident | A green alien | Fires hearts |
+| Big Quizzard | A duck in a shower cap | Turns round and splashes water |
+| Horny | A unicorn | Fires its horn |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/picker-dark.png">
+  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the seven heroes and their names; Quizzard is marked chosen." width="640">
+</picture>
+
+Each team also has a team colour, shown as a ring under its hero and in its small head. A game has 12 team colours, one for each team, so no two teams of a game share one.
+
+## How a team gets its hero
+
+- A game starts with 4 teams. Each gets a hero drawn at random on your device.
+- The first teams get heroes of different kinds: a wizard, a banana, an alien, a duck and a unicorn. At most one banana is among them.
+- The other two bananas come next. From the eighth team on, heroes repeat, the least used first, each in a team colour of its own.
+- **Add team** draws a hero by the same rule against the teams already there.
+- Any number of teams can have the same hero. **Choose a hero** never blocks one.
+- A team's name is its hero's name, for example "Resident". If another team has that name, it gets a number: "Resident (2)", then "Resident (3)". Removing a team never renames the others.
+- A name you never typed follows the hero when you change it. A name you typed stays.
+- A game saved before heroes existed gets heroes by the order of its teams, and its names stay.
+- With **Heroes on stage** off, a team you add is called "Team 5", and so on.
+
+## What the heroes show
+
+The following table lists every screen with heroes, in the order of a game. A hero stands still on a small copy of a screen in the host panel.
+
+| Screen | What the heroes do |
+|---|---|
+| **Teams** | A hero stands beside each team's name, with the team's number on its corner. The host's hero is a button that opens **Choose a hero**. An added team waves, and a renamed team waves a moment after you stop typing. The audience window shows the heroes without the buttons. |
+| **Leaderboard** after a round | The hero stage stands beside the list, or on top of it from nine teams on. It shows places 1 to 5; the list shows every team. A gold "+3" pops up over each hero that gained points. |
+| Points entry, **Scores** table and break | A small head in the team's colour stands beside each team's name. In points entry the head hops when a team's points go up. |
+| **A tie for first place** | A hero stands on the card of each team that is level. |
+| **Final result** | The podium's heroes play the award ceremony. |
+
+### Leaderboard after a round
+
+What plays depends on the round:
+
+- After the first round with points, the heroes walk on one by one from fifth place to first, wave, and take their places.
+- When the order changes, a hero pushes another off its place, or uses its magic to take it. Heroes that fall get up dazed, and the one who was pushed off may swear revenge.
+- When the order is the same, every hero claps, B2 sourly, and the gold points pop up.
+- When nobody has points yet, the first five teams stand in a row and wave in turn.
+- A caption under the stage says what is happening, for example "Standings: 1. Big Quizzard · 2. Resident · 3. Quizzard". A screen reader hears the standings once, for example "After Music: 1. Big Quizzard, 2. Resident, 3. Quizzard".
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/board-dark.png">
+  <img src="../images/play-a-quiz/board-light.png" alt="The Leaderboard after a round: four heroes on a podium with gold points over two of them, beside the list of teams with their points." width="640">
+</picture>
+
+### A tie for first place
+
+- When the screen opens, the heroes face each other, shake their fists, and then sulk.
+- When you give a team a tiebreak point with the plus button, its hero cheers for a moment.
+- When you select **Winner** on a team, its hero cheers on with the crown on its head, and the others sulk.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/heroes/tie-dark.png">
+  <img src="../images/heroes/tie-light.png" alt="A tie for first place: the wizard and a banana each stand at the top of their team's card, points and the Winner button." width="640">
+</picture>
+
+### Final result
+
+- The winner jumps with the cup in its hands and confetti falls behind the texts.
+- Second place applauds and third place claps sourly. Teams from fourth place on stand in the list with small heroes that clap. When there are more than three teams, the last one sulks.
+- A caption says it in words, for example "Award ceremony! Big Quizzard win the cup, Resident applaud, Quizzard clap sourly and B1 sulk."
+- When first place is shared and no winner was picked, all the heroes of first place jump together and the cup stands between them. The caption reads, for example, "Quizzard and B1 share the win".
+- A game where nobody scored has no ceremony.
+
+## Behaviour
+
+- **Once per visit:** a scene plays each time you reach its screen, also after **Back**. It does not play again when the screen only draws again, for example after a reload, a change of language or when the audience window opens. The heroes then stand in their end positions.
+- **Next:** **Next**, **Back** or a jump in the menu ends a scene at once and moves on.
+- **Two windows:** the host window and the audience window show the same scene from the same game. Their timing can differ by a moment.
+- **Reduced motion:** when your device asks for reduced motion, a scene shows its end at once with a short fade, and no confetti falls. The heroes stand still.
+- **Offline:** the heroes are part of Quizzard and of an exported quiz file. They need no internet.
+- **Not loaded:** if the heroes cannot be loaded, the screens are shown without them, and the switch **Heroes on stage** says "Heroes did not load. Reload the page when online."
+- **Where they never are:** the title, the rules, the questions, the answers, the Golden pyramid, the Safe, the black screen, the menu and the Quiz creator's own screens (the editor and the preview).
+
+## Related
+
+- [Play a quiz](../how-to/play-a-quiz.md)
+- [Settings](settings.md): the switches of the player's menu
+- [Limits](limits.md): teams and heroes
+- [Quizzard user documentation](../index.md)

@@ -1,6 +1,6 @@
 # Quizzard user documentation
 
-Quizzard is a free toolkit for pub quizzes and game nights. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quiz creator** makes a quiz with rounds, pictures, audio and video — by hand or with your own AI assistant — and plays it on a big screen. Quizzard runs in your browser, works offline, needs no account and keeps your data on your device. Open it at [simeontsvetanov.github.io/Quizzard](https://simeontsvetanov.github.io/Quizzard/).
+Quizzard is a free toolkit for pub quizzes and game nights. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quiz creator** makes a quiz with rounds, pictures, audio and video — by hand or with your own AI assistant — and plays it on a big screen with a hero for each team. Quizzard runs in your browser, works offline, needs no account and keeps your data on your device. Open it at [simeontsvetanov.github.io/Quizzard](https://simeontsvetanov.github.io/Quizzard/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/home-dark.png">
@@ -15,15 +15,16 @@ The following guides each cover one task:
 - [Keep score](how-to/keep-score.md) — add players, change scores, read the leaderboard and share it as text.
 - [Use the answer sheet](how-to/use-the-answer-sheet.md) — write your team's answers, mark them and count the points round by round.
 - [Make a quiz](how-to/make-a-quiz.md) — let your AI assistant write it, or name it, add rounds of five kinds and questions with pictures, audio and video, cut a clip, save and print it.
-- [Play a quiz](how-to/play-a-quiz.md) — run it in Quizzard, on a TV from one file, or from a host panel with a window for the audience.
+- [Play a quiz](how-to/play-a-quiz.md) — run it in Quizzard with a hero for each team, on a TV from one file, or from a host panel with a window for the audience.
 - [Install the app](how-to/install-the-app.md) — open Quizzard like an app, with shortcuts to the tools, without internet, and as a place to share an assistant's answer to on Android.
 - [Back up and move your data](how-to/back-up-and-move-your-data.md) — save everything to one file, load it on another device or delete it.
 - [Change the language and theme](how-to/change-language-and-theme.md) — switch between English and Български, and between light and dark.
 
 ## Reference
 
-- [Settings](reference/settings.md) — the home screen, the menu, the footer and every option in **Settings**.
+- [Settings](reference/settings.md) — the home screen, the menu, the footer, every option in **Settings** and the switches of the quiz player.
 - [Limits](reference/limits.md) — how many names, players, rounds, answers, questions and megabytes each tool takes.
+- [Heroes](reference/heroes.md) — the seven heroes, how a team gets one, and what they do on each screen of a game.
 - [Pictures for a quiz made with AI](reference/ai-pictures.md) — every way an assistant can name a picture, where Quizzard downloads it from, its licence, and how many pictures are required.
 
 ## About

@@ -248,3 +248,39 @@ expected a line says why ("A Golden pyramid round has exactly 4 questions").
 | SR4 | The player plays both rounds start to end in the app, the audience window and the exported page; a reload keeps the game; the Safe's 5 digits store 5 + bonus points. |
 | SR5 | A quiz with special rounds survives the quiz file round trip; a version-1 file without them opens as before. |
 | SR6 | Phone 390 × 844 and 1280 × 800 / 1920 × 1080, light and dark, EN and BG: no clipped text, AA contrast, the question text never under the pyramid or the vault, also with a 500-character question. |
+
+## 11. Heroes on stage (0.42.0, 2026-11-30)
+
+Plan, tasks and review logs: `HEROES-PLAN.md`; how to add a hero: `MASCOTS.md`. Moni's request: a hero for every team that acts out
+the standings, and more places where heroes show.
+
+### 11.1 Rules
+- **Seven heroes**, declared once in `player/src/mascots.ts`: Quizzard (wizard), B1, B2, B3 (bananas), Resident (alien), Big Quizzard
+  (duck), Horny (unicorn). Names are proper names, the same in English and Bulgarian. B2 always claps sourly.
+- **Cast.** A team has a `hero` and a `colour` (0–11, distinct in a game). A new game has 4 teams; each hero is drawn at random on the
+  host's side (the move carries it, so the reducer stays pure and the audience window gets the same cast): the first teams from
+  different families (one banana at most), then the other bananas, then repeats — fewest uses first — in a new colour. Teams may share a
+  hero. A team's default name is its hero's name, "B1 (2)" when taken; a name never typed follows a changed hero, a typed one stays.
+  An older save gets heroes by team order and keeps its names.
+- **Switch.** `GameState.heroes` — left out = on, saved only when off. Off: no hero anywhere, and an added team is "Team N".
+- **Where.** Teams (figure beside each name, the host's a button to the picker "Choose a hero"), the board after a round (a stage of
+  places 1–5 beside or above the list), the tie (a hero on each level team's card), the final (the award ceremony), and small heads in
+  points entry, the board's rows, the Scores table and the break. Never: title, rules, questions, answers, pyramid, Safe, black screen,
+  menu, the creator, the slide renderer.
+- **Scenes** play once per arrival (`play`), draw their end state on a first draw or a redraw (`end`) and stand still in previews
+  (`still`); Next ends one at once; reduced motion shows the end after a fade and no confetti.
+- **Bundle.** The app loads the heroes lazily; the exported file carries them in a second script and style of its own, each with its
+  own hash in the page's policy. Nothing is loaded from the network.
+
+### 11.2 Acceptance criteria
+| # | Criterion |
+|---|---|
+| H1 | A new game has 4 teams of four different families named after their heroes; selecting a hero in the picker changes it and a default name follows; a typed name stays; with 10 and 12 teams every name is unique and every colour distinct. |
+| H2 | The picker is a labelled group of buttons with `aria-pressed`: arrows move, Enter and Space choose, Esc closes, the focus returns to the hero button; the audience window shows the change. |
+| H3 | After a round the board's scene plays once to its end (every planned operation, nothing skipped), the heroes stand on the places of the standings, the standings are announced once; Next during a scene moves on and leaves no animation running. |
+| H4 | A tie shows a hero on each level team's card; a tiebreak point makes it cheer; Winner crowns it and the others sulk. The final plays the ceremony (cup, confetti, claps, last place sulks); a shared first place has all its heroes jump with the cup on the block between them. |
+| H5 | Small heads show in points entry, the board's rows, the Scores table and the break and cover no text; the head hops on +1 (not under reduced motion). |
+| H6 | "Heroes on stage" off: no hero element anywhere, kept over a reload; on again brings them back. |
+| H7 | The exported file plays the heroes offline with no request and no policy violation, and its audience window shows them. |
+| H8 | No part of a scene covers text at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 4, 8 and 12 teams and 40-character names; axe finds no serious problem on the heroes' screens in both themes. |
+| H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 48, measured 45.07 KB gzip) and the player template within 80 KB; the first load of Home and of the creator contain no hero code. |

@@ -1,6 +1,6 @@
 # Play a quiz
 
-This guide shows you how to run a quiz you made with **Quiz creator**: in Quizzard itself, on a TV or projector from one exported file, and with a second window for the audience. To make the quiz first, see [Make a quiz](make-a-quiz.md).
+This guide shows you how to run a quiz you made with **Quiz creator**: in Quizzard itself, with a hero for each team, on a TV or projector from one exported file, and with a second window for the audience. To make the quiz first, see [Make a quiz](make-a-quiz.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/stage-dark.png">
@@ -11,7 +11,7 @@ This guide shows you how to run a quiz you made with **Quiz creator**: in Quizza
 
 1. Open the quiz and select **Play**. To start in the middle, select the three dots (**More**) on a round or a question and then **Play from this round** or **Play from here**.
 2. On the title screen, select **Start**.
-3. On **Teams**, enter each team's name. **Add team** adds a team; a game takes 2 to 12 teams and starts with 4.
+3. On **Teams**, enter each team's name, or keep the name of its hero. **Add team** adds a team; a game takes 2 to 12 teams and starts with 4. To change a team's hero, see [Choose a hero](#choose-a-hero).
 4. Select **Next** to go on. Each round shows its rules, its questions with their timer, the **Answers** one by one, the **Scores** and the **Leaderboard**. The game ends with the **Final result**.
 5. To leave, select the cross (**Back to the quiz**). The game is saved, and **Play** continues where you left it.
 
@@ -75,6 +75,60 @@ To start a break from the score screen, select **5 min**, **10 min** or **15 min
 
 Each special round opens with a short animated explanation of how it scores.
 
+## Play with heroes
+
+Every team has a hero. Each game draws one for each team at random, and the team bears its hero's name, for example "Resident". The heroes act out the game: they appear beside the team names, take their places on the podium after each round, face each other in a tie and play the award ceremony at the end. The seven heroes and the rules of the draw are in [Heroes](../reference/heroes.md).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/teams-dark.png">
+  <img src="../images/play-a-quiz/teams-light.png" alt="The Teams screen with four teams: Quizzard, B1, Resident and Horny, each with its hero and number, and the Add team button." width="640">
+</picture>
+
+### Choose a hero
+
+To give a team another hero, follow these steps:
+
+1. On **Teams**, select the hero of the team. The **Choose a hero** window opens with the seven heroes, and the team's own is marked "chosen".
+2. Select the hero you want. With a keyboard, use the arrow keys to move between the heroes, and Enter or Space to choose.
+3. Optional: to close the window without a change, select the cross or press Esc.
+
+The window closes and the team has the hero you chose. If you never typed the team's name, the name becomes the hero's name. A name you typed stays. Several teams can have the same hero. The host panel's list of teams has the same hero buttons, and the audience window shows the change at once.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/picker-dark.png">
+  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the seven heroes and their names; Quizzard is marked chosen." width="480">
+</picture>
+
+### Watch the heroes
+
+The heroes play a scene each time you reach its screen. **Next** ends the scene at once and moves on.
+
+- **After a round**, the **Leaderboard** shows a podium of heroes beside the list. When the order changes, the heroes push or use magic on each other to take their places. A gold "+3" pops up over each hero that gained points. A line under the podium says what happens.
+- **A tie for first place** shows the heroes of the level teams on their cards. They shake their fists at each other. A tiebreak point makes that team's hero cheer. **Winner** makes its hero cheer on with a crown, and the others sulk.
+- **Final result** plays the award ceremony: the winner jumps with the cup while confetti falls, second place applauds, third place claps sourly and the last place sulks.
+- **Points entry, Scores and the break** show a small head beside each team's name. In points entry the head hops when the points go up.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/board-dark.png">
+  <img src="../images/play-a-quiz/board-light.png" alt="The Leaderboard after a round: four heroes on a podium with gold points over two of them, beside the list of teams with their points." width="640">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/ceremony-dark.png">
+  <img src="../images/play-a-quiz/ceremony-light.png" alt="The Final result: the duck holds the cup on the winner's block, the alien and the wizard on the next two, and a line tells the ceremony." width="640">
+</picture>
+
+Every scene, with what each hero does, is in [Heroes](../reference/heroes.md). When your device asks for reduced motion, a scene shows its end at once and no confetti falls. The heroes also play in the audience window and in an exported quiz.
+
+### Turn the heroes off
+
+To play without heroes, follow these steps:
+
+1. Select **Menu** (or press M).
+2. Turn off **Heroes on stage**.
+
+Every screen is drawn without heroes, and a team you add is called "Team 5", and so on. The names of the teams already there stay. Turn **Heroes on stage** on to bring the heroes back. Quizzard remembers the choice for that game.
+
 ## The control bar
 
 The same bar is under the stage and, when the audience window is open, under the host panel. Each button shows its name and its key when you point at it. From left to right:
@@ -108,6 +162,7 @@ The menu has the following parts, from top to bottom:
 - **Go to** jumps to any screen. In a long quiz only the round you are in shows its screens; select the number after a round's name to see the others.
 - **Questions run by themselves** starts the timer with each question and goes on to the next one when time is up. Turn it off to do both yourself.
 - **Sound when time is up** plays a soft sound when a question's time runs out. It is off until you turn it on.
+- **Heroes on stage** turns the heroes on or off. It is on to start with.
 - **Pause the room** has **Black screen** and **Break · 5 min**, **Break · 10 min** and **Break · 15 min**, which count down on the stage. While a break runs, **End the break** ends it. The timer and the clip wait meanwhile.
 - **Scores**, **Open audience window**, **Full screen** and **Back to the quiz**.
 - **Language** switches the stage, the buttons and the menu between **English** and **Български**, whatever language the quiz is in. The questions stay as you wrote them. The game stays where it is, and Quizzard remembers the choice for that quiz.
@@ -143,5 +198,6 @@ The control bar under the panel is the same as under the stage.
 ## Related
 
 - [Make a quiz](make-a-quiz.md)
+- [Heroes](../reference/heroes.md): the seven heroes and what they do on each screen
 - [Limits](../reference/limits.md): teams, points and file sizes
 - [Quizzard user documentation](../index.md)

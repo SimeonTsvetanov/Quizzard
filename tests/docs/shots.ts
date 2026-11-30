@@ -251,6 +251,95 @@ const QUIZ_SHOTS: readonly DocsShot[] = [
   },
 ];
 
+/** The game of the heroes' pictures: the sample quiz's two rounds, four teams with a hero each (a saved game, so the points are known). */
+const HERO_TEAMS = [
+  { id: "t1", name: "Quizzard", hero: "wizard", colour: 0 },
+  { id: "t2", name: "B1", hero: "banana-nerd", colour: 1 },
+  { id: "t3", name: "Resident", hero: "alien", colour: 2 },
+  { id: "t4", name: "Big Quizzard", hero: "duck", colour: 3 },
+];
+
+/** A saved game of the sample quiz on its title screen: the four hero teams with these points in round 1 and round 2 (in team order). */
+function heroGame(round1: readonly number[], round2: readonly number[]): object {
+  const points = (list: readonly number[]): Record<string, number> => Object.fromEntries(list.map((value, index) => [`t${String(index + 1)}`, value]));
+  return { v: 1, index: 0, step: 0, teams: HERO_TEAMS, nextTeam: HERO_TEAMS.length + 1, scores: { r1: points(round1), r2: points(round2) }, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
+}
+
+/**
+ * Fixes a new game's random cast: every draw gives 0 (the first candidate), but the fourth team's family draw (the 7th number) gives 0.99, so its
+ * hero is the unicorn, not the duck — "Big Quizzard" is too long for a name field at the stage's width. The docs' seeded numbers would draw others.
+ */
+async function fixCast(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    let calls = 0;
+    Math.random = () => { calls += 1; return calls === 7 ? 0.99 : 0; };
+  });
+}
+
+/** Plays the sample quiz from a saved game and jumps to a screen of the player (`nth` of its tiles); the heroes are drawn once the screen is there. */
+async function playSavedGame(page: Page, game: object, screen: string, nth: number): Promise<void> {
+  await seedQuiz(page);
+  await page.evaluate((value) => { localStorage.setItem("quizzard-quiz:v1:game.docs-quiz", JSON.stringify(value)); }, game);
+  await page.reload();
+  await page.locator(`${quizRoot} .quiz-card-open`).first().click();
+  await page.locator(`${quizRoot} [data-play-quiz]`).click();
+  await page.locator(`${stage} [data-view="title"][data-hero-mode="end"]`).waitFor();
+  await jumpTo(page, screen, nth);
+  await page.locator(`${stage} [data-view="${screen}"][data-hero-mode]`).waitFor();
+  await page.waitForTimeout(600); // the stage's fade (reduced motion) and the figures' first frame
+  await page.locator("[data-undo-strip]").waitFor({ state: "hidden", timeout: 10_000 }); // "Continuing your last game" goes by itself
+  await settle(page);
+}
+
+/** Plays the sample quiz as a new game and goes on to the teams screen with `count` teams (4 at the start, more through Add team). */
+async function toTeamsScreen(page: Page, count: number): Promise<void> {
+  await seedQuiz(page);
+  await fixCast(page);
+  await page.locator(`${quizRoot} .quiz-card-open`).first().click();
+  await page.locator(`${quizRoot} [data-play-quiz]`).click();
+  await page.locator(`${stage} [data-view="title"][data-hero-mode="end"]`).waitFor();
+  await page.keyboard.press("Space");
+  await page.locator(`${stage} [data-view="teams-view"][data-hero-mode]`).waitFor();
+  for (let teams = 4; teams < count; teams += 1) await page.locator(`${stage} [data-add-team]`).click();
+  await page.waitForTimeout(800); // the added teams' wave is over
+  await settle(page);
+}
+
+/** The pictures of the heroes (0.42.0): the teams screen, the picker, a board, a tie and the award ceremony (the picker also shows the seven heroes with their names, for the Heroes page) — under reduced motion, so the end state of each scene. */
+const HERO_SHOTS: readonly DocsShot[] = [
+  {
+    page: "play-a-quiz", name: "teams", device: "desktop",
+    setUp: async (page) => { await toTeamsScreen(page, 4); },
+    crop: (page) => page.locator(stage),
+  },
+  {
+    page: "play-a-quiz", name: "picker", device: "desktop",
+    setUp: async (page) => {
+      await toTeamsScreen(page, 4);
+      await page.locator(`${stage} .qh-pick`).first().click();
+      await page.locator('[data-dialog="hero"] .qh-choice').first().waitFor();
+      await page.waitForTimeout(500);
+      await page.locator('[data-dialog="hero"] .qh-choice').nth(1).focus();
+    },
+    crop: (page) => page.locator('[data-dialog="hero"]'),
+  },
+  {
+    page: "play-a-quiz", name: "board", device: "desktop",
+    setUp: async (page) => { await playSavedGame(page, heroGame([3, 2, 1, 0], [0, 0, 3, 5]), "board", 1); },
+    crop: (page) => page.locator(stage),
+  },
+  {
+    page: "play-a-quiz", name: "ceremony", device: "desktop",
+    setUp: async (page) => { await playSavedGame(page, heroGame([3, 2, 1, 0], [0, 0, 3, 5]), "final", 0); },
+    crop: (page) => page.locator(stage),
+  },
+  {
+    page: "heroes", name: "tie", device: "desktop",
+    setUp: async (page) => { await playSavedGame(page, heroGame([3, 2, 1, 0], [2, 3, 3, 1]), "tie", 0); },
+    crop: (page) => page.locator(stage),
+  },
+];
+
 /** The names of the Teams picture: nine people, three teams of three (they fit above the buttons on a phone). */
 const NAMES = ["Maria", "Liam", "Aisha", "Kenji", "Elena", "Noah", "Priya", "Carlos", "Sofia"];
 
@@ -368,4 +457,5 @@ export const DOCS_SHOTS: readonly DocsShot[] = [
     mask: (page) => [page.getByRole("dialog", { name: "Settings" }).locator(".row", { hasText: "Space used" }).locator(".row-value")], // the browser's figure for the whole site: it changes from run to run
   },
   ...QUIZ_SHOTS,
+  ...HERO_SHOTS,
 ];
