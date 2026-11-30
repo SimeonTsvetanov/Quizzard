@@ -1,9 +1,11 @@
 import { MAX_TEAMS, MIN_TEAMS } from "@simeonts/quizzard-quiz-core/play";
-import { TEAM_NAME_MAX, type GameState } from "../game/state.ts";
+import { drawHero } from "../game/cast.ts";
+import { TEAM_NAME_MAX, type GameAction, type GameState } from "../game/state.ts";
+import { heroTeamName } from "../game/team-names.ts";
 import type { TeamsHeroes } from "../hero-types.ts";
 import { h } from "../render/h.ts";
 import type { DrawnView, ViewContext, ViewEntry } from "./context.ts";
-import { heroMode, heroesApi } from "./heroes.ts";
+import { heroMode, heroesApi, heroesOn } from "./heroes.ts";
 import { heading, pillButton, roundButton, teamDigest, viewRoot } from "./parts.ts";
 
 /** One team's line: its number (or its hero, the number on its corner) and its name — a field for the host, words for the audience. */
@@ -29,18 +31,32 @@ function teamItem({ env, state }: ViewContext, index: number, isEditable: boolea
   return item;
 }
 
+/**
+ * The move of "Add team": a hero drawn here, in the host's window, against the teams as they are now (the reducer
+ * stays pure; the audience gets the team with its hero), named after its hero with the heroes on, else "Team 5".
+ * (A switch of the heroes draws the view again, so `context` knows it; the teams' heroes and names come from sync.)
+ */
+function newTeam(context: ViewContext, teams: GameState["teams"]): GameAction {
+  const hero = drawHero(teams, Math.random);
+  const name = heroesOn(context) ? heroTeamName(hero, teams.map((team) => team.name)) : context.env.t("teamName", { n: teams.length + 1 });
+  return { type: "addTeam", name, hero };
+}
+
 /** The list of teams and, for the host, "Add team"; with the heroes on, the hint under it says how to change one. */
 function teamList(context: ViewContext, isEditable: boolean): DrawnView & { readonly hint: string } {
   const { env, state } = context;
   const heroes = heroesApi(context)?.teams({ lang: env.lang, teams: state.teams, before: context.before?.teams, mode: heroMode(context), canEdit: isEditable, choose: env.dispatch, openDialog: env.openDialog });
   const list = h("ol", { class: "qp-teams", "data-count": String(state.teams.length) }, ...state.teams.map((_team, index) => teamItem(context, index, isEditable, heroes)));
   const box = h("div", { class: "qp-teams-box" }, list);
+  // The teams as the last move left them: a hero or a name changed since the list was drawn keeps the list (sync).
+  let teams = state.teams;
   if (isEditable && state.teams.length < MAX_TEAMS) {
     const add = pillButton("plus", env.t("teams.add"), { "data-add-team": "", "data-focus": "team-add" });
-    add.addEventListener("click", () => { env.dispatch({ type: "addTeam", name: env.t("teamName", { n: state.teams.length + 1 }) }); });
+    add.addEventListener("click", () => { env.dispatch(newTeam(context, teams)); });
     box.append(add);
   }
   const sync = (next: GameState): void => {
+    teams = next.teams;
     for (const team of next.teams) {
       const shown = list.querySelector<HTMLElement>(`[data-team-name="${team.id}"]`);
       if (shown instanceof HTMLInputElement) {

@@ -4,15 +4,6 @@ import type { HeroWords } from "./en.ts";
 
 /** Bulgarian texts of the heroes. */
 export const bg: HeroWords = {
-  name: {
-    wizard: "Магьосникът Quizzard",
-    "banana-nerd": "Банан Умника",
-    "banana-grump": "Банан Сърдитко",
-    "banana-goof": "Банан Смешко",
-    alien: "Извънземното",
-    duck: "Гуменото пате",
-    unicorn: "Еднорогът",
-  },
   magic: {
     wizard: "омагьосва {{b}} със звезди",
     banana: "замерва {{b}} с банани",

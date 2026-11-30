@@ -1,0 +1,52 @@
+# Mascots — how to add a hero
+
+The heroes of the quiz player ("Heroes on stage", 0.42.0) are mascots drawn on one shared rig. A mascot is
+declared in **one place**: `miniapps/quiz/packages/player/src/mascots.ts` (DECISIONS 2026-11-30). Everything else
+derives from that list: the hero ids (`HeroId`, `HERO_IDS`, `isHeroId`), the families of the random cast
+(`game/cast.ts`), the default team names (`game/team-names.ts`), the picker's order, the heroes' catalogue and
+its art (`heroes/catalogue.ts` finds `heroes/art/<id>.svg` by the id), and the tests that loop over heroes.
+
+## Add a mascot, step by step
+
+1. **Draw it on the rig.** `heroes/art/<id>.svg`, `viewBox="0 0 200 240"`, root `<svg class="ch">`, the feet on
+   y ≈ 228. Copy an existing drawing and keep its group structure: the animations move the rig's parts by
+   class (below), so a part that is missing does not move. Only the small SVG subset of `heroes/art/markup.ts` is
+   read (no `script`, no `on*`, no entities, no `href`); `style="…"` may only hold `transform-origin` and the
+   sparks' `--sx`/`--sy` (it becomes CSSOM values, never an attribute). One tag a line keeps it readable; the
+   build drops the line breaks. Colours are paint classes of `heroes/styles/paint.css` mapped to tokens of
+   `heroes/styles/palette.css` (no hex in the art; the token check must stay at 0). The team's colour is
+   `c-hat` / `c-hatd` (or the mascot's own class that uses `var(--c-hat)`).
+2. **Register it** in `MASCOTS` (`mascots.ts`): `id` (= the file name; never change it once released — saves
+   carry it), `family` (a new family needs its magic words in `heroes/words/en.ts` and `bg.ts`: TypeScript asks
+   for them), `name` (a proper name, the same in every language; it is also a team's default name), and only
+   what it needs of: `grumpy: true` (claps sourly), `parts` (optional rig parts its art has), `shot` (its magic
+   is one projectile), `cup` (where the ceremony's trophy sits), `root` (per-character pack values such as
+   `--fx-ox`, `--ch-wave-x`; see the header of `heroes/styles/pack.css`).
+3. **Run the checks:** `pnpm exec vitest run miniapps/quiz/packages/player` (the art parses with every rig part,
+   declared optional parts match the art, every drawing in `art/` is a mascot's and back, tokens, names unique),
+   then `pnpm verify` — the heroes block has its own size budget (`scripts/size-heroes.ts`; a mascot adds about
+   1–1.5 KB gzip). Check it in both themes on the teams screen, the board, the tie and the award ceremony.
+
+## The rig
+
+Every mascot has these parts (the seven drawings share them; `heroes/markup.test.ts` checks the main ones): `.ch-all` (the whole body, moved by most
+animations), `.ch-body`, `.ch-head`, `.ch-face`, `.ch-eye-l`, `.ch-eye-r` (with `.ch-eye-open`, `.ch-eye-happy`,
+`.ch-eye-dead`), `.ch-brow-l`, `.ch-brow-r`, `.ch-mouth` (`.ch-mouth-shut`, `.ch-mouth-open`), `.ch-arm-l`,
+`.ch-arm-r`, `.ch-prop` (what the hand holds; the trophy's place), `.ch-leg-l`, `.ch-leg-r`, `.ch-shadow`,
+`.ch-hat`, `.ch-hat-tip`, `.ch-beard`, and the effects `.ch-fx`, `.ch-fx-spark` (×5, the magic and the bursts),
+`.ch-fx-glow`, `.ch-fx-flash`, `.ch-fx-orbit`, `.ch-fx-daze`, `.ch-fx-soul`.
+
+Optional parts (`parts` in `mascots.ts`): `turn` — `.ch-turn` wraps `.ch-all`, so the hero turns round for its
+magic (the duck); `horn` — `.ch-horn` in `.ch-head` and inside a `.ch-fx-spark` as the projectile (the unicorn).
+
+## The animations
+
+Set as `data-anim` on the root by `heroes/rig/play.ts` (`ANIMATIONS`); loops stay until replaced, "once" returns
+to idle, "hold" ends in a pose:
+
+| Loop | Once | Hold |
+|---|---|---|
+| `idle`, `walk`, `cheer`, `clap`, `clap-grumpy`, `sulk`, `trudge` | `push`, `pushed`, `cast`, `climb`, `getup`, `zapped`, `wave`, `shake-fist` | `land`, `win` |
+
+The scenes (`heroes/scenes/`, `heroes/director/`) choose them; a mascot never needs its own. A later `/mascots`
+playground page will show every mascot in every animation from this same list.

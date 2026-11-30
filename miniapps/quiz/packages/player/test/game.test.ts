@@ -337,18 +337,25 @@ describe("heroes", () => {
     }
   });
 
-  it("an added team gets the least-used hero and the lowest free colour; removing a team keeps everyone else's", () => {
+  it("an added team gets the hero its move carries and the lowest free colour; removing a team keeps everyone else's", () => {
     let game = play(newGame([1], 3), { type: "setHero", teamId: "t1", hero: "duck" }, { type: "removeTeam", teamId: "t2" });
     expect(castOf(game.teams)).toEqual(["duck 0", "banana-grump 2"]);
-    game = play(game, { type: "addTeam", name: "Late" }, { type: "addTeam", name: "Later" });
-    expect(castOf(game.teams)).toEqual(["duck 0", "banana-grump 2", "wizard 1", "banana-nerd 3"]);
+    game = play(game, { type: "addTeam", name: "Late", hero: "unicorn" }, { type: "addTeam", name: "Later", hero: "duck" });
+    expect(castOf(game.teams)).toEqual(["duck 0", "banana-grump 2", "unicorn 1", "duck 3"]);
   });
 
-  it("twelve teams wear twelve different colours", () => {
+  it("an added team without a drawn hero (or with an unknown one) gets the draw's first candidate: a new family first", () => {
+    let game = play(newGame([1], 3), { type: "setHero", teamId: "t1", hero: "duck" }, { type: "removeTeam", teamId: "t2" });
+    game = play(game, { type: "addTeam", name: "Late" }, { type: "addTeam", name: "Later", hero: "dragon" });
+    expect(castOf(game.teams)).toEqual(["duck 0", "banana-grump 2", "wizard 1", "alien 3"]);
+  });
+
+  it("twelve teams wear twelve different colours; past seven the heroes repeat, fewest uses and new families first", () => {
     let game = newGame([1], 2);
     for (let n = 0; n < 10; n += 1) game = step(game, { type: "addTeam", name: `New ${String(n)}` });
     expect(new Set(game.teams.map((team) => team.colour)).size).toBe(12);
-    expect(castOf(game.teams).slice(7)).toEqual(["wizard 7", "banana-nerd 8", "banana-grump 9", "banana-goof 10", "alien 11"]);
+    expect(castOf(game.teams).slice(2, 7)).toEqual(["alien 2", "duck 3", "unicorn 4", "banana-grump 5", "banana-goof 6"]);
+    expect(castOf(game.teams).slice(7)).toEqual(["wizard 7", "alien 8", "duck 9", "unicorn 10", "banana-nerd 11"]);
   });
 
   it("restart keeps every team's hero and colour and the heroes switch", () => {

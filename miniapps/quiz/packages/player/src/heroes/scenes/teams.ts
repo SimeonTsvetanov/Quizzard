@@ -8,6 +8,7 @@ import { h, releaseAfterPointer } from "../../render/h.ts";
 import { HEROES_MARK } from "../mark.ts";
 import { createPicker } from "../picker.ts";
 import { heroOf, type TeamHero } from "../../game/cast.ts";
+import { mascotOf } from "../../mascots.ts";
 import { createFigure, type Figure } from "../rig/figure.ts";
 import { stopAnimation } from "../rig/play.ts";
 import type { HeroWords } from "../words/en.ts";
@@ -76,7 +77,7 @@ interface List {
 
 /** The host's name of a hero button: "1. Hero of Owls: The Alien. Change" — it starts with the number the button shows (WCAG 2.5.3). */
 function labelOf({ options, words }: List, name: string, look: TeamHero, index: number): string {
-  return textOf(fill(words.picker.button, { n: index + 1, team: teamName(options.lang, name), hero: words.name[look.hero] }));
+  return textOf(fill(words.picker.button, { n: index + 1, team: teamName(options.lang, name), hero: mascotOf(look.hero).name }));
 }
 
 /** Opens the picker for a slot's team (the host's window only: the audience has no dialog). */

@@ -3,6 +3,10 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { fixedCast } from "./support/quiz-ux.ts";
+
+// A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast): its teams are "Quizzard", "B1", "Resident" …
+test.beforeEach(async ({ context }) => { await fixedCast(context); });
 
 // Quiz creator, slice 2 (docs/quiz-creator SPEC F9, F11, §6; AC6, AC9, AC11): the quiz played in the
 // app ("Play"), exported to one HTML file and played from disk with the network off, the audience
@@ -76,6 +80,7 @@ interface Watch {
 /** A context with the network off that records every request that is not the file itself and every error. */
 async function offlineContext(browser: Browser, viewport = { width: 1280, height: 720 }): Promise<{ context: BrowserContext; watch: Watch }> {
   const context = await browser.newContext({ offline: true, viewport });
+  await fixedCast(context);
   const watch: Watch = { requests: [], errors: [] };
   await context.route(/^(?!file:|data:|blob:)/, (route) => {
     watch.requests.push(route.request().url());
@@ -88,7 +93,8 @@ async function offlineContext(browser: Browser, viewport = { width: 1280, height
 }
 
 /** The stepper's "+" of a team on the stage or in the host panel. */
-const more = (scope: Locator, team: string) => scope.getByRole("button", { name: `One point more for ${team}` });
+// Exact: a team's name may begin another's ("Resident", "Resident (2)").
+const more = (scope: Locator, team: string) => scope.getByRole("button", { name: `One point more for ${team}`, exact: true });
 /**
  * The score screen's points entry. A wide stage shows it at once beside the round's answers; an upright
  * or small one opens on the answers alone (all of them listed, 2026-11-24) and one Next brings the entry.
@@ -114,7 +120,7 @@ test("AC9: Play runs a whole game in the app — teams, timer with auto-advance,
   await next(page);
   const teams = view(page, "teams-view");
   await expect(teams.locator("[data-team-name]")).toHaveCount(4);
-  await teams.getByRole("button", { name: "Remove Team 4" }).click();
+  await teams.getByRole("button", { name: "Remove Big Quizzard" }).click();
   await expect(teams.locator("[data-team-name]")).toHaveCount(3);
   await teams.getByLabel("Name of team 1").fill("Foxes");
   await page.keyboard.press("Enter"); // leaves the field: Space is "next" again
@@ -160,8 +166,8 @@ test("AC9: Play runs a whole game in the app — teams, timer with auto-advance,
   await expect(score.locator(".qp-guide")).toContainText("2 points · 1 for each planet");
   await more(score, "Foxes").click();
   await more(score, "Foxes").click();
-  await more(score, "Team 2").click();
-  await score.getByLabel("Points of Team 3").fill("2");
+  await more(score, "B1").click();
+  await score.getByLabel("Points of Resident").fill("2");
   await page.keyboard.press("Tab");
   await expect(score.locator('[data-score-total="t1"]')).toHaveText("2");
   await expect(score.locator('[data-score-total="t3"]')).toHaveText("2");
@@ -169,7 +175,7 @@ test("AC9: Play runs a whole game in the app — teams, timer with auto-advance,
   await page.locator(".qp-heading").click(); // focus off the field
   await next(page);
   const board = view(page, "board");
-  await expect(board.locator(".qp-board-name")).toHaveText(["Foxes", "Team 3", "Team 2"]);
+  await expect(board.locator(".qp-board-name")).toHaveText(["Foxes", "Resident", "B1"]);
   await expect(board.locator("[data-board-total]")).toHaveText(["2", "2", "1"]);
   expect(await board.locator(".qp-board-row").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-rank")))).toEqual(["1", "1", "3"]);
 
@@ -181,21 +187,21 @@ test("AC9: Play runs a whole game in the app — teams, timer with auto-advance,
   await next(page);
   await toPointsEntry(page);
   await more(view(page, "score"), "Foxes").click();
-  await more(view(page, "score"), "Team 3").click();
+  await more(view(page, "score"), "Resident").click();
   await next(page);
   await expect(view(page, "board").locator("[data-board-total]")).toHaveText(["3", "3", "1"]);
   await next(page);
   const tie = view(page, "tie");
   await expect(tie).toContainText("A tie for first place");
   await expect(tie.locator("[data-tie-team]")).toHaveCount(2);
-  await tie.getByRole("button", { name: "Team 3 wins the tiebreak" }).click();
+  await tie.getByRole("button", { name: "Resident wins the tiebreak" }).click();
   await expect(tie.locator('[data-tie-team="t3"]')).toHaveAttribute("data-winner", "");
   await next(page);
   const podium = view(page, "final").locator("[data-podium-team]");
   await expect(podium).toHaveCount(3);
-  await expect(view(page, "final").locator('[data-podium-team][data-rank="1"]')).toContainText("Team 3");
+  await expect(view(page, "final").locator('[data-podium-team][data-rank="1"]')).toContainText("Resident");
   await expect(view(page, "final").locator('[data-podium-team][data-rank="2"]')).toContainText("Foxes");
-  await expect(view(page, "final").locator('[data-podium-team][data-rank="3"]')).toContainText("Team 2");
+  await expect(view(page, "final").locator('[data-podium-team][data-rank="3"]')).toContainText("B1");
   await expect(control(page, "next")).toBeDisabled();
 
   // Back to the quiz: the creator is as it was, the focus on Play.
@@ -224,7 +230,7 @@ test("AC9: the menu jumps to a round, switches auto-advance off and starts the g
 
   await page.keyboard.press("KeyS");
   const scores = page.locator('[data-dialog="scores"]');
-  await scores.getByLabel("Team 2, History").fill("4");
+  await scores.getByLabel("B1, History").fill("4");
   await expect(scores.locator('[data-table-total="t2"]')).toHaveText("4");
   await page.keyboard.press("KeyS"); // typing "s" in the field would not close it: the key belongs to the field
   await expect(scores).toBeVisible();
@@ -298,13 +304,13 @@ test("AC6: Export to play saves one HTML file that opens from disk with the netw
   await next(file, 3); // question 2, "Answers", answer 1
   await expect(stage(file).locator(".quiz-slide-right")).toHaveText("The Seine");
   await next(file, 2);
-  await more(view(file, "score"), "Team 2").click();
+  await more(view(file, "score"), "B1").click();
   await next(file);
-  await expect(view(file, "board").locator(".qp-board-name").first()).toHaveText("Team 2");
+  await expect(view(file, "board").locator(".qp-board-name").first()).toHaveText("B1");
 
   // The game is saved in the file's own storage: a reload continues on the leaderboard.
   await file.reload();
-  await expect(view(file, "board").locator(".qp-board-name").first()).toHaveText("Team 2");
+  await expect(view(file, "board").locator(".qp-board-name").first()).toHaveText("B1");
   await expect(view(file, "board").locator("[data-board-total]").first()).toHaveText("1");
 
   expect(watch.requests).toEqual([]);
@@ -434,8 +440,8 @@ test("a round without answers is played as rules, the task with its timer, the p
   await expect(tally).toBeVisible();
   await expect(tally.locator(".qp-recap")).toHaveCount(0);
   await expect(tally).toContainText("The funniest");
-  for (let press = 0; press < 5; press += 1) await more(tally, "Team 1").click();
-  await expect(tally.getByRole("textbox", { name: "Points of Team 1" })).toHaveValue("3");
+  for (let press = 0; press < 5; press += 1) await more(tally, "Quizzard").click();
+  await expect(tally.getByRole("textbox", { name: "Points of Quizzard" })).toHaveValue("3");
   await next(page);
   await expect(view(page, "board")).toBeVisible();
   // The free game: up to its own 5 points.
@@ -541,7 +547,7 @@ test(`AC11: the stage, the menu and the host panel have no serious accessibility
   await check(page, "answer revealed");
   await next(page, 2);
   await toPointsEntry(page);
-  await more(view(page, "score"), "Team 1").click();
+  await more(view(page, "score"), "Quizzard").click();
   await check(page, "score entry");
   await next(page);
   await check(page, "leaderboard");
@@ -639,8 +645,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1920, height: 1080
         // Points only in the first round; the special rounds' score screens are only looked at, as they open.
         if (name === "score" && screens.indexOf("score") === screens.length - 1) {
           await toPointsEntry(page);
-          await more(view(page, "score"), "Team 3").click();
-          await more(view(page, "score"), "Team 12").click(); // the last row can be reached (scrolled to, on an upright phone)
+          await more(view(page, "score"), "Resident").click();
+          await more(view(page, "score"), "B1 (2)").click(); // the last row can be reached (scrolled to, on an upright phone)
           await expect(view(page, "score").locator('[data-score-total="t12"]')).toHaveText("1");
         }
         expect(await problems(), `${name} (move ${String(moves)})`).toEqual({ outside: [], covered: [] });

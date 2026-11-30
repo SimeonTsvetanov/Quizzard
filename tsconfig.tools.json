@@ -30,6 +30,9 @@
     },
     {
       "path": "./miniapps/quiz/packages/core"
+    },
+    {
+      "path": "./miniapps/quiz/packages/player"
     }
   ]
 }

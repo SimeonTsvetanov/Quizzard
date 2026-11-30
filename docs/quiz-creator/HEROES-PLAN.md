@@ -144,6 +144,8 @@ in `scripts/size-budget.ts`, review after H-04):
   bundle (art + CSS), H-02 adds the director; above 38 KB at H-02 the Risk-1 cuts are applied before H-05. Over 45
   after the cuts → stop and ask Moni; never raise it silently. (H-09, DECISIONS) The template's bundles are minified with
   terser (as this estimate was) and the art's line breaks are dropped in the template: 45.77 → 44.98 KB with H-09.
+  (H-13, DECISIONS) Raised to **48 KB** with Moni's leave: the block measured 45.07 KB with the random cast and the
+  mascots' list; 45.07 + 2 KB headroom, rounded up.
 - `checkTemplateBudget` strips the two heroes blocks (like the fonts) before measuring; `PLAYER_TEMPLATE_BUDGET_KB`
   stays 80 (today 74.4; main-side hero code — cast holder, switch, view hooks, board/final/tie layouts in
   `player/src/styles`, menu, 3 texts — expected 2–3 KB of the 5.6 KB headroom; measured at H-06 and H-08).
@@ -163,7 +165,10 @@ in `scripts/size-budget.ts`, review after H-04):
 - Assignment (`game/cast.ts`): a new team gets the least-used hero (ties → catalogue order: wizard, banana-nerd,
   banana-grump, banana-goof, alien, duck, unicorn) and the lowest unused colour. Teams 1–7 therefore get the
   prototype's pairs (wizard blue, nerd red, …); teams 8–12 repeat heroes in new colours. `firstTeams`, `addTeam`
-  use it; `removeTeam` and `restart` keep everyone's hero.
+  use it; `removeTeam` and `restart` keep everyone's hero. **Changed by H-13 (DECISIONS 2026-11-30):** a new game's
+  and an added team's hero is drawn at random on the host's side (distinct families first, then the other bananas,
+  then fewest uses), the move carries it; team names default to the heroes' names; every mascot is declared once in
+  `player/src/mascots.ts` (`docs/quiz-creator/MASCOTS.md`).
 - `save.ts`: `SAVE_VERSION` stays 1 (optional additions, as `sound`/`lang` were). `readTeams` keeps a known
   `hero` and an in-range `colour`; then `castTeams(teams)` walks in team order and fills a missing / unknown hero
   and a missing / out-of-range / duplicate colour by the rule above — so an old save gets heroes by team order
@@ -311,7 +316,7 @@ has a hero that acts out the standings and the award ceremony." · "Всеки �
 Heroes (`heroes/words`):
 | Key | EN | BG |
 |---|---|---|
-| name.wizard … unicorn | Quizzard the Wizard · Brainy Banana · Grumpy Banana · Goofy Banana · The Alien · Rubber Duck · The Unicorn | Магьосникът Quizzard · Банан Умника · Банан Сърдитко · Банан Смешко · Извънземното · Гуменото пате · Еднорогът |
+| ~~name.wizard … unicorn~~ | H-13: hero names are proper names, the same in EN and BG, in `mascots.ts`: Quizzard · B1 · B2 · B3 · Resident · Big Quizzard · Horny | |
 | magic.wizard | cast stars at {{b}} | омагьосва {{b}} със звезди |
 | magic.banana (3 bananas) | pelt {{b}} with bananas | замерва {{b}} с банани |
 | magic.alien | fire hearts at {{b}} | обстрелва {{b}} със сърчица |
@@ -351,6 +356,7 @@ A test holds `bg` to `en` (same keys) like `test/relang.test.ts`; Moni reads the
 | H-09 | Tie standoff + final ceremony | `heroes/scenes/{standoff,ceremony}.ts`, `views/{tie,final}.ts`, `styles/final.css` | e2e: tie heroes face each other; winner pick → cheer/sulk; final: trophy in the winner's figure, confetti count > 0 (a few falls; none under reduced motion, review after H-11), last place sulks with 5 teams; shared first (no tiebreak winner) → all winners jump, trophy on the block, `ceremony.share`; tiebreak point → reaction cheer; fit at the 4 viewports with 40-char names |
 | H-10 | Small heroes | `views/{score,board,final}.ts`, `ui/{scoreboard,curtain}.ts`, `heroes/rig/figure.ts` (head) | e2e: heads in score entry, board rows, S dialog, break card; hop on +1 (none under reduced motion); no head covers text (box checks) |
 | H-11 | Whole-feature e2e + export | `tests/e2e/quiz-heroes.spec.ts`, `quiz-heroes-export.spec.ts`, `scripts/a11y-screens.ts` | exported file offline: no request, no `securitypolicyviolation`, board scene plays, audience window from the file; axe on teams, picker, board, tie, final (both themes); existing `quiz-*.spec.ts` unchanged and green |
+| H-13 | Random cast, hero names, team names from heroes, one mascot registry (Moni 2026-11-30; runs before H-12's docs) | `mascots.ts`, `game/{cast,create,team-names,heroes-step,step}.ts`, `heroes/{catalogue,picker}.ts`, `heroes/words/*`, `views/teams.ts`, `docs/quiz-creator/MASCOTS.md` | `cast-draw.test.ts`, `team-names.test.ts`, `mascots.test.ts`; e2e: a new game's four teams of four families named after their heroes, a new hero renames an untyped name, a typed one stays; other specs fix the cast (`fixedCast`) |
 | H-12 | Docs, records, release 0.42.0 | §6 | shots under reduced motion and after `data-scene="done"`; `pnpm docs:check`, `pnpm docs:images`, `pnpm verify`, five-browser `ci.yml` run on the PR |
 
 Checks per task: `pnpm verify` (generate + lint + typecheck + test + docs:check + build + size). E2E locally after

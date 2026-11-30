@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { LONG_NOTE, hiddenLines, control, focused, openQuiz, panel, play, pubNight, root, stage, stored, view } from "./support/quiz-ux.ts";
+import { LONG_NOTE, hiddenLines, control, focused, openQuiz, panel, play, pubNight, root, stage, stored, view, fixedCast } from "./support/quiz-ux.ts";
 
 // Quiz creator — the player's side of the UX review of 2026-11-24 (docs/quiz-creator/UX-REVIEW-2026-11-24.md).
+
+// A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast): its teams are "Quizzard", "B1", "Resident" …
+test.beforeEach(async ({ context }) => { await fixedCast(context); });
 
 const next = async (page: Page, times = 1): Promise<void> => { for (let n = 0; n < times; n += 1) await page.keyboard.press("Space"); };
 const jump = async (page: Page, selector: string): Promise<void> => {
@@ -90,23 +93,23 @@ test.describe("on a phone", () => {
 test("M6: removing a team that has points asks first with the numbers; one without points goes at once", async ({ page }) => {
   await play(page);
   await page.keyboard.press("KeyS");
-  await page.locator('[data-dialog="scores"]').getByLabel("Team 2, History").fill("3");
+  await page.locator('[data-dialog="scores"]').getByLabel("B1, History").fill("3");
   await page.keyboard.press("Escape");
   await next(page);
   const teams = view(page, "teams-view");
   const confirm = page.locator('[data-dialog="confirm"]');
-  await teams.getByRole("button", { name: "Remove Team 2" }).click();
-  await expect(confirm).toContainText("Remove Team 2?");
+  await teams.getByRole("button", { name: "Remove B1" }).click();
+  await expect(confirm).toContainText("Remove B1?");
   await expect(confirm).toContainText("Its 3 points in 1 round will be lost.");
   await expect(confirm.getByRole("button")).toHaveText(["Cancel", "Remove"]);
   await expect(confirm.locator('[data-confirm="cancel"]')).toBeFocused();
   await confirm.locator('[data-confirm="cancel"]').click();
   await expect(teams.locator(".qp-team")).toHaveCount(4);
-  await teams.getByRole("button", { name: "Remove Team 2" }).click();
+  await teams.getByRole("button", { name: "Remove B1" }).click();
   await confirm.locator('[data-confirm="ok"]').click();
   await expect(teams.locator(".qp-team")).toHaveCount(3);
   // No points, nothing to ask.
-  await teams.getByRole("button", { name: "Remove Team 4" }).click();
+  await teams.getByRole("button", { name: "Remove Big Quizzard" }).click();
   await expect(confirm).toHaveCount(0);
   await expect(teams.locator(".qp-team")).toHaveCount(2);
 });

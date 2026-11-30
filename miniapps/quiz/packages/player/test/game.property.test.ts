@@ -4,7 +4,8 @@
 import fc from "fast-check";
 import { MAX_TEAMS, MIN_TEAMS } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
-import { HERO_IDS, isHeroId, isTeamColour } from "../src/game/cast.ts";
+import { isTeamColour } from "../src/game/cast.ts";
+import { HERO_IDS, isHeroId } from "../src/mascots.ts";
 import { createGame } from "../src/game/create.ts";
 import { restingTimer, restore, toSaved } from "../src/game/save.ts";
 import { finalStandings, roundIds, roundScore, roundsTotal, standings, total } from "../src/game/scores.ts";

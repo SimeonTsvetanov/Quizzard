@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { watchCsp } from "./support/csp.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { HERO_IDS } from "../../miniapps/quiz/packages/player/src/mascots.ts";
 
 // Heroes on stage (docs/quiz-creator/HEROES-PLAN.md H-04, §1.3, §1.5): the heroes' code reaches a page apart
 // from the player's — in the exported file as a second inline bundle allowed by its own hashes, in the app as a
@@ -12,9 +13,6 @@ import { putInLibrary } from "./support/quiz-db.ts";
 
 /** The built template (the player's `pnpm build`), opened from disk as an exported file is. */
 const TEMPLATE = pathToFileURL(new URL("../../miniapps/quiz/packages/player/dist/template.html", import.meta.url).pathname).href;
-/** The seven heroes, in catalogue order. */
-const HERO_IDS = ["wizard", "banana-nerd", "banana-grump", "banana-goof", "alien", "duck", "unicorn"] as const;
-
 /** A quiz small enough to start playing at once. */
 const QUIZ = {
   format: "quizzard-quiz",

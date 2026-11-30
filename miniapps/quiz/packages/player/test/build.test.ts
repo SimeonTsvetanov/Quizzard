@@ -118,8 +118,8 @@ describe("the player template", () => {
     expect(gzipSync(withoutFonts).length / 1024).toBeLessThanOrEqual(80);
   });
 
-  it("keeps the heroes inside their own budget: at most 45 KB gzip for their script and style (heroes PLAN §1.6)", () => {
-    expect((gzipSync(built.heroes.js).length + gzipSync(built.heroes.css).length) / 1024).toBeLessThanOrEqual(45);
+  it("keeps the heroes inside their own budget: at most 48 KB gzip for their script and style (heroes PLAN §1.6, raised at H-13)", () => {
+    expect((gzipSync(built.heroes.js).length + gzipSync(built.heroes.css).length) / 1024).toBeLessThanOrEqual(48);
   });
 });
 

@@ -7,6 +7,7 @@ import type { Caption } from "../../src/heroes/director/captions.ts";
 import { bg } from "../../src/heroes/words/bg.ts";
 import { en } from "../../src/heroes/words/en.ts";
 import { andList, captionParts, fill, magicOf, ordinal, placeName, standingsParts, teamName, textOf } from "../../src/heroes/words/fill.ts";
+import { MASCOTS } from "../../src/mascots.ts";
 
 /** Every text of a dictionary by its dotted path. */
 function texts(node: unknown, path = ""): Map<string, string> {
@@ -38,9 +39,11 @@ describe("the dictionaries", () => {
     }
   });
 
-  it("name the seven heroes as the plan does (Moni reads the Bulgarian at the gate)", () => {
-    expect(Object.values(en.name)).toEqual(["Quizzard the Wizard", "Brainy Banana", "Grumpy Banana", "Goofy Banana", "The Alien", "Rubber Duck", "The Unicorn"]);
-    expect(Object.values(bg.name)).toEqual(["Магьосникът Quizzard", "Банан Умника", "Банан Сърдитко", "Банан Смешко", "Извънземното", "Гуменото пате", "Еднорогът"]);
+  it("have the magic of every family of mascots.ts, and no heroes' names (those are the same in every language)", () => {
+    const families = [...new Set(MASCOTS.map((mascot) => mascot.family))].sort();
+    expect(Object.keys(en.magic).sort()).toEqual(families);
+    expect(Object.keys(bg.magic).sort()).toEqual(families);
+    expect("name" in en || "name" in bg).toBe(false);
   });
 });
 

@@ -204,7 +204,7 @@ function createSession(options: InnerOptions): Session {
   };
   const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, shown: () => session.presenter?.panel ?? session.stage });
   const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, openDialog: (...dialog) => { toggleDialog(session, ...dialog); } });
-  const fresh = createGame(file, { teamName: (n) => t("teamName", { n }) });
+  const fresh = createGame(file, { teamName: (n) => t("teamName", { n }), random: options.heroes === undefined ? undefined : Math.random });
   const dispatch = guarded({ root, env, undo, getState: () => session.state, move: (action) => { move(session, action); }, replace: (state) => { replace(session, state); } });
   const session: Session = {
     options, t, env, commands, undo,

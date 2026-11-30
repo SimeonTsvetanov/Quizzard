@@ -6,7 +6,7 @@
 // later), by skip(), by a new width (data-skipped) or by destroy() (no timer left); reduced motion = the end
 // state at once with the final caption.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HERO_IDS } from "../../src/game/cast.ts";
+import { HERO_IDS } from "../../src/mascots.ts";
 import { plan, planEntrance } from "../../src/heroes/director/planner.ts";
 import { type HeroStage, type StageTeam, createHeroStage } from "../../src/heroes/director/stage.ts";
 

@@ -60,9 +60,9 @@ const TO_TEAMS: readonly ScreenAction[] = [
 ];
 
 /**
- * Gives Team 1 and Team 2 points in the scores dialog (S); the others keep 0.
- * @param first - Team 1's points
- * @param second - Team 2's points
+ * Gives the first two teams (t1, t2) points in the scores dialog (S); the others keep 0.
+ * @param first - the first team's points
+ * @param second - the second team's points
  */
 const points = (first: number, second: number): ScreenAction[] => [
   { press: "s" }, { fill: '[data-cell^="t1:"]', text: String(first) }, { fill: '[data-cell^="t2:"]', text: String(second) }, { press: "Escape" },

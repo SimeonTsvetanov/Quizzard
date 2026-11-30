@@ -5,3 +5,7 @@ declare module "*.svg?raw" {
   const text: string;
   export default text;
 }
+// Vite's glob import, as heroes/catalogue.ts uses it (eager, one export per file): every file of a folder at build time.
+interface ImportMeta {
+  glob<T>(pattern: string, options: { readonly query: string; readonly import: string; readonly eager: true }): Record<string, T>;
+}

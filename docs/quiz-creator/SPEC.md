@@ -131,7 +131,10 @@ play; JPEG, PNG, GIF, SVG and WebP are listed for all versions of Chrome, Edge, 
 
 - **One file:** the player's code and styles, the quiz as data, each media file embedded and turned back into a
   playable file when the page opens. No network. Strict Content-Security-Policy inside the file.
-- **Flow** (after the reference quiz): title → team names (2–12, default 4) → per round: rules → each question
+- **Flow** (after the reference quiz): title → team names (2–12, default 4; with the heroes on — 0.42.0, DECISIONS
+  2026-11-30 — each new team gets a random hero, the first ones from different families, and its hero's name as its
+  name: "Quizzard", "B1", "Resident" …, numbered "B1 (2)" when taken; a name the host never typed follows a changed
+  hero, a typed one stays; with no heroes "Team 1" …) → per round: rules → each question
   (kind renderer: text on top, media below — pictures fit the space with their own shape, audio/video with
   play/pause — then the options) with the **timer** (question's seconds; runs by itself and moves on; the host can
   pause, restart, go back) → "Answers" → reveal one by one with the explanation → **score entry** per team (number;

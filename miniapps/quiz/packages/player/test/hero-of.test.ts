@@ -1,7 +1,8 @@
 // heroOf() (game/cast.ts): a view draws a hero for every team, also for one from an older host
 // build or a hand-made state without `hero` / `colour`, or with values this build does not know.
 import { describe, expect, it } from "vitest";
-import { HERO_IDS, heroOf } from "../src/game/cast.ts";
+import { heroOf } from "../src/game/cast.ts";
+import { HERO_IDS } from "../src/mascots.ts";
 
 describe("heroOf", () => {
   it("keeps a team's own hero and colour", () => {

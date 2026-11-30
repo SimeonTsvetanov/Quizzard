@@ -1,57 +1,31 @@
-// The heroes as data: each one's art and what the rig and the scenes need to know about it (a grumpy
-// clapper, a one-piece magic shot, where the trophy sits, per-character offsets of the pack's sparks and
-// wave), and the twelve team colours. Values come from the approved prototypes (pack build + director).
+// The heroes as the rig draws them: each mascot of mascots.ts (the one place a hero is declared) with its art,
+// `art/<id>.svg`, found by its id; and the twelve team colours. Nothing here names a hero: a new mascot needs
+// its line in mascots.ts and its drawing in art/ (docs/quiz-creator/MASCOTS.md).
 import type { HeroId } from "../hero-types.ts";
-import alien from "./art/alien.svg?raw";
-import bananaGoof from "./art/banana-goof.svg?raw";
-import bananaGrump from "./art/banana-grump.svg?raw";
-import bananaNerd from "./art/banana-nerd.svg?raw";
-import duck from "./art/duck.svg?raw";
-import unicorn from "./art/unicorn.svg?raw";
-import wizard from "./art/wizard.svg?raw";
+import { MASCOTS, type Mascot, type RootProperty } from "../mascots.ts";
 
-/** A custom property set on the art's root (`--fx-ox`, `--ch-wave-x` …). */
-export type RootProperty = `--${string}`;
+/** Every drawing of art/, by path ("./art/duck.svg"): the SVG text (Vite `?raw`; build.ts drops its line breaks). */
+const ART = import.meta.glob<string>("./art/*.svg", { query: "?raw", import: "default", eager: true });
 
-/** One hero of the catalogue. */
-export interface HeroEntry {
+/** One hero as the rig and the scenes get it. */
+export interface HeroEntry extends Pick<Mascot, "shot" | "cup"> {
   readonly id: HeroId;
-  /** The SVG text (a strict subset, read by art/markup.ts). */
+  /** The SVG text (a strict subset, read by art/markup.ts); "" for a mascot without a drawing (a test fails then). */
   readonly art: string;
   /** Claps sourly whenever a scene makes it clap. */
   readonly grumpy: boolean;
-  /** Its magic is one projectile, not three sparks: the part `selector` inside a `.ch-fx-spark`, drawn pointing at `nose` degrees (0 = right, -90 = up). */
-  readonly shot?: { readonly selector: string; readonly nose: number };
-  /** Where the ceremony's trophy sits instead of on its prop: the part `selector`, moved `dx` SVG units. */
-  readonly cup?: { readonly selector: string; readonly dx: number };
   /** Per-character values of the pack (pack.css header), set on the art's root; the rest keep the defaults on `.ch`. */
   readonly root: Readonly<Record<RootProperty, string>>;
 }
 
-/** The waving arm of "wave" clears the head without the wizard's lift (pack.css header). */
-const LEVEL_WAVE = { "--ch-wave-x": "0px", "--ch-wave-y": "0px" } as const;
+/** A mascot as the rig gets it: its art from art/, its tuning with the defaults filled in. */
+function entryOf(mascot: Mascot & { readonly id: HeroId }): HeroEntry {
+  return { ...mascot, art: ART[`./art/${mascot.id}.svg`] ?? "", grumpy: mascot.grumpy === true, root: mascot.root ?? {} };
+}
 
+// Safe cast below: one entry per mascot, keyed by its id, so every HeroId is a key.
 /** The heroes by id. */
-export const HEROES: Readonly<Record<HeroId, HeroEntry>> = {
-  wizard: { id: "wizard", art: wizard, grumpy: false, root: {} },
-  "banana-nerd": { id: "banana-nerd", art: bananaNerd, grumpy: false, root: LEVEL_WAVE },
-  "banana-grump": { id: "banana-grump", art: bananaGrump, grumpy: true, root: LEVEL_WAVE },
-  // Its body sparks start far left of the body: moved back over it.
-  "banana-goof": { id: "banana-goof", art: bananaGoof, grumpy: false, root: { "--fx-ox": "-24px", ...LEVEL_WAVE } },
-  alien: { id: "alien", art: alien, grumpy: false, root: { "--ch-wave-x": "-40px", "--ch-wave-y": "-40px" } },
-  // Its drops start at the tail, far right of the body.
-  duck: { id: "duck", art: duck, grumpy: false, root: { "--fx-ox": "40px", "--ch-wave-x": "-10px", "--ch-wave-y": "-16px" } },
-  // Its cast origin is the horn tip, far above and right of the body; the trophy balances on that tip, as
-  // its huge head would hide a cup held in the little hoof (the horn leans right, dx moves the cup over it).
-  unicorn: {
-    id: "unicorn",
-    art: unicorn,
-    grumpy: false,
-    shot: { selector: ".ch-horn", nose: -21 },
-    cup: { selector: ".ch-head > .ch-horn", dx: 10 },
-    root: { "--fx-ox": "105px", "--fx-oy": "115px", "--ch-wave-x": "-70px", "--ch-wave-y": "-50px" },
-  },
-};
+export const HEROES = Object.fromEntries(MASCOTS.map((mascot) => [mascot.id, entryOf(mascot)])) as Readonly<Record<HeroId, HeroEntry>>;
 
 /** A team colour: the main shade (`--c-hat`) and its darker side (`--c-hatd`). */
 export interface TeamColour {

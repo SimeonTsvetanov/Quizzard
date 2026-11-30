@@ -1,10 +1,11 @@
-// The hero picker (heroes PLAN §3.3): the seven heroes as buttons with `aria-pressed` in a group named after
+// The hero picker (heroes PLAN §3.3): every hero of mascots.ts as a button with `aria-pressed` in a group named after
 // the team, inside the player's own dialog (scenes/teams.ts opens it). One tab stop: the chosen hero; the
-// arrows move the focus, Enter or Space choose (native buttons). An option moves (idle) only while it has the
-// focus or the pointer, so at most two figures of the seven animate. The options wear the menu's own button
-// look (`qp-menu-button`, pressed = accent) — the same window, the same buttons.
-import { HERO_IDS } from "../game/cast.ts";
+// arrows move the focus, Enter or Space choose (native buttons). A hero other teams have is never blocked: any
+// number of teams may have the same one. An option moves (idle) only while it has the focus or the pointer, so at
+// most two figures animate. The options wear the menu's own button look (`qp-menu-button`, pressed = accent) —
+// the same window, the same buttons.
 import type { HeroId, Lang } from "../hero-types.ts";
+import { HERO_IDS, mascotOf } from "../mascots.ts";
 import { h } from "../render/h.ts";
 import { HEROES_MARK } from "./mark.ts";
 import { createFigure } from "./rig/figure.ts";
@@ -45,7 +46,7 @@ function createOption(hero: HeroId, { lang, current, colour }: PickerOptions): H
   const words = wordsOf(lang);
   const isCurrent = hero === current;
   const figure = createFigure({ hero, colour, mode: "still" });
-  const name = h("span", { class: "qh-choice-name" }, words.name[hero]);
+  const name = h("span", { class: "qh-choice-name" }, mascotOf(hero).name);
   // The pressed state says it to assistive technology already; the tag is for the eye.
   if (isCurrent) name.append(h("small", { class: "qh-choice-tag", "aria-hidden": "true" }, words.picker.current));
   const button = h("button", { type: "button", class: "qp-menu-button qh-choice", "data-hero": hero, "aria-pressed": String(isCurrent), tabindex: isCurrent ? "0" : "-1" }, figure.element, name);

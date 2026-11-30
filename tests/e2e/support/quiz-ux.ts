@@ -1,11 +1,24 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { putInLibrary } from "./quiz-db.ts";
 
 // What the quiz creator's UX specs share (docs/quiz-creator/UX-REVIEW-2026-11-24.md): a quiz put
 // straight into the creator's IndexedDB library, and the locators of its screens and of the player.
+
+/**
+ * Makes a new game's random hero cast the same in every run (DECISIONS 2026-11-30): `Math.random` gives 0 in every page
+ * of the context, so the draw (player game/cast.ts) takes its first candidates and the teams are named
+ * {@link FIXED_CAST} in order. Nothing else in the app draws with `Math.random`. Specs about the draw itself leave it out.
+ * @param context - the browser context, before its pages open
+ */
+export async function fixedCast(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => { Math.random = () => 0; });
+}
+
+/** The names of a new game's teams under {@link fixedCast}: team 1 "Quizzard" (the wizard) … team 12 "B1 (2)". */
+export const FIXED_CAST = ["Quizzard", "B1", "Resident", "Big Quizzard", "Horny", "B2", "B3", "Quizzard (2)", "Resident (2)", "Big Quizzard (2)", "Horny (2)", "B1 (2)"] as const;
 
 export const root = (page: Page): Locator => page.locator('[data-miniapp="quiz"]');
 export const screen = (page: Page, name: string): Locator => root(page).locator(`[data-screen="${name}"]`);

@@ -1,12 +1,14 @@
-// What the player's main code and its heroes (src/heroes/, loaded apart) both need to know. The only
-// module the two sides share (heroes PLAN §1.1): main code imports nothing else of heroes/ except types,
-// and gets the heroes' code only as a HeroesApi handed to it (PlayerOptions.heroes, hero-cast.ts).
+// What the player's main code and its heroes (src/heroes/, loaded apart) both need to know. With the mascots'
+// list (mascots.ts, plain data) the only modules the two sides share (heroes PLAN §1.1): main code imports
+// nothing of heroes/ except types, and gets the heroes' code only as a HeroesApi handed to it (PlayerOptions.heroes,
+// hero-cast.ts).
+import type { HeroId } from "./mascots.ts";
 
 /** A language the player (and its heroes) speaks. */
 export type Lang = "en" | "bg";
 
-/** The seven heroes a team can have, in catalogue order (the order new teams get them). */
-export type HeroId = "wizard" | "banana-nerd" | "banana-grump" | "banana-goof" | "alien" | "duck" | "unicorn";
+/** The heroes a team can have and their families: declared once, in mascots.ts. */
+export type { HeroFamily, HeroId } from "./mascots.ts";
 
 /** How a figure moves when no scene moves it: "still" = no animation at all, "idle" = breathing, blinking. */
 export type FigureMode = "still" | "idle";

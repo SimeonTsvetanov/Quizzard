@@ -2,17 +2,15 @@
 // heroes are a bundle of their own: the player's dictionaries stay out of it, and these stay out of the
 // player's main script. Team names are filled in bare with plural verbs (British collective: "Owls push
 // Foxes off 1st place"), so any typed name reads right. `{{x}}` marks a value (words/fill.ts).
-import type { HeroId } from "../../hero-types.ts";
-
-/** Whose magic a takeover shows: the three bananas share theirs. */
-export type MagicKind = "wizard" | "banana" | "alien" | "duck" | "unicorn";
+import type { HeroFamily } from "../../hero-types.ts";
 
 /** Every text of the heroes, in one language. */
 export interface HeroWords {
-  /** A hero's name (the picker, the hero button's label). */
-  readonly name: Readonly<Record<HeroId, string>>;
-  /** What a hero's magic does to `{{b}}` (the victim); filled into `scene.magic`. */
-  readonly magic: Readonly<Record<MagicKind, string>>;
+  /**
+   * What a hero's magic does to `{{b}}` (the victim), by family (the three bananas share theirs); filled into
+   * `scene.magic`. A hero's name is not here: it is the same in every language (mascots.ts).
+   */
+  readonly magic: Readonly<Record<HeroFamily, string>>;
   /** The caption line under the hero stage: `{{a}}` acts, `{{b}}` is acted on, `{{place}}` from `place`. */
   readonly scene: {
     readonly magic: string;
@@ -53,15 +51,6 @@ export interface HeroWords {
 
 /** English texts of the heroes. */
 export const en: HeroWords = {
-  name: {
-    wizard: "Quizzard the Wizard",
-    "banana-nerd": "Brainy Banana",
-    "banana-grump": "Grumpy Banana",
-    "banana-goof": "Goofy Banana",
-    alien: "The Alien",
-    duck: "Rubber Duck",
-    unicorn: "The Unicorn",
-  },
   magic: {
     wizard: "cast stars at {{b}}",
     banana: "pelt {{b}} with bananas",

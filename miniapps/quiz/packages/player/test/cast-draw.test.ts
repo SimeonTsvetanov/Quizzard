@@ -1,0 +1,112 @@
+// The random cast (game/cast.ts drawHero, DECISIONS 2026-11-30): the first teams are one hero of each family
+// (one banana at most), then the other bananas, then repeats with the fewest uses first — over many draws of an
+// injected random source; and a new game's teams named after their heroes (create.ts with `random`).
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { type Random, drawHero } from "../src/game/cast.ts";
+import { createGame, firstTeams } from "../src/game/create.ts";
+import { restore, toSaved } from "../src/game/save.ts";
+import type { Team } from "../src/game/state.ts";
+import { HERO_IDS, type HeroId, MASCOTS, mascotOf } from "../src/mascots.ts";
+import { quizFile } from "./helpers.ts";
+
+/** A random source that gives `numbers` in turn, then 0. */
+const sequence = (numbers: readonly number[]): Random => {
+  let at = 0;
+  return () => numbers[at++] ?? 0;
+};
+
+/** Numbers a random source may give: [0, 1), plus the odd ones a broken source might (1, NaN). */
+const draws = fc.array(fc.oneof(fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }), fc.constantFrom(1, Number.NaN, -0.5)), { maxLength: 30 });
+
+/** `count` heroes drawn one after another, each against those before. */
+function cast(count: number, random: Random): HeroId[] {
+  const heroes: HeroId[] = [];
+  for (let n = 0; n < count; n += 1) heroes.push(drawHero(heroes.map((hero) => ({ hero })), random));
+  return heroes;
+}
+
+const familyOf = (hero: HeroId): string => mascotOf(hero).family;
+const FAMILIES = new Set(MASCOTS.map((mascot) => mascot.family));
+const uses = (heroes: readonly HeroId[]): number[] => HERO_IDS.map((hero) => heroes.filter((one) => one === hero).length);
+
+describe("drawHero", () => {
+  it("gives the first teams heroes of different families (one banana at most) until every family has one", () => {
+    fc.assert(fc.property(draws, fc.integer({ min: 1, max: FAMILIES.size }), (numbers, count) => {
+      const heroes = cast(count, sequence(numbers));
+      expect(new Set(heroes.map(familyOf)).size).toBe(count);
+      expect(heroes.filter((hero) => familyOf(hero) === "banana").length).toBeLessThanOrEqual(1);
+    }));
+  });
+
+  it("gives the other bananas only after every family has a hero: seven teams are the seven heroes", () => {
+    fc.assert(fc.property(draws, (numbers) => {
+      const heroes = cast(HERO_IDS.length, sequence(numbers));
+      expect(heroes.slice(0, FAMILIES.size).map(familyOf).sort()).toEqual([...FAMILIES].sort());
+      expect(heroes.slice(FAMILIES.size).every((hero) => familyOf(hero) === "banana")).toBe(true);
+      expect([...heroes].sort()).toEqual([...HERO_IDS].sort());
+    }));
+  });
+
+  it("past seven teams repeats the heroes with the fewest uses: no hero twice before every hero once more", () => {
+    fc.assert(fc.property(draws, fc.integer({ min: 8, max: 12 }), (numbers, count) => {
+      const counted = uses(cast(count, sequence(numbers)));
+      expect(Math.max(...counted) - Math.min(...counted)).toBeLessThanOrEqual(1);
+      expect(counted.every((times) => times >= 1)).toBe(true);
+    }));
+  });
+
+  it("draws a family first, so every family is about as likely for the first team (the bananas are not three times as likely)", () => {
+    const counts = new Map<string, number>();
+    for (let n = 0; n < 1000; n += 1) {
+      const family = familyOf(drawHero([], sequence([n / 1000, 0.5])));
+      counts.set(family, (counts.get(family) ?? 0) + 1);
+    }
+    expect([...counts.values()]).toEqual([200, 200, 200, 200, 200]);
+  });
+
+  it("with `() => 0` takes the first candidate in catalogue order: Quizzard, B1, Resident, Big Quizzard, Horny, B2, B3", () => {
+    expect(cast(7, () => 0)).toEqual(["wizard", "banana-nerd", "alien", "duck", "unicorn", "banana-grump", "banana-goof"]);
+  });
+});
+
+describe("a new game with a random cast", () => {
+  /** The teams of a new game of `count` teams with `random`. */
+  const teamsOf = (count: number, random: Random): readonly Team[] => createGame(quizFile([1], count), { teamName: (n) => `Team ${String(n)}`, random }).teams;
+
+  it("names four teams after their heroes, four different families, four colours", () => {
+    fc.assert(fc.property(draws, (numbers) => {
+      const teams = teamsOf(4, sequence(numbers));
+      expect(teams.map((team) => team.name)).toEqual(teams.map((team) => mascotOf(team.hero).name));
+      expect(new Set(teams.map((team) => familyOf(team.hero))).size).toBe(4);
+      expect(teams.map((team) => team.colour)).toEqual([0, 1, 2, 3]);
+    }));
+  });
+
+  it("with 10 teams: the seven heroes once, then three repeats, numbered names, ten colours", () => {
+    const teams = teamsOf(10, () => 0);
+    expect(teams.map((team) => team.name)).toEqual(["Quizzard", "B1", "Resident", "Big Quizzard", "Horny", "B2", "B3", "Quizzard (2)", "Resident (2)", "Big Quizzard (2)"]);
+    expect(new Set(teams.slice(0, 7).map((team) => team.hero)).size).toBe(7);
+    expect(new Set(teams.map((team) => team.colour)).size).toBe(10);
+  });
+
+  it("with 12 teams: every name unique, every colour distinct, each hero once or twice", () => {
+    fc.assert(fc.property(draws, (numbers) => {
+      const teams = teamsOf(12, sequence(numbers));
+      expect(new Set(teams.map((team) => team.name)).size).toBe(12);
+      expect(new Set(teams.map((team) => team.colour)).size).toBe(12);
+      expect(uses(teams.map((team) => team.hero)).every((times) => times === 1 || times === 2)).toBe(true);
+    }));
+  });
+
+  it("without `random` keeps the catalogue order and the \"Team 1\" names (a player without heroes)", () => {
+    expect(firstTeams(3, (n) => `Team ${String(n)}`).map((team) => `${team.name} ${team.hero}`)).toEqual(["Team 1 wizard", "Team 2 banana-nerd", "Team 3 banana-grump"]);
+  });
+
+  it("survives a save and a reload with its heroes and names", () => {
+    const fresh = createGame(quizFile([1], 4), { teamName: (n) => `Team ${String(n)}`, random: sequence([0.9, 0.1, 0.5, 0.3]) });
+    const other = createGame(quizFile([1], 4), { teamName: (n) => `Team ${String(n)}`, random: () => 0 });
+    const reloaded = restore(other, JSON.parse(JSON.stringify(toSaved(fresh))));
+    expect(reloaded.teams).toEqual(fresh.teams);
+  });
+});

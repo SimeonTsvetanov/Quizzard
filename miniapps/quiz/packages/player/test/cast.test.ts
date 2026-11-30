@@ -1,10 +1,11 @@
-// Who plays whom (game/cast.ts, heroes PLAN §2): the least-used hero in catalogue order, the lowest free
-// colour, and castTeams() keeping what is valid and filling the rest in team order.
+// Who plays whom (game/cast.ts, heroes PLAN §2): the lowest free colour, and castTeams() keeping what is valid
+// and filling the rest in team order (the random draw: cast-draw.test.ts).
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { HERO_IDS, TEAM_COLOUR_COUNT, castTeams, isHeroId, isTeamColour, nextColour, nextHero } from "../src/game/cast.ts";
+import { TEAM_COLOUR_COUNT, castTeams, isTeamColour, nextColour } from "../src/game/cast.ts";
 import { firstTeams } from "../src/game/create.ts";
 import { TEAM_COLOURS } from "../src/heroes/catalogue.ts";
+import { HERO_IDS, isHeroId } from "../src/mascots.ts";
 import { castOf } from "./helpers.ts";
 
 /** Drafts `t1 … tN` without heroes or colours. */
@@ -24,22 +25,13 @@ describe("the cast", () => {
     for (const value of [-1, 12, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "3", null]) expect(isTeamColour(value)).toBe(false);
   });
 
-  it("a new team gets the hero the fewest teams have, ties in catalogue order", () => {
-    expect(nextHero([])).toBe("wizard");
-    expect(nextHero([{ hero: "wizard" }])).toBe("banana-nerd");
-    expect(nextHero([{ hero: "banana-nerd" }])).toBe("wizard");
-    expect(nextHero([{ hero: "wizard" }, { hero: "wizard" }, { hero: "banana-nerd" }])).toBe("banana-grump");
-    expect(nextHero(HERO_IDS.map((hero) => ({ hero })))).toBe("wizard");
-    expect(nextHero([...HERO_IDS.map((hero) => ({ hero })), { hero: "wizard" }, { hero: "banana-nerd" }])).toBe("banana-grump");
-  });
-
   it("a new team gets the lowest colour nobody has", () => {
     expect(nextColour([])).toBe(0);
     expect(nextColour([{ colour: 0 }, { colour: 2 }])).toBe(1);
     expect(nextColour(Array.from({ length: 11 }, (_, colour) => ({ colour })))).toBe(11);
   });
 
-  it("first teams get the prototype's pairs; the 8th team is the wizard again in colour 7", () => {
+  it("first teams without a draw get the prototype's pairs; the 8th team is the wizard again in colour 7", () => {
     expect(castOf(firstTeams(8, String))).toEqual(["wizard 0", "banana-nerd 1", "banana-grump 2", "banana-goof 3", "alien 4", "duck 5", "unicorn 6", "wizard 7"]);
     const twelve = firstTeams(12, String);
     expect(twelve.map((team) => team.colour)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);

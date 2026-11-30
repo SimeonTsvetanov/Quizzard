@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { type SeedFile, control, openQuizAgain, panel, play, pubNight, root, screen, stage } from "./support/quiz-ux.ts";
+import { type SeedFile, control, openQuizAgain, panel, play, pubNight, root, screen, stage, fixedCast } from "./support/quiz-ux.ts";
 
 // The walk (owner, 2026-11-24: "check everything on all screens"): on a small phone, a large phone,
 // a tablet, a laptop and a projector every screen of the creator and of the player is visited, every
@@ -10,6 +10,9 @@ import { type SeedFile, control, openQuizAgain, panel, play, pubNight, root, scr
 // Every test starts from a fresh page and a library of its own, so they run side by side: the file is about a
 // hundred tests and a quarter of an hour in a row, and CI splits a file between its shards only this way.
 test.describe.configure({ mode: "parallel" });
+
+// A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast): its teams are "Quizzard", "B1", "Resident" …
+test.beforeEach(async ({ context }) => { await fixedCast(context); });
 
 const SIZES = [[360, 740], [412, 915], [800, 1100], [1280, 860], [1920, 1080]] as const;
 const CONTROLS = "button, a[href], summary, input:not([type=file]):not([type=text]):not([type=search]), select";
@@ -137,7 +140,7 @@ const PLAYER: readonly Place[] = [
   { name: "stage: score entry", scope: STAGE, open: (page) => playAt(page, '[data-jump-screen="score"]') },
   { name: "stage: score entry, the points", scope: STAGE, open: (page) => toPoints(page) },
   { name: "stage: leaderboard", scope: STAGE, open: (page) => playAt(page, '[data-jump-screen="board"]') },
-  { name: "stage: tie", scope: STAGE, open: async (page) => { await toPoints(page); for (const team of ["Team 1", "Team 2"]) await page.getByRole("button", { name: `One point more for ${team}` }).first().click(); await page.keyboard.press("KeyM"); await page.locator('[data-dialog="menu"] [data-jump-screen="tie"]').click(); } },
+  { name: "stage: tie", scope: STAGE, open: async (page) => { await toPoints(page); for (const team of ["Quizzard", "B1"]) await page.getByRole("button", { name: `One point more for ${team}` }).first().click(); await page.keyboard.press("KeyM"); await page.locator('[data-dialog="menu"] [data-jump-screen="tie"]').click(); } },
   { name: "stage: final", scope: STAGE, open: (page) => playAt(page, '[data-jump="end"]') },
   { name: "stage: break", scope: STAGE, open: async (page) => { await playAt(page, '[data-jump-screen="rules"]'); await page.keyboard.press("KeyM"); await page.locator('[data-dialog="menu"] [data-break="5"]').click(); } },
   { name: "menu", scope: '[data-dialog="menu"]', open: async (page) => { await playAt(page, '[data-jump-screen="question"]'); await page.keyboard.press("KeyM"); await expect(page.locator('[data-dialog="menu"]')).toBeVisible(); } },

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { HeroId } from "../../src/hero-types.ts";
 import { cloneArt, readArt } from "../../src/heroes/art/markup.ts";
 import { HEROES } from "../../src/heroes/catalogue.ts";
+import { MASCOTS, type RigPart } from "../../src/mascots.ts";
 
 // because the catalogue has exactly the HeroId keys
 const IDS = Object.keys(HEROES) as HeroId[];
@@ -29,7 +30,7 @@ function arcArguments(text: string): string[][] | null {
   return arcs.length > 0 ? arcs : null;
 }
 
-describe("readArt — the seven drawings", () => {
+describe("readArt — every mascot's drawing", () => {
   it.each(IDS)("%s reads into an svg.ch root with every rig part", (id) => {
     const { template } = readArt(HEROES[id].art);
     expect(template.namespaceURI).toBe("http://www.w3.org/2000/svg");
@@ -56,6 +57,12 @@ describe("readArt — the seven drawings", () => {
     expect(readArt(HEROES.duck.art).template.querySelector(".ch-turn > .ch-all")).not.toBeNull();
     expect(readArt(HEROES.unicorn.art).template.querySelector(".ch-head > .ch-horn")).not.toBeNull();
     expect(readArt(HEROES.unicorn.art).template.querySelector(".ch-fx-spark .ch-horn")).not.toBeNull();
+  });
+
+  it.each(MASCOTS.map((mascot) => [mascot.id, mascot] as const))("%s has exactly the optional rig parts mascots.ts declares", (id, mascot) => {
+    const { template } = readArt(HEROES[id].art);
+    const declared: readonly RigPart[] = "parts" in mascot ? mascot.parts : [];
+    for (const part of ["turn", "horn"] as const) expect(template.querySelector(`.ch-${part}`) !== null, `${id} .ch-${part}`).toBe(declared.includes(part));
   });
 
   it("the import kept the prototype build's fixes: the alien's .l-ab and the goof's --sy as a length", () => {

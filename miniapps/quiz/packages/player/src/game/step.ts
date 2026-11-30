@@ -3,7 +3,8 @@
 // return the SAME state object, so callers can tell with `next === state`. Screens are asked from
 // the screen-kind registry; nothing here names one.
 import { type PlaybackCommand, type Registry, MAX_TEAMS, MIN_TEAMS, RESTING_PLAYBACK, clamp, cut, playbackStep, playbackTick } from "@simeonts/quizzard-quiz-core/play";
-import { nextColour, nextHero } from "./cast.ts";
+import { isHeroId } from "../mascots.ts";
+import { drawHero, nextColour } from "./cast.ts";
 import { setHero, setHeroes } from "./heroes-step.ts";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
 import { roundIds } from "./scores.ts";
@@ -218,11 +219,11 @@ const setTeamName: Handler<"setTeamName"> = (state, { teamId, name }) => {
   return { ...state, teams: state.teams.map((candidate) => (candidate === team ? { ...team, name: cleaned } : candidate)) };
 };
 
-const addTeam: Handler<"addTeam"> = (state, { name }) => {
+const addTeam: Handler<"addTeam"> = (state, { name, hero }) => {
   if (state.teams.length >= MAX_TEAMS) return state;
   let number = state.nextTeam;
   while (hasTeam(state, `t${String(number)}`)) number += 1;
-  const team = { id: `t${String(number)}`, name: cut(name, TEAM_NAME_MAX), hero: nextHero(state.teams), colour: nextColour(state.teams) };
+  const team = { id: `t${String(number)}`, name: cut(name, TEAM_NAME_MAX), hero: isHeroId(hero) ? hero : drawHero(state.teams, () => 0), colour: nextColour(state.teams) };
   return { ...state, teams: [...state.teams, team], nextTeam: number + 1 };
 };
 

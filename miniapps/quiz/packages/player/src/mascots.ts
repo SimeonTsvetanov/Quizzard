@@ -1,0 +1,82 @@
+// The mascots: the ONE place a hero is declared (docs/quiz-creator/MASCOTS.md, DECISIONS 2026-11-30). Its id, its
+// family, its name and what the rig and the scenes need to know of it; its drawing is `heroes/art/<id>.svg` on the
+// shared rig, found by its id. Everything else derives from this list: the hero ids, the picker's order, the
+// families of the random cast (game/cast.ts), the art bundle (heroes/catalogue.ts) and the tests that loop over
+// heroes. Shared by main code and the heroes (like hero-types.ts): plain data, no art, no code.
+
+/** A custom property set on the art's root (`--fx-ox`, `--ch-wave-x` …). */
+export type RootProperty = `--${string}`;
+
+/** A part of the shared rig that only some heroes have; their art must carry it (`.ch-<part>`). */
+export type RigPart = "turn" | "horn";
+
+/** One mascot as it is declared. */
+export interface Mascot {
+  /** Its id: the file name of its art and what a team stores (never change it once released: saves carry it). */
+  readonly id: string;
+  /** Its family: the random cast gives the first teams heroes of different families; a family shares its magic's words. */
+  readonly family: string;
+  /** Its name: the same in every language (a proper name); a team's default name. */
+  readonly name: string;
+  /** Claps sourly whenever a scene makes it clap. */
+  readonly grumpy?: true;
+  /** Rig parts its art has beyond the common ones (the duck turns round, the unicorn fires its horn). */
+  readonly parts?: readonly RigPart[];
+  /** Its magic is one projectile, not three sparks: the part `selector` inside a `.ch-fx-spark`, drawn pointing at `nose` degrees (0 = right, -90 = up). */
+  readonly shot?: { readonly selector: string; readonly nose: number };
+  /** Where the ceremony's trophy sits instead of on its prop: the part `selector`, moved `dx` SVG units. */
+  readonly cup?: { readonly selector: string; readonly dx: number };
+  /** Per-character values of the pack (pack.css header), set on the art's root; the rest keep the defaults on `.ch`. */
+  readonly root?: Readonly<Record<RootProperty, string>>;
+}
+
+/** The waving arm of "wave" clears the head without the wizard's lift (pack.css header). */
+const LEVEL_WAVE = { "--ch-wave-x": "0px", "--ch-wave-y": "0px" } as const;
+
+/** Every mascot, in catalogue order (the picker's order). Values of the tuning come from the approved prototypes. */
+export const MASCOTS = [
+  { id: "wizard", family: "wizard", name: "Quizzard" },
+  { id: "banana-nerd", family: "banana", name: "B1", root: LEVEL_WAVE },
+  { id: "banana-grump", family: "banana", name: "B2", grumpy: true, root: LEVEL_WAVE },
+  // Its body sparks start far left of the body: moved back over it.
+  { id: "banana-goof", family: "banana", name: "B3", root: { "--fx-ox": "-24px", ...LEVEL_WAVE } },
+  { id: "alien", family: "alien", name: "Resident", root: { "--ch-wave-x": "-40px", "--ch-wave-y": "-40px" } },
+  // Its drops start at the tail, far right of the body.
+  { id: "duck", family: "duck", name: "Big Quizzard", parts: ["turn"], root: { "--fx-ox": "40px", "--ch-wave-x": "-10px", "--ch-wave-y": "-16px" } },
+  // Its cast origin is the horn tip, far above and right of the body; the trophy balances on that tip, as its huge
+  // head would hide a cup held in the little hoof (the horn leans right, dx moves the cup over it).
+  {
+    id: "unicorn", family: "unicorn", name: "Horny", parts: ["horn"],
+    shot: { selector: ".ch-horn", nose: -21 },
+    cup: { selector: ".ch-head > .ch-horn", dx: 10 },
+    root: { "--fx-ox": "105px", "--fx-oy": "115px", "--ch-wave-x": "-70px", "--ch-wave-y": "-50px" },
+  },
+] as const satisfies readonly Mascot[];
+
+/** The id of a hero a team can have. */
+export type HeroId = (typeof MASCOTS)[number]["id"];
+
+/** A family of heroes (the three bananas are one). */
+export type HeroFamily = (typeof MASCOTS)[number]["family"];
+
+/** Every hero id, in catalogue order. */
+export const HERO_IDS: readonly HeroId[] = MASCOTS.map((mascot) => mascot.id);
+
+const BY_ID = new Map<string, Mascot & { readonly id: HeroId; readonly family: HeroFamily }>(MASCOTS.map((mascot) => [mascot.id, mascot]));
+
+/**
+ * Tells whether a value is the id of a hero.
+ * @param value - anything
+ */
+export function isHeroId(value: unknown): value is HeroId {
+  return typeof value === "string" && BY_ID.has(value);
+}
+
+/**
+ * Returns a hero's declaration.
+ * @param hero - the hero
+ */
+export function mascotOf(hero: HeroId): Mascot & { readonly id: HeroId; readonly family: HeroFamily } {
+  // Safe: every HeroId is a key of BY_ID (both come from MASCOTS).
+  return BY_ID.get(hero) as Mascot & { readonly id: HeroId; readonly family: HeroFamily };
+}

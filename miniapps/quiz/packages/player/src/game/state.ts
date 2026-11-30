@@ -141,7 +141,8 @@ export type GameAction =
   | { readonly type: "timerReset" }
   | { readonly type: "tick"; readonly ms: number }
   | { readonly type: "setTeamName"; readonly teamId: string; readonly name: string }
-  | { readonly type: "addTeam"; readonly name: string }
+  /** A team more; `hero` = the one the host's window drew for it (game/cast.ts drawHero), left out or unknown = the first by that rule. */
+  | { readonly type: "addTeam"; readonly name: string; readonly hero?: string }
   | { readonly type: "removeTeam"; readonly teamId: string }
   | { readonly type: "setScore"; readonly roundId: string; readonly teamId: string; readonly value: number }
   | { readonly type: "addBonus"; readonly teamId: string; readonly by: number }

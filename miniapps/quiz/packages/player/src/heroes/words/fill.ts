@@ -3,10 +3,11 @@
 // plain text and team names — so the stage can set names in bold with text nodes only (no markup is ever
 // parsed) and the status line can read the same text plain. A small copy of the player's own filler: the
 // heroes are a bundle of their own and may not import the player's i18n/.
-import type { HeroId, Lang } from "../../hero-types.ts";
+import type { HeroFamily, HeroId, Lang } from "../../hero-types.ts";
+import { mascotOf } from "../../mascots.ts";
 import type { Caption } from "../director/captions.ts";
 import { bg } from "./bg.ts";
-import { en, type HeroWords, type MagicKind } from "./en.ts";
+import { en, type HeroWords } from "./en.ts";
 
 /** A piece of a filled text: plain text, or a team's name (bold in a caption; quoted in Bulgarian). */
 export type Part = string | { readonly name: string };
@@ -116,17 +117,6 @@ export function andList(lang: Lang, items: readonly (readonly Part[])[]): Part[]
   return parts;
 }
 
-/** Whose magic each hero casts. */
-const MAGIC: Readonly<Record<HeroId, MagicKind>> = {
-  wizard: "wizard",
-  "banana-nerd": "banana",
-  "banana-grump": "banana",
-  "banana-goof": "banana",
-  alien: "alien",
-  duck: "duck",
-  unicorn: "unicorn",
-};
-
 /** The scene words of each caption key. */
 const SCENE_WORDS: Readonly<Record<Caption["key"], keyof HeroWords["scene"]>> = {
   "scene.enter": "enter",
@@ -147,8 +137,8 @@ const SCENE_WORDS: Readonly<Record<Caption["key"], keyof HeroWords["scene"]>> = 
  * Returns whose magic a hero casts: the three bananas share theirs.
  * @param hero - the hero
  */
-export function magicOf(hero: HeroId): MagicKind {
-  return MAGIC[hero];
+export function magicOf(hero: HeroId): HeroFamily {
+  return mascotOf(hero).family;
 }
 
 /** What a caption needs to know of the teams it names. */

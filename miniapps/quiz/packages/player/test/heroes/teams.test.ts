@@ -83,7 +83,7 @@ describe("the audience's list", () => {
 describe("the host's list", () => {
   it("makes each hero a button named after its number, team and hero (the number it shows first: label in name), kept by its focus key", () => {
     const { slots } = list({ canEdit: true });
-    expect(slots.map((slot) => slot.getAttribute("aria-label"))).toEqual(["1. Hero of Owls: Quizzard the Wizard. Change", "2. Hero of Foxes: The Alien. Change", "3. Hero of Bears: Grumpy Banana. Change"]);
+    expect(slots.map((slot) => slot.getAttribute("aria-label"))).toEqual(["1. Hero of Owls: Quizzard. Change", "2. Hero of Foxes: Resident. Change", "3. Hero of Bears: B2. Change"]);
     expect(slots.map((slot) => slot.getAttribute("aria-label")?.startsWith(slot.textContent))).toEqual([true, true, true]);
     expect(slots.map((slot) => slot.getAttribute("data-focus"))).toEqual(["hero-t1", "hero-t2", "hero-t3"]);
     expect(slots[0]?.getAttribute("aria-hidden")).toBeNull();
@@ -91,7 +91,7 @@ describe("the host's list", () => {
 
   it("names them in Bulgarian with the team in quotes, and says how to change one", () => {
     const heroes = list({ canEdit: true, lang: "bg" });
-    expect(heroes.slots[1]?.getAttribute("aria-label")).toBe("2. Героят на „Foxes“: Извънземното. Смени");
+    expect(heroes.slots[1]?.getAttribute("aria-label")).toBe("2. Героят на „Foxes“: Resident. Смени");
     expect(heroes.hint).toBe("Докосни героя, за да го смениш.");
     expect(createTeamsHeroes({ lang: "en", teams: TEAMS, mode: "end", canEdit: true, choose: () => undefined }).hint).toBe("Tap a hero to change it.");
   });
@@ -104,7 +104,7 @@ describe("the host's list", () => {
     const group = dialog.shown();
     expect(group?.getAttribute("role")).toBe("group");
     expect(group?.getAttribute("aria-label")).toBe("Foxes");
-    expect(options(group).map((option) => option.textContent)).toEqual(["Quizzard the Wizard", "Brainy Banana", "Grumpy Banana", "Goofy Banana", "The Alienchosen", "Rubber Duck", "The Unicorn"]);
+    expect(options(group).map((option) => option.textContent)).toEqual(["Quizzard", "B1", "B2", "B3", "Residentchosen", "Big Quizzard", "Horny"]);
     expect(options(group).map((option) => option.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "false", "true", "false", "false"]);
     expect(document.activeElement).toBe(options(group)[4]);
   });
@@ -119,7 +119,7 @@ describe("the host's list", () => {
     options(dialog.shown())[5]?.click();
     expect(order).toEqual(["close", "setHero t1 duck"]);
     heroes.sync([{ ...TEAMS[0], id: "t1", name: "Owls", hero: "duck", colour: 0 }, ...TEAMS.slice(1)]);
-    expect(heroes.slots[0]?.getAttribute("aria-label")).toBe("1. Hero of Owls: Rubber Duck. Change");
+    expect(heroes.slots[0]?.getAttribute("aria-label")).toBe("1. Hero of Owls: Big Quizzard. Change");
   });
 
   it("opens nothing where no dialog can open", () => {
