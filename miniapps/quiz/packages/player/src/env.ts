@@ -1,6 +1,7 @@
 // Builds what stays the same for a whole game (views/context.ts `PlayEnv`): the quiz, its language's
 // words, the registries and the way to make a move.
 import type { QuizFile } from "@simeonts/quizzard-quiz-core/play";
+import type { Random } from "./game/cast.ts";
 import type { GameAction } from "./game/state.ts";
 import { type Cast, createCast } from "./hero-cast.ts";
 import { type Lang, type Translate, createTranslator, playerLang } from "./i18n/translate.ts";
@@ -64,13 +65,15 @@ export interface EnvOptions {
   readonly cast?: Cast | undefined;
   /** Opens a dialog over the player; the host's window only. */
   readonly openDialog?: OpenDialog | undefined;
+  /** Random numbers in [0, 1) for the heroes drawn in this window; left out = `Math.random`. */
+  readonly random?: Random | undefined;
 }
 
 /**
  * The fixed parts of a game of a quiz, in the quiz's language (English when the player lacks it).
- * @param options - the quiz, how a move is made, where its media files are, its heroes and its dialogs
+ * @param options - the quiz, how a move is made, where its media files are, its heroes, its dialogs and its random numbers
  */
-export function createEnv({ file, dispatch, mediaUrl, homeUrl, cast, openDialog }: EnvOptions): PlayEnv {
+export function createEnv({ file, dispatch, mediaUrl, homeUrl, cast, openDialog, random }: EnvOptions): PlayEnv {
   const lang = playerLang(file.quiz.language);
   const t = createTranslator(lang);
   const entries = new Map(file.media.map((entry) => [entry.id, entry]));
@@ -85,6 +88,7 @@ export function createEnv({ file, dispatch, mediaUrl, homeUrl, cast, openDialog 
     dispatch,
     number: (value) => numberText(value, lang),
     cast: cast ?? createCast(undefined),
+    random: random ?? Math.random,
     ...(mediaUrl ? { mediaUrl } : {}),
     ...(homeUrl === undefined ? {} : { homeUrl }),
     ...(openDialog ? { openDialog } : {}),

@@ -1,12 +1,17 @@
 import { MAX_TEAMS, MIN_TEAMS } from "@simeonts/quizzard-quiz-core/play";
 import { drawHero } from "../game/cast.ts";
-import { TEAM_NAME_MAX, type GameAction, type GameState } from "../game/state.ts";
+import { TEAM_NAME_MAX, type GameAction, type GameState, type Team } from "../game/state.ts";
 import { heroTeamName } from "../game/team-names.ts";
 import type { TeamsHeroes } from "../hero-types.ts";
 import { h } from "../render/h.ts";
 import type { DrawnView, ViewContext, ViewEntry } from "./context.ts";
 import { heroMode, heroesApi, heroesOn } from "./heroes.ts";
 import { heading, pillButton, roundButton, teamDigest, viewRoot } from "./parts.ts";
+
+/** The words of the remove button of team `index`: "Remove Owls" (an empty name reads "Remove Team 2"). */
+function removeLabel(env: ViewContext["env"], name: string, index: number): string {
+  return env.t("teams.remove", { name: name.trim() === "" ? env.t("teamName", { n: index + 1 }) : name });
+}
 
 /** One team's line: its number (or its hero, the number on its corner) and its name — a field for the host, words for the audience. */
 function teamItem({ env, state }: ViewContext, index: number, isEditable: boolean, heroes: TeamsHeroes | undefined): HTMLElement {
@@ -24,11 +29,24 @@ function teamItem({ env, state }: ViewContext, index: number, isEditable: boolea
   field.addEventListener("keydown", (event) => { if (event.key === "Enter") field.blur(); });
   item.append(field);
   if (state.teams.length > MIN_TEAMS) {
-    const remove = roundButton("x", env.t("teams.remove", { name: team.name }), { class: "qp-team-remove", "data-focus": `team-remove:${String(index)}` });
+    const remove = roundButton("x", removeLabel(env, team.name, index), { class: "qp-team-remove", "data-team-remove": team.id, "data-focus": `team-remove:${String(index)}` });
     remove.addEventListener("click", () => { env.dispatch({ type: "removeTeam", teamId: team.id }); });
     item.append(remove);
   }
   return item;
+}
+
+/** Brings one team's line up to date after a rename or a hero change (which renames an untyped name): its name and its remove button's words. */
+function syncTeam({ env }: ViewContext, list: HTMLElement, team: Team, index: number): void {
+  const shown = list.querySelector<HTMLElement>(`[data-team-name="${team.id}"]`);
+  if (shown instanceof HTMLInputElement) {
+    if (document.activeElement !== shown) shown.value = team.name;
+  } else if (shown) shown.textContent = team.name;
+  const remove = list.querySelector(`[data-team-remove="${team.id}"]`);
+  if (remove === null) return;
+  const label = removeLabel(env, team.name, index);
+  remove.setAttribute("aria-label", label);
+  remove.setAttribute("title", label);
 }
 
 /**
@@ -37,7 +55,7 @@ function teamItem({ env, state }: ViewContext, index: number, isEditable: boolea
  * (A switch of the heroes draws the view again, so `context` knows it; the teams' heroes and names come from sync.)
  */
 function newTeam(context: ViewContext, teams: GameState["teams"]): GameAction {
-  const hero = drawHero(teams, Math.random);
+  const hero = drawHero(teams, context.env.random);
   const name = heroesOn(context) ? heroTeamName(hero, teams.map((team) => team.name)) : context.env.t("teamName", { n: teams.length + 1 });
   return { type: "addTeam", name, hero };
 }
@@ -57,12 +75,7 @@ function teamList(context: ViewContext, isEditable: boolean): DrawnView & { read
   }
   const sync = (next: GameState): void => {
     teams = next.teams;
-    for (const team of next.teams) {
-      const shown = list.querySelector<HTMLElement>(`[data-team-name="${team.id}"]`);
-      if (shown instanceof HTMLInputElement) {
-        if (document.activeElement !== shown) shown.value = team.name;
-      } else if (shown) shown.textContent = team.name;
-    }
+    next.teams.forEach((team, index) => { syncTeam(context, list, team, index); });
     heroes?.sync(next.teams);
   };
   return { element: box, sync, destroy: () => heroes?.destroy(), hint: heroes ? ` ${heroes.hint}` : "" };

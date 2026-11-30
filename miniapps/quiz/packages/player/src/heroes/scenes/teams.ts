@@ -8,6 +8,7 @@ import { h, releaseAfterPointer } from "../../render/h.ts";
 import { HEROES_MARK } from "../mark.ts";
 import { createPicker } from "../picker.ts";
 import { heroOf, type TeamHero } from "../../game/cast.ts";
+import { isHeroName } from "../../game/team-names.ts";
 import { mascotOf } from "../../mascots.ts";
 import { createFigure, type Figure } from "../rig/figure.ts";
 import { stopAnimation } from "../rig/play.ts";
@@ -75,9 +76,20 @@ interface List {
   readonly teams: () => readonly HeroTeam[];
 }
 
-/** The host's name of a hero button: "1. Hero of Owls: The Alien. Change" — it starts with the number the button shows (WCAG 2.5.3). */
-function labelOf({ options, words }: List, name: string, look: TeamHero, index: number): string {
-  return textOf(fill(words.picker.button, { n: index + 1, team: teamName(options.lang, name), hero: mascotOf(look.hero).name }));
+/** A team's name as the picker says it: as typed, or "Team 2" for an empty one (a nameless group or label says nothing). */
+function shownName({ words }: List, name: string, index: number): string {
+  return name.trim() === "" ? textOf(fill(words.picker.team, { n: index + 1 })) : name;
+}
+
+/**
+ * The host's name of a hero button: "1. Hero of Owls: B1. Change", or "1. B1 (2). Change hero" when the team bears its
+ * hero's name (no echo) — it starts with the number the button shows (WCAG 2.5.3).
+ */
+function labelOf(list: List, name: string, look: TeamHero, index: number): string {
+  const { options, words } = list;
+  const team = teamName(options.lang, shownName(list, name, index));
+  const template = isHeroName(name, look.hero) ? words.picker.short : words.picker.button;
+  return textOf(fill(template, { n: index + 1, team, hero: mascotOf(look.hero).name }));
 }
 
 /** Opens the picker for a slot's team (the host's window only: the audience has no dialog). */
@@ -90,16 +102,17 @@ function openPicker(list: List, slot: Slot): void {
   const look = heroOf(team, index);
   let close = (): void => undefined;
   const picker = createPicker({
-    lang: options.lang, label: team.name, current: look.hero, colour: look.colour,
+    lang: options.lang, label: shownName(list, team.name, index), current: look.hero, colour: look.colour,
     onChoose: (hero) => {
-      // Closed first: the dialog gives the focus back to the hero button, which the move then keeps (sync).
+      // Closed first: the dialog gives the focus back to the hero button (its opener, also after a pointer click, which
+    // let the focus go), and the move then keeps it there (sync swaps the figure inside the same button).
       close();
       options.choose({ type: "setHero", teamId: team.id, hero });
     },
   });
   options.openDialog("hero", words.picker.title, (closeDialog) => {
     close = closeDialog;
-    return { content: [picker.element] };
+    return { content: [picker.element], opener: slot.element };
   });
   picker.focus();
 }

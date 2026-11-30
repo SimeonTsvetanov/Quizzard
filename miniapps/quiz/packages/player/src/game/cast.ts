@@ -2,7 +2,7 @@
 // a hero drawn at random — the first teams one of each family (one banana at most), then the other bananas, then
 // repeats, fewest uses first — and the lowest colour nobody has. The draw takes its random numbers from the
 // caller (the host's window), so the moves that carry its result stay plain data and the reducer stays pure.
-// Used by the reducer, create.ts and save.ts.
+// Used by the reducer, create.ts, save.ts and views/teams.ts ("Add team").
 import { HERO_IDS, type HeroFamily, type HeroId, isHeroId, mascotOf } from "../mascots.ts";
 import type { Team } from "./state.ts";
 

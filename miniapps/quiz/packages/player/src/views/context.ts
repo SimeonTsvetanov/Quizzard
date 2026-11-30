@@ -3,6 +3,7 @@
 // view up by the screen's name and never switch on it — a later round kind registers the view of
 // its own screen here and nothing else changes.
 import type { MediaEntry, Question, QuizFile, Registry, RegistryEntry, Round } from "@simeonts/quizzard-quiz-core/play";
+import type { Random } from "../game/cast.ts";
 import type { GameAction, GameScreen, GameState } from "../game/state.ts";
 import type { Cast } from "../hero-cast.ts";
 import type { SceneData } from "../hero-types.ts";
@@ -13,6 +14,8 @@ import type { SlideLabels, SlideMedia, StageRegistries } from "../render/registr
 export interface DialogContent {
   readonly content: readonly HTMLElement[];
   readonly sync?: (state: GameState) => void;
+  /** Where the focus goes back when it closes; left out = what had the focus as it opened (ui/dialog.ts). */
+  readonly opener?: HTMLElement;
 }
 
 /**
@@ -45,6 +48,8 @@ export interface PlayEnv {
   readonly cast: Cast;
   /** Opens a dialog over the player (the hero picker); only the host's window has one. */
   readonly openDialog?: OpenDialog;
+  /** Random numbers in [0, 1) for the heroes drawn in this window ("Add team"): the player's one source of chance. */
+  readonly random: Random;
 }
 
 /** What one view is drawn from. */

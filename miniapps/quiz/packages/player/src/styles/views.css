@@ -84,7 +84,9 @@
     font-size: 0.9em;
   }
 
-  [data-compact][data-shape="wide"] &:is([data-count="9"], [data-count="10"], [data-count="11"], [data-count="12"]) {
+  /* Four across for names only: a host's name field a quarter of a phone wide cuts a hero's name ("Big Quizz…"),
+     so the host's list stays three across and scrolls (.qp-teams-box below). */
+  [data-compact][data-shape="wide"] &:is([data-count="9"], [data-count="10"], [data-count="11"], [data-count="12"]):not(:has(.qp-team-field)) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
@@ -191,6 +193,15 @@
 
   & .qp-teams-box {
     gap: 12px;
+
+    /* The host's list, three across, may not fit twelve teams in a low window: it scrolls inside the stage. */
+    &:has(.qp-team-field) {
+      align-content: safe center;
+      margin-inline: -8px;
+      padding: 4px 8px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
   }
 
   & .qp-team {

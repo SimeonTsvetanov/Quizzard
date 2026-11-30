@@ -2,6 +2,7 @@
 // next when the language changes (play.ts).
 import type { QuizFile } from "@simeonts/quizzard-quiz-core/play";
 import type { Channel, Transport } from "./channel.ts";
+import type { Random } from "./game/cast.ts";
 import type { GameAction, GameState } from "./game/state.ts";
 import type { HeroesSource } from "./hero-types.ts";
 
@@ -38,6 +39,8 @@ export interface PlayerOptions {
   readonly homeUrl?: string;
   /** The heroes: the API (the exported page) or a loader of it (the app's lazy chunk); left out = no heroes. */
   readonly heroes?: HeroesSource;
+  /** Random numbers in [0, 1) for the heroes' cast (a new game, "Add team"); left out = `Math.random`. */
+  readonly random?: Random;
 }
 
 /**

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { firstTeams } from "../../../miniapps/quiz/packages/player/src/game/create.ts";
 import { putInLibrary } from "./quiz-db.ts";
 
 // What the quiz creator's UX specs share (docs/quiz-creator/UX-REVIEW-2026-11-24.md): a quiz put
@@ -10,15 +11,30 @@ import { putInLibrary } from "./quiz-db.ts";
 /**
  * Makes a new game's random hero cast the same in every run (DECISIONS 2026-11-30): `Math.random` gives 0 in every page
  * of the context, so the draw (player game/cast.ts) takes its first candidates and the teams are named
- * {@link FIXED_CAST} in order. Nothing else in the app draws with `Math.random`. Specs about the draw itself leave it out.
+ * {@link FIXED_CAST} in order. The player reads `Math.random` in one place only — the default of its `random` option
+ * (env.ts), which the app leaves out; an e2e cannot reach that option, so the global stands in for it. Nothing else in
+ * the app draws with `Math.random`. Specs about the draw itself leave it out.
  * @param context - the browser context, before its pages open
  */
 export async function fixedCast(context: BrowserContext): Promise<void> {
   await context.addInitScript(() => { Math.random = () => 0; });
 }
 
-/** The names of a new game's teams under {@link fixedCast}: team 1 "Quizzard" (the wizard) … team 12 "B1 (2)". */
-export const FIXED_CAST = ["Quizzard", "B1", "Resident", "Big Quizzard", "Horny", "B2", "B3", "Quizzard (2)", "Resident (2)", "Big Quizzard (2)", "Horny (2)", "B1 (2)"] as const;
+/**
+ * The names of a new game's teams under {@link fixedCast}, in order (12 = the most a game has): today team 1 "Quizzard"
+ * (the wizard) … team 12 "B1 (2)". Drawn by the player's own code, so a new mascot (mascots.ts) changes them here too.
+ */
+export const FIXED_CAST: readonly string[] = firstTeams(12, String, () => 0).map((team) => team.name);
+
+/**
+ * Team `n`'s name under {@link fixedCast} (1 = the first team): specs read team names through it, never as words.
+ * @param n - the team's number, 1–12
+ */
+export function castName(n: number): string {
+  const name = FIXED_CAST[n - 1];
+  if (name === undefined) throw new Error(`No team ${String(n)} in the fixed cast`);
+  return name;
+}
 
 export const root = (page: Page): Locator => page.locator('[data-miniapp="quiz"]');
 export const screen = (page: Page, name: string): Locator => root(page).locator(`[data-screen="${name}"]`);

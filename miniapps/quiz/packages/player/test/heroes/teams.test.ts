@@ -17,16 +17,19 @@ const TEAMS: readonly HeroTeam[] = [
 ];
 
 /** A dialog opener that keeps what it was asked to show, and its close. */
-function fakeDialog(): { open: HeroDialog; shown: () => HTMLElement | undefined; close: ReturnType<typeof vi.fn>; titles: string[] } {
+function fakeDialog(): { open: HeroDialog; shown: () => HTMLElement | undefined; opener: () => HTMLElement | undefined; close: ReturnType<typeof vi.fn>; titles: string[] } {
   let content: HTMLElement | undefined;
+  let opener: HTMLElement | undefined;
   const titles: string[] = [];
   const close = vi.fn(() => { content?.remove(); });
   const open: HeroDialog = (name, title, build) => {
     titles.push(`${name}: ${title}`);
-    content = build(close).content[0];
+    const built = build(close);
+    content = built.content[0];
+    opener = built.opener;
     if (content) document.body.append(content);
   };
-  return { open, shown: () => content, close, titles };
+  return { open, shown: () => content, opener: () => opener, close, titles };
 }
 
 function list(change: Partial<TeamsHeroesOptions> = {}): ReturnType<typeof createTeamsHeroes> & { slots: HTMLElement[] } {
@@ -92,8 +95,25 @@ describe("the host's list", () => {
   it("names them in Bulgarian with the team in quotes, and says how to change one", () => {
     const heroes = list({ canEdit: true, lang: "bg" });
     expect(heroes.slots[1]?.getAttribute("aria-label")).toBe("2. Героят на „Foxes“: Resident. Смени");
-    expect(heroes.hint).toBe("Докосни героя, за да го смениш.");
-    expect(createTeamsHeroes({ lang: "en", teams: TEAMS, mode: "end", canEdit: true, choose: () => undefined }).hint).toBe("Tap a hero to change it.");
+    expect(heroes.hint).toBe("Изберете героя, за да го смените.");
+    expect(createTeamsHeroes({ lang: "en", teams: TEAMS, mode: "end", canEdit: true, choose: () => undefined }).hint).toBe("Select a hero to change it.");
+  });
+
+  it("says a team that bears its hero's name once (\"1. B1 (2). Change hero\"), and an empty name as \"Team 2\"", () => {
+    const teams: readonly HeroTeam[] = [{ id: "t1", name: "B1 (2)", hero: "banana-nerd", colour: 0 }, { id: "t2", name: " ", hero: "alien", colour: 1 }];
+    const dialog = fakeDialog();
+    const heroes = list({ canEdit: true, teams, openDialog: dialog.open });
+    expect(heroes.slots.map((slot) => slot.getAttribute("aria-label"))).toEqual(["1. B1 (2). Change hero", "2. Hero of Team 2: Resident. Change"]);
+    expect(list({ canEdit: true, teams, lang: "bg" }).slots.map((slot) => slot.getAttribute("aria-label"))).toEqual(["1. „B1 (2)“. Смени героя", "2. Героят на „Отбор 2“: Resident. Смени"]);
+    heroes.slots[1]?.click();
+    expect(dialog.shown()?.getAttribute("aria-label")).toBe("Team 2");
+  });
+
+  it("hands its own button to the dialog as the opener: a pointer click has let the focus go, the focus still comes back to it", () => {
+    const dialog = fakeDialog();
+    const { slots } = list({ canEdit: true, openDialog: dialog.open });
+    slots[2]?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    expect(dialog.opener()).toBe(slots[2]);
   });
 
   it("opens the picker on a click: the team's name on the group, its hero pressed and focused", () => {

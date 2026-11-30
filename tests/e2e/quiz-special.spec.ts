@@ -2,10 +2,12 @@
 // shape by the creator, filled in, and played to the end with their pictures and the Safe's bonus.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { type SeedFile, openQuiz, play, pubNight, root, stage, stored, view, unfinishedNight, fixedCast } from "./support/quiz-ux.ts";
+import { type SeedFile, openQuiz, play, pubNight, root, stage, stored, view, unfinishedNight, fixedCast, castName } from "./support/quiz-ux.ts";
 
-// A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast): its teams are "Quizzard", "B1", "Resident" …
+// A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast): its teams are "Quizzard", "B1", "Resident" … —
+// read through castName, so a new mascot changes no spec.
 test.beforeEach(async ({ context }) => { await fixedCast(context); });
+const TEAM_1 = castName(1);
 
 const SPECIAL: SeedFile = JSON.parse(readFileSync(new URL("../../miniapps/quiz/packages/core/test/fixtures/v1/special-rounds.quiz.json", import.meta.url), "utf8")) as SeedFile;
 
@@ -100,7 +102,7 @@ test("SR4: both rounds play in the app — pictures, accepted answers, the code,
   await expect(score.locator("[data-safe-code]")).toHaveText("Code47192");
   // An upright screen shows the answers first and the points entry as the screen's second part.
   if ((await stage(page).getAttribute("data-one-part")) !== null) await next(page);
-  const field = score.getByLabel("Digits right for Quizzard");
+  const field = score.getByLabel(`Digits right for ${TEAM_1}`);
   await field.fill("5");
   await expect(score.locator('[data-score-gives="t1"]')).toHaveText("5 + 3 bonus");
   await expect(score.locator('[data-score-total="t1"]')).toHaveText("8");

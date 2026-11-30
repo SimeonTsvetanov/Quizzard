@@ -38,6 +38,6 @@ export const bg: HeroWords = {
     line: "Награждаване! {{parts}}.",
     share: "{{list}} делят победата",
   },
-  picker: { title: "Избери герой", button: "{{n}}. Героят на {{team}}: {{hero}}. Смени", current: "избран", hint: "Докосни героя, за да го смениш." },
+  picker: { title: "Изберете герой", button: "{{n}}. Героят на {{team}}: {{hero}}. Смени", short: "{{n}}. {{team}}. Смени героя", team: "Отбор {{n}}", current: "избран", hint: "Изберете героя, за да го смените." },
   and: " и ",
 };

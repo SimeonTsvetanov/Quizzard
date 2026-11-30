@@ -48,7 +48,7 @@ not until the review after H-04, and the lint test now holds them too):
 |---|---|
 | `src/hero-types.ts` (main) | `HeroesApi`, its inputs/outputs and `Lang`: the only thing main code and heroes share |
 | `src/hero-cast.ts` (main) | `createCast(source)`: holds the API or loads it once (`want()`), `onReady(fn)`; load failure = heroes stay off, kept (`hasFailed()`) and logged with its cause |
-| `src/game/cast.ts` (main, pure) | `HERO_IDS` (7, catalogue order), `TEAM_COLOURS = 12`, `nextHero`, `nextColour`, `castTeams` |
+| `src/game/cast.ts` (main, pure) | `TEAM_COLOUR_COUNT = 12`, `drawHero` (random cast, H-13), `nextColour`, `castTeams`; `HERO_IDS` moved to `src/mascots.ts` (H-13) |
 | `heroes/index.ts` | `export const heroes: HeroesApi` — wires the parts below |
 | `heroes/standalone.ts` | entry of the template's heroes bundle: imports `styles/index.css`, re-exports `heroes` |
 | `heroes/catalogue.ts` | per hero: id, art, `grumpy`, `shot`/`cup`, fx offsets (`--fx-ox/oy`, wave x/y), head crop; the 12 team colours (hex data) |
@@ -226,11 +226,12 @@ The figure (idle off: `still`, one `wave` at a time) takes the number badge's sl
 overlay on its corner — no extra width, so the name keeps today's room (M9: every field ≥ 180 px with 12 teams on a
 360 px phone; the upright two-column audience list). M9 is measured with a stub figure before any styling. Host
 (`canEdit`): the slot is a button `qh-pick` (≥ `--qp-touch`, `data-focus="hero-<id>"`), `aria-label` "1. Hero of
-Team 1: Quizzard the Wizard. Change" (the number it shows first: WCAG 2.5.3, review after H-08); it opens the dialog "Choose a hero" with the picker (1.2: buttons with
+Team 1: Quizzard the Wizard. Change" (the number it shows first: WCAG 2.5.3, review after H-08; replaced by H-13 and
+its review: "1. Hero of Owls: B1. Change", or "1. B1. Change hero" when the team bears its hero's name); it opens the dialog "Choose a hero" with the picker (1.2: buttons with
 `aria-pressed`; arrows move focus, Enter/Space choose; each option idle when focused or hovered, else `still`).
 Choosing closes the dialog FIRST, then dispatches `setHero`; `sync` swaps the figure inside the same button (2), so
 focus returns to it. Audience: figures only. Wave (a reaction, 3.1): an added team waves; a rename waves once the
-name has been unchanged for 600 ms (no wave per keystroke). Hint line (host): "Tap a hero to change it."
+name has been unchanged for 600 ms (no wave per keystroke). Hint line (host): "Tap a hero to change it." (since the H-13 review "Select a hero to change it." — a mouse too)
 (H-07, DECISIONS) The hint is `picker.hint` of the heroes' words (AC6's character bound), the added-team wave compares
 `before` ids inside the heroes; the host's button is a finger high and ¾ of it wide; the options use the menu's buttons.
 
@@ -312,7 +313,7 @@ Both stage themes through tokens (ink, chip, gold, medal on `light-dark`); halo 
 singular verbs („Левски" победи) — correct for any typed team name. `{{a}}`, `{{b}}` are filled with that quoting.
 Main (`i18n/en.ts`, `bg.ts`): `menu.heroes` "Heroes on stage" · "Герои на сцената"; `menu.heroesHint` "Each team
 has a hero that acts out the standings and the award ceremony." · "Всеки отбор има герой, който разиграва
-класирането и награждаването."; `teams.heroHint` "Tap a hero to change it." · "Докосни героя, за да го смениш."
+класирането и награждаването."; `teams.heroHint` "Tap a hero to change it." · "Докосни героя, за да го смениш." (H-13 review: "Select a hero to change it." · "Изберете героя, за да го смените.", polite plural)
 Heroes (`heroes/words`):
 | Key | EN | BG |
 |---|---|---|
@@ -339,7 +340,7 @@ Heroes (`heroes/words`):
 | ceremony.line | Award ceremony! {{parts}}. | Награждаване! {{parts}}. |
 | ceremony.share | {{list}} share the win | {{list}} делят победата |
 | ~~tie.standoff / tie.won~~ | removed in H-09: the tie has no caption (§3.5) | |
-| picker.title / button / current | Choose a hero / {{n}}. Hero of {{team}}: {{hero}}. Change / chosen | Избери герой / {{n}}. Героят на {{team}}: {{hero}}. Смени / избран |
+| picker.title / button / short / team / current | Choose a hero / {{n}}. Hero of {{team}}: {{hero}}. Change / {{n}}. {{team}}. Change hero / Team {{n}} / chosen | Изберете герой / {{n}}. Героят на {{team}}: {{hero}}. Смени / {{n}}. {{team}}. Смени героя / Отбор {{n}} / избран |
 A test holds `bg` to `en` (same keys) like `test/relang.test.ts`; Moni reads the BG lines at the gate.
 
 ## 5. Tasks (one builder each; every task ends with `pnpm verify` green; e2e as named)

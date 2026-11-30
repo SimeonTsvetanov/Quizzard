@@ -4,7 +4,9 @@ The heroes of the quiz player ("Heroes on stage", 0.42.0) are mascots drawn on o
 declared in **one place**: `miniapps/quiz/packages/player/src/mascots.ts` (DECISIONS 2026-11-30). Everything else
 derives from that list: the hero ids (`HeroId`, `HERO_IDS`, `isHeroId`), the families of the random cast
 (`game/cast.ts`), the default team names (`game/team-names.ts`), the picker's order, the heroes' catalogue and
-its art (`heroes/catalogue.ts` finds `heroes/art/<id>.svg` by the id), and the tests that loop over heroes.
+its art (`heroes/catalogue.ts` finds `heroes/art/<id>.svg` by the id), and the tests that loop over heroes. What
+the list cannot give is listed in the steps: the drawing, new colours (a paint class and its token) and a new
+family's words.
 
 ## Add a mascot, step by step
 
@@ -15,7 +17,8 @@ its art (`heroes/catalogue.ts` finds `heroes/art/<id>.svg` by the id), and the t
    sparks' `--sx`/`--sy` (it becomes CSSOM values, never an attribute). One tag a line keeps it readable; the
    build drops the line breaks. Colours are paint classes of `heroes/styles/paint.css` mapped to tokens of
    `heroes/styles/palette.css` (no hex in the art; the token check must stay at 0). The team's colour is
-   `c-hat` / `c-hatd` (or the mascot's own class that uses `var(--c-hat)`).
+   `c-hat` / `c-hatd` (or the mascot's own class that uses `var(--c-hat)`). **New colours** → a paint class in
+   `heroes/styles/paint.css` + its token in `heroes/styles/palette.css` (light and dark).
 2. **Register it** in `MASCOTS` (`mascots.ts`): `id` (= the file name; never change it once released — saves
    carry it), `family` (a new family needs its magic words in `heroes/words/en.ts` and `bg.ts`: TypeScript asks
    for them), `name` (a proper name, the same in every language; it is also a team's default name), and only
@@ -26,10 +29,18 @@ its art (`heroes/catalogue.ts` finds `heroes/art/<id>.svg` by the id), and the t
    declared optional parts match the art, every drawing in `art/` is a mascot's and back, tokens, names unique),
    then `pnpm verify` — the heroes block has its own size budget (`scripts/size-heroes.ts`; a mascot adds about
    1–1.5 KB gzip). Check it in both themes on the teams screen, the board, the tie and the award ceremony.
+   A missing drawing is caught by these tests only: `heroes/catalogue.ts` gives an empty figure in a build
+   (`ART[id] ?? ""`), so the test run is the gate.
+4. **Update the tests that pin the seven heroes on purpose** (they fail by design when the list changes):
+   `test/mascots.test.ts` (the ids, names and families in order), `test/cast-draw.test.ts` (the draw with fixed
+   random numbers), the cast lists in `test/game.test.ts`, and the hero names the picker and the hero changes of
+   `tests/e2e/quiz-heroes.spec.ts` read. The other e2e specs read a new game's team names through
+   `castName` (`tests/e2e/support/quiz-ux.ts`, built from `firstTeams(12, String, () => 0)`), so they follow on
+   their own.
 
 ## The rig
 
-Every mascot has these parts (the seven drawings share them; `heroes/markup.test.ts` checks the main ones): `.ch-all` (the whole body, moved by most
+Every mascot has these parts (the seven drawings share them; `test/heroes/markup.test.ts` checks the main ones): `.ch-all` (the whole body, moved by most
 animations), `.ch-body`, `.ch-head`, `.ch-face`, `.ch-eye-l`, `.ch-eye-r` (with `.ch-eye-open`, `.ch-eye-happy`,
 `.ch-eye-dead`), `.ch-brow-l`, `.ch-brow-r`, `.ch-mouth` (`.ch-mouth-shut`, `.ch-mouth-open`), `.ch-arm-l`,
 `.ch-arm-r`, `.ch-prop` (what the hand holds; the trophy's place), `.ch-leg-l`, `.ch-leg-r`, `.ch-shadow`,

@@ -65,6 +65,15 @@ describe("drawHero", () => {
     expect([...counts.values()]).toEqual([200, 200, 200, 200, 200]);
   });
 
+  it("against any teams (the host changed heroes by hand, \"Add team\"): while a family has no team, the drawn hero is of such a family", () => {
+    fc.assert(fc.property(fc.array(fc.constantFrom(...HERO_IDS), { maxLength: 12 }), draws, (existing, numbers) => {
+      const used = new Set(existing.map(familyOf));
+      const hero = drawHero(existing.map((one) => ({ hero: one })), sequence(numbers));
+      expect(HERO_IDS).toContain(hero);
+      if (used.size < FAMILIES.size) expect(used.has(familyOf(hero))).toBe(false);
+    }));
+  });
+
   it("with `() => 0` takes the first candidate in catalogue order: Quizzard, B1, Resident, Big Quizzard, Horny, B2, B3", () => {
     expect(cast(7, () => 0)).toEqual(["wizard", "banana-nerd", "alien", "duck", "unicorn", "banana-grump", "banana-goof"]);
   });

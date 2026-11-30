@@ -1,8 +1,9 @@
 // The mascots: the ONE place a hero is declared (docs/quiz-creator/MASCOTS.md, DECISIONS 2026-11-30). Its id, its
 // family, its name and what the rig and the scenes need to know of it; its drawing is `heroes/art/<id>.svg` on the
-// shared rig, found by its id. Everything else derives from this list: the hero ids, the picker's order, the
-// families of the random cast (game/cast.ts), the art bundle (heroes/catalogue.ts) and the tests that loop over
-// heroes. Shared by main code and the heroes (like hero-types.ts): plain data, no art, no code.
+// shared rig, found by its id. Derived from this list: the hero ids, the picker's order, the families of the
+// random cast (game/cast.ts), the art bundle (heroes/catalogue.ts) and the tests that loop over heroes. Not derived
+// (MASCOTS.md lists them): the drawing, new paint classes and tokens, a new family's words, the tests that pin the
+// seven. Shared by main code and the heroes (like hero-types.ts): plain data, no art, no code.
 
 /** A custom property set on the art's root (`--fx-ox`, `--ch-wave-x` …). */
 export type RootProperty = `--${string}`;

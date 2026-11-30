@@ -55,9 +55,9 @@ export interface HeroChoice {
 
 /**
  * Opens a modal dialog over the player with `build(close)`'s content (the player's own dialogs, so it is
- * the same window, Escape and focus return).
+ * the same window, Escape and focus return to `opener`).
  */
-export type HeroDialog = (name: string, title: string, build: (close: () => void) => { readonly content: readonly HTMLElement[] }) => void;
+export type HeroDialog = (name: string, title: string, build: (close: () => void) => { readonly content: readonly HTMLElement[]; readonly opener?: HTMLElement }) => void;
 
 /** What the heroes of a teams list are drawn from. */
 export interface TeamsHeroesOptions {

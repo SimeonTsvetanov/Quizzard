@@ -26,7 +26,8 @@ const anyAction: fc.Arbitrary<GameAction> = fc.oneof(
   fc.record({ type: fc.constant("jump" as const), index: fc.oneof(fc.integer({ min: -3, max: 60 }), fc.double()) }),
   { weight: 4, arbitrary: fc.record({ type: fc.constant("tick" as const), ms: fc.oneof(fc.integer({ min: -10, max: 20_000 }), fc.double()) }) },
   fc.record({ type: fc.constant("setTeamName" as const), teamId, name: fc.string({ maxLength: 60 }) }),
-  fc.record({ type: fc.constant("addTeam" as const), name: fc.string({ maxLength: 12 }) }),
+  // `hero` as the host's window draws it, left out (an older host build), or anything a hand-made message may carry.
+  fc.record({ type: fc.constant("addTeam" as const), name: fc.string({ maxLength: 12 }), hero: fc.oneof(fc.constantFrom(...HERO_IDS), fc.string({ maxLength: 12 }), fc.constant("__proto__")) }, { requiredKeys: ["type", "name"] }),
   fc.record({ type: fc.constant("removeTeam" as const), teamId }),
   { weight: 4, arbitrary: fc.record({ type: fc.constant("setScore" as const), roundId, teamId, value: fc.oneof(fc.integer({ min: -5, max: 1200 }), fc.double()) }) },
   fc.record({ type: fc.constant("addBonus" as const), teamId, by: fc.oneof(fc.integer({ min: -3, max: 3 }), fc.double()) }),
