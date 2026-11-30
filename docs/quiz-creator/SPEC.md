@@ -275,7 +275,7 @@ the standings, and more places where heroes show.
 ### 11.2 Acceptance criteria
 | # | Criterion |
 |---|---|
-| H1 | A new game has 4 teams (`settings.teams`, which only an imported quiz file can change), of different families first, named after their heroes; selecting a hero in the picker changes it and a default name follows; a typed name stays; with 10 and 12 teams every name is unique and every colour distinct. |
+| H1 | A new game has 4 teams (`settings.teams`, default 4, which only an imported quiz file or a quiz made with AI (the draft's `teams` field) can change), of different families first, named after their heroes; selecting a hero in the picker changes it and a default name follows; a typed name stays; with 10 and 12 teams every name is unique and every colour distinct. |
 | H2 | The picker is a labelled group of buttons with `aria-pressed`: arrows move, Enter and Space choose, Esc closes, the focus returns to the hero button; the audience window shows the change. |
 | H3 | After a round the board's scene plays once to its end (every planned operation, nothing skipped), the heroes stand on the places of the standings, the standings are announced once; Next during a scene moves on and leaves no animation running. |
 | H4 | A tie shows a hero on each level team's card; a tiebreak point makes it cheer; Winner crowns it and the others sulk. The final plays the ceremony (cup, confetti, claps; with more than three teams the last place sulks); a shared first place has all its heroes jump with the cup on the block between them. |

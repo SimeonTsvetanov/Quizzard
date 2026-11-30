@@ -35,6 +35,15 @@ Each team also has a team colour, shown as a ring under its hero and in its smal
 - A game saved before heroes existed gets heroes by the order of its teams, and its names stay.
 - With **Heroes on stage** off, a team you add is called "Team 5", and so on.
 
+## Long names
+
+A long team name is kept whole but shown only as far as it fits:
+
+- In a team name field the end of the name is cut off. In the points entry, the **Leaderboard** list and the **Scores** table it ends in three dots.
+- The default "Big Quizzard" and numbered names such as "Big Quizzard (2)" are long enough for this. With many teams, or on a phone, two such teams can then look alike.
+- To tell teams apart, give them short names of your own.
+- To read a name in full, select its field on **Teams**, and move through it with the arrow keys. A screen reader reads names in full everywhere.
+
 ## What the heroes show
 
 The following table lists every screen with heroes, in the order of a game. A hero stands still on a small copy of a screen in the host panel.
