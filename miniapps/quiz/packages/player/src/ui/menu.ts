@@ -1,9 +1,10 @@
-// The menu (M): every screen as a grid to jump to; whether questions run by themselves; the black
-// screen and a break; the tools; the keys; and, apart at the end, starting again.
+// The menu (M): every screen as a grid to jump to; whether questions run by themselves, the sound and
+// the heroes; the black screen and a break; the tools; the keys; and, apart at the end, starting again.
 import { BREAK_MINUTES, type GameState } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { icon, type StageIcon } from "../render/icons.ts";
 import type { PlayEnv } from "../views/context.ts";
+import { heroesShown } from "../views/heroes.ts";
 import type { Commands } from "./commands.ts";
 import { jumpGrid } from "./menu-jump.ts";
 
@@ -42,20 +43,38 @@ function pauses({ env, state, commands, close }: MenuOptions): HTMLElement {
   return section(env.t("menu.pause"), row, h("p", { class: "qp-menu-note" }, env.t("menu.pauseHint")));
 }
 
-/** The switch "Questions run by themselves". */
-function autoSwitch({ env, state, commands }: MenuOptions): HTMLElement {
-  const box = h("input", { type: "checkbox", class: "qp-switch-box", "data-auto": "" });
-  box.checked = state.auto;
-  box.addEventListener("change", () => { commands.dispatch({ type: "setAuto", value: box.checked }); });
-  return h("div", { class: "qp-menu-option" }, h("label", { class: "qp-switch" }, box, h("span", {}, env.t("menu.auto"))), h("p", { class: "qp-menu-note" }, env.t("menu.autoHint")));
+/** One switch of the menu: its mark for tests, whether it is on, its words and what turning it does. */
+interface MenuSwitch {
+  readonly mark: string;
+  readonly isOn: boolean;
+  readonly label: string;
+  readonly note: string;
+  readonly onChange: (isOn: boolean) => void;
 }
 
-/** The switch "Sound when time is up" — off unless the host turns it on. */
-function soundSwitch({ env, state, commands }: MenuOptions): HTMLElement {
-  const box = h("input", { type: "checkbox", class: "qp-switch-box", "data-sound": "" });
-  box.checked = state.sound === true;
-  box.addEventListener("change", () => { commands.dispatch({ type: "setSound", value: box.checked }); });
-  return h("div", { class: "qp-menu-option" }, h("label", { class: "qp-switch" }, box, h("span", {}, env.t("menu.sound"))), h("p", { class: "qp-menu-note" }, env.t("menu.soundHint")));
+function menuSwitch({ mark, isOn, label, note, onChange }: MenuSwitch): HTMLElement {
+  const box = h("input", { type: "checkbox", class: "qp-switch-box", [mark]: "" });
+  box.checked = isOn;
+  box.addEventListener("change", () => { onChange(box.checked); });
+  return h("div", { class: "qp-menu-option" }, h("label", { class: "qp-switch" }, box, h("span", {}, label)), h("p", { class: "qp-menu-note" }, note));
+}
+
+/**
+ * The switches "Questions run by themselves", "Sound when time is up" (off unless the host turns it on) and
+ * "Heroes on stage" (on unless turned off; turning it on starts loading the heroes at once).
+ */
+function switches({ env: { t, cast }, state, commands: { dispatch } }: MenuOptions): HTMLElement[] {
+  return [
+    menuSwitch({ mark: "data-auto", isOn: state.auto, label: t("menu.auto"), note: t("menu.autoHint"), onChange: (value) => { dispatch({ type: "setAuto", value }); } }),
+    menuSwitch({ mark: "data-sound", isOn: state.sound === true, label: t("menu.sound"), note: t("menu.soundHint"), onChange: (value) => { dispatch({ type: "setSound", value }); } }),
+    menuSwitch({
+      mark: "data-heroes", isOn: heroesShown(state), label: t("menu.heroes"), note: t("menu.heroesHint"),
+      onChange: (value) => {
+        if (value) cast.want();
+        dispatch({ type: "setHeroes", value });
+      },
+    }),
+  ];
 }
 
 /** The language of the stage: the quiz's own unless the host picks the other one. */
@@ -97,5 +116,5 @@ export function menuContent(options: MenuOptions): readonly HTMLElement[] {
     menuButton("fullscreen", env.t("control.fullscreen"), then(commands.toggleFullscreen), { "data-menu": "fullscreen" }));
   if (commands.exit) tools.append(menuButton("x", env.t("control.exit"), then(commands.exit), { "data-menu": "exit" }));
   const keys = h("dl", { class: "qp-keys" }, ...KEY_LINES.flatMap(([key, label]) => [h("dt", {}, h("kbd", {}, key)), h("dd", {}, env.t(label))]));
-  return [section(env.t("menu.jump"), jumpGrid(options)), autoSwitch(options), soundSwitch(options), pauses(options), tools, languageSection(options), section(env.t("menu.keys"), keys), restartSection(options)];
+  return [section(env.t("menu.jump"), jumpGrid(options)), ...switches(options), pauses(options), tools, languageSection(options), section(env.t("menu.keys"), keys), restartSection(options)];
 }

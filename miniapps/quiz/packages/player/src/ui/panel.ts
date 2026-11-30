@@ -7,17 +7,20 @@ import { peekNext } from "../game/step.ts";
 import type { GameState } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { contextOf, type DrawnView, type PlayEnv } from "../views/context.ts";
+import { heroesKey } from "../views/heroes.ts";
 import { fallbackView } from "../views/index.ts";
 import type { Commands } from "./commands.ts";
 import { createCover, createMediaCard } from "./panel-media.ts";
 import { createBreakCard, createScoresCard, createTimerCard } from "./panel-tools.ts";
 import { count, roundCount } from "../views/parts.ts";
-import { createStage } from "./stage.ts";
+import { createStage, replaceKeepingFocus } from "./stage.ts";
 
 /** A host panel. */
 export interface Panel {
   readonly element: HTMLElement;
   update(state: GameState): void;
+  /** Draws the game on show again (the heroes' code arrived): both previews and the screen's controls. */
+  redraw(): void;
   destroy(): void;
 }
 
@@ -47,25 +50,46 @@ function answerLines(env: PlayEnv, state: GameState): readonly HTMLElement[] {
 }
 
 /** The screen's own controls, drawn again only when its structure changes. */
-function createControls(env: PlayEnv): { readonly element: HTMLElement; update(state: GameState): void } {
+interface Controls {
+  readonly element: HTMLElement;
+  update(state: GameState): void;
+  /** Draws the controls of the game shown last again, whatever their key. */
+  redraw(): void;
+  /** Drops the controls' view (its timers stop). */
+  destroy(): void;
+}
+
+function createControls(env: PlayEnv): Controls {
   const element = h("div", { class: "qp-host-controls" });
   let drawn: { key: string; view: DrawnView | null } | null = null;
+  let shown: GameState | null = null;
+  const update = (state: GameState): void => {
+    const before = shown;
+    shown = state;
+    const context = contextOf(env, state, { canEdit: true, clock: null, before });
+    const entry = env.views.get(context.screen.screen) ?? fallbackView;
+    const key = `${String(state.index)}:${entry.structure?.(state) ?? ""}:${heroesKey(env, state)}`;
+    if (drawn?.key === key) {
+      drawn.view?.sync?.(state);
+      return;
+    }
+    const view = entry.panel?.(context) ?? null;
+    drawn?.view?.destroy?.();
+    element.hidden = view === null;
+    replaceKeepingFocus(element, element, ...(view ? [view.element] : []));
+    drawn = { key, view };
+  };
   return {
     element,
-    update(state) {
-      const context = contextOf(env, state, { canEdit: true, clock: null });
-      const entry = env.views.get(context.screen.screen) ?? fallbackView;
-      const key = `${String(state.index)}:${entry.structure?.(state) ?? ""}`;
-      if (drawn?.key === key) {
-        drawn.view?.sync?.(state);
-        return;
-      }
-      const focused = element.contains(document.activeElement) ? document.activeElement?.getAttribute("data-focus") : null;
-      const view = entry.panel?.(context) ?? null;
-      element.replaceChildren(...(view ? [view.element] : []));
-      element.hidden = view === null;
-      if (focused != null) element.querySelector<HTMLElement>(`[data-focus="${CSS.escape(focused)}"]`)?.focus();
-      drawn = { key, view };
+    update,
+    redraw() {
+      if (shown === null) return;
+      if (drawn) drawn = { ...drawn, key: "" };
+      update(shown);
+    },
+    destroy() {
+      drawn?.view?.destroy?.();
+      drawn = null;
     },
   };
 }
@@ -111,9 +135,15 @@ export function createPanel(env: PlayEnv, commands: Commands): Panel {
       media.update(state);
       cover.update(state);
     },
+    redraw() {
+      now.redraw();
+      next.redraw();
+      controls.redraw();
+    },
     destroy() {
       now.destroy();
       next.destroy();
+      controls.destroy();
     },
   };
 }

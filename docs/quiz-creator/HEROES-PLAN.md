@@ -198,6 +198,9 @@ in `scripts/size-budget.ts`, review after H-04):
 - `Stage.redraw()` / `Panel.redraw()` (cast ready, switch) redraw the current state without `arrived`.
 - `views/heroes.ts` (main): `heroesOn(context)`, `heroMode(context)` → `"play" | "end" | "still"` and thin calls
   into the API returning `null` when off / not loaded — today's DOM is then untouched.
+- (H-06, DECISIONS) `ViewContext.isLive` too (`heroMode` needs live vs preview/panel); `Stage.rest()` (in `attach()`)
+  ends the live view and makes the next show a first draw; while heroes are on and loaded each drawn view root carries
+  `data-hero-mode` (`play`/`end`/`still`); `Cast.onFailed()` feeds the one "Heroes could not be loaded" toast.
 
 ### 3.2 Modes (every hero element)
 | Mode | When | Behaviour |

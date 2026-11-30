@@ -63,6 +63,8 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
   const cast = createCast(options.heroes);
   const controller = new AbortController();
   let stage: Stage | null = null;
+  // The heroes' code arrived: the screen on show is drawn again in its end state (never a scene).
+  cast.onReady(() => { stage?.redraw(); });
   const send = (action: GameAction): void => { channel.send({ kind: "action", action: shaped(action, showsAllParts(stage?.element)) }); };
   // The audience window has the stage alone: no menu, no scores dialog.
   const commands: Commands = { dispatch: send, openMenu: () => undefined, openScores: () => undefined, toggleFullscreen: () => { toggleFullscreen(root); }, toggleAudience: () => undefined, exit: null };
@@ -72,7 +74,7 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
   let inits = 0;
   const open = (file: QuizFile, mediaUrl: ((id: string) => string | null) | undefined): void => {
     stage?.destroy();
-    const env = createEnv({ file, dispatch: send, mediaUrl, homeUrl: options.homeUrl });
+    const env = createEnv({ file, dispatch: send, mediaUrl, homeUrl: options.homeUrl, cast });
     stage = createStage(env, { canEdit: false, isLive: true });
     const full = h("button", { type: "button", class: "qp-corner-button", "aria-label": env.t("control.fullscreen"), title: env.t("control.fullscreen") }, icon("fullscreen", 22));
     full.addEventListener("click", commands.toggleFullscreen);

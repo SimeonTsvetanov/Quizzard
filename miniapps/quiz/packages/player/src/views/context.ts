@@ -4,8 +4,21 @@
 // its own screen here and nothing else changes.
 import type { MediaEntry, Question, QuizFile, Registry, RegistryEntry, Round } from "@simeonts/quizzard-quiz-core/play";
 import type { GameAction, GameScreen, GameState } from "../game/state.ts";
+import type { Cast } from "../hero-cast.ts";
 import type { Lang, Translate } from "../i18n/translate.ts";
 import type { SlideLabels, SlideMedia, StageRegistries } from "../render/registry.ts";
+
+/** What a dialog shows and how it follows the game. */
+export interface DialogContent {
+  readonly content: readonly HTMLElement[];
+  readonly sync?: (state: GameState) => void;
+}
+
+/**
+ * Opens one of the player's dialogs — or closes it when that same dialog is open (player.ts `toggleDialog`).
+ * `build` gets the dialog's own close.
+ */
+export type OpenDialog = (name: string, title: string, build: (close: () => void) => DialogContent) => void;
 
 /** What stays the same for the whole game: the quiz, the words, the registries and how to make a move. */
 export interface PlayEnv {
@@ -27,6 +40,10 @@ export interface PlayEnv {
   number(value: number): string;
   /** Where Quizzard's logo on the stage leads: the site, in the exported page; left out inside the app (ui/brand.ts). */
   readonly homeUrl?: string;
+  /** This window's heroes: there, on their way, or not to be had (views reach them through views/heroes.ts). */
+  readonly cast: Cast;
+  /** Opens a dialog over the player (the hero picker); only the host's window has one. */
+  readonly openDialog?: OpenDialog;
 }
 
 /** What one view is drawn from. */
@@ -47,6 +64,16 @@ export interface ViewContext {
   readonly clock: HTMLElement | null;
   /** The live stage's link to the question's picture or clip; left out in previews, where media is a still. */
   readonly media?: SlideMedia;
+  /** `true` = drawn on a live stage (the host's or the audience's); `false` = a preview or the host panel's controls. */
+  readonly isLive: boolean;
+  /**
+   * `true` = the live stage came to this screen from another one, so the view may play its scene once.
+   * `false` on a first draw (a reload, the audience window opened mid-game, presenting ended) and on a
+   * redraw of the same screen (heroes PLAN §3.1–3.2).
+   */
+  readonly arrived: boolean;
+  /** The game this stage showed last (for the heroes' reactions to a change); `null` on a first draw. */
+  readonly before: GameState | null;
 }
 
 /** A drawn view. */
@@ -56,6 +83,8 @@ export interface DrawnView {
   readonly sync?: (state: GameState) => void;
   /** Fits the view to the stage by measuring it: called once it is on the stage and whenever the stage's size changes. */
   readonly layout?: () => void;
+  /** Stops whatever the view runs (a scene's timers and animations): called whenever the view is dropped. */
+  readonly destroy?: () => void;
 }
 
 /** The answer of the screen on show, for the host before the reveal. */
@@ -104,13 +133,23 @@ export function placeOf(file: QuizFile, screen: GameScreen): { readonly round: R
   return { round, question: round?.questions.find((candidate) => candidate.id === screen.questionId) };
 }
 
+/** How a view is drawn: see the fields of the same names on {@link ViewContext}; left out = not live, a first draw (`arrived` is only ever set by a live stage). */
+export interface ContextOptions {
+  readonly canEdit: boolean;
+  readonly clock: HTMLElement | null;
+  readonly media?: SlideMedia;
+  readonly isLive?: boolean;
+  readonly arrived?: boolean;
+  readonly before?: GameState | null;
+}
+
 /**
  * The context of the screen a game is on.
  * @param env - the game's fixed parts
  * @param state - the game
- * @param options - whether the view may carry controls, and the dial
+ * @param options - whether the view may carry controls, the dial, and whether the live stage just came here
  */
-export function contextOf(env: PlayEnv, state: GameState, options: { readonly canEdit: boolean; readonly clock: HTMLElement | null; readonly media?: SlideMedia }): ViewContext {
+export function contextOf(env: PlayEnv, state: GameState, options: ContextOptions): ViewContext {
   const screen = state.screens[state.index] ?? { screen: "", seconds: 0, steps: 0 };
-  return { env, state, screen, ...placeOf(env.file, screen), ...options };
+  return { env, state, screen, ...placeOf(env.file, screen), isLive: false, arrived: false, before: null, ...options };
 }

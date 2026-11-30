@@ -2,12 +2,13 @@
 // words, the registries and the way to make a move.
 import type { QuizFile } from "@simeonts/quizzard-quiz-core/play";
 import type { GameAction } from "./game/state.ts";
+import { type Cast, createCast } from "./hero-cast.ts";
 import { type Lang, type Translate, createTranslator, playerLang } from "./i18n/translate.ts";
 import { answerSlides } from "./render/answers/index.ts";
 import { roundSlides } from "./render/rounds/index.ts";
 import { kindSlides } from "./render/kinds/index.ts";
 import { type SlideLabels, createStageRegistries } from "./render/registry.ts";
-import type { PlayEnv } from "./views/context.ts";
+import type { OpenDialog, PlayEnv } from "./views/context.ts";
 import { createViews } from "./views/index.ts";
 
 /**
@@ -59,13 +60,17 @@ export interface EnvOptions {
   readonly mediaUrl?: ((id: string) => string | null) | undefined;
   /** Where the logo on the stage leads; left out = it is no link (inside the app). */
   readonly homeUrl?: string | undefined;
+  /** This window's heroes (hero-cast.ts); left out = a game without heroes. */
+  readonly cast?: Cast | undefined;
+  /** Opens a dialog over the player; the host's window only. */
+  readonly openDialog?: OpenDialog | undefined;
 }
 
 /**
  * The fixed parts of a game of a quiz, in the quiz's language (English when the player lacks it).
- * @param options - the quiz, how a move is made and where its media files are
+ * @param options - the quiz, how a move is made, where its media files are, its heroes and its dialogs
  */
-export function createEnv({ file, dispatch, mediaUrl, homeUrl }: EnvOptions): PlayEnv {
+export function createEnv({ file, dispatch, mediaUrl, homeUrl, cast, openDialog }: EnvOptions): PlayEnv {
   const lang = playerLang(file.quiz.language);
   const t = createTranslator(lang);
   const entries = new Map(file.media.map((entry) => [entry.id, entry]));
@@ -79,7 +84,9 @@ export function createEnv({ file, dispatch, mediaUrl, homeUrl }: EnvOptions): Pl
     views: createViews(),
     dispatch,
     number: (value) => numberText(value, lang),
+    cast: cast ?? createCast(undefined),
     ...(mediaUrl ? { mediaUrl } : {}),
     ...(homeUrl === undefined ? {} : { homeUrl }),
+    ...(openDialog ? { openDialog } : {}),
   };
 }

@@ -93,6 +93,23 @@ describe("createCast", () => {
     expect(logged instanceof Error ? logged.cause : null).toBe(cause);
   });
 
+  it("tells its failure listeners once, and never after a load that worked", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const failing = createCast(() => Promise.reject(new Error("chunk failed")));
+    const failed = vi.fn();
+    failing.onFailed(failed);
+    failing.want();
+    failing.want();
+    await settle();
+    expect(failed).toHaveBeenCalledTimes(1);
+    const working = createCast(() => Promise.resolve(api));
+    const notFailed = vi.fn();
+    working.onFailed(notFailed);
+    working.want();
+    await settle();
+    expect(notFailed).not.toHaveBeenCalled();
+  });
+
   it("has not failed after a load that worked, or with an API given at once", async () => {
     const cast = createCast(() => Promise.resolve(api));
     cast.want();

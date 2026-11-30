@@ -8,7 +8,6 @@ import { createGame } from "./game/create.ts";
 import { restore, toSaved } from "./game/save.ts";
 import type { GameAction, GameState } from "./game/state.ts";
 import { needsTicks, step } from "./game/step.ts";
-import { type Cast, createCast } from "./hero-cast.ts";
 import { type Translate, createTranslator, playerLang } from "./i18n/translate.ts";
 import { h } from "./render/h.ts";
 import { type Bar, createBar } from "./ui/bar.ts";
@@ -24,7 +23,8 @@ import { playTimeUp, ranOut } from "./ui/sound.ts";
 import { offerRestart } from "./ui/resume.ts";
 import { type UndoStrip, createUndoStrip } from "./ui/undo.ts";
 import { keepAwake } from "./ui/wake.ts";
-import type { PlayEnv } from "./views/context.ts";
+import { type HeroesWiring, wireHeroes } from "./ui/heroes-wiring.ts";
+import type { DialogContent, PlayEnv } from "./views/context.ts";
 import type { AudienceLink, GameStorage, InnerOptions, InnerPlayer } from "./player-types.ts";
 
 export type * from "./player-types.ts";
@@ -53,8 +53,8 @@ interface Session {
   readonly commands: Commands;
   readonly undo: UndoStrip;
   readonly music: Music;
-  /** The heroes: asked for when the game has them on (views use them from H-06 on). */
-  readonly cast: Cast;
+  /** The heroes: asked for when the game has them on; the views reach them through `env.cast`. */
+  readonly heroes: HeroesWiring;
   state: GameState;
   overlay: Overlay | null;
   presenter: Presenter | null;
@@ -108,12 +108,6 @@ function replace(session: Session, state: GameState): void {
   save(session);
   session.presenter?.channel.send({ kind: "state", state });
   draw(session);
-}
-
-/** What a dialog shows and how it follows the game. */
-interface DialogContent {
-  readonly content: readonly HTMLElement[];
-  readonly sync?: (state: GameState) => void;
 }
 
 /** Opens a dialog — or, when that same dialog is open, closes it (its key pressed again). */
@@ -172,6 +166,8 @@ function attach(session: Session, link: AudienceLink, channel: Channel): void {
     if (message.kind === "bye") stopPresenting(session);
   });
   options.root.append(panel.element);
+  // The stage hides behind the panel: its scene ends now, and it shows its end state when presenting ends.
+  session.stage.rest();
   session.presenter = { link, channel, panel, off };
   moveBar(session, panel.element, null); // the same bar, now under the host panel
   // A window handed on from the player before (a language change) is told the quiz again, in the new language.
@@ -208,7 +204,8 @@ function createSession(options: InnerOptions): Session {
     toggleAudience: () => { if (session.presenter) stopPresenting(session); else startPresenting(session); },
     exit: options.onExit ?? null,
   };
-  const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl });
+  const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, redraw: () => { if (session.presenter) session.presenter.panel.redraw(); else session.stage.redraw(); } });
+  const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, openDialog: (name, title, build) => { toggleDialog(session, name, title, build); } });
   const fresh = createGame(file, { teamName: (n) => t("teamName", { n }) });
   const dispatch = guarded({ root, env, undo, getState: () => session.state, move: (action) => { move(session, action); }, replace: (state) => { replace(session, state); } });
   const session: Session = {
@@ -216,7 +213,7 @@ function createSession(options: InnerOptions): Session {
     stage: createStage(env, { canEdit: true, isLive: true }),
     bar: createBar(t, commands),
     music: createMusic(options.mediaUrl, songsOf(file)),
-    cast: createCast(options.heroes),
+    heroes,
     // A player that takes another's place goes on with its game as it is — never through storage, which
     // keeps neither a running timer nor a break and may not be there at all (an exported page).
     state: options.resume?.state ?? startAt(restore(fresh, readSaved(options.storage)), options.startAt),
@@ -224,7 +221,7 @@ function createSession(options: InnerOptions): Session {
     presenter: null,
     lastSave: performance.now(),
   };
-  if (session.state.heroes !== false) session.cast.want();
+  heroes.follow(session.state);
   return session;
 }
 
@@ -273,6 +270,7 @@ export function startPlayer(options: InnerOptions): InnerPlayer {
     session.overlay?.close();
     session.undo.clear();
     session.music.destroy();
+    session.heroes.destroy();
   };
   return {
     getState: () => session.state,

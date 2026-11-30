@@ -20,6 +20,18 @@ export interface Cast {
    * @returns a function that stops listening
    */
   onReady(listener: () => void): () => void;
+  /**
+   * Calls `listener` once when a load started by want() fails (so the host can be told once).
+   * @returns a function that stops listening
+   */
+  onFailed(listener: () => void): () => void;
+}
+
+/** Calls every listener of a set once and empties it (a listener may stop listening while it runs). */
+function callAll(listeners: Set<() => void>): void {
+  const waiting = [...listeners];
+  listeners.clear();
+  for (const listener of waiting) listener();
 }
 
 /**
@@ -31,6 +43,7 @@ export function createCast(source: HeroesSource | undefined): Cast {
   let isAsked = false;
   let hasFailed = false;
   const listeners = new Set<() => void>();
+  const failListeners = new Set<() => void>();
   return {
     get: () => api,
     hasFailed: () => hasFailed,
@@ -40,13 +53,13 @@ export function createCast(source: HeroesSource | undefined): Cast {
       source().then(
         (loaded) => {
           api = loaded;
-          const waiting = [...listeners];
-          listeners.clear();
-          for (const listener of waiting) listener();
+          failListeners.clear();
+          callAll(listeners);
         },
         (error: unknown) => {
           hasFailed = true;
           listeners.clear();
+          callAll(failListeners);
           // Offline before the chunk was cached, or an old chunk gone after a deploy: not a crash, but never silent.
           console.warn("Quizzard: the heroes could not be loaded; the screens go on without them.", new Error("heroes load failed", { cause: error }));
         },
@@ -55,6 +68,10 @@ export function createCast(source: HeroesSource | undefined): Cast {
     onReady(listener) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
+    },
+    onFailed(listener) {
+      failListeners.add(listener);
+      return () => { failListeners.delete(listener); };
     },
   };
 }
