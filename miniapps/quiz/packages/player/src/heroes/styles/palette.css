@@ -59,5 +59,21 @@
     --qh-mane-violet: #b98cff;
     --qh-mane-mint: #7fe3d0;
     --qh-horn-d: #e0a92b;
+
+    /* The hero stage (stage.css): gold, silver and bronze blocks with their number, lit from above. */
+    --qh-block-1: #ffd968;
+    --qh-block-1-d: #e0a92a;
+    --qh-block-2: #e3e8f5;
+    --qh-block-2-d: #a8b1cc;
+    --qh-block-3: #f0b27a;
+    --qh-block-3-d: #c27a3e;
+    --qh-block-ink: rgb(5 13 18 / 0.55);
+    --qh-block-shine: rgb(255 255 255 / 0.22);
+    --qh-block-shade: rgb(0 0 0 / 0.18);
+    /* Effects: the burst of a push, the zap of magic, the dust of a landing. */
+    --qh-bonk: #fff6c9;
+    --qh-bonk-core: #f5c84b;
+    --qh-zap: #c9b8ff;
+    --qh-dust: #b9c0e0;
   }
 }

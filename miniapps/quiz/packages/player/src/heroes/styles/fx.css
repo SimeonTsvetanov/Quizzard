@@ -1,0 +1,54 @@
+/* The hero stage's effects (director/fx.ts): the magic flying between two heroes, the burst where a push or
+   a zap hits, the dust where a hero lands. Placed and animated by TS; only their look is here, every colour a
+   token of the heroes' palette. Above every actor (z-index 50), inside the stage's clipped box. */
+@layer components {
+  /* || Components: hero stage effects (projectiles, bursts, dust) */
+  .qh-fx {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    pointer-events: none;
+    will-change: transform;
+
+    & svg {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      overflow: visible;
+    }
+  }
+
+  .qh-proj .ch {
+    stroke-width: 3;
+  }
+
+  .qh-bonk-rays,
+  .qh-zap-rays {
+    stroke: var(--qh-ink);
+    stroke-linejoin: round;
+    stroke-width: 4;
+  }
+
+  .qh-bonk-rays {
+    fill: var(--qh-bonk);
+  }
+
+  .qh-bonk-core {
+    fill: var(--qh-bonk-core);
+  }
+
+  .qh-zap-rays {
+    fill: var(--qh-zap);
+  }
+
+  .qh-zap-core {
+    fill: var(--qh-white);
+  }
+
+  .qh-dust-puffs {
+    fill: var(--qh-dust);
+    stroke: var(--qh-ink);
+    stroke-width: 3;
+  }
+}

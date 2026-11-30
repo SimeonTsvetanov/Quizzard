@@ -27,8 +27,22 @@ function artOf(hero: HeroId): Art {
   return art;
 }
 
-/** Sets a team colour on an element; the art and the ring read it as `--c-hat` / `--c-hatd`. */
-function paintTeam(element: HTMLElement | SVGElement, colour: number): void {
+/**
+ * Returns a hero's read art: the tree every copy is made from. It carries no `style` attribute, so a part
+ * copied from it (the stage's flying sparks) meets the page's CSP; never put it in a page itself.
+ * @param hero - the hero
+ */
+export function heroTemplate(hero: HeroId): SVGSVGElement {
+  return artOf(hero).template;
+}
+
+/**
+ * Sets a team colour on an element; the art, the ring and a name tag's dot read it as `--c-hat` / `--c-hatd`.
+ * @param element - a figure, an actor or an art root
+ * @param colour - the team's colour, 0–11
+ * @throws {@link RangeError} when the colour does not exist
+ */
+export function paintTeam(element: HTMLElement | SVGElement, colour: number): void {
   const { main, dark } = teamColour(colour);
   element.style.setProperty("--c-hat", main);
   element.style.setProperty("--c-hatd", dark);

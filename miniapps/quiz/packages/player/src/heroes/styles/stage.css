@@ -1,0 +1,187 @@
+/* The hero stage (director/stage.ts): podium blocks 1–3 and ground spots 4–5 on a ground strip, the teams'
+   heroes with their name tags, and the caption line under it (the effects: fx.css). Ported from the approved
+   director prototype's page.css: sizes and stacking kept; colours are the stage's tokens (both themes) and
+   the heroes' palette; no borders (a lit edge and a shade instead). The stage's width sets everything: an actor
+   is --h high (200/240 of it wide, about one slot), the box leaves room for a hero thrown over the head of the
+   one on block 1, and its layer is clipped to it, so no flight covers the text around it. Who places the stage
+   sets the container --h is measured in (heroes PLAN §3.4); TS sets --qh-slot (px per place) after measuring. */
+@layer components {
+  /* || Components: hero stage */
+  .qh-stage {
+    --h: min(8.25rem, 16.5cqi);
+    --g: max(1.875rem, calc(var(--h) * 0.26));
+    --qh-slot: calc(var(--h) * 1.5);
+
+    position: relative;
+    block-size: calc(var(--h) * 3.1 + var(--g));
+    overflow: clip;
+  }
+
+  /* An actor's height, read by TS even when nobody stands on the stage. */
+  .qh-gauge {
+    position: absolute;
+    inline-size: 0;
+    block-size: var(--h);
+    visibility: hidden;
+  }
+
+  .qh-ground {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 1;
+    block-size: var(--g);
+    background: var(--qp-well);
+    box-shadow: inset 0 2px 0 var(--qp-edge);
+  }
+
+  /* Blocks and spots are placed and sized by TS (layout()); only their look is here. */
+  .qh-block {
+    position: absolute;
+    inset-block-end: var(--g);
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    border-radius: 10px 10px 0 0;
+    box-shadow: inset 0 6px 0 var(--qh-block-shine), inset 0 -10px 0 var(--qh-block-shade);
+
+    &[data-place="1"] {
+      background: linear-gradient(var(--qh-block-1), var(--qh-block-1-d));
+    }
+
+    &[data-place="2"] {
+      background: linear-gradient(var(--qh-block-2), var(--qh-block-2-d));
+    }
+
+    &[data-place="3"] {
+      background: linear-gradient(var(--qh-block-3), var(--qh-block-3-d));
+    }
+
+    & b {
+      margin-block-end: 3px;
+      color: var(--qh-block-ink);
+      font-size: max(13px, calc(var(--h) * 0.16));
+      font-weight: 800;
+      line-height: 1;
+    }
+  }
+
+  .qh-spot {
+    position: absolute;
+    inset-block-end: 0;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    block-size: var(--g);
+
+    /* The mark on the ground where the place is. */
+    &::before {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline: 12%;
+      block-size: 4px;
+      border-radius: 0 0 4px 4px;
+      background: var(--qp-edge);
+      content: "";
+    }
+
+    & b {
+      margin-block-end: 2px;
+      color: var(--qp-dim);
+      font-size: max(11px, calc(var(--h) * 0.11));
+      font-weight: 800;
+      line-height: 1;
+    }
+  }
+
+  /* A team on the stage: actor (moved by TS) > face (which way it looks) > the ring and the hero's art. */
+  .qh-actor {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: 0;
+    z-index: 10;
+    inline-size: calc(var(--h) * 200 / 240);
+    block-size: var(--h);
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  .qh-face {
+    position: relative;
+    inline-size: 100%;
+    block-size: 100%;
+
+    /* After the ring in the DOM and positioned like it, so the hero stands over the ring. */
+    & .ch {
+      position: relative;
+      inline-size: 100%;
+      block-size: 100%;
+      filter: drop-shadow(0 0 1.2px var(--qh-halo)) drop-shadow(0 0 1.2px var(--qh-halo));
+    }
+
+    /* The ring marks where a hero stands: it goes with the name tag while the hero flies or fights (the
+       art's own shadow does the rest), never left floating under a hero in the air. */
+    .qh-notag & .qh-ring {
+      visibility: hidden;
+    }
+  }
+
+  /* The team's name under its hero, with a dot in its colour; hidden while it flies or fights. */
+  .qh-tag {
+    position: absolute;
+    inset-block-start: calc(100% - var(--h) * 0.05 + 2px);
+    inset-inline-start: 50%;
+    max-inline-size: calc(var(--qh-slot) - 4px);
+    overflow: hidden;
+    padding: 1px 7px 1px 5px;
+    border-radius: 999px;
+    background: var(--quiz-stage-sheet);
+    box-shadow: var(--quiz-stage-lift);
+    color: var(--qp-ink);
+    font-size: max(9px, calc(var(--h) * 0.082));
+    font-weight: 700;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: opacity 200ms var(--qp-ease);
+    translate: -50% 0;
+
+    & i {
+      display: inline-block;
+      inline-size: 0.62em;
+      block-size: 0.62em;
+      margin-inline-end: 4px;
+      border-radius: 50%;
+      background: var(--c-hat);
+      vertical-align: 0.04em;
+    }
+
+    .qh-notag & {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  /* While a hero casts, its own sparks hide: copies of them fly to the victim (director/fx.ts). */
+  .qh-quiet .ch-fx-spark {
+    visibility: hidden;
+  }
+
+  /* || Components: hero stage caption — two lines reserved from the start, so a caption never moves the page. */
+  .qh-caption {
+    min-block-size: 3em;
+    margin: 0;
+    color: var(--qp-ink);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    & b {
+      color: var(--qp-gold);
+    }
+  }
+}

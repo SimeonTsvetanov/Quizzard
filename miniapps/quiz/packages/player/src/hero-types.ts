@@ -2,6 +2,9 @@
 // module the two sides share (heroes PLAN §1.1): main code imports nothing else of heroes/ except types,
 // and gets the heroes' code only as a HeroesApi handed to it (PlayerOptions.heroes, hero-cast.ts).
 
+/** A language the player (and its heroes) speaks. */
+export type Lang = "en" | "bg";
+
 /** The seven heroes a team can have, in catalogue order (the order new teams get them). */
 export type HeroId = "wizard" | "banana-nerd" | "banana-grump" | "banana-goof" | "alien" | "duck" | "unicorn";
 

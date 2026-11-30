@@ -1,11 +1,12 @@
 // The player's own translator: the exported page has no shell and no i18n library. Resolves keys,
 // `_one`/`_other` plurals and `{{placeholders}}` like the creator's (every text goes into the page
 // as text, so nothing is escaped).
+import type { Lang } from "../hero-types.ts";
 import { bg } from "./bg.ts";
 import { en, type Messages } from "./en.ts";
 
-/** A language the player speaks. */
-export type Lang = "en" | "bg";
+// The heroes speak the same languages and cannot import i18n/ (their own words live in heroes/words/).
+export type { Lang } from "../hero-types.ts";
 
 /** Dotted paths of every text in a dictionary, e.g. `"error.NAMES_EMPTY"`. */
 type Paths<T, Prefix extends string = ""> = {

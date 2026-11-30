@@ -63,6 +63,7 @@ not until the review after H-04, and the lint test now holds them too):
 | `heroes/director/schedule-steps.ts` | one function per step kind (enter, travel, takeover, thrown, land, bump, getup, fist, step-in, exit) |
 | `heroes/director/captions.ts` | caption ops as keys + values (no text), the merge pass (dwell 900, lag 350, max two) (pure) |
 | `heroes/director/stage.ts` | `createHeroStage`: blocks/spots, actors ONLY for teams on stage or entering/leaving (≤ 5 + movers, not 12 × ~300 nodes per copy), `layout`, `snap`, `applyOrder`, `settleSoft`, `run`/`end`/`skip`, tail; `data-scene` = `run`/`done`, `data-skipped` when skipped, `data-ops` = ops played |
+| `heroes/director/stage-{actors,ops}.ts` | (H-05 split, 300-line rule) actors + hard/soft settle; one op on the DOM + captions |
 | `heroes/resolve.ts` | `heroOf(team, index)`: a team without a known `hero` / valid `colour` (older host build, hand-made state) → `HERO_IDS[index % 7]`, colour `index` — never throws |
 | `heroes/director/motion.ts` | `moveFrames`, `arcFrames` (flight clears every head), `startMove` (WAAPI), layout-px geometry |
 | `heroes/director/fx.ts` | bonk burst, zap, dust, magic projectiles (cloned sparks / the unicorn's horn) built with `svg()`; colours by class |
@@ -72,7 +73,7 @@ not until the review after H-04, and the lint test now holds them too):
 | `heroes/scenes/teams.ts` | figures beside team names, wave on add / rename, the host's hero button |
 | `heroes/picker.ts` | the 7 heroes as buttons with `aria-pressed` in a labelled `role="group"` (roving tabindex: arrows move focus, Enter/Space choose) |
 | `heroes/words/{en,bg,fill}.ts` | hero names, captions, picker texts; `{{x}}` fill + plural (a small copy in the IIFE, counted in the budget) |
-| `heroes/styles/{index,palette,rig,paint,pack,stage,figure,picker}.css` | see 1.4; `stage.css` also ports the director's `page.css` (blocks, tags, caption, fx, confetti) |
+| `heroes/styles/{index,palette,rig,paint,pack,stage,fx,figure,picker}.css` | see 1.4; `stage.css` + `fx.css` port the director's `page.css` (blocks, tags, caption; effects) — confetti with the ceremony (H-09) |
 
 ### 1.3 SVG art without HTML sinks
 `art/markup.ts` reads only: elements `svg g path circle ellipse rect`, double-quoted attributes, no text, no
@@ -311,12 +312,12 @@ Heroes (`heroes/words`):
 | scene.row | Everyone is here. Waiting for the first points. | Всички са тук. Чакаме първите точки. |
 | scene.standings | Standings: {{list}} | Класиране: {{list}} |
 | live.after | After {{round}}: {{list}} | След {{round}}: {{list}} |
-| place_1…5 | 1st place … 5th place | 1-во място · 2-ро място · 3-то място · 4-то място · 5-о място |
+| place (`{{nth}}` = ordinal, H-05) | 1st place … 5th place | 1-во място · 2-ро място · 3-то място · 4-то място · 5-о място |
 | gained | +{{n}} | +{{n}} |
 | ceremony.win / clap / grumpy / sulk | {{a}} win the cup / {{a}} applaud / {{a}} clap sourly / and {{a}} sulk | {{a}} печели купата / {{a}} ръкопляска / {{a}} пляска кисело / а {{a}} се цупи |
 | ceremony.line | Award ceremony! {{parts}}. | Награждаване! {{parts}}. |
 | ceremony.share | {{list}} share the win | {{list}} делят победата |
-| tie.standoff / tie.won | {{list}} are level: fists up! / {{a}} win the tiebreak | {{list}} са наравно: юмруците горе! / {{a}} печели бараж |
+| tie.standoff / tie.won | {{list}} are level: fists up! / {{a}} win the tiebreak | {{list}} са наравно: юмруците горе! / {{a}} печели баража |
 | picker.title / button / current | Choose a hero / Hero of {{team}}: {{hero}}. Change / chosen | Избери герой / Героят на {{team}}: {{hero}}. Смени / избран |
 A test holds `bg` to `en` (same keys) like `test/relang.test.ts`; Moni reads the BG lines at the gate.
 
