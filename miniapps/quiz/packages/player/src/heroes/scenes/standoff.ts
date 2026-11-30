@@ -8,7 +8,7 @@ import type { HeroGame, HeroMode, SceneHeroes } from "../../hero-types.ts";
 import { h } from "../../render/h.ts";
 import { type Figure, createFigure } from "../rig/figure.ts";
 import { type AnimationName, play, prefersReducedMotion, stopAnimation } from "../rig/play.ts";
-import { heroOf } from "../resolve.ts";
+import { heroOf } from "../../game/cast.ts";
 import { fitDown, overflows } from "./fit.ts";
 import { createTimers, sceneStart } from "./start.ts";
 

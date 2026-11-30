@@ -20,7 +20,7 @@ import { createStage } from "./stage.ts";
 export interface Panel {
   readonly element: HTMLElement;
   update(state: GameState): void;
-  /** Draws the game on show again (the heroes' code arrived): both previews and the screen's controls. */
+  /** Draws the game on show again (the heroes' code arrived): both previews, the screen's controls and the scores table. */
   redraw(): void;
   destroy(): void;
 }
@@ -120,9 +120,11 @@ export function createPanel(env: PlayEnv, commands: Commands): Panel {
     controls.element, scores.element);
   // The way through the game is the player's own control bar: the player puts it under this part (player.ts).
   const element = h("div", { class: "qp-panel", "data-panel": "" }, body);
+  let shown: GameState | null = null;
   return {
     element,
     update(state) {
+      shown = state;
       const upcoming = peekNext(state);
       now.show(state);
       next.show(upcoming);
@@ -140,6 +142,8 @@ export function createPanel(env: PlayEnv, commands: Commands): Panel {
       now.redraw();
       next.redraw();
       controls.redraw();
+      // The scores table's heads (its key holds the heroes' arrival).
+      if (shown) scores.update(shown);
     },
     destroy() {
       now.destroy();

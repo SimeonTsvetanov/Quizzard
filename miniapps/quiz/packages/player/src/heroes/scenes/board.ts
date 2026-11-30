@@ -6,7 +6,7 @@
 // that arrived, a resize — starts nothing. The stage's status line then reads the standings out.
 import type { BoardHeroes, BoardHeroesOptions } from "../../hero-types.ts";
 import { type StageTeam, createHeroStage } from "../director/stage.ts";
-import { heroOf } from "../resolve.ts";
+import { heroOf } from "../../game/cast.ts";
 import { fill, textOf, wordsOf } from "../words/fill.ts";
 import { fitBoard, placeBoard, statusLine } from "./board-layout.ts";
 import { type BoardScene, boardAnnouncement, boardPlaces, boardScene } from "./board-plan.ts";

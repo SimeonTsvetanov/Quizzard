@@ -7,6 +7,7 @@ import { standings } from "../game/scores.ts";
 import type { GameState } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import type { PlayEnv } from "../views/context.ts";
+import { heroHead, heroesKey } from "../views/heroes.ts";
 import { pillButton, scoreDigest } from "../views/parts.ts";
 import { BREAK_STEPS, answerList, fitRecap, recapRound } from "../views/recap.ts";
 
@@ -18,14 +19,21 @@ export interface Curtain {
   layout(): void;
 }
 
-/** The standings so far: place, name, points — or nothing before anyone has a point. */
+/**
+ * The standings so far: place and the hero's head, name, points — or nothing before anyone has a point. The head
+ * goes with the place, not into the name: twelve rows in two columns leave a name almost no room on a wide stage,
+ * and there the head (whole) is what tells the teams apart.
+ */
 function standingsCard(env: PlayEnv, state: GameState): HTMLElement | null {
   const lines = standings(state);
   if (!lines.some((line) => line.total > 0)) return null;
-  const rows = lines.map((line) => h("li", { class: "qp-break-team", "data-break-team": line.team.id },
-    h("span", { class: "qp-break-rank" }, h("span", { class: "qp-visually-hidden" }, env.t("board.place", { n: line.rank })), h("span", { "aria-hidden": "true" }, String(line.rank))),
-    h("span", { class: "qp-break-name" }, line.team.name),
-    h("span", { class: "qp-break-points" }, env.number(line.total))));
+  const rows = lines.map((line) => {
+    const head = heroHead(env, state, state.teams.findIndex((team) => team.id === line.team.id));
+    return h("li", { class: "qp-break-team", "data-break-team": line.team.id },
+      h("span", { class: "qp-break-rank" }, h("span", { class: "qp-visually-hidden" }, env.t("board.place", { n: line.rank })), h("span", { "aria-hidden": "true" }, String(line.rank)), ...(head ? [head] : [])),
+      h("span", { class: "qp-break-name" }, line.team.name),
+      h("span", { class: "qp-break-points" }, env.number(line.total)));
+  });
   const list = h("ol", { class: "qp-break-teams", ...(rows.length > 6 ? { "data-split": "" } : {}) }, ...rows);
   list.style.setProperty("--qp-break-rows", String(Math.max(1, rows.length > 6 ? Math.ceil(rows.length / 2) : rows.length)));
   return h("section", { class: "qp-break-card", "data-break-standings": "" }, h("h2", { class: "qp-recap-title" }, env.t("board.title")), list);
@@ -72,8 +80,8 @@ export function createCurtain(env: PlayEnv, canEdit: boolean): Curtain {
         drawn = { key: "black", time: element, sub: element };
         return;
       }
-      // Drawn again only when what it lists changes; the countdown is one text.
-      const key = `break:${String(state.index)}:${scoreDigest(state)}`;
+      // Drawn again only when what it lists changes (or the heroes come or go); the countdown is one text.
+      const key = `break:${String(state.index)}:${scoreDigest(state)}:${heroesKey(env, state)}`;
       if (drawn?.key !== key) {
         const focused = element.contains(document.activeElement);
         const parts = breakParts(env, state, canEdit);

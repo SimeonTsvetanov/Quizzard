@@ -2,6 +2,7 @@ import { standings, type Standing } from "../game/scores.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
 import type { PlayEnv, ViewEntry } from "./context.ts";
+import { heroHead } from "./heroes.ts";
 import { heading, kicker, scoreDigest, shareRows, viewRoot } from "./parts.ts";
 
 /** From more teams than this the board has two columns on a wide stage. */
@@ -17,13 +18,13 @@ function movement(env: PlayEnv, moved: number): HTMLElement {
   return mark;
 }
 
-/** One line of the board: place, name, a bar as long as its share of the leader's points, the total. */
-function boardRow(env: PlayEnv, line: Standing, index: number, most: number): HTMLElement {
+/** One line of the board: place, the hero's head (or `null`) and name, a bar as long as its share of the leader's points, the total. */
+function boardRow(env: PlayEnv, line: Standing, index: number, most: number, head: HTMLElement | null): HTMLElement {
   const bar = h("span", { class: "qp-board-bar", "aria-hidden": "true" }, h("span", { class: "qp-board-fill" }));
   bar.style.setProperty("--qp-share", String(most > 0 ? line.total / most : 0));
   const row = h("li", { class: "qp-board-row", "data-rank": String(line.rank), "data-board-team": line.team.id },
     h("span", { class: "qp-board-rank" }, h("span", { class: "qp-visually-hidden" }, env.t("board.place", { n: line.rank })), h("span", { "aria-hidden": "true" }, String(line.rank))),
-    h("span", { class: "qp-board-name" }, line.team.name),
+    h("span", { class: "qp-board-name" }, ...(head ? [head] : []), line.team.name),
     bar,
     h("span", { class: "qp-board-gain" }, line.gained > 0 ? `+${env.number(line.gained)}` : ""),
     h("span", { class: "qp-board-total", "data-board-total": "" }, env.number(line.total)),
@@ -41,7 +42,8 @@ export const boardView: ViewEntry = {
     const { env, state, round } = context;
     const lines = standings(state, round?.id);
     const most = Math.max(0, ...lines.map((line) => line.total));
-    const list = h("ol", { class: "qp-board-rows" }, ...lines.map((line, index) => boardRow(env, line, index, most)));
+    const headOf = (line: Standing): HTMLElement | null => heroHead(env, state, state.teams.findIndex((team) => team.id === line.team.id));
+    const list = h("ol", { class: "qp-board-rows" }, ...lines.map((line, index) => boardRow(env, line, index, most, headOf(line))));
     shareRows(list, lines.length, SPLIT_ABOVE);
     const head = h("header", { class: "qp-view-head" }, kicker(round ? env.t("board.after", { round: round.name }) : ""), heading(env.t("board.title")));
     // Before anyone has a point there is no order to show: no places, no bars — the teams and one line that says so.

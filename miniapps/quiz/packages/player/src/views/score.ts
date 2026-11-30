@@ -4,6 +4,7 @@ import { MAX_SCORE, type GameState, type Team } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { pointsText } from "../render/slide.ts";
 import type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "./context.ts";
+import { heroHead, hopHead } from "./heroes.ts";
 import { heading, kicker, roundLine, shareRows, stepper, teamDigest, viewRoot, type Stepper } from "./parts.ts";
 import { answerList, breakRow, fitRecap } from "./recap.ts";
 import { type EntryWords, roundStages } from "./special.ts";
@@ -23,13 +24,18 @@ function entryWords(env: PlayEnv, round: Round, team: string): EntryWords {
 }
 
 /**
- * A team's line: name, this round's points (a stepper for the host) and the total so far. A round that
- * is entered as something else than points (the Safe's digits) shows the points the entry gives beside it.
+ * A team's line: its hero's head and name, this round's points (a stepper for the host) and the total so far.
+ * A round that is entered as something else than points (the Safe's digits) shows the points the entry gives
+ * beside it. On the live stage the head hops when the team's points go up (heroes PLAN §3.7).
  */
-function scoreRow(env: PlayEnv, state: GameState, round: Round, team: Team, isEditable: boolean): ScoreRow {
+function scoreRow({ env, state, isLive }: ViewContext, round: Round, team: Team, index: number, isEditable: boolean): ScoreRow {
   const entry = scoreEntryOf(round);
   const toShown = (points: number): number => (entry ? entry.fromPoints(round, points) : points);
-  const name = h("span", { class: "qp-score-name" }, team.name);
+  const head = heroHead(env, state, index);
+  // The name is a text node of its own: a rename changes it and leaves the head beside it.
+  const label = document.createTextNode(team.name);
+  const name = h("span", { class: "qp-score-name" }, ...(head ? [head] : []), label);
+  let last = roundScore(state, round.id, team.id);
   const total = h("span", { class: "qp-score-total", "data-score-total": team.id });
   const shown = h("span", { class: "qp-score-value", "data-score-value": team.id });
   const gives = h("span", { class: "qp-score-gives", "data-score-gives": team.id });
@@ -46,7 +52,9 @@ function scoreRow(env: PlayEnv, state: GameState, round: Round, team: Team, isEd
   }
   const sync = (next: GameState): void => {
     const points = roundScore(next, round.id, team.id);
-    name.textContent = next.teams.find((candidate) => candidate.id === team.id)?.name ?? team.name;
+    label.data = next.teams.find((candidate) => candidate.id === team.id)?.name ?? team.name;
+    if (isLive && points > last) hopHead(head);
+    last = points;
     shown.textContent = env.number(points);
     total.textContent = env.number(roundsTotal(next, team.id, round.id));
     const extra = entry ? points - entry.fromPoints(round, points) : 0;
@@ -60,9 +68,10 @@ function scoreRow(env: PlayEnv, state: GameState, round: Round, team: Team, isEd
 }
 
 /** The table of teams with its column heads. */
-function scoreTable({ env, state, round }: ViewContext, isEditable: boolean): DrawnView {
+function scoreTable(context: ViewContext, isEditable: boolean): DrawnView {
+  const { env, state, round } = context;
   if (!round) return { element: h("div") };
-  const rows = state.teams.map((team) => scoreRow(env, state, round, team, isEditable));
+  const rows = state.teams.map((team, index) => scoreRow(context, round, team, index, isEditable));
   const head = h("div", { class: "qp-score-head", "aria-hidden": "true" }, h("span", {}, ""), h("span", {}, env.t("score.round")), h("span", {}, env.t("score.total")));
   const list = h("ol", { class: "qp-score-rows" }, ...rows.map((row) => row.element));
   const element = h("div", { class: "qp-score-table", ...(isEditable ? { "data-editable": "" } : {}) }, head, list);

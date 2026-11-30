@@ -7,7 +7,7 @@ import type { HeroTeam, TeamsHeroes, TeamsHeroesOptions } from "../../hero-types
 import { h, releaseAfterPointer } from "../../render/h.ts";
 import { HEROES_MARK } from "../mark.ts";
 import { createPicker } from "../picker.ts";
-import { heroOf, type TeamHero } from "../resolve.ts";
+import { heroOf, type TeamHero } from "../../game/cast.ts";
 import { createFigure, type Figure } from "../rig/figure.ts";
 import { stopAnimation } from "../rig/play.ts";
 import type { HeroWords } from "../words/en.ts";

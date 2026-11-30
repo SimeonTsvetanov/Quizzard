@@ -64,7 +64,7 @@ not until the review after H-04, and the lint test now holds them too):
 | `heroes/director/captions.ts` | caption ops as keys + values (no text), the merge pass (dwell 900, lag 350, max two) (pure) |
 | `heroes/director/stage.ts` | `createHeroStage`: blocks/spots, actors ONLY for teams on stage or entering/leaving (≤ 5 + movers, not 12 × ~300 nodes per copy), `layout`, `snap`, `applyOrder`, `settleSoft`, `run`/`end`/`skip`, tail; `data-scene` = `run`/`done`, `data-skipped` when skipped, `data-ops` = ops played |
 | `heroes/director/stage-{actors,ops}.ts` | (H-05 split, 300-line rule) actors + hard/soft settle; one op on the DOM + captions |
-| `heroes/resolve.ts` | `heroOf(team, index)`: a team without a known `hero` / valid `colour` (older host build, hand-made state) → `HERO_IDS[index % 7]`, colour `index` — never throws |
+| `heroes/resolve.ts` | `heroOf(team, index)`: a team without a known `hero` / valid `colour` (older host build, hand-made state) → `HERO_IDS[index % 7]`, colour `index` — never throws (H-10: moved to `game/cast.ts`, the small heads need it on the main side) |
 | `heroes/director/motion.ts` | `moveFrames`, `arcFrames` (flight clears every head), `startMove` (WAAPI), layout-px geometry |
 | `heroes/director/fx.ts` | bonk burst, zap, dust, magic projectiles (cloned sparks / the unicorn's horn) built with `svg()`; colours by class |
 | `heroes/scenes/board.ts` | the board scene: entrance / change / empty row, `+N` badges, caption + live summary |
@@ -295,6 +295,9 @@ rows, the S scoreboard dialog, the break's standings card; small figures in the 
 extra: when a team's points go up on a live stage its head hops once (400 ms transform; none under reduced
 motion). Never: title, rules, question, answers, pyramid, Safe, the cue, the black screen, the menu, the creator
 (thumbnails, preview, print), the slide renderer (`render/` stays hero-free), and nothing animated in previews.
+(H-10, DECISIONS) The heads are made on the main side from the heroes' own `figure()` (`views/heroes.ts` `heroHead`,
+`styles/heads.css`: one crop for all seven in a disc of the team colour), so the heroes block (75 bytes left) does not grow;
+the break's standings carry the head after the place and leave it out in a row under 7em (12 teams, two columns, wide).
 
 ### 3.8 Themes and shapes
 Both stage themes through tokens (ink, chip, gold, medal on `light-dark`); halo only on the dark sky. Checked at

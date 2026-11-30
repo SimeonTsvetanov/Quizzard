@@ -48,7 +48,8 @@ function recorder(): { readonly views: Registry<ViewEntry>; readonly drawings: D
   return { views, drawings };
 }
 
-const api: HeroesApi = { figure: () => { throw new Error("not drawn here"); }, teams: () => { throw new Error("not drawn here"); }, scene: () => undefined };
+// A figure is drawn by the panel's scores card (a head per team, H-10); the teams list is not drawn here.
+const api: HeroesApi = { figure: () => ({ element: document.createElement("span"), setMode: () => undefined, wave: () => Promise.resolve() }), teams: () => { throw new Error("not drawn here"); }, scene: () => undefined };
 const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 0); });
 
 /** An env whose every screen is the recording view; `cast` = the heroes (none when left out). */

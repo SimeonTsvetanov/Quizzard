@@ -363,6 +363,8 @@
   border-radius: calc(var(--qp-break-row) * 0.3);
   background: var(--qp-chip);
   box-shadow: var(--qp-lift);
+  /* A row too short for its hero's head beside the place leaves the head out (styles/heads.css). */
+  container-type: inline-size;
 }
 
 .qp-break-rank {
@@ -371,6 +373,13 @@
   font-family: var(--qp-display);
   font-variant-numeric: tabular-nums;
   text-align: center;
+  /* The place and its hero's head (styles/heads.css) stay on one line. */
+  white-space: nowrap;
+
+  /* With the head, a short row gives way in the name, never under the head (min-width would let the place shrink). */
+  &:has(> .qp-head) {
+    min-width: min-content;
+  }
 }
 
 .qp-break-name {

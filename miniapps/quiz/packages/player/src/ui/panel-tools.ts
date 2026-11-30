@@ -5,6 +5,7 @@ import { roundIds } from "../game/scores.ts";
 import { BREAK_MINUTES } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import type { PlayEnv } from "../views/context.ts";
+import { heroesKey } from "../views/heroes.ts";
 import { barButton, setFace } from "./bar.ts";
 import type { Commands } from "./commands.ts";
 import type { PanelCard } from "./panel-media.ts";
@@ -74,8 +75,8 @@ export function createBreakCard(env: PlayEnv, commands: Commands): PanelCard {
 }
 
 /**
- * Creates the scores card: the table is built again when the teams or the rounds change, and
- * brought up to date otherwise — a field the host is typing in keeps what is typed.
+ * Creates the scores card: the table is built again when the teams (their names, heroes), the rounds or
+ * the heroes' switch and arrival change, and brought up to date otherwise — a field the host is typing in keeps what is typed.
  * @param env - the game's fixed parts
  */
 export function createScoresCard(env: PlayEnv): PanelCard {
@@ -85,7 +86,7 @@ export function createScoresCard(env: PlayEnv): PanelCard {
   return {
     element,
     update(state) {
-      const key = JSON.stringify([state.teams.map((team) => [team.id, team.name]), roundIds(state)]);
+      const key = JSON.stringify([state.teams.map((team) => [team.id, team.name, team.hero, team.colour]), roundIds(state), heroesKey(env, state)]);
       element.hidden = state.teams.length === 0;
       if (drawn?.key === key) {
         drawn.board.sync(state);

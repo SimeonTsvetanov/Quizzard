@@ -76,7 +76,7 @@ describe("the heroes' lint boundary", () => {
 
   it("lets main code import the heroes' types but never their code", async () => {
     expect(await broken(`${PLAYER}/views/board.ts`, 'import { heroes } from "../heroes/index.ts";\nexport const y = heroes;')).toEqual(["@typescript-eslint/no-restricted-imports"]);
-    expect(await broken(`${PLAYER}/player.ts`, 'import { heroOf } from "./heroes/resolve.ts";\nexport const y = heroOf;')).toEqual(["@typescript-eslint/no-restricted-imports"]);
+    expect(await broken(`${PLAYER}/player.ts`, 'import { HEROES } from "./heroes/catalogue.ts";\nexport const y = HEROES;')).toEqual(["@typescript-eslint/no-restricted-imports"]);
     expect(await broken(`${PLAYER}/views/board.ts`, 'import type { Figure } from "../heroes/rig/figure.ts";\nimport { createCast } from "../hero-cast.ts";\nimport type { HeroesApi } from "../hero-types.ts";\nexport type Y = Figure | HeroesApi;\nexport const z = createCast;')).toEqual([]);
   });
 

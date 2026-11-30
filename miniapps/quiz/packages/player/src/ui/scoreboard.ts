@@ -5,6 +5,7 @@ import { roundIds, roundScore, total } from "../game/scores.ts";
 import { MAX_SCORE, type GameState } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import type { PlayEnv } from "../views/context.ts";
+import { heroHead } from "../views/heroes.ts";
 
 /** The table and how to bring it up to date. */
 export interface Scoreboard {
@@ -40,10 +41,13 @@ export function createScoreboard(env: PlayEnv, state: GameState): Scoreboard {
   const head = h("tr", {}, h("th", { scope: "col" }, env.t("scores.team")),
     ...rounds.map((round) => h("th", { scope: "col", title: round.name }, String(round.number))),
     h("th", { scope: "col" }, env.t("score.total")));
-  const rows = state.teams.map((team) => h("tr", { "data-table-team": team.id },
-    h("th", { scope: "row" }, team.name),
-    ...rounds.map((round) => h("td", {}, cell(env, state, team.id, round.roundId, env.t("scores.cell", { team: team.name, round: round.name })))),
-    h("td", { class: "qp-table-total", "data-table-total": team.id }, env.number(total(state, team.id)))));
+  const rows = state.teams.map((team, index) => {
+    const head = heroHead(env, state, index);
+    return h("tr", { "data-table-team": team.id },
+      h("th", { scope: "row" }, ...(head ? [head] : []), team.name),
+      ...rounds.map((round) => h("td", {}, cell(env, state, team.id, round.roundId, env.t("scores.cell", { team: team.name, round: round.name })))),
+      h("td", { class: "qp-table-total", "data-table-total": team.id }, env.number(total(state, team.id))));
+  });
   const table = h("table", { class: "qp-table" }, h("thead", {}, head), h("tbody", {}, ...rows));
   return {
     element: h("div", { class: "qp-table-box", tabindex: "0", role: "group", "aria-label": env.t("scores.title") }, table),

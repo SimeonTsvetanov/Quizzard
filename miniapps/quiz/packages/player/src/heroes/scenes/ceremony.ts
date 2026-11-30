@@ -13,7 +13,7 @@ import { showCaption } from "../director/stage-ops.ts";
 import { HEROES_MARK } from "../mark.ts";
 import { type Figure, createFigure } from "../rig/figure.ts";
 import { play, prefersReducedMotion, stopAnimation } from "../rig/play.ts";
-import { heroOf } from "../resolve.ts";
+import { heroOf } from "../../game/cast.ts";
 import { type Confetti, type Trophy, createConfetti, popTrophy, standingTrophy, trophyIn } from "./ceremony-fx.ts";
 import { type CeremonyRole, ceremonyCaption, ceremonyRoles } from "./ceremony-plan.ts";
 import { SLACK, fitDown, overflows } from "./fit.ts";

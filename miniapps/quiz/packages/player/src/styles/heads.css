@@ -1,0 +1,42 @@
+/* A team's hero head before its name in the lists with numbers: score entry, the board's rows, the scores
+   table (S, the host panel) and, after the place, the break's standings (views/heroes.ts `heroHead`; heroes
+   PLAN §3.7). */
+
+/* || Hero head: the heroes' own figure, still, cropped to its head — the art's 150-unit square from (20, 40)
+   of its 200 × 240 box, one crop for all seven (each face fits it) — in a disc of the team's colour, which
+   tells two teams with the same hero apart. It sits in the name's line: the names cut long text with
+   `overflow: hidden`, so the block margins are the room its hop rises into (views/heroes.ts `hopHead`). */
+.qp-head {
+  position: relative;
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  margin-block: 0.1em;
+  margin-inline-end: 0.35em;
+  overflow: hidden;
+  border-radius: 50%;
+  vertical-align: middle;
+
+  /* The figure: 240 / 150 of the disc high (its width follows from its own aspect ratio), moved up and left
+     by the crop's corner; its background is the disc, in the colour the figure carries (`--c-hat`). */
+  & > * {
+    --qh-size: 160%;
+
+    position: absolute;
+    top: -26.667%;
+    left: -13.333%;
+    background: var(--c-hat);
+  }
+
+  /* The break's standings put it after the place (ui/curtain.ts), where the name's cut cannot reach it. Twelve
+     rows in two columns on a wide stage have little room for a name and none for a head beside it: under 7em of
+     row (its content box; place, head, gaps and points take about 6em) the head is left out, and the row shows
+     its place, name and points as without heroes. */
+  .qp-break-rank > & {
+    margin-inline: 0.3em 0;
+
+    @container (width < 7em) {
+      display: none;
+    }
+  }
+}
