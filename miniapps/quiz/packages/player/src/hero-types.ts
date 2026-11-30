@@ -85,6 +85,40 @@ export interface TeamsHeroes {
   destroy(): void;
 }
 
+/** One line of the standings after a round, as the heroes get it (the player's `Standing`). */
+export interface HeroStanding {
+  readonly team: HeroTeam;
+  /** Points up to and including the round. */
+  readonly total: number;
+  /** Place from 1; teams level on points share it. */
+  readonly rank: number;
+  /** Points of the round alone (so `total - gained` is the total before it). */
+  readonly gained: number;
+}
+
+/** What the heroes of the board after a round are drawn from (heroes PLAN §3.4). */
+export interface BoardHeroesOptions {
+  readonly lang: Lang;
+  readonly mode: HeroMode;
+  /** The game's teams in the order they were entered (their heroes; the row before the first points). */
+  readonly teams: readonly HeroTeam[];
+  /** The standings after the round, best first (the order on the stage). */
+  readonly lines: readonly HeroStanding[];
+  /** The round the board follows: its id seeds the scene, its name opens the announcement. */
+  readonly round?: { readonly id: string; readonly name: string } | undefined;
+  /** The view's root and its list of standings (in the root): the heroes put their stage beside the list. */
+  readonly root: HTMLElement;
+  readonly list: HTMLElement;
+}
+
+/** The heroes of one drawn board: the view hands its layout and its end on to them. */
+export interface BoardHeroes {
+  /** Fits the board to the stage (the list and the head get smaller until nothing overlaps); the second call starts the scene. */
+  layout(): void;
+  /** Stops the scene, its timers and animations. */
+  destroy(): void;
+}
+
 /** The heroes' code, as main code gets it: grows with the scenes (heroes PLAN §5). */
 export interface HeroesApi {
   /**
@@ -94,6 +128,8 @@ export interface HeroesApi {
   figure(options: FigureOptions): HeroFigure;
   /** Creates the heroes of a teams list: figures beside the names, the host's picker, waves (heroes PLAN §3.3). */
   teams(options: TeamsHeroesOptions): TeamsHeroes;
+  /** Puts the hero stage on the board after a round and plays its scene once in `play` mode (heroes PLAN §3.4). */
+  board(options: BoardHeroesOptions): BoardHeroes;
 }
 
 /** How a player gets the heroes: here already (the exported page) or loaded on first need (the app's lazy chunk). */

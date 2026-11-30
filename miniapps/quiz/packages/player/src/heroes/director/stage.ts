@@ -4,7 +4,7 @@
 // different width skips the running scene to its end (`data-skipped`), so nothing is ever drawn at a stale
 // scale. A scene that ends by itself leaves its reactions playing (the tail) before everybody goes idle;
 // skip() and reduced motion show the end at once. The stage's state for tests and e2e: `data-scene` = run |
-// done, `data-skipped` when a scene was cut short, `data-ops` = operations played.
+// done, `data-skipped` when a scene was cut short, `data-ops` = operations played of `data-ops-planned`.
 import type { Lang } from "../../hero-types.ts";
 import { h } from "../../render/h.ts";
 import { HEROES } from "../catalogue.ts";
@@ -174,6 +174,7 @@ function start(director: Director, scene: Scene): void {
   state.shown = [...plan.next];
   mark(state, "run", false);
   state.element.dataset["ops"] = "0";
+  state.element.dataset["opsPlanned"] = String(played.ops.length);
   for (const op of played.ops) {
     later(director, op.t / rate, () => {
       if (director.running !== scene && director.tail !== scene) return;

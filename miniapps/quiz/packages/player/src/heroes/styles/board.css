@@ -1,0 +1,133 @@
+/* The board after a round with its heroes (scenes/board.ts, heroes PLAN §3.4): one grid holds the hero stage, its
+   caption and the list of standings. Up to eight teams (`side`) the stage and caption stand left of the list,
+   which keeps one column; from nine (`top`) the stage and caption stand over the list, which keeps the board's
+   two columns; on an upright stage everything is one column. Sizes are canvas px (the canvas is scaled as a
+   whole, and a wide canvas is at least 900 high, a phone on its side included), and the stage's size depends on
+   the width of its pane only: the board's fit (`--qh-fit`, set by TS) draws the head and the list smaller,
+   never the stage, whose width a running scene is measured against. */
+@layer components {
+  /* || Components: board with heroes */
+  .qp-board[data-heroes] {
+    --qh-fit: 1;
+
+    & > .qp-view-head {
+      zoom: var(--qh-fit);
+    }
+  }
+
+  .qh-board {
+    display: grid;
+    flex: 1;
+    grid-template-areas: ". list" "stage list" "caption list" ". list";
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 12px 56px;
+    min-block-size: 0;
+
+    & > .qp-board-rows {
+      grid-area: list;
+      zoom: var(--qh-fit);
+    }
+
+    & > .qh-caption {
+      grid-area: caption;
+      font-size: 26px;
+    }
+
+    /* Nine teams and more: the list needs the canvas's width, the stage gives up height. */
+    &[data-layout="top"] {
+      grid-template-areas: "stage caption" "list list";
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 20px 56px;
+
+      & > .qh-caption {
+        align-self: center;
+      }
+    }
+
+    /* Upright: head, stage, caption, list; the stage is bound by the width, the list takes what is left. */
+    [data-shape="tall"] & {
+      grid-template-areas: "stage" "caption" "list";
+      grid-template-rows: auto auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+
+  /* The box the stage stands in: the stage's actors are measured in its width (`cqi`). */
+  .qh-pane {
+    grid-area: stage;
+    min-inline-size: 0;
+    container-type: inline-size;
+
+    & > .qh-stage {
+      --h: min(132px, 16.5cqi);
+    }
+
+    [data-layout="top"] > & > .qh-stage {
+      --h: min(64px, 16.5cqi);
+    }
+
+    [data-shape="tall"] & > .qh-stage {
+      --h: min(132px, 16.5cqi);
+    }
+  }
+
+  /* || Components: board heroes' points — "+3" over a hero that gained points; it pops as the scene starts. */
+  .qh-gain {
+    --qh-turn: 0;
+
+    position: absolute;
+    inset-block-end: calc(100% + 4px);
+    inset-inline-start: 50%;
+    padding: 1px 10px;
+    border-radius: 999px;
+    background: var(--qp-medal);
+    box-shadow: var(--quiz-stage-lift);
+    color: var(--qp-on-medal);
+    font-size: max(12px, calc(var(--h) * 0.14));
+    font-weight: 800;
+    line-height: 1.3;
+    white-space: nowrap;
+    translate: -50% 0;
+
+    [data-waiting] & {
+      visibility: hidden;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      [data-scene="run"] & {
+        animation: ch-gain-pop 420ms var(--qp-ease) both;
+        animation-delay: calc(var(--qh-turn) * 120ms);
+      }
+    }
+  }
+
+  /* `ch-` like every keyframe of the heroes: names are global in the app (tokens.test.ts holds them to it). */
+  @keyframes ch-gain-pop {
+    from {
+      opacity: 0;
+      scale: 0.3;
+    }
+  }
+
+  /* || Components: board heroes' row — before the first points, the first teams side by side on the ground. */
+  .qh-row-line {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: calc(var(--g) - var(--h) * 0.05);
+    z-index: 10;
+    display: flex;
+    justify-content: space-evenly;
+  }
+
+  .qh-row-item {
+    position: relative;
+    inline-size: calc(var(--h) * 200 / 240);
+    block-size: var(--h);
+
+    & > .qh-figure {
+      --qh-size: 100%;
+    }
+  }
+}

@@ -262,6 +262,10 @@ blocks keep their position numbers, the list shows shared ranks.
     list overflows or the head, hero stage, caption and list boxes overlap (`partsOverlap` exported from
     `render/fit.ts`, the slide fit's own test); the hero stage's width never depends on `--qh-fit` (3.2). Nothing
     of the hero stage covers text; flights stay inside the stage box (prototype cap).
+(H-08, DECISIONS) `prev` = totals before the round in the heroes (`total − gained`); the status line is made by the
+heroes beside the live canvas; the heroes' grid holds stage, caption and list (side ≤ 8 / top 9–12, caption beside the
+stage in top); the list beside the stage reuses the upright list (`data-shape="tall"`, unlayered main CSS); no `cqh`:
+a wide canvas is ≥ 900 high, so a phone on its side is laid out as wide.
 
 ### 3.5 Tie
 Each `.qp-tie-card` gets a hero figure at its top, above the name; today's crown keeps its meaning and moves onto

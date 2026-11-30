@@ -2,6 +2,7 @@ import { standings, type Standing } from "../game/scores.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
 import type { PlayEnv, ViewEntry } from "./context.ts";
+import { heroMode, heroesApi } from "./heroes.ts";
 import { heading, kicker, scoreDigest, shareRows, viewRoot } from "./parts.ts";
 
 /** From more teams than this the board has two columns on a wide stage. */
@@ -37,17 +38,18 @@ export const boardView: ViewEntry = {
   id: "board",
   tile: ({ env }) => ({ mark: env.t("board.title"), name: env.t("board.title") }),
   structure: scoreDigest,
-  stage: ({ env, state, round }) => {
+  stage: (context) => {
+    const { env, state, round } = context;
     const lines = standings(state, round?.id);
     const most = Math.max(0, ...lines.map((line) => line.total));
     const list = h("ol", { class: "qp-board-rows" }, ...lines.map((line, index) => boardRow(env, line, index, most)));
     shareRows(list, lines.length, SPLIT_ABOVE);
     const head = h("header", { class: "qp-view-head" }, kicker(round ? env.t("board.after", { round: round.name }) : ""), heading(env.t("board.title")));
     // Before anyone has a point there is no order to show: no places, no bars — the teams and one line that says so.
-    if (most <= 0) {
-      list.setAttribute("data-empty", "");
-      return { element: viewRoot("board", head, h("p", { class: "qp-sub", "data-board-empty": "" }, env.t("board.empty")), list) };
-    }
-    return { element: viewRoot("board", head, list) };
+    const isEmpty = most <= 0;
+    list.toggleAttribute("data-empty", isEmpty);
+    const root = isEmpty ? viewRoot("board", head, h("p", { class: "qp-sub", "data-board-empty": "" }, env.t("board.empty")), list) : viewRoot("board", head, list);
+    // With the heroes, a hero stage beside the list plays the round's change (heroes PLAN §3.4).
+    return { ...heroesApi(context)?.board({ lang: env.lang, mode: heroMode(context), teams: state.teams, lines, round, root, list }), element: root };
   },
 };

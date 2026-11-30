@@ -37,7 +37,7 @@ function isSqueezed(block: HTMLElement): boolean {
 /** How far two boxes cover each other, in pixels; the slack is a hair (rounding, a letter's own overhang). */
 const OVERLAP_SLACK = 2;
 
-/** Whether this browser measures a zoomed element in the page's own pixels, like its unzoomed neighbours (asked once). */
+/** Whether this browser measures a zoomed element in the page's own pixels, like its unzoomed neighbours (asked once per bundle). */
 let standardZoom: boolean | undefined;
 
 /**
@@ -60,13 +60,16 @@ function hasStandardZoom(canvas: HTMLElement): boolean {
 }
 
 /**
- * Whether two parts of the slide lie over each other: a question taller than its place in a grid spills
- * over the options or the timer above it without being cut anywhere (Moni 2026-11-29, a portrait beside
- * a long question), so the parts are compared as boxes, whatever the layout.
+ * Returns whether two of the parts lie over each other, compared as boxes whatever the layout: a question taller
+ * than its place in a grid spills over the options or the timer above it without being cut anywhere (Moni
+ * 2026-11-29, a portrait beside a long question). Parts without a size are left out; a browser that measures
+ * zoomed parts otherwise (see hasStandardZoom) is never asked, and gets `false`.
+ * @param container - where the parts are (the zoom probe is put there for a moment)
+ * @param parts - the parts to compare (the slide's blocks, the board's head, hero stage, caption and list)
  */
-function isOverlapping(canvas: HTMLElement): boolean {
-  if (!hasStandardZoom(canvas)) return false;
-  const boxes = [...canvas.children].map((part) => part.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
+export function partsOverlap(container: HTMLElement, parts: readonly Element[]): boolean {
+  if (!hasStandardZoom(container)) return false;
+  const boxes = parts.map((part) => part.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0);
   return boxes.some((one, index) => boxes.slice(index + 1).some((other) =>
     Math.min(one.right, other.right) - Math.max(one.left, other.left) > OVERLAP_SLACK
     && Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > OVERLAP_SLACK));
@@ -74,7 +77,7 @@ function isOverlapping(canvas: HTMLElement): boolean {
 
 /** Whether anything is lost: content below the canvas, a block squeezed shorter than its text, or parts over each other. */
 function isCut(canvas: HTMLElement, blocks: readonly HTMLElement[]): boolean {
-  return canvas.scrollHeight > canvas.clientHeight + 1 || blocks.some(isSqueezed) || isOverlapping(canvas);
+  return canvas.scrollHeight > canvas.clientHeight + 1 || blocks.some(isSqueezed) || partsOverlap(canvas, [...canvas.children]);
 }
 
 /**

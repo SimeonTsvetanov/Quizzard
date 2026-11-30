@@ -147,7 +147,9 @@ const PLAYER: readonly Place[] = [
 for (const [width, height] of SIZES) {
   test.describe(`${String(width)} × ${String(height)}`, () => {
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the walk sets its own window sizes: the Chromium project runs it (DECISIONS 2026-11-24)");
-    test.use({ viewport: { width, height } });
+    // Reduced motion: a hero scene's caption changes while it plays, and the walk reads the page's text to tell
+    // whether a press did something; under reduced motion a scene is its end state at once (DECISIONS 2026-11-30, heroes H-08).
+    test.use({ viewport: { width, height }, reducedMotion: "reduce" });
     test.beforeEach(async ({ page }) => {
       // What a press does outside the page is made visible inside it.
       await page.addInitScript(() => {

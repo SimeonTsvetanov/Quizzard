@@ -1,5 +1,5 @@
 // The places and actors of the hero stage and its settled states (heroes PLAN §1.2): blocks and spots sized to
-// the measured slots; an actor is a team's hero with its name tag, made only for a team that stands on the
+// the measured slots; an actor is a team's hero with its name tag (and the points it gained, on the board), made only for a team that stands on the
 // stage or walks on or off it (≤ V + the movers, not every team of the game). The hard settle (skip, reduced motion, a resize) puts everybody idle on their places at
 // once; the soft one (a scene that ended by itself) fixes places, tags and stacking but lets the reactions —
 // cheer, clap, sulk, a fist — play on (the tail) until the tail is released.
@@ -19,6 +19,8 @@ export interface StageTeam {
   readonly hero: HeroId;
   /** 0–11: the team's colour. */
   readonly colour: number;
+  /** Points gained this round, over the hero ("+3"), and the bubble's turn to pop (0 first); none for no points. */
+  readonly gain?: { readonly text: string; readonly order: number } | undefined;
 }
 
 /** One team on the stage: actor (moved by the stage) > face (which way it looks) > the hero's art; its tag. */
@@ -92,6 +94,12 @@ export function actorOf(state: StageState, id: string): Actor | null {
   const art = createHeroArt(team.hero, team.colour);
   const face = h("div", { class: "qh-face" }, h("span", { class: "qh-ring" }), art);
   const root = h("div", { class: "qh-actor", "data-team": team.id }, face, h("span", { class: "qh-tag" }, h("i"), team.name));
+  if (team.gain !== undefined) {
+    // The bubble rides with the actor; it pops while a scene runs (stage.css), in its turn.
+    const bubble = h("span", { class: "qh-gain" }, team.gain.text);
+    bubble.style.setProperty("--qh-turn", String(team.gain.order));
+    root.append(bubble);
+  }
   paintTeam(root, team.colour);
   root.style.visibility = "hidden";
   state.element.append(root);

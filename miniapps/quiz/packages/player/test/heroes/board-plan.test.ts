@@ -1,0 +1,133 @@
+// What the board's hero stage plays (heroes/scenes/board-plan.ts): a row before any points, an entrance for the first
+// points, the change from the order before the round (ties in entry order, as the standings order them), the standings
+// scene for an unchanged order, nothing for a round without points; the same scene for the same game on every window;
+// and the line the stage reads out.
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { standings } from "../../src/game/scores.ts";
+import type { GameState } from "../../src/game/state.ts";
+import type { HeroStanding, HeroTeam } from "../../src/hero-types.ts";
+import { simulate } from "./simulate.ts";
+import { BOARD_PLACES, boardAnnouncement, boardPlaces, boardScene, orderBefore } from "../../src/heroes/scenes/board-plan.ts";
+import { newGame } from "../helpers.ts";
+
+const TEAMS: HeroTeam[] = ["Owls", "Foxes", "Bears", "Moles", "Cats", "Dogs"].map((name, index) => ({ id: `t${String(index + 1)}`, name }));
+
+/** Standings lines from totals before and gains of the round, best first (ties keep entry order). */
+function lines(before: readonly number[], gained: readonly number[], teams: readonly HeroTeam[] = TEAMS): HeroStanding[] {
+  const rows = teams.map((team, index) => ({ team, gained: gained[index] ?? 0, total: (before[index] ?? 0) + (gained[index] ?? 0) }));
+  const sorted = [...rows].sort((a, b) => b.total - a.total);
+  return sorted.map((row) => ({ ...row, rank: sorted.findIndex((other) => other.total === row.total) + 1 }));
+}
+
+const ids = (list: readonly HeroStanding[]): string[] => list.map((line) => line.team.id);
+
+describe("boardScene", () => {
+  it("no points at all → the teams in a row, in the order they were entered", () => {
+    expect(boardScene(TEAMS, lines([], []), "r1")).toEqual({ kind: "row", order: ["t1", "t2", "t3", "t4", "t5", "t6"] });
+  });
+
+  it("the first points → an entrance of the best five, the leader last", () => {
+    const scene = boardScene(TEAMS, lines([], [1, 3, 0, 2, 0, 0]), "r1");
+    expect(scene.kind).toBe("entrance");
+    if (scene.kind !== "entrance") return;
+    expect(scene.plan.entrance).toBe(true);
+    expect(scene.plan.V).toBe(BOARD_PLACES);
+    expect(scene.plan.next).toEqual(["t2", "t4", "t1", "t3", "t5", "t6"]);
+    expect(scene.plan.steps.filter((step) => step.kind === "enter").map((step) => step.team)).toEqual(["t5", "t3", "t1", "t4", "t2"]);
+    expect(simulate(scene.plan).ok).toBe(true);
+  });
+
+  it("a round without a single point after earlier points → the end state, no scene", () => {
+    expect(boardScene(TEAMS, lines([3, 2, 1, 0, 0, 0], []), "r2")).toEqual({ kind: "rest", order: ["t1", "t2", "t3", "t4", "t5", "t6"] });
+  });
+
+  it("an unchanged order → the standings scene: everybody on the stage applauds", () => {
+    const scene = boardScene(TEAMS, lines([5, 4, 3, 2, 1, 0], [1, 1, 0, 0, 0, 0]), "r2");
+    expect(scene.kind).toBe("standings");
+    if (scene.kind !== "standings") return;
+    expect(scene.plan.prev).toEqual(scene.plan.next);
+    expect(scene.plan.steps.filter((step) => step.kind === "react")).toHaveLength(5);
+    expect(simulate(scene.plan).ok).toBe(true);
+  });
+
+  it("a change → the plan from the order before the round to the order after it, mixed by the round's seed", () => {
+    const scene = boardScene(TEAMS, lines([3, 2, 1, 0, 0, 0], [0, 0, 0, 5, 0, 0]), "r2");
+    expect(scene.kind).toBe("change");
+    if (scene.kind !== "change") return;
+    expect(scene.plan.prev).toEqual(["t1", "t2", "t3", "t4", "t5", "t6"]);
+    expect(scene.plan.next).toEqual(["t4", "t1", "t2", "t3", "t5", "t6"]);
+    expect(scene.plan.how).toBe("mixed");
+    expect(simulate(scene.plan).ok).toBe(true);
+    // The same game gives the same scene (host and audience); another round may mix it otherwise.
+    expect(boardScene(TEAMS, lines([3, 2, 1, 0, 0, 0], [0, 0, 0, 5, 0, 0]), "r2")).toEqual(scene);
+  });
+
+  it("over many rounds both push and magic take places", () => {
+    const kinds = new Set<string>();
+    for (let round = 0; round < 40; round += 1) {
+      const scene = boardScene(TEAMS, lines([3, 2, 1, 0, 0, 0], [0, 0, 0, 5, 0, 0]), `round-${String(round)}`);
+      if (scene.kind !== "change") continue;
+      for (const step of scene.plan.steps) if (step.kind === "takeover") kinds.add(step.how);
+    }
+    expect([...kinds].sort()).toEqual(["magic", "push"]);
+  });
+
+  it("fewer teams than places → one place per team", () => {
+    const two = TEAMS.slice(0, 2);
+    const scene = boardScene(two, lines([1, 0], [0, 2], two), "r2");
+    expect(scene.kind).toBe("change");
+    if (scene.kind === "change") expect(scene.plan.V).toBe(2);
+    expect(boardPlaces(12)).toBe(BOARD_PLACES);
+    expect(boardPlaces(3)).toBe(3);
+  });
+});
+
+describe("orderBefore", () => {
+  it("orders by the totals before the round; level teams keep the order they were entered in", () => {
+    expect(orderBefore(TEAMS, lines([1, 3, 1, 0, 3, 0], [9, 0, 0, 0, 0, 0]))).toEqual(["t2", "t5", "t1", "t3", "t4", "t6"]);
+  });
+
+  it("agrees with the game's own standings of the round before", () => {
+    const game = newGame([1, 1, 1], 5);
+    const [r1 = "", r2 = "", r3 = ""] = game.screens.flatMap((screen) => (screen.screen === "board" && screen.roundId !== undefined ? [screen.roundId] : []));
+    const [a = "", b = "", c = "", d = "", e = ""] = game.teams.map((team) => team.id);
+    const state: GameState = { ...game, scores: { [r1]: { [a]: 2, [c]: 2, [d]: 1 }, [r2]: { [b]: 4, [e]: 1 }, [r3]: { [e]: 6 } } };
+    expect(ids(standings(state, r2))).toEqual([b, a, c, d, e]);
+    expect(orderBefore(state.teams, standings(state, r3))).toEqual(ids(standings(state, r2)));
+    expect(orderBefore(state.teams, standings(state, r2))).toEqual(ids(standings(state, r1)));
+  });
+});
+
+describe("boardAnnouncement", () => {
+  it("reads the podium after the round, with shared places", () => {
+    expect(boardAnnouncement("en", lines([], [3, 3, 1, 0, 0, 0]), "History")).toBe("After History: 1. Owls, 1. Foxes, 3. Bears");
+  });
+
+  it("quotes the names in Bulgarian", () => {
+    expect(boardAnnouncement("bg", lines([], [3, 2, 1, 0, 0, 0]), "История")).toBe("След История: 1. „Owls“, 2. „Foxes“, 3. „Bears“");
+  });
+
+  it("says Standings without a round, and names fewer places with fewer teams", () => {
+    expect(boardAnnouncement("en", lines([], [1, 2], TEAMS.slice(0, 2)), undefined)).toBe("Standings: 1. Foxes, 2. Owls");
+  });
+});
+
+describe("boardScene, any standings", () => {
+  it("never throws; a scene to play always ends in the standings' order and simulates cleanly", () => {
+    const game = fc.integer({ min: 2, max: 12 }).chain((count) => fc.record({
+      before: fc.array(fc.integer({ min: 0, max: 20 }), { minLength: count, maxLength: count }),
+      gained: fc.array(fc.integer({ min: 0, max: 10 }), { minLength: count, maxLength: count }),
+      round: fc.string({ maxLength: 8 }),
+    }));
+    fc.assert(fc.property(game, ({ before, gained, round }) => {
+      const teams = before.map((_points, index): HeroTeam => ({ id: `t${String(index)}`, name: `Team ${String(index)}` }));
+      const standing = lines(before, gained, teams);
+      const scene = boardScene(teams, standing, round);
+      expect([...orderBefore(teams, standing)].sort()).toEqual(teams.map((team) => team.id).sort());
+      if (scene.kind === "row" || scene.kind === "rest") return;
+      expect(scene.plan.next).toEqual(ids(standing));
+      expect(simulate(scene.plan).errors).toEqual([]);
+    }));
+  });
+});
