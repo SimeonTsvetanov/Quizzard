@@ -1,0 +1,56 @@
+<svg class="ch" viewBox="0 0 200 240">
+<ellipse class="ch-shadow" cx="96" cy="229" rx="58" ry="6"/>
+<g class="ch-all" style="transform-origin:88px 228px">
+<g class="ch-leg-l" style="transform-origin:76px 206px"><path class="c-wood" d="M69 200h13v15c8 0 13 3 13 8 0 3-2 5-5 5H69z"/></g>
+<g class="ch-leg-r" style="transform-origin:104px 206px"><path class="c-wood" d="M97 200h13v15c8 0 13 3 13 8 0 3-2 5-5 5H97z"/></g>
+<g class="ch-body" style="transform-origin:88px 212px">
+<path class="c-hat" d="M52 164Q88 150 124 164L138 206Q88 220 38 206Z"/>
+<path class="l-star" d="M43 199Q88 212 133 199"/>
+</g>
+<g class="ch-head" style="transform-origin:88px 160px">
+<ellipse class="c-skin" cx="88" cy="118" rx="48" ry="36"/>
+<circle class="c-skind ns" cx="57" cy="128" r="6" opacity=".5"/><circle class="c-skind ns" cx="125" cy="128" r="6" opacity=".5"/>
+<g class="ch-beard" style="transform-origin:88px 136px">
+<path class="c-beard" d="M40 110Q30 124 36 138Q27 152 38 164Q35 180 52 185Q56 199 74 196Q88 210 100 197Q116 199 122 185Q139 180 138 164Q149 152 140 138Q146 124 136 110Q134 130 120 136Q88 144 56 136Q42 130 40 110Z"/>
+<path class="l-bd" d="M57 162Q59 176 71 183M119 160Q119 174 109 185M89 170v18"/>
+<path class="c-beard" d="M91 137Q74 126 58 137Q49 144 40 139Q47 157 67 152Q83 150 91 141Z"/>
+<path class="c-beard" d="M91 137Q108 126 124 137Q133 144 142 139Q135 157 115 152Q99 150 91 141Z"/>
+</g>
+<g class="ch-face">
+<g class="ch-mouth"><path class="ch-mouth-shut" stroke-width="3" d="M85 157Q91 161 97 157"/><g class="ch-mouth-open"><path class="c-ink" d="M82 154Q91 152 100 154Q100 169 91 169Q82 169 82 154Z"/><ellipse class="c-skind ns" cx="91" cy="165" rx="4.5" ry="2.8"/></g></g>
+<ellipse class="c-skin" cx="91" cy="135" rx="8.5" ry="7.5"/>
+<g class="ch-eye-l"><g class="ch-eye-open"><ellipse class="c-ink ns" cx="73" cy="123" rx="6" ry="8"/><circle class="ns" fill="#fff" cx="75.2" cy="120" r="2.4"/></g><path class="ch-eye-happy" stroke-width="4.5" d="M66 127Q73 114 80 127"/><path class="ch-eye-dead" stroke-width="4.5" d="M67 117l12 12M79 117l-12 12"/></g>
+<g class="ch-eye-r"><g class="ch-eye-open"><ellipse class="c-ink ns" cx="109" cy="123" rx="6" ry="8"/><circle class="ns" fill="#fff" cx="111.2" cy="120" r="2.4"/></g><path class="ch-eye-happy" stroke-width="4.5" d="M102 127Q109 114 116 127"/><path class="ch-eye-dead" stroke-width="4.5" d="M103 117l12 12M115 117l-12 12"/></g>
+<path class="ch-brow-l" stroke-width="6.5" d="M61 108l19 7"/>
+<path class="ch-brow-r" stroke-width="6.5" d="M121 108l-19 7"/>
+</g>
+<g class="ch-hat" style="transform-origin:88px 96px">
+<g class="ch-hat-tip" style="transform-origin:90px 44px"><path class="c-hat" d="M66 54Q76 22 98 9Q124-2 142 22Q150 38 140 52Q136 36 124 33Q114 33 108 46Z"/><path class="c-hatd ns" d="M114 33Q128 27 139 46Q134 34 123 33Q116 33 111 43Z"/></g>
+<ellipse class="c-hat" cx="88" cy="92" rx="62" ry="13"/>
+<path class="c-hatd ns" d="M29 95Q88 114 147 95Q88 107 29 95Z"/>
+<path class="c-hat" d="M44 92Q60 64 70 40L110 32Q120 62 132 92Q88 108 44 92Z"/>
+<path class="c-hatd ns" d="M101 36l7-1.5Q118 62 128.5 90.5q-5 2-10 3Q114 62 101 36Z"/>
+<path class="c-hatd ns" d="M50 85Q88 99 126 85L129 91Q88 105.5 47 91Z"/>
+<path class="c-star ns" transform="translate(85 57)rotate(-8)scale(1.15)" d="M0-8 2.1-2.900 7.6-2.5 3.4 1.1 4.700 6.5 0 3.6-4.700 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
+<path class="c-star ns" transform="translate(67 76)rotate(10)scale(.8)" d="M0-8 2.1-2.900 7.6-2.5 3.4 1.1 4.700 6.5 0 3.6-4.700 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
+<path class="c-star ns" transform="translate(104 74)rotate(14)scale(.95)" d="M0-8 2.1-2.900 7.6-2.5 3.4 1.1 4.700 6.5 0 3.6-4.700 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
+</g>
+</g>
+<g class="ch-arm-l" style="transform-origin:48px 170px"><g transform="translate(48 170)rotate(30)"><circle class="c-skin" cy="26" r="7.5"/><path class="c-hat" d="M-8-4Q0-10 8-4L12 20Q0 25-12 20Z"/></g></g>
+<g class="ch-arm-r" style="transform-origin:128px 170px">
+<g class="ch-prop" style="transform-origin:141px 192.5px"><g transform="translate(141 192.5)rotate(11)"><path stroke-width="10.5" d="M0 31V-96C0-124 32-124 32-98 32-83 13-85 15-98"/><path class="l-wood" d="M0 31V-96C0-124 32-124 32-98 32-83 13-85 15-98"/><g transform="translate(16 -104)"><path class="ch-fx-glow c-star ns" d="M0-17 4-4 17 0 4 4 0 17-4 4-17 0-4-4z"/></g></g></g>
+<circle class="c-skin" cx="141" cy="192.5" r="7.5"/>
+<path class="c-hat" transform="translate(128 170)rotate(-30)" d="M-8-4Q0-10 8-4L12 20Q0 25-12 20Z"/>
+</g>
+</g>
+<g class="ch-fx">
+<g transform="translate(280 142)"><path class="ch-fx-flash ns" fill="#fff" d="M0-17 4-4 17 0 4 4 0 17-4 4-17 0-4-4z"/>
+<path class="ch-fx-spark c-star ns" style="--sx:96px;--sy:-34px;--ss:1.5" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
+<path class="ch-fx-spark c-star ns" style="--sx:120px;--sy:2px;--ss:1.9" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
+<path class="ch-fx-spark c-star ns" style="--sx:92px;--sy:36px;--ss:1.2" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
+<path class="ch-fx-spark c-star ns" style="--sx:60px;--sy:-58px;--ss:1" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/>
+<path class="ch-fx-spark ns" fill="#fff" style="--sx:70px;--sy:18px;--ss:.9" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/></g>
+<g class="ch-fx-daze" transform="translate(78 96)scale(1 .4)"><g class="ch-fx-orbit"><path class="c-star ns" transform="translate(30 0)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/><path class="c-star ns" transform="translate(-15 26)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/><path class="c-star ns" transform="translate(-15 -26)" d="M0-8 2.1-2.9 7.6-2.5 3.4 1.1 4.7 6.5 0 3.6-4.7 6.5-3.4 1.1-7.6-2.5-2.1-2.900z"/></g></g>
+<g transform="translate(150 118)scale(1.5)"><g class="ch-fx-soul"><path fill="#fff" stroke-width="2.5" d="M-10 11V-2a10 10 0 0120 0V11l-5-4-5 4-5-4z"/><circle class="c-ink ns" cx="-3.5" cy="-2" r="1.8"/><circle class="c-ink ns" cx="3.5" cy="-2" r="1.8"/></g></g>
+</g>
+</svg>

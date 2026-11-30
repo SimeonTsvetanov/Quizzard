@@ -1,0 +1,63 @@
+/* The heroes' palette: the only literal colours of the heroes' CSS, as tokens on the root (the token check
+   allows literals there and nowhere else). The art's colours come from the approved prototypes and do not
+   follow the stage's theme — a hero looks the same on the night sky and on warm paper; only the halo does. */
+@layer components {
+  :root {
+    /* Outline, ground shadow and white parts of every hero. */
+    --qh-ink: #050d12;
+    --qh-shadow: #02040a;
+    --qh-white: #fff;
+    /* The default team colour of a figure (= team colour 0 of catalogue.ts, held equal by a test). */
+    --qh-team-0: #4e8fe0;
+    --qh-team-0-d: #2b68b1;
+    /* A light rim on the dark stage keeps the black outlines readable; none on the light one. */
+    --qh-halo: light-dark(transparent, oklch(95.5% 0.02 280 / 0.9));
+
+    /* Wizard. */
+    --qh-star: #f9d45c;
+    --qh-beard: #e3d2aa;
+    --qh-beard-d: #96917a;
+    --qh-skin: #e8ab74;
+    --qh-skin-d: #c0804a;
+    --qh-wood: #73451c;
+
+    /* The three bananas. */
+    --qh-banana: #f7d046;
+    --qh-banana-d: #d9a520;
+    --qh-peel: #fff3c4;
+    --qh-stem: #6b4a1e;
+    --qh-brow: #4a3113;
+    --qh-nerd-lens: #e6f4ff;
+    --qh-nerd-violet: #7c5cff;
+    --qh-grump-lens: #dceffb;
+    --qh-goof-lens: #ddf2ff;
+
+    /* Alien. */
+    --qh-alien: #8ee06b;
+    --qh-alien-d: #5db548;
+    --qh-alien-l: #d9f7c8;
+    --qh-alien-pink: #ff5c8a;
+    --qh-alien-metal: #e4e8fa;
+    --qh-alien-eye: #1b1340;
+
+    /* Rubber duck. */
+    --qh-duck: #ffd23f;
+    --qh-duck-d: #f2a900;
+    --qh-beak: #ff8a1f;
+    --qh-beak-d: #d9600f;
+    --qh-blush: #ff7d8e;
+    --qh-water: #5cc8ff;
+    --qh-foam: #c6ecff;
+
+    /* Unicorn. */
+    --qh-uni: #fff7fb;
+    --qh-uni-d: #f2d7e8;
+    --qh-uni-l: #ffe3f0;
+    --qh-uni-blush: #ff9ec4;
+    --qh-uni-eye: #2b1650;
+    --qh-mane-pink: #ff8fc8;
+    --qh-mane-violet: #b98cff;
+    --qh-mane-mint: #7fe3d0;
+    --qh-horn-d: #e0a92b;
+  }
+}

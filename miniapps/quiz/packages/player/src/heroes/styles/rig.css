@@ -1,0 +1,357 @@
+/* The shared rig of the seven heroes (approved animation pack, 2026-11-30): every hero's art has the same
+   .ch-* parts, and these @keyframes, chosen by the root's data-anim, move them. Imported from the prototype's
+   rig with only these changes: colours and per-figure hooks are tokens (palette.css) with their defaults on .ch,
+   and the page-only reduced-motion lines are gone. The keyframes are unchanged. */
+@layer components {
+  /* The defaults of every per-figure value: TS sets them with style.setProperty on the root (the team colour
+     from rig/figure.ts, --fx-ox/--fx-oy/--ch-wave-x/--ch-wave-y from catalogue.ts, --d/--ch-air from rig/play.ts)
+     or the art on a spark (--sx/--sy/--ss). A var() fallback in a rule would be a second, hidden default. */
+  .ch{display:block;overflow:visible;fill:none;stroke:var(--qh-ink);stroke-width:var(--ch-sw);
+    stroke-linejoin:round;stroke-linecap:round;--d:1;--ch-pose:0s;--ch-sw:4.5;
+    --sx:0px;--sy:0px;--ss:1.3;--bx:0px;--by:0px;--fx-ox:0px;--fx-oy:0px;--ch-wave-x:-20px;--ch-wave-y:-16px;
+    --c-hat:var(--qh-team-0);--c-hatd:var(--qh-team-0-d)}
+  .ch-shadow{fill:var(--qh-shadow);stroke:none;opacity:.42}
+  .ch-shadow,.ch-eye-l,.ch-eye-r,.ch-brow-l,.ch-brow-r,.ch-mouth{transform-box:fill-box;transform-origin:center}
+  .ch-eye-happy,.ch-eye-dead,.ch-mouth-open,.ch-fx-spark,.ch-fx-flash,.ch-fx-glow,.ch-fx-soul,.ch-fx-daze{opacity:0}
+  .ch-eye-l,.ch-eye-r{animation:ch-blink 4.6s infinite}
+  @keyframes ch-blink{0%,46%,52%,100%{transform:scale(1,1)}49%{transform:scale(1,.08)}}
+  @keyframes ch-on{0%,100%{opacity:1}}
+  @keyframes ch-off{0%,100%{opacity:0}}
+
+  /* ---- idle ---- */
+  [data-anim=idle] .ch-body{animation:ch-idle-body 3.2s ease-in-out infinite}
+  [data-anim=idle] .ch-head{animation:ch-idle-head 3.2s ease-in-out infinite}
+  [data-anim=idle] .ch-hat-tip{animation:ch-idle-tip 3.2s ease-in-out -.5s infinite}
+  [data-anim=idle] .ch-beard{animation:ch-idle-beard 3.2s ease-in-out -.3s infinite}
+  [data-anim=idle] .ch-arm-l{animation:ch-idle-arml 3.2s ease-in-out infinite}
+  [data-anim=idle] .ch-arm-r{animation:ch-idle-armr 3.2s ease-in-out infinite}
+  [data-anim=idle] .ch-prop{animation:ch-idle-prop 3.2s ease-in-out infinite}
+  [data-anim=idle] .ch-brow-l,[data-anim=idle] .ch-brow-r{animation:ch-idle-brow 6.4s ease-in-out infinite}
+  @keyframes ch-idle-body{50%{transform:scale(1.035,1.03)}}
+  @keyframes ch-idle-head{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-2.5px) rotate(1.2deg)}}
+  @keyframes ch-idle-tip{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(7deg)}}
+  @keyframes ch-idle-beard{0%,100%{transform:rotate(1deg) scale(1,1)}50%{transform:rotate(-1deg) scale(1.015,1.035)}}
+  @keyframes ch-idle-arml{50%{transform:rotate(6deg)}}
+  @keyframes ch-idle-armr{50%{transform:rotate(-3deg)}}
+  @keyframes ch-idle-prop{50%{transform:rotate(3deg)}}
+  @keyframes ch-idle-brow{0%,78%,86%,94%,100%{transform:translateY(0)}82%,90%{transform:translateY(-3px)}}
+
+  /* ---- walk ---- */
+  [data-anim=walk] .ch-all{animation:ch-walk-all .56s infinite}
+  [data-anim=walk] .ch-leg-l{animation:ch-walk-legl .56s linear infinite}
+  [data-anim=walk] .ch-leg-r{animation:ch-walk-legr .56s linear infinite}
+  [data-anim=walk] .ch-arm-l{animation:ch-walk-arml .56s ease-in-out infinite}
+  [data-anim=walk] .ch-arm-r{animation:ch-walk-armr .56s ease-in-out infinite}
+  [data-anim=walk] .ch-prop{animation:ch-walk-prop .56s ease-in-out infinite}
+  [data-anim=walk] .ch-head{animation:ch-walk-head .56s ease-in-out infinite}
+  [data-anim=walk] .ch-hat{animation:ch-walk-hat .56s ease-in-out -.05s infinite}
+  [data-anim=walk] .ch-hat-tip{animation:ch-walk-tip .56s ease-in-out -.09s infinite}
+  [data-anim=walk] .ch-beard{animation:ch-walk-beard .56s ease-in-out -.06s infinite}
+  [data-anim=walk] .ch-shadow{animation:ch-walk-shadow .56s ease-in-out infinite}
+  @keyframes ch-walk-all{
+    0%,50%,100%{transform:translateY(0) rotate(3deg) scale(1.04,.96);animation-timing-function:ease-out}
+    25%,75%{transform:translateY(-6px) rotate(4.5deg) scale(.98,1.03);animation-timing-function:ease-in}}
+  @keyframes ch-walk-legl{0%,100%{transform:translate(9px,0) rotate(-14deg)}25%{transform:translate(0,0) rotate(0)}
+    50%{transform:translate(-9px,0) rotate(16deg)}75%{transform:translate(0,-9px) rotate(-8deg)}}
+  @keyframes ch-walk-legr{0%,100%{transform:translate(-9px,0) rotate(16deg)}25%{transform:translate(0,-9px) rotate(-8deg)}
+    50%{transform:translate(9px,0) rotate(-14deg)}75%{transform:translate(0,0) rotate(0)}}
+  @keyframes ch-walk-arml{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-36deg)}}
+  @keyframes ch-walk-armr{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(8deg)}}
+  @keyframes ch-walk-prop{0%,100%{transform:translateY(-3px) rotate(8deg)}50%{transform:translateY(0) rotate(-10deg)}}
+  @keyframes ch-walk-head{0%,50%,100%{transform:translateY(1.5px) rotate(2deg)}25%,75%{transform:translateY(-1px) rotate(-1.5deg)}}
+  @keyframes ch-walk-hat{0%,50%,100%{transform:translateY(1.5px)}25%,75%{transform:translateY(-2.5px)}}
+  @keyframes ch-walk-tip{0%,50%,100%{transform:rotate(10deg)}25%,75%{transform:rotate(-9deg)}}
+  @keyframes ch-walk-beard{0%,100%{transform:rotate(5deg)}50%{transform:rotate(-5deg)}}
+  @keyframes ch-walk-shadow{0%,50%,100%{transform:scale(1,1)}25%,75%{transform:scale(.9,1)}}
+
+  /* ---- cheer ---- */
+  [data-anim=cheer] .ch-all{animation:ch-cheer-all .72s infinite}
+  [data-anim=cheer] .ch-arm-l{animation:ch-cheer-arml .72s ease-in-out infinite}
+  [data-anim=cheer] .ch-arm-r{animation:ch-cheer-armr .72s ease-in-out infinite}
+  [data-anim=cheer] .ch-prop{animation:ch-cheer-prop .72s ease-in-out infinite}
+  [data-anim=cheer] .ch-leg-l{animation:ch-cheer-legl .72s ease-in-out infinite}
+  [data-anim=cheer] .ch-leg-r{animation:ch-cheer-legr .72s ease-in-out infinite}
+  [data-anim=cheer] .ch-head{animation:ch-cheer-head .72s ease-in-out infinite}
+  [data-anim=cheer] .ch-hat{animation:ch-cheer-hat .72s ease-in-out infinite}
+  [data-anim=cheer] .ch-hat-tip{animation:ch-cheer-tip .72s ease-in-out infinite}
+  [data-anim=cheer] .ch-beard{animation:ch-cheer-beard .72s ease-in-out infinite}
+  [data-anim=cheer] .ch-shadow{animation:ch-cheer-shadow .72s infinite}
+  [data-anim=cheer] .ch-eye-l,[data-anim=cheer] .ch-eye-r{animation:none}
+  [data-anim=cheer] .ch-eye-open,[data-anim=cheer] .ch-mouth-shut{opacity:0}
+  [data-anim=cheer] .ch-eye-happy,[data-anim=cheer] .ch-mouth-open{opacity:1}
+  [data-anim=cheer] .ch-brow-l{transform:translateY(-2px) rotate(-24deg)}
+  [data-anim=cheer] .ch-brow-r{transform:translateY(-2px) rotate(24deg)}
+  @keyframes ch-cheer-all{
+    0%,100%{transform:translateY(0) scale(1.13,.84);animation-timing-function:ease-out}
+    16%{transform:translateY(-6px) scale(.92,1.12);animation-timing-function:cubic-bezier(.2,.7,.4,1)}
+    48%{transform:translateY(-46px) scale(1,1);animation-timing-function:cubic-bezier(.6,0,.9,.5)}
+    86%{transform:translateY(-4px) scale(.94,1.1);animation-timing-function:ease-out}}
+  @keyframes ch-cheer-arml{0%,100%{transform:rotate(44deg)}30%{transform:rotate(124deg)}48%{transform:rotate(104deg)}66%{transform:rotate(122deg)}86%{transform:rotate(92deg)}}
+  @keyframes ch-cheer-armr{0%,100%{transform:rotate(-40deg)}30%{transform:rotate(-118deg)}48%{transform:rotate(-100deg)}66%{transform:rotate(-116deg)}86%{transform:rotate(-86deg)}}
+  @keyframes ch-cheer-prop{0%,100%{transform:rotate(30deg)}30%{transform:rotate(100deg)}48%{transform:rotate(88deg)}66%{transform:rotate(104deg)}86%{transform:rotate(70deg)}}
+  @keyframes ch-cheer-legl{0%,100%{transform:rotate(0)}16%{transform:rotate(6deg)}48%{transform:rotate(28deg)}86%{transform:rotate(4deg)}}
+  @keyframes ch-cheer-legr{0%,100%{transform:rotate(0)}16%{transform:rotate(-4deg)}48%{transform:rotate(-32deg)}86%{transform:rotate(-4deg)}}
+  @keyframes ch-cheer-head{0%,100%{transform:translateY(4px) rotate(0)}30%{transform:translateY(0) rotate(-4deg)}66%{transform:translateY(-1px) rotate(4deg)}}
+  @keyframes ch-cheer-hat{0%,100%{transform:translateY(4px) rotate(0)}20%{transform:translateY(1px) rotate(0)}48%{transform:translateY(0) rotate(0)}72%{transform:translateY(-10px) rotate(-6deg)}90%{transform:translateY(-3px) rotate(0)}}
+  @keyframes ch-cheer-tip{0%,100%{transform:rotate(-12deg)}22%{transform:rotate(18deg)}48%{transform:rotate(4deg)}76%{transform:rotate(-24deg)}}
+  @keyframes ch-cheer-beard{0%,100%{transform:translateY(0) rotate(0) scale(1.06,.9)}22%{transform:translateY(0) rotate(0) scale(.96,1.1)}48%{transform:translateY(0) rotate(0) scale(1,1)}76%{transform:translateY(-4px) rotate(-4deg) scale(1.04,.86)}}
+  @keyframes ch-cheer-shadow{0%,100%{transform:scale(1.1,1);opacity:.45}48%{transform:scale(.66,.8);opacity:.25}}
+
+  /* ---- push ---- */
+  [data-anim=push] .ch-all{animation:ch-push-all 1.2s}
+  [data-anim=push] .ch-arm-l{animation:ch-push-arml 1.2s}
+  [data-anim=push] .ch-arm-r{animation:ch-push-armr 1.2s}
+  [data-anim=push] .ch-prop{animation:ch-push-prop 1.2s}
+  [data-anim=push] .ch-leg-l{animation:ch-push-legl 1.2s}
+  [data-anim=push] .ch-leg-r{animation:ch-push-legr 1.2s}
+  [data-anim=push] .ch-head{animation:ch-push-head 1.2s}
+  [data-anim=push] .ch-hat-tip{animation:ch-push-tip 1.2s}
+  [data-anim=push] .ch-beard{animation:ch-push-beard 1.2s}
+  [data-anim=push] .ch-eye-l,[data-anim=push] .ch-eye-r{animation:ch-strain-eye 1.2s}
+  [data-anim=push] .ch-brow-l{animation:ch-strain-browl 1.2s}
+  [data-anim=push] .ch-brow-r{animation:ch-strain-browr 1.2s}
+  [data-anim=push] .ch-mouth-open{animation:ch-mid-on 1.2s}
+  [data-anim=push] .ch-mouth-shut{animation:ch-mid-off 1.2s}
+  [data-anim=push] .ch-shadow{animation:ch-push-shadow 1.2s}
+  @keyframes ch-push-all{
+    0%,100%{transform:translateX(0) rotate(0) scale(1,1)}
+    18%{transform:translateX(-7px) rotate(-9deg) scale(1.05,.94);animation-timing-function:cubic-bezier(.5,0,.8,.4)}
+    32%{transform:translateX(13px) rotate(16deg) scale(.96,1.04)}
+    38%{transform:translateX(10px) rotate(13deg) scale(1.02,.98)}
+    44%{transform:translateX(14px) rotate(17deg) scale(.98,1.02)}
+    50%{transform:translateX(11px) rotate(14deg) scale(1.02,.98)}
+    56%{transform:translateX(15px) rotate(18deg) scale(.98,1.02)}
+    62%{transform:translateX(12px) rotate(15deg) scale(1.02,.98)}
+    70%{transform:translateX(16px) rotate(19deg) scale(.97,1.03)}
+    84%{transform:translateX(-3px) rotate(-4deg) scale(1.03,.97)}}
+  @keyframes ch-push-arml{0%,100%{transform:rotate(0)}18%{transform:rotate(46deg)}32%{transform:rotate(-124deg)}44%{transform:rotate(-116deg)}56%{transform:rotate(-124deg)}70%{transform:rotate(-118deg)}84%{transform:rotate(12deg)}}
+  @keyframes ch-push-armr{0%,100%{transform:rotate(0)}18%{transform:rotate(36deg)}32%{transform:rotate(-68deg)}44%{transform:rotate(-60deg)}56%{transform:rotate(-68deg)}70%{transform:rotate(-62deg)}84%{transform:rotate(8deg)}}
+  @keyframes ch-push-prop{0%,100%{transform:rotate(0)}18%{transform:rotate(-22deg)}32%,70%{transform:rotate(44deg)}84%{transform:rotate(-6deg)}}
+  @keyframes ch-push-legl{0%,100%{transform:translateX(0) rotate(0)}18%{transform:translateX(0) rotate(9deg)}32%,70%{transform:translateX(-11px) rotate(-17deg)}84%{transform:translateX(0) rotate(4deg)}}
+  @keyframes ch-push-legr{0%,100%{transform:translateX(0) rotate(0)}18%{transform:translateX(0) rotate(9deg)}32%,70%{transform:translateX(3px) rotate(-17deg)}84%{transform:translateX(0) rotate(4deg)}}
+  @keyframes ch-push-head{0%,100%{transform:translateY(0) rotate(0)}18%{transform:translateY(0) rotate(-5deg)}32%,70%{transform:translateY(2px) rotate(6deg)}84%{transform:translateY(0) rotate(-3deg)}}
+  @keyframes ch-push-tip{0%,100%{transform:rotate(0)}18%{transform:rotate(12deg)}32%{transform:rotate(-26deg)}44%{transform:rotate(-6deg)}56%{transform:rotate(-18deg)}70%{transform:rotate(-10deg)}84%{transform:rotate(15deg)}}
+  @keyframes ch-push-beard{0%,100%{transform:rotate(0)}18%{transform:rotate(-6deg)}32%{transform:rotate(13deg)}50%{transform:rotate(4deg)}70%{transform:rotate(8deg)}84%{transform:rotate(-8deg)}}
+  @keyframes ch-push-shadow{0%,18%,100%{transform:translateX(0)}32%,70%{transform:translateX(8px)}}
+  @keyframes ch-strain-eye{0%,16%,84%,100%{transform:scale(1,1)}30%,72%{transform:scale(1.1,.38)}}
+  @keyframes ch-strain-browl{0%,16%,84%,100%{transform:translateY(0) rotate(0)}30%,72%{transform:translateY(3px) rotate(10deg)}}
+  @keyframes ch-strain-browr{0%,16%,84%,100%{transform:translateY(0) rotate(0)}30%,72%{transform:translateY(3px) rotate(-10deg)}}
+  @keyframes ch-mid-on{0%,28%,74%,100%{opacity:0}30%,72%{opacity:1}}
+  @keyframes ch-mid-off{0%,28%,74%,100%{opacity:1}30%,72%{opacity:0}}
+
+  /* ---- pull ---- */
+  [data-anim=pull] .ch-all{animation:ch-pull-all 1.5s}
+  [data-anim=pull] .ch-arm-l{animation:ch-pull-arml 1.5s}
+  [data-anim=pull] .ch-arm-r{animation:ch-pull-armr 1.5s}
+  [data-anim=pull] .ch-prop{animation:ch-pull-prop 1.5s}
+  [data-anim=pull] .ch-leg-l,[data-anim=pull] .ch-leg-r{animation:ch-pull-leg 1.5s}
+  [data-anim=pull] .ch-head{animation:ch-pull-head 1.5s}
+  [data-anim=pull] .ch-hat-tip{animation:ch-pull-tip 1.5s}
+  [data-anim=pull] .ch-beard{animation:ch-pull-beard 1.5s}
+  [data-anim=pull] .ch-eye-l,[data-anim=pull] .ch-eye-r{animation:ch-pull-eye 1.5s}
+  [data-anim=pull] .ch-brow-l{animation:ch-strain-browl 1.5s}
+  [data-anim=pull] .ch-brow-r{animation:ch-strain-browr 1.5s}
+  [data-anim=pull] .ch-mouth-open{animation:ch-mid-on 1.5s}
+  [data-anim=pull] .ch-mouth-shut{animation:ch-mid-off 1.5s}
+  [data-anim=pull] .ch-shadow{animation:ch-pull-shadow 1.5s}
+  @keyframes ch-pull-all{
+    0%,100%{transform:translateX(0) rotate(0) scale(1,1)}
+    14%{transform:translateX(8px) rotate(10deg) scale(1,1);animation-timing-function:cubic-bezier(.5,0,.8,.4)}
+    30%{transform:translateX(-5px) rotate(-17deg) scale(1.04,.96)}
+    40%{transform:translateX(-2px) rotate(-10deg) scale(1,1);animation-timing-function:cubic-bezier(.5,0,.8,.4)}
+    54%{transform:translateX(-8px) rotate(-21deg) scale(1.04,.96)}
+    64%{transform:translateX(-5px) rotate(-13deg) scale(1,1);animation-timing-function:cubic-bezier(.5,0,.8,.4)}
+    78%{transform:translateX(-13px) rotate(-27deg) scale(1.06,.95)}
+    90%{transform:translateX(3px) rotate(5deg) scale(.98,1.02)}}
+  @keyframes ch-pull-arml{0%,100%{transform:rotate(0)}14%{transform:rotate(-126deg)}30%{transform:rotate(-98deg)}40%{transform:rotate(-112deg)}54%{transform:rotate(-94deg)}64%{transform:rotate(-108deg)}78%{transform:rotate(-88deg)}90%{transform:rotate(-10deg)}}
+  @keyframes ch-pull-armr{0%,100%{transform:rotate(0)}14%{transform:rotate(-70deg)}30%{transform:rotate(-42deg)}40%{transform:rotate(-56deg)}54%{transform:rotate(-38deg)}64%{transform:rotate(-52deg)}78%{transform:rotate(-32deg)}90%{transform:rotate(6deg)}}
+  @keyframes ch-pull-prop{0%,100%{transform:rotate(0)}14%{transform:rotate(46deg)}30%{transform:rotate(46deg)}78%{transform:rotate(48deg)}90%{transform:rotate(-4deg)}}
+  @keyframes ch-pull-leg{0%,100%{transform:translateX(0) rotate(0)}14%{transform:translateX(0) rotate(-10deg)}30%{transform:translateX(6px) rotate(8deg)}40%{transform:translateX(6px) rotate(3deg)}54%{transform:translateX(7px) rotate(10deg)}64%{transform:translateX(7px) rotate(5deg)}78%{transform:translateX(10px) rotate(12deg)}90%{transform:translateX(0) rotate(-5deg)}}
+  @keyframes ch-pull-head{0%,100%{transform:rotate(0)}14%{transform:rotate(4deg)}30%{transform:rotate(-8deg)}40%{transform:rotate(3deg)}54%{transform:rotate(-10deg)}64%{transform:rotate(3deg)}78%{transform:rotate(-13deg)}90%{transform:rotate(4deg)}}
+  @keyframes ch-pull-tip{0%,100%{transform:rotate(0)}14%{transform:rotate(-14deg)}30%{transform:rotate(20deg)}40%{transform:rotate(-6deg)}54%{transform:rotate(22deg)}64%{transform:rotate(-6deg)}78%{transform:rotate(26deg)}90%{transform:rotate(-12deg)}}
+  @keyframes ch-pull-beard{0%,100%{transform:rotate(0)}14%{transform:rotate(8deg)}30%{transform:rotate(-12deg)}40%{transform:rotate(4deg)}54%{transform:rotate(-13deg)}64%{transform:rotate(4deg)}78%{transform:rotate(-16deg)}90%{transform:rotate(8deg)}}
+  @keyframes ch-pull-eye{0%,12%,40%,64%,88%,100%{transform:scale(1,1)}30%,54%,78%{transform:scale(1.1,.34)}}
+  @keyframes ch-pull-shadow{0%,100%{transform:translateX(0)}30%,78%{transform:translateX(-6px)}}
+
+  /* ---- pushed  (--d:1 shoved from the front, --d:-1 shoved from behind) ---- */
+  [data-anim=pushed] .ch-all{animation:ch-pushed-all 1.2s}
+  [data-anim=pushed] .ch-arm-l{animation:ch-pushed-arml 1.2s}
+  [data-anim=pushed] .ch-arm-r{animation:ch-pushed-armr 1.2s}
+  [data-anim=pushed] .ch-prop{animation:ch-pushed-prop 1.2s}
+  [data-anim=pushed] .ch-leg-l{animation:ch-pushed-legl 1.2s}
+  [data-anim=pushed] .ch-leg-r{animation:ch-pushed-legr 1.2s}
+  [data-anim=pushed] .ch-head{animation:ch-pushed-head 1.2s}
+  [data-anim=pushed] .ch-hat{animation:ch-pushed-hat 1.2s}
+  [data-anim=pushed] .ch-hat-tip{animation:ch-pushed-tip 1.2s}
+  [data-anim=pushed] .ch-beard{animation:ch-pushed-beard 1.2s}
+  [data-anim=pushed] .ch-eye-l,[data-anim=pushed] .ch-eye-r{animation:ch-shock-eye 1.2s}
+  [data-anim=pushed] .ch-brow-l{animation:ch-shock-browl 1.2s}
+  [data-anim=pushed] .ch-brow-r{animation:ch-shock-browr 1.2s}
+  [data-anim=pushed] .ch-mouth-open{animation:ch-shock-on 1.2s}
+  [data-anim=pushed] .ch-mouth-shut{animation:ch-shock-off 1.2s}
+  @keyframes ch-pushed-all{
+    0%,100%{transform:translate(0,0) rotate(0) scale(1,1)}
+    9%{transform:translate(calc(var(--d)*-9px),0) rotate(calc(var(--d)*-13deg)) scale(.93,1.06);animation-timing-function:ease-out}
+    27%{transform:translate(calc(var(--d)*-17px),-11px) rotate(calc(var(--d)*-25deg)) scale(1,1);animation-timing-function:ease-in}
+    44%{transform:translate(calc(var(--d)*-21px),0) rotate(calc(var(--d)*-15deg)) scale(1.08,.91);animation-timing-function:ease-out}
+    58%{transform:translate(calc(var(--d)*-19px),-5px) rotate(calc(var(--d)*-23deg)) scale(1,1)}
+    73%{transform:translate(calc(var(--d)*-12px),0) rotate(calc(var(--d)*10deg)) scale(1.03,.97)}
+    88%{transform:translate(calc(var(--d)*-4px),0) rotate(calc(var(--d)*-4deg)) scale(1,1)}}
+  @keyframes ch-pushed-arml{0%,100%{transform:rotate(0)}9%{transform:rotate(140deg)}27%{transform:rotate(60deg)}44%{transform:rotate(160deg)}58%{transform:rotate(76deg)}73%{transform:rotate(-40deg)}88%{transform:rotate(14deg)}}
+  @keyframes ch-pushed-armr{0%,100%{transform:rotate(0)}9%{transform:rotate(-128deg)}27%{transform:rotate(-50deg)}44%{transform:rotate(-146deg)}58%{transform:rotate(-66deg)}73%{transform:rotate(30deg)}88%{transform:rotate(-10deg)}}
+  @keyframes ch-pushed-prop{0%,100%{transform:rotate(0)}9%{transform:rotate(70deg)}27%{transform:rotate(24deg)}44%{transform:rotate(96deg)}58%{transform:rotate(40deg)}73%{transform:rotate(-14deg)}88%{transform:rotate(6deg)}}
+  @keyframes ch-pushed-legl{0%,100%{transform:translateY(0) rotate(0)}9%{transform:translateY(0) rotate(8deg)}27%{transform:translateY(0) rotate(18deg)}44%{transform:translateY(0) rotate(12deg)}58%{transform:translateY(-7px) rotate(32deg)}73%{transform:translateY(0) rotate(-8deg)}}
+  @keyframes ch-pushed-legr{0%,100%{transform:translateY(0) rotate(0)}9%{transform:translateY(0) rotate(-10deg)}27%{transform:translateY(-6px) rotate(-40deg)}44%{transform:translateY(0) rotate(10deg)}58%{transform:translateY(0) rotate(14deg)}73%{transform:translateY(0) rotate(-8deg)}}
+  @keyframes ch-pushed-head{0%,100%{transform:rotate(0)}9%{transform:rotate(calc(var(--d)*14deg))}27%{transform:rotate(calc(var(--d)*-10deg))}44%{transform:rotate(calc(var(--d)*8deg))}58%{transform:rotate(calc(var(--d)*-6deg))}73%{transform:rotate(calc(var(--d)*4deg))}}
+  @keyframes ch-pushed-hat{0%,76%,100%{transform:translateY(0) rotate(0)}9%{transform:translateY(-6px) rotate(0)}27%{transform:translateY(-26px) rotate(calc(var(--d)*-14deg))}44%{transform:translateY(-12px) rotate(calc(var(--d)*8deg))}58%{transform:translateY(3px) rotate(-3deg)}66%{transform:translateY(-2px) rotate(0)}}
+  @keyframes ch-pushed-tip{0%,100%{transform:rotate(0)}9%{transform:rotate(24deg)}27%{transform:rotate(-10deg)}44%{transform:rotate(-26deg)}58%{transform:rotate(16deg)}73%{transform:rotate(-8deg)}88%{transform:rotate(4deg)}}
+  @keyframes ch-pushed-beard{0%,100%{transform:rotate(0)}9%{transform:rotate(calc(var(--d)*-16deg))}27%{transform:rotate(calc(var(--d)*-6deg))}44%{transform:rotate(calc(var(--d)*13deg))}58%{transform:rotate(calc(var(--d)*-6deg))}73%{transform:rotate(calc(var(--d)*6deg))}88%{transform:rotate(calc(var(--d)*-2deg))}}
+  @keyframes ch-shock-eye{0%,74%,100%{transform:scale(1,1)}6%,64%{transform:scale(1.38,1.38)}}
+  @keyframes ch-shock-browl{0%,74%,100%{transform:translateY(0) rotate(0)}6%,64%{transform:translateY(-4px) rotate(-28deg)}}
+  @keyframes ch-shock-browr{0%,74%,100%{transform:translateY(0) rotate(0)}6%,64%{transform:translateY(-4px) rotate(28deg)}}
+  @keyframes ch-shock-on{0%,4%,72%,100%{opacity:0}6%,70%{opacity:1}}
+  @keyframes ch-shock-off{0%,4%,72%,100%{opacity:1}6%,70%{opacity:0}}
+
+  /* ---- fall (slips, lands flat on his back, stays down) ---- */
+  [data-anim=fall] .ch-all{animation:ch-fall-all 1.6s forwards}
+  [data-anim=fall] .ch-arm-l{animation:ch-fall-arml 1.6s forwards}
+  [data-anim=fall] .ch-arm-r{animation:ch-fall-armr 1.6s forwards}
+  [data-anim=fall] .ch-prop{animation:ch-fall-prop 1.6s forwards}
+  [data-anim=fall] .ch-leg-l{animation:ch-fall-legl 1.6s forwards}
+  [data-anim=fall] .ch-leg-r{animation:ch-fall-legr 1.6s forwards,ch-fall-twitch 2.4s 1.7s infinite}
+  [data-anim=fall] .ch-head{animation:ch-fall-head 1.6s forwards}
+  [data-anim=fall] .ch-hat{animation:ch-fall-hat 1.6s forwards}
+  [data-anim=fall] .ch-hat-tip{animation:ch-fall-tip 1.6s forwards}
+  [data-anim=fall] .ch-beard{animation:ch-fall-beard 1.6s forwards}
+  [data-anim=fall] .ch-eye-l,[data-anim=fall] .ch-eye-r{animation:ch-fall-eye 1.6s forwards}
+  [data-anim=fall] .ch-eye-open{animation:ch-fall-eo 1.6s forwards}
+  [data-anim=fall] .ch-eye-dead{animation:ch-fall-ed 1.6s forwards}
+  [data-anim=fall] .ch-brow-l{animation:ch-fall-browl 1.6s forwards}
+  [data-anim=fall] .ch-brow-r{animation:ch-fall-browr 1.6s forwards}
+  [data-anim=fall] .ch-mouth-open{opacity:1}
+  [data-anim=fall] .ch-mouth-shut{opacity:0}
+  [data-anim=fall] .ch-shadow{animation:ch-fall-shadow 1.6s forwards}
+  [data-anim=fall] .ch-fx-soul{animation:ch-fx-soul 3.4s ease-in-out 1.3s infinite}
+  [data-anim=fall] .ch-fx-daze{animation:ch-fx-in .3s .8s forwards}
+  [data-anim=fall] .ch-fx-orbit{animation:ch-fx-orbit 1.3s linear infinite}
+  @keyframes ch-fall-all{
+    0%{transform:translate(0,0) rotate(0) scale(1,1);animation-timing-function:ease-out}
+    8%{transform:translate(-5px,0) rotate(7deg) scale(1.06,.93);animation-timing-function:ease-out}
+    22%{transform:translate(44px,-36px) rotate(-42deg) scale(.96,1.05);animation-timing-function:linear}
+    33%{transform:translate(88px,-72px) rotate(-76deg) scale(1,1);animation-timing-function:cubic-bezier(.6,0,1,.6)}
+    46%{transform:translate(122px,-52px) rotate(-90deg) scale(.84,1.06);animation-timing-function:ease-out}
+    56%{transform:translate(122px,-74px) rotate(-85deg) scale(1.04,.98);animation-timing-function:ease-in}
+    66%{transform:translate(122px,-56px) rotate(-90deg) scale(.92,1.03);animation-timing-function:ease-out}
+    74%{transform:translate(122px,-64px) rotate(-89deg) scale(1.01,1);animation-timing-function:ease-in}
+    82%,100%{transform:translate(122px,-60px) rotate(-90deg) scale(1,1)}}
+  @keyframes ch-fall-arml{0%{transform:rotate(0)}8%{transform:rotate(-40deg)}22%{transform:rotate(130deg)}33%{transform:rotate(150deg)}46%{transform:rotate(40deg)}56%{transform:rotate(80deg)}66%{transform:rotate(-16deg)}76%,100%{transform:rotate(-8deg)}}
+  @keyframes ch-fall-armr{0%{transform:rotate(0)}8%{transform:rotate(30deg)}22%{transform:rotate(-120deg)}33%{transform:rotate(-140deg)}46%{transform:rotate(-70deg)}56%{transform:rotate(-110deg)}68%{transform:rotate(34deg)}78%{transform:rotate(12deg)}86%,100%{transform:rotate(20deg)}}
+  @keyframes ch-fall-prop{0%{transform:translate(0,0) rotate(0)}8%{transform:translate(0,0) rotate(-20deg)}22%{transform:translate(0,0) rotate(60deg)}33%{transform:translate(0,0) rotate(90deg)}46%{transform:translate(0,0) rotate(60deg);animation-timing-function:ease-out}58%{transform:translate(10px,-40px) rotate(-70deg);animation-timing-function:ease-in}74%{transform:translate(-124px,0) rotate(-31deg)}80%{transform:translate(-116px,0) rotate(-38deg)}88%,100%{transform:translate(-124px,0) rotate(-31deg)}}
+  @keyframes ch-fall-legl{0%{transform:rotate(0)}8%{transform:rotate(10deg)}22%{transform:rotate(-40deg)}33%{transform:rotate(-30deg)}46%{transform:rotate(10deg)}56%{transform:rotate(-25deg)}66%{transform:rotate(14deg)}80%,100%{transform:rotate(8deg)}}
+  @keyframes ch-fall-legr{0%{transform:rotate(0)}8%{transform:rotate(-20deg)}22%{transform:rotate(-60deg)}33%{transform:rotate(-45deg)}46%{transform:rotate(-5deg)}56%{transform:rotate(-40deg)}66%{transform:rotate(-10deg)}80%,100%{transform:rotate(-16deg)}}
+  @keyframes ch-fall-twitch{0%,70%,100%{transform:rotate(-16deg)}76%{transform:rotate(-36deg)}82%{transform:rotate(-12deg)}88%{transform:rotate(-30deg)}94%{transform:rotate(-16deg)}}
+  @keyframes ch-fall-head{0%{transform:rotate(0)}22%{transform:rotate(-10deg)}46%{transform:rotate(8deg)}56%{transform:rotate(-6deg)}66%,100%{transform:rotate(3deg)}}
+  @keyframes ch-fall-hat{0%,40%{transform:translate(0,0) rotate(0)}46%{transform:translate(4px,-4px) rotate(4deg)}58%{transform:translate(28px,-16px) rotate(24deg)}72%{transform:translate(2px,6px) rotate(-18deg)}82%{transform:translate(-5px,12px) rotate(-9deg)}90%,100%{transform:translate(-4px,9px) rotate(-13deg)}}
+  @keyframes ch-fall-tip{0%{transform:rotate(0)}22%{transform:rotate(18deg)}33%{transform:rotate(22deg)}46%{transform:rotate(-34deg)}58%{transform:rotate(-10deg)}72%{transform:rotate(-30deg)}86%,100%{transform:rotate(-22deg)}}
+  @keyframes ch-fall-beard{0%{transform:rotate(0)}22%{transform:rotate(-12deg)}46%{transform:rotate(10deg)}56%{transform:rotate(-4deg)}66%,100%{transform:rotate(6deg)}}
+  @keyframes ch-fall-eye{0%,46%,100%{transform:scale(1,1)}6%,44%{transform:scale(1.4,1.4)}}
+  @keyframes ch-fall-eo{0%,45%{opacity:1}46%,100%{opacity:0}}
+  @keyframes ch-fall-ed{0%,45%{opacity:0}46%,100%{opacity:1}}
+  @keyframes ch-fall-browl{0%{transform:translateY(0) rotate(0)}6%,44%{transform:translateY(-4px) rotate(-28deg)}50%,100%{transform:translateY(-1px) rotate(-34deg)}}
+  @keyframes ch-fall-browr{0%{transform:translateY(0) rotate(0)}6%,44%{transform:translateY(-4px) rotate(28deg)}50%,100%{transform:translateY(-1px) rotate(34deg)}}
+  @keyframes ch-fall-shadow{0%{transform:translateX(0) scale(1,1)}22%{transform:translateX(6px) scale(.8,.8)}33%{transform:translateX(6px) scale(1.2,.8)}46%,100%{transform:translateX(5px) scale(1.95,1.15)}}
+  @keyframes ch-fx-soul{0%{opacity:0;transform:translate(0,12px) scale(.3)}14%{opacity:.95;transform:translate(-4px,-8px) scale(1)}40%{opacity:.95;transform:translate(5px,-32px) scale(1)}66%{opacity:.85;transform:translate(-4px,-56px) scale(1)}100%{opacity:0;transform:translate(4px,-84px) scale(1.1)}}
+  @keyframes ch-fx-in{to{opacity:1}}
+  @keyframes ch-fx-orbit{to{transform:rotate(360deg)}}
+
+  /* ---- cast (the "weapon") ---- */
+  [data-anim=cast] .ch-all{animation:ch-cast-all 1.6s}
+  [data-anim=cast] .ch-arm-l{animation:ch-cast-arml 1.6s}
+  [data-anim=cast] .ch-arm-r{animation:ch-cast-armr 1.6s}
+  [data-anim=cast] .ch-prop{animation:ch-cast-prop 1.6s}
+  [data-anim=cast] .ch-leg-l{animation:ch-cast-legl 1.6s}
+  [data-anim=cast] .ch-leg-r{animation:ch-cast-legr 1.6s}
+  [data-anim=cast] .ch-head{animation:ch-cast-head 1.6s}
+  [data-anim=cast] .ch-hat{animation:ch-cast-hat 1.6s}
+  [data-anim=cast] .ch-hat-tip{animation:ch-cast-tip 1.6s}
+  [data-anim=cast] .ch-beard{animation:ch-cast-beard 1.6s}
+  [data-anim=cast] .ch-eye-l,[data-anim=cast] .ch-eye-r{animation:ch-cast-eye 1.6s}
+  [data-anim=cast] .ch-brow-l{animation:ch-cast-browl 1.6s}
+  [data-anim=cast] .ch-brow-r{animation:ch-cast-browr 1.6s}
+  [data-anim=cast] .ch-mouth-open{animation:ch-cast-mo 1.6s}
+  [data-anim=cast] .ch-mouth-shut{animation:ch-cast-ms 1.6s}
+  [data-anim=cast] .ch-fx-glow{animation:ch-cast-glow 1.6s}
+  [data-anim=cast] .ch-fx-flash{animation:ch-cast-flash 1.6s}
+  [data-anim=cast] .ch-fx-spark{animation:ch-cast-spark 1.6s}
+  @keyframes ch-cast-all{
+    0%,100%{transform:translateX(0) rotate(0) scale(1,1)}
+    12%{transform:translateX(0) rotate(2deg) scale(1.07,.91);animation-timing-function:ease-out}
+    32%{transform:translateX(-6px) rotate(-11deg) scale(.96,1.06)}
+    44%{transform:translateX(-8px) rotate(-13deg) scale(.97,1.05);animation-timing-function:cubic-bezier(.7,0,.9,.4)}
+    50%{transform:translateX(11px) rotate(13deg) scale(1.05,.96);animation-timing-function:ease-out}
+    58%{transform:translateX(13px) rotate(15deg) scale(1.03,.98);animation-timing-function:ease-in}
+    66%{transform:translateX(-9px) rotate(-10deg) scale(.98,1.03);animation-timing-function:ease-out}
+    78%{transform:translateX(-2px) rotate(4deg) scale(1.02,.98)}
+    90%{transform:translateX(0) rotate(-2deg) scale(1,1)}}
+  @keyframes ch-cast-armr{0%,100%{transform:rotate(0)}12%{transform:rotate(12deg)}32%{transform:rotate(-104deg)}44%{transform:rotate(-112deg)}50%{transform:rotate(-62deg)}58%{transform:rotate(-58deg)}66%{transform:rotate(-90deg)}78%{transform:rotate(-30deg)}90%{transform:rotate(4deg)}}
+  @keyframes ch-cast-prop{0%,100%{transform:rotate(0)}12%{transform:rotate(-8deg)}32%{transform:rotate(88deg)}44%{transform:rotate(84deg)}50%,58%{transform:rotate(88deg)}66%{transform:rotate(86deg)}78%{transform:rotate(24deg)}90%{transform:rotate(-3deg)}}
+  @keyframes ch-cast-arml{0%,100%{transform:rotate(0)}12%{transform:rotate(-10deg)}32%{transform:rotate(40deg)}44%{transform:rotate(50deg)}50%{transform:rotate(96deg)}58%{transform:rotate(104deg)}66%{transform:rotate(70deg)}78%{transform:rotate(20deg)}90%{transform:rotate(-4deg)}}
+  @keyframes ch-cast-legl{0%,100%{transform:translateX(0) rotate(0)}32%,44%{transform:translateX(0) rotate(11deg)}50%,58%{transform:translateX(-7px) rotate(-14deg)}66%{transform:translateX(-2px) rotate(10deg)}78%{transform:translateX(0) rotate(-4deg)}}
+  @keyframes ch-cast-legr{0%,100%{transform:translateX(0) rotate(0)}32%,44%{transform:translateX(0) rotate(11deg)}50%,58%{transform:translateX(6px) rotate(-14deg)}66%{transform:translateX(2px) rotate(10deg)}78%{transform:translateX(0) rotate(-4deg)}}
+  @keyframes ch-cast-head{0%,100%{transform:translateY(0) rotate(0)}12%{transform:translateY(2px) rotate(3deg)}32%{transform:translateY(0) rotate(-6deg)}44%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(0) rotate(9deg)}58%{transform:translateY(0) rotate(5deg)}66%{transform:translateY(0) rotate(-9deg)}78%{transform:translateY(0) rotate(3deg)}}
+  @keyframes ch-cast-hat{0%,56%,88%,100%{transform:translateY(0) rotate(0)}66%{transform:translateY(-11px) rotate(-7deg)}77%{transform:translateY(2px) rotate(2deg)}}
+  @keyframes ch-cast-tip{0%,100%{transform:rotate(0)}12%{transform:rotate(-8deg)}32%{transform:rotate(14deg)}44%{transform:rotate(8deg)}50%{transform:rotate(-28deg)}58%{transform:rotate(-8deg)}66%{transform:rotate(22deg)}78%{transform:rotate(-10deg)}90%{transform:rotate(5deg)}}
+  @keyframes ch-cast-beard{0%,100%{transform:rotate(0)}32%{transform:rotate(-6deg)}50%{transform:rotate(14deg)}58%{transform:rotate(6deg)}66%{transform:rotate(-14deg)}78%{transform:rotate(7deg)}90%{transform:rotate(-3deg)}}
+  @keyframes ch-cast-eye{0%,6%,84%,100%{transform:scale(1,1)}14%,45%{transform:scale(1.1,.42)}50%,72%{transform:scale(1.32,1.32)}}
+  @keyframes ch-cast-browl{0%,6%,84%,100%{transform:translateY(0) rotate(0)}14%,45%{transform:translateY(3px) rotate(10deg)}50%,72%{transform:translateY(-4px) rotate(-22deg)}}
+  @keyframes ch-cast-browr{0%,6%,84%,100%{transform:translateY(0) rotate(0)}14%,45%{transform:translateY(3px) rotate(-10deg)}50%,72%{transform:translateY(-4px) rotate(22deg)}}
+  @keyframes ch-cast-mo{0%,47%,80%,100%{opacity:0}49%,78%{opacity:1}}
+  @keyframes ch-cast-ms{0%,47%,80%,100%{opacity:1}49%,78%{opacity:0}}
+  @keyframes ch-cast-glow{0%,12%{opacity:0;transform:rotate(0) scale(.2)}44%{opacity:.95;transform:rotate(200deg) scale(1)}50%{opacity:1;transform:rotate(260deg) scale(1.9)}60%,100%{opacity:0;transform:rotate(300deg) scale(.4)}}
+  @keyframes ch-cast-flash{0%,49%{opacity:0;transform:rotate(0) scale(.2)}53%{opacity:1;transform:rotate(30deg) scale(1.5)}64%,100%{opacity:0;transform:rotate(70deg) scale(2.4)}}
+  @keyframes ch-cast-spark{
+    0%,49%{opacity:0;transform:translate(0,0) rotate(0) scale(.3)}
+    53%{opacity:1;transform:translate(calc(var(--sx)*.25),calc(var(--sy)*.25)) rotate(60deg) scale(var(--ss));animation-timing-function:ease-out}
+    78%{opacity:1}
+    92%,100%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(300deg) scale(.4)}}
+
+  /* ---- climb (hop up one step; the scene moves the wrapper) ---- */
+  [data-anim=climb] .ch-all{animation:ch-climb-all .9s}
+  [data-anim=climb] .ch-arm-l{animation:ch-climb-arml .9s}
+  [data-anim=climb] .ch-arm-r{animation:ch-climb-armr .9s}
+  [data-anim=climb] .ch-prop{animation:ch-climb-prop .9s}
+  [data-anim=climb] .ch-leg-l{animation:ch-climb-legl .9s}
+  [data-anim=climb] .ch-leg-r{animation:ch-climb-legr .9s}
+  [data-anim=climb] .ch-head{animation:ch-climb-head .9s}
+  [data-anim=climb] .ch-hat{animation:ch-climb-hat .9s}
+  [data-anim=climb] .ch-hat-tip{animation:ch-climb-tip .9s}
+  [data-anim=climb] .ch-beard{animation:ch-climb-beard .9s}
+  [data-anim=climb] .ch-eye-l,[data-anim=climb] .ch-eye-r{animation:ch-climb-eye .9s}
+  [data-anim=climb] .ch-shadow{animation:ch-climb-shadow .9s}
+  @keyframes ch-climb-all{
+    0%,100%{transform:translateY(0) rotate(0) scale(1,1)}
+    22%{transform:translateY(0) rotate(4deg) scale(1.13,.82);animation-timing-function:cubic-bezier(.3,.8,.5,1)}
+    34%{transform:translateY(-12px) rotate(6deg) scale(.9,1.14);animation-timing-function:ease-out}
+    52%{transform:translateY(-42px) rotate(2deg) scale(1,1);animation-timing-function:cubic-bezier(.6,0,.9,.5)}
+    72%{transform:translateY(0) rotate(0) scale(1.15,.8);animation-timing-function:ease-out}
+    84%{transform:translateY(-3px) rotate(0) scale(.96,1.05)}}
+  @keyframes ch-climb-arml{0%,100%{transform:rotate(0)}22%{transform:rotate(-20deg)}34%{transform:rotate(80deg)}52%{transform:rotate(112deg)}72%{transform:rotate(50deg)}84%{transform:rotate(15deg)}}
+  @keyframes ch-climb-armr{0%,100%{transform:rotate(0)}22%{transform:rotate(15deg)}34%{transform:rotate(-60deg)}52%{transform:rotate(-96deg)}72%{transform:rotate(-40deg)}84%{transform:rotate(-10deg)}}
+  @keyframes ch-climb-prop{0%,100%{transform:rotate(0)}22%{transform:rotate(-10deg)}34%{transform:rotate(50deg)}52%{transform:rotate(80deg)}72%{transform:rotate(34deg)}84%{transform:rotate(8deg)}}
+  @keyframes ch-climb-legl{0%,22%,72%,100%{transform:translateY(0) rotate(0)}34%{transform:translateY(0) rotate(8deg)}52%{transform:translateY(-5px) rotate(20deg)}}
+  @keyframes ch-climb-legr{0%,22%,72%,100%{transform:translateY(0) rotate(0)}34%{transform:translateY(0) rotate(6deg)}52%{transform:translateY(-8px) rotate(-30deg)}}
+  @keyframes ch-climb-head{0%,100%{transform:translateY(0) rotate(0)}22%{transform:translateY(5px) rotate(3deg)}34%{transform:translateY(-1px) rotate(-3deg)}52%{transform:translateY(0) rotate(0)}72%{transform:translateY(6px) rotate(4deg)}84%{transform:translateY(-1px) rotate(0)}}
+  @keyframes ch-climb-hat{0%,92%,100%{transform:translateY(0) rotate(0)}22%{transform:translateY(3px) rotate(0)}52%{transform:translateY(0) rotate(0)}64%{transform:translateY(-10px) rotate(-6deg)}72%{transform:translateY(-6px) rotate(-2deg)}80%{transform:translateY(4px) rotate(2deg)}}
+  @keyframes ch-climb-tip{0%,100%{transform:rotate(0)}22%{transform:rotate(-10deg)}34%{transform:rotate(18deg)}52%{transform:rotate(6deg)}66%{transform:rotate(-26deg)}78%{transform:rotate(16deg)}90%{transform:rotate(-5deg)}}
+  @keyframes ch-climb-beard{0%,100%{transform:translateY(0) scale(1,1)}22%{transform:translateY(0) scale(1.06,.92)}34%{transform:translateY(0) scale(.96,1.1)}60%{transform:translateY(-4px) scale(1.03,.9)}72%{transform:translateY(0) scale(1.08,.88)}84%{transform:translateY(0) scale(.98,1.05)}}
+  @keyframes ch-climb-eye{0%,66%,84%,100%{transform:scale(1,1)}72%,78%{transform:scale(1.1,.3)}}
+  @keyframes ch-climb-shadow{0%,22%,72%,100%{transform:scale(1,1);opacity:.42}52%{transform:scale(.7,.8);opacity:.25}}
+
+  /* ---- reduced motion: every animation frozen on its key pose ---- */
+  @media (prefers-reduced-motion:reduce){
+    .ch,.ch *{animation-play-state:paused!important;animation-delay:var(--ch-pose)!important}
+    .ch[data-anim=walk]{--ch-pose:-.14s}.ch[data-anim=cheer]{--ch-pose:-.35s}.ch[data-anim=push]{--ch-pose:-.53s}
+    .ch[data-anim=pull]{--ch-pose:-.81s}.ch[data-anim=pushed]{--ch-pose:-.33s}.ch[data-anim=fall]{--ch-pose:-5s}
+    .ch[data-anim=cast]{--ch-pose:-.88s}.ch[data-anim=climb]{--ch-pose:-.47s}
+  }
+}

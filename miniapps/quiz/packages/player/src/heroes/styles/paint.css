@@ -1,0 +1,81 @@
+/* The heroes' paint: one class per colour of the art (the SVGs name these classes). Imported from the
+   approved prototypes; each `var(--hook, #literal)` became the palette token of that literal (palette.css),
+   except the team colour --c-hat / --c-hatd, which rig/figure.ts sets per figure (default on .ch, rig.css).
+   Renamed on import: the alien's .l-b → .l-ab (it clashed with the nerd banana's brown .l-b). The nerd's
+   and the duck's identical .l-w is written once. */
+@layer components {
+  /* || Wizard */
+  .ns{stroke:none}
+  .c-ink{fill:var(--qh-ink)}.c-hat{fill:var(--c-hat)}.c-hatd{fill:var(--c-hatd)}.c-star{fill:var(--qh-star)}
+  .c-beard{fill:var(--qh-beard)}.c-skin{fill:var(--qh-skin)}.c-skind{fill:var(--qh-skin-d)}.c-wood{fill:var(--qh-wood)}
+  .l-bd{stroke:var(--qh-beard-d);stroke-width:3}.l-wood{stroke:var(--qh-wood);stroke-width:5}.l-star{stroke:var(--qh-star);stroke-width:3}
+
+  /* || Bananas — nerd (its bow tie takes the team colour) */
+  .b-y{fill:var(--qh-banana)}.b-s{fill:var(--qh-banana-d)}.b-c{fill:var(--qh-peel)}.b-b{fill:var(--qh-stem)}
+  .b-t{fill:var(--c-hat)}.b-l{fill:var(--qh-nerd-lens);stroke-width:calc(var(--ch-sw)*1.15)}.b-k{fill:var(--qh-nerd-violet)}
+  .l-s{stroke:var(--qh-banana-d);stroke-width:3}.l-b{stroke:var(--qh-stem);stroke-width:4}.l-w{stroke:var(--qh-white);stroke-width:3}
+  /* grump */
+  .c-ban{fill:var(--qh-banana)}.c-band{fill:var(--qh-banana-d)}.c-peel{fill:var(--qh-peel)}.c-brn{fill:var(--qh-stem)}
+  .c-lens{fill:var(--qh-grump-lens)}.c-wht{fill:var(--qh-white)}.l-band{stroke:var(--qh-banana-d);stroke-width:3}
+  /* goof (its body is the nerd's .b-y) */
+  .b-yd{fill:var(--qh-banana-d)}.b-cr{fill:var(--qh-peel)}.b-br{fill:var(--qh-stem)}
+  .b-ln{fill:var(--qh-goof-lens)}.b-brow{fill:var(--qh-brow);stroke:var(--qh-brow);stroke-width:3}
+  .l-yd{stroke:var(--qh-banana-d);stroke-width:3}
+
+  /* || Alien (the suit takes the team colour) */
+  .a-g{fill:var(--qh-alien)}.a-d{fill:var(--qh-alien-d)}.a-b{fill:var(--qh-alien-l)}.a-s{fill:var(--c-hat)}.a-sd{fill:var(--c-hatd)}
+  .a-t{fill:var(--qh-alien-pink)}.a-h{fill:var(--qh-alien-pink)}.a-w{fill:var(--qh-white)}.a-m{fill:var(--qh-alien-metal)}.a-e{fill:var(--qh-alien-eye)}
+  .l-g{stroke:var(--qh-alien);stroke-width:4.5}.l-d{stroke:var(--qh-alien-d);stroke-width:3}.l-ab{stroke:var(--qh-alien-l);stroke-width:4.5}
+
+  /* || Duck (the shower cap and the bubble wand take the team colour) */
+  .d-y{fill:var(--qh-duck)}.d-o{fill:var(--qh-beak)}.d-od{fill:var(--qh-beak-d)}.d-k{fill:var(--qh-blush);opacity:.6}
+  .d-w{fill:var(--qh-water)}.d-f{fill:var(--qh-foam);opacity:.9}.d-c{fill:var(--c-hat)}.d-d{fill:var(--qh-white)}
+  .l-ys{stroke:var(--qh-duck-d);stroke-width:7}.l-cs{stroke:var(--c-hatd);stroke-width:7}.l-c{stroke:var(--c-hat);stroke-width:5}
+
+  /* || Unicorn (the neck bow takes the team colour) */
+  .u-w{fill:var(--qh-uni)}.u-s{fill:var(--qh-uni-d)}.u-z{fill:var(--qh-uni-l)}.u-k{fill:var(--qh-uni-blush)}
+  .u-p{fill:var(--qh-mane-pink)}.u-v{fill:var(--qh-mane-violet)}.u-m{fill:var(--qh-mane-mint)}.u-h{fill:var(--qh-star)}
+  .u-e{fill:var(--qh-uni-eye)}.u-x{fill:var(--qh-white)}.u-t{fill:var(--c-hat)}
+  .l-h{stroke:var(--qh-horn-d);stroke-width:3}.l-x{stroke:var(--qh-white);stroke-width:2.5}.l-v{stroke:var(--qh-mane-violet);stroke-width:3.5}
+
+  /* || Shared optional parts: .ch-turn (the duck) and .ch-horn (the unicorn) */
+  /* .ch-turn: a wrapper group around .ch-all with the same pivot. In "cast" it hops and mirrors the whole
+     character (its back faces the target), squeezes, and hops back; .ch-all inside is mirrored with it. */
+  [data-anim=cast] .ch-turn{animation:ch-cast-turn 1.6s}
+  @keyframes ch-cast-turn{
+    0%,12%{transform:translate(0,0) rotate(0) scale(1,1);animation-timing-function:ease-in}
+    18.5%{transform:translate(13px,-13px) rotate(0) scale(0,1.06);animation-timing-function:ease-out}
+    25%{transform:translate(26px,0) rotate(0) scale(-1,1)}
+    29%{transform:translate(26px,0) rotate(0) scale(-1.08,.93)}
+    34%{transform:translate(26px,0) rotate(0) scale(-1,1)}
+    46%{transform:translate(26px,0) rotate(0) scale(-1.14,.87);animation-timing-function:cubic-bezier(.7,0,.9,.4)}
+    50%{transform:translate(43px,0) rotate(-2deg) scale(-.93,1.08);animation-timing-function:ease-out}
+    55%{transform:translate(45px,0) rotate(-3deg) scale(-1.04,.97)}
+    60%{transform:translate(43px,0) rotate(-2deg) scale(-.99,1.01)}
+    68%{transform:translate(26px,0) rotate(0) scale(-1,1);animation-timing-function:ease-in}
+    74%{transform:translate(13px,-11px) rotate(0) scale(0,1.06);animation-timing-function:ease-out}
+    80%{transform:translate(0,0) rotate(0) scale(1,1)}
+    84%{transform:translate(0,0) rotate(0) scale(1.07,.94)}
+    89%{transform:translate(0,0) rotate(0) scale(1,1)}
+    94%{transform:translate(0,0) rotate(3deg) scale(1,1)}
+    100%{transform:translate(0,0) rotate(0) scale(1,1)}}
+  /* .ch-horn: in "cast" the horn on the forehead charges, vanishes at the frame the spark burst leaves (49.5%)
+     and a new one sprouts with an overshoot pop. A .ch-horn inside a .ch-fx-spark (the fired horn) turns
+     against the spark's own spin with the same offsets, so it flies point-first, not tumbling. */
+  [data-anim=cast] .ch-horn{animation:ch-cast-horn 1.6s}
+  [data-anim=cast] .ch-fx-spark .ch-horn{animation:ch-cast-horn-fly 1.6s}
+  @keyframes ch-cast-horn{
+    0%,12%{transform:rotate(0) scale(1,1)}
+    40%{transform:rotate(-4deg) scale(1.05,1.1)}
+    44%{transform:rotate(4deg) scale(1.07,1.12)}
+    49%{transform:rotate(0) scale(1.1,1.16)}
+    49.5%,51%{transform:rotate(0) scale(0,0);animation-timing-function:cubic-bezier(.3,1.6,.6,1)}
+    58%{transform:rotate(0) scale(1.22,1.3)}
+    63%{transform:rotate(-7deg) scale(.9,.92)}
+    69%{transform:rotate(5deg) scale(1.06,1.04)}
+    76%,100%{transform:rotate(0) scale(1,1)}}
+  @keyframes ch-cast-horn-fly{
+    0%,49%{transform:rotate(0)}
+    53%{transform:rotate(-60deg);animation-timing-function:ease-out}
+    92%,100%{transform:rotate(-300deg)}}
+}

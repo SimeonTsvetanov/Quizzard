@@ -1,0 +1,41 @@
+/* A hero figure (rig/figure.ts): the art standing on a ring in its team's colour. Grump and goof paint no
+   part in the team colour, so the ring is what tells two teams with the same hero apart (heroes PLAN, Risk 11).
+   The art's box is 200 × 240 SVG units; the shadow under the feet sits at y 229 between x ≈ 38 and 154, and
+   the ring lies just around it. Who places a figure sets its height with --qh-size. */
+@layer components {
+  /* || Components: hero figure */
+  .qh-figure {
+    --qh-size: 3em;
+
+    position: relative;
+    display: inline-block;
+    flex: none;
+    block-size: var(--qh-size);
+    aspect-ratio: 200 / 240;
+
+    /* Positioned like the ring, and after it in the DOM, so the hero stands over the ring, not under it. */
+    & .ch {
+      position: relative;
+      inline-size: 100%;
+      block-size: 100%;
+      filter: drop-shadow(0 0 1.2px var(--qh-halo)) drop-shadow(0 0 1.2px var(--qh-halo));
+    }
+  }
+
+  /* A flat ellipse on the ground drawn as a band: the shadow fills its middle. */
+  .qh-ring {
+    position: absolute;
+    inset-inline-start: 14%;
+    inset-block-end: 1.5%;
+    inline-size: 64%;
+    block-size: 6%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, transparent 58%, var(--c-hat) 64%, var(--c-hat) 90%, transparent);
+  }
+
+  /* Still: no animation at all — not even the blink (previews, lists, picker options at rest). */
+  .qh-still .ch,
+  .qh-still .ch * {
+    animation: none;
+  }
+}
