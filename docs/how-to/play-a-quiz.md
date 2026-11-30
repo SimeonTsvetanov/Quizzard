@@ -11,7 +11,7 @@ This guide shows you how to run a quiz you made with **Quiz creator**: in Quizza
 
 1. Open the quiz and select **Play**. To start in the middle, select the three dots (**More**) on a round or a question and then **Play from this round** or **Play from here**.
 2. On the title screen, select **Start**.
-3. On **Teams**, enter each team's name, or keep the name of its hero. **Add team** adds a team; a game takes 2 to 12 teams and starts with 4. To change a team's hero, see [Choose a hero](#choose-a-hero).
+3. On **Teams**, enter each team's name, or keep the name of its hero. **Add team** adds a team; a game takes 2 to 12 teams and starts with the quiz's number of teams (4 unless the quiz sets another). To change a team's hero, see [Choose a hero](#choose-a-hero).
 4. Select **Next** to go on. Each round shows its rules, its questions with their timer, the **Answers** one by one, the **Scores** and the **Leaderboard**. The game ends with the **Final result**.
 5. To leave, select the cross (**Back to the quiz**). The game is saved, and **Play** continues where you left it.
 
@@ -105,8 +105,8 @@ The heroes play a scene each time you reach its screen. **Next** ends the scene 
 
 - **After a round**, the **Leaderboard** shows a podium of heroes beside the list. When the order changes, the heroes push or use magic on each other to take their places. A gold "+3" pops up over each hero that gained points. A line under the podium says what happens.
 - **A tie for first place** shows the heroes of the level teams on their cards. They shake their fists at each other. A tiebreak point makes that team's hero cheer. **Winner** makes its hero cheer on with a crown, and the others sulk.
-- **Final result** plays the award ceremony: the winner jumps with the cup while confetti falls, second place applauds, third place claps sourly and the last place sulks.
-- **Points entry, Scores and the break** show a small head beside each team's name. In points entry the head hops when the points go up.
+- **Final result** plays the award ceremony: the winner jumps with the cup while confetti falls, second place applauds, third place claps sourly and, with more than three teams, the last place sulks.
+- **Points entry, the Leaderboard's list, Scores and the break** show a small head beside each team's name. In points entry the head hops when the points go up.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/board-dark.png">

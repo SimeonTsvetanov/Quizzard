@@ -79,7 +79,7 @@ Other rules:
 | A file to cut | Up to 2 GB. The limit of its kind applies to the cut file. |
 | Music under a question | One MP3 or M4A, up to 15 MB; not for audio and video questions. Questions can share a song. |
 | Pictures, audio and video of one quiz | 250 MB together, files with the answer included. A file with the answer has the limits of its kind. |
-| Teams in a game | 2 to 12; a game starts with 4 |
+| Teams in a game | 2 to 12; a game starts with the quiz's number (4 unless the quiz sets another) |
 | Characters in a team name | 40 |
 | Heroes | 7; every team has one, and teams can share a hero |
 | Team colours | 12, one for each team of a game |

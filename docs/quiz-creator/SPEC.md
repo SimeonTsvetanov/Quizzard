@@ -134,7 +134,7 @@ play; JPEG, PNG, GIF, SVG and WebP are listed for all versions of Chrome, Edge, 
 - **Flow** (after the reference quiz): title → team names (2–12, default 4; with the heroes on — 0.42.0, DECISIONS
   2026-11-30 — each new team gets a random hero, the first ones from different families, and its hero's name as its
   name: "Quizzard", "B1", "Resident" …, numbered "B1 (2)" when taken; a name the host never typed follows a changed
-  hero, a typed one stays; with no heroes "Team 1" …) → per round: rules → each question
+  hero, a typed one stays; a team added while the heroes are off is "Team 5" …) → per round: rules → each question
   (kind renderer: text on top, media below — pictures fit the space with their own shape, audio/video with
   play/pause — then the options) with the **timer** (question's seconds; runs by itself and moves on; the host can
   pause, restart, go back) → "Answers" → reveal one by one with the explanation → **score entry** per team (number;
@@ -257,7 +257,7 @@ the standings, and more places where heroes show.
 ### 11.1 Rules
 - **Seven heroes**, declared once in `player/src/mascots.ts`: Quizzard (wizard), B1, B2, B3 (bananas), Resident (alien), Big Quizzard
   (duck), Horny (unicorn). Names are proper names, the same in English and Bulgarian. B2 always claps sourly.
-- **Cast.** A team has a `hero` and a `colour` (0–11, distinct in a game). A new game has 4 teams; each hero is drawn at random on the
+- **Cast.** A team has a `hero` and a `colour` (0–11, distinct in a game). A new game has the quiz's `settings.teams` teams (default 4); each hero is drawn at random on the
   host's side (the move carries it, so the reducer stays pure and the audience window gets the same cast): the first teams from
   different families (one banana at most), then the other bananas, then repeats — fewest uses first — in a new colour. Teams may share a
   hero. A team's default name is its hero's name, "B1 (2)" when taken; a name never typed follows a changed hero, a typed one stays.
@@ -275,10 +275,10 @@ the standings, and more places where heroes show.
 ### 11.2 Acceptance criteria
 | # | Criterion |
 |---|---|
-| H1 | A new game has 4 teams of four different families named after their heroes; selecting a hero in the picker changes it and a default name follows; a typed name stays; with 10 and 12 teams every name is unique and every colour distinct. |
+| H1 | A new game has the quiz's number of teams (default 4), of different families first, named after their heroes; selecting a hero in the picker changes it and a default name follows; a typed name stays; with 10 and 12 teams every name is unique and every colour distinct. |
 | H2 | The picker is a labelled group of buttons with `aria-pressed`: arrows move, Enter and Space choose, Esc closes, the focus returns to the hero button; the audience window shows the change. |
 | H3 | After a round the board's scene plays once to its end (every planned operation, nothing skipped), the heroes stand on the places of the standings, the standings are announced once; Next during a scene moves on and leaves no animation running. |
-| H4 | A tie shows a hero on each level team's card; a tiebreak point makes it cheer; Winner crowns it and the others sulk. The final plays the ceremony (cup, confetti, claps, last place sulks); a shared first place has all its heroes jump with the cup on the block between them. |
+| H4 | A tie shows a hero on each level team's card; a tiebreak point makes it cheer; Winner crowns it and the others sulk. The final plays the ceremony (cup, confetti, claps; with more than three teams the last place sulks); a shared first place has all its heroes jump with the cup on the block between them. |
 | H5 | Small heads show in points entry, the board's rows, the Scores table and the break and cover no text; the head hops on +1 (not under reduced motion). |
 | H6 | "Heroes on stage" off: no hero element anywhere, kept over a reload; on again brings them back. |
 | H7 | The exported file plays the heroes offline with no request and no policy violation, and its audience window shows them. |
