@@ -1,0 +1,3 @@
+/* Quiz creator: the player's heroes (their own stylesheet, class prefixes `qh-` and `ch-`), imported
+   here so the build scopes it to the mini-app; loaded with the heroes' lazy chunk (play/heroes.ts). */
+@import "../../../player/src/heroes/styles/index.css";

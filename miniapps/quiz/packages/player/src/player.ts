@@ -8,6 +8,7 @@ import { createGame } from "./game/create.ts";
 import { restore, toSaved } from "./game/save.ts";
 import type { GameAction, GameState } from "./game/state.ts";
 import { needsTicks, step } from "./game/step.ts";
+import { type Cast, createCast } from "./hero-cast.ts";
 import { type Translate, createTranslator, playerLang } from "./i18n/translate.ts";
 import { h } from "./render/h.ts";
 import { type Bar, createBar } from "./ui/bar.ts";
@@ -52,6 +53,8 @@ interface Session {
   readonly commands: Commands;
   readonly undo: UndoStrip;
   readonly music: Music;
+  /** The heroes: asked for when the game has them on (views use them from H-06 on). */
+  readonly cast: Cast;
   state: GameState;
   overlay: Overlay | null;
   presenter: Presenter | null;
@@ -213,6 +216,7 @@ function createSession(options: InnerOptions): Session {
     stage: createStage(env, { canEdit: true, isLive: true }),
     bar: createBar(t, commands),
     music: createMusic(options.mediaUrl, songsOf(file)),
+    cast: createCast(options.heroes),
     // A player that takes another's place goes on with its game as it is — never through storage, which
     // keeps neither a running timer nor a break and may not be there at all (an exported page).
     state: options.resume?.state ?? startAt(restore(fresh, readSaved(options.storage)), options.startAt),
@@ -220,6 +224,7 @@ function createSession(options: InnerOptions): Session {
     presenter: null,
     lastSave: performance.now(),
   };
+  if (session.state.heroes !== false) session.cast.want();
   return session;
 }
 

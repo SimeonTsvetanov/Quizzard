@@ -2,7 +2,8 @@
 // creator's first chunk): starts the player — the same code as in an exported page — on the open
 // quiz. The game is kept per quiz in the mini-app's storage area; the audience window is this app
 // again, opened at `#/quiz?audience=1` (audience.ts). The quiz's media files are the ones the
-// creator already holds as addresses (media/urls.ts) — nothing is copied for a game.
+// creator already holds as addresses (media/urls.ts) — nothing is copied for a game. The heroes are a
+// chunk of their own (heroes.ts), loaded by the player once a game has them on.
 import "../styles/play.css";
 import { type MediaEntry, type Quiz, toFile, usedMedia } from "@simeonts/quizzard-quiz-core";
 import { createPlayer, openAudienceWindow } from "@simeonts/quizzard-quiz-player";
@@ -32,6 +33,8 @@ export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], ro
     onExit: exit,
     ...(from === undefined ? {} : { startAt: from }),
     notify: (message) => { shell.toast(message, { tone: "error" }); },
+    // Their own chunk (heroes.ts), loaded only when a game has the heroes on.
+    heroes: () => import("./heroes.ts").then((module) => module.heroes),
   });
   return () => {
     player.destroy();

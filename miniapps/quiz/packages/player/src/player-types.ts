@@ -3,6 +3,7 @@
 import type { QuizFile } from "@simeonts/quizzard-quiz-core/play";
 import type { Channel, Transport } from "./channel.ts";
 import type { GameAction, GameState } from "./game/state.ts";
+import type { HeroesSource } from "./hero-types.ts";
 
 /** Where the game is kept between sessions; both calls may fail silently (a page opened from a file may have no storage). */
 export interface GameStorage {
@@ -35,6 +36,8 @@ export interface PlayerOptions {
   readonly notify?: (message: string) => void;
   /** Where the logo on the stage leads (the exported page); left out = no link (inside the app, ui/brand.ts). */
   readonly homeUrl?: string;
+  /** The heroes: the API (the exported page) or a loader of it (the app's lazy chunk); left out = no heroes. */
+  readonly heroes?: HeroesSource;
 }
 
 /**

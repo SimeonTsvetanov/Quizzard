@@ -1,33 +1,19 @@
 // One hero as an element: a copy of its art in its team's colour, standing on a ring of that colour, in
 // one of two modes — "still" (no animation at all: previews, lists) or "idle" (breathing, blinking) — and
 // a wave for an arrival. The scenes (director/, scenes/) use createHeroArt for their actors.
-import type { HeroId } from "../../hero-types.ts";
+import type { FigureMode, FigureOptions, HeroFigure, HeroId } from "../../hero-types.ts";
 import { h } from "../../render/h.ts";
 import { cloneArt, readArt, type Art } from "../art/markup.ts";
 import { HEROES, teamColour } from "../catalogue.ts";
+import { HEROES_MARK } from "../mark.ts";
 import { play, stopAnimation } from "./play.ts";
 
-/** How a figure moves when no scene moves it. */
-export type FigureMode = "still" | "idle";
-
-/** What a figure shows. */
-export interface FigureOptions {
-  readonly hero: HeroId;
-  /** The team's colour, 0–11 (catalogue.ts). */
-  readonly colour: number;
-  readonly mode: FigureMode;
-}
-
 /** A hero beside a team: the element to place and what can be done with it. */
-export interface Figure {
-  /** `.qh-figure`, hidden from assistive technology (the team's name says who it is). */
+export interface Figure extends HeroFigure {
+  /** `.qh-figure`, marked `data-qh` like every root the heroes add to a page. */
   readonly element: HTMLSpanElement;
   /** The hero's `.ch` root inside it. */
   readonly art: SVGSVGElement;
-  /** Switches between still and idle. */
-  setMode(mode: FigureMode): void;
-  /** Waves once (an arrival, a new name), then goes back to its mode. */
-  wave(): Promise<void>;
 }
 
 /** Each drawing is read once; every figure is a copy of it. */
@@ -69,7 +55,7 @@ export function createHeroArt(hero: HeroId, colour: number): SVGSVGElement {
  */
 export function createFigure({ hero, colour, mode }: FigureOptions): Figure {
   const art = createHeroArt(hero, colour);
-  const element = h("span", { class: "qh-figure", "aria-hidden": "true" }, h("span", { class: "qh-ring" }), art);
+  const element = h("span", { class: "qh-figure", "data-qh": HEROES_MARK, "aria-hidden": "true" }, h("span", { class: "qh-ring" }), art);
   paintTeam(element, colour);
   let current = mode;
   let waves = 0;

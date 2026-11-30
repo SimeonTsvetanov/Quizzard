@@ -6,6 +6,8 @@ import type { QuizFile } from "@simeonts/quizzard-quiz-core/play";
 import { type Transport, createChannel } from "./channel.ts";
 import { createEnv } from "./env.ts";
 import type { GameAction, GameState } from "./game/state.ts";
+import { createCast } from "./hero-cast.ts";
+import type { HeroesSource } from "./hero-types.ts";
 import { type Lang, createTranslator } from "./i18n/translate.ts";
 import { h } from "./render/h.ts";
 import { icon } from "./render/icons.ts";
@@ -30,6 +32,8 @@ export interface AudienceOptions {
   readonly prepare?: (file: QuizFile) => Promise<((id: string) => string | null) | undefined>;
   /** Where the logo on the stage leads (the exported page); left out = no link (inside the app). */
   readonly homeUrl?: string;
+  /** The heroes, as for the host's player (`PlayerOptions.heroes`); loaded once the host's game has them on. */
+  readonly heroes?: HeroesSource;
 }
 
 /** How often the window asks again while the host has not answered. */
@@ -38,6 +42,13 @@ const HELLO_EVERY_MS = 500;
 /** A notice in place of the stage: waiting for the host, or the host is gone. */
 function notice(text: string): HTMLElement {
   return h("div", { class: "qp-notice", role: "status" }, h("p", {}, text));
+}
+
+/** Marks the root as the audience's player, showing the notice until the host's game arrives. */
+function markAudience(root: HTMLElement, waiting: string): void {
+  root.classList.add("qp-player");
+  root.setAttribute("data-role", "audience");
+  root.replaceChildren(notice(waiting));
 }
 
 /**
@@ -49,14 +60,13 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
   const { root, transport } = options;
   const waiting = createTranslator(options.lang);
   const channel = createChannel(transport);
+  const cast = createCast(options.heroes);
   const controller = new AbortController();
   let stage: Stage | null = null;
   const send = (action: GameAction): void => { channel.send({ kind: "action", action: shaped(action, showsAllParts(stage?.element)) }); };
   // The audience window has the stage alone: no menu, no scores dialog.
   const commands: Commands = { dispatch: send, openMenu: () => undefined, openScores: () => undefined, toggleFullscreen: () => { toggleFullscreen(root); }, toggleAudience: () => undefined, exit: null };
-  root.classList.add("qp-player");
-  root.setAttribute("data-role", "audience");
-  root.replaceChildren(notice(waiting("audience.waiting")));
+  markAudience(root, waiting("audience.waiting"));
   // The newest game the host sent; while the media of the quiz are being fetched it is only kept.
   let latest: GameState | null = null;
   let inits = 0;
@@ -75,6 +85,7 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
       inits += 1;
       const mine = inits;
       latest = message.state;
+      if (latest.heroes !== false) cast.want();
       if (!options.prepare) {
         open(message.file, options.mediaUrl);
         return;

@@ -8,6 +8,7 @@ import "./render/slide.css";
 import "./styles/index.css";
 import { EXPORT_QUIZ_ID, readEmbeddedQuiz } from "@simeonts/quizzard-quiz-core/play";
 import { createAudience } from "./audience.ts";
+import { HEROES_GLOBAL, type HeroesApi } from "./hero-types.ts";
 import { createTranslator, playerLang } from "./i18n/translate.ts";
 import { embeddedMedia } from "./media.ts";
 import { createPlayer } from "./play.ts";
@@ -30,6 +31,20 @@ function browserStorage(quizId: string): GameStorage {
   };
 }
 
+/**
+ * The heroes of the page: the API the heroes bundle (the script before this one, build.ts) left in its
+ * global. Missing or not an API (a page edited by hand) = a game without heroes, never a broken page.
+ */
+function bundledHeroes(): HeroesApi | undefined {
+  const bundle: unknown = Reflect.get(globalThis, HEROES_GLOBAL);
+  const api: unknown = typeof bundle === "object" && bundle !== null ? Reflect.get(bundle, "heroes") : undefined;
+  return isHeroesApi(api) ? api : undefined;
+}
+
+function isHeroesApi(value: unknown): value is HeroesApi {
+  return typeof value === "object" && value !== null && typeof Reflect.get(value, "figure") === "function";
+}
+
 function start(): void {
   const root = h("div", { id: "qp-root" });
   document.body.prepend(root);
@@ -46,11 +61,13 @@ function start(): void {
   if (file.quiz.name.trim() !== "") document.title = file.quiz.name;
   const mediaUrl = embeddedMedia(document);
   const transport = location.hash === AUDIENCE_HASH ? openerTransport() : null;
+  const heroes = bundledHeroes();
+  const withHeroes = heroes === undefined ? {} : { heroes };
   if (transport !== null) {
     // The audience's window takes the quiz from the host's (without the host's notes): its own copy,
     // answers and notes included, is taken out of the page.
     block?.remove();
-    createAudience({ root, transport, lang, mediaUrl, homeUrl: QUIZZARD_URL });
+    createAudience({ root, transport, lang, mediaUrl, homeUrl: QUIZZARD_URL, ...withHeroes });
     return;
   }
   const line = h("p", { class: "qp-toast", role: "status" });
@@ -61,6 +78,7 @@ function start(): void {
     storage: browserStorage(file.quiz.id),
     mediaUrl,
     homeUrl: QUIZZARD_URL,
+    ...withHeroes,
     openAudience: () => openAudienceWindow(`${location.href.split("#")[0] ?? ""}${AUDIENCE_HASH}`),
     notify: (message) => {
       line.textContent = message;

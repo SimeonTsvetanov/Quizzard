@@ -27,6 +27,7 @@ export function mountAudience(element: HTMLElement, context: MiniAppContext): Un
   const media = createMediaUrls();
   const audience = createAudience({
     root, transport, lang: context.language.get(),
+    heroes: () => import("./heroes.ts").then((module) => module.heroes),
     prepare: async (file) => {
       media.hold(file.quiz.id, await store.media(file.quiz.id));
       return media.url;

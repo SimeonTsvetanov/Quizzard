@@ -264,10 +264,14 @@ test("AC6: Export to play saves one HTML file that opens from disk with the netw
   await expect(page.getByRole("status").filter({ hasText: "Saved “Pub night.html”" })).toBeVisible();
 
   const html = readFileSync(path, "utf8");
-  expect(html).toMatch(/<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-[A-Za-z0-9+/=]+'; style-src 'sha256-[A-Za-z0-9+/=]+'; img-src data: blob:; media-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">/);
+  // Two hashes each: the player's script and style, and the heroes' (DECISIONS 2026-11-30, heroes H-04).
+  expect(html).toMatch(/<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-[A-Za-z0-9+/=]+' 'sha256-[A-Za-z0-9+/=]+'; style-src 'sha256-[A-Za-z0-9+/=]+' 'sha256-[A-Za-z0-9+/=]+'; img-src data: blob:; media-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">/);
   expect(html).not.toMatch(/(?:src|href)="https?:/);
   expect(html).toContain('<script type="application/json" id="qp-quiz">');
-  expect(html.length).toBeLessThan(400_000); // a text-only quiz is the template and a few KB
+  // A text-only quiz is the template and a few KB; the heroes' two blocks are held to their own budget (DECISIONS 2026-11-30).
+  const heroes = /<style id="qp-heroes-style">[\s\S]*?<\/style>|<script id="qp-heroes">[\s\S]*?<\/script>/g;
+  expect(html.match(heroes)).toHaveLength(2);
+  expect(html.replace(heroes, "").length).toBeLessThan(400_000);
 
   const { context, watch } = await offlineContext(browser);
   const file = await context.newPage();

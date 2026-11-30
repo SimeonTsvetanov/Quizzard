@@ -8,6 +8,7 @@ import postcss from "postcss";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HeroId } from "../../src/hero-types.ts";
 import { HEROES, TEAM_COLOURS } from "../../src/heroes/catalogue.ts";
+import { HEROES_MARK } from "../../src/heroes/mark.ts";
 import { createFigure, createHeroArt } from "../../src/heroes/rig/figure.ts";
 
 // because the catalogue has exactly the HeroId keys
@@ -84,6 +85,7 @@ describe("createFigure — modes and wave", () => {
     expect(figure.element.classList.contains("qh-figure")).toBe(true);
     expect(figure.element.classList.contains("qh-still")).toBe(true);
     expect(figure.element.getAttribute("aria-hidden")).toBe("true");
+    expect(figure.element.dataset["qh"]).toBe(HEROES_MARK); // what build.ts and size-check look for
     expect(figure.art.hasAttribute("data-anim")).toBe(false);
   });
 

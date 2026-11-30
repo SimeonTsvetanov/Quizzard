@@ -1,11 +1,14 @@
 // `pnpm build` of the player (run by the repo's `pnpm build` and `pnpm verify` before the app is
 // built): bundles src/standalone.ts and its stylesheets with Vite and writes ONE self-contained page,
-// dist/template.html — script and style inline, the fonts as data URLs, no address of any other
+// dist/template.html — scripts and styles inline, the fonts as data URLs, no address of any other
 // file. The creator loads that page as text and "Export to play" (core `assembleExport`) puts a quiz
-// into it at the data mark.
+// into it at the data mark. The heroes (src/heroes/standalone.ts) are a second bundle with their own
+// script and style blocks, so their size is measured apart (heroes PLAN §1.5–1.6; Vite's `iife` lib
+// build would inline a dynamic import into the one script).
 //
 // Content-Security-Policy of the page: `default-src 'none'` — nothing is ever fetched — and exactly
-// one script and one style are allowed, each by the SHA-256 hash of its text. Hashes instead of
+// two scripts and two styles are allowed (the player's and the heroes'), each by the SHA-256 hash of
+// its text. Hashes instead of
 // `'unsafe-inline'`: the script is the same in every exported file (the quiz is added as inert data
 // blocks, which need no grant), so the hash can be computed here once, and an edited or injected
 // script in a copy of the file does not run. No `unsafe-eval`: the bundle has no Zod and no `eval`
@@ -17,6 +20,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { EXPORT_DATA_MARK } from "../core/src/export.ts";
+import { HEROES_GLOBAL } from "./src/hero-types.ts";
+import { HEROES_MARK } from "./src/heroes/mark.ts";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -63,8 +68,25 @@ function licences(): string {
 
 const hash = (text: string): string => `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
 
-/** Bundles the player; returns its script (one IIFE) and its stylesheet. */
-async function bundle(): Promise<{ js: string; css: string }> {
+/** One bundle of the page: its script (one IIFE) and its stylesheet. */
+export interface Bundle {
+  readonly js: string;
+  readonly css: string;
+}
+
+/** What {@link bundle} builds: the entry module, the IIFE's global and the base of its file names. */
+interface BundleEntry {
+  readonly entry: string;
+  readonly name: string;
+  readonly fileName: string;
+}
+
+/** The player's bundle and the heroes' bundle. */
+const PLAYER: BundleEntry = { entry: "src/standalone.ts", name: "QuizzardPlayer", fileName: "player" };
+const HEROES: BundleEntry = { entry: "src/heroes/standalone.ts", name: HEROES_GLOBAL, fileName: "heroes" };
+
+/** Bundles one entry; returns its script and its stylesheet. */
+async function bundle({ entry, name, fileName }: BundleEntry): Promise<Bundle> {
   const result = await build({
     configFile: false,
     root,
@@ -74,19 +96,19 @@ async function bundle(): Promise<{ js: string; css: string }> {
       target: "es2022",
       cssTarget: ["chrome123", "firefox121", "safari17.5"],
       minify: true,
-      lib: { entry: join(root, "src/standalone.ts"), formats: ["iife"], name: "QuizzardPlayer", fileName: "player", cssFileName: "player" },
+      lib: { entry: join(root, entry), formats: ["iife"], name, fileName, cssFileName: fileName },
     },
   });
   const outputs = (Array.isArray(result) ? result : [result]).flatMap((part) => ("output" in part ? part.output : []));
   const js = outputs.flatMap((file) => (file.type === "chunk" ? [file.code] : []));
   const css = outputs.flatMap((file) => (file.type === "asset" && file.fileName.endsWith(".css") ? [String(file.source)] : []));
   const [script] = js;
-  if (js.length !== 1 || script === undefined || css.length !== 1) throw new Error(`player build: expected one script and one stylesheet, got ${String(js.length)} and ${String(css.length)}`);
+  if (js.length !== 1 || script === undefined || css.length !== 1) throw new Error(`player build (${fileName}): expected one script and one stylesheet, got ${String(js.length)} and ${String(css.length)}`);
   return { js: script.trim(), css: css.join("").trim() };
 }
 
-/** What must never be in the page's script or style; each would break the page or its policy. */
-function check(js: string, css: string): void {
+/** What must never be in a script or style of the page; each would break the page or its policy. */
+function check({ js, css }: Bundle, label: string): void {
   const problems = [
     [/<\/script/i.test(js) || js.includes("<!--"), "the script contains </script or <!--"],
     [/<\/style/i.test(css), "the stylesheet contains </style"],
@@ -96,8 +118,19 @@ function check(js: string, css: string): void {
     [js.includes(EXPORT_DATA_MARK), "the script contains the data mark"],
   ] as const;
   const found = problems.filter(([isWrong]) => isWrong).map(([, message]) => message);
-  if (found.length > 0) throw new Error(`player build:\n- ${found.join("\n- ")}`);
+  if (found.length > 0) throw new Error(`player build (${label}):\n- ${found.join("\n- ")}`);
 }
+
+/** The heroes are in their own bundle only: the player's script lacks their mark, theirs has it. */
+function checkSplit(player: Bundle, heroes: Bundle): void {
+  if (player.js.includes(HEROES_MARK)) throw new Error(`player build: the player's script contains the heroes' code ("${HEROES_MARK}"); main code reaches it only through PlayerOptions.heroes`);
+  if (!heroes.js.includes(HEROES_MARK)) throw new Error(`player build: the heroes' script lacks their mark "${HEROES_MARK}"`);
+}
+
+/** The id of the heroes' script block (scripts/size-check.ts measures the heroes by it). */
+export const HEROES_SCRIPT_ID = "qp-heroes";
+/** The id of the heroes' style block. */
+export const HEROES_STYLE_ID = "qp-heroes-style";
 
 const HEADER = `<!--
   A quiz made with Quizzard — https://simeontsvetanov.github.io/Quizzard/
@@ -110,10 +143,10 @@ const HEADER = `<!--
   The full licence texts are in the block "qp-licences" at the end of this file.
 -->`;
 
-/** The page: policy, style, the data mark, the script, the licences. */
-function page(js: string, css: string): string {
+/** The page: policy, the two styles, the data mark, the two scripts (heroes first), the licences. */
+function page(player: Bundle, heroes: Bundle): string {
   const policy = [
-    "default-src 'none'", `script-src ${hash(js)}`, `style-src ${hash(css)}`, "img-src data: blob:", "media-src data: blob:", "font-src data:", "base-uri 'none'", "form-action 'none'",
+    "default-src 'none'", `script-src ${hash(player.js)} ${hash(heroes.js)}`, `style-src ${hash(player.css)} ${hash(heroes.css)}`, "img-src data: blob:", "media-src data: blob:", "font-src data:", "base-uri 'none'", "form-action 'none'",
   ].join("; ");
   return [
     "<!doctype html>",
@@ -127,12 +160,14 @@ function page(js: string, css: string): string {
     '<meta name="robots" content="noindex">',
     '<meta name="color-scheme" content="light dark">',
     "<title>Quizzard quiz</title>",
-    `<style>${css}</style>`,
+    `<style>${player.css}</style>`,
+    `<style id="${HEROES_STYLE_ID}">${heroes.css}</style>`,
     "</head>",
     "<body>",
     "<noscript>This quiz needs JavaScript to play. / Този куиз има нужда от JavaScript.</noscript>",
     EXPORT_DATA_MARK,
-    `<script>${js}</script>`,
+    `<script id="${HEROES_SCRIPT_ID}">${heroes.js}</script>`,
+    `<script>${player.js}</script>`,
     `<script type="text/plain" id="qp-licences">\n${licences().replace(/<\/script/gi, "<\\/script")}</script>`,
     "</body>",
     "</html>",
@@ -140,29 +175,36 @@ function page(js: string, css: string): string {
   ].join("\n");
 }
 
-/** The built template and its two inline parts (the tests check the policy's hashes against them). */
+/** The built template and its inline parts (the tests check the policy's hashes against them). */
 export interface TemplateBuild {
   readonly html: string;
+  /** The player's script and style (the fonts in front of the style). */
   readonly js: string;
   readonly css: string;
+  /** The heroes' script and style. */
+  readonly heroes: Bundle;
 }
 
 /**
  * Builds the player template in memory.
- * @throws {@link Error} when the bundle is not one script and one style, or carries something the page must not have
+ * @throws {@link Error} when a bundle is not one script and one style, carries something the page must not have, or the heroes leak into the player's script
  */
 export async function buildTemplate(): Promise<TemplateBuild> {
-  const { js, css: styles } = await bundle();
-  const css = `${fontCss()}${styles}`;
-  check(js, css);
-  const html = page(js, css);
+  const built = await bundle(PLAYER);
+  const player: Bundle = { js: built.js, css: `${fontCss()}${built.css}` };
+  const heroes = await bundle(HEROES);
+  check(player, "player");
+  check(heroes, "heroes");
+  checkSplit(player, heroes);
+  const html = page(player, heroes);
   if (html.split(EXPORT_DATA_MARK).length !== 2) throw new Error("player build: the page needs its data mark exactly once");
-  return { html, js, css };
+  return { html, js: player.js, css: player.css, heroes };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { html, js, css } = await buildTemplate();
+  const { html, js, css, heroes } = await buildTemplate();
   mkdirSync(join(root, "dist"), { recursive: true });
   writeFileSync(join(root, "dist/template.html"), html);
-  process.stdout.write(`player template: ${String(Math.round(html.length / 1024))} KB (script ${String(Math.round(js.length / 1024))} KB, style with fonts ${String(Math.round(css.length / 1024))} KB)\n`);
+  const kb = (text: string): string => String(Math.round(text.length / 1024));
+  process.stdout.write(`player template: ${kb(html)} KB (script ${kb(js)} KB, style with fonts ${kb(css)} KB; heroes script ${kb(heroes.js)} KB, style ${kb(heroes.css)} KB)\n`);
 }

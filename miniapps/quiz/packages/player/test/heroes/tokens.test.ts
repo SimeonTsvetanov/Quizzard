@@ -16,7 +16,14 @@ const text = (name: string): string => STYLES.find((file) => file.path.endsWith(
 describe("the heroes' stylesheets", () => {
   it("are the five of H-01 (and more later), each in the components layer", () => {
     expect(STYLES.map((file) => file.path.split("/").at(-1))).toEqual(expect.arrayContaining(["figure.css", "pack.css", "paint.css", "palette.css", "rig.css"]));
-    for (const { path, css } of STYLES) expect(postcss.parse(css).nodes.filter((node) => node.type !== "comment").map((node) => (node.type === "atrule" ? `@${node.name} ${node.params}` : node.type)), path).toEqual(["@layer components"]);
+    for (const { path, css } of STYLES.filter((file) => !file.path.endsWith("/index.css"))) expect(postcss.parse(css).nodes.filter((node) => node.type !== "comment").map((node) => (node.type === "atrule" ? `@${node.name} ${node.params}` : node.type)), path).toEqual(["@layer components"]);
+  });
+
+  it("are all imported by index.css, the palette first, and index.css holds nothing but those imports", () => {
+    const imports = postcss.parse(text("index.css")).nodes.filter((node) => node.type !== "comment").map((node) => (node.type === "atrule" && node.name === "import" ? node.params : node.type));
+    const others = STYLES.map((file) => file.path.split("/").at(-1) ?? "").filter((name) => name !== "index.css");
+    expect(imports.map((params) => params.replace(/^"\.\/(.+)"$/, "$1")).sort()).toEqual(others.sort());
+    expect(imports[0]).toBe('"./palette.css"');
   });
 
   it("have no var() fallbacks: every value has one declared default", () => {

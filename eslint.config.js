@@ -9,6 +9,16 @@ const TOOL_CONFIG_FILES = ["**/*.config.{js,ts,mjs,mts}", "**/pw.*.config.ts"];
 /** Tests read best as long `describe` blocks; size limits apply to source only. */
 const TEST_FILES = ["**/*.test.ts", "**/*.spec.ts", "tests/**"];
 
+// The quiz player's import and global bans. In flat config a later block that sets the same rule for the same
+// files REPLACES the earlier options, so the stricter blocks below (game/, heroes/) repeat these (heroes PLAN §1.1).
+const PLAYER = "miniapps/quiz/packages/player/src";
+/** Packages no player file imports: the full core loads Zod, and Zod has no place in the exported page. */
+const PLAYER_PATHS = [{ name: "@simeonts/quizzard-quiz-core", message: "import '@simeonts/quizzard-quiz-core/play' — the full core loads Zod." }, { name: "zod", message: "no Zod in the player." }];
+/** Folders no player file imports: only core's play entry and the player's own files. */
+const PLAYER_PATTERNS = [{ group: ["**/miniapp/**", "@simeonts/quizzard-quiz-miniapp*", "**/core/src/**", "**/app/**"], message: "the player imports only core's play entry and its own files (quiz-creator PLAN §2 rule 2)." }];
+/** Browser storage: only the exported page's entry touches it (the player is handed a `GameStorage`). */
+const STORAGE_GLOBALS = ["localStorage", "sessionStorage", "indexedDB", "caches"];
+
 export default tseslint.config(
   // miniapps/teams and miniapps/scores came from their own repos with their own lint setups and are not
   // linted here yet (STATUS); miniapps/sheet was written here and is.
@@ -73,12 +83,19 @@ export default tseslint.config(
   { files: ["miniapps/quiz/packages/miniapp/src/{render,kinds-ui,answers-ui}/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ group: ["**/screens/**", "**/app/**", "**/storage/**"], message: "the slide renderer and the UI parts stay free of creator-only code (quiz-creator PLAN §2)." }] }] } },
   // The creator loads the player lazily ("Play", the audience window): everywhere else it imports only the slide
   // (`…-player/render`), so the game, the views and the host's tools stay out of its first chunk (SPEC AC11: 60 KB).
-  { files: ["miniapps/quiz/packages/miniapp/src/**"], ignores: ["miniapps/quiz/packages/miniapp/src/play/**"], rules: { "@typescript-eslint/no-restricted-imports": ["error", { paths: [{ name: "@simeonts/quizzard-quiz-player", message: "import '@simeonts/quizzard-quiz-player/render'; the whole player only from src/play/ (lazy).", allowTypeImports: true }] }] } },
+  // The heroes are a lazy chunk of their own, imported only by src/play/heroes.ts (heroes PLAN §1.5).
+  { files: ["miniapps/quiz/packages/miniapp/src/**"], ignores: ["miniapps/quiz/packages/miniapp/src/play/**"], rules: { "@typescript-eslint/no-restricted-imports": ["error", { paths: [{ name: "@simeonts/quizzard-quiz-player", message: "import '@simeonts/quizzard-quiz-player/render'; the whole player only from src/play/ (lazy).", allowTypeImports: true }, { name: "@simeonts/quizzard-quiz-player/heroes", message: "the heroes load only from src/play/ (their own lazy chunk).", allowTypeImports: true }] }] } },
   // The quiz player (quiz-creator PLAN §2 rule 2): it imports the core's `play` entry (no Zod: the exported page has a
   // strict CSP and a size budget) and its own files — never the creator, the full core or Zod. Storage is handed to it
   // (`GameStorage`); only the exported page's entry touches localStorage.
-  { files: ["miniapps/quiz/packages/player/src/**"], rules: { "no-restricted-imports": ["error", { paths: [{ name: "@simeonts/quizzard-quiz-core", message: "import '@simeonts/quizzard-quiz-core/play' — the full core loads Zod." }, { name: "zod", message: "no Zod in the player." }], patterns: [{ group: ["**/miniapp/**", "@simeonts/quizzard-quiz-miniapp*", "**/core/src/**", "**/app/**"], message: "the player imports only core's play entry and its own files (quiz-creator PLAN §2 rule 2)." }] }] } },
-  { files: ["miniapps/quiz/packages/player/src/**"], ignores: ["miniapps/quiz/packages/player/src/standalone.ts"], rules: { "no-restricted-globals": ["error", "localStorage", "sessionStorage", "indexedDB", "caches"] } },
+  { files: [`${PLAYER}/**`], rules: { "no-restricted-imports": ["error", { paths: PLAYER_PATHS, patterns: PLAYER_PATTERNS }] } },
+  { files: [`${PLAYER}/**`], ignores: [`${PLAYER}/standalone.ts`], rules: { "no-restricted-globals": ["error", ...STORAGE_GLOBALS] } },
+  // The heroes (heroes PLAN §1.1) are loaded apart: main code gets them only as the API of hero-types.ts, handed
+  // in (PlayerOptions.heroes); the heroes get plain data, never the player's screens, words or game; the
+  // director's planning is pure like the reducer.
+  { files: [`${PLAYER}/**`], ignores: [`${PLAYER}/heroes/**`], rules: { "@typescript-eslint/no-restricted-imports": ["error", { patterns: [{ group: ["**/heroes/**"], message: "main code reaches the heroes only through PlayerOptions.heroes (hero-types.ts); type imports are fine (heroes PLAN §1.1).", allowTypeImports: true }] }] } },
+  { files: [`${PLAYER}/heroes/**`], rules: { "no-restricted-imports": ["error", { paths: PLAYER_PATHS, patterns: [...PLAYER_PATTERNS, { group: ["**/ui/**", "**/views/**", "**/i18n/**", "**/game/step.ts", "**/player.ts", "**/audience.ts", "**/channel.ts"], message: "the heroes get plain data, never the player's screens, words or game (heroes PLAN §1.1)." }] }] } },
+  { files: [`${PLAYER}/heroes/director/{planner,simulate,route,schedule,schedule-context,schedule-steps,captions}.ts`], rules: { "no-restricted-globals": ["error", ...STORAGE_GLOBALS, "document", "window", "navigator", "fetch", "performance", "setTimeout", "setInterval", "requestAnimationFrame"] } },
   // The game is a pure state machine: no DOM, no clock, nothing drawn.
   { files: ["miniapps/quiz/packages/player/src/game/**"], rules: { "no-restricted-globals": ["error", "document", "window", "localStorage", "sessionStorage", "indexedDB", "navigator", "fetch", "performance", "setTimeout", "setInterval"], "no-restricted-imports": ["error", { paths: [{ name: "@simeonts/quizzard-quiz-core", message: "import '@simeonts/quizzard-quiz-core/play'." }], patterns: [{ group: ["**/render/**", "**/views/**", "**/ui/**", "**/i18n/**", "**/player.ts", "**/audience.ts", "**/channel.ts", "**/windows.ts"], message: "the game knows nothing of how it is drawn or sent (quiz-creator PLAN §2)." }] }] } },
   // The slide and its parts are shared with the creator: nothing of the game, the views or the windows.

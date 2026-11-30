@@ -1,0 +1,50 @@
+// The player's hold on its heroes (heroes PLAN §1.5): the exported page hands the API over at once, the
+// app a loader of its lazy chunk. The loader runs once, on the first want() — a game that starts with the
+// heroes on, or the host switching them on — and whoever draws listens with onReady() to redraw when the
+// API arrives. A failed load leaves the heroes off for this player: the views keep today's screens, and
+// nothing retries in a loop (a page that cannot load the chunk now will not on the next move either).
+import type { HeroesApi, HeroesSource } from "./hero-types.ts";
+
+/** The heroes of one player: there, on their way, or not to be had. */
+export interface Cast {
+  /** The API once it is here; `null` before, without a source, or after a failed load. */
+  get(): HeroesApi | null;
+  /** Asks for the API: loads it the first time (a given API needs no loading); later calls do nothing. */
+  want(): void;
+  /**
+   * Calls `listener` once when a load started by want() brings the API (never for an API given at once,
+   * never after a failed load).
+   * @returns a function that stops listening
+   */
+  onReady(listener: () => void): () => void;
+}
+
+/**
+ * Creates the hold on a player's heroes.
+ * @param source - the API itself, a loader of it, or nothing (no heroes in this player)
+ */
+export function createCast(source: HeroesSource | undefined): Cast {
+  let api: HeroesApi | null = typeof source === "object" ? source : null;
+  let isAsked = false;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => api,
+    want() {
+      if (isAsked || typeof source !== "function") return;
+      isAsked = true;
+      source().then(
+        (loaded) => {
+          api = loaded;
+          const waiting = [...listeners];
+          listeners.clear();
+          for (const listener of waiting) listener();
+        },
+        () => { listeners.clear(); },
+      );
+    },
+    onReady(listener) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+  };
+}

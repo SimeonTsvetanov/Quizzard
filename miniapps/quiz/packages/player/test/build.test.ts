@@ -1,11 +1,13 @@
 // The exported page's template, built here as `pnpm build` builds it: one self-contained page whose
-// policy allows exactly its own script and style, with nothing that points outside the file.
+// policy allows exactly its own scripts and styles — the player's pair and the heroes' pair (DECISIONS
+// 2026-11-30, heroes H-04) — with nothing that points outside the file.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
-import { type TemplateBuild, buildTemplate } from "../build.ts";
+import { HEROES_SCRIPT_ID, HEROES_STYLE_ID, type TemplateBuild, buildTemplate } from "../build.ts";
+import { HEROES_MARK } from "../src/heroes/mark.ts";
 
 const SRC = join(import.meta.dirname, "../src");
 const hash = (text: string): string => `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
@@ -16,25 +18,32 @@ describe("the player template", () => {
     built = await buildTemplate();
   }, 60_000);
 
-  it("is one page: one inline script, one inline style, no address of another file", () => {
-    const { html } = built;
+  it("is one page: two inline scripts and two inline styles — the player's and the heroes' — no address of another file", () => {
+    const { html, heroes } = built;
     expect(html.startsWith("<!doctype html>")).toBe(true);
-    expect(html.match(/<script>/g)).toHaveLength(1);
-    expect(html.match(/<style>/g)).toHaveLength(1);
+    // Every script that runs (licences and data blocks have a type and never run).
+    expect(html.match(/<script(?: id="[\w-]+")?>/g)).toEqual([`<script id="${HEROES_SCRIPT_ID}">`, "<script>"]);
+    expect(html.match(/<style\b[^>]*>/g)).toEqual(["<style>", `<style id="${HEROES_STYLE_ID}">`]);
     expect(html).not.toMatch(/<(?:script|link|img|iframe|source|audio|video)\b[^>]*\s(?:src|href)=/i);
-    expect(built.css).not.toMatch(/url\((?!data:)/);
-    expect(built.css).not.toMatch(/@import/);
+    for (const css of [built.css, heroes.css]) {
+      expect(css).not.toMatch(/url\((?!data:)/);
+      expect(css).not.toMatch(/@import/);
+    }
     expect(html).toContain(`<style>${built.css}</style>`);
     expect(html).toContain(`<script>${built.js}</script>`);
+    expect(html).toContain(`<style id="${HEROES_STYLE_ID}">${heroes.css}</style>`);
+    expect(html).toContain(`<script id="${HEROES_SCRIPT_ID}">${heroes.js}</script>`);
+    // The heroes' script defines what the player's script reads, so it runs first.
+    expect(html.indexOf(`<script id="${HEROES_SCRIPT_ID}">`)).toBeLessThan(html.indexOf("<script>"));
   });
 
-  it("carries a strict Content-Security-Policy whose hashes are those of its own script and style", () => {
+  it("carries a strict Content-Security-Policy whose hashes are those of its own scripts and styles", () => {
     const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(built.html)?.[1] ?? "";
     const directives: Record<string, string> = Object.fromEntries(policy.split("; ").map((part) => [part.split(" ")[0] ?? "", part.split(" ").slice(1).join(" ")] as const));
     expect(directives).toEqual({
       "default-src": "'none'",
-      "script-src": hash(built.js),
-      "style-src": hash(built.css),
+      "script-src": `${hash(built.js)} ${hash(built.heroes.js)}`,
+      "style-src": `${hash(built.css)} ${hash(built.heroes.css)}`,
       "img-src": "data: blob:",
       "media-src": "data: blob:",
       "font-src": "data:",
@@ -46,11 +55,24 @@ describe("the player template", () => {
     expect(built.html.indexOf("Content-Security-Policy")).toBeLessThan(built.html.indexOf("<style>"));
   });
 
-  it("has no eval, no Zod and none of the creator's code in its script", () => {
-    expect(built.js).not.toMatch(/\beval\(|new Function\(/);
-    expect(built.js).not.toMatch(/ZodError|\$ZodType|safeParse/);
-    expect(built.js).not.toContain("indexedDB");
-    expect(built.js).not.toMatch(/<\/script|<!--/);
+  it("has no eval, no Zod and none of the creator's code in its scripts", () => {
+    for (const js of [built.js, built.heroes.js]) {
+      expect(js).not.toMatch(/\beval\(|new Function\(/);
+      expect(js).not.toMatch(/ZodError|\$ZodType|safeParse/);
+      expect(js).not.toContain("indexedDB");
+      expect(js).not.toMatch(/<\/script|<!--/);
+      expect(js).not.toContain("<!--quizzard:data-->");
+    }
+    expect(built.heroes.css).not.toMatch(/<\/style|https?:\/\//);
+  });
+
+  it("keeps the heroes in their own bundle: the player's script lacks their mark, the heroes' script has it", () => {
+    expect(HEROES_MARK).toBe("quizzard-heroes");
+    expect(built.js).not.toContain(HEROES_MARK);
+    expect(built.heroes.js).toContain(HEROES_MARK);
+    expect(built.heroes.js).toMatch(/^var QuizzardHeroes=/);
+    expect(built.heroes.css).toContain(".qh-figure");
+    expect(built.css).not.toContain(".qh-figure");
   });
 
   it("has the data mark exactly once, before its script, so the quiz is on the page when the script runs", () => {
@@ -85,9 +107,13 @@ describe("the player template", () => {
     expect((await buildTemplate()).html).toBe(built.html);
   }, 60_000);
 
-  it("stays inside its budget: at most 80 KB gzip without the fonts (SPEC AC11)", () => {
-    const withoutFonts = built.html.replace(/url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\)/g, "url()");
+  it("stays inside its budget: at most 80 KB gzip without the fonts and the heroes (SPEC AC11)", () => {
+    const withoutFonts = built.html.replace(/url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\)/g, "url()").replace(built.heroes.js, "").replace(built.heroes.css, "");
     expect(gzipSync(withoutFonts).length / 1024).toBeLessThanOrEqual(80);
+  });
+
+  it("keeps the heroes inside their own budget: at most 45 KB gzip for their script and style (heroes PLAN §1.6)", () => {
+    expect((gzipSync(built.heroes.js).length + gzipSync(built.heroes.css).length) / 1024).toBeLessThanOrEqual(45);
   });
 });
 
