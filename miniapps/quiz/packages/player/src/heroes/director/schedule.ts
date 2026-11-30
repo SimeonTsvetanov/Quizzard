@@ -74,12 +74,3 @@ export function schedule(plan: Plan, options: ScheduleOptions = {}): Schedule {
   const rate = total > T.LIMIT ? total / T.LIMIT : 1;
   return { ops, total, tailEnd, rate, model };
 }
-
-/**
- * Returns how long a scheduled scene plays, in real ms (`total` at T.BASE × rate × speed).
- * @param scene - from schedule()
- * @param speed - an extra speed factor (default 1)
- */
-export function playedMs(scene: Pick<Schedule, "total" | "rate">, speed = 1): number {
-  return scene.total / (T.BASE * scene.rate * speed);
-}

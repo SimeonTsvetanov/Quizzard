@@ -20,8 +20,8 @@ import { openAudienceWindow, openerTransport } from "./windows.ts";
 /** The `#…` of the page in the audience window. */
 const AUDIENCE_HASH = "#audience";
 
-/** The functions of the heroes' API, every one: a function added to HeroesApi is added here too. */
-const HEROES_API_PARTS: readonly (keyof HeroesApi)[] = ["figure", "teams", "scene"];
+/** The functions of the heroes' API, every one: a function added to HeroesApi fails to compile until it is named here. */
+const HEROES_API_PARTS = Object.keys({ figure: true, teams: true, scene: true } satisfies Record<keyof HeroesApi, true>);
 
 /** The game of one quiz in this browser's localStorage. */
 function browserStorage(quizId: string): GameStorage {

@@ -14,8 +14,13 @@ export interface HeroesWiringOptions {
   readonly t: Translate;
   /** Shows a short message to the host; left out = the failure is only logged (hero-cast.ts). */
   readonly notify?: ((message: string) => void) | undefined;
-  /** Draws what the host sees again (the stage, or the host panel while presenting). */
-  readonly redraw: () => void;
+  /** What the host sees now — the host panel while presenting, else the stage — drawn again when the heroes arrive. */
+  readonly shown: () => Redrawable;
+}
+
+/** A part of the host's screen that can draw what it shows again. */
+export interface Redrawable {
+  redraw(): void;
 }
 
 /** The heroes of the host's player. */
@@ -29,12 +34,12 @@ export interface HeroesWiring {
 
 /**
  * Creates the host's hold on its heroes and wires it to the screen and the host's messages.
- * @param options - where the heroes come from, the words, how to tell the host and how to redraw
+ * @param options - where the heroes come from, the words, how to tell the host and what the host sees
  */
-export function wireHeroes({ source, t, notify, redraw }: HeroesWiringOptions): HeroesWiring {
+export function wireHeroes({ source, t, notify, shown }: HeroesWiringOptions): HeroesWiring {
   const cast = createCast(source);
   // On arrival the screen on show is drawn again in its end state: a scene never starts from a load.
-  const offReady = cast.onReady(redraw);
+  const offReady = cast.onReady(() => { shown().redraw(); });
   // The cast loads once, so this is said once; switching the heroes off and on does not load again.
   const offFailed = cast.onFailed(() => { notify?.(t("menu.heroesFailed")); });
   return {

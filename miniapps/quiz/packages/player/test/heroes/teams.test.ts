@@ -236,4 +236,31 @@ describe("the waves", () => {
     heroes.destroy();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it("a wave that fails is told and skipped; the waves after it still come", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let calls = 0;
+    // The first wave's play cannot read the motion setting; every later one can.
+    vi.stubGlobal("matchMedia", () => {
+      calls += 1;
+      if (calls === 1) throw new Error("no media queries");
+      return { matches: false };
+    });
+    const { slots } = list({ before: TEAMS.slice(0, 1) });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(slots.map(anim)).toEqual([undefined, undefined, "wave"]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it("a hero swapped in the middle of its wave ends that wave: the new hero waves at once", async () => {
+    const heroes = list({ before: TEAMS.slice(0, 2) });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(anim(heroes.slots[2])).toBe("wave");
+    heroes.sync([...TEAMS.slice(0, 2), { id: "t3", name: "Bears", hero: "duck", colour: 2 }]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(heroes.slots[2]?.getAttribute("data-qh-key")).toBe("duck:2");
+    expect(anim(heroes.slots[2])).toBe("wave");
+    expect(vi.getTimerCount()).toBe(1);
+  });
 });

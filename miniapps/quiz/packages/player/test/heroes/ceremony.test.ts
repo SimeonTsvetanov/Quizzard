@@ -3,21 +3,22 @@
 // timers (jsdom has no layout and no Web Animations: `animate` is stubbed and counted). Covered: each podium team's
 // hero takes its mark, the teams below get small heroes before their names; the ceremony starts on the first layout
 // after the view's first frame, the winner waves, then jumps with the trophy (hidden until then) while the confetti
-// falls, the others clap and the last of five sulks, `data-scene` run → done; reduced motion shows all of it at once
-// with the confetti lying still; a shared win stands the trophy on the podium; a first draw shows the trophy and no
+// falls a few times, the others clap and the last of five sulks, `data-scene` run → done; reduced motion shows all of
+// it at once and no confetti; a shared win stands the trophy on the podium; a first draw shows the trophy and no
 // ceremony; a game without points has neither; the fit steps `--qh-fit` down while the view is cut; destroy stops all.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HeroMode, HeroStanding } from "../../src/hero-types.ts";
 import { CEREMONY_DELAY_MS, createCeremony } from "../../src/heroes/scenes/ceremony.ts";
 
-const env = { isReduced: false, animations: 0, cancelled: 0, cut: 0 };
+const env = { isReduced: false, animations: 0, cancelled: 0, cut: 0, iterations: [] as number[] };
 
 beforeEach(() => {
   vi.useFakeTimers();
-  Object.assign(env, { isReduced: false, animations: 0, cancelled: 0, cut: 0 });
+  Object.assign(env, { isReduced: false, animations: 0, cancelled: 0, cut: 0, iterations: [] });
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" && env.isReduced }));
-  Element.prototype.animate = function () {
+  Element.prototype.animate = function (_keyframes, options) {
     env.animations += 1;
+    if (typeof options === "object") env.iterations.push(options.iterations ?? 1);
     return { cancel: () => { env.cancelled += 1; } } as unknown as Animation;
   };
   // The view is 900 high; while `env.cut` layouts are left, its content is taller (the fit must step down).
@@ -107,20 +108,21 @@ describe("the award ceremony", () => {
     expect(cup(root)?.style.getPropertyValue("opacity")).toBe("");
     expect(root.querySelectorAll(".qh-confetti > i")).toHaveLength(40);
     expect(root.firstElementChild?.classList.contains("qh-confetti")).toBe(true);
+    // A few falls each, then the bits are gone: nothing keeps moving for as long as the final shows.
+    expect(env.iterations.length).toBeGreaterThan(40);
+    expect(env.iterations.every((count) => Number.isFinite(count) && count <= 3)).toBe(true);
     vi.advanceTimersByTime(2000);
     expect(root.dataset["scene"]).toBe("done");
   });
 
-  it("shows the end at once under reduced motion, the confetti lying still", () => {
+  it("shows the end at once under reduced motion, and no confetti", () => {
     env.isReduced = true;
     const { root, heroes } = ceremony("play", [9, 7, 5, 3]);
     start(heroes);
     vi.advanceTimersByTime(0);
     expect(root.dataset["scene"]).toBe("done");
     expect(anims(root)).toEqual(["win", "clap", "clap-grumpy", "sulk"]);
-    const bits = [...root.querySelectorAll<HTMLElement>(".qh-confetti > i")];
-    expect(bits.length).toBeGreaterThan(0);
-    expect(bits.every((bit) => bit.style.getPropertyValue("top") !== "")).toBe(true);
+    expect(root.querySelector(".qh-confetti")).toBeNull();
     expect(env.animations).toBe(0);
   });
 

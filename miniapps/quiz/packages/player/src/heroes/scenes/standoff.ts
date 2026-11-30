@@ -29,7 +29,7 @@ const FIST_MS = 1400;
 const CHEER_MS = 1600;
 /** The smallest the heroes are drawn at against their normal size (`--qh-fit`), and the step down to it. */
 const FIT_MIN = 0.4;
-const FIT_STEP = 0.1;
+const FIT_STEP = 0.05;
 
 /** One level team's hero. */
 interface Contender {

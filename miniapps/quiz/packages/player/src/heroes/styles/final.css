@@ -40,7 +40,8 @@
   .qp-final[data-heroes] {
     --qh-fit: 1;
 
-    /* The confetti (z-index -1) falls behind every text of the view, never over a name or points. */
+    /* The confetti (z-index -1) is painted under every part of the view; between letters and through the dark
+       theme's see-through surfaces it still shows, which is why it falls only a few times (scenes/ceremony-fx.ts). */
     isolation: isolate;
 
     /* Every part but the confetti is drawn smaller together; the final has no control a zoom could shrink. */
@@ -71,8 +72,9 @@
     }
   }
 
+  /* As tall as the line's row allows (the row's height is fixed; its text is 0.42 of it): a head to read, not a dot. */
   .qp-rest-name > .qh-figure {
-    --qh-size: 1.5em;
+    --qh-size: 2em;
 
     margin-inline-end: 0.3em;
     vertical-align: middle;

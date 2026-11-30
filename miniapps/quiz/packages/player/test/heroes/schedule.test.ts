@@ -7,8 +7,8 @@ import { type Caption, type TimedCaption, MAX_CAPTION_PARTS, mergeCaptions } fro
 import { type How, type Plan, plan, planEntrance } from "../../src/heroes/director/planner.ts";
 import { T, route, slotModel } from "../../src/heroes/director/route.ts";
 import type { Op } from "../../src/heroes/director/schedule-context.ts";
-import { type Schedule, playedMs, schedule } from "../../src/heroes/director/schedule.ts";
-import { perms, rng, shuffled } from "./director-helpers.ts";
+import { type Schedule, schedule } from "../../src/heroes/director/schedule.ts";
+import { perms, playedMs, rng, shuffled } from "./director-helpers.ts";
 
 const MODES: readonly How[] = ["push", "magic", "mixed"];
 

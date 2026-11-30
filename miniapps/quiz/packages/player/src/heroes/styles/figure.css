@@ -22,15 +22,16 @@
     }
   }
 
-  /* A flat ellipse on the ground drawn as a band: the shadow fills its middle. */
+  /* A flat ellipse on the ground drawn as a wide band (a plate more than a line, so three bananas read as three
+     teams): the shadow fills its middle. */
   .qh-ring {
     position: absolute;
     inset-inline-start: 14%;
     inset-block-end: 1.5%;
     inline-size: 64%;
-    block-size: 6%;
+    block-size: 8%;
     border-radius: 50%;
-    background: radial-gradient(closest-side, transparent 58%, var(--c-hat) 64%, var(--c-hat) 90%, transparent);
+    background: radial-gradient(closest-side, transparent 40%, var(--c-hat) 46%, var(--c-hat) 90%, transparent);
   }
 
   /* Still: no animation at all — not even the blink (previews, lists, picker options at rest). */

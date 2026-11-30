@@ -23,6 +23,11 @@ const PROP_FALLBACK = { x: 150, y: 60, width: 20, height: 80 };
 const CONFETTI_COLOURS = ["--qh-bonk-core", "--qh-mane-violet", "--qh-zap", "--qh-mane-pink", "--qh-mane-mint", "--qh-white"] as const;
 /** How many bits of confetti fall. */
 const CONFETTI_COUNT = 40;
+/**
+ * How many times each bit falls. Then it is gone — the end the ceremony has under reduced motion too: bits
+ * falling on and on would cost a phone or a projector's laptop for as long as the final shows, in both windows.
+ */
+const CONFETTI_FALLS = 2;
 
 /** A trophy: `cup` pops in when the winner jumps; `element` is what is put in place. */
 export interface Trophy {
@@ -72,17 +77,16 @@ export function popTrophy(trophy: Trophy): void {
 /** Confetti over a view, and how to stop it. */
 export interface Confetti {
   readonly element: HTMLElement;
-  /** Ends the falling (the bits stay where they are until the view goes). */
+  /** Ends the falling at once. */
   stop(): void;
 }
 
 /**
- * Creates the confetti over a view: bits falling from its top to below its bottom, again and again — or, when
- * `isFalling` is false (reduced motion), lying still where they are.
+ * Creates the confetti over a view: bits falling from above its top to below its bottom, {@link CONFETTI_FALLS}
+ * times each (none is made under reduced motion: scenes/ceremony.ts).
  * @param height - the view's height in layout px
- * @param isFalling - whether the confetti moves
  */
-export function createConfetti(height: number, isFalling: boolean): Confetti {
+export function createConfetti(height: number): Confetti {
   const element = h("span", { class: "qh-confetti", "data-qh": HEROES_MARK, "aria-hidden": "true" });
   const falls: Animation[] = [];
   for (let index = 0; index < CONFETTI_COUNT; index += 1) {
@@ -90,15 +94,10 @@ export function createConfetti(height: number, isFalling: boolean): Confetti {
     bit.style.setProperty("left", `${String((index * 37 + 11) % 100)}%`);
     bit.style.setProperty("background", `var(${CONFETTI_COLOURS[index % CONFETTI_COLOURS.length] ?? "--qh-white"})`);
     element.append(bit);
-    if (!isFalling) {
-      bit.style.setProperty("top", `${String(((index * 53) % 85) + 5)}%`);
-      bit.style.setProperty("rotate", `${String((index * 47) % 180)}deg`);
-      continue;
-    }
     falls.push(bit.animate([
       { transform: "none" },
       { transform: `translate(${String(((index % 5) - 2) * 14)}px, ${String(height + 30)}px) rotate(${String(360 + index * 40)}deg)` },
-    ], { duration: 2200 + ((index * 173) % 1600), delay: (index * 97) % 1800, iterations: Infinity, easing: "linear", fill: "backwards" }));
+    ], { duration: 2200 + ((index * 173) % 1600), delay: (index * 97) % 1800, iterations: CONFETTI_FALLS, easing: "linear", fill: "backwards" }));
   }
   return { element, stop: () => { for (const fall of falls) fall.cancel(); } };
 }

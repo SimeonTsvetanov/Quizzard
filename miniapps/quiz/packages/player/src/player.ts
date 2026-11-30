@@ -43,7 +43,7 @@ interface Presenter {
   readonly off: () => void;
 }
 
-/** One running player: its fixed parts and what changes while it runs. */
+/** One running player: its fixed parts (`heroes` asks for them when the game has them on; views reach them through `env.cast`) and what changes while it runs. */
 interface Session {
   readonly options: InnerOptions;
   readonly t: Translate;
@@ -53,7 +53,6 @@ interface Session {
   readonly commands: Commands;
   readonly undo: UndoStrip;
   readonly music: Music;
-  /** The heroes: asked for when the game has them on; the views reach them through `env.cast`. */
   readonly heroes: HeroesWiring;
   state: GameState;
   overlay: Overlay | null;
@@ -166,8 +165,7 @@ function attach(session: Session, link: AudienceLink, channel: Channel): void {
     if (message.kind === "bye") stopPresenting(session);
   });
   options.root.append(panel.element);
-  // The stage hides behind the panel: its scene ends now, and it shows its end state when presenting ends.
-  session.stage.rest();
+  session.stage.rest(); // hidden behind the panel: its scene ends now, its end state shows when presenting ends
   session.presenter = { link, channel, panel, off };
   moveBar(session, panel.element, null); // the same bar, now under the host panel
   // A window handed on from the player before (a language change) is told the quiz again, in the new language.
@@ -204,8 +202,8 @@ function createSession(options: InnerOptions): Session {
     toggleAudience: () => { if (session.presenter) stopPresenting(session); else startPresenting(session); },
     exit: options.onExit ?? null,
   };
-  const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, redraw: () => { if (session.presenter) session.presenter.panel.redraw(); else session.stage.redraw(); } });
-  const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, openDialog: (name, title, build) => { toggleDialog(session, name, title, build); } });
+  const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, shown: () => session.presenter?.panel ?? session.stage });
+  const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, openDialog: (...dialog) => { toggleDialog(session, ...dialog); } });
   const fresh = createGame(file, { teamName: (n) => t("teamName", { n }) });
   const dispatch = guarded({ root, env, undo, getState: () => session.state, move: (action) => { move(session, action); }, replace: (state) => { replace(session, state); } });
   const session: Session = {

@@ -209,7 +209,7 @@ in `scripts/size-budget.ts`, review after H-04):
 | `play` | live stage, `arrived` | the screen's scene plays once; `next`/`back`/jump destroys it at once |
 | `end` | live stage, first draw (reload, language change, audience opened mid-game, presenting ended), redraw of the same screen (score fixed in the S dialog, cast just loaded, switch toggled), `sync` | end state; idle loops only, no tail; reactions (3.1) allowed |
 | `still` | host panel previews (`isLive: false`), score/scoreboard heads, picker options not focused | `.qh-still` — no CSS animation at all, end pose |
-| reduced motion | `prefers-reduced-motion: reduce` | `play` → `end` with a 250 ms opacity cross-fade of the hero stage; poses held by the pack's `--ch-pose`; captions show the final line; confetti static |
+| reduced motion | `prefers-reduced-motion: reduce` | `play` → `end` with a 250 ms opacity cross-fade of the hero stage; poses held by the pack's `--ch-pose`; captions show the final line; no confetti (review after H-11; it falls only a few times with motion too) |
 
 Both windows play from the same state with a deterministic plan; timing may drift by the message's latency only.
 A resize that changes the hero stage's width during a scene skips to the end (prototype rule), so nothing the
@@ -330,7 +330,7 @@ Heroes (`heroes/words`):
 | live.after | After {{round}}: {{list}} | След {{round}}: {{list}} |
 | place (`{{nth}}` = ordinal, H-05) | 1st place … 5th place | 1-во място · 2-ро място · 3-то място · 4-то място · 5-о място |
 | gained | +{{n}} | +{{n}} |
-| ceremony.win / clap / grumpy / sulk | {{a}} win the cup / {{a}} applaud / {{a}} clap sourly / {{a}} sulk (H-09: one part per team, joined as a list) | {{a}} печели купата / {{a}} ръкопляска / {{a}} пляска кисело / {{a}} се цупи |
+| ceremony.win / clap / grumpy / sulk | {{a}} win the cup / {{a}} applaud / {{a}} clap sourly / {{a}} sulk (H-09: one part per team, joined as a list) | {{a}} печели купата / {{a}} ръкопляска / {{a}} ръкопляска неохотно / {{a}} се цупи |
 | ceremony.line | Award ceremony! {{parts}}. | Награждаване! {{parts}}. |
 | ceremony.share | {{list}} share the win | {{list}} делят победата |
 | ~~tie.standoff / tie.won~~ | removed in H-09: the tie has no caption (§3.5) | |
@@ -348,7 +348,7 @@ A test holds `bg` to `en` (same keys) like `test/relang.test.ts`; Moni reads the
 | H-06 | Main seams + menu switch | `views/context.ts`, `views/heroes.ts`, `ui/stage.ts`, `ui/panel.ts`, `ui/menu.ts`, `ui/heroes-wiring.ts`, `env.ts`, `player.ts`, `i18n/{en,bg}.ts` | unit: `arrived` only on a live stage after another index and false on the first show after presenting; `destroy` called by stage replace, `Stage.destroy`, panel replace, panel destroy; stage + panel keys change with switch and cast; `reactions(before, state)`; switching on calls `cast.want()` on the host; a failed load (`cast.hasFailed()`) is reported once through `notify` + `t()` ("Heroes could not be loaded"); the `cast` wiring leaves `player.ts` for `ui/heroes-wiring.ts` (player.ts is over 300 lines); e2e: opening the audience window mid-scene ends the host scene, closing it does not replay; e2e: switch off → no `[data-qh]` anywhere, saved over reload |
 | H-07 | Teams screen + picker (stage and host panel) | `heroes/{scenes/teams,picker}.ts`, `styles/picker.css`, `views/teams.ts` | e2e `quiz-heroes.spec.ts`: pick by mouse and by keyboard (arrows, Enter, Escape), panel list too, focus back on the hero button, stage + panel + audience show the new hero (sync swap), wave on add; M9 still green (measured first with a stub figure); axe on the open picker |
 | H-08 | Board scene | `heroes/scenes/board.ts`, `views/board.ts`, `styles/board.css` (data-heroes layouts), `render/fit.ts` (`partsOverlap` export) | e2e: scene reaches `data-scene="done"` with no `data-skipped` and `data-ops` = planned ops; actors' `data-place` = standings on the audience window's live stage, host `still` preview in its end state; unchanged order → standings scene; live text announced once (persistent status element); next during the scene moves on and leaves no running animation; previews `still` (0 animations inside `[data-card="now"]`); entrance after round 1; empty row; reduced motion → done at once; no overlap / nothing outside the canvas at 1280×720, 1920×1080, 390×844, 844×390 with 4, 8 and 12 teams and 40-character names, checked at the animation peak too |
-| H-09 | Tie standoff + final ceremony | `heroes/scenes/{standoff,ceremony}.ts`, `views/{tie,final}.ts`, `styles/final.css` | e2e: tie heroes face each other; winner pick → cheer/sulk; final: trophy in the winner's figure, confetti count > 0 then static under reduced motion, last place sulks with 5 teams; shared first (no tiebreak winner) → all winners jump, trophy on the block, `ceremony.share`; tiebreak point → reaction cheer; fit at the 4 viewports with 40-char names |
+| H-09 | Tie standoff + final ceremony | `heroes/scenes/{standoff,ceremony}.ts`, `views/{tie,final}.ts`, `styles/final.css` | e2e: tie heroes face each other; winner pick → cheer/sulk; final: trophy in the winner's figure, confetti count > 0 (a few falls; none under reduced motion, review after H-11), last place sulks with 5 teams; shared first (no tiebreak winner) → all winners jump, trophy on the block, `ceremony.share`; tiebreak point → reaction cheer; fit at the 4 viewports with 40-char names |
 | H-10 | Small heroes | `views/{score,board,final}.ts`, `ui/{scoreboard,curtain}.ts`, `heroes/rig/figure.ts` (head) | e2e: heads in score entry, board rows, S dialog, break card; hop on +1 (none under reduced motion); no head covers text (box checks) |
 | H-11 | Whole-feature e2e + export | `tests/e2e/quiz-heroes.spec.ts`, `quiz-heroes-export.spec.ts`, `scripts/a11y-screens.ts` | exported file offline: no request, no `securitypolicyviolation`, board scene plays, audience window from the file; axe on teams, picker, board, tie, final (both themes); existing `quiz-*.spec.ts` unchanged and green |
 | H-12 | Docs, records, release 0.42.0 | §6 | shots under reduced motion and after `data-scene="done"`; `pnpm docs:check`, `pnpm docs:images`, `pnpm verify`, five-browser `ci.yml` run on the PR |
@@ -453,3 +453,18 @@ shows its final line at once) — a setup change recorded in DECISIONS, not a we
     upright stage is lower from nine teams. 50. Canvas-px literals in the heroes' CSS: DECISIONS exception (like `player/src/styles`).
     Not changed: endless idle loops (Moni: the switch stops them), 33 × 44 hero button (H-07), picker scroll cue in landscape,
     stage size at 16:9 (grid of the plan); WebKit/Firefox e2e not runnable here (CI before H-09).
+
+### Review after H-11 (2026-11-30; code review 10 findings + UX/a11y review 11, each checked against the code and the shots; DECISIONS 2026-11-30)
+51. `player.ts` back under 300 lines: the redraw moves into `wireHeroes` (`shown()` getter). 52. `setHero`/`setHeroes` → `game/heroes-step.ts`.
+53. The fit measured during the entrance: the player's `qp-rise` transform reached past the tie's cards and the final's list, so the
+    heroes shrank to their smallest on every arrival (tie 17 × 20 px at 844 × 390). The screen slot runs the heroes' layout with the
+    entrance at its end (`withEntranceDone`, main side: 0 bytes of the heroes block); tie step 0.05; rest-line heroes 2em (the row's height).
+54. Confetti: painted under the view (checked), yet it shows between letters and through the dark theme's see-through surfaces →
+    two falls per bit, then gone; none under reduced motion (was 40 static streaks). 55. Audience destroy stops the cast listener and
+    drops its stage. 56. Teams: the wave queue recovers from a failed wave (logged); a swapped hero's running wave is ended.
+57. `HEROES_API_PARTS` derived from a `Record<keyof HeroesApi, true>`. 58. `playedMs` → `test/heroes/director-helpers.ts`.
+59. Ring a wider band (team colour reads on three bananas, Moni's ring kept); ground 0.3 × the hero, so tags at places 4–5 clear the
+    numbers. 60. BG `ceremony.grumpy` „…" ръкопляска неохотно (was "пляска кисело").
+    Not changed: 33 × 44 hero button and idle loops (as after H-08); picker heading / radio pattern (aria-pressed is the plan's §8 19;
+    the group is named by the team; the heading would cost the heroes block bytes it does not have); app toasts over the hint.
+    Open: heroes 46 064 of 46 080 bytes (16 left) — Moni chooses before H-12 (STATUS); five-browser `ci.yml` (WebKit, Firefox, Risk 8).

@@ -50,7 +50,7 @@ describe("ceremonyCaption", () => {
   });
 
   it("quotes team names in Bulgarian, one team to each verb", () => {
-    expect(caption("bg", [9, 7, 5, 3, 1], [false, true])).toBe("Награждаване! „Owls“ печели купата, „Foxes“ пляска кисело, „Bears“ пляска кисело и „Cats“ се цупи.");
+    expect(caption("bg", [9, 7, 5, 3, 1], [false, true])).toBe("Награждаване! „Owls“ печели купата, „Foxes“ ръкопляска неохотно, „Bears“ ръкопляска неохотно и „Cats“ се цупи.");
   });
 
   it("is empty for a game without points", () => {

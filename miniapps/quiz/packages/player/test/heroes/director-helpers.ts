@@ -1,5 +1,8 @@
 // Helpers of the director tests, ported from the approved prototype's self-test so its seeded samples come out
-// the same: every order of a list, the prototype's seeded random numbers (mulberry32) and its shuffle.
+// the same: every order of a list, the prototype's seeded random numbers (mulberry32) and its shuffle; and how
+// long a scheduled scene plays (only the tests ask: the stage plays by the schedule's own times).
+import { T } from "../../src/heroes/director/route.ts";
+import type { Schedule } from "../../src/heroes/director/schedule.ts";
 
 /**
  * Returns every order of a list (n! lists).
@@ -41,4 +44,13 @@ export function shuffled<T>(items: readonly T[], random: () => number): T[] {
     copy[other] = item;
   }
   return copy;
+}
+
+/**
+ * Returns how long a scheduled scene plays, in real ms (`total` at T.BASE × rate × speed).
+ * @param scene - from schedule()
+ * @param speed - an extra speed factor (default 1)
+ */
+export function playedMs(scene: Pick<Schedule, "total" | "rate">, speed = 1): number {
+  return scene.total / (T.BASE * scene.rate * speed);
 }

@@ -1,10 +1,10 @@
 // The award ceremony on the final screen (heroes PLAN §3.6): each podium team's hero stands where its trophy or
 // points mark was (the first larger), the teams below the podium get small heroes before their names, and a caption
 // under the podium says what happens. When the live stage arrives the ceremony plays once, after the podium has
-// risen: the winner waves, then jumps with the trophy in its raised hand while confetti falls behind the texts;
+// risen: the winner waves, then jumps with the trophy in its raised hand while confetti falls (for a few seconds);
 // second place applauds, third claps sourly, the others applaud, and with more than three teams the last one sulks.
 // A shared win: every winner jumps and the trophy stands on their blocks. A first draw shows the end (trophy,
-// idle heroes), previews stand still, reduced motion shows the poses at once with the confetti lying still. A game
+// idle heroes), previews stand still, reduced motion shows the poses at once and no confetti. A game
 // without points has no ceremony: its heroes only stand there. `data-scene` = run | done for tests and e2e.
 import type { HeroMode, HeroStanding, HeroTeam, Lang, SceneHeroes } from "../../hero-types.ts";
 import { h } from "../../render/h.ts";
@@ -108,12 +108,13 @@ function createCeremonyRun(actors: readonly Actor[], root: HTMLElement, isPlayin
   const timers = createTimers();
   let trophy: Trophy | null = null;
   let confetti: Confetti | null = null;
-  // The winners jump with the trophy (it pops in), and the confetti falls — or lies still under reduced motion.
+  // The winners jump with the trophy (it pops in), and the confetti falls — none under reduced motion.
   const cheer = (isReduced: boolean): void => {
     for (const winner of winners) void play(winner.figure.art, "win");
     trophy?.cup.style.removeProperty("opacity");
-    if (!isReduced && trophy !== null) popTrophy(trophy);
-    confetti = createConfetti(root.clientHeight, !isReduced);
+    if (isReduced) return;
+    if (trophy !== null) popTrophy(trophy);
+    confetti = createConfetti(root.clientHeight);
     root.prepend(confetti.element);
   };
   return {

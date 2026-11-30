@@ -63,8 +63,10 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
   const cast = createCast(options.heroes);
   const controller = new AbortController();
   let stage: Stage | null = null;
-  // The heroes' code arrived: the screen on show is drawn again in its end state (never a scene).
-  cast.onReady(() => { stage?.redraw(); });
+  // The heroes' code arrived: the screen on show is drawn again in its end state (never a scene). Destroyed, the
+  // window stops listening: heroes still on their way draw no view (nor its timers) on a destroyed stage.
+  controller.signal.addEventListener("abort", cast.onReady(() => { stage?.redraw(); }));
+  const dropStage = (): void => { stage?.destroy(); stage = null; };
   const send = (action: GameAction): void => { channel.send({ kind: "action", action: shaped(action, showsAllParts(stage?.element)) }); };
   // The audience window has the stage alone: no menu, no scores dialog.
   const commands: Commands = { dispatch: send, openMenu: () => undefined, openScores: () => undefined, toggleFullscreen: () => { toggleFullscreen(root); }, toggleAudience: () => undefined, exit: null };
@@ -100,8 +102,7 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
       stage?.show(message.state);
     }
     if (message.kind === "bye") {
-      stage?.destroy();
-      stage = null;
+      dropStage();
       root.replaceChildren(notice(waiting("audience.closed")));
     }
   });
@@ -115,7 +116,7 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
       controller.abort();
       window.clearInterval(asking);
       channel.close();
-      stage?.destroy();
+      dropStage();
       root.replaceChildren();
     },
   };

@@ -3,7 +3,8 @@
 // return the SAME state object, so callers can tell with `next === state`. Screens are asked from
 // the screen-kind registry; nothing here names one.
 import { type PlaybackCommand, type Registry, MAX_TEAMS, MIN_TEAMS, RESTING_PLAYBACK, clamp, cut, playbackStep, playbackTick } from "@simeonts/quizzard-quiz-core/play";
-import { isHeroId, nextColour, nextHero } from "./cast.ts";
+import { nextColour, nextHero } from "./cast.ts";
+import { setHero, setHeroes } from "./heroes-step.ts";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
 import { roundIds } from "./scores.ts";
 import { CLIP_END_GRACE_MS, CUE_MS, MAX_BREAK_MINUTES, MAX_SCORE, TEAM_NAME_MAX, type GameAction, type GameState, type Timer, freshTimer } from "./state.ts";
@@ -223,24 +224,6 @@ const addTeam: Handler<"addTeam"> = (state, { name }) => {
   while (hasTeam(state, `t${String(number)}`)) number += 1;
   const team = { id: `t${String(number)}`, name: cut(name, TEAM_NAME_MAX), hero: nextHero(state.teams), colour: nextColour(state.teams) };
   return { ...state, teams: [...state.teams, team], nextTeam: number + 1 };
-};
-
-const setHero: Handler<"setHero"> = (state, { teamId, hero }) => {
-  const team = state.teams.find((candidate) => candidate.id === teamId);
-  if (!team || !isHeroId(hero) || team.hero === hero) return state;
-  return { ...state, teams: state.teams.map((candidate) => (candidate === team ? { ...team, hero } : candidate)) };
-};
-
-/** Heroes on leaves `heroes` out of the state (left out = on); off is saved as `false`. */
-const setHeroes: Handler<"setHeroes"> = (state, action) => {
-  // The audience's window sends actions too, and the channel checks only their type: no boolean, no change.
-  const value: unknown = action.value;
-  if (typeof value !== "boolean" || (state.heroes !== false) === value) return state;
-  if (!value) return { ...state, heroes: false };
-  // A fresh copy, so taking the key out of it leaves the given state as it was.
-  const on: { -readonly [K in keyof GameState]: GameState[K] } = { ...state };
-  delete on.heroes;
-  return on;
 };
 
 const removeTeam: Handler<"removeTeam"> = (state, { teamId }) => {

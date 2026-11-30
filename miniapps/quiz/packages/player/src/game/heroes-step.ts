@@ -1,0 +1,31 @@
+// The reducer's two hero moves (heroes PLAN §2): a team's hero, and the switch "Heroes on stage". Pure, like
+// the rest of game/step.ts, whose HANDLERS map them; kept here because step.ts has no room left.
+import { isHeroId } from "./cast.ts";
+import type { GameAction, GameState } from "./state.ts";
+
+/**
+ * Gives a team another hero; an unknown team, an unknown hero or the hero it has already → the same state.
+ * @param state - the game; never changed
+ * @param action - the team and the id of its new hero
+ */
+export function setHero(state: GameState, { teamId, hero }: Extract<GameAction, { type: "setHero" }>): GameState {
+  const team = state.teams.find((candidate) => candidate.id === teamId);
+  if (!team || !isHeroId(hero) || team.hero === hero) return state;
+  return { ...state, teams: state.teams.map((candidate) => (candidate === team ? { ...team, hero } : candidate)) };
+}
+
+/**
+ * Switches the heroes on or off. On leaves `heroes` out of the state (left out = on); off is saved as `false`.
+ * @param state - the game; never changed
+ * @param action - `value`: on or off; anything but a boolean → the same state
+ */
+export function setHeroes(state: GameState, action: Extract<GameAction, { type: "setHeroes" }>): GameState {
+  // The audience's window sends actions too, and the channel checks only their type: no boolean, no change.
+  const value: unknown = action.value;
+  if (typeof value !== "boolean" || (state.heroes !== false) === value) return state;
+  if (!value) return { ...state, heroes: false };
+  // A fresh copy, so taking the key out of it leaves the given state as it was.
+  const on: { -readonly [K in keyof GameState]: GameState[K] } = { ...state };
+  delete on.heroes;
+  return on;
+}

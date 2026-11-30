@@ -2,7 +2,7 @@
 // The main side's seams for the heroes (heroes PLAN §3.1, H-06): a view learns whether the live stage
 // arrived from another screen and what it showed before; every dropped view is destroyed (stage and
 // host panel); a switch of the setting or the heroes' arrival draws the views again; a resting stage
-// (presenting) draws its next show as a first draw.
+// (presenting) draws its next show as a first draw; the heroes measure a new screen with its entrance at its end.
 import type { Registry } from "@simeonts/quizzard-quiz-core/play";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEnv } from "../src/env.ts";
@@ -12,6 +12,7 @@ import { type Cast, createCast } from "../src/hero-cast.ts";
 import type { HeroesApi } from "../src/hero-types.ts";
 import type { Commands } from "../src/ui/commands.ts";
 import { createPanel } from "../src/ui/panel.ts";
+import { withEntranceDone } from "../src/ui/screen-slot.ts";
 import { type Stage, createStage } from "../src/ui/stage.ts";
 import type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "../src/views/context.ts";
 import { newGame, quizFile } from "./helpers.ts";
@@ -200,5 +201,43 @@ describe("the hero mode mark", () => {
     stage.show(first);
     stage.show(second);
     expect(stage.element.querySelector("[data-hero-mode]")).toBeNull();
+  });
+});
+
+/** A CSS animation as far as withEntranceDone uses it: its name, where it is, and a finish() that moves it to its end. */
+class FakeCssAnimation {
+  constructor(readonly animationName: string, public currentTime: number, private readonly end: number) {}
+  finish(): void {
+    this.currentTime = this.end;
+  }
+}
+
+describe("the heroes' layout and the entrance", () => {
+  it("measures with the screen's entrance at its end (a part rising into place is no cut) and puts it back; the heroes' own animations stay", () => {
+    vi.stubGlobal("CSSAnimation", FakeCssAnimation);
+    const root = document.createElement("div");
+    const rising = new FakeCssAnimation("qp-rise", 120, 900);
+    const waving = new FakeCssAnimation("ch-wave-all", 300, 1400);
+    root.getAnimations = () => [rising, waving] as unknown as Animation[];
+    const seen: number[] = [];
+    withEntranceDone(root, () => { seen.push(rising.currentTime, waving.currentTime); });
+    expect(seen).toEqual([900, 300]);
+    expect(rising.currentTime).toBe(120);
+  });
+
+  it("hands the view the scene's layout, run with the entrance at its end", () => {
+    vi.stubGlobal("CSSAnimation", FakeCssAnimation);
+    const rising = new FakeCssAnimation("qp-rise", 120, 900);
+    // jsdom has no Web Animations: every element gets the one rising part for this test only.
+    Element.prototype.getAnimations = () => [rising] as unknown as Animation[];
+    try {
+      const seen: number[] = [];
+      const { env } = setup(createCast({ ...api, scene: () => ({ layout: () => { seen.push(rising.currentTime); } }) }));
+      liveStage(env).show(first);
+      expect(seen[0]).toBe(900);
+      expect(rising.currentTime).toBe(120);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "getAnimations");
+    }
   });
 });

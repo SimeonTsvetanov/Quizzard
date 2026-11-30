@@ -5,7 +5,7 @@ import { putInLibrary } from "./support/quiz-db.ts";
 // hero stands at the top of its card and faces the others; an arrival shakes fists, then they sulk; a tiebreak point
 // makes that hero cheer for a moment; a picked winner cheers on (with the crown on its head) while the others sulk.
 // On the final the podium's heroes play the award ceremony once (`data-scene` run → done): the winner jumps with the
-// trophy in hand, confetti falls behind the texts, the others applaud, the last of more than three sulks; a shared
+// trophy in hand, confetti falls behind the texts a few times, the others applaud, the last of more than three sulks; a shared
 // win puts the trophy on the winners' blocks. Games are seeded as saved games; the menu's jump is an arrival.
 const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
 const stage = (page: Page) => page.locator('.qp-stage[data-stage="live"]');
@@ -76,6 +76,19 @@ test.describe("the tiebreak", () => {
     await expect(tie.locator(".qh-tie-hero > .qp-tie-crown").first()).toBeHidden();
   });
 
+  test("the cards' entrance does not shrink the heroes: the same fit as an arrival without it (reduced motion)", async ({ page }) => {
+    await playSaved(page, savedGame(["Owls", "Foxes", "Bears"], [5, 5, 2]));
+    await jump(page, "tie");
+    await expect(shown(page)).toHaveAttribute("data-scene", "done", { timeout: 5000 });
+    const fit = (): Promise<string> => shown(page).evaluate((view) => (view as HTMLElement).style.getPropertyValue("--qh-fit"));
+    const withEntrance = await fit();
+    expect(withEntrance).not.toBe("");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await jump(page, "final");
+    await jump(page, "tie");
+    await expect.poll(fit).toBe(withEntrance);
+  });
+
   test("a tiebreak point makes that hero cheer for a moment; the picked winner cheers on with the crown, the other sulks", async ({ page }) => {
     await playSaved(page, savedGame(["Owls", "Foxes"], [5, 5]));
     await jump(page, "tie");
@@ -103,6 +116,8 @@ test.describe("the award ceremony", () => {
     await expect(final.locator(".qh-confetti > i").first()).toBeAttached({ timeout: 5000 });
     expect(await final.locator(".qh-confetti > i").count()).toBeGreaterThan(0);
     await expect.poll(() => running(final.locator(".qh-confetti"))).toBeGreaterThan(0);
+    // A few falls each, then the bits are gone: nothing keeps falling for as long as the final shows.
+    expect(await final.locator(".qh-confetti > i").evaluateAll((bits) => bits.every((bit) => bit.getAnimations().every((fall) => Number.isFinite(fall.effect?.getComputedTiming().iterations ?? Infinity))))).toBe(true);
     await expect(final).toHaveAttribute("data-scene", "done", { timeout: 6000 });
     expect(await anims(final)).toEqual(["win", "clap", "clap-grumpy", "clap", "sulk"]);
     await expect(final.locator(".qh-caption")).toHaveText("Award ceremony! Owls win the cup, Foxes applaud, Bears clap sourly and Cats sulk.");
@@ -110,14 +125,13 @@ test.describe("the award ceremony", () => {
     expect(await final.locator(".qh-confetti").evaluate((layer) => getComputedStyle(layer).zIndex)).toBe("-1");
   });
 
-  test("reduced motion: the ceremony's end at once, the confetti lying still", async ({ page }) => {
+  test("reduced motion: the ceremony's end at once, no confetti", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await playSaved(page, savedGame(["Owls", "Foxes", "Bears", "Moles"], [9, 7, 5, 3]));
     await jump(page, "final");
     const final = shown(page);
     await expect(final).toHaveAttribute("data-scene", "done", { timeout: 1000 });
-    expect(await final.locator(".qh-confetti > i").count()).toBeGreaterThan(0);
-    expect(await running(final.locator(".qh-confetti"))).toBe(0);
+    await expect(final.locator(".qh-confetti")).toHaveCount(0);
     await expect.poll(() => anims(final)).toEqual(["win", "clap", "clap-grumpy", "sulk"]);
   });
 

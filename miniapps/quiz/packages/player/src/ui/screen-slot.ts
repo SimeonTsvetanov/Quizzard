@@ -64,7 +64,24 @@ function withHeroes(view: DrawnView, context: ViewContext): DrawnView {
   if (api === null) return view;
   const mode = heroMode(context);
   view.element.setAttribute("data-hero-mode", mode);
-  return { ...view, ...api.scene(context, view, mode) };
+  const heroes = api.scene(context, view, mode);
+  const layout = heroes?.layout;
+  return { ...view, ...heroes, ...(layout === undefined ? {} : { layout: () => { withEntranceDone(view.element, layout); } }) };
+}
+
+/**
+ * Runs a layout with the view's entrance at its end: the parts of a new screen rise into place (the player's
+ * `qp-*` animations, a transform), and a part still on its way reaches past its box — the heroes' fit took that
+ * for a cut and drew them at their smallest on every arrival. Moved to the end and back in one go, so nothing of
+ * it is painted; the heroes' own animations are left alone.
+ * @param root - the view's root, in the page
+ * @param layout - what measures the view
+ */
+export function withEntranceDone(root: HTMLElement, layout: () => void): void {
+  const entrance = root.getAnimations({ subtree: true }).flatMap((animation) => (animation instanceof CSSAnimation && animation.animationName.startsWith("qp-") ? [{ animation, time: animation.currentTime }] : []));
+  for (const { animation } of entrance) animation.finish();
+  layout();
+  for (const { animation, time } of entrance) animation.currentTime = time;
 }
 
 /**

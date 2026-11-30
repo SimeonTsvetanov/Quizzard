@@ -41,8 +41,9 @@ function createWaves(isLive: boolean): Waves {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const wave = (slot: Slot): void => {
     if (!isLive || isStopped) return;
-    // The slot's figure at the turn of the wave: a hero swapped meanwhile waves in its place.
-    queue = queue.then(() => (isStopped ? undefined : slot.figure.wave()));
+    // The slot's figure at the turn of the wave: a hero swapped meanwhile waves in its place. A wave that fails is
+    // told and skipped: a rejected queue would skip every wave after it without a word.
+    queue = queue.then(() => (isStopped ? undefined : slot.figure.wave())).catch((error: unknown) => { console.warn("hero wave failed", error); });
   };
   return {
     wave,
@@ -126,6 +127,8 @@ function updateSlot(list: List, waves: Waves, slot: Slot, team: HeroTeam, index:
   const isRenamed = team.name !== slot.name;
   if (isNewHero) {
     const figure = createFigure({ ...look, mode: "still" });
+    // A wave still running would keep its safety timer on the figure taken out.
+    stopAnimation(slot.figure.art);
     slot.figure.element.replaceWith(figure.element);
     slot.figure = figure;
     slot.key = key;

@@ -42,7 +42,7 @@ export const bg: HeroWords = {
   ceremony: {
     win: "{{a}} печели купата",
     clap: "{{a}} ръкопляска",
-    grumpy: "{{a}} пляска кисело",
+    grumpy: "{{a}} ръкопляска неохотно",
     sulk: "{{a}} се цупи",
     line: "Награждаване! {{parts}}.",
     share: "{{list}} делят победата",

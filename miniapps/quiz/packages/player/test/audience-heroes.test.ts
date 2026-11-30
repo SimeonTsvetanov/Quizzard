@@ -66,3 +66,21 @@ describe("the audience's heroes", () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("an audience window closed before its heroes arrive", () => {
+  it("draws nothing when they come: no view is built on the destroyed stage", async () => {
+    const host = fakeHost();
+    let arrive: (api: HeroesApi) => void = () => undefined;
+    const scene = vi.fn();
+    const api: HeroesApi = { figure: () => { throw new Error("not drawn here"); }, teams: () => { throw new Error("not drawn here"); }, scene };
+    const root = document.createElement("div");
+    document.body.append(root);
+    const audience = createAudience({ root, transport: host.transport, lang: "en", heroes: () => new Promise<HeroesApi>((resolve) => { arrive = resolve; }) });
+    host.receive({ kind: "init", file: quizFile([1]), state: on });
+    audience.destroy();
+    arrive(api);
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    expect(scene).not.toHaveBeenCalled();
+    expect(root.childElementCount).toBe(0);
+  });
+});

@@ -71,7 +71,7 @@ describe("wireHeroes", () => {
   it("loads only for a game with the heroes on, and draws the screen again when they arrive", async () => {
     const load = vi.fn(() => Promise.resolve(api));
     const redraw = vi.fn();
-    const wiring = wireHeroes({ source: load, t, redraw });
+    const wiring = wireHeroes({ source: load, t, shown: () => ({ redraw }) });
     wiring.follow({ ...newGame(), heroes: false });
     await settle();
     expect(load).not.toHaveBeenCalled();
@@ -82,11 +82,23 @@ describe("wireHeroes", () => {
     expect(wiring.cast.get()).toBe(api);
   });
 
+  it("draws again what the host sees when the heroes arrive, not what it saw when they were asked for", async () => {
+    const stage = { redraw: vi.fn() };
+    const panel = { redraw: vi.fn() };
+    let isPresenting = false;
+    const wiring = wireHeroes({ source: () => Promise.resolve(api), t, shown: () => (isPresenting ? panel : stage) });
+    wiring.follow(newGame());
+    isPresenting = true;
+    await settle();
+    expect(panel.redraw).toHaveBeenCalledTimes(1);
+    expect(stage.redraw).not.toHaveBeenCalled();
+  });
+
   it("tells the host once, in the game's words, when the heroes cannot be loaded", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const notify = vi.fn();
     const redraw = vi.fn();
-    const wiring = wireHeroes({ source: () => Promise.reject(new Error("offline")), t: createTranslator("bg"), notify, redraw });
+    const wiring = wireHeroes({ source: () => Promise.reject(new Error("offline")), t: createTranslator("bg"), notify, shown: () => ({ redraw }) });
     wiring.follow(newGame());
     wiring.follow(newGame());
     await settle();
@@ -100,7 +112,7 @@ describe("wireHeroes", () => {
 
   it("stops listening once destroyed", async () => {
     const redraw = vi.fn();
-    const wiring = wireHeroes({ source: () => Promise.resolve(api), t, redraw });
+    const wiring = wireHeroes({ source: () => Promise.resolve(api), t, shown: () => ({ redraw }) });
     wiring.destroy();
     wiring.follow(newGame());
     await settle();
