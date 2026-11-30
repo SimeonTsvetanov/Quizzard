@@ -25,7 +25,7 @@ Each team also has a team colour, shown as a ring under its hero and in its smal
 
 ## How a team gets its hero
 
-- A game starts with the number of teams the quiz sets, which is 4 unless the quiz says another. Each team gets a hero drawn at random on your device.
+- A game starts with 4 teams. Each team gets a hero drawn at random on your device.
 - The first teams get heroes of different kinds: a wizard, a banana, an alien, a duck and a unicorn. At most one banana is among them.
 - The other two bananas come next. From the eighth team on, heroes repeat, the least used first, each in a team colour of its own.
 - **Add team** draws a hero by the same rule against the teams already there.
