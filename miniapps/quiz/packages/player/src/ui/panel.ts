@@ -13,7 +13,8 @@ import type { Commands } from "./commands.ts";
 import { createCover, createMediaCard } from "./panel-media.ts";
 import { createBreakCard, createScoresCard, createTimerCard } from "./panel-tools.ts";
 import { count, roundCount } from "../views/parts.ts";
-import { createStage, replaceKeepingFocus } from "./stage.ts";
+import { replaceKeepingFocus } from "./screen-slot.ts";
+import { createStage } from "./stage.ts";
 
 /** A host panel. */
 export interface Panel {

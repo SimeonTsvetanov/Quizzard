@@ -1,0 +1,134 @@
+// The view slot of a stage (ui/stage.ts): which view is on the canvas, from which game, and whether the next
+// draw arrives from another screen (a scene plays) or is a first draw (the end state; heroes PLAN §3.1). The
+// stage owns the canvas, its fit and its overlays; the slot only draws, brings up to date and drops views.
+import type { GameState } from "../game/state.ts";
+import { type ContextOptions, contextOf, type DrawnView, type PlayEnv, type ViewContext } from "../views/context.ts";
+import { heroMode, heroesApi, heroesKey } from "../views/heroes.ts";
+import { fallbackView } from "../views/index.ts";
+
+/** How a stage carries its views: with their controls, and whether it is the live one. */
+export interface SlotOptions {
+  /** `true` = the views carry their controls (the host plays in this window). */
+  readonly canEdit: boolean;
+  /** `false` = a small preview: no dial, no cue, nothing focusable. */
+  readonly isLive: boolean;
+}
+
+/** The view a stage drew last: its redraw key and screen. */
+interface Drawn {
+  readonly key: string;
+  readonly index: number;
+  readonly view: DrawnView;
+}
+
+/** What drawing a view on a stage needs besides the game. */
+export interface SlotParts {
+  readonly env: PlayEnv;
+  readonly options: SlotOptions;
+  readonly element: HTMLElement;
+  readonly canvas: HTMLElement;
+  /** What stays on the canvas above every view: the corner logo, the cue, the curtain. */
+  readonly overlays: readonly HTMLElement[];
+  /** The stage's own parts of a view's context for a game: the dial, the media link. */
+  readonly extras: (state: GameState) => Pick<ContextOptions, "clock" | "media">;
+  /** Called before a new view is built: the last one's clip stops. */
+  readonly onReplace: () => void;
+  /** Fits the canvas to the stage's box (a new view is laid out at the stage's size). */
+  readonly fit: () => void;
+}
+
+/** The view on a stage's canvas: which one, from which game, and whether the next draw is a first one. */
+export interface ScreenSlot {
+  show(state: GameState): void;
+  /** Draws the game shown last again, whatever its key; returns it (`null` before the first show). */
+  redraw(): GameState | null;
+  rest(): void;
+  layout(): void;
+  /** Drops the view (destroy of the stage). */
+  drop(): void;
+}
+
+/** The key that decides between drawing a view again and bringing it up to date. */
+function keyOf(env: PlayEnv, state: GameState): string {
+  const entry = env.views.get(state.screens[state.index]?.screen ?? "") ?? fallbackView;
+  return `${String(state.index)}:${String(state.step)}:${entry.structure?.(state) ?? ""}:${heroesKey(env, state)}`;
+}
+
+/** Marks a view with how its heroes move, when they are on and here (later scenes and the e2e read it). */
+function markHeroMode(view: DrawnView, context: ViewContext): void {
+  if (heroesApi(context) !== null) view.element.setAttribute("data-hero-mode", heroMode(context));
+}
+
+/**
+ * Replaces what a container holds; the control that had the focus inside `scope` gets it back in the new
+ * content by its `data-focus` (a redrawn view's field or button keeps it).
+ * @param scope - where the focus may be
+ * @param container - what is filled anew
+ * @param nodes - the new content
+ */
+export function replaceKeepingFocus(scope: HTMLElement, container: HTMLElement, ...nodes: Node[]): void {
+  const focused = scope.contains(document.activeElement) ? document.activeElement?.getAttribute("data-focus") : null;
+  container.replaceChildren(...nodes);
+  if (focused != null) container.querySelector<HTMLElement>(`[data-focus="${CSS.escape(focused)}"]`)?.focus();
+}
+
+/** Puts a new view on the canvas in place of the last one, which is dropped (its scene stops). */
+function putView(parts: SlotParts, previous: Drawn | null, view: DrawnView, index: number): void {
+  const { element, canvas } = parts;
+  previous?.view.destroy?.();
+  // Only a new screen comes in with its entrance; a redraw of the same one does not replay it.
+  view.element.toggleAttribute("data-enter", previous?.index !== index);
+  replaceKeepingFocus(element, canvas, view.element, ...parts.overlays);
+  parts.fit();
+  view.layout?.();
+}
+
+/**
+ * Creates the view slot of a stage: it alone knows whether a draw arrives from another screen.
+ * @param parts - the game's fixed parts, the stage's box and canvas, and what the stage adds to every view
+ */
+export function createScreenSlot(parts: SlotParts): ScreenSlot {
+  const { env, options } = parts;
+  let drawn: Drawn | null = null;
+  let shown: GameState | null = null;
+  // A first draw shows the end state of a screen: no stage before, or the stage was resting.
+  let isFirst = true;
+  const draw = (state: GameState, before: GameState | null, key: string): void => {
+    const arrived = options.isLive && !isFirst && drawn !== null && drawn.index !== state.index;
+    const context = contextOf(env, state, { canEdit: options.canEdit, isLive: options.isLive, arrived, before, ...parts.extras(state) });
+    parts.onReplace();
+    const view = (env.views.get(context.screen.screen) ?? fallbackView).stage(context);
+    markHeroMode(view, context);
+    putView(parts, drawn, view, state.index);
+    drawn = { key, index: state.index, view };
+    isFirst = false;
+    // Once more a frame later: the first look can come before the screen's own layout has settled.
+    requestAnimationFrame(() => { if (drawn?.view === view) view.layout?.(); });
+  };
+  return {
+    show(state) {
+      const before = shown;
+      shown = state;
+      const key = keyOf(env, state);
+      if (drawn?.key === key) drawn.view.sync?.(state); else draw(state, before, key);
+    },
+    redraw() {
+      if (shown) draw(shown, shown, keyOf(env, shown));
+      return shown;
+    },
+    rest() {
+      if (!drawn) return;
+      drawn.view.destroy?.();
+      const { element } = drawn.view;
+      if (element.hasAttribute("data-hero-mode")) element.setAttribute("data-hero-mode", "end");
+      // The element stays (hidden behind the host panel) without anything left to stop or sync.
+      drawn = { key: "", index: drawn.index, view: { element } };
+      isFirst = true;
+    },
+    layout() { drawn?.view.layout?.(); },
+    drop() {
+      drawn?.view.destroy?.();
+      drawn = null;
+    },
+  };
+}

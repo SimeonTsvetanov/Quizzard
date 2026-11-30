@@ -2,16 +2,16 @@
 // has a fixed design size (1600 × 900 on a 16:9 screen; wider, taller or, on an upright phone,
 // narrower with larger type) and is scaled as a whole to the box, so every screen keeps its
 // proportions on a projector, a laptop or a phone. It shows the view of the game's screen (looked
-// up in the views registry), the timer dial and the cue between questions.
+// up in the views registry and drawn by its screen slot, ui/screen-slot.ts), the timer dial and the
+// cue between questions.
 import { CUE_MS, type GameState } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import type { DrawnMedia, SlideMedia } from "../render/registry.ts";
-import { type ContextOptions, contextOf, type DrawnView, type PlayEnv, type ViewContext } from "../views/context.ts";
-import { heroMode, heroesApi, heroesKey } from "../views/heroes.ts";
-import { fallbackView } from "../views/index.ts";
+import type { PlayEnv } from "../views/context.ts";
 import { createCurtain } from "./curtain.ts";
 import { brand } from "./brand.ts";
 import { createDial } from "./dial.ts";
+import { createScreenSlot, type SlotOptions } from "./screen-slot.ts";
 
 /** The canvas of a box: its design size and which layout it gets. */
 export interface Design {
@@ -62,13 +62,8 @@ export interface Stage {
   destroy(): void;
 }
 
-/** Inputs of {@link createStage}. */
-export interface StageOptions {
-  /** `true` = the views carry their controls (the host plays in this window). */
-  readonly canEdit: boolean;
-  /** `false` = a small preview: no dial, no cue, nothing focusable. */
-  readonly isLive: boolean;
-}
+/** Inputs of {@link createStage}: whether the views carry their controls and whether it is the live stage. */
+export type StageOptions = SlotOptions;
 
 /** The cue between questions: "Time is up" and, when the game moves on by itself, what comes. */
 function showCue(cue: HTMLElement, env: PlayEnv, state: GameState): void {
@@ -118,120 +113,6 @@ function fit(element: HTMLElement, canvas: HTMLElement, isLive: boolean): void {
   element.toggleAttribute("data-one-part", isLive && isSplit(design, scale));
 }
 
-/** The view a stage drew last: its redraw key and screen. */
-interface Drawn {
-  readonly key: string;
-  readonly index: number;
-  readonly view: DrawnView;
-}
-
-/** What drawing a view on a stage needs besides the game. */
-interface SlotParts {
-  readonly env: PlayEnv;
-  readonly options: StageOptions;
-  readonly element: HTMLElement;
-  readonly canvas: HTMLElement;
-  /** What stays on the canvas above every view: the corner logo, the cue, the curtain. */
-  readonly overlays: readonly HTMLElement[];
-  /** The stage's own parts of a view's context for a game: the dial, the media link. */
-  readonly extras: (state: GameState) => Pick<ContextOptions, "clock" | "media">;
-  /** Called before a new view is built: the last one's clip stops. */
-  readonly onReplace: () => void;
-}
-
-/** The view on a stage's canvas: which one, from which game, and whether the next draw is a first one. */
-interface ScreenSlot {
-  show(state: GameState): void;
-  /** Draws the game shown last again, whatever its key; returns it (`null` before the first show). */
-  redraw(): GameState | null;
-  rest(): void;
-  layout(): void;
-  /** Drops the view (destroy of the stage). */
-  drop(): void;
-}
-
-/** The key that decides between drawing a view again and bringing it up to date. */
-function keyOf(env: PlayEnv, state: GameState): string {
-  const entry = env.views.get(state.screens[state.index]?.screen ?? "") ?? fallbackView;
-  return `${String(state.index)}:${String(state.step)}:${entry.structure?.(state) ?? ""}:${heroesKey(env, state)}`;
-}
-
-/** Marks a view with how its heroes move, when they are on and here (later scenes and the e2e read it). */
-function markHeroMode(view: DrawnView, context: ViewContext): void {
-  if (heroesApi(context) !== null) view.element.setAttribute("data-hero-mode", heroMode(context));
-}
-
-/**
- * Replaces what a container holds; the control that had the focus inside `scope` gets it back in the new
- * content by its `data-focus` (a redrawn view's field or button keeps it).
- * @param scope - where the focus may be
- * @param container - what is filled anew
- * @param nodes - the new content
- */
-export function replaceKeepingFocus(scope: HTMLElement, container: HTMLElement, ...nodes: Node[]): void {
-  const focused = scope.contains(document.activeElement) ? document.activeElement?.getAttribute("data-focus") : null;
-  container.replaceChildren(...nodes);
-  if (focused != null) container.querySelector<HTMLElement>(`[data-focus="${CSS.escape(focused)}"]`)?.focus();
-}
-
-/** Puts a new view on the canvas in place of the last one, which is dropped (its scene stops). */
-function putView(parts: SlotParts, previous: Drawn | null, view: DrawnView, index: number): void {
-  const { element, canvas } = parts;
-  previous?.view.destroy?.();
-  // Only a new screen comes in with its entrance; a redraw of the same one does not replay it.
-  view.element.toggleAttribute("data-enter", previous?.index !== index);
-  replaceKeepingFocus(element, canvas, view.element, ...parts.overlays);
-  fit(element, canvas, parts.options.isLive);
-  view.layout?.();
-}
-
-/** Creates the view slot of a stage: it alone knows whether a draw arrives from another screen. */
-function createScreenSlot(parts: SlotParts): ScreenSlot {
-  const { env, options } = parts;
-  let drawn: Drawn | null = null;
-  let shown: GameState | null = null;
-  // A first draw shows the end state of a screen: no stage before, or the stage was resting.
-  let isFirst = true;
-  const draw = (state: GameState, before: GameState | null, key: string): void => {
-    const arrived = options.isLive && !isFirst && drawn !== null && drawn.index !== state.index;
-    const context = contextOf(env, state, { canEdit: options.canEdit, isLive: options.isLive, arrived, before, ...parts.extras(state) });
-    parts.onReplace();
-    const view = (env.views.get(context.screen.screen) ?? fallbackView).stage(context);
-    markHeroMode(view, context);
-    putView(parts, drawn, view, state.index);
-    drawn = { key, index: state.index, view };
-    isFirst = false;
-    // Once more a frame later: the first look can come before the screen's own layout has settled.
-    requestAnimationFrame(() => { if (drawn?.view === view) view.layout?.(); });
-  };
-  return {
-    show(state) {
-      const before = shown;
-      shown = state;
-      const key = keyOf(env, state);
-      if (drawn?.key === key) drawn.view.sync?.(state); else draw(state, before, key);
-    },
-    redraw() {
-      if (shown) draw(shown, shown, keyOf(env, shown));
-      return shown;
-    },
-    rest() {
-      if (!drawn) return;
-      drawn.view.destroy?.();
-      const { element } = drawn.view;
-      if (element.hasAttribute("data-hero-mode")) element.setAttribute("data-hero-mode", "end");
-      // The element stays (hidden behind the host panel) without anything left to stop or sync.
-      drawn = { key: "", index: drawn.index, view: { element } };
-      isFirst = true;
-    },
-    layout() { drawn?.view.layout?.(); },
-    drop() {
-      drawn?.view.destroy?.();
-      drawn = null;
-    },
-  };
-}
-
 /** The cue between questions, hidden until a timer runs out. */
 function createCue(): HTMLElement {
   const cue = h("div", { class: "qp-cue", role: "status" }, h("span", { class: "qp-cue-text" }), h("span", { class: "qp-cue-bar", "aria-hidden": "true" }));
@@ -257,6 +138,7 @@ export function createStage(env: PlayEnv, options: StageOptions): Stage {
   const media: SlideMedia = { command: (command) => { env.dispatch({ type: "media", command }); }, mount: (part) => { clip = part; } };
   const slot = createScreenSlot({
     env, options, element, canvas,
+    fit: () => { fit(element, canvas, isLive); },
     // The logo in a corner; the title and the final screen carry their own, large one (styles/brand.css).
     overlays: [brand(env, "corner"), cue, curtain.element],
     extras: (state) => ({ clock: dial && (state.screens[state.index]?.seconds ?? 0) > 0 ? dial.element : null, ...(isLive ? { media } : {}) }),
