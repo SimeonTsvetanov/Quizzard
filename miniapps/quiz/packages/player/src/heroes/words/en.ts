@@ -34,6 +34,8 @@ export interface HeroWords {
   readonly place: string;
   /** Points a team gained this round, over its hero. */
   readonly gained: string;
+  /** The word after a team's points under its hero's name tag ("12 points"): for one point, or any other number. */
+  readonly points: { readonly one: string; readonly other: string };
   /** The award ceremony's caption: `line` holds the parts, joined as a list ("A win the cup, B applaud and C sulk"). */
   readonly ceremony: {
     readonly win: string;
@@ -84,6 +86,7 @@ export const en: HeroWords = {
   live: { after: "After {{round}}: {{list}}" },
   place: "{{nth}} place",
   gained: "+{{n}}",
+  points: { one: "point", other: "points" },
   ceremony: {
     win: "{{a}} win the cup",
     clap: "{{a}} applaud",

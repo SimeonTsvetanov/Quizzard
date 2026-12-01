@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { type Caption, type TimedCaption, MAX_CAPTION_PARTS, mergeCaptions } from "../../src/heroes/director/captions.ts";
 import { type How, type Plan, plan, planEntrance } from "../../src/heroes/director/planner.ts";
-import { T, route, slotModel } from "../../src/heroes/director/route.ts";
+import { T, ranksOf, route, slotModel } from "../../src/heroes/director/route.ts";
 import type { Op } from "../../src/heroes/director/schedule-context.ts";
 import { type Schedule, schedule } from "../../src/heroes/director/schedule.ts";
 import { perms, playedMs, rng, shuffled } from "./director-helpers.ts";
@@ -202,6 +202,39 @@ describe("slotModel() and route()", () => {
     expect(slotModel(1).order).toEqual([1]);
     expect(slotModel(2).order).toEqual([2, 1]);
     expect(slotModel(7).order).toEqual([2, 1, 3, 4, 5, 6, 7]);
+  });
+
+  it("shared places stand side by side on their rank's block (H-14): 1, 1, 3 · 1, 2, 2 · all level · level on the ground", () => {
+    const firsts = slotModel(5, [1, 1, 3, 4, 5]);
+    expect(firsts.order).toEqual([2, 1, 3, 4, 5]);
+    expect(firsts.level).toEqual([3, 3, 1, 0, 0]);
+    expect(firsts.groups).toEqual([{ rank: 1, first: 0, last: 1 }, { rank: 3, first: 2, last: 2 }, { rank: 4, first: 3, last: 3 }, { rank: 5, first: 4, last: 4 }]);
+    expect(firsts.rankOf.slice(1)).toEqual([1, 1, 3, 4, 5]);
+    const seconds = slotModel(5, [1, 2, 2, 4, 5]);
+    expect(seconds.order).toEqual([2, 3, 1, 4, 5]);
+    expect(seconds.level).toEqual([2, 2, 3, 0, 0]);
+    expect(seconds.mid).toBe(2);
+    const all = slotModel(12, Array.from({ length: 12 }, () => 1));
+    expect(all.level).toEqual(Array.from({ length: 12 }, () => 3));
+    expect(all.groups).toEqual([{ rank: 1, first: 0, last: 11 }]);
+    expect(slotModel(5, [1, 2, 3, 4, 4]).groups.at(-1)).toEqual({ rank: 4, first: 3, last: 4 });
+    // A route over a shared block is flat: no hop between two places of one rank.
+    expect(route(firsts, 0, 1).map((segment) => segment.type)).toEqual(["walk"]);
+  });
+
+  it("ranksOf() keeps only ranks the standings can give; anything else is every place its own", () => {
+    expect(ranksOf(4, [1, 1, 3, 3])).toEqual([1, 1, 3, 3]);
+    expect(ranksOf(4, [1, 1])).toEqual([1, 1, 3, 4]);
+    expect(ranksOf(3, [1, 3, 3])).toEqual([1, 2, 3]);
+    expect(ranksOf(3, [2, 2, 3])).toEqual([1, 2, 3]);
+    expect(ranksOf(2)).toEqual([1, 2]);
+  });
+
+  it("a scene whose steps play on shared blocks before the change schedules cleanly", () => {
+    for (const next of perms(["a", "b", "c", "d", "e"])) {
+      const scene = plan(["a", "b", "c", "d", "e"], next, { V: 5, how: "mixed", seed: next.length, ranks: { prev: [1, 1, 3, 3, 5] } });
+      expect(problems(scene), next.join()).toEqual([]);
+    }
   });
 
   it("walks flat and hops at every block edge with a height change", () => {

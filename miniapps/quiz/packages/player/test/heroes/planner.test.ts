@@ -4,7 +4,7 @@
 // and the scene seed. The prototype's own figures: 3420 cases, all passing.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { type How, type Plan, type PlanOptions, type Step, plan, planEntrance, sceneSeed } from "../../src/heroes/director/planner.ts";
+import { type How, type Plan, type PlanOptions, type Step, levelInOrder, plan, planEntrance, sceneSeed } from "../../src/heroes/director/planner.ts";
 import { perms, rng, shuffled } from "./director-helpers.ts";
 import { simulate } from "./simulate.ts";
 
@@ -255,5 +255,88 @@ describe("sceneSeed()", () => {
       if (takeover !== undefined) first.add(takeover.how);
     }
     expect([...first].sort()).toEqual(["magic", "push"]);
+  });
+});
+
+describe("shared places (H-14)", () => {
+  const ids = ["a", "b", "c", "d", "e"];
+  const kinds = (value: Plan): string[] => value.steps.map((step) => step.kind);
+
+  /** Random competition ranks for a list of teams: level with the one before, or its own place. */
+  const ranksFor = (flags: readonly boolean[]): number[] => {
+    const ranks: number[] = [];
+    flags.forEach((isLevel, index) => { ranks.push(index > 0 && isLevel ? (ranks[index - 1] ?? 1) : index + 1); });
+    return ranks;
+  };
+
+  it("levelInOrder() keeps level teams in their order before and every rank in its place", () => {
+    expect(levelInOrder(ids, ["c", "b", "a", "d", "e"], [1, 1, 1, 4, 5])).toEqual(["a", "b", "c", "d", "e"]);
+    expect(levelInOrder(ids, ["e", "d", "c", "b", "a"], [1, 2, 2, 4, 4])).toEqual(["e", "c", "d", "a", "b"]);
+    expect(levelInOrder(ids, ["e", "a"], [1, 2])).toEqual(["e", "a"]);
+  });
+
+  it("shared 1st: a team that draws level with the leader takes nobody's place; the plan holds both ranks", () => {
+    const scene = plan(ids, ["b", "a", "c", "d", "e"], { V: 5, ranks: { next: [1, 1, 3, 4, 5] } });
+    expect(scene.next).toEqual(ids);
+    expect(kinds(scene).filter((kind) => kind !== "react" && kind !== "settle")).toEqual([]);
+    expect(scene.ranks).toEqual({ prev: [1, 2, 3, 4, 5], next: [1, 1, 3, 4, 5] });
+  });
+
+  it("shared 2nd: the two level teams keep their order; a riser still takes its place from them", () => {
+    const scene = plan(ids, ["a", "c", "b", "d", "e"], { V: 5, ranks: { next: [1, 2, 2, 4, 5] } });
+    expect(scene.next).toEqual(ids);
+    const climb = plan(ids, ["a", "e", "b", "c", "d"], { V: 5, ranks: { next: [1, 2, 2, 4, 5] } });
+    expect(climb.next).toEqual(["a", "b", "e", "c", "d"]);
+    expect(steps(climb)).toContain("takeover e 3 c");
+    expect(simulate(climb).ok).toBe(true);
+  });
+
+  it("shared 3rd: a team that comes level with 3rd joins it; the one level with it on the ground stands on block 3", () => {
+    const scene = plan(ids, ["a", "b", "d", "c", "e"], { V: 5, ranks: { next: [1, 2, 3, 3, 5] } });
+    expect(scene.next).toEqual(ids);
+    expect(scene.ranks.next).toEqual([1, 2, 3, 3, 5]);
+  });
+
+  it("all level: nobody moves, whatever the standings' order", () => {
+    for (const next of perms(ids)) {
+      const scene = plan(ids, next, { V: 5, ranks: { next: [1, 1, 1, 1, 1] } });
+      expect(scene.next).toEqual(ids);
+      expect(kinds(scene).every((kind) => kind === "react" || kind === "settle")).toBe(true);
+    }
+  });
+
+  it("a place on a block before the change (rank 1–3 at place 4) is left by walking off the edge, not thrown off the screen", () => {
+    const scene = plan(ids, ["e", "a", "b", "c", "d"], { V: 4, how: "push", ranks: { prev: [1, 1, 1, 1, 5], next: [1, 2, 3, 4, 5] } });
+    expect(steps(scene)).toContain("thrown d 4→edge");
+    expect(simulate(scene).ok).toBe(true);
+  });
+
+  it("ranks that break the standings' rules are ignored (every place its own)", () => {
+    expect(plan(ids, ids, { ranks: { prev: [2, 1, 3, 4, 5], next: [1, 3, 3, 4, 5] } }).ranks).toEqual({ prev: [1, 2, 3, 4, 5], next: [1, 2, 3, 4, 5] });
+    expect(planEntrance(ids, 5, [1, 1, 3, 3, 3]).ranks).toEqual({ prev: [1, 1, 3, 3, 3], next: [1, 1, 3, 3, 3] });
+  });
+
+  it("any change of 1–12 teams on 1–12 places with any shared ranks before and after simulates and ends in the ranks' order", () => {
+    const change = fc.integer({ min: 1, max: 12 }).chain((size) => {
+      const teams = Array.from({ length: size }, (_, index) => `t${String(index)}`);
+      const flags = fc.array(fc.boolean(), { minLength: size, maxLength: size });
+      return fc.tuple(fc.shuffledSubarray(teams, { minLength: size }), fc.shuffledSubarray(teams, { minLength: size }), flags, flags);
+    });
+    fc.assert(
+      fc.property(change, fc.integer({ min: 1, max: 12 }), fc.constantFrom(...MODES), fc.integer(), ([prev, next, before, after], places, how, seed) => {
+        const scene = plan(prev, next, { V: places, how, seed, ranks: { prev: ranksFor(before), next: ranksFor(after) } });
+        expect(simulate(scene).errors).toEqual([]);
+        expect([...scene.next].sort()).toEqual([...next].sort());
+        const rankOf = new Map(next.map((id, index) => [id, ranksFor(after)[index]]));
+        expect(scene.next.map((id) => rankOf.get(id))).toEqual(ranksFor(after));
+      }),
+    );
+  });
+
+  it("12 teams all level after a round: one shared block, nobody fights", () => {
+    const twelve = Array.from({ length: 12 }, (_, index) => `t${String(index)}`);
+    const scene = plan(twelve, [...twelve].reverse(), { V: 12, ranks: { next: Array.from({ length: 12 }, () => 1) } });
+    expect(scene.next).toEqual(twelve);
+    expect(simulate(scene).ok).toBe(true);
   });
 });

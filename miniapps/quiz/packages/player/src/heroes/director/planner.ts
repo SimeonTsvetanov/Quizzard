@@ -2,7 +2,10 @@
 // goes from one order of teams to the next. Pure — no DOM, no clock, no Math.random — and the approved
 // director prototype's logic unchanged: the change is split into permutation cycles over the places; each
 // cycle starts with its biggest riser and follows the chain of displacements until it closes.
-import { placesOn } from "./route.ts";
+import { levelInOrder } from "./order.ts";
+import { placesOn, ranksOf } from "./route.ts";
+
+export { levelInOrder, sceneSeed } from "./order.ts";
 
 /** How a hero takes a place from another: walks up and pushes, or casts its own magic. */
 export type Takeover = "push" | "magic";
@@ -49,6 +52,17 @@ export interface Plan {
   readonly steps: readonly Step[];
   /** Nobody stood on the stage before: every team of `next` up to place V walks in (planEntrance). */
   readonly entrance: boolean;
+  /**
+   * The rank of each place before and after (index 0 = place 1; teams level on points share one, H-14): the steps
+   * play on the blocks of `prev`'s ranks, then the teams regroup onto `next`'s (the stage's slot model).
+   */
+  readonly ranks: { readonly prev: readonly number[]; readonly next: readonly number[] };
+}
+
+/** The ranks of the places before and after a change (the standings' shared places); none = every place its own. */
+export interface PlanRanks {
+  readonly prev?: readonly number[];
+  readonly next?: readonly number[];
 }
 
 /** What plan() may be told. */
@@ -59,6 +73,8 @@ export interface PlanOptions {
   readonly how?: How;
   /** With "mixed": the first takeover is a push for an even seed, magic for an odd one; then they alternate. */
   readonly seed?: number;
+  /** The ranks of the places: level teams keep their order of `prev` among themselves (nobody fights over a shared place). */
+  readonly ranks?: PlanRanks;
 }
 
 /** A place on the stage ("p3") or the i-th virtual offstage spot ("o0"), paired between a team that enters and one that leaves. */
@@ -75,6 +91,8 @@ interface Change {
   readonly V: number;
   /** A node's rank: its place, or V + 1 for any offstage node. */
   readonly rank: (node: StageNode) => number;
+  /** Whether a place stands on a block while the steps play (its rank before is 1–3). */
+  readonly onBlock: (place: number) => boolean;
   readonly pickHow: () => Takeover;
 }
 
@@ -169,7 +187,7 @@ function displacedSteps(member: Member, change: Change): { steps: Step[]; mode: 
     const air: Step[] = [{ kind: "thrown", team, from, to: "off", cycle }, { kind: "exit", team, from, via: "air", cycle }];
     const walk: Step[] = [{ kind: "thrown", team, from, to: "edge", cycle }, { kind: "land", team, place: "edge", bumps: null, cycle }];
     walk.push({ kind: "getup", team, angry: false, sulk: false, cycle }, { kind: "exit", team, from, via: "walk", cycle });
-    const steps = from > 3 ? air : walk;
+    const steps = change.onBlock(from) ? walk : air;
     return { steps, mode: "entered" };
   }
   const to = placeOf(member.to);
@@ -178,7 +196,7 @@ function displacedSteps(member: Member, change: Change): { steps: Step[]; mode: 
     const up = change.rank(nodeOf(change.dst, victim)) < change.rank(nodeOf(change.src, victim));
     steps.push({ kind: "bump", team: victim, by: team, place: to, up, cycle });
   }
-  steps.push({ kind: "getup", team, angry: false, sulk: from <= 3 && to > 3, cycle });
+  steps.push({ kind: "getup", team, angry: false, sulk: change.onBlock(from) && !change.onBlock(to), cycle });
   return { steps, mode: "bumped" };
 }
 
@@ -222,15 +240,17 @@ function bystanders(next: readonly string[], moved: readonly string[], change: C
 /**
  * Plans the scene that takes the stage from one order of teams to another.
  * @param prev - team ids, best first, as the stage shows them now
- * @param next - the same ids in their new order
- * @param options - places on the stage, how takeovers are done, the seed of "mixed"
+ * @param standings - the same ids in their new order (`Plan.next` keeps level teams in their order of `prev`)
+ * @param options - places on the stage, how takeovers are done, the seed of "mixed", the ranks of the places
  * @throws {@link Error} when an id repeats or the two lists do not hold the same teams
  */
-export function plan(prev: readonly string[], next: readonly string[], options: PlanOptions = {}): Plan {
+export function plan(prev: readonly string[], standings: readonly string[], options: PlanOptions = {}): Plan {
   const V = placesOn(options.V);
   const how = options.how ?? "push";
   const seed = (options.seed ?? 0) | 0;
-  checkTeams(prev, next);
+  checkTeams(prev, standings);
+  const ranks = { prev: ranksOf(prev.length, options.ranks?.prev), next: ranksOf(standings.length, options.ranks?.next) };
+  const next = levelInOrder(prev, standings, ranks.next);
   const { src, dst } = nodes(prev, next, V);
   const occupant = new Map([...src].map(([id, node]) => [node, id]));
   let takes = 0;
@@ -241,7 +261,8 @@ export function plan(prev: readonly string[], next: readonly string[], options: 
     return isOdd ? "magic" : "push";
   };
   const rank = (node: StageNode): number => (node.startsWith("p") ? Number(node.slice(1)) : V + 1);
-  const change: Change = { src, dst, occupant, V, rank, pickHow };
+  const onBlock = (place: number): boolean => (ranks.prev[place - 1] ?? place) <= 3;
+  const change: Change = { src, dst, occupant, V, rank, onBlock, pickHow };
   const moved = movers(prev, change);
   const done = new Set<string>();
   const steps: Step[] = [];
@@ -254,7 +275,7 @@ export function plan(prev: readonly string[], next: readonly string[], options: 
     cycle++;
   }
   steps.push(...bystanders(next, moved, change, cycle), { kind: "settle", cycle });
-  return { prev: [...prev], next: [...next], V, how, steps, entrance: false };
+  return { prev: [...prev], next, V, how, steps, entrance: false, ranks };
 }
 
 /**
@@ -262,10 +283,12 @@ export function plan(prev: readonly string[], next: readonly string[], options: 
  * team) up to the leader, last — each through the door, waving, then into its place.
  * @param next - team ids, best first
  * @param places - places on the stage (V; default 5; held to 1–12 by {@link placesOn})
+ * @param ranks - the rank of each place (shared places stand together on their block)
  * @throws {@link Error} when an id repeats
  */
-export function planEntrance(next: readonly string[], places?: number): Plan {
+export function planEntrance(next: readonly string[], places?: number, ranks?: readonly number[]): Plan {
   const V = placesOn(places);
+  const shared = ranksOf(next.length, ranks);
   checkTeams(next, next);
   const count = Math.min(V, next.length);
   const steps: Step[] = [];
@@ -274,23 +297,5 @@ export function planEntrance(next: readonly string[], places?: number): Plan {
     steps.push({ kind: "enter", team, to: place, cycle }, { kind: "step-in", team, place, cycle });
   });
   steps.push({ kind: "settle", cycle: count });
-  return { prev: [...next], next: [...next], V, how: "push", steps, entrance: true };
-}
-
-/**
- * Returns the seed of a round's scene: FNV-1a (32 bit) of `roundId|prev|next`, so every window that shows the
- * same change plays the same scene, and another round or another change gets another mix of push and magic.
- * @param roundId - the round the standings are after
- * @param prev - the order before (team ids, best first)
- * @param next - the order after
- * @returns an unsigned 32-bit integer
- */
-export function sceneSeed(roundId: string, prev: readonly string[], next: readonly string[]): number {
-  const text = `${roundId}|${prev.join()}|${next.join()}`;
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index++) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return hash >>> 0;
+  return { prev: [...next], next: [...next], V, how: "push", steps, entrance: true, ranks: { prev: shared, next: shared } };
 }

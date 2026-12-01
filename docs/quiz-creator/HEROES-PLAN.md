@@ -274,6 +274,16 @@ blocks keep their position numbers, the list shows shared ranks.
 heroes beside the live canvas; the heroes' grid holds stage, caption and list (side ≤ 8 / top 9–12, caption beside the
 stage in top); the list beside the stage reuses the upright list (`data-shape="tall"`, unlayered main CSS); no `cqh`:
 a wide canvas is ≥ 900 high, so a phone on its side is laid out as wide.
+(H-14, DECISIONS 2026-12-01) **Points and shared places.** Every actor shows its team's points in a chip under its name
+tag (`.qh-points`, the same on a block and on the ground; on a `data-small` stage the number alone, larger); block 3
+is 0.48 of an actor high and the ground 0.42, so tag and points stand over the place's number. Teams that share a
+`standings()` rank stand side by side on that rank's block: `slotModel(V, ranks)` keeps one slot per place and lays
+the places out by rank groups (rank 2's · rank 1's · rank 3's · the ground's, within a group as without ties), one
+block or ground mark per group, a rank nobody holds has none (1, 1, 3: no block 2). A scene's steps play on the blocks
+of the ranks before the round (`Plan.ranks.prev`), then `regroup.ts` reshapes the blocks and hops the heroes onto
+those after (650 ms, before the scene's end); the planner keeps level teams in their order before (`levelInOrder`), so
+nobody fights over a shared place. The caption's height is held at its tallest text of the scene before the board's
+fit (`reserveCaption`), so a caption never cuts the list mid-scene.
 
 ### 3.5 Tie
 Each `.qp-tie-card` gets a hero figure at its top, above the name; today's crown keeps its meaning and moves onto
@@ -292,6 +302,9 @@ first place (`finalStandings` gives several rank-1 lines when no tiebreak winner
 titles it `final.winners`): all rank-1 heroes wave and jump together, nobody holds the trophy — it stands on the
 block between them; caption `ceremony.share` "Owls and Foxes share the win"; then 2nd/3rd as above by rank. A game
 without points: no ceremony, heroes `end`. Fit: `layout()` steps the figure size down until the body fits.
+(H-14, DECISIONS 2026-12-01) The podium holds every team ranked 1–3, one step per rank: level teams stand side by side
+on one step and one block (a shared win's cup stands at the top of that block, its number at the foot); places 4+ stay
+in the list.
 (H-09, DECISIONS) One door for every scene: `HeroesApi.scene(context, view, mode)` (replaces `board()`), called by the screen
 slot; views hand plain data in `DrawnView.heroes`. The final's fit zooms every part but the confetti (`--qh-fit` 1 → 0.5), the
 figures keep their size; the tie keeps the figure fit; an upright tie of four or more shows two columns (main CSS).
@@ -363,6 +376,7 @@ A test holds `bg` to `en` (same keys) like `test/relang.test.ts`; Moni reads the
 | H-10 | Small heroes | `views/{score,board,final}.ts`, `ui/{scoreboard,curtain}.ts`, `heroes/rig/figure.ts` (head) | e2e: heads in score entry, board rows, S dialog, break card; hop on +1 (none under reduced motion); no head covers text (box checks) |
 | H-11 | Whole-feature e2e + export | `tests/e2e/quiz-heroes.spec.ts`, `quiz-heroes-export.spec.ts`, `scripts/a11y-screens.ts` | exported file offline: no request, no `securitypolicyviolation`, board scene plays, audience window from the file; axe on teams, picker, board, tie, final (both themes); existing `quiz-*.spec.ts` unchanged and green |
 | H-13 | Random cast, hero names, team names from heroes, one mascot registry (Moni 2026-11-30; runs before H-12's docs) | `mascots.ts`, `game/{cast,create,team-names,heroes-step,step}.ts`, `heroes/{catalogue,picker}.ts`, `heroes/words/*`, `views/teams.ts`, `docs/quiz-creator/MASCOTS.md` | `cast-draw.test.ts`, `team-names.test.ts`, `mascots.test.ts`; e2e: a new game's four teams of four families named after their heroes, a new hero renames an untyped name, a typed one stays; other specs fix the cast (`fixedCast`) |
+| H-14 | Points on the podium, shared places together on their block, Farty, Stichy (Moni 2026-12-01; H-14a = names and Stichy, H-14b = points and shared places) | `heroes/director/{route,planner,order,regroup,stage,stage-actors,stage-ops,motion}.ts`, `heroes/scenes/{board,board-plan}.ts`, `views/final.ts`, `styles/final.css`, `heroes/styles/{stage,final}.css` | planner/slot model/stage tests for shared ranks at 1, 2, 3, all level, 12 teams; e2e: points on every hero, level teams on one block, no text over another, the list whole after every caption (also on a slow network) at 4 sizes with 2/3/6 sharing; final with 2/3/6/12 level |
 | H-12 | Docs, records, release 0.42.0 | §6 | shots under reduced motion and after `data-scene="done"`; `pnpm docs:check`, `pnpm docs:images`, `pnpm verify`, five-browser `ci.yml` run on the PR |
 
 Checks per task: `pnpm verify` (generate + lint + typecheck + test + docs:check + build + size). E2E locally after

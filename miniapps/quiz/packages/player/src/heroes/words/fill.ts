@@ -166,15 +166,17 @@ export function captionParts(lang: Lang, caption: Caption, teams: CaptionTeams):
 }
 
 /**
- * Returns the caption of a settled stage: "Standings: 1. A · 2. B · 3. C" (the podium, fewer with fewer teams).
+ * Returns the caption of a settled stage: "Standings: 1. A · 2. B · 3. C" (the podium, fewer with fewer teams;
+ * shared places as the list shows them: "1. A · 1. B · 3. C").
  * @param lang - the quiz's language
  * @param names - the teams' names as typed, best first
+ * @param ranks - the rank of each (none = its place)
  */
-export function standingsParts(lang: Lang, names: readonly string[]): Part[] {
+export function standingsParts(lang: Lang, names: readonly string[], ranks: readonly number[] = []): Part[] {
   const list: Part[] = [];
   names.slice(0, 3).forEach((name, index) => {
     if (index > 0) push(list, " · ");
-    push(list, `${String(index + 1)}. `);
+    push(list, `${String(ranks[index] ?? index + 1)}. `);
     for (const part of teamName(lang, name)) push(list, part);
   });
   return fill(wordsOf(lang).scene.standings, { list });

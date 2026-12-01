@@ -37,15 +37,16 @@ export interface MoveFrame {
 }
 
 /**
- * Returns the stage's geometry: n places and a wing on each side share the width; block 3 is 0.3 of an actor
- * high (at least 32 px), each block above it 0.2 higher (at least 16 px).
+ * Returns the stage's geometry: n places and a wing on each side share the width; block 3 is 0.48 of an actor
+ * high (at least 46 px: a hero's name tag and points stand on it over the block's number, H-14), each block above
+ * it 0.18 higher (at least 16 px).
  * @param model - the slot model of the stage's places
  * @param box - the measured stage
  */
 export function measure(model: SlotModel, box: StageBox): Geometry {
-  const third = Math.max(0.3 * box.actor, 32);
-  const second = third + Math.max(0.2 * box.actor, 16);
-  const first = second + Math.max(0.2 * box.actor, 16);
+  const third = Math.max(0.48 * box.actor, 46);
+  const second = third + Math.max(0.18 * box.actor, 16);
+  const first = second + Math.max(0.18 * box.actor, 16);
   return { ...box, model, slot: box.width / (model.hi - model.lo), blocks: [0, third, second, first] };
 }
 
@@ -180,4 +181,27 @@ export function startMove(element: HTMLElement, frames: readonly MoveFrame[], ms
   const last = frames.at(-1);
   if (last !== undefined) element.style.transform = last.transform;
   return element.animate(frames.map((frame) => ({ ...frame })), { duration: Math.max(1, ms), easing: "linear" });
+}
+
+/** Steps of a hop's keyframes. */
+const HOP_STEPS = 12;
+
+/**
+ * Returns the keyframes of a hop between two places where the feet stand (x, and their height from the stage's
+ * bottom): a low parabola a quarter of an actor over the higher end — the regroup of level teams onto their block.
+ * @param geometry - the stage
+ * @param from - where the feet stand now
+ * @param to - where they land
+ */
+export function hopFrames(geometry: Geometry, from: Point, to: Point): MoveFrame[] {
+  const lift = Math.max(from.y, to.y) - Math.min(from.y, to.y) + 0.25 * geometry.actor;
+  const frames: MoveFrame[] = [];
+  for (let step = 0; step <= HOP_STEPS; step++) {
+    const u = step / HOP_STEPS;
+    const base = from.y + (to.y - from.y) * u;
+    // The rise is measured from the lower end, so the arc clears the higher one by a quarter of an actor.
+    const rise = Math.max(0, Math.min(from.y, to.y) + lift - base);
+    frames.push({ transform: standAt(geometry, from.x + (to.x - from.x) * u, base + rise * bump(u)), offset: u });
+  }
+  return frames;
 }

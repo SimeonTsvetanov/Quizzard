@@ -27,7 +27,17 @@ class FakeObserver {
 
 /** A stub of a running animation: finish() runs its onfinish like a browser. */
 function fakeAnimation(): Animation {
-  const animation = { playbackRate: 1, onfinish: null as (() => void) | null, cancel: vi.fn(), finish: () => animation.onfinish?.() };
+  const listeners: (() => void)[] = [];
+  const animation = {
+    playbackRate: 1,
+    onfinish: null as (() => void) | null,
+    cancel: vi.fn(),
+    addEventListener: (_type: string, listener: () => void) => { listeners.push(listener); },
+    finish: () => {
+      animation.onfinish?.();
+      for (const listener of listeners) listener();
+    },
+  };
   return animation as unknown as Animation;
 }
 
@@ -96,7 +106,8 @@ describe("at rest", () => {
     expect(stage.element.getAttribute("aria-hidden")).toBe("true");
     expect(stage.caption.textContent).toBe("Standings: 1. Team A · 2. Team B · 3. Team C");
     expect(stage.element.style.getPropertyValue("--qh-slot")).toBe(`${(640 / 6.5).toFixed(1)}px`);
-    expect(stage.element.querySelector<HTMLElement>('.qh-block[data-place="1"]')?.style.height).toBe(`${String(Math.max(0.3 * 106, 32) + 2 * Math.max(0.2 * 106, 16))}px`);
+    // Block 3 is 0.48 of an actor high, each block above it 0.18 higher: a name tag and points stand over the number (H-14).
+    expect(parseFloat(stage.element.querySelector<HTMLElement>('.qh-block[data-place="1"]')?.style.height ?? "")).toBeCloseTo(Math.max(0.48 * 106, 46) + 2 * Math.max(0.18 * 106, 16), 6);
   });
 
   it("show() puts another order at rest at once", () => {
@@ -107,6 +118,66 @@ describe("at rest", () => {
     expect(stage.element.querySelectorAll(".qh-actor")).toHaveLength(5);
     expect(stage.element.dataset["scene"]).toBe("done");
     expect(stage.order()).toEqual(["g", "f", "e", "d", "c", "b", "a"]);
+  });
+});
+
+describe("shared places (H-14)", () => {
+  const POINTS: StageTeam[] = TEAMS.map((team, index) => ({ ...team, points: { value: String(10 - index), unit: "points" } }));
+  const shared = (order: readonly string[], ranks: readonly number[]): HeroStage => {
+    const stage = createHeroStage({ teams: POINTS, lang: "en", order, ranks });
+    document.body.append(stage.element, stage.caption);
+    stage.layout();
+    return stage;
+  };
+  const block = (stage: HeroStage, rank: number): HTMLElement | null => stage.element.querySelector<HTMLElement>(`[data-place="${String(rank)}"]:is(.qh-block, .qh-spot)`);
+  const ranksOn = (stage: HeroStage): Record<string, string | undefined> => Object.fromEntries([...stage.element.querySelectorAll<HTMLElement>(".qh-actor")].map((actor) => [actor.dataset["team"] ?? "", actor.dataset["rank"]]));
+
+  it("teams level on points stand together on their rank's block; a rank nobody has has no block; every hero shows its points", () => {
+    const stage = shared(IDS, [1, 1, 3, 4, 5, 6, 7]);
+    const slot = 640 / 6.5;
+    expect(block(stage, 2)?.hidden).toBe(true);
+    expect(block(stage, 1)?.style.width).toBe(`${(2 * slot - 2).toFixed(1)}px`);
+    expect(block(stage, 3)?.hidden).toBe(false);
+    expect(ranksOn(stage)).toEqual({ a: "1", b: "1", c: "3", d: "4", e: "5" });
+    expect(places(stage)).toEqual({ a: "1", b: "2", c: "3", d: "4", e: "5" });
+    expect([...stage.element.querySelectorAll(".qh-points")].map((points) => points.textContent)).toEqual(["10 points", "9 points", "8 points", "7 points", "6 points"]);
+    expect(stage.caption.textContent).toBe("Standings: 1. Team A · 1. Team B · 3. Team C");
+  });
+
+  it("all level: one block holds everybody on the stage, and the ground marks of a shared rank join too", () => {
+    const stage = shared(IDS, [1, 1, 1, 1, 1, 1, 1]);
+    expect([1, 2, 3, 4, 5].map((rank) => block(stage, rank)?.hidden)).toEqual([false, true, true, true, true]);
+    expect(Object.values(ranksOn(stage))).toEqual(["1", "1", "1", "1", "1"]);
+    stage.show(IDS, [1, 2, 3, 4, 4, 4, 4]);
+    expect([1, 2, 3, 4, 5].map((rank) => block(stage, rank)?.hidden)).toEqual([false, false, false, false, true]);
+    expect(block(stage, 4)?.style.width).toBe(`${(2 * (640 / 6.5) - 2).toFixed(1)}px`);
+  });
+
+  it("a scene plays on the blocks before, then regroups: the blocks reshape and a team that drew level hops onto the shared block", async () => {
+    const stage = shared(IDS, []);
+    const level = plan(IDS, ["b", "a", "c", "d", "e", "f", "g"], { V: 5, ranks: { next: [1, 1, 3, 4, 5, 6, 7] } });
+    expect(level.next).toEqual(IDS);
+    const run = track(stage.run(level));
+    expect(block(stage, 2)?.hidden).toBe(false);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(run.result).toEqual({ skipped: false });
+    expect(block(stage, 2)?.hidden).toBe(true);
+    expect(ranksOn(stage)).toEqual({ a: "1", b: "1", c: "3", d: "4", e: "5" });
+    const reshaped = animations.filter(({ element }) => element.matches(".qh-block, .qh-spot")).map(({ element }) => (element as HTMLElement).dataset["place"]);
+    expect(reshaped).toEqual(expect.arrayContaining(["1", "2"]));
+    expect(animations.some(({ element }) => element.matches('.qh-actor[data-team="b"]'))).toBe(true);
+    expect(stage.caption.textContent).toBe("Standings: 1. Team A · 1. Team B · 3. Team C");
+  });
+
+  it("skip() lays the shared places out at once", async () => {
+    const stage = shared(IDS, [1, 1, 3, 4, 5, 6, 7]);
+    const run = track(stage.run(plan(IDS, ["c", "a", "b", "d", "e", "f", "g"], { V: 5, ranks: { prev: [1, 1, 3, 4, 5, 6, 7], next: [1, 2, 2, 4, 5, 6, 7] } })));
+    await vi.advanceTimersByTimeAsync(300);
+    stage.skip();
+    await Promise.resolve();
+    expect(run.result).toEqual({ skipped: true });
+    expect([1, 2, 3].map((rank) => block(stage, rank)?.hidden)).toEqual([false, false, true]);
+    expect(ranksOn(stage)).toEqual({ c: "1", a: "2", b: "2", d: "4", e: "5" });
   });
 });
 

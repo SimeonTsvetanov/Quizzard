@@ -6,20 +6,38 @@ import { icon } from "../render/icons.ts";
 import type { PlayEnv, ViewEntry } from "./context.ts";
 import { heading, kicker, scoreDigest, shareRows, viewRoot } from "./parts.ts";
 
-/** How many teams stand on the podium. */
+/** The places on the podium: every team ranked 1–3 stands on it (H-14). */
 const PODIUM_SIZE = 3;
 
-/** One step of the podium: the team on top, its place on the block. */
-function podiumStep(env: PlayEnv, line: Standing): HTMLElement {
+/** One team on its step: its mark, name and points. */
+function podiumTeam(env: PlayEnv, line: Standing): HTMLElement {
   const isFirst = line.rank === 1;
-  const step = h("li", { class: "qp-podium-step", "data-rank": String(line.rank), "data-podium-team": line.team.id },
-    h("span", { class: "qp-podium-team" },
-      h("span", { class: "qp-podium-mark", "aria-hidden": "true" }, icon(isFirst ? "trophy" : "points", isFirst ? 64 : 40)),
-      h("span", { class: "qp-podium-name" }, line.team.name),
-      h("span", { class: "qp-podium-points" }, env.labels.points(line.total))),
-    h("span", { class: "qp-podium-block" }, h("span", { class: "qp-visually-hidden" }, env.t("final.place", { n: line.rank })), h("span", { "aria-hidden": "true" }, String(line.rank))));
-  step.style.setProperty("--qp-place", String(line.rank));
+  return h("span", { class: "qp-podium-team", "data-podium-team": line.team.id, "data-rank": String(line.rank) },
+    h("span", { class: "qp-podium-mark", "aria-hidden": "true" }, icon(isFirst ? "trophy" : "points", isFirst ? 64 : 40)),
+    h("span", { class: "qp-podium-name" }, line.team.name),
+    h("span", { class: "qp-podium-points" }, env.labels.points(line.total)));
+}
+
+/** One step of the podium: the teams that share its place side by side on top, the place on the one block. */
+function podiumStep(env: PlayEnv, lines: readonly Standing[]): HTMLElement {
+  const rank = lines[0]?.rank ?? 1;
+  const step = h("li", { class: "qp-podium-step", "data-rank": String(rank), "data-count": String(lines.length) },
+    h("span", { class: "qp-podium-teams" }, ...lines.map((line) => podiumTeam(env, line))),
+    h("span", { class: "qp-podium-block" }, h("span", { class: "qp-visually-hidden" }, env.t("final.place", { n: rank })), h("span", { "aria-hidden": "true" }, String(rank))));
+  step.style.setProperty("--qp-place", String(rank));
+  step.style.setProperty("--qp-count", String(lines.length));
   return step;
+}
+
+/** The podium's steps: one per place 1–3 that a team holds, its teams in the standings' order. */
+function podiumSteps(lines: readonly Standing[]): Standing[][] {
+  const steps: Standing[][] = [];
+  for (const line of lines) {
+    const last = steps.at(-1);
+    if (last?.[0]?.rank === line.rank) last.push(line);
+    else steps.push([line]);
+  }
+  return steps;
 }
 
 /** A team below the podium: place, name, points. */
@@ -30,15 +48,16 @@ function restLine(env: PlayEnv, line: Standing): HTMLElement {
     h("span", { class: "qp-rest-points" }, env.number(line.total)));
 }
 
-/** The podium: the first three on their steps, the others listed beside it. */
+/** The podium: places 1–3 on their steps (teams level on points together on one), the others listed beside it. */
 export const finalView: ViewEntry = {
   id: "final",
   tile: ({ env }) => ({ mark: env.t("menu.end"), name: env.t("menu.end") }),
   structure: scoreDigest,
   stage: ({ env, state }) => {
     const lines = finalStandingsOf(state);
-    const top = lines.slice(0, PODIUM_SIZE);
-    const rest = lines.slice(PODIUM_SIZE);
+    const top = lines.filter((line) => line.rank <= PODIUM_SIZE);
+    const rest = lines.filter((line) => line.rank > PODIUM_SIZE);
+    const steps = podiumSteps(top);
     const winners = lines.filter((line) => line.rank === 1).length;
     // A game nobody scored in has no winner to name.
     const hasPoints = lines.some((line) => line.total > 0);
@@ -49,7 +68,7 @@ export const finalView: ViewEntry = {
       h("header", { class: "qp-view-head" }, kicker(env.t("final.title")), heading(env.t(hasPoints ? title : "final.none"))),
       h("div", { class: "qp-final-body", ...(rest.length > 0 ? { "data-rest": "" } : {}) },
         // Document order is 1st, 2nd, 3rd (for reading); the stylesheet puts the first in the middle.
-        h("ol", { class: "qp-podium", "data-count": String(top.length), ...(hasPoints ? {} : { "data-empty": "" }) }, ...top.map((line) => podiumStep(env, line))),
+        h("ol", { class: "qp-podium", "data-count": String(steps.length), ...(hasPoints ? {} : { "data-empty": "" }) }, ...steps.map((step) => podiumStep(env, step))),
         ...(rest.length > 0 ? [others] : [])),
       h("footer", { class: "qp-final-foot" }, h("p", { class: "qp-sub" }, env.t("final.thanks")), brand(env, "hero")));
     // With the heroes, the podium's teams are their heroes and play the award ceremony (heroes PLAN §3.6).

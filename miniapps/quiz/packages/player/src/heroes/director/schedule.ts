@@ -58,7 +58,7 @@ function isSay(item: Op): item is SayOp {
  * @param options - who claps sourly
  */
 export function schedule(plan: Plan, options: ScheduleOptions = {}): Schedule {
-  const model = slotModel(plan.V);
+  const model = slotModel(plan.V, plan.ranks.prev);
   const context = createContext(plan, model);
   scheduleSteps(context);
   let total = context.cursor;

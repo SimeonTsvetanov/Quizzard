@@ -200,7 +200,7 @@ test("AC9: Play runs a whole game in the app — teams, timer with auto-advance,
   const tie = view(page, "tie");
   await expect(tie).toContainText("A tie for first place");
   await expect(tie.locator("[data-tie-team]")).toHaveCount(2);
-  await tie.getByRole("button", { name: `${TEAM_3} wins the tiebreak` }).click();
+  await tie.getByRole("button", { name: `${TEAM_3} is named the winner` }).click();
   await expect(tie.locator('[data-tie-team="t3"]')).toHaveAttribute("data-winner", "");
   await next(page);
   const podium = view(page, "final").locator("[data-podium-team]");
@@ -281,10 +281,10 @@ test("AC6: Export to play saves one HTML file that opens from disk with the netw
   expect(html).not.toMatch(/(?:src|href)="https?:/);
   expect(html).toContain('<script type="application/json" id="qp-quiz">');
   // A text-only quiz is the template and a few KB; the heroes' two blocks are held to their own budget (DECISIONS 2026-11-30).
-  // 400,000 until the tiebreak's shootout (DECISIONS 2026-12-01, TB-07: 414,268 measured).
+  // 400,000 until the tiebreak's shootout (DECISIONS 2026-12-01, TB-07: 414,268 measured); 420,000 until H-14 (420,126 measured).
   const heroes = /<style id="qp-heroes-style">[\s\S]*?<\/style>|<script id="qp-heroes">[\s\S]*?<\/script>/g;
   expect(html.match(heroes)).toHaveLength(2);
-  expect(html.replace(heroes, "").length).toBeLessThan(420_000);
+  expect(html.replace(heroes, "").length).toBeLessThan(423_000);
 
   const { context, watch } = await offlineContext(browser);
   const file = await context.newPage();

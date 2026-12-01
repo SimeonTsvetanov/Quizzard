@@ -49,9 +49,20 @@ export const T = {
 /** Which stage edge: -1 = left, 1 = right. */
 export type Side = -1 | 1;
 
+/** Places that share a rank, side by side: on that rank's block (ranks 1–3) or one mark on the ground (4 on). */
+export interface RankGroup {
+  /** The rank the places share (the number on the block or mark). */
+  readonly rank: number;
+  /** Its first and last slot. */
+  readonly first: number;
+  readonly last: number;
+}
+
 /**
  * The places laid out in slots: in rank order 2 · 1 · 3 · 4 · 5 … (the podium, then the ground spots to its
- * right), so every swap of neighbouring ranks is a swap of neighbouring slots. Slots may be fractions.
+ * right), so every swap of neighbouring ranks is a swap of neighbouring slots. Slots may be fractions. Places
+ * whose teams share a rank stand side by side on that rank's block (H-14): with ranks 1, 1, 3 places 1 and 2
+ * stand on block 1, block 2 is not there, block 3 holds place 3; each place keeps a slot of its own.
  */
 export interface SlotModel {
   /** How many places stand on the stage. */
@@ -62,6 +73,10 @@ export interface SlotModel {
   readonly order: readonly number[];
   /** The slot of each place (index = place; index 0 unused). */
   readonly slotOf: readonly number[];
+  /** The rank of each place (index = place; index 0 unused): its place, or the rank it shares. */
+  readonly rankOf: readonly number[];
+  /** The blocks and ground marks, left to right: ranks 1–3 on blocks, the others on the ground. */
+  readonly groups: readonly RankGroup[];
   /** The height level of each slot: block 1 = 3, block 2 = 2, block 3 = 1, ground = 0. */
   readonly level: readonly number[];
   /** The left and right ends of the stage (the wings included). */
@@ -81,10 +96,11 @@ export interface SlotModel {
   inside(slot: number): number;
 }
 
-function levelOf(place: number): number {
-  if (place === 1) return 3;
-  if (place === 2) return 2;
-  return place === 3 ? 1 : 0;
+/** The height level of a rank's places: block 1 = 3, block 2 = 2, block 3 = 1, the ground = 0. */
+function levelOf(rank: number): number {
+  if (rank === 1) return 3;
+  if (rank === 2) return 2;
+  return rank === 3 ? 1 : 0;
 }
 
 /** Default places on the stage (heroes PLAN §3.4: V = 5). */
@@ -105,19 +121,56 @@ export function placesOn(places: number | undefined): number {
 }
 
 /**
- * Returns the slot model of a stage with `V` places (1–3 on the podium, 4–V on the ground).
+ * Returns the ranks of the places, held to the standings' rules: place 1 has rank 1, a rank never falls and is
+ * never past its place, and a rank that changes is the place itself (competition ranking 1, 1, 3). Anything else
+ * (or nothing) → every place its own rank.
+ * @param places - how many places
+ * @param ranks - the rank of each place from place 1 (missing ones = the place)
+ */
+export function ranksOf(places: number, ranks: readonly number[] = []): number[] {
+  const own = Array.from({ length: places }, (_unused, index) => index + 1);
+  const given = own.map((place) => ranks[place - 1] ?? place);
+  const isValid = given.every((rank, index) => rank === index + 1 || (index > 0 && rank === given[index - 1]));
+  return isValid ? given : own;
+}
+
+/** The places of the stage in slot order: rank 2's, rank 1's, rank 3's, then the ground's; within a rank as without ties (2 · 1 · 3 …). */
+function slotOrder(rankOf: readonly number[], places: number): number[] {
+  // Places 2 and 1 swap their order: 2 stands left of 1, the others follow in order.
+  const plain = (place: number): number => (place <= 2 ? 2 - place : place);
+  const side = (rank: number): number => (rank <= 2 ? 2 - rank : rank);
+  const all = Array.from({ length: places }, (_unused, index) => index + 1);
+  return all.sort((a, b) => side(rankOf[a] ?? a) - side(rankOf[b] ?? b) || plain(a) - plain(b));
+}
+
+/** The groups of places that share a rank, from the places in slot order. */
+function groupsOf(order: readonly number[], rankOf: readonly number[]): RankGroup[] {
+  const groups: RankGroup[] = [];
+  order.forEach((place, slot) => {
+    const rank = rankOf[place] ?? place;
+    const last = groups.at(-1);
+    if (last?.rank === rank) groups[groups.length - 1] = { ...last, last: slot };
+    else groups.push({ rank, first: slot, last: slot });
+  });
+  return groups;
+}
+
+/**
+ * Returns the slot model of a stage with `V` places (1–3 on the podium, 4–V on the ground): places that share
+ * a rank stand side by side on its block (ranks 1–3) or its mark on the ground.
  * @param places - V: how many places stand on the stage, a whole number ≥ 1 (plan() gives one)
+ * @param ranks - the rank of each place from place 1 (the standings' shared places; see {@link ranksOf}); none = no ties
  * @throws {@link RangeError} for anything else (Infinity would never end the walk over the places)
  */
-export function slotModel(places: number): SlotModel {
+export function slotModel(places: number, ranks?: readonly number[]): SlotModel {
   if (!Number.isInteger(places) || places < 1) throw new RangeError(`slotModel: ${String(places)} is not a number of places`);
-  const order = [2, 1, 3].filter((place) => place <= places);
-  for (let place = 4; place <= places; place++) order.push(place);
+  const rankOf = [0, ...ranksOf(places, ranks)];
+  const order = slotOrder(rankOf, places);
   const slotOf: number[] = [];
   const level: number[] = [];
   order.forEach((place, slot) => {
     slotOf[place] = slot;
-    level[slot] = levelOf(place);
+    level[slot] = levelOf(rankOf[place] ?? place);
   });
   const n = order.length;
   const mid = slotOf[1] ?? 0;
@@ -128,6 +181,8 @@ export function slotModel(places: number): SlotModel {
     mid,
     order,
     slotOf,
+    rankOf,
+    groups: groupsOf(order, rankOf),
     level,
     lo,
     hi,

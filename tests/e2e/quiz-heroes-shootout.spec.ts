@@ -148,7 +148,7 @@ test("an answer in numbers: at the reveal the scorers cheer and the one knocked 
   await next(page);
   const final = shown(page);
   await expect(final).toHaveAttribute("data-view", "final");
-  await expect(final.locator('.qp-podium-step[data-rank="1"]')).toHaveAttribute("data-podium-team", "t2");
+  await expect(final.locator('.qp-podium-team[data-rank="1"]')).toHaveAttribute("data-podium-team", "t2");
   await expect(final.locator('.qp-podium-step[data-rank="1"] .ch .qh-cup')).toHaveCount(1);
 });
 

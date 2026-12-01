@@ -8,7 +8,7 @@ import { standings } from "../../src/game/scores.ts";
 import type { GameState } from "../../src/game/state.ts";
 import type { HeroStanding, HeroTeam } from "../../src/hero-types.ts";
 import { simulate } from "./simulate.ts";
-import { BOARD_PLACES, boardAnnouncement, boardPlaces, boardScene, orderBefore } from "../../src/heroes/scenes/board-plan.ts";
+import { BOARD_PLACES, boardAnnouncement, boardPlaces, boardScene, orderBefore, ranksOfPoints } from "../../src/heroes/scenes/board-plan.ts";
 import { newGame } from "../helpers.ts";
 
 const TEAMS: HeroTeam[] = ["Owls", "Foxes", "Bears", "Moles", "Cats", "Dogs"].map((name, index) => ({ id: `t${String(index + 1)}`, name }));
@@ -39,7 +39,7 @@ describe("boardScene", () => {
   });
 
   it("a round without a single point after earlier points → the end state, no scene", () => {
-    expect(boardScene(TEAMS, lines([3, 2, 1, 0, 0, 0], []), "r2")).toEqual({ kind: "rest", order: ["t1", "t2", "t3", "t4", "t5", "t6"] });
+    expect(boardScene(TEAMS, lines([3, 2, 1, 0, 0, 0], []), "r2")).toEqual({ kind: "rest", order: ["t1", "t2", "t3", "t4", "t5", "t6"], ranks: [1, 2, 3, 4, 4, 4] });
   });
 
   it("an unchanged order → the standings scene: everybody on the stage applauds", () => {
@@ -83,6 +83,32 @@ describe("boardScene", () => {
   });
 });
 
+describe("shared places (H-14)", () => {
+  it("ranksOfPoints() ranks level points alike and skips the next (competition ranking)", () => {
+    expect(ranksOfPoints([10, 10, 7, 7, 7, 2])).toEqual([1, 1, 3, 3, 3, 6]);
+    expect(ranksOfPoints([5])).toEqual([1]);
+    expect(ranksOfPoints([])).toEqual([]);
+  });
+
+  it("a team that draws level with the leader joins it on block 1 without a fight: the standings scene, then the regroup", () => {
+    const scene = boardScene(TEAMS, lines([5, 4, 3, 2, 1, 0], [0, 1, 0, 0, 0, 0]), "r2");
+    expect(scene.kind).toBe("standings");
+    if (scene.kind !== "standings") return;
+    expect(scene.plan.next).toEqual(["t1", "t2", "t3", "t4", "t5", "t6"]);
+    expect(scene.plan.ranks).toEqual({ prev: [1, 2, 3, 4, 5, 6], next: [1, 1, 3, 4, 5, 6] });
+    expect(scene.plan.steps.some((step) => step.kind === "takeover")).toBe(false);
+  });
+
+  it("the ranks before the round come from the totals before it; the entrance and the rest show the ranks after", () => {
+    const change = boardScene(TEAMS, lines([3, 3, 1, 0, 0, 0], [0, 0, 4, 0, 0, 0]), "r2");
+    expect(change.kind).toBe("change");
+    if (change.kind === "change") expect(change.plan.ranks).toEqual({ prev: [1, 1, 3, 4, 4, 4], next: [1, 2, 2, 4, 4, 4] });
+    const entrance = boardScene(TEAMS, lines([], [2, 2, 2, 0, 0, 0]), "r1");
+    expect(entrance.kind).toBe("entrance");
+    if (entrance.kind === "entrance") expect(entrance.plan.ranks.next).toEqual([1, 1, 1, 4, 4, 4]);
+  });
+});
+
 describe("orderBefore", () => {
   it("orders by the totals before the round; level teams keep the order they were entered in", () => {
     expect(orderBefore(TEAMS, lines([1, 3, 1, 0, 3, 0], [9, 0, 0, 0, 0, 0]))).toEqual(["t2", "t5", "t1", "t3", "t4", "t6"]);
@@ -114,7 +140,7 @@ describe("boardAnnouncement", () => {
 });
 
 describe("boardScene, any standings", () => {
-  it("never throws; a scene to play always ends in the standings' order and simulates cleanly", () => {
+  it("never throws; a scene to play ends in the standings' order (level teams in their order before the round, H-14) and simulates cleanly", () => {
     const game = fc.integer({ min: 2, max: 12 }).chain((count) => fc.record({
       before: fc.array(fc.integer({ min: 0, max: 20 }), { minLength: count, maxLength: count }),
       gained: fc.array(fc.integer({ min: 0, max: 10 }), { minLength: count, maxLength: count }),
@@ -126,7 +152,15 @@ describe("boardScene, any standings", () => {
       const scene = boardScene(teams, standing, round);
       expect([...orderBefore(teams, standing)].sort()).toEqual(teams.map((team) => team.id).sort());
       if (scene.kind === "row" || scene.kind === "rest") return;
-      expect(scene.plan.next).toEqual(ids(standing));
+      // Each place keeps the standings' rank; among level teams nobody overtakes: their order before the round.
+      expect(scene.plan.ranks.next).toEqual(standing.map((line) => line.rank));
+      const rankOf = new Map(standing.map((line) => [line.team.id, line.rank]));
+      expect(scene.plan.next.map((id) => rankOf.get(id))).toEqual(standing.map((line) => line.rank));
+      const prev = scene.plan.prev;
+      scene.plan.next.forEach((id, index) => {
+        const after = scene.plan.next[index + 1];
+        if (after !== undefined && rankOf.get(after) === rankOf.get(id)) expect(prev.indexOf(id)).toBeLessThan(prev.indexOf(after));
+      });
       expect(simulate(scene.plan).errors).toEqual([]);
     }));
   });

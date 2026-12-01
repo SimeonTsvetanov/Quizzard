@@ -156,7 +156,7 @@ test("the exported file, offline, heroes on: a shootout played to a winner from 
   // Decided: the podium, the winner holding the trophy.
   await forward.click();
   await expect(room).toHaveAttribute("data-view", "final");
-  await expect(room.locator('.qp-podium-step[data-rank="1"]')).toHaveAttribute("data-podium-team", "t1");
+  await expect(room.locator('.qp-podium-team[data-rank="1"]')).toHaveAttribute("data-podium-team", "t1");
   await expect(room.locator('.qp-podium-step[data-rank="1"] .ch .qh-cup')).toHaveCount(1);
   await audience.close();
   await expect(panel(host)).toHaveCount(0);

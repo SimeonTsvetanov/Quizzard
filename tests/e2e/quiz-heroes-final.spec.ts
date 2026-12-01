@@ -135,7 +135,7 @@ test.describe("the award ceremony", () => {
     await expect.poll(() => anims(final)).toEqual(["win", "clap", "clap-grumpy", "sulk"]);
   });
 
-  test("a shared win: every winner jumps, the trophy stands on their blocks, the caption says they share it", async ({ page }) => {
+  test("a shared win: the winners stand together on block 1 and jump, the trophy stands on their block, the caption says they share it", async ({ page }) => {
     await playSaved(page, savedGame(["Owls", "Foxes", "Bears"], [6, 6, 2]));
     await jump(page, "final");
     const final = shown(page);
@@ -144,17 +144,22 @@ test.describe("the award ceremony", () => {
     await expect(final.locator(".qp-podium > .qh-trophy")).toHaveCount(1);
     await expect(final.locator(".ch .qh-cup")).toHaveCount(0);
     await expect(final.locator(".qh-caption")).toHaveText("Award ceremony! Owls and Foxes share the win and Bears clap sourly.");
-    // On the blocks: its middle between the two winners' blocks, its top inside them.
-    const [trophy, left, right] = await Promise.all([
+    // One step for the shared place (H-14): both winners on it, side by side, over one block.
+    await expect(final.locator(".qp-podium-step")).toHaveCount(2);
+    await expect(final.locator('.qp-podium-step[data-rank="1"] .qp-podium-team')).toHaveCount(2);
+    await expect(final.locator('.qp-podium-step[data-rank="1"] .qp-podium-block')).toHaveCount(1);
+    // On the block: its middle in the block's middle third, its top inside it, clear of the block's number.
+    const [trophy, block, number] = await Promise.all([
       final.locator(".qh-trophy").boundingBox(),
-      final.locator('.qp-podium-step[data-podium-team="t1"] .qp-podium-block').boundingBox(),
-      final.locator('.qp-podium-step[data-podium-team="t2"] .qp-podium-block').boundingBox(),
+      final.locator('.qp-podium-step[data-rank="1"] .qp-podium-block').boundingBox(),
+      final.locator('.qp-podium-step[data-rank="1"] .qp-podium-block > [aria-hidden]').boundingBox(),
     ]);
-    if (trophy === null || left === null || right === null) throw new Error("the trophy or a block is not there");
+    if (trophy === null || block === null || number === null) throw new Error("the trophy or the block is not there");
     const middle = trophy.x + trophy.width / 2;
-    expect(middle).toBeGreaterThan(Math.min(left.x, right.x) + Math.min(left.width, right.width) / 2);
-    expect(middle).toBeLessThan(Math.max(left.x, right.x) + Math.max(left.width, right.width) / 2);
-    expect(trophy.y).toBeGreaterThanOrEqual(left.y - 1);
+    expect(middle).toBeGreaterThan(block.x + block.width / 3);
+    expect(middle).toBeLessThan(block.x + (2 * block.width) / 3);
+    expect(trophy.y).toBeGreaterThanOrEqual(block.y - 1);
+    expect(trophy.y + trophy.height).toBeLessThanOrEqual(number.y + 1);
   });
 });
 
@@ -196,6 +201,20 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
       if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/tie-${String(width)}x${String(height)}.png` });
       expect(await layoutProblems(page, ":scope > .qp-view-head, :scope > .qp-hint, .qp-tie-card", ".qp-tie-card", ".qp-tie-cards")).toEqual([]);
     });
+
+    // Shared places (H-14): 2, 3 or 6 teams level on one place stand together on its step.
+    for (const [label, points] of [["2 level on 1st", [9, 9, 5, 3, 1]], ["3 level on 2nd", [9, 5, 5, 5, 1]], ["6 level on 1st", [7, 7, 7, 7, 7, 7, 2]], ["12 level", Array.from({ length: 12 }, () => 4)]] as const) {
+      test(`a final with ${label}, 40-character names: one step per place, nothing overlaps or leaves the canvas`, async ({ page }) => {
+        const names = points.map((_points, index) => longName(index));
+        await playSaved(page, savedGame(names, points));
+        await jump(page, "final");
+        await expect(shown(page)).toHaveAttribute("data-scene", "done");
+        const ranks = await shown(page).locator(".qp-podium-step").evaluateAll((steps) => steps.map((step) => step.getAttribute("data-rank")));
+        expect(new Set(ranks).size).toBe(ranks.length);
+        if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/final-shared-${String(width)}x${String(height)}-${label.replaceAll(" ", "-")}.png` });
+        expect(await layoutProblems(page, ":scope > .qp-view-head, .qp-podium-team, .qp-podium-block, .qp-rest-line, :scope > .qh-caption, :scope > .qp-final-foot", ".qp-podium-step", ".qp-podium")).toEqual([]);
+      });
+    }
 
     for (const count of [5, 12]) {
       test(`a final of ${String(count)} teams with 40-character names: nothing overlaps or leaves the canvas`, async ({ page }) => {

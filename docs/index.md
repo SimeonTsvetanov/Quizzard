@@ -24,7 +24,7 @@ The following guides each cover one task:
 
 - [Settings](reference/settings.md) — the home screen, the menu, the footer, every option in **Settings** and the switches of the quiz player.
 - [Limits](reference/limits.md) — how many names, players, rounds, answers, questions and megabytes each tool takes.
-- [Heroes](reference/heroes.md) — the seven heroes, how a team gets one, and what they do on each screen of a game.
+- [Heroes](reference/heroes.md) — the eight heroes, how a team gets one, and what they do on each screen of a game.
 - [Tiebreak questions](reference/tiebreak.md) — when the shootout is played, how a question is decided, who wins, and how the **Number** answer reads a number.
 - [Pictures for a quiz made with AI](reference/ai-pictures.md) — every way an assistant can name a picture, where Quizzard downloads it from, its licence, and how many pictures are required.
 

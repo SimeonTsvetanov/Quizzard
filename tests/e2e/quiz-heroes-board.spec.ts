@@ -143,6 +143,32 @@ test("the first round with points is an entrance; a board before any points show
   await expect(shown(page).locator("[data-board-empty]")).toHaveText("No points yet");
 });
 
+test("shared places (H-14): a team that draws level with the leader climbs onto block 1 beside it; block 2 goes; every hero shows its points", async ({ page }) => {
+  // After round 1: Owls 3, Foxes 2, Bears 1, Moles 0. Round 2: Foxes +1 → Owls and Foxes share 1st place.
+  await playSaved(page, savedGame(NAMES, { r1: [3, 2, 1, 0], r2: [0, 1, 0, 0] }));
+  await toBoard(page, 1);
+  const board = shown(page);
+  const block = (rank: number) => heroStage(board).locator(`.qh-block[data-place="${String(rank)}"]`);
+  await expect(heroStage(board)).toHaveAttribute("data-scene", "run");
+  await expect(block(2)).toBeVisible();
+  await expect(heroStage(board)).toHaveAttribute("data-scene", "done", { timeout: 15_000 });
+  await expect(block(2)).toBeHidden();
+  expect(await places(board)).toEqual(["t1", "t2", "t3", "t4"]);
+  const ranks = await heroStage(board).locator(".qh-actor").evaluateAll((actors) => actors.map((actor) => `${(actor as HTMLElement).dataset["team"] ?? ""}:${(actor as HTMLElement).dataset["rank"] ?? ""}`));
+  expect(ranks.sort()).toEqual(["t1:1", "t2:1", "t3:3", "t4:4"]);
+  // Both stand on block 1: their feet over its top, within its width.
+  const top = await block(1).boundingBox();
+  for (const team of ["t1", "t2"]) {
+    const ring = await heroStage(board).locator(`.qh-actor[data-team="${team}"] .qh-ring`).boundingBox();
+    if (top === null || ring === null) throw new Error("block 1 or a hero is not there");
+    expect(ring.x + ring.width / 2).toBeGreaterThan(top.x);
+    expect(ring.x + ring.width / 2).toBeLessThan(top.x + top.width);
+  }
+  await expect(heroStage(board).locator(".qh-points")).toHaveText(["3 points", "3 points", "1 point", "0 points"]);
+  await expect(board.locator(".qh-caption")).toHaveText("Standings: 1. Owls · 1. Foxes · 3. Bears");
+  expect(await stageTextProblems(page)).toEqual([]);
+});
+
 test("reduced motion: the scene is its end state at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await playSaved(page, savedGame(NAMES, { r1: [3, 2, 1, 0], r2: [0, 0, 0, 5] }));
@@ -209,6 +235,59 @@ const layoutProblems = (page: Page): Promise<string[]> => shown(page).evaluate((
 });
 
 /**
+ * What of the hero stage's texts overlaps: a hero's name tag, points or "+N" over a place's number or over another
+ * text of any hero (hidden ones left out: a tag on a phone, a bubble waiting for its turn).
+ */
+const stageTextProblems = (page: Page): Promise<string[]> => shown(page).evaluate((view) => {
+  const problems: string[] = [];
+  const texts: { name: string; rect: DOMRect }[] = [];
+  const isShown = (element: Element): boolean => {
+    const style = getComputedStyle(element);
+    return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0.5 && element.getBoundingClientRect().width > 0;
+  };
+  for (const actor of view.querySelectorAll<HTMLElement>(".qh-stage .qh-actor")) {
+    if (actor.style.visibility === "hidden") continue;
+    for (const part of actor.querySelectorAll(":scope > .qh-tag, :scope > .qh-points, :scope > .qh-gain")) {
+      if (isShown(part)) texts.push({ name: `${part.className} of ${actor.dataset["team"] ?? "?"}`, rect: part.getBoundingClientRect() });
+    }
+  }
+  for (const number of view.querySelectorAll(".qh-stage :is(.qh-block, .qh-spot):not([hidden]) > b")) {
+    // The digit's own height (its line box has room above it for the font's ascent).
+    const rect = number.getBoundingClientRect();
+    const glyph = new DOMRect(rect.x, rect.bottom - 0.75 * rect.height, rect.width, 0.75 * rect.height);
+    texts.push({ name: `number ${number.textContent}`, rect: glyph });
+  }
+  texts.forEach((one, index) => {
+    for (const other of texts.slice(index + 1)) {
+      const isOver = Math.min(one.rect.right, other.rect.right) - Math.max(one.rect.left, other.rect.left) > 1 && Math.min(one.rect.bottom, other.rect.bottom) - Math.max(one.rect.top, other.rect.top) > 1;
+      if (isOver) problems.push(`${one.name} is over ${other.name}`);
+    }
+  });
+  return problems;
+});
+
+/**
+ * Watches the board's list through a scene: two frames after each new caption (its text, and so its height, changes)
+ * every row must still be inside the list. Returns a getter of what went wrong.
+ */
+const watchList = (page: Page): Promise<void> => page.evaluate(() => {
+  const found: string[] = [];
+  (window as unknown as { listProblems: string[] }).listProblems = found;
+  const check = (): void => {
+    const view = document.querySelector('.qp-stage[data-stage="live"] .qp-view[data-view="board"]');
+    const list = view?.querySelector(".qp-board-rows")?.getBoundingClientRect();
+    if (view === null || list === undefined) return;
+    for (const row of view.querySelectorAll(".qp-board-row")) {
+      const rect = row.getBoundingClientRect();
+      if (rect.bottom > list.bottom + 2 || rect.top < list.top - 2) found.push(`after "${view.querySelector(".qh-caption")?.textContent ?? ""}": row "${row.textContent}" is outside the list`);
+    }
+  };
+  new MutationObserver((records) => {
+    if (records.some((record) => record.target instanceof Element && record.target.closest(".qh-caption") !== null)) requestAnimationFrame(() => { requestAnimationFrame(check); });
+  }).observe(document.body, { subtree: true, childList: true, characterData: true });
+});
+
+/**
  * Holds every move of the heroes at its highest point (a flight's peak) once a hero flies, the board's own entrance
  * (its rows rising) at its end; returns how many moves it holds (0 = no flight yet).
  */
@@ -239,6 +318,27 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
   test.describe(`${String(width)} × ${String(height)}`, () => {
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the board's fit sets its own window sizes: the Chromium project runs it");
     test.use({ viewport: { width, height } });
+    // Shared places (H-14): 2, 3 or 6 teams level on a place stand together on its block.
+    const SHARED = [
+      { label: "2 level on 1st", r1: [5, 4, 3, 2, 1], r2: [0, 1, 0, 0, 0], level: { rank: "1", count: 2 } },
+      { label: "3 level on 2nd", r1: [9, 5, 4, 3, 1], r2: [0, 0, 1, 2, 0], level: { rank: "2", count: 3 } },
+      { label: "6 level on 1st", r1: [6, 5, 4, 3, 2, 1, 0, 0], r2: [0, 1, 2, 3, 4, 5, 0, 0], level: { rank: "1", count: 5 } },
+    ] as const;
+    for (const { label, r1, r2, level } of SHARED) {
+      test(`${label}, 40-character names: together on one block, points on every hero, no text over another`, async ({ page }) => {
+        const names = r1.map((_points, index) => longName(index));
+        await playSaved(page, savedGame(names, { r1, r2 }));
+        await toBoard(page, 1);
+        await expect(heroStage(shown(page))).toHaveAttribute("data-scene", "done", { timeout: 15_000 });
+        const ranks = await heroStage(shown(page)).locator(".qh-actor").evaluateAll((actors) => actors.map((actor) => (actor as HTMLElement).dataset["rank"]));
+        expect(ranks.filter((rank) => rank === level.rank)).toHaveLength(level.count);
+        await expect(heroStage(shown(page)).locator(".qh-points")).toHaveCount(Math.min(5, names.length));
+        if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/board-shared-${String(width)}x${String(height)}-${label.replaceAll(" ", "-")}.png` });
+        expect(await layoutProblems(page)).toEqual([]);
+        expect(await stageTextProblems(page)).toEqual([]);
+      });
+    }
+
     for (const count of [4, 8, 12]) {
       test(`${String(count)} teams with 40-character names: nothing overlaps or leaves the canvas, at a flight's peak and in the end state`, async ({ page }) => {
         const names = Array.from({ length: count }, (_unused, index) => longName(index));
@@ -246,6 +346,8 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         const first = names.map((_name, index) => count - index);
         const second = names.map((_name, index) => (index >= count - 2 ? 2 * count : 0));
         await playSaved(page, savedGame(names, { r1: first, r2: second }));
+        // Each caption of the scene may be taller or shorter than the last: the list must stay whole after every one.
+        await watchList(page);
         await toBoard(page, 1);
         await expect(heroStage(shown(page))).toHaveAttribute("data-scene", "run");
         await expect.poll(() => holdAtPeak(page), { timeout: 10_000, intervals: [50] }).toBeGreaterThan(0);
@@ -254,8 +356,34 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await resume(page);
         await expect(heroStage(shown(page))).toHaveAttribute("data-scene", "done", { timeout: 15_000 });
         expect(await layoutProblems(page)).toEqual([]);
+        expect(await stageTextProblems(page)).toEqual([]);
+        expect(await page.evaluate(() => (window as unknown as { listProblems: string[] }).listProblems)).toEqual([]);
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/board-${String(width)}x${String(height)}-${String(count)}.png` });
       });
     }
   });
 }
+
+// The live site (0.42.0) cut the list at 390 × 844: its fonts came in mid-scene, the board was fitted again under a
+// short caption, and a longer one later took the list's room (H-14). Every request a little late, as on a real network.
+test.describe("390 × 844 on a slow network", () => {
+  test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the board's fit sets its own window sizes: the Chromium project runs it");
+  test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  for (const count of [8, 12]) {
+    test(`${String(count)} teams with 40-character names: the list stays whole after every caption and in the end state`, async ({ page }) => {
+      await page.route("**/*", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        await route.continue();
+      });
+      const names = Array.from({ length: count }, (_unused, index) => longName(index));
+      const first = names.map((_name, index) => count - index);
+      const second = names.map((_name, index) => (index >= count - 2 ? 2 * count : 0));
+      await playSaved(page, savedGame(names, { r1: first, r2: second }));
+      await watchList(page);
+      await toBoard(page, 1);
+      await expect(heroStage(shown(page))).toHaveAttribute("data-scene", "done", { timeout: 20_000 });
+      expect(await layoutProblems(page)).toEqual([]);
+      expect(await page.evaluate(() => (window as unknown as { listProblems: string[] }).listProblems)).toEqual([]);
+    });
+  }
+});

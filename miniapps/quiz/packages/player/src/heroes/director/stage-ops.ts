@@ -114,13 +114,22 @@ export function showCaption(state: Pick<StageState, "caption">, parts: readonly 
   state.caption.replaceChildren(...parts.map((part) => (typeof part === "string" ? part : h("b", {}, part.name))));
 }
 
-/** The caption of a say op. */
-function say(state: StageState, op: Extract<Op, { op: "say" }>): void {
+/**
+ * Returns the text of a say op: its captions (one, or two merged, joined by " · ") with the teams' names.
+ * @param state - the stage (its language and teams)
+ * @param op - the say op
+ */
+export function sayParts(state: Pick<StageState, "lang" | "teams">, op: Extract<Op, { op: "say" }>): Part[] {
   const teams = {
     name: (id: string): string => state.teams.get(id)?.name ?? id,
     hero: (id: string) => state.teams.get(id)?.hero ?? "wizard",
   };
-  showCaption(state, op.parts.flatMap((caption, index) => [...(index > 0 ? [" · "] : []), ...captionParts(state.lang, caption, teams)]));
+  return op.parts.flatMap((caption, index) => [...(index > 0 ? [" · "] : []), ...captionParts(state.lang, caption, teams)]);
+}
+
+/** The caption of a say op. */
+function say(state: StageState, op: Extract<Op, { op: "say" }>): void {
+  showCaption(state, sayParts(state, op));
 }
 
 /** Plays an op on its actor (every op but say and proj has one). */

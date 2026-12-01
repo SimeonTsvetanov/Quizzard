@@ -67,8 +67,13 @@
     /* A podium without points hides its marks (the player's rule), not its heroes. */
     visibility: visible;
 
-    [data-rank="1"] > .qp-podium-team > & {
+    [data-rank="1"] > & {
       --qh-size: 170px;
+    }
+
+    /* Teams level on a step stand side by side: a smaller hero each (H-14). */
+    .qp-podium-step:not([data-count="1"]) & {
+      --qh-size: 110px;
     }
   }
 

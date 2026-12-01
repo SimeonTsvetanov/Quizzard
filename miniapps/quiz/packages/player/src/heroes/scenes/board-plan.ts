@@ -2,7 +2,8 @@
 // every window that shows the same game plays the same scene. Before anyone has a point the heroes stand in a
 // row; the first round with points is an entrance; later rounds play the change from the order before the round
 // to the order after it (the planner's push and magic, mixed by the scene's seed) — an unchanged order is the
-// standings scene (the heroes applaud); a round without a single point shows the end state only. Pure.
+// standings scene (the heroes applaud); a round without a single point shows the end state only. Teams level on
+// points share their place's block, before the round and after it (H-14). Pure.
 import type { HeroStanding, HeroTeam, Lang } from "../../hero-types.ts";
 import { type Plan, plan, planEntrance, sceneSeed } from "../director/planner.ts";
 import { type Part, fill, teamName, textOf, wordsOf } from "../words/fill.ts";
@@ -13,7 +14,7 @@ export const BOARD_PLACES = 5;
 /** What the board's heroes show: a row, the end state at rest, or a scene to play. */
 export type BoardScene =
   | { readonly kind: "row"; readonly order: readonly string[] }
-  | { readonly kind: "rest"; readonly order: readonly string[] }
+  | { readonly kind: "rest"; readonly order: readonly string[]; readonly ranks: readonly number[] }
   | { readonly kind: "entrance" | "change" | "standings"; readonly plan: Plan };
 
 /**
@@ -36,6 +37,17 @@ export function orderBefore(teams: readonly HeroTeam[], lines: readonly HeroStan
 }
 
 /**
+ * Returns the competition ranks of points in order, best first: level points share a rank, the next one skips
+ * (10, 10, 7 → 1, 1, 3) — as the standings rank the teams.
+ * @param points - the points of each team, best first
+ */
+export function ranksOfPoints(points: readonly number[]): number[] {
+  const ranks: number[] = [];
+  points.forEach((value, index) => { ranks.push(index > 0 && value === points[index - 1] ? (ranks[index - 1] ?? 1) : index + 1); });
+  return ranks;
+}
+
+/**
  * Returns what the board's stage shows for the standings after a round.
  * @param teams - the game's teams, in the order they were entered
  * @param lines - the standings after the round, best first
@@ -43,13 +55,17 @@ export function orderBefore(teams: readonly HeroTeam[], lines: readonly HeroStan
  */
 export function boardScene(teams: readonly HeroTeam[], lines: readonly HeroStanding[], roundId: string): BoardScene {
   const next = lines.map((line) => line.team.id);
+  const ranks = lines.map((line) => line.rank);
   if (lines.every((line) => line.total <= 0)) return { kind: "row", order: teams.map((team) => team.id) };
   const places = boardPlaces(lines.length);
-  if (lines.every((line) => line.total - line.gained <= 0)) return { kind: "entrance", plan: planEntrance(next, places) };
-  if (lines.every((line) => line.gained <= 0)) return { kind: "rest", order: next };
+  if (lines.every((line) => line.total - line.gained <= 0)) return { kind: "entrance", plan: planEntrance(next, places, ranks) };
+  if (lines.every((line) => line.gained <= 0)) return { kind: "rest", order: next, ranks };
   const prev = orderBefore(teams, lines);
-  const isSame = prev.every((id, index) => id === next[index]);
-  return { kind: isSame ? "standings" : "change", plan: plan(prev, next, { V: places, how: "mixed", seed: sceneSeed(roundId, prev, next) }) };
+  const before = new Map(lines.map((line) => [line.team.id, line.total - line.gained]));
+  const prevRanks = ranksOfPoints(prev.map((id) => before.get(id) ?? 0));
+  const scene = plan(prev, next, { V: places, how: "mixed", seed: sceneSeed(roundId, prev, next), ranks: { prev: prevRanks, next: ranks } });
+  const isSame = prev.every((id, index) => id === scene.next[index]);
+  return { kind: isSame ? "standings" : "change", plan: scene };
 }
 
 /**

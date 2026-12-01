@@ -344,7 +344,7 @@ async function toTeamsScreen(page: Page, count: number): Promise<void> {
   await settle(page);
 }
 
-/** The pictures of the heroes (0.42.0): the teams screen, the picker, a board, a tie and the award ceremony (the picker also shows the seven heroes with their names, for the Heroes page) — under reduced motion, so the end state of each scene. */
+/** The pictures of the heroes (0.42.0): the teams screen, the picker, a board, shared places (0.43.0), a tie and the award ceremony (the picker also shows the eight heroes with their names, for the Heroes page) — under reduced motion, so the end state of each scene. */
 const HERO_SHOTS: readonly DocsShot[] = [
   {
     page: "play-a-quiz", name: "teams", device: "desktop",
@@ -370,6 +370,12 @@ const HERO_SHOTS: readonly DocsShot[] = [
   {
     page: "play-a-quiz", name: "ceremony", device: "desktop",
     setUp: async (page) => { await playSavedGame(page, heroGame([3, 2, 1, 0], [0, 0, 3, 5]), "final", 0); },
+    crop: (page) => page.locator(stage),
+  },
+  {
+    // Shared places (H-14): Quizzard and B1 level on 5 points stand together on block 1; there is no block 2.
+    page: "heroes", name: "shared", device: "desktop",
+    setUp: async (page) => { await playSavedGame(page, heroGame([3, 2, 1, 0], [2, 3, 3, 1]), "board", 1); },
     crop: (page) => page.locator(stage),
   },
   {

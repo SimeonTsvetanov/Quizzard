@@ -11,7 +11,7 @@ This guide shows you how to run a quiz you made with **Quiz creator**: in Quizza
 
 1. Open the quiz and select **Play**. To start in the middle, select the three dots (**More**) on a round or a question and then **Play from this round** or **Play from here**.
 2. On the title screen, select **Start**.
-3. On **Teams**, enter each team's name, or keep the name of its hero (a long name such as "Big Quizzard (2)" is drawn smaller so that it fits; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 2 to 12 teams and starts with 4 teams. To change a team's hero, see [Choose a hero](#choose-a-hero).
+3. On **Teams**, enter each team's name, or keep the name of its hero (a long name such as "Resident (12)" is drawn smaller so that it fits; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 2 to 12 teams and starts with 4 teams. To change a team's hero, see [Choose a hero](#choose-a-hero).
 4. Select **Next** to go on. Each round shows its rules, its questions with their timer, the **Answers** one by one, the **Scores** and the **Leaderboard**. The game ends with the **Final result**, after a tiebreak when first place is shared.
 5. To leave, select the cross (**Back to the quiz**). The game is saved, and **Play** continues where you left it.
 
@@ -107,18 +107,18 @@ The following rules apply while you play:
 
 ## Play with heroes
 
-Every team has a hero. Each game draws one for each team at random, and the team bears its hero's name, for example "Resident". The heroes act out the game: they appear beside the team names, take their places on the podium after each round, face each other in a tie and play the award ceremony at the end. The seven heroes and the rules of the draw are in [Heroes](../reference/heroes.md).
+Every team has a hero. Each game draws one for each team at random, and the team bears its hero's name, for example "Resident". The heroes act out the game: they appear beside the team names, take their places on the podium after each round, face each other in a tie and play the award ceremony at the end. The eight heroes and the rules of the draw are in [Heroes](../reference/heroes.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/teams-dark.png">
-  <img src="../images/play-a-quiz/teams-light.png" alt="The Teams screen with four teams: Quizzard, B1, Resident and Horny, each with its hero and number, and the Add team button." width="640">
+  <img src="../images/play-a-quiz/teams-light.png" alt="The Teams screen with four teams: Quizzard, B1, Resident and Stichy, each with its hero and number, and the Add team button." width="640">
 </picture>
 
 ### Choose a hero
 
 To give a team another hero, follow these steps:
 
-1. On **Teams**, select the hero of the team. The **Choose a hero** window opens with the seven heroes, and the team's own is marked "chosen".
+1. On **Teams**, select the hero of the team. The **Choose a hero** window opens with the eight heroes, and the team's own is marked "chosen".
 2. Select the hero you want. With a keyboard, use the arrow keys to move between the heroes, and Enter or Space to choose.
 3. Optional: to close the window without a change, select the cross or press Esc.
 
@@ -126,7 +126,7 @@ The window closes and the team has the hero you chose. If you never typed the te
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/picker-dark.png">
-  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the seven heroes and their names; Quizzard is marked chosen." width="480">
+  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the eight heroes and their names; Quizzard is marked chosen." width="480">
 </picture>
 
 ### Watch the heroes
@@ -141,7 +141,7 @@ The heroes play a scene each time you reach its screen. **Next** ends the scene 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/board-dark.png">
-  <img src="../images/play-a-quiz/board-light.png" alt="The Leaderboard after a round: four heroes on a podium with gold points over two of them, beside the list of teams with their points." width="640">
+  <img src="../images/play-a-quiz/board-light.png" alt="The Leaderboard after a round: three heroes on the podium, one on the ground, each with its points under its name, beside the list of teams." width="640">
 </picture>
 
 <picture>
@@ -230,6 +230,6 @@ The control bar under the panel is the same as under the stage.
 
 - [Make a quiz](make-a-quiz.md)
 - [Tiebreak questions](../reference/tiebreak.md): when they are played, how a question is decided and how a number is read
-- [Heroes](../reference/heroes.md): the seven heroes and what they do on each screen
+- [Heroes](../reference/heroes.md): the eight heroes and what they do on each screen
 - [Limits](../reference/limits.md): teams, points and file sizes
 - [Quizzard user documentation](../index.md)
