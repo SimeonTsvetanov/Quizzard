@@ -37,7 +37,12 @@ export type DraftCode =
   | "field-ignored"
   | "text-too-long"
   | "number-out-of-range"
-  | "language-unknown";
+  | "language-unknown"
+  | "number-invalid"
+  | "tiebreak-missing"
+  | "tiebreak-moved"
+  | "tiebreak-twice"
+  | "tiebreak-ignored";
 
 /** Numbers and words of a broken rule, for its message. */
 export type IssueValues = Readonly<Record<string, string | number>>;
@@ -66,6 +71,8 @@ interface IssueWords {
   readonly again: Readonly<Record<IssueTarget, string>>;
   /** The words for which picture of an article was asked (`{show}`). */
   readonly shows: Readonly<Record<string, string>>;
+  /** `number-out-of-range` for a number that may have decimals (a tiebreak answer: its values carry `decimals`). */
+  readonly decimalRange: string;
 }
 
 /** What the assistant was asked for: a whole quiz, rounds to add, questions to add. */
@@ -81,6 +88,7 @@ const EN: IssueWords = {
     questions: "Fix these problems and send ALL the new questions again, as { \"questions\": [ … ] } in one code block:",
   },
   shows: { photo: "main picture", flag: "flag", logo: "logo", arms: "coat of arms", map: "location map" },
+  decimalRange: "{value} is not allowed here (numbers from {min} to {max}, with at most {decimals} decimals); {used} was used.",
   rules: {
     "not-object": "The quiz must be one JSON object with a \"rounds\" list.",
     "wrong-type": "This must be {expected}.",
@@ -114,6 +122,11 @@ const EN: IssueWords = {
     "text-too-long": "The text was longer than {max} characters and was cut. Shorten it.",
     "number-out-of-range": "{value} is not allowed here (whole numbers from {min} to {max}, in steps of {step}); {used} was used.",
     "language-unknown": "Language \"{value}\" is not supported; \"{used}\" was used. Use \"en\" or \"bg\".",
+    "number-invalid": "A tiebreak answer is one number: a JSON number with a dot for decimals (1989, 8848.86); this question was left out.",
+    "tiebreak-missing": "The quiz needs exactly {expected} tiebreak questions in \"tiebreak\", each with \"q\" and \"number\"; it has {found}.",
+    "tiebreak-moved": "Tiebreak questions go in the quiz's \"tiebreak\" list, not in \"rounds\"; this round was read as them.",
+    "tiebreak-twice": "The quiz already has its tiebreak questions; this \"tiebreak\" round in \"rounds\" was left out.",
+    "tiebreak-ignored": "Tiebreak questions come only with a whole quiz; these were left out.",
   },
 };
 
@@ -127,6 +140,7 @@ const BG: IssueWords = {
     questions: "Поправи тези проблеми и изпрати ВСИЧКИ нови въпроси отново, като { \"questions\": [ … ] } в един блок с код:",
   },
   shows: { photo: "свободна главна снимка", flag: "свободно знаме", logo: "свободно лого", arms: "свободен герб", map: "свободна карта" },
+  decimalRange: "{value} не е позволено тук (числа от {min} до {max}, с най-много {decimals} знака след десетичния знак); използвано е {used}.",
   rules: {
     "not-object": "Куизът трябва да е един JSON обект със списък \"rounds\".",
     "wrong-type": "Тук трябва да има {expected}.",
@@ -160,6 +174,11 @@ const BG: IssueWords = {
     "text-too-long": "Текстът беше по-дълъг от {max} знака и е съкратен. Скъси го.",
     "number-out-of-range": "{value} не е позволено тук (цели числа от {min} до {max}, през {step}); използвано е {used}.",
     "language-unknown": "Езикът \"{value}\" не се поддържа; използван е \"{used}\". Използвай \"en\" или \"bg\".",
+    "number-invalid": "Отговорът на въпрос за дузпи е едно число: JSON число с точка за десетичните (1989, 8848.86); този въпрос е пропуснат.",
+    "tiebreak-missing": "Куизът трябва да има точно {expected} въпроса за дузпи в \"tiebreak\", всеки с \"q\" и \"number\"; има {found}.",
+    "tiebreak-moved": "Въпросите за дузпи са в списъка \"tiebreak\" на куиза, не в \"rounds\"; този рунд е прочетен като тях.",
+    "tiebreak-twice": "Куизът вече има въпроси за дузпи; този рунд \"tiebreak\" в \"rounds\" е пропуснат.",
+    "tiebreak-ignored": "Въпроси за дузпи има само в целия куиз; тези са пропуснати.",
   },
 };
 
@@ -195,7 +214,8 @@ export function issueText(issue: DraftIssue, lang: IssueLang = "en"): string {
     ...(typeof show === "string" ? { show: words.shows[show] ?? show } : {}),
     ...(artist === undefined ? {} : { artist: artist === "" ? "" : ` (${String(artist)})` }),
   };
-  return `${placeOf(values, words)}${fill(words.rules[issue.code], values)} (${issue.path === "" ? "quiz" : issue.path})`;
+  const rule = issue.code === "number-out-of-range" && issue.values["decimals"] !== undefined ? words.decimalRange : words.rules[issue.code];
+  return `${placeOf(values, words)}${fill(rule, values)} (${issue.path === "" ? "quiz" : issue.path})`;
 }
 
 /**

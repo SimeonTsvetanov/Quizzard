@@ -6,6 +6,13 @@ import type { DraftCode, DraftIssue, IssueValues } from "./issue.ts";
 /** A JSON object as read. */
 export type Raw = Readonly<Record<string, unknown>>;
 
+/** The names a question's text may have in a draft. */
+export const PROMPT_NAMES = ["q", "question", "prompt", "text"];
+/** The names a question's picture may have in a draft. */
+export const PICTURE_NAMES = ["picture", "image", "photo"];
+/** The names the picture shown with a question's answer may have in a draft. */
+export const ANSWER_PICTURE_NAMES = ["answerPicture", "answerImage", "answerPhoto"];
+
 /** Where the reading is, and the list its findings go to. */
 export interface Reader {
   readonly issues: DraftIssue[];

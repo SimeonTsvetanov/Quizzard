@@ -7,10 +7,12 @@
 import type { Quiz, Round } from "../model.ts";
 import { DRAFT_EXAMPLE } from "./example.ts";
 import { pictureSection } from "./guide-pictures.ts";
+import { TIEBREAK_FIELD, TIEBREAK_WISH, tiebreakSection } from "./guide-tiebreak.ts";
 import { quizLines } from "./quiz-lines.ts";
 
 export { DRAFT_EXAMPLE } from "./example.ts";
 import * as limits from "../limits.ts";
+import { playedRounds } from "../rounds/apart.ts";
 import { PYRAMID_QUESTIONS } from "../rounds/pyramid.ts";
 import { SAFE_QUESTIONS } from "../rounds/safe.ts";
 import { LAUGH_FIRST_DEFAULT, LAUGH_SECOND_DEFAULT, TASK_POINTS_DEFAULT } from "../rounds/tasks.ts";
@@ -105,7 +107,7 @@ const SPECIAL_SECTIONS: Readonly<Record<SpecialChoice, readonly string[]>> = {
 function roundSections(target: Target): readonly string[] {
   const quiz = [
     "### The quiz",
-    `- \`name\` (required): up to ${String(l.QUIZ_NAME_MAX)} characters.\n- \`language\`: \`"en"\` or \`"bg"\` — the language of the player's own words (buttons, "Answer", "Scores") and of the rules Quizzard writes for special rounds. Always set it to the language of your questions.\n- \`teams\`: ${String(l.MIN_TEAMS)}–${String(l.MAX_TEAMS)}, default ${String(l.DEFAULT_TEAMS)}; the host can change it when the game starts.\n- \`rounds\` (required): 1–${String(l.MAX_ROUNDS)} rounds, played in this order.`,
+    `- \`name\` (required): up to ${String(l.QUIZ_NAME_MAX)} characters.\n- \`language\`: \`"en"\` or \`"bg"\` — the language of the player's own words (buttons, "Answer", "Scores") and of the rules Quizzard writes for special rounds. Always set it to the language of your questions.\n- \`teams\`: ${String(l.MIN_TEAMS)}–${String(l.MAX_TEAMS)}, default ${String(l.DEFAULT_TEAMS)}; the host can change it when the game starts.\n- \`rounds\` (required): 1–${String(l.MAX_ROUNDS)} rounds, played in this order.\n${TIEBREAK_FIELD}`,
   ];
   const round = [
     "### Every round",
@@ -156,11 +158,12 @@ function formatSections(target: Target, specials: readonly SpecialChoice[]): rea
   const what = { quiz: "One JSON object", rounds: "One JSON list of rounds", questions: "One JSON object with a \"questions\" list" }[target];
   return [
     "## The format",
-    `${what}. Text in any language and script; quotes inside a text are escaped as JSON asks (\\"). All numbers are whole numbers. Leave out anything you do not need — every field not marked required has a default.`,
+    `${what}. Text in any language and script; quotes inside a text are escaped as JSON asks (\\"). All numbers are whole numbers${target === "quiz" ? ", except a tiebreak `number`" : ""}. Leave out anything you do not need — every field not marked required has a default.`,
     exampleOf(target, specials),
     ...(target === "questions" ? [] : roundSections(target)),
     ...questionSections(),
     ...(target === "questions" ? [] : specials.flatMap((special) => SPECIAL_SECTIONS[special])),
+    ...(target === "quiz" ? tiebreakSection() : []),
   ];
 }
 
@@ -208,6 +211,7 @@ function wishLines(wishes: QuizWishes, target: Target): readonly string[] {
     `- Language of the questions: ${LANGUAGE_NAMES[wishes.language]} ("${wishes.language}")`,
     standard,
     ...specials,
+    ...(target === "quiz" ? [TIEBREAK_WISH] : []),
     `- Pictures: ${wishes.pictures ? "YES — required, in the numbers the section Pictures gives" : "no"}`,
     ...(wishes.extra.trim() === "" ? [] : [`- More wishes, in the person's words: ${wishes.extra.trim()}`]),
   ];
@@ -245,12 +249,14 @@ export function newQuizPrompt(wishes: QuizWishes): string {
  * @param wishes - what the person chose in the form
  */
 export function addRoundsPrompt(quiz: Quiz, wishes: QuizWishes): string {
+  // The tiebreak is no round of the count: 20 played rounds and the tiebreak fit.
+  const played = playedRounds(quiz).length;
   return `${[
     "# Add rounds to a Quizzard quiz",
     `You are adding rounds to the quiz "${quiz.name}" made in Quizzard, a free quiz app. You write only the new rounds, as JSON in the format below; the person pastes them into Quizzard, which adds them after the rounds it has.`,
     ...wishSection(wishes, "rounds"),
     "## The quiz so far",
-    `It has ${String(quiz.rounds.length)} of at most ${String(l.MAX_ROUNDS)} rounds: write at most ${String(l.MAX_ROUNDS - quiz.rounds.length)} new rounds. Do not repeat a question it already has.\n\n${quizLines(quiz, false)}`,
+    `It has ${String(played)} of at most ${String(l.MAX_ROUNDS)} rounds: write at most ${String(l.MAX_ROUNDS - played)} new rounds. Do not repeat a question it already has.\n\n${quizLines(quiz, false)}`,
     ...formatSections("rounds", wishes.specials),
     ...(wishes.pictures ? pictureSection({ target: "rounds", rounds: wishes.rounds, perRound: wishes.perRound }) : []),
     ...qualitySection(),

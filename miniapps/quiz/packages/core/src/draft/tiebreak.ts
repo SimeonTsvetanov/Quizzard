@@ -1,0 +1,164 @@
+// The tiebreak questions of a draft (TIEBREAK-PLAN §3.3): the quiz's `tiebreak` list — or a round of type
+// "tiebreak" an assistant put in `rounds` — read into the tiebreak round (convert.ts calls it). It never
+// stops a quiz: a question that cannot be played is left out with a `fixed` note; whether there are enough
+// is the creator's check (the person asked for them), not the reader's.
+import { normalizeNumber } from "../answers/number-text.ts";
+import type { IdSource } from "../ids.ts";
+import * as limits from "../limits.ts";
+import type { Answer, Question, Round } from "../model.ts";
+import type { Env } from "../ops.ts";
+import { TIEBREAK_KIND, TIEBREAK_SECONDS } from "../rounds/tiebreak.ts";
+import { standardAnswer } from "./answers.ts";
+import { ANSWER_PICTURE_NAMES, PICTURE_NAMES, PROMPT_NAMES, type Raw, type Reader, isRaw, note, pick, textOf } from "./reader.ts";
+
+/** The tiebreak's name when the caller gives none (the creator renames it in the quiz's language). */
+export const TIEBREAK_DRAFT_NAME = "Tiebreak";
+
+/** The names a tiebreak question's number may have: the documented `number` first. */
+const NUMBER_NAMES = ["number", "a", "answer"];
+/** The one way a draft writes a number in a text: digits with a dot for decimals ("8848.86"). */
+const DOT_DECIMAL = /^-?\d+(?:\.\d+)?$/;
+/** A text that is meant as a number — digits, a sign, separators (`\s` takes no-break and thin spaces too) — and so is not an open answer. */
+const NUMBER_LIKE = /^[-+\u2212]?[\d\s.,]*\d[\d\s.,]*$/;
+/** Fields a tiebreak question does not use (their names, the field said): no pictures, no points, the shootout's own time. */
+const UNUSED: readonly (readonly [readonly string[], string])[] = [[PICTURE_NAMES, "picture"], [ANSWER_PICTURE_NAMES, "answerPicture"], [["seconds"], "seconds"], [["points"], "points"], [["pointsNote"], "pointsNote"]];
+
+/** A round of the draft's `rounds` whose type stands apart, and where it was. */
+export interface ApartDraft {
+  readonly value: Raw;
+  readonly index: number;
+}
+
+/**
+ * Runs a reading whose problems never stop the quiz: everything it notes is reported as `fixed` (the
+ * question it was about is left out).
+ */
+function quietly<T>(reader: Reader, read: (inner: Reader) => T): T {
+  const inner: Reader = { issues: [], place: reader.place };
+  const made = read(inner);
+  for (const issue of inner.issues) reader.issues.push({ ...issue, level: "fixed" });
+  return made;
+}
+
+/** A number as a draft writes it: a JSON number, or a text with a dot for decimals; `null` otherwise. */
+function readNumber(given: unknown): number | null {
+  if (typeof given === "number") return Number.isFinite(given) ? given : null;
+  if (typeof given !== "string" || !DOT_DECIMAL.test(given.trim())) return null;
+  const value = Number(given.trim());
+  return Number.isFinite(value) ? value : null;
+}
+
+/** A Number answer: the number brought into range and to 3 decimals (said when it changed), and its unit. */
+function numberAnswer(reader: Reader, raw: Raw, given: unknown, path: string, field: string): Answer | undefined {
+  const read = readNumber(given);
+  if (read === null) {
+    note(reader, "error", `${path}.${field}`, "number-invalid");
+    return undefined;
+  }
+  const value = normalizeNumber(read);
+  if (value !== read) note(reader, "fixed", `${path}.${field}`, "number-out-of-range", { value: read, min: -limits.NUMBER_MAX_ABS, max: limits.NUMBER_MAX_ABS, decimals: limits.NUMBER_DECIMALS, used: value });
+  const unit = textOf(reader, raw["unit"], `${path}.unit`, limits.NUMBER_UNIT_MAX);
+  return { type: "number", value, ...(unit === "" ? {} : { unit }) };
+}
+
+/**
+ * A tiebreak question's answer: a Number when it gives one (`number`, or an `a` that is a number), else
+ * any answer a standard round takes — by hand every answer type is allowed in the tiebreak too.
+ */
+function tiebreakAnswer(reader: Reader, raw: Raw, path: string, ids: IdSource): Answer | undefined {
+  const given = pick(raw, NUMBER_NAMES);
+  const hasNumber = raw["number"] !== undefined && raw["number"] !== null;
+  const isNumber = typeof given === "number" || (typeof given === "string" && NUMBER_LIKE.test(given.trim()));
+  if (hasNumber || isNumber) return numberAnswer(reader, raw, given, path, hasNumber ? "number" : "a");
+  return standardAnswer(reader, raw, path, ids);
+}
+
+/** Notes the fields a tiebreak question does not use: pictures, its own time and points. */
+function ignoreUnused(reader: Reader, raw: Raw, path: string): void {
+  for (const [names, field] of UNUSED) {
+    if (pick(raw, names) !== undefined) note(reader, "fixed", `${path}.${field}`, "field-ignored", { field, type: TIEBREAK_KIND });
+  }
+}
+
+/** One tiebreak question; `undefined` (and the reason) when it cannot be played. */
+function tiebreakQuestion(reader: Reader, value: unknown, path: string, ids: IdSource): Question | undefined {
+  if (!isRaw(value)) {
+    note(reader, "error", path, "wrong-type", { expected: "an object with \"q\" and \"number\"" });
+    return undefined;
+  }
+  const prompt = textOf(reader, pick(value, PROMPT_NAMES), `${path}.q`, limits.PROMPT_MAX);
+  if (prompt === "") note(reader, "error", `${path}.q`, "question-no-text");
+  const answer = tiebreakAnswer(reader, value, path, ids);
+  ignoreUnused(reader, value, path);
+  if (prompt === "" || !answer) return undefined;
+  const explanation = textOf(reader, value["explanation"], `${path}.explanation`, limits.EXPLANATION_MAX);
+  const hostNote = textOf(reader, value["note"], `${path}.note`, limits.HOST_NOTE_MAX);
+  return { id: ids(), kind: "text", prompt, answer, ...(explanation === "" ? {} : { explanation }), ...(hostNote === "" ? {} : { note: hostNote }) };
+}
+
+/**
+ * Reads a list of tiebreak questions into the tiebreak round: questions past 50 and those that cannot
+ * be played are left out (each said, `fixed`). `undefined` when nothing is left, the list is absent or
+ * not a list, or the kind is not registered.
+ * @param reader - the reading (its place is kept: a round of `rounds` names its number)
+ * @param value - what the draft holds
+ * @param path - where the list is: `tiebreak` or `rounds[2].questions`
+ * @param name - the round's name
+ * @param env - gives the ids and the registries
+ */
+export function readTiebreak(reader: Reader, value: unknown, path: string, name: string, env: Env): Round | undefined {
+  if (value === undefined || value === null || !env.registries.rounds.get(TIEBREAK_KIND)) return undefined;
+  if (!Array.isArray(value)) {
+    note(reader, "fixed", path, "wrong-type", { expected: "a list" });
+    return undefined;
+  }
+  const max = limits.MAX_QUESTIONS_PER_ROUND;
+  if (value.length > max) note(reader, "fixed", path, "too-many-questions", { max, found: value.length });
+  const questions = (value as readonly unknown[]).slice(0, max).flatMap((one, index) => {
+    const inner: Reader = { issues: reader.issues, place: { ...reader.place, question: index + 1 } };
+    return quietly(inner, (quiet) => tiebreakQuestion(quiet, one, `${path}[${String(index)}]`, env.ids)) ?? [];
+  });
+  if (questions.length === 0) return undefined;
+  const defaults = { seconds: TIEBREAK_SECONDS, points: { value: limits.DEFAULT_POINTS }, questionKind: "text", answerType: "open" };
+  return { id: env.ids(), kind: TIEBREAK_KIND, name: limits.cut(name, limits.ROUND_NAME_MAX), defaults, questions };
+}
+
+/**
+ * The quiz's tiebreak: its `tiebreak` list, else the first round of type "tiebreak" an assistant put in
+ * `rounds` (moved, said); any other such round is left out (said) — never two.
+ * @param reader - the reading
+ * @param input - the draft
+ * @param apart - the rounds of `rounds` whose type stands apart, in order
+ * @param name - the tiebreak's name
+ * @param env - gives the ids and the registries
+ */
+export function quizTiebreak(reader: Reader, input: Raw, apart: readonly ApartDraft[], name: string, env: Env): Round | undefined {
+  const list = input["tiebreak"];
+  const hasList = Array.isArray(list) && list.length > 0;
+  // `[]` is no tiebreak, as no list is: a round in `rounds` may still bring one.
+  let made = Array.isArray(list) && !hasList ? undefined : readTiebreak(reader, list, "tiebreak", name, env);
+  apart.forEach((one, order) => {
+    const inner: Reader = { issues: reader.issues, place: { round: one.index + 1 } };
+    const path = `rounds[${String(one.index)}]`;
+    if (hasList || order > 0) {
+      note(inner, "fixed", path, "tiebreak-twice");
+      return;
+    }
+    note(inner, "fixed", path, "tiebreak-moved");
+    made = readTiebreak(inner, one.value["questions"], `${path}.questions`, name, env);
+  });
+  return made;
+}
+
+/**
+ * Leaves out the tiebreak of rounds added to a quiz (the quiz has its own, or makes one by hand): a
+ * `tiebreak` list and every round of type "tiebreak", each said.
+ * @param reader - the reading
+ * @param input - the draft
+ * @param apart - the rounds of `rounds` whose type stands apart
+ */
+export function ignoreTiebreak(reader: Reader, input: Raw, apart: readonly ApartDraft[]): void {
+  const list = input["tiebreak"];
+  if (Array.isArray(list) && list.length > 0) note(reader, "fixed", "tiebreak", "tiebreak-ignored");
+  for (const one of apart) note({ issues: reader.issues, place: { round: one.index + 1 } }, "fixed", `rounds[${String(one.index)}]`, "tiebreak-ignored");
+}

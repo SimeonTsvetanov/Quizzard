@@ -2,8 +2,9 @@
 // does not repeat one, and — for a check of the answers — each answer, what the host also accepts and the
 // explanation the room is shown.
 import type { Answer, Question, Quiz, Round } from "../model.ts";
+import { TIEBREAK_KIND } from "../rounds/tiebreak.ts";
 
-/** One answer as words for a list of the quiz: the text, the right option, the accepted answers, the digit. */
+/** One answer as words for a list of the quiz: the text, the right option, the accepted answers, the digit, the number and its unit. */
 function answerWords(answer: Answer): string {
   const field = (name: string): unknown => answer[name];
   const words = (value: unknown, fallback: string): string => (typeof value === "string" || typeof value === "number" ? String(value) : fallback);
@@ -21,6 +22,10 @@ function answerWords(answer: Answer): string {
       return `accepted: ${((field("items") ?? []) as readonly string[]).join(", ")}`;
     case "digit":
       return words(field("digit"), "?");
+    case "number": {
+      const unit = field("unit");
+      return `${words(field("value"), "?")}${typeof unit === "string" && unit.trim() !== "" ? ` ${unit.trim()}` : ""}`;
+    }
     default:
       return "";
   }
@@ -28,7 +33,8 @@ function answerWords(answer: Answer): string {
 
 /** The kind of a round as the list of the quiz names it. */
 function roundKindWords(round: Round): string {
-  return { standard: "", pyramid: " (Golden pyramid)", safe: " (Safe)", laugh: " (Make the quizmaster laugh — no questions)", task: " (free game — no questions)" }[round.kind] ?? "";
+  const words: Readonly<Record<string, string>> = { standard: "", pyramid: " (Golden pyramid)", safe: " (Safe)", laugh: " (Make the quizmaster laugh — no questions)", task: " (free game — no questions)", [TIEBREAK_KIND]: " (tiebreak: closest number wins)" };
+  return words[round.kind] ?? "";
 }
 
 /** One line of text from a text that may have several. */

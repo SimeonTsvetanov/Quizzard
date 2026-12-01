@@ -5,11 +5,14 @@
 import * as limits from "../limits.ts";
 import type { Answer, Points, Question, Quiz, Round } from "../model.ts";
 import { type Env, defaultEnv } from "../ops.ts";
+import { playedRounds } from "../rounds/apart.ts";
 import type { RoundKind } from "../rounds/round-kind.ts";
+import { normalizeTiebreak } from "../tiebreak-ops.ts";
 import { digitAnswer, listAnswer, standardAnswer } from "./answers.ts";
 import type { DraftIssue } from "./issue.ts";
 import { type PendingPicture, pictureFrom, pictureKey } from "./pictures.ts";
-import { type Raw, type Reader, isRaw, listOf, note, numberOf, pick, textOf } from "./reader.ts";
+import { type ApartDraft, TIEBREAK_DRAFT_NAME, ignoreTiebreak, quizTiebreak } from "./tiebreak.ts";
+import { ANSWER_PICTURE_NAMES, PICTURE_NAMES, PROMPT_NAMES, type Raw, type Reader, isRaw, listOf, note, numberOf, pick, textOf } from "./reader.ts";
 
 /** The languages a quiz can be played in. */
 export const DRAFT_LANGUAGES = ["en", "bg"] as const;
@@ -22,8 +25,10 @@ export interface DraftOptions {
   readonly language: string;
   /** The name of a quiz whose draft has none. */
   readonly quizName: string;
-  /** The name of a round whose draft has none; `number` counts from 1. */
+  /** The name of a round whose draft has none; `number` counts the played rounds from 1. */
   roundName(number: number): string;
+  /** The tiebreak's name, in the quiz's language; "Tiebreak" when left out (the creator renames it once the quiz's language is known). */
+  readonly tiebreakName?: string;
 }
 
 /** The result of {@link fromDraft}: the quiz when nothing stops it, and everything that was found. */
@@ -45,8 +50,6 @@ const newPictures = (): Pictures => ({ byTitle: new Map(), list: [] });
 const SECONDS = { min: limits.MIN_SECONDS, max: limits.MAX_SECONDS };
 const POINTS = { min: 0, max: limits.MAX_POINTS };
 const ROUND_VALUE = { min: limits.ROUND_VALUE_MIN, max: limits.ROUND_VALUE_MAX };
-/** The names a question's text may have in a draft. */
-const PROMPT = ["q", "question", "prompt", "text"];
 
 /** What a round of the draft becomes while it is read: its kind, where it is, and the ids. */
 interface RoundJob {
@@ -89,10 +92,6 @@ function extras(job: RoundJob, raw: Raw, path: string): Partial<Question> {
   return { ...(explanation === "" ? {} : { explanation }), ...(hostNote === "" ? {} : { note: hostNote }), ...(given === job.seconds ? {} : { seconds: given }), ...(points ? { points } : {}) };
 }
 
-/** The names a question's picture and its answer's picture may have in a draft. */
-const PICTURE = ["picture", "image", "photo"];
-const ANSWER_PICTURE = ["answerPicture", "answerImage", "answerPhoto"];
-
 /** The media id of a picture a draft names (see draft/pictures.ts), the same one for the same picture; `undefined` (and an error) for anything else. */
 function pictureRef(job: RoundJob, reader: Reader, value: unknown, path: string): { readonly id: string } | undefined {
   if (value === undefined || value === null || value === "") return undefined;
@@ -117,7 +116,7 @@ const takesPictures = (kind: RoundKind): boolean => kind.shape === undefined || 
 
 /** Notes the pictures a draft names where they cannot be shown; they are left out. */
 function ignorePictures(job: Pick<RoundJob, "kind">, reader: Reader, raw: Raw, path: string): void {
-  for (const [names, field] of [[PICTURE, "picture"], [ANSWER_PICTURE, "answerPicture"]] as const) {
+  for (const [names, field] of [[PICTURE_NAMES, "picture"], [ANSWER_PICTURE_NAMES, "answerPicture"]] as const) {
     if (pick(raw, names) !== undefined) note(reader, "fixed", `${path}.${field}`, "field-ignored", { field, type: job.kind.id });
   }
 }
@@ -128,8 +127,8 @@ function withPictures(job: RoundJob, reader: Reader, raw: Raw, path: string, mad
     ignorePictures(job, reader, raw, path);
     return made;
   }
-  const own = pictureRef(job, reader, pick(raw, PICTURE), `${path}.picture`);
-  const answer = pictureRef(job, reader, pick(raw, ANSWER_PICTURE), `${path}.answerPicture`);
+  const own = pictureRef(job, reader, pick(raw, PICTURE_NAMES), `${path}.picture`);
+  const answer = pictureRef(job, reader, pick(raw, ANSWER_PICTURE_NAMES), `${path}.answerPicture`);
   return { ...made, ...(own ? { kind: "picture", media: own } : {}), ...(answer ? { answerMedia: answer } : {}) };
 }
 
@@ -141,7 +140,7 @@ function question(job: RoundJob, value: unknown, index: number, answer: (reader:
     note(reader, "error", path, "wrong-type", { expected: "an object with \"q\" and its answer" });
     return undefined;
   }
-  const prompt = textOf(reader, pick(value, PROMPT), `${path}.q`, limits.PROMPT_MAX);
+  const prompt = textOf(reader, pick(value, PROMPT_NAMES), `${path}.q`, limits.PROMPT_MAX);
   if (prompt === "") note(reader, "error", `${path}.q`, "question-no-text");
   const given = answer(reader, value, path);
   if (prompt === "" || !given) return undefined;
@@ -205,7 +204,7 @@ function taskRound(job: RoundJob, base: Pick<Round, "id" | "kind" | "name">): Ro
   const data = Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => [key, numberOf(reader, raw[key], `${path}.${key}`, { ...ROUND_VALUE, fallback: typeof fallback === "number" ? fallback : 0 })]));
   // An assistant may put the task where a question goes: the first question's text is taken as the task.
   const first = Array.isArray(raw["questions"]) ? (raw["questions"] as readonly unknown[])[0] : undefined;
-  const prompt = textOf(reader, pick(raw, ["text", "task", "q"]) ?? (isRaw(first) ? pick(first, PROMPT) : undefined), `${path}.text`, limits.PROMPT_MAX);
+  const prompt = textOf(reader, pick(raw, ["text", "task", "q"]) ?? (isRaw(first) ? pick(first, PROMPT_NAMES) : undefined), `${path}.text`, limits.PROMPT_MAX);
   if (prompt === "" && kind.statesTask !== true) note(reader, "error", `${path}.text`, "task-no-text");
   if (defaults["points"] === undefined && raw["points"] !== undefined && raw["points"] !== null) note(reader, "fixed", `${path}.points`, "field-ignored", { field: "points", type: kind.id });
   ignorePictures(job, reader, raw, path);
@@ -215,8 +214,8 @@ function taskRound(job: RoundJob, base: Pick<Round, "id" | "kind" | "name">): Ro
   return { ...round, questions: [{ id: job.env.ids(), kind: "text", prompt, answer: { type: "none" }, ...(value === limits.DEFAULT_POINTS ? {} : { points: { value } }) }] };
 }
 
-/** One round of the draft; `undefined` when its type is not known or it is not an object. */
-function round(reader: Reader, value: unknown, index: number, options: DraftOptions, env: Env, pictures: Pictures): Round | undefined {
+/** One round of the draft (`index` its place in `rounds`, `number` among the played ones); `undefined` when its type is not known or it is not an object. */
+function round(reader: Reader, value: unknown, index: number, number: number, options: DraftOptions, env: Env, pictures: Pictures): Round | undefined {
   const path = `rounds[${String(index)}]`;
   const inner: Reader = { issues: reader.issues, place: { round: index + 1 } };
   if (!isRaw(value)) {
@@ -231,7 +230,7 @@ function round(reader: Reader, value: unknown, index: number, options: DraftOpti
   }
   let name = textOf(inner, value["name"], `${path}.name`, limits.ROUND_NAME_MAX);
   if (name === "") {
-    name = options.roundName(index + 1);
+    name = options.roundName(number);
     note(inner, "fixed", `${path}.name`, "name-missing", { used: name });
   }
   const job: RoundJob = { reader: inner, raw: value, path, kind, env, seconds: limits.DEFAULT_SECONDS, points: limits.DEFAULT_POINTS, hasOwnPoints: true, pictures };
@@ -264,12 +263,30 @@ function languageOf(reader: Reader, value: unknown, fallback: string): string {
 /** Whether any issue stops the quiz. */
 const hasError = (issues: readonly DraftIssue[]): boolean => issues.some((issue) => issue.level === "error");
 
-/** The rounds of a draft, each read with its kind; at most `room` of them are taken (an error says when there are more). */
-function rounds(reader: Reader, input: Raw, room: number, options: DraftOptions, env: Env, pictures: Pictures): readonly Round[] {
+/** The rounds of a draft and the ones in it whose type stands apart (a tiebreak: the caller decides). */
+interface DraftRounds {
+  readonly rounds: readonly Round[];
+  readonly apart: readonly ApartDraft[];
+}
+
+/**
+ * The played rounds of a draft, each read with its kind; at most `room` of them are taken (an error says
+ * when there are more). A round whose type stands apart is not counted and comes back on its own.
+ */
+function rounds(reader: Reader, input: Raw, room: number, options: DraftOptions, env: Env, pictures: Pictures): DraftRounds {
   const given = listOf(reader, input["rounds"], "rounds");
-  if (given.length === 0) note(reader, "error", "rounds", "no-rounds");
-  if (given.length > room) note(reader, "error", "rounds", room < limits.MAX_ROUNDS ? "rounds-room" : "too-many-rounds", { max: limits.MAX_ROUNDS, room, found: given.length });
-  return given.slice(0, room).flatMap((value, index) => round(reader, value, index, options, env, pictures) ?? []);
+  const apart = given.flatMap((value, index) => (isRaw(value) && typeof value["type"] === "string" && env.registries.rounds.get(value["type"].trim())?.apart === true ? [{ value, index }] : []));
+  const played = given.length - apart.length;
+  if (played === 0) note(reader, "error", "rounds", "no-rounds");
+  if (played > room) note(reader, "error", "rounds", room < limits.MAX_ROUNDS ? "rounds-room" : "too-many-rounds", { max: limits.MAX_ROUNDS, room, found: played });
+  const skipped = new Set(apart.map((one) => one.index));
+  let number = 0;
+  const made = given.flatMap((value, index) => {
+    if (skipped.has(index)) return [];
+    number += 1;
+    return number > room ? [] : (round(reader, value, index, number, options, env, pictures) ?? []);
+  });
+  return { rounds: made, apart };
 }
 
 /**
@@ -291,11 +308,13 @@ export function fromDraft(input: unknown, options: DraftOptions, env: Env = defa
     name = options.quizName;
     note(reader, "fixed", "name", "name-missing", { used: name });
   }
-  const list = rounds(reader, input, limits.MAX_ROUNDS, options, env, pictures);
+  const { rounds: list, apart } = rounds(reader, input, limits.MAX_ROUNDS, options, env, pictures);
+  const tiebreak = quizTiebreak(reader, input, apart, options.tiebreakName ?? TIEBREAK_DRAFT_NAME, env);
   const teams = numberOf(reader, input["teams"], "teams", { min: limits.MIN_TEAMS, max: limits.MAX_TEAMS, fallback: limits.DEFAULT_TEAMS });
   const language = languageOf(reader, input["language"], options.language);
   if (hasError(reader.issues)) return { issues: reader.issues, pictures: [] };
-  return { quiz: { id: env.ids(), name, createdAt: options.now, updatedAt: options.now, language, rounds: list, settings: { teams } }, issues: reader.issues, pictures: pictures.list };
+  const quiz: Quiz = { id: env.ids(), name, createdAt: options.now, updatedAt: options.now, language, rounds: tiebreak ? [...list, tiebreak] : list, settings: { teams } };
+  return { quiz: normalizeTiebreak(quiz, env.registries), issues: reader.issues, pictures: pictures.list };
 }
 
 /** The result of {@link roundsFromDraft}: the new rounds when nothing stops them. */
@@ -307,7 +326,8 @@ export interface RoundsResult {
 
 /**
  * Reads the rounds an assistant wrote to be added to a quiz (a list of rounds, or a quiz with them):
- * the same rules as {@link fromDraft}, and no more rounds than the quiz has room for.
+ * the same rules as {@link fromDraft}, and no more rounds than the quiz has room for. Tiebreak questions
+ * are left out (said): the caller puts the new rounds before the quiz's own tiebreak.
  * @param input - the draft as parsed JSON (`readPasted` gives a list of rounds as `{ rounds }`)
  * @param quiz - the quiz they are for
  * @param options - the words for what the draft leaves out
@@ -320,8 +340,10 @@ export function roundsFromDraft(input: unknown, quiz: Quiz, options: DraftOption
     note(reader, "error", "", "not-object");
     return { issues: reader.issues, pictures: [] };
   }
-  const named = (number: number): string => options.roundName(quiz.rounds.length + number);
-  const list = rounds(reader, input, limits.MAX_ROUNDS - quiz.rounds.length, { ...options, roundName: named }, env, pictures);
+  const played = playedRounds(quiz, env.registries.rounds).length;
+  const named = (number: number): string => options.roundName(played + number);
+  const { rounds: list, apart } = rounds(reader, input, limits.MAX_ROUNDS - played, { ...options, roundName: named }, env, pictures);
+  ignoreTiebreak(reader, input, apart);
   if (hasError(reader.issues)) return { issues: reader.issues, pictures: [] };
   return { rounds: list, issues: reader.issues, pictures: pictures.list };
 }

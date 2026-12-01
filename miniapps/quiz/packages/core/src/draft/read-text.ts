@@ -2,7 +2,7 @@
 // sentences before and after, sometimes in several parts (one per message, when the quiz is long),
 // sometimes with the instructions' own example or an earlier, refused version above it. This walks the
 // text for every JSON value in it — brackets matched with the strings between them left alone — and
-// puts the parts together as one draft: the LAST whole quiz, and the rounds that follow it.
+// puts the parts together as one draft: the LAST whole quiz, and the rounds (and tiebreak) that follow it.
 import { type Raw, isRaw } from "./reader.ts";
 
 /** Longest text that is read, in characters: forty questions are about 20,000. */
@@ -124,7 +124,7 @@ function parse(json: string): unknown {
 
 /** Whether a piece of text that is not JSON was meant to be a part of a quiz. */
 function looksLikeQuiz(text: string): boolean {
-  return /["\u201C\u201D\u201E](?:rounds|questions|check|problem)["\u201C\u201D]\s*:/.test(text);
+  return /["\u201C\u201D\u201E](?:rounds|questions|tiebreak|check|problem)["\u201C\u201D]\s*:/.test(text);
 }
 
 /** Every JSON object or list in a text, in order, and whether a part meant as a quiz could not be read. */
@@ -168,6 +168,11 @@ function isContinuation(value: unknown): value is Raw {
   return isRaw(value) && Array.isArray(value["rounds"]) && value["name"] === undefined && value["title"] === undefined && value["language"] === undefined;
 }
 
+/** Whether a later part carries the quiz's tiebreak questions: a bare `{ "tiebreak" }`, or `{ "rounds", "tiebreak" }` with no name. */
+function isTiebreakPart(value: unknown): value is Raw {
+  return isRaw(value) && Array.isArray(value["tiebreak"]) && value["name"] === undefined && value["title"] === undefined && value["language"] === undefined;
+}
+
 /** The rounds a value carries when it is not a whole quiz: a round, a list of them, or `{ "rounds" }` with no name. */
 function looseRounds(value: unknown): readonly Raw[] {
   if (isRound(value)) return [value];
@@ -190,15 +195,18 @@ function liftQuiz(found: readonly unknown[], rounds: readonly Raw[]): Raw {
 
 /**
  * The parts as one draft: the last whole quiz gives the name, the settings and its rounds; the rounds
- * written after it (the next messages of a long quiz) follow. An earlier quiz — the instructions'
- * example, a version that was refused — is left out, with the loose rounds that belonged to it.
+ * written after it (the next messages of a long quiz) follow, and — when the quiz has none — the last
+ * tiebreak list written after it. An earlier quiz — the instructions' example, a version that was
+ * refused — is left out, with the loose rounds that belonged to it.
  */
 function merge(found: readonly unknown[]): Raw | undefined {
   const last = found.findLastIndex((value) => isRaw(value) && Array.isArray(value["rounds"]) && !isContinuation(value));
   const head = last >= 0 ? (found[last] as Raw) : undefined;
-  const after = found.slice(last + 1).flatMap(looseRounds);
+  const later = found.slice(last + 1);
+  const after = later.flatMap(looseRounds);
   if (!head) return after.length > 0 ? liftQuiz(found, after) : undefined;
-  return { ...head, rounds: [...(head["rounds"] as readonly unknown[]), ...after] };
+  const tiebreak = head["tiebreak"] === undefined ? later.findLast(isTiebreakPart)?.["tiebreak"] : undefined;
+  return { ...head, rounds: [...(head["rounds"] as readonly unknown[]), ...after], ...(tiebreak === undefined ? {} : { tiebreak }) };
 }
 
 /**

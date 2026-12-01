@@ -1,5 +1,6 @@
 // The draft an AI assistant writes (src/draft): it becomes a quiz the creator could have made, and
 // what is wrong with it comes back as issues an assistant can act on.
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
 import { DRAFT_EXAMPLE, type DraftIssue, type DraftOptions, type QuizWishes, addQuestionsPrompt, addRoundsPrompt, articleTitle, checkPrompt, commonsTitle, pictureFrom, picturesNeeded, draftGuide, fromDraft, issueText, issuesForAssistant, newQuizPrompt, questionsFromDraft, readCheck, readPasted, roundsFromDraft } from "../src/draft/index.ts";
@@ -24,7 +25,7 @@ describe("fromDraft: the guide's own example", () => {
   it("has nothing left to finish: every question of every round is complete", () => {
     if (!quiz) throw new Error("no quiz");
     expect(core.unfinishedQuestions(quiz, core.defaultRegistries)).toEqual([]);
-    expect(quiz.rounds.map((round) => round.kind)).toEqual(["standard", "pyramid", "safe", "laugh"]);
+    expect(quiz.rounds.map((round) => round.kind)).toEqual(["standard", "pyramid", "safe", "laugh", "tiebreak"]);
   });
 
   it("reads each kind of answer of a standard round", () => {
@@ -186,7 +187,8 @@ describe("the guide and the message back", () => {
     expect(guide).toContain(`at most ${String(core.MAX_ROUNDS)} rounds`);
     expect(guide).toContain(`up to ${String(core.PROMPT_MAX)} characters`);
     expect(guide).toContain('"type": "pyramid"');
-    expect(guide.length).toBeLessThan(12_000);
+    // 12,000 until the tiebreak section and example (13,381 at TB-03; DECISIONS 2026-12-01).
+    expect(guide.length).toBeLessThan(14_000);
   });
 
   it("the message for the assistant lists every error and asks for the whole quiz again; none when only fixes were made", () => {
@@ -433,7 +435,9 @@ describe("the check of the answers", () => {
     expect(prompt).toContain("1. Which river flows through Paris? → The Seine");
     expect(prompt).toContain("1) World Cup; 2) Water Closet (right); 3) Wash Corner; 4) West Coast");
     expect(prompt).toContain("Round 3 · Safe (Safe)\n1. How many sides does a triangle have? → 3");
-    expect(prompt.endsWith("Round 4 · Make the quizmaster laugh (Make the quizmaster laugh — no questions)\n")).toBe(true);
+    expect(prompt).toContain("Round 4 · Make the quizmaster laugh (Make the quizmaster laugh — no questions)\n\nRound 5 · Tiebreak (tiebreak: closest number wins)\n");
+    expect(prompt).toContain("3. How high is Mount Everest? → 8848.86 m\n   explanation shown: The height China and Nepal announced together in 2020.");
+    expect(prompt).toContain("a tiebreak answer is not the right number");
     expect(prompt).toContain("in Bulgarian");
     expect(prompt).toContain('"Постави" and "Покажи резултата"');
   });
@@ -569,5 +573,157 @@ describe("the second review's findings", () => {
     expect(prompt).not.toContain("\"type\": \"pyramid\"");
     expect(prompt).toContain("Special rounds: none — write no special round");
     expect(addRoundsPrompt(quiz, wishes)).toContain("It has 4 of at most 20 rounds: write at most 16 new rounds.");
+  });
+});
+
+// TIEBREAK-PLAN §3 (TB-03): a whole quiz brings exactly 5 tiebreak questions in `tiebreak`; reading them never
+// stops a quiz — a question that cannot be played is left out and said — and a quiz never gets two.
+describe("tiebreak questions in a draft", () => {
+  const base = { name: "Q", rounds: [{ name: "R", questions: [{ q: "?", a: "!" }] }] };
+  const withTiebreak = (tiebreak: unknown, more: object = {}): ReturnType<typeof fromDraft> => make({ ...base, ...more, tiebreak });
+  const tiebreakIn = (quiz: core.Quiz | undefined): core.Round | undefined => quiz?.rounds.find((round) => round.kind === "tiebreak");
+  const notes = (result: { readonly issues: readonly DraftIssue[] }): readonly string[] => result.issues.map((issue) => `${issue.level}:${issue.path}:${issue.code}`);
+
+  it("the example's five become the tiebreak, last, named by the caller, every question a finished Number", () => {
+    const result = fromDraft(DRAFT_EXAMPLE, { ...OPTIONS, tiebreakName: "Дузпи" }, testEnv());
+    const quiz = must(result.quiz);
+    const tiebreak = must(quiz.rounds.at(-1));
+    expect([tiebreak.kind, tiebreak.name, tiebreak.rules, tiebreak.defaults]).toEqual(["tiebreak", "Дузпи", undefined, { seconds: 30, points: { value: 1 }, questionKind: "text", answerType: "open" }]);
+    expect(tiebreak.questions.map((question) => question.answer)).toEqual([{ type: "number", value: 1989 }, { type: "number", value: 206 }, { type: "number", value: 8848.86, unit: "m" }, { type: "number", value: 88 }, { type: "number", value: 1971 }]);
+    expect(tiebreak.questions[4]).toMatchObject({ prompt: "In which year was the first e-mail sent between two computers?", explanation: "Ray Tomlinson sent it over ARPANET." });
+    expect(core.shootoutQuestions(tiebreak)).toHaveLength(core.TIEBREAK_AI);
+    expect(core.playedRounds(quiz)).toHaveLength(4);
+    expect(tiebreakIn(make(DRAFT_EXAMPLE).quiz)?.name).toBe("Tiebreak");
+  });
+
+  it("no tiebreak, an empty one or one that is not a list: no tiebreak round, and only the wrong type is said", () => {
+    expect(tiebreakIn(make(base).quiz)).toBeUndefined();
+    expect(make(base).issues).toEqual([]);
+    expect(tiebreakIn(withTiebreak([]).quiz)).toBeUndefined();
+    expect(withTiebreak([]).issues).toEqual([]);
+    const wrong = withTiebreak({ q: "Year?", number: 1989 });
+    expect(wrong.quiz?.rounds).toHaveLength(1);
+    expect(notes(wrong)).toEqual(["fixed:tiebreak:wrong-type"]);
+  });
+
+  it("reads a number written as a text with a dot; a number written with a comma or in words is left out and said", () => {
+    const result = withTiebreak([{ q: "Everest?", number: "8848.86", unit: "m" }, { q: "Bones?", number: "1,500" }, { q: "Keys?", a: "88" }, { q: "Year?", number: "about 1989" }, { q: "Neg?", a: -40 }]);
+    expect(tiebreakIn(result.quiz)?.questions.map((question) => [question.prompt, question.answer])).toEqual([["Everest?", { type: "number", value: 8848.86, unit: "m" }], ["Keys?", { type: "number", value: 88 }], ["Neg?", { type: "number", value: -40 }]]);
+    expect(notes(result)).toEqual(["fixed:tiebreak[1].number:number-invalid", "fixed:tiebreak[3].number:number-invalid"]);
+    expect(issueText(must(result.issues[0]))).toBe("Question 2: A tiebreak answer is one number: a JSON number with a dot for decimals (1989, 8848.86); this question was left out. (tiebreak[1].number)");
+  });
+
+  it("a question without text or answer, or not an object, is left out — the rest are made and the quiz is not stopped", () => {
+    const result = withTiebreak([{ number: 1 }, { q: "No answer?" }, "Year?", { q: "Fine?", number: 7 }]);
+    expect(result.quiz).toBeDefined();
+    expect(tiebreakIn(result.quiz)?.questions.map((question) => question.prompt)).toEqual(["Fine?"]);
+    expect(notes(result)).toEqual(["fixed:tiebreak[0].q:question-no-text", "fixed:tiebreak[1].a:answer-missing", "fixed:tiebreak[2]:wrong-type"]);
+    const none = withTiebreak([{ q: "No answer?" }]);
+    expect(none.quiz?.rounds.map((round) => round.kind)).toEqual(["standard"]);
+  });
+
+  it("an open, multiple-choice or true / false answer is kept: by hand every answer type is allowed; a broken one is left out", () => {
+    const result = withTiebreak([{ q: "Capital?", a: "Paris" }, { q: "Pick", options: ["a", "b"], correct: 2 }, { q: "True?", a: true }, { q: "Bad pick", options: ["only"], correct: 1 }]);
+    expect(tiebreakIn(result.quiz)?.questions.map((question) => question.answer.type)).toEqual(["open", "choice", "trueFalse"]);
+    expect(notes(result)).toEqual(["fixed:tiebreak[3].options:options-count"]);
+  });
+
+  it("pictures, points and its own time are left out and said; a number out of range or with more than 3 decimals is brought in", () => {
+    const result = withTiebreak([{ q: "Far?", number: 1e15, picture: "File:A.jpg", answerPicture: "Adele", points: 3, pointsNote: "x", seconds: 60 }, { q: "Pi?", number: 3.14159 }]);
+    const [far, pi] = tiebreakIn(result.quiz)?.questions ?? [];
+    expect(far).toEqual({ id: far?.id, kind: "text", prompt: "Far?", answer: { type: "number", value: core.NUMBER_MAX_ABS } });
+    expect(pi?.answer).toEqual({ type: "number", value: 3.142 });
+    expect(result.pictures).toEqual([]);
+    expect(notes(result)).toEqual(["fixed:tiebreak[0].number:number-out-of-range", "fixed:tiebreak[0].picture:field-ignored", "fixed:tiebreak[0].answerPicture:field-ignored", "fixed:tiebreak[0].seconds:field-ignored", "fixed:tiebreak[0].points:field-ignored", "fixed:tiebreak[0].pointsNote:field-ignored", "fixed:tiebreak[1].number:number-out-of-range"]);
+    expect(issueText(must(result.issues[6]))).toBe("Question 2: 3.14159 is not allowed here (numbers from -1000000000000 to 1000000000000, with at most 3 decimals); 3.142 was used. (tiebreak[1].number)");
+    expect(issueText(must(result.issues[1]))).toContain('"picture" is not used in a "tiebreak" round');
+  });
+
+  it("more than 50 are cut to 50 and said", () => {
+    const result = withTiebreak(Array.from({ length: core.MAX_QUESTIONS_PER_ROUND + 3 }, (_unused, index) => ({ q: `Q${String(index)}?`, number: index })));
+    expect(tiebreakIn(result.quiz)?.questions).toHaveLength(core.MAX_QUESTIONS_PER_ROUND);
+    expect(notes(result)).toEqual(["fixed:tiebreak:too-many-questions"]);
+  });
+
+  it("a round of type tiebreak in rounds is moved to the tiebreak; a second one, or one beside the list, is left out — never two", () => {
+    const round = (q: string): object => ({ type: "tiebreak", name: "TB", questions: [{ q, number: 1 }] });
+    const moved = make({ name: "Q", rounds: [{ name: "A", questions: [{ q: "?", a: "!" }] }, round("Moved?"), { questions: [{ q: "?", a: "!" }] }, round("Second?")] });
+    expect(moved.quiz?.rounds.map((one) => `${one.kind}:${one.name}`)).toEqual(["standard:A", "standard:Round 2", "tiebreak:Tiebreak"]);
+    expect(tiebreakIn(moved.quiz)?.questions.map((question) => question.prompt)).toEqual(["Moved?"]);
+    expect(notes(moved)).toEqual(["fixed:rounds[2].name:name-missing", "fixed:rounds[1]:tiebreak-moved", "fixed:rounds[3]:tiebreak-twice"]);
+    expect(issueText(must(moved.issues[0]))).toBe('Round 3: The name was missing; "Round 2" was used. (rounds[2].name)');
+    const both = make({ ...base, rounds: [...base.rounds, round("In rounds?")], tiebreak: [{ q: "In the list?", number: 2 }] });
+    expect(both.quiz?.rounds.filter((one) => one.kind === "tiebreak").map((one) => one.questions.map((question) => question.prompt))).toEqual([["In the list?"]]);
+    expect(issueText(must(both.issues[0]), "bg")).toBe("Рунд 2: Куизът вече има въпроси за дузпи; този рунд \"tiebreak\" в \"rounds\" е пропуснат. (rounds[1])");
+    expect(errors({ name: "Q", rounds: [round("Only?")] })).toEqual(["rounds:no-rounds"]);
+  });
+
+  it("rounds added to a quiz never bring a tiebreak; the room and the default names count the played rounds only", () => {
+    const quiz = must(make(DRAFT_EXAMPLE).quiz);
+    const result = roundsFromDraft({ rounds: [{ questions: [{ q: "New?", a: "yes" }] }, { type: "tiebreak", questions: [{ q: "?", number: 1 }] }], tiebreak: [{ q: "?", number: 1 }] }, quiz, OPTIONS, testEnv("n"));
+    expect(result.rounds?.map((round) => `${round.kind}:${round.name}`)).toEqual(["standard:Round 5"]);
+    expect(notes(result)).toEqual(["fixed:rounds[0].name:name-missing", "fixed:tiebreak:tiebreak-ignored", "fixed:rounds[1]:tiebreak-ignored"]);
+    const full = { ...quiz, rounds: [...Array.from({ length: core.MAX_ROUNDS - 1 }, () => must(quiz.rounds[0])), must(quiz.rounds.at(-1))] };
+    expect(roundsFromDraft({ rounds: [{ questions: [{ q: "?", a: "!" }] }] }, full, OPTIONS, testEnv("n")).rounds).toHaveLength(1);
+    expect(addRoundsPrompt(quiz, { topic: "", audience: "friends", difficulty: "medium", name: "", language: "en", rounds: 1, perRound: 5, answers: ["open"], seconds: 30, points: 1, specials: [], pictures: false, extra: "" })).toContain("It has 4 of at most 20 rounds: write at most 16 new rounds.");
+  });
+
+  it("a tiebreak list in a later part is lifted into the quiz that has none; the quiz's own wins, and the last later one", () => {
+    const head = { name: "Q", rounds: [{ name: "A", questions: [{ q: "?", a: "!" }] }] };
+    const read = (...parts: readonly unknown[]): unknown => {
+      const pasted = readPasted(parts.map((part) => JSON.stringify(part)).join("\n\n"));
+      return pasted.ok ? pasted.draft["tiebreak"] : pasted.reason;
+    };
+    expect(read(head, { tiebreak: [{ q: "1?", number: 1 }] })).toEqual([{ q: "1?", number: 1 }]);
+    expect(read(head, { rounds: [{ name: "B", questions: [] }], tiebreak: [{ q: "2?", number: 2 }] }, { tiebreak: [{ q: "3?", number: 3 }] })).toEqual([{ q: "3?", number: 3 }]);
+    expect(read({ ...head, tiebreak: [{ q: "own?", number: 0 }] }, { tiebreak: [{ q: "later?", number: 1 }] })).toEqual([{ q: "own?", number: 0 }]);
+    expect(read({ tiebreak: [{ q: "before?", number: 1 }] }, head)).toBeUndefined();
+    expect(readPasted(`${JSON.stringify(head)}\n{ "tiebreak": [ { "q": "cut`)).toEqual({ ok: false, reason: "broken" });
+  });
+
+  it("the whole quiz's prompt and the site's guide ask for exactly 5; prompts for rounds and questions never mention them", () => {
+    const wishes: QuizWishes = { topic: "", audience: "friends", difficulty: "medium", name: "", language: "en", rounds: 2, perRound: 5, answers: ["open"], seconds: 30, points: 1, specials: [], pictures: false, extra: "" };
+    for (const text of [newQuizPrompt(wishes), draftGuide()]) {
+      expect(text).toContain("All numbers are whole numbers, except a tiebreak `number`.");
+      expect(text).toContain("- `tiebreak` (required): exactly 5 tiebreak questions, see \"Tiebreak questions\".");
+      expect(text).toContain("### Tiebreak questions\n\n`tiebreak`: a list of exactly 5 questions");
+      expect(text).toContain('"number": 8848.86');
+    }
+    expect(newQuizPrompt(wishes)).toContain("- Special rounds: none — write no special round\n- Tiebreak: exactly 5 tiebreak questions in \"tiebreak\" (always)\n");
+    const quiz = must(make(DRAFT_EXAMPLE).quiz);
+    for (const text of [addRoundsPrompt(quiz, wishes), addQuestionsPrompt(quiz, must(quiz.rounds[0]), wishes)]) {
+      expect(text).toContain("All numbers are whole numbers.");
+      expect(text).not.toContain("### Tiebreak questions");
+      expect(text).not.toContain('"tiebreak"');
+    }
+  });
+
+  it("the new rules have their words in English and Bulgarian", () => {
+    const codes = ["number-invalid", "tiebreak-missing", "tiebreak-moved", "tiebreak-twice", "tiebreak-ignored"] as const;
+    for (const code of codes) {
+      for (const lang of ["en", "bg"] as const) expect(issueText({ level: "error", path: "tiebreak", code, values: { expected: 5, found: 3 } }, lang)).not.toMatch(/\{\w+\}/);
+    }
+    expect(issueText({ level: "error", path: "tiebreak", code: "tiebreak-missing", values: { expected: 5, found: 3 } })).toBe("The quiz needs exactly 5 tiebreak questions in \"tiebreak\", each with \"q\" and \"number\"; it has 3. (tiebreak)");
+    expect(issueText({ level: "error", path: "tiebreak", code: "tiebreak-missing", values: { expected: 5, found: 3 } }, "bg")).toBe("Куизът трябва да има точно 5 въпроса за дузпи в \"tiebreak\", всеки с \"q\" и \"number\"; има 3. (tiebreak)");
+  });
+});
+
+describe("tiebreak questions in a draft: any value", () => {
+  it("never throws, never stops the quiz, and gives at most one tiebreak, last, of playable Numbers in range", () => {
+    const question = fc.record({ q: fc.oneof(fc.string(), fc.constant("Year?")), number: fc.oneof(fc.double(), fc.integer(), fc.string(), fc.constant(null)), unit: fc.option(fc.string()), picture: fc.option(fc.string()) }, { requiredKeys: [] });
+    const tiebreak = fc.oneof(fc.array(fc.oneof(question, fc.anything())), fc.anything());
+    const round = fc.oneof(fc.constant({ name: "R", questions: [{ q: "?", a: "!" }] }), fc.record({ type: fc.constant("tiebreak"), questions: fc.array(question) }));
+    fc.assert(fc.property(tiebreak, fc.array(round, { minLength: 1, maxLength: 4 }), (list, rounds) => {
+      const result = make({ name: "Q", rounds: [{ name: "R", questions: [{ q: "?", a: "!" }] }, ...rounds], tiebreak: list });
+      const quiz = must(result.quiz);
+      const apart = quiz.rounds.filter((one) => one.kind === "tiebreak");
+      expect(apart.length).toBeLessThanOrEqual(1);
+      if (apart[0]) expect(quiz.rounds.at(-1)).toBe(apart[0]);
+      for (const one of apart[0]?.questions ?? []) {
+        expect(one.prompt.trim()).not.toBe("");
+        const value = core.numberValue(one.answer);
+        if (value !== null) expect(Math.abs(value) <= core.NUMBER_MAX_ABS && Math.round(value * 1000) / 1000 === value).toBe(true);
+      }
+    }));
   });
 });

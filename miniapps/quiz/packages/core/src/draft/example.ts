@@ -1,6 +1,6 @@
 // The example every prompt shows the assistant (guide.ts) — and the quiz the tests make first.
 
-/** A small quiz in the draft format: one round of every kind. */
+/** A small quiz in the draft format: one round of every kind and the five tiebreak questions (only a whole quiz shows them). */
 export const DRAFT_EXAMPLE = {
   name: "Friday quiz",
   language: "en",
@@ -42,5 +42,12 @@ export const DRAFT_EXAMPLE = {
       ],
     },
     { type: "laugh", name: "Make the quizmaster laugh", seconds: 300, first: 3, second: 1 },
+  ],
+  tiebreak: [
+    { q: "In which year did the Berlin Wall fall?", number: 1989 },
+    { q: "How many bones does an adult human have?", number: 206 },
+    { q: "How high is Mount Everest?", number: 8848.86, unit: "m", explanation: "The height China and Nepal announced together in 2020." },
+    { q: "How many keys does a standard piano have?", number: 88 },
+    { q: "In which year was the first e-mail sent between two computers?", number: 1971, explanation: "Ray Tomlinson sent it over ARPANET." },
   ],
 } as const;
