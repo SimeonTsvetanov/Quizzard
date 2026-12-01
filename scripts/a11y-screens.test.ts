@@ -25,8 +25,8 @@ describe("quizzardScreens", () => {
 });
 
 describe("QUIZ_HEROES_SCREENS", () => {
-  it("checks the teams screen, the hero picker, the board, the tiebreak and the award ceremony", () => {
-    expect(QUIZ_HEROES_SCREENS.map(({ name }) => name)).toEqual(["quiz:heroes-teams", "quiz:heroes-picker", "quiz:heroes-board", "quiz:heroes-tie", "quiz:heroes-final"]);
+  it("checks the teams screen without heroes, then with them: the teams screen, the hero picker, the board, the tiebreak and the award ceremony", () => {
+    expect(QUIZ_HEROES_SCREENS.map(({ name }) => name)).toEqual(["quiz:teams", "quiz:heroes-teams", "quiz:heroes-picker", "quiz:heroes-board", "quiz:heroes-tie", "quiz:heroes-final"]);
     expect(QUIZ_HEROES_SCREENS.every(({ scope }) => scope === "miniapp")).toBe(true);
   });
 
@@ -39,10 +39,19 @@ describe("QUIZ_HEROES_SCREENS", () => {
     }
   });
 
-  it("moves on the stage by keyboard only, and lets every scene play out before the check", () => {
+  it("moves on the stage by keyboard only, the heroes switched on (a new game has them off) by the one click that lets the focus go", () => {
     for (const { name, actions } of QUIZ_HEROES_SCREENS) {
       const play = actions.findIndex((action) => action["click"] === "[data-play-quiz]");
-      expect(actions.slice(play + 1).filter((action) => "click" in action), name).toEqual([]);
+      const clicks = actions.slice(play + 1).filter((action) => "click" in action);
+      expect(clicks, name).toEqual(name === "quiz:teams" ? [] : [{ click: "input[data-heroes-switch]" }]);
+      // The heroes' chunk comes before the next key or the check.
+      const switched = actions.findIndex((action) => action["click"] === "input[data-heroes-switch]");
+      if (name !== "quiz:teams") expect(actions[switched + 1], name).toEqual({ wait: 900 });
+    }
+  });
+
+  it("lets every scene play out before the check", () => {
+    for (const { name, actions } of QUIZ_HEROES_SCREENS) {
       if (/board|tie|final/.test(name)) expect(Number(actions.at(-1)?.["wait"]), name).toBeGreaterThanOrEqual(3000);
     }
     const board = QUIZ_HEROES_SCREENS.find(({ name }) => name === "quiz:heroes-board");
@@ -70,10 +79,10 @@ describe("QUIZ_TIEBREAK_SCREENS", () => {
     }
   });
 
-  it("makes two teams level, then moves on the stage by keyboard only, the opening played to its end", () => {
+  it("switches the heroes on, makes two teams level, then moves on the stage by keyboard only, the opening played to its end", () => {
     for (const { name, actions } of QUIZ_TIEBREAK_SCREENS) {
       const stage = actions.slice(onStage(actions) + 1);
-      expect(stage.filter((action) => "click" in action), name).toEqual([]);
+      expect(stage.filter((action) => "click" in action), name).toEqual([{ click: "input[data-heroes-switch]" }]);
       expect(stage.filter((action) => action["fill"] === '[data-cell^="t1:"]' || action["fill"] === '[data-cell^="t2:"]').map((action) => action["text"]), name).toEqual(["1", "1"]);
     }
     const opening = QUIZ_TIEBREAK_SCREENS.find(({ name }) => name === "quiz:tiebreak-opening");

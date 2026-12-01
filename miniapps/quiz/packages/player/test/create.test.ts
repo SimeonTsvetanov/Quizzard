@@ -2,8 +2,8 @@
 // its screens marked and carrying the right number, media and music from the screen kinds' flags.
 import type { MediaEntry, Question, QuizFile } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
-import { buildScreens } from "../src/game/create.ts";
-import { quizFile, tiebreakFile, tiebreakQuestion } from "./helpers.ts";
+import { buildScreens, roundStart, startAt } from "../src/game/create.ts";
+import { at, newGame, quizFile, tiebreakFile, tiebreakQuestion } from "./helpers.ts";
 
 const MEDIA: readonly MediaEntry[] = [
   { id: "song", type: "audio", mime: "audio/mpeg", name: "s.mp3", bytes: 10, seconds: 4 },
@@ -50,5 +50,16 @@ describe("the shootout's screens", () => {
       expect(answer).toBeDefined();
       for (const key of ["media", "clipMs", "zoom", "clipFirst", "music", "silent"]) expect(answer).not.toHaveProperty(key);
     }
+  });
+});
+
+describe("startAt (\"Play from here\")", () => {
+  it("moves a new game to a question's first screen, else a round's, else leaves it as it is", () => {
+    const game = newGame([2, 1]);
+    expect(at(startAt(game, "q1.2"))).toBe("question q1.2");
+    expect(startAt(game, "r2").screens[startAt(game, "r2").index]?.roundId).toBe("r2");
+    expect(startAt(game, "r2").index).toBe(roundStart(game, "r2"));
+    expect(startAt(game, "nothing")).toBe(game);
+    expect(startAt(game, undefined)).toBe(game);
   });
 });

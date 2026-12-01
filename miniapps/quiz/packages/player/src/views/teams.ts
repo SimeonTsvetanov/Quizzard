@@ -1,7 +1,7 @@
 import { MAX_TEAMS, MIN_TEAMS } from "@simeonts/quizzard-quiz-core/play";
 import { drawHero } from "../game/cast.ts";
 import { TEAM_NAME_MAX, type GameAction, type GameState, type Team } from "../game/state.ts";
-import { heroTeamName } from "../game/team-names.ts";
+import { freeNumberedName, heroTeamName } from "../game/team-names.ts";
 import type { TeamsHeroes } from "../hero-types.ts";
 import { h } from "../render/h.ts";
 import type { DrawnView, ViewContext, ViewEntry } from "./context.ts";
@@ -60,21 +60,30 @@ function syncTeam({ env }: ViewContext, list: HTMLElement, team: Team, index: nu
 
 /**
  * The move of "Add team": a hero drawn here, in the host's window, against the teams as they are now (the reducer
- * stays pure; the audience gets the team with its hero), named after its hero with the heroes on, else "Team 5".
+ * stays pure; the audience gets the team with its hero), named after its hero with the heroes on, else "Team 5" —
+ * or, when another team has that name (one was removed), the lowest free number, as switching the heroes off names it.
  * (A switch of the heroes draws the view again, so `context` knows it; the teams' heroes and names come from sync.)
  */
 function newTeam(context: ViewContext, teams: GameState["teams"]): GameAction {
   const hero = drawHero(teams, context.env.random);
-  const name = heroesOn(context) ? heroTeamName(hero, teams.map((team) => team.name)) : context.env.t("teamName", { n: teams.length + 1 });
+  const names = teams.map((team) => team.name);
+  const name = heroesOn(context) ? heroTeamName(hero, names) : freeNumberedName(context.env.t("teamName"), teams.length, names);
   return { type: "addTeam", name, hero };
 }
+
+/** How many switches "Heroes" were drawn: each hint gets an id of its own (the stage behind the host panel keeps its own). */
+let switchCount = 0;
 
 /**
  * The host's switch "Heroes" over the teams (H-15, DECISIONS 2026-12-01): the menu's "Heroes on stage" — one setting,
  * kept on this device for the next new game. Before the game starts the default names follow it (game/heroes-step.ts).
  */
 function heroesSwitch({ env, state }: ViewContext): HTMLElement {
-  const box = h("input", { type: "checkbox", class: "qp-switch-box", "data-heroes-switch": "", "data-focus": "heroes-switch" });
+  switchCount += 1;
+  const hintId = `qp-heroes-hint-${String(switchCount)}`;
+  // The hint describes the switch (read with it, also where a low wide screen hides it); after a failed load it says so.
+  const hint = h("span", { class: "qp-teams-heroes-hint", id: hintId }, env.t(env.cast.hasFailed() ? "menu.heroesFailed" : "teams.heroesHint"));
+  const box = h("input", { type: "checkbox", class: "qp-switch-box", "aria-describedby": hintId, "data-heroes-switch": "", "data-focus": "heroes-switch" });
   box.checked = heroesShown(state);
   const label = h("label", { class: "qp-switch" }, box, h("span", {}, env.t("teams.heroes")));
   // Switched with the mouse or a finger, it lets the focus go (as the stage's buttons do): Space is "next" again.
@@ -86,7 +95,7 @@ function heroesSwitch({ env, state }: ViewContext): HTMLElement {
     isPointer = false;
     env.dispatch({ type: "setHeroes", value: box.checked, teamName: env.t("teamName") });
   });
-  return h("div", { class: "qp-teams-heroes" }, label, h("span", { class: "qp-teams-heroes-hint" }, env.t("teams.heroesHint")));
+  return h("div", { class: "qp-teams-heroes" }, label, hint);
 }
 
 /** The list of teams and, for the host, "Add team"; with the heroes on, the hint under it says how to change one. */

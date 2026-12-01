@@ -5,6 +5,7 @@ import { type MediaEntry, type PlayerScreen, type Question, type QuizFile, type 
 import { type Random, castTeams, drawHero, nextColour } from "./cast.ts";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
 import { PLAYER_SCREENS, type GameScreen, type GameState, type Team, freshTimer } from "./state.ts";
+import { step } from "./step.ts";
 import { heroTeamName } from "./team-names.ts";
 
 /** What building a game needs besides the quiz; the defaults are the player's own registries. */
@@ -178,4 +179,16 @@ export function createGame(file: QuizFile, setup: GameSetup): GameState {
  */
 export function roundStart(state: GameState, roundId: string): number {
   return state.screens.findIndex((screen) => screen.roundId === roundId);
+}
+
+/**
+ * A game moved to the first screen of a question or a round ("Play from here"); the same game when the id names neither.
+ * @param state - the game
+ * @param id - a question's or a round's id; left out = the game as it is
+ */
+export function startAt(state: GameState, id: string | undefined): GameState {
+  if (id === undefined) return state;
+  const byQuestion = state.screens.findIndex((screen) => screen.questionId === id);
+  const index = byQuestion === -1 ? state.screens.findIndex((screen) => screen.roundId === id) : byQuestion;
+  return index === -1 ? state : step(state, { type: "jump", index });
 }

@@ -4,7 +4,7 @@
 // creator ("Play") and in the exported page.
 import { type Channel, createChannel, forAudience } from "./channel.ts";
 import { createEnv } from "./env.ts";
-import { createGame } from "./game/create.ts";
+import { createGame, startAt } from "./game/create.ts";
 import { restore, toSaved } from "./game/save.ts";
 import type { GameAction, GameState } from "./game/state.ts";
 import { needsTicks, step } from "./game/step.ts";
@@ -87,27 +87,27 @@ function draw(session: Session): void {
   session.overlay?.sync?.(state);
 }
 
-/** Makes a move: the reducer, then storage, the audience window and the screen. */
+/**
+ * Makes `state` the game: storage (when `isSaved`), the audience window, the heroes (asked for, the device's choice
+ * kept) and the screen follow. For a move, and for a whole game put back (Undo of "Start the game again").
+ */
+function adopt(session: Session, state: GameState, isSaved = true): void {
+  session.state = state;
+  if (isSaved) save(session);
+  session.presenter?.channel.send({ kind: "state", state });
+  session.heroes.follow(state);
+  draw(session);
+}
+
+/** Makes a move: the reducer, then {@link adopt}; a tick on the same screen is saved only now and then. */
 function move(session: Session, action: GameAction): void {
   const before = session.state;
   const next = step(before, action);
   if (next === before) return;
   if (next.sound === true && ranOut(before, next)) playTimeUp();
-  const isMove = action.type !== "tick" || next.index !== session.state.index;
-  session.state = next;
-  if (isMove || performance.now() - session.lastSave >= SAVE_EVERY_MS) save(session);
-  session.presenter?.channel.send({ kind: "state", state: next });
-  session.heroes.follow(next);
-  draw(session);
+  const isMove = action.type !== "tick" || next.index !== before.index;
+  adopt(session, next, isMove || performance.now() - session.lastSave >= SAVE_EVERY_MS);
   if (next.lang !== before.lang && next.lang !== undefined) session.options.onLang?.(next.lang);
-}
-
-/** Puts a whole game back (Undo of "Start the game again"): storage, the audience window and the screen follow. */
-function replace(session: Session, state: GameState): void {
-  session.state = state;
-  save(session);
-  session.presenter?.channel.send({ kind: "state", state });
-  draw(session);
 }
 
 /** Opens a dialog — or, when that same dialog is open, closes it (its key pressed again). */
@@ -173,14 +173,6 @@ function attach(session: Session, link: AudienceLink, channel: Channel): void {
   if (options.resume) channel.send({ kind: "init", file, state: session.state });
 }
 
-/** The game moved to the first screen of a question or a round; unchanged when the id names neither. */
-function startAt(state: GameState, id: string | undefined): GameState {
-  if (id === undefined) return state;
-  const byQuestion = state.screens.findIndex((screen) => screen.questionId === id);
-  const index = byQuestion === -1 ? state.screens.findIndex((screen) => screen.roundId === id) : byQuestion;
-  return index === -1 ? state : step(state, { type: "jump", index });
-}
-
 /** Builds a session: the game (a saved one continued), the stage, the bar and the commands they share. */
 function createSession(options: InnerOptions): Session {
   const { root, file } = options;
@@ -206,7 +198,7 @@ function createSession(options: InnerOptions): Session {
   const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, shown: () => session.presenter?.panel ?? session.stage, choice: options.heroesChoice });
   const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, random: options.random, openDialog: (...dialog) => { toggleDialog(session, ...dialog); } });
   const fresh = createGame(file, { teamName: (n) => t("teamName", { n }), random: options.heroes === undefined ? undefined : env.random, heroes: heroes.chosen() });
-  const dispatch = guarded({ root, env, undo, getState: () => session.state, move: (action) => { move(session, action); }, replace: (state) => { replace(session, state); } });
+  const dispatch = guarded({ root, env, undo, getState: () => session.state, move: (action) => { move(session, action); }, replace: (state) => { adopt(session, state); } });
   const session: Session = {
     options, t, env, commands, undo,
     stage: createStage(env, { canEdit: true, isLive: true }),

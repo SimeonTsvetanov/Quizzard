@@ -1,4 +1,5 @@
 import { bgShootout } from "./bg-shootout.ts";
+import { bgTeams } from "./bg-teams.ts";
 import type { Messages } from "./en.ts";
 
 /** Bulgarian texts of the player. */
@@ -62,15 +63,7 @@ export const bg: Messages = {
     start: "Натиснете интервал или „Напред“, за да започнете",
     empty: "В този куиз още няма въпроси",
   },
-  teams: {
-    title: "Отбори",
-    hint: "От {{min}} до {{max}} отбора. Напишете името на всеки отбор.",
-    name: "Име на отбор {{n}}",
-    add: "Добави отбор",
-    remove: "Премахни {{name}}",
-    heroes: "Герои",
-    heroesHint: "Всеки отбор получава герой на сцената.",
-  },
+  teams: bgTeams,
   round: {
     each: "{{time}} на въпрос",
     rules: "Правила",

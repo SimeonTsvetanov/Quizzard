@@ -1,7 +1,8 @@
 // How the host's player holds its heroes (heroes PLAN §1.5, §3.1): the cast is asked for when the game
 // has them on, the screen is drawn again when their code arrives, and a load that fails is told to the
-// host once — the screens go on without heroes. The host's last choice is kept on this device for the next new
-// game (H-15). Kept out of player.ts, which has no room left.
+// host once (the screen drawn again, so the Teams screen's switch says it too) — the screens go on without
+// heroes. The host's last choice is kept on this device for the next new game (H-15). Kept out of player.ts,
+// which has no room left.
 import type { GameState } from "../game/state.ts";
 import { type Cast, createCast } from "../hero-cast.ts";
 import type { HeroesSource } from "../hero-types.ts";
@@ -49,8 +50,12 @@ export function wireHeroes({ source, t, notify, shown, choice }: HeroesWiringOpt
   const cast = createCast(source);
   // On arrival the screen on show is drawn again in its end state: a scene never starts from a load.
   const offReady = cast.onReady(() => { shown().redraw(); });
-  // The cast loads once, so this is said once; switching the heroes off and on does not load again.
-  const offFailed = cast.onFailed(() => { notify?.(t("menu.heroesFailed")); });
+  // The cast loads once, so this is said once; switching the heroes off and on does not load again. The screen is drawn
+  // again too: the Teams screen's switch then says it in place of its hint.
+  const offFailed = cast.onFailed(() => {
+    notify?.(t("menu.heroesFailed"));
+    shown().redraw();
+  });
   let last: boolean | null = null;
   return {
     cast,

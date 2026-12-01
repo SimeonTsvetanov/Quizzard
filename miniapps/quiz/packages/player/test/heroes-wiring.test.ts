@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // The host's switch "Heroes on stage" (ui/menu.ts) and the host's hold on its heroes (ui/heroes-wiring.ts):
 // switching on starts the load at once, the arrival draws the screen again, a failed load is told once and the
-// switch then says it, with the next step, in place of its hint.
+// switch then says it, with the next step, in place of its hint; a whole game put back (Undo) is followed at once.
 import { type Mock, afterEach, describe, expect, it, vi } from "vitest";
 import { createEnv } from "../src/env.ts";
 import type { GameAction, GameState } from "../src/game/state.ts";
 import type { Cast } from "../src/hero-cast.ts";
 import type { HeroesApi } from "../src/hero-types.ts";
+import { createPlayer } from "../src/play.ts";
 import { createTranslator } from "../src/i18n/translate.ts";
 import type { Commands } from "../src/ui/commands.ts";
 import { wireHeroes } from "../src/ui/heroes-wiring.ts";
@@ -96,7 +97,7 @@ describe("wireHeroes", () => {
     expect(stage.redraw).not.toHaveBeenCalled();
   });
 
-  it("tells the host once, in the game's words, when the heroes cannot be loaded", async () => {
+  it("tells the host once, in the game's words, when the heroes cannot be loaded, and draws the screen again (its switch says it)", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const notify = vi.fn();
     const redraw = vi.fn();
@@ -109,7 +110,7 @@ describe("wireHeroes", () => {
     expect(notify).toHaveBeenCalledTimes(1);
     expect(notify).toHaveBeenCalledWith(createTranslator("bg")("menu.heroesFailed"));
     expect(wiring.cast.hasFailed()).toBe(true);
-    expect(redraw).not.toHaveBeenCalled();
+    expect(redraw).toHaveBeenCalledTimes(1);
   });
 
   it("stops listening once destroyed", async () => {
@@ -159,5 +160,38 @@ describe("the device's choice of the heroes (H-15)", () => {
     wiring.follow(on());
     expect(choice.save).not.toHaveBeenCalled();
     expect(() => { wireHeroes({ source: undefined, t, shown: () => ({ redraw: () => undefined }), choice: { load: () => null, save: () => { throw new Error("full"); } } }).follow(newGame()); }).not.toThrow();
+  });
+});
+
+describe("the host's player and the device's choice (H-15)", () => {
+  /** jsdom has no ResizeObserver (the stage watches its own size); nothing here depends on a size. */
+  class NoResize {
+    observe(): void { /* not needed */ }
+    unobserve(): void { /* not needed */ }
+    disconnect(): void { /* not needed */ }
+  }
+
+  it("Undo of \"Start the game again\" puts the game's switch back as the device's choice at once, not on the next move", () => {
+    vi.stubGlobal("ResizeObserver", NoResize);
+    const root = document.createElement("div");
+    document.body.replaceChildren(root);
+    let kept: unknown = null;
+    const save = vi.fn((value: unknown) => { kept = value; });
+    // The heroes never arrive: only the choice is looked at here.
+    const player = createPlayer({ root, file: quizFile([1]), heroes: () => new Promise<HeroesApi>(() => undefined), heroesChoice: { load: () => kept, save } });
+    try {
+      expect(player.getState().heroes).toBeUndefined();
+      player.dispatch({ type: "restart" }); // no points: at once, with Undo
+      player.dispatch({ type: "setHeroes", value: true, teamName: "Team {{n}}" });
+      expect(save.mock.calls).toEqual([[true]]);
+      root.querySelector<HTMLButtonElement>("[data-undo]")?.click();
+      expect(player.getState().heroes).toBeUndefined();
+      expect(save.mock.calls).toEqual([[true], [false]]);
+      player.dispatch({ type: "next" });
+      expect(save.mock.calls).toEqual([[true], [false]]);
+    } finally {
+      player.destroy();
+      vi.unstubAllGlobals();
+    }
   });
 });

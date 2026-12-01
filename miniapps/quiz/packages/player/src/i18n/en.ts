@@ -1,4 +1,5 @@
 import { enShootout } from "./en-shootout.ts";
+import { enTeams } from "./en-teams.ts";
 
 /** English texts of the player — the source of truth for every key (bg.ts must match). */
 export const en = {
@@ -61,15 +62,7 @@ export const en = {
     start: "Press Space or “Next” to begin",
     empty: "This quiz has no questions yet",
   },
-  teams: {
-    title: "Teams",
-    hint: "{{min}} to {{max}} teams. Type each team's name.",
-    name: "Name of team {{n}}",
-    add: "Add team",
-    remove: "Remove {{name}}",
-    heroes: "Heroes",
-    heroesHint: "Each team gets a hero on stage.",
-  },
+  teams: enTeams,
   round: {
     each: "{{time}} per question",
     rules: "Rules",

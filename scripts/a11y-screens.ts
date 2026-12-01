@@ -57,10 +57,21 @@ const MAKE_QUIZ: readonly ScreenAction[] = [
   { click: "[data-home-link]" }, { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS }, { click: ".quiz-card-open" },
 ];
 /**
- * The quiz of {@link MAKE_QUIZ} played on to the teams screen: four teams, each with its hero. Moves by keyboard
- * on the stage: a pointer click there hands the focus back to the page on purpose (Space is "next" again).
+ * The quiz of {@link MAKE_QUIZ} played on to the teams screen: four teams, "Team 1" … (a new game has the heroes off,
+ * H-15). Moves by keyboard on the stage: a pointer click there hands the focus back to the page on purpose (Space is
+ * "next" again).
  */
 const TO_TEAMS: readonly ScreenAction[] = [...MAKE_QUIZ, { click: "[data-play-quiz]" }, { wait: OPEN_WAIT_MS }, { press: "Space" }];
+
+/** How long the heroes take to come once switched on (ms): their lazy chunk, then the teams drawn again. */
+const HEROES_WAIT_MS = 900;
+
+/**
+ * {@link TO_TEAMS} with the heroes switched on over the teams (H-15): every team gets its hero. The check empties
+ * localStorage before each scenario, so the device's last choice never starts a game with them on and the click
+ * always switches on; the click lets the focus go (views/teams.ts), so the keys work on the stage again.
+ */
+const TO_HERO_TEAMS: readonly ScreenAction[] = [...TO_TEAMS, { click: "input[data-heroes-switch]" }, { wait: HEROES_WAIT_MS }];
 
 /**
  * Gives the first two teams (t1, t2) points in the scores dialog (S); the others keep 0.
@@ -77,13 +88,17 @@ const points = (first: number, second: number): ScreenAction[] => [
  */
 const jump = (tile: string): ScreenAction[] => [{ press: "m" }, { focus: tile }, { press: "Enter" }];
 
-/** The quiz player's heroes (HEROES-PLAN H-11): the teams screen, the hero picker, the board, the tiebreak and the award ceremony. */
+/**
+ * The quiz player's teams screen as a new game shows it (the heroes off, H-15), then its heroes switched on (HEROES-PLAN
+ * H-11): the teams screen, the hero picker, the board, the tiebreak and the award ceremony.
+ */
 export const QUIZ_HEROES_SCREENS: readonly Screen[] = [
-  { name: "quiz:heroes-teams", scope: "miniapp", actions: TO_TEAMS },
-  { name: "quiz:heroes-picker", scope: "miniapp", actions: [...TO_TEAMS, { focus: ".qh-pick" }, { press: "Enter" }] },
-  { name: "quiz:heroes-board", scope: "miniapp", actions: [...TO_TEAMS, ...points(2, 1), ...jump('[data-jump-screen="board"]'), { wait: SCENE_WAIT_MS }] },
-  { name: "quiz:heroes-tie", scope: "miniapp", actions: [...TO_TEAMS, ...points(1, 1), ...jump('[data-jump-screen="tie"]'), { wait: TIE_WAIT_MS }] },
-  { name: "quiz:heroes-final", scope: "miniapp", actions: [...TO_TEAMS, ...points(2, 1), ...jump('[data-jump="end"]'), { wait: SCENE_WAIT_MS }] },
+  { name: "quiz:teams", scope: "miniapp", actions: TO_TEAMS },
+  { name: "quiz:heroes-teams", scope: "miniapp", actions: TO_HERO_TEAMS },
+  { name: "quiz:heroes-picker", scope: "miniapp", actions: [...TO_HERO_TEAMS, { focus: ".qh-pick" }, { press: "Enter" }] },
+  { name: "quiz:heroes-board", scope: "miniapp", actions: [...TO_HERO_TEAMS, ...points(2, 1), ...jump('[data-jump-screen="board"]'), { wait: SCENE_WAIT_MS }] },
+  { name: "quiz:heroes-tie", scope: "miniapp", actions: [...TO_HERO_TEAMS, ...points(1, 1), ...jump('[data-jump-screen="tie"]'), { wait: TIE_WAIT_MS }] },
+  { name: "quiz:heroes-final", scope: "miniapp", actions: [...TO_HERO_TEAMS, ...points(2, 1), ...jump('[data-jump="end"]'), { wait: SCENE_WAIT_MS }] },
 ];
 
 /** How long the tiebreak's opening runs (ms): the heroes' march to the line ends at about 3.6 s (TIEBREAK-PLAN §6). */
@@ -91,7 +106,8 @@ const SHOOT_WAIT_MS = 4500;
 
 /**
  * The quiz of {@link TO_TEAMS} with tiebreak questions added on its quiz screen (TIEBREAK-PLAN TB-09): the first of the
- * three gets a year, the two left empty are left out of the game ("Play anyway"); played on to the teams screen.
+ * three gets a year, the two left empty are left out of the game ("Play anyway"); played on to the teams screen, where
+ * the heroes are switched on as in {@link TO_HERO_TEAMS}.
  */
 const TO_TIEBREAK_TEAMS: readonly ScreenAction[] = [
   ...MAKE_QUIZ,
@@ -99,6 +115,7 @@ const TO_TIEBREAK_TEAMS: readonly ScreenAction[] = [
   { fill: "[data-prompt]", text: "In what year did the Berlin Wall fall?" }, { fill: "[data-number-answer]", text: "1989" }, { click: "[data-done]" },
   { click: "[data-home-link]" }, { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS }, { click: ".quiz-card-open" },
   { click: "[data-play-quiz]" }, { click: "[data-unfinished-go]" }, { wait: OPEN_WAIT_MS }, { press: "Space" },
+  { click: "input[data-heroes-switch]" }, { wait: HEROES_WAIT_MS },
 ];
 
 /** The first two teams level after the one round, then on from its leaderboard to the shootout's opening. */

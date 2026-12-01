@@ -2,7 +2,7 @@
 // "Heroes" (H-15: the Teams screen's and the menu's "Heroes on stage" are one setting). Pure, like the rest of
 // game/step.ts, whose HANDLERS map them; kept here because step.ts has no room left.
 import { isHeroId } from "../mascots.ts";
-import { PLAYER_SCREENS, type GameAction, type GameState, type Team } from "./state.ts";
+import { PLAYER_SCREENS, TEAM_NAME_MAX, type GameAction, type GameState, type Team } from "./state.ts";
 import { TEAM_NAME_WORDS, freeNumberedName, heroTeamName, isHeroName, isNumberedName } from "./team-names.ts";
 
 /**
@@ -45,6 +45,16 @@ export function heroNames(teams: readonly Team[], isOn: boolean, words: string):
 }
 
 /**
+ * The words of a default name a move carries, when they can be trusted: a string with `{{n}}`, no longer than a team's
+ * name may be (the audience's window sends moves too, and the channel checks only their type), so every "Team N" made of
+ * them is within {@link TEAM_NAME_MAX} ("{{n}}" is longer than any team number); else the player's English words.
+ * @param words - the move's `teamName`
+ */
+function defaultWords(words: unknown): string {
+  return typeof words === "string" && words.includes("{{n}}") && words.length <= TEAM_NAME_MAX ? words : TEAM_NAME_WORDS;
+}
+
+/**
  * Switches the heroes on or off: on is saved as `true`, off leaves `heroes` out of the state (left out = off). Before the
  * game starts the default names follow ({@link heroNames}); in the middle of a game only the stage changes (H-15).
  * @param state - the game; never changed
@@ -54,8 +64,7 @@ export function setHeroes(state: GameState, action: Extract<GameAction, { type: 
   // The audience's window sends actions too, and the channel checks only their type: no boolean, no change.
   const value: unknown = action.value;
   if (typeof value !== "boolean" || (state.heroes === true) === value) return state;
-  const words: unknown = action.teamName;
-  const teams = isBeforeStart(state) ? heroNames(state.teams, value, typeof words === "string" && words.includes("{{n}}") ? words : TEAM_NAME_WORDS) : state.teams;
+  const teams = isBeforeStart(state) ? heroNames(state.teams, value, defaultWords(action.teamName)) : state.teams;
   if (value) return { ...state, teams, heroes: true };
   // A fresh copy, so taking the key out of it leaves the given state as it was.
   const off: { -readonly [K in keyof GameState]: GameState[K] } = { ...state, teams };

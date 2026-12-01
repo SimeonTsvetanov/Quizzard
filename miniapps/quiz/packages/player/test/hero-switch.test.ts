@@ -6,7 +6,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createGame } from "../src/game/create.ts";
 import { heroNames, isBeforeStart } from "../src/game/heroes-step.ts";
-import type { GameAction, GameState } from "../src/game/state.ts";
+import { TEAM_NAME_MAX, type GameAction, type GameState } from "../src/game/state.ts";
 import { step } from "../src/game/step.ts";
 import { freeNumberedName, isNumberedName, numberedName } from "../src/game/team-names.ts";
 import { deepFreeze, quizFile } from "./helpers.ts";
@@ -102,6 +102,18 @@ describe("switching the heroes on and off before the game starts", () => {
       const action = { type: "setHeroes", value: true, ...(teamName === undefined ? {} : { teamName }) } as unknown as GameAction;
       expect(names(step(fresh(2), action)), String(teamName)).toEqual(["Quizzard", "B1"]);
     }
+  });
+
+  it("never makes a name longer than a team's name may be, whatever words the move carries (the audience's window sends moves too)", () => {
+    const long = `${"x".repeat(TEAM_NAME_MAX)}{{n}}`;
+    expect(names(play(fresh(3, EN, true), heroesOff(long)))).toEqual(["Team 1", "Team 2", "Team 3"]);
+    const longest = `${"x".repeat(TEAM_NAME_MAX - 5)}{{n}}`; // as long as the words may be: "xx…x12" is shorter still
+    expect(names(play(fresh(2, EN, true), heroesOff(longest)))).toEqual([`${"x".repeat(TEAM_NAME_MAX - 5)}1`, `${"x".repeat(TEAM_NAME_MAX - 5)}2`]);
+    const words = fc.oneof(fc.string({ maxLength: 120 }), fc.tuple(fc.string({ maxLength: 60 }), fc.string({ maxLength: 60 })).map(([before, after]) => `${before}{{n}}${after}`));
+    fc.assert(fc.property(fc.integer({ min: 2, max: 12 }), words, fc.boolean(), (count, teamName, isOn) => {
+      const game = play(fresh(count, EN, !isOn), { type: "setHeroes", value: isOn, teamName }, { type: "setHeroes", value: !isOn, teamName }, { type: "setHeroes", value: isOn, teamName });
+      for (const name of names(game)) expect(name.length, name).toBeLessThanOrEqual(TEAM_NAME_MAX);
+    }));
   });
 
   it("any game: switching on and off before the start gives back every name and the whole cast, and on again the same names", () => {
