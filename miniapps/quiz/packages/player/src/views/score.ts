@@ -80,7 +80,9 @@ function scoreTable(context: ViewContext, isEditable: boolean): DrawnView {
   const rows = state.teams.map((team, index) => scoreRow(context, round, team, index, isEditable));
   const list = h("ol", { class: "qp-score-rows" }, ...rows.map((row) => row.element));
   const heads = scoreHeads(list, { round: env.t("score.round"), total: env.t("score.total") });
-  const element = h("div", { class: "qp-score-table", ...(isEditable ? { "data-editable": "" } : {}) }, heads, list);
+  // A round entered as something else than points (the Safe) shows under each total what the entry gives (`data-gives`).
+  const marks = isEditable ? { "data-editable": "", ...(scoreEntryOf(round) ? { "data-gives": "" } : {}) } : {};
+  const element = h("div", { class: "qp-score-table", ...marks }, heads, list);
   shareRows(element, rows.length, SPLIT_ABOVE);
   return { element, sync: (next) => { for (const row of rows) row.sync(next); } };
 }

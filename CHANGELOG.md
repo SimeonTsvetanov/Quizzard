@@ -8,8 +8,12 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 ### Fixed
 - **Points entry with seven teams or more** after a round without answers (**Make the quizmaster laugh**, the free game): every team's hero and name show again beside its buttons. The table had shrunk to a narrow strip, so the names had no room at all.
 - **This round** and **Total** stand over their columns in the points entry, over each column of teams when there are two or more.
-- In a **Safe** round, what the digits give ("5 + 3 bonus") stands under the buttons, so the team's name keeps its room on a phone.
+- In a **Safe** round, what the digits give ("5 + 10 bonus") stands under the team's total, inside its row: it no longer covers the next team's buttons or the points legend, nor takes the name's room. On a phone on its side it stands beside the total.
 - On a phone on its side, a team's name and its buttons no longer overlap in the points entry.
+- In a **Safe** round with many teams, the code's five windows no longer cover the first team column: they move under the word **Code** when the answers are narrow.
+- Long team names get more of the width in the points entry: the answers beside the table take only the width they need, and a round without answers uses a wider table.
+- **This round** and **Total** stand just above the first team, not high above a short list.
+- **Presenter mode:** in the points entry the teams' rows come first in the host panel, under its title, so they show without scrolling on a laptop.
 
 ## [0.43.0] - 2026-12-01
 ### Added

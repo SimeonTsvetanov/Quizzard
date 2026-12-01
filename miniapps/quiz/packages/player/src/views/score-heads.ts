@@ -2,7 +2,8 @@
 // of teams, its words over that column's controls. Where the rows' controls stand depends on the layout (one column, two
 // from seven teams on, as many as a low stage fits, the host panel, a round entered as digits), so the heads measure the
 // first row once it is laid out and stand their words there: "This round" over the stepper (moved left if it would run
-// into "Total"), "Total" ending where the totals end (`--qp-round-at`, `--qp-total-at`, styles/scores.css).
+// into "Total"), "Total" ending where the totals end (`--qp-round-at`, `--qp-total-at`, styles/scores.css), and the heads
+// just over the first row where a few rows stand in the middle of their list (`--qp-heads-drop`).
 import { h } from "../render/h.ts";
 
 /** The space kept between the two words, in the stage's pixels. */
@@ -50,6 +51,10 @@ function placeWords(heads: HTMLElement, row: HTMLElement): void {
   const latest = row.offsetWidth - totalAt - (totalWord?.offsetWidth ?? 0) - WORD_GAP - roundWidth;
   heads.style.setProperty("--qp-round-at", `${Math.max(0, Math.min(middle - roundWidth / 2, latest)).toFixed(1)}px`);
   heads.style.setProperty("--qp-total-at", `${totalAt.toFixed(1)}px`);
+  // A few rows in a tall list stand in its middle: the heads come down to stand just over the first one (layout
+  // offsets, not boxes: the rows may still be rising into place).
+  const drop = row.offsetTop - (row.parentElement?.offsetTop ?? row.offsetTop);
+  heads.style.setProperty("--qp-heads-drop", `${Math.max(0, drop).toFixed(1)}px`);
 }
 
 /**

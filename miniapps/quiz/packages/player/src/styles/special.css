@@ -182,8 +182,9 @@
 /* || The Safe's code under the round's answers */
 .qp-code {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 10px 18px;
   margin: 14px 0 0;
 }
 
@@ -214,27 +215,45 @@
   font-weight: 700;
 }
 
-/* || A team's digits and what they give: "5 + 3 bonus" stands under the stepper, so it never takes the name's width
-   (hotfix 0.43.1: beside the stepper it cut the name to "…" on a phone). */
+/* || A team's digits and what they give: "5 + 10 bonus" stands in the row, under the team's total, so it never takes
+   the name's width nor leaves its row (hotfix 0.43.1 sweep: beside the stepper it cut the name to "…" on a phone and
+   shifted the panel's steppers; under the stepper it fell out of the row, over the next one). The stepper and the line
+   are the row's own grid items; a phone on its side has its own places (styles/scores.css, more specific). */
 .qp-score-entry {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
+  display: contents;
 }
 
 .qp-score-gives {
-  position: absolute;
-  inset-block-start: calc(100% - 0.1em);
-  inset-inline: -2em;
+  grid-area: 3 / -2;
+  justify-self: end;
   color: var(--qp-gold);
   font-size: 0.45em;
   font-weight: 700;
-  line-height: 1;
-  text-align: center;
+  line-height: 1.15;
+  text-align: end;
   white-space: nowrap;
 
   &:empty {
     display: none;
+  }
+}
+
+/* A row of a table with that line (`data-gives`, views/score.ts): the total and the line stand together in the middle of
+   the row's height, the name and the stepper across both (more specific than the rows' own gaps between columns). */
+.qp-score-table[data-editable][data-gives] .qp-score-row {
+  grid-template-rows: 1fr auto auto 1fr;
+  row-gap: 0;
+
+  & > .qp-score-name {
+    grid-area: 1 / 1 / -1;
+  }
+
+  & > .qp-score-entry > .qp-stepper {
+    grid-area: 1 / 2 / -1;
+  }
+
+  & > .qp-score-total {
+    grid-area: 2 / -2;
   }
 }
 

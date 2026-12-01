@@ -34,12 +34,14 @@ const QUIZ = {
 };
 
 /**
- * A saved game on the title screen: `count` teams of the fixed cast, each of which opened the safe (5 digits + 10: the
- * Safe's entry shows what the digits give) and nothing else — level on points, so all of them go to the tiebreak.
+ * A saved game on the title screen: `count` teams of the fixed cast, level on 15 points, so all of them go to the
+ * tiebreak. Every second team opened the safe (5 digits + 10: its Safe entry shows what the digits give); the others have
+ * 3 digits and the rest in History and the Golden pyramid — rows with and without that line stand in one column.
  */
 function savedGame(count: number): object {
   const teams = firstTeams(count, String, () => 0);
-  const scores = { rf: Object.fromEntries(teams.map((team) => [team.id, 15])) };
+  const each = (points: (index: number) => number): object => Object.fromEntries(teams.map((team, index) => [team.id, points(index)]));
+  const scores = { rf: each((index) => (index % 2 === 0 ? 15 : 3)), rs: each((index) => (index % 2 === 0 ? 0 : 2)), rp: each((index) => (index % 2 === 0 ? 0 : 10)) };
   return { v: 1, index: 0, step: 0, teams, nextTeam: count + 1, scores, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
 }
 
@@ -162,10 +164,44 @@ const problems = (scope: Locator): Promise<string[]> => scope.evaluate((view) =>
   return out;
 });
 
+/**
+ * What else is wrong around the rows (hotfix 0.43.1 sweep): a Safe's "5 + 10 bonus" must stay inside its row and off
+ * every control and name; the steppers of one column stand in one line; the Safe's code stays inside its answers' box
+ * and off the rows; the column heads stand just over their first row (not floating above a list centred lower).
+ */
+const layoutProblems = (scope: Locator): Promise<string[]> => scope.evaluate((view) => {
+  const out: string[] = [];
+  const box = (element: Element): DOMRect => element.getBoundingClientRect();
+  const inside = (inner: DOMRect, outer: DOMRect): boolean => inner.left >= outer.left - 1 && inner.right <= outer.right + 1 && inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+  const overlaps = (a: DOMRect, b: DOMRect): boolean => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  const rows = [...view.querySelectorAll<HTMLElement>("[data-score-row]")];
+  const parts = rows.flatMap((row) => [...row.querySelectorAll(".qp-score-name, .qp-stepper, .qp-score-total")]);
+  for (const gives of view.querySelectorAll<HTMLElement>(".qp-score-gives")) {
+    const row = gives.closest("[data-score-row]");
+    if (!row || gives.textContent === "" || !gives.checkVisibility()) continue;
+    if (!inside(box(gives), box(row))) out.push(`${gives.textContent}: outside its row`);
+    if (parts.some((part) => overlaps(box(gives), box(part)))) out.push(`${gives.textContent}: over a name, stepper or total`);
+  }
+  const columns = Map.groupBy(rows, (row) => Math.round(box(row).left));
+  for (const [left, column] of columns) {
+    const steppers = new Set(column.flatMap((row) => [...row.querySelectorAll(".qp-stepper")].map((stepper) => Math.round(box(stepper).left))));
+    if (steppers.size > 1) out.push(`column at ${String(left)}: steppers at ${[...steppers].join(", ")}`);
+    const first = box(column[0] ?? view);
+    const head = [...view.querySelectorAll(".qp-score-head")].find((one) => box(one).left < first.right && first.left < box(one).right);
+    if (head && first.top - box(head).bottom > 30) out.push(`column at ${String(left)}: heads ${String(Math.round(first.top - box(head).bottom))} px over the first row`);
+  }
+  const code = view.querySelector(".qp-code-digits");
+  const recap = code?.closest(".qp-recap");
+  if (code && recap && code.checkVisibility() && !inside(box(code), box(recap))) out.push("the Safe's code outside its answers");
+  if (code?.checkVisibility() && rows.some((row) => overlaps(box(code), box(row)))) out.push("the Safe's code over a team's row");
+  return out;
+});
+
 /** Expects `count` rows inside `scope`, nothing wrong with them. */
 async function expectEntry(scope: Locator, count: number, where: string): Promise<void> {
   await expect(scope.locator("[data-score-row], .qp-shoot-row"), where).toHaveCount(count);
   expect.soft(await problems(scope), where).toEqual([]);
+  expect.soft(await layoutProblems(scope), where).toEqual([]);
 }
 
 const SIZES = [[1000, 474], [1280, 720], [1920, 1080], [390, 844], [844, 390]] as const;
@@ -189,7 +225,7 @@ for (const [width, height] of SIZES) {
   });
 }
 
-for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
+for (const [width, height] of [[1000, 474], [1280, 720], [1920, 1080]] as const) {
   test.describe(`presenter mode ${String(width)} × ${String(height)}`, () => {
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the check sets its own window sizes: the Chromium project runs it");
     test.use({ viewport: { width, height }, reducedMotion: "reduce" });
@@ -206,6 +242,8 @@ for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
         for (const [nth, kind] of KIND_OF_ENTRY.entries()) {
           await openEntry(page, nth, audience);
           await expectEntry(controls, count, `${kind} in the host panel`);
+          // The rows come first in the panel: the first team is in the window without scrolling (a laptop's 1000 × 474).
+          if (kind !== "tiebreak") await expect.soft(controls.locator("[data-score-row]").first(), `${kind} in the host panel`).toBeInViewport();
         }
         await audience.close();
       });

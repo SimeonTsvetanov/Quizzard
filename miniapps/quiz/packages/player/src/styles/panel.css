@@ -41,7 +41,14 @@
   }
 }
 
+/* Score entry: the teams' rows come first, under the panel's head — the previews and cards after them (hotfix 0.43.1
+   sweep: on a laptop's 1000 × 474 window the rows started below the fold). */
+.qp-panel-body:has(.qp-panel-score) > .qp-host-controls {
+  order: -1;
+}
+
 .qp-panel-head {
+  order: -2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -260,14 +267,8 @@
     font-size: 12px;
   }
 
-  /* The panel's rows have the width: what a Safe's digits give stands beside the stepper. */
-  & .qp-score-entry {
-    gap: 10px;
-  }
-
   & .qp-score-gives {
-    position: static;
-    font-size: 13px;
+    font-size: 12px;
   }
 
   & .qp-guide {
