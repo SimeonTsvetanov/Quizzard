@@ -39,6 +39,11 @@ export interface PlayerOptions {
   readonly homeUrl?: string;
   /** The heroes: the API (the exported page) or a loader of it (the app's lazy chunk); left out = no heroes. */
   readonly heroes?: HeroesSource;
+  /**
+   * Where this device keeps the host's last choice of the heroes' switch (H-15): a new game starts with the heroes on
+   * only when it holds `true`. Left out = not kept, every new game starts with them off.
+   */
+  readonly heroesChoice?: GameStorage;
   /** Random numbers in [0, 1) for the heroes' cast (a new game, "Add team"); left out = `Math.random`. */
   readonly random?: Random;
 }

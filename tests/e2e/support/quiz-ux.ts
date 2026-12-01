@@ -21,8 +21,9 @@ export async function fixedCast(context: BrowserContext): Promise<void> {
 }
 
 /**
- * The names of a new game's teams under {@link fixedCast}, in order (12 = the most a game has): today team 1 "Quizzard"
- * (the wizard) … team 12 "B1 (2)". Drawn by the player's own code, so a new mascot (mascots.ts) changes them here too.
+ * The names of a new game's teams under {@link fixedCast} once {@link switchHeroesOn} switched the heroes on, in order
+ * (12 = the most a game has): today team 1 "Quizzard" (the wizard) … team 12 "B1 (2)". Drawn by the player's own code,
+ * so a new mascot (mascots.ts) changes them here too. With the heroes off (a new game's default) they are "Team 1" ….
  */
 export const FIXED_CAST: readonly string[] = firstTeams(12, String, () => 0).map((team) => team.name);
 
@@ -34,6 +35,23 @@ export function castName(n: number): string {
   const name = FIXED_CAST[n - 1];
   if (name === undefined) throw new Error(`No team ${String(n)} in the fixed cast`);
   return name;
+}
+
+/**
+ * Switches the heroes on with the host's switch "Heroes" over the teams (H-15, DECISIONS 2026-12-01: a new game has
+ * them off unless this device's last game had them on): the one way the specs that play with heroes turn them on. The Teams screen must be on show — on the live
+ * stage, or in the host panel while presenting (`scope`); it waits until the heroes stand in the list. Before the game
+ * starts, the teams' default names become their heroes' ({@link castName} under {@link fixedCast}).
+ * @param page - the page
+ * @param scope - where the host's teams are: the live stage (default) or the host panel
+ */
+export async function switchHeroesOn(page: Page, scope: Locator = page.locator('.qp-stage[data-stage="live"]')): Promise<void> {
+  const box = scope.locator("input[data-heroes-switch]");
+  await expect(box).toBeVisible();
+  // A game after one with the heroes on starts with them on (this device remembers): nothing to switch then.
+  if (!(await box.isChecked())) await box.check();
+  await expect(scope.locator("input[data-heroes-switch]")).toBeChecked();
+  await expect(scope.locator(".qh-pick").first()).toBeVisible();
 }
 
 export const root = (page: Page): Locator => page.locator('[data-miniapp="quiz"]');
@@ -175,6 +193,35 @@ export async function play(page: Page, file: SeedFile = pubNight()): Promise<voi
   await openQuiz(page, file);
   await root(page).locator("[data-play-quiz]").click();
   await expect(view(page, "title")).toBeVisible();
+}
+
+/**
+ * From a new game's title: on to the Teams screen, the heroes switched on there ({@link switchHeroesOn}), and back to the
+ * title — the game every spec written before H-15 started with (heroes on, the fixed cast's names).
+ * @param page - the host's page, its title on the stage (in the app or an exported file)
+ */
+export async function heroesOnFromTitle(page: Page): Promise<void> {
+  const shown = stage(page).locator(".qp-view");
+  await expect(shown).toHaveAttribute("data-view", "title");
+  // The focus as Play left it: given back at the end, so the spec goes on from the page it was written for.
+  const focused = await page.evaluateHandle(() => document.activeElement);
+  await page.keyboard.press("Space");
+  await expect(shown).toHaveAttribute("data-view", "teams-view");
+  await switchHeroesOn(page);
+  await page.keyboard.press("ArrowLeft");
+  await expect(shown).toHaveAttribute("data-view", "title");
+  await focused.evaluate((element) => { if (element instanceof HTMLElement && element.isConnected) element.focus(); });
+  await focused.dispose();
+}
+
+/**
+ * {@link play}, the heroes switched on over the teams ({@link heroesOnFromTitle}): the title on the stage.
+ * @param page - the page
+ * @param file - the quiz
+ */
+export async function playWithHeroes(page: Page, file: SeedFile = pubNight()): Promise<void> {
+  await play(page, file);
+  await heroesOnFromTitle(page);
 }
 
 /** The element that has the focus, as a short description. */

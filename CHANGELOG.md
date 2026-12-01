@@ -4,6 +4,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-01
+### Changed
+- **Heroes are optional and off by default.** A new game starts with **Team 1** to **Team 4** and no heroes. Switch on **Heroes** at the top of **Teams** to give every team a hero: a name you never typed becomes the hero's name, and a name you typed stays. Switched off before the game starts, those names are **Team 1** … again, and switched on again the same heroes come back.
+- **Heroes on stage** in the player's menu is the same setting as **Heroes** on **Teams**. In the middle of a game it changes only the stage, as before: team names stay.
+- **Your choice is remembered on this device:** after a game with the heroes on, the next new game starts with them on, and after one with them off, with them off. A quiz exported to one file starts with the heroes off too and has its own switch on its **Teams** screen.
+- A game saved before this version continues with the heroes off: switch them on in the menu or on **Teams**.
+
 ## [0.43.1] - 2026-12-01
 ### Fixed
 - **Points entry with seven teams or more** after a round without answers (**Make the quizmaster laugh**, the free game): every team's hero and name show again beside its buttons. The table had shrunk to a narrow strip, so the names had no room at all.

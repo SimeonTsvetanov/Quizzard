@@ -51,3 +51,17 @@ export function takeGame(prefs: Prefs, quizId: string): { putBack(): void } {
   prefs.remove(key);
   return { putBack: () => { if (saved !== null) prefs.set(key, saved); } };
 }
+
+/** Key of the host's last choice of the heroes' switch inside the area (H-15): `true` = on. */
+export const HEROES_CHOICE_KEY = "play.heroes";
+
+/**
+ * Where the player keeps the host's last choice of the heroes' switch on this device, for the next new game (H-15).
+ * @param prefs - the area's preferences
+ */
+export function heroesChoice(prefs: Prefs): GameStorage {
+  return {
+    load: () => prefs.get<unknown>(HEROES_CHOICE_KEY, null),
+    save: (value) => { prefs.set(HEROES_CHOICE_KEY, value); },
+  };
+}

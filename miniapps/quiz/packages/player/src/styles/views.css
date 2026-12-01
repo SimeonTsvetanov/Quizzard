@@ -178,6 +178,40 @@
   color: var(--qp-dim);
 }
 
+/* The host's switch "Heroes" over the teams (H-15): the menu's switch in the stage's sizes, a finger's size on a phone. */
+.qp-teams-heroes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.8em;
+
+  .qp-teams-view & {
+    font-size: max(26px, calc(var(--qp-touch, 0px) * 0.37));
+
+    & .qp-switch {
+      gap: 0.45em;
+      min-height: max(1.6em, var(--qp-touch, 0px));
+    }
+
+    & .qp-switch-box {
+      width: max(1em, calc(var(--qp-touch, 0px) * 0.5));
+      height: max(1em, calc(var(--qp-touch, 0px) * 0.5));
+    }
+  }
+}
+
+/* The host's heading and the switch under it (views/teams.ts), spaced as the view's own parts. */
+.qp-teams-top {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+}
+
+.qp-teams-heroes-hint {
+  color: var(--qp-dim);
+  font-weight: 600;
+}
+
 .qp-teams-view .qp-teams-box {
   flex: 1;
   align-content: center;
@@ -187,8 +221,16 @@
   gap: 12px;
   padding-block: 36px;
 
-  & .qp-hint {
+  & :is(.qp-hint, .qp-teams-heroes-hint) {
     display: none;
+  }
+
+  /* The switch beside the heading, not over the list: a low window keeps every row for the teams. */
+  & .qp-teams-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 40px;
   }
 
   & .qp-teams-box {

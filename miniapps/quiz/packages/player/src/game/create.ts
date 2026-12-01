@@ -13,10 +13,15 @@ export interface GameSetup {
   readonly teamName: (number: number) => string;
   /**
    * Random numbers in [0, 1) for the first teams' heroes (the host's window passes `Math.random`): given, the
-   * teams get a random cast and their heroes' names ("Resident", "B2"); left out, heroes in catalogue order and
-   * "Team 1" names (a player without heroes, tests). Drawn here, once: the game that results is plain data.
+   * teams get a random cast; left out, heroes in catalogue order (a player without heroes, tests). Drawn here,
+   * once, also with the heroes off (H-15: switching them on shows this cast): the game that results is plain data.
    */
   readonly random?: Random | undefined;
+  /**
+   * The heroes on (the host's last choice on this device, H-15): the game has `heroes: true` and, with `random`, the
+   * teams are named after their heroes ("Resident", "B2"). Left out or false = off, "Team 1" names.
+   */
+  readonly heroes?: boolean | undefined;
   readonly rounds?: Registry<RoundKind>;
   readonly kinds?: Registry<ScreenKind>;
 }
@@ -121,30 +126,35 @@ export function buildScreens(file: QuizFile, rounds: Registry<RoundKind> = defau
 }
 
 /**
- * The first teams of a game. With `random` each gets a hero by {@link drawHero}, a distinct colour and its hero's
- * name; without it team i gets the i-th hero, colour i and `teamName(i + 1)`.
+ * The first teams of a game. With `random` each gets a hero by {@link drawHero}, a distinct colour and — with
+ * `heroNames` — its hero's name, else `teamName(i + 1)`; without `random` team i gets the i-th hero, colour i and
+ * `teamName(i + 1)`.
  * @param count - how many; kept inside 2–12
  * @param teamName - gives "Team 1"
  * @param random - random numbers for the cast; left out = no draw, no hero names
+ * @param heroNames - name the drawn teams after their heroes (the heroes on); default true
  */
-export function firstTeams(count: number, teamName: (number: number) => string, random?: Random): readonly Team[] {
+export function firstTeams(count: number, teamName: (number: number) => string, random?: Random, heroNames = true): readonly Team[] {
   const size = clamp(Math.round(count), MIN_TEAMS, MAX_TEAMS);
   const ids = Array.from({ length: size }, (_, index) => `t${String(index + 1)}`);
   if (random === undefined) return castTeams(ids.map((id, index) => ({ id, name: teamName(index + 1) })));
-  return ids.reduce<Team[]>((teams, id) => {
+  return ids.reduce<Team[]>((teams, id, index) => {
     const hero = drawHero(teams, random);
-    return [...teams, { id, name: heroTeamName(hero, teams.map((team) => team.name)), hero, colour: nextColour(teams) }];
+    const name = heroNames ? heroTeamName(hero, teams.map((team) => team.name)) : teamName(index + 1);
+    return [...teams, { id, name, hero, colour: nextColour(teams) }];
   }, []);
 }
 
 /**
  * A new game of a quiz, on its title screen.
  * @param file - the quiz
- * @param setup - the first teams' names, the random numbers of their heroes and, in tests, other registries
+ * @param setup - the first teams' names, the random numbers of their heroes, the heroes on or off and, in tests, other registries
  */
 export function createGame(file: QuizFile, setup: GameSetup): GameState {
-  const teams = firstTeams(file.quiz.settings.teams, setup.teamName, setup.random);
+  const isOn = setup.heroes === true;
+  const teams = firstTeams(file.quiz.settings.teams, setup.teamName, setup.random, isOn);
   return {
+    ...(isOn ? { heroes: true as const } : {}),
     screens: buildScreens(file, setup.rounds, setup.kinds),
     index: 0,
     step: 0,

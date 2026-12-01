@@ -68,6 +68,8 @@ export const bg: Messages = {
     name: "Име на отбор {{n}}",
     add: "Добави отбор",
     remove: "Премахни {{name}}",
+    heroes: "Герои",
+    heroesHint: "Всеки отбор получава герой на сцената.",
   },
   round: {
     each: "{{time}} на въпрос",

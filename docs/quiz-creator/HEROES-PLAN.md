@@ -160,7 +160,8 @@ in `scripts/size-budget.ts`, review after H-04):
 ## 2. Data
 - `Team` gains required `hero: string` (an id of `HERO_IDS`) and `colour: number` (0–11, an index into the
   catalogue's 12 colours; distinct per game). Index, not hex: theme-free, easy to validate, art stays in heroes/.
-- `GameState.heroes?: false` — left out = on (like `sound`); saved only when off.
+- `GameState.heroes?: false` — left out = on (like `sound`); saved only when off. **Since H-15 (0.44.0, DECISIONS 2026-12-01):**
+  `GameState.heroes?: true` — left out = off; a new game is off unless this device's last choice was on; "Heroes" on the Teams screen.
 - Actions: `{ type: "setHero"; teamId; hero }` (unknown id or same hero → same state) and
   `{ type: "setHeroes"; value: boolean }`. Colours are not picked by hand in 0.42.0 (Open question 4).
 - Assignment (`game/cast.ts`): a new team gets the least-used hero (ties → catalogue order: wizard, banana-nerd,

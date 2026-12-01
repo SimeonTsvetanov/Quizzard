@@ -5,11 +5,12 @@ import { describe, expect, it } from "vitest";
 import { createEnv } from "../src/env.ts";
 import { createCast } from "../src/hero-cast.ts";
 import type { HeroesApi } from "../src/hero-types.ts";
+import type { GameState } from "../src/game/state.ts";
 import { contextOf } from "../src/views/context.ts";
 import { heroMode, heroesApi, heroesKey, heroesOn } from "../src/views/heroes.ts";
 import { newGame, quizFile } from "./helpers.ts";
 
-const game = newGame();
+const game: GameState = { ...newGame(), heroes: true };
 describe("heroMode and the API", () => {
   const api: HeroesApi = { figure: () => { throw new Error("not drawn here"); }, teams: () => { throw new Error("not drawn here"); }, scene: () => undefined };
   const env = createEnv({ file: quizFile([2, 1]), dispatch: () => undefined, cast: createCast(api) });
@@ -22,7 +23,7 @@ describe("heroMode and the API", () => {
 
   it("gives the API only while the game has the heroes on", () => {
     const on = contextOf(env, game, { canEdit: false, clock: null });
-    const off = contextOf(env, { ...game, heroes: false }, { canEdit: false, clock: null });
+    const off = contextOf(env, newGame(), { canEdit: false, clock: null });
     expect(heroesOn(on)).toBe(true);
     expect(heroesApi(on)).toBe(api);
     expect(heroesOn(off)).toBe(false);
@@ -32,7 +33,7 @@ describe("heroMode and the API", () => {
 
   it("the redraw key part names the setting and whether the heroes are here", () => {
     expect(heroesKey(env, game)).toBe("heroes:on:ready");
-    expect(heroesKey(env, { ...game, heroes: false })).toBe("heroes:off:ready");
+    expect(heroesKey(env, newGame())).toBe("heroes:off:ready");
     expect(heroesKey(createEnv({ file: quizFile([1]), dispatch: () => undefined }), game)).toBe("heroes:on:waiting");
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { type SeedFile, control, openQuizAgain, panel, play, pubNight, root, screen, stage, fixedCast, castName } from "./support/quiz-ux.ts";
+import { type SeedFile, control, openQuizAgain, panel, playWithHeroes as play, pubNight, root, screen, stage, fixedCast, castName, heroesOnFromTitle } from "./support/quiz-ux.ts";
 
 // The walk (owner, 2026-11-24: "check everything on all screens"): on a small phone, a large phone,
 // a tablet, a laptop and a projector every screen of the creator and of the player is visited, every
@@ -11,8 +11,9 @@ import { type SeedFile, control, openQuizAgain, panel, play, pubNight, root, scr
 // hundred tests and a quarter of an hour in a row, and CI splits a file between its shards only this way.
 test.describe.configure({ mode: "parallel" });
 
-// A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast): its teams are "Quizzard", "B1", "Resident" … —
-// read through castName, so a new mascot changes no spec.
+// A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast) and its heroes switched on over the teams
+// (support heroesOnFromTitle; H-15: a new game has them off): its teams are "Quizzard", "B1", "Resident" … — read
+// through castName, so a new mascot changes no spec.
 test.beforeEach(async ({ context }) => { await fixedCast(context); });
 const TEAM_1 = castName(1);
 const TEAM_2 = castName(2);
@@ -118,6 +119,7 @@ async function playAt(page: Page, tile: string | null): Promise<void> {
   await fresh(page, QUIZ);
   await root(page).locator("[data-play-quiz]").click();
   await expect(stage(page)).toBeVisible();
+  await heroesOnFromTitle(page);
   if (tile === null) return;
   await page.keyboard.press("KeyM");
   await page.locator(`[data-dialog="menu"] ${tile}`).first().click();
@@ -169,6 +171,7 @@ async function shootoutAt(page: Page, presses: number, view: string): Promise<vo
   await fresh(page, TIEBREAK_QUIZ);
   await root(page).locator("[data-play-quiz]").click();
   await expect(stage(page)).toBeVisible();
+  await heroesOnFromTitle(page);
   await page.keyboard.press("KeyS");
   for (const cell of ["t1:r1", "t2:r1"]) await page.locator(`[data-cell="${cell}"]`).fill("1");
   await page.keyboard.press("Escape");

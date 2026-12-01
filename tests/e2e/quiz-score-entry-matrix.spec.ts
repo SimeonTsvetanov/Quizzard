@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { firstTeams } from "../../miniapps/quiz/packages/player/src/game/create.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { switchHeroesOn } from "./support/quiz-ux.ts";
 
 // Score entry on every layout (hotfix 0.43.1, DECISIONS 2026-12-01): Moni played the free game (a round without answers)
 // with 8 teams and their heroes' default names on a laptop and saw no team names at all — the table stood in the answers'
@@ -45,7 +46,7 @@ function savedGame(count: number): object {
   return { v: 1, index: 0, step: 0, teams, nextTeam: count + 1, scores, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
 }
 
-/** Puts the quiz and a saved game of `count` teams in place and plays it: the title on the stage. */
+/** Puts the quiz and a saved game of `count` teams in place and plays it, the heroes switched on over the teams (H-15). */
 async function playSaved(page: Page, count: number): Promise<void> {
   await page.goto("./#/quiz");
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
@@ -55,6 +56,9 @@ async function playSaved(page: Page, count: number): Promise<void> {
   await root(page).locator(".quiz-card button").first().click();
   await root(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
+  await page.keyboard.press("Space");
+  await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+  await switchHeroesOn(page); // Moni's game had them on; a game has them off until the host switches them on (H-15)
 }
 
 /**

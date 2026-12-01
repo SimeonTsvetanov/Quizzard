@@ -213,7 +213,7 @@ describe("what the shootout hands its heroes (TIEBREAK-PLAN §6)", () => {
     const revealed = step(marks(levelAt("shootout-answer tb1"), "tb1", { t1: 1990, t2: 2000 }), { type: "reveal" });
     expect(draw(revealed).querySelector(".qp-tie-crown")).toBeNull();
     const withHeroes = { ...env, cast: { ...env.cast, get: (): HeroesApi => heroes } };
-    const context = contextOf(withHeroes, revealed, { canEdit: false, clock: null, isLive: true });
+    const context = contextOf(withHeroes, { ...revealed, heroes: true }, { canEdit: false, clock: null, isLive: true });
     const view = withHeroes.views.get("shootout-answer")?.stage(context).element;
     expect(view?.querySelectorAll(".qp-tie-crown")).toHaveLength(1);
     expect(view?.querySelector('[data-shoot-team="t1"] .qp-shoot-hero > .qp-tie-crown')).not.toBeNull();

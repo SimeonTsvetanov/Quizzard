@@ -2,7 +2,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { watchCsp } from "./support/csp.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
-import { axe, castName, fixedCast } from "./support/quiz-ux.ts";
+import { axe, castName, fixedCast, switchHeroesOn } from "./support/quiz-ux.ts";
 
 // The whole tiebreak (TIEBREAK-PLAN TB-09). The exported one-file quiz, played from disk with the network off and the
 // heroes on: two teams level on first place, the opening's march in the room's window, numbers typed on the host's
@@ -104,6 +104,9 @@ test("the exported file, offline, heroes on: a shootout played to a winner from 
   const host = await context.newPage();
   await host.goto(pathToFileURL(path).href);
   await expect(shown(host)).toHaveAttribute("data-view", "title");
+  await host.keyboard.press("Space");
+  await expect(shown(host)).toHaveAttribute("data-view", "teams-view");
+  await switchHeroesOn(host); // the file's game has them off until the host switches them on over the teams (H-15)
   await expect(shown(host)).toHaveAttribute("data-hero-mode", "end");
   // Teams 1 and 2 level on first place after the one round.
   await setPoints(host, "t1", 2);
@@ -167,7 +170,7 @@ test("the exported file, offline, heroes on: a shootout played to a winner from 
   await context.close();
 });
 
-/** A saved game on the title screen, the heroes on: teams t1… named by `names` with these points in the one round. */
+/** A saved game on the title screen (the heroes switched on by toBoard): teams t1… named by `names` with these points in the one round. */
 function savedGame(names: readonly string[], points: readonly number[]): object {
   const teams = names.map((name, index) => ({ id: `t${String(index + 1)}`, name }));
   const scores = { r1: Object.fromEntries(points.map((value, index) => [`t${String(index + 1)}`, value])) };
@@ -184,6 +187,9 @@ async function toBoard(page: Page, game: object): Promise<void> {
   await root(page).locator(".quiz-card button").first().click();
   await root(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
+  await page.keyboard.press("Space");
+  await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+  await switchHeroesOn(page); // a game has them off until the host switches them on over the teams (H-15)
   await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
   await page.keyboard.press("KeyM");
   await menu(page).locator('[data-jump-screen="board"]').click();

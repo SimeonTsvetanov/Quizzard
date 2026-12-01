@@ -131,8 +131,9 @@ play; JPEG, PNG, GIF, SVG and WebP are listed for all versions of Chrome, Edge, 
 
 - **One file:** the player's code and styles, the quiz as data, each media file embedded and turned back into a
   playable file when the page opens. No network. Strict Content-Security-Policy inside the file.
-- **Flow** (after the reference quiz): title → team names (2–12, default 4; with the heroes on — 0.42.0, DECISIONS
-  2026-11-30 — each new team gets a random hero, the first ones from different families, and its hero's name as its
+- **Flow** (after the reference quiz): title → team names (2–12, default 4, "Team 1" …; the heroes are off for a new game
+  unless the host's last game on this device had them on — 0.44.0, DECISIONS 2026-12-01; with the heroes on — 0.42.0,
+  DECISIONS 2026-11-30 — each team has a random hero, the first ones from different families, and its hero's name as its
   name: "Quizzard", "B1", "Resident" …, numbered "B1 (2)" when taken; a name the host never typed follows a changed
   hero, a typed one stays; a team added while the heroes are off is "Team 5" …) → per round: rules → each question
   (kind renderer: text on top, media below — pictures fit the space with their own shape, audio/video with
@@ -263,7 +264,15 @@ the standings, and more places where heroes show.
   the six families (one banana at most), then the other bananas, then repeats — fewest uses first — in a new colour. Teams may share a
   hero. A team's default name is its hero's name, "B1 (2)" when taken; a name never typed follows a changed hero, a typed one stays.
   An older save gets heroes by team order and keeps its names.
-- **Switch.** `GameState.heroes` — left out = on, saved only when off. Off: no hero anywhere, and an added team is "Team N".
+- **Switch (H-15, 0.44.0).** One setting in two places: "Heroes" at the top of the host's Teams screen (stage and host
+  panel, with the hint "Each team gets a hero on stage.") and "Heroes on stage" in the menu. `GameState.heroes` — `true` =
+  on, left out = off; a new game is off unless this device's last choice was on (`play.heroes` in the app's area,
+  `quizzard-play-heroes` in an exported file's browser; written when the host switches, read when a new game is made).
+  Off: no hero anywhere, the cast is still drawn and kept, and an added team is "Team N". Before the game starts (title
+  and Teams screens) the names follow: on, a "Team N" name becomes its hero's free name; off, a hero's default name
+  becomes "Team N" (its own number when free, else the lowest free one); a typed name stays; on again brings the same
+  cast and names back. In the middle of a game only the stage changes. A game saved before 0.44.0 (where left out
+  meant on) continues with the heroes off.
 - **Where.** Teams (figure beside each name, the host's a button to the picker "Choose a hero"), the board after a round (a stage of
   places 1–5, and every team level with place 5 when it shares a podium place (smaller heroes), beside or above the list), the
   tie (a hero on each level team's card), the final (the award ceremony), and small heads in points entry, the board's rows, the Scores table and the break. Never: title, rules, questions, answers, pyramid, Safe, black screen,
@@ -276,7 +285,7 @@ the standings, and more places where heroes show.
 ### 11.2 Acceptance criteria
 | # | Criterion |
 |---|---|
-| H1 | A new game has 4 teams (`settings.teams`, default 4, which only an imported quiz file or a quiz made with AI (the draft's `teams` field) can change), of different families first, named after their heroes; selecting a hero in the picker changes it and a default name follows; a typed name stays; with 10 and 12 teams every name is unique and every colour distinct. |
+| H1 | A new game has 4 teams (`settings.teams`, default 4, which only an imported quiz file or a quiz made with AI (the draft's `teams` field) can change), of different families first, named after their heroes once the heroes are switched on (H10); selecting a hero in the picker changes it and a default name follows; a typed name stays; with 10 and 12 teams every name is unique and every colour distinct. |
 | H2 | The picker is a labelled group of buttons with `aria-pressed`: arrows move, Enter and Space choose, Esc closes, the focus returns to the hero button; the audience window shows the change. |
 | H3 | After a round the board's scene plays once to its end (every planned operation, nothing skipped), the heroes stand on the places of the standings, the standings are announced once; Next during a scene moves on and leaves no animation running. |
 | H4 | A tie shows a hero on each level team's card; a tiebreak point makes it cheer; Winner crowns it and the others sulk. The final plays the ceremony (cup, confetti, claps; with more than three teams the last place sulks); a shared first place has all its heroes jump with the cup on their block. Teams level on points stand together on their place's block, on the board and on the final's podium; every hero on the board shows its team's points (H-14). |
@@ -285,6 +294,7 @@ the standings, and more places where heroes show.
 | H7 | The exported file plays the heroes offline with no request and no policy violation, and its audience window shows them. |
 | H8 | No part of a scene covers text at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 4, 8 and 12 teams and 40-character names; axe finds no serious problem on the heroes' screens in both themes. |
 | H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 51, measured 50.9 KB gzip in 0.43.0, with the shootout scenes, Stichy and the shared places) and the player template within 87 KB (80 KB until the tiebreak's shootout, 84 until Stichy, DECISIONS 2026-12-01); the first load of Home and of the creator contain no hero code. |
+| H10 | (0.44.0) A new game has the heroes off — "Team 1" … "Team 4", no hero, picker or head — in the app and in the exported file. "Heroes" on the Teams screen (stage and host panel) switches them on: each team its hero, untyped names its hero's; off before the start gives "Team N" back, typed names stay, on again the same cast. The choice is kept over a reload and for this device's next new game; EN and BG (`quiz-heroes-switch.spec.ts`, `test/hero-switch.test.ts`). |
 
 ## 12. Tiebreak questions — the shootout (0.43.0, 2026-12-01)
 

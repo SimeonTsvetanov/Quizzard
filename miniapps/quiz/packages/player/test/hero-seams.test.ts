@@ -68,7 +68,7 @@ function liveStage(env: PlayEnv, isLive = true): Stage {
   return stage;
 }
 
-const first = newGame();
+const first: GameState = { ...newGame(), heroes: true };
 const second = step(first, { type: "next" });
 const third = step(second, { type: "next" });
 
@@ -140,7 +140,7 @@ describe("the heroes in the redraw keys", () => {
     const stage = liveStage(env);
     stage.show(first);
     stage.show(first); // nothing changed: only synced
-    stage.show({ ...first, heroes: false });
+    stage.show(newGame());
     stage.show(first);
     expect(drawings).toHaveLength(3);
     expect(drawings.map(({ arrived }) => arrived)).toEqual([false, false, false]);
@@ -191,7 +191,7 @@ describe("the hero mode mark", () => {
     expect(mode(stage)).toBe("end");
     preview.show(second);
     expect(mode(preview)).toBe("still");
-    stage.show({ ...second, heroes: false });
+    stage.show(step(newGame(), { type: "next" }));
     expect(mode(stage)).toBeNull();
   });
 

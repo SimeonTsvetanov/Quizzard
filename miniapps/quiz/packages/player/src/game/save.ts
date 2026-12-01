@@ -27,8 +27,11 @@ export interface SavedGame {
   readonly sound?: boolean;
   /** The language the host picked; left out = the quiz's own. */
   readonly lang?: string;
-  /** The heroes are off; left out = on (also by games saved before heroes existed). */
-  readonly heroes?: false;
+  /**
+   * The heroes are on; left out = off. Before 0.44.0 this key was `false` for off and left out for on — by default or by
+   * the host's choice, which cannot be told apart — so a game saved then reads as off, once (H-15, DECISIONS 2026-12-01).
+   */
+  readonly heroes?: true;
   /** The tiebreak questions' marks; left out when there are none (also by games saved before them). */
   readonly shootout?: Shootout;
   readonly timer: Timer;
@@ -51,7 +54,7 @@ export function restingTimer(timer: Timer): Timer {
  */
 export function toSaved(state: GameState): SavedGame {
   const { index, step, teams, nextTeam, scores, bonus, winner, auto } = state;
-  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), ...(state.heroes === false ? { heroes: false } : {}), ...(state.shootout === undefined ? {} : { shootout: state.shootout }), timer: restingTimer(state.timer) };
+  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), ...(state.heroes === true ? { heroes: true } : {}), ...(state.shootout === undefined ? {} : { shootout: state.shootout }), timer: restingTimer(state.timer) };
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -140,8 +143,11 @@ export function restore(fresh: GameState, saved: unknown): GameState {
   const index = whole(saved["index"], 0, fresh.screens.length - 1, 0);
   const screen = fresh.screens[index];
   const winner = saved["winner"];
+  // The switch is the saved game's own: a new game's (this device's last choice, H-15) never carries over to it.
+  const base: { -readonly [K in keyof GameState]: GameState[K] } = { ...fresh };
+  delete base.heroes;
   return {
-    ...fresh,
+    ...base,
     index,
     step: whole(saved["step"], 0, screen?.steps ?? 0, 0),
     teams,
@@ -152,7 +158,7 @@ export function restore(fresh: GameState, saved: unknown): GameState {
     auto: saved["auto"] !== false,
     ...(saved["sound"] === true ? { sound: true } : {}),
     ...(typeof saved["lang"] === "string" ? { lang: saved["lang"] } : {}),
-    ...(saved["heroes"] === false ? { heroes: false } : {}),
+    ...(saved["heroes"] === true ? { heroes: true } : {}),
     ...readShootout(saved["shootout"], fresh, teamIds),
     timer: readTimer(saved["timer"], freshTimer(screen?.seconds ?? 0)),
   };

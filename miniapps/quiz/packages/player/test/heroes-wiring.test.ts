@@ -2,7 +2,7 @@
 // The host's switch "Heroes on stage" (ui/menu.ts) and the host's hold on its heroes (ui/heroes-wiring.ts):
 // switching on starts the load at once, the arrival draws the screen again, a failed load is told once and the
 // switch then says it, with the next step, in place of its hint.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { type Mock, afterEach, describe, expect, it, vi } from "vitest";
 import { createEnv } from "../src/env.ts";
 import type { GameAction, GameState } from "../src/game/state.ts";
 import type { Cast } from "../src/hero-cast.ts";
@@ -16,6 +16,8 @@ import { newGame, quizFile } from "./helpers.ts";
 const api: HeroesApi = { figure: () => { throw new Error("not drawn here"); }, teams: () => { throw new Error("not drawn here"); }, scene: () => undefined };
 const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 0); });
 const t = createTranslator("en");
+/** A new game with the heroes switched on (a new game has them off, H-15). */
+const on = (): GameState => ({ ...newGame(), heroes: true });
 afterEach(() => { vi.restoreAllMocks(); });
 
 /** A cast that only records being asked (`want`); `hasFailed` = its load failed. */
@@ -39,31 +41,31 @@ function menuFor(state: GameState, hasFailed = false): { box: HTMLInputElement; 
 }
 
 describe("the menu's switch Heroes on stage", () => {
-  it("is on for a new game, with its name and hint", () => {
+  it("is off for a new game (H-15), with its name and hint", () => {
     const { box } = menuFor(newGame());
-    expect(box.checked).toBe(true);
+    expect(box.checked).toBe(false);
     expect(box.closest(".qp-menu-option")?.textContent).toBe(`${t("menu.heroes")}${t("menu.heroesHint")}`);
   });
 
   it("after a failed load says so and what to do, in place of its hint", () => {
-    const { box } = menuFor(newGame(), true);
+    const { box } = menuFor(on(), true);
     expect(box.checked).toBe(true);
     expect(box.closest(".qp-menu-option")?.textContent).toBe("Heroes on stageHeroes did not load. Reload the page when online.");
   });
 
-  it("switching off dispatches the setting and loads nothing", () => {
-    const { box, want, actions } = menuFor(newGame());
+  it("switching off dispatches the setting with the words of a default name, and loads nothing", () => {
+    const { box, want, actions } = menuFor(on());
     box.click();
-    expect(actions).toEqual([{ type: "setHeroes", value: false }]);
+    expect(actions).toEqual([{ type: "setHeroes", value: false, teamName: "Team {{n}}" }]);
     expect(want).not.toHaveBeenCalled();
   });
 
-  it("switching on asks the host's cast for the heroes and dispatches the setting", () => {
-    const { box, want, actions } = menuFor({ ...newGame(), heroes: false });
+  it("switching on dispatches the setting; the move asks for the heroes (wireHeroes.follow), not the menu", () => {
+    const { box, want, actions } = menuFor(newGame());
     expect(box.checked).toBe(false);
     box.click();
-    expect(want).toHaveBeenCalledTimes(1);
-    expect(actions).toEqual([{ type: "setHeroes", value: true }]);
+    expect(actions).toEqual([{ type: "setHeroes", value: true, teamName: "Team {{n}}" }]);
+    expect(want).not.toHaveBeenCalled();
   });
 });
 
@@ -72,10 +74,10 @@ describe("wireHeroes", () => {
     const load = vi.fn(() => Promise.resolve(api));
     const redraw = vi.fn();
     const wiring = wireHeroes({ source: load, t, shown: () => ({ redraw }) });
-    wiring.follow({ ...newGame(), heroes: false });
+    wiring.follow(newGame());
     await settle();
     expect(load).not.toHaveBeenCalled();
-    wiring.follow(newGame());
+    wiring.follow(on());
     await settle();
     expect(load).toHaveBeenCalledTimes(1);
     expect(redraw).toHaveBeenCalledTimes(1);
@@ -87,7 +89,7 @@ describe("wireHeroes", () => {
     const panel = { redraw: vi.fn() };
     let isPresenting = false;
     const wiring = wireHeroes({ source: () => Promise.resolve(api), t, shown: () => (isPresenting ? panel : stage) });
-    wiring.follow(newGame());
+    wiring.follow(on());
     isPresenting = true;
     await settle();
     expect(panel.redraw).toHaveBeenCalledTimes(1);
@@ -99,10 +101,10 @@ describe("wireHeroes", () => {
     const notify = vi.fn();
     const redraw = vi.fn();
     const wiring = wireHeroes({ source: () => Promise.reject(new Error("offline")), t: createTranslator("bg"), notify, shown: () => ({ redraw }) });
-    wiring.follow(newGame());
-    wiring.follow(newGame());
+    wiring.follow(on());
+    wiring.follow(on());
     await settle();
-    wiring.follow(newGame());
+    wiring.follow(on());
     await settle();
     expect(notify).toHaveBeenCalledTimes(1);
     expect(notify).toHaveBeenCalledWith(createTranslator("bg")("menu.heroesFailed"));
@@ -114,8 +116,48 @@ describe("wireHeroes", () => {
     const redraw = vi.fn();
     const wiring = wireHeroes({ source: () => Promise.resolve(api), t, shown: () => ({ redraw }) });
     wiring.destroy();
-    wiring.follow(newGame());
+    wiring.follow(on());
     await settle();
     expect(redraw).not.toHaveBeenCalled();
+  });
+});
+
+describe("the device's choice of the heroes (H-15)", () => {
+  /** A choice kept in memory, as the app's prefs or the exported page's localStorage keep it. */
+  function memory(value: unknown = null): { load: () => unknown; save: Mock<(next: unknown) => void> } {
+    let kept = value;
+    return { load: () => kept, save: vi.fn((next: unknown) => { kept = next; }) };
+  }
+
+  it("a new game starts with them on only when the device keeps exactly true and the heroes are to be had", () => {
+    const source = (): Promise<HeroesApi> => Promise.resolve(api);
+    const chosen = (choice: Parameters<typeof wireHeroes>[0]["choice"], from: typeof source | undefined = source): boolean => wireHeroes({ source: from, t, shown: () => ({ redraw: () => undefined }), choice }).chosen();
+    expect(chosen(memory(true))).toBe(true);
+    for (const kept of [null, false, "true", 1, {}]) expect(chosen(memory(kept))).toBe(false);
+    expect(chosen(undefined)).toBe(false);
+    expect(wireHeroes({ source: undefined, t, shown: () => ({ redraw: () => undefined }), choice: memory(true) }).chosen()).toBe(false);
+    expect(chosen({ load: () => { throw new Error("no storage"); }, save: () => undefined })).toBe(false);
+  });
+
+  it("keeps a change of the switch, not the game a player starts or goes on with", () => {
+    const choice = memory();
+    const wiring = wireHeroes({ source: () => Promise.resolve(api), t, shown: () => ({ redraw: () => undefined }), choice });
+    wiring.follow(newGame());
+    wiring.follow(newGame());
+    expect(choice.save).not.toHaveBeenCalled();
+    wiring.follow(on());
+    expect(choice.save).toHaveBeenLastCalledWith(true);
+    wiring.follow(on());
+    wiring.follow(newGame());
+    expect(choice.save.mock.calls).toEqual([[true], [false]]);
+    expect(wiring.chosen()).toBe(false);
+  });
+
+  it("a game that goes on with the heroes on keeps nothing until the host switches", () => {
+    const choice = memory(false);
+    const wiring = wireHeroes({ source: () => Promise.resolve(api), t, shown: () => ({ redraw: () => undefined }), choice });
+    wiring.follow(on());
+    expect(choice.save).not.toHaveBeenCalled();
+    expect(() => { wireHeroes({ source: undefined, t, shown: () => ({ redraw: () => undefined }), choice: { load: () => null, save: () => { throw new Error("full"); } } }).follow(newGame()); }).not.toThrow();
   });
 });

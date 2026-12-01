@@ -49,7 +49,7 @@ afterEach(() => {
 
 const file = quizFile([1, 1], 3);
 const env = createEnv({ file, dispatch: () => undefined, cast: createCast(api) });
-const game = newGame([1, 1], 3);
+const game: GameState = { ...newGame([1, 1], 3), heroes: true };
 
 describe("heroHead", () => {
   it("is the team's hero, still, in a head of its own", () => {
@@ -67,7 +67,7 @@ describe("heroHead", () => {
   });
 
   it("is none with the heroes off, not here yet, or for a team that does not exist", () => {
-    expect(heroHead(env, { ...game, heroes: false }, 0)).toBeNull();
+    expect(heroHead(env, newGame([1, 1], 3), 0)).toBeNull();
     expect(heroHead(createEnv({ file, dispatch: () => undefined }), game, 0)).toBeNull();
     expect(heroHead(env, game, 3)).toBeNull();
     expect(heroHead(env, game, -1)).toBeNull();

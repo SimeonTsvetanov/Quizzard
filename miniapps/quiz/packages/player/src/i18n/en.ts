@@ -67,6 +67,8 @@ export const en = {
     name: "Name of team {{n}}",
     add: "Add team",
     remove: "Remove {{name}}",
+    heroes: "Heroes",
+    heroesHint: "Each team gets a hero on stage.",
   },
   round: {
     each: "{{time}} per question",

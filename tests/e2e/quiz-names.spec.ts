@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { switchHeroesOn } from "./support/quiz-ux.ts";
 
 // Long team names (TB-11, DECISIONS 2026-12-01): every default hero name reads in full on every screen of the
 // player that names the teams — the teams list (its fields), score entry, the break's standings, the board and its
@@ -39,7 +40,7 @@ function savedGame(count: number): object {
   return { v: 1, index: 0, step: 0, teams, nextTeam: count + 1, scores, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
 }
 
-/** Puts the quiz and a saved game of `count` ducks in place and plays it: the title on the stage, the heroes here. */
+/** Puts the quiz and a saved game of `count` ducks in place and plays it: the heroes switched on over the teams, here. */
 async function playSaved(page: Page, count: number): Promise<void> {
   await page.goto("./#/quiz");
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
@@ -49,6 +50,9 @@ async function playSaved(page: Page, count: number): Promise<void> {
   await root(page).locator(".quiz-card button").first().click();
   await root(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
+  await page.keyboard.press("Space");
+  await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+  await switchHeroesOn(page); // a game has them off until the host switches them on over the teams (H-15)
   await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
 }
 

@@ -3,10 +3,11 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { putInLibrary } from "./support/quiz-db.ts";
-import { castName, fixedCast } from "./support/quiz-ux.ts";
+import { castName, fixedCast, heroesOnFromTitle } from "./support/quiz-ux.ts";
 
-// A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast): its teams are "Quizzard", "B1", "Resident" … —
-// read through castName, so a new mascot changes no spec.
+// A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast) and its heroes switched on over the teams
+// (support heroesOnFromTitle; H-15: a new game has them off): its teams are "Quizzard", "B1", "Resident" … — read
+// through castName, so a new mascot changes no spec.
 test.beforeEach(async ({ context }) => { await fixedCast(context); });
 const TEAM_1 = castName(1);
 const TEAM_2 = castName(2);
@@ -59,10 +60,12 @@ async function openQuiz(page: Page, file: object = QUIZ): Promise<void> {
   await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
 }
 
+/** Plays a quiz: the heroes switched on over the teams (H-15: a new game has them off), then the title on the stage. */
 async function play(page: Page, file: object = QUIZ): Promise<void> {
   await openQuiz(page, file);
   await root(page).locator("[data-play-quiz]").click();
   await expect(view(page, "title")).toBeVisible();
+  await heroesOnFromTitle(page);
 }
 
 /** Exports the seeded quiz and saves the downloaded page; returns its path. */
@@ -281,10 +284,11 @@ test("AC6: Export to play saves one HTML file that opens from disk with the netw
   expect(html).not.toMatch(/(?:src|href)="https?:/);
   expect(html).toContain('<script type="application/json" id="qp-quiz">');
   // A text-only quiz is the template and a few KB; the heroes' two blocks are held to their own budget (DECISIONS 2026-11-30).
-  // 400,000 until the tiebreak's shootout (DECISIONS 2026-12-01, TB-07: 414,268 measured); 420,000 until H-14 (420,126 measured).
+  // 400,000 until the tiebreak's shootout (DECISIONS 2026-12-01, TB-07: 414,268 measured); 420,000 until H-14 (420,126 measured);
+  // 423,000 until the heroes' switch on Teams (H-15, DECISIONS 2026-12-01: 422,983 → 425,352 measured).
   const heroes = /<style id="qp-heroes-style">[\s\S]*?<\/style>|<script id="qp-heroes">[\s\S]*?<\/script>/g;
   expect(html.match(heroes)).toHaveLength(2);
-  expect(html.replace(heroes, "").length).toBeLessThan(423_000);
+  expect(html.replace(heroes, "").length).toBeLessThan(426_000);
 
   const { context, watch } = await offlineContext(browser);
   const file = await context.newPage();
@@ -303,6 +307,8 @@ test("AC6: Export to play saves one HTML file that opens from disk with the netw
     return [document.fonts.check('700 40px "Unbounded"'), document.fonts.check('600 40px "Manrope"'), [...document.fonts].every((font) => font.status !== "error")];
   })).toEqual([true, true, true]);
 
+  // The heroes switched on over the teams (H-15: the file's new game has them off), back on the title.
+  await heroesOnFromTitle(file);
   // A round, with the keys of the reference quiz.
   await next(file, 3);
   await expect(stage(file).locator(".quiz-slide-prompt")).toHaveText("Which river flows through Paris?");

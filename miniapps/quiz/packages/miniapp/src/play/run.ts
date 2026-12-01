@@ -9,7 +9,7 @@ import { type MediaEntry, type Quiz, toFile, usedMedia } from "@simeonts/quizzar
 import { createPlayer, openAudienceWindow } from "@simeonts/quizzard-quiz-player";
 import { AUDIENCE_PARAM } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
-import { gameStorage } from "../storage/game.ts";
+import { gameStorage, heroesChoice } from "../storage/game.ts";
 
 /**
  * Starts the player.
@@ -28,6 +28,7 @@ export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], ro
     root,
     file: toFile(quiz, usedMedia(quiz, media)),
     storage: gameStorage(storage.prefs, quiz.id),
+    heroesChoice: heroesChoice(storage.prefs),
     mediaUrl: app.media.url,
     openAudience: () => openAudienceWindow(`${location.href.split("#")[0] ?? ""}#/quiz?${AUDIENCE_PARAM}=1`),
     onExit: exit,

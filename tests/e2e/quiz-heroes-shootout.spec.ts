@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { switchHeroesOn } from "./support/quiz-ux.ts";
 
 // Heroes in the shootout (TIEBREAK-PLAN §6, TB-08). The opening: the level teams' heroes squeezed on a gold block "1",
 // then one by one they walk to their marks on a chalk line (`data-scene` run → done); a first draw shows them on the
@@ -34,14 +35,17 @@ const QUIZ = {
 };
 
 /** A saved game on the title screen: teams t1… named by `names` with these points in the one round. */
-function savedGame(names: readonly string[], points: readonly number[], heroes = true): object {
+function savedGame(names: readonly string[], points: readonly number[]): object {
   const teams = names.map((name, index) => ({ id: `t${String(index + 1)}`, name }));
   const scores = { r1: Object.fromEntries(points.map((value, index) => [`t${String(index + 1)}`, value])) };
-  return { v: 1, index: 0, step: 0, teams, nextTeam: teams.length + 1, scores, bonus: {}, winner: null, auto: false, ...(heroes ? {} : { heroes: false }), timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
+  return { v: 1, index: 0, step: 0, teams, nextTeam: teams.length + 1, scores, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
 }
 
-/** Puts the quiz and its saved game in place, plays it (the heroes here) and goes to the leaderboard after the last round. */
-async function toBoard(page: Page, game: object): Promise<void> {
+/**
+ * Puts the quiz and its saved game in place, plays it — the heroes switched on over the teams (H-15: a game has them
+ * off until then), unless `heroes` is false — and goes to the leaderboard after the last round.
+ */
+async function toBoard(page: Page, game: object, heroes = true): Promise<void> {
   await page.goto("./#/quiz");
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
   await putInLibrary(page, [QUIZ]);
@@ -50,7 +54,12 @@ async function toBoard(page: Page, game: object): Promise<void> {
   await root(page).locator(".quiz-card button").first().click();
   await root(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
-  if (!JSON.stringify(game).includes('"heroes":false')) await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
+  if (heroes) {
+    await page.keyboard.press("Space");
+    await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+    await switchHeroesOn(page);
+    await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
+  }
   await page.keyboard.press("KeyM");
   await menu(page).locator('[data-jump-screen="board"]').last().click();
   await expect(shown(page)).toHaveAttribute("data-view", "board");
@@ -153,7 +162,7 @@ test("an answer in numbers: at the reveal the scorers cheer and the one knocked 
 });
 
 test("right and wrong marks: a miss sulks, the winner's crown; the heroes off draw no heroes' element", async ({ page }) => {
-  await toBoard(page, savedGame(["Owls", "Foxes"], [5, 5], false));
+  await toBoard(page, savedGame(["Owls", "Foxes"], [5, 5]), false);
   await next(page, 3);
   const answer = stage(page).locator('[data-view="shootout-answer"]');
   await guess(answer, "t1", "1989");

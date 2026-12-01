@@ -8,7 +8,7 @@ import { AUDIENCE_PARAM, ROUTE_KEY, readRoute, type Route } from "../src/app/rou
 import type { MiniAppContext } from "../src/contract.ts";
 import { kindUis } from "../src/kinds-ui/index.ts";
 import { meta } from "../src/meta.ts";
-import { gameKey, gameStorage, takeGame } from "../src/storage/game.ts";
+import { HEROES_CHOICE_KEY, gameKey, gameStorage, heroesChoice, takeGame } from "../src/storage/game.ts";
 import { answerUi, kindUi } from "../src/ui-registry.ts";
 
 /** The host's preferences over a plain map, as the shell gives them: keys relative to the area. */
@@ -75,6 +75,16 @@ describe("the game of a quiz in the app", () => {
     expect([...data.keys()]).toEqual(["game.quiz-1"]);
   });
 
+  it("the host's last choice of the heroes (H-15) is one value for every quiz, under a key no quiz's game can have", () => {
+    const { prefs, data } = fakePrefs();
+    const choice = heroesChoice(prefs);
+    expect(choice.load()).toBeNull();
+    choice.save(true);
+    expect(heroesChoice(prefs).load()).toBe(true);
+    expect([...data.keys()]).toEqual([HEROES_CHOICE_KEY]);
+    expect(HEROES_CHOICE_KEY.startsWith("game.")).toBe(false);
+  });
+
   it("its key is always one the host accepts (letters, digits, inner - _ . and at most 64): a UUID as it is, anything else hashed", () => {
     const hostAccepts = (key: string): boolean => key.length <= 64 && /^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$/.test(key);
     const uuid = "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b";
@@ -123,5 +133,8 @@ describe("Help names the player's own buttons as the player shows them", () => {
     const player = { en: (await import("../../player/src/i18n/en.ts")).en, bg: (await import("../../player/src/i18n/bg.ts")).bg };
     for (const label of [player.en.control.audience, player.en.control.scores, player.en.menu.restart]) expect(JSON.stringify(help.en)).toContain(`“${label}”`);
     for (const label of [player.bg.control.audience, player.bg.control.scores, player.bg.menu.restart]) expect(JSON.stringify(help.bg)).toContain(`„${label}“`);
+    // The heroes' switch on the Teams screen and in the menu (H-15).
+    for (const label of [player.en.teams.heroes, player.en.menu.heroes]) expect(JSON.stringify(help.en)).toContain(`“${label}”`);
+    for (const label of [player.bg.teams.heroes, player.bg.menu.heroes]) expect(JSON.stringify(help.bg)).toContain(`„${label}“`);
   });
 });

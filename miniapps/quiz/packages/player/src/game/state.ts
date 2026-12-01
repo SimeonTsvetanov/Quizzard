@@ -124,8 +124,12 @@ export interface GameState {
   readonly sound?: boolean;
   /** The language the host picked for this game ("en", "bg"); left out = the quiz's own. */
   readonly lang?: string;
-  /** The heroes are off; left out = on (the host switches them off in the menu). */
-  readonly heroes?: false;
+  /**
+   * The heroes are on; left out = off (H-15, 0.44.0: a new game starts with them off unless the host switched them on for
+   * the last one on this device — the Teams screen's switch or the menu's). Before 0.44.0 the key meant the opposite
+   * (`false` = off, left out = on), so a game saved then reads as off: game/save.ts.
+   */
+  readonly heroes?: true;
   readonly timer: Timer;
   /** The picture or clip of the screen on show; at rest on every new screen. */
   readonly media: Playback;
@@ -171,8 +175,12 @@ export type GameAction =
   | { readonly type: "setSound"; readonly value: boolean }
   /** The host picks a team's hero; an id that is not a hero changes nothing. */
   | { readonly type: "setHero"; readonly teamId: string; readonly hero: string }
-  /** The heroes on or off. */
-  | { readonly type: "setHeroes"; readonly value: boolean }
+  /**
+   * The heroes on or off. Before the game starts (the title and Teams screens) the teams' default names follow:
+   * `teamName` is the words of a default name with `{{n}}` for its number ("Team {{n}}"), in the stage's language;
+   * left out = English (game/heroes-step.ts).
+   */
+  | { readonly type: "setHeroes"; readonly value: boolean; readonly teamName?: string }
   /** The host picks the language of the stage; the player starts again in it, where the game is (play.ts). */
   | { readonly type: "setLang"; readonly lang: string }
   /** The question's picture or clip: play, pause, restart, zoom (a picture, a video) — and what the playing window reports. */

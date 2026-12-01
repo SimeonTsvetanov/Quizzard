@@ -314,26 +314,26 @@ describe("heroes", () => {
     expect(castOf(game.teams)).toEqual(["wizard 0", "wizard 1", "banana-grump 2"]);
   });
 
-  it("setHeroes: off is kept as false, on leaves it out (left out = on); the same value changes nothing", () => {
+  it("setHeroes (H-15): a new game has them off (left out); on is kept as true, off leaves it out; the same value changes nothing", () => {
     const game = newGame([1]);
     expect(game.heroes).toBeUndefined();
-    expect(step(game, { type: "setHeroes", value: true })).toBe(game);
-    const off = step(game, { type: "setHeroes", value: false });
-    expect(off.heroes).toBe(false);
-    expect(step(off, { type: "setHeroes", value: false })).toBe(off);
-    const on = step(off, { type: "setHeroes", value: true });
-    expect("heroes" in on).toBe(false);
-    expect(on).toEqual(game);
+    expect(step(game, { type: "setHeroes", value: false })).toBe(game);
+    const on = step(game, { type: "setHeroes", value: true });
+    expect(on.heroes).toBe(true);
+    expect(step(on, { type: "setHeroes", value: true })).toBe(on);
+    const off = step(on, { type: "setHeroes", value: false });
+    expect("heroes" in off).toBe(false);
+    expect(off).toEqual(game);
   });
 
   it("setHeroes without a boolean value (a malformed action from the audience's window) changes nothing", () => {
     const game = newGame([1]);
-    const off = step(game, { type: "setHeroes", value: false });
+    const on = step(game, { type: "setHeroes", value: true });
     for (const value of [undefined, null, 0, 1, "", "false", "true"]) {
       // Built as the wire delivers it: the channel checks only that `type` is a string.
       const action: unknown = value === undefined ? { type: "setHeroes" } : { type: "setHeroes", value };
       expect(step(game, action as GameAction), String(value)).toBe(game);
-      expect(step(off, action as GameAction), String(value)).toBe(off);
+      expect(step(on, action as GameAction), String(value)).toBe(on);
     }
   });
 
@@ -359,10 +359,10 @@ describe("heroes", () => {
   });
 
   it("restart keeps every team's hero and colour and the heroes switch", () => {
-    const played = play(newGame([1]), { type: "setHero", teamId: "t3", hero: "alien" }, { type: "setHeroes", value: false }, { type: "setScore", roundId: "r1", teamId: "t1", value: 2 });
+    const played = play(newGame([1]), { type: "setHeroes", value: true }, { type: "setHero", teamId: "t3", hero: "alien" }, { type: "setScore", roundId: "r1", teamId: "t1", value: 2 });
     const again = step(played, { type: "restart" });
     expect(again.teams).toBe(played.teams);
-    expect(again.heroes).toBe(false);
+    expect(again.heroes).toBe(true);
   });
 });
 

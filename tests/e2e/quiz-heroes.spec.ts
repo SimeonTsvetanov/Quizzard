@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
-import { axe, fixedCast } from "./support/quiz-ux.ts";
+import { axe, fixedCast, switchHeroesOn } from "./support/quiz-ux.ts";
 import { MASCOTS, isHeroId } from "../../miniapps/quiz/packages/player/src/mascots.ts";
 
 // Heroes on stage (docs/quiz-creator/HEROES-PLAN.md): the main side's seams and the menu switch (H-06).
@@ -8,7 +8,8 @@ import { MASCOTS, isHeroId } from "../../miniapps/quiz/packages/player/src/masco
 // `play` = the stage arrived from another screen (its scene plays once), `end` = a first draw or a redraw
 // (no scene), `still` = a preview. The teams screen and the hero picker (H-07): each hero stands in place of
 // its team's number badge, the host's is a button that opens the picker. The whole feature (H-11): no serious
-// accessibility problem on the heroes' screens, in both themes.
+// accessibility problem on the heroes' screens, in both themes. A new game has the heroes off (H-15): each test
+// switches them on with the host's switch "Heroes" over the teams (support/quiz-ux.ts switchHeroesOn).
 const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
 const stage = (page: Page) => page.locator('.qp-stage[data-stage="live"]');
 const shown = (page: Page) => stage(page).locator(".qp-view");
@@ -52,22 +53,25 @@ async function play(page: Page, game?: object, { quiz = QUIZ, random = false }: 
 
 test("presenter mode: the audience window opened mid-game shows the end state, the host's scene ends, and closing the window does not replay it", async ({ page, context }) => {
   await play(page);
-  // The heroes' chunk arrives after the first draw: the title is drawn again, in its end state.
-  await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+  await switchHeroesOn(page);
+  // The heroes' chunk arrives after the switch: the teams are drawn again, in their end state.
+  await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
+  await page.keyboard.press("Space");
+  await expect(shown(page)).toHaveAttribute("data-view", "rules");
   await expect(shown(page)).toHaveAttribute("data-hero-mode", "play");
   const opened = context.waitForEvent("page");
   await page.keyboard.press("KeyM");
   await menu(page).locator('[data-menu="audience"]').click();
   const audience = await opened;
-  await expect(shown(audience)).toHaveAttribute("data-view", "teams-view");
+  await expect(shown(audience)).toHaveAttribute("data-view", "rules");
   await expect(shown(audience)).toHaveAttribute("data-hero-mode", "end"); // opened mid-game: a first draw
   await expect(shown(page)).toHaveAttribute("data-hero-mode", "end"); // the host's hidden stage stopped its scene
   await expect(panel(page).locator('[data-card="now"] .qp-view')).toHaveAttribute("data-hero-mode", "still");
   // A move while presenting plays in the room's window.
   await panel(page).locator('[data-control="next"]').click();
-  await expect(shown(audience)).not.toHaveAttribute("data-view", "teams-view");
+  await expect(shown(audience)).not.toHaveAttribute("data-view", "rules");
   await expect(shown(audience)).toHaveAttribute("data-hero-mode", "play");
   const now = await shown(audience).getAttribute("data-view");
   await audience.close();
@@ -76,19 +80,20 @@ test("presenter mode: the audience window opened mid-game shows the end state, t
   await expect(shown(page)).toHaveAttribute("data-hero-mode", "end"); // back on the host's stage: no replay
 });
 
-test("Heroes on stage in the menu: off leaves no hero anywhere and is kept over a reload; on brings them back", async ({ page }) => {
+test("Heroes on stage in the menu: the Teams screen's setting; off leaves no hero anywhere and is kept over a reload; on brings them back", async ({ page }) => {
   await play(page);
+  await page.keyboard.press("Space");
+  await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+  await switchHeroesOn(page);
   await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
   await page.keyboard.press("KeyM");
   const box = menu(page).getByRole("checkbox", { name: "Heroes on stage" });
-  await expect(box).toBeChecked(); // on by default
+  await expect(box).toBeChecked(); // the one setting: on since the Teams screen's switch
   await expect(menu(page)).toContainText("Each team has a hero that acts out the standings and the award ceremony.");
   await box.uncheck();
   await page.keyboard.press("Escape");
   await expect(anyHero(page)).toHaveCount(0);
-  await page.keyboard.press("Space");
-  await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
-  await expect(anyHero(page)).toHaveCount(0);
+  await expect(shown(page).locator("input[data-heroes-switch]")).not.toBeChecked();
   await page.reload();
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
   await expect(anyHero(page)).toHaveCount(0);
@@ -108,11 +113,12 @@ const fieldValues = (scope: Locator) => scope.locator("[data-team-name]").evalua
 /** The `<hero>:<colour>` each slot of a teams list shows. */
 const heroKeys = (scope: Locator) => scope.locator(".qh-slot").evaluateAll((slots) => slots.map((slot) => slot.getAttribute("data-qh-key")));
 
-/** Plays on to the teams screen, its heroes drawn. */
+/** Plays on to the teams screen and switches the heroes on there: its heroes drawn. */
 async function toTeams(page: Page): Promise<void> {
   await play(page);
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+  await switchHeroesOn(page);
   await expect(heroButtons(shown(page))).toHaveCount(3);
 }
 
@@ -208,6 +214,7 @@ test("Teams screen with the heroes off: a team added is \"Team 4\", not a hero's
   await menu(page).locator("input[data-heroes]").click();
   await page.keyboard.press("Escape");
   await expect(heroButtons(shown(page))).toHaveCount(0);
+  await expect.poll(() => fieldValues(shown(page))).toEqual(["Team 1", "Team 2", "Team 3"]); // before the start: the names follow (H-15)
   await shown(page).locator("[data-add-team]").click();
   await expect(shown(page).locator("[data-team-name]")).toHaveCount(4);
   await expect(shown(page).locator("[data-team-name]").nth(3)).toHaveValue("Team 4");
@@ -216,6 +223,7 @@ test("Teams screen with the heroes off: a team added is \"Team 4\", not a hero's
 test("presenter mode with the real random cast: the room's window shows the host's cast and names, drawn once", async ({ page, context }) => {
   await play(page, undefined, { random: true });
   await page.keyboard.press("Space");
+  await switchHeroesOn(page);
   await expect(heroButtons(shown(page))).toHaveCount(3);
   const opened = context.waitForEvent("page");
   await page.keyboard.press("KeyM");
@@ -236,6 +244,7 @@ test("a new game: four teams named after random heroes of four families; a new h
   await play(page, undefined, { quiz: FOUR, random: true });
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+  await switchHeroesOn(page);
   await expect(heroButtons(shown(page))).toHaveCount(4);
   const heroes = (await heroKeys(shown(page))).map((key) => key?.split(":")[0]);
   const cast = heroes.map((hero) => MASCOTS.find((mascot) => mascot.id === hero));
@@ -315,6 +324,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await play(page, savedGame(["Owls", "Foxes", "Bears"], [3, 3, 1]));
     await page.keyboard.press("Space");
     await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+    await switchHeroesOn(page);
     await expect(heroButtons(shown(page))).toHaveCount(3);
     await axe(page, "teams");
     await heroButtons(shown(page)).first().focus();

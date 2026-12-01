@@ -35,7 +35,7 @@ const anyAction: fc.Arbitrary<GameAction> = fc.oneof(
   fc.record({ type: fc.constant("pickWinner" as const), teamId: fc.option(teamId, { nil: null }) }),
   fc.record({ type: fc.constant("setAuto" as const), value: fc.boolean() }),
   fc.record({ type: fc.constant("setHero" as const), teamId, hero: fc.oneof(fc.constantFrom(...HERO_IDS), fc.string({ maxLength: 12 })) }),
-  fc.record({ type: fc.constant("setHeroes" as const), value: fc.boolean() }),
+  fc.record({ type: fc.constant("setHeroes" as const), value: fc.boolean(), teamName: fc.constantFrom("Team {{n}}", "Отбор {{n}}", "", "{{n}}") }, { requiredKeys: ["type", "value"] }),
   // Tiebreak marks: questions of the shootout and others, numbers wild or not, right/wrong, clearing.
   { weight: 4, arbitrary: fc.record({ type: fc.constant("shootMark" as const), questionId: fc.constantFrom("tb1", "tb2", "tb3", "q1.1", "nope"), teamId, value: fc.oneof(fc.integer({ min: -5, max: 30 }), fc.double(), fc.boolean(), fc.constant(null)) }) },
   fc.record({ type: fc.constant("shootSkip" as const), value: fc.boolean() }),
@@ -68,7 +68,7 @@ function assertSound(state: GameState): void {
   // Every team has a hero and a colour of its own.
   expect(state.teams.every((team) => isHeroId(team.hero) && isTeamColour(team.colour))).toBe(true);
   expect(new Set(state.teams.map((team) => team.colour)).size).toBe(state.teams.length);
-  expect([undefined, false]).toContain(state.heroes);
+  expect([undefined, true]).toContain(state.heroes);
   expect(state.timer.totalMs).toBe((screen?.seconds ?? 0) * 1000);
   expect(state.timer.leftMs).toBeGreaterThanOrEqual(0);
   expect(state.timer.leftMs).toBeLessThanOrEqual(state.timer.totalMs);

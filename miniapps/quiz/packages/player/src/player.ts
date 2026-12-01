@@ -97,6 +97,7 @@ function move(session: Session, action: GameAction): void {
   session.state = next;
   if (isMove || performance.now() - session.lastSave >= SAVE_EVERY_MS) save(session);
   session.presenter?.channel.send({ kind: "state", state: next });
+  session.heroes.follow(next);
   draw(session);
   if (next.lang !== before.lang && next.lang !== undefined) session.options.onLang?.(next.lang);
 }
@@ -202,9 +203,9 @@ function createSession(options: InnerOptions): Session {
     toggleAudience: () => { if (session.presenter) stopPresenting(session); else startPresenting(session); },
     exit: options.onExit ?? null,
   };
-  const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, shown: () => session.presenter?.panel ?? session.stage });
+  const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, shown: () => session.presenter?.panel ?? session.stage, choice: options.heroesChoice });
   const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, random: options.random, openDialog: (...dialog) => { toggleDialog(session, ...dialog); } });
-  const fresh = createGame(file, { teamName: (n) => t("teamName", { n }), random: options.heroes === undefined ? undefined : env.random });
+  const fresh = createGame(file, { teamName: (n) => t("teamName", { n }), random: options.heroes === undefined ? undefined : env.random, heroes: heroes.chosen() });
   const dispatch = guarded({ root, env, undo, getState: () => session.state, move: (action) => { move(session, action); }, replace: (state) => { replace(session, state); } });
   const session: Session = {
     options, t, env, commands, undo,

@@ -2,10 +2,11 @@
 // shape by the creator, filled in, and played to the end with their pictures and the Safe's bonus.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { type SeedFile, openQuiz, play, pubNight, root, stage, stored, view, unfinishedNight, fixedCast, castName } from "./support/quiz-ux.ts";
+import { type SeedFile, openQuiz, playWithHeroes as play, pubNight, root, stage, stored, view, unfinishedNight, fixedCast, castName } from "./support/quiz-ux.ts";
 
-// A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast): its teams are "Quizzard", "B1", "Resident" … —
-// read through castName, so a new mascot changes no spec.
+// A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast) and its heroes switched on over the teams
+// (support heroesOnFromTitle; H-15: a new game has them off): its teams are "Quizzard", "B1", "Resident" … — read
+// through castName, so a new mascot changes no spec.
 test.beforeEach(async ({ context }) => { await fixedCast(context); });
 const TEAM_1 = castName(1);
 

@@ -10,8 +10,8 @@ import { heroTeamName, isHeroName } from "../src/game/team-names.ts";
 import { HERO_IDS } from "../src/mascots.ts";
 import { deepFreeze, quizFile } from "./helpers.ts";
 
-/** A frozen new game of `count` teams whose cast is the draw's first candidates: Quizzard, B1, Resident, Farty … */
-const heroGame = (count = 4): GameState => deepFreeze(createGame(quizFile([1], count), { teamName: (n) => `Team ${String(n)}`, random: () => 0 }));
+/** A frozen new game of `count` teams, the heroes on, whose cast is the draw's first candidates: Quizzard, B1, Resident, Farty … */
+const heroGame = (count = 4): GameState => deepFreeze(createGame(quizFile([1], count), { teamName: (n) => `Team ${String(n)}`, random: () => 0, heroes: true }));
 
 const names = (state: GameState): string[] => state.teams.map((team) => team.name);
 

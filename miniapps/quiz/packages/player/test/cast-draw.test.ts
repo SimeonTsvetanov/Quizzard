@@ -85,8 +85,8 @@ describe("drawHero", () => {
 });
 
 describe("a new game with a random cast", () => {
-  /** The teams of a new game of `count` teams with `random`. */
-  const teamsOf = (count: number, random: Random): readonly Team[] => createGame(quizFile([1], count), { teamName: (n) => `Team ${String(n)}`, random }).teams;
+  /** The teams of a new game of `count` teams with `random`, the heroes on (the host's last choice, H-15). */
+  const teamsOf = (count: number, random: Random): readonly Team[] => createGame(quizFile([1], count), { teamName: (n) => `Team ${String(n)}`, random, heroes: true }).teams;
 
   it("names four teams after their heroes, four different families, four colours", () => {
     fc.assert(fc.property(draws, (numbers) => {
@@ -117,8 +117,19 @@ describe("a new game with a random cast", () => {
     expect(firstTeams(3, (n) => `Team ${String(n)}`).map((team) => `${team.name} ${team.hero}`)).toEqual(["Team 1 wizard", "Team 2 banana-nerd", "Team 3 banana-grump"]);
   });
 
+  it("with the heroes off (a new game's default, H-15) draws the same cast and names the teams \"Team 1\" …", () => {
+    fc.assert(fc.property(draws, (numbers) => {
+      const off = createGame(quizFile([1], 4), { teamName: (n) => `Team ${String(n)}`, random: sequence(numbers) });
+      const on = createGame(quizFile([1], 4), { teamName: (n) => `Team ${String(n)}`, random: sequence(numbers), heroes: true });
+      expect(off.heroes).toBeUndefined();
+      expect(on.heroes).toBe(true);
+      expect(off.teams.map((team) => team.name)).toEqual(["Team 1", "Team 2", "Team 3", "Team 4"]);
+      expect(off.teams.map(({ hero, colour }) => ({ hero, colour }))).toEqual(on.teams.map(({ hero, colour }) => ({ hero, colour })));
+    }));
+  });
+
   it("survives a save and a reload with its heroes and names", () => {
-    const fresh = createGame(quizFile([1], 4), { teamName: (n) => `Team ${String(n)}`, random: sequence([0.9, 0.1, 0.5, 0.3]) });
+    const fresh = createGame(quizFile([1], 4), { teamName: (n) => `Team ${String(n)}`, random: sequence([0.9, 0.1, 0.5, 0.3]), heroes: true });
     const other = createGame(quizFile([1], 4), { teamName: (n) => `Team ${String(n)}`, random: () => 0 });
     const reloaded = restore(other, JSON.parse(JSON.stringify(toSaved(fresh))));
     expect(reloaded.teams).toEqual(fresh.teams);

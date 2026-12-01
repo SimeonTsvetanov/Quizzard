@@ -79,18 +79,43 @@ describe("the saved game", () => {
     expect(restore(fresh, saved).teams[0]?.name).toHaveLength(40);
   });
 
-  it("keeps the teams' heroes and colours, and the heroes switch when it is off (left out = on)", () => {
+  it("keeps the teams' heroes and colours, and the heroes switch when it is on (left out = off, H-15)", () => {
     const fresh = newGame([1]);
-    const played = play(fresh, { type: "setHero", teamId: "t2", hero: "duck" }, { type: "setHeroes", value: false });
-    expect(toSaved(played).heroes).toBe(false);
+    const played = play(fresh, { type: "setHeroes", value: true }, { type: "setHero", teamId: "t2", hero: "duck" });
+    expect(toSaved(played).heroes).toBe(true);
     expect(restore(fresh, stored(played))).toEqual(played);
     expect("heroes" in toSaved(fresh)).toBe(false);
     expect(restore(fresh, stored(fresh)).heroes).toBeUndefined();
   });
 
-  it("reads the switch only when it is exactly false", () => {
+  it("reads the switch as on only when it is exactly true", () => {
     const fresh = newGame([1]);
-    for (const heroes of [true, "false", 0, null]) expect(restore(fresh, { ...toSaved(fresh), heroes }).heroes).toBeUndefined();
+    for (const heroes of [false, "true", 1, null, {}]) expect(restore(fresh, { ...toSaved(fresh), heroes }).heroes).toBeUndefined();
+    expect(restore(fresh, { ...toSaved(fresh), heroes: true }).heroes).toBe(true);
+  });
+
+  it("a saved game keeps its own switch: a new game's (this device's last choice) never carries over to it", () => {
+    const off = newGame([1]);
+    const on: GameState = { ...off, heroes: true };
+    expect(restore(on, stored(off)).heroes).toBeUndefined();
+    expect(restore(off, stored(on)).heroes).toBe(true);
+    expect(restore(on, null)).toBe(on); // no saved game: the new one, as the device chose
+  });
+
+  it("migrates a game saved before 0.44.0 honestly (H-15): its heroes read as off, once — left out then meant on, by default or by choice", () => {
+    const fresh = newGame([1]);
+    // 0.42–0.43 saved a game with the heroes on (the default, or switched back on) without the key, one with them off as `false`.
+    const withHeroes = { ...toSaved(fresh), teams: fresh.teams.map((team) => ({ ...team, name: team.hero === "wizard" ? "Quizzard" : team.name })) };
+    const offThen = { ...withHeroes, heroes: false };
+    for (const old of [withHeroes, offThen]) {
+      const game = restore(fresh, JSON.parse(JSON.stringify(old)));
+      expect(game.heroes).toBeUndefined();
+      // Only the switch changes: the names and the cast stay as they were saved (switching on again shows them).
+      expect(game.teams).toEqual(withHeroes.teams);
+      // Saved again in the new meaning: off stays off over the next reload, and a host's "on" now sticks.
+      expect("heroes" in toSaved(game)).toBe(false);
+      expect(restore(fresh, stored(step(game, { type: "setHeroes", value: true }))).heroes).toBe(true);
+    }
   });
 
   it("a game saved before heroes existed gets them by team order: team i → hero i % 8, colour i", () => {

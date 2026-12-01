@@ -5,7 +5,7 @@ import { heroTeamName } from "../game/team-names.ts";
 import type { TeamsHeroes } from "../hero-types.ts";
 import { h } from "../render/h.ts";
 import type { DrawnView, ViewContext, ViewEntry } from "./context.ts";
-import { heroMode, heroesApi, heroesOn } from "./heroes.ts";
+import { heroMode, heroesApi, heroesOn, heroesShown } from "./heroes.ts";
 import { fitName } from "./name-fit.ts";
 import { heading, pillButton, roundButton, teamDigest, viewRoot } from "./parts.ts";
 
@@ -69,6 +69,26 @@ function newTeam(context: ViewContext, teams: GameState["teams"]): GameAction {
   return { type: "addTeam", name, hero };
 }
 
+/**
+ * The host's switch "Heroes" over the teams (H-15, DECISIONS 2026-12-01): the menu's "Heroes on stage" — one setting,
+ * kept on this device for the next new game. Before the game starts the default names follow it (game/heroes-step.ts).
+ */
+function heroesSwitch({ env, state }: ViewContext): HTMLElement {
+  const box = h("input", { type: "checkbox", class: "qp-switch-box", "data-heroes-switch": "", "data-focus": "heroes-switch" });
+  box.checked = heroesShown(state);
+  const label = h("label", { class: "qp-switch" }, box, h("span", {}, env.t("teams.heroes")));
+  // Switched with the mouse or a finger, it lets the focus go (as the stage's buttons do): Space is "next" again.
+  let isPointer = false;
+  label.addEventListener("pointerdown", () => { isPointer = true; });
+  box.addEventListener("keydown", () => { isPointer = false; });
+  box.addEventListener("change", () => {
+    if (isPointer) box.blur();
+    isPointer = false;
+    env.dispatch({ type: "setHeroes", value: box.checked, teamName: env.t("teamName") });
+  });
+  return h("div", { class: "qp-teams-heroes" }, label, h("span", { class: "qp-teams-heroes-hint" }, env.t("teams.heroesHint")));
+}
+
 /** The list of teams and, for the host, "Add team"; with the heroes on, the hint under it says how to change one. */
 function teamList(context: ViewContext, isEditable: boolean): DrawnView & { readonly hint: string } {
   const { env, state } = context;
@@ -98,9 +118,15 @@ export const teamsView: ViewEntry = {
   stage: (context) => {
     const { env, canEdit } = context;
     const list = teamList(context, canEdit);
-    const root = viewRoot("teams-view", heading(env.t("teams.title")), list.element);
+    // The host's switch under the heading (beside it on a low wide screen, views.css), not over the list.
+    const top = canEdit ? h("div", { class: "qp-teams-top" }, heading(env.t("teams.title")), heroesSwitch(context)) : heading(env.t("teams.title"));
+    const root = viewRoot("teams-view", top, list.element);
     if (canEdit) root.append(h("p", { class: "qp-hint" }, env.t("teams.hint", { min: MIN_TEAMS, max: MAX_TEAMS }) + list.hint));
     return { ...list, element: root };
   },
-  panel: (context) => teamList(context, true),
+  panel: (context) => {
+    const list = teamList(context, true);
+    list.element.prepend(heroesSwitch(context));
+    return list;
+  },
 };

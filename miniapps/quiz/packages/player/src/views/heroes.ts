@@ -13,11 +13,11 @@ import type { PlayEnv, ViewContext } from "./context.ts";
 export type { HeroMode } from "../hero-types.ts";
 
 /**
- * Returns whether a game shows heroes (left out = on, unlike `sound`, where left out = off).
+ * Returns whether a game shows heroes (left out = off, like `sound`; H-15).
  * @param state - the game
  */
 export function heroesShown(state: GameState): boolean {
-  return state.heroes !== false;
+  return state.heroes === true;
 }
 
 /**

@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { watchCsp } from "./support/csp.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
+import { switchHeroesOn } from "./support/quiz-ux.ts";
 import { HERO_IDS } from "../../miniapps/quiz/packages/player/src/mascots.ts";
 
 // Heroes on stage (docs/quiz-creator/HEROES-PLAN.md H-04, §1.3, §1.5): the heroes' code reaches a page apart
@@ -69,7 +70,7 @@ test("the exported page draws every hero in every team colour, idle and waving, 
   expect(violations).toEqual([]);
 });
 
-test("in the app, a game with the heroes on loads their own chunk without a CSP violation", async ({ page }) => {
+test("in the app, a game whose heroes are switched on loads their own chunk without a CSP violation", async ({ page }) => {
   const violations = await watchCsp(page);
   const chunk = page.waitForResponse((response) => /\/assets\/miniapp-quiz-heroes-[\w-]+\.js$/.test(response.url()));
   await page.goto("./#/quiz");
@@ -80,6 +81,9 @@ test("in the app, a game with the heroes on loads their own chunk without a CSP 
   await root.locator(".quiz-card button").first().click();
   await root.locator("[data-play-quiz]").click();
   await expect(page.locator('.qp-stage[data-stage="live"] [data-view="title"]')).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(page.locator('.qp-stage[data-stage="live"] [data-view="teams-view"]')).toBeVisible();
+  await switchHeroesOn(page); // a game has them off until the host switches them on over the teams (H-15)
   expect((await chunk).ok()).toBe(true);
   expect(violations).toEqual([]);
 });
@@ -166,7 +170,10 @@ test("the exported file, offline: the board's scene plays in the file and in the
   const host = await context.newPage();
   await host.goto(pathToFileURL(path).href);
   await expect(shown(host)).toHaveAttribute("data-view", "title");
-  // The heroes are inside the file: the first frame has them, nothing is loaded later.
+  await host.keyboard.press("Space");
+  await expect(shown(host)).toHaveAttribute("data-view", "teams-view");
+  await switchHeroesOn(host); // the file's game has them off until the host switches them on over the teams (H-15)
+  // The heroes are inside the file: switched on, they are there at once, nothing is loaded later.
   await expect(shown(host)).toHaveAttribute("data-hero-mode", "end");
   // Round 1: Team 2 scores; the board after it is the heroes' entrance, played once to its end.
   await setPoints(host, "t2:r1", 1);

@@ -33,8 +33,8 @@ function fakeHost(): { transport: Transport; receive(message: ChannelMessage): v
   };
 }
 
-const off: GameState = { ...newGame([1]), heroes: false };
-const on: GameState = newGame([1]);
+const off: GameState = newGame([1]);
+const on: GameState = { ...newGame([1]), heroes: true };
 let stop: (() => void) | null = null;
 afterEach(() => { stop?.(); stop = null; });
 

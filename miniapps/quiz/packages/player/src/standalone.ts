@@ -23,9 +23,8 @@ const AUDIENCE_HASH = "#audience";
 /** The functions of the heroes' API, every one: a function added to HeroesApi fails to compile until it is named here. */
 const HEROES_API_PARTS = Object.keys({ figure: true, teams: true, scene: true } satisfies Record<keyof HeroesApi, true>);
 
-/** The game of one quiz in this browser's localStorage. */
-function browserStorage(quizId: string): GameStorage {
-  const key = `quizzard-play:${quizId}`;
+/** The game of one quiz (`quizzard-play:<id>`), or the host's last choice of the heroes' switch, in this browser's localStorage. */
+function browserStorage(key: string): GameStorage {
   return {
     load: () => {
       const text = localStorage.getItem(key);
@@ -83,7 +82,9 @@ function start(): void {
   createPlayer({
     root,
     file,
-    storage: browserStorage(file.quiz.id),
+    storage: browserStorage(`quizzard-play:${file.quiz.id}`),
+    // Every exported quiz in this browser shares it (H-15); the key has no ":", so no quiz id makes it.
+    heroesChoice: browserStorage("quizzard-play-heroes"),
     mediaUrl,
     homeUrl: QUIZZARD_URL,
     ...withHeroes,
