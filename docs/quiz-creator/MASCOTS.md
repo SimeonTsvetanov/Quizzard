@@ -1,6 +1,7 @@
 # Mascots — how to add a hero
 
-The heroes of the quiz player ("Heroes on stage", 0.42.0) are mascots drawn on one shared rig. A mascot is
+The heroes of the quiz player ("Heroes on stage", 0.42.0) are mascots drawn on one shared rig: eight now, in six
+families (wizard, banana ×3, alien, duck, unicorn, bear; the last, Stichy, joined in 0.43.0). A mascot is
 declared in **one place**: `miniapps/quiz/packages/player/src/mascots.ts` (DECISIONS 2026-11-30). Everything else
 derives from that list: the hero ids (`HeroId`, `HERO_IDS`, `isHeroId`), the families of the random cast
 (`game/cast.ts`), the default team names (`game/team-names.ts`), the picker's order, the heroes' catalogue and
@@ -61,3 +62,19 @@ to idle, "hold" ends in a pose:
 
 The scenes (`heroes/scenes/`, `heroes/director/`) choose them; a mascot never needs its own. A later `/mascots`
 playground page will show every mascot in every animation from this same list.
+
+## Example: Stichy, a new family (the bear, 0.43.0)
+
+Stichy is the one hero so far that needed every "new" in the steps, and nothing beyond them:
+
+1. **Art:** `heroes/art/stichy.svg`, the rig's parts only and no optional part. Its paint classes have their own prefix `s-` (the
+   others use `c-`, `b-`, `a-`, `d-`, `u-`, `l-`) in a block of `heroes/styles/paint.css`; the seams are `stroke-dasharray` in the classes
+   (no new attribute in the art). Its eleven colours are tokens `--qh-bear*`, `--qh-thread`, `--qh-button*`, `--qh-heart*`, `--qh-needle` in
+   `heroes/styles/palette.css`: one value each, as for every hero (the art does not follow the theme; only `--qh-halo` does). The team's colour
+   is on the forehead patch, the bow tie (`.ch-beard`) and the tummy's heart.
+2. **Register:** `{ id: "stichy", family: "bear", name: "Stichy", cup, root }`. `bear` is a new family, so `heroes/words/en.ts` and `bg.ts`
+   have `magic.bear` ("throw stitched hearts at {{b}}" / "замеря {{b}} с плюшени сърчица"), and the random cast counts six families.
+3. **Its magic needs no `shot`:** the five `.ch-fx-spark` groups are drawn as hearts, thrown from the needle's point (`--fx-ox` moves the
+   land and win sparks back over the body). A hero whose magic is one projectile (the unicorn's horn) declares `shot` and its part instead.
+4. **Tests** that pinned the seven heroes and now read eight: `test/mascots.test.ts`, `test/cast-draw.test.ts` (six families first, then the other
+   bananas), `test/game.test.ts` and the picker in `tests/e2e/quiz-heroes.spec.ts`. The heroes' size budget was raised for it (DECISIONS 2026-12-01).

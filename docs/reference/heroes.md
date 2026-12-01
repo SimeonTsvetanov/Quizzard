@@ -34,7 +34,7 @@ Each team also has a team colour, shown as a ring under its hero and in its smal
 - A team's name is its hero's name, for example "Resident". If another team has that name, it gets a number: "Resident (2)", then "Resident (3)". Removing a team never renames the others.
 - A name you never typed follows the hero when you change it. A name you typed stays.
 - A game saved before heroes existed gets heroes by the order of its teams, and its names stay.
-- The duck was called "Big Quizzard" before Quizzard 0.43.0. A team of an older game that is still called "Big Quizzard" keeps that name, like a name you typed.
+- A team of an older saved game that is still called "Big Quizzard", the duck's earlier name, keeps that name, like a name you typed.
 - With **Heroes on stage** off, a team you add is called "Team 5", and so on.
 
 ## Long names

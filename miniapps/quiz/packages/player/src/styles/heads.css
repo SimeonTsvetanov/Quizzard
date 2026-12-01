@@ -3,7 +3,7 @@
    PLAN §3.7). */
 
 /* || Hero head: the heroes' own figure, still, cropped to its head — the art's 150-unit square from (20, 40)
-   of its 200 × 240 box, one crop for all seven (each face fits it) — in a disc of the team's colour, which
+   of its 200 × 240 box, one crop for every hero (each face fits it) — in a disc of the team's colour, which
    tells two teams with the same hero apart. It sits in the name's line: the names cut long text with
    `overflow: hidden`, so the block margins are the room its hop rises into (views/heroes.ts `hopHead`). A long
    name is drawn smaller to fit (views/name-fit.ts sets `--qp-name-fit` on it); its head keeps the row's size. */

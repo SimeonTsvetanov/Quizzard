@@ -284,7 +284,7 @@ the standings, and more places where heroes show.
 | H6 | "Heroes on stage" off: no hero element anywhere, kept over a reload; on again brings them back. |
 | H7 | The exported file plays the heroes offline with no request and no policy violation, and its audience window shows them. |
 | H8 | No part of a scene covers text at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 4, 8 and 12 teams and 40-character names; axe finds no serious problem on the heroes' screens in both themes. |
-| H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 51, measured 48.7 KB gzip in 0.43.0, with the shootout scenes and Stichy) and the player template within 87 KB (80 KB until the tiebreak's shootout, 84 until Stichy, DECISIONS 2026-12-01); the first load of Home and of the creator contain no hero code. |
+| H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 51, measured 50.9 KB gzip in 0.43.0, with the shootout scenes, Stichy and the shared places) and the player template within 87 KB (80 KB until the tiebreak's shootout, 84 until Stichy, DECISIONS 2026-12-01); the first load of Home and of the creator contain no hero code. |
 
 ## 12. Tiebreak questions — the shootout (0.43.0, 2026-12-01)
 

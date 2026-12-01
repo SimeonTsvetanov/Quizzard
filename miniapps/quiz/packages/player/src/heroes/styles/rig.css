@@ -1,4 +1,4 @@
-/* The shared rig of the seven heroes (approved animation pack, 2026-11-30): every hero's art has the same
+/* The shared rig of the heroes (approved animation pack, 2026-11-30): every hero's art has the same
    .ch-* parts, and these @keyframes, chosen by the root's data-anim, move them. Imported from the prototype's
    rig with only these changes: colours and per-figure hooks are tokens (palette.css) with their defaults on .ch,
    and the page-only reduced-motion lines are gone. The keyframes are unchanged; "pull", "fall" and the unused

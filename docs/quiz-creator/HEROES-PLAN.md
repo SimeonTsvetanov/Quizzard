@@ -71,7 +71,7 @@ not until the review after H-04, and the lint test now holds them too):
 | `heroes/scenes/ceremony.ts` | final: trophy (data), confetti, wave → win, clap / clap-grumpy, last sulks |
 | `heroes/scenes/standoff.ts` | tie: face each other, shake fists, winner cheers, others sulk |
 | `heroes/scenes/teams.ts` | figures beside team names, wave on add / rename, the host's hero button |
-| `heroes/picker.ts` | the 7 heroes as buttons with `aria-pressed` in a labelled `role="group"` (roving tabindex: arrows move focus, Enter/Space choose) |
+| `heroes/picker.ts` | the heroes (8 since H-14) as buttons with `aria-pressed` in a labelled `role="group"` (roving tabindex: arrows move focus, Enter/Space choose) |
 | `heroes/words/{en,bg,fill}.ts` | hero names, captions, picker texts; `{{x}}` fill + plural (a small copy in the IIFE, counted in the budget) |
 | `heroes/styles/{index,palette,rig,paint,pack,stage,fx,figure,picker}.css` | see 1.4; `stage.css` + `fx.css` port the director's `page.css` (blocks, tags, caption; effects) — confetti with the ceremony (H-09) |
 
@@ -398,7 +398,7 @@ shows its final line at once) — a setup change recorded in DECISIONS, not a we
 - `docs/quiz-creator/SPEC.md` new §11 "Heroes on stage (2026-11-30)" (rules, screens, acceptance criteria: the e2e
   list of H-11); §6 flow line mentions heroes; `PLAN.md` "Slice 8 — heroes (0.42.0)" → this file.
 - User docs (docs-writer): `docs/how-to/play-a-quiz.md` (choose heroes, what plays when, switch off),
-  `docs/reference/settings.md` ("Heroes on stage"), `docs/reference/limits.md` (7 heroes, 12 team colours, 5 places
+  `docs/reference/settings.md` ("Heroes on stage"), `docs/reference/limits.md` (8 heroes since H-14, 12 team colours, 5 places
   on stage); images by `tests/docs/shots.ts` → `pnpm docs:images` (teams with heroes, picker, board end state,
   ceremony under reduced motion — light + dark); wiki follows from docs.
 - Help EN/BG (`miniapp/src/help.ts`, both languages in that file, `bg:` from line 72): "Heroes" entry; `README.md` feature line; `docs/ASSETS.md`
