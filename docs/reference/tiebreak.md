@@ -23,7 +23,7 @@ The following table lists the screens of a tiebreak in order. They come after th
 
 | Screen | What it shows |
 |---|---|
-| **Tiebreak!** | How many teams are level and on how many points, the rules, and a row of dots for each team. With three teams or more it also says that a team that misses while others score is out. If you wrote your own rules text for the tiebreak, the stage shows that instead. With heroes on, the level teams' heroes march to a line. |
+| **Tiebreak!** | How many teams are level and on how many points, the rules, and a row of dots for each team. With three teams or more it also says that a team that misses while others score is out. If you wrote your own rules text for the tiebreak, the stage shows that instead. With the heroes on, the level teams' heroes march to a line. |
 | **Tiebreak · Question 1** | The question as on any slide, with its picture, audio, video or music, and the timer. It shows no points. The number is the question's place among the questions that are played. |
 | The answer screen | The question, a row for each team that was level, with its number or mark, and the answer with its explanation once you show it. A team that is already out stays in its row, dimmed. |
 | **A tie for first place** | Only after a shootout that ended level or was skipped. |
