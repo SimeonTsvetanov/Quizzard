@@ -4,7 +4,7 @@
 // you type; typing never rebuilds the form. The live preview is the shared slide: next to the form
 // on a wide screen, behind the "Preview" switch on a phone.
 import {
-  EXPLANATION_MAX, HOST_NOTE_MAX, PROMPT_MAX, type Answer, type Quiz, canAddQuestion, canHaveMusic, editQuestion, freeAnswerTypes, mediaOf, setAnswerType, setQuestionKind, setRoundDefaults, shapeOf,
+  EXPLANATION_MAX, HOST_NOTE_MAX, PROMPT_MAX, type Answer, type Quiz, canAddQuestion, canHaveMusic, canRemoveQuestion, editQuestion, freeAnswerTypes, mediaOf, setAnswerType, setQuestionKind, setRoundDefaults, shapeOf,
 } from "@simeonts/quizzard-quiz-core";
 import { type LocalMedia, createLocalMedia } from "@simeonts/quizzard-quiz-player/render";
 import type { App } from "../app/state.ts";
@@ -94,7 +94,7 @@ function pickers(app: App, { question, round }: CardPlace): { kind: HTMLElement;
 
 /** At the end of the form: the whole question duplicated or deleted (the card's own moves, with its Undo) — or, in a special round, why not. */
 function ending(app: App, { question, index, round }: CardPlace): HTMLElement {
-  const { t } = app;
+  const { t, env } = app;
   if (shapeOf(round, app.env.registries)) return h("p", { class: "quiz-hint quiz-form-end", "data-question-fixed": "" }, t("roundKind.keptHere", { round: roundKindName(app, round.kind) }));
   const copy = labelButton("copy", t("editor.duplicate"), { class: "button", "data-editor-duplicate": "" });
   copy.disabled = !canAddQuestion(round);
@@ -106,7 +106,10 @@ function ending(app: App, { question, index, round }: CardPlace): HTMLElement {
   });
   const trash = labelButton("trash", t("editor.delete"), { class: "button button--destructive", "data-editor-delete": "" });
   trash.addEventListener("click", () => { remove(app, question.id, () => { up(app); }); });
-  return h("div", { class: "quiz-form-end" }, copy, trash);
+  // The tiebreak keeps its last question (core `minQuestions`): the button stays, off, with why.
+  trash.disabled = !canRemoveQuestion(round, env.registries);
+  const end = h("div", { class: "quiz-form-end" }, copy, trash);
+  return trash.disabled ? h("div", {}, end, h("p", { class: "quiz-hint", "data-tiebreak-keep-one": "" }, t("tiebreak.keepOne"))) : end;
 }
 
 /** The form: every part of the question, in the order it is thought of. */

@@ -1,9 +1,9 @@
 // "Print answers" (lazy: loaded with the first press): the host's sheet for the table — every round
 // with its questions, answers, explanations, host notes and points, black on white, a round to a
-// page. The sheet is drawn into the tool's element, shown only to the printer (styles/print.css and
+// page; the tiebreak questions after them, under their own heading. The sheet is drawn into the tool's element, shown only to the printer (styles/print.css and
 // the shell's `data-print-sheet` rule), handed to the browser's print dialog and removed afterwards.
 import "../styles/print.css";
-import { type Question, type Quiz, type Round, effectivePoints, effectiveSeconds } from "@simeonts/quizzard-quiz-core";
+import { type Question, type Quiz, type Round, effectivePoints, effectiveSeconds, isApart } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { h } from "../dom/h.ts";
 import { slideLabels } from "../format.ts";
@@ -20,7 +20,9 @@ function questionBlock(app: App, round: Round, question: Question, index: number
   const kind = env.registries.kinds.get(question.kind);
   const answer = env.registries.answers.get(question.answer.type)?.revealText(question.answer, labels) ?? "";
   const prompt = question.prompt.trim() === "" ? (kind?.summary(question) ?? "") : question.prompt;
-  const facts = `${pointsText(effectivePoints(round, question), labels)} · ${labels.seconds(effectiveSeconds(round, question))}`;
+  // A tiebreak question plays for no points: its time alone.
+  const seconds = labels.seconds(effectiveSeconds(round, question));
+  const facts = isApart(round, env.registries.rounds) ? seconds : `${pointsText(effectivePoints(round, question), labels)} · ${seconds}`;
   const parts = [
     h("p", { class: "quiz-print-question" }, h("b", {}, `${String(index + 1)}. `), prompt === "" ? t("print.noText") : prompt, h("span", { class: "quiz-print-facts" }, ` (${facts})`)),
     line(t("print.answer"), answer === "" ? t("print.noAnswer") : answer, "data-print-answer"),
@@ -30,12 +32,29 @@ function questionBlock(app: App, round: Round, question: Question, index: number
   return h("li", { class: "quiz-print-item", "data-print-question": question.id }, ...parts.filter((part) => part !== null));
 }
 
+/** A played round: "Round 2/5 · History", its questions, time and points. */
 function roundBlock(app: App, round: Round, index: number, total: number): HTMLElement {
   const { t } = app;
   const labels = slideLabels(t, app.lang);
-  const block = h("section", { class: "quiz-print-round", "data-print-round": round.id },
+  return questionsBlock(app, round,
     h("h2", {}, `${t("round.number", { n: index + 1 })}/${String(total)} · ${round.name}`),
-    h("p", { class: "quiz-print-meta" }, `${t("count.questions", { count: round.questions.length })} · ${labels.seconds(round.defaults.seconds)} · ${pointsText(round.defaults.points, labels)}`));
+    `${t("count.questions", { count: round.questions.length })} · ${labels.seconds(round.defaults.seconds)} · ${pointsText(round.defaults.points, labels)}`);
+}
+
+/** The tiebreak questions: "Tiebreak questions · Tiebreak", no number and no points (TIEBREAK-PLAN §2). */
+function tiebreakBlock(app: App, round: Round): HTMLElement {
+  const { t } = app;
+  const block = questionsBlock(app, round,
+    h("h2", {}, `${t("tiebreak.section")} · ${round.name}`),
+    `${t("count.questions", { count: round.questions.length })} · ${slideLabels(t, app.lang).seconds(round.defaults.seconds)}`);
+  block.setAttribute("data-print-tiebreak", "");
+  return block;
+}
+
+/** A round's section: its heading, the line under it, its rules and its questions. */
+function questionsBlock(app: App, round: Round, heading: HTMLElement, meta: string): HTMLElement {
+  const { t } = app;
+  const block = h("section", { class: "quiz-print-round", "data-print-round": round.id }, heading, h("p", { class: "quiz-print-meta" }, meta));
   if ((round.rules ?? "").trim() !== "") block.append(h("p", { class: "quiz-print-line" }, h("b", {}, `${t("print.rules")}: `), round.rules ?? ""));
   block.append(h("ol", { class: "quiz-print-list" }, ...round.questions.map((question, at) => questionBlock(app, round, question, at))));
   return block;
@@ -47,11 +66,14 @@ function roundBlock(app: App, round: Round, index: number, total: number): HTMLE
  * @param quiz - the quiz to print
  */
 export function hostSheet(app: App, quiz: Quiz): HTMLElement {
-  const rounds = quiz.rounds.filter((round) => round.questions.length > 0);
+  const kinds = app.env.registries.rounds;
+  const rounds = quiz.rounds.filter((round) => round.questions.length > 0 && !isApart(round, kinds));
+  const apart = quiz.rounds.filter((round) => round.questions.length > 0 && isApart(round, kinds));
   return h("article", { class: "quiz-print", "data-print-sheet": "", lang: app.lang },
     h("h1", {}, quiz.name.trim() === "" ? app.t("quiz.unnamed") : quiz.name),
     h("p", { class: "quiz-print-meta" }, app.t("print.title")),
-    ...rounds.map((round, index) => roundBlock(app, round, index, rounds.length)));
+    ...rounds.map((round, index) => roundBlock(app, round, index, rounds.length)),
+    ...apart.map((round) => tiebreakBlock(app, round)));
 }
 
 /**

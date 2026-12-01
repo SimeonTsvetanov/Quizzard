@@ -2,7 +2,7 @@
 // the shared renderer (the card IS the question as it will be played), under it its kind, time and
 // points — in the accent when they are the question's own — and the row of actions every card has.
 // A compact row for long rounds: handle, number, kind, first line, "More".
-import { canRemoveQuestion, canReorder, effectivePoints, effectiveSeconds, isComplete } from "@simeonts/quizzard-quiz-core";
+import { canRemoveQuestion, canReorder, effectivePoints, effectiveSeconds, isApart, isComplete, shapeOf } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
@@ -34,7 +34,8 @@ function actions(app: App, { round, question, index }: CardPlace, isCompact: boo
     index,
     last: round.questions.length - 1,
     isCompact,
-    isFixed: !canRemoveQuestion(round, app.env.registries),
+    isFixed: shapeOf(round, app.env.registries) !== undefined,
+    canRemove: canRemoveQuestion(round, app.env.registries),
     canReorder: canReorder(round, app.env.registries),
     onMove: (to, focus) => { moveTo(app, id, to, `[data-move="${focus}"]`); },
     onDuplicate: () => { copy(app, id); },
@@ -70,16 +71,20 @@ function unfinishedMark(mark: HTMLElement | null): { "data-card-unfinished"?: st
   return mark?.hasAttribute("data-unfinished") ? { "data-card-unfinished": "" } : {};
 }
 
-/** Kind chip, time and points on one line; a value that is the question's own is marked, a long points note is cut with its whole text as the tooltip. */
+/**
+ * Kind chip, time and points on one line; a value that is the question's own is marked, a long points note is cut with its
+ * whole text as the tooltip. A tiebreak question plays for no points: none are said.
+ */
 function facts(app: App, { round, question }: CardPlace): HTMLElement {
   const { t, lang } = app;
   const words = slideLabels(t, lang);
   const kind = app.ui.kinds.get(question.kind);
   const points = pointsText(effectivePoints(round, question), words);
+  const pointsFact = isApart(round, app.env.registries.rounds) ? [] : [h("span", { class: "quiz-fact quiz-fact--points", title: points, ...(question.points === undefined ? {} : { "data-own": "" }) }, icon("points", 16), h("span", {}, points))];
   return h("div", { class: "quiz-qcard-facts" },
     h("span", { class: "quiz-kind", "data-tone": kind?.tone ?? "none" }, icon(kind?.icon ?? "unknown", 16), h("span", {}, kind ? t(kind.label) : question.kind)),
     h("span", { class: "quiz-fact", ...(question.seconds === undefined ? {} : { "data-own": "" }) }, icon("time", 16), h("span", {}, words.seconds(effectiveSeconds(round, question)))),
-    h("span", { class: "quiz-fact quiz-fact--points", title: points, ...(question.points === undefined ? {} : { "data-own": "" }) }, icon("points", 16), h("span", {}, points)));
+    ...pointsFact);
 }
 
 /**

@@ -85,3 +85,15 @@ export function createTranslator(lang: Lang): Translate {
     return key;
   };
 }
+
+/**
+ * The words of a quiz's own language — what new rounds are named in and their rules written in: the
+ * quiz's language when the creator has a dictionary for it, else the one on show.
+ * @param language - the quiz's language code
+ * @param shown - the language the creator shows
+ */
+export async function quizWords(language: string, shown: Lang): Promise<{ readonly lang: Lang; readonly words: Translate }> {
+  const lang: Lang = language === "en" || language === "bg" ? language : shown;
+  await loadLanguage(lang);
+  return { lang, words: createTranslator(lang) };
+}

@@ -1,5 +1,5 @@
 /* The special rounds in the creator (SPEC §10): the kind's badge and tile accent on a round's card and
-   pane, the fixed lines that stand where a free round has controls, the accepted answers of a Golden
+   pane (the tiebreak's tile too), the fixed lines that stand where a free round has controls, the accepted answers of a Golden
    pyramid question and the Safe's ten digit keys. Tokens only (styles/tokens.css). */
 @layer components {
   /* || The kind: a badge in its accent, and the round's number tile in its colours. */
@@ -52,6 +52,12 @@
   :is(.quiz-round-tile, .quiz-round-number)[data-round-kind="task"] {
     background: linear-gradient(140deg, var(--quiz-kind-task-from), var(--quiz-kind-task-to));
     color: var(--quiz-kind-task-ink);
+  }
+
+  /* The tiebreak's mark: first place's gold (the pyramid's), with its goal icon instead of a number. */
+  :is(.quiz-round-tile, .quiz-round-number)[data-round-kind="tiebreak"] {
+    background: linear-gradient(140deg, var(--quiz-kind-pyramid-from), var(--quiz-kind-pyramid-to));
+    color: var(--quiz-kind-pyramid-ink);
   }
 
   /* || What a special round fixes, said in a line where a free round has a control. */

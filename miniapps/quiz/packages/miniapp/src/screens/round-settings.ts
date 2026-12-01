@@ -1,7 +1,7 @@
 // The round's settings strip (SPEC F2): default time and points, what a new question starts as,
 // optional rules, and the round's own actions. Closed it is one line that says what the round gives;
 // changing a value never rebuilds the strip, so the caret stays where it is.
-import { RULES_MAX, type Quiz, type Round, freeAnswerTypes, roundMaxPoints, setRoundDefaults, setRoundPlay, setRoundRules, shapeOf } from "@simeonts/quizzard-quiz-core";
+import { RULES_MAX, type Quiz, type Round, freeAnswerTypes, isApart, roundMaxPoints, setRoundDefaults, setRoundPlay, setRoundRules, shapeOf } from "@simeonts/quizzard-quiz-core";
 import { applyAllRow } from "./round-apply.ts";
 import type { App } from "../app/state.ts";
 import { chipPicker, labelButton, textField } from "../dom/controls.ts";
@@ -27,9 +27,10 @@ function ownsScreen(app: App, round: Round): boolean {
   return shapeOf(round, app.env.registries) !== undefined && roundKindUis.get(round.kind)?.ownScreen !== undefined;
 }
 
-/** "30 s · 1 point" — what the closed strip says. */
+/** "30 s · 1 point" — what the closed strip says; the tiebreak's time alone (it plays for no points). */
 function gist(app: App, round: Round): string {
   const labels = slideLabels(app.t, app.lang);
+  if (isApart(round, app.env.registries.rounds)) return labels.seconds(round.defaults.seconds);
   // A special round's points are its whole: "60 s · 10 points".
   const points = shapeOf(round, app.env.registries) ? labels.points(roundMaxPoints(round)) : pointsText(round.defaults.points, labels);
   // A round that is one long screen reads its time in minutes: "5 min · 3 points".
@@ -72,6 +73,23 @@ function playSwitches(app: App, round: Round, edit: (change: (quiz: Quiz) => Qui
 }
 
 /**
+ * The body of the tiebreak's strip (TIEBREAK-PLAN §2): its time, why it has no points, and its rules — empty, with
+ * the text the stage says in their place as the placeholder — and Remove. No defaults to apply, no way to play it.
+ */
+function tiebreakBody(app: App, round: Round, time: HTMLElement, edit: (change: (quiz: Quiz) => Quiz) => void): HTMLElement[] {
+  const { t } = app;
+  const rules = textField({ label: t("round.rules"), value: round.rules ?? "", max: RULES_MAX, rows: 2, placeholder: t("tiebreak.rules"), hint: t("tiebreak.rulesHint"), props: { "data-round-rules": "" }, onInput: (value) => { edit((quiz) => setRoundRules(quiz, round.id, value)); } });
+  const remove = labelButton("trash", t("tiebreak.remove"), { class: "button button--destructive", "data-delete-round": "" });
+  remove.addEventListener("click", () => { void removeRound(app, round.id); });
+  return [
+    h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, t("round.time")), time),
+    h("div", { class: "quiz-group", "data-tiebreak-points": "" }, h("span", { class: "quiz-label" }, t("round.points")), h("p", { class: "quiz-fixed-line" }, t("tiebreak.points"))),
+    rules,
+    h("div", { class: "quiz-settings-actions" }, remove),
+  ];
+}
+
+/**
  * Draws the settings strip of a round.
  * @param app - the mounted creator
  * @param round - the round as it is now
@@ -97,23 +115,28 @@ export function roundSettings(app: App, round: Round, onChange: () => void): HTM
   const isOwn = ownsScreen(app, round);
   const timeLabel = t(isOwn ? "round.timeOwn" : "round.time");
   const time = (isOwn ? minutesField : secondsField)(app, timeLabel, round.defaults.seconds, (seconds) => { edit((quiz) => setRoundDefaults(quiz, round.id, { seconds })); });
+  const summary = h("summary", { class: "quiz-settings-summary" }, icon("settings", 20), h("span", { class: "quiz-settings-name" }, t("round.settings")), summaryText);
+  if (isApart(round, app.env.registries.rounds)) return strip(app, summary, tiebreakBody(app, round, time.element, edit), false);
   const points = pointsFields(app, t("round.points"), round.defaults.points, (value) => { edit((quiz) => setRoundDefaults(quiz, round.id, { points: value })); });
   const rules = textField({ label: t("round.rules"), value: round.rules ?? "", max: RULES_MAX, rows: 2, placeholder: t("round.rulesPlaceholder"), props: { "data-round-rules": "" }, onInput: (value) => { edit((quiz) => setRoundRules(quiz, round.id, value)); } });
   const copy = labelButton("copy", t("round.duplicate"), { class: "button", "data-duplicate-round": "" });
   copy.addEventListener("click", () => { copyRound(app, round.id); });
   const trash = labelButton("trash", t("round.delete"), { class: "button button--destructive", "data-delete-round": "" });
   trash.addEventListener("click", () => { void removeRound(app, round.id); });
-  const strip = h("details", { class: "quiz-settings quiz-panel", "data-round-settings": "" },
-    h("summary", { class: "quiz-settings-summary" }, icon("settings", 20), h("span", { class: "quiz-settings-name" }, t("round.settings")), summaryText),
-    h("div", { class: "quiz-settings-body" },
-      h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, timeLabel), time.element),
-      ...(specialPoints(app, round, changed) ?? [h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, t("round.points")), points.element, h("p", { class: "quiz-hint" }, t("points.hint")))]),
-      // A round that states its own task has no questions to set up: time and prizes are all it asks (rules written earlier stay editable).
-      ...(isOwn ? [] : [applyAllRow(app, round.id, () => gist(app, live(app, round.id)?.round ?? round), changed), ...defaultsPickers(app, round, changed)]),
-      ...playSwitches(app, round, edit),
-      ...(isOwn && (round.rules ?? "") === "" ? [] : [rules]),
-      h("div", { class: "quiz-settings-actions" }, copy, trash)));
-  strip.open = app.view.isSettingsOpen || isOwn;
-  strip.addEventListener("toggle", () => { app.view.isSettingsOpen = strip.open; });
-  return strip;
+  return strip(app, summary, [
+    h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, timeLabel), time.element),
+    ...(specialPoints(app, round, changed) ?? [h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, t("round.points")), points.element, h("p", { class: "quiz-hint" }, t("points.hint")))]),
+    // A round that states its own task has no questions to set up: time and prizes are all it asks (rules written earlier stay editable).
+    ...(isOwn ? [] : [applyAllRow(app, round.id, () => gist(app, live(app, round.id)?.round ?? round), changed), ...defaultsPickers(app, round, changed)]),
+    ...playSwitches(app, round, edit),
+    ...(isOwn && (round.rules ?? "") === "" ? [] : [rules]),
+    h("div", { class: "quiz-settings-actions" }, copy, trash)], isOwn);
+}
+
+/** The folding strip around a body; open as the host left it, or always for a round that is one screen. */
+function strip(app: App, summary: HTMLElement, body: readonly HTMLElement[], isAlwaysOpen: boolean): HTMLElement {
+  const element = h("details", { class: "quiz-settings quiz-panel", "data-round-settings": "" }, summary, h("div", { class: "quiz-settings-body" }, ...body));
+  element.open = app.view.isSettingsOpen || isAlwaysOpen;
+  element.addEventListener("toggle", () => { app.view.isSettingsOpen = element.open; });
+  return element;
 }

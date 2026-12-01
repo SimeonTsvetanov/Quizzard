@@ -38,6 +38,8 @@ export interface SlideInput {
   readonly media?: SlideMedia;
   /** The round's place among the quiz's rounds ("Round 2/5" before its name); left out = the name alone. */
   readonly roundPlace?: { readonly n: number; readonly total: number };
+  /** A tiebreak question (TIEBREAK-PLAN §5.3): played for no points, so the points chip is left out. */
+  readonly apart?: true;
   /** A special round's picture follows the game: shown with the question (the default) or with its answer. */
   readonly phase?: SlidePhase;
 }
@@ -102,7 +104,7 @@ function timePart({ question, round, labels, clock }: SlideInput): HTMLElement |
 function topLine(input: SlideInput): HTMLElement {
   const { question, round, number, labels } = input;
   const points = h("span", { class: "quiz-slide-chip quiz-slide-chip--points", "data-slide-points": "" }, icon("points", 16), h("span", {}, pointsText(effectivePoints(round, question), labels)));
-  const meta = h("span", { class: "quiz-slide-meta" }, points);
+  const meta = h("span", { class: "quiz-slide-meta" }, ...(input.apart === true ? [] : [points]));
   const time = timePart(input);
   if (time !== null) meta.prepend(time);
   // "3/10" and "Round 2/5 · History": the place first, out of how many right after it, quieter.

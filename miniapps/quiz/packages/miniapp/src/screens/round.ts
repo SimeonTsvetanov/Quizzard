@@ -2,11 +2,12 @@
 // questions — as slide cards or, for a long round, as a compact list (the choice is remembered on
 // this device). On a phone it is a screen of its own; on a wide screen it is the right pane next to
 // the rounds list.
-import { MAX_QUESTIONS_PER_ROUND, ROUND_NAME_MAX, type Quiz, type Round, addQuestion, canAddQuestion, canReorder, renameRound, shapeOf, unfinishedCount, unfinishedQuestions } from "@simeonts/quizzard-quiz-core";
+import { MAX_QUESTIONS_PER_ROUND, ROUND_NAME_MAX, type Quiz, type Round, addQuestion, canAddQuestion, canRemoveQuestion, canReorder, isApart, playedRounds, renameRound, shapeOf, unfinishedCount, unfinishedQuestions } from "@simeonts/quizzard-quiz-core";
 import { kindBadge, roundKindUis } from "../round-kinds-ui.ts";
 import type { App } from "../app/state.ts";
 import { iconButton, labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
+import { icon } from "../dom/icons.ts";
 import { aiButton } from "./ai-door.ts";
 import { nameField } from "../dom/name-field.ts";
 import { type ListMode, readListMode, writeListMode } from "../storage/view-prefs.ts";
@@ -18,6 +19,7 @@ import { makeSortable } from "./reorder.ts";
 import { copyRound, liveRound, moveRoundTo, playFromRound, previewRound, removeRound } from "./round-moves.ts";
 import { roundSettings } from "./round-settings.ts";
 import { taskPanel } from "./round-task.ts";
+import { tiebreakMore } from "./tiebreak-card.ts";
 
 /** Adds a question with the round's defaults and opens it in the editor (its kind chips come first there). */
 export function newQuestion(app: App, roundId: string, mode: "push" | "replace" = "push"): void {
@@ -39,20 +41,27 @@ function questionList(app: App, quiz: Quiz, round: Round, mode: ListMode): HTMLE
   return list;
 }
 
-/** "Add question", or a note that says why there is no button: a special round's fixed set, or the limit. */
-function addControl(app: App, round: Round): HTMLElement {
+/**
+ * "Add question", or a note that says why there is no button: a special round's fixed set, or the limit.
+ * The tiebreak's one question left says why it cannot be deleted.
+ */
+function addControl(app: App, round: Round): HTMLElement[] {
   const { t } = app;
   const fixed = shapeOf(round, app.env.registries) ? roundKindUis.get(round.kind)?.fixed : undefined;
-  if (fixed !== undefined) return h("p", { class: "quiz-hint quiz-limit", "data-round-fixed": "" }, t(fixed));
-  if (!canAddQuestion(round)) return h("p", { class: "quiz-hint quiz-limit" }, t("question.limit", { max: MAX_QUESTIONS_PER_ROUND }));
+  if (fixed !== undefined) return [h("p", { class: "quiz-hint quiz-limit", "data-round-fixed": "" }, t(fixed))];
+  const keepsOne = isApart(round, app.env.registries.rounds) && !canRemoveQuestion(round, app.env.registries) ? [h("p", { class: "quiz-hint quiz-limit", "data-tiebreak-keep-one": "" }, t("tiebreak.keepOne"))] : [];
+  if (!canAddQuestion(round)) return [...keepsOne, h("p", { class: "quiz-hint quiz-limit" }, t("question.limit", { max: MAX_QUESTIONS_PER_ROUND }))];
   const add = addButton(t("question.add"), "data-add-question");
   add.addEventListener("click", () => { newQuestion(app, round.id); });
-  return h("div", { class: "quiz-fab" }, add);
+  return [...keepsOne, h("div", { class: "quiz-fab" }, add)];
 }
 
-/** "Write questions with AI" under the questions of a standard round that has room (a special round's questions are fixed). */
+/**
+ * "Write questions with AI" under the questions of a standard round that has room (a special round's questions are
+ * fixed; the tiebreak's are not written by AI in 0.43.0, TIEBREAK-PLAN §10.9).
+ */
 function aiQuestions(app: App, round: Round): HTMLElement[] {
-  if (shapeOf(round, app.env.registries) || !canAddQuestion(round)) return [];
+  if (shapeOf(round, app.env.registries) || isApart(round, app.env.registries.rounds) || !canAddQuestion(round)) return [];
   return [h("div", { class: "quiz-ai-tools", "data-count": "1" }, aiButton(app, "questions", round.id))];
 }
 
@@ -71,15 +80,23 @@ function viewToggle(app: App, mode: ListMode): HTMLElement {
   return h("div", { class: "quiz-segments", role: "group", "aria-label": t("round.view.label") }, button("cards", "cards"), button("list", "list"));
 }
 
-/** The round's own buttons in its header: duplicate, delete and "More" (preview, play from here, to the top or bottom). */
+/**
+ * The round's own buttons in its header: duplicate, delete and "More" (preview, play from here, to the top or bottom).
+ * The tiebreak: Remove and More (preview) only.
+ */
 function headActions(app: App, round: Round): HTMLElement {
   const { t } = app;
+  const isTiebreak = isApart(round, app.env.registries.rounds);
   const copy = iconButton("copy", t("round.duplicateNamed", { name: round.name }), { "data-round-action": "duplicate" });
   copy.addEventListener("click", () => { copyRound(app, round.id); });
-  const trash = iconButton("trash", t("round.deleteNamed", { name: round.name }), { class: "quiz-danger", "data-round-action": "delete" });
+  const trash = iconButton("trash", isTiebreak ? t("tiebreak.remove") : t("round.deleteNamed", { name: round.name }), { class: "quiz-danger", "data-round-action": "delete" });
   trash.addEventListener("click", () => { void removeRound(app, round.id); });
-  const more = iconButton("more", t("round.more", { name: round.name }), { "data-round-action": "more", "aria-haspopup": "dialog" });
+  const more = iconButton("more", isTiebreak ? t("tiebreak.more") : t("round.more", { name: round.name }), { "data-round-action": "more", "aria-haspopup": "dialog" });
   more.addEventListener("click", () => {
+    if (isTiebreak) {
+      tiebreakMore(app, round.id);
+      return;
+    }
     openMore(app, ({ openRoundMenu }) => {
       const now = liveRound(app, round.id);
       if (!now) return;
@@ -94,7 +111,7 @@ function headActions(app: App, round: Round): HTMLElement {
     peek.setAttribute("aria-pressed", String(app.view.showsQuestions));
     peek.closest("[data-round]")?.toggleAttribute("data-questions-hidden", !app.view.showsQuestions);
   });
-  return h("div", { class: "quiz-round-tools" }, peek, copy, trash, more);
+  return h("div", { class: "quiz-round-tools" }, peek, ...(isTiebreak ? [] : [copy]), trash, more);
 }
 
 /** "2 not finished": a way to the first unfinished question of the round; nothing when all are finished. */
@@ -118,10 +135,12 @@ function unfinishedLink(app: App, round: Round): HTMLElement | null {
  */
 export function roundPane(app: App, quiz: Quiz, round: Round): HTMLElement {
   const { t } = app;
-  const number = quiz.rounds.indexOf(round) + 1;
+  // Numbered among the played rounds; the tiebreak has its mark and its own title instead (TIEBREAK-PLAN §2).
+  const isTiebreak = isApart(round, app.env.registries.rounds);
+  const number = playedRounds(quiz, app.env.registries.rounds).indexOf(round) + 1;
   const mode = readListMode(app.context.storage.prefs);
   const name = nameField({
-    value: round.name, max: ROUND_NAME_MAX, label: t("round.nameLabel", { n: number }), props: { "data-focus": "round-name", "data-round-name": "" },
+    value: round.name, max: ROUND_NAME_MAX, label: isTiebreak ? t("tiebreak.nameLabel") : t("round.nameLabel", { n: number }), props: { "data-focus": "round-name", "data-round-name": "" },
     onInput: (value) => {
       const now = app.current?.quiz;
       if (now && app.change(renameRound(now, round.id, value))) app.host.querySelector(`[data-round-card="${round.id}"] [data-round-card-name]`)?.replaceChildren(value);
@@ -142,13 +161,13 @@ export function roundPane(app: App, quiz: Quiz, round: Round): HTMLElement {
   };
   const badge = unfinishedLink(app, round);
   const head = h("div", { class: "quiz-round-head" },
-    h("span", { class: "quiz-round-number", "aria-hidden": "true", ...(shapeOf(round, app.env.registries) ? { "data-round-kind": round.kind } : {}) }, String(number)),
-    h("div", { class: "quiz-round-names" }, h("h2", { class: "visually-hidden", id: "quiz-round-title", tabindex: "-1", "data-screen-title": "" }, t("round.title", { n: number, name: round.name })), name, h("div", { class: "quiz-round-line" }, ...[kindBadge(app, round)].filter((part) => part !== null), summary, ...(badge ? [badge] : []), headActions(app, round))));
+    h("span", { class: "quiz-round-number", "aria-hidden": "true", ...(shapeOf(round, app.env.registries) || isTiebreak ? { "data-round-kind": round.kind } : {}) }, isTiebreak ? icon("tiebreak", 22) : String(number)),
+    h("div", { class: "quiz-round-names" }, h("h2", { class: "visually-hidden", id: "quiz-round-title", tabindex: "-1", "data-screen-title": "" }, isTiebreak ? t("tiebreak.section") : t("round.title", { n: number, name: round.name })), name, h("div", { class: "quiz-round-line" }, ...[kindBadge(app, round)].filter((part) => part !== null), summary, ...(badge ? [badge] : []), headActions(app, round))));
   const bar = h("div", { class: "quiz-round-bar" }, h("h3", { class: "quiz-section" }, t("round.questions")), ...(round.questions.length > 0 ? [viewToggle(app, mode)] : []));
   return h("section", { class: "quiz-pane quiz-pane--round", "aria-labelledby": "quiz-round-title", "data-round": round.id, ...(app.view.showsQuestions ? {} : { "data-questions-hidden": "" }) },
     backLink(quiz.name === "" ? t("quiz.unnamed") : quiz.name, () => { up(app); }, "quiz-narrow-only"),
     head,
     roundSettings(app, round, refresh),
     // "Write questions with AI" before "Add question": on a phone that bar is sticky and must be the last thing, so it rests under the list at the page's end.
-    ...(own ? [list] : [bar, list, ...aiQuestions(app, round), addControl(app, round)]));
+    ...(own ? [list] : [bar, list, ...aiQuestions(app, round), ...addControl(app, round)]));
 }

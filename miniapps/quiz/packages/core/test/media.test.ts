@@ -238,6 +238,15 @@ describe("music under the questions", () => {
     expect(cleared.settings).toEqual(quiz.settings);
   });
 
+  it("the tiebreak's questions are neither listed as missing music nor given songs: they may never be played (TIEBREAK-PLAN §1.3)", () => {
+    const quiz = core.addTiebreak(build(), "Tiebreak", env);
+    expect(quiz.rounds).toHaveLength(2);
+    expect(core.questionsWithoutMusic(quiz, env.registries).map((item) => `${String(item.roundIndex)}:${String(item.index)}`)).toEqual(["0:0", "0:1", "0:3", "0:5"]);
+    const given = core.assignMusic(quiz, ["a"], env.registries);
+    expect(given.rounds[1]).toBe(quiz.rounds[1]);
+    expect(core.questionsWithoutMusic(core.setWantsMusic(given, true), env.registries)).toEqual([]);
+  });
+
   it("a song counts as used, is shared by its questions, and goes when the question becomes a clip", () => {
     const quiz = core.assignMusic(build(), ["song"], env.registries);
     const entry: core.MediaEntry = { id: "song", type: "audio", mime: "audio/mpeg", name: "s.mp3", bytes: 50, seconds: 30 };

@@ -1,7 +1,7 @@
 // "Time and points" of one question (SPEC F5, AC2): each shows the round's value with the tag "from
 // the round" until it is changed here; then the question keeps its own and a button leads back to
 // the round's. The tag and the button share one line, so nothing moves when they swap.
-import { type Question, type Quiz, type Round, effectivePoints, effectiveSeconds, findQuestion, setQuestionPoints, setQuestionSeconds, shapeOf } from "@simeonts/quizzard-quiz-core";
+import { type Question, type Quiz, type Round, effectivePoints, effectiveSeconds, findQuestion, isApart, setQuestionPoints, setQuestionSeconds, shapeOf } from "@simeonts/quizzard-quiz-core";
 import { roundKindUis } from "../round-kinds-ui.ts";
 import type { App } from "../app/state.ts";
 import { h } from "../dom/h.ts";
@@ -72,6 +72,10 @@ export function timingFields(app: App, questionId: string, onChange: () => void)
   }
   sync();
   const timeGroup = h("div", { class: "quiz-group", "data-timing": "time" }, h("span", { class: "quiz-label" }, t("timing.time")), time.element, timeOrigin.element);
+  // A tiebreak question plays for no points (TIEBREAK-PLAN §2): said, no value.
+  if (isApart(start.round, app.env.registries.rounds)) {
+    return h("div", { class: "quiz-timing" }, timeGroup, h("div", { class: "quiz-group", "data-timing": "points", "data-fixed": "" }, h("span", { class: "quiz-label" }, t("timing.points")), h("p", { class: "quiz-hint" }, t("tiebreak.points"))));
+  }
   // A special round's points come from its rule (SPEC §10): said, not asked.
   const rule = shapeOf(start.round, app.env.registries) ? roundKindUis.get(start.round.kind)?.points : undefined;
   if (rule !== undefined) {

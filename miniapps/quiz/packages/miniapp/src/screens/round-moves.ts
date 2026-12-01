@@ -1,6 +1,7 @@
 // What can be done with a round from its card, its header and its settings: move it, duplicate it,
-// delete it (asks when it has questions, then offers Undo), preview it or play from it.
-import { MAX_ROUNDS, type Quiz, type Round, deleteRound, duplicateRound, moveRound } from "@simeonts/quizzard-quiz-core";
+// delete it (asks when it has questions, then offers Undo), preview it or play from it. The tiebreak is
+// removed the same way, in its own words.
+import { MAX_ROUNDS, type Quiz, type Round, deleteRound, duplicateRound, isApart, moveRound } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { drawSliding, isWide, offerUndo, up, withRound } from "./common.ts";
 import { playQuiz } from "./launch.ts";
@@ -66,6 +67,20 @@ export function copyRound(app: App, roundId: string): void {
   if (copy) openRound(app, copy.id);
 }
 
+/** Whether deleting the round asks first: it has questions — for the tiebreak, ones with a text (its new ones are empty). */
+function asksFirst(round: Round, isTiebreak: boolean): boolean {
+  return isTiebreak ? round.questions.some((question) => question.prompt.trim() !== "") : round.questions.length > 0;
+}
+
+/** Asks whether to delete a round (or remove the tiebreak); true when the host agrees. */
+function confirmRemove(app: App, round: Round, isTiebreak: boolean): Promise<boolean> {
+  const { t } = app;
+  const count = round.questions.length;
+  return app.context.shell.confirm(isTiebreak
+    ? { title: t("tiebreak.removeTitle"), text: t("tiebreak.removeText", { count }), confirm: t("tiebreak.remove"), cancel: t("cancel"), danger: true }
+    : { title: t("round.deleteTitle", { name: round.name }), text: t("round.deleteText", { count }), confirm: t("round.deleteConfirm"), cancel: t("cancel"), danger: true });
+}
+
 /**
  * Deletes a round: asks first when it has questions, then offers Undo.
  * @param app - the mounted creator
@@ -76,20 +91,20 @@ export async function removeRound(app: App, roundId: string): Promise<void> {
   const now = liveRound(app, roundId);
   if (!now) return;
   const { quiz, round, index } = now;
-  if (round.questions.length > 0) {
-    const isConfirmed = await app.context.shell.confirm({ title: t("round.deleteTitle", { name: round.name }), text: t("round.deleteText", { count: round.questions.length }), confirm: t("round.deleteConfirm"), cancel: t("cancel"), danger: true });
-    if (!isConfirmed || app.signal.aborted) return;
-  }
+  const isTiebreak = isApart(round, app.env.registries.rounds);
+  if (asksFirst(round, isTiebreak) && (!(await confirmRemove(app, round, isTiebreak)) || app.signal.aborted)) return;
   if (!app.change(deleteRound(quiz, roundId))) return;
-  // The round that took its place is shown (wide) and gets the focus; with none left, "Add round".
-  const neighbour = quiz.rounds[index + 1] ?? quiz.rounds[index - 1];
+  // The round that took its place is shown (wide) and gets the focus; with none left, "Add round". After the
+  // tiebreak, its "Add tiebreak questions" (or "Add round" in a quiz that had nothing else).
+  const neighbour = isTiebreak ? undefined : quiz.rounds[index + 1] ?? quiz.rounds[index - 1];
   const wasShown = app.view.lastRound === roundId || (app.route.screen === "round" && app.route.round === roundId);
   if (wasShown) app.view.lastRound = neighbour?.id ?? null;
-  const focus = neighbour ? `[data-focus="round:${neighbour.id}"]` : "[data-add-round]";
+  const empty = isTiebreak && quiz.rounds.length > 1 ? "[data-add-tiebreak]" : "[data-add-round]";
+  const focus = neighbour ? `[data-focus="round:${neighbour.id}"]` : empty;
   if (app.route.screen === "round" && app.route.round === roundId && app.nav.depth() >= 2) up(app);
   else if (app.route.screen === "round" && app.route.round !== roundId) app.draw(focus);
   else app.go({ screen: "quiz", quiz: quiz.id }, "replace", focus);
-  offerUndo(app, t("round.deleted", { name: round.name }), (later) => withRound(later, round, index), () => { app.go({ screen: "round", quiz: quiz.id, round: roundId }, "replace"); });
+  offerUndo(app, isTiebreak ? t("tiebreak.removed") : t("round.deleted", { name: round.name }), (later) => withRound(later, round, index), () => { app.go({ screen: "round", quiz: quiz.id, round: roundId }, "replace"); });
 }
 
 /**

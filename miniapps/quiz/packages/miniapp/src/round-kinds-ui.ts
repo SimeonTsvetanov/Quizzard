@@ -14,11 +14,11 @@ export interface RoundKindUi extends RegistryEntry {
   /** One sentence for the chooser. */
   readonly text: TextKey;
   readonly icon: IconName;
-  /** The rules text a new round starts with, in the quiz's language; `{{bonus}}` is filled in. */
+  /** The rules text a new round starts with, in the quiz's language; `{{bonus}}` is filled in. A round apart keeps none: it is the placeholder. */
   readonly rules?: TextKey;
   /** Why the round's questions cannot be added, removed or moved: said where those controls would be. */
   readonly fixed?: TextKey;
-  /** How the round's points read, in place of the points fields. */
+  /** How the round's points read, in place of the points fields (a special round, the tiebreak). */
   readonly points?: TextKey;
   /** The round states its own task and has no questions to make: the texts of the panel shown in their place (screens/round-task.ts). */
   readonly ownScreen?: { readonly title: TextKey; readonly note: TextKey; readonly extra: TextKey; readonly extraHint: TextKey; readonly placeholder: TextKey };
@@ -34,6 +34,9 @@ export const roundKindUis: Registry<RoundKindUi> = createRegistry<RoundKindUi>([
   { id: "laugh", label: "roundKind.laugh", text: "roundKind.laughText", icon: "laugh", rules: "roundKind.laughRules", fixed: "roundKind.laughFixed", points: "roundKind.laughPoints", values: [{ key: "first", label: "roundKind.laughFirst" }, { key: "second", label: "roundKind.laughSecond" }],
     ownScreen: { title: "roundKind.ownTitle", note: "roundKind.laughNote", extra: "roundKind.ownExtra", extraHint: "roundKind.ownExtraHint", placeholder: "roundKind.laughPlaceholder" } },
   { id: "task", label: "roundKind.task", text: "roundKind.taskText", icon: "task", rules: "roundKind.taskRules", fixed: "roundKind.taskFixed", points: "roundKind.taskPoints", values: [{ key: "points", label: "roundKind.taskMost" }] },
+  // Apart (core `apart`): never in the chooser; its own section on the quiz screen (screens/tiebreak-card.ts). Its
+  // rules are not stored: the text is the rules field's placeholder, and the stage says it in the game's language.
+  { id: "tiebreak", label: "tiebreak.section", text: "tiebreak.text", icon: "tiebreak", rules: "tiebreak.rules", points: "tiebreak.points" },
 ]);
 
 /**

@@ -140,6 +140,22 @@
     }
   }
 
+  /* || Components: the tiebreak questions' section under the rounds (screens/tiebreak-card.ts) */
+  .quiz-tiebreak {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    margin-top: var(--space-4);
+
+    & > .quiz-hint {
+      margin: 0;
+    }
+
+    & > .quiz-round-card {
+      justify-self: stretch;
+    }
+  }
+
   /* || Components: round card */
   .quiz-rounds {
     display: grid;

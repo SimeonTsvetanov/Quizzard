@@ -1,7 +1,7 @@
 import type { Messages } from "./en.ts";
 
-/** Bulgarian texts of the special rounds (part of `bg.ts`). */
-export const bgSpecial: Pick<Messages, "roundKind" | "accepted" | "digit"> = {
+/** Bulgarian texts of the special rounds and of the tiebreak questions (part of `bg.ts`). */
+export const bgSpecial: Pick<Messages, "roundKind" | "accepted" | "tiebreak" | "digit"> = {
   roundKind: {
     title: "Нов рунд",
     text: "Изберете вида му. Специалният рунд идва готов за попълване.",
@@ -51,6 +51,23 @@ export const bgSpecial: Pick<Messages, "roundKind" | "accepted" | "digit"> = {
     add: "Добави отговор",
     remove: "Премахни отговор {{n}}",
     full: "До {{max}} отговора",
+  },
+  tiebreak: {
+    section: "Въпроси за дузпи",
+    text: "Играят се само ако два или повече отбора завършат наравно на първо място: по един въпрос, печели най-близкият отговор.",
+    add: "Добави дузпи",
+    remove: "Премахни въпросите за дузпи",
+    removeTitle: "Да се премахнат ли въпросите за дузпи?",
+    removeText_one: "{{count}} въпрос ще бъде премахнат.",
+    removeText_other: "{{count}} въпроса ще бъдат премахнати.",
+    removed: "Въпросите за дузпи са премахнати",
+    name: "Дузпи",
+    nameLabel: "Име на въпросите за дузпи",
+    more: "Още за въпросите за дузпи",
+    rules: "По един въпрос: печели най-близкият отговор. Първият отбор, спечелил въпрос сам, печели куиза.",
+    rulesHint: "Ако остане празно, на екрана излиза текстът отгоре на езика, на който се играе.",
+    points: "Без точки: всеки въпрос печели най-близкият отговор.",
+    keepOne: "Оставете поне един въпрос или премахнете въпросите за дузпи.",
   },
   digit: {
     label: "Цифрата",

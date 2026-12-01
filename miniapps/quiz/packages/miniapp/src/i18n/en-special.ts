@@ -1,4 +1,4 @@
-/** English texts of the special rounds — Golden pyramid and Safe (SPEC §10; part of `en.ts`). */
+/** English texts of the special rounds — Golden pyramid, Safe and the others (SPEC §10) — and of the tiebreak questions (TIEBREAK-PLAN §2, §7); part of `en.ts`. */
 export const enSpecial = {
   roundKind: {
     title: "Add a round",
@@ -49,6 +49,23 @@ export const enSpecial = {
     add: "Add an answer",
     remove: "Remove answer {{n}}",
     full: "{{max}} answers at most",
+  },
+  tiebreak: {
+    section: "Tiebreak questions",
+    text: "Played only if two or more teams finish level on first place: one question at a time, the closest answer wins.",
+    add: "Add tiebreak questions",
+    remove: "Remove tiebreak questions",
+    removeTitle: "Remove the tiebreak questions?",
+    removeText_one: "Its {{count}} question will be removed.",
+    removeText_other: "Its {{count}} questions will be removed.",
+    removed: "Tiebreak questions removed",
+    name: "Tiebreak",
+    nameLabel: "Name of the tiebreak questions",
+    more: "More for the tiebreak questions",
+    rules: "One question at a time: the closest answer wins it. The first team to win a question alone wins the quiz.",
+    rulesHint: "Left empty, the stage shows the text above in the language you play in.",
+    points: "No points: the closest answer wins each question.",
+    keepOne: "Keep at least one question, or remove the tiebreak questions.",
   },
   digit: {
     label: "The digit",

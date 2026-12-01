@@ -2,7 +2,7 @@
 // arrows to the previous and next question (so a long round is filled without going back to the
 // list), and — in a quiz with more than one round — the round the question is in, as a picker that
 // moves it (UX review S4, T4).
-import { shapeOf } from "@simeonts/quizzard-quiz-core";
+import { isApart, shapeOf } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { iconButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
@@ -51,7 +51,8 @@ function arrows(app: App, place: CardPlace): HTMLElement {
 function roundPicker(app: App, { quiz, round, question }: CardPlace): HTMLElement | null {
   if (quiz.rounds.length < 2 || shapeOf(round, app.env.registries)) return null;
   const select = h("select", { class: "quiz-input quiz-select", "data-move-round": "" }, ...quiz.rounds.map((candidate, index) => {
-    const option = h("option", { value: candidate.id }, `${String(index + 1)}. ${candidate.name}`);
+    // The tiebreak (last) has no number: it is not a round of the flow.
+    const option = h("option", { value: candidate.id }, isApart(candidate, app.env.registries.rounds) ? candidate.name : `${String(index + 1)}. ${candidate.name}`);
     option.disabled = shapeOf(candidate, app.env.registries) !== undefined;
     option.selected = candidate === round;
     return option;

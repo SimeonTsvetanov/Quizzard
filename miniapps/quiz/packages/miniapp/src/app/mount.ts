@@ -1,7 +1,7 @@
 // Mounts the quiz creator: builds the state of one mount, shows the screen the history entry names,
 // follows Back/Forward, saves a moment after every change (and at once when the page goes away) and
 // shows the "Saved" tick in the host's header. Screens are looked up by the route, never switched on.
-import { type Quiz, defaultEnv, findQuestion, findRound } from "@simeonts/quizzard-quiz-core";
+import { type Quiz, defaultEnv, findQuestion, findRound, normalizeTiebreak } from "@simeonts/quizzard-quiz-core";
 import type { MiniAppContext, Unmount } from "../contract.ts";
 import { createTranslator, loadLanguage } from "../i18n/translate.ts";
 import { createMediaUrls } from "../media/urls.ts";
@@ -176,8 +176,10 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
     },
     change(next, media) {
       if (app.current === null || (next === app.current.quiz && media === undefined)) return false;
-      app.current = { quiz: next, media: media ?? app.current.media };
-      saver.soon(next, app.current.media);
+      // The tiebreak stays single and last after every edit (an Undo, a pasted round): the same quiz when it is (core).
+      const quiz = normalizeTiebreak(next, app.env.registries);
+      app.current = { quiz, media: media ?? app.current.media };
+      saver.soon(quiz, app.current.media);
       return true;
     },
   };

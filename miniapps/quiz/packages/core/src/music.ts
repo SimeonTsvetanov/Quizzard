@@ -3,9 +3,12 @@
 // (`music`); several questions may share a file. Only a question whose own file is not a clip can have
 // it — an audio or a video question already makes its own sound. The quiz may ask for music on every
 // such question (`settings.music`): then the ones without are listed, and a playlist fills them in order.
+// The tiebreak's questions are left out of both (TIEBREAK-PLAN §1.3): they may never be played, so a missing
+// song there is no gap; a song can still be given to one by hand.
 import type { MediaEntry, Question, Quiz, Round } from "./model.ts";
 import { without } from "./ops.ts";
 import { type Registries, defaultRegistries } from "./registries.ts";
+import { isApart } from "./rounds/apart.ts";
 
 /** A question that could have music and has none, and where it is. */
 export interface WithoutMusic {
@@ -39,17 +42,17 @@ export function musicOf(question: Question, media: readonly MediaEntry[]): Media
 }
 
 /**
- * The questions that could have music and have none, in play order.
+ * The questions of the played rounds that could have music and have none, in play order.
  * @param quiz - the quiz
  * @param registries - the kinds this version knows
  */
 export function questionsWithoutMusic(quiz: Quiz, registries: Registries = defaultRegistries): readonly WithoutMusic[] {
-  return quiz.rounds.flatMap((round, roundIndex) =>
-    round.questions.flatMap((question, index) => (question.music === undefined && canHaveMusic(question, registries) ? [{ round, question, roundIndex, index }] : [])));
+  return quiz.rounds.flatMap((round, roundIndex) => (isApart(round, registries.rounds) ? [] :
+    round.questions.flatMap((question, index) => (question.music === undefined && canHaveMusic(question, registries) ? [{ round, question, roundIndex, index }] : []))));
 }
 
 /**
- * Gives every question without music one of the songs, in play order; with fewer songs than
+ * Gives every question of the played rounds without music one of the songs, in play order; with fewer songs than
  * questions the songs start again from the first. A question that has music keeps it.
  * @param quiz - the quiz
  * @param songIds - the ids of the songs' files, in the order to hand them out
@@ -58,7 +61,7 @@ export function questionsWithoutMusic(quiz: Quiz, registries: Registries = defau
 export function assignMusic(quiz: Quiz, songIds: readonly string[], registries: Registries = defaultRegistries): Quiz {
   if (songIds.length === 0) return quiz;
   let given = 0;
-  const rounds = quiz.rounds.map((round) => ({
+  const rounds = quiz.rounds.map((round) => (isApart(round, registries.rounds) ? round : {
     ...round,
     questions: round.questions.map((question) => {
       if (question.music !== undefined || !canHaveMusic(question, registries)) return question;

@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 // Answer type `number` on the slide (TIEBREAK-PLAN §1.1): a line to write on, then the number in the
 // game language's format with its unit; the host's answer line says the same.
+import type { QuizFile } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
-import { stageLabels } from "../src/env.ts";
+import tiebreak from "../../core/test/fixtures/v1/tiebreak.quiz.json" with { type: "json" };
+import { createEnv, stageLabels } from "../src/env.ts";
 import { createTranslator } from "../src/i18n/translate.ts";
 import { answerSlides } from "../src/render/answers/index.ts";
 import { numberAnswerSlide } from "../src/render/answers/number.ts";
 import type { SlideView } from "../src/render/registry.ts";
+import { renderSlide } from "../src/render/slide.ts";
 
 function view(lang: "en" | "bg", reveal: boolean): SlideView {
   return { reveal, labels: stageLabels(createTranslator(lang), lang) };
@@ -38,5 +41,20 @@ describe("the number answer on the slide", () => {
   it("an answer without its number reveals the 'no answer' word", () => {
     const labels = view("en", true).labels;
     expect(slide({ type: "number" }, view("en", true)).querySelector(".quiz-slide-right")?.textContent).toBe(labels.emptyAnswer);
+  });
+});
+
+describe("a tiebreak question's slide (TIEBREAK-PLAN §5.3)", () => {
+  const file = tiebreak as unknown as QuizFile;
+  const env = createEnv({ file, dispatch: () => undefined });
+  const round = file.quiz.rounds.at(-1);
+  const question = round?.questions[0];
+  if (!round || !question) throw new Error("fixture");
+  const draw = (apart: boolean): HTMLElement => renderSlide({ question, round, number: 1, reveal: false, ui: env.parts, labels: env.labels, ...(apart ? { apart: true as const } : {}) });
+
+  it("says no points when it is apart; a slide that is not keeps its points chip", () => {
+    expect(draw(true).querySelector("[data-slide-points]")).toBeNull();
+    expect(draw(true).querySelector("[data-slide-time]")).not.toBeNull();
+    expect(draw(false).querySelector("[data-slide-points]")).not.toBeNull();
   });
 });

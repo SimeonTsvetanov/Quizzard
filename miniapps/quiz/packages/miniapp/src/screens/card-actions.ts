@@ -33,6 +33,8 @@ export interface ActionRowOptions {
   readonly isCompact?: boolean;
   /** A special round's question: kept in its round — no duplicate, no delete (SPEC §10). */
   readonly isFixed?: boolean;
+  /** `false` = the card's round keeps it (the tiebreak's last question): delete is shown, but off. */
+  readonly canRemove?: boolean;
   /** `false` = the card keeps its place: no handle, no up and down. */
   readonly canReorder?: boolean;
 }
@@ -70,6 +72,7 @@ export function actionRow(options: ActionRowOptions): HTMLElement {
   copy.addEventListener("click", options.onDuplicate);
   const trash = iconButton("trash", labels.remove, { class: "quiz-danger", "data-delete": "" });
   trash.addEventListener("click", options.onRemove);
+  trash.disabled = options.canRemove === false;
   const moves = canMove ? [drag, up, down] : [];
   const edits = options.isFixed === true ? [] : [copy, trash];
   return h("div", { class: "quiz-card-row", "data-card-actions": "" }, ...moves, ...edits, more);
