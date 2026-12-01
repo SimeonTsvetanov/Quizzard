@@ -6,6 +6,12 @@ on:
   pull_request:
   # Run on any branch by hand: a fix for a browser this repo cannot run locally is proven before it reaches main.
   workflow_dispatch:
+    inputs:
+      browsers:
+        description: "all = five browsers; chromium = Chromium desktop + phone only (fast release check, Moni 2026-12-01)"
+        type: choice
+        options: [all, chromium]
+        default: all
 permissions:
   contents: read
 concurrency:
@@ -49,6 +55,10 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     name: e2e (${{ matrix.shard }}/8)
+    env:
+      # A manual run with browsers=chromium runs the six Chromium projects only (shell, Teams, Scores; desktop +
+      # Pixel 7): the release check spread over eight runners instead of one 4-core session (Moni, 2026-12-01).
+      ONLY_CHROMIUM: ${{ github.event_name == 'workflow_dispatch' && inputs.browsers == 'chromium' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,13 +81,16 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ steps.pw.outputs.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
-      - run: pnpm exec playwright install chromium webkit firefox
+      - run: |
+          if [ "$ONLY_CHROMIUM" = "true" ]; then pnpm exec playwright install chromium
+          else pnpm exec playwright install chromium webkit firefox; fi
         timeout-minutes: 10
       # Up to three tries of four minutes each: a slow Ubuntu mirror used to time the single try out and
       # turn the whole run red with nothing wrong in the code (2026-11-23).
       - run: |
           for attempt in 1 2 3; do
-            if timeout 240 pnpm exec playwright install-deps chromium webkit firefox; then exit 0; fi
+            if [ "$ONLY_CHROMIUM" = "true" ]; then browsers="chromium"; else browsers="chromium webkit firefox"; fi
+            if timeout 240 pnpm exec playwright install-deps $browsers; then exit 0; fi
             echo "install-deps: attempt $attempt failed or timed out"
             sleep 10
           done
@@ -87,7 +100,11 @@ jobs:
       # A test that passes on a retry is reported as flaky but does not block the deploy (DECISIONS
       # 2026-11-22): the vendored suites run on emulated mobile WebKit and Firefox, where two harness
       # flakes kept a working build off the site for hours. Real failures (all retries red) still block.
-      - run: pnpm e2e --shard=${{ matrix.shard }}/8
+      - run: |
+          if [ "$ONLY_CHROMIUM" = "true" ]; then
+            pnpm e2e --shard=${{ matrix.shard }}/8 --project=chromium --project=mobile-chrome \
+              --project=teams --project=teams-mobile --project=scores --project=scores-mobile
+          else pnpm e2e --shard=${{ matrix.shard }}/8; fi
         timeout-minutes: 20
       # What a red shard leaves behind: the trace of each first retry (screens, DOM, console, network) and the
       # error context. Only WebKit and Firefox on CI can show why a test fails there; this repo's own machine has Chromium.
