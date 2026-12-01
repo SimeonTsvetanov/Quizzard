@@ -300,7 +300,7 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
   or the game (`parseNumber`: EN `.` decimal and `,` or space grouping by three; BG `,` or `.` decimal and space grouping). Offered in every
   free round; in a standard round it is only shown with the answer. Not finished until it has its value.
 - **Creator:** a section "Tiebreak questions" under the rounds (add once = 3 Number questions; card apart, Remove with Undo, Preview); the pane
-  keeps its last question, has the time only, "Add question" up to 50 (Number), no "Play from here", no AI questions; print lists them after
+  keeps its last question, has its settings (the time and an optional rules text, empty = the stage's own in the game language; no points), "Add question" up to 50 (Number), no "Play from here", no AI questions; print lists them after
   the rounds. Only finished questions are played (`ready.ts`).
 - **AI:** a whole quiz's instructions ask for exactly 5 in a top-level `tiebreak` list (each `q` and `number`, optional `unit`, `explanation`,
   `note`; no points, seconds or pictures); fewer than 5 playable → a problem for the assistant, "Make it as it is" tops up to 5 empty Number

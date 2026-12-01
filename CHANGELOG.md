@@ -8,7 +8,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 ### Added
 - **Tiebreak questions.** Played only when two or more teams finish level on first place. **Add tiebreak questions** in **Quiz creator** adds three (up to 50, no points); **Undo** brings removed ones back. The new answer kind **Number** reads what you type.
 - **The shootout.** The stage opens **Tiebreak!** and asks the level teams one question at a time: the host types each team's number, and the closest wins. The first team to win a question alone wins the quiz; from three teams, a team that misses while others score is out. **Skip to the tie screen** leaves it. The heroes march to a line and react to each result.
-- **A quiz made with AI always has 5 tiebreak questions.** With fewer, **Make it as it is** adds empty ones.
+- **Make a quiz with AI** always asks for 5 tiebreak questions. With fewer, **Make it as it is** adds empty ones.
 ### Changed
 - **A tie for first place** comes after the tiebreak questions, for the teams still in. Its tile in the menu is **Tie**.
 ### Fixed

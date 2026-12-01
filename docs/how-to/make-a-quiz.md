@@ -36,7 +36,7 @@ Your own assistant — ChatGPT, Gemini, Claude or another — can write the ques
 3. Under **Give it to your assistant**, select your assistant, then **Copy and open ChatGPT** (or Gemini, Claude; **Copy the instructions** for another assistant) — the instructions are copied and the assistant opens in a new tab. Paste them into a new chat. On a phone, **Share to an app** sends them straight to the assistant's app.
 4. The assistant answers with one block of code. Select the Copy button on that block, come back to Quizzard, select **Paste**, then **Make the quiz**. For a long quiz in several blocks, copy and paste each block in order first.
 
-The quiz opens, ready to edit and play. The assistant writes text questions (open answer, multiple choice, true / false) and the rounds Golden pyramid, Safe, Make the quizmaster laugh and Free game. It always writes 5 tiebreak questions too, each answered with one number; see [Add tiebreak questions](#add-tiebreak-questions).
+The quiz opens, ready to edit and play. The assistant writes text questions (open answer, multiple choice, true / false) and the rounds Golden pyramid, Safe, Make the quizmaster laugh and Free game. It asks for 5 tiebreak questions too, each answered with one number; see [Add tiebreak questions](#add-tiebreak-questions).
 
 The quiz is in the language you chose in the form, even if the assistant's answer names another. This holds once you copied, shared or opened the instructions in that window, and also for the answer you share back to Quizzard from the assistant's app. An answer pasted into a window that gave out no instructions keeps its own language.
 
@@ -74,7 +74,7 @@ Every way to name a picture, the licence of each source and the exact numbers ar
 
 **Make a quiz with AI** always asks for exactly 5 tiebreak questions, whatever you choose in the form. Each has a number as its answer that teams can estimate, such as a year, a count or a distance, and no points or picture. **Write rounds with AI** and **Write questions with AI** do not ask for them.
 
-If the answer has fewer than 5 playable tiebreak questions, Quizzard lists that as a problem for the assistant. Send the list to the assistant, or select **Make it as it is**: the quiz is made with its tiebreak questions topped up to 5 with empty ones. They are marked **Not finished**, and **Play anyway** lists them. An answer with more than 5 is kept as it is. An answer pasted into a window that gave out no instructions is taken as it is, without this check.
+If the answer has fewer than 5 playable tiebreak questions, Quizzard lists that as a problem for the assistant. Send the list to the assistant, or select **Make it as it is**: the quiz is made with its tiebreak questions topped up to 5 with empty ones. They are marked **Not finished**, and **Play** lists them before you select **Play anyway**. An answer with more than 5 is kept as it is. An answer pasted into a window that gave out no instructions is taken as it is, without this check.
 
 ### Share the answer to Quizzard (Android)
 
