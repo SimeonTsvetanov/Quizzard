@@ -320,7 +320,7 @@ heroes on a gold block "1" march to a chalk line, ≤ 5 idle after, more still) 
 a score-entry screen — a small full `still` figure in each team row; at the reveal scorers cheer and missers sulk
 1.6 s, a team knocked out trudges one cycle; the winner cheers on, the one loop there). Never the tiebreak question.
 (H-10, DECISIONS) The heads are made on the main side from the heroes' own `figure()` (`views/heroes.ts` `heroHead`,
-`styles/heads.css`: one crop for all seven in a disc of the team colour), so the heroes block (75 bytes left) does not grow;
+`styles/heads.css`: one crop for every hero in a disc of the team colour), so the heroes block (75 bytes left) does not grow;
 the break's standings carry the head after the place and leave it out in a row under 7em (12 teams, two columns, wide).
 
 ### 3.8 Themes and shapes
@@ -401,7 +401,7 @@ shows its final line at once) — a setup change recorded in DECISIONS, not a we
   `docs/reference/settings.md` ("Heroes on stage"), `docs/reference/limits.md` (8 heroes since H-14, 12 team colours, 5 places
   on stage); images by `tests/docs/shots.ts` → `pnpm docs:images` (teams with heroes, picker, board end state,
   ceremony under reduced motion — light + dark); wiki follows from docs.
-- Help EN/BG (`miniapp/src/help.ts`, both languages in that file, `bg:` from line 72): "Heroes" entry; `README.md` feature line; `docs/ASSETS.md`
+- Help EN/BG (`miniapp/src/help.ts`, both languages in that file, `bg:` from line 76): "Heroes" entry; `README.md` feature line; `docs/ASSETS.md`
   hero art provenance; `app.config.ts` + root `package.json` → 0.42.0; `STATUS.md`.
 
 ## 7. Risks and open questions (recommended answers; Moni delegated)

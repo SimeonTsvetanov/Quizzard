@@ -34,7 +34,10 @@ family's words.
    (`ART[id] ?? ""`), so the test run is the gate.
 4. **Update the tests that pin the heroes on purpose** (they fail by design when the list changes):
    `test/mascots.test.ts` (the ids, names and families in order), `test/cast-draw.test.ts` (the draw with fixed
-   random numbers), the cast lists in `test/game.test.ts`, and the hero names the picker and the hero changes of
+   random numbers), the cast lists in `test/game.test.ts`, `test/cast.test.ts`, `test/hero-of.test.ts` and
+   `test/save.test.ts`, the default names in `test/team-names.test.ts`, the picker in `test/heroes/teams.test.ts`,
+   `TEAM_PAINT` in `test/heroes/figure.test.ts` (every paint class on the team's colour: when the art has its own
+   team-colour class), the docs draw in `tests/docs/shots.ts`, and the hero names the picker and the hero changes of
    `tests/e2e/quiz-heroes.spec.ts` read. The other e2e specs read a new game's team names through
    `castName` (`tests/e2e/support/quiz-ux.ts`, built from `firstTeams(12, String, () => 0)`), so they follow on
    their own.
@@ -77,4 +80,7 @@ Stichy is the one hero so far that needed every "new" in the steps, and nothing 
 3. **Its magic needs no `shot`:** the five `.ch-fx-spark` groups are drawn as hearts, thrown from the needle's point (`--fx-ox` moves the
    land and win sparks back over the body). A hero whose magic is one projectile (the unicorn's horn) declares `shot` and its part instead.
 4. **Tests** that pinned the seven heroes and now read eight: `test/mascots.test.ts`, `test/cast-draw.test.ts` (six families first, then the other
-   bananas), `test/game.test.ts` and the picker in `tests/e2e/quiz-heroes.spec.ts`. The heroes' size budget was raised for it (DECISIONS 2026-12-01).
+   bananas), `test/game.test.ts`, the cast lists in `test/cast.test.ts`, `test/hero-of.test.ts` and `test/save.test.ts`, the names in
+   `test/team-names.test.ts`, the picker in `test/heroes/teams.test.ts` and `tests/e2e/quiz-heroes.spec.ts`, `TEAM_PAINT` in
+   `test/heroes/figure.test.ts` (its team-colour classes `.s-t`, `.s-td`) and the docs draw in `tests/docs/shots.ts`. The heroes' size budget
+   was raised for it (DECISIONS 2026-12-01).

@@ -265,8 +265,8 @@ the standings, and more places where heroes show.
   An older save gets heroes by team order and keeps its names.
 - **Switch.** `GameState.heroes` — left out = on, saved only when off. Off: no hero anywhere, and an added team is "Team N".
 - **Where.** Teams (figure beside each name, the host's a button to the picker "Choose a hero"), the board after a round (a stage of
-  places 1–5 beside or above the list), the tie (a hero on each level team's card), the final (the award ceremony), and small heads in
-  points entry, the board's rows, the Scores table and the break. Never: title, rules, questions, answers, pyramid, Safe, black screen,
+  places 1–5, and every team level with place 5 when it shares a podium place (smaller heroes), beside or above the list), the
+  tie (a hero on each level team's card), the final (the award ceremony), and small heads in points entry, the board's rows, the Scores table and the break. Never: title, rules, questions, answers, pyramid, Safe, black screen,
   menu, the creator, the slide renderer.
 - **Scenes** play once per arrival (`play`), draw their end state on a first draw or a redraw (`end`) and stand still in previews
   (`still`); Next ends one at once; reduced motion shows the end after a fade and no confetti.
@@ -327,5 +327,5 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
 | TB6 | The host panel types numbers that reach the room's window as they come in, without losing the caret; the audience window and the previews follow the skip rules (`quiz-tiebreak.spec.ts`). |
 | TB7 | The heroes march to the line once, react at the reveal and crown the winner; no hero element with the heroes off; reduced motion shows the end (`quiz-heroes-shootout.spec.ts`). |
 | TB8 | The exported file plays a shootout offline with the heroes on, with no request and no policy violation (`quiz-tiebreak-export.spec.ts`); axe finds no serious problem on the shootout's screens in both themes; the walk visits every shootout screen at five sizes. |
-| TB9 | Every default team name up to "Big Quizzard (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
+| TB9 | Every default team name (longest "Resident (12)") and an old save's "Big Quizzard (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
 | TB10 | The player template stays within 87 KB gzip and the text-only exported page within 423,000 characters (DECISIONS 2026-12-01; 420,000 until H-14). |

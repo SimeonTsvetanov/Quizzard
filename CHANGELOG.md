@@ -12,7 +12,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 - **A new hero: Stichy**, a stitched teddy bear with a button eye and an X eye that throws hearts. A game's first six teams get six different kinds of hero.
 ### Changed
 - **Points on the podium.** On the **Leaderboard**, every hero shows its team's points under its name, on the podium as on the ground.
-- **Teams level on points stand together.** On the **Leaderboard** and the **Final result**, teams that share a place stand side by side on its block, for example two teams on block 1 and no block 2. Teams that draw level hop together onto their block after the round's scene. When more than five teams share the podium's places, all of them stand on their block, with smaller heroes, and the caption counts the ones it does not name ("+3 more").
+- **Teams level on points stand together.** On the **Leaderboard** and the **Final result**, teams that share a place stand side by side on its block, for example two teams on block 1 and no block 2. Teams that draw level hop together onto their block after the round's scene. When more than five teams share the podium's places, all of them stand on their block, with smaller heroes. When more than three teams hold podium places, the caption names three and counts the others ("+3 more").
 - **The duck is now called Farty.** A team in a saved game that is still called "Big Quizzard" keeps its name.
 - On **A tie for first place**, the points you add read "+1 on the tie screen".
 - **A tie for first place** comes after the tiebreak questions, for the teams still in. Its tile in the menu is **Tie**.
