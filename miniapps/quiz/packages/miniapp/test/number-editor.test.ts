@@ -49,7 +49,9 @@ describe("the number answer's editor", () => {
     const en = editor({ type: "number" }, "en");
     type(en.field, "8,849");
     expect(en.changes.at(-1)).toEqual({ type: "number", value: 8849 });
-    expect(readLine(en.element)?.textContent).toBe("Read as 8,849");
+    expect(readLine(en.element)?.textContent).toBe("Read as 8849");
+    type(en.field, "12,345");
+    expect(readLine(en.element)?.textContent).toBe("Read as 12,345");
   });
 
   it("keeps a wrong text as typed while focused and says so only on leaving; the answer is unfinished meanwhile", () => {

@@ -81,10 +81,11 @@ If two or more teams are level on first place after the last round and the quiz 
 
 1. On the last **Leaderboard**, select **Next**. **Tiebreak!** shows how many teams are level, the rules and a row of dots for each team. With heroes on, their heroes march to a line.
 2. Select **Next**. **Tiebreak · Question 1** shows the first question with its timer. It shows no points.
-3. When the time is up, or when you want the answers, select **Next**. The answer screen has a row for each team that is still in.
-4. For a **Number** question, enter each team's number in its field. **read as …** under the field shows how Quizzard read it. If a team has no number, select **No answer**. For a question of another kind, select the tick for a team that is right and the cross for a team that is wrong. The room sees the numbers as you enter them.
-5. Select **Show answer**. The answer and its explanation appear, each number shows how far off it was, for example "2 off", and the teams that scored get a tick. A line says who is out or who wins.
-6. Select **Next**. If one team won, the **Final result** follows with that team first. If the teams are still level, the next question follows.
+3. When the time is up, or when you want the answers, select **Next**. The answer screen has a row for each team that was level. A team that is already out stays in its row, dimmed.
+4. For a **Number** question, enter each team's number in its field. **read as …** under the field shows how Quizzard read it. If a team has no number, select **No answer**. The room sees the numbers as you enter them. Then select **Show answer**. The answer and its explanation appear, each number shows how far off it was, for example "2 off", and the teams that scored get a tick.
+5. For a question of another kind, select **Show answer** first, then mark each team: the tick (for example "Quizzard got it right") for a team that is right and the cross ("Quizzard missed") for a team that is wrong. The teams that scored get a tick.
+6. A line says who is out or who wins.
+7. Select **Next**. If one team won, the **Final result** follows with that team first. If the teams are still level, the next question follows.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/shootout-dark.png">
@@ -96,7 +97,7 @@ The following rules apply while you play:
 - The closest number wins a question. If two teams are equally close, both score. A team scores only if it has a number or a mark; the result shows once every team that is still in has one.
 - The first team to win a question alone wins the quiz.
 - With three teams or more, a team that misses while others score is out. It stays out and its row reads **Out**.
-- The host panel has the same fields, so you can enter the numbers there while the room watches the stage.
+- The host panel has the same fields, so you can enter the numbers there while the room watches the stage. Once the question counts, the hint under the rows goes away.
 - With **Questions run by themselves** on, each question starts its timer and moves to the answer screen when time is up. **Tiebreak!** waits for you.
 - To leave the shootout, select **Skip to the tie screen** on **Tiebreak!** or on a question or its answer. **A tie for first place** opens, and **Undo** on the message "Tiebreak questions skipped" takes the skip back for a few seconds. On the tie screen, **Play the tiebreak questions** goes back to the shootout with its marks.
 - If the questions are used up and teams are still level, **A tie for first place** opens for the teams that are still in. Select **Winner** on one team or give it a point.
@@ -220,7 +221,7 @@ Your own window becomes the **Host panel**. It has the following cards:
 - **Break**: **5 min**, **10 min** or **15 min** at any time. While a break runs, the card shows its time, **Pause the break** or **Resume the break**, and **End the break**. A paused break says "Paused" on the big screen.
 - The clip's play and pause, **From the start**, and **Enlarge** for the picture or video in the audience window.
 - **Answer**: the right answer and your host note, before anything is revealed.
-- The team names and the score entry of the screen on show. On a tiebreak question's answer, the team's number fields or tick and cross buttons, and **Skip to the tie screen**.
+- The team names and the score entry of the screen on show. On **Tiebreak!** and on a tiebreak question, **Skip to the tie screen**; on its answer, also the team's number fields or tick and cross buttons; on the tie screen after a skip, **Play the tiebreak questions**.
 - **Scores**: every team's points per round, which you can correct right there.
 
 The control bar under the panel is the same as under the stage.

@@ -283,7 +283,7 @@ the standings, and more places where heroes show.
 | H6 | "Heroes on stage" off: no hero element anywhere, kept over a reload; on again brings them back. |
 | H7 | The exported file plays the heroes offline with no request and no policy violation, and its audience window shows them. |
 | H8 | No part of a scene covers text at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 4, 8 and 12 teams and 40-character names; axe finds no serious problem on the heroes' screens in both themes. |
-| H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 48, measured 45.07 KB gzip) and the player template within 84 KB (80 KB until the tiebreak's shootout, DECISIONS 2026-12-01); the first load of Home and of the creator contain no hero code. |
+| H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 48, measured 46.7 KB gzip in 0.43.0, with the shootout scenes) and the player template within 84 KB (80 KB until the tiebreak's shootout, DECISIONS 2026-12-01); the first load of Home and of the creator contain no hero code. |
 
 ## 12. Tiebreak questions — the shootout (0.43.0, 2026-12-01)
 
@@ -306,7 +306,7 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
   `note`; no points, seconds or pictures); fewer than 5 playable → a problem for the assistant, "Make it as it is" tops up to 5 empty Number
   questions; rounds and questions written later never bring one.
 - **Shootout:** after the last round, only while ≥ 2 teams share FIRST place and it is not skipped: "Tiebreak!" (rules, tracker, heroes' march) →
-  per question the slide ("Tiebreak · Question n", no points) and its answer screen (a row per team still in; the host types each number — or
+  per question the slide ("Tiebreak · Question n", no points) and its answer screen (a row per team that was level, a team already out dimmed and reading "Out"; the host types each number — or
   marks right / wrong — on the stage or in the panel; the result only at the reveal). A question counts when every team still in is marked:
   exactly one scorer (closest number, ties all score; "No answer" never; or the right marks) wins the quiz; none or all → everyone stays;
   otherwise with ≥ 3 teams the ones that missed are out. Order on the podium by points, then the shootout's winner and exit order; points never
@@ -319,7 +319,7 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
 | # | Criterion |
 |---|---|
 | TB1 | "Add tiebreak questions" adds three Number questions once; the section stays apart (never in the chooser, drag, totals or round numbers), keeps its last question, and is removed with Undo; a reload keeps it (`quiz-tiebreak-creator.spec.ts`). |
-| TB2 | The Number editor reads the language of the app ("8,849" EN, "8848,86" BG) with "Read as …" and rounds to 3 decimals on leaving; shown with its unit at the reveal in the language of the game (`quiz-tiebreak-creator.spec.ts`, `number-editor.test.ts`). |
+| TB2 | The Number editor reads the language of the app ("8,849" typed in EN is read as 8849 — groups only from five digits, as in BG; "8848,86" BG) with "Read as …" and rounds to 3 decimals on leaving; shown with its unit at the reveal in the language of the game (`quiz-tiebreak-creator.spec.ts`, `number-editor.test.ts`). |
 | TB3 | A whole quiz made with AI carries 5 tiebreak questions; fewer is a problem with "Make it as it is" (topped up to 5, 2 unfinished); an old answer or one without the instructions has none and no problem (`quiz-ai.spec.ts`, `take.test.ts`, `draft.test.ts`). |
 | TB4 | Two teams level on first place → "Tiebreak!" → numbers typed → the closest wins at the reveal → the final with that team first; the tie screen is never shown; levels on second or third place and quizzes without a tiebreak play as before (`quiz-tiebreak.spec.ts`). |
 | TB5 | With 3 teams a team that misses while others score is out; used-up questions end on the tie screen for the teams still in; Skip and its Undo, Back and a corrected mark re-open the shootout; a reload continues on the same screen; auto mode waits on "Tiebreak!" (`quiz-tiebreak.spec.ts`, `shootout.test.ts`). |

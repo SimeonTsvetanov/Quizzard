@@ -150,7 +150,7 @@ Tiebreak questions are played only if two or more teams finish level on first pl
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/number-dark.png">
-  <img src="../images/make-a-quiz/number-light.png" alt="The Number answer: The right number 8849 with Read as 8,849 under it, and the unit m." width="390">
+  <img src="../images/make-a-quiz/number-light.png" alt="The Number answer: The right number 8849 with Read as 8849 under it, and the unit m." width="390">
 </picture>
 
 The tiebreak questions stand apart from the rounds:
@@ -158,7 +158,8 @@ The tiebreak questions stand apart from the rounds:
 - Their card is always last. It has no handle or arrows and cannot be duplicated, and it is not in **Add a round**. A round you add goes before it.
 - They have no points, and they are not counted in the rounds, the questions or the play time of the quiz. Their page has the time and a rules text for the stage. Left empty, the rules text is the stage's own, in the language of the game.
 - The last question stays: its bin is off and a line says to keep at least one question, or remove all of them.
-- A question without a text or without a number is **Not finished**. The game leaves it out, so the teams are asked only finished questions.
+- A question that is not finished (no text or picture, or no answer, for a **Number** no number) is marked **Not finished**. The game leaves it out, so the teams are asked only finished questions.
+- **In round** on a question's page moves it between the rounds and the tiebreak. A tiebreak question can become a question of a round, and a question of a round can join the tiebreak.
 - A question can have any kind of answer. With **Open answer**, **Multiple choice** or **True / false**, the host marks each team right or wrong while playing.
 - A question of the tiebreak has no **Play from here** and is not listed among the questions without music.
 

@@ -139,15 +139,15 @@ test("the exported file, offline, heroes on: a shootout played to a winner from 
   const controls = panel(host).locator(".qp-host-controls");
   await guess(controls, "t1", "1990");
   await guess(controls, "t2", "1975");
-  await expect(answer.locator('[data-shoot-guess="t1"]')).toHaveText("1,990");
-  await expect(answer.locator('[data-shoot-guess="t2"]')).toHaveText("1,975");
+  await expect(answer.locator('[data-shoot-guess="t1"]')).toHaveText("1990");
+  await expect(answer.locator('[data-shoot-guess="t2"]')).toHaveText("1975");
   await expect(answer.locator("[data-scored], [data-shoot-result], [data-shoot-answer]")).toHaveCount(0);
   expect(await anims(answer)).toEqual(["", ""]);
 
   // The reveal: the closest wins; the room's heroes react, the crown goes to the winner's row.
   await forward.click();
   // In the player's number format, grouped (a year too: open in STATUS, TB-09).
-  await expect(answer.locator("[data-shoot-answer]")).toContainText("1,989");
+  await expect(answer.locator("[data-shoot-answer]")).toContainText("1989");
   await expect(answer.locator("[data-shoot-result]")).toHaveText(`${castName(1)} win the tiebreak!`);
   await expect(answer.locator('[data-shoot-team="t1"]')).toHaveAttribute("data-scored", "");
   expect(await anims(answer)).toEqual(["cheer", "sulk"]);

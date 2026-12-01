@@ -23,9 +23,9 @@ The following table lists the screens of a tiebreak in order. They come after th
 
 | Screen | What it shows |
 |---|---|
-| **Tiebreak!** | How many teams are level and on how many points, the rules, and a row of dots for each team. With three teams or more it also says that a team that misses while others score is out. With heroes on, the level teams' heroes march to a line. |
+| **Tiebreak!** | How many teams are level and on how many points, the rules, and a row of dots for each team. With three teams or more it also says that a team that misses while others score is out. If you wrote your own rules text for the tiebreak, the stage shows that instead. With heroes on, the level teams' heroes march to a line. |
 | **Tiebreak · Question 1** | The question as on any slide, with its picture, audio, video or music, and the timer. It shows no points. The number is the question's place among the questions that are played. |
-| The answer screen | The question, a row for each team still in with its number or mark, and the answer with its explanation once you show it. |
+| The answer screen | The question, a row for each team that was level, with its number or mark, and the answer with its explanation once you show it. A team that is already out stays in its row, dimmed. |
 | **A tie for first place** | Only after a shootout that ended level or was skipped. |
 | **Final result** | The winner of the shootout is first. |
 
@@ -91,7 +91,7 @@ The field and the host's entry read what you type in the language of the app or 
 
 Other kinds of space between digit groups, such as a no-break space, count as a space. A text that is not a number reads **Type a number, like 1969 or 8848.86** in the creator and **Not a number** on the stage.
 
-The answer is shown with the grouping of the language: `8,849 m` in English. A number of four digits in Български has no space, and a year reads `1,989` in English.
+The answer is shown in the way of the language. In both languages a number of four digits has no group mark, so a year reads `1989`, and from five digits English groups with a comma (`12,345`) and Български with a space (`12 345`).
 
 ## Limits
 

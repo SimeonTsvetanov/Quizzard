@@ -33,7 +33,7 @@ function numberEditor(context: AnswerEditorContext): HTMLElement {
   problem.hidden = true;
   const showRead = (): void => {
     readAs.hidden = answer.value === undefined;
-    readAs.textContent = answer.value === undefined ? "" : t("answer.readAs", { value: new Intl.NumberFormat(lang, { maximumFractionDigits: NUMBER_DECIMALS }).format(answer.value) });
+    readAs.textContent = answer.value === undefined ? "" : t("answer.readAs", { value: new Intl.NumberFormat(lang, { maximumFractionDigits: NUMBER_DECIMALS, useGrouping: "min2" }).format(answer.value) });
   };
   const save = (next: NumberAnswer): void => {
     answer = next;

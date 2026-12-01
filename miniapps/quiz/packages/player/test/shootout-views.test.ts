@@ -37,7 +37,7 @@ describe("the answer screen", () => {
     const game = marks(levelAt("shootout-answer tb1"), "tb1", { t1: 1990, t2: false });
     const view = draw(game);
     expect([...view.querySelectorAll("[data-shoot-team]")].map((row) => row.getAttribute("data-shoot-team"))).toEqual(["t1", "t2"]);
-    expect(view.querySelector('[data-shoot-guess="t1"]')?.textContent).toBe("1,990");
+    expect(view.querySelector('[data-shoot-guess="t1"]')?.textContent).toBe("1990");
     expect(view.querySelector('[data-shoot-guess="t2"]')?.textContent).toBe("No answer");
     expect(view.querySelectorAll("[data-scored], [data-out], [data-shoot-result], [data-shoot-answer]")).toHaveLength(0);
     expect([...view.querySelectorAll('[data-track-team="t1"] .qp-shoot-dot')].map((dot) => dot.getAttribute("data-dot"))).toEqual(["todo", "todo", "todo"]);
@@ -47,7 +47,7 @@ describe("the answer screen", () => {
   it("at the reveal: the answer, how far each number was, the scorer and the winner", () => {
     const game = step(marks(levelAt("shootout-answer tb1"), "tb1", { t1: 1990, t2: 2000 }), { type: "reveal" });
     const view = draw(game);
-    expect(view.querySelector("[data-shoot-answer]")?.textContent).toContain("1,989");
+    expect(view.querySelector("[data-shoot-answer]")?.textContent).toContain("1989");
     expect(view.querySelector('[data-shoot-team="t1"]')?.hasAttribute("data-scored")).toBe(true);
     expect(view.querySelector('[data-shoot-team="t2"] .qp-shoot-verdict')?.textContent).toBe("11 off");
     expect(view.querySelector("[data-shoot-result]")?.textContent).toBe("Team 1 win the tiebreak!");
@@ -69,6 +69,17 @@ describe("the answer screen", () => {
     expect(draw(levelAt("shootout-answer tb4"), true).querySelectorAll("[data-shoot-right], [data-shoot-wrong]")).toHaveLength(4);
   });
 
+  it("the host's hint tells what to do until the question counts, then it is gone (the skip stays)", () => {
+    const before = levelAt("shootout-answer tb1");
+    expect(draw(before, true).querySelector(".qp-hint")?.textContent).toBe("Type each team's number, then show the answer: the closest wins.");
+    expect(draw(levelAt("shootout-answer tb4"), true).querySelector(".qp-hint")?.textContent).toBe("Show the answer, then mark who got it right.");
+    const shown = step(marks(before, "tb1", { t1: 1990, t2: 2000 }), { type: "reveal" });
+    const view = draw(shown, true);
+    expect(view.querySelector(".qp-hint")).toBeNull();
+    expect(view.querySelector("[data-shoot-skip]")).not.toBeNull();
+    expect(draw(step(marks(before, "tb1", { t1: 1990 }), { type: "reveal" }), true).querySelector(".qp-hint")).not.toBeNull();
+  });
+
   it("the host's field: at most 32 characters, described by its “read as” line, and “true” invalid when it is no number", () => {
     const host = draw(levelAt("shootout-answer tb1"), true);
     document.body.append(host);
@@ -82,7 +93,7 @@ describe("the answer screen", () => {
     expect([field.getAttribute("aria-invalid"), read?.textContent]).toEqual(["true", "Not a number"]);
     field.value = "1990";
     field.dispatchEvent(new Event("input"));
-    expect([field.hasAttribute("aria-invalid"), read?.textContent]).toEqual([false, "read as 1,990"]);
+    expect([field.hasAttribute("aria-invalid"), read?.textContent]).toEqual([false, "read as 1990"]);
     host.remove();
   });
 

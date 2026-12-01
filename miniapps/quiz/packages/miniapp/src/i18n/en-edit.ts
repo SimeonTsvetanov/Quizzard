@@ -16,7 +16,7 @@ export const enEdit = {
     number: "Number",
     none: "No answer (a task)",
     numberLabel: "The right number",
-    numberHint: "In a tiebreak the closest answer wins.",
+    numberHint: "In a tiebreak the closest answer wins; in a round it is only shown with the answer.",
     numberInvalid: "Type a number, like 1969 or 8848.86",
     readAs: "Read as {{value}}",
     unit: "Unit (optional)",

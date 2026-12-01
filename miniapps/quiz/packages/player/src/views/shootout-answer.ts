@@ -151,10 +151,12 @@ function teamRows(context: ViewContext, question: Question, isEditable: boolean)
   return { element: list, sync: (next) => { for (const row of rows) row.sync(next); } };
 }
 
-/** The host's line under it all: what to do, and the way to the tie screen. */
+/** The host's line under it all: what to do until the question counts, and the way to the tie screen. */
 function hostLine(context: ViewContext): HTMLElement {
-  const hint = context.env.t(context.screen.target === undefined ? "shootout.hintMark" : "shootout.hintNumber");
-  return h("div", { class: "qp-shoot-host" }, h("p", { class: "qp-hint" }, hint), skipButton(context.env));
+  const { env, state, screen } = context;
+  const isDone = shownOutcome(state).rows.find((row) => row.questionId === screen.questionId)?.counted === true;
+  const hint = isDone ? [] : [h("p", { class: "qp-hint" }, env.t(screen.target === undefined ? "shootout.hintMark" : "shootout.hintNumber"))];
+  return h("div", { class: "qp-shoot-host" }, ...hint, skipButton(env));
 }
 
 /** The answer box: the right answer and its explanation, from the reveal on. */

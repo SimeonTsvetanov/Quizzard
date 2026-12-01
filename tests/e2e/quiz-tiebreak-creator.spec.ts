@@ -76,13 +76,13 @@ test("TB4-1: added once from its section — three Number questions, apart from 
   await expect(root(page).locator(".quiz-rounds .quiz-round-tile")).toHaveText(["1", "2", "3"]);
 });
 
-test("TB4-2: the Number editor reads the UI language — “8,849” in English, “8848,86” in Bulgarian — and rounds to 3 decimals on leaving", async ({ page }) => {
+test("TB4-2: the Number editor reads the UI language — “8,849” is read as 8849 in English, “8848,86” in Bulgarian — and rounds to 3 decimals on leaving", async ({ page }) => {
   await openQuiz(page);
   await addTiebreak(page);
   await pane(page).locator(".quiz-qcard-open").first().click();
   const field = root(page).locator("[data-number-answer]");
   await field.fill("8,849");
-  await expect(root(page).locator("[data-number-read]")).toHaveText("Read as 8,849");
+  await expect(root(page).locator("[data-number-read]")).toHaveText("Read as 8849");
   await field.fill("3.14159");
   await root(page).locator("[data-number-unit]").focus();
   await expect(field).toHaveValue("3.142");

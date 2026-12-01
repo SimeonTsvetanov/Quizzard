@@ -33,9 +33,10 @@ describe("the number answer on the slide", () => {
   });
 
   it("reveals the number in the game language's format with its unit", () => {
-    expect(slide({ type: "number", value: 8848.86, unit: "m" }, view("en", true)).querySelector(".quiz-slide-right")?.textContent).toBe("8,848.86 m");
+    expect(slide({ type: "number", value: 8848.86, unit: "m" }, view("en", true)).querySelector(".quiz-slide-right")?.textContent).toBe("8848.86 m");
     expect(slide({ type: "number", value: 8848.86, unit: "m" }, view("bg", true)).querySelector(".quiz-slide-right")?.textContent).toBe("8848,86 m");
-    expect(numberAnswerSlide.text({ type: "number", value: 1989 }, view("en", true).labels)).toBe("1,989");
+    expect(numberAnswerSlide.text({ type: "number", value: 1989 }, view("en", true).labels)).toBe("1989");
+    expect(numberAnswerSlide.text({ type: "number", value: 12345 }, view("en", true).labels)).toBe("12,345");
   });
 
   it("an answer without its number reveals the 'no answer' word", () => {

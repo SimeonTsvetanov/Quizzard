@@ -16,7 +16,7 @@ export const bgShootout: Messages["shootout"] = {
   wrong: "{{team}} не позна",
   off: "разлика {{n}}",
   out: "Отпадна",
-  dots: "{{team}}: {{scored}} уцелени, {{missed}} пропуснати",
+  dots: "{{team}}: уцелени: {{scored}}, пропуснати: {{missed}}",
   wins: "{{team}} печели дузпите!",
   level: "Още са равни — следващ въпрос.",
   levelLast: "Още са равни — въпросите за дузпи свършиха.",

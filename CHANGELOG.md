@@ -13,7 +13,8 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 - **A tie for first place** comes after the tiebreak questions, for the teams still in. Its tile in the menu is **Tie**.
 ### Fixed
 - **Long team names show in full.** A name too long for its place is drawn smaller, so "Big Quizzard (12)" reads in full on every screen.
-- With seven teams or more, the points entry and the break give the teams more room.
+- A year reads 1989, not 1,989.
+- From seven teams, the points entry and the break give teams more room.
 
 ## [0.42.0] - 2026-11-30
 ### Added

@@ -87,7 +87,7 @@ What plays depends on the round:
 
 The tiebreak plays after the last **Leaderboard** when two or more teams are level on first place and the quiz has tiebreak questions. See [Tiebreak questions](tiebreak.md).
 
-- **Tiebreak!** shows the heroes of the level teams squeezed together on a gold block "1", pushing each other. In about three seconds, one by one, they hop down and walk to a chalk line, and turn to the room. A caption says it, for example "Tiebreak! Quizzard, B1 and Resident step up to the line." Up to five heroes then stand and idle on the line; with more they stand still. From seven teams on, the line has two rows.
+- **Tiebreak!** shows the heroes of the level teams squeezed together on a gold block "1", pushing each other. In about three seconds, one by one, they hop down and walk to a chalk line, and turn to the room. With up to three level teams a caption says it, for example "Tiebreak! Quizzard, B1 and Resident step up to the line." Up to five heroes then stand and idle on the line; with more they stand still. From seven teams on, the line has two rows.
 - **The answer of a tiebreak question** has a small hero in each team's row. When you show the answer, the heroes of the teams that scored cheer and the heroes of the teams that missed sulk, each for a moment. A team that is out trudges off once. The hero of the team that wins the tiebreak keeps cheering with a crown over its head.
 - **The Final result** gives the cup to the winner of the shootout.
 

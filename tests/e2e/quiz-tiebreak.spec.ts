@@ -112,7 +112,7 @@ test("two teams level: the opening, a question nobody answers, then numbers — 
   await next(page);
   const answer = answerView(page);
   await answer.locator('[data-shoot-field="t2"]').fill("1,000");
-  await expect(answer.locator('[data-shoot-read="t2"]')).toHaveText("read as 1,000");
+  await expect(answer.locator('[data-shoot-read="t2"]')).toHaveText("read as 1000");
   await guess(answer, "t2", "1,000");
   await guess(answer, "t1", "200");
   await expect(answer.locator("[data-scored], [data-out], [data-shoot-result], [data-shoot-answer]")).toHaveCount(0);
@@ -199,7 +199,7 @@ test("Skip to the tie screen, then Undo brings the shootout back", async ({ page
   await expect(strip).toContainText("Tiebreak questions skipped");
   await strip.locator("[data-undo]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "shootout-answer");
-  await expect(answerView(page).locator('[data-shoot-field="t1"]')).toHaveValue("1,990");
+  await expect(answerView(page).locator('[data-shoot-field="t1"]')).toHaveValue("1990");
 });
 
 test("a reload mid-shootout comes back on the same answer with its numbers, its reveal and its tracker; a skip survives it, and the tie screen plays the questions again", async ({ page }) => {
@@ -217,7 +217,7 @@ test("a reload mid-shootout comes back on the same answer with its numbers, its 
   await expect(answer).toBeVisible();
   await expect(answer.locator(".qp-kicker")).toHaveText("Tiebreak · Question 2");
   await expect(answer.locator('[data-shoot-field="t1"]')).toHaveValue("200");
-  await expect(answer.locator('[data-shoot-field="t2"]')).toHaveValue("1,000");
+  await expect(answer.locator('[data-shoot-field="t2"]')).toHaveValue("1000");
   await expect(answer.locator("[data-shoot-result], [data-shoot-answer]")).toHaveCount(0);
   expect(await dots(answer, "t1")).toEqual(["missed", "todo", "todo"]);
   await next(page);
@@ -289,7 +289,7 @@ test("the host panel: numbers typed there reach the room's window as they come i
   await field.pressSequentially("90");
   await field.press("Enter");
   await expect(field).toBeFocused();
-  await expect(room.locator('[data-shoot-guess="t1"]')).toHaveText("1,990");
+  await expect(room.locator('[data-shoot-guess="t1"]')).toHaveText("1990");
   await expect(room.locator("input, button")).toHaveCount(0);
   await field.blur();
   await panel.locator('[data-shoot-none="t2"]').click();

@@ -301,7 +301,7 @@ Player (`i18n/en-shootout.ts`, `bg-shootout.ts`, spread into `en`/`bg` as `shoot
 | shootout.noAnswer | No answer | Без отговор |
 | shootout.right / wrong | {{team}} got it right / {{team}} missed | {{team}} позна / {{team}} не позна |
 | shootout.off / out | {{n}} off / Out | разлика {{n}} / Отпадна |
-| shootout.dots | {{team}}: {{scored}} scored, {{missed}} missed | {{team}}: {{scored}} уцелени, {{missed}} пропуснати |
+| shootout.dots | {{team}}: {{scored}} scored, {{missed}} missed | {{team}}: уцелени: {{scored}}, пропуснати: {{missed}} |
 | shootout.wins | {{team}} win the tiebreak! | {{team}} печели дузпите! |
 | shootout.level | Still level — next question. | Още са равни — следващ въпрос. |
 | shootout.knocked | Out: {{teams}} | Отпадат: {{teams}} |
