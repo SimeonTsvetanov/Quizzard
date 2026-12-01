@@ -138,7 +138,7 @@ Shipped in 0.23.0 (media/cut/): Chromium checked; reports from an iPhone and an 
 ### Slice 8 — heroes on stage (0.42.0, 2026-11-30)
 Shipped in 0.42.0; the plan, the tasks H-01 … H-13 and the review logs are in `HEROES-PLAN.md`. A hero for every team that acts out the
 board after each round, the tie and the award ceremony; the picker; small heads; the menu switch; a second bundle in the exported file
-under its own budget (`PLAYER_HEROES_BUDGET_KB` 48); the random cast and the mascot registry (`player/src/mascots.ts`, `MASCOTS.md`).
+under its own budget (`PLAYER_HEROES_BUDGET_KB` 51 since H-14); the random cast and the mascot registry (`player/src/mascots.ts`, `MASCOTS.md`).
 Checked in Chromium only (desktop and phone profiles); the five-browser `ci.yml` run on the branch is open (WebKit, Firefox, Risk 8).
 User docs: `docs/reference/heroes.md`, `docs/how-to/play-a-quiz.md`.
 

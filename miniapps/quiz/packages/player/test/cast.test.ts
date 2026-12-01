@@ -12,8 +12,8 @@ import { castOf } from "./helpers.ts";
 const drafts = (count: number): { id: string; name: string }[] => Array.from({ length: count }, (_, index) => ({ id: `t${String(index + 1)}`, name: `Team ${String(index + 1)}` }));
 
 describe("the cast", () => {
-  it("knows the seven heroes in catalogue order and twelve colours — as many as the catalogue paints", () => {
-    expect(HERO_IDS).toEqual(["wizard", "banana-nerd", "banana-grump", "banana-goof", "alien", "duck", "unicorn"]);
+  it("knows the eight heroes in catalogue order and twelve colours — as many as the catalogue paints", () => {
+    expect(HERO_IDS).toEqual(["wizard", "banana-nerd", "banana-grump", "banana-goof", "alien", "duck", "unicorn", "stichy"]);
     expect(TEAM_COLOUR_COUNT).toBe(12);
     expect(TEAM_COLOURS).toHaveLength(TEAM_COLOUR_COUNT);
   });
@@ -31,11 +31,11 @@ describe("the cast", () => {
     expect(nextColour(Array.from({ length: 11 }, (_, colour) => ({ colour })))).toBe(11);
   });
 
-  it("first teams without a draw get the prototype's pairs; the 8th team is the wizard again in colour 7", () => {
-    expect(castOf(firstTeams(8, String))).toEqual(["wizard 0", "banana-nerd 1", "banana-grump 2", "banana-goof 3", "alien 4", "duck 5", "unicorn 6", "wizard 7"]);
+  it("first teams without a draw get the prototype's pairs; the 9th team is the wizard again in colour 8", () => {
+    expect(castOf(firstTeams(9, String))).toEqual(["wizard 0", "banana-nerd 1", "banana-grump 2", "banana-goof 3", "alien 4", "duck 5", "unicorn 6", "stichy 7", "wizard 8"]);
     const twelve = firstTeams(12, String);
     expect(twelve.map((team) => team.colour)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    expect(twelve.map((team) => team.hero)).toEqual([...HERO_IDS, ...HERO_IDS.slice(0, 5)]);
+    expect(twelve.map((team) => team.hero)).toEqual([...HERO_IDS, ...HERO_IDS.slice(0, 4)]);
   });
 
   it("castTeams keeps valid heroes and colours and fills the rest by the same rule", () => {
@@ -73,7 +73,7 @@ describe("the cast", () => {
     }));
   });
 
-  it("an old list without heroes gets team i → hero i % 7, colour i", () => {
-    expect(castOf(castTeams(drafts(10)))).toEqual(drafts(10).map((_, index) => `${HERO_IDS[index % 7] ?? ""} ${String(index)}`));
+  it("an old list without heroes gets team i → hero i % 8, colour i", () => {
+    expect(castOf(castTeams(drafts(10)))).toEqual(drafts(10).map((_, index) => `${HERO_IDS[index % 8] ?? ""} ${String(index)}`));
   });
 });

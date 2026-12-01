@@ -158,7 +158,7 @@ play; JPEG, PNG, GIF, SVG and WebP are listed for all versions of Chrome, Edge, 
 | AC8 | A version-1 sample file kept in the repo opens in every later version (migration test); a file of a newer version is refused with a message; an unknown question kind is kept through open → save. |
 | AC9 | The player runs a whole game: teams, timer with auto-advance, reveal, score entry, leaderboard, podium, tie handling (the shootout of §12 first when the quiz has tiebreak questions); a reload in the middle continues where it was. |
 | AC10 | Adding a new question kind in a test (a fake "kind") needs no change outside its own registry entry. |
-| AC11 | Accessibility AA (contrast, 44 px targets, keyboard, screen-reader names) in the creator; reduced motion respected in both. Size: the creator's code ≤ 75 KB gzip on first open (60 KB until 2026-11-26); the player template ≤ 84 KB gzip without media (80 until the tiebreak's shootout, DECISIONS 2026-12-01). |
+| AC11 | Accessibility AA (contrast, 44 px targets, keyboard, screen-reader names) in the creator; reduced motion respected in both. Size: the creator's code ≤ 75 KB gzip on first open (60 KB until 2026-11-26); the player template ≤ 87 KB gzip without media (80 until the tiebreak's shootout, 84 until Stichy, DECISIONS 2026-12-01). |
 
 ## 8. Risks
 
@@ -283,7 +283,7 @@ the standings, and more places where heroes show.
 | H6 | "Heroes on stage" off: no hero element anywhere, kept over a reload; on again brings them back. |
 | H7 | The exported file plays the heroes offline with no request and no policy violation, and its audience window shows them. |
 | H8 | No part of a scene covers text at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 4, 8 and 12 teams and 40-character names; axe finds no serious problem on the heroes' screens in both themes. |
-| H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 48, measured 46.7 KB gzip in 0.43.0, with the shootout scenes) and the player template within 84 KB (80 KB until the tiebreak's shootout, DECISIONS 2026-12-01); the first load of Home and of the creator contain no hero code. |
+| H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 51, measured 48.7 KB gzip in 0.43.0, with the shootout scenes and Stichy) and the player template within 87 KB (80 KB until the tiebreak's shootout, 84 until Stichy, DECISIONS 2026-12-01); the first load of Home and of the creator contain no hero code. |
 
 ## 12. Tiebreak questions — the shootout (0.43.0, 2026-12-01)
 
@@ -327,4 +327,4 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
 | TB7 | The heroes march to the line once, react at the reveal and crown the winner; no hero element with the heroes off; reduced motion shows the end (`quiz-heroes-shootout.spec.ts`). |
 | TB8 | The exported file plays a shootout offline with the heroes on, with no request and no policy violation (`quiz-tiebreak-export.spec.ts`); axe finds no serious problem on the shootout's screens in both themes; the walk visits every shootout screen at five sizes. |
 | TB9 | Every default team name up to "Big Quizzard (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
-| TB10 | The player template stays within 84 KB gzip and the text-only exported page within 420,000 characters (DECISIONS 2026-12-01). |
+| TB10 | The player template stays within 87 KB gzip and the text-only exported page within 420,000 characters (DECISIONS 2026-12-01). |

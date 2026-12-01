@@ -9,10 +9,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 - **Tiebreak questions.** Played only when two or more teams finish level on first place. **Add tiebreak questions** in **Quiz creator** adds three (up to 50, no points); **Undo** brings removed ones back. The new answer kind **Number** reads what you type.
 - **The shootout.** The stage opens **Tiebreak!** and asks the level teams one question at a time: the host types each team's number, and the closest wins. The first team to win a question alone wins the quiz; from three teams, a team that misses while others score is out. **Skip to the tie screen** leaves it. The heroes march to a line and react to each result.
 - **Make a quiz with AI** always asks for 5 tiebreak questions. With fewer, **Make it as it is** adds empty ones.
+- **A new hero: Stichy**, a stitched teddy bear with a button eye and an X eye that throws hearts. A game's first six teams get six different kinds of hero.
 ### Changed
+- **The duck is now called Farty.** A team in a saved game that is still called "Big Quizzard" keeps its name.
+- On **A tie for first place**, the points you add read "+1 on the tie screen".
 - **A tie for first place** comes after the tiebreak questions, for the teams still in. Its tile in the menu is **Tie**.
 ### Fixed
-- **Long team names show in full.** A name too long for its place is drawn smaller, so "Big Quizzard (12)" reads in full on every screen.
+- **Long team names show in full.** A name too long for its place is drawn smaller, so "Resident (12)" reads in full on every screen.
 - A year reads 1989, not 1,989.
 - From seven teams, the points entry and the break give teams more room.
 

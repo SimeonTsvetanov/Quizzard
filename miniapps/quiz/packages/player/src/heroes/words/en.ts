@@ -63,6 +63,7 @@ export const en: HeroWords = {
     alien: "fire hearts at {{b}}",
     duck: "turn round and splash {{b}} with water",
     unicorn: "fire their horn at {{b}}",
+    bear: "throw stitched hearts at {{b}}",
   },
   scene: {
     magic: "{{a}} {{magic}} and take {{place}}",

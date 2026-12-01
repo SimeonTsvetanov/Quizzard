@@ -1,5 +1,5 @@
 // Reads the heroes' SVG art (art/*.svg) into elements without an HTML sink: a strict reader of the small
-// subset the seven drawings use, building with createElementNS (heroes PLAN §1.3). A `style` attribute
+// subset the drawings use, building with createElementNS (heroes PLAN §1.3). A `style` attribute
 // never reaches the DOM — under the page's hashed style-src the browser would refuse a copied one — its
 // declarations are kept as data and set on every copy with style.setProperty (CSSOM is allowed).
 import { svg } from "../../render/svg.ts";

@@ -6,8 +6,9 @@ import { putInLibrary } from "./support/quiz-db.ts";
 // heroes' name tags, the scores table (S), the tiebreak's opening and answer rows, the tie screen and the final — at 1280 × 720,
 // 1920 × 1080, 390 × 844 and 844 × 390 with 2 to 12 teams, and in the host panel of presenter mode. A name is cut
 // when its text reaches past its box (`scrollWidth > clientWidth`); a name that does not fit is drawn smaller
-// (views/name-fit.ts). The duck's names are the longest default names of every count — "Big Quizzard",
-// "Big Quizzard (2)" … "Big Quizzard (12)" — so each game here has only ducks. Every team has the same points: the
+// (views/name-fit.ts). Each game here has only ducks named "Big Quizzard", "Big Quizzard (2)" … "Big Quizzard (12)":
+// the duck's default names before it became Farty (DECISIONS 2026-12-01), longer than every default name now
+// ("Resident (12)"), and what a save from 0.42 still carries (kept as typed names). Every team has the same points: the
 // board after the last round leads into the tiebreak with all of them. Games are seeded as saved games.
 const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
 const stage = (page: Page) => page.locator('.qp-stage[data-stage="live"]');

@@ -15,8 +15,12 @@ import { app } from "../app.config.ts";
 import { type BudgetResult, type ScriptSize, budgetVerdict, miniAppChunkPrefix, toKb } from "./size-budget.ts";
 import { checkHeroesBudget, checkNoHeroesUpFront, withoutHeroes } from "./size-heroes.ts";
 
-/** Home first-load JS budget in KB gzip (SPEC §7: "Home (shell only) first-load JS ≤ 60 KB gzip"). */
-export const HOME_JS_BUDGET_KB = 60;
+/**
+ * Home first-load JS budget in KB gzip (SPEC §7: "Home (shell only) first-load JS ≤ 63 KB gzip"). 60 until heroes H-14:
+ * its What's new carries the 0.43.0 changelog lines (61 620 bytes = 60.18 KB measured + 2 KB headroom, rounded up;
+ * DECISIONS 2026-12-01).
+ */
+export const HOME_JS_BUDGET_KB = 63;
 
 /**
  * Lazy JS budget per mini-app in KB gzip: all its chunks together (body, lazy parts, Help). TeamSync
@@ -35,10 +39,11 @@ export const MINIAPP_FIRST_OPEN_BUDGETS_KB: Readonly<Record<string, number>> = {
 
 /**
  * Budget of the quiz player's template in KB gzip, the embedded fonts not counted (quiz-creator SPEC
- * AC11: "the player template ≤ 84 KB gzip without media"; the fonts are fixed files reported next to it).
- * Raised from 80 for the shootout's views (DECISIONS 2026-12-01, tiebreak TB-07: 78.6 → 82.7 KB measured).
+ * AC11: "the player template ≤ 87 KB gzip without media"; the fonts are fixed files reported next to it).
+ * Raised from 80 for the shootout's views (DECISIONS 2026-12-01, tiebreak TB-07: 78.6 → 82.7 KB measured), and from 84
+ * for Stichy (heroes H-14, DECISIONS 2026-12-01: 84.04 measured + 2 KB headroom, rounded up).
  */
-export const PLAYER_TEMPLATE_BUDGET_KB = 84;
+export const PLAYER_TEMPLATE_BUDGET_KB = 87;
 
 /** The built template, from the repo root (miniapps/quiz/packages/player/build.ts writes it). */
 export const PLAYER_TEMPLATE_FILE = "miniapps/quiz/packages/player/dist/template.html";

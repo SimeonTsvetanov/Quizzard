@@ -31,7 +31,7 @@ family's words.
    1–1.5 KB gzip). Check it in both themes on the teams screen, the board, the tie and the award ceremony.
    A missing drawing is caught by these tests only: `heroes/catalogue.ts` gives an empty figure in a build
    (`ART[id] ?? ""`), so the test run is the gate.
-4. **Update the tests that pin the seven heroes on purpose** (they fail by design when the list changes):
+4. **Update the tests that pin the heroes on purpose** (they fail by design when the list changes):
    `test/mascots.test.ts` (the ids, names and families in order), `test/cast-draw.test.ts` (the draw with fixed
    random numbers), the cast lists in `test/game.test.ts`, and the hero names the picker and the hero changes of
    `tests/e2e/quiz-heroes.spec.ts` read. The other e2e specs read a new game's team names through
@@ -40,7 +40,7 @@ family's words.
 
 ## The rig
 
-Every mascot has these parts (the seven drawings share them; `test/heroes/markup.test.ts` checks the main ones): `.ch-all` (the whole body, moved by most
+Every mascot has these parts (the eight drawings share them; `test/heroes/markup.test.ts` checks the main ones): `.ch-all` (the whole body, moved by most
 animations), `.ch-body`, `.ch-head`, `.ch-face`, `.ch-eye-l`, `.ch-eye-r` (with `.ch-eye-open`, `.ch-eye-happy`,
 `.ch-eye-dead`), `.ch-brow-l`, `.ch-brow-r`, `.ch-mouth` (`.ch-mouth-shut`, `.ch-mouth-open`), `.ch-arm-l`,
 `.ch-arm-r`, `.ch-prop` (what the hand holds; the trophy's place), `.ch-leg-l`, `.ch-leg-r`, `.ch-shadow`,

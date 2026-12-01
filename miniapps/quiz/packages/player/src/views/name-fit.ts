@@ -1,6 +1,6 @@
 // A team's name on one line is drawn smaller, step by step, until it fits its place (Moni's release 0.43.0, TB-11):
-// a default hero name ("Big Quizzard (12)") must read in full on every screen, and two numbered teams must never
-// look alike. Only a name longer than that even at the smallest size keeps its "…" at its normal size (a name the
+// a default hero name ("Resident (12)"; an old save's "Big Quizzard (12)", DECISIONS 2026-12-01) must read in full on
+// every screen, and two numbered teams must never look alike. Only a name longer than that even at the smallest size keeps its "…" at its normal size (a name the
 // host typed, up to its 40 characters; its `title` gives it whole). Its hero's head inside the name keeps its size (`--qp-name-fit`,
 // styles/heads.css). Called after a view's or a break's own fit (ui/screen-slot.ts, ui/curtain.ts), so a name
 // never makes anything taller; a field in the teams list is fitted again when its name changes.

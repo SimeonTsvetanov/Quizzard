@@ -43,7 +43,7 @@ function wrap(index: number, size: number): number {
 
 /**
  * Returns the hero and colour to draw for a team: its own when they are valid, else those of its place
- * (team i → `HERO_IDS[i % 7]`, colour `i % 12`; 7 = the heroes' count), each part on its own. A state from an older host build or a
+ * (team i → `HERO_IDS[i % 8]`, colour `i % 12`; 8 = the heroes' count), each part on its own. A state from an older host build or a
  * hand-made one may carry teams without them, or with values this build does not know: such a team is drawn
  * by its place, so a figure is always there and nothing throws. Used by the heroes' scenes and by the views'
  * small heads (views/heroes.ts), so it lives on the main side.
@@ -88,8 +88,8 @@ function fewestUsed(taken: readonly HeroId[]): readonly HeroId[] {
 }
 
 /**
- * Draws the hero a new team gets: one whose family no team has yet (so the first five teams are five families,
- * one banana at most), then a hero nobody has (the other bananas), then — past seven teams — one of the fewest
+ * Draws the hero a new team gets: one whose family no team has yet (so the first six teams are six families,
+ * one banana at most), then a hero nobody has (the other bananas), then — past eight teams — one of the fewest
  * used. Among the candidates a family is drawn first, then one of its heroes, so the bananas are not three times
  * as likely as the rest.
  * @param teams - the game's teams so far
@@ -123,7 +123,7 @@ function keptParts(teams: readonly TeamDraft[]): readonly { hero?: HeroId; colou
 /**
  * Gives every team a hero and a distinct colour: kept where already valid, else filled in team order — the
  * hero the fewest teams have (ties in catalogue order, no randomness: a reload gives the same) and the colour of
- * {@link nextColour} — so a game saved before heroes existed gets team i → `HERO_IDS[i % 7]`, colour i. A colour
+ * {@link nextColour} — so a game saved before heroes existed gets team i → `HERO_IDS[i % 8]`, colour i. A colour
  * that an earlier team already holds is given anew.
  * @param teams - the teams in their order (at most 12 for distinct colours)
  * @returns new team objects; the input is not changed

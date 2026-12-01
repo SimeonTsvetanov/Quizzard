@@ -38,6 +38,16 @@
   .u-e{fill:var(--qh-uni-eye)}.u-x{fill:var(--qh-white)}.u-t{fill:var(--c-hat)}
   .l-h{stroke:var(--qh-horn-d);stroke-width:3}.l-x{stroke:var(--qh-white);stroke-width:2.5}.l-v{stroke:var(--qh-mane-violet);stroke-width:3.5}
 
+  /* || Stichy (the bow tie, the forehead patch and the tummy's heart take the team colour). Seams are dashed
+     thread: .s-st on the fur and the cream pieces, .s-sw (white) on a team-colour piece. */
+  .s-f{fill:var(--qh-bear)}.s-d{fill:var(--qh-bear-d)}.s-l{fill:var(--qh-bear-l)}.s-p{fill:var(--qh-bear-pink)}
+  .s-k{fill:var(--qh-bear-pink);opacity:.7}.s-n{fill:var(--qh-bear-nose)}.s-b{fill:var(--qh-button)}
+  .s-h{fill:var(--qh-heart)}.s-hl{fill:var(--qh-heart-l)}.s-m{fill:var(--qh-needle)}.s-w{fill:var(--qh-white)}
+  .s-t{fill:var(--c-hat)}.s-td{fill:var(--c-hatd)}
+  .s-st{stroke:var(--qh-thread);stroke-width:2.5;stroke-dasharray:3 5}.s-sw{stroke:var(--qh-white);stroke-width:2.5;stroke-dasharray:3 4.5}
+  .s-x{stroke:var(--qh-thread);stroke-width:4.5}
+  .s-bl{stroke:var(--qh-button-l);stroke-width:2.5}.s-th{stroke:var(--qh-heart);stroke-width:3}
+
   /* || Shared optional parts: .ch-turn (the duck) and .ch-horn (the unicorn) */
   /* .ch-turn: a wrapper group around .ch-all with the same pivot. In "cast" it hops and mirrors the whole
      character (its back faces the target), squeezes, and hops back; .ch-all inside is mirrored with it. */

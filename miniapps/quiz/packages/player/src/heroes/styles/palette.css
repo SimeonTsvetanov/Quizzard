@@ -60,6 +60,19 @@
     --qh-mane-mint: #7fe3d0;
     --qh-horn-d: #e0a92b;
 
+    /* Stichy, the stitched teddy bear. */
+    --qh-bear: #c98b55;
+    --qh-bear-d: #a8693a;
+    --qh-bear-l: #f6e0bd;
+    --qh-bear-pink: #f4a3a6;
+    --qh-bear-nose: #4a2a17;
+    --qh-thread: #5c3418;
+    --qh-button: #3a2b5e;
+    --qh-button-l: #7d68b3;
+    --qh-heart: #f2465e;
+    --qh-heart-l: #ff9db4;
+    --qh-needle: #b9c3d3;
+
     /* The hero stage (stage.css): gold, silver and bronze blocks with their number, lit from above. */
     --qh-block-1: #ffd968;
     --qh-block-1-d: #e0a92a;

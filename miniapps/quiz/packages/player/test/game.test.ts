@@ -350,12 +350,12 @@ describe("heroes", () => {
     expect(castOf(game.teams)).toEqual(["duck 0", "banana-grump 2", "wizard 1", "alien 3"]);
   });
 
-  it("twelve teams wear twelve different colours; past seven the heroes repeat, fewest uses and new families first", () => {
+  it("twelve teams wear twelve different colours; past eight the heroes repeat, fewest uses and new families first", () => {
     let game = newGame([1], 2);
     for (let n = 0; n < 10; n += 1) game = step(game, { type: "addTeam", name: `New ${String(n)}` });
     expect(new Set(game.teams.map((team) => team.colour)).size).toBe(12);
-    expect(castOf(game.teams).slice(2, 7)).toEqual(["alien 2", "duck 3", "unicorn 4", "banana-grump 5", "banana-goof 6"]);
-    expect(castOf(game.teams).slice(7)).toEqual(["wizard 7", "alien 8", "duck 9", "unicorn 10", "banana-nerd 11"]);
+    expect(castOf(game.teams).slice(2, 8)).toEqual(["alien 2", "duck 3", "unicorn 4", "stichy 5", "banana-grump 6", "banana-goof 7"]);
+    expect(castOf(game.teams).slice(8)).toEqual(["wizard 8", "alien 9", "duck 10", "unicorn 11"]);
   });
 
   it("restart keeps every team's hero and colour and the heroes switch", () => {

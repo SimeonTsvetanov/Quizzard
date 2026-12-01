@@ -93,12 +93,12 @@ describe("the saved game", () => {
     for (const heroes of [true, "false", 0, null]) expect(restore(fresh, { ...toSaved(fresh), heroes }).heroes).toBeUndefined();
   });
 
-  it("a game saved before heroes existed gets them by team order: team i → hero i % 7, colour i", () => {
+  it("a game saved before heroes existed gets them by team order: team i → hero i % 8, colour i", () => {
     const fresh = newGame([1], 9);
     const old = { ...toSaved(fresh), teams: withoutHeroes(fresh.teams).map((team, index) => ({ ...team, name: `Old ${String(index)}` })) };
     const game = restore(fresh, JSON.parse(JSON.stringify(old)));
     expect(game.teams.map((team) => team.name)).toEqual(old.teams.map((team) => team.name));
-    expect(castOf(game.teams)).toEqual(["wizard 0", "banana-nerd 1", "banana-grump 2", "banana-goof 3", "alien 4", "duck 5", "unicorn 6", "wizard 7", "banana-nerd 8"]);
+    expect(castOf(game.teams)).toEqual(["wizard 0", "banana-nerd 1", "banana-grump 2", "banana-goof 3", "alien 4", "duck 5", "unicorn 6", "stichy 7", "wizard 8"]);
   });
 
   it("an unknown hero falls back; a bad or duplicate colour is given anew; the game still opens", () => {

@@ -128,7 +128,7 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await buttons.first().click();
   await expect(picker(page)).toBeVisible();
   await expect(picker(page).getByRole("heading")).toHaveText("Choose a hero");
-  await expect(picker(page).getByRole("group", { name: "Quizzard" }).getByRole("button")).toHaveCount(7);
+  await expect(picker(page).getByRole("group", { name: "Quizzard" }).getByRole("button")).toHaveCount(8);
   await expect(option(page, "Quizzard")).toHaveAttribute("aria-pressed", "true");
   await expect(option(page, "Quizzard")).toBeFocused();
   await axe(page, "hero picker");
@@ -158,7 +158,7 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await page.keyboard.press("ArrowLeft");
   await expect(option(page, "Quizzard")).toBeFocused();
   await page.keyboard.press("ArrowLeft"); // round the end
-  await expect(option(page, "Horny")).toBeFocused();
+  await expect(option(page, "Stichy")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(picker(page)).toHaveCount(0);
   await expect(buttons.nth(1)).toBeFocused();
@@ -169,7 +169,7 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await page.keyboard.press("Enter");
   await expect(picker(page)).toHaveCount(0);
   await expect(buttons.nth(1)).toBeFocused();
-  await expect(buttons.nth(1)).toHaveAttribute("aria-label", "2. Horny. Change hero");
+  await expect(buttons.nth(1)).toHaveAttribute("aria-label", "2. Stichy. Change hero");
   // Space chooses too.
   await page.keyboard.press("Space");
   await page.keyboard.press("Home");
@@ -196,7 +196,7 @@ test("Teams screen: a team added waves hello, alone; a renamed one waves once it
   await expect(waving).toHaveCount(1);
   await expect(waving).toHaveCount(0); // one wave, then still again
   expect(await heroKeys(shown(page))).toEqual(["wizard:0", "banana-nerd:1", "alien:2", "duck:3"]);
-  await expect(shown(page).locator("[data-team-name]").nth(3)).toHaveValue("Big Quizzard"); // named after its hero
+  await expect(shown(page).locator("[data-team-name]").nth(3)).toHaveValue("Farty"); // named after its hero
   await shown(page).getByRole("textbox", { name: "Name of team 2" }).fill("Foxes");
   await expect(shown(page).locator(".qp-team").nth(1).locator('.ch[data-anim="wave"]')).toHaveCount(1);
   await expect(heroButtons(shown(page)).nth(1)).toHaveAttribute("aria-label", "2. Hero of Foxes: B1. Change");
@@ -278,10 +278,10 @@ test("presenter mode: the host panel's list picks heroes too, and the room's win
   await heroButtons(controls).nth(2).focus();
   await page.keyboard.press("Enter");
   await expect(picker(page).getByRole("group", { name: "Resident" })).toBeVisible();
-  await option(page, "Big Quizzard").click();
+  await option(page, "Farty").click();
   await expect(picker(page)).toHaveCount(0);
   await expect(heroButtons(controls).nth(2)).toBeFocused();
-  await expect(heroButtons(controls).nth(2)).toHaveAttribute("aria-label", "3. Big Quizzard. Change hero");
+  await expect(heroButtons(controls).nth(2)).toHaveAttribute("aria-label", "3. Farty. Change hero");
   await expect.poll(() => heroKeys(shown(audience))).toEqual(["wizard:0", "banana-nerd:1", "duck:2"]);
   await expect.poll(() => heroKeys(preview)).toEqual(["wizard:0", "banana-nerd:1", "duck:2"]);
   // The panel's own list and its preview stand still: no animation at all.

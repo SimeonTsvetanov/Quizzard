@@ -55,7 +55,7 @@
 - Idea, not in v1: animated mini-wizard around the menu (`brand/README.md`).
 
 ## 7. Limits and performance
-- Home (shell only) first-load JS ≤ 60 KB gzip; a mini-app's code loads only when opened (GG Counter ≤ 125 KB as today).
+- Home (shell only) first-load JS ≤ 63 KB gzip (60 until 2026-12-01, DECISIONS); a mini-app's code loads only when opened (GG Counter ≤ 125 KB as today).
 - LCP ≤ 2.5 s, CLS ≤ 0.1, INP ≤ 200 ms on the forge lab profile; works at 320 px width; installable.
 - Up to 12 mini-app cards on Home without a layout change.
 

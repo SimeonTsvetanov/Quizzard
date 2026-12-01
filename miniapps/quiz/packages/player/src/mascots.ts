@@ -3,7 +3,7 @@
 // shared rig, found by its id. Derived from this list: the hero ids, the picker's order, the families of the
 // random cast (game/cast.ts), the art bundle (heroes/catalogue.ts) and the tests that loop over heroes. Not derived
 // (MASCOTS.md lists them): the drawing, new paint classes and tokens, a new family's words, the tests that pin the
-// seven. Shared by main code and the heroes (like hero-types.ts): plain data, no art, no code.
+// eight. Shared by main code and the heroes (like hero-types.ts): plain data, no art, no code.
 
 /** A custom property set on the art's root (`--fx-ox`, `--ch-wave-x` …). */
 export type RootProperty = `--${string}`;
@@ -43,7 +43,7 @@ export const MASCOTS = [
   { id: "banana-goof", family: "banana", name: "B3", root: { "--fx-ox": "-24px", ...LEVEL_WAVE } },
   { id: "alien", family: "alien", name: "Resident", root: { "--ch-wave-x": "-40px", "--ch-wave-y": "-40px" } },
   // Its drops start at the tail, far right of the body.
-  { id: "duck", family: "duck", name: "Big Quizzard", parts: ["turn"], root: { "--fx-ox": "40px", "--ch-wave-x": "-10px", "--ch-wave-y": "-16px" } },
+  { id: "duck", family: "duck", name: "Farty", parts: ["turn"], root: { "--fx-ox": "40px", "--ch-wave-x": "-10px", "--ch-wave-y": "-16px" } },
   // Its cast origin is the horn tip, far above and right of the body; the trophy balances on that tip, as its huge
   // head would hide a cup held in the little hoof (the horn leans right, dx moves the cup over it).
   {
@@ -51,6 +51,14 @@ export const MASCOTS = [
     shot: { selector: ".ch-horn", nose: -21 },
     cup: { selector: ".ch-head > .ch-horn", dx: 10 },
     root: { "--fx-ox": "105px", "--fx-oy": "115px", "--ch-wave-x": "-70px", "--ch-wave-y": "-50px" },
+  },
+  // A stitched teddy bear: its magic is the five sparks drawn as stitched hearts (no shot, no optional parts). They
+  // start at the needle's point, right of the body: moved back over it. The trophy floats over its big head (on the
+  // needle's box, which holds the hidden glow heart, it would cover the face); its short paw waves a little lifted.
+  {
+    id: "stichy", family: "bear", name: "Stichy",
+    cup: { selector: ".ch-head", dx: 0 },
+    root: { "--fx-ox": "26px", "--ch-wave-x": "-38px", "--ch-wave-y": "-34px" },
   },
 ] as const satisfies readonly Mascot[];
 

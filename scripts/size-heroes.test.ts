@@ -12,8 +12,8 @@ describe("the heroes of the player template (heroes PLAN §1.6)", () => {
   const noise = (bytes: number): string => Array.from({ length: Math.ceil(bytes / 8) }, (_, index) => (index * 2654435761 % 4294967296).toString(36).padStart(8, "0")).join("");
   const page = (script: string, style: string, main = "main()"): string => `<style>body{}</style><style id="qp-heroes-style">${style}</style><script id="qp-heroes">${script}</script><script>${main}</script>`;
 
-  it("budget is 48 KB gzip, and the mark is the player's own", () => {
-    expect(PLAYER_HEROES_BUDGET_KB).toBe(48);
+  it("budget is 51 KB gzip, and the mark is the player's own", () => {
+    expect(PLAYER_HEROES_BUDGET_KB).toBe(51);
     const mark = readFileSync(new URL("../miniapps/quiz/packages/player/src/heroes/mark.ts", import.meta.url), "utf8");
     expect(mark).toContain(`export const HEROES_MARK = "${HEROES_MARK}";`);
   });
@@ -24,7 +24,7 @@ describe("the heroes of the player template (heroes PLAN §1.6)", () => {
     const result = checkHeroesBudget(page(script, style));
     expect(result.isWithinBudget).toBe(true);
     expect(result.totalKb).toBeCloseTo((gzipSync(script).length + gzipSync(style).length) / 1024, 1);
-    expect(result.report).toMatch(/^size-check PASS: Quiz player heroes [\d.]+ KB gzip \(budget 48 KB\) — script [\d.]+ KB · style [\d.]+ KB$/);
+    expect(result.report).toMatch(/^size-check PASS: Quiz player heroes [\d.]+ KB gzip \(budget 51 KB\) — script [\d.]+ KB · style [\d.]+ KB$/);
   });
 
   it("fails over the budget", () => {

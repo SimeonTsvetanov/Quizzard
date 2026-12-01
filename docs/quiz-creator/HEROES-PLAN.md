@@ -145,7 +145,8 @@ in `scripts/size-budget.ts`, review after H-04):
   after the cuts → stop and ask Moni; never raise it silently. (H-09, DECISIONS) The template's bundles are minified with
   terser (as this estimate was) and the art's line breaks are dropped in the template: 45.77 → 44.98 KB with H-09.
   (H-13, DECISIONS) Raised to **48 KB** with Moni's leave: the block measured 45.07 KB with the random cast and the
-  mascots' list; 45.07 + 2 KB headroom, rounded up.
+  mascots' list; 45.07 + 2 KB headroom, rounded up. (H-14, DECISIONS) Raised to **51 KB**: 48.72 KB measured with
+  Stichy, + 2 KB headroom, rounded up.
 - `checkTemplateBudget` strips the two heroes blocks (like the fonts) before measuring; `PLAYER_TEMPLATE_BUDGET_KB`
   stays 80 (today 74.4; main-side hero code — cast holder, switch, view hooks, board/final/tie layouts in
   `player/src/styles`, menu, 3 texts — expected 2–3 KB of the 5.6 KB headroom; measured at H-06 and H-08).

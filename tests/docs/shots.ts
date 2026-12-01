@@ -295,7 +295,7 @@ const HERO_TEAMS = [
   { id: "t1", name: "Quizzard", hero: "wizard", colour: 0 },
   { id: "t2", name: "B1", hero: "banana-nerd", colour: 1 },
   { id: "t3", name: "Resident", hero: "alien", colour: 2 },
-  { id: "t4", name: "Big Quizzard", hero: "duck", colour: 3 },
+  { id: "t4", name: "Farty", hero: "duck", colour: 3 },
 ];
 
 /** A saved game of the sample quiz on its title screen: the four hero teams with these points in round 1 and round 2 (in team order). */
@@ -306,7 +306,7 @@ function heroGame(round1: readonly number[], round2: readonly number[]): object 
 
 /**
  * Fixes a new game's random cast: every draw gives 0 (the first candidate), but the fourth team's family draw (the 7th number) gives 0.99, so its
- * hero is the unicorn, not the duck — "Big Quizzard" is too long for a name field at the stage's width. The docs' seeded numbers would draw others.
+ * hero is the last new family's (Stichy since 2026-12-01), not the duck. The docs' seeded numbers would draw others.
  */
 async function fixCast(page: Page): Promise<void> {
   await page.evaluate(() => {

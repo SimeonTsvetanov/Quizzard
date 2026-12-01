@@ -165,10 +165,10 @@ export const en = {
     ranOut: "The tiebreak questions are used up. Name the winner or add points.",
     pick: "Winner",
     picked: "Winner",
-    pickName: "Winner: {{team}} wins the tiebreak",
+    pickName: "Winner: {{team}} is named the winner",
     add: "Add a point to {{team}}",
     less: "Take a point from {{team}}",
-    bonus: "+{{n}} tiebreak",
+    bonus: "+{{n}} on the tie screen",
   },
   shootout: enShootout,
   final: {

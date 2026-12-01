@@ -9,10 +9,10 @@ import { HERO_IDS, MASCOTS, isHeroId, mascotOf } from "../src/mascots.ts";
 const ART_DIR = new URL("../src/heroes/art/", import.meta.url);
 
 describe("the mascots", () => {
-  it("are the seven heroes with their names (Moni, 2026-11-30): the same in every language", () => {
+  it("are the eight heroes with their names (Moni, 2026-11-30; the duck is Farty and Stichy joins, 2026-12-01): the same in every language", () => {
     expect(MASCOTS.map((mascot) => `${mascot.id} ${mascot.family} ${mascot.name}`)).toEqual([
       "wizard wizard Quizzard", "banana-nerd banana B1", "banana-grump banana B2", "banana-goof banana B3",
-      "alien alien Resident", "duck duck Big Quizzard", "unicorn unicorn Horny",
+      "alien alien Resident", "duck duck Farty", "unicorn unicorn Horny", "stichy bear Stichy",
     ]);
   });
 
