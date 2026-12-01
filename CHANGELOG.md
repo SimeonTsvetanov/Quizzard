@@ -3,9 +3,17 @@
 All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
+
+## [0.43.0] - 2026-12-01
+### Added
+- **Tiebreak questions.** Played only when two or more teams finish level on first place. **Add tiebreak questions** in **Quiz creator** adds three (up to 50, no points); **Undo** brings removed ones back. The new answer kind **Number** reads what you type.
+- **The shootout.** The stage opens **Tiebreak!** and asks the level teams one question at a time: the host types each team's number, and the closest wins. The first team to win a question alone wins the quiz; from three teams, a team that misses while others score is out. **Skip to the tie screen** leaves it. The heroes march to a line and react to each result.
+- **A quiz made with AI always has 5 tiebreak questions.** With fewer, **Make it as it is** adds empty ones.
+### Changed
+- **A tie for first place** comes after the tiebreak questions, for the teams still in. Its tile in the menu is **Tie**.
 ### Fixed
-- **Long team names show in full.** A team's name that is too long for its place is drawn smaller, so every hero's name — also "Big Quizzard (12)" — reads in full on every screen of a game with 2 to 12 teams: the team name fields, the points entry, the break, the **Leaderboard** list and its heroes' name tags, the tiebreak screens, **A tie for first place** and the final screen, on a computer, a TV and a phone. Before, "Big Quizzard" and numbered names were cut off or ended in three dots, so two teams could look alike. A name you type that is too long even then is still shortened.
-- With seven teams or more, the points entry on a wide screen gives the two columns of teams more room beside the answers, and the break lists the standings in one column (no longer two narrow ones). On a phone, the break's standings and answers take the screen's width.
+- **Long team names show in full.** A name too long for its place is drawn smaller, so "Big Quizzard (12)" reads in full on every screen.
+- With seven teams or more, the points entry and the break give the teams more room.
 
 ## [0.42.0] - 2026-11-30
 ### Added

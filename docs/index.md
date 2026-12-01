@@ -14,8 +14,8 @@ The following guides each cover one task:
 - [Make teams](how-to/make-teams.md) — type or paste names, choose how many teams, shuffle again, copy or share the result.
 - [Keep score](how-to/keep-score.md) — add players, change scores, read the leaderboard and share it as text.
 - [Use the answer sheet](how-to/use-the-answer-sheet.md) — write your team's answers, mark them and count the points round by round.
-- [Make a quiz](how-to/make-a-quiz.md) — let your AI assistant write it, or name it, add rounds of five kinds and questions with pictures, audio and video, cut a clip, save and print it.
-- [Play a quiz](how-to/play-a-quiz.md) — run it in Quizzard with a hero for each team, on a TV from one file, or from a host panel with a window for the audience.
+- [Make a quiz](how-to/make-a-quiz.md) — let your AI assistant write it, or name it, add rounds of five kinds and questions with pictures, audio and video, add tiebreak questions, cut a clip, save and print it.
+- [Play a quiz](how-to/play-a-quiz.md) — run it in Quizzard with a hero for each team, settle a tie with a shootout, play on a TV from one file, or use a host panel with a window for the audience.
 - [Install the app](how-to/install-the-app.md) — open Quizzard like an app, with shortcuts to the tools, without internet, and as a place to share an assistant's answer to on Android.
 - [Back up and move your data](how-to/back-up-and-move-your-data.md) — save everything to one file, load it on another device or delete it.
 - [Change the language and theme](how-to/change-language-and-theme.md) — switch between English and Български, and between light and dark.
@@ -25,6 +25,7 @@ The following guides each cover one task:
 - [Settings](reference/settings.md) — the home screen, the menu, the footer, every option in **Settings** and the switches of the quiz player.
 - [Limits](reference/limits.md) — how many names, players, rounds, answers, questions and megabytes each tool takes.
 - [Heroes](reference/heroes.md) — the seven heroes, how a team gets one, and what they do on each screen of a game.
+- [Tiebreak questions](reference/tiebreak.md) — when the shootout is played, how a question is decided, who wins, and how the **Number** answer reads a number.
 - [Pictures for a quiz made with AI](reference/ai-pictures.md) — every way an assistant can name a picture, where Quizzard downloads it from, its licence, and how many pictures are required.
 
 ## About

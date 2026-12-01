@@ -26,7 +26,7 @@ added later without touching what exists, and **a quiz made today opens and play
 | F8 | **Preview:** every question is a small slide-like card in its round; tapping it opens a full preview drawn by the same code as the exported player. |
 | F9 | **Export to play:** one **HTML file** (the player, §6) with the quiz and all its files inside; works offline, nothing is loaded from the internet. |
 | F10 | **Quiz file:** export and import of a quiz as one file to **send to another person or device and keep editing** (and as a backup). Opening a quiz file someone sent you adds it to your library. |
-| F11 | **Player:** title → teams → per round: rules → questions with the timer → answers revealed one by one → score entry → leaderboard → … → podium, tiebreak when level. Details: §6. |
+| F11 | **Player:** title → teams → per round: rules → questions with the timer → answers revealed one by one → score entry → leaderboard → … → podium, tiebreak questions (a shootout) when first place is shared. Details: §6, §12. |
 | F12 | **English and Bulgarian**, light and dark, phone and desktop, same look as the other tools (the `quiz` violet accent). Help section and user docs. |
 
 **Not in version 1** (designed for, built later): special question and round kinds (hints,
@@ -60,8 +60,8 @@ MediaRef   { id }        MediaEntry { id, type: "image"|"audio"|"video", mime, n
 | Registry | An entry provides | Version 1 entries |
 |---|---|---|
 | **Question kinds** | data schema + defaults, the editor form, the preview/player renderer, which media it needs | text, picture, audio, video |
-| **Answer types** | schema, the editor part, how it shows on the question screen and at the reveal | open, choice, trueFalse |
-| **Round kinds** | which screens the round produces in the player (rules, questions, answers, score) | standard |
+| **Answer types** | schema, the editor part, how it shows on the question screen and at the reveal | open, choice, trueFalse; later list, digit, number, none |
+| **Round kinds** | which screens the round produces in the player (rules, questions, answers, score) | standard; later pyramid, safe, laugh, task, tiebreak |
 | **Player looks** | a stylesheet over the same markup | default |
 
 Adding "golden pyramid" later = one new entry (its schema, its form, its renderer) and nothing else changes. The
@@ -138,8 +138,8 @@ play; JPEG, PNG, GIF, SVG and WebP are listed for all versions of Chrome, Edge, 
   (kind renderer: text on top, media below — pictures fit the space with their own shape, audio/video with
   play/pause — then the options) with the **timer** (question's seconds; runs by itself and moves on; the host can
   pause, restart, go back) → "Answers" → reveal one by one with the explanation → **score entry** per team (number;
-  the points note is shown) → **leaderboard** → … → **podium**; **tiebreak** when the first place is shared (the
-  host picks the winner or adds points — closest-number questions are a later kind).
+  the points note is shown) → **leaderboard** → … → **podium**; **tiebreak questions** when the first place is shared
+  (the shootout, §12, since 0.43.0; without them, or skipped or used up, the tie screen: the host picks the winner or adds points).
 - **Control:** on-screen buttons and keys (Space next, ← back, T timer, M menu, S scores, F full screen); a menu to
   jump to any round. Game state (teams, scores, position) is saved in the browser: a reload continues.
 - **Scales like a slide** to the projector; usable on a phone too. English or Bulgarian by the quiz's language.
@@ -156,7 +156,7 @@ play; JPEG, PNG, GIF, SVG and WebP are listed for all versions of Chrome, Edge, 
 | AC6 | "Export to play" gives one HTML file that opens from disk with no network (checked with the network off) and plays every question, including audio and video, in Chromium, Firefox and WebKit. |
 | AC7 | "Save quiz file" on one device and "Open a quiz file" on another gives the same quiz, media included; opening it twice does not duplicate media. |
 | AC8 | A version-1 sample file kept in the repo opens in every later version (migration test); a file of a newer version is refused with a message; an unknown question kind is kept through open → save. |
-| AC9 | The player runs a whole game: teams, timer with auto-advance, reveal, score entry, leaderboard, podium, tie handling; a reload in the middle continues where it was. |
+| AC9 | The player runs a whole game: teams, timer with auto-advance, reveal, score entry, leaderboard, podium, tie handling (the shootout of §12 first when the quiz has tiebreak questions); a reload in the middle continues where it was. |
 | AC10 | Adding a new question kind in a test (a fake "kind") needs no change outside its own registry entry. |
 | AC11 | Accessibility AA (contrast, 44 px targets, keyboard, screen-reader names) in the creator; reduced motion respected in both. Size: the creator's code ≤ 75 KB gzip on first open (60 KB until 2026-11-26); the player template ≤ 84 KB gzip without media (80 until the tiebreak's shootout, DECISIONS 2026-12-01). |
 
@@ -283,4 +283,48 @@ the standings, and more places where heroes show.
 | H6 | "Heroes on stage" off: no hero element anywhere, kept over a reload; on again brings them back. |
 | H7 | The exported file plays the heroes offline with no request and no policy violation, and its audience window shows them. |
 | H8 | No part of a scene covers text at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 4, 8 and 12 teams and 40-character names; axe finds no serious problem on the heroes' screens in both themes. |
-| H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 48, measured 45.07 KB gzip) and the player template within 80 KB; the first load of Home and of the creator contain no hero code. |
+| H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 48, measured 45.07 KB gzip) and the player template within 84 KB (80 KB until the tiebreak's shootout, DECISIONS 2026-12-01); the first load of Home and of the creator contain no hero code. |
+
+## 12. Tiebreak questions — the shootout (0.43.0, 2026-12-01)
+
+Plan, tasks TB-01 … TB-11 and the critique log: `TIEBREAK-PLAN.md`. Moni's request (2026-11-30): reserve questions played only when two or
+more teams finish level on first place — by hand a special set with any number of questions (3 to start), by AI always 5 — with the heroes
+going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/reference/tiebreak.md`, `docs/how-to/make-a-quiz.md` and
+`docs/how-to/play-a-quiz.md`.
+
+### 12.1 Rules
+- **A round kind `tiebreak`** (`apart`): one per quiz, always last, never in round counts, numbering, menus or totals, no points. A quiz file
+  of an older Quizzard opens (the kind is an open string; its player plays no screens of it = the tie screen). `normalizeTiebreak` keeps it
+  single and last on every open and every creator change; no file is refused for its tiebreaks. Format version stays 1.
+- **Answer type `number`:** `{ type: "number", value?, unit? }`, |value| ≤ 1e12, 3 decimals, unit ≤ 20 characters; read in the language of the app
+  or the game (`parseNumber`: EN `.` decimal and `,` or space grouping by three; BG `,` or `.` decimal and space grouping). Offered in every
+  free round; in a standard round it is only shown with the answer. Not finished until it has its value.
+- **Creator:** a section "Tiebreak questions" under the rounds (add once = 3 Number questions; card apart, Remove with Undo, Preview); the pane
+  keeps its last question, has the time only, "Add question" up to 50 (Number), no "Play from here", no AI questions; print lists them after
+  the rounds. Only finished questions are played (`ready.ts`).
+- **AI:** a whole quiz's instructions ask for exactly 5 in a top-level `tiebreak` list (each `q` and `number`, optional `unit`, `explanation`,
+  `note`; no points, seconds or pictures); fewer than 5 playable → a problem for the assistant, "Make it as it is" tops up to 5 empty Number
+  questions; rounds and questions written later never bring one.
+- **Shootout:** after the last round, only while ≥ 2 teams share FIRST place and it is not skipped: "Tiebreak!" (rules, tracker, heroes' march) →
+  per question the slide ("Tiebreak · Question n", no points) and its answer screen (a row per team still in; the host types each number — or
+  marks right / wrong — on the stage or in the panel; the result only at the reveal). A question counts when every team still in is marked:
+  exactly one scorer (closest number, ties all score; "No answer" never; or the right marks) wins the quiz; none or all → everyone stays;
+  otherwise with ≥ 3 teams the ones that missed are out. Order on the podium by points, then the shootout's winner and exit order; points never
+  change. Used up or skipped (with Undo; "Play the tiebreak questions" returns) → the tie screen for the teams still in. Derived from the marks,
+  saved with the game (`SAVE_VERSION` 1), the same in the audience window, a reload and the exported file.
+- **Heroes:** the opening's march to a chalk line, small heroes in the answer rows (cheer, sulk, trudge), the winner's crown; HEROES-PLAN §3.7
+  allows `shootout` and `shootout-answer`.
+
+### 12.2 Acceptance criteria
+| # | Criterion |
+|---|---|
+| TB1 | "Add tiebreak questions" adds three Number questions once; the section stays apart (never in the chooser, drag, totals or round numbers), keeps its last question, and is removed with Undo; a reload keeps it (`quiz-tiebreak-creator.spec.ts`). |
+| TB2 | The Number editor reads the language of the app ("8,849" EN, "8848,86" BG) with "Read as …" and rounds to 3 decimals on leaving; shown with its unit at the reveal in the language of the game (`quiz-tiebreak-creator.spec.ts`, `number-editor.test.ts`). |
+| TB3 | A whole quiz made with AI carries 5 tiebreak questions; fewer is a problem with "Make it as it is" (topped up to 5, 2 unfinished); an old answer or one without the instructions has none and no problem (`quiz-ai.spec.ts`, `take.test.ts`, `draft.test.ts`). |
+| TB4 | Two teams level on first place → "Tiebreak!" → numbers typed → the closest wins at the reveal → the final with that team first; the tie screen is never shown; levels on second or third place and quizzes without a tiebreak play as before (`quiz-tiebreak.spec.ts`). |
+| TB5 | With 3 teams a team that misses while others score is out; used-up questions end on the tie screen for the teams still in; Skip and its Undo, Back and a corrected mark re-open the shootout; a reload continues on the same screen; auto mode waits on "Tiebreak!" (`quiz-tiebreak.spec.ts`, `shootout.test.ts`). |
+| TB6 | The host panel types numbers that reach the room's window as they come in, without losing the caret; the audience window and the previews follow the skip rules (`quiz-tiebreak.spec.ts`). |
+| TB7 | The heroes march to the line once, react at the reveal and crown the winner; no hero element with the heroes off; reduced motion shows the end (`quiz-heroes-shootout.spec.ts`). |
+| TB8 | The exported file plays a shootout offline with the heroes on, with no request and no policy violation (`quiz-tiebreak-export.spec.ts`); axe finds no serious problem on the shootout's screens in both themes; the walk visits every shootout screen at five sizes. |
+| TB9 | Every default team name up to "Big Quizzard (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
+| TB10 | The player template stays within 84 KB gzip and the text-only exported page within 420,000 characters (DECISIONS 2026-12-01). |

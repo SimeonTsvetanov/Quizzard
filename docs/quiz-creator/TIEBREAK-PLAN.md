@@ -1,6 +1,6 @@
 # Quiz — Tiebreak questions ("shootout"): PLAN (ships in 0.43.0)
 
-Status: plan, 2026-11-30, revised after two critiques (log at the end). Owner request (Moni, 2026-11-30): reserve
+Status: built and released in 0.43.0 (2026-12-01; tasks TB-01 … TB-11 and the review round are recorded in DECISIONS 2026-12-01). Plan of 2026-11-30, revised after two critiques (log at the end). Owner request (Moni, 2026-11-30): reserve
 questions played only when two or more teams finish level on FIRST place; by hand a special round with any number
 of questions (3 to start), by AI always 5 filled in; sudden death with the heroes going to the shootout. Decisions
 1–6 of the brief are taken; this plan decides the rest (§10) except AC6 (§5.9: asks Moni). Copy this file to

@@ -1,6 +1,6 @@
 # Make a quiz
 
-This guide shows you how to make a quiz with **Quiz creator**: name it, add rounds and questions, add pictures, audio and video, put everything in order, check it, and save it as a file. To run the finished quiz in front of a room, see [Play a quiz](play-a-quiz.md).
+This guide shows you how to make a quiz with **Quiz creator**: name it, add rounds and questions, add tiebreak questions, add pictures, audio and video, put everything in order, check it, and save it as a file. To run the finished quiz in front of a room, see [Play a quiz](play-a-quiz.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/quiz-dark.png">
@@ -36,7 +36,7 @@ Your own assistant — ChatGPT, Gemini, Claude or another — can write the ques
 3. Under **Give it to your assistant**, select your assistant, then **Copy and open ChatGPT** (or Gemini, Claude; **Copy the instructions** for another assistant) — the instructions are copied and the assistant opens in a new tab. Paste them into a new chat. On a phone, **Share to an app** sends them straight to the assistant's app.
 4. The assistant answers with one block of code. Select the Copy button on that block, come back to Quizzard, select **Paste**, then **Make the quiz**. For a long quiz in several blocks, copy and paste each block in order first.
 
-The quiz opens, ready to edit and play. The assistant writes text questions (open answer, multiple choice, true / false) and the rounds Golden pyramid, Safe, Make the quizmaster laugh and Free game.
+The quiz opens, ready to edit and play. The assistant writes text questions (open answer, multiple choice, true / false) and the rounds Golden pyramid, Safe, Make the quizmaster laugh and Free game. It always writes 5 tiebreak questions too, each answered with one number; see [Add tiebreak questions](#add-tiebreak-questions).
 
 The quiz is in the language you chose in the form, even if the assistant's answer names another. This holds once you copied, shared or opened the instructions in that window, and also for the answer you share back to Quizzard from the assistant's app. An answer pasted into a window that gave out no instructions keeps its own language.
 
@@ -66,9 +66,15 @@ Every way to name a picture, the licence of each source and the exact numbers ar
 
 ### More rounds, more questions, a check of the answers
 
-- In a quiz, **Write rounds with AI** asks your assistant for new rounds; it sees the questions the quiz already has, so it does not repeat them. They are added after the quiz's rounds, and **Undo** takes them away again.
+- In a quiz, **Write rounds with AI** asks your assistant for new rounds; it sees the questions the quiz already has, so it does not repeat them. They are added after the quiz's rounds and before its tiebreak questions, and **Undo** takes them away again.
 - In a standard round, **Write questions with AI** adds questions at the end of the round, with the round's time and points.
 - **Check the answers with AI** gives your assistant every question with its answer. Paste its answer and select **Show the results**: each question it doubts — or a whole round, or the quiz — is listed with what is wrong and its suggestion, and **Open the question** takes you to the question. Nothing changes by itself.
+
+### Tiebreak questions from the assistant
+
+**Make a quiz with AI** always asks for exactly 5 tiebreak questions, whatever you choose in the form. Each has a number as its answer that teams can estimate, such as a year, a count or a distance, and no points or picture. **Write rounds with AI** and **Write questions with AI** do not ask for them.
+
+If the answer has fewer than 5 playable tiebreak questions, Quizzard lists that as a problem for the assistant. Send the list to the assistant, or select **Make it as it is**: the quiz is made with its tiebreak questions topped up to 5 with empty ones. They are marked **Not finished**, and **Play anyway** lists them. An answer with more than 5 is kept as it is. An answer pasted into a window that gave out no instructions is taken as it is, without this check.
 
 ### Share the answer to Quizzard (Android)
 
@@ -83,7 +89,7 @@ With Quizzard installed on an Android phone, you can also select **Share** on th
 
 If some questions of the round have their own time or points, **Apply time and points to all questions** in **Round settings** gives all of them the round's values. It says how many questions change first, and **Undo** brings their own values back.
 
-A quiz can have up to 20 rounds.
+A quiz can have up to 20 rounds. The tiebreak questions are not rounds and are not counted.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/round-dark.png">
@@ -125,13 +131,46 @@ The two rounds differ in their points:
 
 For another task, add another **Free game**.
 
+## Add tiebreak questions
+
+Tiebreak questions are played only if two or more teams finish level on first place after the last round. They are asked one at a time, only to the level teams, and the team with the closest answer wins. To see how a shootout is decided, see [Tiebreak questions](../reference/tiebreak.md); to run one, see [Play a tiebreak](play-a-quiz.md#play-a-tiebreak).
+
+1. On the quiz, go to **Tiebreak questions** under the rounds and select **Add tiebreak questions**. The section shows once the quiz has a round. Three questions with the answer kind **Number** are added, and their page opens.
+2. Select a question. In **Question**, enter what the teams are asked, for example "How many bones has an adult human?".
+3. Under **The right number**, enter the answer, for example `206`. **Read as 206** shows how Quizzard understood it, in the language of the app. English reads `1,000` as a thousand and `.` as the decimal mark; Български reads `,` or `.` as the decimal mark.
+4. Optional: in **Unit (optional)**, enter a unit such as `m`.
+5. Optional: enter an **Explanation shown with the answer (optional)**, add a picture, audio or video, or change the **Time**.
+6. Select **Done**, and do the same for each of the other questions.
+7. Optional: select **Add question** for more. A tiebreak can have up to 50 questions.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/tiebreak-dark.png">
+  <img src="../images/make-a-quiz/tiebreak-light.png" alt="The Tiebreak questions section of a quiz: a card named Tiebreak with 3 questions and 2 min, a bin and the More button." width="390">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/number-dark.png">
+  <img src="../images/make-a-quiz/number-light.png" alt="The Number answer: The right number 8849 with Read as 8,849 under it, and the unit m." width="390">
+</picture>
+
+The tiebreak questions stand apart from the rounds:
+
+- Their card is always last. It has no handle or arrows and cannot be duplicated, and it is not in **Add a round**. A round you add goes before it.
+- They have no points, and they are not counted in the rounds, the questions or the play time of the quiz. Their page has the time and a rules text for the stage. Left empty, the rules text is the stage's own, in the language of the game.
+- The last question stays: its bin is off and a line says to keep at least one question, or remove all of them.
+- A question without a text or without a number is **Not finished**. The game leaves it out, so the teams are asked only finished questions.
+- A question can have any kind of answer. With **Open answer**, **Multiple choice** or **True / false**, the host marks each team right or wrong while playing.
+- A question of the tiebreak has no **Play from here** and is not listed among the questions without music.
+
+To take them out, select **Remove tiebreak questions** (the bin) on the card. A tiebreak whose questions have no text is removed at once; otherwise Quizzard asks first. **Undo** brings it back. **Print answers** lists the tiebreak questions after the rounds.
+
 ## Add questions
 
 1. In the round, select **Add question**. The editor opens.
 2. Under **Kind of question**, select **Text**, **Picture**, **Audio** or **Video**.
 3. Enter the question in **Question**.
 4. For a picture, audio or video question, select **Choose a picture**, **Choose an audio file** or **Choose a video**. On a computer you can also drop a file on the area or paste one. If an audio or video file is too big or in another format, the cut window opens; see [Cut and shrink a clip](#cut-and-shrink-a-clip).
-5. Under **How it is answered**, select **Open answer**, **Multiple choice** or **True / false**, and enter the answer. For **Multiple choice**, enter 2 to 8 options and tick every correct one in the **Correct** column.
+5. Under **How it is answered**, select **Open answer**, **Multiple choice**, **True / false** or **Number**, and enter the answer. For **Multiple choice**, enter 2 to 8 options and tick every correct one in the **Correct** column. For **Number**, enter **The right number** and, if you like, a unit; see [Add tiebreak questions](#add-tiebreak-questions).
 6. Optional: change **Time** and **Points** for this question.
 7. Optional: enter an **Explanation shown with the answer (optional)**. It can be up to 700 characters, and the stage shows all of it with the answer.
 8. Optional: under **Picture, audio or video with the answer (optional)**, select **File for the answer** and choose a picture, an audio clip or a video. It is shown or played when the answer is revealed, in place of the question's own picture or clip. A clip that is too long or too big opens the cut window, as in a question.
@@ -182,6 +221,7 @@ For a long round, select **List** over the questions. Each question is then one 
 - A question without a text, a file or an answer is marked **Not finished**, and its card has a red edge and a red light. The round and the quiz show how many there are; select the message to open the first one.
 - A long question, answer or explanation is never cut: the slide draws the texts smaller until all of them fit. The preview beside the editor shows the result.
 - Select **Preview** to see the questions as they will be played. **Show answer** shows the reveal.
+- Tiebreak questions that are not finished are counted too. The game plays only the finished ones.
 - Select **Play** to run the whole quiz. If questions are not finished, Quizzard lists them first. Select one to finish it, or select **Play anyway**.
 
 ## Keep the questions out of sight
@@ -227,6 +267,7 @@ To make a file that plays the quiz on a TV, see [Play on a TV or projector](play
 ## Related
 
 - [Play a quiz](play-a-quiz.md)
+- [Tiebreak questions](../reference/tiebreak.md): when they are played, how a question is decided and how a number is read
 - [Limits](../reference/limits.md): characters, files, rounds and points
 - [Pictures for a quiz made with AI](../reference/ai-pictures.md)
 - [Privacy and data](../about/privacy-and-data.md)

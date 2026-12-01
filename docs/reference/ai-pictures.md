@@ -7,7 +7,7 @@ This page lists every way an AI assistant can name a picture in **Make a quiz wi
 - The assistant doesn't open any web page and doesn't send a picture. It writes what a picture shows, and Quizzard downloads the picture itself, from free sources only: Wikimedia Commons (found through Wikipedia and Wikidata), FlagCDN and the Art Institute of Chicago.
 - The assistant is asked for pictures when **Pictures from free sources** is ticked in the form. It is ticked to start with.
 - A picture goes with the question (`picture`) or with the answer (`answerPicture`). A question has at most one of each. A question with a `picture` becomes a picture question; it still needs its text.
-- Pictures are taken in standard rounds and in a Safe. In any other round they are left out. When **Make a quiz with AI** makes the quiz, the message afterwards counts them among the details adjusted to fit Quizzard's limits.
+- Pictures are taken in standard rounds and in a Safe. In any other round, and in the tiebreak questions, they are left out. When **Make a quiz with AI** makes the quiz, the message afterwards counts them among the details adjusted to fit Quizzard's limits.
 - The same picture named by two questions is downloaded once, and both questions show it.
 - Quizzard checks every picture before it makes the quiz, and adds nothing until each one is found.
 - The slide shows the picture alone. Its author and licence are kept with the quiz and shown in the question's editor, under the file name.

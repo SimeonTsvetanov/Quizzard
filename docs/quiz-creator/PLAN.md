@@ -142,6 +142,14 @@ under its own budget (`PLAYER_HEROES_BUDGET_KB` 48); the random cast and the mas
 Checked in Chromium only (desktop and phone profiles); the five-browser `ci.yml` run on the branch is open (WebKit, Firefox, Risk 8).
 User docs: `docs/reference/heroes.md`, `docs/how-to/play-a-quiz.md`.
 
+### Slice 9 — tiebreak questions (0.43.0, 2026-12-01)
+Shipped in 0.43.0; the plan, the tasks TB-01 … TB-11 and the critique log are in `TIEBREAK-PLAN.md` (SPEC §12). The Number answer; the round kind
+`tiebreak` and its section, pane and Number editor in the creator; the AI draft's 5 tiebreak questions with the shortfall check; the shootout in
+the player (screens, closest number, knock-outs, skip with Undo, tie after, save); the heroes' march and reactions; the whole feature checked in the
+exported file, with axe and the walk; long team names shown whole (TB-11); template budget 84 KB and AC6 420,000 characters (DECISIONS). Checked in
+Chromium only (desktop and phone profiles); the five-browser `ci.yml` run on the branch is open. User docs: `docs/reference/tiebreak.md`,
+`docs/how-to/make-a-quiz.md`, `docs/how-to/play-a-quiz.md`, `docs/reference/heroes.md`.
+
 ## 4. Definition of done (every task)
 `pnpm verify` green; the Chromium e2e suites green locally; screenshots looked at on 360, 412, 800 and 1280 px in
 light and dark, EN and BG; no `infinite` animation, no backdrop blur on repeated items; docs and CHANGELOG updated;

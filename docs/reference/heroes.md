@@ -53,6 +53,7 @@ The following table lists every screen with heroes, in the order of a game. A he
 | **Leaderboard** after a round | The hero stage stands beside the list on a wide screen with up to eight teams. It stands on top of the list from nine teams on, and always on an upright screen such as a phone. It shows places 1 to 5; the list shows every team. A gold "+3" pops up over each hero that gained points. |
 | Points entry, **Leaderboard** list, **Scores** table and break | A small head in the team's colour stands beside each team's name. In points entry the head hops when a team's points go up. |
 | **A tie for first place** | A hero stands on the card of each team that is level. |
+| **Tiebreak!** and the answer of a tiebreak question | The level teams' heroes stand on a gold "1" and march to a line. On the answer, a small hero stands in each team's row and reacts to the result. |
 | **Final result** | The podium's heroes play the award ceremony. |
 
 ### Leaderboard after a round
@@ -82,6 +83,19 @@ What plays depends on the round:
   <img src="../images/heroes/tie-light.png" alt="A tie for first place: the wizard and a banana each stand at the top of their team's card, points and the Winner button." width="640">
 </picture>
 
+### The tiebreak
+
+The tiebreak plays after the last **Leaderboard** when two or more teams are level on first place and the quiz has tiebreak questions. See [Tiebreak questions](tiebreak.md).
+
+- **Tiebreak!** shows the heroes of the level teams squeezed together on a gold block "1", pushing each other. In about three seconds, one by one, they hop down and walk to a chalk line, and turn to the room. A caption says it, for example "Tiebreak! Quizzard, B1 and Resident step up to the line." Up to five heroes then stand and idle on the line; with more they stand still. From seven teams on, the line has two rows.
+- **The answer of a tiebreak question** has a small hero in each team's row. When you show the answer, the heroes of the teams that scored cheer and the heroes of the teams that missed sulk, each for a moment. A team that is out trudges off once. The hero of the team that wins the tiebreak keeps cheering with a crown over its head.
+- **The Final result** gives the cup to the winner of the shootout.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/heroes/shootout-dark.png">
+  <img src="../images/heroes/shootout-light.png" alt="Tiebreak! with three level teams: the wizard, a banana and the alien stand on the line under a gold block 1, over a row of dots for each team." width="640">
+</picture>
+
 ### Final result
 
 - The winner jumps with the cup (Horny balances it on its horn) and confetti falls behind the texts.
@@ -98,11 +112,12 @@ What plays depends on the round:
 - **Reduced motion:** when your device asks for reduced motion, a scene shows its end at once with a short fade, and no confetti falls. The heroes stand still.
 - **Offline:** the heroes are part of Quizzard and of an exported quiz file. They need no internet.
 - **Not loaded:** if the heroes cannot be loaded, the screens are shown without them, and the switch **Heroes on stage** says "Heroes did not load. Reload the page when online."
-- **Where they never are:** the title, the rules, the questions, the answers, the Golden pyramid, the Safe, the black screen, the menu and the Quiz creator's own screens (the editor and the preview).
+- **Where they never are:** the title, the rules, the questions (also the tiebreak questions), the answers of the rounds, the Golden pyramid, the Safe, the black screen, the menu and the Quiz creator's own screens (the editor and the preview).
 
 ## Related
 
 - [Play a quiz](../how-to/play-a-quiz.md)
+- [Tiebreak questions](tiebreak.md): the rules of the shootout
 - [Settings](settings.md): the switches of the player's menu
 - [Limits](limits.md): teams and heroes
 - [Quizzard user documentation](../index.md)

@@ -126,6 +126,19 @@ async function jumpTo(page: Page, screen: string, nth: number): Promise<void> {
   await page.locator(`[data-dialog="menu"] [data-jump-screen="${screen}"]`).nth(nth).click();
 }
 
+/** The tiebreak questions of the sample quiz: three Number questions (a year, a count, a height), each with the right number. */
+const TIEBREAK_ROUND = {
+  id: "tb", kind: "tiebreak", name: "Tiebreak", defaults: { seconds: 30, points: { value: 1 }, questionKind: "text", answerType: "open" },
+  questions: [
+    { id: "tq1", kind: "text", prompt: "How many bones has an adult human?", answer: { type: "number", value: 206 }, explanation: "A baby has about 300." },
+    { id: "tq2", kind: "text", prompt: "In what year did the Berlin Wall fall?", answer: { type: "number", value: 1989 } },
+    { id: "tq3", kind: "text", prompt: "How high is Mount Everest, in metres?", answer: { type: "number", value: 8849, unit: "m" } },
+  ],
+};
+
+/** The sample quiz with its tiebreak questions after the two rounds. */
+const TIEBREAK_FILE = { ...QUIZ_FILE, quiz: { ...QUIZ_FILE.quiz, rounds: [...QUIZ_FILE.quiz.rounds, TIEBREAK_ROUND] } };
+
 /** The Quiz creator pictures of "Make a quiz" and "Play a quiz". */
 const QUIZ_SHOTS: readonly DocsShot[] = [
   { page: "make-a-quiz", name: "library", device: "phone", setUp: async (page) => { await seedQuiz(page); await settle(page); } },
@@ -176,6 +189,32 @@ const QUIZ_SHOTS: readonly DocsShot[] = [
       await page.locator(`${quizRoot} [data-round-one-by-one]`).waitFor();
       await settle(page);
     },
+  },
+  {
+    // The quiz screen with its tiebreak questions: the section under the rounds, the card, its marks.
+    page: "make-a-quiz", name: "tiebreak", device: "phone",
+    setUp: async (page) => {
+      await page.setViewportSize({ width: 390, height: 1100 });
+      await seedQuiz(page, TIEBREAK_FILE);
+      await page.locator(`${quizRoot} .quiz-card-open`).first().click();
+      await page.locator(`${quizRoot} [data-tiebreak-card]`).waitFor();
+      await settle(page);
+    },
+    crop: (page) => page.locator(`${quizRoot} [data-tiebreak]`),
+  },
+  {
+    // A Number question: the right number read in the language of the app, and its unit.
+    page: "make-a-quiz", name: "number", device: "phone",
+    setUp: async (page) => {
+      await page.setViewportSize({ width: 390, height: 1300 });
+      await seedQuiz(page, TIEBREAK_FILE);
+      await page.locator(`${quizRoot} .quiz-card-open`).first().click();
+      await page.locator(`${quizRoot} [data-tiebreak-card] .quiz-round-open`).click();
+      await page.locator(`${quizRoot} [data-focus="question:tq3"]`).click();
+      await page.locator(`${quizRoot} [data-number-read]`).waitFor();
+      await settle(page);
+    },
+    crop: (page) => page.locator(`${quizRoot} [data-number]`),
   },
   {
     page: "make-a-quiz", name: "music", device: "phone",
@@ -340,6 +379,60 @@ const HERO_SHOTS: readonly DocsShot[] = [
   },
 ];
 
+/** A saved game of the sample quiz with its tiebreak questions: three teams level on 5 points on first place, the fourth far behind (heroes on). */
+const SHOOTOUT_GAME = heroGame([3, 2, 2, 1], [2, 3, 3, 1]);
+
+/** Plays the sample quiz with tiebreak questions from the saved game, goes to the leaderboard after the last round and on to "Tiebreak!". */
+async function toShootout(page: Page): Promise<void> {
+  await seedQuiz(page, TIEBREAK_FILE);
+  await page.evaluate((value) => { localStorage.setItem("quizzard-quiz:v1:game.docs-quiz", JSON.stringify(value)); }, SHOOTOUT_GAME);
+  await page.reload();
+  await page.locator(`${quizRoot} .quiz-card-open`).first().click();
+  await page.locator(`${quizRoot} [data-play-quiz]`).click();
+  await page.locator(`${stage} [data-view="title"][data-hero-mode="end"]`).waitFor();
+  await jumpTo(page, "board", 1);
+  await page.locator(`${stage} [data-view="board"][data-hero-mode]`).waitFor();
+  await page.keyboard.press("Space");
+  await page.locator(`${stage} [data-view="shootout"][data-hero-mode]`).waitFor();
+  await page.waitForTimeout(700); // the stage's fade (reduced motion) and the figures' first frame
+  await page.locator("[data-undo-strip]").waitFor({ state: "hidden", timeout: 10_000 }); // "Continuing your last game" goes by itself
+}
+
+/** The first tiebreak question's answer screen: the host has typed each level team's number and the answer is shown. */
+async function toShootoutAnswer(page: Page): Promise<void> {
+  await toShootout(page);
+  await page.keyboard.press("Space"); // the question
+  await page.locator(`${stage} .quiz-slide-prompt`).waitFor();
+  await page.keyboard.press("KeyT"); // the timer rests
+  await page.keyboard.press("Space"); // its answer screen, before the reveal
+  const answer = page.locator(`${stage} [data-view="shootout-answer"]`);
+  await answer.waitFor();
+  for (const [team, number] of [["t1", "208"], ["t2", "180"], ["t3", "204"]] as const) {
+    const field = answer.locator(`[data-shoot-field="${team}"]`);
+    await field.fill(number);
+    await field.press("Enter");
+    await field.blur();
+  }
+  await page.keyboard.press("Space"); // the reveal
+  await answer.locator("[data-shoot-result]").waitFor();
+  await page.waitForTimeout(700);
+  await settle(page);
+}
+
+/** The pictures of the tiebreak (0.43.0): the opening with the heroes on the line and a question's answer with each team's number. */
+const TIEBREAK_SHOTS: readonly DocsShot[] = [
+  {
+    page: "heroes", name: "shootout", device: "desktop",
+    setUp: async (page) => { await toShootout(page); await settle(page); },
+    crop: (page) => page.locator(stage),
+  },
+  {
+    page: "play-a-quiz", name: "shootout", device: "desktop",
+    setUp: async (page) => { await toShootoutAnswer(page); },
+    crop: (page) => page.locator(stage),
+  },
+];
+
 /** The names of the Teams picture: nine people, three teams of three (they fit above the buttons on a phone). */
 const NAMES = ["Maria", "Liam", "Aisha", "Kenji", "Elena", "Noah", "Priya", "Carlos", "Sofia"];
 
@@ -458,4 +551,5 @@ export const DOCS_SHOTS: readonly DocsShot[] = [
   },
   ...QUIZ_SHOTS,
   ...HERO_SHOTS,
+  ...TIEBREAK_SHOTS,
 ];

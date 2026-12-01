@@ -73,7 +73,7 @@ The menu of the quiz player (select **Menu** or press M while you play a quiz) h
 |---|---|---|
 | **Questions run by themselves** | Starts the timer with each question and goes on to the next one when time is up. | On |
 | **Sound when time is up** | Plays a soft sound in this window when a question's time runs out. | Off |
-| **Heroes on stage** | Gives each team a hero that acts out the standings, the tie and the award ceremony. Off, every screen is drawn without heroes and a team you add is called "Team 5", and so on. See [Heroes](heroes.md). | On |
+| **Heroes on stage** | Gives each team a hero that acts out the standings, the tie, the tiebreak and the award ceremony. Off, every screen is drawn without heroes and a team you add is called "Team 5", and so on. See [Heroes](heroes.md). | On |
 
 The rest of the player's menu is described in [Play a quiz](../how-to/play-a-quiz.md#the-menu).
 
