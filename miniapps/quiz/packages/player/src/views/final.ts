@@ -1,4 +1,5 @@
-import { finalStandings, type Standing } from "../game/scores.ts";
+import type { Standing } from "../game/scores.ts";
+import { finalStandingsOf } from "../game/shootout.ts";
 import { brand } from "../ui/brand.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
@@ -35,7 +36,7 @@ export const finalView: ViewEntry = {
   tile: ({ env }) => ({ mark: env.t("menu.end"), name: env.t("menu.end") }),
   structure: scoreDigest,
   stage: ({ env, state }) => {
-    const lines = finalStandings(state);
+    const lines = finalStandingsOf(state);
     const top = lines.slice(0, PODIUM_SIZE);
     const rest = lines.slice(PODIUM_SIZE);
     const winners = lines.filter((line) => line.rank === 1).length;

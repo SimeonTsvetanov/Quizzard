@@ -55,15 +55,34 @@ function fontCss(): string {
   return rules.join("");
 }
 
+/** A licence file as its copyright lines (up to the first blank line) and the licence text after them. */
+function splitLicence(file: string): { readonly copyright: string; readonly body: string } {
+  const text = readFileSync(file, "utf8").trim();
+  const at = text.indexOf("\n\n");
+  return { copyright: text.slice(0, at), body: text.slice(at).trim() };
+}
+
+/**
+ * The fonts' licences. Both are under the SIL OFL 1.1: when the licence text after their copyright lines is
+ * the same, it is carried once below both copyright lines (DECISIONS 2026-12-01, room for AC6); else each in full.
+ */
+function fontLicences(): readonly (readonly [string, string])[] {
+  const manropeFile = join(packageDir("@fontsource/manrope"), "LICENSE");
+  const unboundedFile = join(packageDir("@fontsource/unbounded"), "LICENSE");
+  const manrope = splitLicence(manropeFile);
+  const unbounded = splitLicence(unboundedFile);
+  if (manrope.body !== unbounded.body) return [["Manrope (font)", readFileSync(manropeFile, "utf8")], ["Unbounded (font)", readFileSync(unboundedFile, "utf8")]];
+  return [["Manrope and Unbounded (fonts)", `${manrope.copyright}\n${unbounded.copyright}\n\n${manrope.body}`]];
+}
+
 /** The licences of what the page carries: its fonts (OFL needs the licence with every copy) and its icons. */
 function licences(): string {
   const parts = [
-    ["Manrope (font)", join(packageDir("@fontsource/manrope"), "LICENSE")],
-    ["Unbounded (font)", join(packageDir("@fontsource/unbounded"), "LICENSE")],
-    ["Lucide (icons)", join(packageDir("lucide"), "LICENSE")],
-    ["Quizzard (the player)", join(root, "../../LICENSE")],
+    ...fontLicences(),
+    ["Lucide (icons)", readFileSync(join(packageDir("lucide"), "LICENSE"), "utf8")],
+    ["Quizzard (the player)", readFileSync(join(root, "../../LICENSE"), "utf8")],
   ] as const;
-  return parts.map(([title, file]) => `${"=".repeat(72)}\n${title}\n${"=".repeat(72)}\n\n${readFileSync(file, "utf8").trim()}\n`).join("\n");
+  return parts.map(([title, text]) => `${"=".repeat(72)}\n${title}\n${"=".repeat(72)}\n\n${text.trim()}\n`).join("\n");
 }
 
 const hash = (text: string): string => `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;

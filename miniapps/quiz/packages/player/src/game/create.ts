@@ -1,7 +1,7 @@
 // Builds a game from a quiz: the list of screens (title, teams, every round's own screens from its
-// round kind, tiebreak, podium) with what the reducer needs of each written next to it — so the
+// round kind, the shootout of the tiebreak questions, the tie screen, podium) with what the reducer needs of each written next to it — so the
 // state carries no reference to the quiz and stays plain data.
-import { type MediaEntry, type Question, type QuizFile, type Registry, type Round, type RoundKind, MAX_TEAMS, MIN_TEAMS, RESTING_PLAYBACK, STANDARD_SCREENS, clamp, createRoundKinds } from "@simeonts/quizzard-quiz-core/play";
+import { type MediaEntry, type PlayerScreen, type Question, type QuizFile, type Registry, type Round, type RoundKind, MAX_TEAMS, MIN_TEAMS, RESTING_PLAYBACK, SHOOTOUT_SCREENS, clamp, createRoundKinds, numberValue, shootoutPlaces, tiebreakOf } from "@simeonts/quizzard-quiz-core/play";
 import { type Random, castTeams, drawHero, nextColour } from "./cast.ts";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
 import { PLAYER_SCREENS, type GameScreen, type GameState, type Team, freshTimer } from "./state.ts";
@@ -40,29 +40,65 @@ export function mediaOfScreen(entry: MediaEntry | undefined): Pick<GameScreen, "
   return entry.seconds > 0 ? { media: "clip", clipMs: Math.round(entry.seconds * 1000), ...zoom } : { media: "clip", ...zoom };
 }
 
+/** What placing a round's screens needs besides the place. */
+interface Placing {
+  readonly round: Round;
+  readonly questions: ReadonlyMap<string, Question>;
+  readonly media: ReadonlyMap<string, MediaEntry>;
+  readonly rounds: Registry<RoundKind>;
+  readonly kinds: Registry<ScreenKind>;
+}
+
+function placing(round: Round, media: ReadonlyMap<string, MediaEntry>, rounds: Registry<RoundKind>, kinds: Registry<ScreenKind>): Placing {
+  return { round, questions: new Map(round.questions.map((question) => [question.id, question])), media, rounds, kinds };
+}
+
+/**
+ * One place of a round as a screen: its timer, reveals and media from the screen kind's flags (`isQuestion`,
+ * `isAnswer`, `noMedia`) — never from its name, so the shootout's screens get the same rules.
+ */
+function screenOf(place: PlayerScreen, { round, questions, media, rounds, kinds }: Placing): GameScreen {
+  const kind = kinds.get(place.screen);
+  const question = place.questionId === undefined ? undefined : questions.get(place.questionId);
+  const isAnswer = kind?.isAnswer === true;
+  // The answers of a round that plays them as one sequence stay a moment each, then the next comes; the last one stays.
+  const stay = isAnswer && question !== round.questions.at(-1) ? (rounds.get(round.kind)?.answerSeconds ?? 0) : 0;
+  const timed = question && kind?.seconds ? kind.seconds(round, question) : (kind?.roundSeconds?.(round) ?? 0);
+  const seconds = stay > 0 ? stay : timed;
+  // At the reveal the file kept for the answer — a picture or a clip (Moni 2026-11-26) — takes the place of the
+  // question's own file. One whose file the quiz does not carry is passed over.
+  const forAnswer = isAnswer && question?.answerMedia && media.has(question.answerMedia.id) ? question.answerMedia : undefined;
+  const shown = kind?.noMedia === true ? undefined : (forAnswer ?? question?.media);
+  const ofScreen = mediaOfScreen(shown ? media.get(shown.id) : undefined);
+  // The clip leads where it is new to the room: with the question, or as the answer's own file.
+  const leads = ofScreen.media === "clip" && (!isAnswer || shown === forAnswer);
+  // Music belongs to the question's own screen, and never plays over a clip.
+  const ownSong = kind?.isQuestion === true && ofScreen.media !== "clip" && question?.music && media.get(question.music.id)?.type === "audio" ? question.music.id : undefined;
+  // A round's own timed screen (the pyramid's questions together) plays the first song its questions have.
+  const song = ownSong ?? (kind?.roundSeconds ? round.questions.map((one) => one.music?.id).find((id) => id !== undefined && media.get(id)?.type === "audio") : undefined);
+  return { ...place, seconds, steps: kind?.steps ?? 0, ...(kind?.upright ? { upright: true as const } : {}), ...ofScreen, ...(leads ? { clipFirst: true as const } : {}), ...(song === undefined ? {} : { music: song }), ...(round.manualAdvance === true ? { manual: true as const } : {}), ...(stay > 0 ? { silent: true as const } : {}) };
+}
+
 /** A round's screens with their timer, reveals and media; a round without questions has nothing to play. */
 function roundScreens(round: Round, media: ReadonlyMap<string, MediaEntry>, rounds: Registry<RoundKind>, kinds: Registry<ScreenKind>): readonly GameScreen[] {
   if (round.questions.length === 0) return [];
-  const questions = new Map<string, Question>(round.questions.map((question) => [question.id, question]));
-  return (rounds.get(round.kind)?.screens(round) ?? []).map((place) => {
-    const kind = kinds.get(place.screen);
-    const question = place.questionId === undefined ? undefined : questions.get(place.questionId);
-    // The answers of a round that plays them as one sequence stay a moment each, then the next comes; the last one stays.
-    const stay = place.screen === STANDARD_SCREENS.answer && question !== round.questions.at(-1) ? (rounds.get(round.kind)?.answerSeconds ?? 0) : 0;
-    const timed = question && kind?.seconds ? kind.seconds(round, question) : (kind?.roundSeconds?.(round) ?? 0);
-    const seconds = stay > 0 ? stay : timed;
-    // At the reveal the file kept for the answer — a picture or a clip (Moni 2026-11-26) — takes the place of the
-    // question's own file. One whose file the quiz does not carry is passed over.
-    const forAnswer = question?.answerMedia && media.has(question.answerMedia.id) ? question.answerMedia : undefined;
-    const shown = place.screen === STANDARD_SCREENS.answer && forAnswer ? forAnswer : question?.media;
-    const ofScreen = mediaOfScreen(shown ? media.get(shown.id) : undefined);
-    // The clip leads where it is new to the room: with the question, or as the answer's own file.
-    const leads = ofScreen.media === "clip" && (place.screen !== STANDARD_SCREENS.answer || shown === forAnswer);
-    // Music belongs to the question's own screen, and never plays over a clip.
-    const ownSong = place.screen === STANDARD_SCREENS.question && ofScreen.media !== "clip" && question?.music && media.get(question.music.id)?.type === "audio" ? question.music.id : undefined;
-    // A round's own timed screen (the pyramid's questions together) plays the first song its questions have.
-    const song = ownSong ?? (kind?.roundSeconds ? round.questions.map((one) => one.music?.id).find((id) => id !== undefined && media.get(id)?.type === "audio") : undefined);
-    return { ...place, seconds, steps: kind?.steps ?? 0, ...(kind?.upright ? { upright: true as const } : {}), ...ofScreen, ...(leads ? { clipFirst: true as const } : {}), ...(song === undefined ? {} : { music: song }), ...(round.manualAdvance === true ? { manual: true as const } : {}), ...(stay > 0 ? { silent: true as const } : {}) };
+  const where = placing(round, media, rounds, kinds);
+  return (rounds.get(round.kind)?.screens(round) ?? []).map((place) => screenOf(place, where));
+}
+
+/**
+ * The shootout's screens (TIEBREAK-PLAN §5.1): the intro, then each played tiebreak question and its answer,
+ * marked `shootout`; the answer of a closest-number question carries the right number as its `target`.
+ * None without a tiebreak or without a question it can play.
+ */
+function shootoutScreens(file: QuizFile, media: ReadonlyMap<string, MediaEntry>, rounds: Registry<RoundKind>, kinds: Registry<ScreenKind>): readonly GameScreen[] {
+  const tiebreak = tiebreakOf(file.quiz, rounds);
+  if (tiebreak === undefined) return [];
+  const where = placing(tiebreak, media, rounds, kinds);
+  return shootoutPlaces(tiebreak).map((place) => {
+    const question = place.questionId === undefined ? undefined : where.questions.get(place.questionId);
+    const target = place.screen === SHOOTOUT_SCREENS.answer && question ? numberValue(question.answer) : null;
+    return { ...screenOf(place, where), shootout: true as const, ...(target === null ? {} : { target }) };
   });
 }
 
@@ -78,6 +114,7 @@ export function buildScreens(file: QuizFile, rounds: Registry<RoundKind> = defau
     own(PLAYER_SCREENS.title),
     own(PLAYER_SCREENS.teams),
     ...file.quiz.rounds.flatMap((round) => roundScreens(round, media, rounds, kinds)),
+    ...shootoutScreens(file, media, rounds, kinds),
     own(PLAYER_SCREENS.tie),
     own(PLAYER_SCREENS.final),
   ];

@@ -51,6 +51,10 @@ export interface GameScreen {
   readonly manual?: true;
   /** The id of the sound that plays while this screen's time runs (a question's music); left out for none. */
   readonly music?: string;
+  /** A screen of the shootout (the tiebreak questions, TIEBREAK-PLAN §5): played only while first place is shared. */
+  readonly shootout?: true;
+  /** On the answer screen of a closest-number tiebreak question: the right number. Left out = right/wrong marks. */
+  readonly target?: number;
 }
 
 /** A team; its id never changes, its name is what the host typed. */
@@ -84,6 +88,20 @@ export interface Timer {
  */
 export type Curtain = { readonly kind: "black" } | { readonly kind: "break"; readonly totalMs: number; readonly leftMs: number; /** The host paused the countdown; left out = it runs. */ readonly paused?: boolean };
 
+/**
+ * One team's mark on a tiebreak question: its number (closest-number questions), `true` (got it right) or
+ * `false` (missed, or no answer).
+ */
+export type ShootMark = number | boolean;
+
+/** The shootout as the host marked it; who wins and who is out is derived from it (game/shootout.ts). */
+export interface Shootout {
+  /** Marks per tiebreak question and team: `marks[questionId][teamId]`. */
+  readonly marks: Readonly<Record<string, Readonly<Record<string, ShootMark>>>>;
+  /** The host skipped to the tie screen; left out = not skipped. */
+  readonly skipped?: true;
+}
+
 /** The whole game. */
 export interface GameState {
   readonly screens: readonly GameScreen[];
@@ -113,6 +131,8 @@ export interface GameState {
   readonly media: Playback;
   /** What covers the stage, or `null`. */
   readonly curtain: Curtain | null;
+  /** The tiebreak questions' marks; left out until the host marks one (or skips them). */
+  readonly shootout?: Shootout;
 }
 
 /** How long the "next" cue shows between a finished timer and the next screen. */
@@ -165,6 +185,10 @@ export type GameAction =
   | { readonly type: "breakToggle" }
   /** Takes away whatever covers the stage. */
   | { readonly type: "uncover" }
+  /** A team's mark on a tiebreak question: its number, right (`true`) or missed (`false`); `null` clears it. */
+  | { readonly type: "shootMark"; readonly questionId: string; readonly teamId: string; readonly value: ShootMark | null }
+  /** Skips the tiebreak questions to the tie screen (`true`, moving on), or opens them again (`false`). */
+  | { readonly type: "shootSkip"; readonly value: boolean }
   | { readonly type: "restart" };
 
 /**

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SAVE_VERSION, restingTimer, restore, toSaved } from "../src/game/save.ts";
 import type { GameAction, GameState } from "../src/game/state.ts";
 import { step } from "../src/game/step.ts";
-import { at, castOf, newGame, withoutHeroes } from "./helpers.ts";
+import { at, castOf, newGame, screenNames, tiebreakGame, tiebreakQuestion, withoutHeroes } from "./helpers.ts";
 
 const play = (state: GameState, ...actions: GameAction[]): GameState => actions.reduce((game, action) => step(game, action), state);
 /** What storage gives back: the saved value through JSON. */
@@ -112,5 +112,45 @@ describe("the saved game", () => {
     const game = restore(fresh, { ...toSaved(fresh), teams });
     expect(game).not.toBe(fresh);
     expect(castOf(game.teams)).toEqual(["wizard 5", "duck 0", "banana-nerd 1", "alien 2"]);
+  });
+
+  describe("the shootout", () => {
+    const tiebreak = [tiebreakQuestion(1, 1989), tiebreakQuestion(2, null)];
+    /** t1 and t2 level on first place, on the first tiebreak question's answer. */
+    const shared = (): GameState => {
+      const fresh = tiebreakGame([1], tiebreak);
+      const level = play(fresh, { type: "setScore", roundId: "r1", teamId: "t1", value: 5 }, { type: "setScore", roundId: "r1", teamId: "t2", value: 5 });
+      return step(level, { type: "jump", index: screenNames(level).indexOf("shootout-answer tb1") });
+    };
+
+    it("a reload mid-shootout lands on the same screen with the same marks; a game without marks saves none", () => {
+      const fresh = tiebreakGame([1], tiebreak);
+      expect(toSaved(fresh)).not.toHaveProperty("shootout");
+      const marked = play(shared(), { type: "shootMark", questionId: "tb1", teamId: "t1", value: 1990.5 }, { type: "shootMark", questionId: "tb1", teamId: "t2", value: false }, { type: "next" });
+      expect(toSaved(marked).shootout).toEqual({ marks: { tb1: { t1: 1990.5, t2: false } } });
+      const restored = restore(fresh, stored(marked));
+      expect(restored).toEqual(marked);
+      expect(at(restored)).toBe("shootout-answer tb1 revealed");
+    });
+
+    it("keeps `skipped` only when exactly true", () => {
+      const skipped = step(shared(), { type: "shootSkip", value: true });
+      const fresh = tiebreakGame([1], tiebreak);
+      expect(restore(fresh, stored(skipped)).shootout).toEqual({ marks: {}, skipped: true });
+      const saved = { ...(stored(skipped) as object), shootout: { marks: {}, skipped: "true" } };
+      expect(restore(fresh, saved)).not.toHaveProperty("shootout");
+    });
+
+    it("drops marks of questions the quiz no longer plays, of unknown teams and of the wrong mode; numbers are kept in range", () => {
+      const fresh = tiebreakGame([1], tiebreak);
+      const saved = { ...(stored(fresh) as object), shootout: { marks: { tb1: { t1: 1e15, t2: true, t9: 3, t3: "1" }, tb2: { t1: true, t2: 4 }, gone: { t1: 1 } } } };
+      expect(restore(fresh, saved).shootout).toEqual({ marks: { tb1: { t1: 1e12 }, tb2: { t1: true } } });
+      for (const damage of [null, 3, "x", [], { marks: [] }, { marks: { tb1: null } }]) expect(restore(fresh, { ...(stored(fresh) as object), shootout: damage })).not.toHaveProperty("shootout");
+    });
+
+    it("a game saved before the tiebreak (no shootout key) opens without marks", () => {
+      const fresh = tiebreakGame([1], tiebreak);
+      expect(restore(fresh, stored(newGame([1])))).not.toHaveProperty("shootout");
+    });
   });
 });

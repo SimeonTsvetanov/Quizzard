@@ -105,6 +105,9 @@ describe("the player template", () => {
     expect(block).toContain("The Manrope Project Authors");
     expect(block).toContain("The Unbounded Project Authors");
     expect(block).toContain("SIL OPEN FONT LICENSE Version 1.1");
+    // Both fonts' copyright lines, the OFL text once (DECISIONS 2026-12-01).
+    expect(block.split("SIL OPEN FONT LICENSE Version 1.1")).toHaveLength(2);
+    expect(block).toContain("Manrope and Unbounded (fonts)");
     expect(block).toContain("ISC License");
     expect(block).toContain("Simeon");
   });

@@ -11,7 +11,8 @@ import { restingTimer, restore, toSaved } from "../src/game/save.ts";
 import { finalStandings, roundIds, roundScore, roundsTotal, standings, total } from "../src/game/scores.ts";
 import { MAX_SCORE, type GameAction, type GameState } from "../src/game/state.ts";
 import { step } from "../src/game/step.ts";
-import { deepFreeze, quizFile } from "./helpers.ts";
+import { finalStandingsOf, shootoutOutcome } from "../src/game/shootout.ts";
+import { deepFreeze, quizFile, tiebreakFile, tiebreakQuestion } from "./helpers.ts";
 
 const teamId = fc.integer({ min: 1, max: 14 }).map((n) => `t${String(n)}`);
 const roundId = fc.integer({ min: 1, max: 4 }).map((n) => `r${String(n)}`);
@@ -35,11 +36,17 @@ const anyAction: fc.Arbitrary<GameAction> = fc.oneof(
   fc.record({ type: fc.constant("setAuto" as const), value: fc.boolean() }),
   fc.record({ type: fc.constant("setHero" as const), teamId, hero: fc.oneof(fc.constantFrom(...HERO_IDS), fc.string({ maxLength: 12 })) }),
   fc.record({ type: fc.constant("setHeroes" as const), value: fc.boolean() }),
+  // Tiebreak marks: questions of the shootout and others, numbers wild or not, right/wrong, clearing.
+  { weight: 4, arbitrary: fc.record({ type: fc.constant("shootMark" as const), questionId: fc.constantFrom("tb1", "tb2", "tb3", "q1.1", "nope"), teamId, value: fc.oneof(fc.integer({ min: -5, max: 30 }), fc.double(), fc.boolean(), fc.constant(null)) }) },
+  fc.record({ type: fc.constant("shootSkip" as const), value: fc.boolean() }),
 );
 
-/** A new game of 1–3 rounds with 0–4 questions each and 2–6 teams, frozen. */
-const anyGame = fc.record({ shape: fc.array(fc.integer({ min: 0, max: 4 }), { minLength: 1, maxLength: 3 }), teams: fc.integer({ min: 2, max: 6 }) })
-  .map(({ shape, teams }) => deepFreeze(createGame(quizFile(shape, teams), { teamName: (n) => `Team ${String(n)}` })));
+/** A tiebreak of 0–3 questions, each a Number (right number 10) or right/wrong; or none. */
+const anyTiebreak = fc.option(fc.array(fc.boolean(), { maxLength: 3 }).map((kinds) => kinds.map((isNumber, index) => tiebreakQuestion(index + 1, isNumber ? 10 : null))), { nil: undefined });
+
+/** A new game of 1–3 rounds with 0–4 questions each, 2–6 teams and maybe a tiebreak, frozen. */
+const anyGame = fc.record({ shape: fc.array(fc.integer({ min: 0, max: 4 }), { minLength: 1, maxLength: 3 }), teams: fc.integer({ min: 2, max: 6 }), tiebreak: anyTiebreak })
+  .map(({ shape, teams, tiebreak }) => deepFreeze(createGame(tiebreak === undefined ? quizFile(shape, teams) : tiebreakFile(shape, tiebreak, teams), { teamName: (n) => `Team ${String(n)}` })));
 
 const actions = fc.array(anyAction, { maxLength: 60 });
 
@@ -67,6 +74,25 @@ function assertSound(state: GameState): void {
   expect(state.timer.leftMs).toBeLessThanOrEqual(state.timer.totalMs);
   if (state.timer.totalMs === 0) expect(state.timer.status).toBe("idle");
   expect(state.winner === null || state.teams.some((team) => team.id === state.winner)).toBe(true);
+  assertShootout(state);
+}
+
+/** The shootout's marks are a contender's, of a question it plays, in its mode; its winner is a contender. */
+function assertShootout(state: GameState): void {
+  const { shootout } = state;
+  if (shootout !== undefined) expect(Object.keys(shootout.marks).length > 0 || shootout.skipped === true).toBe(true);
+  const ids = new Set(state.teams.map((team) => team.id));
+  for (const [questionId, marks] of Object.entries(shootout?.marks ?? {})) {
+    const screen = state.screens.find((one) => one.shootout === true && one.questionId === questionId && one.steps > 0);
+    expect(screen).toBeDefined();
+    for (const [teamId, mark] of Object.entries(marks)) {
+      expect(ids.has(teamId)).toBe(true);
+      expect(screen?.target === undefined ? typeof mark === "boolean" : mark === false || (typeof mark === "number" && Math.abs(mark) <= 1e12)).toBe(true);
+    }
+  }
+  const outcome = shootoutOutcome(state);
+  expect(outcome.winner === null || outcome.contenders.includes(outcome.winner)).toBe(true);
+  expect(outcome.alive.every((teamId) => outcome.contenders.includes(teamId))).toBe(true);
 }
 
 describe("game properties", () => {
@@ -142,7 +168,7 @@ describe("game properties", () => {
   it("standings list every team once, from most points to fewest, places from 1 without a gap after ties", () => {
     fc.assert(fc.property(anyGame, actions, (game, moves) => {
       const state = run(game, moves);
-      for (const lines of [standings(state), finalStandings(state), ...roundIds(state).map((id) => standings(state, id))]) {
+      for (const lines of [standings(state), finalStandings(state), finalStandingsOf(state), ...roundIds(state).map((id) => standings(state, id))]) {
         expect(lines.map((line) => line.team.id).sort()).toEqual(state.teams.map((team) => team.id).sort());
         expect(lines[0]?.rank).toBe(1);
         lines.forEach((line, index) => {
@@ -169,9 +195,30 @@ describe("game properties", () => {
     fc.assert(fc.property(anyGame, fc.jsonValue(), (game, value) => {
       assertSound(restore(game, value));
     }));
-    fc.assert(fc.property(anyGame, actions, fc.dictionary(fc.constantFrom("index", "step", "teams", "nextTeam", "scores", "bonus", "winner", "auto", "heroes", "timer"), fc.jsonValue()), (game, moves, damage) => {
+    fc.assert(fc.property(anyGame, actions, fc.dictionary(fc.constantFrom("index", "step", "teams", "nextTeam", "scores", "bonus", "winner", "auto", "heroes", "shootout", "timer"), fc.jsonValue()), (game, moves, damage) => {
       const saved = { ...(JSON.parse(JSON.stringify(toSaved(run(game, moves)))) as object), ...damage };
       assertSound(restore(game, saved));
     }));
+  });
+
+  it("in a shootout (2–4 teams level on first place) any marks and skips keep the game sound; next, back and the podium agree", () => {
+    const sharedGame = fc.record({ teams: fc.integer({ min: 2, max: 6 }), level: fc.integer({ min: 2, max: 4 }), tiebreak: fc.array(fc.boolean(), { minLength: 1, maxLength: 3 }) }).map(({ teams, level, tiebreak }) => {
+      const file = tiebreakFile([1], tiebreak.map((isNumber, index) => tiebreakQuestion(index + 1, isNumber ? 10 : null)), teams);
+      const game = createGame(file, { teamName: (n) => `Team ${String(n)}` });
+      const scored = Array.from({ length: Math.min(level, teams) }, (_, index) => index).reduce((state, index) => step(state, { type: "setScore", roundId: "r1", teamId: `t${String(index + 1)}`, value: 5 }), game);
+      return deepFreeze(step(scored, { type: "jump", index: scored.screens.findIndex((screen) => screen.shootout === true) }));
+    });
+    const moves = fc.array(fc.oneof({ weight: 6, arbitrary: anyAction.filter((action) => action.type === "shootMark") }, { weight: 3, arbitrary: simple("next") }, simple("back"), fc.record({ type: fc.constant("shootSkip" as const), value: fc.boolean() })), { maxLength: 40 });
+    fc.assert(fc.property(sharedGame, moves, (game, list) => {
+      const state = run(game, list);
+      assertSound(state);
+      const next = step(state, { type: "next" });
+      if (next !== state) expect([step(next, { type: "back" }).index, step(next, { type: "back" }).step]).toEqual([state.index, state.step]);
+      const lines = finalStandingsOf(state);
+      expect(lines[0]?.rank).toBe(1);
+      const { winner } = shootoutOutcome(state);
+      if (winner !== null) expect(lines.filter((line) => line.rank === 1).map((line) => line.team.id)).toEqual([winner]);
+      expect(restore(game, JSON.parse(JSON.stringify(toSaved(state))))).toEqual({ ...state, timer: restingTimer(state.timer) });
+    }), { numRuns: 300 });
   });
 });

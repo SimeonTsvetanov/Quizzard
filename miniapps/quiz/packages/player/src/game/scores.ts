@@ -16,11 +16,12 @@ export interface Standing {
 }
 
 /**
- * The rounds of the game in play order.
+ * The rounds of the game in play order — the ones that give points: the tiebreak questions' screens
+ * (the shootout) carry their round's id but are left out.
  * @param state - the game
  */
 export function roundIds(state: GameState): readonly string[] {
-  return [...new Set(state.screens.flatMap((screen) => (screen.roundId === undefined ? [] : [screen.roundId])))];
+  return [...new Set(state.screens.flatMap((screen) => (screen.roundId === undefined || screen.shootout === true ? [] : [screen.roundId])))];
 }
 
 /**
@@ -109,19 +110,27 @@ export function isFirstShared(state: GameState): boolean {
   return level.length > 1 && roundsTotal(state, level[0]?.id ?? "") > 0;
 }
 
+/** Where a team is in the shootout's order (game/shootout.ts): its group's place; behind every group when not in one. */
+function exitOf(order: readonly (readonly string[])[], teamId: string): number {
+  const at = order.findIndex((group) => group.includes(teamId));
+  return at === -1 ? order.length : at;
+}
+
 /**
- * The final order for the podium: by final points; among teams still level on the most points the
+ * The final order for the podium: by final points, then — among teams level on points — by the
+ * shootout's `order`; among teams still level on the most points and the same place in that order the
  * one the host named comes first and takes first place alone.
  * @param state - the game
+ * @param order - the shootout's groups, best first (game/shootout.ts `shootoutOrder`); none = points alone
  */
-export function finalStandings(state: GameState): readonly Standing[] {
-  const lines = ordered(state, (teamId) => total(state, teamId));
-  const top = lines[0]?.total;
-  const picked = lines.find((line) => line.team.id === state.winner && line.total === top);
+export function finalStandings(state: GameState, order: readonly (readonly string[])[] = []): readonly Standing[] {
+  const lines = state.teams.map((team) => ({ team, total: total(state, team.id), exit: exitOf(order, team.id) })).sort((a, b) => b.total - a.total || a.exit - b.exit);
+  const top = lines[0];
+  const picked = lines.find((line) => line.team.id === state.winner && line.total === top?.total && line.exit === top.exit);
   const sorted = picked ? [picked, ...lines.filter((line) => line !== picked)] : lines;
-  const places = ranks(sorted.map((line) => line.total));
-  return sorted.map((line, index) => {
-    const shared = places[index] ?? index + 1;
+  return sorted.map((line) => {
+    // Teams level on points and on their place in the shootout share a place.
+    const shared = sorted.findIndex((other) => other.total === line.total && other.exit === line.exit) + 1;
     const rank = picked && line !== picked && shared === 1 ? 2 : shared;
     return { team: line.team, total: line.total, rank, gained: state.bonus[line.team.id] ?? 0, moved: 0 };
   });

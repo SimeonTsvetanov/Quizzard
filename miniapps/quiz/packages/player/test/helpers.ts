@@ -70,3 +70,30 @@ export function castOf(teams: readonly Pick<Team, "hero" | "colour">[]): string[
 export function withoutHeroes(teams: readonly Team[]): { id: string; name: string }[] {
   return teams.map(({ id, name }) => ({ id, name }));
 }
+
+/**
+ * A tiebreak question `tb<n>`: a Number with that right number, or — given `null` — a right/wrong (open) answer.
+ * @param n - its number
+ * @param value - the right number; `null` for an open answer
+ */
+export function tiebreakQuestion(n: number, value: number | null): Question {
+  const answer: Question["answer"] = value === null ? { type: "open", text: `Answer ${String(n)}` } : { type: "number", value };
+  return { id: `tb${String(n)}`, kind: "text", prompt: `Tiebreak ${String(n)}`, answer };
+}
+
+/**
+ * {@link quizFile} with a tiebreak round `tb` last, holding these questions.
+ * @param questionsPerRound - the played rounds
+ * @param tiebreak - the tiebreak's questions
+ * @param teams - `settings.teams`
+ */
+export function tiebreakFile(questionsPerRound: readonly number[], tiebreak: readonly Question[], teams = 3): QuizFile {
+  const file = quizFile(questionsPerRound, teams);
+  const round: Round = { id: "tb", kind: "tiebreak", name: "Tiebreak", defaults: { seconds: 30, points: { value: 1 }, questionKind: "text", answerType: "open" }, questions: [...tiebreak] };
+  return { ...file, quiz: { ...file.quiz, rounds: [...file.quiz.rounds, round] } };
+}
+
+/** A frozen new game of {@link tiebreakFile}. */
+export function tiebreakGame(questionsPerRound: readonly number[], tiebreak: readonly Question[], teams = 3): GameState {
+  return deepFreeze(createGame(tiebreakFile(questionsPerRound, tiebreak, teams), { teamName: (n) => `Team ${String(n)}` }));
+}

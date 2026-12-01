@@ -3,10 +3,11 @@
 // it, so a quiz that was edited between two sessions in the app still opens (the position is kept
 // inside the list, scores of rounds and teams that are gone are dropped). Read with a hand check:
 // the stored value may be anything.
-import { MAX_TEAMS, MIN_TEAMS, clamp, cut } from "@simeonts/quizzard-quiz-core/play";
+import { MAX_TEAMS, MIN_TEAMS, clamp, cut, normalizeNumber } from "@simeonts/quizzard-quiz-core/play";
 import { type TeamDraft, castTeams } from "./cast.ts";
 import { roundIds } from "./scores.ts";
-import { MAX_SCORE, TEAM_NAME_MAX, type GameState, type Team, type Timer, type TimerStatus, freshTimer } from "./state.ts";
+import { fitsMode, shootoutAnswers } from "./shootout.ts";
+import { MAX_SCORE, TEAM_NAME_MAX, type GameScreen, type GameState, type ShootMark, type Shootout, type Team, type Timer, type TimerStatus, freshTimer } from "./state.ts";
 
 /** The version of the saved game's shape. */
 export const SAVE_VERSION = 1;
@@ -28,6 +29,8 @@ export interface SavedGame {
   readonly lang?: string;
   /** The heroes are off; left out = on (also by games saved before heroes existed). */
   readonly heroes?: false;
+  /** The tiebreak questions' marks; left out when there are none (also by games saved before them). */
+  readonly shootout?: Shootout;
   readonly timer: Timer;
 }
 
@@ -48,7 +51,7 @@ export function restingTimer(timer: Timer): Timer {
  */
 export function toSaved(state: GameState): SavedGame {
   const { index, step, teams, nextTeam, scores, bonus, winner, auto } = state;
-  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), ...(state.heroes === false ? { heroes: false } : {}), timer: restingTimer(state.timer) };
+  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), ...(state.heroes === false ? { heroes: false } : {}), ...(state.shootout === undefined ? {} : { shootout: state.shootout }), timer: restingTimer(state.timer) };
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -90,6 +93,28 @@ function readScores(value: unknown, rounds: readonly string[], teamIds: Readonly
   return Object.fromEntries(rounds.flatMap((roundId) => (isRecord(value[roundId]) ? [[roundId, readPoints(value[roundId], teamIds)] as const] : [])));
 }
 
+/** One tiebreak question's saved marks: known teams only, each mark of the question's mode. */
+function readMarks(value: unknown, screen: GameScreen, teamIds: ReadonlySet<string>): Readonly<Record<string, ShootMark>> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(Object.entries(value).flatMap(([teamId, mark]) => (teamIds.has(teamId) && fitsMode(screen, mark) ? [[teamId, typeof mark === "number" ? normalizeNumber(mark) : mark] as const] : [])));
+}
+
+/**
+ * The saved shootout fitted to the game: marks of the tiebreak questions it plays and of known teams;
+ * `skipped` only when exactly `true`. Nothing (the key left out) when nothing is left.
+ */
+function readShootout(value: unknown, fresh: GameState, teamIds: ReadonlySet<string>): { readonly shootout?: Shootout } {
+  if (!isRecord(value)) return {};
+  const saved = isRecord(value["marks"]) ? value["marks"] : {};
+  const marks = Object.fromEntries(shootoutAnswers(fresh).flatMap((screen) => {
+    const questionId = screen.questionId ?? "";
+    const teams = readMarks(saved[questionId], screen, teamIds);
+    return Object.keys(teams).length > 0 ? [[questionId, teams] as const] : [];
+  }));
+  const isSkipped = value["skipped"] === true;
+  return Object.keys(marks).length > 0 || isSkipped ? { shootout: { marks, ...(isSkipped ? { skipped: true } : {}) } } : {};
+}
+
 const STATUSES: readonly string[] = ["idle", "running", "paused", "done", "cue"];
 
 /** The saved timer when it belongs to the screen (same length), else that screen's fresh one. */
@@ -128,6 +153,7 @@ export function restore(fresh: GameState, saved: unknown): GameState {
     ...(saved["sound"] === true ? { sound: true } : {}),
     ...(typeof saved["lang"] === "string" ? { lang: saved["lang"] } : {}),
     ...(saved["heroes"] === false ? { heroes: false } : {}),
+    ...readShootout(saved["shootout"], fresh, teamIds),
     timer: readTimer(saved["timer"], freshTimer(screen?.seconds ?? 0)),
   };
 }

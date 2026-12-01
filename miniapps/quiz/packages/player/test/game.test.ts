@@ -6,7 +6,7 @@ import { type ScreenKind, createScreenKinds } from "../src/game/kinds.ts";
 import { total } from "../src/game/scores.ts";
 import { CUE_MS, MAX_SCORE, TEAM_NAME_MAX, type GameAction, type GameState, freshTimer } from "../src/game/state.ts";
 import { peekNext, step } from "../src/game/step.ts";
-import { at, castOf, deepFreeze, newGame, quizFile, screenNames } from "./helpers.ts";
+import { at, castOf, deepFreeze, newGame, quizFile, screenNames, tiebreakGame, tiebreakQuestion } from "./helpers.ts";
 
 /** The moves that need nothing but their name. */
 type PlainMove = "next" | "back" | "reveal" | "timerStart" | "timerPause" | "timerToggle" | "timerReset" | "restart";
@@ -418,5 +418,103 @@ describe("settings and starting again", () => {
     expect(again).toMatchObject({ scores: {}, bonus: {}, winner: null, auto: false, step: 0 });
     expect(again.teams[0]?.name).toBe("Foxes");
     expect(again.timer).toEqual(freshTimer(0));
+  });
+});
+
+describe("the shootout's moves", () => {
+  /** Three teams; t1 and t2 level on first place; a Number tiebreak question tb1 (1989) and a right/wrong one tb2. */
+  const shared = (): GameState => deepFreeze(play(tiebreakGame([1], [tiebreakQuestion(1, 1989), tiebreakQuestion(2, null)]), { type: "setScore", roundId: "r1", teamId: "t1", value: 5 }, { type: "setScore", roundId: "r1", teamId: "t2", value: 5 }));
+  /** Built as the wire delivers it: the channel checks only that `type` is a string. */
+  const wire = (fields: Readonly<Record<string, unknown>>): GameAction => {
+    const action: unknown = fields;
+    return action as GameAction;
+  };
+  const markOf = (questionId: unknown, teamId: unknown, value: unknown): GameAction => wire({ type: "shootMark", questionId, teamId, value });
+  const onScreen = (state: GameState, name: string): GameState => step(state, { type: "jump", index: screenNames(state).indexOf(name) });
+
+  it("shootMark keeps a contender's number (rounded to 3 decimals, kept in range) or no answer; null clears it", () => {
+    const game = shared();
+    expect(play(game, markOf("tb1", "t1", 1989.12345)).shootout).toEqual({ marks: { tb1: { t1: 1989.123 } } });
+    expect(play(game, markOf("tb1", "t1", 1e15)).shootout?.marks["tb1"]?.["t1"]).toBe(1e12);
+    expect(play(game, markOf("tb1", "t2", false)).shootout).toEqual({ marks: { tb1: { t2: false } } });
+    const cleared = play(game, markOf("tb1", "t1", 1989), markOf("tb1", "t1", null));
+    expect(cleared).not.toHaveProperty("shootout");
+    expect(step(game, markOf("tb1", "t1", null))).toBe(game);
+  });
+
+  it("shootMark checks its payload: ids are strings, the value a finite number, a boolean or null", () => {
+    const game = shared();
+    for (const value of [Number.NaN, Number.POSITIVE_INFINITY, "1989", undefined, {}, [1]]) expect(step(game, markOf("tb1", "t1", value))).toBe(game);
+    expect(step(game, markOf(1, "t1", 1))).toBe(game);
+    expect(step(game, markOf("tb1", null, 1))).toBe(game);
+  });
+
+  it("shootMark ignores an unknown question, a team not level on first place, a team already out and the same value", () => {
+    const game = shared();
+    expect(step(game, markOf("q1.1", "t1", 3))).toBe(game);
+    expect(step(game, markOf("nope", "t1", 3))).toBe(game);
+    expect(step(game, markOf("tb1", "t3", 1989))).toBe(game);
+    expect(step(game, markOf("tb1", "t9", 1989))).toBe(game);
+    const marked = play(game, markOf("tb1", "t1", 1989));
+    expect(step(marked, markOf("tb1", "t1", 1989))).toBe(marked);
+    // Nobody is level: nobody can be marked.
+    const clear = play(game, { type: "setScore", roundId: "r1", teamId: "t1", value: 6 });
+    expect(step(clear, markOf("tb1", "t1", 1989))).toBe(clear);
+  });
+
+  it("a team out, or a question after the one that decided it, takes no mark", () => {
+    const three = play(shared(), { type: "setScore", roundId: "r1", teamId: "t3", value: 5 }, markOf("tb1", "t1", 1989), markOf("tb1", "t2", 1989), markOf("tb1", "t3", 0));
+    expect(step(three, markOf("tb2", "t3", true))).toBe(three);
+    expect(step(three, markOf("tb2", "t1", true)).shootout?.marks["tb2"]).toEqual({ t1: true });
+    const decided = play(shared(), markOf("tb1", "t1", 1989), markOf("tb1", "t2", 0));
+    expect(step(decided, markOf("tb2", "t1", true))).toBe(decided);
+  });
+
+  it("the mode of the question: a number or false on a closest-number one, true or false on a right/wrong one", () => {
+    const game = shared();
+    expect(step(game, markOf("tb1", "t1", true))).toBe(game);
+    expect(step(game, markOf("tb2", "t1", 3))).toBe(game);
+    expect(play(game, markOf("tb2", "t1", true), markOf("tb2", "t2", false)).shootout).toEqual({ marks: { tb2: { t1: true, t2: false } } });
+  });
+
+  it("shootSkip from a shootout screen skips to the tie screen; false opens the shootout again where the game is", () => {
+    const intro = onScreen(shared(), "shootout tb");
+    expect(at(intro)).toBe("shootout tb");
+    const skipped = step(intro, { type: "shootSkip", value: true });
+    expect(at(skipped)).toBe("tie");
+    expect(skipped.shootout).toEqual({ marks: {}, skipped: true });
+    expect(at(step(skipped, { type: "back" }))).toBe("board r1");
+    expect(step(skipped, { type: "shootSkip", value: true })).toBe(skipped);
+    const again = step(skipped, { type: "shootSkip", value: false });
+    expect(at(again)).toBe("tie");
+    expect(again).not.toHaveProperty("shootout");
+    expect(at(step(again, { type: "back" }))).toBe("shootout-answer tb2 revealed");
+  });
+
+  it("shootSkip is only taken on a shootout screen, as a boolean", () => {
+    const board = onScreen(shared(), "board r1");
+    expect(step(board, { type: "shootSkip", value: true })).toBe(board);
+    const question = onScreen(shared(), "shootout-question tb1");
+    expect(step(question, wire({ type: "shootSkip", value: "yes" }))).toBe(question);
+    expect(step(question, { type: "shootSkip", value: false })).toBe(question);
+    expect(at(step(question, { type: "shootSkip", value: true }))).toBe("tie");
+  });
+
+  it("restart drops the marks; removing a team drops its marks only", () => {
+    const marked = play(shared(), markOf("tb1", "t1", 1990), markOf("tb1", "t2", 2000));
+    expect(step(marked, { type: "restart" })).not.toHaveProperty("shootout");
+    expect(step(marked, { type: "removeTeam", teamId: "t2" }).shootout).toEqual({ marks: { tb1: { t1: 1990 } } });
+    expect(step(play(shared(), markOf("tb1", "t1", 1990)), { type: "removeTeam", teamId: "t1" })).not.toHaveProperty("shootout");
+  });
+
+  it("auto mode: a tiebreak question's time runs out into its answer, unrevealed; the intro never moves by itself", () => {
+    const intro = onScreen(shared(), "shootout tb");
+    expect(intro.timer.totalMs).toBe(0);
+    expect(step(intro, { type: "tick", ms: 60_000 })).toBe(intro);
+    const question = step(intro, { type: "next" });
+    expect(at(question)).toBe("shootout-question tb1");
+    expect(question.timer).toMatchObject({ status: "running", totalMs: 30_000 });
+    const over = play(question, { type: "tick", ms: 30_000 }, { type: "tick", ms: CUE_MS });
+    expect(at(over)).toBe("shootout-answer tb1");
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { finalStandings, isFirstShared, leaders, roundIds, roundScore, roundsTotal, standings, total } from "../src/game/scores.ts";
 import type { GameAction, GameState } from "../src/game/state.ts";
 import { step } from "../src/game/step.ts";
-import { newGame } from "./helpers.ts";
+import { newGame, tiebreakGame, tiebreakQuestion } from "./helpers.ts";
 
 /** A game of 3 rounds and 4 teams with the given points per round: `{ r1: [t1, t2, t3, t4], … }`. */
 function scored(points: Readonly<Record<string, readonly number[]>>, more: readonly GameAction[] = []): GameState {
@@ -14,6 +14,13 @@ function scored(points: Readonly<Record<string, readonly number[]>>, more: reado
 const line = (lines: ReturnType<typeof standings>): string[] => lines.map((entry) => `${String(entry.rank)}:${entry.team.id}=${String(entry.total)}(${entry.moved > 0 ? "+" : ""}${String(entry.moved)})`);
 
 describe("scores", () => {
+  it("the tiebreak questions' screens are not a round that gives points: roundIds leaves them out", () => {
+    const game = tiebreakGame([1, 1], [tiebreakQuestion(1, 1989)]);
+    expect(game.screens.some((screen) => screen.roundId === "tb")).toBe(true);
+    expect(roundIds(game)).toEqual(["r1", "r2"]);
+    expect(step(game, { type: "setScore", roundId: "tb", teamId: "t1", value: 3 })).toBe(game);
+  });
+
   it("rounds are listed in play order; a missing score is 0", () => {
     const game = scored({ r2: [3, 0, 1, 0] });
     expect(roundIds(game)).toEqual(["r1", "r2", "r3"]);

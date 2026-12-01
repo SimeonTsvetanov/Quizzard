@@ -1,12 +1,15 @@
 // The game's reducer: `step(state, action)` gives the next state and never changes its input. Moves
 // that cannot be made (back on the first screen, a thirteenth team, a score for an unknown round)
 // return the SAME state object, so callers can tell with `next === state`. Screens are asked from
-// the screen-kind registry; nothing here names one.
+// the screen-kind registry; nothing here names one. Moving to a screen is in move.ts, the shootout's
+// moves in shootout-step.ts.
 import { type PlaybackCommand, type Registry, MAX_TEAMS, MIN_TEAMS, RESTING_PLAYBACK, clamp, cut, playbackStep, playbackTick } from "@simeonts/quizzard-quiz-core/play";
 import { isHeroId } from "../mascots.ts";
 import { drawHero, nextColour } from "./cast.ts";
 import { setHero, setHeroes } from "./heroes-step.ts";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
+import { enter, runsItself, seek } from "./move.ts";
+import { shootMark, shootSkip, withShootout, withoutTeamMarks } from "./shootout-step.ts";
 import { roundIds } from "./scores.ts";
 import { CLIP_END_GRACE_MS, CUE_MS, MAX_BREAK_MINUTES, MAX_SCORE, TEAM_NAME_MAX, type GameAction, type GameState, type Timer, freshTimer } from "./state.ts";
 
@@ -14,40 +17,6 @@ type Kinds = Registry<ScreenKind>;
 
 /** Handles one action type. */
 type Handler<T extends GameAction["type"]> = (state: GameState, action: Extract<GameAction, { type: T }>, kinds: Kinds) => GameState;
-
-function isShown(state: GameState, index: number, kinds: Kinds): boolean {
-  const screen = state.screens[index];
-  return screen !== undefined && !(kinds.get(screen.screen)?.isSkipped?.(state) ?? false);
-}
-
-/** The nearest screen from `from` in a direction that is not left out; `null` at the end of the list. */
-function seek(state: GameState, from: number, direction: 1 | -1, kinds: Kinds): number | null {
-  for (let index = from; index >= 0 && index < state.screens.length; index += direction) {
-    if (isShown(state, index, kinds)) return index;
-  }
-  return null;
-}
-
-/**
- * Whether the game runs by itself on a screen: the host's switch is on and the screen's round is not one
- * that is moved on by hand.
- * @param state - the game
- * @param index - the screen; the one on show when left out
- */
-export function runsItself(state: GameState, index: number = state.index): boolean {
-  return state.auto && state.screens[index]?.manual !== true;
-}
-
-/**
- * Shows a screen: its reveals at `step`, its media at rest, nothing covering the stage, its timer
- * full — running only when the game got here by going on, and never on a screen with a clip: there
- * the timer starts with the clip (the clip itself waits for the host, or for the game moving on by itself).
- */
-function enter(state: GameState, index: number, step: number, isForward: boolean): GameState {
-  const screen = state.screens[index];
-  const isRunning = isForward && runsItself(state, index) && screen?.media !== "clip";
-  return { ...state, index, step, timer: freshTimer(screen?.seconds ?? 0, isRunning), media: RESTING_PLAYBACK, curtain: null };
-}
 
 /**
  * Whether the screen on show has reveals to walk through for whoever asks: the parts of an `upright`
@@ -230,7 +199,7 @@ const addTeam: Handler<"addTeam"> = (state, { name, hero }) => {
 const removeTeam: Handler<"removeTeam"> = (state, { teamId }) => {
   if (state.teams.length <= MIN_TEAMS || !hasTeam(state, teamId)) return state;
   const scores = Object.fromEntries(Object.entries(state.scores).map(([roundId, round]) => [roundId, without(round, teamId)]));
-  return { ...state, teams: state.teams.filter((team) => team.id !== teamId), scores, bonus: without(state.bonus, teamId), winner: state.winner === teamId ? null : state.winner };
+  return withoutTeamMarks({ ...state, teams: state.teams.filter((team) => team.id !== teamId), scores, bonus: without(state.bonus, teamId), winner: state.winner === teamId ? null : state.winner }, teamId);
 };
 
 const setScore: Handler<"setScore"> = (state, { roundId, teamId, value }) => {
@@ -251,9 +220,9 @@ const pickWinner: Handler<"pickWinner"> = (state, { teamId }) => {
   return { ...state, winner: teamId };
 };
 
-/** A new game with the same teams: back to the title, every score cleared. */
+/** A new game with the same teams: back to the title, every score and tiebreak mark cleared. */
 function restart(state: GameState): GameState {
-  return { ...state, index: 0, step: 0, scores: {}, bonus: {}, winner: null, timer: freshTimer(0), media: RESTING_PLAYBACK, curtain: null };
+  return { ...withShootout(state, undefined), index: 0, step: 0, scores: {}, bonus: {}, winner: null, timer: freshTimer(0), media: RESTING_PLAYBACK, curtain: null };
 }
 
 const HANDLERS: { readonly [T in GameAction["type"]]: Handler<T> } = {
@@ -287,6 +256,8 @@ const HANDLERS: { readonly [T in GameAction["type"]]: Handler<T> } = {
   },
   uncover: (state) => (state.curtain === null ? state : { ...state, curtain: null }),
   restart,
+  shootMark: (state, action) => shootMark(state, action),
+  shootSkip: (state, action, kinds) => shootSkip(state, action, kinds),
 };
 
 /**
