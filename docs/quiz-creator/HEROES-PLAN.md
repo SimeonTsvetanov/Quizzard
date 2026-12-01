@@ -301,6 +301,10 @@ rows, the S scoreboard dialog, the break's standings card; small figures in the 
 extra: when a team's points go up on a live stage its head hops once (400 ms transform; none under reduced
 motion). Never: title, rules, question, answers, pyramid, Safe, the cue, the black screen, the menu, the creator
 (thumbnails, preview, print), the slide renderer (`render/` stays hero-free), and nothing animated in previews.
+(Amended 2026-12-01, tiebreak TB-08, DECISIONS) Also allowed: the shootout's opening (`shootout`: the level teams'
+heroes on a gold block "1" march to a chalk line, ≤ 5 idle after, more still) and a tiebreak answer (`shootout-answer`:
+a score-entry screen — a small full `still` figure in each team row; at the reveal scorers cheer and missers sulk
+1.6 s, a team knocked out trudges one cycle; the winner cheers on, the one loop there). Never the tiebreak question.
 (H-10, DECISIONS) The heads are made on the main side from the heroes' own `figure()` (`views/heroes.ts` `heroHead`,
 `styles/heads.css`: one crop for all seven in a disc of the team colour), so the heroes block (75 bytes left) does not grow;
 the break's standings carry the head after the place and leave it out in a row under 7em (12 teams, two columns, wide).
@@ -388,8 +392,9 @@ shows its final line at once) — a setup change recorded in DECISIONS, not a we
 ## 7. Risks and open questions (recommended answers; Moni delegated)
 1. **Heroes block over 45 KB.** Strip path numbers to one decimal in the imported SVGs, drop keyframes no scene
    uses (`pull`; `fall` only if `land` does not borrow from it). Never raise either budget silently.
-2. **Phones with 12 heroes.** Idle loops only on board/tie/final (≤ 5 on the podium stage, ≤ 12 small `still`
-   figures elsewhere); teams screen `still` + one wave; the picker animates the focused option only.
+2. **Phones with 12 heroes.** Idle loops only on board/tie/final and the shootout's opening (≤ 5 on the podium stage
+   or the shootout's line, ≤ 12 small `still` figures elsewhere); on a tiebreak answer only the winner's cheer loops
+   (amended 2026-12-01, TB-08); teams screen `still` + one wave; the picker animates the focused option only.
 3. **Existing e2e with heroes on by default.** Heroes are additive, `aria-hidden`, and keep every selector and text;
    failures are layout bugs in hero code. Off is proven by H-06's "no `[data-qh]`" check.
 4. **Team colour picking.** Not in 0.42.0 (auto, distinct); a later picker can reuse `colour`. Recommended.

@@ -151,9 +151,22 @@
   min-width: 0;
 }
 
-/* The hero's place (TB-08); nothing while the heroes are off. */
-.qp-shoot-hero:empty {
-  display: none;
+/* The hero's place (heroes/scenes/shootout-react.ts puts the hero in); nothing while the heroes are off. The
+   winner's crown: alone where no hero is drawn (the host panel); the heroes' stylesheet puts it on the hero's head. */
+.qp-shoot-hero {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  justify-items: center;
+
+  &:empty {
+    display: none;
+  }
+
+  & > .qp-tie-crown {
+    color: var(--qp-gold);
+    font-size: 0.5em;
+  }
 }
 
 .qp-shoot-name {

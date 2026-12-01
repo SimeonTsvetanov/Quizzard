@@ -5,6 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { createEnv } from "../src/env.ts";
 import type { GameAction, GameState, ShootMark } from "../src/game/state.ts";
+import type { HeroesApi } from "../src/hero-types.ts";
+import { heroes } from "../src/heroes/index.ts";
 import { step } from "../src/game/step.ts";
 import { contextOf } from "../src/views/context.ts";
 import { roundLine } from "../src/views/parts.ts";
@@ -120,5 +122,48 @@ describe("rounds are counted without the tiebreak", () => {
     const place = roundLine(env, env.file.quiz.rounds[0])[1];
     expect(place instanceof Node ? place.textContent : place).toMatch(/^1\/1/);
     expect(roundLine(env, tiebreak)).toEqual(["Tiebreak"]);
+  });
+});
+
+describe("what the shootout hands its heroes (TIEBREAK-PLAN §6)", () => {
+  /** The heroes' data of the game's screen, drawn on a live stage that showed `before` last. */
+  const heroesOf = (state: GameState, before: GameState | null = null) => {
+    const context = contextOf(env, state, { canEdit: false, clock: null, isLive: true, before });
+    return env.views.get(context.screen.screen)?.stage(context).heroes?.shootout;
+  };
+
+  it("the opening: every team level on first place, in entry order, and no result", () => {
+    expect(heroesOf(levelAt("shootout tb", [5, 2, 5]))).toEqual({ teams: ["t1", "t3"] });
+  });
+
+  it("marks typed at step 0, then the reveal: the result and `react`, once", () => {
+    const marked = marks(levelAt("shootout-answer tb1"), "tb1", { t1: 1990, t2: 2000 });
+    // Before the reveal the heroes get no result: the marks are final, but the room has not seen them.
+    expect(heroesOf(marked, levelAt("shootout-answer tb1"))).toEqual({ teams: ["t1", "t2"] });
+    const revealed = step(marked, { type: "reveal" });
+    expect(heroesOf(revealed, marked)).toEqual({ teams: ["t1", "t2"], scored: ["t1"], out: [], winner: "t1", react: true });
+    // Drawn again with nothing new (a redraw, a score elsewhere): no reaction.
+    expect(heroesOf(revealed, revealed)?.react).toBeUndefined();
+    // A first draw (a reload) or an arrival from another screen at step 1: the end state.
+    expect(heroesOf(revealed)?.react).toBeUndefined();
+    expect(heroesOf(revealed, levelAt("final"))?.react).toBeUndefined();
+  });
+
+  it("a mark corrected after the reveal that changes the result reacts again; a question that does not count gives nothing", () => {
+    const revealed = step(marks(levelAt("shootout-answer tb1", [5, 5, 5]), "tb1", { t1: 1990, t2: 1988, t3: 2000 }), { type: "reveal" });
+    const fixed = marks(revealed, "tb1", { t3: 1989 });
+    expect(heroesOf(fixed, revealed)).toEqual({ teams: ["t1", "t2", "t3"], scored: ["t3"], out: [], winner: "t3", react: true });
+    const cleared = play(revealed, { type: "shootMark", questionId: "tb1", teamId: "t3", value: null });
+    expect(heroesOf(cleared, revealed)).toEqual({ teams: ["t1", "t2", "t3"] });
+  });
+
+  it("the shown winner's row wears the crown when the heroes are here", () => {
+    const revealed = step(marks(levelAt("shootout-answer tb1"), "tb1", { t1: 1990, t2: 2000 }), { type: "reveal" });
+    expect(draw(revealed).querySelector(".qp-tie-crown")).toBeNull();
+    const withHeroes = { ...env, cast: { ...env.cast, get: (): HeroesApi => heroes } };
+    const context = contextOf(withHeroes, revealed, { canEdit: false, clock: null, isLive: true });
+    const view = withHeroes.views.get("shootout-answer")?.stage(context).element;
+    expect(view?.querySelectorAll(".qp-tie-crown")).toHaveLength(1);
+    expect(view?.querySelector('[data-shoot-team="t1"] .qp-shoot-hero > .qp-tie-crown')).not.toBeNull();
   });
 });

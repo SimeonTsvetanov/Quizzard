@@ -133,7 +133,7 @@ export interface HeroGame {
 /** A view's context as the heroes of its screen read it (the player's `ViewContext` is one). */
 export interface SceneContext {
   readonly env: { readonly lang: Lang };
-  /** The screen on show: its name picks the scene (board, tie, final). */
+  /** The screen on show: its name picks the scene (board, tie, final, shootout, shootout-answer). */
   readonly screen: { readonly screen: string };
   readonly state: HeroGame;
   /** The game this stage showed last: what changed since is a reaction (the tie's cheers); `null` on a first draw. */
@@ -142,10 +142,28 @@ export interface SceneContext {
   readonly round?: { readonly id: string; readonly name: string } | undefined;
 }
 
-/** What a view hands its heroes besides its root: the standings it shows (best first), and the board's list of them. */
+/**
+ * The shootout as its heroes get it (TIEBREAK-PLAN §6): the result the screen SHOWS (a question's own only from
+ * its reveal on), never the outcome behind it, so the heroes never give a result away before the room sees it.
+ */
+export interface HeroShootout {
+  /** The teams the screen is about, in entry order: on the opening every contender; on an answer those still in at its question. */
+  readonly teams: readonly string[];
+  /** The teams that won the shown question (closest, or right). */
+  readonly scored?: readonly string[];
+  /** The teams the shown question knocked out. */
+  readonly out?: readonly string[];
+  /** The shootout's winner, once shown. */
+  readonly winner?: string;
+  /** `true` = the stage has just shown this result (the reveal, or a corrected mark): the heroes react to it once. */
+  readonly react?: true;
+}
+
+/** What a view hands its heroes besides its root: the standings it shows (best first), and the board's list of them; the shootout's teams and shown result. */
 export interface SceneData {
   readonly lines?: readonly HeroStanding[];
   readonly list?: HTMLElement;
+  readonly shootout?: HeroShootout;
 }
 
 /** A drawn view as the heroes of its screen get it. */
@@ -173,7 +191,8 @@ export interface HeroesApi {
   teams(options: TeamsHeroesOptions): TeamsHeroes;
   /**
    * Draws the heroes of a drawn view on the screen's own terms: the board's hero stage (heroes PLAN §3.4), the
-   * tie's standoff (§3.5), the award ceremony (§3.6); each plays its scene once in `play` mode. One call for every
+   * tie's standoff (§3.5), the award ceremony (§3.6), the shootout's march and its answers' reactions (TIEBREAK-PLAN §6);
+   * each plays its scene once in `play` mode. One call for every
    * view, so the views carry no hero code of their own (the exported page's main script stays small).
    * @param context - the view's context
    * @param view - the drawn view: its root and what it hands its heroes

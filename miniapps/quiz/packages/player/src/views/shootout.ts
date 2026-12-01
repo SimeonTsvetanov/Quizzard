@@ -1,7 +1,7 @@
 // The shootout's opening and its questions (TIEBREAK-PLAN §5.3). "Tiebreak!" says who is level, the rules and
 // shows the tracker; the host can skip to the tie screen from here. Each tiebreak question is the shared slide
 // with "Tiebreak · Question n" on top and no points. With the heroes off the heading comes in by itself
-// (styles/shootout.css); with them on, their scene does (heroes PLAN, TB-08).
+// (styles/shootout.css); with them on, their march to the line does (heroes/scenes/shootout.ts).
 import { leaders, roundsTotal } from "../game/scores.ts";
 import { h } from "../render/h.ts";
 import type { DrawnView, ViewContext, ViewEntry } from "./context.ts";
@@ -36,7 +36,7 @@ export const shootoutView: ViewEntry = {
     // Without heroes the heading itself is the entrance.
     root.toggleAttribute("data-plain", !heroesOn(context));
     if (canEdit) root.append(skipRow(context).element);
-    return { element: root, layout: () => { fitShootout(root); } };
+    return { element: root, layout: () => { fitShootout(root); }, heroes: { shootout: { teams: shown.contenders } } };
   },
   panel: skipRow,
 };

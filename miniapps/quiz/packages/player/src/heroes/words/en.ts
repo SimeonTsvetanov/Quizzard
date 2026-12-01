@@ -43,6 +43,8 @@ export interface HeroWords {
     readonly line: string;
     readonly share: string;
   };
+  /** The shootout's opening (TIEBREAK-PLAN §6): `{{list}}` = the level teams, joined as a list. */
+  readonly shootout: { readonly line: string };
   /**
    * The hero picker: its title, the host's hero button (`{{n}}` = the number it shows, first: label in name; `{{team}}`,
    * `{{hero}}`; `short` when the team bears its hero's name), the name of a team left without one, the chosen option's
@@ -89,6 +91,7 @@ export const en: HeroWords = {
     line: "Award ceremony! {{parts}}.",
     share: "{{list}} share the win",
   },
+  shootout: { line: "Tiebreak! {{list}} step up to the line." },
   picker: { title: "Choose a hero", button: "{{n}}. Hero of {{team}}: {{hero}}. Change", short: "{{n}}. {{team}}. Change hero", team: "Team {{n}}", current: "chosen", hint: "Select a hero to change it." },
   and: " and ",
 };

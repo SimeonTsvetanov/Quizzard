@@ -1,0 +1,78 @@
+/* The shootout with heroes (scenes/shootout.ts, scenes/shootout-react.ts; TIEBREAK-PLAN §6). The player's own
+   stylesheet is unlayered and wins over every layered rule here, so these rules only add what it does not set.
+   Sizes are em of the shootout's body (its fit, `--qp-shoot-fit`, shrinks them with the texts) and, across, of the
+   opening's stage (`cqi`): a hero is never wider than its share of the line. TS sets `--qh-cols` (heroes per row of
+   the line: all, or half from seven on) and `--qh-count` on the stage, over their defaults here. */
+@layer components {
+  /* || Components: the opening's stage — the gold block "1" with room above it for the squeezed heroes, then the
+     chalk line with a mark per team. The heroes stand in their marks; the scene moves them off by transforms. */
+  .qh-shoot {
+    /* Resolved where it is used, so `cqi` is this box's width. */
+    --qh-cols: 1;
+    --qh-count: 1;
+    --qh-fig: min(2.6em, calc(100cqi / var(--qh-cols) / 1.25));
+    --qh-chalk: color-mix(in oklab, var(--qp-ink) 45%, transparent);
+
+    container-type: inline-size;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    inline-size: 100%;
+    padding-block-start: 0.3em;
+  }
+
+  .qh-shoot > .qh-block {
+    position: relative;
+    inset: auto;
+    inline-size: min(100%, calc(var(--qh-fig) * (0.6 + var(--qh-count) * 0.35)));
+    block-size: calc(var(--qh-fig) * 0.4);
+    margin-block-start: calc(var(--qh-fig) * 0.8);
+
+    & > b {
+      font-size: calc(var(--qh-fig) * 0.28);
+    }
+  }
+
+  .qh-shoot-line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-inline-size: calc(var(--qh-fig) * 1.25 * var(--qh-cols));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* A mark: the hero on a stretch of chalk; the stretches of one row make the line. */
+  .qh-shoot-mark {
+    display: grid;
+    justify-items: center;
+    inline-size: calc(var(--qh-fig) * 1.25);
+    padding-block-end: calc(var(--qh-fig) * 0.06);
+    background: linear-gradient(var(--qh-chalk), var(--qh-chalk)) bottom / 100% calc(var(--qh-fig) * 0.05) no-repeat;
+
+    & > .qh-figure {
+      --qh-size: var(--qh-fig);
+
+      z-index: 3;
+      transform-origin: 50% 100%;
+    }
+  }
+
+  .qh-shoot-caption {
+    min-block-size: 0;
+    font-size: 0.7em;
+  }
+
+  /* || Components: an answer's heroes — a small one before each team's name, the winner's crown on its head. */
+  .qp-shoot-hero > .qh-figure {
+    --qh-size: 1.5em;
+  }
+
+  .qp-shoot-hero > .qh-figure + .qp-tie-crown {
+    position: absolute;
+    inset-block-start: -0.9em;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+  }
+}

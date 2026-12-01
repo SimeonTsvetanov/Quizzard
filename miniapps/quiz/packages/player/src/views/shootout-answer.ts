@@ -10,7 +10,8 @@ import { icon } from "../render/icons.ts";
 import type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "./context.ts";
 import { kicker, pillButton, roundButton, viewRoot } from "./parts.ts";
 import { hostAnswer } from "./question.ts";
-import { fitShootout, nameOf, resultText, shootDigest, shootPlace, shownOutcome, skipButton, trackMarks } from "./shootout-parts.ts";
+import { heroesApi } from "./heroes.ts";
+import { answerHeroes, fitShootout, nameOf, resultText, shootDigest, shootPlace, shownOutcome, skipButton, trackMarks } from "./shootout-parts.ts";
 
 /** A part that follows the marks between redraws. */
 interface Live {
@@ -117,7 +118,9 @@ function teamRow(input: RowInput, isEditable: boolean): Live {
   const makeEntry = target === undefined ? markEntry : numberEntry;
   const entry = isEditable && isIn ? makeEntry(input) : null;
   // The team's dots stand in its own row: twelve rows and a tracker of twelve more would not fit a phone.
-  const label = h("span", { class: "qp-shoot-label" }, h("span", { class: "qp-shoot-hero", "aria-hidden": "true" }), h("span", { class: "qp-shoot-name" }, name), trackMarks(env, state, teamId, shown));
+  // With the heroes, the shootout's winner wears the tie's crown over its hero (their scene puts the hero in).
+  const crown = shown.winner === teamId && heroesApi(context) !== null ? [h("span", { class: "qp-tie-crown" }, icon("crown", 40))] : [];
+  const label = h("span", { class: "qp-shoot-label" }, h("span", { class: "qp-shoot-hero", "aria-hidden": "true" }, ...crown), h("span", { class: "qp-shoot-name" }, name), trackMarks(env, state, teamId, shown));
   const parts = [label, entry?.element ?? guess];
   if (!isIn) guess.textContent = env.t("shootout.out");
   if (row !== undefined && isIn) parts.push(verdict(env, markOf(state, questionId, teamId), target, row, teamId));
@@ -173,7 +176,7 @@ export const shootoutAnswerView: ViewEntry = {
     root.setAttribute("data-shoot-mode", screen.target === undefined ? "mark" : "number");
     root.toggleAttribute("data-crowded", shown.contenders.length >= CROWDED_FROM);
     if (canEdit) root.append(hostLine(context));
-    return { element: root, sync: rows.sync, layout: () => { fitShootout(root); } };
+    return { element: root, sync: rows.sync, layout: () => { fitShootout(root); }, heroes: { shootout: answerHeroes(context, question.id) } };
   },
   answer: hostAnswer,
   panel: (context): DrawnView | null => {

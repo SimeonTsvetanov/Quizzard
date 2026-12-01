@@ -2,10 +2,11 @@
 // own result only from its reveal on), the tracker of dots, the result line, the host's skip button, the
 // fit and the redraw key. The rules themselves are game/shootout.ts's; this file only draws them.
 import { SHOOTOUT_SCREENS } from "@simeonts/quizzard-quiz-core/play";
-import { type ShootOutcome, type ShootRow, shootoutAnswers, shootoutOutcome } from "../game/shootout.ts";
+import { type ShootOutcome, type ShootRow, shootersAt, shootoutAnswers, shootoutOutcome } from "../game/shootout.ts";
 import type { GameScreen, GameState } from "../game/state.ts";
+import type { HeroShootout } from "../hero-types.ts";
 import { h } from "../render/h.ts";
-import type { PlayEnv } from "./context.ts";
+import type { PlayEnv, ViewContext } from "./context.ts";
 import { pillButton, scoreDigest } from "./parts.ts";
 
 /** From more tiebreak questions than this a tracker row ends in "+n". */
@@ -126,6 +127,27 @@ export function skipButton(env: PlayEnv): HTMLButtonElement {
  */
 export function shootPlace(state: GameState, screen: GameScreen): number {
   return shootoutAnswers(state).findIndex((one) => one.questionId === screen.questionId) + 1;
+}
+
+/** What the screen's own question shows as decided: nothing before its reveal or while it does not count. */
+function shownResult(state: GameState): Omit<HeroShootout, "teams" | "react"> | null {
+  const shown = shownOutcome(state);
+  const row = shown.rows.find((one) => one.questionId === state.screens[state.index]?.questionId);
+  if (row?.counted !== true) return null;
+  return { scored: row.scored, out: row.out, ...(shown.winner === null ? {} : { winner: shown.winner }) };
+}
+
+/**
+ * What a tiebreak answer hands its heroes (TIEBREAK-PLAN §6): the teams in at its question and the result the
+ * screen shows. `react` comes from what the stage showed last, not from the outcome alone: the marks are typed
+ * before the reveal, so the outcome is final before the room sees it.
+ * @param context - the answer view's context
+ * @param questionId - its question
+ */
+export function answerHeroes({ state, before }: ViewContext, questionId: string): HeroShootout {
+  const result = shownResult(state);
+  const isNew = result !== null && before?.index === state.index && (before.step < 1 || JSON.stringify(shownResult(before)) !== JSON.stringify(result));
+  return { teams: shootersAt(state, questionId), ...(result ?? {}), ...(isNew ? { react: true } : {}) };
 }
 
 /** The smallest a crowded shootout view is drawn at, against its normal size. */

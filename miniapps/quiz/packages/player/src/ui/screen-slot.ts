@@ -66,7 +66,10 @@ function withHeroes(view: DrawnView, context: ViewContext): DrawnView {
   view.element.setAttribute("data-hero-mode", mode);
   const heroes = api.scene(context, view, mode);
   const layout = heroes?.layout;
-  return { ...view, ...heroes, ...(layout === undefined ? {} : { layout: () => { withEntranceDone(view.element, layout); } }) };
+  if (layout === undefined) return { ...view, ...heroes };
+  // The view's own fit first (the shootout's), then the heroes measure what it left them.
+  const fit = view.layout;
+  return { ...view, ...heroes, layout: () => { withEntranceDone(view.element, () => { fit?.(); layout(); }); } };
 }
 
 /**
