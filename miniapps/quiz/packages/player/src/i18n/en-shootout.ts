@@ -17,9 +17,11 @@ export const enShootout = {
   dots: "{{team}}: {{scored}} scored, {{missed}} missed",
   wins: "{{team}} win the tiebreak!",
   level: "Still level — next question.",
+  levelLast: "Still level — the tiebreak questions are used up.",
   knocked: "Out: {{teams}}",
   hintNumber: "Type each team's number, then show the answer: the closest wins.",
   hintMark: "Show the answer, then mark who got it right.",
   skip: "Skip to the tie screen",
   skipped: "Tiebreak questions skipped",
+  replay: "Play the tiebreak questions",
 } as const;

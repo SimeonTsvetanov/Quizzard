@@ -193,6 +193,12 @@ function liftQuiz(found: readonly unknown[], rounds: readonly Raw[]): Raw {
   return { name: name ?? title, language, teams, rounds: [round] };
 }
 
+/** The draft with the last tiebreak list written after its quiz, when the quiz has none of its own. */
+function withTiebreak(draft: Raw, later: readonly unknown[]): Raw {
+  const tiebreak = draft["tiebreak"] === undefined ? later.findLast(isTiebreakPart)?.["tiebreak"] : undefined;
+  return tiebreak === undefined ? draft : { ...draft, tiebreak };
+}
+
 /**
  * The parts as one draft: the last whole quiz gives the name, the settings and its rounds; the rounds
  * written after it (the next messages of a long quiz) follow, and — when the quiz has none — the last
@@ -204,9 +210,8 @@ function merge(found: readonly unknown[]): Raw | undefined {
   const head = last >= 0 ? (found[last] as Raw) : undefined;
   const later = found.slice(last + 1);
   const after = later.flatMap(looseRounds);
-  if (!head) return after.length > 0 ? liftQuiz(found, after) : undefined;
-  const tiebreak = head["tiebreak"] === undefined ? later.findLast(isTiebreakPart)?.["tiebreak"] : undefined;
-  return { ...head, rounds: [...(head["rounds"] as readonly unknown[]), ...after], ...(tiebreak === undefined ? {} : { tiebreak }) };
+  if (!head) return after.length > 0 ? withTiebreak(liftQuiz(found, after), later) : undefined;
+  return withTiebreak({ ...head, rounds: [...(head["rounds"] as readonly unknown[]), ...after] }, later);
 }
 
 /**

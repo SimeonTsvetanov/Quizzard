@@ -11,7 +11,7 @@ import { normalizeTiebreak } from "../tiebreak-ops.ts";
 import { digitAnswer, listAnswer, standardAnswer } from "./answers.ts";
 import type { DraftIssue } from "./issue.ts";
 import { type PendingPicture, pictureFrom, pictureKey } from "./pictures.ts";
-import { type ApartDraft, TIEBREAK_DRAFT_NAME, ignoreTiebreak, quizTiebreak } from "./tiebreak.ts";
+import { type ApartDraft, TIEBREAK_DRAFT_NAME, apartDrafts, ignoreTiebreak, quizTiebreak } from "./tiebreak.ts";
 import { ANSWER_PICTURE_NAMES, PICTURE_NAMES, PROMPT_NAMES, type Raw, type Reader, isRaw, listOf, note, numberOf, pick, textOf } from "./reader.ts";
 
 /** The languages a quiz can be played in. */
@@ -275,7 +275,7 @@ interface DraftRounds {
  */
 function rounds(reader: Reader, input: Raw, room: number, options: DraftOptions, env: Env, pictures: Pictures): DraftRounds {
   const given = listOf(reader, input["rounds"], "rounds");
-  const apart = given.flatMap((value, index) => (isRaw(value) && typeof value["type"] === "string" && env.registries.rounds.get(value["type"].trim())?.apart === true ? [{ value, index }] : []));
+  const apart = apartDrafts(given, env);
   const played = given.length - apart.length;
   if (played === 0) note(reader, "error", "rounds", "no-rounds");
   if (played > room) note(reader, "error", "rounds", room < limits.MAX_ROUNDS ? "rounds-room" : "too-many-rounds", { max: limits.MAX_ROUNDS, room, found: played });

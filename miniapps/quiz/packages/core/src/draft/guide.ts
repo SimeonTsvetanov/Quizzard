@@ -249,14 +249,16 @@ export function newQuizPrompt(wishes: QuizWishes): string {
  * @param wishes - what the person chose in the form
  */
 export function addRoundsPrompt(quiz: Quiz, wishes: QuizWishes): string {
-  // The tiebreak is no round of the count: 20 played rounds and the tiebreak fit.
-  const played = playedRounds(quiz).length;
+  // The tiebreak is no round of the count (20 played rounds and the tiebreak fit), nor of the list: the
+  // assistant reads "N rounds" and as many "Round n" lines.
+  const playedList = playedRounds(quiz);
+  const played = playedList.length;
   return `${[
     "# Add rounds to a Quizzard quiz",
     `You are adding rounds to the quiz "${quiz.name}" made in Quizzard, a free quiz app. You write only the new rounds, as JSON in the format below; the person pastes them into Quizzard, which adds them after the rounds it has.`,
     ...wishSection(wishes, "rounds"),
     "## The quiz so far",
-    `It has ${String(played)} of at most ${String(l.MAX_ROUNDS)} rounds: write at most ${String(l.MAX_ROUNDS - played)} new rounds. Do not repeat a question it already has.\n\n${quizLines(quiz, false)}`,
+    `It has ${String(played)} of at most ${String(l.MAX_ROUNDS)} rounds: write at most ${String(l.MAX_ROUNDS - played)} new rounds. Do not repeat a question it already has.\n\n${quizLines({ ...quiz, rounds: playedList }, false)}`,
     ...formatSections("rounds", wishes.specials),
     ...(wishes.pictures ? pictureSection({ target: "rounds", rounds: wishes.rounds, perRound: wishes.perRound }) : []),
     ...qualitySection(),

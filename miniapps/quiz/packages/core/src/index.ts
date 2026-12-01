@@ -35,6 +35,7 @@ export * from "./ops.ts";
 export * from "./playback.ts";
 export * from "./question-ops.ts";
 export * from "./quiz-file.ts";
+export * from "./ready.ts";
 export * from "./registries.ts";
 export * from "./registry.ts";
 export * from "./rounds/kinds.ts";

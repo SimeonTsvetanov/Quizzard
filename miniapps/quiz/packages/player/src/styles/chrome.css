@@ -106,8 +106,11 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
+  /* Its words may take two lines: "Покажи отговора" is wider than a phone's middle column. */
   .qp-bar .qp-bar-button[data-primary] {
     width: 100%;
+    line-height: 1.15;
+    white-space: normal;
   }
 
   .qp-bar :is([data-control="forward"], [data-control="reset"], [data-control="black"], [data-control="scores"], [data-control="audience"], [data-control="fullscreen"]) {

@@ -1,6 +1,7 @@
 // TIEBREAK-PLAN §1.2-1.4: the tiebreak round — added once with three Number questions, kept apart from the
 // played rounds by the ops (never counted, moved, copied or passed), and kept single and last by
 // `normalizeTiebreak` without losing a question.
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
 import * as play from "../src/play.ts";
@@ -184,6 +185,30 @@ describe("the shootout's questions and screens", () => {
 
   it("plays only questions with a text and, as a Number, the number", () => {
     expect(core.shootoutQuestions(round).map((one) => one.id)).toEqual(["a", "d", "e"]);
+  });
+
+  it("plays what the creator counts as finished: a picture question without a text, never an Open one without its answer", () => {
+    const picture: core.Question = { id: "p", kind: "picture", prompt: "", media: { id: "m1" }, answer: { type: "number", value: 12 } };
+    const noPicture: core.Question = { id: "n", kind: "picture", prompt: "Whose face?", answer: { type: "number", value: 12 } };
+    const noAnswer = question("o", "Who?", { type: "open", text: " " });
+    const played = core.shootoutQuestions(roundOf([picture, noPicture, noAnswer])).map((one) => one.id);
+    expect(played).toEqual(["p"]);
+    for (const one of [picture, noPicture, noAnswer, ...round.questions]) expect(core.isQuestionReady(one)).toBe(core.isComplete(one));
+  });
+
+  it("the Zod-free check always agrees with the registries' isComplete", () => {
+    const answers: readonly core.Answer[] = [
+      { type: "open", text: "" }, { type: "open", text: "Ada" }, { type: "number" }, { type: "number", value: 0 }, { type: "trueFalse", correct: false },
+      { type: "choice", options: [{ id: "a", text: "A" }, { id: "b", text: "B" }], correct: ["a"] }, { type: "choice", options: [{ id: "a", text: "A" }, { id: "b", text: "" }], correct: ["a"] },
+      { type: "list", items: [] }, { type: "list", items: ["x"] }, { type: "digit" }, { type: "digit", digit: 7 }, { type: "none" }, { type: "hologram" },
+    ];
+    const anyQuestion = fc.record({
+      kind: fc.constantFrom("text", "picture", "audio", "video", "smell"),
+      prompt: fc.constantFrom("", "  ", "Why?"),
+      hasMedia: fc.boolean(),
+      answer: fc.constantFrom(...answers),
+    }).map(({ hasMedia, ...rest }): core.Question => ({ id: "q", ...rest, ...(hasMedia ? { media: { id: "m" } } : {}) }));
+    fc.assert(fc.property(anyQuestion, (one) => core.isQuestionReady(one) === core.isComplete(one)));
   });
 
   it("the intro, then each played question and its answer", () => {

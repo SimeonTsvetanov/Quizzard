@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BoardHeroesOptions, HeroMode, HeroStanding, HeroTeam } from "../../src/hero-types.ts";
 import { createBoardHeroes } from "../../src/heroes/scenes/board.ts";
-import { statusLine } from "../../src/heroes/scenes/board-layout.ts";
+import { statusLine } from "../../src/render/status-line.ts";
 
 const box = { width: 640, height: 440, actor: 106, ground: 30, isReduced: false };
 

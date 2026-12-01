@@ -2,6 +2,7 @@
 // part (form, slide renderer) under the same id in their own registries.
 import { z } from "zod";
 import type { MediaType, Question, QuestionData } from "../model.ts";
+import { contentReady } from "../ready.ts";
 import type { RegistryEntry } from "../registry.ts";
 
 /** A question kind's registry entry: what it stores, what it starts with and how it reads in a list. */
@@ -35,6 +36,6 @@ export function defineBasicKind(id: string, mediaType: MediaType | null): Questi
     dataSchema: z.looseObject({}),
     defaultData: () => undefined,
     summary: firstLine,
-    isComplete: (question) => (mediaType === null ? question.prompt.trim() !== "" : question.media !== undefined),
+    isComplete: (question) => contentReady(question, mediaType),
   };
 }

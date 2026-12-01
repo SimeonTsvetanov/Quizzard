@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { NUMBER_UNIT_MAX, cut } from "../limits.ts";
 import type { AnswerType } from "./answer-type.ts";
+import { numberReady } from "../ready.ts";
 import { normalizeNumber } from "./number-text.ts";
-import { type NumberAnswer, numberReveal, numberValue } from "./shapes.ts";
+import { type NumberAnswer, numberReveal } from "./shapes.ts";
 
 export { isNumberAnswer, numberReveal, numberValue, type NumberAnswer } from "./shapes.ts";
 
@@ -18,7 +19,7 @@ export const numberAnswer: AnswerType = {
   id: "number",
   schema,
   defaults: (): NumberAnswer => ({ type: "number" }),
-  isComplete: (answer) => numberValue(answer) !== null,
+  isComplete: numberReady,
   revealText: numberReveal,
 };
 

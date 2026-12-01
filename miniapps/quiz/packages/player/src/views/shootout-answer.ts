@@ -7,6 +7,7 @@ import { type ShootRow, shootersAt } from "../game/shootout.ts";
 import type { GameState, ShootMark } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
+import { statusLine } from "../render/status-line.ts";
 import type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "./context.ts";
 import { kicker, pillButton, roundButton, viewRoot } from "./parts.ts";
 import { hostAnswer } from "./question.ts";
@@ -31,6 +32,10 @@ interface RowInput {
 
 /** Distances are measured on the decimals a number answer keeps. */
 const SCALE = 10 ** NUMBER_DECIMALS;
+/** The longest number a host types: the creator's Number field takes as many (and the reading stays short). */
+const GUESS_MAX = 32;
+/** Gives each "read as" line its own id: the stage and the host panel may draw the same team's field. */
+let readCount = 0;
 
 const markOf = (state: GameState, questionId: string, teamId: string): ShootMark | undefined => state.shootout?.marks[questionId]?.[teamId];
 
@@ -49,8 +54,11 @@ function guessText(env: PlayEnv, mark: ShootMark | undefined, isNumber: boolean)
 /** The host's field for a team's number, read in the game's language with "read as …" beside it. */
 function numberEntry({ context, teamId, name, questionId }: RowInput): Live {
   const { env } = context;
-  const field = h("input", { type: "text", inputmode: "decimal", class: "qp-shoot-field", autocomplete: "off", "aria-label": env.t("shootout.guess", { team: name }), "data-shoot-field": teamId, "data-focus": `shoot:${teamId}` });
-  const read = h("span", { class: "qp-shoot-read", "aria-live": "polite", "data-shoot-read": teamId });
+  readCount += 1;
+  const readId = `qp-shoot-read-${String(readCount)}`;
+  // The "read as" line describes the field (read with it, not on every key: no live region), as the creator's Number editor.
+  const read = h("span", { class: "qp-shoot-read", id: readId, "data-shoot-read": teamId });
+  const field = h("input", { type: "text", inputmode: "decimal", class: "qp-shoot-field", maxlength: String(GUESS_MAX), autocomplete: "off", "aria-label": env.t("shootout.guess", { team: name }), "aria-describedby": readId, "data-shoot-field": teamId, "data-focus": `shoot:${teamId}` });
   const none = pillButton("x", env.t("shootout.noAnswer"), { "aria-label": env.t("shootout.noAnswerName", { team: name }), "data-shoot-none": teamId, "data-focus": `shoot-none:${teamId}` });
   let mark: ShootMark | undefined;
   const send = (value: ShootMark | null): void => { env.dispatch({ type: "shootMark", questionId, teamId, value }); };
@@ -59,7 +67,9 @@ function numberEntry({ context, teamId, name, questionId }: RowInput): Live {
     const value = typed === "" ? null : parseNumber(typed, env.lang);
     const said = typed === "" ? "" : env.t("shootout.invalid");
     read.textContent = value === null ? said : env.t("shootout.readAs", { value: numberText(env, value) });
-    field.toggleAttribute("aria-invalid", typed !== "" && value === null);
+    // `aria-invalid` with no value is read as "false" by some browsers: always "true" or gone.
+    if (typed !== "" && value === null) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
     return value;
   };
   const commit = (): void => {
@@ -155,6 +165,23 @@ function answerBox(context: ViewContext): HTMLElement[] {
   return [h("div", { class: "qp-shoot-answer", "data-shoot-answer": "" }, h("p", { class: "qp-shoot-right" }, answer.text), ...explanation)];
 }
 
+/**
+ * Reads the result out once, at the reveal that brought it (on the live stage's status line: the view is drawn
+ * anew with its result, and a text that comes with its element is not read out); `layout` calls it, often.
+ * @returns the view's layout part and its end, which empties the line
+ */
+function announcer(root: HTMLElement, result: string, isNew: boolean): { readonly say: () => void; readonly destroy: () => void } {
+  let status: HTMLElement | null = null;
+  return {
+    say: () => {
+      if (!isNew || result === "" || status !== null) return;
+      status = statusLine(root);
+      if (status !== null) status.textContent = result;
+    },
+    destroy: () => { if (status !== null) status.textContent = ""; },
+  };
+}
+
 /** From this many teams on, the host's controls on the stage are the smaller size that still meets WCAG 2.2 AA (styles/shootout.css). */
 const CROWDED_FROM = 7;
 
@@ -176,7 +203,9 @@ export const shootoutAnswerView: ViewEntry = {
     root.setAttribute("data-shoot-mode", screen.target === undefined ? "mark" : "number");
     root.toggleAttribute("data-crowded", shown.contenders.length >= CROWDED_FROM);
     if (canEdit) root.append(hostLine(context));
-    return { element: root, sync: rows.sync, layout: () => { fitShootout(root); }, heroes: { shootout: answerHeroes(context, question.id) } };
+    const heroes = answerHeroes(context, question.id);
+    const said = announcer(root, result, heroes.react === true);
+    return { element: root, sync: rows.sync, layout: () => { fitShootout(root); said.say(); }, destroy: said.destroy, heroes: { shootout: heroes } };
   },
   answer: hostAnswer,
   panel: (context): DrawnView | null => {

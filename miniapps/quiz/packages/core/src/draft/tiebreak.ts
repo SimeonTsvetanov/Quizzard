@@ -18,8 +18,15 @@ export const TIEBREAK_DRAFT_NAME = "Tiebreak";
 const NUMBER_NAMES = ["number", "a", "answer"];
 /** The one way a draft writes a number in a text: digits with a dot for decimals ("8848.86"). */
 const DOT_DECIMAL = /^-?\d+(?:\.\d+)?$/;
-/** A text that is meant as a number — digits, a sign, separators (`\s` takes no-break and thin spaces too) — and so is not an open answer. */
-const NUMBER_LIKE = /^[-+\u2212]?[\d\s.,]*\d[\d\s.,]*$/;
+/**
+ * A text that is meant as a number — a sign, then digits and separators (`\s` takes no-break and thin spaces
+ * too) with one digit at least (`hasDigit`) — and so is not an open answer. One class with `+`, never two
+ * around a `\d`: that pattern backtracks for seconds on a long run of digits (a paste may be 1,000,000 characters).
+ */
+const NUMBER_LIKE = /^[-+\u2212]?[\d\s.,]+$/;
+const HAS_DIGIT = /\d/;
+/** Longer than this, a text is no number a person types (the creator's field takes 32 characters). */
+const NUMBER_TEXT_MAX = 32;
 /** Fields a tiebreak question does not use (their names, the field said): no pictures, no points, the shootout's own time. */
 const UNUSED: readonly (readonly [readonly string[], string])[] = [[PICTURE_NAMES, "picture"], [ANSWER_PICTURE_NAMES, "answerPicture"], [["seconds"], "seconds"], [["points"], "points"], [["pointsNote"], "pointsNote"]];
 
@@ -27,6 +34,16 @@ const UNUSED: readonly (readonly [readonly string[], string])[] = [[PICTURE_NAME
 export interface ApartDraft {
   readonly value: Raw;
   readonly index: number;
+}
+
+/**
+ * The rounds of a draft's `rounds` whose type stands apart (a tiebreak), with their places: the played rounds
+ * are counted without them, and the caller decides what becomes of them.
+ * @param given - the draft's `rounds`
+ * @param env - gives the round kinds
+ */
+export function apartDrafts(given: readonly unknown[], env: Env): readonly ApartDraft[] {
+  return given.flatMap((value, index) => (isRaw(value) && typeof value["type"] === "string" && env.registries.rounds.get(value["type"].trim())?.apart === true ? [{ value, index }] : []));
 }
 
 /**
@@ -61,6 +78,11 @@ function numberAnswer(reader: Reader, raw: Raw, given: unknown, path: string, fi
   return { type: "number", value, ...(unit === "" ? {} : { unit }) };
 }
 
+/** Whether a text is meant as a number (see {@link NUMBER_LIKE}); a long one never is, and is not scanned. */
+function isNumberText(text: string): boolean {
+  return text.length <= NUMBER_TEXT_MAX && NUMBER_LIKE.test(text) && HAS_DIGIT.test(text);
+}
+
 /**
  * A tiebreak question's answer: a Number when it gives one (`number`, or an `a` that is a number), else
  * any answer a standard round takes — by hand every answer type is allowed in the tiebreak too.
@@ -68,7 +90,7 @@ function numberAnswer(reader: Reader, raw: Raw, given: unknown, path: string, fi
 function tiebreakAnswer(reader: Reader, raw: Raw, path: string, ids: IdSource): Answer | undefined {
   const given = pick(raw, NUMBER_NAMES);
   const hasNumber = raw["number"] !== undefined && raw["number"] !== null;
-  const isNumber = typeof given === "number" || (typeof given === "string" && NUMBER_LIKE.test(given.trim()));
+  const isNumber = typeof given === "number" || (typeof given === "string" && isNumberText(given.trim()));
   if (hasNumber || isNumber) return numberAnswer(reader, raw, given, path, hasNumber ? "number" : "a");
   return standardAnswer(reader, raw, path, ids);
 }

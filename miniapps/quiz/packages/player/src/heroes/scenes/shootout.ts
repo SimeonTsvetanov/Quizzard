@@ -14,7 +14,7 @@ import { HEROES_MARK } from "../mark.ts";
 import { type Figure, createFigure } from "../rig/figure.ts";
 import { play, prefersReducedMotion, stopAnimation } from "../rig/play.ts";
 import { andList, fill, teamName, textOf, wordsOf } from "../words/fill.ts";
-import { statusLine } from "./board-layout.ts";
+import { statusLine } from "../../render/status-line.ts";
 import { type Timers, createTimers, sceneStart } from "./start.ts";
 
 /** What the opening's heroes are drawn from. */

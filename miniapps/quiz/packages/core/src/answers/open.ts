@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AnswerType } from "./answer-type.ts";
-import { type OpenAnswer, isOpenAnswer, openReveal } from "./shapes.ts";
+import { openReady } from "../ready.ts";
+import { type OpenAnswer, openReveal } from "./shapes.ts";
 
 export { isOpenAnswer, type OpenAnswer } from "./shapes.ts";
 
@@ -11,6 +12,6 @@ export const openAnswer: AnswerType = {
   id: "open",
   schema,
   defaults: (): OpenAnswer => ({ type: "open", text: "" }),
-  isComplete: (answer) => isOpenAnswer(answer) && answer.text.trim() !== "",
+  isComplete: openReady,
   revealText: openReveal,
 };

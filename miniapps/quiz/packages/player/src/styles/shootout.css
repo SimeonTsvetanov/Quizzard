@@ -44,8 +44,15 @@
 .qp-shootout-answer {
   --qp-shoot-hit: max(56px, var(--qp-touch, 0px));
 
+  /* The host's hint is at least about 14 real px, the small words of a row about 13 (as `--qp-touch` parts) — not
+     with seven teams or more, whose twelve rows need the room. */
+  --qp-shoot-hint: 0.32;
+  --qp-shoot-small: 0.3;
+
   &[data-crowded] {
     --qp-shoot-hit: max(48px, calc(var(--qp-touch, 0px) * 0.55));
+    --qp-shoot-hint: 0;
+    --qp-shoot-small: 0;
   }
 
   & .qp-shoot-host .qp-button {
@@ -94,6 +101,13 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.4em;
+
+  /* One column on a wide stage: as wide as the longest name needs, so each field stays next to its name. */
+  &:not([data-split]) {
+    width: fit-content;
+    min-width: min(100%, 20em);
+    max-width: 100%;
+  }
 
   &[data-split] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -196,7 +210,9 @@
   align-items: center;
   gap: 0.25em;
   color: var(--qp-warn);
-  font-size: 0.75em;
+  /* Never below about 13 real px (`--qp-shoot-small`): a phone draws the stage at half its size. A view drawn
+     smaller to fit (`--qp-shoot-fit`) takes it below. */
+  font-size: max(0.75em, calc(var(--qp-touch, 0px) * var(--qp-shoot-small, 0) * var(--qp-shoot-fit)));
   font-weight: 700;
   white-space: nowrap;
 
@@ -245,7 +261,8 @@
 .qp-shoot-read {
   min-height: 1.2em;
   color: var(--qp-dim);
-  font-size: 0.55em;
+  /* How the number was read (a decimal comma in Bulgarian) must stay readable on a phone: about 13 real px at least. */
+  font-size: max(0.55em, calc(var(--qp-touch, 0px) * var(--qp-shoot-small, 0) * var(--qp-shoot-fit)));
   font-weight: 600;
 }
 
@@ -259,12 +276,18 @@
 
   & .qp-hint {
     margin: 0;
+    font-size: max(26px, calc(var(--qp-touch, 0px) * var(--qp-shoot-hint, 0)));
   }
 
-  /* On a question's slide: in its corner, over the slide's own bottom padding. */
+  /* On a question's slide: in its corner, over the slide's own bottom padding. An upright slide's answer line
+     reaches that corner, and its top line has room beside the timer (no round name there): it goes up. */
   &[data-over-slide] {
     position: absolute;
     inset: auto 24px 24px auto;
+  }
+
+  [data-shape="tall"] &[data-over-slide] {
+    inset: 40px auto auto 40px;
   }
 }
 
@@ -327,13 +350,15 @@
 .qp-shoot-dot {
   display: grid;
   place-items: center;
-  width: 0.8em;
-  height: 0.8em;
+  /* At least about 9 real px, so a dot still reads on a phone's small stage. */
+  width: max(0.8em, calc(var(--qp-touch, 0px) * 0.2 * var(--qp-shoot-fit, 1)));
+  height: max(0.8em, calc(var(--qp-touch, 0px) * 0.2 * var(--qp-shoot-fit, 1)));
   border-radius: 50%;
   line-height: 1;
 
+  /* The ring in the dim text colour, not the soft edge: a dot to play must read at 3:1 (WCAG 1.4.11). */
   &[data-dot="todo"] {
-    box-shadow: inset 0 0 0 3px var(--qp-edge);
+    box-shadow: inset 0 0 0 3px var(--qp-dim);
   }
 
   &[data-dot="scored"] {

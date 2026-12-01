@@ -59,11 +59,16 @@ describe("fitName", () => {
     expect(longest.scrollWidth).toBeLessThanOrEqual(longest.clientWidth);
   });
 
-  it("keeps a name too long even at the smallest size at its normal size, cut", () => {
+  it("keeps a name too long even at the smallest size at its normal size, cut, with the whole name as its title", () => {
     const typed = name(100, 400);
+    typed.textContent = "Team 1 of the long evening";
     fitName(typed);
     expect(typed.style.getPropertyValue("font-size")).toBe("");
     expect(typed.style.getPropertyValue("--qp-name-fit")).toBe("");
+    expect(typed.title).toBe("Team 1 of the long evening");
+    typed.dataset["room"] = "500";
+    fitName(typed);
+    expect(typed.hasAttribute("title")).toBe(false);
   });
 
   it("measures afresh: a name fitted before and now with room is drawn at its normal size again", () => {

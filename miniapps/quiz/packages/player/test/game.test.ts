@@ -477,7 +477,7 @@ describe("the shootout's moves", () => {
     expect(play(game, markOf("tb2", "t1", true), markOf("tb2", "t2", false)).shootout).toEqual({ marks: { tb2: { t1: true, t2: false } } });
   });
 
-  it("shootSkip from a shootout screen skips to the tie screen; false opens the shootout again where the game is", () => {
+  it("shootSkip from a shootout screen skips to the tie screen; false opens the shootout again at \"Tiebreak!\"", () => {
     const intro = onScreen(shared(), "shootout tb");
     expect(at(intro)).toBe("shootout tb");
     const skipped = step(intro, { type: "shootSkip", value: true });
@@ -486,9 +486,13 @@ describe("the shootout's moves", () => {
     expect(at(step(skipped, { type: "back" }))).toBe("board r1");
     expect(step(skipped, { type: "shootSkip", value: true })).toBe(skipped);
     const again = step(skipped, { type: "shootSkip", value: false });
-    expect(at(again)).toBe("tie");
+    expect(at(again)).toBe("shootout tb");
     expect(again).not.toHaveProperty("shootout");
-    expect(at(step(again, { type: "back" }))).toBe("shootout-answer tb2 revealed");
+    expect(at(step(again, { type: "back" }))).toBe("board r1");
+    // Skipped from a question with marks: opened again, the marks are kept.
+    const marked = play(onScreen(shared(), "shootout-question tb2"), markOf("tb1", "t1", 1989));
+    const reopened = step(step(marked, { type: "shootSkip", value: true }), { type: "shootSkip", value: false });
+    expect([at(reopened), reopened.shootout]).toEqual(["shootout tb", { marks: { tb1: { t1: 1989 } } }]);
   });
 
   it("shootSkip is only taken on a shootout screen, as a boolean", () => {

@@ -69,6 +69,32 @@ describe("the answer screen", () => {
     expect(draw(levelAt("shootout-answer tb4"), true).querySelectorAll("[data-shoot-right], [data-shoot-wrong]")).toHaveLength(4);
   });
 
+  it("the host's field: at most 32 characters, described by its “read as” line, and “true” invalid when it is no number", () => {
+    const host = draw(levelAt("shootout-answer tb1"), true);
+    document.body.append(host);
+    const field = host.querySelector<HTMLInputElement>('[data-shoot-field="t1"]');
+    const read = host.querySelector('[data-shoot-read="t1"]');
+    expect([field?.maxLength, read?.hasAttribute("aria-live")]).toEqual([32, false]);
+    expect(field?.getAttribute("aria-describedby")).toBe(read?.id);
+    if (!field) throw new Error("no field");
+    field.value = "abc";
+    field.dispatchEvent(new Event("input"));
+    expect([field.getAttribute("aria-invalid"), read?.textContent]).toEqual(["true", "Not a number"]);
+    field.value = "1990";
+    field.dispatchEvent(new Event("input"));
+    expect([field.hasAttribute("aria-invalid"), read?.textContent]).toEqual([false, "read as 1,990"]);
+    host.remove();
+  });
+
+  it("still level after the last question: the questions are used up, not “next question”", () => {
+    let game = marks(levelAt("shootout-answer tb1"), "tb1", { t1: 1990, t2: 1988 });
+    game = marks(game, "tb3", { t1: 90, t2: 86 });
+    expect(draw(step(step(game, { type: "jump", index: screenNames(game).indexOf("shootout-answer tb3") }), { type: "reveal" })).querySelector("[data-shoot-result]")?.textContent).toBe("Still level — next question.");
+    game = marks(game, "tb4", { t1: true, t2: true });
+    const last = step(step(game, { type: "jump", index: screenNames(game).indexOf("shootout-answer tb4") }), { type: "reveal" });
+    expect(draw(last).querySelector("[data-shoot-result]")?.textContent).toBe("Still level — the tiebreak questions are used up.");
+  });
+
   it("three teams: a team knocked out shows “Out” on the next question, without controls", () => {
     const game = marks(levelAt("shootout-answer tb1", [5, 5, 5]), "tb1", { t1: 1990, t2: 1988, t3: 2000 });
     const next = step(game, { type: "jump", index: screenNames(game).indexOf("shootout-answer tb3") });
@@ -112,6 +138,21 @@ describe("the tie screen after the tiebreak questions", () => {
     expect(tie.getAttribute("data-view")).toBe("tie");
     expect(tie.querySelectorAll("[data-tie-team]")).toHaveLength(2);
     expect(tie.querySelector(".qp-hint")?.textContent).toBe("Name the winner or add points.");
+  });
+
+  it("skipped: the host can play the tiebreak questions after all; the room cannot, and without a skip nobody can", () => {
+    const sent: GameAction[] = [];
+    const spyEnv = createEnv({ file: tiebreakFile([1], TIEBREAK), dispatch: (action) => { sent.push(action); } });
+    const skipped = play(levelAt("shootout tb"), { type: "shootSkip", value: true });
+    const drawWith = (state: GameState, canEdit: boolean): HTMLElement => {
+      const context = contextOf(spyEnv, state, { canEdit, clock: null, isLive: true });
+      return spyEnv.views.get(context.screen.screen)?.stage(context).element ?? document.createElement("div");
+    };
+    drawWith(skipped, true).querySelector<HTMLButtonElement>("[data-shoot-replay]")?.click();
+    expect(sent).toEqual([{ type: "shootSkip", value: false }]);
+    expect(drawWith(skipped, false).querySelector("[data-shoot-replay]")).toBeNull();
+    const used = draw(step(levelAt("shootout tb"), { type: "jump", index: screenNames(skipped).indexOf("tie") }), true);
+    expect(used.querySelector("[data-shoot-replay]")).toBeNull();
   });
 });
 

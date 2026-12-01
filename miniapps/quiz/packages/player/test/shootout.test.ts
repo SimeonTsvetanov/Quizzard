@@ -94,6 +94,11 @@ describe("the outcome", () => {
     expect(ranks(game)).toEqual(["1:t1", "1:t2"]);
   });
 
+  it("the last question left unmarked has not used the questions up: it decided nothing", () => {
+    const open = mark(mark(mark(level([5, 5]), "tb1", { t1: 1, t2: 1 }), "tb2", { t1: 2, t2: 2 }), "tb3", { t1: false });
+    expect(shootoutOutcome(open)).toMatchObject({ winner: null, ranOut: false, alive: ["t1", "t2"] });
+  });
+
   it("ranks by points, then by the shootout: a tiebreak point given after a run-out keeps the knock-outs right", () => {
     const first = mark(level([5, 5, 5]), "tb1", { t1: 1989, t2: 1989, t3: 0 });
     const ranOut = mark(mark(first, "tb2", { t1: 1, t2: 1 }), "tb3", { t1: 1, t2: 1 });

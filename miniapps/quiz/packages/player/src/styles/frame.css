@@ -175,7 +175,7 @@
   .qp-player :is(
     .qp-chip, .qp-button, .qp-round-button, .qp-team, .qp-team-field, .qp-score-row, .qp-stepper-field, .qp-guide, .qp-recap,
     .qp-tie-card, .qp-board-rank, .qp-podium-block, .qp-break-card, .qp-break-team, .qp-card, .qp-bar-button,
-    .qp-menu-button, .qp-jump-part, .qp-tile, .qp-table-box, .qp-table-field, .qp-confirm-button, kbd
+    .qp-menu-button, .qp-jump-part, .qp-tile, .qp-table-box, .qp-table-field, .qp-confirm-button, .qp-shoot-row, .qp-shoot-field, kbd
   ) {
     outline: 1px solid transparent;
     outline-offset: -1px;

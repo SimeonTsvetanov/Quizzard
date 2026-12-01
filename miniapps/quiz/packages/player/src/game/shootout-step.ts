@@ -71,10 +71,19 @@ export function shootMark(state: GameState, action: Extract<GameAction, { type: 
   return withShootout(state, { ...state.shootout, marks: { ...marks, [questionId]: changed } });
 }
 
+/** The game with the shootout open again: on a shootout screen it stays; elsewhere (the tie screen) it goes to "Tiebreak!". */
+function reopen(state: GameState, marks: Marks, kinds: Registry<ScreenKind>): GameState {
+  const opened = withShootout(state, { marks });
+  if (state.screens[state.index]?.shootout === true) return opened;
+  const first = opened.screens.findIndex((screen) => screen.shootout === true);
+  const index = first < 0 ? null : seek(opened, first, 1, kinds);
+  return index === null ? opened : enter(opened, index, 0, true);
+}
+
 /**
  * Skips the tiebreak questions (`true`: only from a shootout screen, then on to the next shown screen — the
- * tie screen) or opens them again (`false`, staying where the game is). Anything but a boolean, or the
- * value the game has → the same state.
+ * tie screen) or opens them again (`false`: from the tie screen, back to "Tiebreak!" with the marks kept).
+ * Anything but a boolean, or the value the game has → the same state.
  * @param state - the game; never changed
  * @param action - `value`: skip or not
  * @param kinds - the screen kinds
@@ -83,7 +92,7 @@ export function shootSkip(state: GameState, action: Extract<GameAction, { type: 
   const value: unknown = action.value;
   if (typeof value !== "boolean" || (state.shootout?.skipped === true) === value) return state;
   const marks = state.shootout?.marks ?? {};
-  if (!value) return withShootout(state, { marks });
+  if (!value) return reopen(state, marks, kinds);
   if (state.screens[state.index]?.shootout !== true) return state;
   const skipped = withShootout(state, { marks, skipped: true });
   const index = seek(skipped, state.index + 1, 1, kinds);

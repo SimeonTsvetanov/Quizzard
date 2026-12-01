@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { ANSWER_TEXT_MAX, LIST_ITEMS_MAX, cut } from "../limits.ts";
 import type { AnswerType } from "./answer-type.ts";
-import { type ListAnswer, acceptedItems, listReveal } from "./special-shapes.ts";
+import { listReady } from "../ready.ts";
+import { type ListAnswer, listReveal } from "./special-shapes.ts";
 
 export { acceptedItems, isListAnswer, type ListAnswer } from "./special-shapes.ts";
 
@@ -15,7 +16,7 @@ export const listAnswer: AnswerType = {
   id: "list",
   schema,
   defaults: (): ListAnswer => ({ type: "list", items: [] }),
-  isComplete: (answer) => acceptedItems(answer).length > 0,
+  isComplete: listReady,
   revealText: listReveal,
 };
 

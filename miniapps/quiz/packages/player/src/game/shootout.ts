@@ -29,7 +29,7 @@ export interface ShootOutcome {
   readonly alive: readonly string[];
   /** The team that won a question alone; `null` while nobody has (and always while the shootout is skipped). */
   readonly winner: string | null;
-  /** Every tiebreak question was gone through and none decided it: the tie screen settles it. */
+  /** Every tiebreak question was gone through, the last one fully marked, and none decided it: the tie screen settles it. */
   readonly ranOut: boolean;
 }
 
@@ -104,7 +104,8 @@ export function shootoutOutcome(state: GameState, before?: string): ShootOutcome
     if (row.scored.length === 1 && !isSkipped) winner = row.scored[0] ?? null;
     if (row.out.length > 0) alive = row.scored;
   }
-  const isDone = before === undefined && rows.length === answers.length && rows.length > 0;
+  // Used up: every question gone through and the last one decided something (fully marked), not left open.
+  const isDone = before === undefined && rows.length === answers.length && rows.at(-1)?.counted === true;
   return { contenders, rows, alive: winner === null ? alive : [winner], winner, ranOut: isDone && winner === null && !isSkipped };
 }
 

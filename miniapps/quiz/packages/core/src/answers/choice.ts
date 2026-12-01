@@ -1,9 +1,9 @@
 import { z } from "zod";
 import type { IdSource } from "../ids.ts";
 import { MAX_OPTIONS, MIN_OPTIONS, OPTION_TEXT_MAX, cut } from "../limits.ts";
-import type { Answer } from "../model.ts";
+import { choiceReady } from "../ready.ts";
 import type { AnswerType } from "./answer-type.ts";
-import { type ChoiceAnswer, choiceReveal, isChoiceAnswer } from "./shapes.ts";
+import { type ChoiceAnswer, choiceReveal } from "./shapes.ts";
 
 export { isChoiceAnswer, type ChoiceAnswer, type ChoiceOption } from "./shapes.ts";
 
@@ -16,14 +16,6 @@ const schema = z
   .refine((answer) => new Set(answer.options.map((option) => option.id)).size === answer.options.length, "option ids repeat")
   .refine((answer) => answer.correct.every((id) => answer.options.some((option) => option.id === id)), "a correct id has no option");
 
-/** Whether there are 2–8 options, each with text, and at least one is correct. */
-function isComplete(answer: Answer): boolean {
-  if (!isChoiceAnswer(answer)) return false;
-  const count = answer.options.length;
-  if (count < MIN_OPTIONS || count > MAX_OPTIONS) return false;
-  return answer.correct.length > 0 && answer.options.every((option) => option.text.trim() !== "");
-}
-
 /** Answer type `choice`: starts with the fewest options allowed, none correct yet. */
 export const choiceAnswer: AnswerType = {
   id: "choice",
@@ -33,7 +25,7 @@ export const choiceAnswer: AnswerType = {
     options: Array.from({ length: MIN_OPTIONS }, () => ({ id: ids(), text: "" })),
     correct: [],
   }),
-  isComplete,
+  isComplete: choiceReady,
   revealText: choiceReveal,
 };
 

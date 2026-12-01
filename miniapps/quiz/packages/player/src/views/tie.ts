@@ -1,10 +1,11 @@
 import { leaders, roundsTotal } from "../game/scores.ts";
-import { shootoutOutcome } from "../game/shootout.ts";
+import { shootoutAnswers, shootoutOutcome } from "../game/shootout.ts";
 import type { GameState, Team } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
 import type { DrawnView, ViewContext, ViewEntry } from "./context.ts";
 import { heading, kicker, pillButton, roundButton, scoreDigest, viewRoot } from "./parts.ts";
+import { replayButton } from "./shootout-parts.ts";
 
 /** One of the level teams: its name and points; for the host the tiebreak points and "Winner". */
 function tieCard({ env, state }: ViewContext, team: Team, isEditable: boolean): HTMLElement {
@@ -41,9 +42,15 @@ function tiedTeams(state: GameState): readonly Team[] {
 }
 
 /** The level teams side by side. */
-function tieCards(context: ViewContext, isEditable: boolean): DrawnView {
+function tieCards(context: ViewContext, isEditable: boolean): HTMLElement {
   const level = tiedTeams(context.state);
-  return { element: h("ol", { class: "qp-tie-cards", "data-count": String(level.length) }, ...level.map((team) => tieCard(context, team, isEditable))) };
+  return h("ol", { class: "qp-tie-cards", "data-count": String(level.length) }, ...level.map((team) => tieCard(context, team, isEditable)));
+}
+
+/** After a skip, the host's way back to the tiebreak questions (none without them: the skip cannot be undone then). */
+function replayRow({ env, state }: ViewContext): HTMLElement[] {
+  const isSkipped = state.shootout?.skipped === true && shootoutAnswers(state).length > 0;
+  return isSkipped ? [h("div", { class: "qp-shoot-host" }, replayButton(env))] : [];
 }
 
 /** First place is shared (after the tiebreak questions, if any): the host names the winner or adds points. */
@@ -59,9 +66,14 @@ export const tieView: ViewEntry = {
     // Used up: everyone reads why it comes to this, and what the host does now.
     const isRanOut = shootoutOutcome(state).ranOut;
     if (isRanOut) head.append(h("p", { class: "qp-sub", "data-tie-ran-out": "" }, env.t("tie.ranOut")));
-    const root = viewRoot("tie", head, tieCards(context, canEdit).element);
+    const root = viewRoot("tie", head, tieCards(context, canEdit));
     if (canEdit && !isRanOut) root.append(h("p", { class: "qp-hint" }, env.t("tie.hint")));
+    if (canEdit) root.append(...replayRow(context));
     return { element: root };
   },
-  panel: (context) => tieCards(context, true),
+  panel: (context): DrawnView => {
+    const cards = tieCards(context, true);
+    const replay = replayRow(context);
+    return { element: replay.length === 0 ? cards : h("div", { class: "qp-shoot-panel" }, cards, ...replay) };
+  },
 };

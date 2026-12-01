@@ -4,8 +4,9 @@
 // apart: never counted, numbered or played in the round flow — `screens()` is empty, so this and older
 // versions pass it by — and one per quiz, last (`normalizeTiebreak`). Its questions are free, like a
 // standard round's. Free of Zod: the player reaches it through `play.ts`.
-import { type NumberAnswer, numberValue } from "../answers/shapes.ts";
+import type { NumberAnswer } from "../answers/shapes.ts";
 import type { Question, Round } from "../model.ts";
+import { isQuestionReady } from "../ready.ts";
 import type { PlayerScreen, RoundKind } from "./round-kind.ts";
 
 /** The answer type a new tiebreak question gets: the closest number wins. */
@@ -36,19 +37,14 @@ export const SHOOTOUT_SCREENS = {
  */
 export const tiebreakRound: RoundKind = { id: TIEBREAK_KIND, apart: true, minQuestions: 1, newAnswerType: NUMBER_TYPE, screens: () => [] };
 
-/** Whether a question can be played in the shootout: it asks something and, as a Number, has its number. */
-function isPlayable(question: Question): boolean {
-  if (question.prompt.trim() === "") return false;
-  return question.answer.type !== NUMBER_TYPE || numberValue(question.answer) !== null;
-}
-
 /**
- * The tiebreak questions the shootout plays: those with a question text and, for a Number answer, the
- * number. An unfinished one is left out of the game (the creator still lists it as unfinished).
+ * The tiebreak questions the shootout plays: the finished ones, as the creator counts them (a picture question
+ * needs its picture, not a text; a Number its number, an Open its answer). An unfinished one is left out of the
+ * game and listed as unfinished in the creator.
  * @param round - the tiebreak round
  */
 export function shootoutQuestions(round: Round): readonly Question[] {
-  return round.questions.filter(isPlayable);
+  return round.questions.filter(isQuestionReady);
 }
 
 /**

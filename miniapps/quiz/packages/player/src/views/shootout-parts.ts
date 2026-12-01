@@ -96,10 +96,10 @@ export function tracker(env: PlayEnv, state: GameState, shown: ShootOutcome): HT
 }
 
 /**
- * What the question's reveal decided, in words: the winner, who is out, or still level; nothing while the
- * question does not count.
+ * What the question's reveal decided, in words: the winner, who is out, or still level (after the last
+ * question: the questions are used up, Next goes to the tie screen); nothing while the question does not count.
  * @param env - the words
- * @param state - the game (the teams' names)
+ * @param state - the game (the teams' names, the questions)
  * @param row - the question's row as shown
  * @param winner - the shootout's winner as shown
  */
@@ -107,7 +107,8 @@ export function resultText(env: PlayEnv, state: GameState, row: ShootRow | undef
   if (row?.counted !== true) return "";
   if (winner !== null) return env.t("shootout.wins", { team: nameOf(state, winner) });
   if (row.out.length > 0) return env.t("shootout.knocked", { teams: row.out.map((teamId) => nameOf(state, teamId)).join(", ") });
-  return env.t("shootout.level");
+  const isLast = shootoutAnswers(state).at(-1)?.questionId === row.questionId;
+  return env.t(isLast ? "shootout.levelLast" : "shootout.level");
 }
 
 /**
@@ -117,6 +118,16 @@ export function resultText(env: PlayEnv, state: GameState, row: ShootRow | undef
 export function skipButton(env: PlayEnv): HTMLButtonElement {
   const button = pillButton("right", env.t("shootout.skip"), { "data-shoot-skip": "", "data-focus": "shoot-skip" });
   button.addEventListener("click", () => { env.dispatch({ type: "shootSkip", value: true }); });
+  return button;
+}
+
+/**
+ * The host's way back from the tie screen after a skip: "Tiebreak!" again, with the marks kept.
+ * @param env - the words and how to make a move
+ */
+export function replayButton(env: PlayEnv): HTMLButtonElement {
+  const button = pillButton("right", env.t("shootout.replay"), { "data-shoot-replay": "", "data-focus": "shoot-replay" });
+  button.addEventListener("click", () => { env.dispatch({ type: "shootSkip", value: false }); });
   return button;
 }
 

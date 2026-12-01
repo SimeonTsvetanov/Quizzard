@@ -1,7 +1,7 @@
 // A team's name on one line is drawn smaller, step by step, until it fits its place (Moni's release 0.43.0, TB-11):
 // a default hero name ("Big Quizzard (12)") must read in full on every screen, and two numbered teams must never
 // look alike. Only a name longer than that even at the smallest size keeps its "…" at its normal size (a name the
-// host typed, up to its 40 characters). Its hero's head inside the name keeps its size (`--qp-name-fit`,
+// host typed, up to its 40 characters; its `title` gives it whole). Its hero's head inside the name keeps its size (`--qp-name-fit`,
 // styles/heads.css). Called after a view's or a break's own fit (ui/screen-slot.ts, ui/curtain.ts), so a name
 // never makes anything taller; a field in the teams list is fitted again when its name changes.
 
@@ -28,6 +28,13 @@ function drawAt(name: HTMLElement, size: number, fit: number): void {
   name.style.setProperty("--qp-name-fit", fit.toFixed(2));
 }
 
+/** A name still cut shows in full on hover (`title`); a field shows it as it is edited. */
+function showWhole(name: HTMLElement, isWhole: boolean): void {
+  if (name instanceof HTMLInputElement) return;
+  if (isWhole) name.removeAttribute("title");
+  else name.title = name.textContent.trim();
+}
+
 /**
  * Draws one name smaller until it fits its box; a name too long even at the smallest size (a field: never below
  * 16 px) is drawn as the stylesheet sets it, cut with "…" (a field: at its end). A name without a box yet is left alone.
@@ -36,6 +43,7 @@ function drawAt(name: HTMLElement, size: number, fit: number): void {
 export function fitName(name: HTMLElement): void {
   name.style.removeProperty("font-size");
   name.style.removeProperty("--qp-name-fit");
+  showWhole(name, true);
   if (name.clientWidth === 0 || !isCut(name)) return;
   const size = parseFloat(getComputedStyle(name).fontSize);
   const smallest = name instanceof HTMLInputElement ? Math.max(NAME_FIT_MIN, FIELD_MIN_PX / size) : NAME_FIT_MIN;
@@ -47,6 +55,7 @@ export function fitName(name: HTMLElement): void {
   }
   name.style.removeProperty("font-size");
   name.style.removeProperty("--qp-name-fit");
+  showWhole(name, false);
 }
 
 /**

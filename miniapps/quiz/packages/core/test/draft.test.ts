@@ -665,7 +665,24 @@ describe("tiebreak questions in a draft", () => {
     expect(notes(result)).toEqual(["fixed:rounds[0].name:name-missing", "fixed:tiebreak:tiebreak-ignored", "fixed:rounds[1]:tiebreak-ignored"]);
     const full = { ...quiz, rounds: [...Array.from({ length: core.MAX_ROUNDS - 1 }, () => must(quiz.rounds[0])), must(quiz.rounds.at(-1))] };
     expect(roundsFromDraft({ rounds: [{ questions: [{ q: "?", a: "!" }] }] }, full, OPTIONS, testEnv("n")).rounds).toHaveLength(1);
-    expect(addRoundsPrompt(quiz, { topic: "", audience: "friends", difficulty: "medium", name: "", language: "en", rounds: 1, perRound: 5, answers: ["open"], seconds: 30, points: 1, specials: [], pictures: false, extra: "" })).toContain("It has 4 of at most 20 rounds: write at most 16 new rounds.");
+    const prompt = addRoundsPrompt(quiz, { topic: "", audience: "friends", difficulty: "medium", name: "", language: "en", rounds: 1, perRound: 5, answers: ["open"], seconds: 30, points: 1, specials: [], pictures: false, extra: "" });
+    expect(prompt).toContain("It has 4 of at most 20 rounds: write at most 16 new rounds.");
+    // The list says as many rounds as the count: the tiebreak is no "Round 5".
+    expect(prompt).toContain("Round 4 · ");
+    expect(prompt).not.toContain("Round 5 · ");
+  });
+
+  it("a long text in a tiebreak answer is read at once: no pattern backtracks on a run of digits", () => {
+    const answer = (a: string): core.Answer | undefined => tiebreakIn(make({ ...base, tiebreak: [{ q: "How many?", a }] }).quiz)?.questions[0]?.answer;
+    // Meant as a number but not written with a dot: left out (said), never taken as an open answer.
+    expect(answer("1 989")).toBeUndefined();
+    expect(answer("1.5")).toEqual({ type: "number", value: 1.5 });
+    expect(answer("…")?.type).toBe("open");
+    fc.assert(fc.property(fc.integer({ min: 1000, max: 200_000 }), fc.constantFrom("x", "", " ,."), (length, end) => {
+      const started = Date.now();
+      answer(`${"9".repeat(length)}${end}`);
+      return Date.now() - started < 200;
+    }), { numRuns: 20 });
   });
 
   it("a tiebreak list in a later part is lifted into the quiz that has none; the quiz's own wins, and the last later one", () => {
@@ -678,6 +695,8 @@ describe("tiebreak questions in a draft", () => {
     expect(read(head, { rounds: [{ name: "B", questions: [] }], tiebreak: [{ q: "2?", number: 2 }] }, { tiebreak: [{ q: "3?", number: 3 }] })).toEqual([{ q: "3?", number: 3 }]);
     expect(read({ ...head, tiebreak: [{ q: "own?", number: 0 }] }, { tiebreak: [{ q: "later?", number: 1 }] })).toEqual([{ q: "own?", number: 0 }]);
     expect(read({ tiebreak: [{ q: "before?", number: 1 }] }, head)).toBeUndefined();
+    // Only loose rounds (made into a quiz): a tiebreak part written with them still comes along.
+    expect(read([{ name: "A", questions: [{ q: "?", a: "!" }] }], { tiebreak: [{ q: "loose?", number: 4 }] })).toEqual([{ q: "loose?", number: 4 }]);
     expect(readPasted(`${JSON.stringify(head)}\n{ "tiebreak": [ { "q": "cut`)).toEqual({ ok: false, reason: "broken" });
   });
 

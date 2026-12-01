@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AnswerType } from "./answer-type.ts";
-import { type DigitAnswer, digitOf, digitReveal } from "./special-shapes.ts";
+import { digitReady } from "../ready.ts";
+import { type DigitAnswer, digitReveal } from "./special-shapes.ts";
 
 export { digitOf, isDigit, isDigitAnswer, type DigitAnswer } from "./special-shapes.ts";
 
@@ -11,6 +12,6 @@ export const digitAnswer: AnswerType = {
   id: "digit",
   schema,
   defaults: (): DigitAnswer => ({ type: "digit" }),
-  isComplete: (answer) => digitOf(answer) !== null,
+  isComplete: digitReady,
   revealText: digitReveal,
 };

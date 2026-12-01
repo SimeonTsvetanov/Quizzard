@@ -180,7 +180,7 @@ test("three teams: a team that misses while the others score is out; questions u
   await answer.locator('[data-shoot-right="t1"]').click();
   await answer.locator('[data-shoot-right="t2"]').click();
   await next(page);
-  await expect(answer.locator("[data-shoot-result]")).toHaveText("Still level — next question.");
+  await expect(answer.locator("[data-shoot-result]")).toHaveText("Still level — the tiebreak questions are used up.");
   await next(page);
   const tie = stage(page).locator('[data-view="tie"]');
   await expect(tie.locator("[data-tie-team]")).toHaveCount(2);
@@ -200,6 +200,42 @@ test("Skip to the tie screen, then Undo brings the shootout back", async ({ page
   await strip.locator("[data-undo]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "shootout-answer");
   await expect(answerView(page).locator('[data-shoot-field="t1"]')).toHaveValue("1,990");
+});
+
+test("a reload mid-shootout comes back on the same answer with its numbers, its reveal and its tracker; a skip survives it, and the tie screen plays the questions again", async ({ page }) => {
+  await toBoard(page, savedGame(["Owls", "Foxes"], [5, 5]));
+  await next(page, 3);
+  const answer = answerView(page);
+  await answer.locator('[data-shoot-none="t1"]').click();
+  await answer.locator('[data-shoot-none="t2"]').click();
+  await next(page);
+  await expect(answer.locator("[data-shoot-result]")).toHaveText("Still level — next question.");
+  await next(page, 2);
+  await guess(answer, "t1", "200");
+  await guess(answer, "t2", "1,000");
+  await page.reload();
+  await expect(answer).toBeVisible();
+  await expect(answer.locator(".qp-kicker")).toHaveText("Tiebreak · Question 2");
+  await expect(answer.locator('[data-shoot-field="t1"]')).toHaveValue("200");
+  await expect(answer.locator('[data-shoot-field="t2"]')).toHaveValue("1,000");
+  await expect(answer.locator("[data-shoot-result], [data-shoot-answer]")).toHaveCount(0);
+  expect(await dots(answer, "t1")).toEqual(["missed", "todo", "todo"]);
+  await next(page);
+  await expect(answer.locator("[data-shoot-result]")).toHaveText("Owls win the tiebreak!");
+  await page.reload();
+  await expect(answer.locator("[data-shoot-result]")).toHaveText("Owls win the tiebreak!");
+  expect(await dots(answer, "t1")).toEqual(["missed", "scored", "todo"]);
+
+  // Skipped, reloaded: still on the tie screen; "Play the tiebreak questions" opens them again with the marks kept.
+  await guess(answer, "t1", "1000");
+  await answer.locator("[data-shoot-skip]").click();
+  await expect(shown(page)).toHaveAttribute("data-view", "tie");
+  await page.reload();
+  await expect(shown(page)).toHaveAttribute("data-view", "tie");
+  await shown(page).locator("[data-shoot-replay]").click();
+  await expect(shown(page)).toHaveAttribute("data-view", "shootout");
+  await next(page, 2);
+  await expect(answer.locator('[data-shoot-none="t1"]')).toHaveAttribute("aria-pressed", "true");
 });
 
 test("no tiebreak questions: today's tie screen; level only on second place: straight to the podium", async ({ page }) => {

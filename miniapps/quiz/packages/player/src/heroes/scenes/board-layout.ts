@@ -74,19 +74,3 @@ function isCut({ root, list, grid, pane, caption }: BoardParts): boolean {
 export function fitBoard(parts: BoardParts): void {
   fitDown(parts.root, () => isCut(parts), FIT_MIN, FIT_STEP);
 }
-
-/**
- * Returns the live stage's status line for the heroes' announcements: one element on the stage (beside the
- * canvas, so it outlives every view), made the first time; `null` off a live stage.
- * @param root - a view's root, in the page
- */
-export function statusLine(root: HTMLElement): HTMLElement | null {
-  const stage = root.closest<HTMLElement>('[data-stage="live"]');
-  if (stage === null) return null;
-  const known = stage.querySelector<HTMLElement>(":scope > [data-qh-status]");
-  if (known !== null) return known;
-  // Visually hidden: the list shows the standings; the line only reads them out.
-  const line = h("p", { class: "qp-visually-hidden", role: "status", "data-qh-status": "" });
-  stage.append(line);
-  return line;
-}
