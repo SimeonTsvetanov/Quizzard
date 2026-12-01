@@ -13,6 +13,11 @@ describe("@simeonts/quizzard-quiz-core/play", () => {
     expect(play.STANDARD_SCREENS.question).toBe("question");
     expect(typeof play.effectiveSeconds).toBe("function");
     expect(typeof play.readEmbeddedQuiz).toBe("function");
+    // The number answer: a host types a team's guess in the game (TIEBREAK-PLAN §1.1).
+    expect(play.parseNumber("8849,86", "bg")).toBe(8849.86);
+    expect(play.normalizeNumber(1.0004)).toBe(1);
+    expect(play.numberReveal({ type: "number", value: 206 }, { trueText: "", falseText: "" })).toBe("206");
+    expect(play.isNumberAnswer({ type: "number" })).toBe(true);
   });
 });
 

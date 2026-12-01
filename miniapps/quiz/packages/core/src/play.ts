@@ -7,6 +7,7 @@
 export type * from "./answers/answer-type.ts";
 export type * from "./model.ts";
 export type * from "./rounds/round-kind.ts";
+export * from "./answers/number-text.ts";
 export * from "./answers/shapes.ts";
 export * from "./answers/special-shapes.ts";
 export * from "./effective.ts";
@@ -20,4 +21,4 @@ export * from "./rounds/tasks.ts";
 export * from "./round-points.ts";
 export * from "./rounds/standard.ts";
 export { EXPORT_MEDIA_ATTR, EXPORT_QUIZ_ID, isPlayableFile, readEmbeddedQuiz } from "./export.ts";
-export { DEFAULT_TEAMS, LIST_ITEMS_MAX, MAX_POINTS, MAX_TEAMS, MIN_TEAMS, ROUND_NAME_MAX, clamp, cut } from "./limits.ts";
+export { DEFAULT_TEAMS, LIST_ITEMS_MAX, MAX_POINTS, MAX_TEAMS, MIN_TEAMS, NUMBER_DECIMALS, NUMBER_MAX_ABS, ROUND_NAME_MAX, clamp, cut } from "./limits.ts";

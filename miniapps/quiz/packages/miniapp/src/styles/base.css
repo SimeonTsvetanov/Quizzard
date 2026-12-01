@@ -401,6 +401,8 @@
   .quiz-chips {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+    /* Every row as tall as the tallest: a label that wraps ("Multiple choice") never leaves its row taller than the next. */
+    grid-auto-rows: 1fr;
     gap: var(--space-2);
 
     &[data-count="3"] {

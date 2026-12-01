@@ -8,6 +8,8 @@ import type { RegistryEntry } from "../registry.ts";
 export interface RevealLabels {
   readonly trueText: string;
   readonly falseText: string;
+  /** Writes a number as the language does ("8,849" / "8849"); left out = the plain `String(value)`. */
+  readonly formatNumber?: (value: number) => string;
 }
 
 /** An answer type's registry entry: its schema, its empty answer and how it reads. */

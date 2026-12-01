@@ -13,7 +13,13 @@ export const enEdit = {
     trueFalse: "True / false",
     list: "Accepted answers",
     digit: "One digit",
+    number: "Number",
     none: "No answer (a task)",
+    numberLabel: "The right number",
+    numberHint: "In a tiebreak the closest answer wins.",
+    numberInvalid: "Type a number, like 1969 or 8848.86",
+    readAs: "Read as {{value}}",
+    unit: "Unit (optional)",
   },
   editor: {
     title: "Question {{n}}",

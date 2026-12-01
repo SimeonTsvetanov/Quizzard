@@ -153,8 +153,8 @@ describe("pickers come from the registries (PLAN §2 rule 1)", () => {
   it("text, picture, audio and video can all be chosen: each has its slide part and its editor part", () => {
     expect(kindChoices(kindIds(), ui, t).map((choice) => [choice.label, choice.isAvailable])).toEqual([["Text", true], ["Picture", true], ["Audio", true], ["Video", true]]);
   });
-  it("all three answer types can be chosen", () => {
-    expect(answerChoices(freeAnswerTypes(registries), ui, t).map((choice) => [choice.label, choice.isAvailable])).toEqual([["Open answer", true], ["Multiple choice", true], ["True / false", true]]);
+  it("all four answer types of a free round can be chosen", () => {
+    expect(answerChoices(freeAnswerTypes(registries), ui, t).map((choice) => [choice.label, choice.isAvailable])).toEqual([["Open answer", true], ["Multiple choice", true], ["True / false", true], ["Number", true]]);
   });
   it("AC10: a new kind appears in the picker with no change outside its registry entries — soon without UI parts, selectable with them", () => {
     registries.kinds.register(defineBasicKind("pyramid", null));

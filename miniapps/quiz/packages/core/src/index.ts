@@ -13,6 +13,8 @@ export * from "./answers/choice.ts";
 export * from "./answers/digit.ts";
 export * from "./answers/list.ts";
 export * from "./answers/none.ts";
+export * from "./answers/number.ts";
+export * from "./answers/number-text.ts";
 export * from "./answers/open.ts";
 export * from "./answers/true-false.ts";
 export * from "./complete.ts";

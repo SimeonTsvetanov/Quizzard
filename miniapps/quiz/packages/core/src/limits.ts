@@ -26,6 +26,13 @@ export const POINTS_NOTE_MAX = 80;
 
 /** Most accepted answers of one Golden pyramid question (SPEC §10: "name a US state" has 50). */
 export const LIST_ITEMS_MAX = 60;
+/** Largest number (either sign) a `number` answer keeps: enough for any count, year, distance or price. */
+export const NUMBER_MAX_ABS = 1e12;
+/** Decimals a `number` answer keeps (8848.86 m; a guess is compared on the same rounding). */
+export const NUMBER_DECIMALS = 3;
+/** Longest unit of a `number` answer ("m", "km", "years"), in characters. */
+export const NUMBER_UNIT_MAX = 20;
+
 /** Lowest and highest bonus of a Safe round, and the bonus a new one starts with (SPEC §10). */
 export const SAFE_BONUS_MIN = 0;
 export const SAFE_BONUS_MAX = 20;

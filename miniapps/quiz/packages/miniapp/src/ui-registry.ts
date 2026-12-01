@@ -15,6 +15,8 @@ export type { SlideLabels, SlideView } from "@simeonts/quizzard-quiz-player/rend
 export interface AnswerEditorContext {
   readonly answer: Answer;
   readonly t: Translate;
+  /** The UI language: how a typed number is read (a decimal comma in Bulgarian). */
+  readonly lang: Lang;
   readonly ids: IdSource;
   /** Reports the answer after an edit; the editor saves it and redraws the live preview. */
   readonly change: (answer: Answer) => void;

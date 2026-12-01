@@ -31,6 +31,16 @@ export interface TrueFalseAnswer extends Answer {
 }
 
 /**
+ * The answer of type `number`: the right number (left out until the author types one) and its unit.
+ * The shape sets no range: the ops and readers clamp (limits.ts), so a saved quiz never locks out.
+ */
+export interface NumberAnswer extends Answer {
+  readonly type: "number";
+  readonly value?: number;
+  readonly unit?: string;
+}
+
+/**
  * Narrows an answer to the `open` shape.
  * @param answer - any answer
  */
@@ -44,6 +54,36 @@ export function isOpenAnswer(answer: Answer): answer is OpenAnswer {
  */
 export function isTrueFalseAnswer(answer: Answer): answer is TrueFalseAnswer {
   return answer.type === "trueFalse" && typeof answer["correct"] === "boolean";
+}
+
+/**
+ * Narrows an answer to the `number` shape: `value` absent or a finite number, `unit` absent or text.
+ * @param answer - any answer
+ */
+export function isNumberAnswer(answer: Answer): answer is NumberAnswer {
+  const value = answer["value"];
+  const unit = answer["unit"];
+  return answer.type === "number" && (value === undefined || (typeof value === "number" && Number.isFinite(value))) && (unit === undefined || typeof unit === "string");
+}
+
+/**
+ * The right number of a `number` answer, or `null` while none is typed.
+ * @param answer - any answer; another shape gives `null`
+ */
+export function numberValue(answer: Answer): number | null {
+  return isNumberAnswer(answer) && answer.value !== undefined ? answer.value : null;
+}
+
+/**
+ * The reveal text of a number: the number in the player's format and its unit ("8,849 m"); "" while none is typed.
+ * @param answer - any answer; another shape gives ""
+ * @param labels - the number format of the quiz's language
+ */
+export function numberReveal(answer: Answer, labels: RevealLabels): string {
+  if (!isNumberAnswer(answer) || answer.value === undefined) return "";
+  const text = labels.formatNumber?.(answer.value) ?? String(answer.value);
+  const unit = (answer.unit ?? "").trim();
+  return unit === "" ? text : `${text} ${unit}`;
 }
 
 function isOption(value: unknown): value is ChoiceOption {

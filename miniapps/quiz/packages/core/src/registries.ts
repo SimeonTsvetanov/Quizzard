@@ -5,6 +5,7 @@ import { choiceAnswer } from "./answers/choice.ts";
 import { digitAnswer } from "./answers/digit.ts";
 import { noneAnswer } from "./answers/none.ts";
 import { listAnswer } from "./answers/list.ts";
+import { numberAnswer } from "./answers/number.ts";
 import { openAnswer } from "./answers/open.ts";
 import { trueFalseAnswer } from "./answers/true-false.ts";
 import { audioKind } from "./kinds/audio.ts";
@@ -28,7 +29,7 @@ export interface Registries {
 export function createRegistries(): Registries {
   return {
     kinds: createRegistry<QuestionKind>([textKind, pictureKind, audioKind, videoKind]),
-    answers: createRegistry<AnswerType>([openAnswer, choiceAnswer, trueFalseAnswer, listAnswer, digitAnswer, noneAnswer]),
+    answers: createRegistry<AnswerType>([openAnswer, choiceAnswer, trueFalseAnswer, listAnswer, digitAnswer, numberAnswer, noneAnswer]),
     rounds: createRoundKinds(),
   };
 }

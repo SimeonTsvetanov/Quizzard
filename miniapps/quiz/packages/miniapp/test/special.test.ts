@@ -14,7 +14,7 @@ function editor(ui: typeof listAnswerUi, answer: Answer, index: number): { eleme
   const changes: Answer[] = [];
   const registries = createRegistries();
   const round = { id: "r", kind: "pyramid", name: "P", defaults: { seconds: 60, points: { value: 1 }, questionKind: "text", answerType: "list" }, questions: [] };
-  const element = ui.parts?.editor({ answer, t, ids: sequentialIds("a"), change: (next) => { changes.push(next); }, place: { round, index } });
+  const element = ui.parts?.editor({ answer, t, lang: "en", ids: sequentialIds("a"), change: (next) => { changes.push(next); }, place: { round, index } });
   if (!element) throw new Error("no editor");
   expect(registries.answers.has(ui.id)).toBe(true);
   document.body.replaceChildren(element);

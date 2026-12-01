@@ -122,7 +122,7 @@ function form(app: App, place: CardPlace, live: Live, signal: AbortSignal): HTML
   const prompt = textField({ label: t("editor.prompt"), value: question.prompt, max: PROMPT_MAX, rows: 3, placeholder: t("editor.promptPlaceholder"), props: { "data-prompt": "", "data-focus": "prompt" }, onInput: (value) => { edited((quiz) => editQuestion(quiz, id, { prompt: value })); } });
   const kindPart = ui.kinds.get(question.kind)?.parts?.editor({ question, t, lang: app.lang, files: questionFiles(app, id), signal }) ?? null;
   const answerPart = ui.answers.get(question.answer.type)?.parts?.editor({
-    answer: question.answer, t, ids: env.ids,
+    answer: question.answer, t, lang: app.lang, ids: env.ids,
     change: (answer: Answer) => { edited((quiz) => editQuestion(quiz, id, { answer })); },
     offerUndo: (message, run) => { app.context.shell.toast(message, { action: { label: t("undo"), run } }); },
     place: { round: place.round, index: place.index },

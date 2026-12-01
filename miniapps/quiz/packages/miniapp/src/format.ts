@@ -1,5 +1,6 @@
 // How numbers, times and sizes read in the creator. Pure, so they are unit tested; the words come
 // from the translator, the number formats from `Intl` in the UI language.
+import { NUMBER_DECIMALS } from "@simeonts/quizzard-quiz-core";
 import type { Lang } from "./contract.ts";
 import type { Translate } from "./i18n/translate.ts";
 import type { SlideLabels } from "./ui-registry.ts";
@@ -77,6 +78,7 @@ export function slideLabels(t: Translate, lang: Lang): SlideLabels {
   return {
     trueText: t("trueFalse.true"),
     falseText: t("trueFalse.false"),
+    formatNumber: (value) => new Intl.NumberFormat(lang, { maximumFractionDigits: NUMBER_DECIMALS }).format(value),
     // From a minute up, whole and half minutes read as minutes, as on the stage: "5 min", "1.5 min" — not "300 s" (Moni 2026-11-26).
     seconds: (count) => (count >= 60 && count % 30 === 0 ? `${(count / 60).toLocaleString(lang, { maximumFractionDigits: 1 })} ${t("unit.minutesShort")}` : t("unit.seconds", { n: numberText(count, lang) })),
     points: (count) => t("unit.points", { count, n: numberText(count, lang) }),
