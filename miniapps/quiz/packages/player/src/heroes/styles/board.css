@@ -34,6 +34,10 @@
       font-size: 26px;
     }
 
+    & > .qh-caption-gauge {
+      font-size: 26px;
+    }
+
     /* Nine teams and more: the list needs the canvas's width, the stage gives up height. */
     &[data-layout="top"] {
       grid-template-areas: "stage caption" "list list";

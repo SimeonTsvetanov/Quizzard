@@ -67,13 +67,19 @@
     /* A podium without points hides its marks (the player's rule), not its heroes. */
     visibility: visible;
 
-    [data-rank="1"] > & {
+    /* The mark's team holds the rank (views/final.ts: team > mark > figure). */
+    [data-rank="1"] > .qp-podium-mark > & {
       --qh-size: 170px;
     }
 
-    /* Teams level on a step stand side by side: a smaller hero each (H-14). */
+    /* Teams level on a step stand side by side: a smaller hero each (H-14) — winners still no smaller than a
+       hero of 2nd or 3rd place alone. */
     .qp-podium-step:not([data-count="1"]) & {
       --qh-size: 110px;
+    }
+
+    .qp-podium-step[data-rank="1"]:not([data-count="1"]) & {
+      --qh-size: 130px;
     }
   }
 

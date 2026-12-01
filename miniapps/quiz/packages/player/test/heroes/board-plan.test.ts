@@ -81,6 +81,19 @@ describe("boardScene", () => {
     expect(boardPlaces(12)).toBe(BOARD_PLACES);
     expect(boardPlaces(3)).toBe(3);
   });
+
+  it("teams level with place 5 on a podium place all stand on the stage; level on a ground mark they stay in the list", () => {
+    expect(boardPlaces(8, [1, 1, 1, 1, 1, 1, 7, 7])).toBe(6);
+    expect(boardPlaces(12, Array.from({ length: 12 }, () => 1))).toBe(12);
+    expect(boardPlaces(8, [1, 2, 3, 3, 3, 3, 3, 8])).toBe(7);
+    expect(boardPlaces(8, [1, 2, 3, 4, 4, 4, 4, 8])).toBe(BOARD_PLACES);
+    expect(boardPlaces(8, [1, 2, 3, 4, 5, 6, 7, 8], [1, 1, 1, 1, 1, 1, 7, 8])).toBe(6); // before or after the round
+    const twelve = Array.from({ length: 12 }, (_unused, index) => ({ id: `t${String(index + 1)}`, name: `Team ${String(index + 1)}` }));
+    const scene = boardScene(twelve, lines(Array.from({ length: 12 }, () => 1), Array.from({ length: 12 }, () => 1), twelve), "r2");
+    expect(scene.kind === "standings" ? scene.plan.V : 0).toBe(12);
+    const sixOnFirst = boardScene(twelve, lines([6, 5, 4, 3, 2, 1], [0, 1, 2, 3, 4, 5], twelve), "r2");
+    expect(sixOnFirst.kind === "standings" ? sixOnFirst.plan.V : 0).toBe(6);
+  });
 });
 
 describe("shared places (H-14)", () => {
@@ -132,6 +145,13 @@ describe("boardAnnouncement", () => {
 
   it("quotes the names in Bulgarian", () => {
     expect(boardAnnouncement("bg", lines([], [3, 2, 1, 0, 0, 0]), "История")).toBe("След История: 1. „Owls“, 2. „Foxes“, 3. „Bears“");
+  });
+
+  it("names three of the podium and counts the other teams that share a podium place", () => {
+    const six = lines([], [2, 2, 2, 2, 2, 2]);
+    expect(boardAnnouncement("en", six, "History")).toBe("After History: 1. Owls, 1. Foxes, 1. Bears, +3 more");
+    expect(boardAnnouncement("bg", six, "История")).toBe("След История: 1. „Owls“, 1. „Foxes“, 1. „Bears“, и още 3");
+    expect(boardAnnouncement("en", lines([], [3, 2, 1, 1, 0, 0]), "History")).toBe("After History: 1. Owls, 2. Foxes, 3. Bears, +1 more");
   });
 
   it("says Standings without a round, and names fewer places with fewer teams", () => {

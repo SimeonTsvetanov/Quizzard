@@ -52,9 +52,9 @@ The following table lists every screen with heroes, in the order of a game. A he
 | Screen | What the heroes do |
 |---|---|
 | **Teams** | A hero stands beside each team's name, with the team's number on its corner. The host's hero is a button that opens **Choose a hero**. An added team waves, and a renamed team waves a moment after you stop typing. The audience window shows the heroes without the buttons. |
-| **Leaderboard** after a round | The hero stage stands beside the list on a wide screen with up to eight teams. It stands on top of the list from nine teams on, and always on an upright screen such as a phone. It shows places 1 to 5; the list shows every team. Under each hero's name stand its team's points, and a gold "+3" pops up over each hero that gained points. Teams level on points stand together on their place's block. |
+| **Leaderboard** after a round | The hero stage stands beside the list on a wide screen with up to eight teams. It stands on top of the list from nine teams on, and always on an upright screen such as a phone. It shows places 1 to 5, and more when the team on place 5 shares a place of the podium: then every team level with it stands on that block too, with smaller heroes. The list shows every team. Under each hero's name stand its team's points, and a gold "+3" pops up over each hero that gained points. Teams level on points stand together on their place's block. |
 | Points entry, **Leaderboard** list, **Scores** table and break | A small head in the team's colour stands beside each team's name. In points entry the head hops when a team's points go up. |
-| **A tie for first place** | A hero stands on the card of each team that is level. |
+| **A tie for first place** | A hero stands on the card of each team that is level. With many level teams the cards are drawn smaller, so the heading, every card and the hint fit the screen. |
 | **Tiebreak!** and the answer of a tiebreak question | The level teams' heroes stand on a gold "1" and march to a line. On the answer, a small hero stands in each team's row and reacts to the result. |
 | **Final result** | The podium's heroes play the award ceremony. Teams level on points stand together on one step. |
 
@@ -67,8 +67,8 @@ What plays depends on the round:
 - When teams gained points but the order is the same, every hero on the stage claps, B2 sourly, and the gold points pop up.
 - After a round in which no team scored, the heroes stand in their places.
 - When nobody has points yet, the first five teams stand in a row and wave in turn.
-- Every hero on the stage shows its team's points under its name tag, on a block and on the ground alike. On a phone, where the name tags are too small to read, the hero shows the number only.
-- Teams that are level on points share a place, as in the list, and their heroes stand side by side on that place's block. With places 1, 1 and 3, block 1 holds two heroes and there is no block 2. When teams draw level during a round, the scene first plays the changes of order, and then the level heroes hop together onto their shared block. Level teams never push each other.
+- Every hero on the stage shows its team's points under its name tag, on a block and on the ground alike. Points are written as in the list, for example "2.5 points" in English and "2,5 точки" in Bulgarian. On a phone, where the name tags are too small to read, the hero shows the number only, and the marks on the ground show no place number, so the two numbers cannot be mixed up; the list shows every place.
+- Teams that are level on points share a place, as in the list, and their heroes stand side by side on that place's block. With places 1, 1 and 3, block 1 holds two heroes and there is no block 2. When teams draw level during a round, the scene first plays the changes of order, and then the level heroes hop together onto their shared block. Level teams never push each other. When more than three teams share the podium's places, the caption names three and counts the others, for example "Standings: 1. Quizzard · 1. B1 · 1. Resident · +3 more".
 - A caption under the stage says what is happening, for example "Standings: 1. Farty · 2. Resident · 3. Quizzard". A screen reader hears the standings once, for example "After Music: 1. Farty, 2. Resident, 3. Quizzard".
 
 <picture>
@@ -110,7 +110,7 @@ The tiebreak plays after the last **Leaderboard** when two or more teams are lev
 - The winner jumps with the cup (Horny balances it on its horn) and confetti falls behind the texts.
 - Second place applauds and third place claps sourly. Teams from fourth place on stand in the list with small heroes that clap. When there are more than three teams, the last one sulks.
 - A caption says it in words, for example "Award ceremony! Farty win the cup, Resident applaud, Quizzard clap sourly and B1 sulk."
-- Teams that are level on points stand side by side on one step of the podium. Every team ranked first, second or third stands on the podium, also when more than three teams share those places.
+- Teams that are level on points stand side by side on one step of the podium. Their names stay on one line: a long name is drawn smaller, and only a name too long even then ends in "…". The heroes of a shared first place are never smaller than the hero of a second or third place. Every team ranked first, second or third stands on the podium, also when more than three teams share those places.
 - When first place is shared and no winner was picked, all the heroes of first place jump together and the cup stands on their block. The caption reads, for example, "Quizzard and B1 share the win".
 - A game where nobody scored has no ceremony.
 

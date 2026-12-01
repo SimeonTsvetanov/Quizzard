@@ -1,9 +1,11 @@
 import { leaders, roundsTotal } from "../game/scores.ts";
 import { shootoutAnswers, shootoutOutcome } from "../game/shootout.ts";
 import type { GameState, Team } from "../game/state.ts";
+import { childrenSpill, partsOverlap } from "../render/fit.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
 import type { DrawnView, ViewContext, ViewEntry } from "./context.ts";
+import { fitNames } from "./name-fit.ts";
 import { heading, kicker, pillButton, roundButton, scoreDigest, viewRoot } from "./parts.ts";
 import { replayButton } from "./shootout-parts.ts";
 
@@ -47,6 +49,36 @@ function tieCards(context: ViewContext, isEditable: boolean): HTMLElement {
   return h("ol", { class: "qp-tie-cards", "data-count": String(level.length) }, ...level.map((team) => tieCard(context, team, isEditable)));
 }
 
+/** The smallest the cards are drawn at against their normal size, and the step down to it. */
+const TIE_FIT_MIN = 0.45;
+const TIE_FIT_STEP = 0.05;
+
+/**
+ * Whether anything of the tie is lost: a card past the cards' box (their grid is centred, so a full one spills over
+ * the heading above as well as the hint below — which no scroll height shows), the view past its own box, parts over
+ * each other.
+ */
+function isTieCut(root: HTMLElement, cards: HTMLElement): boolean {
+  return childrenSpill(cards) || root.scrollHeight > root.clientHeight + 1 || partsOverlap(root, [...root.children]);
+}
+
+/**
+ * Draws the level teams' cards smaller (`zoom`), step by step, until the heading, the cards and the hint all fit
+ * the stage: six or twelve teams level on first place, a long heading in Bulgarian, a phone on its side.
+ * @param root - the tie view, in the page
+ */
+export function fitTie(root: HTMLElement): void {
+  const cards = root.querySelector<HTMLElement>(":scope > .qp-tie-cards");
+  if (cards === null || root.clientHeight === 0) return;
+  // The names are fitted at every size: a smaller card has room for a larger name (name-fit.ts), and so a taller card.
+  const isCut = (): boolean => {
+    fitNames(cards);
+    return isTieCut(root, cards);
+  };
+  cards.style.removeProperty("zoom");
+  for (let fit = 1 - TIE_FIT_STEP; isCut() && fit >= TIE_FIT_MIN - 0.001; fit -= TIE_FIT_STEP) cards.style.setProperty("zoom", fit.toFixed(2));
+}
+
 /** After a skip, the host's way back to the tiebreak questions (none without them: the skip cannot be undone then). */
 function replayRow({ env, state }: ViewContext): HTMLElement[] {
   const isSkipped = state.shootout?.skipped === true && shootoutAnswers(state).length > 0;
@@ -69,7 +101,7 @@ export const tieView: ViewEntry = {
     const root = viewRoot("tie", head, tieCards(context, canEdit));
     if (canEdit && !isRanOut) root.append(h("p", { class: "qp-hint" }, env.t("tie.hint")));
     if (canEdit) root.append(...replayRow(context));
-    return { element: root };
+    return { element: root, layout: () => { fitTie(root); } };
   },
   panel: (context): DrawnView => {
     const cards = tieCards(context, true);

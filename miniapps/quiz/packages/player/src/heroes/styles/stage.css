@@ -4,11 +4,16 @@
    the heroes' palette; no borders (a lit edge and a shade instead). The stage's width sets everything: an actor
    is --h high (200/240 of it wide, about one slot), the box leaves room for a hero thrown over the head of the
    one on block 1, and its layer is clipped to it, so no flight covers the text around it. Who places the stage
-   sets the container --h is measured in (heroes PLAN §3.4); TS sets --qh-slot (px per place) after measuring. */
+   sets the container --h is measured in (heroes PLAN §3.4); TS sets --qh-slot (px per place) after measuring, and
+   --qh-crowd below 1 when more than five places stand on it (teams level with place 5's, H-14): the heroes (and
+   everything of theirs: tag, points, "+N") shrink so as many still fit in the same width; the stage keeps its size. */
 @layer components {
   /* || Components: hero stage */
   .qh-stage {
+    --qh-crowd: 1;
     --h: min(8.25rem, 16.5cqi);
+    /* An actor's height: --h, smaller in a crowd (the stage keeps its height, blocks and numbers). */
+    --qh-unit: calc(var(--h) * var(--qh-crowd));
     /* Deep enough for a hero's name tag and points over the place's number (H-14). */
     --g: max(2.5rem, calc(var(--h) * 0.42));
     --qh-slot: calc(var(--h) * 1.5);
@@ -16,6 +21,11 @@
     position: relative;
     block-size: calc(var(--h) * 3.1 + var(--g));
     overflow: clip;
+  }
+
+  /* Everything of an actor is sized by its own --h. */
+  :is(.qh-gauge, .qh-actor) {
+    --h: var(--qh-unit);
   }
 
   /* An actor's height, read by TS even when nobody stands on the stage. */
@@ -94,6 +104,12 @@
       font-size: max(11px, calc(var(--h) * 0.11));
       font-weight: 800;
       line-height: 1;
+
+      /* A small stage (a phone): the hero's points stand just over the mark, and two bare numbers read alike; the
+         list beside it carries the place. */
+      [data-small] & {
+        display: none;
+      }
     }
   }
 
@@ -223,7 +239,7 @@
   }
 
   /* || Components: hero stage caption — two lines reserved from the start, so a caption never moves the page. */
-  .qh-caption {
+  :is(.qh-caption, .qh-caption-gauge) {
     min-block-size: 3em;
     margin: 0;
     color: var(--qp-ink);
@@ -233,5 +249,14 @@
     & b {
       color: var(--qp-gold);
     }
+  }
+
+  /* The caption's invisible twin, where its texts are measured (director/caption-reserve.ts): it takes no room. */
+  .qh-caption-gauge {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    visibility: hidden;
+    pointer-events: none;
   }
 }

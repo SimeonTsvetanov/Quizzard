@@ -2,9 +2,11 @@
 // goes from one order of teams to the next. Pure — no DOM, no clock, no Math.random — and the approved
 // director prototype's logic unchanged: the change is split into permutation cycles over the places; each
 // cycle starts with its biggest riser and follows the chain of displacements until it closes.
+import { checkTeams } from "./entrance.ts";
 import { levelInOrder } from "./order.ts";
 import { placesOn, ranksOf } from "./route.ts";
 
+export { planEntrance } from "./entrance.ts";
 export { levelInOrder, sceneSeed } from "./order.ts";
 
 /** How a hero takes a place from another: walks up and pushes, or casts its own magic. */
@@ -93,6 +95,8 @@ interface Change {
   readonly rank: (node: StageNode) => number;
   /** Whether a place stands on a block while the steps play (its rank before is 1–3). */
   readonly onBlock: (place: number) => boolean;
+  /** Whether a place stands on a block once the teams regroup (its rank after is 1–3). */
+  readonly onBlockAfter: (place: number) => boolean;
   readonly pickHow: () => Takeover;
 }
 
@@ -109,12 +113,6 @@ function nodeOf(map: ReadonlyMap<string, StageNode>, team: string): StageNode {
   const node = map.get(team);
   if (node === undefined) throw new Error(`plan: ${team} has no place`);
   return node;
-}
-
-function checkTeams(prev: readonly string[], next: readonly string[]): void {
-  if (new Set(prev).size !== prev.length) throw new Error("plan: duplicate team id");
-  const sorted = (ids: readonly string[]): string => [...ids].sort().join("\u0000");
-  if (prev.length !== next.length || sorted(prev) !== sorted(next)) throw new Error("plan: prev and next must hold the same teams");
 }
 
 /** Where each team stands before and after; teams that enter or leave get paired offstage nodes; teams that stay off get none. */
@@ -196,7 +194,8 @@ function displacedSteps(member: Member, change: Change): { steps: Step[]; mode: 
     const up = change.rank(nodeOf(change.dst, victim)) < change.rank(nodeOf(change.src, victim));
     steps.push({ kind: "bump", team: victim, by: team, place: to, up, cycle });
   }
-  steps.push({ kind: "getup", team, angry: false, sulk: change.onBlock(from) && !change.onBlock(to), cycle });
+  // It sulks only when it ends off the podium: a team level on 3rd after the round hops back onto block 3.
+  steps.push({ kind: "getup", team, angry: false, sulk: change.onBlock(from) && !change.onBlockAfter(to), cycle });
   return { steps, mode: "bumped" };
 }
 
@@ -262,7 +261,8 @@ export function plan(prev: readonly string[], standings: readonly string[], opti
   };
   const rank = (node: StageNode): number => (node.startsWith("p") ? Number(node.slice(1)) : V + 1);
   const onBlock = (place: number): boolean => (ranks.prev[place - 1] ?? place) <= 3;
-  const change: Change = { src, dst, occupant, V, rank, onBlock, pickHow };
+  const onBlockAfter = (place: number): boolean => (ranks.next[place - 1] ?? place) <= 3;
+  const change: Change = { src, dst, occupant, V, rank, onBlock, onBlockAfter, pickHow };
   const moved = movers(prev, change);
   const done = new Set<string>();
   const steps: Step[] = [];
@@ -276,26 +276,4 @@ export function plan(prev: readonly string[], standings: readonly string[], opti
   }
   steps.push(...bystanders(next, moved, change, cycle), { kind: "settle", cycle });
   return { prev: [...prev], next, V, how, steps, entrance: false, ranks };
-}
-
-/**
- * Plans the first appearance: nobody stands on the stage, then the teams walk in from place V (or the last
- * team) up to the leader, last — each through the door, waving, then into its place.
- * @param next - team ids, best first
- * @param places - places on the stage (V; default 5; held to 1–12 by {@link placesOn})
- * @param ranks - the rank of each place (shared places stand together on their block)
- * @throws {@link Error} when an id repeats
- */
-export function planEntrance(next: readonly string[], places?: number, ranks?: readonly number[]): Plan {
-  const V = placesOn(places);
-  const shared = ranksOf(next.length, ranks);
-  checkTeams(next, next);
-  const count = Math.min(V, next.length);
-  const steps: Step[] = [];
-  next.slice(0, count).reverse().forEach((team, cycle) => {
-    const place = count - cycle;
-    steps.push({ kind: "enter", team, to: place, cycle }, { kind: "step-in", team, place, cycle });
-  });
-  steps.push({ kind: "settle", cycle: count });
-  return { prev: [...next], next: [...next], V, how: "push", steps, entrance: true, ranks: { prev: shared, next: shared } };
 }

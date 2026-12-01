@@ -5,6 +5,7 @@
 // reaction: a team that got a tiebreak point cheers for a moment; once a winner is picked it cheers on and the
 // others sulk. Previews stand still. `data-scene` = run | done on the view for tests and e2e.
 import type { HeroGame, HeroMode, SceneHeroes } from "../../hero-types.ts";
+import { childrenSpill } from "../../render/fit.ts";
 import { h } from "../../render/h.ts";
 import { type Figure, createFigure } from "../rig/figure.ts";
 import { type AnimationName, play, prefersReducedMotion, stopAnimation } from "../rig/play.ts";
@@ -72,9 +73,10 @@ function face(contenders: readonly Contender[]): void {
   });
 }
 
-/** Whether anything of the tie is lost: cards below their box, or the view's texts past its bottom. */
+/** Whether anything of the tie is lost: cards past their box (above it too: render/fit.ts), or the view's texts past its bottom. */
 function isCut(root: HTMLElement): boolean {
-  return overflows(root) || overflows(root.querySelector<HTMLElement>(".qp-tie-cards"));
+  const cards = root.querySelector<HTMLElement>(".qp-tie-cards");
+  return overflows(root) || overflows(cards) || (cards !== null && childrenSpill(cards));
 }
 
 /** What a hero does at rest: with a winner picked, the winner cheers and the others sulk; before that all sulk. */

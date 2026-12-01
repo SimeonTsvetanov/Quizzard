@@ -179,5 +179,35 @@ export function standingsParts(lang: Lang, names: readonly string[], ranks: read
     push(list, `${String(ranks[index] ?? index + 1)}. `);
     for (const part of teamName(lang, name)) push(list, part);
   });
+  const more = moreOnPodium(ranks);
+  if (more > 0) push(list, ` · ${textOf(fill(wordsOf(lang).more, { n: more }))}`);
   return fill(wordsOf(lang).scene.standings, { list });
+}
+
+/**
+ * Returns how many teams past the third share a podium place (6 level on 1st → 3): the standings name three.
+ * @param ranks - the rank of each team, best first
+ */
+export function moreOnPodium(ranks: readonly number[]): number {
+  return ranks.slice(3).filter((rank) => rank <= 3).length;
+}
+
+/**
+ * Returns a number as the quiz's language writes it: a decimal comma in Bulgarian, up to 2 decimals (points come
+ * in halves), thousands grouped — as the player's lists write it.
+ * @param lang - the quiz's language
+ * @param value - the number
+ */
+export function numberOf(lang: Lang, value: number): string {
+  return new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(value);
+}
+
+/**
+ * Returns the word after a number of points: "point" for one, "points" for any other (the language's plural rule).
+ * @param lang - the quiz's language
+ * @param value - the points
+ */
+export function pointsWord(lang: Lang, value: number): string {
+  const { points } = wordsOf(lang);
+  return new Intl.PluralRules(lang).select(value) === "one" ? points.one : points.other;
 }

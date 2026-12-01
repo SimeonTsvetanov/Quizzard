@@ -75,6 +75,19 @@ export function partsOverlap(container: HTMLElement, parts: readonly Element[]):
     && Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > OVERLAP_SLACK));
 }
 
+/**
+ * Returns whether a child of a box reaches past its top or bottom by more than a pixel: a full grid whose rows are
+ * centred spills over what stands above it as well as below, and no scroll height shows the part above.
+ * @param box - a list or grid in the page
+ */
+export function childrenSpill(box: HTMLElement): boolean {
+  const frame = box.getBoundingClientRect();
+  return [...box.children].some((child) => {
+    const rect = child.getBoundingClientRect();
+    return rect.top < frame.top - 1 || rect.bottom > frame.bottom + 1;
+  });
+}
+
 /** Whether anything is lost: content below the canvas, a block squeezed shorter than its text, or parts over each other. */
 function isCut(canvas: HTMLElement, blocks: readonly HTMLElement[]): boolean {
   return canvas.scrollHeight > canvas.clientHeight + 1 || blocks.some(isSqueezed) || partsOverlap(canvas, [...canvas.children]);

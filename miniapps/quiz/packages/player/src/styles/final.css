@@ -140,9 +140,16 @@
     font-size: 28px;
   }
 
-  /* Shared: smaller, so a name fits beside the others. */
+  /* Shared: smaller, so a name fits beside the others; on one line, never broken inside a word — the name fit
+     (views/name-fit.ts) draws a long one smaller, and only a name too long even then ends in "…". */
   .qp-podium-step:not([data-count="1"]) & {
+    display: block;
     font-size: 30px;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -webkit-line-clamp: none;
+    line-clamp: none;
   }
 
   [data-shape="tall"] .qp-podium-step:not([data-count="1"]) & {

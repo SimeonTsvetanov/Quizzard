@@ -32,6 +32,7 @@ export const bg: HeroWords = {
   place: "{{nth}} място",
   gained: "+{{n}}",
   points: { one: "точка", other: "точки" },
+  more: "и още {{n}}",
   ceremony: {
     win: "{{a}} печели купата",
     clap: "{{a}} ръкопляска",

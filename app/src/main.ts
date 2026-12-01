@@ -60,7 +60,8 @@ document.querySelectorAll<HTMLAnchorElement>("[data-contact]").forEach((a) => {
 
 // Actions: menu items, header buttons and deep links (#help, #settings, …) share one table.
 const menu = document.querySelector<HTMLDialogElement>("[data-menu]");
-const actions: Record<string, () => void> = {
+// An action may open its sheet a moment later (What's new loads its lines first): it returns when the sheet is open.
+const actions: Record<string, () => void | Promise<void>> = {
   help: openHelp, settings: openSettings, about: openAbout, "whats-new": openWhatsNew, report: openReport,
   install: openInstall, share: () => { void shareApp(); }, update: () => { void checkNow(); },
 };
@@ -77,13 +78,13 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   const isFromMenu = menu?.contains(target) ?? false;
   menu?.close();
-  actions[name]?.();
+  const opened = actions[name]?.();
   // Opened from the menu → closing it leads back to the menu, not two steps back to the screen.
-  if (isFromMenu && name !== "share" && name !== "update") returnToMenuAfter(target, showMenu); // Share and the update check are actions, not places
+  if (isFromMenu && name !== "share" && name !== "update") void Promise.resolve(opened).then(() => { returnToMenuAfter(target, showMenu); }); // Share and the update check are actions, not places
 });
 const openFromHash = (): void => {
   const name = location.hash.slice(1);
-  if (name !== "share" && name !== "update" && Object.hasOwn(actions, name)) actions[name]?.();
+  if (name !== "share" && name !== "update" && Object.hasOwn(actions, name)) void actions[name]?.();
 };
 window.addEventListener("hashchange", openFromHash);
 

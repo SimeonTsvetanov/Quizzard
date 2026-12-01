@@ -121,6 +121,9 @@ test.describe("the award ceremony", () => {
     await expect(final).toHaveAttribute("data-scene", "done", { timeout: 6000 });
     expect(await anims(final)).toEqual(["win", "clap", "clap-grumpy", "clap", "sulk"]);
     await expect(final.locator(".qh-caption")).toHaveText("Award ceremony! Owls win the cup, Foxes applaud, Bears clap sourly and Cats sulk.");
+    // The winner alone is the biggest hero of the podium.
+    const heights = await final.locator(".qp-podium-team").evaluateAll((teams) => Object.fromEntries(teams.map((team) => [(team as HTMLElement).dataset["rank"] ?? "", team.querySelector(".qh-figure")?.getBoundingClientRect().height ?? 0])));
+    expect(heights["1"]).toBeGreaterThan((heights["2"] ?? 0) * 1.2);
     // Behind every text: the confetti's layer is under the view's own content.
     expect(await final.locator(".qh-confetti").evaluate((layer) => getComputedStyle(layer).zIndex)).toBe("-1");
   });
@@ -148,6 +151,9 @@ test.describe("the award ceremony", () => {
     await expect(final.locator(".qp-podium-step")).toHaveCount(2);
     await expect(final.locator('.qp-podium-step[data-rank="1"] .qp-podium-team')).toHaveCount(2);
     await expect(final.locator('.qp-podium-step[data-rank="1"] .qp-podium-block')).toHaveCount(1);
+    // Winners side by side are smaller than a winner alone, never smaller than the hero of 3rd place.
+    const sizes = await final.locator(".qp-podium-team .qh-figure").evaluateAll((figures) => figures.map((figure) => figure.getBoundingClientRect().height));
+    expect(Math.min(sizes[0] ?? 0, sizes[1] ?? 0)).toBeGreaterThanOrEqual(sizes[2] ?? Infinity);
     // On the block: its middle in the block's middle third, its top inside it, clear of the block's number.
     const [trophy, block, number] = await Promise.all([
       final.locator(".qh-trophy").boundingBox(),
@@ -193,14 +199,18 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the fit sets its own window sizes: the Chromium project runs it");
     test.use({ viewport: { width, height }, reducedMotion: "reduce" });
 
-    test("a tie of four with 40-character names: nothing overlaps or leaves the canvas", async ({ page }) => {
-      const names = Array.from({ length: 6 }, (_unused, index) => longName(index));
-      await playSaved(page, savedGame(names, [8, 8, 8, 8, 3, 1]));
-      await jump(page, "tie");
-      await expect(shown(page)).toHaveAttribute("data-heroes", "");
-      if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/tie-${String(width)}x${String(height)}.png` });
-      expect(await layoutProblems(page, ":scope > .qp-view-head, :scope > .qp-hint, .qp-tie-card", ".qp-tie-card", ".qp-tie-cards")).toEqual([]);
-    });
+    // 6 and 12 level (H-14 review): the cards are drawn smaller until the heading, the cards and the hint all fit.
+    for (const level of [4, 6, 12]) {
+      test(`a tie of ${String(level)} with 40-character names: nothing overlaps or leaves the canvas`, async ({ page }) => {
+        const names = Array.from({ length: Math.max(6, level) }, (_unused, index) => longName(index));
+        await playSaved(page, savedGame(names, names.map((_name, index) => (index < level ? 8 : 1))));
+        await jump(page, "tie");
+        await expect(shown(page)).toHaveAttribute("data-heroes", "");
+        await expect(shown(page).locator(".qp-tie-card")).toHaveCount(level);
+        if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/tie-${String(width)}x${String(height)}-${String(level)}.png` });
+        expect(await layoutProblems(page, ":scope > .qp-view-head, :scope > .qp-hint, .qp-tie-card", ".qp-tie-card", ".qp-tie-cards")).toEqual([]);
+      });
+    }
 
     // Shared places (H-14): 2, 3 or 6 teams level on one place stand together on its step.
     for (const [label, points] of [["2 level on 1st", [9, 9, 5, 3, 1]], ["3 level on 2nd", [9, 5, 5, 5, 1]], ["6 level on 1st", [7, 7, 7, 7, 7, 7, 2]], ["12 level", Array.from({ length: 12 }, () => 4)]] as const) {

@@ -16,11 +16,10 @@ import { type BudgetResult, type ScriptSize, budgetVerdict, miniAppChunkPrefix, 
 import { checkHeroesBudget, checkNoHeroesUpFront, withoutHeroes } from "./size-heroes.ts";
 
 /**
- * Home first-load JS budget in KB gzip (SPEC §7: "Home (shell only) first-load JS ≤ 63 KB gzip"). 60 until heroes H-14:
- * its What's new carries the 0.43.0 changelog lines (61 620 bytes = 60.18 KB measured + 2 KB headroom, rounded up;
- * DECISIONS 2026-12-01).
+ * Home first-load JS budget in KB gzip (SPEC §7: "Home (shell only) first-load JS ≤ 60 KB gzip"). What's new loads
+ * its changelog lines when it opens (DECISIONS 2026-12-01), so they never count here.
  */
-export const HOME_JS_BUDGET_KB = 63;
+export const HOME_JS_BUDGET_KB = 60;
 
 /**
  * Lazy JS budget per mini-app in KB gzip: all its chunks together (body, lazy parts, Help). TeamSync

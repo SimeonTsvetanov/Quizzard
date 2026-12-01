@@ -318,13 +318,15 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
   test.describe(`${String(width)} × ${String(height)}`, () => {
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the board's fit sets its own window sizes: the Chromium project runs it");
     test.use({ viewport: { width, height } });
-    // Shared places (H-14): 2, 3 or 6 teams level on a place stand together on its block.
+    // Shared places (H-14): 2, 3, 6 or 12 teams level on a place stand together on its block — past place 5 too
+    // (the stage has a place for each, its heroes smaller).
     const SHARED = [
-      { label: "2 level on 1st", r1: [5, 4, 3, 2, 1], r2: [0, 1, 0, 0, 0], level: { rank: "1", count: 2 } },
-      { label: "3 level on 2nd", r1: [9, 5, 4, 3, 1], r2: [0, 0, 1, 2, 0], level: { rank: "2", count: 3 } },
-      { label: "6 level on 1st", r1: [6, 5, 4, 3, 2, 1, 0, 0], r2: [0, 1, 2, 3, 4, 5, 0, 0], level: { rank: "1", count: 5 } },
+      { label: "2 level on 1st", r1: [5, 4, 3, 2, 1], r2: [0, 1, 0, 0, 0], level: { rank: "1", count: 2 }, places: 5 },
+      { label: "3 level on 2nd", r1: [9, 5, 4, 3, 1], r2: [0, 0, 1, 2, 0], level: { rank: "2", count: 3 }, places: 5 },
+      { label: "6 level on 1st", r1: [6, 5, 4, 3, 2, 1, 0, 0], r2: [0, 1, 2, 3, 4, 5, 0, 0], level: { rank: "1", count: 6 }, places: 6 },
+      { label: "12 level on 1st", r1: Array.from({ length: 12 }, () => 1), r2: Array.from({ length: 12 }, () => 1), level: { rank: "1", count: 12 }, places: 12 },
     ] as const;
-    for (const { label, r1, r2, level } of SHARED) {
+    for (const { label, r1, r2, level, places: onStage } of SHARED) {
       test(`${label}, 40-character names: together on one block, points on every hero, no text over another`, async ({ page }) => {
         const names = r1.map((_points, index) => longName(index));
         await playSaved(page, savedGame(names, { r1, r2 }));
@@ -332,7 +334,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await expect(heroStage(shown(page))).toHaveAttribute("data-scene", "done", { timeout: 15_000 });
         const ranks = await heroStage(shown(page)).locator(".qh-actor").evaluateAll((actors) => actors.map((actor) => (actor as HTMLElement).dataset["rank"]));
         expect(ranks.filter((rank) => rank === level.rank)).toHaveLength(level.count);
-        await expect(heroStage(shown(page)).locator(".qh-points")).toHaveCount(Math.min(5, names.length));
+        await expect(heroStage(shown(page)).locator(".qh-points")).toHaveCount(onStage);
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/board-shared-${String(width)}x${String(height)}-${label.replaceAll(" ", "-")}.png` });
         expect(await layoutProblems(page)).toEqual([]);
         expect(await stageTextProblems(page)).toEqual([]);
