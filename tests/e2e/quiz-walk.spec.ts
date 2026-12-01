@@ -150,6 +150,48 @@ const PLAYER: readonly Place[] = [
   { name: "scores dialog", scope: '[data-dialog="scores"]', open: async (page) => { await playAt(page, '[data-jump-screen="board"]'); await page.keyboard.press("KeyS"); await expect(page.locator('[data-dialog="scores"]')).toBeVisible(); } },
 ];
 
+/** "Pub night" with tiebreak questions (TIEBREAK-PLAN TB-09): a year, a height with its unit and an open answer, kept last. */
+const TIEBREAK_QUIZ = pubNight({ rounds: [...QUIZ.quiz.rounds, {
+  id: "tb", kind: "tiebreak", name: "Tiebreak", defaults: { seconds: 30, points: { value: 1 }, questionKind: "text", answerType: "open" }, questions: [
+    { id: "tq1", kind: "text", prompt: "In what year did the Berlin Wall fall?", answer: { type: "number", value: 1989 } },
+    { id: "tq2", kind: "text", prompt: "How high is Mount Everest?", answer: { type: "number", value: 8848.86, unit: "m" } },
+    { id: "tq3", kind: "text", prompt: "Name the longest river in Africa.", answer: { type: "open", text: "The Nile" } },
+  ],
+}] });
+
+/**
+ * Opens Play of the tiebreak quiz, makes the first two teams level on first place in the scores dialog (a restored game
+ * would lay its "Continuing your last game" strip over the stage's foot for 5 s) and moves on from the last leaderboard.
+ * @param presses - Space presses after the leaderboard: 1 = the opening, 2 = question 1, 3 = its answer …
+ * @param view - the screen that must be on show then
+ */
+async function shootoutAt(page: Page, presses: number, view: string): Promise<void> {
+  await fresh(page, TIEBREAK_QUIZ);
+  await root(page).locator("[data-play-quiz]").click();
+  await expect(stage(page)).toBeVisible();
+  await page.keyboard.press("KeyS");
+  for (const cell of ["t1:r1", "t2:r1"]) await page.locator(`[data-cell="${cell}"]`).fill("1");
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[data-dialog="scores"]')).toHaveCount(0);
+  await page.keyboard.press("KeyM");
+  await page.locator('[data-dialog="menu"] [data-jump-screen="board"]').last().click();
+  await expect(page.locator('[data-dialog="menu"]')).toHaveCount(0);
+  for (let n = 0; n < presses; n += 1) await page.keyboard.press("Space");
+  await expect(stage(page).locator(".qp-view")).toHaveAttribute("data-view", view);
+}
+
+/** The tiebreak, in the creator and on the stage (TB-09): its section and pane, a Number question, every shootout screen. */
+const TIEBREAK: readonly Place[] = [
+  { name: "quiz, tiebreak section", scope: "[data-tiebreak]", open: async (page) => { await fresh(page, TIEBREAK_QUIZ); await expect(root(page).locator("[data-tiebreak-card]")).toBeVisible(); } },
+  { name: "tiebreak round", scope: ".quiz-pane--round", open: async (page) => { await fresh(page, TIEBREAK_QUIZ); await root(page).locator('[data-focus="round:tb"]').click(); await expect(root(page).locator('[data-focus="question:tq1"]')).toBeVisible(); } },
+  { name: "editor, number", scope: '[data-screen="editor"]', open: async (page) => { await fresh(page, TIEBREAK_QUIZ); await root(page).locator('[data-focus="round:tb"]').click(); await root(page).locator('[data-focus="question:tq2"]').click(); await expect(root(page).locator("[data-number-answer]")).toBeVisible(); } },
+  { name: "stage: tiebreak opening", scope: STAGE, open: (page) => shootoutAt(page, 1, "shootout") },
+  { name: "stage: tiebreak question", scope: STAGE, open: (page) => shootoutAt(page, 2, "slide-view") },
+  { name: "stage: tiebreak answer, numbers", scope: STAGE, open: (page) => shootoutAt(page, 3, "shootout-answer") },
+  { name: "stage: tiebreak answer, right or wrong", scope: STAGE, open: (page) => shootoutAt(page, 9, "shootout-answer") },
+  { name: "stage: tie after the tiebreak", scope: STAGE, open: (page) => shootoutAt(page, 11, "tie") },
+];
+
 for (const [width, height] of SIZES) {
   test.describe(`${String(width)} × ${String(height)}`, () => {
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the walk sets its own window sizes: the Chromium project runs it (DECISIONS 2026-11-24)");
@@ -164,7 +206,7 @@ for (const [width, height] of SIZES) {
       });
     });
 
-    for (const [group, places] of [["creator", CREATOR], ["player", PLAYER]] as const) {
+    for (const [group, places] of [["creator", CREATOR], ["player", PLAYER], ["tiebreak", TIEBREAK]] as const) {
       for (const place of places) {
         test(`${group} · ${place.name}: every control does something, nothing is outside the window, no error`, async ({ page }) => {
           test.setTimeout(240_000);

@@ -1,6 +1,6 @@
 // The forge a11y-check's `--screens` for Quizzard (PLAN T-13): every vendored mini-app's own scenarios
 // with `"scope": "miniapp"` (its tests/a11y/screens.json, unedited), each opened from Home by its card,
-// then Quizzard's own scenarios of the quiz player's heroes (HEROES-PLAN H-11).
+// then Quizzard's own scenarios of the quiz player's heroes (HEROES-PLAN H-11) and its shootout (TIEBREAK-PLAN TB-09).
 // The check loads `<url>` again before each scenario with `page.goto(url)`; on a hash URL (`#/scores`)
 // that is a same-document navigation that keeps the page — the open dialog, the players — so the run
 // starts at Home (`http://localhost:4173/Quizzard/`), which reloads for real every time.
@@ -46,18 +46,21 @@ export function quizzardScreens(id: string, screens: readonly Screen[]): Screen[
 
 /**
  * Makes a one-question quiz in the creator (the check keeps IndexedDB between scenarios, so each makes its
- * own) and plays it on to the teams screen: four teams, each with its hero. The round's screen is a pane of
- * the quiz on a wide screen and a screen of its own on a phone, so the way to "Play" goes through Home and
- * the library, the same at every width. Moves by keyboard on the stage: a pointer click there hands the
- * focus back to the page on purpose (Space is "next" again).
+ * own) and opens it again from the library. The round's screen is a pane of the quiz on a wide screen and a
+ * screen of its own on a phone, so the way back to the quiz goes through Home and the library, the same at
+ * every width.
  */
-const TO_TEAMS: readonly ScreenAction[] = [
+const MAKE_QUIZ: readonly ScreenAction[] = [
   { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS },
   { click: "[data-new-quiz]" }, { click: "[data-create-quiz]" }, { click: "[data-add-round]" }, { click: "[data-pick-standard]" },
   { click: "[data-add-question]" }, { fill: "[data-prompt]", text: "Which river flows through Paris?" }, { fill: "[data-open-answer]", text: "The Seine" }, { click: "[data-done]" },
   { click: "[data-home-link]" }, { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS }, { click: ".quiz-card-open" },
-  { click: "[data-play-quiz]" }, { wait: OPEN_WAIT_MS }, { press: "Space" },
 ];
+/**
+ * The quiz of {@link MAKE_QUIZ} played on to the teams screen: four teams, each with its hero. Moves by keyboard
+ * on the stage: a pointer click there hands the focus back to the page on purpose (Space is "next" again).
+ */
+const TO_TEAMS: readonly ScreenAction[] = [...MAKE_QUIZ, { click: "[data-play-quiz]" }, { wait: OPEN_WAIT_MS }, { press: "Space" }];
 
 /**
  * Gives the first two teams (t1, t2) points in the scores dialog (S); the others keep 0.
@@ -83,6 +86,34 @@ export const QUIZ_HEROES_SCREENS: readonly Screen[] = [
   { name: "quiz:heroes-final", scope: "miniapp", actions: [...TO_TEAMS, ...points(2, 1), ...jump('[data-jump="end"]'), { wait: SCENE_WAIT_MS }] },
 ];
 
+/** How long the tiebreak's opening runs (ms): the heroes' march to the line ends at about 3.6 s (TIEBREAK-PLAN §6). */
+const SHOOT_WAIT_MS = 4500;
+
+/**
+ * The quiz of {@link TO_TEAMS} with tiebreak questions added on its quiz screen (TIEBREAK-PLAN TB-09): the first of the
+ * three gets a year, the two left empty are left out of the game ("Play anyway"); played on to the teams screen.
+ */
+const TO_TIEBREAK_TEAMS: readonly ScreenAction[] = [
+  ...MAKE_QUIZ,
+  { click: "[data-add-tiebreak]" }, { click: '[data-focus^="question:"]' },
+  { fill: "[data-prompt]", text: "In what year did the Berlin Wall fall?" }, { fill: "[data-number-answer]", text: "1989" }, { click: "[data-done]" },
+  { click: "[data-home-link]" }, { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS }, { click: ".quiz-card-open" },
+  { click: "[data-play-quiz]" }, { click: "[data-unfinished-go]" }, { wait: OPEN_WAIT_MS }, { press: "Space" },
+];
+
+/** The first two teams level after the one round, then on from its leaderboard to the shootout's opening. */
+const TO_SHOOTOUT: readonly ScreenAction[] = [...TO_TIEBREAK_TEAMS, ...points(1, 1), ...jump('[data-jump-screen="board"]'), { press: "Space" }];
+
+/**
+ * The shootout (TIEBREAK-PLAN TB-09): the opening once the heroes stand on the line, the host's answer screen with a
+ * number typed, and the tie screen after the one question ran out unanswered.
+ */
+export const QUIZ_TIEBREAK_SCREENS: readonly Screen[] = [
+  { name: "quiz:tiebreak-opening", scope: "miniapp", actions: [...TO_SHOOTOUT, { wait: SHOOT_WAIT_MS }] },
+  { name: "quiz:tiebreak-answer", scope: "miniapp", actions: [...TO_SHOOTOUT, { press: "Space" }, { press: "Space" }, { fill: '[data-shoot-field="t1"]', text: "1990" }] },
+  { name: "quiz:tiebreak-tie", scope: "miniapp", actions: [...TO_SHOOTOUT, { press: "Space" }, { press: "Space" }, { press: "Space" }, { press: "Space" }, { wait: TIE_WAIT_MS }] },
+];
+
 function main(): void {
   const root = resolve(import.meta.dirname, "..");
   const screens = Object.entries(VENDORED_SCREENS).flatMap(([id, file]) => {
@@ -90,7 +121,7 @@ function main(): void {
     if (!existsSync(path)) throw new Error(`${file} is missing — run git submodule update --init`);
     return quizzardScreens(id, JSON.parse(readFileSync(path, "utf8")) as Screen[]);
   });
-  console.log(JSON.stringify([...screens, ...QUIZ_HEROES_SCREENS]));
+  console.log(JSON.stringify([...screens, ...QUIZ_HEROES_SCREENS, ...QUIZ_TIEBREAK_SCREENS]));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

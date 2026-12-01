@@ -1,8 +1,8 @@
 // Unit tests for scripts/a11y-screens.ts (PLAN T-13): the vendored scenarios as Quizzard runs them, and the
-// quiz player's heroes scenarios (HEROES-PLAN H-11).
+// quiz player's heroes scenarios (HEROES-PLAN H-11) and its shootout (TIEBREAK-PLAN TB-09).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { QUIZ_HEROES_SCREENS, VENDORED_SCREENS, quizzardScreens, type Screen } from "./a11y-screens.ts";
+import { QUIZ_HEROES_SCREENS, QUIZ_TIEBREAK_SCREENS, VENDORED_SCREENS, quizzardScreens, type Screen } from "./a11y-screens.ts";
 
 describe("quizzardScreens", () => {
   it("keeps only the mini-app's own scenarios, each opened from Home by its card", () => {
@@ -47,5 +47,36 @@ describe("QUIZ_HEROES_SCREENS", () => {
     }
     const board = QUIZ_HEROES_SCREENS.find(({ name }) => name === "quiz:heroes-board");
     expect(Number(board?.actions.at(-1)?.["wait"])).toBeGreaterThanOrEqual(7900); // the longest planned chain
+  });
+});
+
+describe("QUIZ_TIEBREAK_SCREENS", () => {
+  /** Where the stage takes over: after "Play anyway" (the two empty tiebreak questions are left out of the game). */
+  const onStage = (actions: Screen["actions"]): number => actions.findIndex((action) => action["click"] === "[data-unfinished-go]");
+
+  it("checks the shootout's opening, the host's answer screen and the tie screen after it", () => {
+    expect(QUIZ_TIEBREAK_SCREENS.map(({ name }) => name)).toEqual(["quiz:tiebreak-opening", "quiz:tiebreak-answer", "quiz:tiebreak-tie"]);
+    expect(QUIZ_TIEBREAK_SCREENS.every(({ scope }) => scope === "miniapp")).toBe(true);
+  });
+
+  it("each makes its own quiz with tiebreak questions, a year in the first, before Play", () => {
+    for (const { name, actions } of QUIZ_TIEBREAK_SCREENS) {
+      const play = actions.findIndex((action) => action["click"] === "[data-play-quiz]");
+      const made = actions.slice(0, play);
+      expect(made.some((action) => action["click"] === "[data-new-quiz]"), name).toBe(true);
+      expect(made.findIndex((action) => action["click"] === "[data-add-tiebreak]"), name).toBeGreaterThan(made.findIndex((action) => action["click"] === "[data-done]"));
+      expect(made.find((action) => action["fill"] === "[data-number-answer]"), name).toEqual({ fill: "[data-number-answer]", text: "1989" });
+      expect(onStage(actions), name).toBe(play + 1);
+    }
+  });
+
+  it("makes two teams level, then moves on the stage by keyboard only, the opening played to its end", () => {
+    for (const { name, actions } of QUIZ_TIEBREAK_SCREENS) {
+      const stage = actions.slice(onStage(actions) + 1);
+      expect(stage.filter((action) => "click" in action), name).toEqual([]);
+      expect(stage.filter((action) => action["fill"] === '[data-cell^="t1:"]' || action["fill"] === '[data-cell^="t2:"]').map((action) => action["text"]), name).toEqual(["1", "1"]);
+    }
+    const opening = QUIZ_TIEBREAK_SCREENS.find(({ name }) => name === "quiz:tiebreak-opening");
+    expect(Number(opening?.actions.at(-1)?.["wait"])).toBeGreaterThanOrEqual(3600); // the march ends at about 3.6 s
   });
 });
