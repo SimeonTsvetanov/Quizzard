@@ -4,6 +4,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.43.1] - 2026-12-01
+### Fixed
+- **Points entry with seven teams or more** after a round without answers (**Make the quizmaster laugh**, the free game): every team's hero and name show again beside its buttons. The table had shrunk to a narrow strip, so the names had no room at all.
+- **This round** and **Total** stand over their columns in the points entry, over each column of teams when there are two or more.
+- In a **Safe** round, what the digits give ("5 + 3 bonus") stands under the buttons, so the team's name keeps its room on a phone.
+- On a phone on its side, a team's name and its buttons no longer overlap in the points entry.
+
 ## [0.43.0] - 2026-12-01
 ### Added
 - **Tiebreak questions.** Played only when two or more teams finish level on first place. **Add tiebreak questions** in **Quiz creator** adds three (up to 50, no points); **Undo** brings removed ones back. The new answer kind **Number** reads what you type.

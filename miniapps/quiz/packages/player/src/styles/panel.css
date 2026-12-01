@@ -245,18 +245,29 @@
     gap: 8px;
   }
 
-  & :is(.qp-score-head, .qp-score-row) {
+  & .qp-score-row {
     grid-template-columns: minmax(0, 1fr) auto 4.5rem;
     gap: 10px;
     padding-inline: 12px;
+    font-size: 17px;
+  }
+
+  & .qp-score-heads {
+    gap: 8px;
   }
 
   & .qp-score-head {
     font-size: 12px;
   }
 
-  & .qp-score-row {
-    font-size: 17px;
+  /* The panel's rows have the width: what a Safe's digits give stands beside the stepper. */
+  & .qp-score-entry {
+    gap: 10px;
+  }
+
+  & .qp-score-gives {
+    position: static;
+    font-size: 13px;
   }
 
   & .qp-guide {

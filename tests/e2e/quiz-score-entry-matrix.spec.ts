@@ -1,0 +1,214 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { firstTeams } from "../../miniapps/quiz/packages/player/src/game/create.ts";
+import { putInLibrary } from "./support/quiz-db.ts";
+
+// Score entry on every layout (hotfix 0.43.1, DECISIONS 2026-12-01): Moni played the free game (a round without answers)
+// with 8 teams and their heroes' default names on a laptop and saw no team names at all — the table stood in the answers'
+// narrow column, every name 0 px wide, the column heads off to one side. Score entry had been checked only after a
+// standard round (quiz-names.spec.ts), and that check skipped a name of no width. Here every kind of round that asks the
+// host for points — standard, Golden pyramid, Safe (digits, with what they give), "Make the quizmaster laugh", the free
+// game and the tiebreak's answer — with 2, 4, 7, 8 and 12 teams at five window sizes on the stage, and in the host panel:
+// every team's head and name show whole (never 0 px), on the same line as its controls, inside the window or a list that
+// scrolls, and each column of teams has its heads ("This round" over the controls, "Total" ending with the totals). The
+// teams are a new game's fixed cast (`firstTeams(…, () => 0)`): "Quizzard", "B1", "Resident" … as Moni had them.
+const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
+const stage = (page: Page) => page.locator('.qp-stage[data-stage="live"]');
+const shown = (page: Page) => stage(page).locator(".qp-view");
+const menu = (page: Page) => page.locator('[data-dialog="menu"]');
+
+const QUIZ_ID = "score-matrix";
+const DEFAULTS = { seconds: 30, points: { value: 1 }, questionKind: "text", answerType: "open" };
+const NONE = { ...DEFAULTS, seconds: 180, answerType: "none" };
+const text = (id: string, prompt: string, answer: object, extra: object = {}): object => ({ id, kind: "text", prompt, answer, ...extra });
+const ROUNDS = [
+  { id: "rs", kind: "standard", name: "History", defaults: DEFAULTS, questions: [text("qs1", "Who?", { type: "open", text: "Me" }), text("qs2", "When?", { type: "open", text: "Now" }, { points: { value: 2 } })] },
+  { id: "rp", kind: "pyramid", name: "Golden pyramid", defaults: { ...DEFAULTS, answerType: "list" }, questions: [1, 2, 3, 4].map((n) => text(`qp${String(n)}`, `Name ${String(n)}`, { type: "list", items: Array.from({ length: n }, (_unused, index) => `Item ${String(index + 1)}`) }, n === 1 ? {} : { points: { value: n } })) },
+  { id: "rf", kind: "safe", name: "The safe", data: { bonus: 10 }, defaults: { ...DEFAULTS, answerType: "digit" }, questions: [1, 2, 3, 4, 5].map((n) => text(`qf${String(n)}`, `Digit ${String(n)}?`, { type: "digit", digit: n })) },
+  { id: "rl", kind: "laugh", name: "Make the quizmaster laugh", data: { first: 3, second: 1 }, defaults: NONE, questions: [text("ql", "A joke.", { type: "none" }, { points: { value: 3 } })] },
+  { id: "rt", kind: "task", name: "Free game", data: { points: 3 }, defaults: NONE, questions: [text("qt", "How well is it done?", { type: "none" }, { points: { value: 3 } })] },
+  { id: "tb", kind: "tiebreak", name: "Tiebreak", defaults: DEFAULTS, questions: [text("tq", "In what year did the Berlin Wall fall?", { type: "number", value: 1989 })] },
+];
+const QUIZ = {
+  format: "quizzard-quiz", version: 1, media: [],
+  quiz: { id: QUIZ_ID, name: "Score matrix", createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-01T10:00:00.000Z", language: "en", settings: { teams: 4 }, rounds: ROUNDS },
+};
+
+/**
+ * A saved game on the title screen: `count` teams of the fixed cast, each of which opened the safe (5 digits + 10: the
+ * Safe's entry shows what the digits give) and nothing else — level on points, so all of them go to the tiebreak.
+ */
+function savedGame(count: number): object {
+  const teams = firstTeams(count, String, () => 0);
+  const scores = { rf: Object.fromEntries(teams.map((team) => [team.id, 15])) };
+  return { v: 1, index: 0, step: 0, teams, nextTeam: count + 1, scores, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
+}
+
+/** Puts the quiz and a saved game of `count` teams in place and plays it: the title on the stage. */
+async function playSaved(page: Page, count: number): Promise<void> {
+  await page.goto("./#/quiz");
+  await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
+  await putInLibrary(page, [QUIZ]);
+  await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(savedGame(count)) });
+  await page.reload();
+  await root(page).locator(".quiz-card button").first().click();
+  await root(page).locator("[data-play-quiz]").click();
+  await expect(shown(page)).toHaveAttribute("data-view", "title");
+}
+
+/**
+ * Waits for the player's entrances to end and for two frames: rows are measured where they stay, after the column heads
+ * have measured them (views/score-heads.ts, on the frame the table is laid out).
+ */
+async function settle(page: Page): Promise<void> {
+  await page.waitForFunction(() => document.getAnimations().every((animation) => !(animation instanceof CSSAnimation && animation.animationName.startsWith("qp-")) || animation.playState === "finished"));
+  await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve); }); }));
+}
+
+/** The rounds' score entry screens in the game's order; the tiebreak's answer comes after the last board. */
+const ENTRY_SCREENS = /^(score|tally)$/;
+const KIND_OF_ENTRY = ["standard", "pyramid", "safe", "laugh", "task", "tiebreak"] as const;
+
+/** Jumps by the menu to the `nth` screen whose id matches `screen` (`-1` = the last one); a long game folds the other rounds' tiles. */
+async function jumpTo(page: Page, screen: RegExp, nth: number): Promise<void> {
+  await page.keyboard.press("KeyM");
+  const items = menu(page).locator("[data-jump-screen]");
+  const screens = await items.evaluateAll((all) => all.map((item) => item.getAttribute("data-jump-screen") ?? ""));
+  const indexes = screens.flatMap((id, index) => (screen.test(id) ? [index] : []));
+  await items.nth(indexes.at(nth) ?? -1).dispatchEvent("click");
+}
+
+/**
+ * Opens the score entry of round kind `nth` ({@link KIND_OF_ENTRY}) on `audience` (the stage the room sees): a round's
+ * points by the menu (an upright or a small stage shows the answers first: Next shows the points); the tiebreak's answer
+ * after the last board — every team is level on 0, so all of them shoot.
+ */
+async function openEntry(page: Page, nth: number, audience: Page = page): Promise<void> {
+  if (KIND_OF_ENTRY[nth] === "tiebreak") {
+    await jumpTo(page, /^board$/, -1);
+    await expect(shown(audience)).toHaveAttribute("data-view", "board");
+    // The shootout's opening, its question, then its answer with a row per team.
+    for (const view of ["shootout", "slide-view", "shootout-answer"]) {
+      await page.keyboard.press("Space");
+      await expect(shown(audience)).toHaveAttribute("data-view", view);
+    }
+  } else {
+    await jumpTo(page, ENTRY_SCREENS, nth);
+    await expect(shown(audience)).toHaveAttribute("data-view", ENTRY_SCREENS);
+    if (audience === page && !(await shown(page).locator('[data-focus="score:t1:more"]').isVisible())) await page.keyboard.press("Space");
+  }
+  await settle(page);
+}
+
+/**
+ * What is wrong with the score entry inside `scope` (the stage's view or the host panel), as lines: every team row
+ * (`[data-score-row]`, the tiebreak's `.qp-shoot-row`) needs its name whole and wider than 0, inside its row and beside
+ * (not over) its controls, not clipped by a box around it and inside the window — or inside a list that scrolls to it;
+ * every column head's "This round" stands over the round's controls and its "Total" ends where the totals end.
+ */
+const problems = (scope: Locator): Promise<string[]> => scope.evaluate((view) => {
+  const out: string[] = [];
+  const box = (element: Element): DOMRect => element.getBoundingClientRect();
+  const inside = (inner: DOMRect, outer: DOMRect, axis: "x" | "y"): boolean => (axis === "x" ? inner.left >= outer.left - 1 && inner.right <= outer.right + 1 : inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1);
+  const at = (rect: DOMRect): string => `${String(Math.round(rect.left))},${String(Math.round(rect.top))} ${String(Math.round(rect.width))}×${String(Math.round(rect.height))}`;
+  const overlaps = (a: DOMRect, b: DOMRect): boolean => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  /**
+   * Whether a box can be seen: no clipping box hides it, and the window holds it — or a list that scrolls does (then
+   * only that list's own content is checked down the page: scrolling it brings the box into view).
+   */
+  const reachable = (element: HTMLElement): string => {
+    const rect = box(element);
+    let scrolls = false;
+    for (let parent = element.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      const scrollY = /auto|scroll/.test(style.overflowY) && parent.scrollHeight > parent.clientHeight;
+      if (style.overflowX !== "visible" && !inside(rect, box(parent), "x")) return `clipped across by .${parent.className}`;
+      if (!scrolls && style.overflowY !== "visible" && !scrollY && !inside(rect, box(parent), "y")) return `clipped down by .${parent.className}`;
+      if (scrollY) scrolls = true;
+    }
+    if (!inside(rect, new DOMRect(0, 0, innerWidth, innerHeight), "x")) return "out of the window across";
+    return scrolls || inside(rect, new DOMRect(0, 0, innerWidth, innerHeight), "y") ? "" : "out of the window down, no list scrolls";
+  };
+  const rows = [...view.querySelectorAll<HTMLElement>("[data-score-row], .qp-shoot-row")];
+  for (const row of rows) {
+    const name = row.querySelector<HTMLElement>(".qp-score-name, .qp-shoot-name");
+    const controls = row.querySelector<HTMLElement>(".qp-stepper, .qp-score-value, .qp-shoot-entry");
+    const label = name?.textContent.trim() ?? "?";
+    if (!name || !controls) { out.push(`${label}: no name or no controls`); continue; }
+    const head = row.querySelector(".qp-head");
+    if (row.matches("[data-score-row]") && (!head || box(head).width < 1)) out.push(`${label}: no hero head`);
+    if (name.clientWidth < 1 || box(name).height < 1) out.push(`${label}: name ${String(name.clientWidth)} px wide`);
+    else if (name.scrollWidth > name.clientWidth + 1) out.push(`${label}: name cut (${String(name.scrollWidth)} > ${String(name.clientWidth)})`);
+    if (!inside(box(name), box(row), "x") || !inside(box(name), box(row), "y")) out.push(`${label}: name (${at(box(name))}) outside its row (${at(box(row))})`);
+    if (!inside(box(controls), box(row), "x") || !inside(box(controls), box(row), "y")) out.push(`${label}: controls (${at(box(controls))}) outside the row (${at(box(row))})`);
+    if (overlaps(box(name), box(controls))) out.push(`${label}: name (${at(box(name))}) under the controls (${at(box(controls))})`);
+    const where = reachable(name) || reachable(controls);
+    if (where !== "") out.push(`${label}: ${where}`);
+  }
+  // Each column of teams has its heads above it; the heads' words stand over their columns.
+  const heads = [...view.querySelectorAll<HTMLElement>(".qp-score-head")].filter((head) => head.checkVisibility());
+  for (const row of rows.filter((one) => one.matches("[data-score-row]"))) {
+    const rowBox = box(row);
+    const head = heads.find((one) => box(one).left < rowBox.right && rowBox.left < box(one).right && box(one).bottom <= rowBox.top + 1);
+    const label = row.querySelector(".qp-score-name")?.textContent.trim() ?? "?";
+    if (!head) { out.push(`${label}: no column head above its column`); continue; }
+    const [roundWord, totalWord] = [...head.children].filter((word) => word.textContent.trim() !== "").map((word) => box(word));
+    const entry = row.querySelector(".qp-stepper, .qp-score-value");
+    const total = row.querySelector(".qp-score-total");
+    if (!roundWord || !totalWord || !entry || !total) { out.push(`${label}: head or cells missing`); continue; }
+    const middle = (roundWord.left + roundWord.right) / 2;
+    if (middle < box(entry).left - 2 || middle > box(entry).right + 2) out.push(`${label}: "This round" (${String(Math.round(middle))}) not over its controls (${String(Math.round(box(entry).left))}–${String(Math.round(box(entry).right))})`);
+    if (Math.abs(totalWord.right - box(total).right) > 8) out.push(`${label}: "Total" ends at ${String(Math.round(totalWord.right))}, the total at ${String(Math.round(box(total).right))}`);
+  }
+  return out;
+});
+
+/** Expects `count` rows inside `scope`, nothing wrong with them. */
+async function expectEntry(scope: Locator, count: number, where: string): Promise<void> {
+  await expect(scope.locator("[data-score-row], .qp-shoot-row"), where).toHaveCount(count);
+  expect.soft(await problems(scope), where).toEqual([]);
+}
+
+const SIZES = [[1000, 474], [1280, 720], [1920, 1080], [390, 844], [844, 390]] as const;
+const COUNTS = [2, 4, 7, 8, 12] as const;
+
+for (const [width, height] of SIZES) {
+  test.describe(`${String(width)} × ${String(height)}`, () => {
+    test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the check sets its own window sizes: the Chromium project runs it");
+    test.use({ viewport: { width, height }, reducedMotion: "reduce" });
+
+    for (const count of COUNTS) {
+      test(`${String(count)} teams: every round kind's score entry names every team beside its controls, under its column heads`, async ({ page }) => {
+        test.slow();
+        await playSaved(page, count);
+        for (const [nth, kind] of KIND_OF_ENTRY.entries()) {
+          await openEntry(page, nth);
+          await expectEntry(shown(page), count, `${kind} on the stage`);
+        }
+      });
+    }
+  });
+}
+
+for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
+  test.describe(`presenter mode ${String(width)} × ${String(height)}`, () => {
+    test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the check sets its own window sizes: the Chromium project runs it");
+    test.use({ viewport: { width, height }, reducedMotion: "reduce" });
+
+    for (const count of [2, 8, 12] as const) {
+      test(`${String(count)} teams: the host panel's score entry of every round kind names every team beside its controls`, async ({ page, context }) => {
+        test.slow();
+        await playSaved(page, count);
+        const opened = context.waitForEvent("page");
+        await page.keyboard.press("KeyM");
+        await menu(page).locator('[data-menu="audience"]').click();
+        const audience = await opened;
+        const controls = page.locator("[data-panel] .qp-host-controls");
+        for (const [nth, kind] of KIND_OF_ENTRY.entries()) {
+          await openEntry(page, nth, audience);
+          await expectEntry(controls, count, `${kind} in the host panel`);
+        }
+        await audience.close();
+      });
+    }
+  });
+}

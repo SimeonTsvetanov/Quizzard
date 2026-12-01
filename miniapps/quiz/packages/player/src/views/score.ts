@@ -6,6 +6,7 @@ import { pointsText } from "../render/slide.ts";
 import type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "./context.ts";
 import { heroHead, hopHead } from "./heroes.ts";
 import { fitName } from "./name-fit.ts";
+import { scoreHeads } from "./score-heads.ts";
 import { heading, kicker, roundLine, shareRows, stepper, teamDigest, viewRoot, type Stepper } from "./parts.ts";
 import { answerList, breakRow, fitRecap } from "./recap.ts";
 import { type EntryWords, roundStages } from "./special.ts";
@@ -72,14 +73,14 @@ function scoreRow({ env, state, isLive }: ViewContext, round: Round, team: Team,
   return { element, sync };
 }
 
-/** The table of teams with its column heads. */
+/** The table of teams with its column heads (one over each column of teams: views/score-heads.ts). */
 function scoreTable(context: ViewContext, isEditable: boolean): DrawnView {
   const { env, state, round } = context;
   if (!round) return { element: h("div") };
   const rows = state.teams.map((team, index) => scoreRow(context, round, team, index, isEditable));
-  const head = h("div", { class: "qp-score-head", "aria-hidden": "true" }, h("span", {}, ""), h("span", {}, env.t("score.round")), h("span", {}, env.t("score.total")));
   const list = h("ol", { class: "qp-score-rows" }, ...rows.map((row) => row.element));
-  const element = h("div", { class: "qp-score-table", ...(isEditable ? { "data-editable": "" } : {}) }, head, list);
+  const heads = scoreHeads(list, { round: env.t("score.round"), total: env.t("score.total") });
+  const element = h("div", { class: "qp-score-table", ...(isEditable ? { "data-editable": "" } : {}) }, heads, list);
   shareRows(element, rows.length, SPLIT_ABOVE);
   return { element, sync: (next) => { for (const row of rows) row.sync(next); } };
 }

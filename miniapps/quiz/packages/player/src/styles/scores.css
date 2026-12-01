@@ -264,7 +264,7 @@
 /* A low screen (a phone on its side): a row is as high as a finger needs plus a line for the name —
    the name and the total on top, the stepper under them. */
 [data-compact][data-shape="wide"] .qp-score-table[data-editable] {
-  --qp-need: calc(var(--qp-touch, 0px) + 56px);
+  --qp-need: calc(var(--qp-touch, 0px) + 64px);
 
   & .qp-score-row {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -278,15 +278,22 @@
 
   & .qp-score-name {
     grid-area: 1 / 1;
+    line-height: 1.2;
   }
 
   & .qp-score-total {
     grid-area: 1 / 2;
   }
 
-  & .qp-stepper {
+  & .qp-score-entry {
     grid-area: 2 / 1 / auto / -1;
-    justify-content: center;
+    gap: 14px;
+  }
+
+  /* The stepper's line has room: what a Safe's digits give stands beside it. */
+  & .qp-score-gives {
+    position: static;
+    font-size: 0.5em;
   }
 }
 
@@ -301,13 +308,14 @@
 }
 
 /* Seven teams and more on a wide stage: two columns of teams need the width, and their names most of it (TB-11:
-   "Big Quizzard (12)" whole beside its stepper); the answers beside them are fitted to what is left. */
-:not([data-one-part]) > .qp-canvas .qp-score-body:has(.qp-score-table[data-split]) {
+   "Big Quizzard (12)" whole beside its stepper); the answers beside them are fitted to what is left. Only where the
+   answers stand beside the table: a round without answers (`data-tally`) has the table alone in one column — given
+   the answers' narrow column it drew every name 0 px wide (hotfix 0.43.1, DECISIONS 2026-12-01). */
+:not([data-one-part]) > .qp-canvas .qp-score:not([data-tally]) .qp-score-body:has(.qp-score-table[data-split]) {
   grid-template-columns: minmax(0, 0.5fr) minmax(0, 1.8fr);
   gap: 22px 28px;
 }
 
-.qp-score-head,
 .qp-score-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto 110px;
@@ -322,30 +330,44 @@
   }
 }
 
-/* Which number is which: the round's points in gold, the total in white. */
+/* Which number is which: the round's points in gold, the total in white. One head over each column of teams, as many
+   columns as the rows stand in (`--qp-columns`, the rows' own gap between them); its words stand where the first row's
+   controls are (`--qp-round-at`, `--qp-total-at`: views/score-heads.ts). */
+.qp-score-heads {
+  display: grid;
+  grid-template-columns: repeat(var(--qp-columns, 1), minmax(0, 1fr));
+  gap: 0 20px;
+}
+
 .qp-score-head {
-  justify-content: end;
+  position: relative;
+  min-height: 1.3em;
   color: var(--qp-dim);
   font-size: 24px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
 
-  & span:nth-child(2) {
+  & > span {
+    position: absolute;
+    inset-block-start: 0;
+  }
+
+  & .qp-score-head-round {
+    inset-inline-start: var(--qp-round-at, auto);
+    inset-inline-end: auto;
     color: var(--qp-gold);
-    text-align: center;
   }
 
-  & span:last-child {
+  & .qp-score-head-total {
+    inset-inline-end: var(--qp-total-at, 0px);
     color: var(--qp-ink);
-    text-align: end;
   }
 
-  /* More than one column of teams: the two words become a line of their own. */
-  [data-shape="wide"] & {
-    display: flex;
-    gap: 28px;
-    padding-inline: 8px;
+  /* Two columns of teams: narrower rows, smaller words. */
+  [data-split] & {
+    font-size: 20px;
   }
 }
 
@@ -569,5 +591,10 @@
   & > .qp-score-table {
     grid-area: 1 / 1;
     width: min(100%, 900px);
+  }
+
+  /* Two columns of teams: the whole width, so the names keep theirs. */
+  & > .qp-score-table[data-split] {
+    width: 100%;
   }
 }
