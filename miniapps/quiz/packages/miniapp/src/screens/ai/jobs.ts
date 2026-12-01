@@ -3,18 +3,18 @@
 // choices and the quiz as it is, and takes the assistant's answer: read (core draft/), checked, its pictures
 // fetched (ai/pictures.ts) — then the quiz is made or changed, with Undo, or what must be fixed is listed.
 // A job whose window was closed, or whose quiz or round is gone meanwhile, changes nothing.
-import { type MediaEntry, type Question, type Quiz, type Round, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
+import { MAX_QUESTIONS_PER_ROUND, MAX_ROUNDS, type MediaEntry, type Question, type Quiz, type Round, insertRound, playedRounds, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
 import { type QuizWishes, addQuestionsPrompt, addRoundsPrompt, fromDraft, newQuizPrompt, questionsFromDraft, roundsFromDraft } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
+import { quizWords } from "../../i18n/translate.ts";
 import { offerUndo } from "../common.ts";
 import { wishForm } from "./form.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
-import { askedFrom, draftOptions, freeName, keepFiles, pasted, pictureShortfall, pictures, withFetched, withRules } from "./take.ts";
+import { askedFrom, draftOptions, freeName, keepFiles, pasted, pictureShortfall, pictures, tiebreakShortfall, withFetched, withRules, withTiebreakName, withTiebreakTopUp } from "./take.ts";
 import type { AiJob, AiWindow } from "./window.ts";
 
-/** Most rounds in a quiz and questions in a round (core model limits). */
-const MAX_ROUNDS = 20;
-const MAX_QUESTIONS = 50;
+/** Most questions in a round (core model limit). */
+const MAX_QUESTIONS = MAX_QUESTIONS_PER_ROUND;
 
 /** The refusal of a form that asks for nothing. */
 function nothingChosen(app: App, wishes: QuizWishes): string | null {
@@ -40,6 +40,17 @@ async function storeNew(app: App, window: AiWindow, quiz: Quiz, entries: readonl
 }
 
 /**
+ * A new quiz's rounds in the language it is played in: special rounds with their rules, the tiebreak named
+ * there — and, when the person took the answer as it is although its tiebreak questions were short, topped
+ * up to 5 with empty ones.
+ */
+async function quizRounds(app: App, quiz: Quiz, language: string, isTopUp: boolean): Promise<Round[]> {
+  const name = (await quizWords(language, app.lang)).words("tiebreak.name");
+  const made = isTopUp ? withTiebreakTopUp(quiz, name, app.env) : quiz;
+  return withTiebreakName(await withRules(app, made.rounds, language), name, app.env.registries);
+}
+
+/**
  * "Make a quiz with AI".
  * @param app - the mounted creator
  * @param say - the window's status line
@@ -49,9 +60,11 @@ export function newQuizJob(app: App, say: AiWindow["say"], previous?: Asked): Ai
   const { t } = app;
   const form = wishForm(app, "quiz", app.lang === "bg" ? "bg" : "en", { rounds: 10, questions: MAX_QUESTIONS }, say);
   // The choices the instructions went out with, once they did: their language wins over the answer's, and their
-  // pictures are counted. "As it is" takes an answer with too few pictures all the same.
+  // pictures and tiebreak questions are counted. "As it is" takes an answer short of either all the same (each
+  // its own: the pictures are asked about first, then the tiebreak).
   let asked: Asked | undefined = previous;
   let isAsIs = false;
+  let isTiebreakAsIs = false;
   return {
     title: t("ai.open"),
     intro: t("ai.intro"),
@@ -59,7 +72,7 @@ export function newQuizJob(app: App, say: AiWindow["say"], previous?: Asked): Ai
     form,
     prompt: () => {
       const wishes = form.wishes();
-      asked = askedFrom(wishes);
+      asked = askedFrom(wishes, true);
       return newQuizPrompt(wishes);
     },
     refusal: () => nothingChosen(app, form.wishes()),
@@ -78,6 +91,11 @@ export function newQuizJob(app: App, say: AiWindow["say"], previous?: Asked): Ai
         window.showProblems([short], () => { isAsIs = true; });
         return;
       }
+      const fewTiebreak = isTiebreakAsIs ? undefined : tiebreakShortfall(asked, result.quiz, app.env.registries);
+      if (fewTiebreak) {
+        window.showProblems([fewTiebreak], () => { isTiebreakAsIs = true; });
+        return;
+      }
       const fetched = await pictures(app, window, result.pictures, 0);
       if (!fetched) return;
       if (fetched.issues.length > 0) {
@@ -87,7 +105,7 @@ export function newQuizJob(app: App, say: AiWindow["say"], previous?: Asked): Ai
       // The language the instructions asked for wins over what the assistant wrote; an answer pasted without
       // them (shared, or from elsewhere) keeps its own.
       const language = asked?.language ?? result.quiz.language;
-      const rounds = await withRules(app, result.quiz.rounds, language);
+      const rounds = await quizRounds(app, result.quiz, language, isTiebreakAsIs);
       await storeNew(app, window, { ...result.quiz, language, rounds, name: freeName(app, result.quiz.name) }, fetched.entries, fetched.files, result.issues.length);
     },
   };
@@ -103,7 +121,7 @@ function stillOpen(app: App, window: AiWindow, quizId: string, roundId?: string)
 }
 
 /**
- * "Write rounds with AI": new rounds after the quiz's own, with Undo.
+ * "Write rounds with AI": new rounds after the quiz's played rounds (above its tiebreak), with Undo.
  * @param app - the mounted creator
  * @param quiz - the open quiz
  * @param say - the window's status line
@@ -112,7 +130,8 @@ function stillOpen(app: App, window: AiWindow, quizId: string, roundId?: string)
 export function addRoundsJob(app: App, quiz: Quiz, say: AiWindow["say"], previous?: Asked): AiJob {
   const { t } = app;
   const language = quiz.language === "bg" ? "bg" : "en";
-  const room = (): number => MAX_ROUNDS - (app.current?.quiz ?? quiz).rounds.length;
+  // Room counts the played rounds: the tiebreak is never one of the 20.
+  const room = (): number => MAX_ROUNDS - playedRounds(app.current?.quiz ?? quiz, app.env.registries.rounds).length;
   const form = wishForm(app, "rounds", language, { rounds: room(), questions: MAX_QUESTIONS }, say);
   let asked: Asked | undefined = previous;
   let isAsIs = false;
@@ -159,7 +178,8 @@ export function addRoundsJob(app: App, quiz: Quiz, say: AiWindow["say"], previou
       await keepFiles(app, quiz.id, fetched.files);
       const latest = stillOpen(app, window, quiz.id);
       if (!latest) return;
-      app.change({ ...latest.quiz, rounds: [...latest.quiz.rounds, ...added] }, withFetched(latest.media, fetched, withMedia));
+      const inserted = added.reduce((made, round) => insertRound(made, round, app.env.registries), latest.quiz);
+      app.change(inserted, withFetched(latest.media, fetched, withMedia));
       await window.close();
       const ids = new Set(added.map((round) => round.id));
       app.draw(`[data-focus="round:${added[0]?.id ?? ""}"]`);

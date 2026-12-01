@@ -102,6 +102,8 @@ export interface Asked {
   readonly pictures: boolean;
   readonly rounds: number;
   readonly perRound: number;
+  /** The whole quiz's instructions asked for the tiebreak questions (since 0.43.0; older kept jobs have none). */
+  readonly tiebreak?: true;
 }
 
 /** The job a prompt was last given for: its kind, the quiz and round it was about, and what it asked. */
@@ -120,7 +122,7 @@ function askedOf(value: unknown): Asked | undefined {
   const rounds = count(raw["rounds"]);
   const perRound = count(raw["perRound"]);
   if ((raw["language"] !== "en" && raw["language"] !== "bg") || typeof raw["pictures"] !== "boolean" || rounds === undefined || perRound === undefined) return undefined;
-  return { language: raw["language"], pictures: raw["pictures"], rounds, perRound };
+  return { language: raw["language"], pictures: raw["pictures"], rounds, perRound, ...(raw["tiebreak"] === true ? { tiebreak: true } : {}) };
 }
 
 /** The job a prompt was last given for; a new quiz when none is known. */

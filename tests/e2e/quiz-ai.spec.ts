@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { PICTURES, axe, openQuiz, pubNight, root, screen, stored } from "./support/quiz-ux.ts";
+import { DRAFT_EXAMPLE } from "../../miniapps/quiz/packages/core/src/draft/example.ts";
+import { PICTURES, type SeedFile, type SeedRound, axe, openQuiz, openQuizAgain, pubNight, root, screen, stored } from "./support/quiz-ux.ts";
 
 // The AI windows (DECISIONS 2026-11-28): the person's own assistant writes, the creator reads what is
 // pasted — with the sentences and the fence an assistant puts around it — and makes a quiz, adds rounds
@@ -21,6 +22,27 @@ const DRAFT = {
     { type: "laugh", name: "Разсмей водещия", first: 4, second: 2 },
   ],
 };
+
+/** Five tiebreak questions: what a whole quiz's instructions ask for since 0.43.0 (TIEBREAK-PLAN §3). */
+const TIEBREAK = [
+  { q: "Колко клавиша има пианото?", number: 88 },
+  { q: "В коя година падна Берлинската стена?", number: 1989 },
+  { q: "Колко кости има тялото на възрастен човек?", number: 206 },
+  { q: "Колко метра е висок Еверест?", number: 8848.86, unit: "m" },
+  { q: "В коя година е изпратен първият имейл?", number: 1971 },
+];
+/** An answer to instructions copied from the window: the draft with its tiebreak questions. */
+const ASKED_DRAFT = { ...DRAFT, tiebreak: TIEBREAK };
+
+/** A tiebreak round of one question, as the creator stores it. */
+const TIEBREAK_ROUND: SeedRound = { id: "t1", kind: "tiebreak", name: "Tiebreak", defaults: { seconds: 30, points: { value: 1 }, questionKind: "text", answerType: "open" }, questions: [{ id: "tq1", kind: "text", prompt: "How many keys has a piano?", answer: { type: "number", value: 88 } }] };
+
+/** "Pub night" with `extra` more played rounds and the tiebreak last. */
+function withTiebreak(extra = 0): SeedFile {
+  const base = pubNight();
+  const more = Array.from({ length: extra }, (_unused, index): SeedRound => ({ ...TIEBREAK_ROUND, id: `x${String(index)}`, kind: "standard", name: `Extra ${String(index + 1)}`, questions: [{ id: `xq${String(index)}`, kind: "text", prompt: "?", answer: { type: "open", text: "!" } }] }));
+  return { ...base, quiz: { ...base.quiz, rounds: [...base.quiz.rounds, ...more, TIEBREAK_ROUND] } };
+}
 
 /** The stored quiz files, with their media lists. */
 const files = (page: Page): Promise<{ quiz: { id: string; name: string; language: string; rounds: { id: string; name: string; kind: string; rules?: string; questions: { id: string; kind: string; prompt: string; media?: { id: string }; answerMedia?: { id: string } }[] }[] }; media: { id: string; credit?: string; type: string }[] }[]> =>
@@ -125,7 +147,7 @@ test.describe("AI windows", () => {
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Language of the questions: Bulgarian ("bg")');
-    await field(page).fill(fence({ ...DRAFT, name: "Asked in Bulgarian", language: "en" }));
+    await field(page).fill(fence({ ...ASKED_DRAFT, name: "Asked in Bulgarian", language: "en" }));
     await make(page).click();
     await expect(screen(page, "quiz")).toBeVisible();
     expect((await files(page)).find((one) => one.quiz.name === "Asked in Bulgarian")?.quiz.language).toBe("bg");
@@ -222,7 +244,7 @@ test.describe("AI windows", () => {
     await expect(dialog(page).locator("[data-ai-pictures]")).toBeChecked();
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
-    await field(page).fill(fence({ ...DRAFT, name: "No pictures" }));
+    await field(page).fill(fence({ ...ASKED_DRAFT, name: "No pictures" }));
     await make(page).click();
     const problems = dialog(page).locator("[data-ai-problems]");
     await expect(problems.locator("li")).toHaveText([/^The person asked for pictures and the quiz has 0\. At least \d+ questions need one/]);
@@ -419,7 +441,7 @@ test.describe("AI windows", () => {
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
     await page.keyboard.press("Escape");
-    await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence({ ...DRAFT, name: "Shared in Bulgarian", language: "en" }));
+    await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence({ ...ASKED_DRAFT, name: "Shared in Bulgarian", language: "en" }));
     await page.goto("#/quiz?shared=1");
     await expect(field(page)).toHaveValue(/Shared in Bulgarian/);
     await make(page).click();
@@ -444,5 +466,98 @@ test.describe("AI windows", () => {
     });
     expect(new URL(landed).pathname).toMatch(/\/Quizzard\/(?:index\.html)?$/);
     expect(await page.evaluate(async () => (await (await caches.open("quizzard-shared")).match("shared-text"))?.text())).toBe("Quiz\n\n{ \"name\": \"Shared\", \"rounds\": [] }");
+  });
+  test("TB5-1: the example answer to a whole quiz's instructions makes its five tiebreak questions, last and apart", async ({ page }) => {
+    await openNew(page);
+    await noPictures(page);
+    await onlyCopy(page);
+    await dialog(page).locator("[data-ai-copy]").click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("exactly 5 tiebreak questions");
+    await field(page).fill(fence(DRAFT_EXAMPLE));
+    await make(page).click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    const quiz = (await files(page)).find((one) => one.quiz.name === "Friday quiz")?.quiz;
+    expect(quiz?.rounds.map((round) => `${round.kind}:${String(round.questions.length)}`)).toEqual(["standard:5", "pyramid:4", "safe:5", "laugh:1", "tiebreak:5"]);
+    expect(quiz?.rounds.at(-1)?.name).toBe("Tiebreak");
+    await expect(root(page).locator("[data-tiebreak-card]")).toContainText("5 questions");
+    await expect(root(page).locator(".quiz-rounds .quiz-round-tile")).toHaveText(["1", "2", "3", "4"]);
+  });
+
+  test("TB5-2: too few tiebreak questions go back to the assistant, or the quiz is made as it is with empty ones that Play anyway lists", async ({ page }) => {
+    await openNew(page);
+    await noPictures(page);
+    await onlyCopy(page);
+    await dialog(page).locator("[data-ai-copy]").click();
+    await field(page).fill(fence({ ...DRAFT, name: "Three", language: "en", tiebreak: TIEBREAK.slice(0, 3) }));
+    await make(page).click();
+    const problems = dialog(page).locator("[data-ai-problems]");
+    await expect(problems.locator("li")).toHaveText(['The quiz needs exactly 5 tiebreak questions in "tiebreak", each with "q" and "number"; it has 3. (tiebreak)']);
+    await problems.locator("[data-ai-as-is]").click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    const tiebreak = (await files(page)).find((one) => one.quiz.name === "Three")?.quiz.rounds.at(-1);
+    expect(tiebreak?.kind).toBe("tiebreak");
+    expect(tiebreak?.questions.map((question) => question.prompt !== "")).toEqual([true, true, true, false, false]);
+    await expect(root(page).locator("[data-tiebreak-card]")).toContainText("2 not finished");
+    await root(page).locator("[data-play-quiz]").click();
+    await expect(page.locator("[data-unfinished-item]")).toHaveText([/Tiebreak · question 4/, /Tiebreak · question 5/]);
+  });
+
+  test("TB5-3: an answer pasted without the instructions needs no tiebreak questions; the quiz is made as before", async ({ page }) => {
+    await openNew(page);
+    await field(page).fill(fence({ ...DRAFT, name: "Old answer" }));
+    await make(page).click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    expect((await files(page)).find((one) => one.quiz.name === "Old answer")?.quiz.rounds.map((round) => round.kind)).toEqual(["standard", "safe", "laugh"]);
+    await expect(root(page).locator("[data-tiebreak] [data-add-tiebreak]")).toBeVisible();
+  });
+
+  test("TB5-4: a Bulgarian quiz asked from the English creator names its tiebreak in Bulgarian", async ({ page }) => {
+    await openNew(page);
+    await dialog(page).locator("[data-ai-language]").selectOption("bg");
+    await noPictures(page);
+    await onlyCopy(page);
+    await dialog(page).locator("[data-ai-copy]").click();
+    await field(page).fill(fence({ ...DRAFT_EXAMPLE, name: "Петък", language: "en" }));
+    await make(page).click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    const quiz = (await files(page)).find((one) => one.quiz.name === "Петък")?.quiz;
+    expect(quiz?.language).toBe("bg");
+    expect(quiz?.rounds.at(-1)?.name).toBe("Дузпи");
+    await expect(root(page).locator("[data-tiebreak-card]")).toContainText("Дузпи");
+  });
+
+  test("TB5-5: rounds added with AI go above the tiebreak, and the room counts the played rounds only", async ({ page }) => {
+    await openQuiz(page, withTiebreak());
+    await root(page).locator("[data-ai-open-rounds]").click();
+    await noPictures(page);
+    await field(page).fill(fence([{ name: "Extra", questions: [{ q: "New?", a: "yes" }] }]));
+    await make(page).click();
+    await expect(dialog(page)).toBeHidden();
+    const names = async (): Promise<string[]> => ((await stored(page))[0]?.quiz.rounds ?? []).map((round) => round.name);
+    await expect.poll(names).toEqual(["History", "Music", "Extra", "Tiebreak"]);
+    await page.locator("[data-toasts]").getByRole("button", { name: "Undo" }).click();
+    await expect.poll(names).toEqual(["History", "Music", "Tiebreak"]);
+    // 18 played rounds and the tiebreak: two more fit (the tiebreak is not one of the 20).
+    await page.keyboard.press("Escape");
+    await openQuizAgain(page, withTiebreak(16));
+    await root(page).locator("[data-ai-open-rounds]").click();
+    await expect(dialog(page).locator("[data-ai-rounds] option")).toHaveText(["0", "1", "2"]);
+  });
+
+  test("TB5-6: a shared answer short of tiebreak questions gets the same check, and as it is tops them up to five", async ({ page }) => {
+    await openNew(page);
+    await noPictures(page);
+    await onlyCopy(page);
+    await dialog(page).locator("[data-ai-copy]").click();
+    await page.keyboard.press("Escape");
+    await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence({ ...DRAFT, name: "Shared short", tiebreak: TIEBREAK.slice(0, 1) }));
+    await page.goto("#/quiz?shared=1");
+    await expect(field(page)).toHaveValue(/Shared short/);
+    await make(page).click();
+    await expect(dialog(page).locator("[data-ai-problems] li")).toHaveText([/it has 1\./]);
+    await dialog(page).locator("[data-ai-as-is]").click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    const tiebreak = (await files(page)).find((one) => one.quiz.name === "Shared short")?.quiz.rounds.at(-1);
+    expect([tiebreak?.kind, tiebreak?.name, tiebreak?.questions.length]).toEqual(["tiebreak", "Tiebreak", 5]);
   });
 });

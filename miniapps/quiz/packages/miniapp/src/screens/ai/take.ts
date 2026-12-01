@@ -1,7 +1,8 @@
 // What the AI jobs (ai/jobs.ts, ai/check.ts) share when they take an assistant's answer: reading the pasted
 // text, fetching the pictures it names, the rules text of special rounds, a free quiz name, and keeping the
-// fetched files. A job that is stopped (its window closed) changes nothing.
-import type { MediaEntry, Round } from "@simeonts/quizzard-quiz-core";
+// fetched files, and the tiebreak questions a whole quiz must bring. A job that is stopped (its window
+// closed) changes nothing.
+import { type Env, type MediaEntry, type Quiz, ROUND_NAME_MAX, type Registries, type Round, TIEBREAK_AI, addQuestion, addTiebreak, cut, isApart, shootoutQuestions, tiebreakOf } from "@simeonts/quizzard-quiz-core";
 import { type DraftIssue, type PendingPicture, picturesNeeded, readPasted } from "@simeonts/quizzard-quiz-core/draft";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import type { App } from "../../app/state.ts";
@@ -93,9 +94,51 @@ export function pictureShortfall(asked: Asked | undefined, target: "quiz" | "rou
 }
 
 /**
- * What a job's instructions ask, to be kept: its language and pictures.
- * @param wishes - the choices the prompt is made from
+ * Too few tiebreak questions for what the whole quiz's instructions asked (exactly 5, TIEBREAK-PLAN §3.4): the
+ * issue that says so, for the assistant — or nothing when they were not asked (an answer pasted without the
+ * instructions, or kept from an older job) or the quiz has 5 or more that can be played.
+ * @param asked - what the instructions asked
+ * @param quiz - the quiz the answer makes
+ * @param registries - which round kinds stand apart
  */
-export function askedFrom(wishes: { readonly language: "en" | "bg"; readonly pictures: boolean; readonly rounds: number; readonly perRound: number }): Asked {
-  return { language: wishes.language, pictures: wishes.pictures, rounds: wishes.rounds, perRound: wishes.perRound };
+export function tiebreakShortfall(asked: Asked | undefined, quiz: Quiz, registries: Registries): DraftIssue | undefined {
+  if (asked?.tiebreak !== true) return undefined;
+  const round = tiebreakOf(quiz, registries.rounds);
+  const found = round ? shootoutQuestions(round).length : 0;
+  return found < TIEBREAK_AI ? { level: "error", path: "tiebreak", code: "tiebreak-missing", values: { expected: TIEBREAK_AI, found } } : undefined;
+}
+
+/**
+ * The quiz taken as it is although its tiebreak questions are short: the tiebreak — made when none came — is
+ * topped up with empty Number questions to 5, so "Play anyway" lists what the author still has to write.
+ * @param quiz - the quiz the answer makes
+ * @param name - the tiebreak's name, in the quiz's language
+ * @param env - gives the ids and the registries
+ */
+export function withTiebreakTopUp(quiz: Quiz, name: string, env: Env): Quiz {
+  let made = tiebreakOf(quiz, env.registries.rounds) ? quiz : addTiebreak(quiz, name, env);
+  const round = tiebreakOf(made, env.registries.rounds);
+  if (!round) return made;
+  for (let count = round.questions.length; count < TIEBREAK_AI; count += 1) made = addQuestion(made, round.id, {}, env);
+  return made;
+}
+
+/**
+ * The rounds with the tiebreak named in the quiz's language: the draft is read before that language is
+ * known (the instructions' language wins over the answer's), so the reader's name is replaced here.
+ * @param rounds - the quiz's rounds
+ * @param name - the tiebreak's name, in the quiz's language
+ * @param registries - which round kinds stand apart
+ */
+export function withTiebreakName(rounds: readonly Round[], name: string, registries: Registries): Round[] {
+  return rounds.map((round) => (isApart(round, registries.rounds) ? { ...round, name: cut(name, ROUND_NAME_MAX) } : round));
+}
+
+/**
+ * What a job's instructions ask, to be kept: its language, pictures and — for a whole quiz — the tiebreak.
+ * @param wishes - the choices the prompt is made from
+ * @param tiebreak - whether the prompt asks for the tiebreak questions (a whole quiz's does)
+ */
+export function askedFrom(wishes: { readonly language: "en" | "bg"; readonly pictures: boolean; readonly rounds: number; readonly perRound: number }, tiebreak = false): Asked {
+  return { language: wishes.language, pictures: wishes.pictures, rounds: wishes.rounds, perRound: wishes.perRound, ...(tiebreak ? { tiebreak: true } : {}) };
 }

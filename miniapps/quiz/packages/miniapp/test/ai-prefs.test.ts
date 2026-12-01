@@ -41,4 +41,11 @@ describe("what the AI windows remember", () => {
     expect(readLastJob(store)).toEqual({ kind: "questions", quizId: "q1", roundId: "r2" });
     expect(readLastJob(prefs({ "ai.lastJob": "x" }))).toEqual({ kind: "quiz" });
   });
+
+  it("keeps the tiebreak a job's instructions asked for only when it is exactly true (older jobs have none)", () => {
+    const asked = { language: "en", pictures: false, rounds: 2, perRound: 5 };
+    expect(readLastJob(prefs({ "ai.lastJob": { kind: "quiz", asked: { ...asked, tiebreak: true } } })).asked).toEqual({ ...asked, tiebreak: true });
+    expect(readLastJob(prefs({ "ai.lastJob": { kind: "quiz", asked: { ...asked, tiebreak: "yes" } } })).asked).toEqual(asked);
+    expect(readLastJob(prefs({ "ai.lastJob": { kind: "quiz", asked } })).asked).toEqual(asked);
+  });
 });
