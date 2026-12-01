@@ -40,6 +40,8 @@ export interface SlideInput {
   readonly roundPlace?: { readonly n: number; readonly total: number };
   /** A tiebreak question (TIEBREAK-PLAN §5.3): played for no points, so the points chip is left out. */
   readonly apart?: true;
+  /** What stands in the top line in place of the question's number and its round (the shootout's "Tiebreak · Question 2"). */
+  readonly title?: string;
   /** A special round's picture follows the game: shown with the question (the default) or with its answer. */
   readonly phase?: SlidePhase;
 }
@@ -107,15 +109,16 @@ function topLine(input: SlideInput): HTMLElement {
   const meta = h("span", { class: "quiz-slide-meta" }, ...(input.apart === true ? [] : [points]));
   const time = timePart(input);
   if (time !== null) meta.prepend(time);
+  // At the reveal the word "Answer" stands up here, next to the question's number — not between the
+  // question and its answer (Moni 2026-11-25).
+  const revealMark = input.reveal ? [h("span", { class: "quiz-slide-reveal-mark", "data-slide-reveal-mark": "" }, labels.answer)] : [];
+  if (input.title !== undefined) return h("div", { class: "quiz-slide-top" }, h("span", { class: "quiz-slide-round", "data-slide-title": "" }, input.title), ...revealMark, meta);
   // "3/10" and "Round 2/5 · History": the place first, out of how many right after it, quieter.
   const where = h("span", { class: "quiz-slide-round" });
   if (input.roundPlace) where.append(`${labels.round} `, countMark(input.roundPlace.n, input.roundPlace.total, labels.of(input.roundPlace.n, input.roundPlace.total)), " · ");
   where.append(round.name);
   const total = round.questions.length;
   const numberMark = h("span", { class: "quiz-slide-number", "data-slide-number": "" }, countMark(number, total, labels.of(number, total)));
-  // At the reveal the word "Answer" stands up here, next to the question's number — not between the
-  // question and its answer (Moni 2026-11-25).
-  const revealMark = input.reveal ? [h("span", { class: "quiz-slide-reveal-mark", "data-slide-reveal-mark": "" }, labels.answer)] : [];
   return h("div", { class: "quiz-slide-top" }, numberMark, ...revealMark, where, meta);
 }
 

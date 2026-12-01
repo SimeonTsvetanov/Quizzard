@@ -116,9 +116,9 @@ describe("the player template", () => {
     expect((await buildTemplate()).html).toBe(built.html);
   }, 60_000);
 
-  it("stays inside its budget: at most 80 KB gzip without the fonts and the heroes (SPEC AC11)", () => {
+  it("stays inside its budget: at most 84 KB gzip without the fonts and the heroes (SPEC AC11; 80 until the shootout, DECISIONS 2026-12-01)", () => {
     const withoutFonts = built.html.replace(/url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\)/g, "url()").replace(built.heroes.js, "").replace(built.heroes.css, "");
-    expect(gzipSync(withoutFonts).length / 1024).toBeLessThanOrEqual(80);
+    expect(gzipSync(withoutFonts).length / 1024).toBeLessThanOrEqual(84);
   });
 
   it("keeps the heroes inside their own budget: at most 48 KB gzip for their script and style (heroes PLAN §1.6, raised at H-13)", () => {

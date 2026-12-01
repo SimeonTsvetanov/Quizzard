@@ -1,0 +1,124 @@
+// @vitest-environment jsdom
+// The shootout's views (TIEBREAK-PLAN §5.3, TB-07): a question's own result shows only from its reveal on
+// (marks typed before it change nothing that shows, so a field keeps its caret), the tracker's dots, the
+// tie screen after the questions ran out, the slide's top line and the rounds' numbering without the tiebreak.
+import { describe, expect, it } from "vitest";
+import { createEnv } from "../src/env.ts";
+import type { GameAction, GameState, ShootMark } from "../src/game/state.ts";
+import { step } from "../src/game/step.ts";
+import { contextOf } from "../src/views/context.ts";
+import { roundLine } from "../src/views/parts.ts";
+import { shootDigest, shownOutcome } from "../src/views/shootout-parts.ts";
+import { screenNames, tiebreakFile, tiebreakGame, tiebreakQuestion } from "./helpers.ts";
+
+const TIEBREAK = [tiebreakQuestion(1, 1989), { ...tiebreakQuestion(2, 206), prompt: "" }, tiebreakQuestion(3, 88), tiebreakQuestion(4, null)];
+const play = (state: GameState, ...actions: GameAction[]): GameState => actions.reduce((game, action) => step(game, action), state);
+const env = createEnv({ file: tiebreakFile([1], TIEBREAK), dispatch: () => undefined });
+
+/** Teams t1 and t2 level on 5, t3 on 2; the game on the screen named (see `screenNames`). */
+function levelAt(name: string, points: readonly number[] = [5, 5, 2]): GameState {
+  const game = play(tiebreakGame([1], TIEBREAK, points.length), ...points.map((value, index): GameAction => ({ type: "setScore", roundId: "r1", teamId: `t${String(index + 1)}`, value })));
+  return step(game, { type: "jump", index: screenNames(game).indexOf(name) });
+}
+
+const marks = (state: GameState, questionId: string, given: Readonly<Record<string, ShootMark>>): GameState =>
+  play(state, ...Object.entries(given).map(([teamId, value]): GameAction => ({ type: "shootMark", questionId, teamId, value })));
+
+/** The stage view of the game's screen, as the host (with controls) or the room draws it. */
+function draw(state: GameState, canEdit = false): HTMLElement {
+  const context = contextOf(env, state, { canEdit, clock: null, isLive: true });
+  return (env.views.get(context.screen.screen)?.stage(context).element) ?? document.createElement("div");
+}
+
+describe("the answer screen", () => {
+  it("before the reveal: the numbers come in, but no scorer, no knock-out, no new dot and no result", () => {
+    const game = marks(levelAt("shootout-answer tb1"), "tb1", { t1: 1990, t2: false });
+    const view = draw(game);
+    expect([...view.querySelectorAll("[data-shoot-team]")].map((row) => row.getAttribute("data-shoot-team"))).toEqual(["t1", "t2"]);
+    expect(view.querySelector('[data-shoot-guess="t1"]')?.textContent).toBe("1,990");
+    expect(view.querySelector('[data-shoot-guess="t2"]')?.textContent).toBe("No answer");
+    expect(view.querySelectorAll("[data-scored], [data-out], [data-shoot-result], [data-shoot-answer]")).toHaveLength(0);
+    expect([...view.querySelectorAll('[data-track-team="t1"] .qp-shoot-dot')].map((dot) => dot.getAttribute("data-dot"))).toEqual(["todo", "todo", "todo"]);
+    expect(view.querySelector(".quiz-slide-round, .qp-kicker")?.textContent).toBe("Tiebreak · Question 1");
+  });
+
+  it("at the reveal: the answer, how far each number was, the scorer and the winner", () => {
+    const game = step(marks(levelAt("shootout-answer tb1"), "tb1", { t1: 1990, t2: 2000 }), { type: "reveal" });
+    const view = draw(game);
+    expect(view.querySelector("[data-shoot-answer]")?.textContent).toContain("1,989");
+    expect(view.querySelector('[data-shoot-team="t1"]')?.hasAttribute("data-scored")).toBe(true);
+    expect(view.querySelector('[data-shoot-team="t2"] .qp-shoot-verdict')?.textContent).toBe("11 off");
+    expect(view.querySelector("[data-shoot-result]")?.textContent).toBe("Team 1 win the tiebreak!");
+    expect(view.querySelector('[data-track-team="t1"]')?.hasAttribute("data-winner")).toBe(true);
+  });
+
+  it("a mark typed before the reveal keeps the view's structure; after it, it draws the result again", () => {
+    const before = levelAt("shootout-answer tb1");
+    expect(shootDigest(marks(before, "tb1", { t1: 1990 }))).toBe(shootDigest(before));
+    const revealed = step(before, { type: "reveal" });
+    expect(shootDigest(marks(revealed, "tb1", { t1: 1990 }))).not.toBe(shootDigest(revealed));
+  });
+
+  it("the host gets a field and “No answer” per team on a number, right and wrong otherwise; the room gets none", () => {
+    const host = draw(levelAt("shootout-answer tb1"), true);
+    expect(host.querySelectorAll("[data-shoot-field], [data-shoot-none]")).toHaveLength(4);
+    expect(host.querySelector("[data-shoot-skip]")).not.toBeNull();
+    expect(draw(levelAt("shootout-answer tb1")).querySelectorAll("input, button")).toHaveLength(0);
+    expect(draw(levelAt("shootout-answer tb4"), true).querySelectorAll("[data-shoot-right], [data-shoot-wrong]")).toHaveLength(4);
+  });
+
+  it("three teams: a team knocked out shows “Out” on the next question, without controls", () => {
+    const game = marks(levelAt("shootout-answer tb1", [5, 5, 5]), "tb1", { t1: 1990, t2: 1988, t3: 2000 });
+    const next = step(game, { type: "jump", index: screenNames(game).indexOf("shootout-answer tb3") });
+    expect(shownOutcome(next).alive).toEqual(["t1", "t2"]);
+    const view = draw(next, true);
+    expect(view.querySelector('[data-shoot-team="t3"]')?.hasAttribute("data-gone")).toBe(true);
+    expect(view.querySelector('[data-shoot-team="t3"]')?.textContent).toContain("Out");
+    expect(view.querySelectorAll('[data-shoot-team="t3"] input, [data-shoot-team="t3"] button')).toHaveLength(0);
+    expect(view.querySelector('[data-track-team="t3"]')?.hasAttribute("data-out")).toBe(true);
+  });
+});
+
+describe("the opening and the questions", () => {
+  it("the opening names the level teams and the rules; the knock-out rule only from three teams", () => {
+    expect(draw(levelAt("shootout tb")).textContent).toContain("2 teams are level on 5 points");
+    expect(draw(levelAt("shootout tb")).textContent).not.toContain("is out");
+    expect(draw(levelAt("shootout tb", [5, 5, 5])).textContent).toContain("a team that misses while others score is out");
+  });
+
+  it("a question's slide: “Tiebreak · Question n” by its place among the questions played, no points", () => {
+    // tb2 has no text: it is left out, so tb3 is the second question played.
+    const view = draw(levelAt("shootout-question tb3"));
+    expect(view.querySelector("[data-slide-title]")?.textContent).toBe("Tiebreak · Question 2");
+    expect(view.querySelectorAll("[data-slide-points], [data-slide-number]")).toHaveLength(0);
+  });
+});
+
+describe("the tie screen after the tiebreak questions", () => {
+  it("used up: only the teams still in, and why the tie screen shows", () => {
+    let game = marks(levelAt("shootout-answer tb1", [5, 5, 5]), "tb1", { t1: 1990, t2: 1988, t3: 2000 });
+    game = marks(game, "tb3", { t1: 90, t2: 86 });
+    game = marks(game, "tb4", { t1: true, t2: true });
+    const tie = draw(step(game, { type: "jump", index: screenNames(game).indexOf("tie") }), true);
+    expect([...tie.querySelectorAll("[data-tie-team]")].map((card) => card.getAttribute("data-tie-team"))).toEqual(["t1", "t2"]);
+    expect(tie.querySelector("[data-tie-ran-out]")?.textContent).toBe("The tiebreak questions are used up. Name the winner or add points.");
+    expect(tie.querySelector(".qp-hint")).toBeNull();
+  });
+
+  it("skipped: the teams level on first place and the plain hint", () => {
+    const tie = draw(play(levelAt("shootout tb"), { type: "shootSkip", value: true }), true);
+    expect(tie.getAttribute("data-view")).toBe("tie");
+    expect(tie.querySelectorAll("[data-tie-team]")).toHaveLength(2);
+    expect(tie.querySelector(".qp-hint")?.textContent).toBe("Name the winner or add points.");
+  });
+});
+
+describe("rounds are counted without the tiebreak", () => {
+  it("the title's summary and a round's line leave it out", () => {
+    const tiebreak = env.file.quiz.rounds.at(-1);
+    expect(draw(levelAt("title")).textContent).toContain("1 round");
+    const place = roundLine(env, env.file.quiz.rounds[0])[1];
+    expect(place instanceof Node ? place.textContent : place).toMatch(/^1\/1/);
+    expect(roundLine(env, tiebreak)).toEqual(["Tiebreak"]);
+  });
+});

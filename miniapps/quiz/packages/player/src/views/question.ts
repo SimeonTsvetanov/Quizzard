@@ -1,9 +1,10 @@
-import { type Round, effectivePoints } from "@simeonts/quizzard-quiz-core/play";
+import { type Round, effectivePoints, isApart, playedRounds } from "@simeonts/quizzard-quiz-core/play";
 import { fitSlideText } from "../render/fit.ts";
 import type { SlidePhase } from "../render/registry.ts";
 import { pointsText, renderSlide } from "../render/slide.ts";
 import type { DrawnView, HostAnswer, ViewContext, ViewEntry } from "./context.ts";
 import { viewRoot } from "./parts.ts";
+import { shootPlace } from "./shootout-parts.ts";
 
 /**
  * The right answer of the context's question in words, for the host.
@@ -14,12 +15,14 @@ export function hostAnswer({ env, round, question }: ViewContext): HostAnswer | 
   // A task has no answer to keep from the room: the card says what the host does instead.
   const type = env.parts.answers.get(question.answer.type);
   const text = type?.isTask === true ? env.t("task.host") : (type?.text(question.answer, env.labels) ?? "");
-  return { text, explanation: question.explanation?.trim() ?? "", points: pointsText(effectivePoints(round, question), env.labels), note: question.note?.trim() ?? "" };
+  // A tiebreak question is played for no points.
+  const points = isApart(round) ? "" : pointsText(effectivePoints(round, question), env.labels);
+  return { text, explanation: question.explanation?.trim() ?? "", points, note: question.note?.trim() ?? "" };
 }
 
-/** A round's place among the rounds that are played (those with questions). */
+/** A round's place among the rounds that are played (those with questions; never the tiebreak). */
 function roundPlace(env: ViewContext["env"], round: Round): { n: number; total: number } {
-  const played = env.file.quiz.rounds.filter((candidate) => candidate.questions.length > 0);
+  const played = playedRounds(env.file.quiz).filter((candidate) => candidate.questions.length > 0);
   return { n: played.indexOf(round) + 1, total: played.length };
 }
 
@@ -30,9 +33,12 @@ function roundPlace(env: ViewContext["env"], round: Round): { n: number; total: 
  * @param clock - what stands where the time is (see `SlideInput.clock`)
  * @param phase - a question screen or an answer screen (a special round's picture follows it)
  */
-export function slideOf({ env, round, question, media }: ViewContext, isRevealed: boolean, clock: HTMLElement | null | undefined, phase: SlidePhase = "question"): HTMLElement | null {
+export function slideOf({ env, state, screen, round, question, media }: ViewContext, isRevealed: boolean, clock: HTMLElement | null | undefined, phase: SlidePhase = "question"): HTMLElement | null {
   if (!round || !question) return null;
+  // A shootout question: no points, and "Tiebreak · Question 2" (its place among the questions played) on top.
+  const shootout = screen.shootout === true ? { apart: true as const, title: env.t("shootout.kicker", { n: shootPlace(state, screen) }) } : {};
   return renderSlide({
+    ...shootout,
     question,
     round,
     // By its id: a view may draw a question under other words (the Safe's whole code), and it is still that question's place.

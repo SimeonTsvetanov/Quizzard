@@ -1,0 +1,357 @@
+/* The shootout (TIEBREAK-PLAN §5.3): "Tiebreak!", a tiebreak question's answer with each level team's number
+   or mark, and the tracker of dots. Inside `.qp-shoot-body` sizes are in `em` of the fit
+   (views/shootout-parts.ts `fitShootout` sets `--qp-shoot-fit` while the body is too tall). */
+
+/* || Body */
+.qp-shoot-body {
+  --qp-shoot-fit: 1;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 0.7em;
+  min-height: 0;
+  overflow: hidden;
+  font-size: calc(32px * var(--qp-shoot-fit));
+
+  & > * {
+    flex: none;
+  }
+}
+
+/* || Opening */
+.qp-shootout {
+  align-items: center;
+  text-align: center;
+
+  & .qp-shoot-body {
+    align-items: center;
+    width: 100%;
+  }
+}
+
+.qp-shoot-rules {
+  max-width: 36em;
+  color: var(--qp-dim);
+  font-size: 1.1em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+/* || Answer: the host's controls are a finger's size (`--qp-touch`); with seven teams or more they are the
+   WCAG 2.2 AA size (24 px), or twelve rows and their fields would not fit a phone's stage. */
+.qp-shootout-answer {
+  --qp-shoot-hit: max(56px, var(--qp-touch, 0px));
+
+  &[data-crowded] {
+    --qp-shoot-hit: max(48px, calc(var(--qp-touch, 0px) * 0.55));
+  }
+
+  & .qp-shoot-host .qp-button {
+    min-height: var(--qp-shoot-hit);
+  }
+}
+
+/* || Answer */
+.qp-shoot-prompt {
+  font-family: var(--qp-display);
+  font-size: 1.45em;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.qp-shoot-answer {
+  display: grid;
+  gap: 0.2em;
+}
+
+.qp-shoot-right {
+  color: var(--qp-gold);
+  font-family: var(--qp-display);
+  font-size: 1.6em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.qp-shoot-explanation {
+  color: var(--qp-dim);
+  font-size: 0.8em;
+}
+
+.qp-shoot-result {
+  color: var(--qp-gold);
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+/* || Team rows: one line each on a wide stage (two columns from four teams); on an upright one a column of
+   rows of two lines, the name and dots over the entry. */
+.qp-shoot-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4em;
+
+  &[data-split] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-shape="tall"] &[data-split] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.qp-shoot-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.2em 0.5em;
+  min-width: 0;
+  min-height: 2.2em;
+  padding: 0.3em 0.7em;
+  border-radius: var(--qp-r-sm);
+  background: var(--qp-chip);
+  box-shadow: var(--qp-lift);
+
+  [data-shape="tall"] & {
+    grid-template-columns: auto minmax(0, 1fr);
+
+    & > .qp-shoot-label {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &[data-scored] {
+    box-shadow: inset 0 0 0 4px var(--qp-gold), var(--qp-lift);
+  }
+
+  &:is([data-out], [data-gone]) {
+    opacity: 0.6;
+  }
+
+  & .qp-button {
+    min-height: var(--qp-shoot-hit, 44px);
+    padding: 0 0.6em;
+    font-size: 0.7em;
+  }
+
+  & .qp-round-button {
+    width: var(--qp-shoot-hit, 44px);
+    height: var(--qp-shoot-hit, 44px);
+  }
+}
+
+.qp-shoot-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+}
+
+/* The hero's place (TB-08); nothing while the heroes are off. */
+.qp-shoot-hero:empty {
+  display: none;
+}
+
+.qp-shoot-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qp-shoot-guess {
+  color: var(--qp-gold);
+  font-family: var(--qp-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  [data-gone] > & {
+    color: var(--qp-dim);
+    font-family: var(--qp-sans);
+  }
+}
+
+.qp-shoot-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  color: var(--qp-warn);
+  font-size: 0.75em;
+  font-weight: 700;
+  white-space: nowrap;
+
+  & svg {
+    width: 1.3em;
+    height: 1.3em;
+  }
+
+  [data-scored] > & {
+    color: var(--qp-right);
+  }
+}
+
+/* || Host entry */
+.qp-shoot-entry {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.qp-shoot-type {
+  display: grid;
+  gap: 0.1em;
+}
+
+.qp-shoot-field {
+  width: 6.5em;
+  min-height: var(--qp-shoot-hit, 1.8em);
+  padding: 0 0.3em;
+  border: 0;
+  border-radius: var(--qp-r-sm);
+  background: var(--qp-well);
+  color: var(--qp-gold);
+  font-family: var(--qp-display);
+  font-size: max(1em, calc(var(--qp-touch, 0px) * 0.37));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+
+  &[aria-invalid] {
+    box-shadow: inset 0 0 0 3px var(--qp-warn);
+  }
+}
+
+.qp-shoot-read {
+  min-height: 1.2em;
+  color: var(--qp-dim);
+  font-size: 0.55em;
+  font-weight: 600;
+}
+
+.qp-shoot-host {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+
+  & .qp-hint {
+    margin: 0;
+  }
+
+  /* On a question's slide: in its corner, over the slide's own bottom padding. */
+  &[data-over-slide] {
+    position: absolute;
+    inset: auto 24px 24px auto;
+  }
+}
+
+/* The host panel: the page's size and theme. */
+.qp-shoot-panel {
+  display: grid;
+  gap: 14px;
+  font-size: 17px;
+
+  & .qp-shoot-field {
+    min-height: 44px;
+    font-size: 18px;
+  }
+}
+
+/* || Tracker: the opening's list of names and dots; on a question's answer the dots stand in each team's row. */
+.qp-shoot-tracker {
+  display: grid;
+  gap: 0.25em;
+  font-size: 0.8em;
+}
+
+.qp-shoot-tracker-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+
+  &:has([data-out]) {
+    opacity: 0.6;
+  }
+
+  &:has([data-winner]) > .qp-shoot-track-name {
+    color: var(--qp-gold);
+  }
+}
+
+.qp-shoot-track-name {
+  flex: 0 1 12em;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qp-shoot-track {
+  display: flex;
+  flex: none;
+  font-size: 0.8em;
+}
+
+.qp-shoot-dots {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.qp-shoot-dot {
+  display: grid;
+  place-items: center;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  line-height: 1;
+
+  &[data-dot="todo"] {
+    box-shadow: inset 0 0 0 3px var(--qp-edge);
+  }
+
+  &[data-dot="scored"] {
+    background: var(--qp-gold);
+  }
+
+  &[data-dot="missed"] {
+    color: var(--qp-warn);
+    font-weight: 700;
+  }
+
+  &[data-dot="none"] {
+    visibility: hidden;
+  }
+}
+
+.qp-shoot-more {
+  color: var(--qp-dim);
+  font-weight: 700;
+}
+
+/* || Motion: without heroes, "Tiebreak!" itself comes in. */
+@media (prefers-reduced-motion: no-preference) {
+  .qp-shootout[data-plain][data-enter] .qp-shoot-title {
+    animation: qp-shoot-in 600ms var(--qp-ease) both;
+  }
+}
+
+@keyframes qp-shoot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}

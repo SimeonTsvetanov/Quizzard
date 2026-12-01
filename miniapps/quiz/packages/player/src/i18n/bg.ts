@@ -1,3 +1,4 @@
+import { bgShootout } from "./bg-shootout.ts";
 import type { Messages } from "./en.ts";
 
 /** Bulgarian texts of the player. */
@@ -40,7 +41,7 @@ export const bg: Messages = {
     rules: "Правила",
     questions: "Въпроси",
     answer: "Отговор {{n}}",
-    tie: "Допълнителен въпрос",
+    tie: "Равенство",
   },
   stage: {
     label: "Сцена на куиза",
@@ -161,7 +162,8 @@ export const bg: Messages = {
   tie: {
     title: "Равенство за първото място",
     sub: "{{count}} отбора са наравно с {{points}}",
-    hint: "Изиграйте допълнителен въпрос, после посочете победителя или добавете точки.",
+    hint: "Посочете победителя или добавете точки.",
+    ranOut: "Въпросите за дузпи свършиха. Посочете победителя или добавете точки.",
     pick: "Победител",
     picked: "Победител",
     pickName: "Победител: {{team}} печели допълнителния въпрос",
@@ -169,6 +171,7 @@ export const bg: Messages = {
     less: "Отнеми точка от {{team}}",
     bonus: "+{{n}} от допълнителния въпрос",
   },
+  shootout: bgShootout,
   final: {
     title: "Крайно класиране",
     winner: "Победител",

@@ -1,5 +1,6 @@
 import { leaders, roundsTotal } from "../game/scores.ts";
-import type { Team } from "../game/state.ts";
+import { shootoutOutcome } from "../game/shootout.ts";
+import type { GameState, Team } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
 import type { DrawnView, ViewContext, ViewEntry } from "./context.ts";
@@ -29,25 +30,37 @@ function tieCard({ env, state }: ViewContext, team: Team, isEditable: boolean): 
   return card;
 }
 
+/**
+ * The teams the tie is between: those level on first place, less any the tiebreak questions knocked out
+ * (after they were used up or skipped).
+ */
+function tiedTeams(state: GameState): readonly Team[] {
+  const { alive, winner } = shootoutOutcome(state);
+  const level = leaders(state);
+  return winner === null && alive.length > 0 ? level.filter((team) => alive.includes(team.id)) : level;
+}
+
 /** The level teams side by side. */
 function tieCards(context: ViewContext, isEditable: boolean): DrawnView {
-  const level = leaders(context.state);
+  const level = tiedTeams(context.state);
   return { element: h("ol", { class: "qp-tie-cards", "data-count": String(level.length) }, ...level.map((team) => tieCard(context, team, isEditable))) };
 }
 
-/** First place is shared: the host plays a tiebreak, then names the winner or adds points. */
+/** First place is shared (after the tiebreak questions, if any): the host names the winner or adds points. */
 export const tieView: ViewEntry = {
   id: "tie",
   tile: ({ env }) => ({ mark: env.t("tile.tie"), name: env.t("tile.tie") }),
   structure: scoreDigest,
   stage: (context) => {
     const { env, state, canEdit } = context;
-    const level = leaders(state);
+    const level = tiedTeams(state);
     const points = env.labels.points(roundsTotal(state, level[0]?.id ?? ""));
-    const root = viewRoot("tie",
-      h("header", { class: "qp-view-head" }, kicker(env.t("tie.sub", { count: level.length, points })), heading(env.t("tie.title"))),
-      tieCards(context, canEdit).element);
-    if (canEdit) root.append(h("p", { class: "qp-hint" }, env.t("tie.hint")));
+    const head = h("header", { class: "qp-view-head" }, kicker(env.t("tie.sub", { count: level.length, points })), heading(env.t("tie.title")));
+    // Used up: everyone reads why it comes to this, and what the host does now.
+    const isRanOut = shootoutOutcome(state).ranOut;
+    if (isRanOut) head.append(h("p", { class: "qp-sub", "data-tie-ran-out": "" }, env.t("tie.ranOut")));
+    const root = viewRoot("tie", head, tieCards(context, canEdit).element);
+    if (canEdit && !isRanOut) root.append(h("p", { class: "qp-hint" }, env.t("tie.hint")));
     return { element: root };
   },
   panel: (context) => tieCards(context, true),

@@ -1,6 +1,6 @@
 // Small builders the views share: the view's root, headings, chips, the number stepper and the
 // text that says what a view's structure hangs on.
-import type { Round } from "@simeonts/quizzard-quiz-core/play";
+import { type Round, isApart, playedRounds } from "@simeonts/quizzard-quiz-core/play";
 import type { GameState } from "../game/state.ts";
 import { countMark } from "../render/count.ts";
 import { h, releaseAfterPointer } from "../render/h.ts";
@@ -35,22 +35,24 @@ export function count(env: PlayEnv, now: number, total: number): HTMLElement {
 }
 
 /**
- * "Round 2/5": a round's place among the rounds that are played (those with questions).
+ * "Round 2/5": a round's place among the rounds that are played (those with questions; never the tiebreak).
  * @param env - the quiz and the words
  * @param round - the round
  */
 export function roundCount(env: PlayEnv, round: Round): (Node | string)[] {
-  const played = env.file.quiz.rounds.filter((candidate) => candidate.questions.length > 0);
+  const played = playedRounds(env.file.quiz).filter((candidate) => candidate.questions.length > 0);
   return [`${env.labels.round} `, count(env, played.indexOf(round) + 1, played.length)];
 }
 
 /**
- * "Round 2/5 · History": a round by its place and its name, for the line above a heading.
+ * "Round 2/5 · History": a round by its place and its name, for the line above a heading; the tiebreak,
+ * which has no place among the rounds, by its name alone.
  * @param env - the quiz and the words
  * @param round - the round; `undefined` gives nothing
  */
 export function roundLine(env: PlayEnv, round: Round | undefined): (Node | string)[] {
-  return round ? [...roundCount(env, round), " · ", round.name] : [];
+  if (!round) return [];
+  return isApart(round) ? [round.name] : [...roundCount(env, round), " · ", round.name];
 }
 
 /** Text lengths at which a big heading steps down a size. */

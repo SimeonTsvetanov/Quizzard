@@ -35,9 +35,10 @@ export const MINIAPP_FIRST_OPEN_BUDGETS_KB: Readonly<Record<string, number>> = {
 
 /**
  * Budget of the quiz player's template in KB gzip, the embedded fonts not counted (quiz-creator SPEC
- * AC11: "the player template ≤ 80 KB gzip without media"; the fonts are fixed files reported next to it).
+ * AC11: "the player template ≤ 84 KB gzip without media"; the fonts are fixed files reported next to it).
+ * Raised from 80 for the shootout's views (DECISIONS 2026-12-01, tiebreak TB-07: 78.6 → 82.7 KB measured).
  */
-export const PLAYER_TEMPLATE_BUDGET_KB = 80;
+export const PLAYER_TEMPLATE_BUDGET_KB = 84;
 
 /** The built template, from the repo root (miniapps/quiz/packages/player/build.ts writes it). */
 export const PLAYER_TEMPLATE_FILE = "miniapps/quiz/packages/player/dist/template.html";

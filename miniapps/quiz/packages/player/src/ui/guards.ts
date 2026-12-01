@@ -1,6 +1,7 @@
 // The moves that lose something pass through here before they are made: removing a team that has
 // points asks first, with the numbers; starting the game again asks when there are points to clear
-// and can be undone for a few seconds either way. Every other move goes straight on.
+// and can be undone for a few seconds either way; skipping the tiebreak questions can be undone.
+// Every other move goes straight on.
 import { roundIds, roundScore, total } from "../game/scores.ts";
 import type { GameAction, GameState } from "../game/state.ts";
 import type { PlayEnv } from "../views/context.ts";
@@ -69,7 +70,17 @@ const restart: Guard = (options, action) => {
   return true;
 };
 
-const GUARDS: readonly Guard[] = [removeTeam, restart];
+/** Skipping the tiebreak questions moves on at once; one Undo brings back the game as it was (the marks, the screen). */
+const shootSkip: Guard = (options, action) => {
+  if (action.type !== "shootSkip" || !action.value) return false;
+  const { env, undo, getState, move, replace } = options;
+  const before = getState();
+  move(action);
+  if (getState() !== before) undo.offer(env.t("shootout.skipped"), () => { replace(before); });
+  return true;
+};
+
+const GUARDS: readonly Guard[] = [removeTeam, restart, shootSkip];
 
 /**
  * Wraps the player's `dispatch`: a move that loses something asks first or offers Undo.

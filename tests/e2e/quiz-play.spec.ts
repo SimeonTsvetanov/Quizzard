@@ -281,9 +281,10 @@ test("AC6: Export to play saves one HTML file that opens from disk with the netw
   expect(html).not.toMatch(/(?:src|href)="https?:/);
   expect(html).toContain('<script type="application/json" id="qp-quiz">');
   // A text-only quiz is the template and a few KB; the heroes' two blocks are held to their own budget (DECISIONS 2026-11-30).
+  // 400,000 until the tiebreak's shootout (DECISIONS 2026-12-01, TB-07: 414,268 measured).
   const heroes = /<style id="qp-heroes-style">[\s\S]*?<\/style>|<script id="qp-heroes">[\s\S]*?<\/script>/g;
   expect(html.match(heroes)).toHaveLength(2);
-  expect(html.replace(heroes, "").length).toBeLessThan(400_000);
+  expect(html.replace(heroes, "").length).toBeLessThan(420_000);
 
   const { context, watch } = await offlineContext(browser);
   const file = await context.newPage();

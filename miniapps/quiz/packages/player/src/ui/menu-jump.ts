@@ -2,6 +2,7 @@
 // start, then per round its rules, its questions by number, the answers by number, score entry and
 // the leaderboard, then the result. What stands on a tile comes from the screen's view (`tile`), so a
 // later round kind's own screens appear here without a change. The screen the game is on is marked.
+import { playedRounds } from "@simeonts/quizzard-quiz-core/play";
 import type { GameScreen, GameState } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
@@ -82,6 +83,8 @@ export function jumpGrid(options: JumpOptions): HTMLElement {
   const { env, state } = options;
   const rounds = env.file.quiz.rounds;
   const all = places(env, state);
+  // Rounds are numbered as played; the shootout's screens have no tiles, so the tiebreak has no part here.
+  const numbered = playedRounds(env.file.quiz).filter((candidate) => candidate.questions.length > 0);
   // A short game shows every screen at once; a long one only the round it is in.
   const isSmall = all.length <= FOLD_ABOVE;
   const parts = runs(all, (place) => place.screen.roundId ?? "").map((list) => {
@@ -90,7 +93,7 @@ export function jumpGrid(options: JumpOptions): HTMLElement {
     if (!round) return h("div", { class: "qp-jump-part" }, tiles(options, list));
     const isHere = state.screens[state.index]?.roundId === round.id;
     // The round's name is itself the way to its first screen.
-    const name = h("button", { type: "button", class: "qp-jump-name", "data-jump-round": round.id }, `${String(rounds.filter((candidate) => candidate.questions.length > 0).indexOf(round) + 1)} · ${round.name}`);
+    const name = h("button", { type: "button", class: "qp-jump-name", "data-jump-round": round.id }, `${String(numbered.indexOf(round) + 1)} · ${round.name}`);
     name.addEventListener("click", () => {
       options.commands.dispatch({ type: "jump", index: list[0]?.index ?? 0 });
       options.close();

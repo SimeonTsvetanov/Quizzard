@@ -10,13 +10,15 @@ import { pyramidView } from "./pyramid.ts";
 import { questionView } from "./question.ts";
 import { rulesView } from "./rules.ts";
 import { scoreView, tallyView } from "./score.ts";
+import { shootoutQuestionView, shootoutView } from "./shootout.ts";
+import { shootoutAnswerView } from "./shootout-answer.ts";
 import { teamsView } from "./teams.ts";
 import { tieView } from "./tie.ts";
 import { titleView } from "./title.ts";
 
 /** A fresh registry with every view of this version. */
 export function createViews(): Registry<ViewEntry> {
-  return createRegistry<ViewEntry>([titleView, teamsView, rulesView, questionView, pyramidView, answersView, answerView, codeView, scoreView, tallyView, boardView, tieView, finalView]);
+  return createRegistry<ViewEntry>([titleView, teamsView, rulesView, questionView, pyramidView, answersView, answerView, codeView, scoreView, tallyView, boardView, shootoutView, shootoutQuestionView, shootoutAnswerView, tieView, finalView]);
 }
 
 /** Shown for a screen this version has no view for: the quiz's name, so the stage is never blank. */

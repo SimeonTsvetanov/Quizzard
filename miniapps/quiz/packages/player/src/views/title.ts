@@ -1,3 +1,4 @@
+import { playedRounds } from "@simeonts/quizzard-quiz-core/play";
 import { h } from "../render/h.ts";
 import type { ViewEntry } from "./context.ts";
 import { brand } from "../ui/brand.ts";
@@ -9,7 +10,8 @@ export const titleView: ViewEntry = {
   tile: ({ env }) => ({ mark: env.t("menu.start"), name: env.t("menu.start") }),
   stage: ({ env, canEdit }) => {
     const { quiz } = env.file;
-    const playable = quiz.rounds.filter((round) => round.questions.length > 0);
+    // The tiebreak is not a round of the game: it may never be played.
+    const playable = playedRounds(quiz).filter((round) => round.questions.length > 0);
     const questions = playable.reduce((sum, round) => sum + round.questions.length, 0);
     const summary = questions === 0
       ? env.t("title.empty")

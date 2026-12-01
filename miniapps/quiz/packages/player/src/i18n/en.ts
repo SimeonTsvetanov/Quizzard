@@ -1,3 +1,5 @@
+import { enShootout } from "./en-shootout.ts";
+
 /** English texts of the player — the source of truth for every key (bg.ts must match). */
 export const en = {
   teamName: "Team {{n}}",
@@ -38,7 +40,7 @@ export const en = {
     rules: "Rules",
     questions: "Questions",
     answer: "Answer {{n}}",
-    tie: "Tiebreak",
+    tie: "Tie",
   },
   stage: {
     label: "Quiz stage",
@@ -159,7 +161,8 @@ export const en = {
   tie: {
     title: "A tie for first place",
     sub: "{{count}} teams are level on {{points}}",
-    hint: "Play a tiebreak question, then name the winner or add points.",
+    hint: "Name the winner or add points.",
+    ranOut: "The tiebreak questions are used up. Name the winner or add points.",
     pick: "Winner",
     picked: "Winner",
     pickName: "Winner: {{team}} wins the tiebreak",
@@ -167,6 +170,7 @@ export const en = {
     less: "Take a point from {{team}}",
     bonus: "+{{n}} tiebreak",
   },
+  shootout: enShootout,
   final: {
     title: "Final result",
     winner: "Winner",

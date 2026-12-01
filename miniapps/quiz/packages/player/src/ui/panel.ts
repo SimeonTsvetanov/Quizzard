@@ -13,6 +13,7 @@ import type { Commands } from "./commands.ts";
 import { createCover, createMediaCard } from "./panel-media.ts";
 import { createBreakCard, createScoresCard, createTimerCard } from "./panel-tools.ts";
 import { count, roundCount } from "../views/parts.ts";
+import { shootPlace } from "../views/shootout-parts.ts";
 import { replaceKeepingFocus } from "./screen-slot.ts";
 import { createStage } from "./stage.ts";
 
@@ -33,6 +34,8 @@ function card(title: string, name: string, ...children: (Node | string)[]): HTML
 function whereParts(env: PlayEnv, state: GameState): (Node | string)[] {
   const context = contextOf(env, state, { canEdit: false, clock: null });
   if (!context.round) return [count(env, state.index + 1, state.screens.length)];
+  // The tiebreak has no place among the rounds: "Tiebreak · Question 2" (its place among the questions played).
+  if (context.screen.shootout === true) return context.question ? [env.t("shootout.kicker", { n: shootPlace(state, context.screen) })] : [context.round.name];
   const parts: (Node | string)[] = [...roundCount(env, context.round), " · ", context.round.name];
   if (context.question) parts.push(" · ", `${env.t("question.word")} `, count(env, context.round.questions.indexOf(context.question) + 1, context.round.questions.length));
   return parts;
@@ -43,7 +46,9 @@ function answerLines(env: PlayEnv, state: GameState): readonly HTMLElement[] {
   const context = contextOf(env, state, { canEdit: false, clock: null });
   const answer = (env.views.get(context.screen.screen) ?? fallbackView).answer?.(context) ?? null;
   if (answer === null) return [h("p", { class: "qp-card-empty" }, env.t("host.noAnswer"))];
-  const lines = [h("p", { class: "qp-host-answer", "data-host-answer": "" }, answer.text === "" ? env.labels.emptyAnswer : answer.text), h("p", { class: "qp-host-points" }, answer.points)];
+  const lines = [h("p", { class: "qp-host-answer", "data-host-answer": "" }, answer.text === "" ? env.labels.emptyAnswer : answer.text)];
+  // A tiebreak question has no points.
+  if (answer.points !== "") lines.push(h("p", { class: "qp-host-points" }, answer.points));
   if (answer.explanation !== "") lines.push(h("p", { class: "qp-host-explanation" }, answer.explanation));
   // The host's own note: only ever here, in the host's window.
   if (answer.note !== "") lines.push(h("p", { class: "qp-host-note", "data-host-note": "" }, h("span", { class: "qp-host-note-label" }, env.t("host.note")), answer.note));

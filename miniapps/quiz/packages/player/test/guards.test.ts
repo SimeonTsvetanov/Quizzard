@@ -7,7 +7,7 @@ import type { GameAction, GameState } from "../src/game/state.ts";
 import { step } from "../src/game/step.ts";
 import { guarded, pointsAtStake } from "../src/ui/guards.ts";
 import { UNDO_MS, createUndoStrip } from "../src/ui/undo.ts";
-import { newGame, quizFile } from "./helpers.ts";
+import { at, newGame, quizFile, screenNames, tiebreakGame, tiebreakQuestion } from "./helpers.ts";
 
 /** A tiny player: the reducer, a root in the page and the guarded dispatch. */
 function setup(start: GameState = newGame()): { root: HTMLElement; state: () => GameState; dispatch: (action: GameAction) => void; strip: ReturnType<typeof createUndoStrip> } {
@@ -83,6 +83,18 @@ describe("guarded dispatch", () => {
     player.strip.element.querySelector<HTMLElement>("[data-undo]")?.click();
     expect(player.state()).toBe(before);
     expect(player.strip.element.hidden).toBe(true);
+  });
+
+  it("skipping the tiebreak questions moves on to the tie screen at once; one Undo brings back the marks and the screen", () => {
+    const tied = step(step(tiebreakGame([1], [tiebreakQuestion(1, 1989), tiebreakQuestion(2, 206)]), { type: "setScore", roundId: "r1", teamId: "t1", value: 3 }), { type: "setScore", roundId: "r1", teamId: "t2", value: 3 });
+    const answer = step(step(tied, { type: "jump", index: screenNames(tied).indexOf("shootout-answer tb1") }), { type: "shootMark", questionId: "tb1", teamId: "t1", value: 1990 });
+    const player = setup(answer);
+    player.dispatch({ type: "shootSkip", value: true });
+    expect(at(player.state())).toBe("tie");
+    expect(player.root.querySelector("dialog")).toBeNull();
+    expect(player.strip.element.textContent).toContain("Tiebreak questions skipped");
+    player.strip.element.querySelector<HTMLElement>("[data-undo]")?.click();
+    expect(player.state()).toBe(answer);
   });
 
   it("starting again without points does not ask, and a game already at its start offers nothing", () => {
