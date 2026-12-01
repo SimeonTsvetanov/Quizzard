@@ -4,7 +4,7 @@
 // core has none).
 import * as limits from "./limits.ts";
 import type { Question, Quiz, Round } from "./model.ts";
-import { type Env, addRound, canAddRound, changeRound, defaultEnv } from "./ops.ts";
+import { type Env, addRound, canAddRound, changeRound, defaultEnv, insertRound } from "./ops.ts";
 import { newQuestion } from "./question-ops.ts";
 import type { RoundShape } from "./rounds/round-kind.ts";
 
@@ -29,22 +29,23 @@ function shapedQuestions(shape: RoundShape, kind: string, env: Env): readonly Qu
 }
 
 /**
- * Adds a round of a kind at the end. A special kind comes ready to fill in: its questions, answer type,
- * points, time and own data; a standard round starts empty with the defaults of the round before it.
- * The same quiz when the quiz is full or the kind (or what it needs) is not registered.
+ * Adds a round of a kind after the played rounds (before a tiebreak). A special kind comes ready to fill
+ * in: its questions, answer type, points, time and own data; a standard round starts empty with the
+ * defaults of the round before it. The same quiz when the quiz is full, the kind (or what it needs) is
+ * not registered or stands apart (the tiebreak: `addTiebreak`, one per quiz).
  * @param quiz - the quiz
  * @param input - the kind, the name and the rules text
  * @param env - gives the ids and the registries
  */
 export function addRoundOfKind(quiz: Quiz, input: NewRound, env: Env = defaultEnv): Quiz {
   const kind = env.registries.rounds.get(input.kind);
-  if (!kind || !canAddRound(quiz)) return quiz;
+  if (!kind || kind.apart === true || !canAddRound(quiz, env.registries)) return quiz;
   const rules = limits.cut((input.rules ?? "").trim(), limits.RULES_MAX);
   const withRules = (round: Round): Round => (rules === "" ? round : { ...round, rules });
   const shape = kind.shape;
   if (!shape) {
     const next = addRound(quiz, input.name, env);
-    const added = next.rounds.at(-1);
+    const added = next.rounds.find((round) => !quiz.rounds.includes(round));
     return next === quiz || !added ? quiz : changeRound(next, added.id, (round) => withRules({ ...round, kind: kind.id }));
   }
   const questionKind = env.registries.kinds.list()[0]?.id ?? "";
@@ -59,7 +60,7 @@ export function addRoundOfKind(quiz: Quiz, input: NewRound, env: Env = defaultEn
     questions,
     ...(data ? { data } : {}),
   });
-  return { ...quiz, rounds: [...quiz.rounds, round] };
+  return insertRound(quiz, round, env.registries);
 }
 
 /**

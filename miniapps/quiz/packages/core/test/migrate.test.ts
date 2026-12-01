@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
 import sample from "./fixtures/v1/sample.quiz.json" with { type: "json" };
+import tiebreakFile from "./fixtures/v1/tiebreak.quiz.json" with { type: "json" };
+import twoTiebreaks from "./fixtures/v1/two-tiebreaks.quiz.json" with { type: "json" };
 import { questionAt } from "./helpers.ts";
 
 /** A fresh copy of the version-1 sample, as `JSON.parse` of the file would give it. */
@@ -152,5 +154,36 @@ describe("migrations", () => {
     expect(core.upgrade(start, 1, 1)).toBe(start);
     expect(core.upgrade(start, 1, 2)).toBeUndefined();
     expect(core.upgrade(start, 1, 3, [{ from: 1, migrate: (file) => file }])).toBeUndefined();
+  });
+});
+
+describe("tiebreak files (TIEBREAK-PLAN §1.4): format 1, opened single and last", () => {
+  /** A fresh copy of a fixture, as `JSON.parse` of the file would give it. */
+  const fixture = (value: object): Record<string, unknown> => JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
+  const allQuestionIds = (quiz: core.Quiz): string[] => quiz.rounds.flatMap((round) => round.questions.map((question) => question.id)).sort();
+
+  it("a quiz with its tiebreak last opens unchanged: the same object, 5 Number questions, one with a picture", () => {
+    const raw = fixture(tiebreakFile);
+    const result = core.open(raw);
+    expect(result).toEqual({ ok: true, file: raw });
+    if (!result.ok) return;
+    expect(result.file).toBe(raw);
+    const round = core.tiebreakOf(result.file.quiz);
+    expect(result.file.quiz.rounds.at(-1)).toBe(round);
+    expect(round?.questions.map((question) => question.answer.type)).toEqual(Array.from({ length: core.TIEBREAK_AI }, () => "number"));
+    expect(round?.questions.filter((question) => question.media !== undefined)).toHaveLength(1);
+    expect(core.totals(result.file.quiz)).toMatchObject({ rounds: 2, questions: 3 });
+  });
+
+  it("an older app's duplicate and a round after them open normalized, nothing lost", () => {
+    const raw = fixture(twoTiebreaks);
+    const before = JSON.stringify(raw);
+    const file = mustOpen(raw);
+    expect(JSON.stringify(raw)).toBe(before);
+    expect(file.quiz.rounds.map((round) => [round.id, round.kind])).toEqual([["r1", "standard"], ["r2", "standard"], ["r3", "standard"], ["t1", "tiebreak"]]);
+    expect(core.tiebreakOf(file.quiz)?.questions.map((question) => question.id)).toEqual(["tq1", "tq2", "tq3", "tq4", "tq5", "tc1", "tc2"]);
+    const rawQuiz = (raw as unknown as core.QuizFile).quiz;
+    expect(allQuestionIds(file.quiz)).toEqual(allQuestionIds(rawQuiz));
+    expect(core.open(JSON.parse(JSON.stringify(file)))).toEqual({ ok: true, file });
   });
 });

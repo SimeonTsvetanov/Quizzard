@@ -2,6 +2,7 @@
 // from a newer Quizzard, bring an older version up step by step, then validate.
 import { QUIZ_FORMAT, QUIZ_VERSION, type QuizFile } from "./model.ts";
 import { type Registries, defaultRegistries } from "./registries.ts";
+import { normalizeTiebreak } from "./tiebreak-ops.ts";
 import { isQuizFile } from "./validate.ts";
 
 /** A quiz file of some version, before it is validated. */
@@ -50,7 +51,9 @@ export function upgrade(file: RawFile, from: number, to: number, steps: readonly
 
 /**
  * Opens a quiz file of any version up to the current one. A newer file is refused whole, never
- * half-read; questions of an unknown kind or answer type are kept untouched (SPEC §3.3).
+ * half-read; questions of an unknown kind or answer type are kept untouched (SPEC §3.3). The tiebreak
+ * comes out single and last (`normalizeTiebreak`), so storage, import, the share target and the
+ * exported page all read it so; a file that already is comes back as the same object.
  * @param input - parsed JSON or a stored record
  * @param registries - the kinds and answer types this version knows
  */
@@ -61,7 +64,8 @@ export function open(input: unknown, registries: Registries = defaultRegistries)
   if (version > QUIZ_VERSION) return { ok: false, reason: "newer" };
   const file = upgrade(input, version, QUIZ_VERSION);
   if (!isQuizFile(file, registries)) return { ok: false, reason: "invalid" };
-  return { ok: true, file };
+  const quiz = normalizeTiebreak(file.quiz, registries);
+  return { ok: true, file: quiz === file.quiz ? file : { ...file, quiz } };
 }
 
 /**

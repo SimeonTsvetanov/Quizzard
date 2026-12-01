@@ -22,8 +22,10 @@ function editor(ui: typeof listAnswerUi, answer: Answer, index: number): { eleme
 }
 
 describe("round kinds in the creator", () => {
-  it("every round kind of the core has a face; a special one shows its badge", () => {
-    expect(createRegistries().rounds.list().map((kind) => roundKindUis.get(kind.id)?.id)).toEqual(["standard", "pyramid", "safe", "laugh", "task"]);
+  it("every round kind of the core played in the round flow has a face; a special one shows its badge", () => {
+    // The tiebreak stands apart: it is added from its own section, never from the chooser (TIEBREAK-PLAN §2).
+    const played = createRegistries().rounds.list().filter((kind) => kind.apart !== true);
+    expect(played.map((kind) => roundKindUis.get(kind.id)?.id)).toEqual(["standard", "pyramid", "safe", "laugh", "task"]);
     expect(roundKindName({ t }, "pyramid")).toBe("Golden pyramid");
     expect(roundKindName({ t }, "wheel")).toBe("wheel");
     const round = { id: "r", kind: "safe", name: "S", defaults: { seconds: 45, points: { value: 1 }, questionKind: "text", answerType: "digit" }, questions: [] };

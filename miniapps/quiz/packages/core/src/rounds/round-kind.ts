@@ -70,4 +70,13 @@ export interface RoundKind extends RegistryEntry {
   maxPoints?(round: Round): number;
   /** How the host enters points; left out = as points. */
   readonly entry?: ScoreEntry;
+  /**
+   * Played only to settle a shared first place after the last round (the tiebreak): never in round
+   * counts, numbering, menus or the round flow; one per quiz, kept last (`normalizeTiebreak`).
+   */
+  readonly apart?: true;
+  /** The fewest questions the round keeps: the last ones are not deleted or moved out. Left out = none. */
+  readonly minQuestions?: number;
+  /** The answer type of a question added without a choice, before the round's default (older apps read only that). */
+  readonly newAnswerType?: string;
 }

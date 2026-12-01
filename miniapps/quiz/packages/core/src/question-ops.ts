@@ -15,12 +15,14 @@ export function canAddQuestion(round: Round, registries: Registries = defaultReg
 }
 
 /**
- * Whether a question may be deleted from the round, or moved out of it: not from a special round.
+ * Whether a question may be deleted from the round, or moved out of it: not from a special round, and
+ * not below the fewest questions its kind keeps (the tiebreak's last one).
  * @param round - the round
  * @param registries - which round kinds are special
  */
 export function canRemoveQuestion(round: Round, registries: Registries = defaultRegistries): boolean {
-  return !shapeOf(round, registries);
+  const fewest = registries.rounds.get(round.kind)?.minQuestions ?? 0;
+  return !shapeOf(round, registries) && round.questions.length > fewest;
 }
 
 /**
@@ -40,7 +42,8 @@ export function newQuestion(kind: string, answerType: string, env: Env = default
 
 /**
  * Adds a question at the end of a round (find it as the last of its `questions`). Kind and answer
- * type come from the round's defaults unless given; time and points are the round's until changed.
+ * type come from the round's defaults unless given — the answer type from the round kind's
+ * `newAnswerType` first (a tiebreak's Number); time and points are the round's until changed.
  * @param quiz - the quiz
  * @param roundId - the round
  * @param choice - the kind and answer type picked, when not the round's defaults
@@ -49,7 +52,8 @@ export function newQuestion(kind: string, answerType: string, env: Env = default
 export function addQuestion(quiz: Quiz, roundId: string, choice: { readonly kind?: string; readonly answerType?: string } = {}, env: Env = defaultEnv): Quiz {
   return changeRound(quiz, roundId, (round) => {
     if (!canAddQuestion(round, env.registries)) return round;
-    const question = newQuestion(choice.kind ?? round.defaults.questionKind, choice.answerType ?? round.defaults.answerType, env);
+    const answerType = choice.answerType ?? env.registries.rounds.get(round.kind)?.newAnswerType ?? round.defaults.answerType;
+    const question = newQuestion(choice.kind ?? round.defaults.questionKind, answerType, env);
     return question ? { ...round, questions: [...round.questions, question] } : round;
   });
 }

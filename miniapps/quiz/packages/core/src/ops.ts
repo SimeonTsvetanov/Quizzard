@@ -1,12 +1,12 @@
-// Pure edits of a quiz and its rounds, lookups and totals. Data in, data out (PLAN §2 rule 3): every
+// Pure edits of a quiz and its rounds, and lookups (sizes: totals.ts). Data in, data out (PLAN §2 rule 3): every
 // function returns a new quiz and never changes its argument, so Undo is "keep the previous value".
 // An edit that cannot be done (unknown id, a limit reached) returns the SAME quiz object — callers
 // can tell with `next === quiz`. None of this reads a kind or a type name.
 import { type IdSource, randomId } from "./ids.ts";
 import * as limits from "./limits.ts";
 import { QUIZ_FORMAT, QUIZ_VERSION, type MediaEntry, type Points, type Question, type Quiz, type QuizFile, type Round, type RoundDefaults, makePoints } from "./model.ts";
-import { effectiveSeconds } from "./effective.ts";
 import { type Registries, defaultRegistries, shapeOf } from "./registries.ts";
+import { isApart, playedRounds } from "./rounds/apart.ts";
 
 export { effectivePoints, effectiveSeconds } from "./effective.ts";
 
@@ -156,11 +156,24 @@ export function changeRound(quiz: Quiz, roundId: string, change: (round: Round) 
 }
 
 /**
- * Whether one more round fits.
+ * Whether one more round fits: the played rounds count, a tiebreak does not.
  * @param quiz - the quiz
+ * @param registries - which round kinds stand apart
  */
-export function canAddRound(quiz: Quiz): boolean {
-  return quiz.rounds.length < limits.MAX_ROUNDS;
+export function canAddRound(quiz: Quiz, registries: Registries = defaultRegistries): boolean {
+  return playedRounds(quiz, registries.rounds).length < limits.MAX_ROUNDS;
+}
+
+/**
+ * Puts a new round at the end of the played rounds: before the tiebreak when there is one, so it stays last.
+ * @param quiz - the quiz
+ * @param round - the new round
+ * @param registries - which round kinds stand apart
+ */
+export function insertRound(quiz: Quiz, round: Round, registries: Registries = defaultRegistries): Quiz {
+  const apart = quiz.rounds.findIndex((candidate) => isApart(candidate, registries.rounds));
+  const at = apart === -1 ? quiz.rounds.length : apart;
+  return { ...quiz, rounds: [...quiz.rounds.slice(0, at), round, ...quiz.rounds.slice(at)] };
 }
 
 /** The defaults of a quiz's first round. */
@@ -174,24 +187,26 @@ function firstDefaults(registries: Registries): RoundDefaults {
 }
 
 /**
- * Adds a standard round at the end (find it as the last of `rounds`). It starts with the defaults of the
- * last free round before it (a special round's are its own), so a quiz with its own timing is not set
- * up again for every round. Special rounds: `addRoundOfKind`.
+ * Adds a standard round after the played rounds (`insertRound`: before a tiebreak). It starts with the
+ * defaults of the last free round played before it (a special round's are its own, a tiebreak's are not
+ * a played round's), so a quiz with its own timing is not set up again for every round. Special rounds:
+ * `addRoundOfKind`; the tiebreak: `addTiebreak`.
  * @param quiz - the quiz
  * @param name - the round's name (the caller's "Round 3" — the core has no texts)
  * @param env - gives the id and, for a first round, the first registered kinds
  */
 export function addRound(quiz: Quiz, name: string, env: Env = defaultEnv): Quiz {
   const kind = env.registries.rounds.list()[0];
-  if (!canAddRound(quiz) || !kind) return quiz;
+  if (!canAddRound(quiz, env.registries) || !kind) return quiz;
+  const isCopied = (before: Round): boolean => !shapeOf(before, env.registries) && !isApart(before, env.registries.rounds);
   const round: Round = {
     id: env.ids(),
     kind: kind.id,
     name: limits.cut(name, limits.ROUND_NAME_MAX),
-    defaults: quiz.rounds.findLast((before) => !shapeOf(before, env.registries))?.defaults ?? firstDefaults(env.registries),
+    defaults: quiz.rounds.findLast(isCopied)?.defaults ?? firstDefaults(env.registries),
     questions: [],
   };
-  return { ...quiz, rounds: [...quiz.rounds, round] };
+  return insertRound(quiz, round, env.registries);
 }
 
 /**
@@ -263,15 +278,20 @@ export function setRoundDefaults(quiz: Quiz, roundId: string, change: Partial<Ro
 }
 
 /**
- * Moves a round to another place in the quiz.
+ * Moves a round to another place in the quiz. The tiebreak never moves, and no round moves past it.
  * @param quiz - the quiz
  * @param roundId - the round
  * @param toIndex - its index afterwards (clamped)
+ * @param registries - which round kinds stand apart
  */
-export function moveRound(quiz: Quiz, roundId: string, toIndex: number): Quiz {
+export function moveRound(quiz: Quiz, roundId: string, toIndex: number, registries: Registries = defaultRegistries): Quiz {
   const from = quiz.rounds.findIndex((round) => round.id === roundId);
-  if (from === -1) return quiz;
-  return { ...quiz, rounds: moveItem(quiz.rounds, from, toIndex) };
+  const round = quiz.rounds[from];
+  if (!round || isApart(round, registries.rounds)) return quiz;
+  const apart = quiz.rounds.findIndex((candidate) => isApart(candidate, registries.rounds));
+  // Without the moved round, the tiebreak's index is one less when the round was before it.
+  const last = apart === -1 ? toIndex : Math.min(toIndex, from < apart ? apart - 1 : apart);
+  return { ...quiz, rounds: moveItem(quiz.rounds, from, last) };
 }
 
 /**
@@ -285,38 +305,14 @@ export function deleteRound(quiz: Quiz, roundId: string): Quiz {
 }
 
 /**
- * Copies a round with its questions (new ids) and puts the copy right after it.
+ * Copies a round with its questions (new ids) and puts the copy right after it. Not the tiebreak: one per quiz.
  * @param quiz - the quiz
  * @param roundId - the round to copy
- * @param env - gives the ids
+ * @param env - gives the ids and which round kinds stand apart
  */
 export function duplicateRound(quiz: Quiz, roundId: string, env: Env = defaultEnv): Quiz {
   const index = quiz.rounds.findIndex((round) => round.id === roundId);
   const round = quiz.rounds[index];
-  if (!round || !canAddRound(quiz)) return quiz;
+  if (!round || !canAddRound(quiz, env.registries) || isApart(round, env.registries.rounds)) return quiz;
   return { ...quiz, rounds: [...quiz.rounds.slice(0, index + 1), copyRound(round, env.ids), ...quiz.rounds.slice(index + 1)] };
-}
-
-/** The size of a round or a quiz: questions and the play time of their timers, in seconds. */
-export interface Totals {
-  readonly rounds: number;
-  readonly questions: number;
-  readonly seconds: number;
-}
-
-/**
- * Questions and timer time of one round.
- * @param round - the round
- */
-export function roundTotals(round: Round): Totals {
-  const seconds = round.questions.reduce((sum, question) => sum + effectiveSeconds(round, question), 0);
-  return { rounds: 1, questions: round.questions.length, seconds };
-}
-
-/**
- * Rounds, questions and timer time of the whole quiz (reveals and score entry are not counted).
- * @param quiz - the quiz
- */
-export function totals(quiz: Quiz): Totals {
-  return quiz.rounds.map(roundTotals).reduce((sum, part) => ({ rounds: sum.rounds + 1, questions: sum.questions + part.questions, seconds: sum.seconds + part.seconds }), { rounds: 0, questions: 0, seconds: 0 });
 }

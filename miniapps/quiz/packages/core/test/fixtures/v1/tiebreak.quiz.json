@@ -1,0 +1,151 @@
+{
+  "format": "quizzard-quiz",
+  "version": 1,
+  "quiz": {
+    "id": "tb",
+    "name": "Tiebreak",
+    "createdAt": "2026-12-01T10:00:00.000Z",
+    "updatedAt": "2026-12-01T10:00:00.000Z",
+    "language": "en",
+    "rounds": [
+      {
+        "id": "r1",
+        "kind": "standard",
+        "name": "Round 1",
+        "defaults": {
+          "seconds": 30,
+          "points": {
+            "value": 1
+          },
+          "questionKind": "text",
+          "answerType": "open"
+        },
+        "questions": [
+          {
+            "id": "q1",
+            "kind": "text",
+            "prompt": "What is the capital of Bulgaria?",
+            "answer": {
+              "type": "open",
+              "text": "Sofia"
+            }
+          },
+          {
+            "id": "q2",
+            "kind": "text",
+            "prompt": "How many continents are there?",
+            "answer": {
+              "type": "number",
+              "value": 7
+            },
+            "explanation": "Counted the usual way."
+          }
+        ]
+      },
+      {
+        "id": "r2",
+        "kind": "standard",
+        "name": "Round 2",
+        "defaults": {
+          "seconds": 45,
+          "points": {
+            "value": 1
+          },
+          "questionKind": "text",
+          "answerType": "open"
+        },
+        "questions": [
+          {
+            "id": "q3",
+            "kind": "text",
+            "prompt": "Is the Danube longer than the Rhine?",
+            "answer": {
+              "type": "trueFalse",
+              "correct": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "t1",
+        "kind": "tiebreak",
+        "name": "Tiebreak",
+        "defaults": {
+          "seconds": 30,
+          "points": {
+            "value": 1
+          },
+          "questionKind": "text",
+          "answerType": "open"
+        },
+        "questions": [
+          {
+            "id": "tq1",
+            "kind": "text",
+            "prompt": "In what year did the Berlin Wall fall?",
+            "answer": {
+              "type": "number",
+              "value": 1989
+            }
+          },
+          {
+            "id": "tq2",
+            "kind": "text",
+            "prompt": "How many bones are in an adult human body?",
+            "answer": {
+              "type": "number",
+              "value": 206
+            }
+          },
+          {
+            "id": "tq3",
+            "kind": "picture",
+            "prompt": "How high is Mount Everest?",
+            "answer": {
+              "type": "number",
+              "value": 8848.86,
+              "unit": "m"
+            },
+            "media": {
+              "id": "m-everest"
+            },
+            "explanation": "The 2020 survey by China and Nepal."
+          },
+          {
+            "id": "tq4",
+            "kind": "text",
+            "prompt": "How many keys does a standard piano have?",
+            "answer": {
+              "type": "number",
+              "value": 88
+            },
+            "note": "Count the black keys too."
+          },
+          {
+            "id": "tq5",
+            "kind": "text",
+            "prompt": "In what year was the first e-mail sent?",
+            "answer": {
+              "type": "number",
+              "value": 1971
+            }
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "teams": 4
+    }
+  },
+  "media": [
+    {
+      "id": "m-everest",
+      "type": "image",
+      "mime": "image/jpeg",
+      "name": "everest.jpg",
+      "bytes": 312004,
+      "width": 1600,
+      "height": 1067
+    }
+  ]
+}

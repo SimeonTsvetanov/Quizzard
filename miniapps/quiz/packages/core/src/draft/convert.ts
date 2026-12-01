@@ -226,7 +226,7 @@ function round(reader: Reader, value: unknown, index: number, options: DraftOpti
   const type = typeof value["type"] === "string" && value["type"].trim() !== "" ? value["type"].trim() : "standard";
   const kind = env.registries.rounds.get(type);
   if (!kind) {
-    note(inner, "error", `${path}.type`, "unknown-round-type", { type, allowed: env.registries.rounds.list().map((one) => one.id).join(", ") });
+    note(inner, "error", `${path}.type`, "unknown-round-type", { type, allowed: env.registries.rounds.list().filter((one) => one.apart !== true).map((one) => one.id).join(", ") });
     return undefined;
   }
   let name = textOf(inner, value["name"], `${path}.name`, limits.ROUND_NAME_MAX);

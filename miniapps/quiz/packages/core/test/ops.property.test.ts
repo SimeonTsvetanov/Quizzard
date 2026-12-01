@@ -119,6 +119,36 @@ describe("ops properties", () => {
     );
   });
 
+  it("random edits keep at most one tiebreak, and it last (TIEBREAK-PLAN §1.4)", () => {
+    const edit = fc.constantFrom<(quiz: core.Quiz, a: string, b: string, n: number, env: core.Env) => core.Quiz>(
+      (quiz, _a, _b, _n, env) => core.addTiebreak(quiz, "Tiebreak", env),
+      (quiz) => core.removeTiebreak(quiz),
+      (quiz, _a, _b, _n, env) => core.addRound(quiz, "New", env),
+      (quiz, _a, _b, n, env) => core.addRoundOfKind(quiz, { kind: pick(["standard", "pyramid", "tiebreak"], n), name: "Kind" }, env),
+      (quiz, _a, b, n) => core.moveRound(quiz, b, n),
+      (quiz, _a, b, _n, env) => core.duplicateRound(quiz, b, env),
+      (quiz, _a, b) => core.deleteRound(quiz, b),
+      (quiz, a, b, n) => core.moveQuestion(quiz, a, b, n),
+      (quiz, a) => core.deleteQuestion(quiz, a),
+      (quiz, _a, b, _n, env) => core.addQuestion(quiz, b, {}, env),
+    );
+    const step = fc.tuple(edit, fc.nat(), fc.nat(), fc.integer({ min: -2, max: 9 }));
+    fc.assert(
+      fc.property(quizArb, fc.array(step, { maxLength: 12 }), (start, steps) => {
+        const env = testEnv("t");
+        let quiz = start;
+        for (const [run, q, r, n] of steps) {
+          quiz = run(quiz, pick([...questionIds(quiz), "missing"], q), pick([...roundIds(quiz), "missing"], r), n, env);
+          const apart = quiz.rounds.filter((round) => core.isApart(round));
+          expect(apart.length).toBeLessThanOrEqual(1);
+          if (apart[0]) expect(quiz.rounds.at(-1)).toBe(apart[0]);
+          expect(core.normalizeTiebreak(quiz)).toBe(quiz);
+          if (apart[0]) expect(apart[0].questions.length).toBeGreaterThanOrEqual(1);
+        }
+      }),
+    );
+  });
+
   it("every edit of a frozen quiz gives a valid quiz file and never mutates its input", () => {
     const edit = fc.constantFrom<(quiz: core.Quiz, a: string, b: string, n: number) => core.Quiz>(
       (quiz) => core.addRound(quiz, "New", testEnv("e")),
