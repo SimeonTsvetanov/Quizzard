@@ -257,7 +257,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
       const breakRows = stage(page).locator("[data-break-team]");
       await expect(heads(breakRows)).toHaveCount(12);
       await settle(page);
-      // Twelve rows in two columns on a wide stage have no room for a name or a head: the heads are left out there.
+      // A row of the break narrower than 7em on a wide stage may leave its head out (styles/heads.css).
       expect(await headProblems(breakRows, ".qp-break-rank > [aria-hidden], .qp-break-name, .qp-break-points", width > height)).toEqual([]);
       await look("break");
     });

@@ -37,12 +37,11 @@ Each team also has a team colour, shown as a ring under its hero and in its smal
 
 ## Long names
 
-A long team name is kept whole but shown only as far as it fits:
+A team's name is drawn smaller when it is too long for its place:
 
-- In a team name field the end of the name is cut off. In the points entry, the **Leaderboard** list and the **Scores** table it ends in three dots.
-- The default "Big Quizzard" and numbered names such as "Big Quizzard (2)" are long enough for this. With many teams, or on a phone, two such teams can then look alike.
-- To tell teams apart, give them short names of your own.
-- To read a name in full, select its field on **Teams**, and move through it with the arrow keys. A screen reader reads names in full everywhere.
+- Every hero's name shows in full on every screen, also a numbered one such as "Big Quizzard (12)", with 2 to 12 teams, on a computer, a TV and a phone. This covers the team name fields on **Teams**, the points entry, the break, the **Leaderboard** list and the heroes' name tags, the tiebreak screens, **A tie for first place** and the final screen.
+- A name you type yourself can be up to 40 characters long. If it does not fit even when drawn smaller, it is shown at its normal size and shortened: in a team name field the end of the name is cut off, and elsewhere it ends in three dots.
+- To read such a name in full, select its field on **Teams**, and move through it with the arrow keys. A screen reader reads names in full everywhere.
 
 ## What the heroes show
 

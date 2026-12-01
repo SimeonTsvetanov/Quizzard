@@ -5,6 +5,7 @@ import type { GameState } from "../game/state.ts";
 import { type ContextOptions, contextOf, type DrawnView, type PlayEnv, type ViewContext } from "../views/context.ts";
 import { heroMode, heroesApi, heroesKey } from "../views/heroes.ts";
 import { fallbackView } from "../views/index.ts";
+import { fitNames } from "../views/name-fit.ts";
 
 /** How a stage carries its views: with their controls, and whether it is the live one. */
 export interface SlotOptions {
@@ -72,6 +73,12 @@ function withHeroes(view: DrawnView, context: ViewContext): DrawnView {
   return { ...view, ...heroes, layout: () => { withEntranceDone(view.element, () => { fit?.(); layout(); }); } };
 }
 
+/** Gives a drawn view the fit of its teams' names, after its own layout (and its heroes'): views/name-fit.ts. */
+function withNames(view: DrawnView): DrawnView {
+  const layout = view.layout;
+  return { ...view, layout: () => { layout?.(); fitNames(view.element); } };
+}
+
 /**
  * Runs a layout with the view's entrance at its end: the parts of a new screen rise into place (the player's
  * `qp-*` animations, a transform), and a part still on its way reaches past its box — the heroes' fit took that
@@ -125,7 +132,7 @@ export function createScreenSlot(parts: SlotParts): ScreenSlot {
     const arrived = options.isLive && !isFirst && drawn !== null && drawn.index !== state.index;
     const context = contextOf(env, state, { canEdit: options.canEdit, isLive: options.isLive, arrived, before, ...parts.extras(state) });
     parts.onReplace();
-    const view = withHeroes((env.views.get(context.screen.screen) ?? fallbackView).stage(context), context);
+    const view = withNames(withHeroes((env.views.get(context.screen.screen) ?? fallbackView).stage(context), context));
     putView(parts, drawn, view, state.index);
     drawn = { key, index: state.index, view };
     isFirst = false;

@@ -300,9 +300,10 @@
   }
 }
 
-/* Seven teams and more on a wide stage: two columns of teams need the width. */
+/* Seven teams and more on a wide stage: two columns of teams need the width, and their names most of it (TB-11:
+   "Big Quizzard (12)" whole beside its stepper); the answers beside them are fitted to what is left. */
 :not([data-one-part]) > .qp-canvas .qp-score-body:has(.qp-score-table[data-split]) {
-  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(0, 0.5fr) minmax(0, 1.8fr);
   gap: 22px 28px;
 }
 

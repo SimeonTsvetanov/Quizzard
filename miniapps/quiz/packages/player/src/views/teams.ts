@@ -6,6 +6,7 @@ import type { TeamsHeroes } from "../hero-types.ts";
 import { h } from "../render/h.ts";
 import type { DrawnView, ViewContext, ViewEntry } from "./context.ts";
 import { heroMode, heroesApi, heroesOn } from "./heroes.ts";
+import { fitName } from "./name-fit.ts";
 import { heading, pillButton, roundButton, teamDigest, viewRoot } from "./parts.ts";
 
 /** The words of the remove button of team `index`: "Remove Owls" (an empty name reads "Remove Team 2"). */
@@ -27,6 +28,8 @@ function teamItem({ env, state }: ViewContext, index: number, isEditable: boolea
   field.addEventListener("input", () => { env.dispatch({ type: "setTeamName", teamId: team.id, name: field.value }); });
   field.addEventListener("focus", () => { field.select(); });
   field.addEventListener("keydown", (event) => { if (event.key === "Enter") field.blur(); });
+  // While the host types, the text scrolls in the field as in any other; the name is fitted once it is left.
+  field.addEventListener("blur", () => { fitName(field); });
   item.append(field);
   if (state.teams.length > MIN_TEAMS) {
     const remove = roundButton("x", removeLabel(env, team.name, index), { class: "qp-team-remove", "data-team-remove": team.id, "data-focus": `team-remove:${String(index)}` });
@@ -40,8 +43,14 @@ function teamItem({ env, state }: ViewContext, index: number, isEditable: boolea
 function syncTeam({ env }: ViewContext, list: HTMLElement, team: Team, index: number): void {
   const shown = list.querySelector<HTMLElement>(`[data-team-name="${team.id}"]`);
   if (shown instanceof HTMLInputElement) {
-    if (document.activeElement !== shown) shown.value = team.name;
-  } else if (shown) shown.textContent = team.name;
+    if (document.activeElement !== shown && shown.value !== team.name) {
+      shown.value = team.name;
+      fitName(shown);
+    }
+  } else if (shown && shown.textContent !== team.name) {
+    shown.textContent = team.name;
+    fitName(shown);
+  }
   const remove = list.querySelector(`[data-team-remove="${team.id}"]`);
   if (remove === null) return;
   const label = removeLabel(env, team.name, index);

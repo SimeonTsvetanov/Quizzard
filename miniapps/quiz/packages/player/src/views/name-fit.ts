@@ -1,0 +1,58 @@
+// A team's name on one line is drawn smaller, step by step, until it fits its place (Moni's release 0.43.0, TB-11):
+// a default hero name ("Big Quizzard (12)") must read in full on every screen, and two numbered teams must never
+// look alike. Only a name longer than that even at the smallest size keeps its "…" at its normal size (a name the
+// host typed, up to its 40 characters). Its hero's head inside the name keeps its size (`--qp-name-fit`,
+// styles/heads.css). Called after a view's or a break's own fit (ui/screen-slot.ts, ui/curtain.ts), so a name
+// never makes anything taller; a field in the teams list is fitted again when its name changes.
+
+/** Every place where a team's name stands on one line and ends in "…" (or a field cut at its end) when too long. */
+const ONE_LINE_NAMES = [
+  ".qp-team-field", ".qp-team-name", ".qp-score-name", ".qp-board-name", ".qp-break-name", ".qp-podium-name",
+  ".qp-rest-name", ".qp-tie-name", ".qp-shoot-name", ".qp-shoot-track-name", ".qh-tag",
+].join(", ");
+
+/** The smallest a name is drawn at, against its normal size: smaller than its neighbours, still read from the room. */
+const NAME_FIT_MIN = 0.55;
+const NAME_FIT_STEP = 0.05;
+/** A field is never drawn below 16 px: a phone zooms into a smaller one when it gets the focus (design rule 6). */
+const FIELD_MIN_PX = 16;
+
+/** Whether a name's text reaches past its box (a hair of rounding is not a cut). */
+function isCut(name: HTMLElement): boolean {
+  return name.scrollWidth > name.clientWidth;
+}
+
+/** The size a name is drawn at: `fit` × its normal size, which the head inside it gives back (styles/heads.css). */
+function drawAt(name: HTMLElement, size: number, fit: number): void {
+  name.style.setProperty("font-size", `${(size * fit).toFixed(2)}px`);
+  name.style.setProperty("--qp-name-fit", fit.toFixed(2));
+}
+
+/**
+ * Draws one name smaller until it fits its box; a name too long even at the smallest size (a field: never below
+ * 16 px) is drawn as the stylesheet sets it, cut with "…" (a field: at its end). A name without a box yet is left alone.
+ * @param name - a name's element (or field), in the page
+ */
+export function fitName(name: HTMLElement): void {
+  name.style.removeProperty("font-size");
+  name.style.removeProperty("--qp-name-fit");
+  if (name.clientWidth === 0 || !isCut(name)) return;
+  const size = parseFloat(getComputedStyle(name).fontSize);
+  const smallest = name instanceof HTMLInputElement ? Math.max(NAME_FIT_MIN, FIELD_MIN_PX / size) : NAME_FIT_MIN;
+  // The text shrinks about as its size: start near the fit the widths ask for, then step down to the first that fits.
+  const first = Math.floor((name.clientWidth / name.scrollWidth) / NAME_FIT_STEP) * NAME_FIT_STEP;
+  for (let fit = Math.min(1 - NAME_FIT_STEP, first); fit >= smallest - 0.001; fit -= NAME_FIT_STEP) {
+    drawAt(name, size, fit);
+    if (!isCut(name)) return;
+  }
+  name.style.removeProperty("font-size");
+  name.style.removeProperty("--qp-name-fit");
+}
+
+/**
+ * Fits every one-line team name inside a part of the page (see {@link fitName}).
+ * @param root - a view, the break's curtain or the host panel's controls
+ */
+export function fitNames(root: ParentNode): void {
+  for (const name of root.querySelectorAll<HTMLElement>(ONE_LINE_NAMES)) fitName(name);
+}

@@ -358,8 +358,9 @@
     text-transform: uppercase;
   }
 
+  /* Wide enough for the head and "Big Quizzard (12)" whole (TB-11); a longer typed name ends in "…". */
   & th:first-child {
-    max-width: 12rem;
+    max-width: 13rem;
     padding-inline-start: 18px;
     overflow: hidden;
     font-size: 17px;

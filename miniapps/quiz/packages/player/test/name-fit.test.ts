@@ -1,0 +1,109 @@
+// @vitest-environment jsdom
+// fitName / fitNames (views/name-fit.ts, TB-11): a team's name on one line is drawn smaller in steps until it fits its
+// box; one that fits is left as the stylesheet sets it; one too long even at the smallest size keeps its normal size
+// (and its "…"). jsdom has no layout: a name's box is `data-room` px wide, its text `data-text` px at the 20 px the
+// stylesheet gives it, and the text's width follows its font size.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fitName, fitNames } from "../src/views/name-fit.ts";
+
+const NORMAL = 20;
+
+beforeEach(() => {
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get(this: HTMLElement) { return Number(this.dataset["room"] ?? 0); } });
+  Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
+    configurable: true,
+    get(this: HTMLElement) {
+      const size = parseFloat(this.style.getPropertyValue("font-size")) || NORMAL;
+      return Math.max(Number(this.dataset["room"] ?? 0), Math.ceil(Number(this.dataset["text"] ?? 0) * size / NORMAL));
+    },
+  });
+  const style = document.createElement("style");
+  style.textContent = `.qp-board-name, .qp-team-field { font-size: ${String(NORMAL)}px }`;
+  document.head.replaceChildren(style);
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+/** A board name in the page whose box is `room` px wide and whose text is `text` px wide at its normal size. */
+function name(room: number, text: number): HTMLElement {
+  const element = document.createElement("span");
+  element.className = "qp-board-name";
+  element.dataset["room"] = String(room);
+  element.dataset["text"] = String(text);
+  document.body.append(element);
+  return element;
+}
+
+describe("fitName", () => {
+  it("leaves a name that fits as the stylesheet sets it", () => {
+    const fits = name(200, 150);
+    fitName(fits);
+    expect(fits.style.getPropertyValue("font-size")).toBe("");
+    expect(fits.style.getPropertyValue("--qp-name-fit")).toBe("");
+  });
+
+  it("draws a cut name at the largest step that fits, and tells its head the step", () => {
+    const long = name(200, 240); // needs 200 / 240 = 0.83 → 0.80
+    fitName(long);
+    expect(long.style.getPropertyValue("font-size")).toBe("16px");
+    expect(long.style.getPropertyValue("--qp-name-fit")).toBe("0.80");
+    expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth);
+  });
+
+  it("goes down to the smallest size (0.55) when that is what it takes", () => {
+    const longest = name(110, 200);
+    fitName(longest);
+    expect(longest.style.getPropertyValue("--qp-name-fit")).toBe("0.55");
+    expect(longest.scrollWidth).toBeLessThanOrEqual(longest.clientWidth);
+  });
+
+  it("keeps a name too long even at the smallest size at its normal size, cut", () => {
+    const typed = name(100, 400);
+    fitName(typed);
+    expect(typed.style.getPropertyValue("font-size")).toBe("");
+    expect(typed.style.getPropertyValue("--qp-name-fit")).toBe("");
+  });
+
+  it("measures afresh: a name fitted before and now with room is drawn at its normal size again", () => {
+    const element = name(200, 240);
+    fitName(element);
+    element.dataset["room"] = "300";
+    fitName(element);
+    expect(element.style.getPropertyValue("font-size")).toBe("");
+  });
+
+  it("never draws a field below 16 px (a phone would zoom into it): a name that needs less is cut at its end", () => {
+    const field = document.createElement("input");
+    field.className = "qp-team-field";
+    field.dataset["room"] = "100";
+    field.dataset["text"] = "120"; // 0.83 of 20 px → 0.80 = 16 px fits
+    document.body.append(field);
+    fitName(field);
+    expect(field.style.getPropertyValue("font-size")).toBe("16px");
+    field.dataset["text"] = "150"; // would need 0.65 = 13 px
+    fitName(field);
+    expect(field.style.getPropertyValue("font-size")).toBe("");
+  });
+
+  it("leaves a name without a box yet alone", () => {
+    const hidden = name(0, 240);
+    fitName(hidden);
+    expect(hidden.style.getPropertyValue("font-size")).toBe("");
+  });
+});
+
+describe("fitNames", () => {
+  it("fits every one-line team name inside a part of the page, and nothing else", () => {
+    const long = name(200, 300);
+    const other = document.createElement("span");
+    other.className = "qp-board-total";
+    other.dataset["room"] = "10";
+    other.dataset["text"] = "30";
+    document.body.append(other);
+    fitNames(document.body);
+    expect(long.style.getPropertyValue("--qp-name-fit")).toBe("0.65");
+    expect(other.style.getPropertyValue("font-size")).toBe("");
+  });
+});

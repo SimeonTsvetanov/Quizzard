@@ -8,6 +8,7 @@ import type { GameState } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import type { PlayEnv } from "../views/context.ts";
 import { heroHead, heroesKey } from "../views/heroes.ts";
+import { fitNames } from "../views/name-fit.ts";
 import { pillButton, scoreDigest } from "../views/parts.ts";
 import { BREAK_STEPS, answerList, fitRecap, recapRound } from "../views/recap.ts";
 
@@ -21,8 +22,8 @@ export interface Curtain {
 
 /**
  * The standings so far: place and the hero's head, name, points — or nothing before anyone has a point. The head
- * goes with the place, not into the name: twelve rows in two columns leave a name almost no room on a wide stage,
- * and there the head (whole) is what tells the teams apart.
+ * goes with the place, not into the name, where a narrow row can leave it out. One column whatever the count: two
+ * columns of twelve left a name a few letters (TB-11), and the rows share the card's height (`--qp-break-rows`).
  */
 function standingsCard(env: PlayEnv, state: GameState): HTMLElement | null {
   const lines = standings(state);
@@ -34,8 +35,8 @@ function standingsCard(env: PlayEnv, state: GameState): HTMLElement | null {
       h("span", { class: "qp-break-name" }, line.team.name),
       h("span", { class: "qp-break-points" }, env.number(line.total)));
   });
-  const list = h("ol", { class: "qp-break-teams", ...(rows.length > 6 ? { "data-split": "" } : {}) }, ...rows);
-  list.style.setProperty("--qp-break-rows", String(Math.max(1, rows.length > 6 ? Math.ceil(rows.length / 2) : rows.length)));
+  const list = h("ol", { class: "qp-break-teams" }, ...rows);
+  list.style.setProperty("--qp-break-rows", String(Math.max(1, rows.length)));
   return h("section", { class: "qp-break-card", "data-break-standings": "" }, h("h2", { class: "qp-recap-title" }, env.t("board.title")), list);
 }
 
@@ -52,6 +53,12 @@ function breakParts(env: PlayEnv, state: GameState, canEdit: boolean): { readonl
   const round = recapRound(env, state);
   const cards = [standingsCard(env, state), round ? answerList(env, round, `${env.t("answers.title")} · ${round.name}`, BREAK_STEPS) : null].filter((card) => card !== null);
   return { nodes: cards.length > 0 ? [clock, h("div", { class: "qp-break-cards" }, ...cards)] : [clock], time, sub };
+}
+
+/** Fits the break's lists to the stage, then its teams' names to their rows (views/name-fit.ts). */
+function fitBreak(element: HTMLElement): void {
+  fitRecap(element);
+  fitNames(element);
 }
 
 /**
@@ -88,7 +95,7 @@ export function createCurtain(env: PlayEnv, canEdit: boolean): Curtain {
         element.replaceChildren(...parts.nodes);
         element.toggleAttribute("data-plain", parts.nodes.length === 1);
         drawn = { key, time: parts.time, sub: parts.sub };
-        fitRecap(element);
+        fitBreak(element);
         if (focused) element.querySelector<HTMLElement>("[data-break-end]")?.focus();
       }
       const isOver = cover.leftMs === 0;
@@ -100,7 +107,7 @@ export function createCurtain(env: PlayEnv, canEdit: boolean): Curtain {
       drawn.sub.textContent = env.t(isOver ? "break.over" : running);
     },
     layout() {
-      if (drawn !== null && drawn.key !== "black") fitRecap(element);
+      if (drawn !== null && drawn.key !== "black") fitBreak(element);
     },
   };
 }

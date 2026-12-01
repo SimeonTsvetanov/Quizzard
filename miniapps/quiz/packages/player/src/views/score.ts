@@ -5,6 +5,7 @@ import { h } from "../render/h.ts";
 import { pointsText } from "../render/slide.ts";
 import type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "./context.ts";
 import { heroHead, hopHead } from "./heroes.ts";
+import { fitName } from "./name-fit.ts";
 import { heading, kicker, roundLine, shareRows, stepper, teamDigest, viewRoot, type Stepper } from "./parts.ts";
 import { answerList, breakRow, fitRecap } from "./recap.ts";
 import { type EntryWords, roundStages } from "./special.ts";
@@ -52,7 +53,11 @@ function scoreRow({ env, state, isLive }: ViewContext, round: Round, team: Team,
   }
   const sync = (next: GameState): void => {
     const points = roundScore(next, round.id, team.id);
-    label.data = next.teams.find((candidate) => candidate.id === team.id)?.name ?? team.name;
+    const named = next.teams.find((candidate) => candidate.id === team.id)?.name ?? team.name;
+    if (label.data !== named) {
+      label.data = named;
+      fitName(name);
+    }
     if (isLive && points > last) hopHead(head);
     last = points;
     shown.textContent = env.number(points);

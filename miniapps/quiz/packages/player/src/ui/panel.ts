@@ -9,6 +9,7 @@ import { h } from "../render/h.ts";
 import { contextOf, type DrawnView, type PlayEnv } from "../views/context.ts";
 import { heroesKey } from "../views/heroes.ts";
 import { fallbackView } from "../views/index.ts";
+import { fitNames } from "../views/name-fit.ts";
 import type { Commands } from "./commands.ts";
 import { createCover, createMediaCard } from "./panel-media.ts";
 import { createBreakCard, createScoresCard, createTimerCard } from "./panel-tools.ts";
@@ -84,7 +85,11 @@ function createControls(env: PlayEnv): Controls {
     element.hidden = view === null;
     replaceKeepingFocus(element, element, ...(view ? [view.element] : []));
     drawn = { key, view };
+    fitNames(element);
   };
+  // The teams' names are fitted again when the panel's width changes (views/name-fit.ts).
+  const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { fitNames(element); });
+  observer?.observe(element);
   return {
     element,
     update,
@@ -94,6 +99,7 @@ function createControls(env: PlayEnv): Controls {
       update(shown);
     },
     destroy() {
+      observer?.disconnect();
       drawn?.view?.destroy?.();
       drawn = null;
     },

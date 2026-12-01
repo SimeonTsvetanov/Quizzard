@@ -11,7 +11,7 @@ This guide shows you how to run a quiz you made with **Quiz creator**: in Quizza
 
 1. Open the quiz and select **Play**. To start in the middle, select the three dots (**More**) on a round or a question and then **Play from this round** or **Play from here**.
 2. On the title screen, select **Start**.
-3. On **Teams**, enter each team's name, or keep the name of its hero (a long name such as "Big Quizzard" may be shortened in the field; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 2 to 12 teams and starts with 4 teams. To change a team's hero, see [Choose a hero](#choose-a-hero).
+3. On **Teams**, enter each team's name, or keep the name of its hero (a long name such as "Big Quizzard (2)" is drawn smaller so that it fits; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 2 to 12 teams and starts with 4 teams. To change a team's hero, see [Choose a hero](#choose-a-hero).
 4. Select **Next** to go on. Each round shows its rules, its questions with their timer, the **Answers** one by one, the **Scores** and the **Leaderboard**. The game ends with the **Final result**.
 5. To leave, select the cross (**Back to the quiz**). The game is saved, and **Play** continues where you left it.
 
@@ -51,9 +51,9 @@ A clip that is longer than the time of its question plays from its start and sto
 
 After the answers of a round, the **Scores** screen lists all of them in short, for example "1 — A: Caterpillar", "2 — True", "3 — A cow". If the round shows all its answers at once (**Show the answers one by one** off), this screen is the only place they appear, and its title reads **Answers and scores**. On a computer or TV the list stands beside the points of each team; a long list is drawn smaller, so its last answers still show. On a phone the list comes first, and **Next** brings the points.
 
-Enter each team's points with the field or the plus and minus buttons. On a computer or TV the teams stand in one column up to six teams, and in two columns from seven teams on. With many teams the rows get lower and the buttons smaller, and a long name is shortened with three dots (for example "Big Quizzard (2)"; see [Long names](../reference/heroes.md#long-names)). Next to them, **Points in this round** shows what each question gives. To correct a round later, select **Scores** in the control bar or press S: a table shows every team's points per round, and you can change any number.
+Enter each team's points with the field or the plus and minus buttons. On a computer or TV the teams stand in one column up to six teams, and in two columns from seven teams on. With many teams the rows get lower and the buttons smaller, and a long name such as "Big Quizzard (12)" is drawn smaller so that it shows in full (see [Long names](../reference/heroes.md#long-names)). Next to them, **Points in this round** shows what each question gives. To correct a round later, select **Scores** in the control bar or press S: a table shows every team's points per round, and you can change any number.
 
-To start a break from the score screen, select **5 min**, **10 min** or **15 min** next to **Break**. During a break the stage shows the countdown, the standings so far and the answers of the round that ended. If the quiz has music, the break plays its songs one after the other from the first; pausing the break rests the music, and it stops when the break ends.
+To start a break from the score screen, select **5 min**, **10 min** or **15 min** next to **Break**. During a break the stage shows the countdown, the standings so far (in one list, also with many teams) and the answers of the round that ended. If the quiz has music, the break plays its songs one after the other from the first; pausing the break rests the music, and it stops when the break ends.
 
 ## Play the special rounds
 

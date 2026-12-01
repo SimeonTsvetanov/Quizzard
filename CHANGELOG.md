@@ -3,6 +3,9 @@
 All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
+### Fixed
+- **Long team names show in full.** A team's name that is too long for its place is drawn smaller, so every hero's name — also "Big Quizzard (12)" — reads in full on every screen of a game with 2 to 12 teams: the team name fields, the points entry, the break, the **Leaderboard** list and its heroes' name tags, the tiebreak screens, **A tie for first place** and the final screen, on a computer, a TV and a phone. Before, "Big Quizzard" and numbered names were cut off or ended in three dots, so two teams could look alike. A name you type that is too long even then is still shortened.
+- With seven teams or more, the points entry on a wide screen gives the two columns of teams more room beside the answers, and the break lists the standings in one column (no longer two narrow ones). On a phone, the break's standings and answers take the screen's width.
 
 ## [0.42.0] - 2026-11-30
 ### Added
