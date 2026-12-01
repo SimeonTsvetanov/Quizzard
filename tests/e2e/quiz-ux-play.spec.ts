@@ -80,6 +80,8 @@ test.describe("on a phone", () => {
     await play(page, pubNight({ settings: { teams: 12 } }));
     await next(page);
     const fields = view(page, "teams-view").locator(".qp-team-field");
+    // The heroes' code arrives after the first draw and draws the list again: measure the list it leaves.
+    await expect(view(page, "teams-view").locator(".qh-pick")).toHaveCount(12);
     await expect(fields).toHaveCount(12);
     const widths = await fields.evaluateAll((list) => list.map((field) => Math.round(field.getBoundingClientRect().width)));
     expect(Math.min(...widths)).toBeGreaterThanOrEqual(180);
