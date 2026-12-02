@@ -15,7 +15,6 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 - **Make the quizmaster laugh** with eight teams on a phone: every team's row shows in full above the points guide.
 - **The tiebreak with many teams** on a phone or a small laptop window: team names, **No answer** and how a number was read stay readable. When the rows do not fit, the list scrolls instead of shrinking.
 - **A tie for first place with seven teams or more** shows one row per team, with its points, **−**, **+** and **Winner**, in two columns (one on a phone held upright). The buttons and names no longer shrink until they are hard to tap or read, and no team stands alone on a second line.
-
 - **Points entry with many teams:** when the list of teams is longer than the screen, its last row fades out, so you can see there is more to scroll. On a phone held upright with nine teams or more, the points guide takes one line, so more teams show.
 - **This round** and **Total** over the points are never smaller than the team names. Where a **Safe** round's "5 + 10 bonus" would be too small to read, it is left out; the points guide says what the bonus is.
 - **The tiebreak and a tie for first place on a phone held upright:** the answer field, **No answer**, **−**, **+** and **Winner** are larger. On a phone on its side, a **−** that cannot take a point yet is not drawn.
