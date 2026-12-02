@@ -188,6 +188,14 @@
   &:disabled {
     opacity: 0.4;
   }
+
+  /* A toggle that is on (the shootout's right and wrong marks) looks pressed, as a pressed `.qp-button` does: before
+     the question counts nothing else on the stage changes when the host marks a team (hotfix 0.45.1). */
+  &[aria-pressed="true"] {
+    background: var(--qp-fill);
+    box-shadow: none;
+    color: var(--qp-on-fill);
+  }
 }
 
 .qp-button {

@@ -56,7 +56,7 @@ For a **Number** question, a team scores when its number is the closest to the r
 
 ### Right or wrong
 
-A tiebreak question can have any kind of answer. For **Open answer**, **Multiple choice** and **True / false**, you mark each team with a tick (right) or a cross (wrong). A team that is right scores.
+A tiebreak question can have any kind of answer. For **Open answer**, **Multiple choice** and **True / false**, you mark each team with a tick (right) or a cross (wrong). The button you pressed is filled; press it again to take the mark back. A team that is right scores.
 
 ## Who is first, second and third
 

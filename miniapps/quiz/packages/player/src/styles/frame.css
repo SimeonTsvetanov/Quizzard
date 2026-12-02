@@ -180,4 +180,10 @@
     outline: 1px solid transparent;
     outline-offset: -1px;
   }
+
+  /* A pressed toggle loses its fill there: a thicker line tells it from the others. */
+  .qp-player :is(.qp-button, .qp-round-button)[aria-pressed="true"] {
+    outline-width: 4px;
+    outline-offset: -4px;
+  }
 }

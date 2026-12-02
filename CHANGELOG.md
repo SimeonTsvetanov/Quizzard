@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-02
+### Fixed
+- **The tiebreak's right and wrong buttons show that they were pressed.** Marking a team right (✓) or wrong (✕) worked, but the button looked the same, and nothing else on the screen changes until every team is marked and the answer is shown, so it looked as if the buttons did nothing. Now the pressed button is filled, on the stage and in the host panel.
+
 ## [0.45.0] - 2026-12-02
 ### Added
 - **For developers: one mascot format.** `docs/quiz-creator/MASCOT-FORMAT.md` describes a hero as four small pieces (the drawing on the shared rig, its paint classes, its palette tokens and its registry entry) and has a ready-to-paste prompt that asks an AI to draw a new hero in that format, with Stichy as the worked example.
