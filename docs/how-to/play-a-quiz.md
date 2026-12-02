@@ -53,7 +53,7 @@ After the answers of a round, the **Scores** screen lists all of them in short, 
 
 Enter each team's points with the field or the plus and minus buttons. On a computer or TV the teams stand in one column up to six teams, and in two columns from seven teams on. With many teams the rows get lower and the buttons smaller, and a long name such as "Resident (12)" is drawn smaller so that it shows in full (see [Long names](../reference/heroes.md#long-names)). Next to them, **Points in this round** shows what each question gives. To correct a round later, select **Scores** in the control bar or press S: a table shows every team's points per round, and you can change any number.
 
-To start a break from the score screen, select **5 min**, **10 min** or **15 min** next to **Break**. During a break the stage shows the countdown, the standings so far (in one list, also with many teams) and the answers of the round that ended. If the quiz has music, the break plays its songs one after the other from the first; pausing the break rests the music, and it stops when the break ends.
+To start a break from the score screen, select **5 min**, **10 min** or **15 min** next to **Break**. During a break the stage shows the countdown, the standings so far (in one list, also with many teams) and the answers of the round that ended. If the quiz has music, the break plays its songs one after the other, never the same song twice in a row; pausing the break rests the music, and it stops when the break ends. The next break goes on where the last one stopped, with the same song at the same moment, also after you reload the page.
 
 ## Play the special rounds
 

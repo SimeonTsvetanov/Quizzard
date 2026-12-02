@@ -231,7 +231,7 @@ The questions of a round are blurred when you open the quiz, in case the players
 
 ## Add music
 
-Music plays while a question's time runs, so the teams can talk without the next table hearing them. It starts by itself with the timer and stops with it; a song shorter than the time goes round. A question with audio or video has no music.
+Music plays while a question's time runs, so the teams can talk without the next table hearing them. It starts by itself with the timer and stops with it. When the time is longer than the song, the quiz's next song follows, and the next, until the time is up: the songs of the quiz in play order, going on after the question's own song, never the same song twice in a row. Only a quiz with a single song plays it again. Each song fades in and out over a second, so a cut song does not stop short. A question with audio or video has no music.
 
 To give one question a song:
 
@@ -245,7 +245,7 @@ To add music to the whole quiz:
 
 Every question without music gets one of the songs, in the order of their names. With fewer songs than questions, the songs start again from the first. A question that already has a song keeps it. Where the browser can cut a clip, each song is cut to the time of its question.
 
-No songs of your own? Select **Use Quizzard's music** in the same place. Every question without music gets a song from Quizzard's own free music: 60 instrumental songs from the [Free Music Archive](https://freemusicarchive.org/) that their makers gave to the public domain (CC0) or that are marked public domain. Nothing is downloaded until you select the button. Then only the songs your quiz needs are downloaded, about half a megabyte each, while the line under the button says, for example, **Downloading music 3 of 12…**. **Cancel** stops it. Without an internet connection, or if the download stops half-way, nothing is added and a message says so.
+No songs of your own? Select **Use Quizzard's music** in the same place. Every question without music gets a song from Quizzard's own free music: 60 instrumental songs from the [Free Music Archive](https://freemusicarchive.org/) that their makers gave to the public domain (CC0). Nothing is downloaded until you select the button. Then only the songs your quiz needs are downloaded, about half a megabyte each, while the line under the button says, for example, **Downloading music 3 of 12…**. **Cancel** stops it. Without an internet connection, or if the download stops half-way, nothing is added and a message says so.
 
 - Every question gets a different song. Only a quiz with more than 60 questions hears a song again, as far from its first time as possible.
 - The songs of one round are in one style (chill, jazz, retro games or groove), and the next round has another style.

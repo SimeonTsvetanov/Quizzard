@@ -19,6 +19,7 @@ import { type Panel, createPanel } from "./ui/panel.ts";
 import { createScoreboard } from "./ui/scoreboard.ts";
 import { type Stage, createStage, showsAllParts } from "./ui/stage.ts";
 import { type Music, createMusic, songsOf } from "./ui/music.ts";
+import { readBreakPlace } from "./ui/music-order.ts";
 import { playTimeUp, ranOut } from "./ui/sound.ts";
 import { offerRestart } from "./ui/resume.ts";
 import { type UndoStrip, createUndoStrip } from "./ui/undo.ts";
@@ -72,7 +73,9 @@ function readSaved(storage: GameStorage | undefined): unknown {
 function save(session: Session): void {
   session.lastSave = performance.now();
   try {
-    session.options.storage?.save(toSaved(session.state));
+    // Where the breaks' music stopped rides along (`music`), so the next break goes on from there after a reload too.
+    const place = session.music.breakPlace();
+    session.options.storage?.save({ ...toSaved(session.state), ...(place ? { music: place } : {}) });
   } catch {
     // No storage here (a page opened from a file, private browsing): the game still plays.
   }
@@ -203,7 +206,7 @@ function createSession(options: InnerOptions): Session {
     options, t, env, commands, undo,
     stage: createStage(env, { canEdit: true, isLive: true }),
     bar: createBar(t, commands),
-    music: createMusic(options.mediaUrl, songsOf(file)),
+    music: createMusic(options.mediaUrl, songsOf(file), { place: readBreakPlace(readSaved(options.storage)) }),
     heroes,
     // A player that takes another's place goes on with its game as it is — never through storage, which
     // keeps neither a running timer nor a break and may not be there at all (an exported page).

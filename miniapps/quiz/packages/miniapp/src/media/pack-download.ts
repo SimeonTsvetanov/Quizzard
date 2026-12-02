@@ -23,11 +23,13 @@ export class PackError extends Error {
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 /**
- * The pack's folder on this site: `music/v1/` under the page's base path.
- * @param page - the page's address (`document.baseURI`)
+ * The pack's folder on this site: `music/v1/` under the site's base path — never under the page's own address,
+ * which a `<base>` or a deeper route could move.
+ * @param basePath - the site's base path (`import.meta.env.BASE_URL`, from `app.config.basePath`)
+ * @param origin - the site's origin (`location.origin`)
  */
-export function packBase(page: string): URL {
-  return new URL(PACK_PATH, page);
+export function packBase(basePath: string, origin: string): URL {
+  return new URL(PACK_PATH, new URL(basePath, origin));
 }
 
 /** One file of the pack; a refused connection is "offline", a refused answer "failed". */

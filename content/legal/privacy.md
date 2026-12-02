@@ -39,7 +39,7 @@
     not uploaded, and only the cut file is kept. A picture, an audio clip or a video you add to an answer, and a song you add as
     music under a question (one by one or as a playlist), are kept the same way as a question's own file. A game you are playing (team names, scores, where the
     game is, whether questions run by themselves, whether the time-up sound is on, each team's hero and colour, whether the heroes are on and the
-    language you picked while playing) is kept in local storage, and so is whether you last switched the heroes on, so the next
+    language you picked while playing, and which song the breaks' music stopped at and where) is kept in local storage, and so is whether you last switched the heroes on, so the next
     new game starts the same way; a quiz exported to one file keeps both the same way in the browser that opens that file, where the browser allows it. If you close or reload the page right after a change, that
     quiz is kept for a moment in local storage and moved into the database the next time you open
     the Quiz creator. With the first media file you add, the app asks the browser to keep this
@@ -88,7 +88,7 @@
   quiz with their author and licence, which the question's editor shows.
 - **Quizzard's music:** only when you press **Use Quizzard's music**, the app downloads the songs your
   quiz needs from this same website (GitHub Pages, as for the app itself; no other service is
-  contacted). They are free music (CC0 or public domain) and are stored in your quiz like a song of
+  contacted). They are free music (CC0: their makers gave up their rights) and are stored in your quiz like a song of
   your own, with their title, artist and licence.
 - **Sharing to the installed app (Android):** when you share a text from another app to the installed
   {App}, the app's service worker takes it on your device, keeps it for a moment in the browser's

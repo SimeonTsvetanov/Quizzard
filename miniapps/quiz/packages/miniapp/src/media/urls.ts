@@ -11,6 +11,8 @@ export interface MediaUrls {
   hold(quizId: string, files: MediaFiles): void;
   /** One more file of the quiz held (it was just added). */
   add(id: string, blob: Blob): void;
+  /** Lets one file go again (it was added, then taken back). */
+  drop(id: string): void;
   /** The address of a file, or `null` when the quiz has no such file. */
   readonly url: (id: string) => string | null;
   /** The file itself, for the export and the quiz file. */
@@ -41,6 +43,11 @@ export function createMediaUrls(): MediaUrls {
       for (const [id, blob] of next) add(id, blob);
     },
     add,
+    drop(id) {
+      const file = files.get(id);
+      if (file) URL.revokeObjectURL(file.url);
+      files.delete(id);
+    },
     url: (id) => files.get(id)?.url ?? null,
     blob: (id) => files.get(id)?.blob,
     release,

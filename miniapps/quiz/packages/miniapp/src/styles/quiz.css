@@ -138,6 +138,11 @@
       gap: var(--space-2);
       padding: 0 var(--space-3) var(--space-3);
     }
+
+    /* On the panel's fill the secondary text is under 4.5:1 (4.15 light, 4.21 dark): a third of the way to the text colour. */
+    & .quiz-hint {
+      color: color-mix(in oklch, var(--color-text) 30%, var(--color-text-secondary));
+    }
   }
 
   /* || Components: the tiebreak questions' section under the rounds (screens/tiebreak-card.ts) */

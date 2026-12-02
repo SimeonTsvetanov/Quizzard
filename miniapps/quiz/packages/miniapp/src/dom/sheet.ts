@@ -89,6 +89,8 @@ export function openSheet(options: SheetOptions): Sheet {
     list.hidden = next.items.length === 0;
     actions.replaceChildren(...(next.actions ?? []).map((item) => action(item, close)));
     actions.hidden = (next.actions ?? []).length === 0;
+    // Three buttons do not share a line on a phone: one under the other, each as wide as the sheet.
+    actions.classList.toggle("quiz-sheet-actions--stack", (next.actions ?? []).length > 2);
     (actions.querySelector<HTMLElement>("button") ?? list.querySelector<HTMLElement>("button:not([aria-disabled])") ?? heading).focus();
   };
   closeButton.addEventListener("click", close);

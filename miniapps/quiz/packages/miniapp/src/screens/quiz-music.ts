@@ -42,7 +42,7 @@ function report(app: App, result: { readonly given: number; readonly songs: numb
     app.context.shell.toast(result.refused.length > 0 ? t("music.noneTaken", { names: result.refused.slice(0, 3).join(", ") }) : t("music.noSongs"), { tone: "error" });
     return;
   }
-  const parts = [t("music.done", { count: result.given, songs: result.songs })];
+  const parts = [`${t("music.done", { count: result.given })}${t("music.fromSongs", { count: result.songs })}`];
   if (result.refused.length > 0) parts.push(t("music.refused", { count: result.refused.length, names: result.refused.slice(0, 3).join(", ") }));
   if (result.left > 0) parts.push(t("music.left", { count: result.left }));
   app.context.shell.toast(parts.join(" "));
@@ -111,7 +111,8 @@ export function musicRow(app: App, quiz: Quiz): Fill & { readonly element: HTMLE
         return old ? { ...question, music: old } : question;
       }) })) }), () => { app.draw(); });
     });
-    element.querySelector(".quiz-actions")?.append(remove);
+    // Last, under every way to add music: what takes it away comes after what adds it.
+    row.append(h("div", { class: "quiz-actions quiz-actions--stack" }, remove));
   }
   return { element: row, pick, usePack: pack.run };
 }

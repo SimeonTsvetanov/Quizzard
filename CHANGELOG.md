@@ -6,7 +6,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [0.46.0] - 2026-12-02
 ### Added
-- **Quizzard's music.** No songs of your own? **Use Quizzard's music** (under **Quiz file, printing and music**, and in the list of questions without music) gives every question without music a song from 60 free instrumental songs (CC0 and public domain, from the Free Music Archive). Only the songs your quiz needs are downloaded, when you press it, about half a megabyte each, with progress and **Cancel**; without a connection nothing is added. Every question gets a different song, a round keeps one style, longer questions get calmer songs, and each song is cut to its question's time without losing quality. The same quiz always gets the same songs. The question shows each song's title, artist and licence, the quiz file and the exported quiz carry them, and **Undo** or **Remove the music** takes them off.
+- **Quizzard's music.** No songs of your own? **Use Quizzard's music** (under **Quiz file, printing and music**, and in the list of questions without music) gives every question without music a song from 60 free instrumental songs (CC0, from the Free Music Archive). Only the songs your quiz needs are downloaded, when you press it, about half a megabyte each, with progress and **Cancel**; without a connection nothing is added. Every question gets a different song, a round keeps one style, longer questions get calmer songs, and each song is cut to its question's time without losing quality. The same quiz always gets the same songs. The question shows each song's title, artist and licence, the quiz file and the exported quiz carry them, and **Undo** or **Remove the music** takes them off.
+
+### Changed
+- **The music never plays one song on repeat.** When a question's time is longer than its song, the quiz's next song follows, and the next, until the time is up — never the same song twice in a row (only a quiz with a single song plays it again). A break plays the songs one after another the same way, and the next break goes on where the last one stopped, also after a reload. Every song fades in and out over a second, so a cut song no longer stops short. This applies to your own songs and to Quizzard's music, in the app and in an exported quiz.
 
 ## [0.45.1] - 2026-12-02
 ### Fixed

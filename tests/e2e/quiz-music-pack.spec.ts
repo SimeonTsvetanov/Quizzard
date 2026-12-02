@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { putInLibrary, storedMediaSizes } from "./support/quiz-db.ts";
 import { control, root, stage, stored, toastWith, undoToast } from "./support/quiz-ux.ts";
@@ -38,21 +39,30 @@ async function music(page: Page): Promise<(string | null)[]> {
   return (file?.quiz.rounds ?? []).flatMap((round) => round.questions.map((question) => question.music?.id ?? null));
 }
 
+/** The credit of every question's song in play order (`null` = no music): which song each question has, whatever its file's id. */
+async function credits(page: Page): Promise<(string | null)[]> {
+  const [file] = (await stored(page)) as unknown as StoredFile[];
+  const byId = new Map((file?.media ?? []).map((entry) => [entry.id, entry.credit ?? ""]));
+  return (file?.quiz.rounds ?? []).flatMap((round) => round.questions.map((question) => (question.music ? (byId.get(question.music.id) ?? "") : null)));
+}
+
 /** Unfolds "Quiz file, printing and music" unless it is open (it stays open when the screen is drawn again). */
 async function unfold(page: Page): Promise<void> {
   const more = root(page).locator("[data-quiz-more]");
   if ((await more.getAttribute("open")) === null) await more.locator("summary").click();
 }
 
-async function openTools(page: Page): Promise<void> {
+/** Opens the quiz (as {@link QUIZ}, or changed) and, unless told not to, unfolds its tools. */
+async function openTools(page: Page, quiz: object = QUIZ, isUnfolded = true): Promise<void> {
   await page.goto("./#/quiz");
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
-  await putInLibrary(page, [QUIZ], [{ quizId: "pack-quiz", id: "m-mp3", mime: "audio/mpeg", base64: MP3.toString("base64") }]);
+  await putInLibrary(page, [quiz], [{ quizId: "pack-quiz", id: "m-mp3", mime: "audio/mpeg", base64: MP3.toString("base64") }]);
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
   await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  if (!isUnfolded) return;
   await unfold(page);
-  await expect(root(page).locator("[data-music-pack-row]")).toContainText("Free music (CC0 and public domain)");
+  await expect(root(page).locator("[data-music-pack-row]")).toContainText("Free music (CC0)");
 }
 
 test("Quizzard's music: a connection lost half-way adds nothing and says so", async ({ page }) => {
@@ -66,6 +76,44 @@ test("Quizzard's music: a connection lost half-way adds nothing and says so", as
   await root(page).locator("[data-music-pack]").click();
   await expect(toastWith(page, "Quizzard's music needs the internet once. Connect and try again — nothing was added.")).toBeVisible();
   expect(songs).toBe(2);
+  expect(await music(page)).toEqual([null, null, null, null, null, null]);
+  expect(await storedMediaSizes(page)).toHaveLength(1);
+  // The progress line is gone and its focus went back to the button, which can be pressed again.
+  await expect(root(page).locator("[data-music-pack-status]")).toBeHidden();
+  await expect(root(page).locator("[data-music-pack]")).toBeFocused();
+  await expect(root(page).locator("[data-music-pack]")).toBeEnabled();
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`the music tools have no serious accessibility problem, their hints readable on the panel's fill (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openTools(page);
+    const result = await new AxeBuilder({ page }).include("[data-quiz-more]").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => `${violation.id} ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
+  });
+}
+
+test("Quizzard's music from the list of questions without music: the tools open with the progress and Cancel; Cancel adds nothing and gives the focus to the button", async ({ page }) => {
+  const asking = { ...QUIZ, quiz: { ...QUIZ.quiz, settings: { teams: 2, music: true } } };
+  await openTools(page, asking, false);
+  // Each song waits long enough for Cancel to be pressed while it downloads.
+  await page.route("**/music/v1/*.m4a", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue().catch(() => undefined);
+  });
+  await root(page).locator("[data-quiz-no-music]").click();
+  await page.locator("[data-music-missing-pack]").click();
+  await expect(root(page).locator("[data-quiz-more]")).toHaveAttribute("open", "");
+  const status = root(page).locator("[data-music-pack-status]");
+  await expect(status).toContainText(/Downloading music 1 of 5…/);
+  await expect(status).toBeInViewport();
+  // A second run cannot start beside it.
+  await expect(root(page).locator("[data-music-pack]")).toBeDisabled();
+  await status.locator("[data-music-pack-cancel]").focus();
+  await page.keyboard.press("Enter");
+  await expect(toastWith(page, "Stopped — nothing was added.")).toBeVisible();
+  await expect(status).toBeHidden();
+  await expect(root(page).locator("[data-music-pack]")).toBeFocused();
   expect(await music(page)).toEqual([null, null, null, null, null, null]);
   expect(await storedMediaSizes(page)).toHaveLength(1);
 });
@@ -87,6 +135,12 @@ test("Quizzard's music fills every question without music with its own song, cut
   await expect(root(page).locator("[data-music-pack-status]")).toContainText(/Downloading music \d of 5…/);
   await expect(undoToast(page)).toBeVisible({ timeout: 20_000 });
   await expect(toastWith(page, "5 questions got music, from 5 songs.")).toBeVisible();
+  // Drawn again: the focus is back on the button, which now says there is nothing left to fill; "Remove the music" comes last.
+  const button = root(page).locator("[data-music-pack]");
+  await expect(button).toBeFocused();
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+  await expect(root(page).locator("[data-music-pack-hint]")).toHaveText("Every question already has music.");
+  await expect(root(page).locator("[data-music-row] button:not([tabindex='-1'])").last()).toHaveAttribute("data-music-remove", "");
   // Only the manifest and the five songs the quiz needs were downloaded.
   expect(asked.filter((path) => path.endsWith(".m4a"))).toHaveLength(5);
   expect(asked.filter((path) => path.endsWith("manifest.json"))).toHaveLength(1);
@@ -96,24 +150,27 @@ test("Quizzard's music fills every question without music with its own song, cut
   expect(new Set(given.filter((id) => id !== null)).size).toBe(5);
   const [file] = (await stored(page)) as unknown as StoredFile[];
   const songs = (file?.media ?? []).filter((entry) => entry.type === "audio" && entry.id !== "m-mp3");
-  expect(songs.every((entry) => /· (CC0|Public domain) · Free Music Archive$/.test(entry.credit ?? ""))).toBe(true);
+  expect(songs.every((entry) => (entry.credit ?? "").endsWith(" · CC0 · Free Music Archive"))).toBe(true);
   // A 30 s question keeps 30 s of its song (cut without a second encoding), a 90 s one the whole song.
   const lengths = songs.map((entry) => Math.round(entry.seconds ?? 0));
   expect(lengths.filter((seconds) => seconds === 30)).toHaveLength(3);
   expect(lengths.filter((seconds) => seconds > 30)).toHaveLength(2);
   expect(file?.quiz.settings.music).toBe(true);
 
-  // Undo takes the songs off again; the next press brings the same songs back.
+  // Undo takes the songs off again; the next press brings the same songs back, to the same questions.
+  const first = await credits(page);
+  expect(first.filter((credit) => credit !== null)).toHaveLength(5);
   await undoToast(page).click();
   await expect.poll(() => music(page)).toEqual([null, null, null, null, null, null]);
   await unfold(page);
   await root(page).locator("[data-music-pack]").click();
   await expect.poll(async () => (await music(page)).filter((id) => id !== null).length, { timeout: 20_000 }).toBe(5);
+  expect(await credits(page)).toEqual(first);
 
   // The question's editor names the song's maker and licence.
   await root(page).locator(".quiz-round-open").first().click().catch(() => undefined);
   await root(page).locator("[data-question]").first().locator(".quiz-qcard-open, .quiz-qrow-open").click();
-  await expect(root(page).locator("[data-music-credit]")).toHaveText(/ · (CC0|Public domain) · Free Music Archive$/);
+  await expect(root(page).locator("[data-music-credit]")).toHaveText(/ · CC0 · Free Music Archive$/);
   await root(page).locator("[data-done]").click();
 
   // The exported file carries the songs.
@@ -127,7 +184,7 @@ test("Quizzard's music fills every question without music with its own song, cut
   expect(ids.every((id) => html.includes(id))).toBe(true);
   expect(html).toContain("Free Music Archive");
 
-  // The stage plays the first question's song with its timer.
+  // The stage plays the first question's song with its timer, once (another song follows it, never a loop).
   await page.evaluate(() => {
     const played: string[] = [];
     Object.assign(window, { quizMusicPlayed: played });
@@ -145,7 +202,7 @@ test("Quizzard's music fills every question without music with its own song, cut
   }
   await page.keyboard.press("Space");
   await expect(stage(page).locator(".quiz-slide-prompt")).toHaveText("One?");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { quizMusicPlayed: string[] }).quizMusicPlayed)).toEqual(["loop"]);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { quizMusicPlayed: string[] }).quizMusicPlayed)).toEqual(["once"]);
   await control(page, "exit").click();
 
   // "Remove the music" takes the pack's songs off too.

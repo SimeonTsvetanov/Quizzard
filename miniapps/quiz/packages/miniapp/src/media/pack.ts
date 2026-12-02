@@ -7,6 +7,7 @@ import { type MediaEntry, type Quiz, giveMusic, setWantsMusic, usedMediaBytes, w
 import { type PackPick, type PackTrack, packCredit, packSlots, planPackMusic } from "@simeonts/quizzard-quiz-core/pack";
 import type { App } from "../app/state.ts";
 import { hasRoomFor } from "../storage/space.ts";
+import type { StoredQuiz } from "../storage/store.ts";
 import { importMedia } from "./import.ts";
 import { type Fetcher, PackError, downloadSongs, loadManifest, packBase } from "./pack-download.ts";
 import { SHORTEST_CUT, WORTH_CUTTING } from "./playlist.ts";
@@ -23,7 +24,7 @@ export interface PackDone {
 }
 
 /** A song taken into the quiz, ready to store. */
-interface Taken {
+export interface Taken {
   readonly entry: MediaEntry;
   readonly blob: Blob;
 }
@@ -39,11 +40,48 @@ export function keptSeconds(songSeconds: number, questionSeconds: number): numbe
   return songSeconds > wanted + WORTH_CUTTING ? wanted : null;
 }
 
-/** The piece of a song a question keeps: cut by copying its packets, or whole where that cannot be done. */
-async function piece(song: Blob, seconds: number | null, signal: AbortSignal): Promise<Blob> {
+/**
+ * The piece of a song a question keeps: cut by copying its packets, or whole where that cannot be done — also
+ * when the cutting code cannot be loaded (a new version deployed meanwhile, no connection) or fails.
+ * @param song - the pack's whole song
+ * @param seconds - how much of it the question keeps ({@link keptSeconds}); `null` = all
+ * @param signal - Cancel: a cut stopped by it is a cancelled download, not a whole song
+ */
+export async function songPiece(song: Blob, seconds: number | null, signal: AbortSignal): Promise<Blob> {
   if (seconds === null) return song;
-  const { copyCutSound } = await import("./cut/convert.ts");
-  return (await copyCutSound(song, seconds, signal)) ?? song;
+  try {
+    const { copyCutSound } = await import("./cut/convert.ts");
+    return (await copyCutSound(song, seconds, signal)) ?? song;
+  } catch {
+    if (signal.aborted) throw new PackError("PACK_CANCELLED", "cancelled");
+    return song;
+  }
+}
+
+/**
+ * Stores the songs taken, all or none: when one cannot be stored, those stored before it are deleted again.
+ * @param app - the mounted creator
+ * @param quizId - the quiz they belong to
+ * @param taken - the songs, checked and cut
+ */
+export async function storeAll(app: Pick<App, "store" | "media">, quizId: string, taken: readonly Taken[]): Promise<void> {
+  const stored: string[] = [];
+  try {
+    for (const { entry, blob } of taken) {
+      stored.push(entry.id);
+      await app.store.putMedia(quizId, entry.id, blob);
+      app.media.add(entry.id, blob);
+    }
+  } catch (error) {
+    await forget(app, quizId, stored);
+    throw new PackError("PACK_FAILED", `storing the songs: ${String(error)}`);
+  }
+}
+
+/** Takes stored songs away again (nothing points at them): from storage and from the open quiz's files. */
+async function forget(app: Pick<App, "store" | "media">, quizId: string, ids: readonly string[]): Promise<void> {
+  for (const id of ids) app.media.drop(id);
+  await app.store.deleteMedia(quizId, ids).catch(() => undefined); // left over at worst: the quiz's next open sweeps unused files
 }
 
 /** Cuts and checks the pieces the picks need — one per song and length — and says which file each question gets. */
@@ -63,7 +101,7 @@ async function takeAll(app: App, picks: readonly PackPick[], tracks: ReadonlyMap
       byQuestion.set(pick.questionId, known);
       continue;
     }
-    const file = new File([await piece(song, seconds, signal)], `${track.title}.m4a`, { type: "audio/mp4" });
+    const file = new File([await songPiece(song, seconds, signal)], `${track.title}.m4a`, { type: "audio/mp4" });
     const result = await importMedia(file, { type: "audio", usedBytes: used, id: app.env.ids(), hasRoomFor });
     if (signal.aborted) throw new PackError("PACK_CANCELLED", "cancelled");
     if (!result.ok) throw new PackError("PACK_FAILED", `${track.id}: ${result.reason}`);
@@ -73,6 +111,20 @@ async function takeAll(app: App, picks: readonly PackPick[], tracks: ReadonlyMap
     byQuestion.set(pick.questionId, result.entry.id);
   }
   return { taken, byQuestion };
+}
+
+/**
+ * Stores the songs, then gives the quiz as it is now — read after every wait, so an edit the host made meanwhile
+ * is kept. Cancel or another quiz opened meanwhile takes the stored songs away again.
+ * @returns the open quiz; `null` when another one was opened
+ */
+async function storeFor(app: App, quizId: string, taken: readonly Taken[], signal: AbortSignal): Promise<StoredQuiz | null> {
+  await storeAll(app, quizId, taken);
+  const now = app.current;
+  if (!signal.aborted && now?.quiz.id === quizId) return now;
+  await forget(app, quizId, taken.map((one) => one.entry.id));
+  if (signal.aborted) throw new PackError("PACK_CANCELLED", "cancelled");
+  return null;
 }
 
 /**
@@ -89,20 +141,17 @@ export async function addPackMusic(app: App, onProgress: (done: number, total: n
   const quizId = start.quiz.id;
   const slots = packSlots(start.quiz, app.env.registries);
   if (slots.length === 0) return { given: 0, songs: 0, left: 0, before: start.quiz, added: [] };
-  const base = packBase(document.baseURI);
+  const base = packBase(import.meta.env.BASE_URL, location.origin);
   const manifest = await loadManifest(base, fetcher, signal);
   const picks = planPackMusic(slots, manifest.tracks, quizId);
   const tracks = new Map(manifest.tracks.map((track) => [track.id, track]));
   const needed = [...new Set(picks.map((pick) => pick.trackId))].flatMap((id) => tracks.get(id) ?? []);
   const songs = await downloadSongs(base, needed, fetcher, onProgress, signal);
   const { taken, byQuestion } = await takeAll(app, picks, tracks, songs, usedMediaBytes(start.quiz, start.media), signal);
-  const now = app.current;
   if (signal.aborted) throw new PackError("PACK_CANCELLED", "cancelled");
-  if (now?.quiz.id !== quizId) return null;
-  for (const { entry, blob } of taken) {
-    await app.store.putMedia(quizId, entry.id, blob);
-    app.media.add(entry.id, blob);
-  }
+  if (app.current?.quiz.id !== quizId) return null;
+  const now = await storeFor(app, quizId, taken, signal);
+  if (!now) return null;
   const next = setWantsMusic(giveMusic(now.quiz, byQuestion, app.env.registries), true);
   const left = packSlots(next, app.env.registries).length;
   if (next !== now.quiz) app.change(next, taken.map((one) => one.entry).reduce(withMedia, now.media));

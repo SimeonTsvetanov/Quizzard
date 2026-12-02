@@ -259,8 +259,17 @@
 
 /* || Components: buttons one under the other, each with its whole label (the songs pickers) */
 @layer components {
+  /* One button a row, so a long label (larger text, Bulgarian) wraps instead of being cut. */
   .quiz-actions.quiz-actions--stack {
     grid-template-columns: minmax(0, 1fr);
+
+    & .quiz-button {
+      white-space: normal;
+
+      & span {
+        overflow: visible;
+      }
+    }
   }
 }
 
