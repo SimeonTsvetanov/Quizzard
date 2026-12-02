@@ -6,3 +6,8 @@ declare module "*?raw" {
   const text: string;
   export default text;
 }
+
+// Vite's base path: the app's `base`, which is `app.config.basePath` ("/Quizzard/"); "/" under Vitest.
+interface ImportMeta {
+  readonly env: { readonly BASE_URL: string };
+}

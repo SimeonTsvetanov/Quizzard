@@ -163,21 +163,38 @@ export interface PackSong {
   readonly licence: "CC0-1.0" | "PDM-1.0";
 }
 
+/** Each licence a pack song can have: its name, its deed and what it says about the song. */
+const PACK_LICENCES = {
+  "CC0-1.0": {
+    name: "CC0 1.0",
+    url: "https://creativecommons.org/publicdomain/zero/1.0/",
+    meaning: "its maker dedicated the song (the music and the recording) to the public domain under CC0 1.0",
+  },
+  "PDM-1.0": {
+    name: "Public Domain Mark 1.0",
+    url: "https://creativecommons.org/publicdomain/mark/1.0/",
+    meaning: "the recording is marked free of known copyright restrictions, and the music itself is free too",
+  },
+} as const;
+
 /**
- * The music part of third-party-licenses.txt (DECISIONS 2026-12-02): CC0 and the Public Domain Mark ask for no
- * credit, but every song is named with its maker, licence and page, as the question's editor names it.
+ * The music part of third-party-licenses.txt (DECISIONS 2026-12-02): these licences ask for no credit, but every
+ * song is named with its maker, licence and page, as the question's editor names it. Only the licences the pack
+ * really has are named.
  * @param songs - the pack's songs, from its manifest
  */
 export function musicPackTxt(songs: readonly PackSong[]): string {
-  const lines = songs.map((song) => `- ${song.title} · ${song.artist} · ${song.licence === "CC0-1.0" ? "CC0 1.0" : "Public Domain Mark 1.0"} · ${song.sourcePage}`);
+  const used = [...new Set(songs.map((song) => song.licence))].sort().map((licence) => PACK_LICENCES[licence]);
+  const lines = songs.map((song) => `- ${song.title} · ${song.artist} · ${PACK_LICENCES[song.licence].name} · ${song.sourcePage}`);
   return [
     RULE,
-    "Quizzard's music (music/v1/) — CC0 1.0 and Public Domain Mark 1.0, from the Free Music Archive",
-    "https://creativecommons.org/publicdomain/zero/1.0/ · https://creativecommons.org/publicdomain/mark/1.0/",
+    `Quizzard's music (music/v1/) — ${used.map((licence) => licence.name).join(" and ")}, from the Free Music Archive`,
+    used.map((licence) => licence.url).join(" · "),
     RULE,
     "",
-    "The songs below were cut to 90 seconds, faded in and out, made mono and equally loud. They are free of known",
-    "copyright restrictions as their makers marked them; no credit is required, it is given anyway.",
+    "The songs below were cut to 90 seconds, faded in and out, made mono and equally loud. Each song's own page on",
+    `the Free Music Archive says ${used.map((licence) => licence.meaning).join("; or ")}.`,
+    "No credit is required; it is given anyway.",
     "",
     ...lines,
     "",

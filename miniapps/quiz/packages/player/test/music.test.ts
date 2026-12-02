@@ -1,5 +1,7 @@
 // The music under a question (ui/music.ts): it follows the question's timer — playing while it runs,
-// resting while it is paused, back at its start when the time is up — and only on the question's own screen.
+// resting while it is paused, back at the question's own song when the time is up — and only on the
+// question's own screen. A song that ends while the time runs is followed by the next different song of
+// the quiz, and a break goes on where the last one stopped (Moni 2026-12-02; the order: music-order.test.ts).
 import type { MediaEntry, QuizFile } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
 import { createGame } from "../src/game/create.ts";
@@ -8,6 +10,7 @@ import { step } from "../src/game/step.ts";
 import { createMusic, musicCue, songsOf } from "../src/ui/music.ts";
 import { at, quizFile } from "./helpers.ts";
 
+const SONG2: MediaEntry = { id: "song2", type: "audio", mime: "audio/mpeg", name: "t.mp3", bytes: 10, seconds: 4 };
 const MEDIA: readonly MediaEntry[] = [
   { id: "song", type: "audio", mime: "audio/mpeg", name: "s.mp3", bytes: 10, seconds: 4 },
   { id: "film", type: "video", mime: "video/mp4", name: "f.mp4", bytes: 10, seconds: 3 },
@@ -25,15 +28,26 @@ function musicFile(): QuizFile {
   return { ...file, media: MEDIA, quiz: { ...file.quiz, rounds: [{ ...round, questions }] } };
 }
 
+/** {@link musicFile} with a second song on q1.2. */
+function twoSongs(): QuizFile {
+  const file = musicFile();
+  return { ...file, media: [...MEDIA, SONG2], quiz: { ...file.quiz, rounds: file.quiz.rounds.map((round) => ({ ...round, questions: round.questions.map((question, index) => (index === 1 ? { ...question, music: { id: "song2" } } : question)) })) } };
+}
+
 const run = (state: GameState, ...actions: GameAction[]): GameState => actions.reduce((now, action) => step(now, action), state);
 const next: GameAction = { type: "next" };
-const fresh = (): GameState => createGame(musicFile(), { teamName: (n) => `Team ${String(n)}` });
+const gameOf = (file: QuizFile): GameState => createGame(file, { teamName: (n) => `Team ${String(n)}` });
+const fresh = (): GameState => gameOf(musicFile());
+const urlOf = (id: string): string => `blob:${id}`;
 
-/** A stand-in for the audio element that records what was asked of it. */
-function fakeAudio(): { readonly made: string[]; readonly create: (url: string) => HTMLAudioElement; readonly last: () => { paused: boolean; currentTime: number; loop: boolean }; readonly end: () => void } {
+/** What a stand-in audio element shows of itself. */
+interface FakeElement { paused: boolean; currentTime: number; loop: boolean; volume: number }
+
+/** A stand-in for the audio element that records what was asked of it; `end()` ends the newest song. */
+function fakeAudio(): { readonly made: string[]; readonly create: (url: string) => HTMLAudioElement; readonly last: () => FakeElement; readonly end: () => void } {
   const made: string[] = [];
   const listeners: (() => void)[] = [];
-  let element = { paused: true, currentTime: 0, loop: false, volume: 1, addEventListener(_name: string, run: () => void) { listeners.push(run); }, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; }, removeAttribute() { /* nothing to drop */ } };
+  let element = { paused: true, currentTime: 0, loop: false, volume: 1, addEventListener(_name: string, then: () => void) { listeners.push(then); }, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; }, removeAttribute() { /* nothing to drop */ } };
   return {
     made,
     create: (url) => {
@@ -63,13 +77,13 @@ describe("music under a question", () => {
     expect(musicCue(fresh())).toBe("none");
   });
 
-  it("the player's music loops one sound per question and lets it go on the next screen", () => {
+  it("the player's music plays one sound per question, never looped, fading in, and lets it go on the next screen", () => {
     const audio = fakeAudio();
-    const music = createMusic((id) => `blob:${id}`, [], audio.create);
+    const music = createMusic(urlOf, [], { create: audio.create });
     const question = run(fresh(), next, next, next);
     music.update(question);
     expect(audio.made).toEqual(["blob:song"]);
-    expect(audio.last()).toMatchObject({ paused: false, loop: true });
+    expect(audio.last()).toMatchObject({ paused: false, loop: false, volume: 0 }); // the fade in starts silent
     music.update(run(question, { type: "tick", ms: 500 }));
     expect(audio.made).toHaveLength(1); // the same sound goes on
     music.update(run(question, { type: "timerToggle" }));
@@ -79,35 +93,87 @@ describe("music under a question", () => {
     music.destroy();
   });
 
+  it("a song that ends while the time runs is followed at once by the next different song, round again; time up brings back the question's own", () => {
+    const audio = fakeAudio();
+    const music = createMusic(urlOf, songsOf(twoSongs()), { create: audio.create });
+    const question = run(gameOf(twoSongs()), next, next, next);
+    music.update(question);
+    audio.end();
+    expect(audio.made).toEqual(["blob:song", "blob:song2"]);
+    expect(audio.last().paused).toBe(false);
+    audio.end();
+    expect(audio.made).toEqual(["blob:song", "blob:song2", "blob:song"]);
+    audio.end();
+    music.update(run(question, { type: "timerToggle" })); // paused: the song that follows rests
+    expect(audio.made.at(-1)).toBe("blob:song2");
+    expect(audio.last().paused).toBe(true);
+    music.update(run(question, { type: "setAuto", value: false }, { type: "tick", ms: 10_000 }));
+    expect(audio.made.at(-1)).toBe("blob:song"); // time up: the question's own song waits at its start
+    expect(audio.last()).toMatchObject({ paused: true, currentTime: 0 });
+    music.destroy();
+  });
+
+  it("a quiz with one song plays it again after it ends: there is no other", () => {
+    const audio = fakeAudio();
+    const music = createMusic(urlOf, songsOf(musicFile()), { create: audio.create });
+    music.update(run(fresh(), next, next, next));
+    audio.end();
+    audio.end();
+    expect(audio.made).toEqual(["blob:song", "blob:song", "blob:song"]);
+    music.destroy();
+  });
+
   it("without a way to the quiz's files there is no music, and nothing fails", () => {
     const audio = fakeAudio();
-    const music = createMusic(undefined, [], audio.create);
+    const music = createMusic(undefined, [], { create: audio.create });
     music.update(run(fresh(), next, next, next));
     expect(audio.made).toEqual([]);
   });
+});
 
-  it("a break plays the quiz's songs one after the other from the first, rests while it is paused and stops when it ends", () => {
-    const file = musicFile();
-    const two: QuizFile = { ...file, media: [...MEDIA, { id: "song2", type: "audio", mime: "audio/mpeg", name: "t.mp3", bytes: 10, seconds: 4 }], quiz: { ...file.quiz, rounds: file.quiz.rounds.map((round) => ({ ...round, questions: round.questions.map((question, index) => (index === 1 ? { ...question, music: { id: "song2" } } : question)) })) } };
-    expect(songsOf(two)).toEqual(["song", "song2"]);
+describe("music in a break", () => {
+  it("plays the quiz's songs one after the other, rests while it is paused and stops when it ends", () => {
+    expect(songsOf(twoSongs())).toEqual(["song", "song2"]);
     const audio = fakeAudio();
-    const music = createMusic((id) => `blob:${id}`, songsOf(two), audio.create);
-    const game = createGame(two, { teamName: (n) => `Team ${String(n)}` });
-    const onBreak = run(game, { type: "break", minutes: 5 });
+    const music = createMusic(urlOf, songsOf(twoSongs()), { create: audio.create });
+    const onBreak = run(gameOf(twoSongs()), { type: "break", minutes: 5 });
     music.update(onBreak);
     expect(audio.made).toEqual(["blob:song"]);
     expect(audio.last()).toMatchObject({ paused: false, loop: false });
     audio.end();
-    expect(audio.made).toEqual(["blob:song", "blob:song2"]);
     audio.end();
-    expect(audio.made).toEqual(["blob:song", "blob:song2", "blob:song"]); // round again
+    expect(audio.made).toEqual(["blob:song", "blob:song2", "blob:song"]); // round again, never the same twice in a row
     music.update(run(onBreak, { type: "breakToggle" }));
     expect(audio.last().paused).toBe(true);
     music.update(run(onBreak, { type: "uncover" }));
     expect(audio.last().paused).toBe(true); // the break is over: the song is let go
     // A quiz without songs has a silent break.
     const silent = fakeAudio();
-    createMusic((id) => `blob:${id}`, [], silent.create).update(onBreak);
+    createMusic(urlOf, [], { create: silent.create }).update(onBreak);
     expect(silent.made).toEqual([]);
+  });
+
+  it("the next break goes on where the last one stopped — also in a player started again from the saved place", () => {
+    const audio = fakeAudio();
+    const music = createMusic(urlOf, songsOf(twoSongs()), { create: audio.create });
+    const game = gameOf(twoSongs());
+    const onBreak = run(game, { type: "break", minutes: 5 });
+    music.update(onBreak);
+    audio.end();
+    audio.last().currentTime = 42.5;
+    expect(music.breakPlace()).toEqual({ song: "song2", ms: 42_500 });
+    music.update(run(onBreak, { type: "uncover" }));
+    expect(music.breakPlace()).toEqual({ song: "song2", ms: 42_500 }); // kept after the break
+    music.update(run(game, { type: "break", minutes: 5 }));
+    expect(audio.made.at(-1)).toBe("blob:song2");
+    expect(audio.last()).toMatchObject({ paused: false, currentTime: 42.5 });
+    music.destroy();
+    const again = fakeAudio();
+    const reloaded = createMusic(urlOf, songsOf(twoSongs()), { create: again.create, place: { song: "song2", ms: 42_500 } });
+    expect(reloaded.breakPlace()).toEqual({ song: "song2", ms: 42_500 });
+    reloaded.update(onBreak);
+    expect(again.made).toEqual(["blob:song2"]);
+    expect(again.last().currentTime).toBe(42.5);
+    reloaded.destroy();
   });
 });

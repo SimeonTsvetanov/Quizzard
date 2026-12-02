@@ -41,6 +41,28 @@ describe("the music pack in app/public/music/v1", () => {
     expect(checkPack(changed((files) => files.delete("manifest.json")), sourceTracks())).toEqual(["manifest.json: missing"]);
     const [one] = sourceTracks();
     if (!one) throw new Error("tracks.json is empty");
-    expect(checkPack(real, [...sourceTracks(), { ...one, id: "fma-999999999" }])).toEqual(["manifest.json: 60 tracks, tracks.json has 61", "fma-999999999: in tracks.json, not in the manifest with the same licence"]);
+    expect(checkPack(real, [...sourceTracks(), { ...one, id: "fma-999999999" }])).toEqual(["manifest.json: 60 tracks, tracks.json has 61", "fma-999999999: in tracks.json, not in the manifest"]);
+  });
+
+  it("finds a track whose title, maker, page, licence or licence sentence differs from tracks.json", () => {
+    const [one, ...rest] = sourceTracks();
+    if (!one) throw new Error("tracks.json is empty");
+    const edits = [
+      { title: `${one.title} (edit)` }, { artist: "Someone else" }, { sourcePage: `${one.sourcePage}?x` },
+      { licence: one.licence === "CC0-1.0" ? "PDM-1.0" : "CC0-1.0" }, { licenceEvidence: `${one.licenceEvidence} More.` },
+    ] as const;
+    for (const edit of edits) {
+      const [field] = Object.keys(edit);
+      expect(checkPack(real, [{ ...one, ...edit }, ...rest])).toEqual([`${one.id}: ${String(field)} differs from tracks.json`]);
+    }
+  });
+
+  it("ships only CC0 songs, each with its licence sentence alone (the page's title of the song, no page text)", () => {
+    for (const track of sourceTracks()) {
+      expect(track.licence).toBe("CC0-1.0");
+      expect(track.licenceEvidence.endsWith(` by ${track.artist} is licensed under a CC0 1.0 Universal License.`)).toBe(true);
+      expect(track.licenceEvidence.startsWith(track.title.slice(0, 4))).toBe(true);
+      expect(track.licenceEvidence).not.toMatch(/plays|Downloads|Favorites|Released|Link copied/);
+    }
   });
 });

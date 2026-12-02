@@ -1,15 +1,16 @@
 // The music under a question (core music.ts): a sound that plays while the question's time runs, so
 // the teams can talk. It follows the timer — playing while it runs, resting while it is paused, back
-// at its start when the time is up or was never started — and goes round when it is shorter than the
-// time. It plays in the host's own window, also while an audience window shows the stage: a sound has
-// no picture to show there, and the host's window is the one the browser lets play without a tap.
-// A break has music too when the quiz has any: its songs one after the other from the first, round again
-// at the end, resting while the break is paused and gone when it ends (Moni 2026-11-26).
+// at the question's own song when the time is up or was never started. It plays in the host's own window,
+// also while an audience window shows the stage: a sound has no picture to show there, and the host's
+// window is the one the browser lets play without a tap. A break has music too when the quiz has any,
+// resting while the break is paused and gone when it ends. Which song follows which (music-order.ts,
+// Moni 2026-12-02): a song that ends is followed at once by the next different song of the quiz, under a
+// question and in a break alike, never the same one twice in a row; a break goes on where the last one
+// stopped. Every song fades in and out over a second (music-deck.ts); reduced motion has no say over sound.
 import type { QuizFile } from "@simeonts/quizzard-quiz-core/play";
 import type { GameState } from "../game/state.ts";
-
-/** How loud the music plays (0–1): under the room's talk, not over the host. */
-const VOLUME = 0.7;
+import { createDeck } from "./music-deck.ts";
+import { type BreakPlace, breakStart } from "./music-order.ts";
 
 /** What the music is doing while a break plays its songs (a question's music has its own key). */
 const BREAK_KEY = "break";
@@ -18,8 +19,18 @@ const BREAK_KEY = "break";
 export interface Music {
   /** Brings the music in step with the game. */
   update(state: GameState): void;
+  /** Where the breaks' music is (playing now, or where the last break stopped): kept with the saved game. */
+  breakPlace(): BreakPlace | null;
   /** Stops it and lets the sound go. */
   destroy(): void;
+}
+
+/** What {@link createMusic} may be given besides the songs. */
+export interface MusicOptions {
+  /** Makes the audio element (tests pass their own). */
+  readonly create?: (url: string) => HTMLAudioElement;
+  /** Where the last break stopped, from the saved game: the next break goes on from there. */
+  readonly place?: BreakPlace | null;
 }
 
 /**
@@ -34,7 +45,7 @@ export function musicCue(state: GameState): "none" | "play" | "hold" | "rewind" 
 }
 
 /**
- * The songs of a quiz in play order, each once: what a break plays.
+ * The songs of a quiz in play order, each once: what a break plays, and what follows a question's song.
  * @param file - the quiz
  */
 export function songsOf(file: QuizFile): readonly string[] {
@@ -52,62 +63,58 @@ function breakOf(state: GameState): { readonly isPaused: boolean } | null {
 /**
  * Creates the player's music.
  * @param urlOf - gives the address of a media file of the quiz; without it there is no music
- * @param songs - the songs a break plays, in order (from {@link songsOf}); none = a silent break
- * @param create - makes the audio element (tests pass their own)
+ * @param songs - the quiz's songs in play order (from {@link songsOf}); none = a silent break
+ * @param options - the audio element's maker and where the last break stopped
  */
-export function createMusic(urlOf: ((id: string) => string | null) | undefined, songs: readonly string[] = [], create: (url: string) => HTMLAudioElement = (url) => new Audio(url)): Music {
-  let audio: HTMLAudioElement | null = null;
+export function createMusic(urlOf: ((id: string) => string | null) | undefined, songs: readonly string[] = [], options: MusicOptions = {}): Music {
   let key = "";
-  const stop = (): void => {
-    audio?.pause();
-    audio?.removeAttribute("src");
-    audio = null;
+  let place = options.place ?? null;
+  const deck = createDeck({ urlOf, songs, create: options.create ?? ((url) => new Audio(url)), onStop: () => { if (key === BREAK_KEY) place = deck.here() ?? place; } });
+  /** The break's music: from where the last break stopped, resting while the break is paused. */
+  const playBreak = (isPaused: boolean): void => {
+    if (key !== BREAK_KEY) {
+      deck.stop();
+      key = BREAK_KEY;
+      const at = breakStart(songs, place);
+      if (at) deck.start(at.song, at.ms / 1000);
+    }
+    if (isPaused) deck.playing()?.audio.pause(); else deck.resume();
   };
-  /** Starts the break's song at a place of the list; the next one follows when it ends. */
-  const playBreakSong = (at: number): void => {
-    stop();
-    const url = urlOf?.(songs[at % songs.length] ?? "") ?? null;
-    if (url === null) return;
-    const song = create(url);
-    song.volume = VOLUME;
-    song.addEventListener("ended", () => { if (key === BREAK_KEY && audio === song) playBreakSong(at + 1); });
-    audio = song;
-    void song.play().catch(() => undefined);
+  /** Time up or not started: the question's own song waits at its start (a song that followed it is let go). */
+  const rewind = (id: string): void => {
+    const now = deck.playing();
+    if (now?.id !== id) deck.start(id, 0);
+    else if (now.audio.currentTime !== 0) {
+      now.audio.currentTime = 0;
+      now.from = 0;
+    }
   };
   return {
     update(state) {
       const pause = songs.length > 0 ? breakOf(state) : null;
       if (pause) {
-        if (key !== BREAK_KEY) {
-          key = BREAK_KEY;
-          playBreakSong(0);
-        }
-        if (audio === null) return;
-        if (pause.isPaused) audio.pause();
-        else if (audio.paused) void audio.play().catch(() => undefined);
+        playBreak(pause.isPaused);
         return;
       }
       const id = state.screens[state.index]?.music;
-      const now = id === undefined ? "" : `${String(state.index)}:${id}`;
-      if (now !== key) {
-        stop();
-        key = now;
-        const url = id === undefined ? null : (urlOf?.(id) ?? null);
-        if (url !== null) {
-          audio = create(url);
-          audio.loop = true;
-          audio.volume = VOLUME;
-        }
+      const screenKey = id === undefined ? "" : `${String(state.index)}:${id}`;
+      if (screenKey !== key) {
+        deck.stop();
+        key = screenKey;
+        if (id !== undefined) deck.start(id, 0);
       }
-      if (audio === null) return;
+      const now = deck.playing();
+      if (now === null || id === undefined) return;
       const cue = musicCue(state);
-      // A browser that refuses to start a sound leaves the question silent: nothing else depends on it.
-      if (cue === "play") { if (audio.paused) void audio.play().catch(() => undefined); return; }
-      if (!audio.paused) audio.pause();
-      if (cue === "rewind" && audio.currentTime !== 0) audio.currentTime = 0;
+      if (cue === "play") deck.resume();
+      else {
+        if (!now.audio.paused) now.audio.pause();
+        if (cue === "rewind") rewind(id);
+      }
     },
+    breakPlace: () => (key === BREAK_KEY ? (deck.here() ?? place) : place),
     destroy() {
-      stop();
+      deck.stop();
       key = "";
     },
   };

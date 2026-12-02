@@ -849,6 +849,7 @@ test("music: a song on one question, then a playlist fills the others in order a
   }
   await page.keyboard.press("Space");
   await expect(prompt(page)).toHaveText("One?");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { quizMusicPlayed: string[] }).quizMusicPlayed)).toEqual(["loop"]);
+  // Never looped: when the 2 s song ends, the quiz's next song follows (quiz-music-order.spec.ts).
+  await expect.poll(() => page.evaluate(() => (window as unknown as { quizMusicPlayed: string[] }).quizMusicPlayed.slice(0, 1))).toEqual(["once"]);
   await page.keyboard.press("Escape");
 });

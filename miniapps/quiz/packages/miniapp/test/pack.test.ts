@@ -7,7 +7,7 @@ import type { PackTrack } from "@simeonts/quizzard-quiz-core/pack";
 import { keptSeconds } from "../src/media/pack.ts";
 import { type Fetcher, PackError, downloadSongs, loadManifest, packBase } from "../src/media/pack-download.ts";
 
-const base = packBase("https://example.org/Quizzard/#/quiz");
+const base = packBase("/Quizzard/", "https://example.org");
 const song = new Uint8Array([1, 2, 3, 4, 5]);
 /** The SHA-256 of {@link song}. */
 const SONG_SHA256 = "74f81fe167d99b4cb41d6d0ccda82278caee9f3e2f25d5e5a3936ff3dcec60d0";
@@ -44,7 +44,7 @@ describe("downloading Quizzard's music", () => {
   const signal = new AbortController().signal;
   const url = (name: string): string => new URL(name, base).href;
 
-  it("finds the pack under the page's base path", () => {
+  it("finds the pack under the site's base path (app.config.basePath), whatever the page's own address", () => {
     expect(base.href).toBe("https://example.org/Quizzard/music/v1/");
   });
 

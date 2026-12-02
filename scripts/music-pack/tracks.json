@@ -1,43 +1,5 @@
 [
  {
-  "id": "fma-79876",
-  "title": "Main Stem",
-  "artist": "U.S. Army Blues",
-  "sourcePage": "https://freemusicarchive.org/music/US_Army_Blues/Live_At_Blues_Alley/0_-_02_-_The_US_Army_Blues_-_Main_Stem/",
-  "fileUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/Oddio_Overplay/US_Army_Blues/Live_At_Blues_Alley/US_Army_Blues_-_02_-_Main_Stem.mp3",
-  "licence": "PDM-1.0",
-  "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-  "licenceEvidence": "Main Stem by U.S. Army Blues is licensed under a Public Domain Mark 1.0 License.",
-  "mood": "jazz-swing",
-  "bpm": 108,
-  "genres": [
-   "Big_BandSwing",
-   "Blues",
-   "Jazz"
-  ],
-  "fmaInstrumental": "No",
-  "fmaAiGenerated": "No"
- },
- {
-  "id": "fma-79885",
-  "title": "Walk That Dog",
-  "artist": "U.S. Army Blues",
-  "sourcePage": "https://freemusicarchive.org/music/US_Army_Blues/Live_At_Blues_Alley/0_-_11_-_The_US_Army_Blues_-_Walk_That_Dog/",
-  "fileUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/Oddio_Overplay/US_Army_Blues/Live_At_Blues_Alley/US_Army_Blues_-_11_-_Walk_That_Dog.mp3",
-  "licence": "PDM-1.0",
-  "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-  "licenceEvidence": "Walk That Dog by U.S. Army Blues is licensed under a Public Domain Mark 1.0 License.",
-  "mood": "jazz-swing",
-  "bpm": 129,
-  "genres": [
-   "Big_BandSwing",
-   "Blues",
-   "Jazz"
-  ],
-  "fmaInstrumental": "No",
-  "fmaAiGenerated": "No"
- },
- {
   "id": "fma-167150",
   "title": "Once more with you",
   "artist": "Loyalty Freak Music",
@@ -225,7 +187,7 @@
   "fileUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/Music_for_Video/Komiku/Poupis_incredible_adventures_/Komiku_-_46_-_Merfolk_Music_Box.mp3",
   "licence": "CC0-1.0",
   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "licenceEvidence": "Merfolk Music Box Track Komiku 9K plays downloads Link copied! Released Jan 22, 2018 Plays 9K Downloads 801 Favorites 37 Merfolk Music Box by Komiku is licensed under a CC0 1.0 Universal License.",
+  "licenceEvidence": "Merfolk Music Box by Komiku is licensed under a CC0 1.0 Universal License.",
   "mood": "retro-calm",
   "bpm": 123,
   "genres": [
@@ -529,7 +491,7 @@
   "fileUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/iUODeKF8gniMxzDM7zKnxjWNgQ7MWVXmcA6a6HpF.mp3",
   "licence": "CC0-1.0",
   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "licenceEvidence": "Oriental Bossa Track John Bartmann 9K plays downloads Link copied! Released Mar 18, 2021 Plays 9K Downloads 590 Favorites 31 Oriental Bossa by John Bartmann is licensed under a CC0 1.0 Universal License.",
+  "licenceEvidence": "Oriental Bossa by John Bartmann is licensed under a CC0 1.0 Universal License.",
   "mood": "jazz-light",
   "bpm": 89,
   "genres": [],
@@ -610,6 +572,56 @@
    "Jazz",
    "Jazz_Out",
    "Lo-fi-Instrumental",
+   "Modern_Jazz"
+  ],
+  "fmaInstrumental": "Yes",
+  "fmaAiGenerated": "No"
+ },
+ {
+  "id": "fma-204030",
+  "title": "3 (jazz)",
+  "artist": "HoliznaCC0",
+  "sourcePage": "https://freemusicarchive.org/music/holiznacc0/busted-guitar-jazz/3-jazz/",
+  "fileUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/gWykWiyFIQwOsAHlAKIDpFoP0bFz3sH38oqfytFF.mp3",
+  "licence": "CC0-1.0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "licenceEvidence": "3 (jazz) by HoliznaCC0 is licensed under a CC0 1.0 Universal License.",
+  "mood": "jazz-light",
+  "bpm": 81,
+  "genres": [
+   "Chill-out",
+   "Easy_Listening",
+   "Free-Jazz",
+   "Instrumental",
+   "Jazz",
+   "Jazz_Out",
+   "Lo-fi-Instrumental",
+   "Lounge",
+   "Modern_Jazz"
+  ],
+  "fmaInstrumental": "Yes",
+  "fmaAiGenerated": "No"
+ },
+ {
+  "id": "fma-204031",
+  "title": "4 (jazz)",
+  "artist": "HoliznaCC0",
+  "sourcePage": "https://freemusicarchive.org/music/holiznacc0/busted-guitar-jazz/4-jazz/",
+  "fileUrl": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/YqPqlOeLhKM4tF78PSps9UYvvsVr7kzpsVcSzlmU.mp3",
+  "licence": "CC0-1.0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "licenceEvidence": "4 (jazz) by HoliznaCC0 is licensed under a CC0 1.0 Universal License.",
+  "mood": "jazz-light",
+  "bpm": 81,
+  "genres": [
+   "Chill-out",
+   "Easy_Listening",
+   "Free-Jazz",
+   "Instrumental",
+   "Jazz",
+   "Jazz_Out",
+   "Lo-fi-Instrumental",
+   "Lounge",
    "Modern_Jazz"
   ],
   "fmaInstrumental": "Yes",

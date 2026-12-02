@@ -287,11 +287,12 @@ test("AC6: Export to play saves one HTML file that opens from disk with the netw
   // 400,000 until the tiebreak's shootout (DECISIONS 2026-12-01, TB-07: 414,268 measured); 420,000 until H-14 (420,126 measured);
   // 423,000 until the heroes' switch on Teams (H-15, DECISIONS 2026-12-01: 422,983 → 425,352 measured); 426,000 until the
   // readable crowded screens (M-01c, DECISIONS 2026-12-01: 425,352 → 428,816 measured); 429,500 until the 0.45.0 review's
-  // scroll cue, readable bonus words and bigger upright tie and tiebreak buttons (DECISIONS 2026-12-01: 430,026 measured);
-  // 430,500 until the Undo strip that covers no control and the wrapping panel cards (DECISIONS 2026-12-02: 431,299 measured).
+  // scroll cue, readable bonus words and bigger upright tie and tiebreak buttons (DECISIONS 2026-12-01: 430,026 measured); 430,500
+  // until the Undo strip that covers no control and the wrapping panel cards (431,299) plus the music's song order, fades and
+  // break place (431,694 alone); both together measured in DECISIONS 2026-12-02 "AC6 after merging".
   const heroes = /<style id="qp-heroes-style">[\s\S]*?<\/style>|<script id="qp-heroes">[\s\S]*?<\/script>/g;
   expect(html.match(heroes)).toHaveLength(2);
-  expect(html.replace(heroes, "").length).toBeLessThan(432_000);
+  expect(html.replace(heroes, "").length).toBeLessThan(433_000);
 
   const { context, watch } = await offlineContext(browser);
   const file = await context.newPage();

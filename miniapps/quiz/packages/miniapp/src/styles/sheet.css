@@ -147,6 +147,14 @@
       flex: 1 1 9rem;
       min-height: var(--tap-target);
     }
+
+    &.quiz-sheet-actions--stack {
+      flex-direction: column;
+
+      & .button {
+        flex: none;
+      }
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

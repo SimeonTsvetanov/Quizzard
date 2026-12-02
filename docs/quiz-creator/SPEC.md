@@ -159,7 +159,7 @@ play; JPEG, PNG, GIF, SVG and WebP are listed for all versions of Chrome, Edge, 
 | AC8 | A version-1 sample file kept in the repo opens in every later version (migration test); a file of a newer version is refused with a message; an unknown question kind is kept through open → save. |
 | AC9 | The player runs a whole game: teams, timer with auto-advance, reveal, score entry, leaderboard, podium, tie handling (the shootout of §12 first when the quiz has tiebreak questions); a reload in the middle continues where it was. |
 | AC10 | Adding a new question kind in a test (a fake "kind") needs no change outside its own registry entry. |
-| AC11 | Accessibility AA (contrast, 44 px targets, keyboard, screen-reader names) in the creator; reduced motion respected in both. Size: the creator's code ≤ 75 KB gzip on first open (60 KB until 2026-11-26); the player template ≤ 87 KB gzip without media (80 until the tiebreak's shootout, 84 until Stichy, DECISIONS 2026-12-01). |
+| AC11 | Accessibility AA (contrast, 44 px targets, keyboard, screen-reader names) in the creator; reduced motion respected in both. Size: the creator's code ≤ 75 KB gzip on first open (60 KB until 2026-11-26); the player template ≤ 88 KB gzip without media (80 until the tiebreak's shootout, 84 until Stichy, DECISIONS 2026-12-01; 87 until the music's song order, DECISIONS 2026-12-02). |
 
 ## 8. Risks
 
@@ -293,7 +293,7 @@ the standings, and more places where heroes show.
 | H6 | "Heroes on stage" off: no hero element anywhere, kept over a reload; on again brings them back. |
 | H7 | The exported file plays the heroes offline with no request and no policy violation, and its audience window shows them. |
 | H8 | No part of a scene covers text at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 4, 8 and 12 teams and 40-character names; axe finds no serious problem on the heroes' screens in both themes. |
-| H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 51, measured 50.9 KB gzip in 0.43.0, with the shootout scenes, Stichy and the shared places) and the player template within 87 KB (80 KB until the tiebreak's shootout, 84 until Stichy, DECISIONS 2026-12-01); the first load of Home and of the creator contain no hero code. |
+| H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 51, measured 50.9 KB gzip in 0.43.0, with the shootout scenes, Stichy and the shared places) and the player template within 88 KB (80 KB until the tiebreak's shootout, 84 until Stichy, DECISIONS 2026-12-01; 87 until the music's song order, DECISIONS 2026-12-02); the first load of Home and of the creator contain no hero code. |
 | H10 | (0.44.0) A new game has the heroes off — "Team 1" … "Team 4", no hero, picker or head — in the app and in the exported file. "Heroes" on the Teams screen (stage and host panel) switches them on: each team its hero, untyped names its hero's; off before the start gives "Team N" back, typed names stay, on again the same cast. The choice is kept over a reload and for this device's next new game; EN and BG (`quiz-heroes-switch.spec.ts`, `test/hero-switch.test.ts`). |
 
 ## 12. Tiebreak questions — the shootout (0.43.0, 2026-12-01)
@@ -338,7 +338,7 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
 | TB7 | The heroes march to the line once, react at the reveal and crown the winner; no hero element with the heroes off; reduced motion shows the end (`quiz-heroes-shootout.spec.ts`). |
 | TB8 | The exported file plays a shootout offline with the heroes on, with no request and no policy violation (`quiz-tiebreak-export.spec.ts`); axe finds no serious problem on the shootout's screens in both themes; the walk visits every shootout screen at five sizes. |
 | TB9 | Every default team name (longest "Resident (12)") and an old save's "Big Quizzard (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
-| TB10 | The player template stays within 87 KB gzip and the text-only exported page within 423,000 characters (DECISIONS 2026-12-01; 420,000 until H-14). |
+| TB10 | The player template stays within 88 KB gzip and the text-only exported page within 432,500 characters (DECISIONS 2026-12-02; 87 KB and 430,500 until the music's song order; 420,000 until H-14). |
 
 ## 13. Quizzard's music (0.46.0, 2026-12-02)
 
@@ -346,10 +346,12 @@ Moni (2026-12-02): free music for the questions for a host who has none, downloa
 to the quiz. Decisions: DECISIONS 2026-12-02 "Quizzard's music".
 
 ### 13.1 Rules
-- **The pack:** 60 instrumental songs from the Free Music Archive, each CC0 1.0 or Public Domain Mark 1.0 as its own
-  FMA page states (quoted in `scripts/music-pack/tracks.json` and the manifest). First 90 s, 2 s fade-in, 3 s fade-out,
+- **The pack:** 60 instrumental songs from the Free Music Archive, each CC0 1.0 as its own FMA page states (the
+  sentence quoted in `scripts/music-pack/tracks.json` and the manifest); the composition must be free too (CC0, the
+  maker's own work, or a composer dead > 70 years and published before 1930) — a Public Domain Mark on a recording is
+  not enough. First 90 s, 2 s fade-in, 3 s fade-out,
   mono, −18 LUFS, AAC-LC 48 kbps 44.1 kHz M4A with `+faststart`: `app/public/music/v1/<id>.m4a` + `manifest.json`
-  (32,513,299 bytes). Built locally by `scripts/music-pack/build.ts` (ffmpeg); CI checks files against the manifest.
+  (32,516,225 bytes). Built locally by `scripts/music-pack/build.ts` (ffmpeg); CI checks files against the manifest.
   Never precached, not in the sitemap or llms.txt; a changed pack is a new folder (`v2`).
 - **The button:** "Use Quizzard's music" / "Музика от Quizzard" under the songs pickers in "Quiz file, printing and
   music", with a line about what and how much; also in the list of questions without music. It fills the same
@@ -362,8 +364,14 @@ to the quiz. Decisions: DECISIONS 2026-12-02 "Quizzard's music".
   gets the same songs.
 - **Fitted:** each song is cut to its question's time (at least 30 s, only when the song is over 10 s longer) by
   copying its packets (Mediabunny, no second encoding); stored like the host's own song with its credit line
-  "<title> · <artist> · CC0 · Free Music Archive" (or "Public domain"), shown in the question's editor and carried
-  by the quiz file and the export. Undo and "Remove the music" take the songs off.
+  "<title> · <artist> · CC0 · Free Music Archive", shown in the question's editor and carried by the quiz file and
+  the export. Undo and "Remove the music" take the songs off.
+- **Song order in the player** (Moni 2026-12-02; any music, however added; app and exported quiz): the quiz's songs
+  are every question's song in play order, each once. When a song ends while a question's time runs, the next song
+  of that list after it starts at once (the first after the last), until the time is up — never the same song twice
+  in a row; only a quiz with one song repeats it. Time up brings back the question's own song at its start. A break
+  plays the same order and goes on where the previous break stopped (same song, same moment), saved with the game
+  so it survives a reload. Every song fades in over its first second and out over its last; pause rests at once.
 
 ### 13.2 Acceptance criteria
 | # | Criterion |
@@ -372,4 +380,6 @@ to the quiz. Decisions: DECISIONS 2026-12-02 "Quizzard's music".
 | MU2 | A connection lost half-way adds nothing and says so (`quiz-music-pack.spec.ts`); a damaged song, a refused answer and Cancel stop the whole download (`miniapp/test/pack.test.ts`). |
 | MU3 | The plan's rules hold for any quiz and pack (fast-check, `core/test/music-pack.test.ts`). |
 | MU4 | The editor shows each song's credit; the exported file carries the songs; the stage plays a song under a question with no console error; "Remove the music" takes them off. |
-| MU5 | `scripts/music-pack/check.test.ts`: the shipped files match the manifest (count, sizes, SHA-256, licence fields) and tracks.json. |
+| MU5 | `scripts/music-pack/check.test.ts`: the shipped files match the manifest (count, sizes, SHA-256, licence fields) and every source field of tracks.json; only CC0. |
+| MU6 | Never the same song twice in a row with two or more songs, every song before one comes again, and a break goes on where the last stopped, also from the saved game (fast-check, `player/test/music-order.test.ts`, `music.test.ts`). |
+| MU7 | A 12 s question with three 2 s songs plays at least three different songs in a row, none looped, with no console error (`quiz-music-order.spec.ts`). |
