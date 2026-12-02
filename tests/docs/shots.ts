@@ -158,7 +158,7 @@ const QUIZ_SHOTS: readonly DocsShot[] = [
   {
     page: "make-a-quiz", name: "quiz", device: "phone",
     setUp: async (page) => {
-      await page.setViewportSize({ width: 390, height: 1000 }); // tall: the header card and both rounds without scrolling
+      await page.setViewportSize({ width: 390, height: 1060 }); // tall: the header card, both rounds and the three AI buttons without scrolling
       await seedQuiz(page);
       await page.locator('[data-miniapp="quiz"] .quiz-card-open').first().click();
       await page.locator('[data-miniapp="quiz"] [data-play-quiz]').waitFor();

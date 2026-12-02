@@ -1,0 +1,63 @@
+// The prompt of "Write tiebreak questions with AI" (DECISIONS 2026-12-02): only tiebreak questions, in the
+// quiz's language and without pictures, as many as the person chose (the ones the quiz lacks to have 5, or
+// 1–5 more) — with the quiz's tiebreak questions and rounds so far, so none is asked twice. The answer is
+// `{ "questions": [...] }`, the shape "Write questions with AI" asks for, read by `tiebreakFromDraft`.
+import type { Quiz } from "../model.ts";
+import { playedRounds } from "../rounds/apart.ts";
+import { DRAFT_EXAMPLE } from "./example.ts";
+import { LANGUAGE_NAMES, type QuizWishes, aboutLines, handOverSection, qualitySection } from "./guide.ts";
+import { TIEBREAK_OWN, TIEBREAK_RULES, tiebreakSoFar } from "./guide-tiebreak.ts";
+import { quizLines } from "./quiz-lines.ts";
+
+/** Questions the example shows: the format only. */
+const EXAMPLE_COUNT = 2;
+
+/** "What the person chose": the form's answers and the number of questions. */
+function wishes(chosen: QuizWishes): readonly string[] {
+  const count = chosen.perRound;
+  const lines = [
+    ...aboutLines(chosen),
+    `- Language of the questions: ${LANGUAGE_NAMES[chosen.language]} ("${chosen.language}")`,
+    `- Exactly ${String(count)} new tiebreak question${count === 1 ? "" : "s"}`,
+    "- Pictures: no",
+    ...(chosen.extra.trim() === "" ? [] : [`- More wishes, in the person's words: ${chosen.extra.trim()}`]),
+  ];
+  return [
+    "## What the person chose",
+    `The person already chose these in Quizzard. Do not ask about them: write the new tiebreak questions now. Talk to the person in ${LANGUAGE_NAMES[chosen.ui ?? chosen.language]}.`,
+    lines.join("\n"),
+  ];
+}
+
+/** "The format": one object with a "questions" list, its example and the tiebreak rules. */
+function format(): readonly string[] {
+  const example = { questions: DRAFT_EXAMPLE.tiebreak.slice(0, EXAMPLE_COUNT) };
+  return [
+    "## The format",
+    "One JSON object with a \"questions\" list. Text in any language and script; quotes inside a text are escaped as JSON asks (\\\"). Leave out anything you do not need.",
+    `\`\`\`json\n${JSON.stringify(example, null, 2)}\n\`\`\``,
+    "### Tiebreak questions",
+    `Tiebreak questions are ${TIEBREAK_RULES} ${TIEBREAK_OWN} or of the tiebreak questions above, and never reuse the example's questions (the example shows the format only).`,
+  ];
+}
+
+/**
+ * The prompt for tiebreak questions to add to a quiz.
+ * @param quiz - the quiz they are for
+ * @param chosen - what the person chose in the form; `perRound` is the number of questions
+ */
+export function addTiebreakPrompt(quiz: Quiz, chosen: QuizWishes): string {
+  const rounds = playedRounds(quiz);
+  const roundLines = rounds.length === 0 ? "It has no rounds yet." : `Its rounds — do not repeat a question of them either:\n\n${quizLines({ ...quiz, rounds }, false)}`;
+  return `${[
+    "# Add tiebreak questions to a Quizzard quiz",
+    `You are writing tiebreak questions for the quiz "${quiz.name}" made in Quizzard, a free quiz app. You write only the new questions, as JSON in the format below; the person pastes them into Quizzard, which adds them to the quiz's tiebreak questions.`,
+    ...wishes(chosen),
+    "## The quiz so far",
+    tiebreakSoFar(quiz),
+    roundLines,
+    ...format(),
+    ...qualitySection(),
+    ...handOverSection("questions", chosen.ui ?? chosen.language),
+  ].join("\n\n")}\n`;
+}

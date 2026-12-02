@@ -1,11 +1,13 @@
-// What the AI jobs (ai/jobs.ts, ai/check.ts) share when they take an assistant's answer: reading the pasted
-// text, fetching the pictures it names, the rules text of special rounds, a free quiz name, and keeping the
-// fetched files, and the tiebreak questions a whole quiz must bring. A job that is stopped (its window
-// closed) changes nothing.
-import { type Env, type MediaEntry, type Quiz, ROUND_NAME_MAX, type Registries, type Round, TIEBREAK_AI, addQuestion, addTiebreak, cut, isApart, shootoutQuestions, tiebreakOf } from "@simeonts/quizzard-quiz-core";
-import { type DraftIssue, type PendingPicture, picturesNeeded, readPasted } from "@simeonts/quizzard-quiz-core/draft";
+// What the AI jobs (ai/jobs.ts, ai/rounds-job.ts, ai/tiebreak-job.ts, ai/check.ts) share when they take an
+// assistant's answer: reading the pasted text, whether the quiz is still open, fetching the pictures it names,
+// the rules text of special rounds, a free quiz name, keeping the fetched files, and the tiebreak questions a
+// quiz must bring (counted, put in, topped up, taken back by Undo). A job that is stopped (its window closed)
+// changes nothing.
+import { type Env, type MediaEntry, type Question, type Quiz, ROUND_NAME_MAX, type Registries, type Round, TIEBREAK_AI, addQuestion, addTiebreak, cut, fillTiebreak, isApart, isQuestionReady, removeTiebreak, shootoutQuestions, tiebreakOf } from "@simeonts/quizzard-quiz-core";
+import { type DraftIssue, type PendingPicture, type QuizWishes, picturesNeeded, readPasted } from "@simeonts/quizzard-quiz-core/draft";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import type { App } from "../../app/state.ts";
+import { quizWords } from "../../i18n/translate.ts";
 import { givenRules } from "../round-rules.ts";
 import { fetchPictures } from "./pictures.ts";
 import type { AiWindow } from "./window.ts";
@@ -20,6 +22,20 @@ export interface Fetched {
 /** The words for what a draft leaves out. */
 export function draftOptions(app: App): { now: string; language: string; quizName: string; roundName: (n: number) => string } {
   return { now: new Date().toISOString(), language: app.lang, quizName: app.t("library.newName"), roundName: (n) => app.t("round.defaultName", { n }) };
+}
+
+/** The refusal of a form that asks for nothing. */
+export function nothingChosen(app: App, wishes: QuizWishes): string | null {
+  return wishes.rounds === 0 && wishes.specials.length === 0 ? app.t("ai.nothing") : null;
+}
+
+/** The open quiz, when it is still the one a job is for; else the window says it changed. */
+export function stillOpen(app: App, window: AiWindow, quizId: string, roundId?: string): NonNullable<App["current"]> | undefined {
+  if (window.signal.aborted) return undefined;
+  const latest = app.current;
+  if (latest?.quiz.id === quizId && (roundId === undefined || latest.quiz.rounds.some((round) => round.id === roundId))) return latest;
+  window.say(app.t("ai.gone"), true);
+  return undefined;
 }
 
 /** Reads the pasted text as a draft; says why not when it cannot. */
@@ -135,10 +151,58 @@ export function withTiebreakName(rounds: readonly Round[], name: string, registr
 }
 
 /**
- * What a job's instructions ask, to be kept: its language, pictures and — for a whole quiz — the tiebreak.
- * @param wishes - the choices the prompt is made from
- * @param tiebreak - whether the prompt asks for the tiebreak questions (a whole quiz's does)
+ * What a job's instructions ask, to be kept: its language, pictures and whether they asked for tiebreak questions.
+ * @param wishes - the choices the prompt is made from (`perRound`: the number of questions of the tiebreak job)
+ * @param tiebreak - whether the prompt asks for tiebreak questions (a whole quiz's always; new rounds' while the quiz lacks some)
  */
 export function askedFrom(wishes: { readonly language: "en" | "bg"; readonly pictures: boolean; readonly rounds: number; readonly perRound: number }, tiebreak = false): Asked {
   return { language: wishes.language, pictures: wishes.pictures, rounds: wishes.rounds, perRound: wishes.perRound, ...(tiebreak ? { tiebreak: true } : {}) };
+}
+
+/**
+ * The tiebreak's name in a quiz's language.
+ * @param app - the mounted creator
+ * @param language - the quiz's language
+ */
+export async function tiebreakName(app: App, language: string): Promise<string> {
+  return (await quizWords(language, app.lang)).words("tiebreak.name");
+}
+
+/**
+ * Too few new tiebreak questions for what the instructions of new rounds or of the tiebreak job asked: the
+ * issue that says so, for the assistant — or nothing when none were asked or enough came.
+ * @param asked - what the instructions asked (`tiebreak`: they asked for tiebreak questions)
+ * @param expected - how many were asked for (the job knows: what the quiz lacks, or the number chosen)
+ * @param added - the new tiebreak questions the answer brings
+ */
+export function newTiebreakShortfall(asked: Asked | undefined, expected: number, added: readonly Question[]): DraftIssue | undefined {
+  const found = added.filter(isQuestionReady).length;
+  if (asked?.tiebreak !== true || expected <= 0 || found >= expected) return undefined;
+  return { level: "error", path: "tiebreak", code: "tiebreak-few", values: { expected, found } };
+}
+
+/**
+ * The quiz with an answer's new tiebreak questions in its tiebreak (its empty ones filled first, one made when
+ * it has none) and — taken as it is although they were short — topped up to 5 with empty Number questions.
+ * @param quiz - the quiz
+ * @param added - the new tiebreak questions
+ * @param name - the name of a new tiebreak, in the quiz's language
+ * @param isTopUp - the person took the answer as it is
+ * @param env - gives the ids and the registries
+ */
+export function withNewTiebreak(quiz: Quiz, added: readonly Question[], name: string, isTopUp: boolean, env: Env): Quiz {
+  const filled = fillTiebreak(quiz, added, name, env);
+  return isTopUp ? withTiebreakTopUp(filled, name, env) : filled;
+}
+
+/**
+ * Undo of a job that changed the tiebreak: the tiebreak as it was before, or none when the quiz had none.
+ * @param quiz - the quiz now
+ * @param before - the tiebreak before the job
+ * @param registries - which round kinds stand apart
+ */
+export function withTiebreakBack(quiz: Quiz, before: Round | undefined, registries: Registries): Quiz {
+  if (!before) return removeTiebreak(quiz, registries);
+  const now = tiebreakOf(quiz, registries.rounds);
+  return { ...quiz, rounds: now ? quiz.rounds.map((round) => (round === now ? before : round)) : [...quiz.rounds, before] };
 }

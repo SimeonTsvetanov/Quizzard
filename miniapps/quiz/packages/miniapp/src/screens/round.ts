@@ -57,12 +57,13 @@ function addControl(app: App, round: Round): HTMLElement[] {
 }
 
 /**
- * "Write questions with AI" under the questions of a standard round that has room (a special round's questions are
- * fixed; the tiebreak's are not written by AI in 0.43.0, TIEBREAK-PLAN §10.9).
+ * "Write questions with AI" under the questions of a standard round that has room, "Write tiebreak questions with
+ * AI" under the tiebreak's (DECISIONS 2026-12-02); a special round's questions are fixed.
  */
 function aiQuestions(app: App, round: Round): HTMLElement[] {
-  if (shapeOf(round, app.env.registries) || isApart(round, app.env.registries.rounds) || !canAddQuestion(round)) return [];
-  return [h("div", { class: "quiz-ai-tools", "data-count": "1" }, aiButton(app, "questions", round.id))];
+  if (shapeOf(round, app.env.registries) || !canAddQuestion(round)) return [];
+  const button = isApart(round, app.env.registries.rounds) ? aiButton(app, "tiebreak") : aiButton(app, "questions", round.id);
+  return [h("div", { class: "quiz-ai-tools", "data-count": "1" }, button)];
 }
 
 /** "Cards / List": how the questions are shown; two buttons that say which one is on. */

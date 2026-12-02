@@ -667,7 +667,7 @@ describe("tiebreak questions in a draft", () => {
     expect(errors({ name: "Q", rounds: [round("Only?")] })).toEqual(["rounds:no-rounds"]);
   });
 
-  it("rounds added to a quiz never bring a tiebreak; the room and the default names count the played rounds only", () => {
+  it("rounds added to a quiz that has its 5 tiebreak questions bring none; the room and the default names count the played rounds only", () => {
     const quiz = must(make(DRAFT_EXAMPLE).quiz);
     const result = roundsFromDraft({ rounds: [{ questions: [{ q: "New?", a: "yes" }] }, { type: "tiebreak", questions: [{ q: "?", number: 1 }] }], tiebreak: [{ q: "?", number: 1 }] }, quiz, OPTIONS, testEnv("n"));
     expect(result.rounds?.map((round) => `${round.kind}:${round.name}`)).toEqual(["standard:Round 5"]);

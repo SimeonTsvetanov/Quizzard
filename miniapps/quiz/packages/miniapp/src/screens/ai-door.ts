@@ -1,5 +1,5 @@
 // The buttons that open an AI window (screens/ai/, loaded with the first press): in the library, in a
-// quiz and in a standard round. Small and eager; the windows themselves are not. One window at a time.
+// quiz, in a standard round and in the tiebreak. Small and eager; the windows themselves are not. One window at a time.
 import type { App } from "../app/state.ts";
 import { labelButton } from "../dom/controls.ts";
 import type { TextKey } from "../i18n/translate.ts";
@@ -57,7 +57,7 @@ export async function takeShared(app: App): Promise<void> {
 }
 
 /** The words of each AI button. */
-const LABELS: Readonly<Record<AiKind, TextKey>> = { quiz: "ai.open", rounds: "ai.addRounds", questions: "ai.addQuestions", check: "ai.check" };
+const LABELS: Readonly<Record<AiKind, TextKey>> = { quiz: "ai.open", rounds: "ai.addRounds", questions: "ai.addQuestions", tiebreak: "ai.addTiebreak", check: "ai.check" };
 
 /**
  * A button that opens an AI window: the AI mark and its words, quiet beside the screen's main button.

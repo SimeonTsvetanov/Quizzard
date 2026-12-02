@@ -102,13 +102,13 @@ export interface Asked {
   readonly pictures: boolean;
   readonly rounds: number;
   readonly perRound: number;
-  /** The whole quiz's instructions asked for the tiebreak questions (since 0.43.0; older kept jobs have none). */
+  /** The instructions asked for tiebreak questions: a whole quiz's (since 0.43.0; older kept jobs have none), new rounds' while the quiz lacks some, the tiebreak job's (0.47.0). */
   readonly tiebreak?: true;
 }
 
 /** The job a prompt was last given for: its kind, the quiz and round it was about, and what it asked. */
 export interface LastJob {
-  readonly kind: "quiz" | "rounds" | "questions" | "check";
+  readonly kind: "quiz" | "rounds" | "questions" | "tiebreak" | "check";
   readonly quizId?: string;
   readonly roundId?: string;
   readonly asked?: Asked;
@@ -130,7 +130,7 @@ export function readLastJob(prefs: Prefs): LastJob {
   const kept = prefs.get<unknown>(LAST_JOB, null);
   if (typeof kept !== "object" || kept === null) return { kind: "quiz" };
   const raw = kept as Record<string, unknown>;
-  const kind = oneOf(raw["kind"], ["quiz", "rounds", "questions", "check"] as const, "quiz");
+  const kind = oneOf(raw["kind"], ["quiz", "rounds", "questions", "tiebreak", "check"] as const, "quiz");
   const id = (value: unknown): string | undefined => (typeof value === "string" && value !== "" ? value : undefined);
   const quizId = id(raw["quizId"]);
   const roundId = id(raw["roundId"]);

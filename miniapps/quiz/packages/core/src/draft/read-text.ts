@@ -202,7 +202,7 @@ function withTiebreak(draft: Raw, later: readonly unknown[]): Raw {
 /**
  * The parts as one draft: the last whole quiz gives the name, the settings and its rounds; the rounds
  * written after it (the next messages of a long quiz) follow, and — when the quiz has none — the last
- * tiebreak list written after it. An earlier quiz — the instructions' example, a version that was
+ * tiebreak list written after it (with no quiz and no rounds, `{ rounds: [], tiebreak }`). An earlier quiz — the instructions' example, a version that was
  * refused — is left out, with the loose rounds that belonged to it.
  */
 function merge(found: readonly unknown[]): Raw | undefined {
@@ -210,7 +210,8 @@ function merge(found: readonly unknown[]): Raw | undefined {
   const head = last >= 0 ? (found[last] as Raw) : undefined;
   const later = found.slice(last + 1);
   const after = later.flatMap(looseRounds);
-  if (!head) return after.length > 0 ? withTiebreak(liftQuiz(found, after), later) : undefined;
+  // Tiebreak questions alone ("Write tiebreak questions with AI" written as `{ "tiebreak": [...] }`) are an answer too.
+  if (!head) return after.length > 0 || later.some(isTiebreakPart) ? withTiebreak(liftQuiz(found, after), later) : undefined;
   return withTiebreak({ ...head, rounds: [...(head["rounds"] as readonly unknown[]), ...after] }, later);
 }
 

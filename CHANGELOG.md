@@ -4,6 +4,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-02
+### Added
+- **Write tiebreak questions with AI.** A new AI button writes only tiebreak questions, in the quiz's language and without pictures. It is on the quiz while the quiz has fewer than 5 tiebreak questions it can play (also when it has none yet), and in the tiebreak questions next to **Add question**. It asks for the number the quiz still lacks to have 5 — or 1 to 5 more when it has them — and the assistant sees the quiz's rounds and tiebreak questions so it repeats none. The new questions fill the empty tiebreak questions first, and **Undo** puts the tiebreak back as it was.
+
+### Changed
+- **Write rounds with AI now brings the tiebreak questions a quiz lacks.** A quiz made empty and filled with **Write rounds with AI** ended without tiebreak questions. Now, while a quiz has fewer than 5 it can play, the instructions also ask for the missing ones, in the same answer; they go into the quiz's tiebreak questions (made if there are none), and **Undo** takes them away with the rounds. If the answer brings fewer, the window says so: send the list back, or **Make it as it is** adds empty ones that **Write tiebreak questions with AI** fills later. A quiz that already has 5 is asked nothing about them, as before.
+
 ## [0.46.0] - 2026-12-02
 ### Added
 - **Quizzard's music.** No songs of your own? **Use Quizzard's music** (under **Quiz file, printing and music**, and in the list of questions without music) gives every question without music a song from 60 free instrumental songs (CC0, from the Free Music Archive). Only the songs your quiz needs are downloaded, when you press it, about half a megabyte each, with progress and **Cancel**; without a connection nothing is added. Every question gets a different song, a round keeps one style, longer questions get calmer songs, and each song is cut to its question's time without losing quality. The same quiz always gets the same songs. The question shows each song's title, artist and licence, the quiz file and the exported quiz carry them, and **Undo** or **Remove the music** takes them off.

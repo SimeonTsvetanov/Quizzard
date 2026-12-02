@@ -48,4 +48,11 @@ describe("what the AI windows remember", () => {
     expect(readLastJob(prefs({ "ai.lastJob": { kind: "quiz", asked: { ...asked, tiebreak: "yes" } } })).asked).toEqual(asked);
     expect(readLastJob(prefs({ "ai.lastJob": { kind: "quiz", asked } })).asked).toEqual(asked);
   });
+
+  it("remembers the tiebreak job, so an answer shared back goes to it with the number it asked for", () => {
+    const asked = { language: "bg" as const, pictures: false, rounds: 0, perRound: 2, tiebreak: true as const };
+    const store = prefs({});
+    writeLastJob(store, { kind: "tiebreak", quizId: "q1", asked });
+    expect(readLastJob(store)).toEqual({ kind: "tiebreak", quizId: "q1", asked });
+  });
 });

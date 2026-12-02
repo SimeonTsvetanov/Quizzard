@@ -1,14 +1,15 @@
 // The form of an AI window (screens/ai/window.ts): what the person wants, chosen with lists and ticks
 // instead of typed to the assistant — so the assistant writes at once and asks nothing. A special round
-// and the pictures each have an ⓘ that says what they are. The choices are kept for the next time.
+// and the pictures each have an ⓘ that says what they are. The choices are kept for the next time (the
+// number of tiebreak questions is not: it follows what the quiz lacks).
 import type { AnswerChoice, AudienceChoice, DifficultyChoice, QuizWishes, SpecialChoice } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import { h } from "../../dom/h.ts";
 import { icon } from "../../dom/icons.ts";
 import { ANSWERS, AUDIENCES, DIFFICULTIES, type KeptWishes, NEW_QUESTIONS, PER_ROUND, POINTS, SECONDS, SPECIALS, readCount, readWishes, writeCount, writeWishes } from "../../storage/ai-prefs.ts";
 
-/** Which parts the form has: a new quiz, rounds for a quiz, questions for a round. */
-export type FormTarget = "quiz" | "rounds" | "questions";
+/** Which parts the form has: a new quiz, rounds for a quiz, questions for a round, tiebreak questions (no kinds of answer, no pictures). */
+export type FormTarget = "quiz" | "rounds" | "questions" | "tiebreak";
 
 /** The form on screen, and the wishes it holds now. */
 export interface WishForm {
@@ -99,6 +100,8 @@ export interface FormRoom {
   readonly rounds: number;
   /** Most questions that can be asked for (a round has at most 50). */
   readonly questions: number;
+  /** The number of questions shown first (tiebreak questions: what the quiz lacks); the last one chosen when left out. */
+  readonly start?: number;
 }
 
 /** The allowed number nearest to the wanted one. */
@@ -109,13 +112,14 @@ function sizeFields(app: App, target: FormTarget, start: KeptWishes, room: FormR
   const { t } = app;
   const roundCount = Math.min(room.rounds, 10);
   const rounds = select(numbers(Array.from({ length: roundCount + 1 }, (_unused, n) => n)), String(Math.min(start.rounds, roundCount)), "data-ai-rounds");
-  const counts = target === "questions" ? NEW_QUESTIONS.filter((n) => n <= room.questions) : PER_ROUND;
-  const wanted = target === "questions" ? readCount(app.context.storage.prefs) : start.perRound;
+  const isCount = target === "questions" || target === "tiebreak";
+  const counts = isCount ? NEW_QUESTIONS.filter((n) => n <= room.questions) : PER_ROUND;
+  const wanted = room.start ?? (target === "questions" ? readCount(app.context.storage.prefs) : start.perRound);
   const per = select(numbers(counts), String(nearest(counts, wanted)), "data-ai-per-round");
   const seconds = select(numbers(SECONDS, (n) => secondsWords(app, n)), String(start.seconds), "data-ai-seconds");
   const points = select(numbers(POINTS), String(start.points), "data-ai-points");
-  const fields = target === "questions"
-    ? [field(t("ai.count"), per)]
+  const fields = isCount
+    ? [field(t(target === "tiebreak" ? "ai.tiebreakCount" : "ai.count"), per)]
     : [field(t("ai.rounds"), rounds), field(t("ai.perRound"), per), field(t("ai.seconds"), seconds), field(t("ai.points"), points)];
   return { fields, read: () => ({ rounds: Number(rounds.value), perRound: Number(per.value), seconds: Number(seconds.value), points: Number(points.value) }) };
 }
@@ -128,40 +132,49 @@ function quizFields(app: App, language: "en" | "bg"): { readonly fields: HTMLEle
   return { fields: [field(t("ai.name"), name), field(t("ai.language"), choice)], read: () => ({ name: name.value, language: choice.value === "bg" ? "bg" : "en" }) };
 }
 
+/** Keeps the choices a form shows — only those: the next window starts where it was left. */
+function keep(app: App, target: FormTarget, now: QuizWishes, room: FormRoom): void {
+  const { prefs } = app.context.storage;
+  const about = { topic: now.topic, audience: now.audience, difficulty: now.difficulty, extra: now.extra };
+  if (target === "tiebreak") {
+    writeWishes(prefs, about);
+    return;
+  }
+  const shared = { ...about, answers: now.answers, pictures: now.pictures };
+  if (target === "questions") {
+    writeWishes(prefs, shared);
+    writeCount(prefs, now.perRound);
+  } else {
+    writeWishes(prefs, { ...shared, perRound: now.perRound, seconds: now.seconds, points: now.points, specials: now.specials, ...(room.rounds >= 10 ? { rounds: now.rounds } : {}) });
+  }
+}
+
 /**
  * Builds the form of an AI window.
  * @param app - the mounted creator
- * @param target - a new quiz, rounds for a quiz or questions for a round
+ * @param target - a new quiz, rounds for a quiz, questions for a round or tiebreak questions
  * @param language - the language of the quiz the rounds or questions are for (a new quiz asks for it)
  * @param room - how many rounds and questions still fit
  * @param say - says something in the window's status line
  */
 export function wishForm(app: App, target: FormTarget, language: "en" | "bg", room: FormRoom, say: (text: string) => void): WishForm {
   const { t } = app;
-  const { prefs } = app.context.storage;
-  const start = readWishes(prefs);
+  const start = readWishes(app.context.storage.prefs);
   const about = aboutFields(app, start);
   const own = target === "quiz" ? quizFields(app, language) : { fields: [], read: () => ({ name: "", language }) };
   const size = sizeFields(app, target, start, room);
-  const answers = answerTicks(app, start.answers, say);
-  const specials = target === "questions" ? undefined : specialTicks(app, start.specials);
-  const pictures = tick(app, t("ai.pictures"), start.pictures, "data-ai-pictures", { text: t("ai.picturesInfo"), name: t("ai.picturesAbout") });
+  // Tiebreak questions have one kind of answer (a number) and no pictures.
+  const isTiebreak = target === "tiebreak";
+  const answers = isTiebreak ? undefined : answerTicks(app, start.answers, say);
+  const specials = target === "questions" || isTiebreak ? undefined : specialTicks(app, start.specials);
+  const pictures = isTiebreak ? undefined : tick(app, t("ai.pictures"), start.pictures, "data-ai-pictures", { text: t("ai.picturesInfo"), name: t("ai.picturesAbout") });
   const extra = h("textarea", { class: "quiz-input quiz-ai-extra", rows: "2", maxlength: "300", placeholder: t("ai.extraPlaceholder"), "data-ai-extra": "" });
   extra.value = start.extra;
   // Three small groups, two lists a row: what about and for whom, the quiz's own name and language, its size.
   const grids = [about.fields, own.fields, size.fields].filter((fields) => fields.length > 0).map((fields) => h("div", { class: "quiz-ai-grid" }, ...fields));
-  const element = h("div", { class: "quiz-ai-form" }, ...grids, answers.element, ...(specials ? [specials.element] : []), h("div", { class: "quiz-ai-group" }, pictures.row), field(t("ai.extra"), extra, true));
-  const wishes = (): QuizWishes => ({ ...about.read(), ...own.read(), ...size.read(), answers: answers.value(), specials: specials?.value() ?? [], pictures: pictures.box.checked, extra: extra.value, ui: app.lang === "bg" ? "bg" : "en" });
-  // Every change is kept — only what this form shows: the next window starts where it was left.
-  element.addEventListener("change", () => {
-    const now = wishes();
-    const shared = { topic: now.topic, audience: now.audience, difficulty: now.difficulty, answers: now.answers, pictures: now.pictures, extra: now.extra };
-    if (target === "questions") {
-      writeWishes(prefs, shared);
-      writeCount(prefs, now.perRound);
-    } else {
-      writeWishes(prefs, { ...shared, perRound: now.perRound, seconds: now.seconds, points: now.points, specials: now.specials, ...(room.rounds >= 10 ? { rounds: now.rounds } : {}) });
-    }
-  });
+  const ticks = [...(answers ? [answers.element] : []), ...(specials ? [specials.element] : []), ...(pictures ? [h("div", { class: "quiz-ai-group" }, pictures.row)] : [])];
+  const element = h("div", { class: "quiz-ai-form" }, ...grids, ...ticks, field(t("ai.extra"), extra, true));
+  const wishes = (): QuizWishes => ({ ...about.read(), ...own.read(), ...size.read(), answers: answers?.value() ?? [], specials: specials?.value() ?? [], pictures: pictures?.box.checked ?? false, extra: extra.value, ui: app.lang === "bg" ? "bg" : "en" });
+  element.addEventListener("change", () => { keep(app, target, wishes(), room); });
   return { element, wishes };
 }

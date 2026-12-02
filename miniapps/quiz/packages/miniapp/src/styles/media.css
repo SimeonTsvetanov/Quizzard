@@ -324,6 +324,11 @@
     &[data-count="0"] {
       display: none;
     }
+
+    /* Three never wrap as two and an orphan (equal buttons): one under the other. */
+    &[data-count="3"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .quiz-empty-actions {

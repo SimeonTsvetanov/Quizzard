@@ -7,7 +7,7 @@ import type { Answer, Points, Question, Quiz, Round } from "../model.ts";
 import { type Env, defaultEnv } from "../ops.ts";
 import { playedRounds } from "../rounds/apart.ts";
 import type { RoundKind } from "../rounds/round-kind.ts";
-import { normalizeTiebreak } from "../tiebreak-ops.ts";
+import { missingTiebreak, normalizeTiebreak } from "../tiebreak-ops.ts";
 import { digitAnswer, listAnswer, standardAnswer } from "./answers.ts";
 import type { DraftIssue } from "./issue.ts";
 import { type PendingPicture, pictureFrom, pictureKey } from "./pictures.ts";
@@ -320,14 +320,18 @@ export function fromDraft(input: unknown, options: DraftOptions, env: Env = defa
 /** The result of {@link roundsFromDraft}: the new rounds when nothing stops them. */
 export interface RoundsResult {
   readonly rounds?: readonly Round[];
+  /** New tiebreak questions, when the quiz lacks some of its 5 (core `fillTiebreak` puts them in). */
+  readonly tiebreak?: readonly Question[];
   readonly issues: readonly DraftIssue[];
   readonly pictures: readonly PendingPicture[];
 }
 
 /**
  * Reads the rounds an assistant wrote to be added to a quiz (a list of rounds, or a quiz with them):
- * the same rules as {@link fromDraft}, and no more rounds than the quiz has room for. Tiebreak questions
- * are left out (said): the caller puts the new rounds before the quiz's own tiebreak.
+ * the same rules as {@link fromDraft}, and no more rounds than the quiz has room for. The caller puts
+ * the new rounds before the quiz's own tiebreak. Tiebreak questions — the list's item of type "tiebreak"
+ * the prompt asks for, or a `tiebreak` list — are read when the quiz has fewer than 5 it can play, else
+ * left out (said).
  * @param input - the draft as parsed JSON (`readPasted` gives a list of rounds as `{ rounds }`)
  * @param quiz - the quiz they are for
  * @param options - the words for what the draft leaves out
@@ -343,9 +347,11 @@ export function roundsFromDraft(input: unknown, quiz: Quiz, options: DraftOption
   const played = playedRounds(quiz, env.registries.rounds).length;
   const named = (number: number): string => options.roundName(played + number);
   const { rounds: list, apart } = rounds(reader, input, limits.MAX_ROUNDS - played, { ...options, roundName: named }, env, pictures);
-  ignoreTiebreak(reader, input, apart);
+  const isWanted = missingTiebreak(quiz, env.registries) > 0;
+  const tiebreak = isWanted ? quizTiebreak(reader, input, apart, TIEBREAK_DRAFT_NAME, env, true)?.questions : undefined;
+  if (!isWanted) ignoreTiebreak(reader, input, apart);
   if (hasError(reader.issues)) return { issues: reader.issues, pictures: [] };
-  return { rounds: list, issues: reader.issues, pictures: pictures.list };
+  return { rounds: list, ...(tiebreak ? { tiebreak } : {}), issues: reader.issues, pictures: pictures.list };
 }
 
 /** The result of {@link questionsFromDraft}: the new questions when nothing stops them. */

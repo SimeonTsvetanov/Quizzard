@@ -91,7 +91,7 @@ Other rules:
 | Make the quizmaster laugh | 1 screen, no question to write; 0.5 to 10 minutes in steps of half a minute (5 to start with); optional text of up to 500 characters; first-place prize 0 to 20 (3 to start with), second-place prize 0 to 20 (1 to start with) |
 | Free game | 1 screen; 3 minutes to start with; most points for a team 0 to 20 (3 to start with) |
 | Break | 5, 10 or 15 minutes |
-| Tiebreak questions | 1 tiebreak after the last round, not counted among the 20 rounds; 1 to 50 questions (3 when added by hand, 5 from an AI assistant); no points; time as for a question |
+| Tiebreak questions | 1 tiebreak after the last round, not counted among the 20 rounds; 1 to 50 questions (3 when added by hand, 5 from **Make a quiz with AI**, the missing ones from **Write rounds with AI**); no points; time as for a question |
 | **Number** answer | Up to 1,000,000,000,000 either way, up to 3 decimals; a unit of up to 20 characters |
 | Number typed by the host for a team | Up to 32 characters |
 
@@ -113,7 +113,7 @@ Other rules:
 
 ## Make a quiz with AI
 
-The form of **Make a quiz with AI**, **Write rounds with AI** and **Write questions with AI** has the following choices.
+The form of **Make a quiz with AI**, **Write rounds with AI**, **Write questions with AI** and **Write tiebreak questions with AI** has the following choices.
 
 | Choice | Values | To start with |
 |---|---|---|
@@ -125,11 +125,12 @@ The form of **Make a quiz with AI**, **Write rounds with AI** and **Write questi
 | **Standard rounds** | 0 to 10, and no more than the quiz has room for | 3 |
 | **Questions per round** | 3, 4, 5, 6, 7, 8, 10, 12, 15 or 20 | 6 |
 | **New questions** (**Write questions with AI**) | 1 to 6, 8, 10, 12, 15 or 20, and no more than the round has room for | 5 |
+| **New tiebreak questions** (**Write tiebreak questions with AI**) | 1 to 5, and no more than the tiebreak has room for | The number the quiz lacks to have 5; 3 when it has 5 |
 | **Time per question** | 10, 15, 20, 30 or 45 s, 1, 1.5 or 2 min | 30 s |
 | **Points per question** | 1, 2, 3 or 5 | 1 |
 | **Kinds of answer** | **Open answer**, **Multiple choice**, **True / false**; at least one | All three |
 | **Special rounds** | **Golden pyramid**, **Safe**, **Make the quizmaster laugh**, **Free game** | None |
-| Tiebreak questions | Exactly 5, always asked for a whole quiz; no tick | — |
+| Tiebreak questions | Exactly 5, always asked for a whole quiz; for new rounds, the ones the quiz lacks to have 5; no tick | — |
 | **Pictures from free sources** | Ticked or not | Ticked |
 | **Anything else? (optional)** | Up to 300 characters | Empty |
 | The assistant's answer | Up to 1,000,000 characters | — |
@@ -137,7 +138,8 @@ The form of **Make a quiz with AI**, **Write rounds with AI** and **Write questi
 Other rules:
 
 - **Name of the quiz** and **Language of the questions** are only in **Make a quiz with AI**. Rounds and questions written for a quiz are in the language of that quiz.
-- **Make a quiz with AI** always asks for 5 tiebreak questions, each answered with one number. An answer with fewer is listed as a problem; **Make it as it is** tops the tiebreak up to 5 with empty questions. **Write rounds with AI** and **Write questions with AI** ask for none.
+- **Make a quiz with AI** always asks for 5 tiebreak questions, each answered with one number. **Write rounds with AI** asks for the ones the quiz lacks to have 5 it can play, and none when it has 5. An answer with fewer than asked is listed as a problem; **Make it as it is** tops the tiebreak up to 5 with empty questions, which **Write tiebreak questions with AI** fills later. **Write questions with AI** asks for none.
+- **Write tiebreak questions with AI** has only **Topic**, **Who plays**, **Difficulty**, **New tiebreak questions** and **Anything else? (optional)**: no kinds of answer and no pictures. The questions are in the language of the quiz.
 - **Write questions with AI** has no rounds, time, points or special rounds: the assistant is told the round's own time and points.
 - The form keeps every other choice for the next time.
 - With no standard round and no special round, Quizzard says "Choose at least one round."

@@ -98,7 +98,8 @@ The answer is shown in the way of the language. In both languages a number of fo
 | Limit | Value |
 |---|---|
 | Tiebreaks in a quiz | 1, always after the last round |
-| Questions in a tiebreak | 1 to 50; 3 when you add them by hand; 5 when an AI assistant writes them |
+| Questions in a tiebreak | 1 to 50; 3 when you add them by hand; 5 when an AI assistant writes a whole quiz |
+| Tiebreak questions an AI assistant writes for a quiz that exists | With **Write rounds with AI**: the ones the quiz lacks to have 5 it can play, none when it has 5. With **Write tiebreak questions with AI**: 1 to 5, at first the number the quiz lacks (3 when it has 5) |
 | Time for a tiebreak question | 5 to 600 seconds; 30 to start with |
 | Points | None; the tiebreak adds no points and is not counted as a round |
 | Characters in a number typed by the host | 32 |

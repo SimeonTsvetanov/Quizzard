@@ -311,11 +311,13 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
   or the game (`parseNumber`: EN `.` decimal and `,` or space grouping by three; BG `,` or `.` decimal and space grouping). Offered in every
   free round; in a standard round it is only shown with the answer. Not finished until it has its value.
 - **Creator:** a section "Tiebreak questions" under the rounds (add once = 3 Number questions; card apart, Remove with Undo, Preview); the pane
-  keeps its last question, has its settings (the time and an optional rules text, empty = the stage's own in the game language; no points), "Add question" up to 50 (Number), no "Play from here", no AI questions; print lists them after
+  keeps its last question, has its settings (the time and an optional rules text, empty = the stage's own in the game language; no points), "Add question" up to 50 (Number) and "Write tiebreak questions with AI" (0.47.0), no "Play from here"; print lists them after
   the rounds. Only finished questions are played (`ready.ts`).
 - **AI:** a whole quiz's instructions ask for exactly 5 in a top-level `tiebreak` list (each `q` and `number`, optional `unit`, `explanation`,
   `note`; no points, seconds or pictures); fewer than 5 playable → a problem for the assistant, "Make it as it is" tops up to 5 empty Number
-  questions; rounds and questions written later never bring one.
+  questions. Since 0.47.0 (DECISIONS 2026-12-02) "Write rounds with AI" asks for the ones a quiz lacks to have 5 playable (the list's last
+  item `{ "type": "tiebreak", "questions" }`), and "Write tiebreak questions with AI" (quiz, while fewer than 5; and the tiebreak) asks for
+  1–5 alone; both fill the tiebreak's empty questions first, with Undo. "Write questions with AI" never brings one.
 - **Shootout:** after the last round, only while ≥ 2 teams share FIRST place and it is not skipped: "Tiebreak!" (rules, tracker, heroes' march) →
   per question the slide ("Tiebreak · Question n", no points) and its answer screen (a row per team that was level, a team already out dimmed and reading "Out"; the host types each number — or
   marks right / wrong — on the stage or in the panel; the result only at the reveal). A question counts when every team still in is marked:
@@ -332,6 +334,7 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
 | TB1 | "Add tiebreak questions" adds three Number questions once; the section stays apart (never in the chooser, drag, totals or round numbers), keeps its last question, and is removed with Undo; a reload keeps it (`quiz-tiebreak-creator.spec.ts`). |
 | TB2 | The Number editor reads the language of the app ("8,849" typed in EN is read as 8849 — groups only from five digits, as in BG; "8848,86" BG) with "Read as …" and rounds to 3 decimals on leaving; shown with its unit at the reveal in the language of the game (`quiz-tiebreak-creator.spec.ts`, `number-editor.test.ts`). |
 | TB3 | A whole quiz made with AI carries 5 tiebreak questions; fewer is a problem with "Make it as it is" (topped up to 5, 2 unfinished); an old answer or one without the instructions has none and no problem (`quiz-ai.spec.ts`, `take.test.ts`, `draft.test.ts`). |
+| TB3a | An empty quiz filled by "Write rounds with AI" gets the rounds and a tiebreak of 5 Number questions; a rounds-only answer is a problem with "Make it as it is" (5 empty), which "Write tiebreak questions with AI" fills; Undo puts both back; a quiz with 5 is asked nothing (`quiz-ai-tiebreak.spec.ts`, `tiebreak-ai.test.ts`, `take.test.ts`). |
 | TB4 | Two teams level on first place → "Tiebreak!" → numbers typed → the closest wins at the reveal → the final with that team first; the tie screen is never shown; levels on second or third place and quizzes without a tiebreak play as before (`quiz-tiebreak.spec.ts`). |
 | TB5 | With 3 teams a team that misses while others score is out; used-up questions end on the tie screen for the teams still in; Skip and its Undo, Back and a corrected mark re-open the shootout; a reload continues on the same screen; auto mode waits on "Tiebreak!" (`quiz-tiebreak.spec.ts`, `shootout.test.ts`). |
 | TB6 | The host panel types numbers that reach the room's window as they come in, without losing the caret; the audience window and the previews follow the skip rules (`quiz-tiebreak.spec.ts`). |

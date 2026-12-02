@@ -1,9 +1,10 @@
-// Taking a whole quiz from an assistant (screens/ai/take.ts, TIEBREAK-PLAN §3.4): the tiebreak questions the
-// instructions asked for are counted only when they were asked, "as it is" tops them up to five empty ones,
-// and the tiebreak is named in the quiz's language.
+// Taking an assistant's answer (screens/ai/take.ts, TIEBREAK-PLAN §3.4, DECISIONS 2026-12-02): the tiebreak
+// questions the instructions asked for — a whole quiz's 5, the ones new rounds or the tiebreak job asked for —
+// are counted only when they were asked, "as it is" tops them up to five empty ones, the tiebreak is named in
+// the quiz's language, and Undo puts it back as it was.
 import { describe, expect, it } from "vitest";
-import { type Env, type Quiz, ROUND_NAME_MAX, type Round, TIEBREAK_AI, addRound, addTiebreak, createQuiz, createRegistries, editQuestion, numberValue, sequentialIds, tiebreakOf } from "@simeonts/quizzard-quiz-core";
-import { askedFrom, tiebreakShortfall, withTiebreakName, withTiebreakTopUp } from "../src/screens/ai/take.ts";
+import { type Env, type Question, type Quiz, ROUND_NAME_MAX, type Round, TIEBREAK_AI, addRound, addTiebreak, createQuiz, createRegistries, editQuestion, numberValue, sequentialIds, tiebreakOf } from "@simeonts/quizzard-quiz-core";
+import { askedFrom, newTiebreakShortfall, tiebreakShortfall, withNewTiebreak, withTiebreakBack, withTiebreakName, withTiebreakTopUp } from "../src/screens/ai/take.ts";
 import type { Asked } from "../src/storage/ai-prefs.ts";
 
 const env = (): Env => ({ ids: sequentialIds("t"), registries: createRegistries() });
@@ -71,5 +72,40 @@ describe("the tiebreak questions a whole quiz's instructions ask for", () => {
     expect(rounds.map((round) => round.name)).toEqual(["Round 1", "Дузпи"]);
     expect(rounds[0]).toBe(quiz.rounds[0]);
     expect(withTiebreakName(quiz.rounds, "x".repeat(200), createRegistries()).at(-1)?.name.length).toBe(ROUND_NAME_MAX);
+  });
+});
+
+describe("the tiebreak questions new rounds or the tiebreak job bring", () => {
+  const added = (count: number): Question[] => Array.from({ length: count }, (_unused, index) => ({ id: `n${String(index)}`, kind: "text", prompt: `New ${String(index)}?`, answer: { type: "number", value: index } }));
+
+  it("too few is a problem only when they were asked; one that cannot be played does not count", () => {
+    expect(newTiebreakShortfall(ASKED, 5, added(2))).toEqual({ level: "error", path: "tiebreak", code: "tiebreak-few", values: { expected: 5, found: 2 } });
+    expect(newTiebreakShortfall(ASKED, 2, added(2))).toBeUndefined();
+    expect(newTiebreakShortfall(ASKED, 0, [])).toBeUndefined();
+    expect(newTiebreakShortfall(askedFrom(ASKED), 5, [])).toBeUndefined();
+    expect(newTiebreakShortfall(undefined, 5, [])).toBeUndefined();
+    const unfinished = added(3).map((question, index) => (index === 0 ? { ...question, prompt: "" } : question));
+    expect(newTiebreakShortfall(ASKED, 3, unfinished)?.values).toEqual({ expected: 3, found: 2 });
+  });
+
+  it("they fill the empty questions of the tiebreak a quiz took \"as it is\"; taken short as it is, empty ones make five", () => {
+    const empty = withTiebreakTopUp(quizWith(undefined), "Дузпи", env());
+    const filled = withNewTiebreak(empty, added(5), "Дузпи", false, env());
+    expect(tiebreak(filled)?.questions.map((question) => question.prompt)).toEqual(["New 0?", "New 1?", "New 2?", "New 3?", "New 4?"]);
+    const short = withNewTiebreak(quizWith(undefined), added(1), "Дузпи", true, env());
+    expect(tiebreak(short)?.questions.map((question) => [question.prompt, numberValue(question.answer)])).toEqual([["New 0?", 0], ["", null], ["", null], ["", null], ["", null]]);
+    expect(withNewTiebreak(quizWith(undefined), [], "Дузпи", false, env()).rounds).toHaveLength(1);
+  });
+
+  it("Undo puts the tiebreak back as it was, or takes away the one the job made", () => {
+    const registries = createRegistries();
+    const before = quizWith(2);
+    const after = withNewTiebreak(before, added(3), "Tiebreak", false, env());
+    expect(tiebreak(withTiebreakBack(after, tiebreak(before), registries))).toEqual(tiebreak(before));
+    const none = quizWith(undefined);
+    expect(tiebreak(withTiebreakBack(withNewTiebreak(none, added(5), "Дузпи", false, env()), undefined, registries))).toBeUndefined();
+    // Removed meanwhile: Undo brings the old one back, last.
+    const removed = { ...after, rounds: after.rounds.filter((round) => round.kind !== "tiebreak") };
+    expect(withTiebreakBack(removed, tiebreak(before), registries).rounds.at(-1)).toEqual(tiebreak(before));
   });
 });

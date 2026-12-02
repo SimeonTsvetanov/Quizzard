@@ -4,7 +4,7 @@ This guide shows you how to make a quiz with **Quiz creator**: name it, add roun
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/quiz-dark.png">
-  <img src="../images/make-a-quiz/quiz-light.png" alt="The quiz Pub night: 2 rounds, 5 questions, 3 min to play, Play, Preview, Export, the rounds History and Music, and the AI buttons." width="390">
+  <img src="../images/make-a-quiz/quiz-light.png" alt="The quiz Pub night: 2 rounds, 5 questions, 3 min, its actions, the rounds History and Music, and three AI buttons, one for tiebreak questions." width="390">
 </picture>
 
 A quiz is a deck of cards: its rounds are the stacks and its questions are the cards. Every change is saved on your device a moment after you make it, and **Saved** shows at the top. There is no Save button.
@@ -66,15 +66,18 @@ Every way to name a picture, the licence of each source and the exact numbers ar
 
 ### More rounds, more questions, a check of the answers
 
-- In a quiz, **Write rounds with AI** asks your assistant for new rounds; it sees the questions the quiz already has, so it does not repeat them. They are added after the quiz's rounds and before its tiebreak questions, and **Undo** takes them away again.
+- In a quiz, **Write rounds with AI** asks your assistant for new rounds; it sees the questions the quiz already has, so it does not repeat them. They are added after the quiz's rounds and before its tiebreak questions, and **Undo** takes them away again. While the quiz has fewer than 5 tiebreak questions it can play, it also asks for the ones that are missing; see [Tiebreak questions from the assistant](#tiebreak-questions-from-the-assistant).
 - In a standard round, **Write questions with AI** adds questions at the end of the round, with the round's time and points.
+- **Write tiebreak questions with AI** asks your assistant for tiebreak questions only. It is on the quiz while the quiz has fewer than 5 tiebreak questions it can play, and in the tiebreak questions next to **Add question**.
 - **Check the answers with AI** gives your assistant every question with its answer. Paste its answer and select **Show the results**: each question it doubts — or a whole round, or the quiz — is listed with what is wrong and its suggestion, and **Open the question** takes you to the question. Nothing changes by itself.
 
 ### Tiebreak questions from the assistant
 
-**Make a quiz with AI** always asks for exactly 5 tiebreak questions, whatever you choose in the form. Each has a number as its answer that teams can estimate, such as a year, a count or a distance, and no points or picture. **Write rounds with AI** and **Write questions with AI** do not ask for them.
+**Make a quiz with AI** always asks for exactly 5 tiebreak questions, whatever you choose in the form. Each has a number as its answer that teams can estimate, such as a year, a count or a distance, and no points or picture. **Write rounds with AI** asks for the ones the quiz still lacks to have 5 it can play, and none when it has 5. **Write questions with AI** does not ask for them.
 
-If the answer has fewer than 5 playable tiebreak questions, Quizzard lists that as a problem for the assistant. Send the list to the assistant, or select **Make it as it is**: the quiz is made with its tiebreak questions topped up to 5 with empty ones. They are marked **Not finished**, and **Play** lists them before you select **Play anyway**. An answer with more than 5 is kept as it is. An answer pasted into a window that gave out no instructions is taken as it is, without this check.
+**Write tiebreak questions with AI** asks for tiebreak questions alone, in the language of the quiz and without pictures. **New tiebreak questions** starts at the number the quiz lacks to have 5; with 5 already, it starts at 3, and you can choose 1 to 5. The assistant sees the quiz's rounds and tiebreak questions, so it does not repeat them. The new questions go into the empty tiebreak questions first, then after the others; a quiz without tiebreak questions gets them. The tiebreak questions open, and **Undo** puts them back as they were.
+
+If the answer has fewer playable tiebreak questions than were asked for, Quizzard lists that as a problem for the assistant. Send the list to the assistant, or select **Make it as it is**: the quiz or the rounds are taken with the tiebreak questions topped up to 5 with empty ones. They are marked **Not finished**, and **Play** lists them before you select **Play anyway**. **Write tiebreak questions with AI** fills them later. An answer with more than 5 is kept as it is. An answer pasted into a window that gave out no instructions is taken as it is, without this check.
 
 ### Share the answer to Quizzard (Android)
 
@@ -142,6 +145,8 @@ Tiebreak questions are played only if two or more teams finish level on first pl
 5. Optional: enter an **Explanation shown with the answer (optional)**, add a picture, audio or video, or change the **Time**.
 6. Select **Done**, and do the same for each of the other questions.
 7. Optional: select **Add question** for more. A tiebreak can have up to 50 questions.
+
+To let your AI assistant write them instead, select **Write tiebreak questions with AI**; see [Tiebreak questions from the assistant](#tiebreak-questions-from-the-assistant).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/tiebreak-dark.png">

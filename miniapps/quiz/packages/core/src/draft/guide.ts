@@ -7,7 +7,7 @@
 import type { Quiz, Round } from "../model.ts";
 import { DRAFT_EXAMPLE } from "./example.ts";
 import { pictureSection } from "./guide-pictures.ts";
-import { TIEBREAK_FIELD, TIEBREAK_WISH, tiebreakSection } from "./guide-tiebreak.ts";
+import { TIEBREAK_FIELD, TIEBREAK_WISH, roundsTiebreakSection, tiebreakSection, tiebreakWishForRounds } from "./guide-tiebreak.ts";
 import { quizLines } from "./quiz-lines.ts";
 
 export { DRAFT_EXAMPLE } from "./example.ts";
@@ -16,8 +16,7 @@ import { playedRounds } from "../rounds/apart.ts";
 import { PYRAMID_QUESTIONS } from "../rounds/pyramid.ts";
 import { SAFE_QUESTIONS } from "../rounds/safe.ts";
 import { LAUGH_FIRST_DEFAULT, LAUGH_SECOND_DEFAULT, TASK_POINTS_DEFAULT } from "../rounds/tasks.ts";
-
-
+import { missingTiebreak } from "../tiebreak-ops.ts";
 
 /** The kinds of answer a person may ask for in a standard round. */
 export type AnswerChoice = "open" | "choice" | "trueFalse";
@@ -119,7 +118,7 @@ function roundSections(target: Target): readonly string[] {
 }
 
 /** "Write good questions". */
-function qualitySection(): readonly string[] {
+export function qualitySection(): readonly string[] {
   return [
     "## Write good questions",
     "- Every fact must be true and checkable. If you are not sure of an answer, do not use the question.\n- One clear right answer per question.\n- Short questions read well on a big screen: aim for under 150 characters.\n- Mix easy and hard, and do not ask two questions about the same thing in one round.\n- Wrong options of a multiple-choice question must be plausible, and the right one must not always be in the same place.",
@@ -134,8 +133,12 @@ function handOverLine(target: Target, language: "en" | "bg" | undefined): string
   return `After it, write only one short line in the person's language: press Copy on the block, go back to Quizzard${open}, press ${buttons}. No summary, no list of the questions, no other code block.`;
 }
 
-/** "Hand it over": one code block that holds exactly what is pasted. */
-function handOverSection(target: Target, language?: "en" | "bg"): readonly string[] {
+/**
+ * "Hand it over": one code block that holds exactly what is pasted.
+ * @param target - what the answer is: a whole quiz, rounds to add, questions to add
+ * @param language - the language the person reads Quizzard in (its buttons' words); both when not known
+ */
+export function handOverSection(target: Target, language?: "en" | "bg"): readonly string[] {
   const shape = { quiz: "the WHOLE quiz as one object", rounds: "ALL the new rounds as one LIST: `[ { round }, { round } ]`", questions: "ALL the new questions as one object: `{ \"questions\": [ { question }, … ] }`" }[target];
   const long = target === "quiz"
     ? "- A quiz too long for one answer: the first block is the quiz object with its first rounds; every later block — in the same message or the next ones — is a LIST of the following whole rounds: `[ { round }, { round } ]`. Never cut a round in two. Put only \"Part 1 of 3\" on the line before each block, and tell the person to copy each one and press Paste for each, in order."
@@ -153,17 +156,17 @@ function exampleOf(target: Target, specials: readonly SpecialChoice[]): string {
   return `\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\``;
 }
 
-/** "The format", for a result of one shape, with the special rounds it may hold. */
-function formatSections(target: Target, specials: readonly SpecialChoice[]): readonly string[] {
+/** "The format", for a result of one shape, with the special rounds it may hold and its tiebreak section (a whole quiz's always). */
+function formatSections(target: Target, specials: readonly SpecialChoice[], tiebreak: readonly string[] = target === "quiz" ? tiebreakSection() : []): readonly string[] {
   const what = { quiz: "One JSON object", rounds: "One JSON list of rounds", questions: "One JSON object with a \"questions\" list" }[target];
   return [
     "## The format",
-    `${what}. Text in any language and script; quotes inside a text are escaped as JSON asks (\\"). All numbers are whole numbers${target === "quiz" ? ", except a tiebreak `number`" : ""}. Leave out anything you do not need — every field not marked required has a default.`,
+    `${what}. Text in any language and script; quotes inside a text are escaped as JSON asks (\\"). All numbers are whole numbers${tiebreak.length > 0 ? ", except a tiebreak `number`" : ""}. Leave out anything you do not need — every field not marked required has a default.`,
     exampleOf(target, specials),
     ...(target === "questions" ? [] : roundSections(target)),
     ...questionSections(),
     ...(target === "questions" ? [] : specials.flatMap((special) => SPECIAL_SECTIONS[special])),
-    ...(target === "quiz" ? tiebreakSection() : []),
+    ...tiebreak,
   ];
 }
 
@@ -194,9 +197,17 @@ export function draftGuide(): string {
   ].join("\n\n")}\n`;
 }
 
-/** The person's choices as lines of the prompt. */
-function wishLines(wishes: QuizWishes, target: Target): readonly string[] {
+/**
+ * The person's choices every prompt has, as lines: what about, who plays and how hard.
+ * @param wishes - what the person chose in the form
+ */
+export function aboutLines(wishes: Pick<QuizWishes, "topic" | "audience" | "difficulty">): readonly string[] {
   const topic = wishes.topic.trim() === "" ? "your choice: varied general knowledge" : wishes.topic.trim();
+  return [`- Topic: ${topic}`, `- Players: ${AUDIENCE_WORDS[wishes.audience]}; difficulty: ${wishes.difficulty}`];
+}
+
+/** The person's choices as lines of the prompt; `more` are the job's own (the tiebreak questions new rounds bring). */
+function wishLines(wishes: QuizWishes, target: Target, more: readonly string[]): readonly string[] {
   const answers = wishes.answers.length === 0 ? ANSWER_WORDS.open : wishes.answers.map((one) => ANSWER_WORDS[one]).join(", ");
   const each = `${String(wishes.seconds)} seconds and ${String(wishes.points)} point${wishes.points === 1 ? "" : "s"} a question; answers: ${answers}${wishes.answers.length > 1 ? " (mix them)" : ""}`;
   const standard = target === "questions"
@@ -205,25 +216,24 @@ function wishLines(wishes: QuizWishes, target: Target): readonly string[] {
   const where = wishes.specials.includes("laugh") ? "place them where they play best; Make the quizmaster laugh works well last" : "place them where they play best";
   const specials = target === "questions" ? [] : [`- Special rounds: ${wishes.specials.length === 0 ? "none — write no special round" : `${wishes.specials.map((one) => SPECIAL_WORDS[one]).join(", ")} (${where})`}`];
   return [
-    `- Topic: ${topic}`,
-    `- Players: ${AUDIENCE_WORDS[wishes.audience]}; difficulty: ${wishes.difficulty}`,
+    ...aboutLines(wishes),
     ...(target === "quiz" ? [`- Name of the quiz: ${wishes.name.trim() === "" ? "think of a short, fun one" : wishes.name.trim()}`] : []),
     `- Language of the questions: ${LANGUAGE_NAMES[wishes.language]} ("${wishes.language}")`,
     standard,
     ...specials,
-    ...(target === "quiz" ? [TIEBREAK_WISH] : []),
+    ...(target === "quiz" ? [TIEBREAK_WISH] : more),
     `- Pictures: ${wishes.pictures ? "YES — required, in the numbers the section Pictures gives" : "no"}`,
     ...(wishes.extra.trim() === "" ? [] : [`- More wishes, in the person's words: ${wishes.extra.trim()}`]),
   ];
 }
 
 /** "What the person chose": the form's answers, and that nothing is asked again. */
-function wishSection(wishes: QuizWishes, target: Target): readonly string[] {
+function wishSection(wishes: QuizWishes, target: Target, more: readonly string[] = []): readonly string[] {
   const what = { quiz: "the quiz", rounds: "the new rounds", questions: "the new questions" }[target];
   return [
     "## What the person chose",
     `The person already chose these in Quizzard. Do not ask about them: write ${what} now. Talk to the person in ${LANGUAGE_NAMES[wishes.ui ?? wishes.language]}.`,
-    wishLines(wishes, target).join("\n"),
+    wishLines(wishes, target, more).join("\n"),
   ];
 }
 
@@ -253,13 +263,15 @@ export function addRoundsPrompt(quiz: Quiz, wishes: QuizWishes): string {
   // assistant reads "N rounds" and as many "Round n" lines.
   const playedList = playedRounds(quiz);
   const played = playedList.length;
+  // A quiz with fewer than 5 tiebreak questions it can play gets the rest with the rounds (DECISIONS 2026-12-02).
+  const missing = missingTiebreak(quiz);
   return `${[
     "# Add rounds to a Quizzard quiz",
     `You are adding rounds to the quiz "${quiz.name}" made in Quizzard, a free quiz app. You write only the new rounds, as JSON in the format below; the person pastes them into Quizzard, which adds them after the rounds it has.`,
-    ...wishSection(wishes, "rounds"),
+    ...wishSection(wishes, "rounds", missing > 0 ? [tiebreakWishForRounds(missing)] : []),
     "## The quiz so far",
     `It has ${String(played)} of at most ${String(l.MAX_ROUNDS)} rounds: write at most ${String(l.MAX_ROUNDS - played)} new rounds. Do not repeat a question it already has.\n\n${quizLines({ ...quiz, rounds: playedList }, false)}`,
-    ...formatSections("rounds", wishes.specials),
+    ...formatSections("rounds", wishes.specials, missing > 0 ? roundsTiebreakSection(quiz, missing) : []),
     ...(wishes.pictures ? pictureSection({ target: "rounds", rounds: wishes.rounds, perRound: wishes.perRound }) : []),
     ...qualitySection(),
     ...handOverSection("rounds", wishes.ui ?? wishes.language),

@@ -77,10 +77,12 @@ function problemsView(app: App, issues: readonly DraftIssue[], target: IssueTarg
   });
   const list = h("ul", { class: "quiz-ai-problems" }, ...errors.map((issue) => h("li", {}, issueText(issue, lang))));
   if (!asIs) return [h("h3", { tabindex: "-1" }, t("ai.problems", { count: errors.length })), h("p", { class: "quiz-ai-text" }, t("ai.problemsText")), list, copy];
-  // Only a wish not met (too few pictures) can be taken as it is: the answer itself is whole.
+  // Only a wish not met (too few pictures or tiebreak questions) can be taken as it is: the answer itself is whole.
   const anyway = labelButton(null, t("ai.asIs"), { class: "button", "data-ai-as-is": "" });
   anyway.addEventListener("click", asIs);
-  return [h("h3", { tabindex: "-1" }, t("ai.problems", { count: errors.length })), h("p", { class: "quiz-ai-text" }, t("ai.problemsTextAsIs")), list, h("div", { class: "quiz-ai-actions" }, copy, anyway)];
+  // Tiebreak questions taken short are topped up with empty ones, which "Write tiebreak questions with AI" fills later.
+  const isTiebreak = errors.every((issue) => issue.code === "tiebreak-missing" || issue.code === "tiebreak-few");
+  return [h("h3", { tabindex: "-1" }, t("ai.problems", { count: errors.length })), h("p", { class: "quiz-ai-text" }, t(isTiebreak ? "ai.problemsTextTiebreak" : "ai.problemsTextAsIs")), list, h("div", { class: "quiz-ai-actions" }, copy, anyway)];
 }
 
 /** The window's parts that the steps and the job share. */

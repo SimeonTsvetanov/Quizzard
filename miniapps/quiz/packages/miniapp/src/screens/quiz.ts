@@ -2,7 +2,7 @@
 // stacked cards — each with its number, name, counts, one dot per question in the kind's colour and
 // the row of actions every card has. On a wide screen the open round sits next to the list
 // (round.ts) and choosing another round changes no page.
-import { MAX_ROUNDS, QUIZ_NAME_MAX, type Quiz, type Round, canAddRound, playedRounds, renameQuiz, shapeOf, totals } from "@simeonts/quizzard-quiz-core";
+import { MAX_ROUNDS, QUIZ_NAME_MAX, type Quiz, type Round, canAddRound, missingTiebreak, playedRounds, renameQuiz, shapeOf, totals } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { h } from "../dom/h.ts";
 import { aiButton } from "./ai-door.ts";
@@ -100,9 +100,16 @@ function addRoundControl(app: App): HTMLElement {
   return add;
 }
 
-/** "Write rounds with AI" (while the quiz has room) and "Check the answers with AI" (once it has questions), side by side. */
+/**
+ * "Write rounds with AI" (while the quiz has room), "Write tiebreak questions with AI" (while it has fewer than 5
+ * its shootout can play, a tiebreak or not) and "Check the answers with AI" (once it has questions), side by side.
+ */
 function aiTools(app: App, quiz: Quiz): HTMLElement {
-  const buttons = [...(canAddRound(quiz) ? [aiButton(app, "rounds")] : []), ...(quiz.rounds.some((round) => round.questions.length > 0) ? [aiButton(app, "check")] : [])];
+  const buttons = [
+    ...(canAddRound(quiz) ? [aiButton(app, "rounds")] : []),
+    ...(missingTiebreak(quiz, app.env.registries) > 0 ? [aiButton(app, "tiebreak")] : []),
+    ...(quiz.rounds.some((round) => round.questions.length > 0) ? [aiButton(app, "check")] : []),
+  ];
   return h("div", { class: "quiz-ai-tools", "data-count": String(buttons.length) }, ...buttons);
 }
 

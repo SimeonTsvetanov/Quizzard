@@ -1,15 +1,19 @@
 // The tiebreak questions of a draft (TIEBREAK-PLAN §3.3): the quiz's `tiebreak` list — or a round of type
-// "tiebreak" an assistant put in `rounds` — read into the tiebreak round (convert.ts calls it). It never
-// stops a quiz: a question that cannot be played is left out with a `fixed` note; whether there are enough
-// is the creator's check (the person asked for them), not the reader's.
+// "tiebreak" an assistant put in `rounds` — read into the tiebreak round (convert.ts calls it), and the answer
+// of "Write tiebreak questions with AI" (`tiebreakFromDraft`). It never stops a quiz: a question that cannot be
+// played is left out with a `fixed` note; whether there are enough is the creator's check (the person asked
+// for them), not the reader's.
 import { normalizeNumber } from "../answers/number-text.ts";
 import type { IdSource } from "../ids.ts";
 import * as limits from "../limits.ts";
-import type { Answer, Question, Round } from "../model.ts";
+import type { Answer, Question, Quiz, Round } from "../model.ts";
 import type { Env } from "../ops.ts";
+import { tiebreakOf } from "../rounds/apart.ts";
 import { TIEBREAK_KIND, TIEBREAK_SECONDS } from "../rounds/tiebreak.ts";
+import { isBlankTiebreakQuestion } from "../tiebreak-ops.ts";
 import { standardAnswer } from "./answers.ts";
-import { ANSWER_PICTURE_NAMES, PICTURE_NAMES, PROMPT_NAMES, type Raw, type Reader, isRaw, note, pick, textOf } from "./reader.ts";
+import type { DraftIssue } from "./issue.ts";
+import { ANSWER_PICTURE_NAMES, PICTURE_NAMES, PROMPT_NAMES, type Raw, type Reader, isRaw, listOf, note, pick, textOf } from "./reader.ts";
 
 /** The tiebreak's name when the caller gives none (the creator renames it in the quiz's language). */
 export const TIEBREAK_DRAFT_NAME = "Tiebreak";
@@ -147,14 +151,16 @@ export function readTiebreak(reader: Reader, value: unknown, path: string, name:
 
 /**
  * The quiz's tiebreak: its `tiebreak` list, else the first round of type "tiebreak" an assistant put in
- * `rounds` (moved, said); any other such round is left out (said) — never two.
+ * `rounds` (moved, said — unless that is where it was asked for: new rounds bring theirs as the list's last
+ * item); any other such round is left out (said) — never two.
  * @param reader - the reading
  * @param input - the draft
  * @param apart - the rounds of `rounds` whose type stands apart, in order
  * @param name - the tiebreak's name
  * @param env - gives the ids and the registries
+ * @param isRoundAsked - a round of type "tiebreak" is the asked place (Write rounds with AI): no "moved" note
  */
-export function quizTiebreak(reader: Reader, input: Raw, apart: readonly ApartDraft[], name: string, env: Env): Round | undefined {
+export function quizTiebreak(reader: Reader, input: Raw, apart: readonly ApartDraft[], name: string, env: Env, isRoundAsked = false): Round | undefined {
   const list = input["tiebreak"];
   const hasList = Array.isArray(list) && list.length > 0;
   // `[]` is no tiebreak, as no list is: a round in `rounds` may still bring one.
@@ -166,7 +172,7 @@ export function quizTiebreak(reader: Reader, input: Raw, apart: readonly ApartDr
       note(inner, "fixed", path, "tiebreak-twice");
       return;
     }
-    note(inner, "fixed", path, "tiebreak-moved");
+    if (!isRoundAsked) note(inner, "fixed", path, "tiebreak-moved");
     made = readTiebreak(inner, one.value["questions"], `${path}.questions`, name, env);
   });
   return made;
@@ -183,4 +189,45 @@ export function ignoreTiebreak(reader: Reader, input: Raw, apart: readonly Apart
   const list = input["tiebreak"];
   if (Array.isArray(list) && list.length > 0) note(reader, "fixed", "tiebreak", "tiebreak-ignored");
   for (const one of apart) note({ issues: reader.issues, place: { round: one.index + 1 } }, "fixed", `rounds[${String(one.index)}]`, "tiebreak-ignored");
+}
+
+/** The result of {@link tiebreakFromDraft}: the new tiebreak questions when nothing stops them. */
+export interface TiebreakResult {
+  readonly questions?: readonly Question[];
+  readonly issues: readonly DraftIssue[];
+}
+
+/** The tiebreak questions wherever the assistant put them: `questions` (asked), a `tiebreak` list, or the round or rounds it wrote. */
+function tiebreakList(reader: Reader, input: Raw): readonly unknown[] {
+  const list = input["tiebreak"];
+  if (Array.isArray(list) && list.length > 0) return list;
+  const holders = Array.isArray(input["questions"]) ? [input] : listOf(reader, input["rounds"], "rounds").filter(isRaw);
+  return holders.flatMap((holder) => (Array.isArray(holder["questions"]) ? (holder["questions"] as readonly unknown[]) : []));
+}
+
+/**
+ * Reads the questions an assistant wrote for a quiz's tiebreak ("Write tiebreak questions with AI"): each as a
+ * whole quiz's are read (one that cannot be played is left out, said), and no more than the tiebreak has room
+ * for — its empty questions are places to fill (core `fillTiebreak`), not taken room. Whether they are as many
+ * as were asked is the creator's check.
+ * @param input - the draft as parsed JSON (`readPasted` gives `{ "questions" }` as `{ rounds: [{ questions }] }`)
+ * @param quiz - the quiz they are for
+ * @param env - gives the ids and the registries
+ */
+export function tiebreakFromDraft(input: unknown, quiz: Quiz, env: Env): TiebreakResult {
+  const reader: Reader = { issues: [], place: {} };
+  if (!isRaw(input)) {
+    note(reader, "error", "", "not-object");
+    return { issues: reader.issues };
+  }
+  const list = tiebreakList(reader, input);
+  const max = limits.MAX_QUESTIONS_PER_ROUND;
+  const room = max - (tiebreakOf(quiz, env.registries.rounds)?.questions.filter((one) => !isBlankTiebreakQuestion(one)).length ?? 0);
+  if (list.length === 0) note(reader, "error", "questions", "no-questions");
+  if (list.length > room) note(reader, "error", "questions", "questions-room", { max, room, found: list.length });
+  const made = readTiebreak(reader, list.slice(0, Math.max(0, room)), "questions", TIEBREAK_DRAFT_NAME, env);
+  // Every one left out (each said, `fixed`): the assistant must write them again.
+  if (!made && list.length > 0 && list.length <= room) note(reader, "error", "questions", "tiebreak-few", { expected: list.length, found: 0 });
+  if (!made || reader.issues.some((issue) => issue.level === "error")) return { issues: reader.issues };
+  return { questions: made.questions, issues: reader.issues };
 }

@@ -40,6 +40,7 @@ export type DraftCode =
   | "language-unknown"
   | "number-invalid"
   | "tiebreak-missing"
+  | "tiebreak-few"
   | "tiebreak-moved"
   | "tiebreak-twice"
   | "tiebreak-ignored";
@@ -124,9 +125,10 @@ const EN: IssueWords = {
     "language-unknown": "Language \"{value}\" is not supported; \"{used}\" was used. Use \"en\" or \"bg\".",
     "number-invalid": "A tiebreak answer is one number: a JSON number with a dot for decimals (1989, 8848.86); this question was left out.",
     "tiebreak-missing": "The quiz needs exactly {expected} tiebreak questions in \"tiebreak\", each with \"q\" and \"number\"; it has {found}.",
+    "tiebreak-few": "New tiebreak questions asked for: {expected}, each with \"q\" and one \"number\"; the answer has {found} that can be played.",
     "tiebreak-moved": "Tiebreak questions go in the quiz's \"tiebreak\" list, not in \"rounds\"; this round was read as them.",
     "tiebreak-twice": "The quiz already has its tiebreak questions; this \"tiebreak\" round in \"rounds\" was left out.",
-    "tiebreak-ignored": "Tiebreak questions come only with a whole quiz; these were left out.",
+    "tiebreak-ignored": "The quiz already has enough tiebreak questions; these were left out.",
   },
 };
 
@@ -176,9 +178,10 @@ const BG: IssueWords = {
     "language-unknown": "Езикът \"{value}\" не се поддържа; използван е \"{used}\". Използвай \"en\" или \"bg\".",
     "number-invalid": "Отговорът на въпрос за дузпи е едно число: JSON число с точка за десетичните (1989, 8848.86); този въпрос е пропуснат.",
     "tiebreak-missing": "Куизът трябва да има точно {expected} въпроса за дузпи в \"tiebreak\", всеки с \"q\" и \"number\"; има {found}.",
+    "tiebreak-few": "Поискани нови въпроса за дузпи: {expected}, всеки с \"q\" и едно \"number\"; в отговора има {found}, които могат да се играят.",
     "tiebreak-moved": "Въпросите за дузпи са в списъка \"tiebreak\" на куиза, не в \"rounds\"; този рунд е прочетен като тях.",
     "tiebreak-twice": "Куизът вече има въпроси за дузпи; този рунд \"tiebreak\" в \"rounds\" е пропуснат.",
-    "tiebreak-ignored": "Въпроси за дузпи има само в целия куиз; тези са пропуснати.",
+    "tiebreak-ignored": "Куизът вече има достатъчно въпроси за дузпи; тези са пропуснати.",
   },
 };
 

@@ -122,6 +122,11 @@ export const tiebreakRound: RoundKind = { id: TIEBREAK_KIND, apart: true, minQue
 ### 3.1 Draft format: a top-level list `tiebreak` on the quiz object
 `"tiebreak": [ { "q": "...", "number": 1989, "unit": "m", "explanation": "...", "note": "..." }, … ]` — a list, not
 a round in `rounds` (the AI does not count it among rounds, "exactly 5" is clear). Only for the target `quiz`.
+> **Note 2026-12-02 (0.47.0, DECISIONS "Write rounds with AI also brings …" and "Write tiebreak questions with AI"):**
+> "Only for the target `quiz`" below no longer holds. Write rounds asks for the tiebreak questions a quiz lacks to have 5 playable
+> (the list's last item `{ "type": "tiebreak" }`, read without a note) and the new tiebreak job asks for 1–5 alone; `ignoreTiebreak`
+> runs only when the quiz already has 5. §2's "Write questions with AI hidden (§10.9)" now means: the tiebreak has its own AI button.
+
 ### 3.2 Guide text (new `draft/guide-tiebreak.ts`, like `guide-pictures.ts`; `guide.ts` only calls it)
 - `roundSections("quiz")` gains: ``- `tiebreak` (required): exactly 5 tiebreak questions, see "Tiebreak questions".``
 - `guide.ts:159` becomes "All numbers are whole numbers, except a tiebreak `number`." (`draft.test.ts` checks it.)

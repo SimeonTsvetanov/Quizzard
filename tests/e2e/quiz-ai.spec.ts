@@ -1,18 +1,13 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { DRAFT_EXAMPLE } from "../../miniapps/quiz/packages/core/src/draft/example.ts";
+import { dialog, fence, field, make, noPictures, onlyCopy, status } from "./support/ai.ts";
 import { PICTURES, type SeedFile, type SeedRound, axe, openQuiz, openQuizAgain, pubNight, root, screen, stored } from "./support/quiz-ux.ts";
 
 // The AI windows (DECISIONS 2026-11-28): the person's own assistant writes, the creator reads what is
 // pasted — with the sentences and the fence an assistant puts around it — and makes a quiz, adds rounds
 // or questions, or shows what a check of the answers found. Pictures are fetched from Wikimedia Commons
 // (answered here by Playwright: no request leaves the test).
-const dialog = (page: Page): Locator => page.locator("[data-ai-dialog]");
-const field = (page: Page): Locator => dialog(page).locator("[data-ai-field]");
-const status = (page: Page): Locator => dialog(page).locator("[data-ai-status]");
-const make = (page: Page): Locator => dialog(page).locator("[data-ai-make]");
-const fence = (value: unknown): string => `Here you go:\n\n\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\`\n\nPress Copy on the block…`;
-
 const DRAFT = {
   name: "Friday quiz",
   language: "bg",
@@ -59,16 +54,6 @@ async function openNew(page: Page): Promise<void> {
   await screen(page, "library").waitFor();
   await root(page).locator("[data-ai-open-quiz]").click();
   await expect(dialog(page)).toBeVisible();
-}
-
-/** Picks "Another" assistant: the main button only copies (no tab opens in the test). */
-async function onlyCopy(page: Page): Promise<void> {
-  await dialog(page).locator('[data-ai-assistant="other"]').click();
-}
-
-/** Unticks the pictures (ticked from the start): the answers these tests paste have none. */
-async function noPictures(page: Page): Promise<void> {
-  await dialog(page).locator("[data-ai-pictures]").uncheck();
 }
 
 /** Answers Wikimedia Commons: the files of `known` exist (a picture each), every other name is missing. */
@@ -321,11 +306,13 @@ test.describe("AI windows", () => {
     const prompt = await page.evaluate(() => navigator.clipboard.readText());
     expect(prompt).toContain("## The quiz so far");
     expect(prompt).toContain("ALL the new rounds as one LIST");
-    await field(page).fill(fence([{ name: "Extra", questions: [{ q: "New?", a: "yes" }] }]));
+    // The quiz has no tiebreak questions: since 0.47.0 the instructions ask for its 5 too, as the list's last item.
+    expect(prompt).toContain("write exactly 5 new ones, in the same list as its LAST item");
+    await field(page).fill(fence([{ name: "Extra", questions: [{ q: "New?", a: "yes" }] }, { type: "tiebreak", questions: TIEBREAK }]));
     await make(page).click();
     await expect(dialog(page)).toBeHidden();
     const names = async (): Promise<string[]> => ((await stored(page))[0]?.quiz.rounds ?? []).map((round) => round.name);
-    await expect.poll(names).toEqual(["History", "Music", "Extra"]);
+    await expect.poll(names).toEqual(["History", "Music", "Extra", "Tiebreak"]);
     await page.locator("[data-toasts]").getByRole("button", { name: "Undo" }).click();
     await expect.poll(names).toEqual(["History", "Music"]);
   });
@@ -380,13 +367,14 @@ test.describe("AI windows", () => {
     await dialog(page).locator("[data-ai-copy]").click();
     await page.keyboard.press("Escape");
     await screen(page, "quiz").waitFor();
-    await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence([{ name: "Shared round", questions: [{ q: "Shared?", a: "yes" }] }]));
+    // The instructions asked for the quiz's 5 tiebreak questions too (0.47.0): the answer brings them as the list's last item.
+    await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence([{ name: "Shared round", questions: [{ q: "Shared?", a: "yes" }] }, { type: "tiebreak", questions: TIEBREAK }]));
     await page.goto("#/quiz?shared=1");
     await expect(dialog(page)).toBeVisible();
     await expect(status(page)).toHaveText("Text shared from another app is below. Press “Add the rounds”.");
     await make(page).click();
     await expect(dialog(page)).toBeHidden();
-    await expect.poll(async () => ((await stored(page))[0]?.quiz.rounds ?? []).map((round) => round.name)).toEqual(["History", "Music", "Shared round"]);
+    await expect.poll(async () => ((await stored(page))[0]?.quiz.rounds ?? []).map((round) => round.name)).toEqual(["History", "Music", "Shared round", "Tiebreak"]);
   });
 
   test("closing the window while pictures load stops the job: nothing is made", async ({ page }) => {

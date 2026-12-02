@@ -11,3 +11,5 @@ export { type PictureAsk, picturesNeeded } from "./guide-pictures.ts";
 export * from "./issue.ts";
 export * from "./pictures.ts";
 export * from "./read-text.ts";
+export { type TiebreakResult, tiebreakFromDraft } from "./tiebreak.ts";
+export * from "./tiebreak-prompt.ts";
