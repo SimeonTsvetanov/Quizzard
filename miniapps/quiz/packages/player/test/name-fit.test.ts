@@ -110,6 +110,35 @@ describe("fitName", () => {
     expect(entry.style.getPropertyValue("font-size")).toBe("13px");
   });
 
+  it("draws a name that may take two lines (line-clamp) smaller until it takes two, down to the least readable size (0.45.0)", () => {
+    // The tie screen's upright rows: the text wraps in its box (`data-room` px wide, its words fit), a line 1.1 × its size
+    // high; the box shows two lines, the text needs as many as its width asks for.
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get(this: HTMLElement) { return Number(this.dataset["room"] ?? 0); } });
+    const lines = (element: HTMLElement): number => {
+      const size = parseFloat(element.style.getPropertyValue("font-size")) || NORMAL;
+      return element.dataset["clamp"] === undefined ? 0 : Math.ceil(Number(element.dataset["text"]) * size / NORMAL / Number(element.dataset["room"]));
+    };
+    const lineHeight = (element: HTMLElement): number => 1.1 * (parseFloat(element.style.getPropertyValue("font-size")) || NORMAL);
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get(this: HTMLElement) { return lines(this) * lineHeight(this); } });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get(this: HTMLElement) { return Math.min(lines(this), 2) * lineHeight(this); } });
+    document.head.firstElementChild?.append(".qp-tie-name { font-size: 20px; -webkit-line-clamp: 2 }");
+    const tie = name(100, 100);
+    tie.className = "qp-tie-name";
+    tie.dataset["clamp"] = "";
+    tie.textContent = "Team of the long evening";
+    tie.style.setProperty("--qp-touch", "40px"); // least 12 px = 0.60 of 20 px
+    tie.dataset["text"] = "190"; // two lines: whole at its normal size
+    fitName(tie);
+    expect(tie.style.getPropertyValue("font-size")).toBe("");
+    tie.dataset["text"] = "240"; // three lines at 20 px; two at 0.80 = 16 px
+    fitName(tie);
+    expect(tie.style.getPropertyValue("font-size")).toBe("16px");
+    tie.dataset["text"] = "400"; // two lines only at 0.50 = 10 px: kept at 20 px, cut, whole in its title
+    fitName(tie);
+    expect(tie.style.getPropertyValue("font-size")).toBe("");
+    expect(tie.title).toBe("Team of the long evening");
+  });
+
   it("leaves a name without a box yet alone", () => {
     const hidden = name(0, 240);
     fitName(hidden);

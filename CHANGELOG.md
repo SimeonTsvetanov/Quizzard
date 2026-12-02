@@ -4,7 +4,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
-## [0.45.0] - 2026-12-01
+## [0.45.0] - 2026-12-02
 ### Added
 - **For developers: one mascot format.** `docs/quiz-creator/MASCOT-FORMAT.md` describes a hero as four small pieces (the drawing on the shared rig, its paint classes, its palette tokens and its registry entry) and has a ready-to-paste prompt that asks an AI to draw a new hero in that format, with Stichy as the worked example.
 - **For developers: the mascot check.** `pnpm mascot:check` checks every registered hero against the format (it is part of `pnpm verify`); `pnpm mascot:check <svg> --paint <css> --palette <css> --entry <ts|json>` checks a new one before it is added, and says what to fix.
@@ -14,7 +14,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 - **Points entry on a phone held upright:** a team name too long to read beside its buttons gets a line of its own above them, so even a 40-character name shows in full.
 - **Make the quizmaster laugh** with eight teams on a phone: every team's row shows in full above the points guide.
 - **The tiebreak with many teams** on a phone or a small laptop window: team names, **No answer** and how a number was read stay readable. When the rows do not fit, the list scrolls instead of shrinking.
-- **A tie for first place with seven teams or more** shows one row per team, with its points, **−**, **+** and **Winner**, in two columns (one on a phone held upright). The buttons and names no longer shrink until they are hard to tap or read, and no team stands alone on a second line.
+- **A tie for first place with seven teams or more** shows one row per team, with its points, **−**, **+** and **Winner**, in two columns (one on a phone held upright). The buttons and names no longer shrink until they are hard to tap or read, and no team stands alone on a second line. On a phone held upright, a team name too long for its row takes a second line, so a name such as "Big Quizzard (10)" shows in full.
 - **Points entry with many teams:** when the list of teams is longer than the screen, its last row fades out, so you can see there is more to scroll. On a phone held upright with nine teams or more, the points guide takes one line, so more teams show.
 - **This round** and **Total** over the points are never smaller than the team names. Where a **Safe** round's "5 + 10 bonus" would be too small to read, it is left out; the points guide says what the bonus is.
 - **The tiebreak and a tie for first place on a phone held upright:** the answer field, **No answer**, **−**, **+** and **Winner** are larger. On a phone on its side, a **−** that cannot take a point yet is not drawn.

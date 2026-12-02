@@ -28,9 +28,13 @@ const NAME_READ_PX = 13;
 /** The same against `--qp-touch` (44 real px): the stage's `--qp-read` (styles/stage.css). */
 const READ_OF_TOUCH = 0.3;
 
-/** Whether a name's text reaches past its box (a hair of rounding is not a cut). */
+/**
+ * Whether a name's text reaches past its box (a hair of rounding is not a cut): past its end, or, for a name that may
+ * take a few lines (`line-clamp`: the tie screen's upright rows, styles/board.css), past its last line.
+ */
 function isCut(name: HTMLElement): boolean {
-  return name.scrollWidth > name.clientWidth;
+  if (name.scrollWidth > name.clientWidth) return true;
+  return name.scrollHeight > name.clientHeight + 1 && parseInt(getComputedStyle(name).getPropertyValue("-webkit-line-clamp"), 10) > 0;
 }
 
 /** The size a name is drawn at: `fit` × its normal size, which the head inside it gives back (styles/heads.css). */

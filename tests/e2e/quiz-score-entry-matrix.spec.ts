@@ -43,13 +43,16 @@ const quizFile = (language: "en" | "bg" = "en"): object => ({
 /** A 40-character name (the longest a host can type) for team `index`: "Extraordinarily Long Team Name Number 01" … */
 const longName = (index: number): string => `Extraordinarily Long Team Name Number ${String(index + 1).padStart(2, "0")}`;
 
+/** The duck's old default name for team `index` ("Big Quizzard (10)"): the longest default name a saved game carries (TB-11). */
+const duckName = (index: number): string => (index === 0 ? "Big Quizzard" : `Big Quizzard (${String(index + 1)})`);
+
 /**
  * A saved game on the title screen: `count` teams of the fixed cast, level on 15 points, so all of them go to the
  * tiebreak. Every second team opened the safe (5 digits + 10: its Safe entry shows what the digits give); the others have
  * 3 digits and the rest in History and the Golden pyramid — rows with and without that line stand in one column.
  */
-function savedGame(count: number, isLong = false): object {
-  const teams = firstTeams(count, String, () => 0).map((team, index) => (isLong ? { ...team, name: longName(index) } : team));
+function savedGame(count: number, name?: (index: number) => string): object {
+  const teams = firstTeams(count, String, () => 0).map((team, index) => (name ? { ...team, name: name(index) } : team));
   const each = (points: (index: number) => number): object => Object.fromEntries(teams.map((team, index) => [team.id, points(index)]));
   const scores = { rf: each((index) => (index % 2 === 0 ? 15 : 3)), rs: each((index) => (index % 2 === 0 ? 0 : 2)), rp: each((index) => (index % 2 === 0 ? 0 : 10)) };
   return { v: 1, index: 0, step: 0, teams, nextTeam: count + 1, scores, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
@@ -57,17 +60,17 @@ function savedGame(count: number, isLong = false): object {
 
 /** How a saved game is played: its teams' names, the quiz's language, the heroes (on unless `heroes: false`). */
 interface PlayOptions {
-  readonly isLong?: boolean;
+  readonly name?: (index: number) => string;
   readonly language?: "en" | "bg";
   readonly heroes?: boolean;
 }
 
 /** Puts the quiz and a saved game of `count` teams in place and plays it, the heroes switched on over the teams (H-15). */
-async function playSaved(page: Page, count: number, { isLong = false, language = "en", heroes = true }: PlayOptions = {}): Promise<void> {
+async function playSaved(page: Page, count: number, { name, language = "en", heroes = true }: PlayOptions = {}): Promise<void> {
   await page.goto("./#/quiz");
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
   await putInLibrary(page, [quizFile(language)]);
-  await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(savedGame(count, isLong)) });
+  await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(savedGame(count, name)) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
   await root(page).locator("[data-play-quiz]").click();
@@ -338,7 +341,7 @@ for (const heroes of [false, true]) {
     test("390 × 844, 12 teams with 40-character names: every name whole at 13 px or more in every score entry and the tiebreak", async ({ page }) => {
       test.slow();
       await page.setViewportSize({ width: 390, height: 844 });
-      await playSaved(page, 12, { isLong: true, heroes });
+      await playSaved(page, 12, { name: longName, heroes });
       for (const [nth, kind] of KIND_OF_ENTRY.entries()) {
         await openEntry(page, nth);
         await expectReadable(shown(page), 12, kind, heroes);
@@ -366,5 +369,16 @@ for (const heroes of [false, true]) {
         await expectReadable(shown(page), 12, "tie", heroes);
       });
     }
+
+    // 0.45.0 CI: on an upright phone the tie screen's rows cut "Big Quizzard (10)" (272–289 of 217 canvas px) — the
+    // name takes a second line in its row, the row no taller (DECISIONS 2026-12-02).
+    test("390 × 844, 12 teams level with the duck's old default names: every name whole on the tie screen, 12 rows in view", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await playSaved(page, 12, { name: duckName, heroes });
+      await openEntry(page, KIND_OF_ENTRY.indexOf("tiebreak"));
+      await openTie(page);
+      await expectReadable(shown(page), 12, "tie", heroes);
+      for (let index = 0; index < 12; index += 1) await expect.soft(shown(page).locator(".qp-tie-card").nth(index), `row ${String(index + 1)}`).toBeInViewport({ ratio: 0.99 });
+    });
   });
 }

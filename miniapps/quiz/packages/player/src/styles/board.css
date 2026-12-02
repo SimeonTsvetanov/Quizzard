@@ -217,6 +217,11 @@
     padding: 4px 20px;
     border-radius: 0.6em;
     text-align: start;
+
+    /* Upright, a name's second line (below) takes the padding's room: twelve rows of two-line names still fit a phone. */
+    [data-shape="tall"] & {
+      padding-block: 2px;
+    }
   }
 
   & :is(.qp-tie-crown, .qh-tie-hero) {
@@ -226,6 +231,17 @@
   & .qp-tie-name {
     grid-area: 1 / 2;
     font-size: max(1.1em, var(--qp-read));
+
+    /* Upright, a name too long for its place beside the points and buttons takes a second line ("Big Quizzard (10)"
+       on a phone, 0.45.0). A word too wide for the place or a name longer than two lines is drawn smaller
+       (views/name-fit.ts), down to `--qp-read`; longer still, it ends in "…" with the whole name as its title. */
+    [data-shape="tall"] & {
+      display: -webkit-box;
+      white-space: normal;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
   }
 
   & .qp-tie-bonus {

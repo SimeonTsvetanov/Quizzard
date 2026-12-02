@@ -59,7 +59,7 @@ A team's name is drawn smaller when it is too long for its place:
 
 - Every hero's name shows in full on every screen, also a numbered one such as "Resident (12)", with 2 to 12 teams, on a computer, a TV and a phone. This covers the team name fields on **Teams**, the points entry, the break, the **Leaderboard** list and the heroes' name tags, the tiebreak screens, **A tie for first place** and the final screen.
 - A name you type yourself can be up to 40 characters long. If it does not fit even when drawn smaller, it is shown at its normal size and shortened: in a team name field the end of the name is cut off, and elsewhere it ends in three dots. On a phone held upright, the points entry and the tiebreak's rows give such a name a line of its own, so it shows in full.
-- In the points entry, the tiebreak's rows and on **A tie for first place**, names are never drawn smaller than about 13 pixels. If the rows do not fit then, the list scrolls.
+- In the points entry, the tiebreak's rows and on **A tie for first place**, names are never drawn smaller than about 13 pixels. On a phone held upright, a name on **A tie for first place** can take two lines in its row. If the rows do not fit then, the list scrolls.
 - To read such a name in full, select its field on **Teams**, and move through it with the arrow keys. A screen reader reads names in full everywhere.
 
 ## What the heroes show
