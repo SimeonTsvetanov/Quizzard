@@ -88,6 +88,20 @@ function scoreTable(context: ViewContext, isEditable: boolean): DrawnView {
 }
 
 /**
+ * On an upright stage a name that cannot be read whole beside its controls (a 40-character name on a phone, M-01c)
+ * gives every row a line of its own for the name, over the stepper and the total, where it may take two lines
+ * (`data-stacked`, styles/scores.css). A wide stage keeps a line a row (TB-11: "…", the name whole in its `title`).
+ * @param table - the score table, in the page
+ */
+function stackNames(table: HTMLElement): void {
+  table.removeAttribute("data-stacked");
+  if (table.closest('[data-shape="tall"]') === null) return;
+  const names = [...table.querySelectorAll<HTMLElement>(".qp-score-name")];
+  for (const name of names) fitName(name);
+  table.toggleAttribute("data-stacked", names.some((name) => name.hasAttribute("title")));
+}
+
+/**
  * What the round's questions are worth (AC3: the note shows at score entry): the round's points for
  * "each question", then every question that has its own.
  */
@@ -127,7 +141,7 @@ export const scoreView: ViewEntry = {
       h("header", { class: "qp-view-head" }, titles, ...(canEdit ? [breakRow(env)] : [])),
       h("div", { class: "qp-score-body" }, ...(round ? [answerList(env, round, env.t("answers.title"))] : []), table.element, pointsGuide(context)));
     root.setAttribute("data-part", state.step >= 1 ? "points" : "answers");
-    return { element: root, ...(table.sync ? { sync: table.sync } : {}), layout: () => { fitRecap(root); } };
+    return { element: root, ...(table.sync ? { sync: table.sync } : {}), layout: () => { fitRecap(root); stackNames(table.element); } };
   },
   panel: (context) => {
     const { env, round } = context;
@@ -152,7 +166,7 @@ export const tallyView: ViewEntry = {
     const root = viewRoot("score", h("header", { class: "qp-view-head" }, titles, ...(canEdit ? [breakRow(env)] : [])), h("div", { class: "qp-score-body" }, table.element, pointsGuide(context)));
     root.setAttribute("data-part", "points");
     root.setAttribute("data-tally", "");
-    return { element: root, ...(table.sync ? { sync: table.sync } : {}) };
+    return { element: root, ...(table.sync ? { sync: table.sync } : {}), layout: () => { stackNames(table.element); } };
   },
   panel: (context) => {
     const table = scoreTable(context, true);

@@ -148,7 +148,7 @@ The window closes and the team has the hero you chose. If you never typed the te
 The heroes play a scene each time you reach its screen. **Next** ends the scene at once and moves on.
 
 - **After a round**, the **Leaderboard** shows a podium of heroes beside the list. When the order changes, the heroes push or use magic on each other to take their places. A gold "+3" pops up over each hero that gained points. A line under the podium says what happens.
-- **A tie for first place** shows the heroes of the level teams on their cards. They shake their fists at each other. A point added on the tie screen makes that team's hero cheer. **Winner** makes its hero cheer on with a crown, and the others sulk.
+- **A tie for first place** shows the heroes of the level teams on their cards (in their rows, with seven level teams or more). They shake their fists at each other. A point added on the tie screen makes that team's hero cheer. **Winner** makes its hero cheer on with a crown, and the others sulk.
 - **Tiebreak!** shows the heroes of the level teams squeezed together on a gold "1", pushing each other. One by one they hop down and walk to a chalk line. On the answer screen of a question, a small hero stands in each team's row: it cheers when its team scored, sulks when it missed and trudges off when it is out. The winner wears a crown.
 - **Final result** plays the award ceremony: the winner jumps with the cup while confetti falls, second place applauds, third place claps sourly and, with more than three teams, the last place sulks.
 - **Points entry, the Leaderboard's list, Scores and the break** show a small head beside each team's name. In points entry the head hops when the points go up.

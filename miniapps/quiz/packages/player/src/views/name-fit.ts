@@ -16,6 +16,16 @@ const NAME_FIT_MIN = 0.55;
 const NAME_FIT_STEP = 0.05;
 /** A field is never drawn below 16 px: a phone zooms into a smaller one when it gets the focus (design rule 6). */
 const FIELD_MIN_PX = 16;
+/**
+ * Names the host must read to enter points or pick a winner (score entry, the tiebreak's rows, the tie screen) are never
+ * drawn below the stage's least readable size, about 13 real px (`--qp-touch` is 44 real px in the stage's own px;
+ * the host panel is in real px). A name too long even then ends in "…" or, where its place lets it, takes a second line
+ * (M-01c, DECISIONS 2026-12-01).
+ */
+const READ_NAMES = ".qp-score-name, .qp-shoot-name, .qp-tie-name";
+const NAME_READ_PX = 13;
+/** The same against `--qp-touch` (44 real px): the stage's `--qp-read` (styles/stage.css). */
+const READ_OF_TOUCH = 0.3;
 
 /** Whether a name's text reaches past its box (a hair of rounding is not a cut). */
 function isCut(name: HTMLElement): boolean {
@@ -26,6 +36,15 @@ function isCut(name: HTMLElement): boolean {
 function drawAt(name: HTMLElement, size: number, fit: number): void {
   name.style.setProperty("font-size", `${(size * fit).toFixed(2)}px`);
   name.style.setProperty("--qp-name-fit", fit.toFixed(2));
+}
+
+/** The smallest fit of a name drawn at `size` px: {@link NAME_FIT_MIN}, a field's 16 px, a read name's 13 real px. */
+function smallestFit(name: HTMLElement, size: number): number {
+  if (name instanceof HTMLInputElement) return Math.max(NAME_FIT_MIN, FIELD_MIN_PX / size);
+  if (!name.matches(READ_NAMES)) return NAME_FIT_MIN;
+  const touch = parseFloat(getComputedStyle(name).getPropertyValue("--qp-touch"));
+  const least = touch > 0 ? touch * READ_OF_TOUCH : NAME_READ_PX;
+  return Math.max(NAME_FIT_MIN, least / size);
 }
 
 /** A name still cut shows in full on hover (`title`); a field shows it as it is edited. */
@@ -46,7 +65,7 @@ export function fitName(name: HTMLElement): void {
   showWhole(name, true);
   if (name.clientWidth === 0 || !isCut(name)) return;
   const size = parseFloat(getComputedStyle(name).fontSize);
-  const smallest = name instanceof HTMLInputElement ? Math.max(NAME_FIT_MIN, FIELD_MIN_PX / size) : NAME_FIT_MIN;
+  const smallest = smallestFit(name, size);
   // The text shrinks about as its size: start near the fit the widths ask for, then step down to the first that fits.
   const first = Math.floor((name.clientWidth / name.scrollWidth) / NAME_FIT_STEP) * NAME_FIT_STEP;
   for (let fit = Math.min(1 - NAME_FIT_STEP, first); fit >= smallest - 0.001; fit -= NAME_FIT_STEP) {

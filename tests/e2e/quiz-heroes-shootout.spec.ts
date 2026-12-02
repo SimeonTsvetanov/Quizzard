@@ -215,7 +215,14 @@ const misplaced = (page: Page): Promise<string[]> => shown(page).evaluate((view)
     const [inner, outer] = [box(figure), place === null ? undefined : box(place)];
     if (place !== null && !inside(inner, outer)) problems.push(`a hero is outside its ${place.className}: ${JSON.stringify([inner, outer])}`);
   }
-  for (const part of view.querySelectorAll(".qp-view-head, .qp-shoot-rules, .qp-shoot-tracker, .qh-shoot-caption, .qp-shoot-row, .qh-shoot")) {
+  // Twelve rows on an upright phone scroll rather than shrink below the stage's least readable size (M-01c, DECISIONS
+  // 2026-12-01): then the list must stand inside the canvas, and its rows are reached by scrolling it.
+  const scrolled = (part: Element): boolean => {
+    const list = part.closest(".qp-shoot-rows");
+    return part.matches(".qp-shoot-row") && list !== null && list.scrollHeight > list.clientHeight + 1;
+  };
+  const parts = [...view.querySelectorAll(".qp-view-head, .qp-shoot-rules, .qp-shoot-tracker, .qh-shoot-caption, .qp-shoot-rows, .qp-shoot-row, .qh-shoot")];
+  for (const part of parts.filter((one) => !scrolled(one))) {
     if (!inside(box(part), frame)) problems.push(`${part.className} is outside the canvas`);
     if (heroStage !== null && part !== heroStage && meet(box(part), box(heroStage))) problems.push(`the heroes' stage covers ${part.className}`);
   }

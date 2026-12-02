@@ -10,6 +10,11 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 - **For developers: the mascot check.** `pnpm mascot:check` checks every registered hero against the format (it is part of `pnpm verify`); `pnpm mascot:check <svg> --paint <css> --palette <css> --entry <ts|json>` checks a new one before it is added, and says what to fix.
 - **For developers: the mascots playground.** An unlisted developer page (in no menu, search engine or sitemap) shows every hero from the mascot list: a gallery in the twelve team colours, every animation with replay, a quarter speed and a frame scrub, the real stage scenes on a small made-up game of 2 to 12 teams, a sheet of all heroes in all animations, and **Try a new mascot**, which checks a pasted hero with the mascot check and shows it on the rig. Nothing on the page is saved or sent.
 - `docs/VISION.md` records an idea for Quizzard's future. It is not a plan.
+### Fixed
+- **Points entry on a phone held upright:** a team name too long to read beside its buttons gets a line of its own above them, so even a 40-character name shows in full.
+- **Make the quizmaster laugh** with eight teams on a phone: every team's row shows in full above the points guide.
+- **The tiebreak with many teams** on a phone or a small laptop window: team names, **No answer** and how a number was read stay readable. When the rows do not fit, the list scrolls instead of shrinking.
+- **A tie for first place with seven teams or more** shows one row per team, with its points, **−**, **+** and **Winner**, in two columns (one on a phone held upright). The buttons and names no longer shrink until they are hard to tap or read, and no team stands alone on a second line.
 
 ## [0.44.0] - 2026-12-01
 ### Changed

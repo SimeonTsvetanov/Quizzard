@@ -49,6 +49,13 @@ function tieCards(context: ViewContext, isEditable: boolean): HTMLElement {
   return h("ol", { class: "qp-tie-cards", "data-count": String(level.length) }, ...level.map((team) => tieCard(context, team, isEditable)));
 }
 
+/**
+ * From this many level teams on, the stage shows a row per team (two columns on a wide stage, one upright) in place of
+ * cards: twelve cards were drawn so small that their buttons and words could not be used or read, and at 16:9 the
+ * twelfth stood alone on a second line (M-01c, DECISIONS 2026-12-01). The host panel keeps its cards.
+ */
+const ROWS_FROM = 7;
+
 /** The smallest the cards are drawn at against their normal size, and the step down to it. */
 const TIE_FIT_MIN = 0.45;
 const TIE_FIT_STEP = 0.05;
@@ -64,12 +71,14 @@ function isTieCut(root: HTMLElement, cards: HTMLElement): boolean {
 
 /**
  * Draws the level teams' cards smaller (`zoom`), step by step, until the heading, the cards and the hint all fit
- * the stage: six or twelve teams level on first place, a long heading in Bulgarian, a phone on its side.
+ * the stage: up to six teams level on first place, a long heading in Bulgarian, a phone on its side.
  * @param root - the tie view, in the page
  */
 export function fitTie(root: HTMLElement): void {
   const cards = root.querySelector<HTMLElement>(":scope > .qp-tie-cards");
   if (cards === null || root.clientHeight === 0) return;
+  // Rows are never drawn smaller: their buttons and words keep the sizes a host can use and read; the list scrolls.
+  if (cards.hasAttribute("data-rows")) return;
   // The names are fitted at every size: a smaller card has room for a larger name (name-fit.ts), and so a taller card.
   const isCut = (): boolean => {
     fitNames(cards);
@@ -98,7 +107,9 @@ export const tieView: ViewEntry = {
     // Used up: everyone reads why it comes to this, and what the host does now.
     const isRanOut = shootoutOutcome(state).ranOut;
     if (isRanOut) head.append(h("p", { class: "qp-sub", "data-tie-ran-out": "" }, env.t("tie.ranOut")));
-    const root = viewRoot("tie", head, tieCards(context, canEdit));
+    const cards = tieCards(context, canEdit);
+    cards.toggleAttribute("data-rows", level.length >= ROWS_FROM);
+    const root = viewRoot("tie", head, cards);
     if (canEdit && !isRanOut) root.append(h("p", { class: "qp-hint" }, env.t("tie.hint")));
     if (canEdit) root.append(...replayRow(context));
     return { element: root, layout: () => { fitTie(root); } };

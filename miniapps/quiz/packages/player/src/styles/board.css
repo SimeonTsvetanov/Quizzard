@@ -171,6 +171,83 @@
   }
 }
 
+/* The host's hint, readable on a phone (about 13 real px); a phone on its side keeps its height for the rows. */
+.qp-tie > .qp-hint {
+  font-size: max(26px, var(--qp-read));
+}
+
+[data-compact] .qp-tie:has(> [data-rows]) {
+  gap: 12px;
+  padding-block: 36px;
+}
+
+/* Seven level teams or more (views/tie.ts `ROWS_FROM`): a row each — two columns on a wide stage, one upright — with
+   the host's buttons at the WCAG 2.2 AA size (24 real px) and words of at least about 13 real px; a list still too
+   tall scrolls. Twelve cards were drawn too small to use or read (M-01c). */
+.qp-canvas .qp-tie-cards[data-rows] {
+  --qp-tie-hit: max(48px, calc(var(--qp-touch, 0px) * 0.55));
+
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: relative;
+  grid-auto-rows: max-content;
+  align-content: safe center;
+  gap: 8px 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 1em;
+  scrollbar-width: none;
+
+  [data-shape="tall"] & {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  & > .qp-tie-card {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    justify-items: start;
+    align-items: center;
+    gap: 0 16px;
+    padding: 4px 20px;
+    border-radius: 0.6em;
+    text-align: start;
+  }
+
+  & :is(.qp-tie-crown, .qh-tie-hero) {
+    grid-area: 1 / 1 / span 2;
+  }
+
+  & .qp-tie-name {
+    grid-area: 1 / 2;
+    font-size: max(1.1em, var(--qp-read));
+  }
+
+  & .qp-tie-bonus {
+    grid-area: 2 / 2;
+    min-height: 0;
+    font-size: max(0.72em, var(--qp-read));
+  }
+
+  & .qp-tie-points {
+    grid-area: 1 / 3 / span 2;
+    font-size: 1.5em;
+  }
+
+  & :is(.qp-tie-controls, .qp-tie-picked) {
+    grid-area: 1 / 4 / span 2;
+    flex-wrap: nowrap;
+  }
+
+  & .qp-round-button {
+    width: var(--qp-tie-hit);
+    height: var(--qp-tie-hit);
+  }
+
+  & .qp-button {
+    min-height: var(--qp-tie-hit);
+    padding: 0 0.6em;
+    font-size: max(0.7em, var(--qp-read));
+  }
+}
+
 .qp-tie-crown {
   display: grid;
   color: var(--qp-edge);

@@ -164,15 +164,24 @@ export function answerHeroes({ state, before }: ViewContext, questionId: string)
 /** The smallest a crowded shootout view is drawn at, against its normal size. */
 const FIT_MIN = 0.4;
 const FIT_STEP = 0.05;
+/** The body's type at its normal size, and the least a team's name is drawn at: `--qp-read`, 0.3 of `--qp-touch` (about 13 real px). */
+const BODY_PX = 32;
+const NAME_READ = 0.3;
 
 /**
  * Draws a shootout view's body a step smaller while it is taller than its box (12 teams on a phone): its
- * sizes are in `em` of `--qp-shoot-fit`. A view not laid out yet is left alone.
+ * sizes are in `em` of `--qp-shoot-fit`. An answer's rows stop where a name would be drawn below the stage's least
+ * readable size and scroll instead (M-01c: twelve rows on a phone or a low laptop were drawn at 6–11 px). A view not
+ * laid out yet is left alone.
  * @param root - the view's root, in the page
  */
 export function fitShootout(root: HTMLElement): void {
   const body = root.querySelector<HTMLElement>(".qp-shoot-body");
   if (!body || body.clientHeight === 0) return;
+  const rows = body.querySelector<HTMLElement>(":scope > .qp-shoot-rows");
+  const touch = parseFloat(getComputedStyle(body).getPropertyValue("--qp-touch")) || 0;
+  const least = rows === null ? FIT_MIN : Math.max(FIT_MIN, (touch * NAME_READ) / BODY_PX);
+  const isOver = (): boolean => body.scrollHeight > body.clientHeight + 1 || (rows !== null && rows.scrollHeight > rows.clientHeight + 1);
   body.style.setProperty("--qp-shoot-fit", "1");
-  for (let fit = 1 - FIT_STEP; body.scrollHeight > body.clientHeight + 1 && fit >= FIT_MIN - 0.001; fit -= FIT_STEP) body.style.setProperty("--qp-shoot-fit", fit.toFixed(2));
+  for (let fit = 1 - FIT_STEP; isOver() && fit >= least - 0.001; fit -= FIT_STEP) body.style.setProperty("--qp-shoot-fit", fit.toFixed(2));
 }

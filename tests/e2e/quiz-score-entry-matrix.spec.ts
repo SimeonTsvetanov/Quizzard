@@ -21,44 +21,60 @@ const QUIZ_ID = "score-matrix";
 const DEFAULTS = { seconds: 30, points: { value: 1 }, questionKind: "text", answerType: "open" };
 const NONE = { ...DEFAULTS, seconds: 180, answerType: "none" };
 const text = (id: string, prompt: string, answer: object, extra: object = {}): object => ({ id, kind: "text", prompt, answer, ...extra });
+/** The laugh round's name: in a Bulgarian quiz "Разсмей куизмастъра" (its default there). */
+const LAUGH_NAME = "Make the quizmaster laugh";
 const ROUNDS = [
   { id: "rs", kind: "standard", name: "History", defaults: DEFAULTS, questions: [text("qs1", "Who?", { type: "open", text: "Me" }), text("qs2", "When?", { type: "open", text: "Now" }, { points: { value: 2 } })] },
   { id: "rp", kind: "pyramid", name: "Golden pyramid", defaults: { ...DEFAULTS, answerType: "list" }, questions: [1, 2, 3, 4].map((n) => text(`qp${String(n)}`, `Name ${String(n)}`, { type: "list", items: Array.from({ length: n }, (_unused, index) => `Item ${String(index + 1)}`) }, n === 1 ? {} : { points: { value: n } })) },
   { id: "rf", kind: "safe", name: "The safe", data: { bonus: 10 }, defaults: { ...DEFAULTS, answerType: "digit" }, questions: [1, 2, 3, 4, 5].map((n) => text(`qf${String(n)}`, `Digit ${String(n)}?`, { type: "digit", digit: n })) },
-  { id: "rl", kind: "laugh", name: "Make the quizmaster laugh", data: { first: 3, second: 1 }, defaults: NONE, questions: [text("ql", "A joke.", { type: "none" }, { points: { value: 3 } })] },
+  { id: "rl", kind: "laugh", name: LAUGH_NAME, data: { first: 3, second: 1 }, defaults: NONE, questions: [text("ql", "A joke.", { type: "none" }, { points: { value: 3 } })] },
   { id: "rt", kind: "task", name: "Free game", data: { points: 3 }, defaults: NONE, questions: [text("qt", "How well is it done?", { type: "none" }, { points: { value: 3 } })] },
   { id: "tb", kind: "tiebreak", name: "Tiebreak", defaults: DEFAULTS, questions: [text("tq", "In what year did the Berlin Wall fall?", { type: "number", value: 1989 })] },
 ];
-const QUIZ = {
+/** The quiz file, in English or (M-01c) in Bulgarian with the laugh round's Bulgarian name. */
+const quizFile = (language: "en" | "bg" = "en"): object => ({
   format: "quizzard-quiz", version: 1, media: [],
-  quiz: { id: QUIZ_ID, name: "Score matrix", createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-01T10:00:00.000Z", language: "en", settings: { teams: 4 }, rounds: ROUNDS },
-};
+  quiz: {
+    id: QUIZ_ID, name: "Score matrix", createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-01T10:00:00.000Z", language, settings: { teams: 4 },
+    rounds: language === "en" ? ROUNDS : ROUNDS.map((round) => (round.kind === "laugh" ? { ...round, name: "Разсмей куизмастъра" } : round)),
+  },
+});
+
+/** A 40-character name (the longest a host can type) for team `index`: "Extraordinarily Long Team Name Number 01" … */
+const longName = (index: number): string => `Extraordinarily Long Team Name Number ${String(index + 1).padStart(2, "0")}`;
 
 /**
  * A saved game on the title screen: `count` teams of the fixed cast, level on 15 points, so all of them go to the
  * tiebreak. Every second team opened the safe (5 digits + 10: its Safe entry shows what the digits give); the others have
  * 3 digits and the rest in History and the Golden pyramid — rows with and without that line stand in one column.
  */
-function savedGame(count: number): object {
-  const teams = firstTeams(count, String, () => 0);
+function savedGame(count: number, isLong = false): object {
+  const teams = firstTeams(count, String, () => 0).map((team, index) => (isLong ? { ...team, name: longName(index) } : team));
   const each = (points: (index: number) => number): object => Object.fromEntries(teams.map((team, index) => [team.id, points(index)]));
   const scores = { rf: each((index) => (index % 2 === 0 ? 15 : 3)), rs: each((index) => (index % 2 === 0 ? 0 : 2)), rp: each((index) => (index % 2 === 0 ? 0 : 10)) };
   return { v: 1, index: 0, step: 0, teams, nextTeam: count + 1, scores, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
 }
 
+/** How a saved game is played: its teams' names, the quiz's language, the heroes (on unless `heroes: false`). */
+interface PlayOptions {
+  readonly isLong?: boolean;
+  readonly language?: "en" | "bg";
+  readonly heroes?: boolean;
+}
+
 /** Puts the quiz and a saved game of `count` teams in place and plays it, the heroes switched on over the teams (H-15). */
-async function playSaved(page: Page, count: number): Promise<void> {
+async function playSaved(page: Page, count: number, { isLong = false, language = "en", heroes = true }: PlayOptions = {}): Promise<void> {
   await page.goto("./#/quiz");
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
-  await putInLibrary(page, [QUIZ]);
-  await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(savedGame(count)) });
+  await putInLibrary(page, [quizFile(language)]);
+  await page.evaluate(({ key, value }) => { localStorage.setItem(key, value); }, { key: `quizzard-quiz:v1:game.${QUIZ_ID}`, value: JSON.stringify(savedGame(count, isLong)) });
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
   await root(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
-  await switchHeroesOn(page); // Moni's game had them on; a game has them off until the host switches them on (H-15)
+  if (heroes) await switchHeroesOn(page); // Moni's game had them on; a game has them off until the host switches them on (H-15)
 }
 
 /**
@@ -111,7 +127,7 @@ async function openEntry(page: Page, nth: number, audience: Page = page): Promis
  * (not over) its controls, not clipped by a box around it and inside the window — or inside a list that scrolls to it;
  * every column head's "This round" stands over the round's controls and its "Total" ends where the totals end.
  */
-const problems = (scope: Locator): Promise<string[]> => scope.evaluate((view) => {
+const problems = (scope: Locator, hasHeroes = true): Promise<string[]> => scope.evaluate((view, heroes) => {
   const out: string[] = [];
   const box = (element: Element): DOMRect => element.getBoundingClientRect();
   const inside = (inner: DOMRect, outer: DOMRect, axis: "x" | "y"): boolean => (axis === "x" ? inner.left >= outer.left - 1 && inner.right <= outer.right + 1 : inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1);
@@ -141,7 +157,7 @@ const problems = (scope: Locator): Promise<string[]> => scope.evaluate((view) =>
     const label = name?.textContent.trim() ?? "?";
     if (!name || !controls) { out.push(`${label}: no name or no controls`); continue; }
     const head = row.querySelector(".qp-head");
-    if (row.matches("[data-score-row]") && (!head || box(head).width < 1)) out.push(`${label}: no hero head`);
+    if (heroes && row.matches("[data-score-row]") && (!head || box(head).width < 1)) out.push(`${label}: no hero head`);
     if (name.clientWidth < 1 || box(name).height < 1) out.push(`${label}: name ${String(name.clientWidth)} px wide`);
     else if (name.scrollWidth > name.clientWidth + 1) out.push(`${label}: name cut (${String(name.scrollWidth)} > ${String(name.clientWidth)})`);
     if (!inside(box(name), box(row), "x") || !inside(box(name), box(row), "y")) out.push(`${label}: name (${at(box(name))}) outside its row (${at(box(row))})`);
@@ -166,7 +182,7 @@ const problems = (scope: Locator): Promise<string[]> => scope.evaluate((view) =>
     if (Math.abs(totalWord.right - box(total).right) > 8) out.push(`${label}: "Total" ends at ${String(Math.round(totalWord.right))}, the total at ${String(Math.round(box(total).right))}`);
   }
   return out;
-});
+}, hasHeroes);
 
 /**
  * What else is wrong around the rows (hotfix 0.43.1 sweep): a Safe's "5 + 10 bonus" must stay inside its row and off
@@ -202,9 +218,9 @@ const layoutProblems = (scope: Locator): Promise<string[]> => scope.evaluate((vi
 });
 
 /** Expects `count` rows inside `scope`, nothing wrong with them. */
-async function expectEntry(scope: Locator, count: number, where: string): Promise<void> {
+async function expectEntry(scope: Locator, count: number, where: string, hasHeroes = true): Promise<void> {
   await expect(scope.locator("[data-score-row], .qp-shoot-row"), where).toHaveCount(count);
-  expect.soft(await problems(scope), where).toEqual([]);
+  expect.soft(await problems(scope, hasHeroes), where).toEqual([]);
   expect.soft(await layoutProblems(scope), where).toEqual([]);
 }
 
@@ -250,6 +266,95 @@ for (const [width, height] of [[1000, 474], [1280, 720], [1920, 1080]] as const)
           if (kind !== "tiebreak") await expect.soft(controls.locator("[data-score-row]").first(), `${kind} in the host panel`).toBeInViewport();
         }
         await audience.close();
+      });
+    }
+  });
+}
+
+// || M-01c (0.45.0, DECISIONS 2026-12-01): the three layouts the 0.43.1 sweep left — (5) 40-character names on an upright
+// phone with 12 teams (cut to "Extraordin…" in score entry; the tiebreak's rows drawn at 6–8 px), (8) the laugh round's
+// eighth row half under the points guide on an upright phone in Bulgarian, (9) twelve teams in the tiebreak's answer and
+// on the tie screen at a low laptop window and a phone on its side (words and buttons too small to read or tap; at 16:9
+// the twelfth tie card alone on a second line). With the heroes off (a game's default since 0.44.0) and on.
+
+/**
+ * What cannot be read or used on a crowded screen, as lines: a team's name (score entry, the tiebreak's rows, the tie
+ * screen) drawn below the stage's least readable size (about 13 real px) or not whole ("…" or a clipped line); a host's button or field of a team's row smaller
+ * than 24 × 24 px (WCAG 2.2 AA) or with words below 13 real px; the tie screen's teams in lines of uneven length (one
+ * left alone on a line of its own).
+ */
+const unreadable = (scope: Locator): Promise<string[]> => scope.evaluate((view) => {
+  const out: string[] = [];
+  const canvas = view.closest<HTMLElement>(".qp-canvas");
+  const scale = canvas ? canvas.getBoundingClientRect().width / canvas.offsetWidth : 1;
+  const px = (element: Element): number => Math.round(parseFloat(getComputedStyle(element).fontSize) * scale * 10) / 10;
+  for (const name of view.querySelectorAll<HTMLElement>(".qp-score-name, .qp-shoot-name, .qp-tie-name")) {
+    const label = name.textContent.trim();
+    if (px(name) < 12.9) out.push(`${label}: name at ${String(px(name))} px`);
+    const isClipped = getComputedStyle(name).overflow !== "visible" && name.scrollHeight > name.clientHeight + 2;
+    if (name.scrollWidth > name.clientWidth + 1 || isClipped) out.push(`${label}: name not whole (${String(name.scrollWidth)} × ${String(name.scrollHeight)} in ${String(name.clientWidth)} × ${String(name.clientHeight)})`);
+  }
+  for (const control of view.querySelectorAll<HTMLElement>(":is([data-score-row], .qp-shoot-row, .qp-tie-card) :is(button, input)")) {
+    if (!control.checkVisibility()) continue;
+    const { width, height } = control.getBoundingClientRect();
+    const label = control.getAttribute("aria-label") ?? control.textContent.trim();
+    if (width < 23.5 || height < 23.5) out.push(`${label}: ${String(Math.round(width))} × ${String(Math.round(height))} px`);
+    if (control.matches(".qp-button") && px(control) < 12.9) out.push(`${label}: words at ${String(px(control))} px`);
+  }
+  const lines = Map.groupBy([...view.querySelectorAll(".qp-tie-card")], (card) => Math.round(card.getBoundingClientRect().top));
+  const lengths = [...lines.values()].map((line) => line.length);
+  if (Math.max(...lengths) - Math.min(...lengths) > 1) out.push(`tie lines of ${lengths.join(", ")} teams`);
+  return out;
+});
+
+/** Expects every team's row of `scope` reachable and readable (see {@link problems}, {@link unreadable}). */
+async function expectReadable(scope: Locator, count: number, where: string, hasHeroes: boolean): Promise<void> {
+  await expect(scope.locator("[data-score-row], .qp-shoot-row, .qp-tie-card"), where).toHaveCount(count);
+  expect.soft(await problems(scope, hasHeroes), where).toEqual([]);
+  expect.soft(await unreadable(scope), where).toEqual([]);
+}
+
+/** From the tiebreak's answer (every team still level) to the tie screen: "Skip to the tie screen". */
+async function openTie(page: Page): Promise<void> {
+  await shown(page).locator("[data-shoot-skip]").click();
+  await expect(shown(page)).toHaveAttribute("data-view", "tie");
+  await settle(page);
+}
+
+for (const heroes of [false, true]) {
+  test.describe(`readable with many teams, heroes ${heroes ? "on" : "off"} (M-01c)`, () => {
+    test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the check sets its own window sizes: the Chromium project runs it");
+    test.use({ reducedMotion: "reduce" });
+
+    test("390 × 844, 12 teams with 40-character names: every name whole at 13 px or more in every score entry and the tiebreak", async ({ page }) => {
+      test.slow();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await playSaved(page, 12, { isLong: true, heroes });
+      for (const [nth, kind] of KIND_OF_ENTRY.entries()) {
+        await openEntry(page, nth);
+        await expectReadable(shown(page), 12, kind, heroes);
+      }
+    });
+
+    test("390 × 844, Bulgarian, 8 teams: the laugh round's points show every row whole, none under the points guide", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await playSaved(page, 8, { language: "bg", heroes });
+      await openEntry(page, KIND_OF_ENTRY.indexOf("laugh"));
+      await expectEntry(shown(page), 8, "laugh", heroes);
+      const list = shown(page).locator(".qp-score-rows");
+      const rows = shown(page).locator("[data-score-row]");
+      for (let index = 0; index < 8; index += 1) await expect.soft(rows.nth(index), `row ${String(index + 1)}`).toBeInViewport({ ratio: 0.99 });
+      expect(await list.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+    });
+
+    for (const [width, height] of [[1000, 474], [844, 390], [1280, 720], [390, 844]] as const) {
+      test(`${String(width)} × ${String(height)}, 12 teams level: the tiebreak's answer and the tie screen readable, buttons 24 px or more`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await playSaved(page, 12, { heroes });
+        await openEntry(page, KIND_OF_ENTRY.indexOf("tiebreak"));
+        await expectReadable(shown(page), 12, "tiebreak", heroes);
+        await openTie(page);
+        await expectReadable(shown(page), 12, "tie", heroes);
       });
     }
   });

@@ -42,6 +42,10 @@
   transform-origin: 0 0;
   font-size: 32px;
   line-height: 1.25;
+
+  /* The stage's least readable size: about 13 real px (`--qp-touch` is 44), for a team's name the host reads to enter
+     points or pick a winner and for the words of its buttons (M-01c). */
+  --qp-read: calc(var(--qp-touch, 0px) * 0.3);
 }
 
 /* || View frame */

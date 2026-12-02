@@ -92,6 +92,24 @@ describe("fitName", () => {
     expect(field.style.getPropertyValue("font-size")).toBe("");
   });
 
+  it("never draws a name the host must read below the stage's least readable size, 0.3 of --qp-touch (M-01c)", () => {
+    const entry = name(100, 140); // a board name would go to 0.70 = 14 px
+    entry.className = "qp-score-name";
+    entry.textContent = "Extraordinarily Long Team Name";
+    entry.style.setProperty("--qp-touch", "60px"); // least 18 px = 0.90 of 20 px: not enough, so it stays cut
+    document.head.firstElementChild?.append(".qp-score-name { font-size: 20px }");
+    fitName(entry);
+    expect(entry.style.getPropertyValue("font-size")).toBe("");
+    expect(entry.title).toBe("Extraordinarily Long Team Name");
+    entry.dataset["text"] = "110"; // 0.90 fits: drawn at 18 px
+    fitName(entry);
+    expect(entry.style.getPropertyValue("font-size")).toBe("18px");
+    entry.style.removeProperty("--qp-touch"); // the host panel (real px): never below 13 px
+    entry.dataset["text"] = "150"; // needs 0.65 = 13 px
+    fitName(entry);
+    expect(entry.style.getPropertyValue("font-size")).toBe("13px");
+  });
+
   it("leaves a name without a box yet alone", () => {
     const hidden = name(0, 240);
     fitName(hidden);

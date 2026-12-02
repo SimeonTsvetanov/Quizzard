@@ -18,6 +18,11 @@
       --qh-size: calc(3.4em * var(--qh-fit));
     }
 
+    /* Seven level teams or more stand in rows (views/tie.ts `ROWS_FROM`): a hero as high as its row. */
+    .qp-tie-cards[data-rows] & > .qh-figure {
+      --qh-size: 1.6em;
+    }
+
     /* The crown sits on the head of the picked winner only; it keeps the gold of a winner's crown. */
     & > .qp-tie-crown {
       position: absolute;

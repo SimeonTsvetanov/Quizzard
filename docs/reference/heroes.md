@@ -58,7 +58,8 @@ The heroes are optional. The following table lists where the switch is.
 A team's name is drawn smaller when it is too long for its place:
 
 - Every hero's name shows in full on every screen, also a numbered one such as "Resident (12)", with 2 to 12 teams, on a computer, a TV and a phone. This covers the team name fields on **Teams**, the points entry, the break, the **Leaderboard** list and the heroes' name tags, the tiebreak screens, **A tie for first place** and the final screen.
-- A name you type yourself can be up to 40 characters long. If it does not fit even when drawn smaller, it is shown at its normal size and shortened: in a team name field the end of the name is cut off, and elsewhere it ends in three dots.
+- A name you type yourself can be up to 40 characters long. If it does not fit even when drawn smaller, it is shown at its normal size and shortened: in a team name field the end of the name is cut off, and elsewhere it ends in three dots. On a phone held upright, the points entry and the tiebreak's rows give such a name a line of its own, so it shows in full.
+- In the points entry, the tiebreak's rows and on **A tie for first place**, names are never drawn smaller than about 13 pixels. If the rows do not fit then, the list scrolls.
 - To read such a name in full, select its field on **Teams**, and move through it with the arrow keys. A screen reader reads names in full everywhere.
 
 ## What the heroes show
@@ -70,7 +71,7 @@ The following table lists every screen with heroes, in the order of a game. A he
 | **Teams** | A hero stands beside each team's name, with the team's number on its corner. The host's hero is a button that opens **Choose a hero**. An added team waves, and a renamed team waves a moment after you stop typing. The audience window shows the heroes without the buttons. |
 | **Leaderboard** after a round | The hero stage stands beside the list on a wide screen with up to eight teams. It stands on top of the list from nine teams on, and always on an upright screen such as a phone. It shows places 1 to 5, and more when the team on place 5 shares a place of the podium: then every team level with it stands on that block too, with smaller heroes. The list shows every team. Under each hero's name stand its team's points, and a gold "+3" pops up over each hero that gained points. Teams level on points stand together on their place's block, or on its mark on the ground from place 4 on. |
 | Points entry, **Leaderboard** list, **Scores** table and break | A small head in the team's colour stands beside each team's name. In points entry the head hops when a team's points go up. |
-| **A tie for first place** | A hero stands on the card of each team that is level. With many level teams the cards are drawn smaller, so the heading, every card and the hint fit the screen. |
+| **A tie for first place** | A hero stands on the card of each team that is level. With seven level teams or more, each team has a row instead of a card, with a smaller hero at its start. |
 | **Tiebreak!** and the answer of a tiebreak question | The level teams' heroes stand on a gold "1" and march to a line. On the answer, a small hero stands in each team's row and reacts to the result. |
 | **Final result** | The podium's heroes play the award ceremony. Teams level on points stand together on one step. |
 

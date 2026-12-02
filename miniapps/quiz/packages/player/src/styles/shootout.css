@@ -44,15 +44,34 @@
 .qp-shootout-answer {
   --qp-shoot-hit: max(56px, var(--qp-touch, 0px));
 
-  /* The host's hint is at least about 14 real px, the small words of a row about 13 (as `--qp-touch` parts) — not
-     with seven teams or more, whose twelve rows need the room. */
+  /* The host's hint is at least about 14 real px, the small words of a row about 13 (as `--qp-touch` parts), with
+     twelve teams too: their rows scroll rather than shrink below it (M-01c). */
   --qp-shoot-hint: 0.32;
   --qp-shoot-small: 0.3;
 
   &[data-crowded] {
     --qp-shoot-hit: max(48px, calc(var(--qp-touch, 0px) * 0.55));
-    --qp-shoot-hint: 0;
-    --qp-shoot-small: 0;
+
+    /* How a number was read stands before its field, not under it: a row of one line (M-01c). */
+    & .qp-shoot-type {
+      grid-auto-flow: column;
+      align-items: center;
+    }
+
+    & .qp-shoot-read {
+      order: -1;
+      min-height: 0;
+    }
+
+    & .qp-shoot-row {
+      padding-block: 0.15em;
+    }
+  }
+
+  /* A phone on its side keeps its height for twelve rows. */
+  [data-compact] &[data-crowded] {
+    gap: 12px;
+    padding-block: 36px;
   }
 
   & .qp-shoot-host .qp-button {
@@ -102,6 +121,18 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.4em;
 
+  /* Rows that do not fit at the least readable size scroll (views/shootout-parts.ts `fitShootout`); what is placed
+     inside them (a screen reader's words, a hero's ring) is placed in the list and scrolls with it. */
+  .qp-shoot-body > & {
+    position: relative;
+    flex: 0 1 auto;
+    grid-auto-rows: max-content;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
   /* One column on a wide stage: as wide as the longest name needs, so each field stays next to its name. */
   &:not([data-split]) {
     width: fit-content;
@@ -149,7 +180,7 @@
   & .qp-button {
     min-height: var(--qp-shoot-hit, 44px);
     padding: 0 0.6em;
-    font-size: 0.7em;
+    font-size: max(0.7em, calc(var(--qp-touch, 0px) * var(--qp-shoot-small, 0)));
   }
 
   & .qp-round-button {
@@ -187,9 +218,16 @@
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
+  font-size: max(1em, var(--qp-read, 0px));
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  /* Upright, the name has the row's first line: a long one takes a second rather than end in "…". */
+  [data-shape="tall"] .qp-shoot-row & {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }
 
 .qp-shoot-guess {

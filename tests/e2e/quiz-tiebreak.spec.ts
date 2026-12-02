@@ -333,7 +333,12 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await expect(answerView(page).locator("[data-shoot-field]")).toHaveCount(count);
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/shootout-${String(count)}-${String(width)}x${String(height)}.png` });
         expect(await outside(page)).toEqual([]);
-        for (const field of await answerView(page).locator("[data-shoot-field]").all()) await expect(field).toBeInViewport();
+        // Twelve rows on an upright phone scroll rather than shrink below the stage's least readable size (M-01c, DECISIONS
+        // 2026-12-01): every field is on the stage, reached by scrolling the list as the host does.
+        for (const field of await answerView(page).locator("[data-shoot-field]").all()) {
+          await field.scrollIntoViewIfNeeded();
+          await expect(field).toBeInViewport();
+        }
       });
     }
   });

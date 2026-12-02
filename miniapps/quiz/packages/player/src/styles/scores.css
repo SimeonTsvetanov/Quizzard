@@ -392,12 +392,68 @@
     gap: 0 20px;
   }
 
-  /* An upright screen: one column; with many teams and finger-sized rows the list scrolls. */
+  /* An upright screen: one column; with many teams and finger-sized rows the list scrolls. Rows that fit share the
+     list's own height (`cqh`, less the gaps of at most 15px): a long round title takes a line from the rows, not half of the last row (M-01c). */
   [data-shape="tall"] & {
+    container-type: size;
     align-content: start;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
+
+    & .qp-score-row {
+      --qp-row: max(var(--qp-need), min(120px, calc(1050px / var(--qp-rows-all, 4)), calc((100cqh - (var(--qp-rows-all, 4) - 1) * 15px) / var(--qp-rows-all, 4))));
+    }
+  }
+}
+
+/* An upright screen where a name cannot be read beside its controls (views/score.ts `stackNames`): the name has the
+   row's first line (two if it needs them), the stepper and the total stand under it where they stand in other rows. */
+[data-shape="tall"] .qp-score-table[data-stacked] .qp-score-rows {
+  grid-auto-rows: max-content;
+}
+
+[data-shape="tall"] .qp-score-table[data-stacked] .qp-score-row {
+  grid-template-rows: auto auto;
+  row-gap: 4px;
+  height: auto;
+  min-height: var(--qp-row);
+  padding-block: 12px;
+
+  /* A second line starts under the first one's text, not under the hero's head (flex: the text is its own box). */
+  & > .qp-score-name {
+    display: flex;
+    grid-area: 1 / 1 / auto / -1;
+    align-items: center;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  & > .qp-score-value,
+  & > .qp-score-entry > .qp-stepper {
+    grid-area: 2 / 2;
+  }
+
+  & > .qp-score-total {
+    grid-area: 2 / 3;
+  }
+}
+
+/* The Safe: what the digits give stands under the total. */
+[data-shape="tall"] .qp-score-table[data-stacked][data-gives] .qp-score-row {
+  grid-template-rows: auto 1fr auto auto 1fr;
+
+  & > .qp-score-entry > .qp-stepper {
+    grid-area: 2 / 2 / -1;
+  }
+
+  & > .qp-score-total {
+    grid-area: 3 / 3;
+  }
+
+  & .qp-score-gives {
+    grid-area: 4 / 3;
   }
 }
 
@@ -450,6 +506,7 @@
 
 .qp-score-name {
   overflow: hidden;
+  font-size: max(1em, var(--qp-read, 0px));
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
