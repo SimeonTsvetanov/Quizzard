@@ -23,7 +23,7 @@ const STORAGE_GLOBALS = ["localStorage", "sessionStorage", "indexedDB", "caches"
 export default tseslint.config(
   // miniapps/teams and miniapps/scores came from their own repos with their own lint setups and are not
   // linted here yet (STATUS); miniapps/sheet was written here and is.
-  { ignores: ["miniapps/teams/**", "miniapps/scores/**", "**/*.d.ts", "**/dist/**", "**/.tsbuild/**", "app/public/**", "tests/e2e/fixtures/**", "coverage/**", "playwright-report/**", "test-results/**"] },
+  { ignores: [".claude/**", "miniapps/teams/**", "miniapps/scores/**", "**/*.d.ts", "**/dist/**", "**/.tsbuild/**", "app/public/**", "tests/e2e/fixtures/**", "coverage/**", "playwright-report/**", "test-results/**"] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,

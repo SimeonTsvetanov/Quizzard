@@ -39,6 +39,20 @@ export async function press(control: Locator): Promise<void> {
 }
 
 /**
+ * Where `control` runs past the window or past `box` (the card it belongs to): empty when it stands inside both.
+ * @param control - the control
+ * @param box - what holds it
+ */
+export async function sticksOut(control: Locator, box: Locator): Promise<string> {
+  return box.evaluate((holder, element) => {
+    const inner = element.getBoundingClientRect();
+    const outer = holder.getBoundingClientRect();
+    const past = [inner.left < -1 && "the window's left", inner.right > innerWidth + 1 && "the window's right", inner.left < outer.left - 1 && "its box's left", inner.right > outer.right + 1 && "its box's right"].filter(Boolean);
+    return past.length === 0 ? "" : `${element.textContent} runs past ${past.join(", ")} (${String(Math.round(inner.left))}–${String(Math.round(inner.right))} px)`;
+  }, await control.elementHandle());
+}
+
+/**
  * How a control looks: its fill and its text colour (a toggle that is on must look different from one that is off).
  * @param control - the control
  */

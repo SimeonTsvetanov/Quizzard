@@ -50,7 +50,7 @@ export function createTimerCard(env: PlayEnv, commands: Commands): PanelCard {
  */
 export function createBreakCard(env: PlayEnv, commands: Commands): PanelCard {
   const { t } = env;
-  const starts = h("div", { class: "qp-bar-group qp-host-breaks" }, ...BREAK_MINUTES.map((minutes) =>
+  const starts = h("div", { class: "qp-bar-group" }, ...BREAK_MINUTES.map((minutes) =>
     barButton("break", t("break.minutes", { n: minutes }), () => { commands.dispatch({ type: "break", minutes }); }, { "data-host-break": String(minutes), "data-words": "" })));
   const clock = h("p", { class: "qp-host-clock", "data-host-break-clock": "" });
   const toggle = barButton("pause", t("host.breakPause"), () => { commands.dispatch({ type: "breakToggle" }); }, { "data-host-break": "toggle", "data-words": "" });

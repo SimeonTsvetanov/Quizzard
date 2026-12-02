@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
-import { looks, press } from "./support/press.ts";
+import { looks, press, sticksOut } from "./support/press.ts";
 
 // The host's controls on the stage, pressed like a person presses them (hotfix 0.45.1, DECISIONS 2026-12-02). Moni tried
 // the shootout on 0.45.0 — BG, dark, heroes on, five teams, a right / wrong question — and "could not press the buttons
@@ -255,3 +255,38 @@ test("presenter mode: the host panel's ✓ and ✕ take a real press and show it
   await expect(room.locator('[data-shoot-team="t1"]')).toHaveAttribute("data-scored", "");
   expect(await dotOf(room, "t1")).toBe("scored");
 });
+
+// The independent check of 0.45.1: the host panel's break card ran "End the break" past a 1000 px window (BG), and the
+// Undo strip of a skip stood over "Play the tiebreak questions" on an upright phone for its five seconds.
+for (const [width, height, count] of [[1000, 532, 12], [1000, 532, 5], [1280, 720, 5]] as const) {
+  test(`presenter mode, ${String(width)}×${String(height)}, ${String(count)} teams: the break card's buttons stay in the window and "End the break" takes a real press`, async ({ page, context, isMobile }) => {
+    test.skip(isMobile, "the audience window is a wide screen's tool");
+    await page.setViewportSize({ width, height });
+    await play(page, count, true, "bg");
+    const opened = context.waitForEvent("page");
+    await press(page.locator('.qp-bar [data-control="audience"]'));
+    const room = (await opened).locator('.qp-stage[data-stage="live"] [data-curtain-box]');
+    const card = page.locator('[data-panel] [data-card="break"]');
+    await press(card.locator('[data-host-break="5"]'));
+    await expect(room).toHaveAttribute("data-curtain", "break");
+    for (const button of await card.locator("button:visible").all()) expect(await sticksOut(button, card)).toBe("");
+    await press(card.locator('[data-host-break="end"]'));
+    await expect(room).toBeHidden();
+  });
+}
+
+for (const [width, height] of [[390, 844], [844, 390], [1000, 532]] as const) {
+  const isPhone = width < 900 && height < 900;
+  test(`${String(width)}×${String(height)}: after a skip the Undo strip covers no control, and "Play the tiebreak questions" takes a real press at once`, async ({ page, isMobile }) => {
+    test.skip(isMobile !== isPhone, isPhone ? "a phone's size: the phone project taps it" : "a wide screen's size: the desktop project clicks it");
+    await page.setViewportSize({ width, height });
+    await play(page, 8, true, "bg");
+    await toShootoutAnswer(page);
+    await press(answerView(page).locator("[data-shoot-skip]"));
+    await expect(shown(page)).toHaveAttribute("data-view", "tie");
+    await settle(page);
+    await expect(page.locator("[data-undo-strip]")).toBeVisible();
+    await press(stage(page).locator("[data-shoot-replay]"));
+    await expect(shown(page)).toHaveAttribute("data-view", "shootout");
+  });
+}

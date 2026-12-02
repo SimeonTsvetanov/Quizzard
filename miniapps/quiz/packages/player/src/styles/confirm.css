@@ -69,6 +69,11 @@
   font-family: var(--qp-sans);
   font-size: 15px;
   font-weight: 600;
+
+  /* Where it would cover a control (ui/undo.ts). */
+  &[data-at="top"] {
+    inset-block: calc(12px + env(safe-area-inset-top)) auto;
+  }
 }
 
 .qp-undo-button {

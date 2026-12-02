@@ -7,6 +7,9 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 ## [0.46.0] - 2026-12-02
 ### Added
 - **Quizzard's music.** No songs of your own? **Use Quizzard's music** (under **Quiz file, printing and music**, and in the list of questions without music) gives every question without music a song from 60 free instrumental songs (CC0 and public domain, from the Free Music Archive). Only the songs your quiz needs are downloaded, when you press it, about half a megabyte each, with progress and **Cancel**; without a connection nothing is added. Every question gets a different song, a round keeps one style, longer questions get calmer songs, and each song is cut to its question's time without losing quality. The same quiz always gets the same songs. The question shows each song's title, artist and licence, the quiz file and the exported quiz carry them, and **Undo** or **Remove the music** takes them off.
+### Fixed
+- **The host panel's break card in a narrow window:** **End the break** no longer runs past the right edge (it did at about 1000 px wide, in Bulgarian even at 1280 px). The card's buttons now move to a new line when they do not fit.
+- **After Skip to the tie screen on a phone held upright,** the **Undo** note no longer covers **Play the tiebreak questions** for its five seconds. When the note would cover a button, it moves to the top of the screen.
 
 ## [0.45.1] - 2026-12-02
 ### Fixed

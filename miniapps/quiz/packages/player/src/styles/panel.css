@@ -390,9 +390,15 @@
   }
 }
 
-/* The break card: its three lengths share one line; a paused countdown is quieter. */
-.qp-host-breaks {
+/* A card's buttons (the timer's, the break's) wrap onto a new line, and a long label ("Край на почивката") onto
+   two, rather than run past the card and the window (1000 px, BG: check of 0.45.1). A paused countdown is quieter. */
+.qp-card > .qp-bar-group {
   flex-wrap: wrap;
+
+  & > .qp-bar-button {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
 }
 
 .qp-host-clock[data-status="paused"] {
