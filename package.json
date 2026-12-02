@@ -2,7 +2,7 @@
   "name": "quizzard",
   "private": true,
   "type": "module",
-  "version": "0.44.0",
+  "version": "0.45.0",
   "packageManager": "pnpm@12.18.0",
   "engines": {
     "node": ">=24"
@@ -14,7 +14,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run && node --test scripts/*.test.mjs",
     "build": "pnpm generate && pnpm -r build",
-    "verify": "pnpm generate && pnpm lint && pnpm typecheck && pnpm test && pnpm docs:check && pnpm -r build && pnpm size",
+    "verify": "pnpm generate && pnpm lint && pnpm typecheck && pnpm test && pnpm mascot:check && pnpm docs:check && pnpm -r build && pnpm size",
+    "mascot:check": "node scripts/mascot-check.ts",
     "size": "node scripts/size-check.ts",
     "docs:check": "node scripts/check-docs.ts",
     "docs:images": "pnpm build && playwright test -c playwright.docs.config.ts --pass-with-no-tests",

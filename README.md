@@ -169,14 +169,14 @@ docs/             user guide (mirrored to the Wiki) + SPEC, PLAN, DECISIONS
 tests/e2e/        browser tests of the shell and of each tool
 ```
 
-More detail: [ARCHITECTURE](docs/ARCHITECTURE.md) · [SPEC](docs/SPEC.md) · [DECISIONS](docs/DECISIONS.md).
+More detail: [ARCHITECTURE](docs/ARCHITECTURE.md) · [SPEC](docs/SPEC.md) · [DECISIONS](docs/DECISIONS.md) · [Mascot format](docs/quiz-creator/MASCOT-FORMAT.md) · Ideas: [VISION](docs/VISION.md) (an idea, not a plan).
 
 ## Development
 
 ```bash
 pnpm install
 pnpm dev        # http://localhost:5173/Quizzard/
-pnpm verify     # generate + lint + typecheck + unit tests + docs check + build + size budgets
+pnpm verify     # generate + lint + typecheck + unit tests + mascot check + docs check + build + size budgets
 pnpm e2e        # browser tests against the production build
 ```
 

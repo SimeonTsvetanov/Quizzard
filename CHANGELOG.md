@@ -4,6 +4,12 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-01
+### Added
+- **For developers: one mascot format.** `docs/quiz-creator/MASCOT-FORMAT.md` describes a hero as four small pieces (the drawing on the shared rig, its paint classes, its palette tokens and its registry entry) and has a ready-to-paste prompt that asks an AI to draw a new hero in that format, with Stichy as the worked example.
+- **For developers: the mascot check.** `pnpm mascot:check` checks every registered hero against the format (it is part of `pnpm verify`); `pnpm mascot:check <svg> --paint <css> --palette <css> --entry <ts|json>` checks a new one before it is added, and says what to fix.
+- `docs/VISION.md` records an idea for Quizzard's future. It is not a plan.
+
 ## [0.44.0] - 2026-12-01
 ### Changed
 - **Heroes are optional and off by default.** A new game starts with **Team 1** to **Team 4** and no heroes. Switch on **Heroes** at the top of **Teams** to give every team a hero: a name you never typed becomes the hero's name, and a name you typed stays (unless it reads like **Team 2**). Switched off before the game starts, those names are **Team 1** … again, and switched on again the same heroes come back.

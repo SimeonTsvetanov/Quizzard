@@ -58,4 +58,4 @@ miniapps/quiz   Quiz creator (written here, Level 1; docs/quiz-creator/SPEC.md +
   (`"scope": "miniapp"` scenarios, opened from Home — a hash URL would not reload between them).
 
 ## Commands
-`pnpm i` · `pnpm dev` · `pnpm generate` · `pnpm verify` (generate+lint+typecheck+test+docs:check+build+size) · `pnpm e2e` (after `pnpm build`; `vite preview` at `http://localhost:4173/Quizzard/`) · `pnpm docs:images` CI: a push to `main` runs `verify`, then Deploy; five-browser e2e on pull requests and manual runs of `ci.yml`.
+`pnpm i` · `pnpm dev` · `pnpm generate` · `pnpm verify` (generate+lint+typecheck+test+mascot:check+docs:check+build+size) · `pnpm mascot:check [<svg> --paint --palette --entry]` (docs/quiz-creator/MASCOT-FORMAT.md) · `pnpm e2e` (after `pnpm build`; `vite preview` at `http://localhost:4173/Quizzard/`) · `pnpm docs:images` CI: a push to `main` runs `verify`, then Deploy; five-browser e2e on pull requests and manual runs of `ci.yml`.

@@ -88,6 +88,16 @@ describe("the heroes' lint boundary", () => {
     expect(await broken(`${PLAYER}/heroes/director/stage.ts`, "export const y = [document, setTimeout];")).toEqual([]);
   });
 
+  it("keeps the mascot validator pure and browser-safe: no Node, no DOM, no figure code", async () => {
+    for (const file of [`${PLAYER}/heroes/check/index.ts`, `${PLAYER}/heroes/art/subset.ts`]) {
+      for (const source of ["node:fs", "node:path", "zod", "../../views/board.ts", "../rig/figure.ts", "../art/markup.ts"]) {
+        expect(await broken(file, `import { x } from "${source}";\nexport const y = x;`), `${file} ← ${source}`).toEqual(["no-restricted-imports"]);
+      }
+      expect(await broken(file, "export const y = [document, window, process, localStorage];"), file).toEqual(Array<string>(4).fill("no-restricted-globals"));
+    }
+    expect(await broken(`${PLAYER}/heroes/check/tree.ts`, 'import { readTags } from "../art/subset.ts";\nimport type { Mascot } from "../../mascots.ts";\nexport const y = readTags;\nexport type Z = Mascot;')).toEqual([]);
+  });
+
   it("lets the creator load the heroes only from src/play/", async () => {
     const code = 'import { heroes } from "@simeonts/quizzard-quiz-player/heroes";\nexport const y = heroes;';
     expect(await broken(`${MINIAPP}/play/heroes.ts`, code)).toEqual([]);

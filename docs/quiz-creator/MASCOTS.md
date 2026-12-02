@@ -9,6 +9,9 @@ its art (`heroes/catalogue.ts` finds `heroes/art/<id>.svg` by the id), and the t
 the list cannot give is listed in the steps: the drawing, new colours (a paint class and its token) and a new
 family's words.
 
+The exact format of those pieces, the rules of the validator `pnpm mascot:check` and a ready-to-paste prompt that asks
+an AI to make a new mascot are in [MASCOT-FORMAT.md](MASCOT-FORMAT.md); this page is the how-to around it.
+
 ## Add a mascot, step by step
 
 1. **Draw it on the rig.** `heroes/art/<id>.svg`, `viewBox="0 0 200 240"`, root `<svg class="ch">`, the feet on
@@ -26,7 +29,9 @@ family's words.
    what it needs of: `grumpy: true` (claps sourly), `parts` (optional rig parts its art has), `shot` (its magic
    is one projectile), `cup` (where the ceremony's trophy sits), `root` (per-character pack values such as
    `--fx-ox`, `--ch-wave-x`; see the header of `heroes/styles/pack.css`).
-3. **Run the checks:** `pnpm exec vitest run miniapps/quiz/packages/player` (the art parses with every rig part,
+3. **Run the checks:** `pnpm mascot:check` (every registered mascot against the format: markup, rig parts and their
+   places, sparks, pivots, paint classes and tokens, entry, words — [MASCOT-FORMAT.md §6](MASCOT-FORMAT.md#6-the-validator);
+   part of `pnpm verify`), `pnpm exec vitest run miniapps/quiz/packages/player` (the art parses with every rig part,
    declared optional parts match the art, every drawing in `art/` is a mascot's and back, tokens, names unique),
    then `pnpm verify` — the heroes block has its own size budget (`scripts/size-heroes.ts`; a mascot adds about
    1–1.5 KB gzip). Check it in both themes on the teams screen, the board, the tie and the award ceremony.
@@ -63,8 +68,8 @@ to idle, "hold" ends in a pose:
 |---|---|---|
 | `idle`, `walk`, `cheer`, `clap`, `clap-grumpy`, `sulk`, `trudge` | `push`, `pushed`, `cast`, `climb`, `getup`, `zapped`, `wave`, `shake-fist` | `land`, `win` |
 
-The scenes (`heroes/scenes/`, `heroes/director/`) choose them; a mascot never needs its own. A later `/mascots`
-playground page will show every mascot in every animation from this same list.
+The scenes (`heroes/scenes/`, `heroes/director/`) choose them; a mascot never needs its own. The unlisted `/mascots`
+playground page (0.45.0) shows every mascot in every animation from this same list.
 
 ## Example: Stichy, a new family (the bear, 0.43.0)
 
