@@ -1,0 +1,13 @@
+@layer tokens, base, layout, components, utilities, overrides, miniapp;
+/* The /mascots playground page (src/mascots/main.ts): the app's layer order, tokens, accent, base styles, buttons and
+   fonts — the same files as app.css, imported by a stylesheet of its own so the page shares no module with Home's
+   first load. Its parts are the quiz mini-app's (play/mascots/, styles/mascots.css, scoped to `data-miniapp="quiz"`). */
+
+@import "@fontsource/manrope/400.css";
+@import "@fontsource/manrope/600.css";
+@import "@fontsource/manrope/700.css";
+@import "@fontsource/unbounded/700.css";
+@import "../../../design/tokens.css";
+@import "../generated/accent.css";
+@import "./base.css";
+@import "./components/button.css";

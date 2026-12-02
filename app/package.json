@@ -5,7 +5,7 @@
   "version": "0.39.0",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --config test/vite.e2e.config.ts",
+    "build": "vite build && vite build --config vite.mascots.config.ts && vite build --config test/vite.e2e.config.ts && vite build --config vite.mascots.config.ts --mode e2e",
     "preview": "vite preview"
   },
   "dependencies": {

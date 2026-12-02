@@ -6,8 +6,9 @@
 // app/build/miniapp-chunks.ts), and what its first open loads (PLAN T-12): the main chunk and every
 // chunk it imports statically. Last, the quiz player's template (quiz-creator SPEC AC11): the one page
 // "Export to play" fills, without the fonts and the heroes inside it; the heroes' own checks are in
-// scripts/size-heroes.ts (heroes PLAN §1.6), the shared verdict and rounding in scripts/size-budget.ts.
-import { readdirSync, readFileSync } from "node:fs";
+// scripts/size-heroes.ts (heroes PLAN §1.6), the shared verdict and rounding in scripts/size-budget.ts. And the
+// unlisted /mascots playground page, built apart, under a budget of its own (brief M-01, DECISIONS 2026-12-01).
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -43,6 +44,16 @@ export const MINIAPP_FIRST_OPEN_BUDGETS_KB: Readonly<Record<string, number>> = {
  * for Stichy (heroes H-14, DECISIONS 2026-12-01: 84.04 measured + 2 KB headroom, rounded up).
  */
 export const PLAYER_TEMPLATE_BUDGET_KB = 87;
+
+/**
+ * Budget of the unlisted /mascots playground page in KB gzip (brief M-01, DECISIONS 2026-12-01): every script its
+ * page loads up front — the player's stage and views, the heroes, the mascot validator and the page itself, built
+ * apart by app/vite.mascots.config.ts so the app's own budgets never see it. 107.1 KB measured + headroom, rounded up.
+ */
+export const MASCOTS_PAGE_BUDGET_KB = 115;
+
+/** The playground page's folder inside the build. */
+export const MASCOTS_PAGE_DIR = "mascots";
 
 /** The built template, from the repo root (miniapps/quiz/packages/player/build.ts writes it). */
 export const PLAYER_TEMPLATE_FILE = "miniapps/quiz/packages/player/dist/template.html";
@@ -181,6 +192,28 @@ export function checkHomeHasNoMiniAppCode(distDir: string, home: readonly string
   return { isWithinBudget, totalKb: 0, report };
 }
 
+/**
+ * Measures the scripts the /mascots playground page loads up front (its own build, `<distDir>/mascots/`).
+ * @param distDir - the build folder (`app/dist`)
+ * @param basePath - the Pages path of the build
+ * @returns none when the build has no playground page
+ */
+export function measureMascotsPage(distDir: string, basePath: string): ScriptSize[] {
+  const pageDir = join(distDir, MASCOTS_PAGE_DIR);
+  if (!existsSync(join(pageDir, "index.html"))) return [];
+  return measureHomeScripts(pageDir, `${basePath}${MASCOTS_PAGE_DIR}/`);
+}
+
+/**
+ * Compares the playground page with its budget.
+ * @param sizes - from {@link measureMascotsPage}; none fails (the build no longer writes the page)
+ * @param budgetKb - the budget in KB gzip
+ */
+export function checkMascotsBudget(sizes: readonly ScriptSize[], budgetKb: number = MASCOTS_PAGE_BUDGET_KB): BudgetResult {
+  if (sizes.length === 0) return { isWithinBudget: false, totalKb: 0, report: `size-check FAIL: no ${MASCOTS_PAGE_DIR}/index.html in the build (app/vite.mascots.config.ts writes it)` };
+  return budgetVerdict({ label: "The /mascots playground page JS", sizes, budgetKb });
+}
+
 /** A font embedded in the template's stylesheet as a data URL. */
 const EMBEDDED_FONT = /url\(data:font\/woff2;base64,([A-Za-z0-9+/=]+)\)/g;
 
@@ -213,6 +246,7 @@ function main(): void {
     checkTemplateBudget(template),
     checkHeroesBudget(template),
     checkNoHeroesUpFront(distDir, [...home, ...quizFirstOpen]),
+    checkMascotsBudget(measureMascotsPage(distDir, app.basePath)),
   ];
   for (const result of results) console.log(result.report);
   if (results.some((result) => !result.isWithinBudget)) process.exitCode = 1;

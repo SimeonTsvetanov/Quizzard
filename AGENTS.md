@@ -28,6 +28,8 @@ creator) behind a `mount` contract; all of their code and data live in this repo
 ```
 packages/core   @simeonts/quizzard-core (private, pure logic + tests; contract/registry/route from T-04)
 app/            PWA shell (Vite, Level 1): src/ui (shell helpers), storage/ (prefs only), i18n/ (en, bg), styles/
+                mascots/ = the unlisted /mascots playground page (own build vite.mascots.config.ts; its parts are the quiz
+                creator's src/play/mascots/; docs/quiz-creator/MASCOTS.md)
 content/legal   Terms/Privacy/AI notice/… sources      design/   tokens.css (forge)
 scripts/        generate.ts, seo.ts, accent.ts, licenses.ts, check-docs.ts, page-assets/
 tests/e2e       Playwright (base URL from basePath)    docs/     SPEC, PLAN, DECISIONS, ASSETS (dev)

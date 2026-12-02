@@ -24,11 +24,14 @@ const fromHere = (path: string): string => fileURLToPath(new URL(path, import.me
  * Mini-app packages and their folders; their CSS is scoped at build time (PLAN §1.3) and checked
  * against the shell's tokens. They live in this repo under `miniapps/` (DECISIONS 2026-11-23).
  */
+/** The quiz creator's package: also built into the /mascots playground page (vite.mascots.config.ts). */
+export const QUIZ_PACKAGE: MiniAppPackage = { preset: quizPreset, root: fromHere("../miniapps/quiz/packages/miniapp") };
+
 const MINIAPP_PACKAGES: readonly MiniAppPackage[] = [
   { preset: teamsPreset, root: fromHere("../miniapps/teams/packages/miniapp") },
   { preset: scoresPreset, root: fromHere("../miniapps/scores/packages/miniapp") },
   { preset: sheetPreset, root: fromHere("../miniapps/sheet/packages/miniapp") },
-  { preset: quizPreset, root: fromHere("../miniapps/quiz/packages/miniapp") },
+  QUIZ_PACKAGE,
 ];
 
 /** The shell's stylesheets (global names) and token files (what mini-app CSS may use), for the mini-app CSS plugin. */
@@ -79,7 +82,7 @@ const screenshots = [
 ];
 
 /** Fills %APP_*% placeholders, the head tags and the JSON-LD block in index.html from app.config.ts (seo-geo §2–§5). */
-function appHtml(): Plugin {
+export function appHtml(): Plugin {
   const verification = siteVerificationTag(app);
   const origin = (u: string | null | undefined): string => (u ? new URL(u).origin : "");
   const connect = ["'self'", origin(app.feedback.webhook), ...(app.csp?.connect ?? [])].filter(Boolean).join(" ");
@@ -272,6 +275,8 @@ export default defineConfig({
           "fonts.css",
           "scene.css",
           "scene.js",
+          // The unlisted /mascots playground (vite.mascots.config.ts, built after this one): never precached.
+          "mascots/**",
           // Install-dialog screenshots and the social image are never needed offline (pwa §3).
           "screenshots/**",
           "og-image.png",

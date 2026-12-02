@@ -22,6 +22,7 @@
     "build",
     "src/generated/*.json",
     "vite.config.ts",
+    "vite.mascots.config.ts",
     "pwa-assets.config.ts",
     "../app.config.ts",
     "../scripts/seo.ts",

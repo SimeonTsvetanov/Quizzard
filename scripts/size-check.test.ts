@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   HOME_JS_BUDGET_KB, MINIAPP_FIRST_OPEN_BUDGETS_KB, MINIAPP_JS_BUDGETS_KB, checkBudget, checkFirstOpenBudget, checkHomeHasNoMiniAppCode, checkMiniAppBudget, firstLoadScripts,
   measureFirstOpen, measureHomeScripts, measureMiniAppScripts, staticImports,
-  checkTemplateBudget, PLAYER_TEMPLATE_BUDGET_KB,
+  checkTemplateBudget, PLAYER_TEMPLATE_BUDGET_KB, MASCOTS_PAGE_BUDGET_KB, checkMascotsBudget, measureMascotsPage,
 } from "./size-check.ts";
 import { miniAppChunkPrefix } from "./size-budget.ts";
 
@@ -64,6 +64,24 @@ describe("measureHomeScripts + checkBudget", () => {
     const broken = mkdtempSync(join(tmpdir(), "size-check-"));
     writeFileSync(join(broken, "index.html"), '<script type="module" src="/Quizzard/assets/gone.js"></script>');
     expect(() => measureHomeScripts(broken, BASE)).toThrow(/gone\.js/);
+  });
+});
+
+describe("the /mascots playground page (brief M-01)", () => {
+  it("measures the page's own scripts from its own folder, and theme-init.js from the app's", () => {
+    const dist = mkdtempSync(join(tmpdir(), "size-check-"));
+    mkdirSync(join(dist, "mascots/assets"), { recursive: true });
+    writeFileSync(join(dist, "theme-init.js"), "document.documentElement.dataset.x = '1';");
+    writeFileSync(join(dist, "mascots/index.html"), '<script src="../theme-init.js"></script><script type="module" src="/Quizzard/mascots/assets/index-abc.js"></script>');
+    writeFileSync(join(dist, "mascots/assets/index-abc.js"), "export const z = 3;");
+    const sizes = measureMascotsPage(dist, BASE);
+    expect(sizes.map(({ file }) => file)).toEqual(["../theme-init.js", "assets/index-abc.js"]);
+    expect(checkMascotsBudget(sizes).isWithinBudget).toBe(true);
+  });
+  it("fails without the page (the build stopped writing it) and over its budget", () => {
+    expect(measureMascotsPage(mkdtempSync(join(tmpdir(), "size-check-")), BASE)).toEqual([]);
+    expect(checkMascotsBudget([]).report).toMatch(/FAIL: no mascots\/index\.html/);
+    expect(checkMascotsBudget([{ file: "a.js", gzipBytes: (MASCOTS_PAGE_BUDGET_KB + 1) * 1024 }]).isWithinBudget).toBe(false);
   });
 });
 

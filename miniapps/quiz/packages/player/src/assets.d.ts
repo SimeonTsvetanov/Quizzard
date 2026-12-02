@@ -9,3 +9,8 @@ declare module "*.svg?raw" {
 interface ImportMeta {
   glob<T>(pattern: string, options: { readonly query: string; readonly import: string; readonly eager: true }): Record<string, T>;
 }
+// A stylesheet as its text (Vite `?raw`): the heroes' paint, palette and rig for the mascot validator (heroes/sheets.ts).
+declare module "*.css?raw" {
+  const text: string;
+  export default text;
+}

@@ -16,7 +16,8 @@
     "src",
     "vite-preset.ts",
     "miniapp.d.ts",
-    "test"
+    "test",
+    "mascots.d.ts"
   ],
   "references": [
     {

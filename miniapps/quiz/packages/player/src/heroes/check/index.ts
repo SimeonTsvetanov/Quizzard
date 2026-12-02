@@ -10,6 +10,7 @@ import { checkAdditions, checkPaint, checkSheets, type PaintAdditions, type Pain
 import { descendants, parseArt, type ArtNode } from "./tree.ts";
 
 export { RULES, hasErrors, type Finding, type RuleId, type Severity } from "./findings.ts";
+export { classRules, customProperties } from "./css.ts";
 export { parseEntry, type FamilyWords, type MascotEntry } from "./rules-entry.ts";
 export type { PaintAdditions, PaintSheets } from "./rules-paint.ts";
 

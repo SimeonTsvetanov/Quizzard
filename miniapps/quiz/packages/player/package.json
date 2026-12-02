@@ -9,7 +9,10 @@
     ".": "./src/index.ts",
     "./render": "./src/render/index.ts",
     "./heroes": "./src/heroes/index.ts",
+    "./heroes-lab": "./src/heroes/lab.ts",
     "./mascot-check": "./src/heroes/check/index.ts",
+    "./mascot-sheets": "./src/heroes/sheets.ts",
+    "./lab": "./src/lab.ts",
     "./template.html": "./dist/template.html"
   },
   "scripts": {

@@ -8,6 +8,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 ### Added
 - **For developers: one mascot format.** `docs/quiz-creator/MASCOT-FORMAT.md` describes a hero as four small pieces (the drawing on the shared rig, its paint classes, its palette tokens and its registry entry) and has a ready-to-paste prompt that asks an AI to draw a new hero in that format, with Stichy as the worked example.
 - **For developers: the mascot check.** `pnpm mascot:check` checks every registered hero against the format (it is part of `pnpm verify`); `pnpm mascot:check <svg> --paint <css> --palette <css> --entry <ts|json>` checks a new one before it is added, and says what to fix.
+- **For developers: the mascots playground.** An unlisted developer page (in no menu, search engine or sitemap) shows every hero from the mascot list: a gallery in the twelve team colours, every animation with replay, a quarter speed and a frame scrub, the real stage scenes on a small made-up game of 2 to 12 teams, a sheet of all heroes in all animations, and **Try a new mascot**, which checks a pasted hero with the mascot check and shows it on the rig. Nothing on the page is saved or sent.
 - `docs/VISION.md` records an idea for Quizzard's future. It is not a plan.
 
 ## [0.44.0] - 2026-12-01

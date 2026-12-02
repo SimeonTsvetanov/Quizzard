@@ -285,6 +285,8 @@ ANSWER WITH EXACTLY FOUR CODE BLOCKS, nothing else in them:
 1. Save the blocks as `<id>.svg`, `paint.css`, `palette.css` and `entry.ts` (anywhere outside the repo is fine).
 2. Run `pnpm mascot:check <id>.svg --paint paint.css --palette palette.css --entry entry.ts`. Hand the messages back
    to the AI ("fix these: …") until it prints `mascot-check OK`.
-3. Look at it: the `/mascots` playground (unlisted, from 0.45.0 on) will show a pasted drawing on the rig in every
-   animation with the validator's messages; nothing is saved or sent.
+3. Look at it: open **Try a new mascot** on the unlisted playground (`/Quizzard/mascots/#try`, from 0.45.0 on; locally
+   `pnpm build && pnpm preview`, then `http://localhost:4173/Quizzard/mascots/#try`), paste the four pieces and press
+   **Check and show**: the same validator's messages, and a drawing without errors on the rig in every animation and
+   team colour. Nothing is saved or sent.
 4. Add it to the app with [MASCOTS.md](MASCOTS.md) steps 1–4 (the pieces go where §1 says), then `pnpm verify`.

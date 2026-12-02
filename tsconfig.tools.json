@@ -33,6 +33,9 @@
     },
     {
       "path": "./miniapps/quiz/packages/player"
+    },
+    {
+      "path": "./miniapps/quiz/packages/miniapp"
     }
   ]
 }

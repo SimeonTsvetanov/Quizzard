@@ -68,8 +68,27 @@ to idle, "hold" ends in a pose:
 |---|---|---|
 | `idle`, `walk`, `cheer`, `clap`, `clap-grumpy`, `sulk`, `trudge` | `push`, `pushed`, `cast`, `climb`, `getup`, `zapped`, `wave`, `shake-fist` | `land`, `win` |
 
-The scenes (`heroes/scenes/`, `heroes/director/`) choose them; a mascot never needs its own. The unlisted `/mascots`
-playground page (0.45.0) shows every mascot in every animation from this same list.
+The scenes (`heroes/scenes/`, `heroes/director/`) choose them; a mascot never needs its own.
+
+## The /mascots playground (0.45.0)
+
+An unlisted developer page, `https://simeontsvetanov.github.io/Quizzard/mascots/` (locally after `pnpm build`:
+`pnpm preview`, then `http://localhost:4173/Quizzard/mascots/`), never indexed and in no sitemap, `llms.txt`, menu or
+manifest. Everything on it comes from `MASCOTS` and the rig's `ANIMATIONS`, so a new mascot shows there with nothing
+else to add:
+
+- `#gallery` every mascot (name, family, id) in idle, in any of the twelve team colours;
+- `#animations` one mascot in one animation: play, replay, 0.25× and a frame scrub (reduced motion: the end pose);
+- `#scenes` the player's real stage, views and scenes on a small fake game of 2–12 teams with the mascots you pick:
+  first points, a place swap (push first or magic first), level on one block, the tie standoff, the award ceremony
+  and the tiebreak march, each with **Play again**;
+- `#sheet` all mascots × all animations frozen at one moment (10–100 %), to check a new one at a glance;
+- `#try` paste a mascot in the [format](MASCOT-FORMAT.md) (drawing, entry, paint, palette): the validator's findings,
+  and the drawing on the rig when it has no errors. Nothing is saved or sent.
+
+Code: `miniapps/quiz/packages/miniapp/src/play/mascots/` (styles `src/styles/mascots.css`), the page
+`app/mascots/index.html` + `app/src/mascots/main.ts`, built apart by `app/vite.mascots.config.ts` with its own size
+budget (`scripts/size-check.ts`); e2e `tests/e2e/mascots.spec.ts`.
 
 ## Example: Stichy, a new family (the bear, 0.43.0)
 

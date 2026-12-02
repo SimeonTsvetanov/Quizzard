@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- Unlisted developer page (DECISIONS 2026-12-01): never indexed, in no sitemap, llms.txt, menu or manifest. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Mascots — %APP_NAME%</title>
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F5F7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <link rel="icon" href="../favicon-48x48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml" />
+    <script src="../theme-init.js"></script>
+  </head>
+  <body>
+    <main id="main" class="mascots-page" data-miniapp="quiz" data-mascots>
+      <p>Loading the mascots…</p>
+      <noscript><p>The mascots playground needs JavaScript.</p></noscript>
+    </main>
+    <script type="module" src="../src/mascots/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,388 @@
+/* The /mascots playground (play/mascots/, an unlisted page of its own): the player's stylesheet for the real stage
+   and its views, the slide they may show, and the page's own parts (`quiz-lab-*`). Imported by the playground only,
+   so the build scopes it to the quiz mini-app like play.css; the heroes' own styles come with their chunk. Every value
+   is a token; the page follows the theme (light/dark) like the app. */
+@import "../../../player/src/styles/index.css";
+@import "../../../player/src/render/slide.css";
+
+@layer components {
+  /* || Components: mascots page */
+  :root {
+    /* A colour swatch's colour, set per swatch (play/mascots/controls.ts). */
+    --quiz-lab-swatch: var(--color-fill);
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    inline-size: min(100%, 76rem);
+    margin-inline: auto;
+    padding: calc(var(--space-6) + var(--safe-top)) calc(var(--space-4) + var(--safe-right)) calc(var(--space-12) + var(--safe-bottom)) calc(var(--space-4) + var(--safe-left));
+  }
+
+  .quiz-lab-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .quiz-lab-h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-3xl);
+    line-height: var(--leading-tight);
+  }
+
+  .quiz-lab-h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    line-height: var(--leading-tight);
+
+    /* Focus target after a change of view (as the app's outlet): the heading, not a control — no ring. */
+    &:focus {
+      outline: none;
+    }
+  }
+
+  .quiz-lab-h3 {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+
+  .quiz-lab-lead {
+    max-inline-size: var(--measure);
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-secondary);
+  }
+
+  .quiz-lab-meta {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .quiz-lab-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-block-end: var(--space-2);
+    border-block-end: 1px solid var(--color-separator);
+  }
+
+  .quiz-lab-tab {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--tap-target);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-full);
+    color: var(--color-text);
+    background: var(--color-fill);
+
+    &[aria-current="page"] {
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+    }
+  }
+
+  .quiz-lab-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .quiz-lab-split {
+    display: grid;
+    gap: var(--space-5);
+    align-items: start;
+
+    /* On a narrow screen the hero or the stage comes first, the controls under it. */
+    @media (width < 900px) {
+      & > .quiz-lab-stagebox {
+        order: -1;
+      }
+    }
+
+    @media (width >= 900px) {
+      grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    }
+  }
+
+  .quiz-lab-controls {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .quiz-lab-teams {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: var(--space-3);
+  }
+
+  .quiz-lab-field {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .quiz-lab-label {
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+  }
+
+  .quiz-lab-select,
+  .quiz-lab-area {
+    min-block-size: var(--tap-target);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-separator);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+  }
+
+  .quiz-lab-area {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    resize: vertical;
+  }
+
+  .quiz-lab-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    & legend {
+      margin-block-end: var(--space-2);
+      padding: 0;
+    }
+  }
+
+  .quiz-lab-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--tap-target);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--color-fill);
+    cursor: pointer;
+
+    &:has(:checked) {
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+    }
+
+    &:has(:focus-visible) {
+      outline: var(--focus-ring-width) solid var(--color-focus);
+      outline-offset: var(--focus-ring-offset);
+    }
+  }
+
+  /* The radio itself is the chip: visually hidden, still focusable and announced. */
+  .quiz-lab-chip-input {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .quiz-lab-swatch {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--tap-target);
+    block-size: var(--tap-target);
+    border-radius: var(--radius-full);
+    cursor: pointer;
+
+    &:has(:checked) {
+      box-shadow: inset 0 0 0 3px var(--color-text);
+    }
+
+    &:has(:focus-visible) {
+      outline: var(--focus-ring-width) solid var(--color-focus);
+      outline-offset: var(--focus-ring-offset);
+    }
+  }
+
+  .quiz-lab-swatch-dot {
+    inline-size: 60%;
+    block-size: 60%;
+    border-radius: var(--radius-full);
+    background: var(--quiz-lab-swatch);
+    box-shadow: inset 0 0 0 1px var(--color-separator);
+  }
+
+  .quiz-lab-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .quiz-lab-button[aria-pressed="true"] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .quiz-lab-range {
+    inline-size: 100%;
+    min-block-size: var(--tap-target);
+  }
+
+  .quiz-lab-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .quiz-lab-card {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--quiz-stage-ground);
+    color: var(--quiz-stage-ink);
+    text-align: center;
+
+    & .quiz-lab-meta {
+      color: var(--quiz-stage-dim);
+    }
+  }
+
+  .quiz-lab-figure--gallery .qh-figure {
+    --qh-size: 8rem;
+  }
+
+  .quiz-lab-stagebox {
+    display: grid;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .quiz-lab-player {
+    display: grid;
+    place-items: center;
+    min-block-size: min(22rem, 70vw);
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--quiz-stage-ground);
+  }
+
+  .qh-figure.quiz-lab-figure--big {
+    --qh-size: min(18rem, 60vw);
+  }
+
+  .quiz-lab-status {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  /* The real stage at 16:9 (the player fits its canvas to this box). */
+  .quiz-lab-stage {
+    display: grid;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--quiz-stage-to);
+  }
+
+  /* Positioned, so the cells' hidden labels (absolute) stay inside it and never widen the page. */
+  .quiz-lab-scroll {
+    position: relative;
+    overflow-x: auto;
+    border-radius: var(--radius-lg);
+    background: var(--quiz-stage-ground);
+  }
+
+  .quiz-lab-sheet {
+    border-collapse: collapse;
+    color: var(--quiz-stage-ink);
+    font-size: var(--text-xs);
+  }
+
+  .quiz-lab-rowhead,
+  .quiz-lab-colhead {
+    padding: var(--space-2);
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+  }
+
+  .quiz-lab-rowhead {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--quiz-stage-to);
+    text-align: start;
+  }
+
+  .quiz-lab-cell {
+    padding: var(--space-1);
+    text-align: center;
+  }
+
+  .qh-figure.quiz-lab-figure--cell {
+    --qh-size: 4.5rem;
+  }
+
+  .quiz-lab-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .quiz-lab-form {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .quiz-lab-details {
+    display: grid;
+    gap: var(--space-4);
+
+    & summary {
+      min-block-size: var(--tap-target);
+      align-content: center;
+      font-weight: var(--weight-semibold);
+      cursor: pointer;
+    }
+  }
+
+  .quiz-lab-output {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .quiz-lab-verdict {
+    margin: 0;
+    font-weight: var(--weight-semibold);
+  }
+
+  .quiz-lab-findings {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+    padding-inline-start: var(--space-5);
+  }
+
+  .quiz-lab-finding[data-severity="error"] strong {
+    color: var(--color-danger-text);
+  }
+
+  .quiz-lab-finding[data-severity="warning"] strong {
+    color: var(--color-warning-text);
+  }
+}
