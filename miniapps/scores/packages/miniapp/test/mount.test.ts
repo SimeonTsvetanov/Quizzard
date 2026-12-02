@@ -109,6 +109,10 @@ describe("mount (Quizzard host)", () => {
   });
 
   it("unmount with an alert open and a reveal frame pending leaves no node, listener, observer or timer", async () => {
+    // The alert's content is a lazy chunk whose import the first render starts; on a busy CI runner that import
+    // (a transform here) was still running when the wait below gave up (run 46886765734). Awaited here, the lazy
+    // part is resolved before the press and the alert renders with it: no race with the clock.
+    await import("../src/components/choice-confirm-content");
     const { context, headerActions } = quizzardContext();
     (await mount(element, context))();
     const before = resources.snapshot();
@@ -117,7 +121,7 @@ describe("mount (Quizzard host)", () => {
     expect(resources.leaks(before).frames).toBe(1);
     act(() => { headerActions.querySelector<HTMLElement>("[data-action='clear-session']")?.click(); });
     const overlays = element.querySelector(`[${OVERLAYS_ATTRIBUTE}]`);
-    // The dialog is rendered in a later task when the machine is busy: wait for it instead of expecting it at once.
+    // The dialog may still be rendered in a later task: wait for it instead of expecting it at once.
     await act(async () => { await vi.waitFor(() => { expect(overlays?.querySelector("[role='alertdialog']")).not.toBeNull(); }); });
     expect(document.body.querySelector(":scope > [role='alertdialog']")).toBeNull();
     act(() => { unmount(); });

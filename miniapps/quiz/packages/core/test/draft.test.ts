@@ -315,6 +315,15 @@ describe("fromDraft: slips of real assistants", () => {
   });
 });
 
+/** CPU time in microseconds, as Node counts it. */
+interface CpuUsage {
+  readonly user: number;
+  readonly system: number;
+}
+
+/** Node's `process`, as far as a timing test needs it: the core is typed without Node (it runs in the browser). */
+const NODE = Reflect.get(globalThis, "process") as { threadCpuUsage(since?: CpuUsage): CpuUsage };
+
 /** The value, or a failed test when it is missing. */
 function must<T>(value: T | undefined): T {
   if (value === undefined) throw new Error("missing");
@@ -678,10 +687,16 @@ describe("tiebreak questions in a draft", () => {
     expect(answer("1 989")).toBeUndefined();
     expect(answer("1.5")).toEqual({ type: "number", value: 1.5 });
     expect(answer("…")?.type).toBe("open");
+    // The CPU time of this thread, not the wall clock: a busy machine stretches the clock (the bound failed under
+    // load) but not the work done here; a pattern that backtracks would take seconds of it on 200,000 digits.
+    const cpuMs = (since: CpuUsage): number => {
+      const used = NODE.threadCpuUsage(since);
+      return (used.user + used.system) / 1000;
+    };
     fc.assert(fc.property(fc.integer({ min: 1000, max: 200_000 }), fc.constantFrom("x", "", " ,."), (length, end) => {
-      const started = Date.now();
+      const started = NODE.threadCpuUsage();
       answer(`${"9".repeat(length)}${end}`);
-      return Date.now() - started < 200;
+      return cpuMs(started) < 200;
     }), { numRuns: 20 });
   });
 
