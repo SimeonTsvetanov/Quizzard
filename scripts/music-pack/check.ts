@@ -1,7 +1,8 @@
 /**
  * Checks Quizzard's music pack against its manifest (DECISIONS 2026-12-02): the manifest's shape and licence
  * fields (core `parsePackManifest`), one file per track and no other, each file's size and SHA-256, and that
- * every track of scripts/music-pack/tracks.json is there with the same licence. Run by `pnpm test`
+ * every track of scripts/music-pack/tracks.json is there with the same title, maker, page, licence and licence
+ * sentence. Run by `pnpm test`
  * (check.test.ts) and by hand: `node scripts/music-pack/check.ts`. Needs no ffmpeg.
  */
 import { createHash } from "node:crypto";
@@ -55,6 +56,19 @@ function fileProblems(tracks: readonly { readonly id: string; readonly bytes: nu
   return problems;
 }
 
+/** The fields a manifest entry copies from its line of tracks.json: what the credit and the licences page show. */
+const SOURCE_FIELDS = ["title", "artist", "sourcePage", "licence", "licenceUrl", "licenceEvidence", "mood", "bpm"] as const;
+
+/** Which tracks of the list are not in the manifest, or are there with another title, maker, page or licence. */
+function sourceProblems(tracks: readonly PackTrack[], sources: readonly SourceTrack[]): string[] {
+  const listed = new Map(tracks.map((track) => [track.id, track]));
+  return sources.flatMap((source) => {
+    const track = listed.get(source.id);
+    if (!track) return [`${source.id}: in tracks.json, not in the manifest`];
+    return SOURCE_FIELDS.filter((field) => track[field] !== source[field]).map((field) => `${source.id}: ${field} differs from tracks.json`);
+  });
+}
+
 /**
  * Every problem of a pack folder; none = the pack is sound.
  * @param files - the pack's folder
@@ -73,10 +87,8 @@ export function checkPack(files: PackFiles, sources: readonly SourceTrack[]): re
   const { tracks } = parsed.manifest;
   const known = new Set(tracks.map((track) => `${track.id}.m4a`));
   const strays = files.names.filter((name) => name !== "manifest.json" && !known.has(name)).map((name) => `${name}: not in the manifest`);
-  const listed = new Map(tracks.map((track) => [track.id, track]));
-  const unlisted = sources.filter((source) => listed.get(source.id)?.licence !== source.licence).map((source) => `${source.id}: in tracks.json, not in the manifest with the same licence`);
   const count = tracks.length === sources.length ? [] : [`manifest.json: ${String(tracks.length)} tracks, tracks.json has ${String(sources.length)}`];
-  return [...count, ...unlisted, ...strays, ...fileProblems(tracks, files)];
+  return [...count, ...sourceProblems(tracks, sources), ...strays, ...fileProblems(tracks, files)];
 }
 
 /** The track list of scripts/music-pack/tracks.json. */

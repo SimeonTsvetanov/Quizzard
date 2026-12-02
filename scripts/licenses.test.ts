@@ -94,6 +94,13 @@ describe("musicPackTxt", () => {
     expect(txt).toContain("- Calm Currents · HoliznaCC0 · CC0 1.0 · https://freemusicarchive.org/music/holiznacc0/x/");
     expect(txt).toContain("- Main Stem · U.S. Army Blues · Public Domain Mark 1.0 · https://freemusicarchive.org/music/US_Army_Blues/y/");
   });
+
+  it("names only the licences the pack has, and says what CC0 means for the song", () => {
+    const txt = musicPackTxt([{ title: "Calm Currents", artist: "HoliznaCC0", licence: "CC0-1.0", sourcePage: "https://freemusicarchive.org/music/holiznacc0/x/" }]);
+    expect(txt).toContain("Quizzard's music (music/v1/) — CC0 1.0, from the Free Music Archive");
+    expect(txt).toContain("its maker dedicated the song (the music and the recording) to the public domain under CC0 1.0.");
+    expect(txt).not.toMatch(/Public Domain Mark|as their makers marked them/);
+  });
 });
 
 describe("withFallbackLicenseTexts", () => {
