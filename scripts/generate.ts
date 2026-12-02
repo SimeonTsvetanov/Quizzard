@@ -15,7 +15,7 @@ import { draftGuide } from "../miniapps/quiz/packages/core/src/draft/guide.ts";
 import { accentCss, resolveAccent } from "./accent.ts";
 import { POLICY_TITLES, legalFills, policyBodyHtml } from "./legal.ts";
 import { TOOLS_TITLE, toolsBody, toolsDescription } from "./tools-page.ts";
-import { readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
+import { type PackSong, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
 import { POLICY_PAGES, escapeHtml, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, perAppRobotsTxt, sitemapXml } from "./seo.ts";
 
 // Widen the `as const` literal types so optional modes (null today) type-check when enabled.
@@ -210,7 +210,9 @@ writeFileSync(join(gen, "credits.json"), `${JSON.stringify(credits, null, 2)}\n`
     ...packages.filter((p) => p.licenseText === undefined).map((p) => `${p.name}: no licence file — add the upstream text to scripts/page-assets/licenses/`),
   ];
   if (problems.length) throw new Error(`third-party-licenses.txt:\n- ${problems.join("\n- ")}`);
-  write("third-party-licenses.txt", thirdPartyLicensesTxt(app.name, packages));
+  // Quizzard's own music (DECISIONS 2026-12-02) is named from its manifest, after the packages.
+  const pack = JSON.parse(readFileSync(join(pub, "music", "v1", "manifest.json"), "utf8")) as { tracks: PackSong[] };
+  write("third-party-licenses.txt", `${thirdPartyLicensesTxt(app.name, packages)}\n${musicPackTxt(pack.tracks)}`);
 }
 
 // Small mark (PLAN T-18): app/public/favicon.svg — the wizard's hat with a star, readable at 16–48 px where

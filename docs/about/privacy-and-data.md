@@ -46,6 +46,7 @@ Data leaves your device only in the following cases, and only when you start the
   - **The Art Institute of Chicago** for public-domain artworks. Its [privacy policy](https://www.artic.edu/privacy-policy) applies.
 
   Each of them receives what any web request carries — your IP address and your browser — and the titles, codes or file names asked for, nothing else. Quizzard sends no cookies with these requests. The pictures are kept in your quiz with their author and licence, which the question's editor shows. Every source is listed in [Pictures for a quiz made with AI](../reference/ai-pictures.md).
+- **Quizzard's music:** only when you select **Use Quizzard's music**, Quizzard downloads the songs your quiz needs from its own website on GitHub Pages; no other service is asked. The songs are kept in your quiz with their title, artist and licence.
 - **Hosting:** Quizzard is hosted on GitHub Pages, which logs visitor IP addresses for security.
 
 Once a text is shared, the app you chose and its privacy terms apply. Nothing is ever shared automatically.

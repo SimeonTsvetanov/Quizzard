@@ -10,6 +10,13 @@ import { without } from "./ops.ts";
 import { type Registries, defaultRegistries } from "./registries.ts";
 import { isApart } from "./rounds/apart.ts";
 
+/**
+ * Quizzard's own music (music-pack.ts) in two numbers, for the line that says how much its button downloads before
+ * the manifest is fetched: how many songs it has and their average size in bytes (checked against the manifest by
+ * scripts/music-pack/check.test.ts).
+ */
+export const PACK_SIZE = { songs: 60, averageBytes: 542_000 } as const;
+
 /** A question that could have music and has none, and where it is. */
 export interface WithoutMusic {
   readonly round: Round;
@@ -71,6 +78,27 @@ export function assignMusic(quiz: Quiz, songIds: readonly string[], registries: 
     }),
   }));
   return given === 0 ? quiz : { ...quiz, rounds };
+}
+
+/**
+ * Gives named questions a song each: only a question of a played round that can have music and still has none,
+ * so a question given a song meanwhile keeps it.
+ * @param quiz - the quiz
+ * @param songs - the id of each question → the id of its song's file
+ * @param registries - the kinds this version knows
+ */
+export function giveMusic(quiz: Quiz, songs: ReadonlyMap<string, string>, registries: Registries = defaultRegistries): Quiz {
+  const open = new Set(questionsWithoutMusic(quiz, registries).map((item) => item.question.id));
+  const wanted = [...songs.keys()].filter((id) => open.has(id));
+  if (wanted.length === 0) return quiz;
+  const rounds = quiz.rounds.map((round) => ({
+    ...round,
+    questions: round.questions.map((question) => {
+      const id = open.has(question.id) ? songs.get(question.id) : undefined;
+      return id === undefined ? question : { ...question, music: { id } };
+    }),
+  }));
+  return { ...quiz, rounds };
 }
 
 /**

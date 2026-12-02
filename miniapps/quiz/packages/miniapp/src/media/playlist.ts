@@ -23,9 +23,9 @@ export interface PlaylistResult {
 }
 
 /** The shortest piece a song is cut to, in seconds: a short question still gets a tune that does not jump back at once. */
-const SHORTEST_CUT = 30;
+export const SHORTEST_CUT = 30;
 /** A song this much longer than its question's time is cut, in seconds; a shorter overhang is not worth the work. */
-const WORTH_CUTTING = 10;
+export const WORTH_CUTTING = 10;
 
 /** Whether a picked file is a sound, by its type or its name's ending. */
 function isSong(file: File): boolean {

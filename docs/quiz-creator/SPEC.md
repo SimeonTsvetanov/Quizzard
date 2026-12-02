@@ -339,3 +339,37 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
 | TB8 | The exported file plays a shootout offline with the heroes on, with no request and no policy violation (`quiz-tiebreak-export.spec.ts`); axe finds no serious problem on the shootout's screens in both themes; the walk visits every shootout screen at five sizes. |
 | TB9 | Every default team name (longest "Resident (12)") and an old save's "Big Quizzard (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
 | TB10 | The player template stays within 87 KB gzip and the text-only exported page within 423,000 characters (DECISIONS 2026-12-01; 420,000 until H-14). |
+
+## 13. Quizzard's music (0.46.0, 2026-12-02)
+
+Moni (2026-12-02): free music for the questions for a host who has none, downloaded only when chosen and fitted
+to the quiz. Decisions: DECISIONS 2026-12-02 "Quizzard's music".
+
+### 13.1 Rules
+- **The pack:** 60 instrumental songs from the Free Music Archive, each CC0 1.0 or Public Domain Mark 1.0 as its own
+  FMA page states (quoted in `scripts/music-pack/tracks.json` and the manifest). First 90 s, 2 s fade-in, 3 s fade-out,
+  mono, −18 LUFS, AAC-LC 48 kbps 44.1 kHz M4A with `+faststart`: `app/public/music/v1/<id>.m4a` + `manifest.json`
+  (32,513,299 bytes). Built locally by `scripts/music-pack/build.ts` (ffmpeg); CI checks files against the manifest.
+  Never precached, not in the sitemap or llms.txt; a changed pack is a new folder (`v2`).
+- **The button:** "Use Quizzard's music" / "Музика от Quizzard" under the songs pickers in "Quiz file, printing and
+  music", with a line about what and how much; also in the list of questions without music. It fills the same
+  questions as the pickers (played rounds, not audio/video questions, not the tiebreak; a question with a song keeps it).
+- **Download:** the manifest, then only the songs the plan names, one by one with "Downloading music 3 of 12…" and
+  Cancel; each checked against its size and SHA-256. Offline, a failure or Cancel adds nothing.
+- **The plan** (core `planPackMusic`, pure): a different song per question while the pack lasts, then question
+  i + 60 repeats question i; rounds take the styles chill / jazz / retro / groove in an order seeded by the quiz id;
+  a question of 60 s or more takes the calmest song left of its style, a shorter one the liveliest; the same quiz
+  gets the same songs.
+- **Fitted:** each song is cut to its question's time (at least 30 s, only when the song is over 10 s longer) by
+  copying its packets (Mediabunny, no second encoding); stored like the host's own song with its credit line
+  "<title> · <artist> · CC0 · Free Music Archive" (or "Public domain"), shown in the question's editor and carried
+  by the quiz file and the export. Undo and "Remove the music" take the songs off.
+
+### 13.2 Acceptance criteria
+| # | Criterion |
+|---|---|
+| MU1 | The button fills every question without music from `music/v1/` with a different song each, shows its progress, downloads only the songs needed, and offers Undo (`quiz-music-pack.spec.ts`). |
+| MU2 | A connection lost half-way adds nothing and says so (`quiz-music-pack.spec.ts`); a damaged song, a refused answer and Cancel stop the whole download (`miniapp/test/pack.test.ts`). |
+| MU3 | The plan's rules hold for any quiz and pack (fast-check, `core/test/music-pack.test.ts`). |
+| MU4 | The editor shows each song's credit; the exported file carries the songs; the stage plays a song under a question with no console error; "Remove the music" takes them off. |
+| MU5 | `scripts/music-pack/check.test.ts`: the shipped files match the manifest (count, sizes, SHA-256, licence fields) and tracks.json. |

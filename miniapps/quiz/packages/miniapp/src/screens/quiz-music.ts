@@ -1,6 +1,6 @@
 // Music over the whole quiz (core music.ts, media/playlist.ts): in the quiz's folded tools, "Choose a folder of
-// songs" and "Choose single songs" hand the picked songs out to the questions without music, and "Remove the
-// music" takes it off again; on the header card, while the quiz asks for music, a note says how many
+// songs" and "Choose single songs" hand the picked songs out to the questions without music, "Use Quizzard's
+// music" fills them with the site's own free songs (quiz-pack.ts), and "Remove the music" takes it off again; on the header card, while the quiz asks for music, a note says how many
 // questions have none — it opens their list, each a way to its question, with the pickers under it.
 import { type Quiz, type WithoutMusic, clearMusic, questionsWithoutMusic, wantsMusic } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
@@ -8,6 +8,13 @@ import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
 import { offerUndo } from "./common.ts";
+import { packControls } from "./quiz-pack.ts";
+
+/** The two ways to fill the questions without music: the songs picker and Quizzard's own music. */
+interface Fill {
+  readonly pick: () => void;
+  readonly usePack: () => void;
+}
 
 /** The longest list of questions without music shown; the rest is said as a number. */
 const MAX_LISTED = 12;
@@ -87,10 +94,11 @@ function hasMusic(quiz: Quiz): boolean {
  * @param app - the mounted creator
  * @param quiz - the open quiz
  */
-export function musicRow(app: App, quiz: Quiz): { readonly element: HTMLElement; readonly pick: () => void } {
+export function musicRow(app: App, quiz: Quiz): Fill & { readonly element: HTMLElement } {
   const { t } = app;
   const { element, pick } = pickers(app);
-  const row = h("div", { class: "quiz-file-row", "data-music-row": "" }, h("p", { class: "quiz-hint" }, t("music.hint")), element);
+  const pack = packControls(app, quiz);
+  const row = h("div", { class: "quiz-file-row", "data-music-row": "" }, h("p", { class: "quiz-hint" }, t("music.hint")), element, pack.element);
   if (hasMusic(quiz) || wantsMusic(quiz)) {
     const remove = labelButton("trash", t("music.remove"), { class: "button button--destructive", "data-music-remove": "" });
     remove.addEventListener("click", () => {
@@ -105,11 +113,11 @@ export function musicRow(app: App, quiz: Quiz): { readonly element: HTMLElement;
     });
     element.querySelector(".quiz-actions")?.append(remove);
   }
-  return { element: row, pick };
+  return { element: row, pick, usePack: pack.run };
 }
 
-/** Opens the list of the questions without music: each leads to its question; "Choose songs" fills them. */
-function listMissing(app: App, list: readonly WithoutMusic[], pick: () => void): void {
+/** Opens the list of the questions without music: each leads to its question; "Choose songs" or Quizzard's music fills them. */
+function listMissing(app: App, list: readonly WithoutMusic[], fill: Fill): void {
   const { t } = app;
   const quizId = app.current?.quiz.id ?? "";
   void import("../dom/sheet.ts").then(({ openSheet }) => {
@@ -132,7 +140,8 @@ function listMissing(app: App, list: readonly WithoutMusic[], pick: () => void):
       closeLabel: t("menu.close"),
       actions: [
         { label: t("cancel"), hook: "data-music-missing-cancel", run: () => undefined },
-        { label: t("music.fill"), hook: "data-music-missing-fill", isPrimary: true, run: () => { pick(); return undefined; } },
+        { label: t("music.pack"), hook: "data-music-missing-pack", run: () => { fill.usePack(); return undefined; } },
+        { label: t("music.fill"), hook: "data-music-missing-fill", isPrimary: true, run: () => { fill.pick(); return undefined; } },
       ],
     });
   }).catch(() => { if (!app.signal.aborted) app.context.shell.toast(t("menu.failed"), { tone: "error" }); });
@@ -142,13 +151,13 @@ function listMissing(app: App, list: readonly WithoutMusic[], pick: () => void):
  * "5 questions have no music": shown while the quiz asks for music on every question and some have none.
  * @param app - the mounted creator
  * @param quiz - the open quiz
- * @param pick - opens the songs picker (from {@link musicRow})
+ * @param fill - opens the songs picker or starts Quizzard's music (from {@link musicRow})
  */
-export function musicNote(app: App, quiz: Quiz, pick: () => void): HTMLElement | null {
+export function musicNote(app: App, quiz: Quiz, fill: Fill): HTMLElement | null {
   if (!wantsMusic(quiz)) return null;
   const list = questionsWithoutMusic(quiz, app.env.registries);
   if (list.length === 0) return null;
   const link = h("button", { type: "button", class: "quiz-note-link", "data-quiz-no-music": String(list.length) }, icon("audio", 18), h("span", {}, app.t("music.missing", { count: list.length })));
-  link.addEventListener("click", () => { listMissing(app, list, pick); });
+  link.addEventListener("click", () => { listMissing(app, list, fill); });
   return link;
 }

@@ -245,18 +245,28 @@ To add music to the whole quiz:
 
 Every question without music gets one of the songs, in the order of their names. With fewer songs than questions, the songs start again from the first. A question that already has a song keeps it. Where the browser can cut a clip, each song is cut to the time of its question.
 
+No songs of your own? Select **Use Quizzard's music** in the same place. Every question without music gets a song from Quizzard's own free music: 60 instrumental songs from the [Free Music Archive](https://freemusicarchive.org/) that their makers gave to the public domain (CC0) or that are marked public domain. Nothing is downloaded until you select the button. Then only the songs your quiz needs are downloaded, about half a megabyte each, while the line under the button says, for example, **Downloading music 3 of 12…**. **Cancel** stops it. Without an internet connection, or if the download stops half-way, nothing is added and a message says so.
+
+- Every question gets a different song. Only a quiz with more than 60 questions hears a song again, as far from its first time as possible.
+- The songs of one round are in one style (chill, jazz, retro games or groove), and the next round has another style.
+- A question of a minute or more gets a calmer song, a shorter one a livelier song.
+- Each song is cut to its question's time without losing quality, so a 30-second question keeps about 0.2 MB.
+- The same quiz always gets the same songs.
+
+The question shows the song's title, artist and licence under its name, for example "Calm Currents · HoliznaCC0 · CC0 · Free Music Archive". The songs are kept in the quiz like your own songs, so the quiz plays them offline and they are in the quiz file and the exported quiz. **Undo** in the message takes them off again.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/music-dark.png">
-  <img src="../images/make-a-quiz/music-light.png" alt="The quiz's tools: Save quiz file, Print answers, and the buttons Choose a folder of songs and Choose single songs." width="390">
+  <img src="../images/make-a-quiz/music-light.png" alt="The quiz's tools: Save quiz file, Print answers, Choose a folder of songs, Choose single songs and Use Quizzard's music." width="390">
 </picture>
 
-When you add questions later, the quiz shows how many have no music, for example **2 questions have no music**. Select the message to see them, such as "Round 1 (History) – question 3", and select **Choose songs** to fill them. **Remove the music** takes the music off every question; **Undo** brings it back.
+When you add questions later, the quiz shows how many have no music, for example **2 questions have no music**. Select the message to see them, such as "Round 1 (History) – question 3", and select **Choose songs** or **Use Quizzard's music** to fill them. **Remove the music** takes the music off every question; **Undo** brings it back.
 
 ## Save, share and print
 
 Select **Quiz file, printing and music** on the quiz to open these tools:
 
-- **Choose a folder of songs** and **Choose single songs** add music to the whole quiz, see [Add music](#add-music).
+- **Choose a folder of songs**, **Choose single songs** and **Use Quizzard's music** add music to the whole quiz, see [Add music](#add-music).
 
 - **Save quiz file** saves the quiz with its pictures, audio and video as one `.quizzard` file. Use it as your backup and to move the quiz to another device. On a phone, **Share** sends the same file.
 - **Print answers** prints a sheet for the host: every question with its answer, explanation, host note and points, one round to a page.

@@ -122,6 +122,34 @@ export async function cutClip(options: CutOptions): Promise<CutResult> {
   }
 }
 
+/**
+ * The first `seconds` of a sound, cut without encoding it again: its packets are copied as they are, so the
+ * piece sounds like the file and weighs only its share (Quizzard's own music, DECISIONS 2026-12-02). Needs no
+ * encoder, so it works where {@link cutClip} cannot.
+ * @param file - an MP4/M4A sound in a codec a quiz carries (AAC)
+ * @param seconds - how much of its start to keep
+ * @param signal - stops the cut
+ * @returns the piece as M4A; `null` when the packets cannot be copied (the caller keeps the file whole)
+ */
+export async function copyCutSound(file: Blob, seconds: number, signal: AbortSignal): Promise<Blob | null> {
+  const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
+  try {
+    const written = collector();
+    const output = new Output({ format: new Mp4OutputFormat(), target: new StreamTarget(written.writable) });
+    const conversion = await Conversion.init({ input, output, trim: { start: 0, end: seconds }, video: { discard: true }, audio: {}, copy: { mode: "forced" } });
+    const hasLost = conversion.discardedTracks.some((one) => one.reason !== "discarded_by_user");
+    if (signal.aborted || !conversion.isValid || hasLost) return null;
+    signal.addEventListener("abort", () => { void conversion.cancel(); }, { once: true });
+    await conversion.execute();
+    return written.blob("audio/mp4");
+  } catch {
+    // A file that cannot be read for copying is kept whole: it is checked like any song afterwards.
+    return null;
+  } finally {
+    input.dispose();
+  }
+}
+
 /** Whether the cut was stopped — asked through a function, because the signal changes while the cut runs. */
 function isStopped(signal: AbortSignal): boolean {
   return signal.aborted;

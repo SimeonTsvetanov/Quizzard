@@ -281,6 +281,8 @@ export default defineConfig({
           "scene.js",
           // The unlisted /mascots playground (vite.mascots.config.ts, built after this one): never precached.
           "mascots/**",
+          // Quizzard's own music (DECISIONS 2026-12-02): fetched only when a host asks for it, then kept in the quiz.
+          "music/**",
           // Install-dialog screenshots and the social image are never needed offline (pwa §3).
           "screenshots/**",
           "og-image.png",

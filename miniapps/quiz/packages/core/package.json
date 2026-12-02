@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./play": "./src/play.ts",
-    "./draft": "./src/draft/index.ts"
+    "./draft": "./src/draft/index.ts",
+    "./pack": "./src/pack.ts"
   },
   "dependencies": {
     "zod": "^4.6.0"

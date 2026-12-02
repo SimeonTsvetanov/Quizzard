@@ -74,7 +74,7 @@ export function quizActions(app: App, quiz: Quiz): HTMLElement {
     if (app.signal.aborted || !box.isConnected) return;
     const music = musicRow(app, quiz);
     tools?.append(music.element);
-    const note = musicNote(app, quiz, music.pick);
+    const note = musicNote(app, quiz, music);
     if (note) noMusic.replaceWith(note); else noMusic.remove();
   }).catch(() => undefined);
   return box;

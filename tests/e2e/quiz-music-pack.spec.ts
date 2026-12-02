@@ -1,0 +1,157 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { putInLibrary, storedMediaSizes } from "./support/quiz-db.ts";
+import { control, root, stage, stored, toastWith, undoToast } from "./support/quiz-ux.ts";
+
+// Quizzard's own music (DECISIONS 2026-12-02): "Use Quizzard's music" fills every question without music from the
+// site's own `music/v1/` — only the songs the quiz needs, with progress — and adds nothing when the connection
+// fails half-way; Undo and "Remove the music" take the songs off; the editor shows each song's credit; the exported
+// file carries the songs; the stage plays one under a question. The plan and the download checks are unit tested
+// (miniapps/quiz/packages/core/test/music-pack.test.ts, miniapps/quiz/packages/miniapp/test/pack.test.ts).
+
+const MP3 = readFileSync(new URL("./fixtures/quiz-media/clip.mp3", import.meta.url));
+const open = (id: string, prompt: string, extra: object = {}): object => ({ id, kind: "text", prompt, answer: { type: "open", text: "Yes" }, ...extra });
+const defaults = (seconds: number): object => ({ seconds, points: { value: 1 }, questionKind: "text", answerType: "open" });
+
+/** Two rounds: History (three text questions, 30 s, and an audio one) and Thinking (two text questions, 90 s). */
+const QUIZ = {
+  format: "quizzard-quiz",
+  version: 1,
+  media: [{ id: "m-mp3", type: "audio", mime: "audio/mpeg", name: "clip.mp3", bytes: MP3.length, seconds: 2 }],
+  quiz: {
+    id: "pack-quiz", name: "Pack night", createdAt: "2026-12-02T10:00:00.000Z", updatedAt: "2026-12-02T10:00:00.000Z", language: "en", settings: { teams: 2 },
+    rounds: [
+      { id: "r1", kind: "standard", name: "History", defaults: defaults(30), questions: [open("q1", "One?"), open("q2", "Two?"), open("q3", "Three?"), { id: "q4", kind: "audio", prompt: "Which note?", media: { id: "m-mp3" }, answer: { type: "open", text: "A" } }] },
+      { id: "r2", kind: "standard", name: "Thinking", defaults: defaults(90), questions: [open("q5", "Five?"), open("q6", "Six?")] },
+    ],
+  },
+};
+
+interface StoredFile {
+  readonly media: readonly { readonly id: string; readonly type: string; readonly credit?: string; readonly seconds?: number }[];
+  readonly quiz: { readonly settings: { readonly music?: boolean }; readonly rounds: readonly { readonly questions: readonly { readonly id: string; readonly music?: { readonly id: string } }[] }[] };
+}
+
+/** The music of every question in play order (`null` = none). */
+async function music(page: Page): Promise<(string | null)[]> {
+  const [file] = (await stored(page)) as unknown as StoredFile[];
+  return (file?.quiz.rounds ?? []).flatMap((round) => round.questions.map((question) => question.music?.id ?? null));
+}
+
+/** Unfolds "Quiz file, printing and music" unless it is open (it stays open when the screen is drawn again). */
+async function unfold(page: Page): Promise<void> {
+  const more = root(page).locator("[data-quiz-more]");
+  if ((await more.getAttribute("open")) === null) await more.locator("summary").click();
+}
+
+async function openTools(page: Page): Promise<void> {
+  await page.goto("./#/quiz");
+  await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
+  await putInLibrary(page, [QUIZ], [{ quizId: "pack-quiz", id: "m-mp3", mime: "audio/mpeg", base64: MP3.toString("base64") }]);
+  await page.reload();
+  await root(page).locator(".quiz-card button").first().click();
+  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  await unfold(page);
+  await expect(root(page).locator("[data-music-pack-row]")).toContainText("Free music (CC0 and public domain)");
+}
+
+test("Quizzard's music: a connection lost half-way adds nothing and says so", async ({ page }) => {
+  await openTools(page);
+  let songs = 0;
+  await page.route("**/music/v1/*.m4a", async (route) => {
+    songs += 1;
+    if (songs > 1) await route.abort("internetdisconnected");
+    else await route.continue();
+  });
+  await root(page).locator("[data-music-pack]").click();
+  await expect(toastWith(page, "Quizzard's music needs the internet once. Connect and try again — nothing was added.")).toBeVisible();
+  expect(songs).toBe(2);
+  expect(await music(page)).toEqual([null, null, null, null, null, null]);
+  expect(await storedMediaSizes(page)).toHaveLength(1);
+});
+
+test("Quizzard's music fills every question without music with its own song, cut to the question's time, with Undo, credits, export, stage and Remove", async ({ page }, testInfo) => {
+  test.slow();
+  const errors: string[] = [];
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("pageerror", (error) => errors.push(error.message));
+  await openTools(page);
+  const asked: string[] = [];
+  // Each song waits a moment, so the progress line can be seen.
+  await page.route("**/music/v1/**", async (route) => {
+    asked.push(new URL(route.request().url()).pathname);
+    if (route.request().url().endsWith(".m4a")) await new Promise((resolve) => setTimeout(resolve, 150));
+    await route.continue();
+  });
+  await root(page).locator("[data-music-pack]").click();
+  await expect(root(page).locator("[data-music-pack-status]")).toContainText(/Downloading music \d of 5…/);
+  await expect(undoToast(page)).toBeVisible({ timeout: 20_000 });
+  await expect(toastWith(page, "5 questions got music, from 5 songs.")).toBeVisible();
+  // Only the manifest and the five songs the quiz needs were downloaded.
+  expect(asked.filter((path) => path.endsWith(".m4a"))).toHaveLength(5);
+  expect(asked.filter((path) => path.endsWith("manifest.json"))).toHaveLength(1);
+  // Saved a moment after the change.
+  await expect.poll(async () => (await music(page)).map((id) => id !== null)).toEqual([true, true, true, false, true, true]);
+  const given = await music(page);
+  expect(new Set(given.filter((id) => id !== null)).size).toBe(5);
+  const [file] = (await stored(page)) as unknown as StoredFile[];
+  const songs = (file?.media ?? []).filter((entry) => entry.type === "audio" && entry.id !== "m-mp3");
+  expect(songs.every((entry) => /· (CC0|Public domain) · Free Music Archive$/.test(entry.credit ?? ""))).toBe(true);
+  // A 30 s question keeps 30 s of its song (cut without a second encoding), a 90 s one the whole song.
+  const lengths = songs.map((entry) => Math.round(entry.seconds ?? 0));
+  expect(lengths.filter((seconds) => seconds === 30)).toHaveLength(3);
+  expect(lengths.filter((seconds) => seconds > 30)).toHaveLength(2);
+  expect(file?.quiz.settings.music).toBe(true);
+
+  // Undo takes the songs off again; the next press brings the same songs back.
+  await undoToast(page).click();
+  await expect.poll(() => music(page)).toEqual([null, null, null, null, null, null]);
+  await unfold(page);
+  await root(page).locator("[data-music-pack]").click();
+  await expect.poll(async () => (await music(page)).filter((id) => id !== null).length, { timeout: 20_000 }).toBe(5);
+
+  // The question's editor names the song's maker and licence.
+  await root(page).locator(".quiz-round-open").first().click().catch(() => undefined);
+  await root(page).locator("[data-question]").first().locator(".quiz-qcard-open, .quiz-qrow-open").click();
+  await expect(root(page).locator("[data-music-credit]")).toHaveText(/ · (CC0|Public domain) · Free Music Archive$/);
+  await root(page).locator("[data-done]").click();
+
+  // The exported file carries the songs.
+  if (!(await root(page).locator("[data-play-quiz]").isVisible())) await root(page).locator("[data-up]:visible").first().click();
+  const download = page.waitForEvent("download");
+  await root(page).locator("[data-export]").click();
+  const path = testInfo.outputPath("pack.html");
+  await (await download).saveAs(path);
+  const html = readFileSync(path, "utf8");
+  const ids = (await music(page)).filter((id): id is string => id !== null);
+  expect(ids.every((id) => html.includes(id))).toBe(true);
+  expect(html).toContain("Free Music Archive");
+
+  // The stage plays the first question's song with its timer.
+  await page.evaluate(() => {
+    const played: string[] = [];
+    Object.assign(window, { quizMusicPlayed: played });
+    const play = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "play")?.value as (this: HTMLMediaElement) => Promise<void>;
+    HTMLMediaElement.prototype.play = function patched(this: HTMLMediaElement): Promise<void> {
+      if (!this.isConnected) played.push(this.loop ? "loop" : "once");
+      return play.call(this);
+    };
+  });
+  await root(page).locator("[data-play-quiz]").click();
+  await expect(stage(page).locator('[data-view="title"]')).toBeVisible();
+  for (const screen of ["teams", "rules"]) {
+    await page.keyboard.press("Space");
+    await expect(stage(page).locator(`[data-view="${screen}"], [data-view="${screen}-view"]`)).toBeVisible();
+  }
+  await page.keyboard.press("Space");
+  await expect(stage(page).locator(".quiz-slide-prompt")).toHaveText("One?");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { quizMusicPlayed: string[] }).quizMusicPlayed)).toEqual(["loop"]);
+  await control(page, "exit").click();
+
+  // "Remove the music" takes the pack's songs off too.
+  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  await unfold(page);
+  await root(page).locator("[data-music-remove]").click();
+  await expect.poll(() => music(page)).toEqual([null, null, null, null, null, null]);
+  expect(errors).toEqual([]);
+});

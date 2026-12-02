@@ -1,6 +1,6 @@
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizzard on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 1 December 2026
+**Privacy** — Last updated: 2 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -86,6 +86,10 @@
   Each of them receives the usual data of a web request — your IP address, your browser's user agent
   and the titles, codes or file names asked for — and nothing else. The pictures are stored in your
   quiz with their author and licence, which the question's editor shows.
+- **Quizzard's music:** only when you press **Use Quizzard's music**, the app downloads the songs your
+  quiz needs from this same website (GitHub Pages, as for the app itself; no other service is
+  contacted). They are free music (CC0 or public domain) and are stored in your quiz like a song of
+  your own, with their title, artist and licence.
 - **Sharing to the installed app (Android):** when you share a text from another app to the installed
   {App}, the app's service worker takes it on your device, keeps it for a moment in the browser's
   Cache Storage and deletes it as soon as the Quiz creator shows it in an AI window. Nothing is sent

@@ -155,6 +155,35 @@ export function readUpstreamLicenseTexts(dir: string): ReadonlyMap<string, strin
   return new Map(readdirSync(dir).filter((f) => f.endsWith(".txt")).map((f) => [f.slice(0, -4), readFileSync(join(dir, f), "utf8").trim()] as const));
 }
 
+/** What the licences page needs of a song of Quizzard's own music (app/public/music/v1/manifest.json). */
+export interface PackSong {
+  readonly title: string;
+  readonly artist: string;
+  readonly sourcePage: string;
+  readonly licence: "CC0-1.0" | "PDM-1.0";
+}
+
+/**
+ * The music part of third-party-licenses.txt (DECISIONS 2026-12-02): CC0 and the Public Domain Mark ask for no
+ * credit, but every song is named with its maker, licence and page, as the question's editor names it.
+ * @param songs - the pack's songs, from its manifest
+ */
+export function musicPackTxt(songs: readonly PackSong[]): string {
+  const lines = songs.map((song) => `- ${song.title} · ${song.artist} · ${song.licence === "CC0-1.0" ? "CC0 1.0" : "Public Domain Mark 1.0"} · ${song.sourcePage}`);
+  return [
+    RULE,
+    "Quizzard's music (music/v1/) — CC0 1.0 and Public Domain Mark 1.0, from the Free Music Archive",
+    "https://creativecommons.org/publicdomain/zero/1.0/ · https://creativecommons.org/publicdomain/mark/1.0/",
+    RULE,
+    "",
+    "The songs below were cut to 90 seconds, faded in and out, made mono and equally loud. They are free of known",
+    "copyright restrictions as their makers marked them; no credit is required, it is given anyway.",
+    "",
+    ...lines,
+    "",
+  ].join("\n");
+}
+
 /** Returns the third-party-licenses.txt text: one block per package with its full licence and NOTICE. */
 export function thirdPartyLicensesTxt(appName: string, packages: readonly ShippedPackage[]): string {
   const blocks = packages.map((p) => [

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { PWA_INJECTED, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts, type ShippedPackage } from "./licenses.ts";
+import { PWA_INJECTED, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts, type ShippedPackage } from "./licenses.ts";
 
 /** Writes files (path → content) into a fresh temp dir and returns it. */
 function fixture(files: Record<string, string>): string {
@@ -82,6 +82,17 @@ describe("thirdPartyLicensesTxt", () => {
     expect(txt).toContain("Copyright (c) 2026 A");
     expect(txt).toContain("NOTICE (b)\n\nB notice");
     expect(txt).toContain("No licence file is included in this package — see https://c.example.");
+  });
+});
+
+describe("musicPackTxt", () => {
+  it("names every song of Quizzard's music with its maker, licence and page", () => {
+    const txt = musicPackTxt([
+      { title: "Calm Currents", artist: "HoliznaCC0", licence: "CC0-1.0", sourcePage: "https://freemusicarchive.org/music/holiznacc0/x/" },
+      { title: "Main Stem", artist: "U.S. Army Blues", licence: "PDM-1.0", sourcePage: "https://freemusicarchive.org/music/US_Army_Blues/y/" },
+    ]);
+    expect(txt).toContain("- Calm Currents · HoliznaCC0 · CC0 1.0 · https://freemusicarchive.org/music/holiznacc0/x/");
+    expect(txt).toContain("- Main Stem · U.S. Army Blues · Public Domain Mark 1.0 · https://freemusicarchive.org/music/US_Army_Blues/y/");
   });
 });
 
