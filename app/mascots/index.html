@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'none'; font-src 'self'; connect-src 'self'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- The app's CSP, tightened (DECISIONS 2026-12-01): no blob images, media or workers, no manifest, and connect-src
+         stays 'self' (appHtml widens it for the app's feedback only). tests/e2e/mascots.spec.ts pins it. -->
     <!-- Unlisted developer page (DECISIONS 2026-12-01): never indexed, in no sitemap, llms.txt, menu or manifest. -->
     <meta name="robots" content="noindex, nofollow" />
     <title>Mascots — %APP_NAME%</title>

@@ -2,14 +2,14 @@
 // entry, paint and palette), check it with the mascot validator and, when it has no errors, see it on the rig in any
 // animation and team colour. The drawing is read by the rig's own strict reader (art/markup.ts: createElementNS, no
 // HTML sink); paint and palette are set through CSSOM on that copy alone. Nothing is saved or sent.
-import { classRules, customProperties, type Finding, type MascotBase } from "@simeonts/quizzard-quiz-player/mascot-check";
+import { classRules, type Finding, type MascotBase } from "@simeonts/quizzard-quiz-player/mascot-check";
 import { MASCOT_SHEETS } from "@simeonts/quizzard-quiz-player/mascot-sheets";
 import { h } from "../../dom/h.ts";
 import { button, colourGroup, selectField, viewHead } from "./controls.ts";
 import type { LabView } from "./gallery.ts";
 import { animationNames, type AnimationName, type LabContext } from "./lab.ts";
 import { restart } from "./timeline.ts";
-import { checkTry, declarations, rootOf, type TryInput, type TryResult } from "./try-check.ts";
+import { checkTry, declarations, paletteTokens, rootOf, type TryInput, type TryResult } from "./try-check.ts";
 
 /** The fields of the form, by what they hold. */
 type Fields = Record<keyof TryInput, HTMLTextAreaElement>;
@@ -40,7 +40,7 @@ function findingList(result: TryResult): HTMLElement {
 function drawTried(context: LabContext, input: TryInput, result: TryResult, colour: number): { figure: HTMLElement; art: SVGSVGElement } {
   const art = context.lab.cloneArt(context.lab.readArt(result.svg ?? ""));
   for (const [property, value] of rootOf(result.entry)) art.style.setProperty(property, value);
-  for (const [property, values] of customProperties(input.palette)) art.style.setProperty(property, values.at(-1) ?? "");
+  for (const [property, value] of paletteTokens(input.palette)) art.style.setProperty(property, value);
   for (const [name, bodies] of classRules(input.paint)) {
     for (const part of art.querySelectorAll<SVGElement>(`.${CSS.escape(name)}`)) {
       for (const [property, value] of bodies.flatMap(declarations)) part.style.setProperty(property, value);
@@ -94,11 +94,15 @@ export function tryView(context: LabContext): LabView {
   const paint = area("New paint classes (CSS; optional)", 4, "paint");
   const palette = area("New palette tokens (CSS; optional)", 4, "palette");
   const fields: Fields = { svg: svg.field, entry: entry.field, paint: paint.field, palette: palette.field };
-  const output = h("div", { class: "quiz-lab-output", role: "status", "data-lab-output": "" });
+  // Only the verdict is a live region: the preview's controls stay outside it, so a check is announced once.
+  const status = h("div", { role: "status" });
+  const preview = h("div", {});
+  const output = h("div", { class: "quiz-lab-output", "data-lab-output": "" }, status, preview);
   const check = (): void => {
     const input: TryInput = { svg: fields.svg.value, entry: fields.entry.value, paint: fields.paint.value, palette: fields.palette.value };
     const result = checkTry(input, baseOf(context));
-    output.replaceChildren(findingList(result), ...(result.svg === null ? [] : [rigPreview(context, input, result)]));
+    status.replaceChildren(findingList(result));
+    preview.replaceChildren(...(result.svg === null ? [] : [rigPreview(context, input, result)]));
   };
   const element = h("section", { class: "quiz-lab-view", "data-lab-view": "try" },
     viewHead("Try a new mascot", "Paste a mascot in the format of MASCOT-FORMAT.md: the same check as pnpm mascot:check runs, and a drawing without errors is shown on the rig. Nothing is saved or sent."),

@@ -197,8 +197,16 @@
   font-size: 1em;
   scrollbar-width: none;
 
+  /* Upright: one column, and the stage's free height for bigger buttons (about 35 real px; the list scrolls if not). */
   [data-shape="tall"] & {
+    --qp-tie-hit: max(48px, calc(var(--qp-touch, 0px) * 0.8));
+
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* A low stage: a "−" that cannot take a point yet keeps its place but is not drawn (twelve faint buttons). */
+  [data-compact] & .qp-round-button:disabled {
+    visibility: hidden;
   }
 
   & > .qp-tie-card {

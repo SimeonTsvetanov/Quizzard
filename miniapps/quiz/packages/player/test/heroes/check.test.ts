@@ -82,6 +82,8 @@ const BROKEN: readonly (readonly [RuleId, string, MascotInput])[] = [
   ["class", "a class nobody defines", { ...STICHY, entry, svg: STICHY.svg.replace('<path class="s-f"', '<path class="s-fur"') }],
   ["token", "a token nobody defines", { ...STICHY, entry, paint: STICHY.paint.replace(".s-n{fill:var(--qh-bear-nose)}", ".s-n{fill:var(--qh-nose)}") }],
   ["token", "a literal colour in the paint", { ...STICHY, entry, paint: `${STICHY.paint}\n.s-q{fill:#fff}` }],
+  ["sheet", "a url() in the paint", { ...STICHY, entry, paint: STICHY.paint.replace(".s-n{fill:var(--qh-bear-nose)}", ".s-n{fill:var(--qh-bear-nose);mask:url(https://e.test/m.svg#m)}") }],
+  ["sheet", "a url() as a palette value", { ...STICHY, entry, palette: STICHY.palette.replace("--qh-bear-nose: #4a2a17", "--qh-bear-nose: url(https://e.test/p.svg#g)") }],
   ["clash", "another mascot's class", { ...STICHY, entry, paint: `${STICHY.paint}\n.c-ink{fill:var(--qh-bear)}` }],
   ["clash", "another mascot's token", { ...STICHY, entry, palette: STICHY.palette.replace("--qh-bear:", "--qh-ink: #000;\n    --qh-bear:") }],
   ["entry", "the wizard's name", { ...STICHY, entry: entryWith({ name: "quizzard" }) }],
@@ -130,6 +132,10 @@ describe("parseEntry", () => {
     expect(parseEntry('{"id":"a","family":"b","name":"C"}')).toEqual({ id: "a", family: "b", name: "C" });
     expect(parseEntry('// Teddy\nexport default { id: "a", family: "b", name: "C", parts: ["horn",], } satisfies Mascot;')).toEqual({ id: "a", family: "b", name: "C", parts: ["horn"] });
     expect(parseEntry('export const teddy: Mascot = { id: "a" } as const;')).toEqual({ id: "a" });
+  });
+
+  it("leaves the text inside strings as written (a colon or a brace in the words)", () => {
+    expect(parseEntry('{ id: "a", words: { en: "zaps {{b}}, then: boom", bg: "x, }" }, }')).toEqual({ id: "a", words: { en: "zaps {{b}}, then: boom", bg: "x, }" } });
   });
 
   it("throws on single quotes", () => {

@@ -280,8 +280,8 @@ for (const [width, height] of [[1000, 474], [1280, 720], [1920, 1080]] as const)
 /**
  * What cannot be read or used on a crowded screen, as lines: a team's name (score entry, the tiebreak's rows, the tie
  * screen) drawn below the stage's least readable size (about 13 real px) or not whole ("…" or a clipped line); a host's button or field of a team's row smaller
- * than 24 × 24 px (WCAG 2.2 AA) or with words below 13 real px; the tie screen's teams in lines of uneven length (one
- * left alone on a line of its own).
+ * than 24 × 24 px (WCAG 2.2 AA) or with words below 13 real px, as the Safe's bonus and the column heads' words; a list
+ * that hides rows without its cue; the tie screen's teams in lines of uneven length (one left alone on a line of its own).
  */
 const unreadable = (scope: Locator): Promise<string[]> => scope.evaluate((view) => {
   const out: string[] = [];
@@ -293,6 +293,15 @@ const unreadable = (scope: Locator): Promise<string[]> => scope.evaluate((view) 
     if (px(name) < 12.9) out.push(`${label}: name at ${String(px(name))} px`);
     const isClipped = getComputedStyle(name).overflow !== "visible" && name.scrollHeight > name.clientHeight + 2;
     if (name.scrollWidth > name.clientWidth + 1 || isClipped) out.push(`${label}: name not whole (${String(name.scrollWidth)} × ${String(name.scrollHeight)} in ${String(name.clientWidth)} × ${String(name.clientHeight)})`);
+  }
+  // The Safe's "5 + 10 bonus" and the column heads' words: at least the names' size (0.45.0 review).
+  for (const words of view.querySelectorAll<HTMLElement>(".qp-score-gives, .qp-score-head > span")) {
+    if (words.textContent.trim() !== "" && words.checkVisibility() && px(words) < 12.9) out.push(`${words.textContent.trim()}: words at ${String(px(words))} px`);
+  }
+  // A list that hides rows below its end says so (views/more-cue.ts): its last row fades out.
+  for (const list of view.querySelectorAll<HTMLElement>(".qp-score-rows, .qp-shoot-rows, .qp-tie-cards")) {
+    const hasMore = list.scrollTop + list.clientHeight < list.scrollHeight - 2;
+    if (hasMore !== list.hasAttribute("data-more")) out.push(`.${list.className}: ${hasMore ? "more rows below, no cue" : "a cue, nothing below"}`);
   }
   for (const control of view.querySelectorAll<HTMLElement>(":is([data-score-row], .qp-shoot-row, .qp-tie-card) :is(button, input)")) {
     if (!control.checkVisibility()) continue;

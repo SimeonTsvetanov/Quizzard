@@ -81,11 +81,15 @@ const screenshots = [
   ...shot("wide.png", "1280x800", "wide", `${app.name} on a computer`),
 ];
 
-/** Fills %APP_*% placeholders, the head tags and the JSON-LD block in index.html from app.config.ts (seo-geo §2–§5). */
-export function appHtml(): Plugin {
+/**
+ * Fills %APP_*% placeholders, the head tags and the JSON-LD block in index.html from app.config.ts (seo-geo §2–§5).
+ * @param page - "app" widens connect-src with the feedback webhook and app.csp.connect; "mascots" (the unlisted
+ *   playground, which sends nothing) keeps connect-src 'self'
+ */
+export function appHtml(page: "app" | "mascots" = "app"): Plugin {
   const verification = siteVerificationTag(app);
   const origin = (u: string | null | undefined): string => (u ? new URL(u).origin : "");
-  const connect = ["'self'", origin(app.feedback.webhook), ...(app.csp?.connect ?? [])].filter(Boolean).join(" ");
+  const connect = page === "mascots" ? "'self'" : ["'self'", origin(app.feedback.webhook), ...(app.csp?.connect ?? [])].filter(Boolean).join(" ");
   // One English URL per app: no hreflang or ?lang= alternates (DECISIONS 2026-11-06); other UI
   // languages are client-side translations only.
   return {

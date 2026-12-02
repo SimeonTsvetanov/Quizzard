@@ -30,13 +30,15 @@ export function checkRoot(root: ArtNode): Finding[] {
  * Colours only through paint classes: no fill or stroke attribute, no literal colour in any attribute.
  * @param nodes - every element of the drawing, the root first
  * @param isImported - one of the seven drawings imported before the format: their colour attributes are warnings
+ *   (a `url()` or an escape is an error for every drawing)
  */
 export function checkColours(nodes: readonly ArtNode[], isImported: boolean): Finding[] {
   const report = isImported ? warning : error;
   const found: Finding[] = [];
   for (const node of nodes) {
     for (const [name, value] of Object.entries(node.attributes)) {
-      if (name === "fill" || name === "stroke") found.push(report("colour", `<${node.tag}${classText(node)}> has ${name}="${value}": drop the attribute and give the element a paint class (a new colour = a class in paint.css + its token in palette.css)`));
+      if (/url\(|\\/i.test(value)) found.push(error("colour", `<${node.tag}${classText(node)}> has ${name}="${value}": no url() or escape in the art, ever`));
+      else if (name === "fill" || name === "stroke") found.push(report("colour", `<${node.tag}${classText(node)}> has ${name}="${value}": drop the attribute and give the element a paint class (a new colour = a class in paint.css + its token in palette.css)`));
       else if (LITERAL_COLOUR.test(value)) found.push(report("colour", `<${node.tag}${classText(node)}> has a literal colour in ${name}="${value}": colours are paint classes`));
     }
   }

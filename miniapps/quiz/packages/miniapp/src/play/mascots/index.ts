@@ -1,6 +1,6 @@
 // The /mascots playground (brief M-01, DECISIONS 2026-12-01): an unlisted developer page with every mascot in every
 // animation and scene, the mascot sheet and "Try a new mascot". Its own entry (app/mascots/index.html →
-// app/src/mascots/main.ts) mounts it; the heroes come from the app's own lazy heroes chunk. Each view is drawn when
+// app/src/mascots/main.ts) mounts it; the page bundles the heroes itself (play/heroes.ts, imported statically). Each view is drawn when
 // it is chosen (`#gallery`, `#animations`, `#scenes`, `#sheet`, `#try`) and stopped when another one is.
 import "../../styles/tokens.css";
 import "../../styles/mascots.css";
@@ -30,6 +30,18 @@ function themeSwitch(): HTMLFieldSetElement {
   return chipGroup("Theme", choices, now, (value) => {
     if (value === "system") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", value);
+  });
+}
+
+/**
+ * The motion switch (WCAG 2.2.2): pauses every animation of the views; reduced motion shows the end poses anyway.
+ * @param root - the views' outlet (inside the page's scope, where the quiz's scoped styles reach)
+ */
+function motionSwitch(root: HTMLElement): HTMLFieldSetElement {
+  const choices = [{ value: "on", label: "Moving" }, { value: "paused", label: "Paused" }];
+  return chipGroup("Motion", choices, "on", (value) => {
+    if (value === "paused") root.setAttribute("data-lab-motion", "paused");
+    else root.removeAttribute("data-lab-motion");
   });
 }
 
@@ -72,7 +84,7 @@ export function mountMascots(root: HTMLElement): void {
   const head = h("header", { class: "quiz-lab-head" },
     h("div", {}, h("h1", { class: "quiz-lab-h1" }, "Mascots"),
       h("p", { class: "quiz-lab-lead" }, `Every Quizzard hero (${String(context.mascots.length)}) in every animation and scene, from the mascot registry. An unlisted page for developers: nothing here is saved or sent.`)),
-    themeSwitch());
+    h("div", { class: "quiz-lab-switches" }, themeSwitch(), motionSwitch(outlet)));
   root.replaceChildren(head, nav, outlet);
   window.addEventListener("hashchange", () => { show(true); });
   show(false);

@@ -86,6 +86,9 @@ else to add:
 - `#try` paste a mascot in the [format](MASCOT-FORMAT.md) (drawing, entry, paint, palette): the validator's findings,
   and the drawing on the rig when it has no errors. Nothing is saved or sent.
 
+The header's **Motion** switch pauses every animation of the views; **Theme** follows the system or picks light/dark.
+The page's CSP is the app's, tightened (no blob images, media or workers; `connect-src 'self'`).
+
 Code: `miniapps/quiz/packages/miniapp/src/play/mascots/` (styles `src/styles/mascots.css`), the page
 `app/mascots/index.html` + `app/src/mascots/main.ts`, built apart by `app/vite.mascots.config.ts` with its own size
 budget (`scripts/size-check.ts`); e2e `tests/e2e/mascots.spec.ts`.

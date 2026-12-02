@@ -4,6 +4,7 @@
 // host typed, up to its 40 characters; its `title` gives it whole). Its hero's head inside the name keeps its size (`--qp-name-fit`,
 // styles/heads.css). Called after a view's or a break's own fit (ui/screen-slot.ts, ui/curtain.ts), so a name
 // never makes anything taller; a field in the teams list is fitted again when its name changes.
+import { markMore } from "./more-cue.ts";
 
 /** Every place where a team's name stands on one line and ends in "…" (or a field cut at its end) when too long. */
 const ONE_LINE_NAMES = [
@@ -83,4 +84,5 @@ export function fitName(name: HTMLElement): void {
  */
 export function fitNames(root: ParentNode): void {
   for (const name of root.querySelectorAll<HTMLElement>(ONE_LINE_NAMES)) fitName(name);
+  markMore(root);
 }

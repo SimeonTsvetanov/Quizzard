@@ -4,7 +4,9 @@
 // well-formed SVG document, never put in the page). Only a drawing without errors is drawn, and then from its text by
 // the rig's own strict reader. Nothing is saved or sent. The subset reader runs first because a browser's error
 // document for broken XML carries an inline style, which the page's CSP refuses (and reports).
-import { checkMascot, hasErrors, parseEntry, type Finding, type MascotBase, type MascotReport } from "@simeonts/quizzard-quiz-player/mascot-check";
+import {
+  HEX_COLOUR, ROOT_PROPERTIES, TOKEN_NAME, checkMascot, customProperties, hasErrors, paintDeclarations, parseEntry, type Finding, type MascotBase, type MascotReport,
+} from "@simeonts/quizzard-quiz-player/mascot-check";
 
 /** What the person pasted. */
 export interface TryInput {
@@ -70,25 +72,31 @@ export function checkTry(input: TryInput, base: MascotBase): TryResult {
 }
 
 /**
- * Reads a checked entry's root properties (`--fx-ox` …), to set on the drawn art.
+ * Reads a checked entry's root properties (`--fx-ox` …), to set on the drawn art: only the per-mascot lengths.
  * @param entry - the entry as read
  */
 export function rootOf(entry: unknown): [string, string][] {
   const root: unknown = typeof entry === "object" && entry !== null ? Reflect.get(entry, "root") : undefined;
   if (typeof root !== "object" || root === null) return [];
-  return Object.entries(root).filter((pair): pair is [string, string] => pair[0].startsWith("--") && typeof pair[1] === "string");
+  return Object.entries(root).filter((pair): pair is [string, string] => ROOT_PROPERTIES.has(pair[0]) && typeof pair[1] === "string" && /^-?\d+(?:\.\d+)?px$/.test(pair[1]));
 }
 
 /**
- * Reads paint declarations ("fill:var(--qh-x);stroke-width:3") into pairs.
+ * Reads paint declarations ("fill:var(--qh-x);stroke-width:3") into pairs: only the validator's paint format
+ * (its properties, each with a token, numbers or none) — nothing that loads or runs.
  * @param body - one rule's declarations
  */
 export function declarations(body: string): [string, string][] {
-  return body.split(";").flatMap((part) => {
-    const at = part.indexOf(":");
-    const property = part.slice(0, at).trim();
-    const value = part.slice(at + 1).trim();
-    // Plain properties and values only: no url(), nothing that loads or runs.
-    return at > 0 && /^[a-z-]+$/.test(property) && value !== "" && !/url\(|expression|[<>{}]/i.test(value) ? [[property, value] as [string, string]] : [];
+  return paintDeclarations(body).accepted;
+}
+
+/**
+ * Reads the palette's tokens to set: `--qh-…` names with one hex colour each, the last value of each.
+ * @param palette - the pasted palette
+ */
+export function paletteTokens(palette: string): [string, string][] {
+  return [...customProperties(palette)].flatMap(([name, values]) => {
+    const value = values.at(-1) ?? "";
+    return TOKEN_NAME.test(name) && HEX_COLOUR.test(value) ? [[name, value] as [string, string]] : [];
   });
 }

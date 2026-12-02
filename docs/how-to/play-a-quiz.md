@@ -64,7 +64,7 @@ To start a break from the score screen, select **5 min**, **10 min** or **15 min
   <img src="../images/play-a-quiz/pyramid-light.png" alt="The Golden pyramid's screen: the pyramid of gold blocks beside four questions, each with how many answers to write, and one timer." width="640">
 </picture>
 
-- **Safe:** a vault door. After **Answers**, one press of **Next** dials the whole code: each digit's slide turns the dial, clicks the digit into its window and gives way to the next by itself, and after the fifth the door opens. The digits found so far stay beside the vault, and the timer button pauses the sequence. With **Show the answers one by one** off, one slide shows the whole code. At score entry you enter each team's right digits (0 to 5); all five add the bonus, shown as "5 + 3 bonus".
+- **Safe:** a vault door. After **Answers**, one press of **Next** dials the whole code: each digit's slide turns the dial, clicks the digit into its window and gives way to the next by itself, and after the fifth the door opens. The digits found so far stay beside the vault, and the timer button pauses the sequence. With **Show the answers one by one** off, one slide shows the whole code. At score entry you enter each team's right digits (0 to 5); all five add the bonus, shown as "5 + 3 bonus" under the team's total (on a small or crowded screen, where it would be too small to read, only the points guide names the bonus).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/safe-dark.png">

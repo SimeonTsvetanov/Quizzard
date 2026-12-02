@@ -350,7 +350,7 @@
   position: relative;
   min-height: 1.3em;
   color: var(--qp-dim);
-  font-size: 24px;
+  font-size: max(24px, var(--qp-read, 0px));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -372,9 +372,9 @@
     color: var(--qp-ink);
   }
 
-  /* Two columns of teams: narrower rows, smaller words. */
+  /* Two columns of teams: narrower rows, smaller words (never below the stage's least readable size). */
   [data-split] & {
-    font-size: 20px;
+    font-size: max(20px, var(--qp-read, 0px));
   }
 }
 
@@ -666,4 +666,29 @@
   & > .qp-score-table[data-split] {
     width: 100%;
   }
+}
+
+/* Many teams upright (nine or more): the guide is the wide stage's one line of points, so the list keeps the height. */
+[data-one-part][data-shape="tall"] .qp-score-body:has(.qp-score-row:nth-child(9)) > .qp-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding: 14px 20px;
+
+  & :is(.qp-guide-title, .qp-guide-label) {
+    display: none;
+  }
+
+  & .qp-guide-lines {
+    display: contents;
+  }
+
+  & .qp-guide-max {
+    padding-top: 0;
+  }
+}
+
+/* || A list with more rows below it (views/more-cue.ts): its last visible row fades out. */
+:is(.qp-score-rows, .qp-shoot-rows, .qp-tie-cards)[data-more] {
+  mask-image: linear-gradient(to bottom, var(--qp-ink) calc(100% - 1.4em), transparent);
 }

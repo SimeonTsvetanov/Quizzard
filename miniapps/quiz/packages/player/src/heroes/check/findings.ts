@@ -15,6 +15,7 @@ export const RULES = {
   size: "the drawing stays within the size of the eight",
   class: "every paint class the art uses is defined",
   token: "every token the paint reads is defined; new paint and palette hold no stray literal or unused token",
+  sheet: "new paint is plain .class{…} rules of paint properties reading tokens or numbers; new palette is :root{--qh-…: #hex}",
   clash: "new classes and tokens do not redefine another mascot's",
   entry: "the registry entry: id, family, name and options",
   words: "a new family brings its magic words in English and Bulgarian",

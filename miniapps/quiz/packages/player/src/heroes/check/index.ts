@@ -10,7 +10,8 @@ import { checkAdditions, checkPaint, checkSheets, type PaintAdditions, type Pain
 import { descendants, parseArt, type ArtNode } from "./tree.ts";
 
 export { RULES, hasErrors, type Finding, type RuleId, type Severity } from "./findings.ts";
-export { classRules, customProperties } from "./css.ts";
+export { HEX_COLOUR, TOKEN_NAME, classRules, customProperties, paintDeclarations } from "./css.ts";
+export { ROOT_PROPERTIES } from "./rig.ts";
 export { parseEntry, type FamilyWords, type MascotEntry } from "./rules-entry.ts";
 export type { PaintAdditions, PaintSheets } from "./rules-paint.ts";
 
@@ -59,7 +60,8 @@ function entryOf(input: MascotInput, base: MascotBase): unknown {
 /** The drawing's own rules. */
 function checkArt(root: ArtNode, input: MascotInput, entry: MascotEntry | null, base: MascotBase): Finding[] {
   const nodes = [root, ...descendants(root)];
-  const isImported = entry !== null && IMPORTED_BEFORE_FORMAT.has(entry.id) && base.mascots.some((mascot) => mascot.id === entry.id);
+  // Only the registered file itself: a pasted drawing (or one with an entry of its own) never borrows the exception.
+  const isImported = entry !== null && input.entry === undefined && input.file === `${entry.id}.svg` && IMPORTED_BEFORE_FORMAT.has(entry.id);
   const parts: readonly OptionalPart[] | null = entry === null ? null : (entry.parts ?? []);
   return [
     ...checkRoot(root), ...checkColours(nodes, isImported), ...checkStyles(nodes), ...checkParts(root), ...checkPlaces(root), ...checkSparks(root),

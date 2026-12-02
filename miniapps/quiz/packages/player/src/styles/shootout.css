@@ -52,6 +52,11 @@
   &[data-crowded] {
     --qp-shoot-hit: max(48px, calc(var(--qp-touch, 0px) * 0.55));
 
+    /* Upright, the rows scroll anyway: the field and "No answer" get about 35 real px (0.45.0 review). */
+    [data-shape="tall"] & {
+      --qp-shoot-hit: max(48px, calc(var(--qp-touch, 0px) * 0.8));
+    }
+
     /* How a number was read stands before its field, not under it: a row of one line (M-01c). */
     & .qp-shoot-type {
       grid-auto-flow: column;

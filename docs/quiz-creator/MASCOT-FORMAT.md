@@ -83,8 +83,13 @@ Whole numbers or `.5` for coordinates keep it small: every mascot is shipped in 
 - A filled shape has a **paint class** that sets `fill` (and `.ns` for no outline: `class="s-f ns"`). A seam or a
   coloured line has a class that sets `stroke` (and may set `stroke-width`, `stroke-dasharray`, `opacity`).
 - **Reuse** any class of `paint.css` (`.ns`, `.l-w` = white line, `.c-ink` = ink …). A new colour is a new class with
-  the mascot's own prefix (Stichy `s-`; taken: `c- b- a- d- u- l-`), reading a new token `--qh-<family>-…` with
-  `var()`. Never a literal colour in the paint, never a class or token that another mascot already defines.
+  the mascot's own prefix (Stichy `s-`; taken: `c- b- a- d- u- l-`), reading a new token `--qh-…` (best
+  `--qh-<family>-…`) with `var()`. Never a literal colour in the paint, never a class or token that another mascot
+  already defines.
+- **The paint format, exactly:** plain rules `.class{…}`, one class per rule; only `fill`, `stroke`, `stroke-width`,
+  `stroke-dasharray`, `stroke-linecap`, `stroke-linejoin`, `opacity`, `fill-opacity`, `stroke-opacity`; each value is one
+  `var(--qh-…)`, `var(--c-hat)`, `var(--c-hatd)`, numbers or `none`. No `@`-rules, escapes (`\`), `url()`,
+  `image-set()` or named colours. The palette: `:root { --qh-<name>: #rrggbb; … }` and nothing else.
 - The **team colour** is `var(--c-hat)` (and the darker `var(--c-hatd)`): put it on what should show the team (a
   hat, a bow tie, a patch). The figure sets both per team; one of the 12 team colours.
 - Tokens hold one hex value each, in `:root` of `palette.css`. The heroes do not follow the light or dark theme: a
@@ -131,7 +136,7 @@ arguments. Every finding names its rule and says what to fix:
 |---|---|
 | `markup` | The SVG subset: elements, attributes, one `<svg>` root, no text, comments or entities. |
 | `root` | `<svg class="ch" viewBox="0 0 200 240">`. |
-| `colour` | No `fill`/`stroke` attribute and no literal colour in the art. |
+| `colour` | No `fill`/`stroke` attribute and no literal colour in the art; never a `url()` or an escape in any attribute. |
 | `style` | Inline styles hold only `transform-origin` and a spark's `--sx`/`--sy`/`--ss`. |
 | `part` | Every rig part, the right number of times; no unknown `ch-*` class. |
 | `place` | Every part inside the part that moves it (§2 skeleton). |
@@ -142,12 +147,14 @@ arguments. Every finding names its rule and says what to fix:
 | `size` | ≤ 9,000 characters and ≤ 160 elements. |
 | `class` | Every paint class the art uses is defined. |
 | `token` | Every token the paint reads is defined; new paint has no literal colour; new tokens are `--qh-…` and used. |
+| `sheet` | New paint and palette are exactly the format of §3: `.class{…}` rules of paint properties with tokens or numbers; `:root{--qh-…: #hex}`. |
 | `clash` | New classes and tokens redefine nothing of another mascot; the repo defines each once. |
 | `entry` | id, family, name and options (§4); the file is `<id>.svg`; `shot`/`cup` selectors find their part. |
 | `words` | A new family brings its words in English and Bulgarian (§5). |
 
 The seven mascots drawn before the format (wizard, the bananas, alien, duck, unicorn) still carry literal
-`fill`/`stroke` attributes from their prototypes: for them `colour` is a warning, not an error. Every mascot since
+`fill`/`stroke` attributes from their prototypes: for them `colour` is a warning, not an error — only when the
+registered file itself is checked (`<id>.svg`, no entry given); a pasted or new drawing never borrows that exception. Every mascot since
 Stichy follows the format in full. Without `--entry`, a drawing whose file name is a registered id is checked with
 that mascot's entry; any other drawing skips the entry rules with a warning.
 

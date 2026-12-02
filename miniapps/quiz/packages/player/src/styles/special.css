@@ -233,7 +233,9 @@
   text-align: end;
   white-space: nowrap;
 
-  &:empty {
+  /* Too small to read here (views/score.ts `hideSmallGives`): the points guide says what the bonus is. */
+  &:empty,
+  [data-gives-small] & {
     display: none;
   }
 }

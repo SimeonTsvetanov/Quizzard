@@ -36,8 +36,12 @@ function statusText(context: LabContext, pick: Pick, length: number): string {
 
 /** The scrub bar: freezes the art at the chosen moment. */
 function scrubBar(onScrub: (ms: number) => void): HTMLInputElement {
-  const range = h("input", { type: "range", min: "0", max: "1000", step: "10", value: "0", class: "quiz-lab-range", "data-lab-scrub": "" });
-  range.addEventListener("input", () => { onScrub(Number(range.value)); });
+  // 50 ms steps: an arrow key moves a visible amount; the value is read out in ms.
+  const range = h("input", { type: "range", min: "0", max: "1000", step: "50", value: "0", class: "quiz-lab-range", "aria-valuetext": "0 ms", "data-lab-scrub": "" });
+  range.addEventListener("input", () => {
+    range.setAttribute("aria-valuetext", `${range.value} ms`);
+    onScrub(Number(range.value));
+  });
   return range;
 }
 
@@ -67,6 +71,7 @@ export function animationsView(context: LabContext): LabView {
       const length = lengthOf(current.art);
       scrub.max = String(Math.max(100, length));
       scrub.value = "0";
+      scrub.setAttribute("aria-valuetext", "0 ms");
       scrubLabel.textContent = "Frame: 0 ms";
       status.textContent = statusText(context, pick, length);
       // A one-shot goes back to idle once its motion is over, as on the stage; a hold keeps its end pose.

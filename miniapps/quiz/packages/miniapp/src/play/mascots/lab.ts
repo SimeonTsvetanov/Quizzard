@@ -1,10 +1,10 @@
-// What every view of the /mascots playground gets: the heroes (the app's own lazy heroes chunk, play/heroes.ts —
-// the same module Play loads, so the build keeps one chunk) and the registry. Nothing is hard-coded per hero: every
+// What every view of the /mascots playground gets: the heroes (play/heroes.ts, which the page's own build bundles —
+// statically, nothing is shared with the app or loaded lazily) and the registry. Nothing is hard-coded per hero: every
 // list on the page comes from MASCOTS and the rig's ANIMATIONS.
 import { MASCOTS, type HeroId, type Mascot } from "@simeonts/quizzard-quiz-player/lab";
 import * as HeroesModule from "../heroes.ts";
 
-/** The heroes' chunk: their API and the lab's extra parts (rig, art, colours, words). */
+/** The heroes' module: their API and the lab's extra parts (rig, art, colours, words). */
 export type HeroesChunk = typeof HeroesModule;
 
 /** The name of a rig animation. */
@@ -17,7 +17,7 @@ export interface LabContext {
   readonly mascots: readonly (Mascot & { readonly id: HeroId })[];
 }
 
-/** Loads the heroes' chunk and gives the views their context. */
+/** Gives the views their context: the heroes and the registry. */
 export function loadLab(): LabContext {
   return { heroes: HeroesModule.heroes, lab: HeroesModule.lab, mascots: MASCOTS };
 }

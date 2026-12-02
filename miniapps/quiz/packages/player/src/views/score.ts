@@ -88,12 +88,29 @@ function scoreTable(context: ViewContext, isEditable: boolean): DrawnView {
 }
 
 /**
+ * A Safe's "5 + 10 bonus" under each total that would be drawn below the stage's least readable size (`--qp-read`,
+ * about 13 real px: a crowded or small stage) is not drawn; the points guide beside the table says what the bonus is
+ * (0.45.0 review, DECISIONS 2026-12-01).
+ * @param table - the score table, in the page
+ */
+function hideSmallGives(table: HTMLElement): void {
+  table.removeAttribute("data-gives-small");
+  const gives = table.querySelector(".qp-score-gives");
+  if (gives === null) return;
+  const style = getComputedStyle(gives);
+  // `--qp-read` is 0.3 of `--qp-touch` (styles/stage.css); the host panel has neither and keeps its words.
+  const read = parseFloat(style.getPropertyValue("--qp-touch")) * 0.3;
+  table.toggleAttribute("data-gives-small", parseFloat(style.fontSize) < read);
+}
+
+/**
  * On an upright stage a name that cannot be read whole beside its controls (a 40-character name on a phone, M-01c)
  * gives every row a line of its own for the name, over the stepper and the total, where it may take two lines
  * (`data-stacked`, styles/scores.css). A wide stage keeps a line a row (TB-11: "…", the name whole in its `title`).
  * @param table - the score table, in the page
  */
 function stackNames(table: HTMLElement): void {
+  hideSmallGives(table);
   table.removeAttribute("data-stacked");
   if (table.closest('[data-shape="tall"]') === null) return;
   const names = [...table.querySelectorAll<HTMLElement>(".qp-score-name")];

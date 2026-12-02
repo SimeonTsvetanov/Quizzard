@@ -11,6 +11,7 @@ import { watchCsp } from "./support/csp.ts";
 test.use({ serviceWorkers: "block" });
 
 const PAGE = "./mascots/";
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'none'; font-src 'self'; connect-src 'self'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
 const VIEWS = ["gallery", "animations", "scenes", "sheet", "try"] as const;
 
 /** Opens a view of the playground and waits until it is drawn. */
@@ -32,6 +33,8 @@ test("opens unlisted: noindex, every registered mascot in the gallery, no consol
   const errors = watchErrors(page);
   await open(page, "gallery");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
+  // The app's CSP, tightened: nothing is sent (connect-src 'self'), no blob images, media or workers.
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", CSP);
   await expect(page.getByRole("heading", { level: 1, name: "Mascots" })).toBeVisible();
   const cards = page.locator("[data-lab-gallery] [data-mascot]");
   await expect(cards).toHaveCount(MASCOTS.length);
@@ -87,6 +90,15 @@ test("reduced motion: the player shows the end pose and says so", async ({ page 
   await expect(page.locator("[data-lab-player] .ch")).toHaveAttribute("data-anim", "win");
 });
 
+test("the motion switch pauses every animation of the page", async ({ page }) => {
+  await open(page, "gallery");
+  const figure = page.locator("[data-lab-gallery] .ch").first();
+  await page.getByText("Paused", { exact: true }).click();
+  await expect(figure).toHaveCSS("animation-play-state", /^paused/);
+  await page.getByText("Moving", { exact: true }).click();
+  await expect(figure.locator("*").first()).not.toHaveCSS("animation-play-state", /^paused/);
+});
+
 test("plays the real scenes on a fake game of 2–12 teams, each again on Play again", async ({ page }) => {
   await open(page, "scenes");
   const stage = page.locator("[data-lab-stage] .qp-stage");
@@ -127,6 +139,19 @@ test("try a new mascot: the validator's findings, and the rig only for a drawing
   await page.getByLabel("The drawing (SVG)").fill("<svg class=\"ch\" viewBox=\"0 0 200 240\"><g></svg>");
   await page.getByRole("button", { name: "Check and show" }).click();
   await expect(output).toContainText("closes nothing open");
+  await expect(output.locator("[data-lab-tried]")).toHaveCount(0);
+  // Stichy with a pasted entry of an imported drawing's id and a palette token that loads: refused, never drawn.
+  await page.getByRole("button", { name: "Load the example (Stichy)" }).click();
+  const art = await page.getByLabel("The drawing (SVG)").inputValue();
+  await page.getByLabel("The drawing (SVG)").fill(art.replace('class="s-f"', 'class="s-f" fill="url(https://e.test/p.svg#g)"'));
+  await page.locator("summary", { hasText: "Entry, paint and palette" }).click();
+  await page.getByLabel(/Registry entry/).fill('{ "id": "duck", "family": "bear", "name": "Teddy" }');
+  await page.getByLabel(/New paint classes/).fill(".s-q{fill:var(--qh-q)}");
+  await page.getByLabel(/New palette tokens/).fill(":root{--qh-q: url(https://e.test/p.svg#g)}");
+  await page.getByRole("button", { name: "Check and show" }).click();
+  await expect(output.locator('[data-lab-verdict="errors"]')).toBeVisible();
+  await expect(output.locator('[data-severity="error"]', { hasText: "[colour]" }).first()).toBeVisible();
+  await expect(output.locator('[data-severity="error"]', { hasText: "[sheet]" }).first()).toBeVisible();
   await expect(output.locator("[data-lab-tried]")).toHaveCount(0);
   await page.getByRole("button", { name: "Load the example (Stichy)" }).click();
   await page.getByRole("button", { name: "Check and show" }).click();

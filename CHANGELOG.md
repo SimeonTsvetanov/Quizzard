@@ -16,6 +16,11 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 - **The tiebreak with many teams** on a phone or a small laptop window: team names, **No answer** and how a number was read stay readable. When the rows do not fit, the list scrolls instead of shrinking.
 - **A tie for first place with seven teams or more** shows one row per team, with its points, **−**, **+** and **Winner**, in two columns (one on a phone held upright). The buttons and names no longer shrink until they are hard to tap or read, and no team stands alone on a second line.
 
+- **Points entry with many teams:** when the list of teams is longer than the screen, its last row fades out, so you can see there is more to scroll. On a phone held upright with nine teams or more, the points guide takes one line, so more teams show.
+- **This round** and **Total** over the points are never smaller than the team names. Where a **Safe** round's "5 + 10 bonus" would be too small to read, it is left out; the points guide says what the bonus is.
+- **The tiebreak and a tie for first place on a phone held upright:** the answer field, **No answer**, **−**, **+** and **Winner** are larger. On a phone on its side, a **−** that cannot take a point yet is not drawn.
+- **For developers:** the mascot check accepts only the format's paint and palette (no `url()`, escapes, at-rules or named colours), never lets a pasted drawing borrow the older heroes' exception, and the mascots page has a **Motion** switch to pause its animations.
+
 ## [0.44.0] - 2026-12-01
 ### Changed
 - **Heroes are optional and off by default.** A new game starts with **Team 1** to **Team 4** and no heroes. Switch on **Heroes** at the top of **Teams** to give every team a hero: a name you never typed becomes the hero's name, and a name you typed stays (unless it reads like **Team 2**). Switched off before the game starts, those names are **Team 1** … again, and switched on again the same heroes come back.

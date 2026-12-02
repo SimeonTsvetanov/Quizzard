@@ -27,13 +27,11 @@ creator) behind a `mount` contract; all of their code and data live in this repo
 ## Where things are
 ```
 packages/core   @simeonts/quizzard-core (private, pure logic + tests; contract/registry/route from T-04)
-app/            PWA shell (Vite, Level 1): src/ui (shell helpers), storage/ (prefs only), i18n/ (en, bg), styles/
-                mascots/ = the unlisted /mascots playground page (own build vite.mascots.config.ts; its parts are the quiz
-                creator's src/play/mascots/; docs/quiz-creator/MASCOTS.md)
-content/legal   Terms/Privacy/AI notice/… sources      design/   tokens.css (forge)
+app/            PWA shell (Vite, Level 1): src/ui, storage/ (prefs only), i18n/ (en, bg), styles/; mascots/ = the unlisted
+                /mascots page (docs/quiz-creator/MASCOTS.md: its build, parts, validator and format)
+content/legal   Terms/Privacy/AI notice/… sources      design/   tokens.css (forge)    brand/  logo, icons, palette research
 scripts/        generate.ts, seo.ts, accent.ts, licenses.ts, check-docs.ts, page-assets/
 tests/e2e       Playwright (base URL from basePath)    docs/     SPEC, PLAN, DECISIONS, ASSETS (dev)
-brand/          logo, icons, palette research (source for T-03/T-18)
 miniapps/teams  Teams (was TeamSync): packages/core + packages/miniapp are workspace packages; tests/e2e/miniapp runs as
                 Playwright projects `teams*`. Quizzard's own code since 2026-11-23 — edit it here
 miniapps/scores Scores (was GG Counter; React + Tailwind, isolated CSS): the same, projects `scores*` (per-project metadata)
@@ -52,12 +50,11 @@ miniapps/quiz   Quiz creator (written here, Level 1; docs/quiz-creator/SPEC.md +
   from those repos any more: no submodule, no Dependabot bump. A fix wanted in both places is made twice.
 - Their data is Quizzard's own: `quizzard-teams:v1:*`, `quizzard-scores:v1:*`, `quizzard-sheet:v1:*`. Never read or write the standalone
   sites' keys (`teamsync-random-team-generator:v1:*`, `gg-counter:v1:*`, `gg-counter/state`, `gg-counter-theme`).
-- Package names are unchanged (`@simeonts/teamsync-random-team-generator-miniapp`, `gg-counter-miniapp`, their cores).
-- Vitest runs their unit tests (`miniapps/*/packages/*/test`). ESLint, Prettier and `tsc` still skip `miniapps/teams`
+- Package names are unchanged (`@simeonts/teamsync-random-team-generator-miniapp`, `gg-counter-miniapp`, their cores). Vitest runs their unit tests (`miniapps/*/packages/*/test`). ESLint, Prettier and `tsc` still skip `miniapps/teams`
   and `miniapps/scores` (open: bring them under the shell's lint and typecheck; `miniapps/sheet` already is); `tsc` reads only a package's `miniapp.d.ts` and its light
   modules (`meta`, `help`, `host-api`, `vite-preset`). A mini-app's `core` is built to `dist/` first (`pnpm dev`, `pnpm build`).
 - a11y: `node …/a11y-check.mjs http://localhost:4173/Quizzard/ --screens "$(node scripts/a11y-screens.ts)"`
   (`"scope": "miniapp"` scenarios, opened from Home — a hash URL would not reload between them).
 
 ## Commands
-`pnpm i` · `pnpm dev` · `pnpm generate` · `pnpm verify` (generate+lint+typecheck+test+mascot:check+docs:check+build+size) · `pnpm mascot:check [<svg> --paint --palette --entry]` (docs/quiz-creator/MASCOT-FORMAT.md) · `pnpm e2e` (after `pnpm build`; `vite preview` at `http://localhost:4173/Quizzard/`) · `pnpm docs:images` CI: a push to `main` runs `verify`, then Deploy; five-browser e2e on pull requests and manual runs of `ci.yml`.
+`pnpm i` · `pnpm dev` · `pnpm generate` · `pnpm verify` (generate+lint+typecheck+test+mascot:check+docs:check+build+size) · `pnpm e2e` (after `pnpm build`; `vite preview` at `http://localhost:4173/Quizzard/`) · `pnpm docs:images` CI: a push to `main` runs `verify`, then Deploy; five-browser e2e on pull requests and manual runs of `ci.yml`.

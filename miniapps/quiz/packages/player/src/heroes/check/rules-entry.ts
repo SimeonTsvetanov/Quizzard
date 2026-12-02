@@ -33,10 +33,13 @@ export function parseEntry(text: string): unknown {
     .filter((line) => !/^\s*\/\//.test(line))
     .join("\n")
     .replace(/^\s*export\s+(?:default|const\s+[\w$]+\s*(?::[^=]+)?=)\s*/, "")
-    .replace(/\s*(?:as\s+const|satisfies\s+[\w$[\]]+)?\s*[;,]?\s*$/, "")
-    .replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":')
-    .replace(/,(\s*[}\]])/g, "$1");
-  return JSON.parse(body);
+    .replace(/\s*(?:as\s+const|satisfies\s+[\w$[\]]+)?\s*[;,]?\s*$/, "");
+  // Keys are quoted and trailing commas dropped outside the string literals only (their text stays as written).
+  const json = body
+    .split(/("(?:[^"\\\n]|\\.)*")/)
+    .map((piece, index) => (index % 2 === 1 ? piece : piece.replace(/([{,]\s*)([A-Za-z_$][\w$]*)\s*:/g, '$1"$2":').replace(/,(\s*[}\]])/g, "$1")))
+    .join("");
+  return JSON.parse(json);
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);

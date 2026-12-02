@@ -2,7 +2,8 @@
 // after the app's (and with `--mode e2e` after the e2e build), into `<outDir>/mascots/`. Its own module graph, so it
 // shares no chunk with the app: Home's first load, the quiz's chunks and the heroes' lazy chunk stay exactly as
 // they are, and the page has its own size budget (scripts/size-check.ts). The app's service worker never precaches it
-// (vite.config.ts globIgnores, and it is written after the worker). Same CSP, tokens and quiz CSS scoping as the app.
+// (vite.config.ts globIgnores, and it is written after the worker). The app's CSP tightened (no blob, media, workers or
+// manifest; connect-src 'self'), the same tokens and quiz CSS scoping.
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { app } from "../app.config.ts";
@@ -27,5 +28,5 @@ export default defineConfig(({ mode }) => ({
     assetsInlineLimit: (file: string) => (/\.woff2?$/.test(file) ? false : undefined),
   },
   resolve: { alias: quiz.alias },
-  plugins: [...quiz.plugins, appHtml()],
+  plugins: [...quiz.plugins, appHtml("mascots")],
 }));
