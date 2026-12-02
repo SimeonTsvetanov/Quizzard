@@ -16,6 +16,6 @@
     "./vite-preset": "./vite-preset.ts"
   },
   "dependencies": {
-    "lucide": "^1.70.0"
+    "lucide": "^1.84.0"
   }
 }
