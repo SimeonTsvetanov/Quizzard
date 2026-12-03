@@ -19,6 +19,15 @@ trustPolicyExclude:
   - '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1'
 blockExoticSubdeps: true
 
+# Security overrides (DECISIONS 2026-12-03): workbox-build 7.4.1 (latest, via vite-plugin-pwa 2.0.0) still asks for
+# glob ^11, whose minimatch and foreground-child → cross-spawn carry open advisories (cross-spawn command injection on
+# Windows; minimatch ReDoS and escape(); glob AbortSignal); eslint 10.15 still allows cross-spawn 7.0.x. glob 15 uses only minimatch 11 and path-scurry, and
+# `globSync(pattern, { cwd, follow, ignore })` — all workbox-build calls — is unchanged. Remove when workbox-build
+# depends on a patched glob itself (/check-stack).
+overrides:
+  'workbox-build>glob': ^15.0.0
+  'cross-spawn@<7.1.0': ^7.1.2
+
 # Only these packages may run install scripts.
 allowBuilds:
   esbuild: true
