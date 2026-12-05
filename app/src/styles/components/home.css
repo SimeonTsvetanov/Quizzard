@@ -524,6 +524,14 @@
     animation: reveal-anyway 0s 4s forwards;
   }
 
+  /* The hero's pill stands at the end of its row from 600px, so its left edge moves with the width of its words
+     (96 → 90 px at 1280 px when the bold face replaces DejaVu Sans: CLS 0.000016 on CI, 2026-12-05). Hide the whole
+     pill until the font is there; a hidden box that moves is not a layout shift. */
+  .launcher-list[data-font="loading"] .launcher-item--hero .launcher-action {
+    visibility: hidden;
+    animation: reveal-anyway 0s 4s forwards;
+  }
+
   .launcher-soon {
     position: relative;
     padding: var(--space-1) var(--space-3);
