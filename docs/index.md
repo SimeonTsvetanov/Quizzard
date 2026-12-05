@@ -1,10 +1,10 @@
 # Quizzard user documentation
 
-Quizzard is a free toolkit for pub quizzes and game nights. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quiz creator** makes a quiz with rounds, pictures, audio and video — by hand or with your own AI assistant — and plays it on a big screen, with a hero for each team if you want one. Quizzard runs in your browser, works offline, needs no account and keeps your data on your device. Open it at [simeontsvetanov.github.io/Quizzard](https://simeontsvetanov.github.io/Quizzard/).
+Quizzard is a free toolkit for pub quizzes and game nights. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quizzes** creates and plays quizzes: it makes a quiz with rounds, pictures, audio and video — by hand or with your own AI assistant — and plays it on a big screen, with a hero for each team if you want one. Quizzard runs in your browser, works offline, needs no account and keeps your data on your device. Open it at [simeontsvetanov.github.io/Quizzard](https://simeontsvetanov.github.io/Quizzard/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/home-dark.png">
-  <img src="images/home-light.png" alt="Quizzard home screen with the Quiz creator as a large card at the top and smaller cards for Teams, Scores and Answer sheet in one row under it." width="390">
+  <img src="images/home-light.png" alt="Quizzard home screen with Quizzes as a large card at the top and smaller cards for Teams, Scores and Answer sheet in one row under it." width="390">
 </picture>
 
 ## How-to guides

@@ -105,7 +105,7 @@ describe("search texts (T-20)", () => {
   });
 
   it("names all four tools, in the same order and number in English and Bulgarian", () => {
-    expect(tools.map((f) => f.name)).toEqual(["Teams", "Scores", "Answer sheet", "Quiz creator"]);
+    expect(tools.map((f) => f.name)).toEqual(["Teams", "Scores", "Answer sheet", "Quizzes"]);
     expect(app.l10n?.bg?.help.features).toHaveLength(tools.length);
     for (const f of tools) expect(f.route).toMatch(/^#\/[a-z]+$/);
   });

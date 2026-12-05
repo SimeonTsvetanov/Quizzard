@@ -1,4 +1,4 @@
-// Card order of the Home launcher (SPEC F1): the hero tool first (the Quiz creator, DECISIONS 2026-12-05), then the
+// Card order of the Home launcher (SPEC F1): the hero tool first (Quizzes, DECISIONS 2026-12-05), then the
 // mini-app used last, then the other ready ones in registry order, then every "coming" card. Pure, so home.ts only
 // renders it.
 import type { MiniAppEntry } from "@simeonts/quizzard-core";

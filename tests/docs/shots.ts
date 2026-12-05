@@ -56,7 +56,7 @@ async function blurFocus(page: Page): Promise<void> {
   await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
 }
 
-/** The quiz of the Quiz creator pictures: two rounds, five text questions, one with several right options. */
+/** The quiz of the Quizzes pictures: two rounds, five text questions, one with several right options. */
 const QUIZ_FILE = {
   format: "quizzard-quiz",
   version: 1,
@@ -83,7 +83,7 @@ const QUIZ_FILE = {
   },
 };
 
-/** Puts the sample quiz into the Quiz creator's library (its IndexedDB database) and opens the library. */
+/** Puts the sample quiz into the library of Quizzes (its IndexedDB database) and opens the library. */
 async function seedQuiz(page: Page, file: object = QUIZ_FILE): Promise<void> {
   await openTool(page, "#/quiz", async (p) => { await p.locator('[data-miniapp="quiz"] [data-screen="library"]').waitFor(); });
   await page.evaluate((record) => new Promise<void>((resolve, reject) => {
@@ -139,7 +139,7 @@ const TIEBREAK_ROUND = {
 /** The sample quiz with its tiebreak questions after the two rounds. */
 const TIEBREAK_FILE = { ...QUIZ_FILE, quiz: { ...QUIZ_FILE.quiz, rounds: [...QUIZ_FILE.quiz.rounds, TIEBREAK_ROUND] } };
 
-/** The Quiz creator pictures of "Make a quiz" and "Play a quiz". */
+/** The Quizzes pictures of "Make a quiz" and "Play a quiz". */
 const QUIZ_SHOTS: readonly DocsShot[] = [
   { page: "make-a-quiz", name: "library", device: "phone", setUp: async (page) => { await seedQuiz(page); await settle(page); } },
   {

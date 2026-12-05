@@ -22,7 +22,7 @@ describe("mini-app registry", () => {
   });
   it("quiz is its package's own meta, loads its body and Help lazily and gets only its `audience` launch parameter", async () => {
     const quiz = miniApps.find(({ meta }) => meta.id === "quiz");
-    expect(quiz?.meta).toMatchObject({ name: { en: "Quiz creator", bg: "Създател на куизове" }, icon: "miniapps/quiz.svg", languages: ["en", "bg"] });
+    expect(quiz?.meta).toMatchObject({ name: { en: "Quizzes", bg: "Куизове" }, tagline: { en: "Create and play quizzes", bg: "Създавай и играй куизове" }, icon: "miniapps/quiz.svg", languages: ["en", "bg"] });
     expect(quiz?.load).toBeTypeOf("function");
     const help = await quiz?.help?.();
     expect(help?.default.en.steps.length).toBeGreaterThan(0);

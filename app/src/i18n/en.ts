@@ -206,7 +206,7 @@ export const en = {
     home: {
       title: "Ready for quiz night?",
       sub: "Pick a tool and play.",
-      heroPitch: "Build your own quiz night — or let AI write it",
+      heroPitch: "Create and play quizzes",
       open: "Open",
       soon: "Soon",
       comingSoon: "Coming soon, not available yet",
@@ -222,7 +222,7 @@ export const en = {
       clearedOne: "{{tool}} data was cleared ✓",
       clearAllMessage: "Everything {{name}} and its tools saved on this device will be deleted — settings, teams lists, games and quizzes. This can't be undone.",
       importMessage: "Data that {{name}} and its tools saved on this device will be overwritten with the content of “{{file}}”. Export first if you want a backup.",
-      note: "Each tool keeps its own data in this browser. Export saves everything in one file, except the quizzes of the Quiz creator.",
+      note: "Each tool keeps its own data in this browser. Export saves everything in one file, except your quizzes.",
     },
     help: {
       tool: "{{tool}} — how to use it",

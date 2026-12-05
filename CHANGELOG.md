@@ -4,6 +4,9 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.48.1] - 2026-12-05
+### Changed
+- **The Quiz creator is now called Quizzes** (in Bulgarian „Куизове“), with "Create and play quizzes" („Създавай и играй куизове“) under the name on the home screen, so it is clearer what it does. The new name is also in the tool's header, **Help**, **Settings → Your data**, the installed app's shortcuts and the user guides. Your quizzes, their address (`#/quiz`) and everything you saved stay as they were.
 ## [0.48.0] - 2026-12-05
 ### Changed
 - **The Quiz creator is now the main card on the home screen.** It is the large card at the top, with "Build your own quiz night — or let AI write it" and **Open**; the whole card opens it. **Teams**, **Scores** and **Answer sheet** are three smaller cards in one row below it. On a phone the home screen still fits on one screen, and a small card shows the tool's icon and name; on a tablet, a computer or a projector it also shows its line and **Open**. The tool you used last no longer takes the top place: it is the first of the small cards the next time you open Quizzard.

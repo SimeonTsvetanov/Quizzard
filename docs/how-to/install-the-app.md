@@ -24,7 +24,7 @@ Quizzard appears on your Home Screen and opens in its own window. A site you onl
 
 ## Open a tool from the icon
 
-Long-press the icon of the installed app. Where your device supports app shortcuts, a list shows **Teams**, **Scores**, **Answer sheet** and **Quiz creator**. Select one to open that tool directly. Not every device shows shortcuts.
+Long-press the icon of the installed app. Where your device supports app shortcuts, a list shows **Teams**, **Scores**, **Answer sheet** and **Quizzes**. Select one to open that tool directly. Not every device shows shortcuts.
 
 ## Share an assistant's answer to Quizzard (Android)
 

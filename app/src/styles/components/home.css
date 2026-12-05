@@ -1,6 +1,6 @@
 /* Home launcher (home/home.ts): the app's front door. The wizard and a greeting, then one tile per
    tool in the tool's own colour (generated/accent.css gives every `[data-card]` its accent) — the
-   Quiz creator as the large hero on top, the other tools three to a row below it. Behind
+   Quizzes tool as the large hero on top, the other tools three to a row below it. Behind
    it two slow lights and a few stars. Tiles rise in one after another, lift and shine under a
    pointer, and a tile grows into its tool when opened (ui/transition.ts). Tokens only; all motion is
    off with "reduce motion". Holds 12 cards from 320 px without sideways scrolling. */
@@ -171,7 +171,7 @@
   }
 
   /* || Components: launcher */
-  /* The Quiz creator leads as the hero, a row of its own (DECISIONS 2026-12-05); the other tools share the rows
+  /* Quizzes leads as the hero, a row of its own (DECISIONS 2026-12-05); the other tools share the rows
      below, three to a row on every screen from 340px. A row with fewer tiles (a fourth secondary tool, the e2e
      build's fixtures) splits its width between them: every row keeps the same two edges (Moni 2026-11-23: never
      3 tiles in 4 columns). */
@@ -389,7 +389,7 @@
       }
     }
 
-    /* The hero (the Quiz creator, DECISIONS 2026-12-05): a row of its own with a larger mark, name and "Open" and its
+    /* The hero (Quizzes, DECISIONS 2026-12-05): a row of its own with a larger mark, name and "Open" and its
        pitch — stacked on phones, side by side (mark, texts, "Open") from 600px. */
     .launcher-item--hero & {
       --launcher-mark-size: var(--space-16);

@@ -4,11 +4,11 @@ This page lists the home screen, the header, every option in **Settings**, every
 
 ## Home screen
 
-The home screen has one card for each tool. The **Quiz creator** is the large card at the top, with "Build your own quiz night — or let AI write it" and **Open**. Under it, **Teams**, **Scores** and **Answer sheet** are three smaller cards in one row. On a phone a small card shows the tool's icon and name; on a wider screen it also shows one line about the tool and **Open**. The whole card opens the tool. The tool you opened last, other than the Quiz creator, is the first of the small cards the next time you open Quizzard.
+The home screen has one card for each tool. **Quizzes** is the large card at the top, with "Create and play quizzes" and **Open**. Under it, **Teams**, **Scores** and **Answer sheet** are three smaller cards in one row. On a phone a small card shows the tool's icon and name; on a wider screen it also shows one line about the tool and **Open**. The whole card opens the tool. The tool you opened last, other than Quizzes, is the first of the small cards the next time you open Quizzard.
 
 | Card | What it does | Address |
 |---|---|---|
-| **Quiz creator** | Makes your own quiz, plays it on a big screen and exports it as one file. | `#/quiz` |
+| **Quizzes** | Makes your own quiz, plays it on a big screen and exports it as one file. | `#/quiz` |
 | **Teams** | Splits names into 2 to 10 fair random teams. | `#/teams` |
 | **Scores** | Keeps score for up to 50 players, with a leaderboard. | `#/scores` |
 | **Answer sheet** | Records your team's answers and points round by round. | `#/sheet` |
@@ -19,8 +19,8 @@ Inside a tool, the header has the following buttons from left to right. Each has
 
 | Button | What it does |
 |---|---|
-| **Back** (arrow) | Goes one step back: in the Quiz creator from a question to its round, then the quiz, then your quizzes; from a tool's first screen to the home screen. The Quizzard logo goes straight to the home screen. |
-| The tool's own buttons | **Scores**: **Open leaderboard** and **Clear session**. **Answer sheet**: **Clear game**. **Teams** and **Quiz creator** have none. |
+| **Back** (arrow) | Goes one step back: in Quizzes from a question to its round, then the quiz, then your quizzes; from a tool's first screen to the home screen. The Quizzard logo goes straight to the home screen. |
+| The tool's own buttons | **Scores**: **Open leaderboard** and **Clear session**. **Answer sheet**: **Clear game**. **Teams** and **Quizzes** have none. |
 | **Share app** | Shares the name and address of Quizzard. Shown only when the window is wider than 600 pixels; on a phone it is in the menu. |
 | **Theme** | Goes through **System**, **Light** and **Dark**. Shown only when the window is wider than 600 pixels. |
 | **Open menu** (three lines) | Opens the menu. |
@@ -34,11 +34,11 @@ The following options are in **Settings**, in the order of the window.
 | **Theme** | Sets the colours of Quizzard. | **System**, **Light**, **Dark** | **System** (follows your device) |
 | **Background** | Behind every screen: a starry night sky in the dark theme and soft mountains under abstract clouds in the light theme, moving slowly; **Simple** is a quiet glow. Nothing moves when your device asks for reduced motion. | **Animated**, **Simple** | **Animated** |
 | **Language** | Sets the language of Quizzard, its tools and **Help**. A quiz you create, also with AI, starts in this language; what an assistant's answer must fix is listed in it too. | **English**, **Български** | **English** |
-| **Your data** | Lists the data each tool and Quizzard itself saved, with its size. **Clear** deletes the data of one tool, after you confirm; for **Quiz creator** that is every quiz with its pictures, audio and video. Shows **Nothing saved** for an empty tool. | **Teams**, **Scores**, **Answer sheet**, **Quiz creator**, **Quizzard settings** | — |
+| **Your data** | Lists the data each tool and Quizzard itself saved, with its size. **Clear** deletes the data of one tool, after you confirm; for **Quizzes** that is every quiz with its pictures, audio and video. Shows **Nothing saved** for an empty tool. | **Teams**, **Scores**, **Answer sheet**, **Quizzes**, **Quizzard settings** | — |
 | **Space used** | The space the browser reports for this website, including the offline copy. It is not the size of your data. | — | — |
 | **Kept permanently** | Whether the browser promises not to clear Quizzard's data when space runs low. | **Yes ✓**, **Not yet** | **Not yet** |
 | **Keep data on this device** | Asks the browser to keep the data permanently. | — | — |
-| **Export my data** | Saves the settings and the data of every tool in one file, except the quizzes of **Quiz creator**. Save those with **Save quiz file**. | `quizzard-data-YYYY-MM-DD.json` | — |
+| **Export my data** | Saves the settings and the data of every tool in one file, except your quizzes. Save those with **Save quiz file**. | `quizzard-data-YYYY-MM-DD.json` | — |
 | **Import data** | Replaces the data on this device with the content of an export file, after you confirm. The quizzes on this device stay. Files from other apps are refused. | An export file of up to 50 MB | — |
 | **Clear my data** | Deletes everything Quizzard and its tools saved on this device, quizzes included, after you confirm. Other apps aren't affected. | — | — |
 

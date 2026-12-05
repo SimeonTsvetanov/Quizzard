@@ -1,6 +1,6 @@
 # Make a quiz
 
-This guide shows you how to make a quiz with **Quiz creator**: name it, add rounds and questions, add tiebreak questions, add pictures, audio and video, put everything in order, check it, and save it as a file. To run the finished quiz in front of a room, see [Play a quiz](play-a-quiz.md).
+This guide shows you how to make a quiz with **Quizzes**: name it, add rounds and questions, add tiebreak questions, add pictures, audio and video, put everything in order, check it, and save it as a file. To run the finished quiz in front of a room, see [Play a quiz](play-a-quiz.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/quiz-dark.png">
@@ -11,7 +11,7 @@ A quiz is a deck of cards: its rounds are the stacks and its questions are the c
 
 ## Start a quiz
 
-1. On the home screen, select **Quiz creator**. **Your quizzes** opens.
+1. On the home screen, select **Quizzes**. **Your quizzes** opens.
 2. Select **New quiz**.
 3. Enter the name of the quiz and select **Create quiz**. Nothing is created until you do; **Cancel** or the Escape key leaves without a quiz.
 

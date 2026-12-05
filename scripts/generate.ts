@@ -72,7 +72,7 @@ write(
 
 // llms.txt — llmstxt.org format for agents (seo-geo §8); details go to llms-full.txt below.
 write("llms.txt", llmsTxt(app));
-// ai.md — the guide an AI assistant follows to write a quiz the Quiz creator can take (core draft/guide.ts).
+// ai.md — the guide an AI assistant follows to write a quiz Quizzes can take (core draft/guide.ts).
 write("ai.md", draftGuide());
 // Error page + shared page assets (app-shell error-pages / pages).
 write("404.html", fill(readFileSync(join(assets, "404.html"), "utf8")));

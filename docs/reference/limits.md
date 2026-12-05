@@ -55,7 +55,7 @@ Other rules:
 - At 1,000 rounds, Quizzard shows "A game can have up to 1000 rounds."
 - If your browser can't save the game, Quizzard says "This browser did not save the game. It stays on screen until you close the page."
 
-## Quiz creator
+## Quizzes
 
 | Limit | Value |
 |---|---|

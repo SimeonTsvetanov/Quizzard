@@ -463,14 +463,14 @@ test("Settings shows the quizzes' size and clears them alone; the export file do
   await page.locator('[data-menu] [data-action="settings"]').click();
   const settings = page.locator('dialog[data-dialog="settings"][open]');
   const row = settings.locator('[data-area="quiz"]');
-  await expect(row).toContainText("Quiz creator");
+  await expect(row).toContainText("Quizzes");
   await expect(row.locator(".row-value")).toHaveText(/\d.*B$/);
   const download = page.waitForEvent("download");
   await settings.getByRole("button", { name: "Export my data" }).click();
   const file = JSON.parse((await (await (await download).createReadStream()).toArray()).join("")) as { tools: Record<string, Record<string, string>> };
   expect(file.tools["quiz"]).toEqual({});
   expect(JSON.stringify(file)).not.toContain("Which river flows through Paris?");
-  await row.getByRole("button", { name: "Clear Quiz creator data" }).click();
+  await row.getByRole("button", { name: "Clear Quizzes data" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(row.locator(".row-value")).toHaveText("Nothing saved");
   expect(await page.evaluate(() => localStorage.getItem("quizzard-teams:v1:names"))).toBe('"Ana"');

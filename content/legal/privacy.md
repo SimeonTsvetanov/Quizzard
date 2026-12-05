@@ -1,18 +1,18 @@
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizzard on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 2 December 2026
+**Privacy** — Last updated: 5 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {email}). The
   names, players and scores you enter stay on your device and under your control only; where data
   reaches us, the section "When data reaches us" below applies.
-- **In the browser:** {App} and its tools (Teams, Scores, Answer sheet and Quiz creator) run
+- **In the browser:** {App} and its tools (Teams, Scores, Answer sheet and Quizzes) run
   entirely on your device. Names,
   players and scores are not uploaded anywhere, and they are never put in the page address (only
   the number of teams can be, e.g. `#/teams?teams=4`). There is no server of our own, and the app
   loads no fonts, scripts, images or trackers from third parties. The one exception: free pictures
   (Wikimedia, FlagCDN, the Art Institute of Chicago), fetched only when an AI assistant's answer names them (see below).
 - **Stored on your device only:** everything below is kept in your browser's local storage on this
-  device; the quizzes you make with the Quiz creator are kept in your browser's IndexedDB database
+  device; the quizzes you make with Quizzes are kept in your browser's IndexedDB database
   on this device. Nothing is kept in cookies or the browser's private file storage.
   - **{App} itself:** your settings (theme, background and language), whether the app
     already asked the browser to keep its data, the tool you opened last, the last
@@ -28,7 +28,7 @@
   - **Answer sheet:** your team's game — each round's name, the answers you wrote, whether you
     marked each one right or wrong, what a right answer is worth in each round (and for a single
     question when it differs) and the round's bonus points.
-  - **Quiz creator:** the quizzes you make — each quiz's name, its rounds (name, rules, time and
+  - **Quizzes:** the quizzes you make — each quiz's name, its rounds (name, rules, time and
     points per question), the questions with their answers, options and explanations, and when the
     quiz was made and last changed, and your own note to each question. The pictures, audio and
     video you add to a quiz are kept as files in the same database, each with its name, size,
@@ -42,10 +42,10 @@
     language you picked while playing, and which song the breaks' music stopped at and where) is kept in local storage, and so is whether you last switched the heroes on, so the next
     new game starts the same way; a quiz exported to one file keeps both the same way in the browser that opens that file, where the browser allows it. If you close or reload the page right after a change, that
     quiz is kept for a moment in local storage and moved into the database the next time you open
-    the Quiz creator. With the first media file you add, the app asks the browser to keep this
+    Quizzes. With the first media file you add, the app asks the browser to keep this
     site's storage persistent (`navigator.storage.persist()`), and before storing a file it asks
     the browser how much space is free (`navigator.storage.estimate()`).
-  - **Files you make with the Quiz creator:** **Export to play** and **Save quiz file** write a
+  - **Files you make with Quizzes:** **Export to play** and **Save quiz file** write a
     file on your device that contains the quiz and its pictures, audio and video (the quiz file
     also your notes; the exported file carries them inside but never shows them on the stage).
     These files leave your device only when you send or share them yourself; **Share** hands the
@@ -59,8 +59,8 @@
 
   None of this leaves your device or is synced anywhere. **Settings → Your data** shows what
   each tool and {App} itself have saved, with a **Clear** for each tool; **Export my data** and
-  **Import data** cover {App}'s settings and the tools' data in one file (not the quizzes of the
-  Quiz creator), and **Clear my data** deletes all of it, the quizzes included. Clearing this site's data in your browser removes everything, including the
+  **Import data** cover {App}'s settings and the tools' data in one file (not the quizzes in
+  Quizzes), and **Clear my data** deletes all of it, the quizzes included. Clearing this site's data in your browser removes everything, including the
   data of the author's other apps on the same address.
 - **Offline copy:** so {App} works without internet, your browser keeps an offline copy of the
   app's own files (not your data) in its Cache Storage, managed by a service worker. If you tap
@@ -92,7 +92,7 @@
   your own, with their title, artist and licence.
 - **Sharing to the installed app (Android):** when you share a text from another app to the installed
   {App}, the app's service worker takes it on your device, keeps it for a moment in the browser's
-  Cache Storage and deletes it as soon as the Quiz creator shows it in an AI window. Nothing is sent
+  Cache Storage and deletes it as soon as Quizzes shows it in an AI window. Nothing is sent
   to a server.
 - **Sharing and copying:** the text you share is made on your device and leaves it only when you
   share it. **Share** and **Copy** in Teams send the teams (the names in each team and how many

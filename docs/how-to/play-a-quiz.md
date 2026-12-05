@@ -1,6 +1,6 @@
 # Play a quiz
 
-This guide shows you how to run a quiz you made with **Quiz creator**: in Quizzard itself, with or without heroes for the teams, with tiebreak questions when teams finish level, on a TV or projector from one exported file, and with a second window for the audience. To make the quiz first, see [Make a quiz](make-a-quiz.md).
+This guide shows you how to run a quiz you made with **Quizzes**: in Quizzard itself, with or without heroes for the teams, with tiebreak questions when teams finish level, on a TV or projector from one exported file, and with a second window for the audience. To make the quiz first, see [Make a quiz](make-a-quiz.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/stage-dark.png">

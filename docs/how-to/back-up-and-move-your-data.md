@@ -18,7 +18,7 @@ The following image shows **Settings** with **Your data**, **Storage**, **Export
 1. Go to **Menu** > **Settings**.
 2. Under **Storage**, select **Export my data**.
 
-Your browser saves a file named `quizzard-data-` followed by the date and `.json`, for example `quizzard-data-2026-11-23.json`. The file holds the settings of Quizzard (theme, background and language) and the data of every tool: your list of names and number of teams, the Scores game and its history, the Answer sheet game, and the Quiz creator's games in progress, choice of cards or list, and your last choices in the AI windows with the assistant you picked. The quizzes themselves are not in it.
+Your browser saves a file named `quizzard-data-` followed by the date and `.json`, for example `quizzard-data-2026-11-23.json`. The file holds the settings of Quizzard (theme, background and language) and the data of every tool: your list of names and number of teams, the Scores game and its history, the Answer sheet game, and from Quizzes the games in progress, choice of cards or list, and your last choices in the AI windows with the assistant you picked. The quizzes themselves are not in it.
 
 ## Restore your data
 
@@ -47,7 +47,7 @@ Under **Storage**, **Kept permanently** shows **Yes ✓** or **Not yet**. To ask
 2. Under **Your data**, select **Clear** in the row of the tool.
 3. In the window that asks "Delete … data?", select **Delete**.
 
-The row reads **Nothing saved** afterwards. Other tools and the settings of Quizzard stay as they are. A tool without saved data has no **Clear**. **Clear** in the **Quiz creator** row deletes every quiz on this device with its pictures, audio and video, so save the quizzes you want to keep with **Save quiz file** first.
+The row reads **Nothing saved** afterwards. Other tools and the settings of Quizzard stay as they are. A tool without saved data has no **Clear**. **Clear** in the **Quizzes** row deletes every quiz on this device with its pictures, audio and video, so save the quizzes you want to keep with **Save quiz file** first.
 
 ## Delete all your data
 

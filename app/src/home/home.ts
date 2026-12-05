@@ -1,6 +1,6 @@
 // The Home launcher (SPEC F1, PLAN T-07): one card per registry entry in the static list of
 // app/index.html — a link for a ready mini-app, a quiet "Soon" card for a coming one — with the hero
-// tool (the Quiz creator) first and large, then the last used one. router/screen.ts renders it on
+// tool (Quizzes) first and large, then the last used one. router/screen.ts renders it on
 // every Home show and on a language change.
 import { routeHref, type MiniAppEntry } from "@simeonts/quizzard-core";
 import { t } from "../i18n/index.ts";

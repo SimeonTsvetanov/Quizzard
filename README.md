@@ -31,7 +31,7 @@ Works offline, needs no account, and everything you enter stays on your device.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png" />
-  <img src="docs/images/home-light.png" alt="Quizzard home screen with the Quiz creator as a large card at the top and smaller cards for Teams, Scores and Answer sheet under it" width="300" />
+  <img src="docs/images/home-light.png" alt="Quizzard home screen with Quizzes as a large card at the top and smaller cards for Teams, Scores and Answer sheet under it" width="300" />
 </picture>
 
 </div>
@@ -79,9 +79,9 @@ Your team's sheet at a pub quiz, instead of paper. Write the answers of each rou
 </tr>
 </table>
 
-### Quiz creator
+### Quizzes
 
-Build your own quiz night and run it from the same app.
+Create and play quizzes: build your own quiz night — by hand or with your own AI assistant — and run it from the same app.
 
 - **Make it:** rounds and questions with open, multiple-choice or true/false answers; pictures, audio and video; cut and shrink a clip on the device while you add it; a picture or a clip shown with the answer; music under the questions — one song each, a whole folder handed out over the quiz, or **Use Quizzard's music**: 60 free CC0 songs from the Free Music Archive, downloaded only when you press it (about half a megabyte a song), a different song for every question, cut to its time, title, artist and licence shown in the question; when a question or a break lasts longer than its song, the next song follows, never the same one twice in a row; time and points per round or per question; a live preview of every slide. The questions stay blurred until you ask to see them.
 - **Or let AI write it:** **Make a quiz with AI** is a short form — topic, who plays, difficulty, language, rounds, questions, time, points, kinds of answer and special rounds. Pick ChatGPT, Gemini, Claude or another assistant once; one press (**Copy and open ChatGPT**, for example) copies the instructions and opens it, and you paste its answer back. Quizzard checks the answer, lists what must be fixed in words you can copy back to the assistant, and makes the quiz in the language chosen in the form. **Pictures from free sources** is ticked from the start: with two or more standard rounds, one of them is all picture questions and about one in four of the other questions gets a picture too. The assistant opens no web page: it only names what a picture shows — a Wikipedia article's title, a country's flag by its code, an article's flag, logo, coat of arms or map, or a painting of the Art Institute of Chicago — and the instructions tell it which way fits. Quizzard downloads each picture itself from free sources only (Wikimedia Commons through Wikipedia and Wikidata, FlagCDN, the Art Institute of Chicago), sends back what it cannot find, and keeps the author and licence in the question's editor; the slide shows the picture alone. Album covers, film posters and most modern logos are not free — add your own with **Choose a picture**. In a quiz, **Write rounds with AI** and **Write questions with AI** add to what you have (**Undo** takes them away), and **Check the answers with AI** lists the answers your assistant doubts. On Android, with Quizzard installed, **Share** the assistant's answer to Quizzard. Quizzard sends nothing to any AI service: you carry the text.
@@ -115,7 +115,7 @@ Build your own quiz night and run it from the same app.
 - **iPhone / iPad:** tap Share, then **Add to Home Screen**.
 - **Computer:** use the install icon in the address bar.
 
-Long-press the installed icon to jump straight to Teams, Scores, Answer sheet or Quiz creator.
+Long-press the installed icon to jump straight to Teams, Scores, Answer sheet or Quizzes.
 
 ## Guide
 
@@ -144,7 +144,7 @@ flowchart LR
   Home -->|"#/teams"| Teams["Teams<br/>plain TypeScript"]
   Home -->|"#/scores"| Scores["Scores<br/>React"]
   Home -->|"#/sheet"| Sheet["Answer sheet<br/>plain TypeScript"]
-  Home -->|"#/quiz"| Quiz["Quiz creator<br/>plain TypeScript"]
+  Home -->|"#/quiz"| Quiz["Quizzes<br/>plain TypeScript"]
   Teams --- T[("quizzard-teams")]
   Scores --- S[("quizzard-scores")]
   Sheet --- A[("quizzard-sheet")]
@@ -163,7 +163,7 @@ flowchart LR
 app/              the shell: Home, menu, dialogs, router, service worker
 packages/core/    the mini-app contract, registry and route parser (pure logic)
 miniapps/teams/   Teams        miniapps/scores/   Scores        miniapps/sheet/   Answer sheet
-miniapps/quiz/    Quiz creator: core (model, round and question kinds), player (the stage, also the exported file), miniapp (editor)
+miniapps/quiz/    Quizzes (the quiz creator): core (model, round and question kinds), player (the stage, also the exported file), miniapp (editor)
 content/legal/    Terms, Privacy and the other policy texts
 docs/             user guide (mirrored to the Wiki) + SPEC, PLAN, DECISIONS
 tests/e2e/        browser tests of the shell and of each tool

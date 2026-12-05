@@ -5,7 +5,7 @@ import { serveProductionBuild } from "./support/dist.ts";
 // Home launcher (PLAN T-07, SPEC F1). The e2e build (app/test/dist) registers the 4 shipped cards +
 // the routing probe + 7 Home fixtures (app/test/fixtures/home-entries.ts) = 12 cards; one test
 // serves the production build (app/dist) instead and expects exactly the 4 shipped cards: Teams,
-// Scores, Answer sheet and Quiz creator, all ready (the "coming" cards are fixtures: delta … eta). The Quiz creator
+// Scores, Answer sheet and Quizzes, all ready (the "coming" cards are fixtures: delta … eta). Quizzes
 // leads as the hero (DECISIONS 2026-12-05; its layout, press and morph tests are in home-hero.spec.ts).
 test.use({ serviceWorkers: "block" });
 
@@ -229,7 +229,8 @@ test("switching the language to Bulgarian translates names and taglines (English
   await expect(card(page, "delta")).toContainText("Delta"); // no Bulgarian text → English
   await expect(card(page, "scores")).toContainText("Точки");
   await expect(card(page, "scores")).toContainText("Резултатът на игралната вечер");
-  await expect(card(page, "quiz")).toContainText("Създател на куизове");
+  await expect(card(page, "quiz")).toContainText("Куизове");
+  await expect(card(page, "quiz")).toContainText("Създавай и играй куизове");
   await expect(card(page, "quiz")).toContainText("Отвори");
   await expect(card(page, "delta")).toContainText("Скоро");
   await expect(card(page, "teams")).toContainText("Отвори");
@@ -256,7 +257,7 @@ test("no serious accessibility violations on Home", async ({ page }) => {
   ).toEqual([]);
 });
 
-test("the production build (app/dist) shows Teams, Scores, Answer sheet and the Quiz creator, all ready", async ({
+test("the production build (app/dist) shows Teams, Scores, Answer sheet and Quizzes, all ready", async ({
   page,
   baseURL,
 }) => {
@@ -264,7 +265,7 @@ test("the production build (app/dist) shows Teams, Scores, Answer sheet and the 
   await page.goto("./");
   await expect(cards(page)).toHaveCount(4);
   expect(await ids(page)).toEqual(["quiz", "teams", "scores", "sheet"]);
-  await expect(cards(page)).toHaveText([/Quiz creator/, /Teams/, /Scores/, /Answer sheet/]);
+  await expect(cards(page)).toHaveText([/Quizzes/, /Teams/, /Scores/, /Answer sheet/]);
   await expect(page.locator("[data-launcher] a")).toHaveCount(4);
   for (const id of ["teams", "scores", "sheet", "quiz"]) {
     await expect(card(page, id)).toHaveRole("link");
@@ -274,8 +275,8 @@ test("the production build (app/dist) shows Teams, Scores, Answer sheet and the 
   await expect(page.locator('[data-launcher] [data-state="coming"]')).toHaveCount(0);
 });
 
-// Moni 2026-12-05: the Quiz creator is the main thing on Home; the tool used last leads only the small tiles.
-test("the Quiz creator stays the hero after another tool was used; that tool leads the small tiles at the next load", async ({
+// Moni 2026-12-05: Quizzes (the quiz creator) is the main thing on Home; the tool used last leads only the small tiles.
+test("Quizzes stays the hero after another tool was used; that tool leads the small tiles at the next load", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 412, height: 840 });

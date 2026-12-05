@@ -140,7 +140,7 @@ The tiebreak plays after the last **Leaderboard** when two or more teams are lev
 - **Off by default:** every screen in this page shows the heroes only when the switch is on; with it off the screens are drawn without them.
 - **Offline:** the heroes are part of Quizzard and of an exported quiz file. They need no internet.
 - **Not loaded:** if the heroes cannot be loaded, the screens are shown without them, and the switches **Heroes** and **Heroes on stage** say "Heroes did not load. Reload the page when online."
-- **Where they never are:** the title, the rules, the questions (also the tiebreak questions), the answers of the rounds, the Golden pyramid, the Safe, the black screen, the menu and the Quiz creator's own screens (the editor and the preview).
+- **Where they never are:** the title, the rules, the questions (also the tiebreak questions), the answers of the rounds, the Golden pyramid, the Safe, the black screen, the menu and the own screens of Quizzes (the editor and the preview).
 
 ## Related
 

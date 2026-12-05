@@ -2,6 +2,8 @@
 
 **Status:** approved by Moni 2026-11-23. Sources: `BRIEF.md` (his requirements, the reference quiz) and
 his answers of 2026-11-23. After approval: `PLAN.md` (tasks), then build. Mini-app id `quiz`, route `#/quiz`.
+People see it as **Quizzes** / **Куизове** ("Create and play quizzes", 0.48.1, DECISIONS 2026-12-05); "quiz creator" stays
+the name of this mini-app in the dev docs and the code.
 
 ## 1. Purpose
 

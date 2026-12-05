@@ -128,7 +128,7 @@ export function qualitySection(): readonly string[] {
 /** The line after the code block, naming the creator's buttons in the person's language (both when it is not known). */
 function handOverLine(target: Target, language: "en" | "bg" | undefined): string {
   const words = (lang: "en" | "bg"): string => `"${BUTTONS[lang].paste}" and "${BUTTONS[lang][target]}"`;
-  const open = target === "quiz" ? `, choose Quiz creator, then "${BUTTONS.en.open}" (in Bulgarian: "${BUTTONS.bg.open}")` : "";
+  const open = target === "quiz" ? `, choose Quizzes, then "${BUTTONS.en.open}" (in Bulgarian: "${BUTTONS.bg.open}")` : "";
   const buttons = language === undefined ? `${words("en")} (in Bulgarian: ${words("bg")})` : words(language);
   return `After it, write only one short line in the person's language: press Copy on the block, go back to Quizzard${open}, press ${buttons}. No summary, no list of the questions, no other code block.`;
 }

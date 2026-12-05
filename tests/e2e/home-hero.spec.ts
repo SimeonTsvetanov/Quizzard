@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { serveProductionBuild } from "./support/dist.ts";
 import { hitAt, press } from "./support/press.ts";
 
-// Home with the Quiz creator as the hero (Moni 2026-12-05, DECISIONS 2026-12-05): on the production build, so exactly
+// Home with Quizzes (the quiz creator, `#/quiz`) as the hero (Moni 2026-12-05, DECISIONS 2026-12-05): on the production build, so exactly
 // the four shipped tools — the hero on top, Teams, Scores and Answer sheet as three equal tiles in one row below it.
 test.use({ serviceWorkers: "block" });
 
@@ -68,9 +68,7 @@ for (const viewport of [
       "data-card",
       "quiz",
     );
-    await expect(card(page, "quiz")).toContainText(
-      "Build your own quiz night — or let AI write it",
-    );
+    await expect(card(page, "quiz").locator(".launcher-tagline")).toHaveText("Create and play quizzes");
     const hero = await box(page, "quiz");
     const tiles = await Promise.all(SECONDARY.map((id) => box(page, id)));
     for (const tile of tiles) {
@@ -95,7 +93,29 @@ for (const viewport of [
   });
 }
 
-test("a real press at the centre of the hero opens the Quiz creator; each small tile opens its tool", async ({
+// Moni 2026-12-05 (0.48.1): the tool is named for people — "Quizzes" / "Куизове" — with his line under it.
+for (const { lang, name, line, open } of [
+  { lang: "en", name: "Quizzes", line: "Create and play quizzes", open: "Open" },
+  { lang: "bg", name: "Куизове", line: "Създавай и играй куизове", open: "Отвори" },
+] as const) {
+  test(`${lang}: the hero reads "${name}" and "${line}"; the open tool is titled "${name}"`, async ({
+    page,
+    baseURL,
+  }) => {
+    await serveProductionBuild(page, baseURL);
+    await page.goto(`./?lang=${lang}`);
+    const hero = card(page, "quiz");
+    await expect(hero.locator(".launcher-name")).toHaveText(name);
+    await expect(hero.locator(".launcher-tagline")).toHaveText(line);
+    await expect(hero).toContainText(open);
+    await expect(hero).not.toContainText(/creator|Създател/i);
+    await expect.poll(async () => (await hitAt(hero)).onTop).toBe(""); // the tiles have risen in
+    await press(hero);
+    await expect(page).toHaveTitle(new RegExp(`^${name} — `));
+  });
+}
+
+test("a real press at the centre of the hero opens Quizzes; each small tile opens its tool", async ({
   page,
 }) => {
   await openHome(page);
