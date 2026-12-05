@@ -1,27 +1,26 @@
-import { existsSync, statSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { app } from "../../app.config.ts";
+import { serveProductionBuild } from "./support/dist.ts";
 
 // Home launcher (PLAN T-07, SPEC F1). The e2e build (app/test/dist) registers the 4 shipped cards +
 // the routing probe + 7 Home fixtures (app/test/fixtures/home-entries.ts) = 12 cards; one test
 // serves the production build (app/dist) instead and expects exactly the 4 shipped cards: Teams,
-// Scores, Answer sheet and Quiz creator, all ready (the "coming" cards are fixtures: delta … eta).
+// Scores, Answer sheet and Quiz creator, all ready (the "coming" cards are fixtures: delta … eta). The Quiz creator
+// leads as the hero (DECISIONS 2026-12-05; its layout, press and morph tests are in home-hero.spec.ts).
 test.use({ serviceWorkers: "block" });
 
 const cards = (page: Page) => page.locator("[data-launcher] [data-card]");
 const card = (page: Page, id: string) => page.locator(`[data-card="${id}"]`);
 const ids = (page: Page): Promise<string[]> =>
   cards(page).evaluateAll((all) => all.map((el) => el.getAttribute("data-card") ?? ""));
-const back = (page: Page) => page.getByRole("banner").getByRole("button", { name: "Back", exact: true });
-/** Registry order of the e2e build's ready cards, then its coming ones (shipped first). */
+const back = (page: Page) =>
+  page.getByRole("banner").getByRole("button", { name: "Back", exact: true });
+/** Home order of the e2e build: the hero, the other ready cards in registry order, then the coming ones. */
 const E2E_ORDER = [
+  "quiz",
   "teams",
   "scores",
   "sheet",
-  "quiz",
   "probe",
   "alpha",
   "beta",
@@ -86,12 +85,18 @@ for (const viewport of [
           expect(isApart).toBe(true);
         }
       }
-      const columns = new Set(boxes.map(({ x }) => Math.round(x))).size;
-      // One column on the narrowest phones (two from 340 px), four tiles across on a wide screen.
-      expect(columns).toBe(viewport.width < 600 ? 1 : 4);
-      // Cards in one row share its height.
-      const rows = Map.groupBy(boxes, ({ y }) => Math.round(y));
-      for (const row of rows.values()) {
+      // The hero alone in the first row; then one tile per row on the narrowest phones, three across from 340 px —
+      // a last row with fewer splits the width, so every row shares the same two edges (Moni 2026-11-23).
+      const rows = [...Map.groupBy(boxes, ({ y }) => Math.round(y)).values()];
+      expect(rows[0]).toHaveLength(1);
+      const left = Math.round(boxes[0]?.x ?? 0);
+      const right = Math.round((boxes[0]?.x ?? 0) + (boxes[0]?.width ?? 0));
+      for (const row of rows) {
+        expect(row.length).toBeLessThanOrEqual(viewport.width < 340 ? 1 : 3);
+        expect(Math.round(row[0]?.x ?? 0)).toBe(left);
+        const last = row.at(-1);
+        expect(Math.round((last?.x ?? 0) + (last?.width ?? 0))).toBe(right);
+        // Cards in one row share its height.
         expect(new Set(row.map(({ height }) => Math.round(height))).size).toBe(1);
       }
     });
@@ -112,7 +117,8 @@ for (const viewport of [
       expect(await ids(page)).toEqual(E2E_ORDER);
       await page.reload();
       await expect(cards(page)).toHaveCount(12);
-      expect((await ids(page))[0]).toBe("gamma");
+      // Right after the hero, which keeps its place.
+      expect((await ids(page)).slice(0, 2)).toEqual(["quiz", "gamma"]);
     });
 
     test("CLS is 0 while Home loads, also when the app script arrives after the first paint", async ({
@@ -144,7 +150,7 @@ for (const viewport of [
   });
 }
 
-test("the last used mini-app comes first, also after a reload and after browser Back", async ({
+test("the last used mini-app comes first after the hero, also after a reload and after browser Back", async ({
   page,
 }) => {
   await page.goto("./");
@@ -154,7 +160,11 @@ test("the last used mini-app comes first, also after a reload and after browser 
   await expect(card(page, "beta")).toBeFocused();
   expect(await page.evaluate(() => localStorage.getItem("quizzard:v1:last-app"))).toBe('"beta"');
   await page.reload();
-  expect(await ids(page)).toEqual(["beta", ...E2E_ORDER.filter((id) => id !== "beta")]);
+  expect(await ids(page)).toEqual([
+    "quiz",
+    "beta",
+    ...E2E_ORDER.filter((id) => id !== "quiz" && id !== "beta"),
+  ]);
 });
 
 test("a deep link renders Home's cards too: the list is never left busy (footer and Home text stay hidden while busy)", async ({
@@ -169,9 +179,9 @@ test("a deep link renders Home's cards too: the list is never left busy (footer 
   expect(await page.evaluate(() => localStorage.getItem("quizzard:v1:last-app"))).toBe('"alpha"');
   await page.goBack();
   // Web-first: goBack() can return before the hashchange that re-renders Home (Firefox does), and
-  // the cards rendered at load still have the registry order.
+  // the cards rendered at load still have the registry order. The tool in use leads after the hero.
   await expect(page.locator("[data-view=home]")).toBeVisible();
-  await expect(cards(page).first()).toHaveAttribute("data-card", "alpha");
+  await expect(cards(page).nth(1)).toHaveAttribute("data-card", "alpha");
 });
 
 test("a coming card is not a control: no link, not focusable, announced as coming soon, a tap does nothing", async ({
@@ -195,10 +205,15 @@ test("a coming card is not a control: no link, not focusable, announced as comin
   await expect(page.locator("[data-outlet]")).toBeHidden();
 });
 
-test("a ready card is one link whose name is its visible name and tagline", async ({ page }) => {
+test("a ready card is one link whose name is its visible name and tagline (a small phone tile shows its name only)", async ({
+  page,
+}) => {
   await page.goto("./");
+  const isPhone = (page.viewportSize()?.width ?? 0) <= 600;
   await expect(card(page, "alpha")).toHaveRole("link");
-  await expect(card(page, "alpha")).toHaveAccessibleName("Alpha First ready fixture");
+  await expect(card(page, "alpha")).toHaveAccessibleName(
+    isPhone ? "Alpha" : "Alpha First ready fixture",
+  );
   await expect(card(page, "alpha")).toHaveAttribute("href", "#/alpha");
 });
 
@@ -245,21 +260,11 @@ test("the production build (app/dist) shows Teams, Scores, Answer sheet and the 
   page,
   baseURL,
 }) => {
-  const dist = fileURLToPath(new URL("../../app/dist/", import.meta.url));
-  await page.route(`${baseURL ?? ""}**`, async (route) => {
-    const path = decodeURIComponent(new URL(route.request().url()).pathname).slice(
-      app.basePath.length,
-    );
-    const file = join(dist, path);
-    const target =
-      existsSync(file) && statSync(file).isDirectory() ? join(file, "index.html") : file;
-    if (existsSync(target)) await route.fulfill({ path: target });
-    else await route.fulfill({ status: 404 });
-  });
+  await serveProductionBuild(page, baseURL);
   await page.goto("./");
   await expect(cards(page)).toHaveCount(4);
-  expect(await ids(page)).toEqual(["teams", "scores", "sheet", "quiz"]);
-  await expect(cards(page)).toHaveText([/Teams/, /Scores/, /Answer sheet/, /Quiz creator/]);
+  expect(await ids(page)).toEqual(["quiz", "teams", "scores", "sheet"]);
+  await expect(cards(page)).toHaveText([/Quiz creator/, /Teams/, /Scores/, /Answer sheet/]);
   await expect(page.locator("[data-launcher] a")).toHaveCount(4);
   for (const id of ["teams", "scores", "sheet", "quiz"]) {
     await expect(card(page, id)).toHaveRole("link");
@@ -269,36 +274,24 @@ test("the production build (app/dist) shows Teams, Scores, Answer sheet and the 
   await expect(page.locator('[data-launcher] [data-state="coming"]')).toHaveCount(0);
 });
 
-// Moni 2026-11-23: Home must look and move like an app — the tool used last leads, tiles pair up.
-test("the tool used last leads Home as a wide card marked “Last used”; a tile left alone takes the whole row", async ({
+// Moni 2026-12-05: the Quiz creator is the main thing on Home; the tool used last leads only the small tiles.
+test("the Quiz creator stays the hero after another tool was used; that tool leads the small tiles at the next load", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 412, height: 840 });
   await page.goto("./");
-  await expect(page.locator(".launcher-item--featured")).toHaveCount(0); // nothing used yet
+  const hero = page.locator(".launcher-item--hero");
+  await expect(hero.locator("[data-card]")).toHaveAttribute("data-card", "quiz");
   await card(page, "alpha").click();
   await expect(page.locator('[data-miniapp="alpha"] [data-probe]')).toBeVisible();
   await back(page).click();
   await expect(page.locator("[data-view=home]")).toBeVisible();
-  await expect(page.locator(".launcher-item--featured")).toHaveCount(0); // same order until the next load
+  expect(await ids(page)).toEqual(E2E_ORDER); // same order until the next load
   await page.reload();
-  const featured = page.locator(".launcher-item--featured");
-  await expect(featured.locator("[data-card]")).toHaveAttribute("data-card", "alpha");
-  await expect(featured).toContainText("Last used");
-  await expect(card(page, "alpha")).toHaveAccessibleName("Alpha First ready fixture"); // the badge is decoration
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
-  const width = (id: string) =>
-    card(page, id).evaluate((element) => Math.round(element.getBoundingClientRect().width));
-  // 12 cards: the featured one, then 11 — five pairs and one left over, as wide as the featured card.
-  expect(await width("eta")).toBe(await width("alpha"));
-  expect(await width("teams")).toBeLessThan((await width("alpha")) / 2 + 1);
+  await expect(cards(page)).toHaveCount(12);
+  await expect(hero).toHaveCount(1);
+  await expect(hero.locator("[data-card]")).toHaveAttribute("data-card", "quiz");
+  expect((await ids(page)).slice(0, 3)).toEqual(["quiz", "alpha", "teams"]);
 });
 
 test("opening a tool and going back works the same with reduced motion (no screen animation)", async ({

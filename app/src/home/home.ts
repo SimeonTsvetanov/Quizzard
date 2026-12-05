@@ -1,9 +1,10 @@
 // The Home launcher (SPEC F1, PLAN T-07): one card per registry entry in the static list of
-// app/index.html — a link for a ready mini-app, a quiet "Soon" card for a coming one — with the
-// last used mini-app first. router/screen.ts renders it on every Home show and on a language change.
+// app/index.html — a link for a ready mini-app, a quiet "Soon" card for a coming one — with the hero
+// tool (the Quiz creator) first and large, then the last used one. router/screen.ts renders it on
+// every Home show and on a language change.
 import { routeHref, type MiniAppEntry } from "@simeonts/quizzard-core";
 import { t } from "../i18n/index.ts";
-import { miniAppName, miniAppTagline } from "../miniapps/registry.ts";
+import { HOME_HERO_ID, miniAppName, miniAppTagline } from "../miniapps/registry.ts";
 import { prefs } from "../storage/index.ts";
 import { h } from "../ui/dom.ts";
 import { icon } from "../ui/icons.ts";
@@ -58,17 +59,11 @@ export function createHome(list: HTMLElement, entries: readonly MiniAppEntry[]):
       const focused = document.activeElement instanceof HTMLElement && list.contains(document.activeElement) ? document.activeElement.dataset["card"] : undefined;
       // `undefined` = not read yet; `null` = nothing was used before this visit, and that also stays.
       if (leading === undefined) leading = lastUsedId();
-      const last = leading;
-      // The tool used last leads the list as a wide card: one tap back into the game.
-      const ordered = orderForHome(entries, last);
-      const hasFeatured = ordered[0]?.meta.id === last && ordered[0].meta.status === "ready";
-      // In two columns the featured card takes a row; the tiles after it pair up, and one left over is wide.
-      const isLastAlone = (ordered.length - (hasFeatured ? 1 : 0)) % 2 === 1;
-      list.replaceChildren(...ordered.map((entry, index) => {
-        const isFeatured = hasFeatured && index === 0;
-        const isWide = !isFeatured && isLastAlone && index === ordered.length - 1;
-        const classes = ["launcher-item", ...(isFeatured ? ["launcher-item--featured"] : []), ...(isWide ? ["launcher-item--wide"] : [])];
-        return h("li", { class: classes.join(" ") }, card(entry, isFeatured));
+      // The hero keeps its place; the tool used last leads the small tiles after it (one tap back into the game).
+      const ordered = orderForHome(entries, { lastUsedId: leading, heroId: HOME_HERO_ID });
+      list.replaceChildren(...ordered.map((entry) => {
+        const isHero = entry.meta.id === HOME_HERO_ID && entry.meta.status === "ready";
+        return h("li", { class: isHero ? "launcher-item launcher-item--hero" : "launcher-item" }, card(entry, isHero));
       }));
       list.removeAttribute("aria-busy");
       holdArrowsForFont(list);
@@ -121,21 +116,21 @@ function lastUsedId(): string | null {
   return typeof value === "string" ? value : null;
 }
 
-function card(entry: MiniAppEntry, isFeatured: boolean): HTMLElement {
-  return entry.meta.status === "ready" ? readyCard(entry, isFeatured) : comingCard(entry);
+function card(entry: MiniAppEntry, isHero: boolean): HTMLElement {
+  return entry.meta.status === "ready" ? readyCard(entry, isHero) : comingCard(entry);
 }
 
 /**
  * The whole card is one link (one tap target). Its name is its visible text — name, then tagline —
  * so the label people see is in the name (WCAG 2.5.3); the visual "Open" is left out.
  */
-function readyCard(entry: MiniAppEntry, isFeatured: boolean): HTMLElement {
+function readyCard(entry: MiniAppEntry, isHero: boolean): HTMLElement {
   const { id } = entry.meta;
   return withIcon(h(
     "a",
     { class: "launcher-card", "data-card": id, href: routeHref({ kind: "miniapp", id, query: new URLSearchParams() }) },
     mark(),
-    texts(entry, isFeatured),
+    texts(entry, isHero),
     h("span", { class: "launcher-action", "aria-hidden": "true" }, h("span", {}, t("app.home.open")), icon("arrow", 16)),
   ), entry);
 }
@@ -173,13 +168,12 @@ function withIcon<T extends HTMLElement>(card: T, entry: MiniAppEntry): T {
   return card;
 }
 
-function texts(entry: MiniAppEntry, isFeatured: boolean): HTMLElement {
+/** The name, then one line: the hero's pitch, a tagline on the others (not shown on a small phone tile, home.css). */
+function texts(entry: MiniAppEntry, isHero: boolean): HTMLElement {
   return h(
     "span",
     { class: "launcher-text" },
-    // Decoration: the card's name stays "name, tagline" for screen readers and voice control.
-    ...(isFeatured ? [h("span", { class: "launcher-badge", "aria-hidden": "true" }, t("app.home.lastUsed"))] : []),
     h("span", { class: "launcher-name" }, miniAppName(entry)),
-    h("span", { class: "launcher-tagline" }, miniAppTagline(entry)),
+    h("span", { class: "launcher-tagline" }, isHero ? t("app.home.heroPitch") : miniAppTagline(entry)),
   );
 }

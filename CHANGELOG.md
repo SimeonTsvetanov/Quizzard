@@ -4,6 +4,11 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-05
+### Changed
+- **The Quiz creator is now the main card on the home screen.** It is the large card at the top, with "Build your own quiz night — or let AI write it" and **Open**; the whole card opens it. **Teams**, **Scores** and **Answer sheet** are three smaller cards in one row below it. On a phone the home screen still fits on one screen, and a small card shows the tool's icon and name; on a tablet, a computer or a projector it also shows its line and **Open**. The tool you used last no longer takes the top place: it is the first of the small cards the next time you open Quizzard.
+- **Help → How it works** starts with the Quiz creator.
+
 ## [0.47.0] - 2026-12-02
 ### Added
 - **Write tiebreak questions with AI.** A new AI button writes only tiebreak questions, in the quiz's language and without pictures. It is on the quiz while the quiz has fewer than 5 tiebreak questions it can play (also when it has none yet), and in the tiebreak questions next to **Add question**. It asks for the number the quiz still lacks to have 5 — or 1 to 5 more when it has them — and the assistant sees the quiz's rounds and tiebreak questions so it repeats none. The new questions fill the empty tiebreak questions first, and **Undo** puts the tiebreak back as it was.

@@ -4,14 +4,14 @@ This page lists the home screen, the header, every option in **Settings**, every
 
 ## Home screen
 
-The home screen has one card for each tool. A card shows the name of the tool, one line about it and **Open**. The tool you opened last is first.
+The home screen has one card for each tool. The **Quiz creator** is the large card at the top, with "Build your own quiz night — or let AI write it" and **Open**. Under it, **Teams**, **Scores** and **Answer sheet** are three smaller cards in one row. On a phone a small card shows the tool's icon and name; on a wider screen it also shows one line about the tool and **Open**. The whole card opens the tool. The tool you opened last, other than the Quiz creator, is the first of the small cards the next time you open Quizzard.
 
 | Card | What it does | Address |
 |---|---|---|
+| **Quiz creator** | Makes your own quiz, plays it on a big screen and exports it as one file. | `#/quiz` |
 | **Teams** | Splits names into 2 to 10 fair random teams. | `#/teams` |
 | **Scores** | Keeps score for up to 50 players, with a leaderboard. | `#/scores` |
 | **Answer sheet** | Records your team's answers and points round by round. | `#/sheet` |
-| **Quiz creator** | Makes your own quiz, plays it on a big screen and exports it as one file. | `#/quiz` |
 
 ## Header
 

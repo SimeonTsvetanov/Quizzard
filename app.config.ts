@@ -88,7 +88,7 @@ export const app = {
   description: "Free pub quiz and game night toolkit: quiz maker, random team generator, score keeper and answer sheet. Works offline, no account, data stays with you.",
   url: "https://simeontsvetanov.github.io/Quizzard/",
   repo: "https://github.com/SimeonTsvetanov/Quizzard",
-  version: "0.47.0",
+  version: "0.48.0",
   languages: ["en", "bg"],
   // Palette C · Emerald (DECISIONS 2026-11-22): white text on the light one (5.00:1), dark text on the dark one.
   accent: { light: "#00804F", dark: "#34D399" },
@@ -133,10 +133,10 @@ export const app = {
   modes: { urlParams: [] },
   help: {
     steps: [
+      "Tap Quiz creator, the large card at the top, to make your own quiz (or press Make a quiz with AI there and let your own assistant write it), then play it on a big screen or export it as one file that plays offline.",
       "Tap Teams to split people into fair random teams.",
       "Tap Scores to keep score during the game.",
       "Tap Answer sheet to write your team's answers and count its points round by round.",
-      "Tap Quiz creator to make your own quiz (or press Make a quiz with AI there and let your own assistant write it), then play it on a big screen or export it as one file that plays offline.",
       "The arrow at the top left takes you back to all tools. Install Quizzard to use it offline at your quiz night.",
     ],
     // The four tools, one sentence each: Help → Features, llms.txt, llms-full.txt and the JSON-LD featureList.
@@ -174,10 +174,10 @@ export const app = {
       description: "Безплатни инструменти за куиз и игрални вечери: създател на куизове, случайни отбори, точки и лист с отговори. Офлайн, без акаунт, данните остават при Вас.",
       help: {
         steps: [
+          "Докоснете „Създател на куизове“, голямата карта най-горе, за да направите свой куиз (или натиснете там „Направи куиз с ИИ“ и го оставете на Вашия асистент), после го играйте на голям екран или го експортирайте като един файл, който работи офлайн.",
           "Докоснете „Отбори“, за да разделите хората на честни случайни отбори.",
           "Докоснете „Точки“, за да водите резултата по време на играта.",
           "Докоснете „Лист с отговори“, за да записвате отговорите на отбора и да броите точките му рунд по рунд.",
-          "Докоснете „Създател на куизове“, за да направите свой куиз (или натиснете там „Направи куиз с ИИ“ и го оставете на Вашия асистент), после го играйте на голям екран или го експортирайте като един файл, който работи офлайн.",
           "Стрелката горе вляво връща към всички инструменти. Инсталирайте Quizzard, за да го ползвате офлайн на куиз вечерта.",
         ],
         features: [

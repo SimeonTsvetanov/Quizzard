@@ -31,7 +31,7 @@ Works offline, needs no account, and everything you enter stays on your device.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png" />
-  <img src="docs/images/home-light.png" alt="Quizzard home screen with the cards Teams, Scores, Answer sheet and Quiz creator" width="300" />
+  <img src="docs/images/home-light.png" alt="Quizzard home screen with the Quiz creator as a large card at the top and smaller cards for Teams, Scores and Answer sheet under it" width="300" />
 </picture>
 
 </div>

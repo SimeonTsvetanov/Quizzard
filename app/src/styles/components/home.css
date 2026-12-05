@@ -1,6 +1,6 @@
 /* Home launcher (home/home.ts): the app's front door. The wizard and a greeting, then one tile per
-   tool in the tool's own colour (generated/accent.css gives every `[data-card]` its accent) — two
-   columns on phones, as many as fit on wide screens; the tool used last leads as a wide card. Behind
+   tool in the tool's own colour (generated/accent.css gives every `[data-card]` its accent) — the
+   Quiz creator as the large hero on top, the other tools three to a row below it. Behind
    it two slow lights and a few stars. Tiles rise in one after another, lift and shine under a
    pointer, and a tile grows into its tool when opened (ui/transition.ts). Tokens only; all motion is
    off with "reduce motion". Holds 12 cards from 320 px without sideways scrolling. */
@@ -171,49 +171,50 @@
   }
 
   /* || Components: launcher */
+  /* The Quiz creator leads as the hero, a row of its own (DECISIONS 2026-12-05); the other tools share the rows
+     below, three to a row on every screen from 340px. A row with fewer tiles (a fourth secondary tool, the e2e
+     build's fixtures) splits its width between them: every row keeps the same two edges (Moni 2026-11-23: never
+     3 tiles in 4 columns). */
   .launcher-list {
-    display: grid;
-    /* minmax(0, …): a long name wraps inside its tile instead of widening the column. */
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
+    /* Phones: a tight gap gives the small tiles room for their names. */
+    --launcher-gap: var(--space-2);
+    /* The narrowest phones: the small tiles are slim rows, or a name would not fit a third of the width. */
+    --launcher-per-row: 1;
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--launcher-gap);
     margin: 0;
     padding: 0;
     list-style: none;
 
-    /* The narrowest phones: one column, or a tile would be too narrow for its name. */
-    @media (width < 340px) {
-      grid-template-columns: minmax(0, 1fr);
+    /* A basis one gap short of a third: three always fit in a row, a fourth never does, and the rest is grown into. */
+    & > .launcher-item {
+      flex: 1 1 calc(100% / var(--launcher-per-row) - var(--launcher-gap));
+    }
+
+    & > .launcher-item--hero {
+      flex-basis: 100%;
+    }
+
+    @media (width >= 340px) {
+      --launcher-per-row: 3;
     }
 
     @media (width > 600px) {
-      gap: var(--space-4);
-    }
-
-    /* Wide screens: a wrapping row. The tiles of a row share its whole width evenly, whatever their number —
-       with a featured card above, three tiles are three thirds, not three of four columns (Moni 2026-11-23). */
-    @media (width >= 900px) {
-      --launcher-tile-min: 13rem;
-
-      display: flex;
-      flex-wrap: wrap;
-
-      & > .launcher-item {
-        flex: 1 1 var(--launcher-tile-min);
-      }
-
-      & > .launcher-item--featured {
-        flex-basis: 100%;
-      }
+      --launcher-gap: var(--space-4);
     }
   }
 
-  /* A grid of its own, so the tile fills the cell: tiles in one row share the tallest height. */
+  /* A grid of its own, so the tile fills it: tiles in one row share the tallest height. */
   .launcher-item {
     /* Each tile starts a little after the one before it. */
     --launcher-stagger: 55ms;
     --launcher-rise: var(--space-6);
 
     display: grid;
+    /* A long name wraps inside its tile instead of widening it. */
+    min-inline-size: 0;
 
     @media (prefers-reduced-motion: no-preference) {
       animation: launcher-in var(--duration-sheet) var(--ease-spring) backwards;
@@ -244,27 +245,16 @@
     animation: none;
   }
 
-  /* The tool used last: across the whole row, laid out sideways. */
-  .launcher-item--featured {
-    grid-column: 1 / -1;
-  }
-
-  /* Two columns (phones): a tile left alone on the last row takes the whole row too, instead of
-     leaving a hole beside it (home.ts marks it). */
-  @media (340px <= width < 900px) {
-    .launcher-item--wide {
-      grid-column: 1 / -1;
-    }
-  }
-
   /* || Components: launcher tile */
   /* A ready tile is one link in the tool's own colour, with the tool's icon large and faint in its
-     corner. It lifts on hover (fine pointers only), a light sweeps across it, and it scales on press. */
+     corner. It lifts on hover (fine pointers only), a light sweeps across it, and it scales on press.
+     Phones: a small tile is its mark and its name (a third of the width holds no more); from 600px it
+     has room for its tagline and "Open" too. The hero is larger everywhere (below). */
   .launcher-card {
-    --launcher-mark-size: var(--space-12);
-    --launcher-icon-size: 28px;
+    --launcher-mark-size: var(--space-10);
+    --launcher-icon-size: 24px;
     /* The big faint icon in the corner. */
-    --launcher-ghost-size: 7.5rem;
+    --launcher-ghost-size: 5rem;
     --launcher-ghost-opacity: 0.14;
     /* Glass over the tile's colour: the round mark behind the icon. */
     --launcher-glass: 22%;
@@ -276,9 +266,9 @@
     grid-template-rows: auto 1fr auto;
     align-content: start;
     justify-items: start;
-    gap: var(--space-3);
+    gap: var(--space-2);
     min-block-size: var(--tap-target);
-    padding: var(--space-4);
+    padding: var(--space-3);
     border-radius: var(--radius-xl);
     background: linear-gradient(150deg, var(--color-accent), var(--color-accent-pressed));
     box-shadow: var(--shadow-2);
@@ -292,6 +282,24 @@
     /* UI chrome, not text: no selection callout on long-press (as .button). */
     -webkit-user-select: none;
     user-select: none;
+
+    /* The narrowest phones, one small tile to a row (the list): mark beside the name. */
+    @media (width < 340px) {
+      .launcher-item:not(.launcher-item--hero) & {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: none;
+        align-items: center;
+      }
+    }
+
+    @media (width > 600px) {
+      --launcher-mark-size: var(--space-12);
+      --launcher-icon-size: 28px;
+      --launcher-ghost-size: 7.5rem;
+
+      gap: var(--space-3);
+      padding: var(--space-4);
+    }
 
     /* The ring sits outside the tile, on the page: the tile is the accent colour itself. */
     &:focus-visible {
@@ -381,23 +389,27 @@
       }
     }
 
-    /* A card across the whole row: mark, texts and "Open" in one line. */
-    .launcher-item--featured & {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      grid-template-rows: none;
-      align-items: center;
-      gap: var(--space-4);
-      padding: var(--space-5);
-    }
+    /* The hero (the Quiz creator, DECISIONS 2026-12-05): a row of its own with a larger mark, name and "Open" and its
+       pitch — stacked on phones, side by side (mark, texts, "Open") from 600px. */
+    .launcher-item--hero & {
+      --launcher-mark-size: var(--space-16);
+      --launcher-icon-size: 36px;
+      --launcher-ghost-size: 10rem;
 
-    /* The tile left alone in the two-column layout; on wide screens it is a tile like the others. */
-    @media (width < 900px) {
-      .launcher-item--wide & {
+      gap: var(--space-3);
+      padding: var(--space-5);
+
+      /* Nearly as tall as the tiles under it (176 to 190 px), so it never reads as a thin banner over them. */
+      @media (width > 600px) {
+        --launcher-mark-size: calc(var(--space-16) + var(--space-4));
+        --launcher-icon-size: 44px;
+        --launcher-ghost-size: 13rem;
+
         grid-template-columns: auto minmax(0, 1fr) auto;
         grid-template-rows: none;
         align-items: center;
-        gap: var(--space-4);
-        padding: var(--space-5);
+        gap: var(--space-6);
+        padding: var(--space-12) var(--space-10);
       }
     }
   }
@@ -431,28 +443,56 @@
     overflow-wrap: anywhere;
   }
 
-  .launcher-badge {
-    font-size: var(--text-xs);
-    font-weight: var(--weight-bold);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
+  /* A small phone tile names its tool in the text face: the display face is so wide that "отговори" (BG "Answer
+     sheet") broke mid-word in a third of a 360px screen (measured 88px at 15px in a 77px box); bold Manrope takes 69px. */
   .launcher-name {
-    font-family: var(--font-display);
-    font-size: var(--text-lg);
-    font-weight: var(--weight-semibold);
-    letter-spacing: var(--tracking-tight);
+    font-family: var(--font-sans);
+    font-size: var(--text-md);
+    font-weight: var(--weight-bold);
+
+    @media (width > 600px) {
+      font-family: var(--font-display);
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+      letter-spacing: var(--tracking-tight);
+    }
+
+    .launcher-item--hero & {
+      font-family: var(--font-display);
+      font-size: var(--text-2xl);
+      font-weight: var(--weight-semibold);
+      letter-spacing: var(--tracking-tight);
+
+      @media (width > 600px) {
+        font-size: var(--text-3xl);
+      }
+    }
   }
 
+  /* Hidden on a small phone tile (see the tile); the hero's line is its pitch. */
   .launcher-tagline {
+    display: none;
     font-size: var(--text-sm);
+
+    @media (width > 600px) {
+      display: block;
+    }
+
+    .launcher-item--hero & {
+      display: block;
+      font-size: var(--text-md);
+
+      @media (width > 600px) {
+        font-size: var(--text-lg);
+      }
+    }
   }
 
   /* The tile's own "Open →": a small pill in the inverse of the tile — not a button of its own. */
   .launcher-action {
     position: relative;
-    display: inline-flex;
+    /* Hidden on a small phone tile, like the tagline. */
+    display: none;
     align-items: center;
     gap: var(--space-1);
     padding: var(--space-1) var(--space-3);
@@ -462,8 +502,18 @@
     font-weight: var(--weight-bold);
     color: var(--color-accent-pressed);
 
+    @media (width > 600px) {
+      display: inline-flex;
+    }
+
     & svg {
       transition: transform var(--duration-base) var(--ease-out);
+    }
+
+    .launcher-item--hero & {
+      display: inline-flex;
+      padding: var(--space-2) var(--space-4);
+      font-size: var(--text-md);
     }
   }
 

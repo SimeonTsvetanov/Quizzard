@@ -43,6 +43,12 @@ const SHIPPED: readonly MiniAppEntry[] = [
   },
 ];
 
+/**
+ * The tool that leads Home as the large hero tile, whatever was used last (Moni 2026-12-05: the Quiz creator is the
+ * main thing, the other tools are secondary; DECISIONS 2026-12-05). Its line on the tile is `app.home.heroPitch`.
+ */
+export const HOME_HERO_ID: string = quizMeta.id;
+
 /** The quiz creator's launch parameter (its app/routes.ts `AUDIENCE_PARAM`; the shell reads only a package's light modules). */
 const QUIZ_AUDIENCE_PARAM = "audience";
 /** The quiz creator's parameter after another app shared a text with the installed Quizzard (scripts/share-target.ts). */
