@@ -79,5 +79,17 @@ screens no longer change. Options to compare then: short silent screen videos/GI
 Playwright (always current), an interactive "try a sample quiz" walk-through, coach marks on first use only.
 
 ## 7. Design research (2026-12-05)
-How the most visited sites and apps (apple.com, Canva, Duolingo, Kahoot …) funnel a first-time visitor to a
-first success; report in the session scratchpad, conclusions to be copied here when Moni has seen them.
+How the most visited sites and apps (apple.com, Canva, Duolingo, Kahoot, pubquiz.io …) funnel a first-time visitor to a
+first success: [research/DESIGN-2026-12-05.md](research/DESIGN-2026-12-05.md) (Top 10 changes in §5). Key points: one
+message and one main button per screen; a first success before any setup (sample quizzes, AI door in one step); the
+wizard guides at the right moment, no up-front tours.
+
+## 8. Easier AI hand-off (research 2026-12-05, waiting for Moni's choice)
+- Only ChatGPT fills its input box from a link with a prompt this long (`chatgpt.com/?q=`, not documented, the
+  person still presses Send; links up to 60,000 characters accepted, measured). Claude: desktop app only, cut at
+  ~14,000 characters; Gemini: no such link; Copilot ~8,100 and reported empty; Grok ~7,700. Our prompt: 7,600–13,400
+  characters (measured).
+- Hiding the questions/answers from the quiz maker: no free tier guarantees it. Best: the assistant writes the quiz into a
+  downloadable `.txt` file and says only "download it and open it in Quizzard" (ChatGPT/Claude/Gemini free can create
+  files in Dec 2026); Quizzard adds "Open file" + drag and drop (the Android share target already takes files).
+  Encoding answers (base64/ROT13) rejected: silent wrong answers, no ROT13 for Cyrillic.
