@@ -206,7 +206,7 @@ export const en = {
     home: {
       title: "Ready for quiz night?",
       sub: "Pick a tool and play.",
-      lastUsed: "Last used",
+      heroPitch: "Build your own quiz night — or let AI write it",
       open: "Open",
       soon: "Soon",
       comingSoon: "Coming soon, not available yet",
