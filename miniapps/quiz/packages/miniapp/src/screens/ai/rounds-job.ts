@@ -10,6 +10,7 @@ import { offerUndo } from "../common.ts";
 import { wishForm } from "./form.ts";
 import { askedFrom, draftOptions, keepFiles, newTiebreakShortfall, nothingChosen, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, withFetched, withNewTiebreak, withRules, withTiebreakBack } from "./take.ts";
 import type { StatusLine } from "./status.ts";
+import { drawFor, rememberTaken } from "./variety.ts";
 import type { AiJob, AiWindow } from "./window.ts";
 
 /** What the person said to the problems so far: an answer short of pictures or of tiebreak questions is taken "as it is" (each its own). */
@@ -58,6 +59,7 @@ async function takeRounds(app: App, window: AiWindow, quizId: string, asked: Ask
   const inserted = added.reduce((made, round) => insertRound(made, round, app.env.registries), latest.quiz);
   const next = withNewTiebreak(inserted, result.tiebreak ?? [], name, asIs.tiebreak, app.env);
   app.change(next, withFetched(latest.media, fetched, withMedia));
+  rememberTaken(app, latest.quiz.language, [...added.flatMap((round) => round.questions), ...(result.tiebreak ?? [])]);
   await window.close();
   const ids = new Set(added.map((round) => round.id));
   const isTiebreakChanged = tiebreakOf(next, app.env.registries.rounds) !== tiebreakOf(inserted, app.env.registries.rounds);
@@ -97,7 +99,7 @@ export function addRoundsJob(app: App, quiz: Quiz, note: StatusLine, previous?: 
       const wishes: QuizWishes = { ...form.wishes(), language };
       // The prompt asks for the tiebreak questions the quiz lacks (core addRoundsPrompt): their number is counted when the answer comes.
       asked = askedFrom(wishes, missingTiebreak(current(), app.env.registries) > 0);
-      return addRoundsPrompt(current(), wishes);
+      return addRoundsPrompt(current(), wishes, drawFor(app, language, wishes.rounds));
     },
     refusal: () => {
       const wishes = form.wishes();

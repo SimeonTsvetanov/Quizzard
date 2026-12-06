@@ -50,11 +50,11 @@ function howMany(ask: PictureAsk): readonly string[] {
 export function pictureSection(ask: PictureAsk): readonly string[] {
   return [
     "## Pictures",
-    "The person wants pictures: they are part of the job. You do NOT need to open any web page for them. You name what a picture shows, and Quizzard downloads it from free sources (Wikimedia Commons, FlagCDN, the Art Institute of Chicago).",
+    "Pictures are part of the job. You do NOT need to open any web page for them. Name what each shows; Quizzard downloads it from free sources.",
     ["- `picture` shows it with the question, `answerPicture` with the answer. A picture question still needs its text in `q`.", ...howMany(ask)].join("\n"),
     [
       "Name each picture in ONE of these ways:",
-      "- A person, place, animal, object: the exact title of its English Wikipedia article — `\"picture\": \"Adele\"`, `\"Eiffel Tower\"`, `\"Red panda\"`.",
+      "- A person, place, animal, object: the exact title of its English Wikipedia article — `\"picture\": \"Adele\"`, `\"Eiffel Tower\"`.",
       "- A country's flag: its ISO 3166 code — `{ \"flag\": \"jp\" }` (`\"us-ca\"` for a US state, `\"eu\"`). Use it for every country flag.",
       "- A city's or region's flag, a logo, a coat of arms, a location map: `{ \"of\": \"Barcelona\", \"show\": \"flag\" }`, `show` one of `flag`, `logo` (only simple or public ones, e.g. NASA), `coat of arms`, `map`.",
       "- A painting: its Wikipedia article (`\"The Starry Night\"`), or a public-domain work of the Art Institute of Chicago — `{ \"artwork\": \"A Sunday on La Grande Jatte\", \"artist\": \"Georges Seurat\" }`.",
@@ -62,7 +62,7 @@ export function pictureSection(ask: PictureAsk): readonly string[] {
     ].join("\n"),
     [
       "Rules:",
-      "- Real titles only, as the article writes them: Quizzard checks every picture and sends back the ones it cannot find.",
+      "- Real titles only, as the article writes them: Quizzard sends back the ones it cannot find.",
       "- Album covers, film posters and most brand logos are NOT free: for a song or a film, picture the singer, an actor or a place.",
       "- No private people, no pictures of children, no authors or licences.",
       "- Pictures only in standard and Safe rounds; at most one with the question and one with the answer.",

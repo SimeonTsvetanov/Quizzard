@@ -10,6 +10,17 @@ export function testEnv(prefix = "x"): Env {
   return { ids: sequentialIds(prefix), registries: createRegistries() };
 }
 
+/** A seeded source of random numbers in [0, 1) (mulberry32): the same seed draws the same angles. */
+export function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+
 /** Freezes a value and everything inside it. */
 export function deepFreeze<T>(value: T): T {
   if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {

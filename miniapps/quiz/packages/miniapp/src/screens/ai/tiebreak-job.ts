@@ -11,6 +11,7 @@ import { openRound } from "../round-moves.ts";
 import { wishForm } from "./form.ts";
 import { askedFrom, newTiebreakShortfall, pasted, stillOpen, tiebreakName, withNewTiebreak, withTiebreakBack } from "./take.ts";
 import type { StatusLine } from "./status.ts";
+import { drawFor, rememberTaken } from "./variety.ts";
 import type { AiJob, AiWindow } from "./window.ts";
 
 /** Most questions one prompt asks for. */
@@ -47,6 +48,7 @@ async function takeTiebreak(app: App, window: AiWindow, quizId: string, asked: A
   const next = withNewTiebreak(latest.quiz, result.questions, name, asIs.isTaken, app.env);
   const round = tiebreakOf(next, app.env.registries.rounds);
   if (!round || !app.change(next)) return;
+  rememberTaken(app, latest.quiz.language, result.questions);
   await window.close();
   const first = result.questions[0]?.id ?? "";
   openRound(app, round.id, `[data-focus="question:${first}"]`);
@@ -77,7 +79,7 @@ export function tiebreakJob(app: App, quiz: Quiz, note: StatusLine, previous?: A
     prompt: () => {
       const wishes: QuizWishes = { ...form.wishes(), language, rounds: 0, pictures: false };
       asked = askedFrom(wishes, true);
-      return addTiebreakPrompt(current(), wishes);
+      return addTiebreakPrompt(current(), wishes, drawFor(app, language, wishes.perRound, { isNumeric: true }));
     },
     refusal: () => (room(app, current()) <= 0 ? t("ai.roundFull", { max: MAX_QUESTIONS_PER_ROUND }) : null),
     last: () => ({ kind: "tiebreak", quizId: quiz.id, ...(asked ? { asked } : {}) }),
