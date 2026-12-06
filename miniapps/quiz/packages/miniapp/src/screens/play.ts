@@ -5,6 +5,7 @@ import type { Quiz } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { h } from "../dom/h.ts";
 import { up } from "./common.ts";
+import { showStageTip } from "./stage-tip.ts";
 
 /**
  * Draws the Play screen of the open quiz and starts the player in it.
@@ -20,9 +21,11 @@ export function playScreen(app: App, quiz: Quiz): HTMLElement {
     h("h1", { class: "visually-hidden", id: "quiz-play-title", tabindex: "-1", "data-screen-title": "" }, t("play.title", { name })),
     h("div", { class: "quiz-play-root" }, root));
   let stop: (() => void) | null = null;
+  let stopTip: (() => void) | null = null;
   let isLeft = false;
   app.view.cleanup = () => {
     isLeft = true;
+    stopTip?.();
     stop?.();
   };
   const media = app.current?.media ?? [];
@@ -33,6 +36,8 @@ export function playScreen(app: App, quiz: Quiz): HTMLElement {
     if (isLeft || app.signal.aborted) return;
     root.replaceChildren();
     stop = startPlay(app, quiz, media, root, () => { up(app); }, from);
+    // The wizard's first-game bubble (shown once per device), once the stage is there to float over.
+    stopTip = showStageTip(app, screen, root);
   }).catch(() => {
     if (!isLeft) root.replaceChildren(h("p", { class: "quiz-play-wait", role: "alert" }, t("play.failed")));
   });

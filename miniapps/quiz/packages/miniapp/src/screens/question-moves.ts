@@ -6,6 +6,7 @@ import { MAX_QUESTIONS_PER_ROUND, type Question, type Quiz, type Round, deleteQu
 import type { App } from "../app/state.ts";
 import { drawSliding, offerUndo, withQuestion } from "./common.ts";
 import { playQuiz } from "./launch.ts";
+import { withUndoTip } from "./tips.ts";
 
 /** What a card needs to know about its place. */
 export interface CardPlace {
@@ -98,7 +99,7 @@ export function remove(app: App, questionId: string, after: (focus: string) => v
   if (!now || !app.change(deleteQuestion(now.quiz, questionId))) return;
   const { round, question, index } = now;
   after(focusAfter(round, index));
-  offerUndo(app, app.t("question.deleted", { n: index + 1 }), (quiz) => withQuestion(quiz, round.id, question, index), () => {
+  offerUndo(app, withUndoTip(app, app.t("question.deleted", { n: index + 1 })), (quiz) => withQuestion(quiz, round.id, question, index), () => {
     if (app.route.screen === "round" || app.route.screen === "quiz") app.draw(`[data-focus="question:${question.id}"]`);
   });
 }

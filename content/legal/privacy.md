@@ -40,7 +40,8 @@
     music under a question (one by one or as a playlist), are kept the same way as a question's own file. A game you are playing (team names, scores, where the
     game is, whether questions run by themselves, whether the time-up sound is on, each team's hero and colour, whether the heroes are on and the
     language you picked while playing, and which song the breaks' music stopped at and where) is kept in local storage, and so is whether you last switched the heroes on, so the next
-    new game starts the same way; a quiz exported to one file keeps both the same way in the browser that opens that file, where the browser allows it. If you close or reload the page right after a change, that
+    new game starts the same way; a quiz exported to one file keeps both the same way in the browser that opens that file, where the browser allows it. Which of the wizard's tips this device has already shown is kept in local storage
+    too, so each tip shows only once; **Show the tips again** in Help forgets it. If you close or reload the page right after a change, that
     quiz is kept for a moment in local storage and moved into the database the next time you open
     Quizzes. With the first media file you add, the app asks the browser to keep this
     site's storage persistent (`navigator.storage.persist()`), and before storing a file it asks

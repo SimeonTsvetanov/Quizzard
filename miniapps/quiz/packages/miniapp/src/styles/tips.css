@@ -1,0 +1,98 @@
+/* The wizard's tips (screens/tips.ts): a speech bubble beside the small wizard, under the big wizard of an
+   empty library, or floating over the stage. Raised surface and a soft shadow, no border; the tail is a turned
+   square of the bubble's own colour. Under reduced motion it only fades in. */
+@layer components {
+  /* || Components: tip */
+  .quiz-tip {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-1);
+    width: 100%;
+    text-align: start;
+    animation: quiz-tip-fade var(--duration-base) var(--ease-out) backwards;
+
+    &[data-place="below-wizard"] {
+      justify-content: center;
+      max-width: var(--content-narrow);
+    }
+
+    /* Over the stage, at its top, where the title screen has no words; under any dialog (top layer). */
+    &[data-place="stage"] {
+      position: fixed;
+      inset-block-start: calc(var(--safe-top) + var(--space-4));
+      inset-inline: var(--space-4);
+      z-index: var(--z-header);
+      width: auto;
+      max-width: var(--content-narrow);
+      margin-inline: auto;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: quiz-tip-in var(--duration-slow) var(--ease-spring) backwards;
+    }
+  }
+
+  .quiz-tip-wizard {
+    flex: none;
+    width: var(--space-8);
+    height: var(--space-8);
+  }
+
+  .quiz-tip-bubble {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-1) 0 var(--space-1) var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-2);
+    color: var(--color-text);
+
+    /* The tail: towards the small wizard at the bubble's start, or up to the big one above it. */
+    &::before {
+      position: absolute;
+      inset-block-end: var(--space-3);
+      inset-inline-start: calc(var(--space-3) / -2);
+      width: var(--space-3);
+      height: var(--space-3);
+      background: inherit;
+      content: "";
+      rotate: 45deg;
+    }
+
+    [data-place="below-wizard"] > & {
+      flex-grow: 0;
+
+      &::before {
+        inset-block: calc(var(--space-3) / -2) auto;
+        inset-inline-start: calc(50% - var(--space-3) / 2);
+      }
+    }
+  }
+
+  .quiz-tip-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding-block: var(--space-2);
+    font-size: var(--text-md);
+    line-height: var(--leading-normal);
+    text-wrap: pretty;
+  }
+
+  @keyframes quiz-tip-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes quiz-tip-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-2)) scale(0.96);
+    }
+  }
+}

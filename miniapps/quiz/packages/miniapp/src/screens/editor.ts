@@ -21,6 +21,7 @@ import { timingFields } from "./editor-timing.ts";
 import { type CardPlace, duplicate, edit, placeOf, remove } from "./question-moves.ts";
 import { newQuestion } from "./round.ts";
 import { roundPlace, showLive, slideProps } from "./slide-props.ts";
+import { tipBubble } from "./tips.ts";
 
 /** The live preview and how to draw it again. */
 interface Live {
@@ -112,6 +113,12 @@ function ending(app: App, { question, index, round }: CardPlace): HTMLElement {
   return trash.disabled ? h("div", {}, end, h("p", { class: "quiz-hint", "data-tiebreak-keep-one": "" }, t("tiebreak.keepOne"))) : end;
 }
 
+/** The wizard's first-question bubble, right above the question field: on a quiz's first question while it is empty (Top 10 #7). */
+function firstQuestionTip(app: App, { quiz, round, index, question }: CardPlace): HTMLElement | null {
+  if (index !== 0 || quiz.rounds[0]?.id !== round.id || question.prompt !== "") return null;
+  return tipBubble(app, "editor", { focusAfter: () => app.host.querySelector('[data-focus="prompt"]') });
+}
+
 /** The form: every part of the question, in the order it is thought of. */
 function form(app: App, place: CardPlace, live: Live, signal: AbortSignal): HTMLElement {
   const { t, env, ui } = app;
@@ -138,7 +145,7 @@ function form(app: App, place: CardPlace, live: Live, signal: AbortSignal): HTML
   const answerPicture = hasAnswer ? mediaPicker({ question, t, lang: app.lang, files: questionFiles(app, id, "answer"), signal }, "answer") : null;
   // Music while the time runs: for every question whose own file is not a clip (core music.ts).
   const music = canHaveMusic(question, env.registries) ? mediaPicker({ question, t, lang: app.lang, files: questionFiles(app, id, "music"), signal }, "music") : null;
-  const parts = [picker.kind, prompt, kindPart, picker.answer, answerPart, timingFields(app, id, live.refresh), music, hasAnswer ? explanation : null, answerPicture, note, ending(app, place)];
+  const parts = [picker.kind, firstQuestionTip(app, place), prompt, kindPart, picker.answer, answerPart, timingFields(app, id, live.refresh), music, hasAnswer ? explanation : null, answerPicture, note, ending(app, place)];
   const element = h("form", { class: "quiz-form quiz-panel", novalidate: "" }, ...parts.filter((part) => part !== null));
   element.addEventListener("submit", (event) => { event.preventDefault(); });
   return element;

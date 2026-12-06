@@ -4,6 +4,7 @@ import { bgEdit } from "./bg-edit.ts";
 import { bgFiles } from "./bg-files.ts";
 import { bgMore } from "./bg-more.ts";
 import { bgSpecial } from "./bg-special.ts";
+import { bgTips } from "./bg-tips.ts";
 
 /**
  * Bulgarian texts of the quiz creator, in Quizzard's one register (app/src/i18n/bg.ts): buttons and menu
@@ -174,4 +175,5 @@ export const bg: Messages = {
   ...bgFiles,
   ...bgMore,
   ...bgSpecial,
+  ...bgTips,
 };

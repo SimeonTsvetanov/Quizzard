@@ -1,9 +1,11 @@
 import type { HelpSection, MiniAppEntry } from "@simeonts/quizzard-core";
 import { app } from "../config.ts";
 import { getLanguage, t, text } from "../i18n/index.ts";
-import { miniAppName, miniApps } from "../miniapps/registry.ts";
+import { TIPS_KEYS, miniAppName, miniApps } from "../miniapps/registry.ts";
+import { createPrefs } from "../storage/index.ts";
 import { copyBlock, h } from "./dom.ts";
 import { openDialog } from "./dialog.ts";
+import { showToast } from "./toast.ts";
 
 /** One Help category = a <details> section; only categories that apply are shown (APP-STANDARD §3). */
 function section(title: string, ...content: Node[]): HTMLDetailsElement {
@@ -13,6 +15,16 @@ const p = (s: string): HTMLParagraphElement => h("p", {}, s);
 const list = (items: readonly string[], ordered = false): HTMLElement =>
   h(ordered ? "ol" : "ul", {}, ...items.map((i) => h("li", {}, i)));
 
+/** "Show the tips again" for a tool that gives tips: forgets the ones it has shown, so each shows once more. */
+function tipsAgain(entry: MiniAppEntry, key: string): HTMLButtonElement {
+  const button = h("button", { type: "button", class: "button", "data-tips-again": entry.meta.id }, t("app.help.tipsAgain"));
+  button.addEventListener("click", () => {
+    createPrefs(entry.meta.storage.prefix).remove(key);
+    showToast({ message: t("app.help.tipsReset") });
+  });
+  return button;
+}
+
 /** A mini-app's own Help (steps, features, FAQ) as one section; English when it has no translation. */
 function toolSection(entry: MiniAppEntry, help: HelpSection): HTMLDetailsElement {
   const part = section(t("app.help.tool", { tool: miniAppName(entry) }),
@@ -20,6 +32,8 @@ function toolSection(entry: MiniAppEntry, help: HelpSection): HTMLDetailsElement
     ...(help.features.length ? [h("h3", {}, t("shell.help.features")), ...help.features.map((f) => h("p", {}, h("strong", {}, `${f.name}: `), f.text))] : []),
     ...(help.faq.length ? [h("h3", {}, t("shell.help.faq")), ...help.faq.map((f) => h("div", { class: "faq" }, h("strong", {}, f.q), p(f.a)))] : []));
   part.dataset["helpTool"] = entry.meta.id;
+  const tipsKey = TIPS_KEYS.get(entry.meta.id);
+  if (tipsKey !== undefined) part.lastElementChild?.append(h("p", {}, tipsAgain(entry, tipsKey)));
   return part;
 }
 

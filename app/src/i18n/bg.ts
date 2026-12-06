@@ -230,6 +230,8 @@ export const bg: Messages = {
     },
     help: {
       tool: "{{tool}} — как се ползва",
+      tipsAgain: "Покажи съветите отново",
+      tipsReset: "Съветите ще се покажат отново, всеки на мястото си ✓",
     },
     report: {
       public: "Съобщенията стават публични GitHub issues.",

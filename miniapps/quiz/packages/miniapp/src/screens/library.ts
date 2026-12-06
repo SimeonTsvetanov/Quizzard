@@ -16,6 +16,7 @@ import { aiButton } from "./ai-door.ts";
 import { addButton, emptyState } from "./common.ts";
 import { samplesButton } from "./samples-door.ts";
 import { startNewQuiz } from "./new-quiz.ts";
+import { tipBubble, withUndoTip } from "./tips.ts";
 import { trustLine } from "./trust-line.ts";
 
 /**
@@ -71,8 +72,10 @@ async function remove(app: App, line: QuizSummary): Promise<void> {
     game.putBack();
     void app.store.bring(before, files).then(() => loadLibrary(app, `[data-focus="quiz:${line.id}"]`));
   };
-  const action = before.ok ? { action: { label: t("undo"), run: undo } } : {};
-  app.context.shell.toast(t("library.deleted", { name: line.name }), action);
+  const message = t("library.deleted", { name: line.name });
+  // The Undo tip rides on the first toast that has an Undo (shown once per device).
+  if (before.ok) app.context.shell.toast(withUndoTip(app, message), { action: { label: t("undo"), run: undo } });
+  else app.context.shell.toast(message);
 }
 
 function renameForm(app: App, line: QuizSummary): HTMLElement {
@@ -232,6 +235,9 @@ export function libraryScreen(app: App): HTMLElement {
   if (library.length === 0) {
     const empty = emptyState({ hasWizard: true, title: t("library.emptyTitle"), text: t("library.emptyText"), action: headActions(app, { isEmpty: true }) });
     empty.append(trustLine(app));
+    // The wizard of the empty state speaks once on this device, pointing at the sample (Top 10 #7).
+    const tip = tipBubble(app, "library", { place: "below-wizard", focusAfter: () => app.host.querySelector("[data-samples]") });
+    if (tip) empty.querySelector(".quiz-empty-wizard")?.after(tip);
     screen.append(h("div", { class: "quiz-head" }, title), empty);
     return screen;
   }
