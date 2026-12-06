@@ -3,6 +3,8 @@
 All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
+### Changed
+- **Simpler words on the pictures' wait.** The card now says **Downloading pictures** above the hero and **Please wait…** under it, instead of a line about what the hero does. The hero still does its magic at the counter each time the number changes.
 
 ## [0.51.1] - 2026-12-06
 ### Changed

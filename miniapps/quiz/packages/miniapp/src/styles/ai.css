@@ -363,7 +363,8 @@
   }
 
   /* || The wait while pictures download (screens/ai/pictures-wait.ts): a frosted layer over the window's body (the same grid
-     cell) with a card in its middle — a hero at the left does its magic at the counter at its right, the words under them. */
+     cell) with a card in its middle — "Downloading pictures", a hero at the left doing its magic at the counter at its right,
+     "Please wait". */
   .quiz-ai-wait {
     z-index: 1;
     display: grid;
@@ -422,17 +423,15 @@
     white-space: nowrap;
   }
 
-  .quiz-ai-wait-caption {
-    min-block-size: 3em;
-    margin: var(--space-2) 0 0;
+  .quiz-ai-wait-title {
+    margin: 0;
+    font-size: var(--text-lg);
     font-weight: var(--weight-semibold);
-    text-wrap: balance;
   }
 
-  .quiz-ai-wait-status {
+  .quiz-ai-wait-please {
     margin: 0;
     color: var(--color-text-secondary);
-    font-size: var(--text-sm);
   }
 
   /* The counter is hit when the magic lands (half-way through the hero's 1.6 s "cast"): it wobbles and flashes. */
