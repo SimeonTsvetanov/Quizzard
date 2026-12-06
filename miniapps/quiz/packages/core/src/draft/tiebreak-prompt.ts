@@ -5,8 +5,9 @@
 import type { Quiz } from "../model.ts";
 import { playedRounds } from "../rounds/apart.ts";
 import { DRAFT_EXAMPLE } from "./example.ts";
-import { LANGUAGE_NAMES, type QuizWishes, aboutLines, handOverSection, qualitySection } from "./guide.ts";
+import { LANGUAGE_NAMES, type QuizWishes, aboutLines, qualitySection } from "./guide.ts";
 import { TIEBREAK_OWN, TIEBREAK_RULES, tiebreakSoFar } from "./guide-tiebreak.ts";
+import { QUOTES_RULE, handOverSection, jsonBlock } from "./hand-over.ts";
 import { quizLines } from "./quiz-lines.ts";
 
 /** Questions the example shows: the format only. */
@@ -34,8 +35,8 @@ function format(): readonly string[] {
   const example = { questions: DRAFT_EXAMPLE.tiebreak.slice(0, EXAMPLE_COUNT) };
   return [
     "## The format",
-    "One JSON object with a \"questions\" list. Text in any language and script; quotes inside a text are escaped as JSON asks (\\\"). Leave out anything you do not need.",
-    `\`\`\`json\n${JSON.stringify(example, null, 2)}\n\`\`\``,
+    `One JSON object with a "questions" list. Text in any language and script. ${QUOTES_RULE} Leave out anything you do not need.`,
+    jsonBlock(example),
     "### Tiebreak questions",
     `Tiebreak questions are ${TIEBREAK_RULES} ${TIEBREAK_OWN} or of the tiebreak questions above, and never reuse the example's questions (the example shows the format only).`,
   ];
@@ -58,6 +59,6 @@ export function addTiebreakPrompt(quiz: Quiz, chosen: QuizWishes): string {
     roundLines,
     ...format(),
     ...qualitySection(),
-    ...handOverSection("questions", chosen.ui ?? chosen.language),
+    ...handOverSection("questions"),
   ].join("\n\n")}\n`;
 }

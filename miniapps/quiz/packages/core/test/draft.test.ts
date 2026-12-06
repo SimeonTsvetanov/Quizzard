@@ -195,7 +195,7 @@ describe("the guide and the message back", () => {
     const broken = make(roundOf([{ q: "?" }, { a: "!" }]));
     const message = issuesForAssistant(broken.issues);
     expect(message.split("\n")).toHaveLength(3);
-    expect(message.split("\n")[0]).toContain("in several code blocks if it is long");
+    expect(message.split("\n")[0]).toContain("send the whole quiz again, in one code block as before:");
     expect(message).toContain("Round 1, question 1: The question has no answer.");
     expect(message).toContain("send the whole quiz again");
     expect(issuesForAssistant(make({ rounds: [{ questions: [{ q: "?", a: "!" }] }] }).issues)).toBe("");
@@ -448,7 +448,10 @@ describe("the check of the answers", () => {
     expect(prompt).toContain("3. How high is Mount Everest? → 8848.86 m\n   explanation shown: The height China and Nepal announced together in 2020.");
     expect(prompt).toContain("a tiebreak answer is not the right number");
     expect(prompt).toContain("in Bulgarian");
-    expect(prompt).toContain('"Постави" and "Покажи резултата"');
+    // One block and nothing around it; a cut-off answer goes on where it stopped; quotes in a text never end it.
+    expect(prompt).toContain("Answer with ONE ```json code block and nothing before or after it");
+    expect(prompt).toContain("go on in a new ```json block exactly where you stopped");
+    expect(prompt).toContain("never with a plain \"");
   });
 
   it("reads the doubted questions and ties each to the quiz's question; an empty list means all is right", () => {
@@ -475,7 +478,8 @@ describe("the prompts with the person's choices", () => {
     expect(prompt).toContain("You do NOT need to open any web page for them.");
     expect(prompt).toContain('{ "flag": "jp" }');
     expect(prompt).toContain("NEVER invent or guess a file name.");
-    expect(prompt).toContain('press "Постави" and "Направи куиза"');
+    expect(prompt).toContain("Write nothing before or after the block.");
+    expect(prompt).not.toContain("Постави");
     expect(newQuizPrompt({ ...wishes, pictures: false })).not.toContain("## Pictures");
   });
 
@@ -506,7 +510,7 @@ describe("the prompts with the person's choices", () => {
     expect(questions).toContain("Its questions get 30 seconds and 1 point(s) each");
     expect(questions).toContain("- 5 new questions; answers: open answers, multiple choice (mix them)");
     expect(questions).not.toContain("Special rounds");
-    expect(questions).toContain('"Добави въпросите"');
+    for (const one of [rounds, questions]) expect(one).toContain("If you are cut off and the person writes \"continue\"");
   });
 
   it("the guide on the site explains every special round and pictures, with the buttons in both languages", () => {
@@ -578,7 +582,7 @@ describe("the second review's findings", () => {
     const wishes: QuizWishes = { topic: "", audience: "friends", difficulty: "medium", name: "", language: "bg", rounds: 1, perRound: 5, answers: ["open"], seconds: 30, points: 1, specials: [], pictures: false, extra: "", ui: "en" };
     const prompt = newQuizPrompt(wishes);
     expect(prompt).toContain("Talk to the person in English.");
-    expect(prompt).toContain('press "Paste" and "Make the quiz"');
+    expect(prompt).toContain("## Hand it over\n\n- Put the WHOLE quiz as one object in ONE ```json code block");
     expect(prompt).not.toContain("\"type\": \"pyramid\"");
     expect(prompt).toContain("Special rounds: none — write no special round");
     expect(addRoundsPrompt(quiz, wishes)).toContain("It has 4 of at most 20 rounds: write at most 16 new rounds.");

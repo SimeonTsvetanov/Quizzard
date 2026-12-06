@@ -1,6 +1,6 @@
 // An AI window: the sheet every job opens in — make a quiz, add rounds, add questions, check the answers
 // (screens/ai/jobs.ts). Up to three steps as soft tiles: what the person wants (a form), giving the
-// prompt to their assistant, and pasting its answer back; then either the job is done, or the list of
+// prompt to their assistant (send.ts), and its answer coming back (paste.ts); then either the job is done, or the list of
 // what must be fixed (in the app's language, ready to copy back), or the job's own result. One status
 // line stays in view at the window's lower edge. Closing the window stops a job that is still running.
 import "../../styles/sheet.css";
@@ -11,8 +11,11 @@ import { labelButton } from "../../dom/controls.ts";
 import { h } from "../../dom/h.ts";
 import { icon } from "../../dom/icons.ts";
 import { type LastJob, writeLastJob } from "../../storage/ai-prefs.ts";
+import { forgetSharedPart } from "../../storage/shared.ts";
+import { copyText } from "./clipboard.ts";
 import type { WishForm } from "./form.ts";
-import { copyText, sendStep } from "./send.ts";
+import { type PasteParts, pasteStep } from "./paste.ts";
+import { sendStep } from "./send.ts";
 
 /** An open AI window, as a job sees it. */
 export interface AiWindow {
@@ -85,46 +88,6 @@ function problemsView(app: App, issues: readonly DraftIssue[], target: IssueTarg
   return [h("h3", { tabindex: "-1" }, t("ai.problems", { count: errors.length })), h("p", { class: "quiz-ai-text" }, t(isTiebreak ? "ai.problemsTextTiebreak" : "ai.problemsTextAsIs")), list, h("div", { class: "quiz-ai-actions" }, copy, anyway)];
 }
 
-/** The window's parts that the steps and the job share. */
-interface Parts {
-  readonly field: HTMLTextAreaElement;
-  readonly go: HTMLButtonElement;
-  /** The answer was refused: the next Paste puts the new answer in place of the old one. */
-  isRefused: boolean;
-}
-
-/** The last step: the field, "Paste" and the job's button. */
-function pasteStep(app: App, job: AiJob, number: number, parts: Parts, run: () => Promise<void>): HTMLElement {
-  const { t } = app;
-  const { field, go } = parts;
-  const paste = labelButton("file", t("ai.paste"), { class: "button", "data-ai-paste": "" });
-  paste.addEventListener("click", () => {
-    // Where the browser lets the page read the clipboard, one press pastes — after a refused answer, in its place — and
-    // the way on is the job's button (no phone keyboard over it); else the field takes the focus for the person's own paste.
-    void navigator.clipboard.readText().then((text) => {
-      field.value = field.value.trim() === "" || parts.isRefused ? text : `${field.value}\n\n${text}`;
-      parts.isRefused = false;
-      go.focus();
-    }).catch(() => { field.focus(); });
-  });
-  // The person's own paste after a refused answer takes its place too (the list of problems says so).
-  field.addEventListener("paste", (event) => {
-    const text = event.clipboardData?.getData("text/plain") ?? "";
-    if (!parts.isRefused || text === "") return;
-    event.preventDefault();
-    field.value = text;
-    parts.isRefused = false;
-  });
-  go.addEventListener("click", () => {
-    go.disabled = true;
-    void run().finally(() => {
-      go.disabled = false;
-      if (go.isConnected && (document.activeElement === document.body || document.activeElement === null)) go.focus();
-    });
-  });
-  return h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepPaste", { n: number })), h("p", { class: "quiz-ai-text" }, t("ai.step2Text")), field, h("div", { class: "quiz-ai-actions" }, paste, go));
-}
-
 /** The window's frame: the dialog, its title and its close button. */
 function frame(app: App, title: string): { readonly dialog: HTMLDialogElement; readonly heading: HTMLElement; readonly closeButton: HTMLButtonElement } {
   const { t } = app;
@@ -147,25 +110,10 @@ function closing(dialog: HTMLDialogElement, closeButton: HTMLButtonElement, open
   });
 }
 
-/**
- * Opens an AI window for a job.
- * @param app - the mounted creator
- * @param build - makes the job; it gets the status line, so its form can speak
- * @param start - text shared from another app, already in the field
- */
-export function openAiWindow(app: App, build: (say: AiWindow["say"]) => AiJob, start?: string): void {
-  const { t } = app;
-  const opener = document.activeElement;
-  const status = statusLine();
-  const job = build(status.say);
-  const { dialog, heading, closeButton } = frame(app, job.title);
-  const parts: Parts = {
-    field: h("textarea", { class: "quiz-input quiz-ai-field", rows: "6", spellcheck: "false", autocomplete: "off", "aria-label": t("ai.field"), placeholder: t("ai.placeholder"), "data-ai-field": "" }),
-    go: labelButton(null, job.make, { class: "button button--primary", "data-ai-make": "" }),
-    isRefused: false,
-  };
+/** The window as its job sees it, and the section that shows the outcome (what to fix, or the job's own result). */
+function jobView(app: App, job: AiJob, on: { readonly parts: PasteParts; readonly dialog: HTMLDialogElement; readonly signal: AbortSignal; readonly say: AiWindow["say"] }): { readonly view: AiWindow; readonly outcome: HTMLElement } {
+  const { parts, dialog, say } = on;
   const outcome = h("section", { class: "quiz-ai-step quiz-ai-fix", hidden: "", "data-ai-problems": "" });
-  const stop = new AbortController();
   const show = (children: HTMLElement[]): void => {
     outcome.replaceChildren(...children);
     outcome.hidden = false;
@@ -173,13 +121,13 @@ export function openAiWindow(app: App, build: (say: AiWindow["say"]) => AiJob, s
     (outcome.querySelector<HTMLElement>("h3") ?? outcome).focus({ preventScroll: true });
     outcome.scrollIntoView({ block: "start" });
   };
-  const window: AiWindow = {
+  const view: AiWindow = {
     field: parts.field,
-    signal: stop.signal,
-    say: status.say,
+    signal: on.signal,
+    say,
     showProblems: (issues, asIs) => {
       parts.isRefused = true;
-      show(problemsView(app, issues, job.target, status.say, asIs && (() => {
+      show(problemsView(app, issues, job.target, say, asIs && (() => {
         asIs();
         parts.isRefused = false;
         parts.go.click();
@@ -195,31 +143,59 @@ export function openAiWindow(app: App, build: (say: AiWindow["say"]) => AiJob, s
       dialog.close();
     }),
   };
+  return { view, outcome };
+}
+
+/**
+ * Opens an AI window for a job.
+ * @param app - the mounted creator
+ * @param build - makes the job; it gets the status line, so its form can speak
+ * @param start - text shared from another app, already in the field
+ */
+export function openAiWindow(app: App, build: (say: AiWindow["say"]) => AiJob, start?: string): void {
+  const { t } = app;
+  const opener = document.activeElement;
+  const status = statusLine();
+  const job = build(status.say);
+  const { dialog, heading, closeButton } = frame(app, job.title);
+  const parts: PasteParts = {
+    field: h("textarea", { class: "quiz-input quiz-ai-field", rows: "6", spellcheck: "false", autocomplete: "off", "aria-label": t("ai.field"), placeholder: t("ai.placeholder"), "data-ai-field": "" }),
+    go: labelButton(null, job.make, { class: "button button--primary", "data-ai-make": "" }),
+    isRefused: false,
+  };
+  const stop = new AbortController();
+  const { view: window, outcome } = jobView(app, job, { parts, dialog, signal: stop.signal, say: status.say });
   const run = async (): Promise<void> => {
     outcome.hidden = true;
     // Whatever goes wrong while the answer is read, the window says so and stays as it is.
     await job.take(parts.field.value, window).catch(() => { if (!stop.signal.aborted) status.say(t("ai.failed"), true); });
   };
   const sendNumber = job.form ? 2 : 1;
-  const remember = (): void => { writeLastJob(app.context.storage.prefs, job.last()); };
+  const answer = pasteStep(app, { parts, number: sendNumber + 1, make: job.make, run, say: status.say }, stop.signal);
+  const onSent = (): void => {
+    writeLastJob(app.context.storage.prefs, job.last());
+    answer.wait();
+  };
   const steps = [
     ...(job.form ? [h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepWish")), job.form.element)] : []),
-    sendStep(app, { number: sendNumber, prompt: () => job.prompt(), say: status.say, onSent: remember, ...(job.refusal ? { refusal: () => job.refusal?.() ?? null } : {}) }),
-    pasteStep(app, job, sendNumber + 1, parts, run),
+    sendStep(app, { number: sendNumber, canShorten: job.form !== undefined, prompt: () => job.prompt(), say: status.say, onSent, ...(job.refusal ? { refusal: () => job.refusal?.() ?? null } : {}) }),
+    answer.element,
   ];
   const intro = h("p", { class: "quiz-ai-text" }, job.intro, " ", h("span", { class: "quiz-ai-private" }, t("ai.private")));
   dialog.append(h("div", { class: "quiz-ai-body" }, intro, ...steps, outcome, status.element));
-  closing(dialog, closeButton, opener, () => { stop.abort(); });
+  // A window closed on purpose (or done) lets go of the parts of an answer shared in pieces.
+  closing(dialog, closeButton, opener, () => {
+    stop.abort();
+    void forgetSharedPart();
+  });
   app.host.append(dialog);
   dialog.showModal();
-  if (start === undefined) heading.focus();
-  else begin(app, parts, status.say, start, job.make);
-}
-
-/** A window opened with shared text: the text in the field, the status line says what next, the job's button has the focus. */
-function begin(app: App, parts: Parts, say: AiWindow["say"], text: string, make: string): void {
-  parts.field.value = text;
-  say(app.t("ai.shared", { button: make }));
+  if (start === undefined) {
+    heading.focus();
+    return;
+  }
+  // Shared from another app: taken like a paste — a whole answer runs the job, a cut one waits for its next part.
   parts.go.scrollIntoView({ block: "nearest" });
   parts.go.focus();
+  answer.takeShared(start);
 }

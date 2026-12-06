@@ -11,7 +11,7 @@ This page lists every way an AI assistant can name a picture in **Make a quiz wi
 - The same picture named by two questions is downloaded once, and both questions show it.
 - Quizzard checks every picture before it makes the quiz, and adds nothing until each one is found.
 - The slide shows the picture alone. Its author and licence are kept with the quiz and shown in the question's editor, under the file name.
-- Downloading needs an internet connection. Quizzard asks the sources only when you select the button that takes the answer, such as **Make the quiz**.
+- Downloading needs an internet connection. Quizzard asks the sources only when an answer is pasted or shared into an AI window, or you select the button that takes it, such as **Make the quiz**.
 
 ## Ways to name a picture
 

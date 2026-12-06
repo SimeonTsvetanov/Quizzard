@@ -4,7 +4,7 @@ import type { App } from "../app/state.ts";
 import { labelButton } from "../dom/controls.ts";
 import type { TextKey } from "../i18n/translate.ts";
 import { type Asked, readLastJob } from "../storage/ai-prefs.ts";
-import { forgetSharedText, readSharedText } from "../storage/shared.ts";
+import { forgetSharedText, readSharedPart, readSharedText } from "../storage/shared.ts";
 import type { AiKind } from "./ai/index.ts";
 
 /** An AI window is open or on its way: a second press opens nothing. Kept here, the eager side, so it holds while the code loads. */
@@ -33,12 +33,16 @@ export async function openAiLazily(app: App, kind: AiKind, options: { readonly r
 
 /**
  * Opens the job a prompt was last given for (storage/ai-prefs.ts) with the text another app shared
- * (storage/shared.ts) — its quiz or round first; a new quiz when that is gone. The text is forgotten once shown.
+ * (storage/shared.ts) — after the parts shared before it, when an answer came in parts — its quiz or round first; a new
+ * quiz when that is gone. The text is forgotten once shown.
  * @param app - the mounted creator
  */
 export async function takeShared(app: App): Promise<void> {
-  const text = await readSharedText();
-  if (text.trim() === "" || app.signal.aborted) return;
+  const shared = await readSharedText();
+  if (shared.trim() === "" || app.signal.aborted) return;
+  // The next part of an answer that stopped mid-way goes after the parts shared before it (the window keeps or forgets them).
+  const before = await readSharedPart();
+  const text = before === "" ? shared : `${before}\n\n${shared}`;
   const last = readLastJob(app.context.storage.prefs);
   let kind: AiKind = "quiz";
   if (last.kind !== "quiz" && last.quizId !== undefined) {

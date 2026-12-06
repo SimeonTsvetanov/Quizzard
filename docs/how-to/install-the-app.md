@@ -33,7 +33,7 @@ Once Quizzard is installed on an Android phone, it is in the list of apps that *
 1. In Quizzard, give the instructions of an AI window, such as **Make a quiz with AI**, to your assistant. See [Make a quiz](make-a-quiz.md).
 2. In the assistant's app, select **Share** on its answer and pick **Quizzard**.
 
-The AI window you copied the instructions from opens again — in its quiz or round — with the answer already pasted. Select the window's button, such as **Make the quiz**. The shared text stays on your phone.
+The AI window you copied the instructions from opens again — in its quiz or round — and takes the answer at once. If the answer stops in the middle, the window keeps it: write "continue" to the assistant and share the next part to Quizzard the same way. The shared text stays on your phone.
 
 ## Use Quizzard offline
 

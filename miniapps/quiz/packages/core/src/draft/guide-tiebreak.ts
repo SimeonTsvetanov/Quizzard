@@ -17,7 +17,7 @@ export const TIEBREAK_FIELD = `- \`tiebreak\` (required): exactly ${count} tiebr
 export const TIEBREAK_WISH = `- Tiebreak: exactly ${count} tiebreak questions in "tiebreak" (always)`;
 
 /** What a tiebreak question is and its fields ("Tiebreak questions are …"): every prompt that asks for them says the same. */
-export const TIEBREAK_RULES = `played only if two or more teams end level on first place — one at a time, sudden death: the team whose number is closest to the answer wins the question. So every answer is ONE number that teams can estimate but are unlikely to know exactly: a year, a count, a distance, a height, a price. Each has \`q\` and \`number\`: the right answer as a JSON number, without quotes, units or thousands separators, with a dot for decimals (\`1989\`, \`206\`, \`8848.86\`); optional \`unit\` (up to ${String(NUMBER_UNIT_MAX)} characters: "m", "km"), \`explanation\` and \`note\`. No \`points\`, no \`seconds\`, no pictures.`;
+export const TIEBREAK_RULES = `played only if two or more teams end level on first place, one at a time: the team whose number is closest wins it. So every answer is ONE number teams can estimate but hardly know exactly: a year, a count, a distance, a height, a price. Each has \`q\` and \`number\`: the right answer as a JSON number, without quotes, units or thousands separators, with a dot for decimals; optional \`unit\` (up to ${String(NUMBER_UNIT_MAX)} characters: "m", "km"), \`explanation\` and \`note\`. No \`points\`, no \`seconds\`, no pictures.`;
 
 /** Their language, and no question twice ("… of the rounds" — and of whatever else the prompt lists). */
 export const TIEBREAK_OWN = "Write them in the quiz's language, never repeat a question of the rounds";
@@ -29,7 +29,7 @@ export const TIEBREAK_OWN = "Write them in the quiz's language, never repeat a q
 export function tiebreakSection(): readonly string[] {
   return [
     "### Tiebreak questions",
-    `\`tiebreak\`: a list of exactly ${count} questions, ${TIEBREAK_RULES} ${TIEBREAK_OWN} and never reuse the example's questions (the example shows the format only). Put \`tiebreak\` in the first block of a long answer. Always write them, even if not asked for.`,
+    `\`tiebreak\`: a list of exactly ${count} questions, ${TIEBREAK_RULES} ${TIEBREAK_OWN} and never reuse the example's. Always write them, even if not asked for.`,
   ];
 }
 

@@ -160,7 +160,7 @@ describe("Write tiebreak questions with AI", () => {
     expect(prompt).toContain("Its rounds — do not repeat a question of them either:\n\nRound 1 · Round 1");
     expect(prompt).toContain("Tiebreak questions are played only if two or more teams end level on first place");
     expect(prompt).toContain("\"number\": 1989");
-    expect(prompt).toContain("press \"Paste\" and \"Add the questions\"");
+    expect(prompt).toContain("ALL the new questions as one object: `{ \"questions\": [ { question }, … ] }` in ONE ```json code block");
     expect(prompt).not.toContain("Kinds of answer");
     expect(addTiebreakPrompt(quizWith(), { ...chosen, perRound: 1 })).toContain("- Exactly 1 new tiebreak question\n");
   });

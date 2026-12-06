@@ -35,8 +35,8 @@ function howMany(ask: PictureAsk): readonly string[] {
   }
   if (rounds >= 2) {
     return [
-      `- REQUIRED: ONE of the ${String(rounds)} standard rounds is a picture round: EVERY one of its ${String(perRound)} questions has a \`picture\` and asks about it ("Who is this singer?", "Which city is this?", "Whose flag is this?"); give the round a name that says so.`,
-      `- REQUIRED: in the other standard rounds, at least ${String(picturesNeeded(ask) - perRound)} questions (about one in four) have a picture too — with the question (\`picture\`) or with the answer (\`answerPicture\`, to show what the answer looks like). Spread them over the rounds.`,
+      `- REQUIRED: ONE of the ${String(rounds)} standard rounds is a picture round: EVERY one of its ${String(perRound)} questions has a \`picture\` and asks about it ("Who is this singer?", "Whose flag is this?"); give the round a name that says so.`,
+      `- REQUIRED: in the other standard rounds, at least ${String(picturesNeeded(ask) - perRound)} questions (about one in four) have a picture too, with the question or with the answer, spread over the rounds.`,
     ];
   }
   if (rounds === 1) return [`- REQUIRED: at least ${String(picturesNeeded(ask))} of the ${String(perRound)} questions of the standard round have a picture — with the question (\`picture\`) or with the answer (\`answerPicture\`).`];
@@ -50,22 +50,23 @@ function howMany(ask: PictureAsk): readonly string[] {
 export function pictureSection(ask: PictureAsk): readonly string[] {
   return [
     "## Pictures",
-    "The person wants pictures: they are part of the job. You do NOT need to open any web page for them. You name what a picture shows; Quizzard downloads it from free sources (Wikimedia Commons via Wikipedia and Wikidata, FlagCDN, the Art Institute of Chicago).",
-    "- `picture` shows it with the question, `answerPicture` with the answer. A picture question still needs its text in `q`.",
-    ...howMany(ask),
-    "Name each picture in ONE of these ways:",
-    "- A person, place, animal, object: the exact title of its English Wikipedia article — `\"picture\": \"Adele\"`, `\"Eiffel Tower\"`, `\"Red panda\"`.",
-    "- A country's flag: its ISO 3166 code — `{ \"flag\": \"jp\" }` (`\"us-ca\"` for a US state, `\"eu\"`). Use it for every country flag.",
-    "- A city's or region's flag, a logo, a coat of arms, a location map: `{ \"of\": \"Barcelona\", \"show\": \"flag\" }`, `show` one of `flag`, `logo`, `coat of arms`, `map`. Logos only where free (simple or public ones, e.g. NASA).",
-    "- A painting: its Wikipedia article (`\"The Starry Night\"`), or a public-domain work of the Art Institute of Chicago — `{ \"artwork\": \"A Sunday on La Grande Jatte\", \"artist\": \"Georges Seurat\" }`.",
-    "- Only if you opened its page: an exact Wikimedia Commons file, `\"File:Name.jpg\"`. NEVER invent or guess a file name.",
-    "Rules:",
-    "- Real titles only, as the article writes them. Quizzard checks every picture and sends back the ones it cannot find — then give another.",
-    "- Album covers, film posters and most brand logos are NOT free: for a song or a film, picture the singer, an actor or a place.",
-    "- No private people and no pictures of children.",
-    "- Pictures only in standard and Safe rounds.",
-    "- At most one picture with the question and one with the answer.",
-    "- Before you answer, count the pictures against the REQUIRED lines.",
-    "- Do not write authors or licences.",
+    "The person wants pictures: they are part of the job. You do NOT need to open any web page for them. You name what a picture shows, and Quizzard downloads it from free sources (Wikimedia Commons, FlagCDN, the Art Institute of Chicago).",
+    ["- `picture` shows it with the question, `answerPicture` with the answer. A picture question still needs its text in `q`.", ...howMany(ask)].join("\n"),
+    [
+      "Name each picture in ONE of these ways:",
+      "- A person, place, animal, object: the exact title of its English Wikipedia article — `\"picture\": \"Adele\"`, `\"Eiffel Tower\"`, `\"Red panda\"`.",
+      "- A country's flag: its ISO 3166 code — `{ \"flag\": \"jp\" }` (`\"us-ca\"` for a US state, `\"eu\"`). Use it for every country flag.",
+      "- A city's or region's flag, a logo, a coat of arms, a location map: `{ \"of\": \"Barcelona\", \"show\": \"flag\" }`, `show` one of `flag`, `logo` (only simple or public ones, e.g. NASA), `coat of arms`, `map`.",
+      "- A painting: its Wikipedia article (`\"The Starry Night\"`), or a public-domain work of the Art Institute of Chicago — `{ \"artwork\": \"A Sunday on La Grande Jatte\", \"artist\": \"Georges Seurat\" }`.",
+      "- Only if you opened its page: an exact Wikimedia Commons file, `\"File:Name.jpg\"`. NEVER invent or guess a file name.",
+    ].join("\n"),
+    [
+      "Rules:",
+      "- Real titles only, as the article writes them: Quizzard checks every picture and sends back the ones it cannot find.",
+      "- Album covers, film posters and most brand logos are NOT free: for a song or a film, picture the singer, an actor or a place.",
+      "- No private people, no pictures of children, no authors or licences.",
+      "- Pictures only in standard and Safe rounds; at most one with the question and one with the answer.",
+      "- Before you answer, count the pictures against the REQUIRED lines.",
+    ].join("\n"),
   ];
 }

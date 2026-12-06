@@ -33,8 +33,14 @@ Your own assistant — ChatGPT, Gemini, Claude or another — can write the ques
      <img src="../images/make-a-quiz/ai-light.png" alt="Make a quiz with AI on a phone: the special rounds, Safe ticked with its ⓘ open, and the tick Pictures from free sources." width="390">
    </picture>
 
-3. Under **Give it to your assistant**, select your assistant, then **Copy and open ChatGPT** (or Gemini, Claude; **Copy the instructions** for another assistant) — the instructions are copied and the assistant opens in a new tab. Paste them into a new chat. On a phone, **Share to an app** sends them straight to the assistant's app.
-4. The assistant answers with one block of code. Select the Copy button on that block, come back to Quizzard, select **Paste**, then **Make the quiz**. For a long quiz in several blocks, copy and paste each block in order first.
+3. Under **Give it to your assistant**, select your assistant, then **Copy and open ChatGPT** (or Gemini, Claude; **Copy the instructions** for another assistant). ChatGPT opens in another tab with the instructions already typed in: send them. Gemini and Claude open in another tab too: start a chat, paste the instructions and send them. The instructions are always copied as well, in case the assistant's box stays empty. On a phone, **Share to an app** sends them straight to the assistant's app.
+4. The assistant answers with one block of code. Select the Copy button on that block, come back to Quizzard and select **Paste**: the quiz is made at once.
+
+In Chrome and Edge, the first **Paste** asks whether Quizzard may see what you copy. Once you allow it, the answer comes in by itself when you come back to Quizzard, and the quiz is made without a press. Quizzard reads the clipboard only then: while an AI window waits for an answer, and never over text you typed into the field. Other browsers ask each time you select **Paste**.
+
+If the answer stops in the middle, Quizzard keeps the part it has and the button becomes **Paste the next part**. Write "continue" to the assistant, copy the rest of the answer and select **Paste the next part**: the parts are joined and the quiz is made.
+
+Instructions for another assistant that are longer than about 10,000 characters are reported when you copy them, because some assistants, such as Copilot, take no more. Choose fewer rounds or questions, or use ChatGPT, Gemini or Claude.
 
 The quiz opens, ready to edit and play. The assistant writes text questions (open answer, multiple choice, true / false) and the rounds Golden pyramid, Safe, Make the quizmaster laugh and Free game. It asks for 5 tiebreak questions too, each answered with one number; see [Add tiebreak questions](#add-tiebreak-questions).
 
@@ -69,7 +75,7 @@ Every way to name a picture, the licence of each source and the exact numbers ar
 - In a quiz, **Write rounds with AI** asks your assistant for new rounds; it sees the questions the quiz already has, so it does not repeat them. They are added after the quiz's rounds and before its tiebreak questions, and **Undo** takes them away again. While the quiz has fewer than 5 tiebreak questions it can play, it also asks for the ones that are missing; see [Tiebreak questions from the assistant](#tiebreak-questions-from-the-assistant).
 - In a standard round, **Write questions with AI** adds questions at the end of the round, with the round's time and points.
 - **Write tiebreak questions with AI** asks your assistant for tiebreak questions only. It is on the quiz while the quiz has fewer than 5 tiebreak questions it can play, and in the tiebreak questions next to **Add question**.
-- **Check the answers with AI** gives your assistant every question with its answer. Paste its answer and select **Show the results**: each question it doubts — or a whole round, or the quiz — is listed with what is wrong and its suggestion, and **Open the question** takes you to the question. Nothing changes by itself.
+- **Check the answers with AI** gives your assistant every question with its answer. Copy its answer and select **Paste**: each question it doubts — or a whole round, or the quiz — is listed with what is wrong and its suggestion, and **Open the question** takes you to the question. Nothing changes by itself.
 
 ### Tiebreak questions from the assistant
 
@@ -81,7 +87,7 @@ If the answer has fewer playable tiebreak questions than were asked for, Quizzar
 
 ### Share the answer to Quizzard (Android)
 
-With Quizzard installed on an Android phone, you can also select **Share** on the assistant's answer and pick **Quizzard**: the AI window you copied the instructions from opens again — in its quiz or round — with the answer already pasted.
+With Quizzard installed on an Android phone, you can also select **Share** on the assistant's answer and pick **Quizzard**: the AI window you copied the instructions from opens again — in its quiz or round — and takes the answer at once. An answer that stops in the middle waits there: write "continue" to the assistant and share the next part to Quizzard the same way.
 
 ## Add rounds
 

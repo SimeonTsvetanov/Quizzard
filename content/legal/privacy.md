@@ -1,6 +1,6 @@
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizzard on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 5 December 2026
+**Privacy** — Last updated: 6 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -69,12 +69,16 @@
   runs low. Clearing this site's data removes both.
 - **Make a quiz with AI:** {App} does not contact any AI service. You copy the instructions to
   an assistant of your choice and paste its answer back; the text is read and checked on your
-  device. **Paste** reads your clipboard once, only when you press it; **Copy and open** opens the
-  assistant's own website in a new tab. What you type into the assistant is covered by that
-  assistant's own privacy terms. Your choices in its form, the assistant you picked and which AI
+  device. **Copy and open** opens the assistant's own website in a new tab; for ChatGPT the
+  instructions are in that page's address, so ChatGPT receives them when the page opens, before you
+  send them. **Paste** reads your clipboard when you press it. In browsers where you have allowed {App}
+  to see what you copy (Chrome, Edge), an AI window that waits for an answer also reads the clipboard
+  when you come back to the page, and takes only an assistant's answer from it, never over text you
+  typed; {App} never asks for that permission by itself. What you type into the assistant is covered
+  by that assistant's own privacy terms. Your choices in its form, the assistant you picked and which AI
   window you used last are kept in this browser's local storage for the next time.
-- **Pictures for a quiz made with AI:** only when an assistant's answer names pictures, {App}
-  fetches them itself, from free sources only:
+- **Pictures for a quiz made with AI:** only when an assistant's answer that names pictures is
+  pasted or shared into an AI window, {App} fetches them itself, from free sources only:
   - **Wikimedia** (run by the Wikimedia Foundation): Wikipedia (en.wikipedia.org, bg.wikipedia.org)
     and Wikidata (www.wikidata.org) for the pictures of the articles named, then Wikimedia Commons
     (commons.wikimedia.org, thumb.wikimedia.org, upload.wikimedia.org) for the files, under its own
@@ -92,8 +96,9 @@
   your own, with their title, artist and licence.
 - **Sharing to the installed app (Android):** when you share a text from another app to the installed
   {App}, the app's service worker takes it on your device, keeps it for a moment in the browser's
-  Cache Storage and deletes it as soon as Quizzes shows it in an AI window. Nothing is sent
-  to a server.
+  Cache Storage and deletes it as soon as Quizzes shows it in an AI window. An answer that stops
+  mid-way is kept there until its next part is shared or the window is closed, and is no longer used
+  after an hour. Nothing is sent to a server.
 - **Sharing and copying:** the text you share is made on your device and leaves it only when you
   share it. **Share** and **Copy** in Teams send the teams (the names in each team and how many
   people each has) and a last line "— Made with {App}N" with a link to {App}, where N is how many

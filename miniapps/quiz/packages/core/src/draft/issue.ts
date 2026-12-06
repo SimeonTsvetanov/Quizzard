@@ -84,7 +84,7 @@ const EN: IssueWords = {
   question: "question {question}",
   head: "Quizzard could not take the quiz.",
   again: {
-    quiz: "Fix these problems and send the whole quiz again (in several code blocks if it is long, as before):",
+    quiz: "Fix these problems and send the whole quiz again, in one code block as before:",
     rounds: "Fix these problems and send ALL the new rounds again, as one list in one code block — not the quiz's own rounds:",
     questions: "Fix these problems and send ALL the new questions again, as { \"questions\": [ … ] } in one code block:",
   },
@@ -137,7 +137,7 @@ const BG: IssueWords = {
   question: "въпрос {question}",
   head: "Quizzard не можа да приеме куиза.",
   again: {
-    quiz: "Поправи тези проблеми и изпрати целия куиз отново (в няколко блока с код, ако е дълъг, както преди):",
+    quiz: "Поправи тези проблеми и изпрати целия куиз отново, в един блок с код, както преди:",
     rounds: "Поправи тези проблеми и изпрати ВСИЧКИ нови рундове отново, като един списък в един блок с код — не рундовете, които куизът вече има:",
     questions: "Поправи тези проблеми и изпрати ВСИЧКИ нови въпроси отново, като { \"questions\": [ … ] } в един блок с код:",
   },

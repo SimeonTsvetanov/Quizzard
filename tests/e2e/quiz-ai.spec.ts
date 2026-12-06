@@ -88,7 +88,7 @@ test.describe("AI windows", () => {
     await onlyCopy(page);
     await expect(dialog(page).locator("[data-ai-copy]")).toHaveText("Copy the instructions");
     await dialog(page).locator("[data-ai-copy]").click();
-    await expect(status(page)).toHaveText("Instructions copied — paste them into your assistant");
+    await expect(status(page)).toHaveText("Copied. Paste them into your assistant and send them.");
     const prompt = await page.evaluate(() => navigator.clipboard.readText());
     expect(prompt).toContain("- Topic: Bulgarian history");
     expect(prompt).toContain("- 2 standard rounds of 6 questions each");
@@ -110,11 +110,10 @@ test.describe("AI windows", () => {
     await expect(status(page)).toHaveText("Choose at least one round.");
   });
 
-  test("an answer pasted with its sentences and its fence becomes a quiz that is ready to play", async ({ page }) => {
+  test("one press of Paste takes an answer with its sentences and its fence: the quiz is made at once, ready to play", async ({ page }) => {
     await openNew(page);
     await page.evaluate((text) => navigator.clipboard.writeText(text), fence(DRAFT));
     await dialog(page).locator("[data-ai-paste]").click();
-    await make(page).click();
     await expect(screen(page, "quiz")).toBeVisible();
     const quiz = (await files(page)).find((one) => one.quiz.name === "Friday quiz")?.quiz;
     expect(quiz?.language).toBe("bg");
@@ -149,12 +148,10 @@ test.describe("AI windows", () => {
     expect(commons.asked).toEqual(["File:Paris.jpg", "File:Made up tower.jpg"]);
     expect(await files(page)).toHaveLength(0);
     draft.rounds[0]?.questions.splice(1, 1);
-    // The person's own paste (keys, not the Paste button) after a refused answer takes its place too.
+    // The person's own paste (keys, not the Paste button) after a refused answer takes its place and runs the job too.
     await page.evaluate((text) => navigator.clipboard.writeText(text), fence(draft));
     await field(page).focus();
     await page.keyboard.press("ControlOrMeta+V");
-    await expect(field(page)).toHaveValue(fence(draft));
-    await make(page).click();
     await expect(screen(page, "quiz")).toBeVisible();
     const [made] = await files(page);
     expect(made?.quiz.rounds[0]?.questions[0]).toMatchObject({ kind: "picture", media: { id: made?.media[0]?.id } });
@@ -257,14 +254,11 @@ test.describe("AI windows", () => {
     await expect(problems.getByRole("heading")).toBeFocused();
     await problems.locator("[data-ai-copy-problems]").click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied.split("\n")[0]).toBe("Quizzard could not take the quiz. Fix these problems and send the whole quiz again (in several code blocks if it is long, as before):");
+    expect(copied.split("\n")[0]).toBe("Quizzard could not take the quiz. Fix these problems and send the whole quiz again, in one code block as before:");
     expect(copied.split("\n")).toHaveLength(4);
-    // After a refused answer, Paste puts the corrected one in its place (not after it).
+    // After a refused answer, Paste puts the corrected one in its place (not after it) and takes it at once.
     await page.evaluate((text) => navigator.clipboard.writeText(text), JSON.stringify({ name: "Q", rounds: [{ name: "R", questions: [{ q: "Answer?", a: "Yes" }] }] }));
     await dialog(page).locator("[data-ai-paste]").click();
-    await expect(field(page)).not.toHaveValue(/No answer\?/);
-    await expect(make(page)).toBeFocused();
-    await make(page).click();
     await expect(screen(page, "quiz")).toBeVisible();
     expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Q"]);
   });
@@ -345,18 +339,22 @@ test.describe("AI windows", () => {
     await expect(screen(page, "editor")).toBeVisible();
   });
 
-  test("a text shared with the installed app opens Make a quiz with AI with the text in it", async ({ page }) => {
+  test("an answer shared with the installed app goes through Make a quiz with AI at once; other text waits in the field", async ({ page }) => {
     await page.goto("#/quiz");
     await screen(page, "library").waitFor();
     // What the service worker does with the system's share (scripts/share-target.ts): the text in one cache entry.
     await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence(DRAFT));
     await page.goto("#/quiz?shared=1");
-    await expect(dialog(page)).toBeVisible();
-    await expect(field(page)).toHaveValue(fence(DRAFT));
-    await expect(status(page)).toHaveText("Text shared from another app is below. Press “Make the quiz”.");
-    await make(page).click();
     await expect(screen(page, "quiz")).toBeVisible();
+    expect((await files(page)).map((one) => one.quiz.name)).toEqual(["Friday quiz"]);
     expect(await page.evaluate(async () => (await (await caches.open("quizzard-shared")).match("shared-text")) === undefined)).toBe(true);
+    // A text that is no answer is shown, and the job's button says what reads it.
+    await page.goto("#/quiz");
+    await screen(page, "library").waitFor();
+    await page.evaluate(async () => { await (await caches.open("quizzard-shared")).put("shared-text", new Response("Here is a quiz idea: rivers.")); });
+    await page.goto("#/quiz?shared=1");
+    await expect(field(page)).toHaveValue("Here is a quiz idea: rivers.");
+    await expect(status(page)).toHaveText("Text shared from another app is below. Press “Make the quiz”.");
   });
 
   test("a shared answer goes to the window its instructions came from: Write rounds in its quiz", async ({ page }) => {
@@ -370,9 +368,7 @@ test.describe("AI windows", () => {
     // The instructions asked for the quiz's 5 tiebreak questions too (0.47.0): the answer brings them as the list's last item.
     await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence([{ name: "Shared round", questions: [{ q: "Shared?", a: "yes" }] }, { type: "tiebreak", questions: TIEBREAK }]));
     await page.goto("#/quiz?shared=1");
-    await expect(dialog(page)).toBeVisible();
-    await expect(status(page)).toHaveText("Text shared from another app is below. Press “Add the rounds”.");
-    await make(page).click();
+    await expect(page.locator("[data-toasts]").getByRole("button", { name: "Undo" })).toBeVisible();
     await expect(dialog(page)).toBeHidden();
     await expect.poll(async () => ((await stored(page))[0]?.quiz.rounds ?? []).map((round) => round.name)).toEqual(["History", "Music", "Shared round", "Tiebreak"]);
   });
@@ -431,8 +427,6 @@ test.describe("AI windows", () => {
     await page.keyboard.press("Escape");
     await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence({ ...ASKED_DRAFT, name: "Shared in Bulgarian", language: "en" }));
     await page.goto("#/quiz?shared=1");
-    await expect(field(page)).toHaveValue(/Shared in Bulgarian/);
-    await make(page).click();
     await expect(screen(page, "quiz")).toBeVisible();
     expect((await files(page)).find((one) => one.quiz.name === "Shared in Bulgarian")?.quiz.language).toBe("bg");
   });
@@ -541,7 +535,6 @@ test.describe("AI windows", () => {
     await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence({ ...DRAFT, name: "Shared short", tiebreak: TIEBREAK.slice(0, 1) }));
     await page.goto("#/quiz?shared=1");
     await expect(field(page)).toHaveValue(/Shared short/);
-    await make(page).click();
     await expect(dialog(page).locator("[data-ai-problems] li")).toHaveText([/it has 1\./]);
     await dialog(page).locator("[data-ai-as-is]").click();
     await expect(screen(page, "quiz")).toBeVisible();
