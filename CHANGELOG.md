@@ -4,6 +4,15 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-07
+### Added
+- **Tips from the wizard.** The first time you open an empty **Your quizzes**, a new quiz's first question and the stage, the Quizzard wizard says in a short bubble what to do next. Three more tips come once each where they help: how to show a quiz on a TV, what **Export** does, and that **Undo** brings back what you deleted. Each shows once on this device; close it with ✕ or Escape. **Help → Tips from the wizard → Show the tips again** brings them back.
+- **How it works on the home screen.** Three steps — Make, Play, Score — each with a picture of the app and one line, under the tools.
+- **A small celebration** the first time one of your quizzes is ready to play: "Your quiz is ready to play." and a burst of stars from **Play**, under a second and over at any tap or key. With reduced motion, only the line shows.
+
+### Removed
+- **The topic shortcuts under Quizzes on the home screen** (Movies, Football, Music). They looked like more tools. The topic ideas are still in **Make a quiz with AI**.
+
 ## [0.52.0] - 2026-12-06
 ### Changed
 - **Simpler words on the pictures' wait.** The card now says **Downloading pictures** above the hero and **Please wait…** under it, instead of a line about what the hero does. The hero still does its magic at the counter each time the number changes.
