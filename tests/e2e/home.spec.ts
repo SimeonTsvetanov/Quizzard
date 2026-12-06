@@ -304,7 +304,7 @@ test("the production build (app/dist) shows Teams, Scores, Answer sheet and Quiz
   // The four cards, and since 0.52.0 three topic ideas under the hero: links to "Make a quiz with AI" with a topic.
   await expect(page.locator("[data-launcher] a")).toHaveCount(7);
   await expect(page.locator("[data-launcher] a[data-card]")).toHaveCount(4);
-  await expect(page.locator(".launcher-item--hero [data-idea]")).toHaveText(["Movies", "Football", "90s music"]);
+  await expect(page.locator(".launcher-item--hero [data-idea]")).toHaveText(["Movies", "Football", "Music"]);
   for (const link of await page.locator("[data-launcher] [data-idea]").all()) await expect(link).toHaveAttribute("href", /^#\/quiz\?topic=[^&]+$/);
   for (const id of ["teams", "scores", "sheet", "quiz"]) {
     await expect(card(page, id)).toHaveRole("link");
