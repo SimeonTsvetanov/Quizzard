@@ -4,7 +4,7 @@ Quizzard is a free toolkit for pub quizzes and game nights. It has four tools: *
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/home-dark.png">
-  <img src="images/home-light.png" alt="Quizzard home screen with Quizzes as a large card at the top and smaller cards for Teams, Scores and Answer sheet in one row under it." width="390">
+  <img src="images/home-light.png" alt="Quizzard home screen: Quizzes as a large card, Teams, Scores and Answer sheet in a row under it, and the line Free · No account · Works offline." width="390">
 </picture>
 
 ## How-to guides

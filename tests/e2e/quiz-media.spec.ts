@@ -129,11 +129,11 @@ async function newQuestion(page: Page, kind: string): Promise<void> {
 
 async function newQuizWithRound(page: Page): Promise<void> {
   await page.goto("./#/quiz");
+  // "New quiz" opens on the first question of its Round 1; deleting that question leaves the empty round.
   await root(page).locator("[data-new-quiz]").click();
-  await root(page).locator("[data-create-quiz]").click();
-  await root(page).locator("[data-add-round]").click();
-  await page.locator("[data-pick-standard]").click(); // "Add round" asks for the kind first (SPEC §10)
+  await root(page).locator("[data-editor-delete]").click();
   await expect(root(page).locator("[data-add-question]")).toBeVisible();
+  await expect(root(page).locator("[data-question]")).toHaveCount(0);
 }
 
 /** Picks a file in the editor's picker (the system file picker is the input behind the button). */

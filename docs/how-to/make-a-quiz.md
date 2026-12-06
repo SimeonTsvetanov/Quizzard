@@ -12,8 +12,13 @@ A quiz is a deck of cards: its rounds are the stacks and its questions are the c
 ## Start a quiz
 
 1. On the home screen, select **Quizzes**. **Your quizzes** opens.
-2. Select **New quiz**.
-3. Enter the name of the quiz and select **Create quiz**. Nothing is created until you do; **Cancel** or the Escape key leaves without a quiz.
+2. Select **New quiz**. The quiz opens on the first question of its first round, **Round 1**, with the cursor in **Question**. It is called **New quiz** (**New quiz 2** when that name is taken).
+3. Enter the question, then its answer under **How it is answered**. The quiz can now be played: select **Done**, and **Play** is on the quiz's page.
+4. Optional: on the quiz's page, change its name in **Quiz name**.
+
+The new quiz is kept from the first thing you type or choose in it. If you leave it before that — with Back, the home screen or by closing the page — it is not kept, so no empty quiz is left in **Your quizzes**.
+
+Until a question has its text and its answer, the quiz's page shows **Add a question with its answer to play.** in place of **Play**, **Preview** and **Export to play**. Select it to open the question that is not finished.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/library-dark.png">
@@ -92,6 +97,8 @@ If the answer has fewer playable tiebreak questions than were asked for, Quizzar
 With Quizzard installed on an Android phone, you can also select **Share** on the assistant's answer and pick **Quizzard**: the AI window you copied the instructions from opens again — in its quiz or round — and takes the answer at once. An answer that stops in the middle waits there: write "continue" to the assistant and share the next part to Quizzard the same way.
 
 ## Add rounds
+
+A new quiz starts with **Round 1**. To add another round:
 
 1. Select **Add round**. The **Add a round** window opens.
 2. Select the kind of round: **Standard**, **Golden pyramid**, **Safe**, **Make the quizmaster laugh** or **Free game**. A standard round opens with its name selected; any other kind opens on its questions, and **Make the quizmaster laugh** on its one screen.

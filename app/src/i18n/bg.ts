@@ -210,6 +210,7 @@ export const bg: Messages = {
       sub: "Изберете инструмент.",
       // Moni's own words (DECISIONS 2026-12-05): the informal "ти" here on purpose, the rest of the UI says "Вие".
       heroPitch: "Създавай и играй куизове",
+      trust: "Безплатно · Без акаунт · Работи без интернет · Куизовете остават на устройството Ви",
       open: "Отвори",
       soon: "Скоро",
       comingSoon: "Очаквайте скоро, още не е налично",

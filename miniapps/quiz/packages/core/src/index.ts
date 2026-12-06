@@ -47,6 +47,7 @@ export * from "./rounds/tasks.ts";
 export * from "./rounds/apart.ts";
 export * from "./rounds/tiebreak.ts";
 export * from "./special-rounds.ts";
+export * from "./start.ts";
 export * from "./tiebreak-ops.ts";
 export * from "./totals.ts";
 export * from "./rounds/standard.ts";

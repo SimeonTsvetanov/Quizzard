@@ -12,8 +12,8 @@ export interface QuizHelp {
 export const help: QuizHelp = {
   en: {
     steps: [
-      "Tap “New quiz”, type its name and tap “Create quiz”.",
-      "Tap “Add round” and pick its kind: Standard, Golden pyramid, Safe, Make the quizmaster laugh or Free game. A round has a name and, in “Round settings”, the time and points every question in it gets.",
+      "Tap “New quiz”: it opens on the first question of “Round 1”, ready to type. Type the question and its answer, and the quiz can be played. Its name, “New quiz”, can be changed on the quiz's page.",
+      "For more rounds, tap “Add round” and pick its kind: Standard, Golden pyramid, Safe, Make the quizmaster laugh or Free game. A round has a name and, in “Round settings”, the time and points every question in it gets.",
       "Tap “Add question”, choose its kind — “Text”, “Picture”, “Audio” or “Video” — type the question, add the file if it has one, and choose how it is answered: “Open answer”, “Multiple choice” or “True / false”.",
       "Tap “Done” to go back to the round, or “Add another” to go straight on to the next question. Each question is a small slide; tap one to change it.",
       "Tap “Preview” to see the questions as they will be played, and “Show answer” to see the reveal.",
@@ -77,8 +77,8 @@ export const help: QuizHelp = {
   },
   bg: {
     steps: [
-      "Докоснете „Нов куиз“, напишете името му и докоснете „Създай куиза“.",
-      "Докоснете „Добави рунд“ и изберете вида му: „Обикновен“, „Златна пирамида“, „Сейф“, „Разсмей куизмастъра“ или „Свободна игра“. Рундът има име, а в „Настройки на рунда“ са времето и точките за всеки въпрос в него.",
+      "Докоснете „Нов куиз“: отваря се първият въпрос на „Рунд 1“, готов за писане. Напишете въпроса и отговора му и куизът може да се играе. Името му, „Нов куиз“, се сменя на страницата на куиза.",
+      "За още рундове докоснете „Добави рунд“ и изберете вида му: „Обикновен“, „Златна пирамида“, „Сейф“, „Разсмей куизмастъра“ или „Свободна игра“. Рундът има име, а в „Настройки на рунда“ са времето и точките за всеки въпрос в него.",
       "Докоснете „Добави въпрос“, изберете вида му — „Текст“, „Снимка“, „Аудио“ или „Видео“ — напишете въпроса, добавете файла, ако има такъв, и изберете как се отговаря: „Отворен отговор“, „Избор от няколко“ или „Вярно / невярно“.",
       "Докоснете „Готово“, за да се върнете към рунда, или „Още един“, за да продължите направо със следващия въпрос. Всеки въпрос е малък слайд; докоснете го, за да го промените.",
       "Докоснете „Преглед“, за да видите въпросите така, както ще се играят, и „Покажи отговора“ за разкриването.",

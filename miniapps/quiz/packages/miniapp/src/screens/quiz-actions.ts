@@ -1,7 +1,9 @@
 // What is done with a whole quiz, on its header card: Play, Preview and Export — equal buttons, one
 // line each — then what is not finished yet, what the last export saved, and, folded away, the quiz
 // file (save, share). Play and Export ask first while questions are unfinished (screens/launch.ts).
-import { type Quiz, unfinishedQuestions } from "@simeonts/quizzard-quiz-core";
+// Until one question is finished there is nothing to play: one line says what to do instead of three
+// disabled buttons (design research 2026-12-05, Top 10 #4).
+import { type Quiz, canPlay, unfinishedQuestions } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
@@ -44,6 +46,16 @@ function fileTools(app: App, quiz: Quiz): HTMLElement {
   return tools;
 }
 
+/** "Add a question with its answer to play": a way to the first unfinished question, or plain words while there is none. */
+function playHint(app: App, quiz: Quiz): HTMLElement {
+  const text = app.t("quiz.playHint");
+  const first = unfinishedQuestions(quiz, app.env.registries)[0];
+  if (!first) return h("p", { class: "quiz-hint", "data-play-hint": "" }, text);
+  const link = h("button", { type: "button", class: "quiz-note-link", "data-play-hint": "" }, icon("pencil", 18), h("span", {}, text));
+  link.addEventListener("click", () => { edit(app, first.question.id, "push", '[data-focus="prompt"]'); });
+  return link;
+}
+
 /**
  * Draws the actions of a quiz.
  * @param app - the mounted creator
@@ -51,11 +63,11 @@ function fileTools(app: App, quiz: Quiz): HTMLElement {
  */
 export function quizActions(app: App, quiz: Quiz): HTMLElement {
   const { t } = app;
+  if (!canPlay(quiz, app.env.registries)) return h("div", { class: "quiz-actions-box" }, playHint(app, quiz));
   const first = quiz.rounds.flatMap((round) => round.questions)[0];
   const play = labelButton("play", t("quiz.play"), { class: "button button--primary", "data-play-quiz": "", "data-focus": "play" });
   const preview = labelButton("eye", t("quiz.preview"), { class: "button", "data-preview-quiz": "" });
   const { button: exportButton, progress, run: runExport } = exportControl(app, quiz);
-  for (const button of [play, preview, exportButton]) button.disabled = first === undefined;
   play.addEventListener("click", () => { playQuiz(app); });
   preview.addEventListener("click", () => { if (first) app.go({ screen: "preview", quiz: quiz.id, question: first.id }); });
   exportButton.addEventListener("click", () => { checkUnfinished(app, "export", runExport); });
@@ -67,13 +79,12 @@ export function quizActions(app: App, quiz: Quiz): HTMLElement {
   box.append(noMusic);
   const made = app.view.exported;
   if (made?.quiz === quiz.id) box.append(h("p", { class: "quiz-hint", "data-exported": "" }, t("export.saved", { name: made.name, size: bytesText(made.bytes, app.lang) })));
-  else if (first === undefined) box.append(h("p", { class: "quiz-hint" }, t("quiz.playHint")));
-  const tools = first === undefined ? null : fileTools(app, quiz);
-  if (tools) box.append(tools);
+  const tools = fileTools(app, quiz);
+  box.append(tools);
   void import("./quiz-music.ts").then(({ musicNote, musicRow }) => {
     if (app.signal.aborted || !box.isConnected) return;
     const music = musicRow(app, quiz);
-    tools?.append(music.element);
+    tools.append(music.element);
     const note = musicNote(app, quiz, music);
     if (note) noMusic.replaceWith(note); else noMusic.remove();
   }).catch(() => undefined);
