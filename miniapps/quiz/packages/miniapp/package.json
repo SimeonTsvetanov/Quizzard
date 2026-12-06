@@ -13,6 +13,7 @@
     "./contract": "./src/contract.ts",
     "./meta": "./src/meta.ts",
     "./help": "./src/help.ts",
+    "./host-api": "./src/host-api.ts",
     "./vite-preset": "./vite-preset.ts",
     "./mascots": {
       "types": "./mascots.d.ts",

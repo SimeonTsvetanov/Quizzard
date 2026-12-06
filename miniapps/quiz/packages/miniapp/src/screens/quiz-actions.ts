@@ -9,9 +9,11 @@ import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
 import { bytesText } from "../format.ts";
+import { isWide } from "./common.ts";
 import { checkUnfinished, playQuiz } from "./launch.ts";
 import { edit } from "./question-moves.ts";
 import { exportControl, quizFileRow } from "./quiz-files.ts";
+import { tipBubble } from "./tips.ts";
 
 /** "3 questions are not finished": a way to the first of them; nothing for a finished quiz. */
 function unfinishedNote(app: App, quiz: Quiz): HTMLElement | null {
@@ -57,6 +59,17 @@ function playHint(app: App, quiz: Quiz): HTMLElement {
 }
 
 /**
+ * One tip in context under the buttons (Top 10 #9), once each per device: first how to play on a TV, at the next
+ * visit what Export makes. Focus goes back to the button it is about.
+ */
+function actionsTip(app: App): HTMLElement | null {
+  // On a phone a round's screen keeps the quiz's card hidden: a tip there would count as seen unseen.
+  if (app.route.screen === "round" && !isWide()) return null;
+  const at = (hook: string) => () => app.host.querySelector<HTMLElement>(hook);
+  return tipBubble(app, "tv", { focusAfter: at("[data-play-quiz]") }) ?? tipBubble(app, "export", { focusAfter: at("[data-export]") });
+}
+
+/**
  * Draws the actions of a quiz.
  * @param app - the mounted creator
  * @param quiz - the open quiz
@@ -71,7 +84,10 @@ export function quizActions(app: App, quiz: Quiz): HTMLElement {
   play.addEventListener("click", () => { playQuiz(app); });
   preview.addEventListener("click", () => { if (first) app.go({ screen: "preview", quiz: quiz.id, question: first.id }); });
   exportButton.addEventListener("click", () => { checkUnfinished(app, "export", runExport); });
-  const box = h("div", { class: "quiz-actions-box" }, h("div", { class: "quiz-actions" }, play, preview, exportButton), progress);
+  const box = h("div", { class: "quiz-actions-box" }, h("div", { class: "quiz-actions" }, play, preview, exportButton));
+  const tip = actionsTip(app);
+  if (tip) box.append(tip);
+  box.append(progress);
   const note = unfinishedNote(app, quiz);
   if (note) box.append(note);
   // The music tools come a moment later (screens/quiz-music.ts, its own chunk): the note under the others, the row in the folded tools.

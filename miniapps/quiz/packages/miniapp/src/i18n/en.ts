@@ -3,6 +3,7 @@ import { enEdit } from "./en-edit.ts";
 import { enFiles } from "./en-files.ts";
 import { enMore } from "./en-more.ts";
 import { enSpecial } from "./en-special.ts";
+import { enTips } from "./en-tips.ts";
 
 /** English texts of the quiz creator — the source of truth for every key (bg.ts must match). */
 export const en = {
@@ -171,6 +172,7 @@ export const en = {
   ...enFiles,
   ...enMore,
   ...enSpecial,
+  ...enTips,
 } as const;
 
 /** A dictionary's shape: the same keys, any texts. */

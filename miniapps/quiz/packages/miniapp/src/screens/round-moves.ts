@@ -5,6 +5,7 @@ import { MAX_ROUNDS, type Quiz, type Round, deleteRound, duplicateRound, isApart
 import type { App } from "../app/state.ts";
 import { drawSliding, isWide, offerUndo, up, withRound } from "./common.ts";
 import { playQuiz } from "./launch.ts";
+import { withUndoTip } from "./tips.ts";
 
 /** The attribute that carries a round's id on its card. */
 export const ROUND_ATTRIBUTE = "data-round-card";
@@ -104,7 +105,7 @@ export async function removeRound(app: App, roundId: string): Promise<void> {
   if (app.route.screen === "round" && app.route.round === roundId && app.nav.depth() >= 2) up(app);
   else if (app.route.screen === "round" && app.route.round !== roundId) app.draw(focus);
   else app.go({ screen: "quiz", quiz: quiz.id }, "replace", focus);
-  offerUndo(app, isTiebreak ? t("tiebreak.removed") : t("round.deleted", { name: round.name }), (later) => withRound(later, round, index), () => { app.go({ screen: "round", quiz: quiz.id, round: roundId }, "replace"); });
+  offerUndo(app, withUndoTip(app, isTiebreak ? t("tiebreak.removed") : t("round.deleted", { name: round.name })), (later) => withRound(later, round, index), () => { app.go({ screen: "round", quiz: quiz.id, round: roundId }, "replace"); });
 }
 
 /**

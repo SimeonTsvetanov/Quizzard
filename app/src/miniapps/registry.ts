@@ -5,6 +5,7 @@ import { ATTRIBUTION_NAME_PARAM, ATTRIBUTION_URL_PARAM, TEAMS_PARAM } from "@sim
 import { meta as teamsMeta } from "@simeonts/teamsync-random-team-generator-miniapp/meta";
 import { meta as scoresMeta } from "gg-counter-miniapp/meta";
 import { meta as sheetMeta } from "@simeonts/quizzard-sheet-miniapp/meta";
+import { TIPS_PREF_KEY as QUIZ_TIPS_KEY } from "@simeonts/quizzard-quiz-miniapp/host-api";
 import { meta as quizMeta } from "@simeonts/quizzard-quiz-miniapp/meta";
 import { app } from "../config.ts";
 import { getLanguage } from "../i18n/index.ts";
@@ -49,6 +50,12 @@ const SHIPPED: readonly MiniAppEntry[] = [
  * `app.home.heroPitch`.
  */
 export const HOME_HERO_ID: string = quizMeta.id;
+
+/**
+ * Tools whose Help section offers "Show the tips again": tool id → the key, inside the tool's own storage area,
+ * of the tips it has shown (the quiz creator's storage/tips.ts); removing it shows each tip once more.
+ */
+export const TIPS_KEYS: ReadonlyMap<string, string> = new Map([[quizMeta.id, QUIZ_TIPS_KEY]]);
 
 /** The quiz creator's launch parameter (its app/routes.ts `AUDIENCE_PARAM`; the shell reads only a package's light modules). */
 const QUIZ_AUDIENCE_PARAM = "audience";

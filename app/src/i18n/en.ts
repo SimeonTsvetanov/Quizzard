@@ -234,6 +234,8 @@ export const en = {
     },
     help: {
       tool: "{{tool}} — how to use it",
+      tipsAgain: "Show the tips again",
+      tipsReset: "The tips will show again, each at its place ✓",
     },
     report: {
       public: "Reports become public GitHub issues.",

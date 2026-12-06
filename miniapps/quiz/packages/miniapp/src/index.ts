@@ -10,6 +10,7 @@ import "./styles/special.css";
 import "./styles/media.css";
 import "./styles/slide.css";
 import "./styles/preview.css";
+import "./styles/tips.css";
 import { mountQuiz } from "./app/mount.ts";
 import type { MiniAppModule } from "./contract.ts";
 
