@@ -128,12 +128,9 @@ test.describe("the AI door", () => {
   });
 });
 
-test.describe("topic ideas on Home", () => {
-  test("an idea opens the AI door with its topic and stores nothing until the person acts", async ({ page }) => {
-    await page.goto("./");
-    const idea = page.locator(".launcher-item--hero [data-idea]").first();
-    await expect(idea).toHaveText("Movies");
-    await idea.click();
+test.describe("a link with a topic (#/quiz?topic=…)", () => {
+  test("opens the AI door with its topic and stores nothing until the person acts", async ({ page }) => {
+    await page.goto("./#/quiz?topic=Movies");
     await expect(dialog(page)).toBeVisible();
     await expect(firstView(page).topic).toHaveValue("Movies");
     await expect(screen(page, "library")).toBeVisible();
@@ -143,11 +140,8 @@ test.describe("topic ideas on Home", () => {
     await expect.poll(async () => JSON.parse((await keptWishes(page)) ?? "{}") as { topic?: string }).toMatchObject({ topic: "Movies" });
   });
 
-  test("the Bulgarian ideas open the door in Bulgarian with their topic", async ({ page }) => {
-    await page.goto("./?lang=bg");
-    const idea = page.locator(".launcher-item--hero [data-idea]").last();
-    await expect(idea).toHaveText("България");
-    await idea.click();
+  test("in Bulgarian it opens the door in Bulgarian with its topic", async ({ page }) => {
+    await page.goto(`./?lang=bg#/quiz?topic=${encodeURIComponent("България")}`);
     await expect(firstView(page).topic).toHaveValue("България");
     await expect(dialog(page).getByRole("heading", { name: "1. За какво е куизът?" })).toBeVisible();
   });

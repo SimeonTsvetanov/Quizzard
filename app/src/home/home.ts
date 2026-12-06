@@ -4,7 +4,7 @@
 // every Home show and on a language change.
 import { routeHref, type MiniAppEntry } from "@simeonts/quizzard-core";
 import { t } from "../i18n/index.ts";
-import { HOME_HERO_ID, QUIZ_TOPIC_PARAM, miniAppName, miniAppTagline } from "../miniapps/registry.ts";
+import { HOME_HERO_ID, miniAppName, miniAppTagline } from "../miniapps/registry.ts";
 import { prefs } from "../storage/index.ts";
 import { h } from "../ui/dom.ts";
 import { icon } from "../ui/icons.ts";
@@ -63,7 +63,7 @@ export function createHome(list: HTMLElement, entries: readonly MiniAppEntry[]):
       const ordered = orderForHome(entries, { lastUsedId: leading, heroId: HOME_HERO_ID });
       list.replaceChildren(...ordered.map((entry) => {
         const isHero = entry.meta.id === HOME_HERO_ID && entry.meta.status === "ready";
-        return isHero ? h("li", { class: "launcher-item launcher-item--hero" }, card(entry, true), topicIdeas(entry)) : h("li", { class: "launcher-item" }, card(entry, false));
+        return h("li", { class: isHero ? "launcher-item launcher-item--hero" : "launcher-item" }, card(entry, isHero));
       }));
       list.removeAttribute("aria-busy");
       holdArrowsForFont(list);
@@ -133,22 +133,6 @@ function readyCard(entry: MiniAppEntry, isHero: boolean): HTMLElement {
     texts(entry, isHero),
     h("span", { class: "launcher-action", "aria-hidden": "true" }, h("span", {}, t("app.home.open")), icon("arrow", 16)),
   ), entry);
-}
-
-/**
- * Three topic ideas under the hero (design research 2026-12-05, Top 10 #6): each a link that opens the hero tool's
- * "Make a quiz with AI" with its topic in Topic (`#/quiz?topic=…`). A link stores nothing; the window keeps the topic
- * only once the person changes something there.
- */
-function topicIdeas(entry: MiniAppEntry): HTMLElement {
-  const topics = [t("app.home.ideaOne"), t("app.home.ideaTwo"), t("app.home.ideaThree")];
-  const link = (topic: string): HTMLElement => h(
-    "a",
-    { class: "launcher-idea", "data-idea": "", href: routeHref({ kind: "miniapp", id: entry.meta.id, query: new URLSearchParams({ [QUIZ_TOPIC_PARAM]: topic }) }) },
-    icon("sparkles", 16),
-    h("span", {}, topic),
-  );
-  return h("div", { class: "launcher-ideas", role: "group", "aria-label": t("app.home.ideas") }, ...topics.map(link));
 }
 
 /**

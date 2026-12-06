@@ -532,66 +532,6 @@
     animation: reveal-anyway 0s 4s forwards;
   }
 
-  /* || Components: launcher topic ideas — three equal pills under the hero (home.ts; design research 2026-12-05, #6),
-     each opening "Make a quiz with AI" with its topic. Quiet surfaces with a lift: the hero stays the one loud thing. */
-  .launcher-ideas {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--launcher-gap);
-    margin-block-start: var(--launcher-gap);
-  }
-
-  /* Its words start at a fixed place (not centred): when the bold face replaces the fallback they change width, and
-     centred words would move — a layout shift on every first visit (as the hero's pill, below). */
-  .launcher-idea {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-inline-size: 0;
-    min-block-size: var(--tap-target);
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-full);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-1);
-    color: var(--color-text);
-    font-size: var(--text-md);
-    font-weight: var(--weight-semibold);
-    text-decoration: none;
-    touch-action: manipulation;
-    transition:
-      transform var(--duration-base) var(--ease-out),
-      box-shadow var(--duration-base) var(--ease-standard);
-    -webkit-user-select: none;
-    user-select: none;
-
-    & svg {
-      flex: none;
-      color: var(--color-accent-text);
-    }
-
-    & span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    &:focus-visible {
-      outline: var(--focus-ring-width) solid var(--color-focus);
-      outline-offset: var(--focus-ring-offset);
-    }
-
-    @media (hover: hover) {
-      &:hover {
-        box-shadow: var(--shadow-2);
-        transform: var(--lift);
-      }
-    }
-
-    &:active {
-      transform: scale(0.97);
-    }
-  }
-
   /* || Components: launcher trust line — one small, calm line of facts under the tiles (design research 2026-12-05,
      P11). Plain text in the secondary colour, like the greeting's line. */
   .launcher-trust {

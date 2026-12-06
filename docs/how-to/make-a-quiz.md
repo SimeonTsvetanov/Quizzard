@@ -33,7 +33,7 @@ The buttons on a quiz's card rename it, make a copy or delete it. A deleted quiz
 
 Your own assistant — ChatGPT, Gemini, Claude or another — can write the questions. Quizzard does not talk to it: you carry a text to the assistant and its answer back.
 
-1. In **Your quizzes**, select **Make a quiz with AI**. Or, on Home, select one of the topics under **Quizzes**, such as **Movies**: the window opens with that topic already in **Topic**. Nothing is kept until you change something in the window.
+1. In **Your quizzes**, select **Make a quiz with AI**.
 2. Under **What is the quiz about?**, type a topic or select one of the six topic ideas under **Topic** (a new set each time the window opens), and choose who plays: **Kids**, **Family**, **Friends** or **Quiz fans**.
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/ai-dark.png">

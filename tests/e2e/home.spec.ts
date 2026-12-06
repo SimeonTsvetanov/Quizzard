@@ -301,11 +301,8 @@ test("the production build (app/dist) shows Teams, Scores, Answer sheet and Quiz
   await expect(cards(page)).toHaveCount(4);
   expect(await ids(page)).toEqual(["quiz", "teams", "scores", "sheet"]);
   await expect(cards(page)).toHaveText([/Quizzes/, /Teams/, /Scores/, /Answer sheet/]);
-  // The four cards, and since 0.52.0 three topic ideas under the hero: links to "Make a quiz with AI" with a topic.
-  await expect(page.locator("[data-launcher] a")).toHaveCount(7);
-  await expect(page.locator("[data-launcher] a[data-card]")).toHaveCount(4);
-  await expect(page.locator(".launcher-item--hero [data-idea]")).toHaveText(["Movies", "Football", "Music"]);
-  for (const link of await page.locator("[data-launcher] [data-idea]").all()) await expect(link).toHaveAttribute("href", /^#\/quiz\?topic=[^&]+$/);
+  // The four cards and nothing else (the topic ideas of 0.52.0 left Home: Moni, 2026-12-07 — they read as more tools).
+  await expect(page.locator("[data-launcher] a")).toHaveCount(4);
   for (const id of ["teams", "scores", "sheet", "quiz"]) {
     await expect(card(page, id)).toHaveRole("link");
     await expect(card(page, id)).toHaveAttribute("href", `#/${id}`);
