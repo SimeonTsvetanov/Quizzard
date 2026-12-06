@@ -24,8 +24,8 @@ an AI to make a new mascot are in [MASCOT-FORMAT.md](MASCOT-FORMAT.md); this pag
    `c-hat` / `c-hatd` (or the mascot's own class that uses `var(--c-hat)`). **New colours** → a paint class in
    `heroes/styles/paint.css` + its token in `heroes/styles/palette.css` (light and dark).
 2. **Register it** in `MASCOTS` (`mascots.ts`): `id` (= the file name; never change it once released — saves
-   carry it), `family` (a new family needs its magic words in `heroes/words/en.ts` and `bg.ts`, and the AI window's
-   pictures wait needs `ai.waitMagic.<family>` in the creator's `i18n/en-ai.ts` and `bg-ai.ts`: TypeScript asks for both), `name` (a proper name, the same in every language; it is also a team's default name), and only
+   carry it), `family` (a new family needs its magic words in `heroes/words/en.ts` and `bg.ts`: TypeScript asks
+   for them), `name` (a proper name, the same in every language; it is also a team's default name), and only
    what it needs of: `grumpy: true` (claps sourly), `parts` (optional rig parts its art has), `shot` (its magic
    is one projectile), `cup` (where the ceremony's trophy sits), `root` (per-character pack values such as
    `--fx-ox`, `--ch-wave-x`; see the header of `heroes/styles/pack.css`).

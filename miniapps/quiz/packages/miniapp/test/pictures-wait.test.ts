@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// The wait while an AI answer's pictures download (screens/ai/pictures-wait.ts): a card over the window with a hero drawn
-// at random, the counter of the picture on its way, the hero's magic in words, the live status — and the hero does its
+// The wait while an AI answer's pictures download (screens/ai/pictures-wait.ts): a card over the window with its title, a
+// hero drawn at random, the counter of the picture on its way, "Please wait", the hidden live status — and the hero does its
 // magic again each time the counter moves on; the card goes once the download ends.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { App } from "../src/app/state.ts";
@@ -35,7 +35,8 @@ describe("the wait for pictures", () => {
     expect(card?.querySelector("[data-ai-wait-hero]")?.getAttribute("data-ai-wait-hero")).toBe("duck");
     wait.step(0, 6);
     expect(card?.querySelector("[data-ai-wait-count]")?.textContent).toBe("1 of 6");
-    expect(card?.querySelector(".quiz-ai-wait-caption")?.textContent).toBe("Farty turns round and splashes picture 1 with water");
+    expect(card?.querySelector(".quiz-ai-wait-title")?.textContent).toBe("Downloading pictures");
+    expect(card?.querySelector(".quiz-ai-wait-please")?.textContent).toBe("Please wait…");
     expect(card?.querySelector('[role="status"]')?.textContent).toBe("Downloading pictures… 1 of 6");
     wait.step(1, 6);
     expect(card?.querySelector("[data-ai-wait-count]")?.textContent).toBe("2 of 6");
@@ -50,7 +51,8 @@ describe("the wait for pictures", () => {
     await loadLanguage("bg");
     const { window, covered } = fakeWindow();
     picturesWait(appIn("bg"), window, duck).step(2, 6);
-    expect(covered()?.querySelector(".quiz-ai-wait-caption")?.textContent).toBe("Farty се обръща и напръсква снимка 3 с вода");
+    expect(covered()?.querySelector(".quiz-ai-wait-title")?.textContent).toBe("Снимките се изтеглят");
+    expect(covered()?.querySelector(".quiz-ai-wait-please")?.textContent).toBe("Моля, изчакайте…");
     expect(covered()?.querySelector("[data-ai-wait-count]")?.textContent).toBe("3 от 6");
   });
 

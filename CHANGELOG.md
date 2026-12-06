@@ -6,6 +6,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [0.52.0] - 2026-12-06
 ### Changed
+- **Simpler words on the pictures' wait.** The card now says **Downloading pictures** above the hero and **Please wait…** under it, instead of a line about what the hero does. The hero still does its magic at the counter each time the number changes.
 - **Make a quiz with AI in one step.** The window now opens with just the topic, six topic ideas to tap, **Who plays** (Kids, Family, Friends, Quiz fans) and one button, **Copy and open ChatGPT** (or the assistant you chose). Every other choice — the assistant, difficulty, language, rounds, questions, time, points, kinds of answer, special rounds, pictures and more — is under **More options**, which shows in one line what is set (for example "3 rounds × 6 questions · Medium · English · ChatGPT"). Nothing was removed, and your choices are remembered as before.
 
 ### Added
