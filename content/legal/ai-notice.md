@@ -8,5 +8,6 @@ maintains it. None of {App}'s tools (Teams, Scores, Answer sheet, Quizzes) uses 
 to an AI service. **Make a quiz with AI** in Quizzes gives you instructions for an AI assistant you choose
 yourself (ChatGPT, Gemini, Claude or another) and reads the answer you paste back; for ChatGPT, **Copy and open
 ChatGPT** opens its page with the instructions already in its address and message box, so ChatGPT receives them
-when the page opens. {App} itself never talks to that assistant. What it writes can be wrong: check the answers
-before you play.
+when the page opens. {App} itself never talks to that assistant. So that each quiz is different, the instructions
+name a few angles {App} picks at random and the answers of your last quizzes made with AI on this device, for the
+assistant not to use again. What it writes can be wrong: check the answers before you play.

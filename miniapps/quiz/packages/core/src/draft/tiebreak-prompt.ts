@@ -9,6 +9,7 @@ import { LANGUAGE_NAMES, type QuizWishes, aboutLines, qualitySection } from "./g
 import { TIEBREAK_OWN, TIEBREAK_RULES, tiebreakSoFar } from "./guide-tiebreak.ts";
 import { QUOTES_RULE, handOverSection, jsonBlock } from "./hand-over.ts";
 import { quizLines } from "./quiz-lines.ts";
+import { type Variety, withVariety } from "./variety.ts";
 
 /** Questions the example shows: the format only. */
 const EXAMPLE_COUNT = 2;
@@ -46,11 +47,12 @@ function format(): readonly string[] {
  * The prompt for tiebreak questions to add to a quiz.
  * @param quiz - the quiz they are for
  * @param chosen - what the person chose in the form; `perRound` is the number of questions
+ * @param variety - what Quizzard drew for this press (one angle per question, of those whose answers are numbers)
  */
-export function addTiebreakPrompt(quiz: Quiz, chosen: QuizWishes): string {
+export function addTiebreakPrompt(quiz: Quiz, chosen: QuizWishes, variety?: Variety): string {
   const rounds = playedRounds(quiz);
   const roundLines = rounds.length === 0 ? "It has no rounds yet." : `Its rounds — do not repeat a question of them either:\n\n${quizLines({ ...quiz, rounds }, false)}`;
-  return `${[
+  return withVariety(variety, "tiebreak", chosen.topic, (more) => `${[
     "# Add tiebreak questions to a Quizzard quiz",
     `You are writing tiebreak questions for the quiz "${quiz.name}" made in Quizzard, a free quiz app. You write only the new questions, as JSON in the format below; the person pastes them into Quizzard, which adds them to the quiz's tiebreak questions.`,
     ...wishes(chosen),
@@ -58,7 +60,7 @@ export function addTiebreakPrompt(quiz: Quiz, chosen: QuizWishes): string {
     tiebreakSoFar(quiz),
     roundLines,
     ...format(),
-    ...qualitySection(),
+    ...qualitySection(more),
     ...handOverSection("questions"),
-  ].join("\n\n")}\n`;
+  ].join("\n\n")}\n`);
 }

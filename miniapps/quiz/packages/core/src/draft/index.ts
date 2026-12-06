@@ -4,6 +4,7 @@
  * creator loads it only when a person makes a quiz with their assistant.
  */
 export * from "./answer-kind.ts";
+export { AVOID_ANSWER_MAX, AVOID_LINE_MAX, PROMPT_BUDGET, answersToAvoid } from "./avoid.ts";
 export * from "./check.ts";
 export * from "./check-prompt.ts";
 export * from "./convert.ts";
@@ -15,3 +16,4 @@ export * from "./pictures.ts";
 export * from "./read-text.ts";
 export { type TiebreakResult, tiebreakFromDraft } from "./tiebreak.ts";
 export * from "./tiebreak-prompt.ts";
+export { ANGLES, type Random, SEARCHES_MAX, SEARCHES_MIN, type Variety, cryptoRandom, drawAngles, drawSearches, drawVariety } from "./variety.ts";

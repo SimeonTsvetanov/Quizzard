@@ -48,6 +48,8 @@ The quiz is in the language you chose in the form, even if the assistant's answe
 
 If something in the answer does not fit, Quizzard lists what must be fixed, in the language of the app. Select **Copy for the assistant**, paste the list into the chat, and paste the corrected answer back: **Paste** puts it in place of the old one.
 
+Make a quiz on the same topic again and you get different questions: each time, Quizzard picks at random a way into the topic for every round (such as records, where names come from, or the last few years) and how many web searches the assistant should run, if it can. The instructions also list the answers of your last quizzes made with AI, up to 60 per language, so the assistant does not use them again. Quizzard keeps those answers on this device only; **Clear** next to Quizzes in **Settings → Your data** deletes them.
+
 Check the answers before you play: an assistant can get a fact wrong.
 
 ### Pictures

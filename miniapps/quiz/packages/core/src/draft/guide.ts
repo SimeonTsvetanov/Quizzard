@@ -10,6 +10,7 @@ import { pictureSection } from "./guide-pictures.ts";
 import { QUOTES_RULE, handOverSection, jsonBlock } from "./hand-over.ts";
 import { TIEBREAK_FIELD, TIEBREAK_WISH, roundsTiebreakSection, tiebreakSection, tiebreakWishForRounds } from "./guide-tiebreak.ts";
 import { quizLines } from "./quiz-lines.ts";
+import { type Variety, withVariety } from "./variety.ts";
 
 export { DRAFT_EXAMPLE } from "./example.ts";
 export { BUTTONS, handOverSection } from "./hand-over.ts";
@@ -68,10 +69,10 @@ const l = limits;
 function questionSections(): readonly string[] {
   return [
     "### Every question",
-    `\`q\` (required): the question, up to ${String(l.PROMPT_MAX)} characters. Optional: \`explanation\` (shown with the answer, up to ${String(l.EXPLANATION_MAX)} — a fact or a source makes a quiz better) and \`note\` (only the host sees it, up to ${String(l.HOST_NOTE_MAX)}). Teams write on paper and the host judges, so name other answers to accept in \`note\`.`,
+    `\`q\` (required): the question, up to ${String(l.PROMPT_MAX)} characters. Optional: \`explanation\` (shown with the answer, up to ${String(l.EXPLANATION_MAX)}) and \`note\` (only the host sees it, up to ${String(l.HOST_NOTE_MAX)}). Teams write on paper and the host judges, so name other answers to accept in \`note\`.`,
     "### Answers of a standard round",
-    `Each question has ONE answer:\n- Open: \`"a"\`, up to ${String(l.ANSWER_TEXT_MAX)} characters.\n- Multiple choice: \`"options"\` (${String(l.MIN_OPTIONS)}–${String(l.MAX_OPTIONS)} texts of up to ${String(l.OPTION_TEXT_MAX)} characters) and \`"correct"\`: the NUMBER of the right option, from 1, without quotes — or a list of numbers when several are right (\`"correct": 2\` marks the second).\n- True / false: \`"a": true\` or \`false\`, with the statement in \`q\`.`,
-    `A question may have its own \`seconds\` and \`points\`, and \`pointsNote\` (how it is scored, up to ${String(l.POINTS_NOTE_MAX)} characters).`,
+    `Each question has ONE answer:\n- Open: \`"a"\`, up to ${String(l.ANSWER_TEXT_MAX)} characters.\n- Multiple choice: \`"options"\` (${String(l.MIN_OPTIONS)}–${String(l.MAX_OPTIONS)} texts of up to ${String(l.OPTION_TEXT_MAX)} characters) and \`"correct"\`: the NUMBER of the right option, from 1, without quotes (\`"correct": 2\` = the second), or a list when several are right.\n- True / false: \`"a": true\` or \`false\`, with the statement in \`q\`.`,
+    `A question may have its own \`seconds\`, \`points\` and \`pointsNote\` (how it is scored, up to ${String(l.POINTS_NOTE_MAX)} characters).`,
   ];
 }
 
@@ -79,7 +80,7 @@ function questionSections(): readonly string[] {
 const SPECIAL_SECTIONS: Readonly<Record<SpecialChoice, readonly string[]>> = {
   pyramid: [
     "### Round type `pyramid` — Golden pyramid",
-    `Exactly ${String(PYRAMID_QUESTIONS)} questions on one screen: question n asks for n answers; a team gets 1 point per answer on the question's list, and 0 for the question if it writes more than asked. Each question has \`q\` (say the number: "Name 3 noble gases.") and \`accepted\`: every DIFFERENT answer that counts, at least as many as asked, up to ${String(l.LIST_ITEMS_MAX)} (spellings of one answer go in \`note\`). No \`points\`. \`seconds\` per question (default 60), added up into one timer.`,
+    `Exactly ${String(PYRAMID_QUESTIONS)} questions on one screen: question n asks for n answers; 1 point per answer on its list, 0 for a question with more answers than asked. Each has \`q\` (say the number: "Name 3 noble gases.") and \`accepted\`: every DIFFERENT answer that counts, at least as many as asked, up to ${String(l.LIST_ITEMS_MAX)} (spellings go in \`note\`). No \`points\`; \`seconds\` per question (default 60) add up into one timer.`,
   ],
   safe: [
     "### Round type `safe` — Safe",
@@ -87,7 +88,7 @@ const SPECIAL_SECTIONS: Readonly<Record<SpecialChoice, readonly string[]>> = {
   ],
   laugh: [
     "### Round type `laugh` — Make the quizmaster laugh",
-    `No \`questions\`, no \`points\`: every team tells a joke, the host picks the two funniest. Fields: \`seconds\` (30–${String(l.MAX_SECONDS)} in steps of 30, default 300), \`first\` and \`second\` — the two prizes (0–${String(l.ROUND_VALUE_MAX)}, default ${String(LAUGH_FIRST_DEFAULT)} and ${String(LAUGH_SECOND_DEFAULT)}), optional \`text\`: an extra condition, up to ${String(l.PROMPT_MAX)} characters ("about the birthday girl").`,
+    `No \`questions\`, no \`points\`: every team tells a joke, the host picks the two funniest. Fields: \`seconds\` (30–${String(l.MAX_SECONDS)} in steps of 30, default 300), \`first\` and \`second\`: the two prizes (0–${String(l.ROUND_VALUE_MAX)}, default ${String(LAUGH_FIRST_DEFAULT)} and ${String(LAUGH_SECOND_DEFAULT)}); optional \`text\`: a condition, up to ${String(l.PROMPT_MAX)} characters.`,
   ],
   task: [
     "### Round type `task` — free game",
@@ -99,35 +100,54 @@ const SPECIAL_SECTIONS: Readonly<Record<SpecialChoice, readonly string[]>> = {
 function roundSections(target: Target): readonly string[] {
   const quiz = [
     "### The quiz",
-    `- \`name\` (required): up to ${String(l.QUIZ_NAME_MAX)} characters.\n- \`language\`: \`"en"\` or \`"bg"\`, always the language of your questions.\n- \`teams\`: ${String(l.MIN_TEAMS)}–${String(l.MAX_TEAMS)}, default ${String(l.DEFAULT_TEAMS)}.\n- \`rounds\` (required): 1–${String(l.MAX_ROUNDS)} rounds, played in this order.\n${TIEBREAK_FIELD}`,
+    `- \`name\` (required): up to ${String(l.QUIZ_NAME_MAX)} characters; \`language\`: \`"en"\` or \`"bg"\`, that of your questions; \`teams\`: ${String(l.MIN_TEAMS)}–${String(l.MAX_TEAMS)}, default ${String(l.DEFAULT_TEAMS)}.\n- \`rounds\` (required): 1–${String(l.MAX_ROUNDS)}, played in this order.\n${TIEBREAK_FIELD}`,
   ];
   const round = [
     "### Every round",
-    `- \`type\`: \`"standard"\` (default), \`"pyramid"\`, \`"safe"\`, \`"laugh"\` or \`"task"\`.\n- \`name\` (required): up to ${String(l.ROUND_NAME_MAX)} characters, in the quiz's language ("Golden pyramid" / "Златна пирамида").\n- \`rules\`: optional text shown before the round, up to ${String(l.RULES_MAX)} characters; none for special rounds (Quizzard writes theirs).`,
+    `- \`type\`: \`"standard"\` (default), \`"pyramid"\`, \`"safe"\`, \`"laugh"\` or \`"task"\`.\n- \`name\` (required): up to ${String(l.ROUND_NAME_MAX)} characters, in the quiz's language ("Golden pyramid" / "Златна пирамида").\n- \`rules\`: optional, shown before the round, up to ${String(l.RULES_MAX)} characters; none for special rounds.`,
     "### Round type `standard`",
     `1–${String(l.MAX_QUESTIONS_PER_ROUND)} questions of any mix. On the round: \`seconds\` per question (${String(l.MIN_SECONDS)}–${String(l.MAX_SECONDS)}, default ${String(l.DEFAULT_SECONDS)}) and \`points\` per question (0–${String(l.MAX_POINTS)}, default ${String(l.DEFAULT_POINTS)}).`,
   ];
   return target === "quiz" ? [...quiz, ...round] : round;
 }
 
-/** "Write good questions". */
-export function qualitySection(): readonly string[] {
-  return [
-    "## Write good questions",
-    "- Every fact must be true and checkable: if you are not sure of an answer, drop the question.\n- One clear right answer per question.\n- Short questions (under 150 characters) read best on a big screen.\n- Mix easy and hard; no two questions about the same thing in one round.\n- Wrong options must be plausible, and the right one not always in the same place.",
-  ];
+/** What makes a question worth asking (Moni 2026-12-06: the same topic gave the same best-known facts every time). */
+const QUALITY_RULES: readonly string[] = [
+  "- Every question has a surprise or an \"aha\"; skip the stock questions every quiz asks (capital of France…).",
+  "- Before writing, think of about 3 times as many facts as you need, from different sides of the topic; drop the best-known; use the rest. Do not show this list.",
+  "- Use all eras, leaning recent (unless the topic is one era): about half from 2000 to today (the last few years only if you are sure), a third from the 1980s–90s, the rest older and only if very well known or taught at school.",
+  "- Every fact true and checkable on Wikipedia or another reliable source; if unsure, drop it. The `explanation` says in one line why it is interesting.",
+  "- One clear right answer; under 150 characters reads best on a big screen.",
+  "- Mix easy and hard, no two questions on the same thing in a round; wrong options plausible, the right one not always in the same place.",
+];
+
+/**
+ * "Write good questions": what makes a question interesting and right, then a press's own lines.
+ * @param more - what Quizzard drew for this press (variety.ts): searches, angles, answers to avoid
+ */
+export function qualitySection(more: readonly string[] = []): readonly string[] {
+  return ["## Write good questions", [...QUALITY_RULES, ...more].join("\n")];
 }
+
+/** Questions a special round of the example shows: the format only — its section says how many it has. */
+const SPECIAL_EXAMPLE_QUESTIONS = 2;
+/** Tiebreak questions the example shows: a year, a count, a decimal with a unit (the text asks for exactly 5). */
+const TIEBREAK_EXAMPLE_QUESTIONS = 3;
 
 /**
  * An example of the result: a standard round of one question per kind of answer, only the special rounds that may be
- * in it, and the tiebreak questions without their explanations — the text says what else a field may hold, and every
- * character saved keeps the prompt under the input limit of the smaller assistants (about 10,000).
+ * in it (two questions each), and three tiebreak questions without their explanations — the text says what else a
+ * field may hold and how many there are, and every character saved keeps the prompt under the input limit of the
+ * smaller assistants (about 10,000).
  */
 function exampleOf(target: Target, specials: readonly SpecialChoice[]): string {
   const [standard, ...others] = DRAFT_EXAMPLE.rounds;
-  const questions = standard.questions.slice(0, 4);
-  const rounds = [{ ...standard, questions }, ...others.filter((round) => (specials as readonly string[]).includes(round.type))];
-  const tiebreak = DRAFT_EXAMPLE.tiebreak.map(({ q, number, ...rest }) => ("unit" in rest ? { q, number, unit: rest.unit } : { q, number }));
+  // Open, multiple choice and true / false: the text says a choice may have several right options.
+  const [open, , choice, trueFalse] = standard.questions;
+  const questions = [open, choice, trueFalse];
+  const chosen = others.filter((round) => (specials as readonly string[]).includes(round.type));
+  const rounds = [{ ...standard, questions }, ...chosen.map((round) => ("questions" in round ? { ...round, questions: round.questions.slice(0, SPECIAL_EXAMPLE_QUESTIONS) } : round))];
+  const tiebreak = DRAFT_EXAMPLE.tiebreak.slice(0, TIEBREAK_EXAMPLE_QUESTIONS).map(({ q, number, ...rest }) => ("unit" in rest ? { q, number, unit: rest.unit } : { q, number }));
   const value = { quiz: { ...DRAFT_EXAMPLE, rounds, tiebreak }, rounds, questions: { questions } }[target];
   return jsonBlock(value);
 }
@@ -137,7 +157,7 @@ function formatSections(target: Target, specials: readonly SpecialChoice[], tieb
   const what = { quiz: "One JSON object", rounds: "One JSON list of rounds", questions: "One JSON object with a \"questions\" list" }[target];
   return [
     "## The format",
-    `${what}. Text in any language and script. ${QUOTES_RULE} All numbers are whole numbers${tiebreak.length > 0 ? ", except a tiebreak `number`" : ""}. Leave out what you do not need: every field not marked required has a default.`,
+    `${what}. Text in any language and script. ${QUOTES_RULE} All numbers are whole numbers${tiebreak.length > 0 ? ", except a tiebreak `number`" : ""}. Leave out what you do not need: fields not marked required have defaults.`,
     exampleOf(target, specials),
     ...(target === "questions" ? [] : roundSections(target)),
     ...questionSections(),
@@ -216,32 +236,34 @@ function wishSection(wishes: QuizWishes, target: Target, more: readonly string[]
 /**
  * The prompt for a new quiz with the person's choices.
  * @param wishes - what the person chose in the form
+ * @param variety - what Quizzard drew for this press (one angle per standard round); none for a prompt without
  */
-export function newQuizPrompt(wishes: QuizWishes): string {
-  return `${[
+export function newQuizPrompt(wishes: QuizWishes, variety?: Variety): string {
+  return withVariety(variety, "rounds", wishes.topic, (more) => `${[
     "# Make a quiz for Quizzard",
-    "You are making a quiz for Quizzard, a free quiz app: you write it as JSON in the format below, and the person pastes it into Quizzard.",
+    "You write a quiz for Quizzard, a free quiz app, as JSON in the format below; the person pastes it into Quizzard.",
     ...wishSection(wishes, "quiz"),
     ...formatSections("quiz", wishes.specials),
     ...(wishes.pictures ? pictureSection({ target: "quiz", rounds: wishes.rounds, perRound: wishes.perRound }) : []),
-    ...qualitySection(),
+    ...qualitySection(more),
     ...handOverSection("quiz"),
-  ].join("\n\n")}\n`;
+  ].join("\n\n")}\n`);
 }
 
 /**
  * The prompt for rounds to add to a quiz: its rounds so far (no question twice), the person's choices.
  * @param quiz - the quiz the rounds are for
  * @param wishes - what the person chose in the form
+ * @param variety - what Quizzard drew for this press (one angle per new standard round)
  */
-export function addRoundsPrompt(quiz: Quiz, wishes: QuizWishes): string {
+export function addRoundsPrompt(quiz: Quiz, wishes: QuizWishes, variety?: Variety): string {
   // The tiebreak is no round of the count (20 played rounds and the tiebreak fit), nor of the list: the
   // assistant reads "N rounds" and as many "Round n" lines.
   const playedList = playedRounds(quiz);
   const played = playedList.length;
   // A quiz with fewer than 5 tiebreak questions it can play gets the rest with the rounds (DECISIONS 2026-12-02).
   const missing = missingTiebreak(quiz);
-  return `${[
+  return withVariety(variety, "rounds", wishes.topic, (more) => `${[
     "# Add rounds to a Quizzard quiz",
     `You are adding rounds to the quiz "${quiz.name}" made in Quizzard, a free quiz app. You write only the new rounds, as JSON in the format below; the person pastes them into Quizzard, which adds them after the rounds it has.`,
     ...wishSection(wishes, "rounds", missing > 0 ? [tiebreakWishForRounds(missing)] : []),
@@ -249,9 +271,9 @@ export function addRoundsPrompt(quiz: Quiz, wishes: QuizWishes): string {
     `It has ${String(played)} of at most ${String(l.MAX_ROUNDS)} rounds: write at most ${String(l.MAX_ROUNDS - played)} new rounds. Do not repeat a question it already has.\n\n${quizLines({ ...quiz, rounds: playedList }, false)}`,
     ...formatSections("rounds", wishes.specials, missing > 0 ? roundsTiebreakSection(quiz, missing) : []),
     ...(wishes.pictures ? pictureSection({ target: "rounds", rounds: wishes.rounds, perRound: wishes.perRound }) : []),
-    ...qualitySection(),
+    ...qualitySection(more),
     ...handOverSection("rounds"),
-  ].join("\n\n")}\n`;
+  ].join("\n\n")}\n`);
 }
 
 /**
@@ -259,10 +281,11 @@ export function addRoundsPrompt(quiz: Quiz, wishes: QuizWishes): string {
  * @param quiz - the quiz
  * @param round - the round the questions are for
  * @param wishes - what the person chose in the form
+ * @param variety - what Quizzard drew for this press (an angle or two into the round's subject)
  */
-export function addQuestionsPrompt(quiz: Quiz, round: Round, wishes: QuizWishes): string {
+export function addQuestionsPrompt(quiz: Quiz, round: Round, wishes: QuizWishes, variety?: Variety): string {
   const own = round.questions.map((question, index) => `${String(index + 1)}. ${question.prompt.replace(/\s+/g, " ").trim()}`).join("\n");
-  return `${[
+  return withVariety(variety, "questions", wishes.topic, (more) => `${[
     "# Add questions to a Quizzard round",
     `You are adding questions to the round "${round.name}" of the quiz "${quiz.name}" made in Quizzard, a free quiz app. Its questions get ${String(round.defaults.seconds)} seconds and ${String(round.defaults.points.value)} point(s) each unless one says otherwise. You write only the new questions, as JSON in the format below; the person pastes them into Quizzard, which adds them at the end of the round.`,
     ...wishSection(wishes, "questions"),
@@ -270,7 +293,7 @@ export function addQuestionsPrompt(quiz: Quiz, round: Round, wishes: QuizWishes)
     `Do not repeat a question it already has${own === "" ? " (it has none yet)" : ""}.${own === "" ? "" : `\n\n${own}`}`,
     ...formatSections("questions", []),
     ...(wishes.pictures ? pictureSection({ target: "questions", rounds: 1, perRound: wishes.perRound }) : []),
-    ...qualitySection(),
+    ...qualitySection(more),
     ...handOverSection("questions"),
-  ].join("\n\n")}\n`;
+  ].join("\n\n")}\n`);
 }

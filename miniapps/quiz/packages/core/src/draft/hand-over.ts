@@ -21,9 +21,6 @@ export const BUTTONS = {
   bg: { open: "Направи куиз с ИИ", paste: "Постави", quiz: "Направи куиза", rounds: "Добави рундовете", questions: "Добави въпросите", check: "Покажи резултата" },
 } as const;
 
-/** The phrase the creator's message about problems starts with, in both languages. */
-const PROBLEMS_HEAD = "\"Quizzard could not take the quiz\" (\"Quizzard не можа да приеме куиза\")";
-
 /** The line the guide's answer ends with: no window showed the person the way back, so it names the buttons in both languages. */
 function guideLine(): string {
   const words = (lang: "en" | "bg"): string => `"${BUTTONS[lang].paste}" and "${BUTTONS[lang].quiz}"`;
@@ -40,7 +37,7 @@ export function handOverSection(target: HandOverTarget, options: { readonly guid
   const around = options.guide === true ? `Write nothing before the block. ${guideLine()}` : "Write nothing before or after the block.";
   return [
     HAND_OVER_HEADING,
-    `- Put ${shape} in ONE \`\`\`json code block, and nothing else in it: chat apps show a Copy button on a code block, and that is how the person takes it.\n- ${around}\n- ${CONTINUE_RULE}\n- If the person sends a message that starts with ${PROBLEMS_HEAD}, fix exactly what it lists and send ALL of it again, not only the changed part.\n- Do not invent fields, add ids or wrap the JSON in another object.`,
+    `- Put ${shape} in ONE \`\`\`json code block, and nothing else in it: the person takes it with the block's Copy button.\n- ${around}\n- ${CONTINUE_RULE}\n- Do not invent fields, add ids or wrap the JSON in another object.`,
   ];
 }
 

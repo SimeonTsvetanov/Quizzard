@@ -76,7 +76,11 @@
   when you come back to the page, and takes only an assistant's answer from it, never over text you
   typed; {App} never asks for that permission by itself. What you type into the assistant is covered
   by that assistant's own privacy terms. Your choices in its form, the assistant you picked and which AI
-  window you used last are kept in this browser's local storage for the next time.
+  window you used last are kept in this browser's local storage for the next time. So that the same topic
+  does not bring the same questions again, the short answers of the last questions you took from an
+  assistant (up to 60 per language, such as "Lake Baikal" or "1989") are kept there too, and the next
+  instructions ask the assistant not to use them again; they reach an assistant only inside instructions
+  you give it yourself. **Clear** next to Quizzes in **Settings → Your data** deletes them.
 - **Pictures for a quiz made with AI:** only when an assistant's answer that names pictures is
   pasted or shared into an AI window, {App} fetches them itself, from free sources only:
   - **Wikimedia** (run by the Wikimedia Foundation): Wikipedia (en.wikipedia.org, bg.wikipedia.org)

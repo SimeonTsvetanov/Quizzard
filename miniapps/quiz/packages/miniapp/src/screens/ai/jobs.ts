@@ -10,6 +10,7 @@ import { offerUndo } from "../common.ts";
 import { wishForm } from "./form.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import { askedFrom, draftOptions, freeName, keepFiles, nothingChosen, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, tiebreakShortfall, withFetched, withRules, withTiebreakName, withTiebreakTopUp } from "./take.ts";
+import { drawFor, questionAngles, rememberTaken } from "./variety.ts";
 import type { AiJob, AiWindow } from "./window.ts";
 
 /** Most questions in a round (core model limit). */
@@ -28,6 +29,7 @@ async function storeNew(app: App, window: AiWindow, quiz: Quiz, entries: readonl
   }
   if (app.signal.aborted) return;
   app.context.storage.notifySaved();
+  rememberTaken(app, quiz.language, quiz.rounds.flatMap((round) => round.questions));
   await window.close();
   app.context.shell.toast(`${t("ai.added", { name: quiz.name })}${fixed > 0 ? ` ${t("ai.adjusted", { count: fixed })}` : ""}`);
   app.go({ screen: "quiz", quiz: quiz.id }, "push", "[data-play-quiz]");
@@ -67,7 +69,7 @@ export function newQuizJob(app: App, say: AiWindow["say"], previous?: Asked): Ai
     prompt: () => {
       const wishes = form.wishes();
       asked = askedFrom(wishes, true);
-      return newQuizPrompt(wishes);
+      return newQuizPrompt(wishes, drawFor(app, wishes.language, wishes.rounds));
     },
     refusal: () => nothingChosen(app, form.wishes()),
     last: () => ({ kind: "quiz", ...(asked ? { asked } : {}) }),
@@ -128,7 +130,7 @@ export function addQuestionsJob(app: App, quiz: Quiz, round: Round, say: AiWindo
     prompt: () => {
       const wishes: QuizWishes = { ...form.wishes(), language, rounds: 1 };
       asked = askedFrom(wishes);
-      return addQuestionsPrompt(app.current?.quiz ?? quiz, current(), wishes);
+      return addQuestionsPrompt(app.current?.quiz ?? quiz, current(), wishes, drawFor(app, language, questionAngles(wishes.perRound)));
     },
     refusal: () => (current().questions.length >= MAX_QUESTIONS ? t("ai.roundFull", { max: MAX_QUESTIONS }) : null),
     last: () => ({ kind: "questions", quizId: quiz.id, roundId: round.id, ...(asked ? { asked } : {}) }),
@@ -161,6 +163,7 @@ export function addQuestionsJob(app: App, quiz: Quiz, round: Round, say: AiWindo
       const ids = new Set(added.map((question) => question.id));
       const rounds = latest.quiz.rounds.map((one) => (one.id === round.id ? { ...one, questions: [...one.questions, ...added] } : one));
       app.change({ ...latest.quiz, rounds }, withFetched(latest.media, fetched, withMedia));
+      rememberTaken(app, language, added);
       await window.close();
       app.draw(`[data-focus="question:${added[0]?.id ?? ""}"]`);
       const restore = (quizNow: Quiz): Quiz => ({ ...quizNow, rounds: quizNow.rounds.map((one) => ({ ...one, questions: one.questions.filter((question) => !ids.has(question.id)) })) });
