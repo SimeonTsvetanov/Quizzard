@@ -291,6 +291,8 @@ test.describe("AI windows", () => {
     test.skip(isMobile, "a mouse's drag");
     await openNew(page);
     await field(page).fill("some pasted text");
+    // The paste field is in step 2, under the one-step door: on screen before the drag starts in it.
+    await field(page).scrollIntoViewIfNeeded();
     const box = await field(page).boundingBox();
     if (!box) throw new Error("no field");
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
