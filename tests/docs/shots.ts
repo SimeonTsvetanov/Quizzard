@@ -143,6 +143,17 @@ const TIEBREAK_FILE = { ...QUIZ_FILE, quiz: { ...QUIZ_FILE.quiz, rounds: [...QUI
 const QUIZ_SHOTS: readonly DocsShot[] = [
   { page: "make-a-quiz", name: "library", device: "phone", setUp: async (page) => { await seedQuiz(page); await settle(page); } },
   {
+    // An empty library leads with "Play a sample quiz": its sheet, the app's language first.
+    page: "play-a-quiz", name: "samples", device: "phone",
+    setUp: async (page) => {
+      await openTool(page, "#/quiz", async (p) => { await p.locator('[data-miniapp="quiz"] .quiz-empty').waitFor(); });
+      await waitOutOfflineToast(page);
+      await page.locator('[data-miniapp="quiz"] [data-samples]').click();
+      await page.locator("[data-sheet] [data-sample]").first().waitFor();
+      await settle(page);
+    },
+  },
+  {
     page: "make-a-quiz", name: "ai", device: "phone",
     setUp: async (page) => {
       await seedQuiz(page);

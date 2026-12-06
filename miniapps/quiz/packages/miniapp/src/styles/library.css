@@ -57,6 +57,19 @@
     }
   }
 
+  /* "Sample quizzes" under the cards: findable, never louder than the quizzes (plain accent words, no fill). */
+  .quiz-samples-link {
+    justify-self: center;
+    background: transparent;
+    color: var(--color-accent-text);
+
+    @media (hover: hover) {
+      &:hover {
+        box-shadow: none;
+      }
+    }
+  }
+
   /* || Components: deck card (a quiz, a round) */
   .quiz-card,
   .quiz-round-card {

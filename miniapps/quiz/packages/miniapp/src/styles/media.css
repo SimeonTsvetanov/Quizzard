@@ -194,7 +194,7 @@
     }
   }
 
-  /* || Components: library — New quiz and Open a quiz file */
+  /* || Components: library — Play a sample quiz (empty library), New quiz, Open a quiz file, Make a quiz with AI */
   .quiz-head-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -210,8 +210,9 @@
       display: inline-flex;
     }
 
-    /* "Make a quiz with AI", the third way in: the whole row under the other two. */
-    & > .quiz-ai-open {
+    /* "Play a sample quiz", the first way in of an empty library, and "Make a quiz with AI", the last: each the
+       whole row, around the other two. */
+    & > :is(.quiz-samples-open, .quiz-ai-open) {
       grid-column: 1 / -1;
     }
 

@@ -1,0 +1,79 @@
+// The sample quizzes ("Play a sample quiz", DESIGN-2026-12-05 §5 #2): two per language, each read by core's draft
+// reader without a single fix, a valid quiz file, short (2 standard rounds × 5 questions + 1 special round + 3
+// tiebreak questions), mixing open, multiple-choice and true/false questions, every question with its explanation.
+import { type Question, type Quiz, createRegistries, isQuestionReady, isQuizFile, sequentialIds, tiebreakOf, toFile } from "@simeonts/quizzard-quiz-core";
+import { fromDraft } from "@simeonts/quizzard-quiz-core/draft";
+import { describe, expect, it } from "vitest";
+import { SAMPLES_BG } from "../src/samples/bg.ts";
+import { SAMPLES_EN } from "../src/samples/en.ts";
+import { type Sample, sampleQuiz, samplesFor } from "../src/samples/sample.ts";
+
+const ALL: readonly Sample[] = [...SAMPLES_EN, ...SAMPLES_BG];
+const NOW = "2026-12-06T10:00:00.000Z";
+const env = (prefix = "s") => ({ ids: sequentialIds(prefix), registries: createRegistries() });
+
+function quizOf(sample: Sample, keepsId = true): Quiz {
+  const quiz = sampleQuiz(sample, { now: NOW, env: env(`${sample.id}-`), tiebreakName: "Tiebreak", keepsId });
+  if (!quiz) throw new Error(`${sample.id} does not read`);
+  return quiz;
+}
+
+const playedRounds = (quiz: Quiz) => quiz.rounds.filter((round) => round.kind !== "tiebreak");
+const everyQuestion = (quiz: Quiz): Question[] => quiz.rounds.flatMap((round) => round.questions);
+
+describe("the sample quizzes", () => {
+  it("are two per language, with ids unique and safe as storage keys", () => {
+    expect(SAMPLES_EN.map((one) => one.language)).toEqual(["en", "en"]);
+    expect(SAMPLES_BG.map((one) => one.language)).toEqual(["bg", "bg"]);
+    expect(new Set(ALL.map((one) => one.id)).size).toBe(ALL.length);
+    for (const sample of ALL) expect(sample.id).toMatch(/^sample-[a-z]+-[a-z]+$/);
+  });
+
+  it.each(ALL.map((sample) => [sample.id, sample] as const))("%s is read by core without a single issue and is a valid quiz file", (_id, sample) => {
+    const result = fromDraft(sample.draft, { now: NOW, language: sample.language, quizName: "x", roundName: String }, env());
+    expect(result.issues).toEqual([]);
+    expect(result.pictures).toEqual([]);
+    expect(result.quiz?.language).toBe(sample.language);
+    expect(isQuizFile(toFile(quizOf(sample)))).toBe(true);
+  });
+
+  it.each(ALL.map((sample) => [sample.id, sample] as const))("%s is short: 2 standard rounds of 5, one special round, 3 tiebreak questions", (_id, sample) => {
+    const quiz = quizOf(sample);
+    const played = playedRounds(quiz);
+    expect(played.map((round) => round.kind).slice(0, 2)).toEqual(["standard", "standard"]);
+    expect(played.slice(0, 2).map((round) => round.questions.length)).toEqual([5, 5]);
+    expect(played).toHaveLength(3);
+    expect(["pyramid", "safe"]).toContain(played[2]?.kind);
+    expect(tiebreakOf(quiz)?.questions).toHaveLength(3);
+  });
+
+  it.each(ALL.map((sample) => [sample.id, sample] as const))("%s mixes open, multiple-choice and true/false; every question is ready and explained", (_id, sample) => {
+    const quiz = quizOf(sample);
+    const types = new Set(playedRounds(quiz).filter((round) => round.kind === "standard").flatMap((round) => round.questions.map((question) => question.answer.type)));
+    expect([...types].sort()).toEqual(["choice", "open", "trueFalse"]);
+    for (const question of everyQuestion(quiz)) {
+      expect(isQuestionReady(question), question.prompt).toBe(true);
+      expect(question.explanation?.trim() ?? "", question.prompt).not.toBe("");
+      expect(question.data ?? {}, "no pictures or audio").toEqual({});
+    }
+  });
+
+  it("are played under their own id with the same ids every time (a reload continues the game); a copy gets its own", () => {
+    for (const sample of ALL) {
+      const played = quizOf(sample);
+      expect(played.id).toBe(sample.id);
+      expect(everyQuestion(quizOf(sample)).map((question) => question.id)).toEqual(everyQuestion(played).map((question) => question.id));
+      expect(quizOf(sample, false).id).not.toBe(sample.id);
+    }
+  });
+
+  it("are offered in the app's language first", () => {
+    expect(samplesFor(ALL, "bg").map((one) => one.language)).toEqual(["bg", "bg", "en", "en"]);
+    expect(samplesFor(ALL, "en").map((one) => one.id)).toEqual(ALL.map((one) => one.id));
+  });
+
+  it("a draft that breaks a rule gives no quiz", () => {
+    const broken: Sample = { id: "sample-xx-broken", language: "en", draft: { name: "Broken", rounds: [] } };
+    expect(sampleQuiz(broken, { now: NOW, env: env(), tiebreakName: "Tiebreak", keepsId: true })).toBeUndefined();
+  });
+});

@@ -1,6 +1,6 @@
 // What the AI jobs (ai/jobs.ts, ai/rounds-job.ts, ai/tiebreak-job.ts, ai/check.ts) share when they take an
 // assistant's answer: reading the pasted text, whether the quiz is still open, fetching the pictures it names,
-// the rules text of special rounds, a free quiz name, keeping the fetched files, and the tiebreak questions a
+// keeping the fetched files, and the tiebreak questions a
 // quiz must bring (counted, put in, topped up, taken back by Undo). A job that is stopped (its window closed)
 // changes nothing.
 import { type Env, type MediaEntry, type Question, type Quiz, ROUND_NAME_MAX, type Registries, type Round, TIEBREAK_AI, addQuestion, addTiebreak, cut, fillTiebreak, isApart, isQuestionReady, removeTiebreak, shootoutQuestions, tiebreakOf } from "@simeonts/quizzard-quiz-core";
@@ -8,7 +8,6 @@ import { type DraftIssue, type PendingPicture, type QuizWishes, picturesNeeded, 
 import type { Asked } from "../../storage/ai-prefs.ts";
 import type { App } from "../../app/state.ts";
 import { quizWords } from "../../i18n/translate.ts";
-import { givenRules } from "../round-rules.ts";
 import { fetchPictures } from "./pictures.ts";
 import type { AiWindow } from "./window.ts";
 
@@ -63,26 +62,6 @@ export async function pictures(app: App, window: AiWindow, list: readonly Pendin
   const words = { offline: "ai.picturesOffline", busy: "ai.picturesBusy", space: "notSaved" } as const;
   window.say(app.t(words[outcome.reason]), true);
   return undefined;
-}
-
-/** The rules text every special round is given, in the language the quiz is played in, where it has none. */
-export async function withRules(app: App, rounds: readonly Round[], language: string): Promise<Round[]> {
-  const lang = language === "bg" ? "bg" : "en";
-  return Promise.all(rounds.map(async (round) => {
-    if ((round.rules ?? "") !== "") return round;
-    const rules = await givenRules(round, lang, app.env.registries);
-    return rules === undefined ? round : { ...round, rules };
-  }));
-}
-
-/** A name no quiz of the library has: the quiz's own, or "… 2", "… 3". */
-export function freeName(app: App, name: string): string {
-  const lines = app.library === null || app.library === "error" ? [] : app.library;
-  const taken = new Set(lines.map((line) => line.name));
-  if (!taken.has(name)) return name;
-  for (let n = 2; ; n += 1) {
-    if (!taken.has(`${name} ${String(n)}`)) return `${name} ${String(n)}`;
-  }
 }
 
 /** Puts fetched pictures in the open quiz's storage and its media list; the quiz itself is changed by the caller. */

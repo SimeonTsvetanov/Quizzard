@@ -15,7 +15,7 @@ The following guides each cover one task:
 - [Keep score](how-to/keep-score.md) — add players, change scores, read the leaderboard and share it as text.
 - [Use the answer sheet](how-to/use-the-answer-sheet.md) — write your team's answers, mark them and count the points round by round.
 - [Make a quiz](how-to/make-a-quiz.md) — let your AI assistant write it, or name it, add rounds of five kinds and questions with pictures, audio and video, add tiebreak questions, cut a clip, save and print it.
-- [Play a quiz](how-to/play-a-quiz.md) — run it in Quizzard, with heroes if you switch them on, settle a tie with a shootout, play on a TV from one file, or use a host panel with a window for the audience.
+- [Play a quiz](how-to/play-a-quiz.md) — try a sample quiz, run yours in Quizzard, with heroes if you switch them on, settle a tie with a shootout, play on a TV from one file, or use a host panel with a window for the audience.
 - [Install the app](how-to/install-the-app.md) — open Quizzard like an app, with shortcuts to the tools, without internet, and as a place to share an assistant's answer to on Android.
 - [Back up and move your data](how-to/back-up-and-move-your-data.md) — save everything to one file, load it on another device or delete it.
 - [Change the language and theme](how-to/change-language-and-theme.md) — switch between English and Български, and between light and dark.

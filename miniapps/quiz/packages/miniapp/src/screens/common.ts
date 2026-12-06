@@ -27,7 +27,8 @@ export function toLibrary(app: App): void {
 }
 
 /**
- * One level up: editor or preview → where it was opened from, round → the quiz. It is the browser's
+ * One level up: editor or preview → where it was opened from, round → the quiz, a played sample → the
+ * library. It is the browser's
  * Back when the entry below is that screen (the usual case), else the screen is shown in this entry.
  * @param app - the mounted creator
  */
@@ -35,7 +36,7 @@ export function up(app: App): void {
   const { route } = app;
   const depth = app.nav.depth();
   if (route.screen === "library") return;
-  if (route.screen === "quiz") {
+  if (route.screen === "quiz" || route.screen === "sample") {
     toLibrary(app);
     return;
   }

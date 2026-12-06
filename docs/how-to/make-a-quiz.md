@@ -15,9 +15,11 @@ A quiz is a deck of cards: its rounds are the stacks and its questions are the c
 2. Select **New quiz**.
 3. Enter the name of the quiz and select **Create quiz**. Nothing is created until you do; **Cancel** or the Escape key leaves without a quiz.
 
+To start from a ready-made quiz instead, select **Sample quizzes** (**Play a sample quiz** while you have none), pick one and select **Make my own copy**; see [Try a sample quiz](play-a-quiz.md#try-a-sample-quiz).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/library-dark.png">
-  <img src="../images/make-a-quiz/library-light.png" alt="Your quizzes with the buttons New quiz, Open a quiz file and Make a quiz with AI and a card for the quiz Pub night: 2 rounds, 5 questions, 3 min." width="390">
+  <img src="../images/make-a-quiz/library-light.png" alt="Your quizzes: New quiz, Open a quiz file, Make a quiz with AI, the card of Pub night (2 rounds, 5 questions, 3 min) and Sample quizzes under it." width="390">
 </picture>
 
 The buttons on a quiz's card rename it, make a copy or delete it. A deleted quiz can be brought back with **Undo** for a few seconds. From six quizzes on, **Search your quizzes** finds a quiz by its name.

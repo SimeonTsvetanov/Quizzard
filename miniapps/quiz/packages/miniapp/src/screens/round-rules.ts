@@ -34,6 +34,22 @@ export async function givenRules(round: Round, lang: Lang, registries: Registrie
   return createTranslator(lang)(key, valuesOf(round, lang));
 }
 
+/**
+ * The rounds with the rules text every special round is given, in the language the quiz is played in, where it has none
+ * (a quiz made from a draft: by AI, or a sample).
+ * @param app - gives the registries
+ * @param rounds - the rounds
+ * @param language - the quiz's language
+ */
+export async function withRules(app: App, rounds: readonly Round[], language: string): Promise<Round[]> {
+  const lang = language === "bg" ? "bg" : "en";
+  return Promise.all(rounds.map(async (round) => {
+    if ((round.rules ?? "") !== "") return round;
+    const rules = await givenRules(round, lang, app.env.registries);
+    return rules === undefined ? round : { ...round, rules };
+  }));
+}
+
 /** Whether a text is the kind's rules text in a language, with any numbers in it. */
 function isGiven(text: string, key: TextKey, words: Translate): boolean {
   // Each number is written as a mark no text has, the rest is taken literally, then the marks become "a number".

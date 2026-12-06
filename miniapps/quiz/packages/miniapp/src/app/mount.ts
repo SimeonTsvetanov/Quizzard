@@ -58,6 +58,7 @@ export function settle(route: Route, quiz: Quiz): Route {
  * @param to - the screen shown now
  */
 export function returnFocus(from: Route, to: Route): string | null {
+  if (to.screen === "library" && from.screen === "sample") return "[data-samples]";
   if (to.screen === "library" && from.screen !== "library") return `[data-focus="quiz:${from.quiz}"]`;
   if ((to.screen === "round" || to.screen === "quiz") && (from.screen === "editor" || from.screen === "preview")) return `[data-focus="question:${from.question}"]`;
   if (to.screen === "quiz" && from.screen === "round") return `[data-focus="round:${from.round}"]`;
@@ -95,6 +96,11 @@ function draw(app: App, focus?: string): void {
   app.view.selectNext = false;
 }
 
+/** Opens a sample quiz for its Play screen; its code comes with the samples (screens/samples.ts, lazy). */
+async function openSampleLazily(app: App, id: string): Promise<boolean> {
+  return import("../screens/samples.ts").then(({ openSample }) => openSample(app, id)).catch(() => false);
+}
+
 /** One mount's "which show is the newest": a slow load for a screen already left is dropped. */
 interface Shows {
   count: number;
@@ -109,7 +115,8 @@ async function show(app: App, shows: Shows, route: Route, focus: string | null |
   const isStale = (): boolean => app.signal.aborted || mine !== shows.count;
   let target = route;
   if (route.screen !== "library") {
-    const [isOpen, isLoaded] = await Promise.all([openQuiz(app, route.quiz), loadDeck(app)]);
+    const opening = route.screen === "sample" ? openSampleLazily(app, route.quiz) : openQuiz(app, route.quiz);
+    const [isOpen, isLoaded] = await Promise.all([opening, loadDeck(app)]);
     if (isStale()) return;
     if (!isOpen || !isLoaded) {
       app.context.shell.toast(app.t(isOpen ? "quiz.notLoaded" : "quiz.gone"), isOpen ? { tone: "error" } : {});
@@ -190,7 +197,7 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
       app.t = createTranslator(next);
       tick.translate(app.t);
       // The player speaks the quiz's own language: a game in progress is not restarted for the app's.
-      if (app.route.screen !== "play") draw(app);
+      if (app.route.screen !== "play" && app.route.screen !== "sample") draw(app);
     });
   });
   signal.addEventListener("abort", () => {

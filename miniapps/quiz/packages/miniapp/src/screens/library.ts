@@ -1,6 +1,7 @@
 // The library (SPEC F1): every quiz on this device as a card — a little deck that is thicker the
 // more questions it holds — with "New quiz" on top. Open, rename in place, duplicate, delete (asks
-// when the quiz has something in it, then offers Undo). The first visit is an empty state, not a blank page.
+// when the quiz has something in it, then offers Undo). The first visit is an empty state, not a blank page: its
+// main button plays a sample quiz (screens/samples.ts), which stays one quiet button away below the cards.
 import { QUIZ_FILE_EXTENSION, QUIZ_FILE_MIME, QUIZ_NAME_MAX, createQuiz, renameQuiz } from "@simeonts/quizzard-quiz-core";
 import { loadLibrary } from "../app/library-load.ts";
 import type { App } from "../app/state.ts";
@@ -12,6 +13,7 @@ import { takeGame } from "../storage/game.ts";
 import type { QuizSummary } from "../storage/store.ts";
 import { aiButton } from "./ai-door.ts";
 import { addButton, emptyState } from "./common.ts";
+import { samplesButton } from "./samples-door.ts";
 
 /**
  * How thick a quiz's deck is drawn: 0 (one card) to 3, by its number of questions.
@@ -75,15 +77,19 @@ function newQuizForm(app: App): HTMLElement {
   return form;
 }
 
-/** "New quiz" and "Open a quiz file" — or, once "New quiz" was pressed, the form that asks for the name. */
-function headActions(app: App): HTMLElement {
+/**
+ * "New quiz", "Open a quiz file" and "Make a quiz with AI" — or, once "New quiz" was pressed, the form that asks
+ * for the name. An empty library leads with "Play a sample quiz", its one main button (DESIGN-2026-12-05 §5 #2).
+ */
+function headActions(app: App, { isEmpty }: { readonly isEmpty: boolean }): HTMLElement {
   if (app.view.isNaming) return newQuizForm(app);
-  const create = addButton(app.t("library.new"), "data-new-quiz");
+  const create = isEmpty ? labelButton("plus", app.t("library.new"), { class: "button", "data-new-quiz": "" }) : addButton(app.t("library.new"), "data-new-quiz");
   create.addEventListener("click", () => {
     app.view.isNaming = true;
     app.draw('[data-focus="new-name"]');
   });
-  return h("div", { class: "quiz-head-actions" }, create, openFileButton(app), aiButton(app, "quiz"));
+  const first = isEmpty ? [samplesButton(app, "button button--primary quiz-samples-open", app.t("samples.open"))] : [];
+  return h("div", { class: "quiz-head-actions" }, ...first, create, openFileButton(app), aiButton(app, "quiz"));
 }
 
 async function rename(app: App, id: string, name: string): Promise<void> {
@@ -277,12 +283,12 @@ export function libraryScreen(app: App): HTMLElement {
     return screen;
   }
   if (library.length === 0) {
-    screen.append(h("div", { class: "quiz-head" }, title), emptyState({ hasWizard: true, title: t("library.emptyTitle"), text: t("library.emptyText"), action: headActions(app) }));
+    screen.append(h("div", { class: "quiz-head" }, title), emptyState({ hasWizard: true, title: t("library.emptyTitle"), text: t("library.emptyText"), action: headActions(app, { isEmpty: true }) }));
     return screen;
   }
   const list = h("ul", { class: "quiz-cards" }, ...library.map((line) => card(app, line)));
-  screen.append(h("div", { class: "quiz-head" }, title, h("p", { class: "quiz-sub" }, t("library.sub", { count: library.length })), headActions(app)));
+  screen.append(h("div", { class: "quiz-head" }, title, h("p", { class: "quiz-sub" }, t("library.sub", { count: library.length })), headActions(app, { isEmpty: false })));
   if (library.length >= SEARCH_FROM) screen.append(searchField(app, list));
-  screen.append(list);
+  screen.append(list, samplesButton(app, "button quiz-samples-link", t("samples.find")));
   return screen;
 }

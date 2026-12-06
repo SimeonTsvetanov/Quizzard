@@ -7,8 +7,9 @@ import { type QuizWishes, type RoundsResult, addRoundsPrompt, roundsFromDraft } 
 import type { App } from "../../app/state.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import { offerUndo } from "../common.ts";
+import { withRules } from "../round-rules.ts";
 import { wishForm } from "./form.ts";
-import { askedFrom, draftOptions, keepFiles, newTiebreakShortfall, nothingChosen, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, withFetched, withNewTiebreak, withRules, withTiebreakBack } from "./take.ts";
+import { askedFrom, draftOptions, keepFiles, newTiebreakShortfall, nothingChosen, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, withFetched, withNewTiebreak, withTiebreakBack } from "./take.ts";
 import type { StatusLine } from "./status.ts";
 import { drawFor, rememberTaken } from "./variety.ts";
 import type { AiJob, AiWindow } from "./window.ts";

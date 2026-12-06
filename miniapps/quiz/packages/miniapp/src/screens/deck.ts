@@ -23,6 +23,7 @@ export const SCREENS: DeckScreens = {
   editor: editorScreen,
   preview: previewScreen,
   play: playScreen,
+  sample: playScreen,
 };
 
 /** The UI registries: every kind and answer type this version can draw and edit. */

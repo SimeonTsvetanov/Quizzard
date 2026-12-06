@@ -1,10 +1,23 @@
 # Play a quiz
 
-This guide shows you how to run a quiz you made with **Quizzes**: in Quizzard itself, with or without heroes for the teams, with tiebreak questions when teams finish level, on a TV or projector from one exported file, and with a second window for the audience. To make the quiz first, see [Make a quiz](make-a-quiz.md).
+This guide shows you how to run a quiz with **Quizzes** — a sample quiz or one you made: in Quizzard itself, with or without heroes for the teams, with tiebreak questions when teams finish level, on a TV or projector from one exported file, and with a second window for the audience. To make the quiz first, see [Make a quiz](make-a-quiz.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/stage-dark.png">
   <img src="../images/play-a-quiz/stage-light.png" alt="The stage with question 1/3 of round 1/2: Which river flows through Paris? Under it the control bar with the Next button in the middle." width="640">
+</picture>
+
+## Try a sample quiz
+
+Quizzes comes with four ready-made quizzes to try a game without typing anything: **Around the world** and **Pop culture 2000s–today** in English, **Около света** and **България и светът** in Bulgarian. Each has two rounds of five questions, a Safe or a Golden pyramid, and three tiebreak questions.
+
+1. On the home screen, select **Quizzes**. When you have no quizzes yet, select **Play a sample quiz**; otherwise select **Sample quizzes** under your quiz cards.
+2. Select a quiz. The ones in the language of the app come first.
+3. Select **Play** to start it on the stage at once. Nothing is saved: your quizzes stay as they were. Or select **Make my own copy** to add it to your quizzes, where you can change everything.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/samples-dark.png">
+  <img src="../images/play-a-quiz/samples-light.png" alt="Sample quizzes on a phone: Around the world and Pop culture 2000s–today with 3 rounds each, then Около света and България и светът, in Bulgarian." width="390">
 </picture>
 
 ## Play in Quizzard

@@ -5,11 +5,13 @@
 // A job whose window was closed, or whose quiz or round is gone meanwhile, changes nothing.
 import { MAX_QUESTIONS_PER_ROUND, type MediaEntry, type Question, type Quiz, type Round, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
 import { type QuizWishes, addQuestionsPrompt, fromDraft, newQuizPrompt, questionsFromDraft } from "@simeonts/quizzard-quiz-core/draft";
+import { freeName } from "../../app/library-load.ts";
 import type { App } from "../../app/state.ts";
+import { withRules } from "../round-rules.ts";
 import { offerUndo } from "../common.ts";
 import { wishForm } from "./form.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
-import { askedFrom, draftOptions, freeName, keepFiles, nothingChosen, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, tiebreakShortfall, withFetched, withRules, withTiebreakName, withTiebreakTopUp } from "./take.ts";
+import { askedFrom, draftOptions, keepFiles, nothingChosen, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, tiebreakShortfall, withFetched, withTiebreakName, withTiebreakTopUp } from "./take.ts";
 import type { StatusLine } from "./status.ts";
 import { drawFor, questionAngles, rememberTaken } from "./variety.ts";
 import type { AiJob, AiWindow } from "./window.ts";

@@ -40,6 +40,7 @@ describe("routes in history.state", () => {
     { screen: "round", quiz: "a", round: "r" },
     { screen: "editor", quiz: "a", question: "q" },
     { screen: "preview", quiz: "a", question: "q" },
+    { screen: "sample", quiz: "sample-en-world" },
   ];
   it("every screen survives entryState → readRoute, with its depth", () => {
     routes.forEach((route, index) => {
@@ -75,6 +76,8 @@ describe("settle and returnFocus", () => {
     expect(returnFocus({ screen: "round", quiz: "a", round: "r" }, { screen: "quiz", quiz: "a" })).toBe('[data-focus="round:r"]');
     expect(returnFocus({ screen: "quiz", quiz: "a" }, LIBRARY)).toBe('[data-focus="quiz:a"]');
     expect(returnFocus(LIBRARY, { screen: "quiz", quiz: "a" })).toBeNull();
+    // A played sample has no card: back in the library, the button that offered it.
+    expect(returnFocus({ screen: "sample", quiz: "sample-en-world" }, LIBRARY)).toBe("[data-samples]");
   });
 });
 

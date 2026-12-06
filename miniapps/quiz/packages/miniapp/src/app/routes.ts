@@ -14,7 +14,9 @@ export type Route =
   | { readonly screen: "editor"; readonly quiz: string; readonly question: string }
   | { readonly screen: "preview"; readonly quiz: string; readonly question: string }
   /** `from` = the round or question Play starts at ("Play from here"); left out = where the game is. */
-  | { readonly screen: "play"; readonly quiz: string; readonly from?: string };
+  | { readonly screen: "play"; readonly quiz: string; readonly from?: string }
+  /** A sample quiz played without a copy in the library (screens/samples.ts); `quiz` = the sample's id. */
+  | { readonly screen: "sample"; readonly quiz: string };
 
 /** Where the creator keeps its screen in `history.state`. */
 export const ROUTE_KEY = "quizzardQuiz";
@@ -50,7 +52,7 @@ export function readRoute(state: unknown): Route {
   const round = field(saved, "round");
   const question = field(saved, "question");
   if (quiz === undefined) return LIBRARY;
-  if (screen === "quiz") return { screen, quiz };
+  if (screen === "quiz" || screen === "sample") return { screen, quiz };
   if (screen === "play") {
     const from = field(saved, "from");
     return from === undefined ? { screen, quiz } : { screen, quiz, from };

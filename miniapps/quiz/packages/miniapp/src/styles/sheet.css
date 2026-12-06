@@ -135,6 +135,13 @@
     [data-wrap] & {
       white-space: normal;
     }
+
+    /* On the hovered line's fill the quiet grey falls under 4.5:1 (#6E6E73 on #E8E8ED, axe): it takes the text colour. */
+    @media (hover: hover) {
+      .quiz-sheet-item:hover:not([aria-disabled="true"]) & {
+        color: var(--color-text);
+      }
+    }
   }
 
   .quiz-sheet-actions {

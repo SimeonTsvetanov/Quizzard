@@ -10,6 +10,8 @@ import { icon, type IconName } from "./icons.ts";
 export interface SheetItem {
   readonly label: string;
   readonly icon?: IconName;
+  /** The language of `label` when it is not the app's (a sample quiz's name). */
+  readonly lang?: string;
   /** A second, quieter line (a question's first words). */
   readonly detail?: string;
   /** The `data-*` hook of the line's button, e.g. `data-preview`. */
@@ -33,25 +35,29 @@ export interface SheetOptions {
   /** The tool's element: the sheet lives in it. */
   readonly host: HTMLElement;
   readonly title: string;
+  /** The language of the title when it is not the app's (a sample quiz's name). */
+  readonly titleLang?: string;
   /** A line under the title: what the list is about. */
   readonly text?: string;
   readonly items: readonly SheetItem[];
   readonly closeLabel: string;
   /** Buttons under the list (a warning's "Play anyway"); the first is the safe one. */
   readonly actions?: readonly SheetItem[];
+  /** The buttons one under the other even when there are two (labels too long to share a phone's line). */
+  readonly isStacked?: boolean;
 }
 
 /** An open sheet. */
 export interface Sheet {
   /** Replaces what the sheet shows (a second level: "Move to round…"). */
-  show(next: Pick<SheetOptions, "title" | "text" | "items" | "actions">): void;
+  show(next: Pick<SheetOptions, "title" | "titleLang" | "text" | "items" | "actions" | "isStacked">): void;
   close(): void;
 }
 
 function line(item: SheetItem, close: () => void): HTMLLIElement {
   const button = h("button", { type: "button", class: "quiz-sheet-item", ...(item.hook === undefined ? {} : { [item.hook]: "" }), ...(item.isCurrent === true ? { "aria-current": "true" } : {}), ...(item.isDanger === true ? { "data-danger": "" } : {}), ...(item.isWrapped === true ? { "data-wrap": "" } : {}) });
   if (item.icon !== undefined) button.append(icon(item.icon, 20));
-  const words = h("span", { class: "quiz-sheet-words" }, h("span", {}, item.label));
+  const words = h("span", { class: "quiz-sheet-words" }, h("span", item.lang === undefined ? {} : { lang: item.lang }, item.label));
   if (item.detail !== undefined) words.append(h("span", { class: "quiz-sheet-detail" }, item.detail));
   button.append(words);
   if (item.isOff === true) button.setAttribute("aria-disabled", "true");
@@ -83,6 +89,7 @@ export function openSheet(options: SheetOptions): Sheet {
   const close = (): void => { dialog.close(); };
   const show: Sheet["show"] = (next) => {
     heading.textContent = next.title;
+    if (next.titleLang === undefined) heading.removeAttribute("lang"); else heading.setAttribute("lang", next.titleLang);
     text.textContent = next.text ?? "";
     text.hidden = next.text === undefined;
     list.replaceChildren(...next.items.map((item) => line(item, close)));
@@ -90,7 +97,7 @@ export function openSheet(options: SheetOptions): Sheet {
     actions.replaceChildren(...(next.actions ?? []).map((item) => action(item, close)));
     actions.hidden = (next.actions ?? []).length === 0;
     // Three buttons do not share a line on a phone: one under the other, each as wide as the sheet.
-    actions.classList.toggle("quiz-sheet-actions--stack", (next.actions ?? []).length > 2);
+    actions.classList.toggle("quiz-sheet-actions--stack", next.isStacked === true || (next.actions ?? []).length > 2);
     (actions.querySelector<HTMLElement>("button") ?? list.querySelector<HTMLElement>("button:not([aria-disabled])") ?? heading).focus();
   };
   closeButton.addEventListener("click", close);
