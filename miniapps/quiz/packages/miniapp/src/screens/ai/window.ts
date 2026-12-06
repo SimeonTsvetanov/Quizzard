@@ -13,6 +13,7 @@ import { icon } from "../../dom/icons.ts";
 import { type LastJob, writeLastJob } from "../../storage/ai-prefs.ts";
 import { forgetSharedPart } from "../../storage/shared.ts";
 import { copyText } from "./clipboard.ts";
+import { forgetButton } from "./forget.ts";
 import type { WishForm } from "./form.ts";
 import { type PasteParts, pasteStep } from "./paste.ts";
 import { sendStep } from "./send.ts";
@@ -134,6 +135,15 @@ function jobView(app: App, job: AiJob, on: { readonly parts: PasteParts; readonl
 }
 
 /**
+ * The form's step, with "Forget answers from earlier AI quizzes" under it while any are kept.
+ * @param next - the step after it: its heading takes the focus from the button once that hides
+ */
+function wishStep(app: App, form: WishForm, next: HTMLElement): HTMLElement {
+  const nextHeading = next.querySelector<HTMLElement>("h3");
+  return h("section", { class: "quiz-ai-step" }, h("h3", {}, app.t("ai.stepWish")), form.element, ...(nextHeading ? [forgetButton(app, nextHeading)] : []));
+}
+
+/**
  * Opens an AI window for a job.
  * @param app - the mounted creator
  * @param build - makes the job; it gets a status line for its form, so the form can speak
@@ -164,11 +174,8 @@ export function openAiWindow(app: App, build: (note: StatusLine) => AiJob, start
     writeLastJob(app.context.storage.prefs, job.last());
     answer.wait();
   };
-  const steps = [
-    ...(job.form ? [h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepWish")), job.form.element)] : []),
-    sendStep(app, { number: sendNumber, canShorten: job.form !== undefined, prompt: () => job.prompt(), note: lines.line(), onSent, ...(job.refusal ? { refusal: () => job.refusal?.() ?? null } : {}) }),
-    answer.element,
-  ];
+  const send = sendStep(app, { number: sendNumber, canShorten: job.form !== undefined, prompt: () => job.prompt(), note: lines.line(), onSent, ...(job.refusal ? { refusal: () => job.refusal?.() ?? null } : {}) });
+  const steps = [...(job.form ? [wishStep(app, job.form, send)] : []), send, answer.element];
   const intro = h("p", { class: "quiz-ai-text" }, job.intro, " ", h("span", { class: "quiz-ai-private" }, t("ai.private")));
   dialog.append(h("div", { class: "quiz-ai-body" }, intro, ...steps, outcome));
   // A window closed on purpose (or done) lets go of the parts of an answer shared in pieces.

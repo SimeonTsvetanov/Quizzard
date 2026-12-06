@@ -80,8 +80,9 @@
   does not bring the same questions again, the short answers of the last questions you took from an
   assistant (up to 60 per language, such as "Lake Baikal" or "1989") are kept there too, and the next
   instructions ask the assistant not to use them again; they reach an assistant only inside instructions
-  you give it yourself. **Clear** next to Quizzes in **Settings → Your data** deletes them, together with
-  your quizzes.
+  you give it yourself. **Forget answers from earlier AI quizzes**, under the form of an AI window,
+  deletes only them (**Undo** brings them back for a few seconds). **Clear** next to Quizzes in
+  **Settings → Your data** deletes them too, together with all your quizzes.
 - **Pictures for a quiz made with AI:** only when an assistant's answer that names pictures is
   pasted or shared into an AI window, {App} fetches them itself, from free sources only:
   - **Wikimedia** (run by the Wikimedia Foundation): Wikipedia (en.wikipedia.org, bg.wikipedia.org)

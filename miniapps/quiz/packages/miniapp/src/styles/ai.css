@@ -74,6 +74,24 @@
     gap: var(--space-4);
   }
 
+  /* "Forget answers from earlier AI quizzes" (screens/ai/forget.ts): a plain text button (ui-patterns §1) — low-stakes
+     with Undo, so it stays quiet under the form; at the start edge, its words may wrap on a phone. */
+  .quiz-ai-forget {
+    justify-self: start;
+    padding-inline: 0;
+    background: transparent;
+    color: var(--color-accent-text);
+    text-align: start;
+    text-wrap: balance;
+
+    /* No fill on hover: a grey fill behind accent words lowers their contrast; the lift alone says it can be pressed. */
+    @media (hover: hover) {
+      &:hover {
+        box-shadow: none;
+      }
+    }
+  }
+
   .quiz-ai-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

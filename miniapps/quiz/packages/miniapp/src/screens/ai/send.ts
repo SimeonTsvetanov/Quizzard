@@ -141,5 +141,5 @@ export function sendStep(app: App, step: SendStep): HTMLElement {
   const details = shownPrompt(app, step);
   go.addEventListener("click", () => { give(app, step, chosen, details); });
   const tools = typeof navigator.share === "function" ? [h("div", { class: "quiz-ai-actions" }, shareButton(app, step))] : [];
-  return h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepSend", { n: step.number })), picker(app, chosen, (next) => { chosen = next; label(); }), step.note.under(go, ...tools), details);
+  return h("section", { class: "quiz-ai-step" }, h("h3", { tabindex: "-1" }, t("ai.stepSend", { n: step.number })), picker(app, chosen, (next) => { chosen = next; label(); }), step.note.under(go, ...tools), details);
 }

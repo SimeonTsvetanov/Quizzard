@@ -18,7 +18,7 @@ A photo is scaled down and saved again without the notes the camera wrote into i
 
 An exported quiz keeps its game, with the same details, in the local storage of the browser that opens the file, if that browser allows it.
 
-None of this is synced anywhere. **Settings** > **Your data** shows what each tool and Quizzard have saved, with a **Clear** for each tool.
+None of this is synced anywhere. **Settings** > **Your data** shows what each tool and Quizzard have saved, with a **Clear** for each tool. **Clear** next to Quizzes deletes every quiz too. To delete only the answers kept from AI assistants, select **Forget answers from earlier AI quizzes** under the form of an AI window; **Undo** brings them back for a few seconds.
 
 ## Separate from TeamSync and GG Counter
 
