@@ -58,7 +58,7 @@ export function checkJob(app: App, quiz: Quiz): AiJob {
       }
       const read = readCheck(text, now);
       if (!read.ok) {
-        const words = { empty: "ai.empty", "no-json": "ai.noJson", broken: "ai.broken" } as const;
+        const words = { empty: "ai.empty", "no-json": "ai.noJson", broken: "ai.broken", cut: "ai.cut" } as const;
         window.say(t(words[read.reason]), true);
         window.field.focus();
         return;

@@ -55,15 +55,17 @@ describe("what a pasted text is", () => {
     }
   });
 
-  it("a quiz, rounds, questions and a check are answers; a sentence or a cut-off quiz are not", () => {
+  it("a quiz, rounds, questions and a check are answers; a cut-off one is cut until its next part joins on", () => {
     expect(answerKind(`Here:\n\`\`\`json\n${JSON.stringify(DRAFT_EXAMPLE)}\n\`\`\``)).toBe("answer");
     expect(answerKind(JSON.stringify([{ name: "R", questions: [{ q: "?", a: "!" }] }]))).toBe("answer");
     expect(answerKind(JSON.stringify({ questions: [{ q: "Year?", number: 1989 }] }))).toBe("answer");
     expect(answerKind(JSON.stringify({ check: [] }))).toBe("answer");
     expect(answerKind("Sorry, I cannot help with that.")).toBe("other");
     expect(answerKind("")).toBe("other");
-    // A reader that knows the reason "cut" says so; an older one calls the answer broken, which is no answer.
-    expect(["cut", "other"]).toContain(answerKind('{ "name": "Q", "rounds": [{ "name": "R", "questions": [{ "q": "Cut off he'));
+    const first = '{ "name": "Q", "rounds": [{ "name": "R", "questions": [{ "q": "Cut off he';
+    expect(answerKind(first)).toBe("cut");
+    expect(answerKind(`${first}\n\nre?", "a": "yes" }] }] }`)).toBe("answer");
+    expect(answerKind('{ "check": [ { "round": 1, "question": 2, "problem": "Wro')).toBe("cut");
   });
 
   it("property: never throws, and is always one of the four", () => {

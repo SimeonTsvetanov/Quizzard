@@ -220,7 +220,7 @@ describe("readPasted: what assistants and people really paste", () => {
   it("a part that is not valid JSON, or an answer cut off in the middle, is said — never dropped in silence", () => {
     const good = JSON.stringify(quiz("Q", [round("A")]));
     expect(readPasted(`${good}\n[{ "name": "B", "questions": [{ "q": "?" "a": "!" }] }]`)).toEqual({ ok: false, reason: "broken" });
-    expect(readPasted(good.slice(0, -12))).toEqual({ ok: false, reason: "broken" });
+    expect(readPasted(good.slice(0, -12))).toEqual({ ok: false, reason: "cut", parts: 1 });
   });
 
   it("the last whole quiz wins: the instructions' example above the answer, or a refused version above the corrected one", () => {
@@ -549,7 +549,10 @@ describe("the second review's findings", () => {
       const read = readCheck(`${real}\n${after}`, quiz);
       expect(read.ok && read.items.length).toBe(1);
     }
-    expect(readCheck('{ "check": [ { "round": 1, "question": 2, "problem": "He said "no" here" } ] }', quiz)).toEqual({ ok: false, reason: "broken" });
+    // A plain " inside a text is read as text (2026-12-06); two values with no comma between them are not.
+    const quoted = readCheck('{ "check": [ { "round": 1, "question": 2, "problem": "He said "no" here" } ] }', quiz);
+    expect(quoted.ok && quoted.items[0]?.problem).toBe('He said "no" here');
+    expect(readCheck('{ "check": [ { "round": 1, "question": 2, "problem": "Wrong" "suggestion": "c" } ] }', quiz)).toEqual({ ok: false, reason: "broken" });
   });
 
   it("a problem with a whole round or the quiz, or a place written in words, is kept — never an all-clear", () => {
@@ -716,7 +719,7 @@ describe("tiebreak questions in a draft", () => {
     expect(read({ tiebreak: [{ q: "before?", number: 1 }] }, head)).toBeUndefined();
     // Only loose rounds (made into a quiz): a tiebreak part written with them still comes along.
     expect(read([{ name: "A", questions: [{ q: "?", a: "!" }] }], { tiebreak: [{ q: "loose?", number: 4 }] })).toEqual([{ q: "loose?", number: 4 }]);
-    expect(readPasted(`${JSON.stringify(head)}\n{ "tiebreak": [ { "q": "cut`)).toEqual({ ok: false, reason: "broken" });
+    expect(readPasted(`${JSON.stringify(head)}\n{ "tiebreak": [ { "q": "cut`)).toEqual({ ok: false, reason: "cut", parts: 1 });
   });
 
   it("the whole quiz's prompt and the site's guide ask for exactly 5; prompts for rounds and questions never mention them", () => {

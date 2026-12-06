@@ -20,7 +20,7 @@ export interface CheckItem {
 /** What the assistant's answer to the check says. */
 export type CheckResult =
   | { readonly ok: true; readonly items: readonly CheckItem[] }
-  | { readonly ok: false; readonly reason: "empty" | "no-json" | "broken" };
+  | { readonly ok: false; readonly reason: "empty" | "no-json" | "broken" | "cut" };
 
 /** Longest text kept of a problem or a suggestion, in characters. */
 const TEXT_MAX = 600;
@@ -58,12 +58,13 @@ const isEntries = (value: unknown): value is readonly unknown[] => Array.isArray
  */
 export function readCheck(pasted: string, quiz: Quiz): CheckResult {
   if (pasted.trim() === "") return { ok: false, reason: "empty" };
-  const { found, isBroken } = pastedValues(pasted);
+  const { found, isBroken, cutParts } = pastedValues(pasted);
   const checks = found.filter((value): value is Raw => isRaw(value) && Array.isArray(value["check"])).map((value) => value["check"] as readonly unknown[]);
   const last = checks.filter((list) => list.length > 0).at(-1) ?? found.filter(isEntries).at(-1);
   if (last === undefined) {
-    if (checks.length > 0 && !isBroken) return { ok: true, items: [] };
-    return { ok: false, reason: isBroken ? "broken" : "no-json" };
+    if (isBroken) return { ok: false, reason: "broken" };
+    if (cutParts > 0) return { ok: false, reason: "cut" };
+    return checks.length > 0 ? { ok: true, items: [] } : { ok: false, reason: "no-json" };
   }
   return { ok: true, items: last.flatMap((entry) => (isRaw(entry) ? (item(entry, quiz) ?? []) : [])) };
 }

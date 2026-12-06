@@ -1,6 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { readPasted } from "../../miniapps/quiz/packages/core/src/draft/read-text.ts";
-import { dialog, fence, field, status } from "./support/ai.ts";
+import { dialog, fence, field, make, status } from "./support/ai.ts";
 import { root, screen, stored } from "./support/quiz-ux.ts";
 
 // The hand-off to the person's assistant and back as near to zero effort as browsers allow: ChatGPT opens with the
@@ -14,13 +13,6 @@ const TIEBREAK = [1989, 206, 88, 1971, 8848].map((number, index) => ({ q: `Tiebr
 const ANSWER = { name: "Hand-off quiz", language: "en", rounds: [{ name: "R", questions: [{ q: "One?", a: "Yes" }, { q: "Two?", a: "No" }] }], tiebreak: TIEBREAK };
 /** The same answer cut off mid-way, and the rest the assistant writes after "continue". */
 const CUT = ['{ "name": "Cut quiz", "language": "en", "rounds": [ { "name": "R", "questions": [ { "q": "One?", "a": "Yes" }, { "q": "Tw', `o?", "a": "No" } ] } ], "tiebreak": ${JSON.stringify(TIEBREAK)} }`] as const;
-
-/** Whether the reader tells an answer cut off mid-way ("cut") from a broken one: the parts are joined only then. */
-const reason: string = (() => {
-  const read = readPasted(CUT[0]);
-  return read.ok ? "ok" : read.reason;
-})();
-const CUT_NOTE = "TODO(Task A): needs the reader's reason \"cut\" (an answer that stops mid-way), which joins the next part";
 
 async function openNew(page: Page): Promise<void> {
   await page.goto("#/quiz");
@@ -128,14 +120,13 @@ test.describe("AI hand-off", () => {
     });
 
     test("an answer cut off mid-way: Paste keeps it, “Paste the next part” joins the rest and makes the quiz", async ({ page }) => {
-      test.skip(reason !== "cut", CUT_NOTE);
       await openNew(page);
       await page.evaluate((text) => navigator.clipboard.writeText(text), CUT[0]);
       const paste = dialog(page).locator("[data-ai-paste]");
       await paste.click();
       await expect(paste).toHaveText("Paste the next part");
       await expect(paste).toBeFocused();
-      await expect(status(page)).toHaveText("The answer stops mid-way. Write “continue” to the assistant, copy its next part and press “Paste the next part”.");
+      await expect(status(page)).toHaveText("The answer stops in the middle. Write “continue” to your assistant, then copy the next part and press “Paste the next part” — it joins on.");
       await page.evaluate((text) => navigator.clipboard.writeText(text), CUT[1]);
       await paste.click();
       await expect(screen(page, "quiz")).toBeVisible();
@@ -143,7 +134,6 @@ test.describe("AI hand-off", () => {
     });
 
     test("an answer cut off mid-way: the person's own paste and coming back join the parts too", async ({ page }) => {
-      test.skip(reason !== "cut", CUT_NOTE);
       await openNew(page);
       await sendToAnother(page);
       await page.evaluate((text) => navigator.clipboard.writeText(text), CUT[0]);
@@ -155,8 +145,19 @@ test.describe("AI hand-off", () => {
       await expect(screen(page, "quiz")).toBeVisible();
     });
 
+    test("a cut answer typed in and refused by the job's button asks for the next part too", async ({ page }) => {
+      await openNew(page);
+      await field(page).fill(CUT[0]);
+      await make(page).click();
+      const paste = dialog(page).locator("[data-ai-paste]");
+      await expect(paste).toHaveText("Paste the next part");
+      await page.evaluate((text) => navigator.clipboard.writeText(text), CUT[1]);
+      await paste.click();
+      await expect(screen(page, "quiz")).toBeVisible();
+      expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Cut quiz"]);
+    });
+
     test("an answer shared in parts: the first waits, the next share joins it", async ({ page }) => {
-      test.skip(reason !== "cut", CUT_NOTE);
       const share = async (text: string): Promise<void> => {
         await page.goto("#/quiz");
         await screen(page, "library").waitFor();

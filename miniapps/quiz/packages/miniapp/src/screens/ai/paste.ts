@@ -2,7 +2,7 @@
 // answer comes by one press of Paste, by the person's own paste into the field, shared from another app, or — where
 // the browser already lets the page read the clipboard (clipboard.ts) — by itself when the person comes back from
 // the assistant. A whole answer runs the job at once; one that stops mid-way is kept, and the next part goes after it.
-import { answerKind } from "@simeonts/quizzard-quiz-core/draft";
+import { answerKind, readPasted } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import { labelButton } from "../../dom/controls.ts";
 import { h } from "../../dom/h.ts";
@@ -70,7 +70,18 @@ function keepCut(context: Context, source: Source): void {
     context.say(app.t("ai.sharedCut"));
     return;
   }
-  context.say(intake.count > 1 ? app.t("ai.partCut", { n: intake.count }) : app.t("ai.cut"));
+  // The reader counts the parts joined so far, as the job's own message does (take.ts), so both say the same.
+  const read = readPasted(parts.field.value);
+  const count = !read.ok && read.reason === "cut" ? read.parts : intake.count;
+  context.say(count > 1 ? app.t("ai.cutMore", { parts: count }) : app.t("ai.cut"));
+}
+
+/** After the job ran on the field as it is (its button): a refused answer that stops mid-way asks for its next part too. */
+function afterRun(context: Context): void {
+  const { parts, intake } = context;
+  if (!parts.field.isConnected) return;
+  intake.isCut = answerKind(parts.field.value) === "cut";
+  label(context);
 }
 
 /** After a text went into the field: a whole answer (or one pasted on purpose) runs the job; a cut one waits for its next part. */
@@ -178,6 +189,7 @@ export function pasteStep(app: App, step: { readonly parts: PasteParts; readonly
     parts.go.disabled = true;
     void step.run().finally(() => {
       parts.go.disabled = false;
+      afterRun(context);
       if (parts.go.isConnected && (document.activeElement === document.body || document.activeElement === null)) parts.go.focus();
     });
   };
@@ -193,6 +205,12 @@ export function pasteStep(app: App, step: { readonly parts: PasteParts; readonly
     });
   });
   parts.field.addEventListener("paste", (event) => { onKeysPaste(context, event); });
+  // A field the person emptied starts a new answer: Paste is "Paste" again.
+  parts.field.addEventListener("input", () => {
+    if (!context.intake.isCut || parts.field.value.trim() !== "") return;
+    context.intake.isCut = false;
+    label(context);
+  });
   parts.go.addEventListener("click", start);
   watchReturn(context, signal);
   const element = h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepPaste", { n: step.number })), h("p", { class: "quiz-ai-text" }, t("ai.step2Text")), parts.field, h("div", { class: "quiz-ai-actions" }, paste, parts.go));

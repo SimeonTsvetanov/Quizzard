@@ -23,9 +23,7 @@ export function answerKind(text: string): AnswerKind {
   if (isPromptText(text)) return "prompt";
   const read = readPasted(text);
   if (read.ok) return "answer";
-  // Compared as text: the reason "cut" (an answer that stops mid-way, joined with its next part) is newer than some readers.
-  const reason: string = read.reason;
-  if (reason === "cut") return "cut";
+  if (read.reason === "cut") return "cut";
   const { found, isBroken } = pastedValues(text);
   return !isBroken && found.some(isCheckAnswer) ? "answer" : "other";
 }
