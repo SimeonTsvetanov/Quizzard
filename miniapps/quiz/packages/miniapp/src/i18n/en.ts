@@ -45,7 +45,8 @@ export const en = {
     emptyTitle: "No quizzes yet",
     emptyText: "A quiz is a deck of cards: rounds are its stacks, questions its cards. Play a sample to see one, or start your own.",
     // Every claim checked against content/legal/privacy.md (no account, no upload of quizzes; the pictures an AI answer names are fetched, the quizzes are not sent).
-    trust: "Free · No account · Works offline · Your quizzes stay on your device",
+    // A no-break space before each "·", so a wrapped line never starts with one.
+    trust: "Free\u00A0· No account\u00A0· Works offline\u00A0· Your quizzes stay on your device",
     errorTitle: "Quizzes cannot be saved here",
     errorText: "This browser does not let the app store quizzes — private browsing often does that. Open Quizzard in a normal window.",
     changed: "Changed {{when}}",

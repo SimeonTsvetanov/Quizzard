@@ -208,7 +208,8 @@ export const en = {
       sub: "Pick a tool and play.",
       heroPitch: "Create and play quizzes",
       // The trust line under the tiles (design research 2026-12-05, P11); every claim checked against content/legal/privacy.md.
-      trust: "Free · No account · Works offline · Your quizzes stay on your device",
+      // A no-break space before each "·", so a wrapped line never starts with one.
+      trust: "Free\u00A0· No account\u00A0· Works offline\u00A0· Your quizzes stay on your device",
       open: "Open",
       soon: "Soon",
       comingSoon: "Coming soon, not available yet",

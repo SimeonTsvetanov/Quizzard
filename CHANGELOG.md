@@ -4,6 +4,15 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-06
+### Added
+- **Sample quizzes.** With no quizzes yet, **Your quizzes** now starts with **Play a sample quiz**: pick one and it opens on the stage at once, ready to play, without being saved. Each sample has two rounds of five questions, a special round and three tiebreak questions, with a short explanation for every answer. There are two in English ("Around the world", "Pop culture 2000s–today") and two in Bulgarian („Около света“, „България и светът“). **Make my own copy** adds a sample to your quizzes so you can change it. Once you have quizzes, the samples are under **Sample quizzes** below them.
+- **A line of plain facts** under the tools on the home screen and in an empty **Your quizzes**: free, no account, works offline, your quizzes stay on your device.
+
+### Changed
+- **A new quiz opens on its first question.** **New quiz** no longer asks for a name and an empty round first: it makes "Round 1" with one question and puts the cursor in the question field. Type the question and its answer and the quiz can be played. The quiz is called "New quiz" until you rename it on its page, and a new quiz you leave without typing anything is not kept.
+- **Play shows up when there is something to play.** Until a question has its answer, **Play**, **Preview** and **Export** are hidden, and one line says "Add a question with its answer to play." with a link to the first unfinished question.
+
 ## [0.50.0] - 2026-12-06
 ### Changed
 - **AI quizzes are different every time.** Asking for the same topic again no longer brings back almost the same, best-known questions. For each round, Quizzard picks at random a different angle on your topic — such as records, where names come from, or the last few years — and the round stays about your topic, seen from that side. New questions for a round get one or two angles, tiebreak questions angles whose answers are numbers.

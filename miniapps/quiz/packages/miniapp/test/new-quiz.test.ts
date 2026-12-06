@@ -50,10 +50,10 @@ describe("startEntries", () => {
 describe("the words", () => {
   it("the trust line and the play hint are there in both languages, the trust line in four parts", () => {
     for (const messages of [en, bg]) {
-      expect(messages.library.trust.split(" · ")).toHaveLength(4);
+      expect(messages.library.trust.split("\u00A0· ")).toHaveLength(4);
       expect(messages.quiz.playHint.length).toBeGreaterThan(0);
     }
-    expect(en.library.trust).toBe("Free · No account · Works offline · Your quizzes stay on your device");
-    expect(bg.library.trust).toBe("Безплатно · Без акаунт · Работи без интернет · Куизовете остават на устройството Ви");
+    expect(en.library.trust).toBe("Free\u00A0· No account\u00A0· Works offline\u00A0· Your quizzes stay on your device");
+    expect(bg.library.trust).toBe("Безплатно\u00A0· Без акаунт\u00A0· Работи без интернет\u00A0· Куизовете остават на устройството Ви");
   });
 });
