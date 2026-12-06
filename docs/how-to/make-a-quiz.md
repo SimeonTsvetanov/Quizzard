@@ -34,7 +34,7 @@ Your own assistant — ChatGPT, Gemini, Claude or another — can write the ques
    </picture>
 
 3. Under **Give it to your assistant**, select your assistant, then **Copy and open ChatGPT** (or Gemini, Claude; **Copy the instructions** for another assistant) — the instructions are copied and the assistant opens in a new tab. Paste them into a new chat. On a phone, **Share to an app** sends them straight to the assistant's app.
-4. The assistant answers with one block of code. Select the Copy button on that block, come back to Quizzard, select **Paste**, then **Make the quiz**. For a long quiz in several blocks, copy and paste each block in order first.
+4. The assistant answers with one block of code. Select the Copy button on that block, come back to Quizzard, select **Paste**, then **Make the quiz**. For a long quiz in several blocks, copy and paste each block in order first. If the answer stops in the middle, Quizzard says so: write "continue" to the assistant, copy its next part and select **Paste** again — the parts are joined into one answer.
 
 The quiz opens, ready to edit and play. The assistant writes text questions (open answer, multiple choice, true / false) and the rounds Golden pyramid, Safe, Make the quizmaster laugh and Free game. It asks for 5 tiebreak questions too, each answered with one number; see [Add tiebreak questions](#add-tiebreak-questions).
 

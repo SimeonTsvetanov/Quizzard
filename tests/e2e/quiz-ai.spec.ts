@@ -277,10 +277,16 @@ test.describe("AI windows", () => {
     await field(page).fill("Sorry, I cannot help with that.");
     await make(page).click();
     await expect(status(page)).toHaveText(/^No answer for Quizzard was found in this text\./);
-    await field(page).fill('{ "name": "Q", "rounds": [{ "name": "R", "questions": [{ "q": "Cut off he');
+    const cut = '{ "name": "Q", "rounds": [{ "name": "R", "questions": [{ "q": "Cut off he';
+    await field(page).fill(cut);
     await make(page).click();
-    await expect(status(page)).toHaveText(/^A part of the answer is cut off/);
+    await expect(status(page)).toHaveText(/^The answer stops in the middle\. Write “continue”/);
     expect(await stored(page)).toHaveLength(0);
+    // The field keeps the first part; the next one, pasted after it, joins on.
+    await field(page).fill(`${cut}\n\nre?", "a": "yes" }] }] }`);
+    await make(page).click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Q"]);
   });
 
   test("selecting text in the field and letting go outside the window does not close it", async ({ page, isMobile }) => {

@@ -43,7 +43,9 @@ export function pasted(app: App, window: AiWindow): Readonly<Record<string, unkn
   const read = readPasted(window.field.value);
   if (read.ok) return read.draft;
   const words = { empty: "ai.empty", "no-json": "ai.noJson", broken: "ai.broken", "too-long": "ai.tooLong" } as const;
-  window.say(app.t(words[read.reason]), true);
+  // A cut answer: the next part the person pastes is joined on to what the field holds (it is kept).
+  if (read.reason === "cut") window.say(read.parts > 1 ? app.t("ai.cutMore", { parts: read.parts }) : app.t("ai.cut"), true);
+  else window.say(app.t(words[read.reason]), true);
   window.field.focus();
   return undefined;
 }
