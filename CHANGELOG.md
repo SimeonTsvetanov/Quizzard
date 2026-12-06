@@ -4,6 +4,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-06
+### Changed
+- **Make a quiz with AI in one step.** The window now opens with just the topic, six topic ideas to tap, **Who plays** (Kids, Family, Friends, Quiz fans) and one button, **Copy and open ChatGPT** (or the assistant you chose). Every other choice — the assistant, difficulty, language, rounds, questions, time, points, kinds of answer, special rounds, pictures and more — is under **More options**, which shows in one line what is set (for example "3 rounds × 6 questions · Medium · English · ChatGPT"). Nothing was removed, and your choices are remembered as before.
+
+### Added
+- **Topic ideas on the home screen.** Under **Quizzes**, tap Movies, Football or Music (in Bulgarian: Кино, Футбол, България) and **Make a quiz with AI** opens with that topic already typed in.
+
 ## [0.51.1] - 2026-12-06
 ### Changed
 - **A hero keeps you company while the pictures download.** When an AI answer brings pictures, a card shows in the middle of the AI window instead of a small line at its bottom: one of the heroes — a different one, drawn at random, each time — does its magic at the counter beside it ("1 of 6"), and again each time the next picture starts (the duck turns round and splashes it with water, the unicorn fires its horn …). With reduced motion the hero stands still and the counter just changes.
