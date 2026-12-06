@@ -3,7 +3,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Question } from "../src/index.ts";
-import { AVOID_LINE_MAX, DRAFT_EXAMPLE, PROMPT_BUDGET, type QuizWishes, type Variety, addQuestionsPrompt, addRoundsPrompt, addTiebreakPrompt, answersToAvoid, drawVariety, fromDraft, newQuizPrompt } from "../src/draft/index.ts";
+import { ANGLES, AVOID_LINE_MAX, DRAFT_EXAMPLE, PROMPT_BUDGET, type QuizWishes, SEARCHES_MAX, type Variety, addQuestionsPrompt, addRoundsPrompt, addTiebreakPrompt, answersToAvoid, drawVariety, fromDraft, newQuizPrompt } from "../src/draft/index.ts";
 import { avoidLine, withAvoid } from "../src/draft/avoid.ts";
 import { seededRandom, testEnv } from "./helpers.ts";
 
@@ -73,6 +73,22 @@ describe("every job's prompt fits the smaller assistants' box", () => {
       expect(prompt.length).toBeLessThan(PROMPT_BUDGET);
       expect(prompt).toContain("- Do not use these answers again (earlier quizzes): 00 ");
     }
+  });
+
+  it("the worst draw — the longest angles, 5 searches — still fits without answers to avoid (the form asks for 10 rounds at most)", () => {
+    const longest = (count: number, isNumeric = false): Variety => ({
+      angles: ANGLES.filter((angle) => !isNumeric || angle.isNumeric).map((angle) => angle.text).sort((a, b) => b.length - a.length).slice(0, count),
+      searches: SEARCHES_MAX,
+      avoid: [],
+    });
+    const prompts = [
+      newQuizPrompt({ ...FULL, rounds: 10, perRound: 20 }, longest(10)),
+      newQuizPrompt({ ...FULL, language: "bg", ui: "bg", rounds: 10, perRound: 20 }, longest(10)),
+      addRoundsPrompt(quiz, { ...FULL, language: "bg", ui: "bg", rounds: 10, perRound: 20 }, longest(10)),
+      addQuestionsPrompt(quiz, round, { ...FULL, perRound: 20 }, longest(2)),
+      addTiebreakPrompt(quiz, { ...FULL, perRound: 5 }, longest(5, true)),
+    ];
+    for (const prompt of prompts) expect(prompt.length).toBeLessThan(PROMPT_BUDGET);
   });
 
   it("a whole quiz of 4 × 8 with every option leaves room for a line of answers", () => {

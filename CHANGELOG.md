@@ -4,6 +4,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-06
+### Changed
+- **AI quizzes are different every time.** Asking for the same topic again no longer brings back almost the same, best-known questions. For each round, Quizzard picks at random a different angle on your topic — such as records, where names come from, or the last few years — and the round stays about your topic, seen from that side. New questions for a round get one or two angles, tiebreak questions angles whose answers are numbers.
+- **The assistant looks things up.** The instructions ask the assistant to search the web 1 to 5 times before writing, if it can; an assistant that cannot search simply skips this.
+- **Fresher, more surprising questions.** The instructions ask for facts with a surprise in them, not the questions every quiz asks, true and checkable on Wikipedia or another reliable source, with a line in the explanation on why each is interesting. They lean to recent facts: about half from 2000 to today, a third from the 1980s and 90s, and older ones only when they are very well known (unless your topic is about one era).
+- **Answers do not come back.** Quizzard remembers the answers of the questions you took from an assistant — up to 60 per language, on this device only — and the next instructions ask the assistant not to use them again. **Clear** next to Quizzes in **Settings → Your data** deletes them — together with every quiz on this device, so save the quizzes you want to keep with **Save quiz file** first.
+
 ## [0.49.0] - 2026-12-06
 ### Changed
 - **ChatGPT gets the instructions typed in.** In the AI windows, **Copy and open ChatGPT** opens ChatGPT with the instructions already in its message box: send them there. They are still copied too, in case the box stays empty. Gemini and Claude open as before, with the instructions copied.
