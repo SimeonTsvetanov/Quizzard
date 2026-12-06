@@ -1,5 +1,6 @@
 // What the AI jobs (ai/jobs.ts, ai/rounds-job.ts, ai/tiebreak-job.ts, ai/check.ts) share when they take an
-// assistant's answer: reading the pasted text, whether the quiz is still open, fetching the pictures it names,
+// assistant's answer: reading the pasted text, whether the quiz is still open, fetching the pictures it names (a hero
+// does its magic at the counter meanwhile, pictures-wait.ts),
 // the rules text of special rounds, a free quiz name, keeping the fetched files, and the tiebreak questions a
 // quiz must bring (counted, put in, topped up, taken back by Undo). A job that is stopped (its window closed)
 // changes nothing.
@@ -10,6 +11,7 @@ import type { App } from "../../app/state.ts";
 import { quizWords } from "../../i18n/translate.ts";
 import { givenRules } from "../round-rules.ts";
 import { fetchPictures } from "./pictures.ts";
+import { picturesWait } from "./pictures-wait.ts";
 import type { AiWindow } from "./window.ts";
 
 /** Fetched pictures: their descriptions, their files and the names Commons does not have. */
@@ -53,7 +55,9 @@ export function pasted(app: App, window: AiWindow): Readonly<Record<string, unkn
 /** Fetches the pictures a draft named; `undefined` when it could not (the window says why) or the window was closed. */
 export async function pictures(app: App, window: AiWindow, list: readonly PendingPicture[], usedBytes: number): Promise<Fetched | undefined> {
   if (list.length === 0) return { entries: [], files: new Map(), issues: [] };
-  const outcome = await fetchPictures(list, usedBytes, window.signal, (done, count) => { window.say(app.t("ai.picturesLoading", { done, count })); });
+  window.say("");
+  const wait = picturesWait(app, window);
+  const outcome = await fetchPictures(list, usedBytes, window.signal, (done, count) => { wait.step(done, count); }).finally(() => { wait.end(); });
   if (window.signal.aborted) return undefined;
   if (outcome.ok) {
     window.say("");

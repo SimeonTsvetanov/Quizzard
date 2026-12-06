@@ -117,6 +117,21 @@ describe("createFigure — modes and wave", () => {
     expect(figure.art.dataset["anim"]).toBe("idle");
   });
 
+  it("an idle figure does its magic once, then breathes again; a still one stands still again", async () => {
+    const duck = createFigure({ hero: "duck", colour: 2, mode: "idle" });
+    const splashing = duck.cast();
+    expect(duck.art.dataset["anim"]).toBe("cast");
+    await vi.advanceTimersByTimeAsync(1600 + 300);
+    await splashing;
+    expect(duck.art.dataset["anim"]).toBe("idle");
+    const wizard = createFigure({ hero: "wizard", colour: 0, mode: "still" });
+    const casting = wizard.cast();
+    expect(wizard.element.classList.contains("qh-still")).toBe(false);
+    await vi.advanceTimersByTimeAsync(1600 + 300);
+    await casting;
+    expect(wizard.element.classList.contains("qh-still")).toBe(true);
+  });
+
   it("a second wave during the first one keeps waving; the figure goes still after the last", async () => {
     const figure = createFigure({ hero: "banana-nerd", colour: 1, mode: "still" });
     const first = figure.wave();

@@ -29,6 +29,8 @@ export interface HeroFigure {
   setMode(mode: FigureMode): void;
   /** Waves once (an arrival, a new name), then goes back to its mode. */
   wave(): Promise<void>;
+  /** Does its magic once (its family's sparks fly to its right), then goes back to its mode. */
+  cast(): Promise<void>;
 }
 
 /**

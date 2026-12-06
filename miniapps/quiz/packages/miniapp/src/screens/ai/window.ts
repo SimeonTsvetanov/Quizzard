@@ -33,6 +33,8 @@ export interface AiWindow {
   showProblems(issues: readonly DraftIssue[], asIs?: () => void): void;
   /** Shows the job's own result in the window (the check's findings). */
   showResult(element: HTMLElement): void;
+  /** Lays an element over the window's body while the job waits (the pictures' hero); `null` takes it away. */
+  cover(element: HTMLElement | null): void;
   /** Closes the window; resolves once it is gone, so a toast after it lands on the page, not in the window. */
   close(): Promise<void>;
 }
@@ -108,6 +110,7 @@ function jobView(app: App, job: AiJob, on: { readonly parts: PasteParts; readonl
     (outcome.querySelector<HTMLElement>("h3") ?? outcome).focus({ preventScroll: true });
     outcome.scrollIntoView({ block: "start" });
   };
+  let covering: HTMLElement | null = null;
   const view: AiWindow = {
     field: parts.field,
     signal: on.signal,
@@ -122,6 +125,11 @@ function jobView(app: App, job: AiJob, on: { readonly parts: PasteParts; readonl
       })));
     },
     showResult: (element) => { show([element]); },
+    cover: (element) => {
+      covering?.remove();
+      covering = element;
+      if (element) dialog.append(element);
+    },
     close: () => new Promise<void>((resolve) => {
       if (!dialog.open) {
         resolve();

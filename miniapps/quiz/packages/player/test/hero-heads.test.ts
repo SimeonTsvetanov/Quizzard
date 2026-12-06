@@ -21,7 +21,7 @@ const api: HeroesApi = {
     drawn.push(options);
     const element = document.createElement("span");
     element.className = "figure";
-    return { element, setMode: () => undefined, wave: () => Promise.resolve() };
+    return { element, setMode: () => undefined, wave: () => Promise.resolve(), cast: () => Promise.resolve() };
   },
   teams: () => { throw new Error("not drawn here"); },
   scene: () => undefined,

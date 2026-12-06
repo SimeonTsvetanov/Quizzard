@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./render": "./src/render/index.ts",
     "./heroes": "./src/heroes/index.ts",
+    "./mascots": "./src/mascots.ts",
     "./heroes-lab": "./src/heroes/lab.ts",
     "./mascot-check": "./src/heroes/check/index.ts",
     "./mascot-sheets": "./src/heroes/sheets.ts",

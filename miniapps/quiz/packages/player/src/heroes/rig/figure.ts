@@ -1,6 +1,6 @@
 // One hero as an element: a copy of its art in its team's colour, standing on a ring of that colour, in
 // one of two modes — "still" (no animation at all: previews, lists) or "idle" (breathing, blinking) — and
-// a wave for an arrival. The scenes (director/, scenes/) use createHeroArt for their actors.
+// a wave for an arrival, and its magic once (the AI window's wait for pictures). The scenes (director/, scenes/) use createHeroArt for their actors.
 import type { FigureMode, FigureOptions, HeroFigure, HeroId } from "../../hero-types.ts";
 import { h } from "../../render/h.ts";
 import { cloneArt, readArt, type Art } from "../art/markup.ts";
@@ -94,6 +94,13 @@ export function createFigure({ hero, colour, mode }: FigureOptions): Figure {
       element.classList.remove("qh-still");
       await play(art, "wave");
       // A later wave or mode change owns the figure now; only the last wave puts a still figure back.
+      if (turn === waves && current === "still") show("still");
+    },
+    async cast() {
+      waves += 1;
+      const turn = waves;
+      element.classList.remove("qh-still");
+      await play(art, "cast");
       if (turn === waves && current === "still") show("still");
     },
   };
