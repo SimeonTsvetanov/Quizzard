@@ -6,7 +6,7 @@ import { createCast } from "../src/hero-cast.ts";
 import type { HeroFigure, HeroesApi } from "../src/hero-types.ts";
 
 const api: HeroesApi = {
-  figure: (): HeroFigure => ({ element: document.createElement("span"), setMode: () => undefined, wave: () => Promise.resolve() }),
+  figure: (): HeroFigure => ({ element: document.createElement("span"), setMode: () => undefined, wave: () => Promise.resolve(), cast: () => Promise.resolve() }),
   teams: () => ({ slot: () => document.createElement("span"), sync: () => undefined, hint: "", destroy: () => undefined }),
   scene: () => undefined,
 };

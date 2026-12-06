@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-06
+### Changed
+- **A hero keeps you company while the pictures download.** When an AI answer brings pictures, a card shows in the middle of the AI window instead of a small line at its bottom: one of the heroes — a different one, drawn at random, each time — does its magic at the counter beside it ("1 of 6"), and again each time the next picture starts (the duck turns round and splashes it with water, the unicorn fires its horn …). With reduced motion the hero stands still and the counter just changes.
+
 ## [0.51.0] - 2026-12-06
 ### Added
 - **Sample quizzes.** With no quizzes yet, **Your quizzes** now starts with **Play a sample quiz**: pick one and it opens on the stage at once, ready to play, without being saved. Each sample has two rounds of five questions, a special round and three tiebreak questions, with a short explanation for every answer. There are two in English ("Around the world", "Pop culture 2000s–today") and two in Bulgarian („Около света“, „България и светът“). **Make my own copy** adds a sample to your quizzes so you can change it. Once you have quizzes, the samples are under **Sample quizzes** below them.
