@@ -6,6 +6,8 @@ This page lists the home screen, the header, every option in **Settings**, every
 
 The home screen has one card for each tool. **Quizzes** is the large card at the top, with "Create and play quizzes" and **Open**. Under it, **Teams**, **Scores** and **Answer sheet** are three smaller cards in one row. On a phone a small card shows the tool's icon and name; on a wider screen it also shows one line about the tool and **Open**. The whole card opens the tool. The tool you opened last, other than Quizzes, is the first of the small cards the next time you open Quizzard.
 
+Under the cards, in a browser (not in the installed app), **How it works** shows a quiz night in three steps, each with a picture of the app: **Make**, **Play** and **Score**. The frequently asked questions follow it.
+
 | Card | What it does | Address |
 |---|---|---|
 | **Quizzes** | Makes your own quiz, plays it on a big screen and exports it as one file. | `#/quiz` |

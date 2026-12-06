@@ -1,0 +1,128 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+// "How it works" on Home (design research 2026-12-05, Top 10 #8; Quizzard 0.53.0): a quiz night in three steps —
+// Make, Play, Score — each a picture of the real app (tests/docs/home-steps.spec.ts makes them) over one short line,
+// under the trust line and before the FAQ. Static HTML: the text is in the page for search engines, translated by
+// `data-i18n`; the pictures are lazy, sized, and follow the theme.
+test.use({ serviceWorkers: "block" });
+
+const section = (page: Page) => page.locator("section.how");
+const steps = (page: Page) => section(page).locator(".how-step");
+/** The pictures on show (one per step: the light or the dark one). */
+const shownPictures = (page: Page) => section(page).locator("img.how-shot:visible");
+
+const EN = [
+  ["Make", "Write your own questions, or let your AI assistant write the quiz."],
+  ["Play", "Show it on a TV or projector and move on question by question."],
+  ["Score", "Give each team its points: the leaderboard crowns the winner."],
+];
+const BG = [
+  ["Създайте", "Напишете свои въпроси или оставете Вашия ИИ асистент да напише куиза."],
+  ["Играйте", "Покажете го на телевизор или проектор и продължавайте въпрос по въпрос."],
+  ["Наградете", "Дайте на всеки отбор точките му: класирането показва победителя."],
+];
+
+async function expectTexts(page: Page, texts: readonly (readonly string[])[]): Promise<void> {
+  await expect(steps(page).locator(".how-step-title")).toHaveText(texts.map(([title]) => title ?? ""));
+  await expect(steps(page).locator(".how-step-text")).toHaveText(texts.map(([, text]) => text ?? ""));
+}
+
+/** Scrolls the steps into view and waits until each picture on show has loaded. */
+async function showPictures(page: Page): Promise<void> {
+  await section(page).scrollIntoViewIfNeeded();
+  await expect(shownPictures(page)).toHaveCount(3);
+  for (const picture of await shownPictures(page).all()) {
+    await picture.scrollIntoViewIfNeeded();
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  }
+}
+
+for (const viewport of [
+  { width: 412, height: 915 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`at ${String(viewport.width)} px`, () => {
+    test.use({ viewport });
+
+    test("three steps stand under the trust line and before the FAQ, as text in the page's own HTML", async ({ page, request }) => {
+      await page.goto("./");
+      await expect(section(page).getByRole("heading", { level: 2 })).toHaveText("How it works");
+      await expect(section(page).getByRole("list")).toBeVisible();
+      await expect(steps(page)).toHaveCount(3);
+      await expectTexts(page, EN);
+      const order = await page.evaluate(() => {
+        const at = (selector: string): number => [...document.querySelectorAll(".home *")].indexOf(document.querySelector(selector) ?? document.body);
+        return [at(".launcher-trust"), at("section.how"), at(".faq-list")];
+      });
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+      // Search engines and AI answers read the steps without running the app.
+      const html = await (await request.get("./")).text();
+      for (const [title, text] of EN) {
+        expect(html).toContain(`>${title ?? ""}</h3>`);
+        expect(html).toContain(text ?? "");
+      }
+      // Three equal columns on a wide screen, one under the other on a phone.
+      const boxes = await steps(page).evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+      const isRow = new Set(boxes.map(Math.round)).size === 1;
+      expect(isRow).toBe(viewport.width > 600);
+    });
+
+    test("the pictures are lazy, carry their size and load; the page does not move when they arrive", async ({ page }) => {
+      await page.addInitScript(() => {
+        const shifts: number[] = [];
+        Object.assign(window, { stepShifts: shifts });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            if (Reflect.get(entry, "hadRecentInput") !== true) shifts.push(Number(Reflect.get(entry, "value")));
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      await page.goto("./");
+      await expect(page.locator("[data-launcher] [data-card]").first()).toBeVisible();
+      const attributes = await section(page).locator("img").evaluateAll((pictures) =>
+        pictures.map((img) => [img.getAttribute("width"), img.getAttribute("height"), img.getAttribute("loading"), img.getAttribute("alt")]),
+      );
+      expect(attributes).toHaveLength(6);
+      for (const one of attributes) expect(one).toEqual(["800", "500", "lazy", ""]);
+      await showPictures(page);
+      for (const picture of await shownPictures(page).all()) {
+        expect(await picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([800, 500]);
+        const box = await picture.boundingBox();
+        expect(Math.abs((box?.width ?? 0) / (box?.height ?? 1) - 1.6)).toBeLessThan(0.02);
+      }
+      await page.waitForTimeout(300);
+      expect(await page.evaluate((): unknown => Reflect.get(window, "stepShifts"))).toEqual([]);
+    });
+  });
+}
+
+test("the pictures follow the theme: the system's, and the one chosen in the app", async ({ page }) => {
+  const shown = () => shownPictures(page).evaluateAll((pictures) => pictures.map((img) => new URL((img as HTMLImageElement).src).pathname.split("/").pop()));
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("./");
+  await section(page).scrollIntoViewIfNeeded();
+  expect(await shown()).toEqual(["make-light.webp", "play-light.webp", "score-light.webp"]);
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect(await shown()).toEqual(["make-dark.webp", "play-dark.webp", "score-dark.webp"]);
+  // A theme chosen in Settings wins over the system's.
+  await page.evaluate(() => { document.documentElement.setAttribute("data-theme", "light"); });
+  expect(await shown()).toEqual(["make-light.webp", "play-light.webp", "score-light.webp"]);
+});
+
+test("in Bulgarian the steps are Bulgarian", async ({ page }) => {
+  await page.goto("./?lang=bg");
+  await expect(section(page).getByRole("heading", { level: 2 })).toHaveText("Как работи");
+  await expectTexts(page, BG);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the steps have no serious accessibility problem (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("./");
+    await showPictures(page);
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((one) => one.finished.catch(() => undefined))));
+    const results = await new AxeBuilder({ page }).include("section.how").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  });
+}

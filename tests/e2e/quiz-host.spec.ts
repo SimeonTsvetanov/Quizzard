@@ -13,6 +13,8 @@ const liveSlide = (page: Page) => root(page).locator("[data-live-slide]");
 const toast = (page: Page) => page.getByRole("status").filter({ hasText: /deleted|изтрит/ });
 const back = (page: Page) => page.getByRole("banner").getByRole("button", { name: "Back", exact: true });
 const isWide = (page: Page): boolean => (page.viewportSize()?.width ?? 0) >= 700;
+/** The one key the creator keeps in local storage once a quiz made here became playable: its celebration was shown (0.53.0). */
+const CELEBRATED_KEY = "quizzard-quiz:v1:celebrated.firstPlayable";
 
 /** The quizzes as they are stored: straight from the creator's IndexedDB database. */
 const stored = (page: Page) =>
@@ -439,7 +441,8 @@ test("a reload stays on the screen it was on, and typing just before it is not l
   await page.goBack();
   await expect(questions(page).nth(0)).toContainText("Typed and reloaded at once");
   await expect.poll(async () => (await stored(page))[0]?.quiz.rounds[0]?.questions[0]?.prompt).toBe("Typed and reloaded at once");
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("quizzard-quiz:")))).toEqual([]);
+  // No copy of the quiz stays in local storage: only the flag that its first playable moment was celebrated.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("quizzard-quiz:")))).toEqual([CELEBRATED_KEY]);
 });
 
 test("Bulgarian: every screen speaks it, with the decimal comma", async ({ page }) => {
@@ -484,7 +487,8 @@ test("Settings shows the quizzes' size and clears them alone; the export file do
   await page.evaluate(() => { localStorage.setItem("quizzard-teams:v1:names", '"Ana"'); });
   await seed(page);
   await expect.poll(async () => (await stored(page)).length).toBe(1);
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("quizzard-quiz:")))).toEqual([]);
+  // The quiz is in the database; local storage keeps only the flag of its first playable moment's celebration.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("quizzard-quiz:")))).toEqual([CELEBRATED_KEY]);
   await page.locator("[data-menu-open]").click();
   await page.locator('[data-menu] [data-action="settings"]').click();
   const settings = page.locator('dialog[data-dialog="settings"][open]');
@@ -494,7 +498,7 @@ test("Settings shows the quizzes' size and clears them alone; the export file do
   const download = page.waitForEvent("download");
   await settings.getByRole("button", { name: "Export my data" }).click();
   const file = JSON.parse((await (await (await download).createReadStream()).toArray()).join("")) as { tools: Record<string, Record<string, string>> };
-  expect(file.tools["quiz"]).toEqual({});
+  expect(file.tools["quiz"]).toEqual({ [CELEBRATED_KEY]: "true" }); // the flag, never a quiz
   expect(JSON.stringify(file)).not.toContain("Which river flows through Paris?");
   await row.getByRole("button", { name: "Clear Quizzes data" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();

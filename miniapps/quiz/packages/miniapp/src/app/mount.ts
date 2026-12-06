@@ -17,6 +17,7 @@ import { openQuiz } from "./open-quiz.ts";
 import { AUDIENCE_PARAM, LIBRARY, SHARED_PARAM, TOPIC_PARAM, createNavigator, type Route } from "./routes.ts";
 import { openWithTopic, takeShared } from "../screens/ai-door.ts";
 import { createSavedTick } from "./saved-tick.ts";
+import { notePlayable } from "./first-playable.ts";
 import type { App } from "./state.ts";
 
 let deckModule: Promise<typeof Deck> | null = null;
@@ -185,6 +186,7 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
       if (app.current === null || (next === app.current.quiz && media === undefined)) return false;
       // The tiebreak stays single and last after every edit (an Undo, a pasted round): the same quiz when it is (core).
       const quiz = normalizeTiebreak(next, app.env.registries);
+      notePlayable(app, app.current.quiz, quiz);
       app.current = { quiz, media: media ?? app.current.media };
       saver.soon(quiz, app.current.media);
       return true;

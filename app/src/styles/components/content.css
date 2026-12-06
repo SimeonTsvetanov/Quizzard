@@ -1,4 +1,4 @@
-/* Main-screen content: hidden hero, empty state, panels, how-it-works + FAQ, About credits. */
+/* Main-screen content: hidden hero, empty state, panels, FAQ, About credits ("How it works": how-it-works.css). */
 @layer components {
   /* || Components: hero */
   /* Phone = app, not a web page (design → responsive-layout §2): the main screen is the tool
@@ -43,9 +43,13 @@
     box-shadow: var(--shadow-1);
   }
 
-  /* || Components: steps and FAQ */
-  .steps,
+  /* || Components: FAQ */
   .faq-list {
+    /* The FAQ stays on phones, every answer collapsed: Google indexes the phone layout and the
+       FAQPage JSON-LD must match visible text (seo-geo §4, DECISIONS 2026-11-06). */
+    --chevron-size: 8px;
+    --chevron-stroke: 2px;
+
     margin-top: var(--space-8);
 
     & h2 {
@@ -60,22 +64,6 @@
     @media (display-mode: standalone) {
       display: none;
     }
-  }
-
-  .steps {
-    /* Phone = app: how-it-works lives in Help on phones; desktop browsers show it below the tool. */
-    display: none;
-
-    @media (width > 600px) and (not (display-mode: standalone)) {
-      display: block;
-    }
-  }
-
-  .faq-list {
-    /* The FAQ stays on phones, every answer collapsed: Google indexes the phone layout and the
-       FAQPage JSON-LD must match visible text (seo-geo §4, DECISIONS 2026-11-06). */
-    --chevron-size: 8px;
-    --chevron-stroke: 2px;
 
     & details {
       padding: var(--space-3) 0;

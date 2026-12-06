@@ -85,6 +85,8 @@ export const en = {
     rounds: "Rounds",
     play: "Play",
     playHint: "Add a question with its answer to play.",
+    // Said once per device, when the first question gets its answer (screens/celebrate.ts).
+    ready: "Your quiz is ready to play.",
     preview: "Preview",
     export: "Export to play",
     emptyTitle: "No rounds yet",
