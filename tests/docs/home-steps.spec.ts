@@ -5,7 +5,7 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { heroGame, playSavedGame, seedQuiz, settle } from "./shots.ts";
+import { heroGame, playSavedGame, seedQuiz, settle, tipsSeen } from "./shots.ts";
 
 /** Where the pictures go; app/index.html names them `<step>-<theme>.webp`. */
 const FOLDER = "app/public/how-it-works";
@@ -59,6 +59,7 @@ for (const step of STEPS) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`Home step picture ${step.name}-${colorScheme}`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1.25, colorScheme, reducedMotion: "reduce", locale: "en-US", bypassCSP: true });
+      await context.addInitScript(tipsSeen);
       const page = await context.newPage();
       await page.goto("./");
       await expect(page.getByRole("heading", { level: 1 })).toBeAttached(); // explicit ready signal, never networkidle

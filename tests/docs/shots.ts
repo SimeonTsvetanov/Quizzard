@@ -587,3 +587,11 @@ export const DOCS_SHOTS: readonly DocsShot[] = [
   ...HERO_SHOTS,
   ...TIEBREAK_SHOTS,
 ];
+
+/**
+ * Marks every wizard tip as seen (the creator's `quizzard-quiz:v1:tips.seen`, storage/tips.ts TIP_IDS), so a docs
+ * picture shows the screen itself, not a first-visit bubble. An init script: it runs again after every reload.
+ */
+export function tipsSeen(): void {
+  localStorage.setItem("quizzard-quiz:v1:tips.seen", JSON.stringify(["library", "editor", "stage", "tv", "export", "undo"]));
+}
