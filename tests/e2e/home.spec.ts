@@ -236,26 +236,61 @@ test("switching the language to Bulgarian translates names and taglines (English
   await expect(card(page, "teams")).toContainText("Отвори");
 });
 
-test("no serious accessibility violations on Home", async ({ page }) => {
+test("the trust line stands under the tiles: plain text, small, in English and Bulgarian (design research P11)", async ({
+  page,
+}) => {
   await page.goto("./");
-  await expect(cards(page)).toHaveCount(12);
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
+  const line = page.locator(".launcher-trust");
+  await expect(line).toHaveText(
+    "Free · No account · Works offline · Your quizzes stay on your device",
   );
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(
-    results.violations
-      .filter((v) => v.impact === "serious" || v.impact === "critical")
-      .map((v) => v.id),
-  ).toEqual([]);
+  await expect(line).toBeVisible();
+  // Under the last tile, inside the launcher; not a control.
+  const lastTile = await cards(page).last().boundingBox();
+  const box = await line.boundingBox();
+  expect(box?.y ?? 0).toBeGreaterThanOrEqual((lastTile?.y ?? 0) + (lastTile?.height ?? 0));
+  expect(await line.evaluate((el) => el.closest("a, button") === null && el.tabIndex === -1)).toBe(
+    true,
+  );
+  const size = await line.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+  const body = await page.evaluate(() =>
+    Number.parseFloat(getComputedStyle(document.body).fontSize),
+  );
+  expect(size).toBeLessThan(body);
+  await page.goto("./#settings");
+  await page.locator('label[for="lang-bg"]').click();
+  await page.keyboard.press("Escape");
+  await expect(line).toHaveText(
+    "Безплатно · Без акаунт · Работи без интернет · Куизовете остават на устройството Ви",
+  );
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`no serious accessibility violations on Home (${colorScheme}), the trust line included`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("./");
+    await expect(cards(page)).toHaveCount(12);
+    await expect(page.locator(".launcher-trust")).toBeVisible();
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+    );
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(
+      results.violations
+        .filter((v) => v.impact === "serious" || v.impact === "critical")
+        .map((v) => v.id),
+    ).toEqual([]);
+  });
+}
 
 test("the production build (app/dist) shows Teams, Scores, Answer sheet and Quizzes, all ready", async ({
   page,

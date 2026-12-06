@@ -1,8 +1,9 @@
 // The library (SPEC F1): every quiz on this device as a card — a little deck that is thicker the
-// more questions it holds — with "New quiz" on top. Open, rename in place, duplicate, delete (asks
-// when the quiz has something in it, then offers Undo). The first visit is an empty state, not a blank page: its
-// main button plays a sample quiz (screens/samples.ts), which stays one quiet button away below the cards.
-import { QUIZ_FILE_EXTENSION, QUIZ_FILE_MIME, QUIZ_NAME_MAX, createQuiz, renameQuiz } from "@simeonts/quizzard-quiz-core";
+// more questions it holds — with "New quiz" on top (it opens a new quiz on its first question: new-quiz.ts).
+// Open, rename in place, duplicate, delete (asks when the quiz has something in it, then offers Undo). The
+// first visit is an empty state, not a blank page: its main button plays a sample quiz (screens/samples.ts),
+// which stays one quiet button away below the cards.
+import { QUIZ_FILE_EXTENSION, QUIZ_FILE_MIME, QUIZ_NAME_MAX, renameQuiz } from "@simeonts/quizzard-quiz-core";
 import { loadLibrary } from "../app/library-load.ts";
 import type { App } from "../app/state.ts";
 import { iconButton, labelButton } from "../dom/controls.ts";
@@ -14,6 +15,8 @@ import type { QuizSummary } from "../storage/store.ts";
 import { aiButton } from "./ai-door.ts";
 import { addButton, emptyState } from "./common.ts";
 import { samplesButton } from "./samples-door.ts";
+import { startNewQuiz } from "./new-quiz.ts";
+import { trustLine } from "./trust-line.ts";
 
 /**
  * How thick a quiz's deck is drawn: 0 (one card) to 3, by its number of questions.
@@ -25,69 +28,13 @@ export function stackOf(questions: number): number {
   return questions <= 15 ? 2 : 3;
 }
 
-/** "New quiz", then "New quiz 2" … — a name no quiz in the library has yet. */
-function freshName(app: App): string {
-  const lines = app.library === null || app.library === "error" ? [] : app.library;
-  const taken = new Set(lines.map((line) => line.name));
-  const base = app.t("library.newName");
-  if (!taken.has(base)) return base;
-  for (let n = 2; ; n += 1) {
-    const name = `${base} ${String(n)}`;
-    if (!taken.has(name)) return name;
-  }
-}
-
-/** Creates the quiz once its name is confirmed (UX review S16: nothing is made before that) and opens it on its next step, "Add round". */
-async function createNamed(app: App, typed: string): Promise<void> {
-  const name = typed.trim() === "" ? freshName(app) : typed.trim();
-  const quiz = createQuiz({ name, language: app.lang, now: new Date().toISOString() }, app.env);
-  try {
-    await app.store.put(quiz);
-  } catch {
-    app.context.shell.toast(app.t("notSaved"), { tone: "error" });
-    return;
-  }
-  app.view.isNaming = false;
-  app.context.storage.notifySaved();
-  if (!app.signal.aborted) app.go({ screen: "quiz", quiz: quiz.id }, "push", "[data-add-round]");
-}
-
-/** "New quiz" asks for the name first, in place: a focused field, "Create quiz" and "Cancel" (also Escape). */
-function newQuizForm(app: App): HTMLElement {
-  const { t } = app;
-  const field = h("input", { type: "text", class: "quiz-input", maxlength: String(QUIZ_NAME_MAX), autocomplete: "off", enterkeyhint: "done", "aria-label": t("library.nameLabel"), placeholder: t("library.namePlaceholder"), "data-focus": "new-name", "data-new-name": "" });
-  const create = h("button", { type: "submit", class: "button button--primary", "data-create-quiz": "" }, t("library.create"));
-  const cancel = h("button", { type: "button", class: "button", "data-cancel-new": "" }, t("cancel"));
-  const close = (): void => {
-    app.view.isNaming = false;
-    app.draw("[data-new-quiz]");
-  };
-  const form = h("form", { class: "quiz-new-form", "aria-label": t("library.new"), "data-new-form": "" }, field, h("div", { class: "quiz-new-buttons" }, cancel, create));
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    create.disabled = true;
-    void createNamed(app, field.value).finally(() => { create.disabled = false; });
-  });
-  cancel.addEventListener("click", close);
-  form.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    event.stopPropagation();
-    close();
-  });
-  return form;
-}
-
 /**
- * "New quiz", "Open a quiz file" and "Make a quiz with AI" — or, once "New quiz" was pressed, the form that asks
- * for the name. An empty library leads with "Play a sample quiz", its one main button (DESIGN-2026-12-05 §5 #2).
+ * "New quiz" (a new quiz on its first question: screens/new-quiz.ts), "Open a quiz file" and "Make a quiz with AI".
+ * An empty library leads with "Play a sample quiz", its one main button (DESIGN-2026-12-05 §5 #2).
  */
 function headActions(app: App, { isEmpty }: { readonly isEmpty: boolean }): HTMLElement {
-  if (app.view.isNaming) return newQuizForm(app);
   const create = isEmpty ? labelButton("plus", app.t("library.new"), { class: "button", "data-new-quiz": "" }) : addButton(app.t("library.new"), "data-new-quiz");
-  create.addEventListener("click", () => {
-    app.view.isNaming = true;
-    app.draw('[data-focus="new-name"]');
-  });
+  create.addEventListener("click", () => { startNewQuiz(app); });
   const first = isEmpty ? [samplesButton(app, "button button--primary quiz-samples-open", app.t("samples.open"))] : [];
   return h("div", { class: "quiz-head-actions" }, ...first, create, openFileButton(app), aiButton(app, "quiz"));
 }
@@ -283,7 +230,9 @@ export function libraryScreen(app: App): HTMLElement {
     return screen;
   }
   if (library.length === 0) {
-    screen.append(h("div", { class: "quiz-head" }, title), emptyState({ hasWizard: true, title: t("library.emptyTitle"), text: t("library.emptyText"), action: headActions(app, { isEmpty: true }) }));
+    const empty = emptyState({ hasWizard: true, title: t("library.emptyTitle"), text: t("library.emptyText"), action: headActions(app, { isEmpty: true }) });
+    empty.append(trustLine(app));
+    screen.append(h("div", { class: "quiz-head" }, title), empty);
     return screen;
   }
   const list = h("ul", { class: "quiz-cards" }, ...library.map((line) => card(app, line)));

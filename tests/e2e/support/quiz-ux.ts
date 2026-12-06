@@ -163,7 +163,8 @@ export async function seed(page: Page, ...files: readonly SeedFile[]): Promise<v
 export async function openQuiz(page: Page, file: SeedFile = pubNight()): Promise<void> {
   await seed(page, file);
   await root(page).locator(".quiz-card-open").first().click();
-  await expect(root(page).locator("[data-play-quiz]")).toBeVisible();
+  // Play, or — while nothing is finished — the line that stands in its place (Top 10 #4).
+  await expect(root(page).locator("[data-play-quiz], [data-play-hint]")).toBeVisible();
 }
 
 /**

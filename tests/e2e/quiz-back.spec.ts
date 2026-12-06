@@ -73,10 +73,16 @@ for (const [width, height] of SIZES) {
       await root(page).locator(".quiz-quiz-head [data-up]").click();
       await expect(screen(page, "library")).toBeVisible();
       await expect(root(page).locator(".quiz-card-open").first()).toBeFocused();
-      // "New quiz" and renaming: Escape leaves the form and nothing is made.
+      // "New quiz" opens its first question; left untouched, the browser's Back walks out to the library and nothing is made.
+      const toolDepth = (): Promise<number> => page.evaluate(() => (history.state as { quizzardSub?: number } | null)?.quizzardSub ?? 0);
       await root(page).locator("[data-new-quiz]").click();
-      await page.keyboard.press("Escape");
-      await expect(root(page).locator("[data-new-quiz]")).toBeFocused();
+      await expect(root(page).locator("[data-prompt]")).toBeFocused();
+      for (let left = await toolDepth(); left > 0; left = await toolDepth()) {
+        await page.goBack();
+        await expect.poll(toolDepth).toBe(left - 1);
+        expect(await focused(page)).not.toBe("BODY");
+      }
+      await expect(screen(page, "library")).toBeVisible();
       await expect(root(page).locator(".quiz-card")).toHaveCount(1);
       // The shell's menu: Escape, and the focus is back on its button.
       await page.locator("[data-menu-open]").click();

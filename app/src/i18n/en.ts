@@ -207,6 +207,8 @@ export const en = {
       title: "Ready for quiz night?",
       sub: "Pick a tool and play.",
       heroPitch: "Create and play quizzes",
+      // The trust line under the tiles (design research 2026-12-05, P11); every claim checked against content/legal/privacy.md.
+      trust: "Free · No account · Works offline · Your quizzes stay on your device",
       open: "Open",
       soon: "Soon",
       comingSoon: "Coming soon, not available yet",

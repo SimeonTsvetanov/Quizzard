@@ -52,8 +52,9 @@ export function quizzardScreens(id: string, screens: readonly Screen[]): Screen[
  */
 const MAKE_QUIZ: readonly ScreenAction[] = [
   { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS },
-  { click: "[data-new-quiz]" }, { click: "[data-create-quiz]" }, { click: "[data-add-round]" }, { click: "[data-pick-standard]" },
-  { click: "[data-add-question]" }, { fill: "[data-prompt]", text: "Which river flows through Paris?" }, { fill: "[data-open-answer]", text: "The Seine" }, { click: "[data-done]" },
+  // "New quiz" opens on its first question (Round 1), the question field focused.
+  { click: "[data-new-quiz]" }, { wait: OPEN_WAIT_MS },
+  { fill: "[data-prompt]", text: "Which river flows through Paris?" }, { fill: "[data-open-answer]", text: "The Seine" }, { click: "[data-done]" },
   { click: "[data-home-link]" }, { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS }, { click: ".quiz-card-open" },
 ];
 /**

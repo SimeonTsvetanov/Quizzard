@@ -46,13 +46,33 @@ async function open(page: Page): Promise<void> {
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
 }
 
-async function newQuiz(page: Page, name: string): Promise<void> {
-  // "New quiz" asks for the name first and creates nothing until it is confirmed (UX review S16).
+/** "New quiz" opens on the first question of its Round 1, the question field focused: the question is typed there. */
+async function newQuiz(page: Page, prompt: string): Promise<void> {
   await root(page).getByRole("button", { name: "New quiz" }).click();
-  await expect(root(page).getByLabel("Quiz name")).toBeFocused();
+  await expect(screen(page, "editor")).toBeVisible();
+  await expect(root(page).getByLabel("Question", { exact: true })).toBeFocused();
+  await root(page).getByLabel("Question", { exact: true }).fill(prompt);
+}
+
+/** How many of the tool's history entries lie under this one (routes.ts SUB_KEY). */
+const toolDepth = (page: Page): Promise<number> => page.evaluate(() => (history.state as { quizzardSub?: number } | null)?.quizzardSub ?? 0);
+
+/** The browser's Back until the library: one press per entry the tool added. */
+async function leaveToLibrary(page: Page): Promise<void> {
+  for (let left = await toolDepth(page); left > 0; left = await toolDepth(page)) {
+    await page.goBack();
+    await expect.poll(() => toolDepth(page)).toBe(left - 1);
+  }
+  await expect(screen(page, "library")).toBeVisible();
+}
+
+/** From the new quiz's first round (after "Done"): names the round and the quiz, and ends on the round again. */
+async function nameQuiz(page: Page, name: string, round: string): Promise<void> {
+  await root(page).getByLabel("Name of round 1").fill(round);
+  if (!isWide(page)) await root(page).locator("[data-up]:visible").first().click();
   await root(page).getByLabel("Quiz name").fill(name);
-  await page.keyboard.press("Enter");
-  await expect(root(page).getByRole("button", { name: "Add round" })).toBeFocused();
+  if (!isWide(page)) await roundCards(page).first().locator(".quiz-round-open").click();
+  await expect(root(page).getByRole("button", { name: "Add question" })).toBeVisible();
 }
 
 /** From a round (a screen of its own on a phone) back to the quiz with its rounds. */
@@ -86,11 +106,10 @@ const option = (page: Page, letter: string): Locator => root(page).getByLabel(`O
 /** A quiz "Pub night" with the round "History" open and one open question in it. */
 async function seed(page: Page): Promise<void> {
   await open(page);
-  await newQuiz(page, "Pub night");
-  await addRound(page, "History");
-  await addQuestion(page, "Which river flows through Paris?");
+  await newQuiz(page, "Which river flows through Paris?");
   await root(page).getByLabel("Answer", { exact: true }).fill("The Seine");
   await done(page);
+  await nameQuiz(page, "Pub night", "History");
 }
 
 test("opens from Home as an empty library: the wizard, one line and “New quiz”", async ({ page }) => {
@@ -101,6 +120,7 @@ test("opens from Home as an empty library: the wizard, one line and “New quiz�
   await expect(root(page).getByText("No quizzes yet")).toBeVisible();
   await expect(root(page).locator(".quiz-empty img")).toBeVisible();
   await expect(root(page).getByRole("button", { name: "New quiz" })).toBeVisible();
+  await expect(root(page).locator("[data-trust-line]")).toHaveText("Free · No account · Works offline · Your quizzes stay on your device");
   await expect(cards(page)).toHaveCount(0);
   expect(await stored(page)).toEqual([]);
   await noSidewaysScroll(page);
@@ -112,14 +132,13 @@ test.describe("on a 390 px phone", () => {
   test("AC1 (text): a quiz with 3 rounds and a question of every answer type, no sideways scroll on any screen, there after a reload", async ({ page }) => {
     test.setTimeout(LONG_FLOW_MS);
     await open(page);
-    await newQuiz(page, "Pub night");
+    await newQuiz(page, "Which river flows through Paris?");
     await noSidewaysScroll(page);
-    await addRound(page, "History");
-    await noSidewaysScroll(page);
-    await addQuestion(page, "Which river flows through Paris?");
     await root(page).getByLabel("Answer", { exact: true }).fill("The Seine");
     await noSidewaysScroll(page);
     await done(page);
+    await nameQuiz(page, "Pub night", "History");
+    await noSidewaysScroll(page);
     await addQuestion(page, "Which of these are planets?", "Multiple choice");
     await option(page, "A").fill("Mars");
     await option(page, "B").fill("Europa");
@@ -333,10 +352,19 @@ test("library: rename in place, duplicate, and an empty quiz is deleted without 
   await expect(cards(page)).toHaveCount(2);
   await expect(cards(page).first()).toContainText("Friday quiz (copy)");
   await expect(cards(page).first()).toContainText("1 round · 1 question");
+  // A new quiz left untouched is not kept: Back out of its first question and the library is as it was.
   await root(page).getByRole("button", { name: "New quiz" }).click();
-  await root(page).getByRole("button", { name: "Create quiz" }).click(); // no name typed: it gets the default one
+  await expect(root(page).getByLabel("Question", { exact: true })).toBeFocused();
+  await leaveToLibrary(page);
+  await expect(cards(page)).toHaveCount(2);
+  expect((await stored(page)).map((one) => one.quiz.name).sort()).toEqual(["Friday quiz", "Friday quiz (copy)"]);
+  // Emptied by hand (its question, then its round), it is kept under the default name, and deleted without a question.
+  await root(page).getByRole("button", { name: "New quiz" }).click();
+  await root(page).getByRole("button", { name: "Delete question" }).click();
+  await root(page).locator('.quiz-round-tools [data-round-action="delete"]').click();
+  await expect(roundCards(page)).toHaveCount(0);
   await expect(root(page).getByLabel("Quiz name")).toHaveValue("New quiz");
-  await page.goBack();
+  await root(page).getByRole("button", { name: "Your quizzes" }).click();
   await expect(cards(page)).toHaveCount(3);
   await root(page).getByRole("button", { name: "Delete New quiz" }).click(); // nothing in it: no question asked
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
@@ -347,10 +375,8 @@ test("the Back button walks the screens: editor → round → quiz → library �
   test.setTimeout(LONG_FLOW_MS);
   await page.goto("./");
   await page.locator('[data-card="quiz"]').click();
-  await newQuiz(page, "Pub night");
-  await addRound(page, "History");
-  await addQuestion(page, "Which river flows through Paris?");
-  await expect(screen(page, "editor")).toBeVisible();
+  // "New quiz" opens its first question: under it lie its round and (on a phone) the quiz, as if opened by hand.
+  await newQuiz(page, "Which river flows through Paris?");
   await expect(page).toHaveURL(/#\/quiz$/); // the address never changes inside the tool
   await page.goBack();
   await expect(screen(page, "round")).toBeVisible();
@@ -365,14 +391,14 @@ test("the Back button walks the screens: editor → round → quiz → library �
   }
   await page.goBack();
   await expect(screen(page, "library")).toBeVisible();
-  await expect(cards(page).first()).toContainText("Pub night");
+  await expect(cards(page).first()).toContainText("New quiz");
   await page.goBack();
   await expect(page.locator("[data-view=home]")).toBeVisible();
   await expect(page).not.toHaveURL(/#\/quiz/);
   // Forward again, deep into the tool, then the header's Back: one screen at a time, like the browser's (Moni 2026-11-25).
   await page.goForward();
   await expect(screen(page, "library")).toBeVisible();
-  await cards(page).first().getByRole("button", { name: /Pub night/ }).first().click();
+  await cards(page).first().getByRole("button", { name: /New quiz/ }).first().click();
   await roundCards(page).first().locator(".quiz-round-open").click();
   await questions(page).first().getByRole("button", { name: /^Question 1/ }).click();
   await expect(screen(page, "editor")).toBeVisible();
@@ -394,7 +420,7 @@ test("the Back button walks the screens: editor → round → quiz → library �
   await page.locator('[data-card="quiz"]').click();
   await expect(screen(page, "library")).toBeVisible(); // a fresh visit starts at the library
   // The "‹ Your quizzes" link is the same move as Back: afterwards one Back is Home.
-  await cards(page).first().getByRole("button", { name: /Pub night/ }).first().click();
+  await cards(page).first().getByRole("button", { name: /New quiz/ }).first().click();
   await roundCards(page).first().locator(".quiz-round-open").click();
   await toQuiz(page);
   await root(page).getByRole("button", { name: "Your quizzes" }).click();
@@ -426,13 +452,11 @@ test("Bulgarian: every screen speaks it, with the decimal comma", async ({ page 
   await page.goto("./#/quiz");
   await expect(root(page).getByRole("heading", { name: "Вашите куизове" })).toBeVisible();
   await expect(root(page).getByText("Още няма куизове")).toBeVisible();
+  await expect(root(page).getByText("Безплатно · Без акаунт · Работи без интернет · Куизовете остават на устройството Ви")).toBeVisible();
+  // "Нов куиз" opens the first question of "Рунд 1", the question field focused.
   await root(page).getByRole("button", { name: "Нов куиз" }).click();
-  await root(page).getByRole("button", { name: "Създай куиза" }).click();
-  await expect(root(page).getByLabel("Име на куиза")).toHaveValue("Нов куиз");
-  await root(page).getByRole("button", { name: "Добави рунд" }).click();
-  await page.locator("[data-pick-standard]").click(); // "Add round" asks for the kind first (SPEC §10)
-  await expect(root(page).getByLabel("Име на рунд 1")).toHaveValue("Рунд 1");
-  await root(page).getByRole("button", { name: "Добави въпрос" }).click();
+  await expect(root(page).getByLabel("Въпрос", { exact: true })).toBeFocused();
+  await expect(root(page).locator('[data-screen="editor"] [data-up]')).toContainText("Рунд 1");
   await root(page).getByLabel("Въпрос", { exact: true }).fill("Коя река минава през Париж?");
   await root(page).getByRole("group", { name: "Вид на въпроса" }).locator("label", { hasText: "Снимка" }).click();
   await expect(root(page).getByRole("button", { name: /^Избери снимка/ })).toContainText("JPEG, PNG, WebP или GIF · до 15 MB");
@@ -447,9 +471,11 @@ test("Bulgarian: every screen speaks it, with the decimal comma", async ({ page 
   await root(page).getByRole("button", { name: "Готово" }).click();
   await expect(questions(page).first()).toContainText("Коя река минава през Париж?");
   await expect(page.getByRole("banner").getByRole("status")).toContainText("Запазено");
+  await expect(root(page).getByLabel("Име на рунд 1")).toHaveValue("Рунд 1");
   await noSidewaysScroll(page);
   await page.goBack();
   if (!isWide(page)) await page.goBack();
+  await expect(cards(page).first()).toContainText("Нов куиз");
   await expect(cards(page).first()).toContainText("1 рунд · 1 въпрос · 1 мин");
 });
 
@@ -497,16 +523,32 @@ for (const colorScheme of ["light", "dark"] as const) {
       ).toEqual([]);
     };
     await open(page);
-    await check("library, empty");
-    await newQuiz(page, "Pub night");
-    await check("quiz, empty");
-    await addRound(page, "History");
-    await check("round, empty");
-    await addQuestion(page, "Which of these are planets?", "Multiple choice");
+    await expect(root(page).locator("[data-trust-line]")).toBeVisible();
+    await check("library, empty, with its trust line");
+    // A new quiz: its first question, then (Back) its round and the quiz with the line in place of Play.
+    await root(page).getByRole("button", { name: "New quiz" }).click();
+    await expect(root(page).getByLabel("Question", { exact: true })).toBeFocused();
+    await check("editor of a new quiz");
+    await page.goBack();
+    await expect(screen(page, "round")).toBeVisible();
+    await check("round of a new quiz");
+    if (!isWide(page)) await page.goBack();
+    await expect(root(page).locator("[data-play-hint]")).toBeVisible();
+    await check("quiz with nothing to play yet");
+    await root(page).locator("[data-play-hint]").click(); // the line leads to the question that is not finished
+    await expect(root(page).getByLabel("Question", { exact: true })).toBeFocused();
+    await page.goBack();
+    if (!isWide(page)) await roundCards(page).first().locator(".quiz-round-open").click();
+    await questions(page).first().getByRole("button", { name: /^Question 1/ }).click();
+    await root(page).getByLabel("Question", { exact: true }).fill("Which of these are planets?");
+    await form(page).getByText("Multiple choice", { exact: true }).click();
     await option(page, "A").fill("Mars");
     await root(page).getByLabel("Option A is correct").check({ force: true });
     await root(page).locator('[data-timing="time"]').getByLabel("Seconds", { exact: true }).fill("45");
     if (!isWide(page)) await root(page).getByRole("button", { name: "Preview", exact: true }).click();
+    // From its top: wherever the last fill left the page, a control half under the sticky bar counts as "obscured"
+    // (axe target-size) — a matter of where the scroll stopped, not of the editor (it moved by a few px with this flow).
+    await page.evaluate(() => { window.scrollTo({ top: 0 }); });
     await check("editor");
     await done(page);
     await root(page).locator("[data-round-settings] summary").click();
