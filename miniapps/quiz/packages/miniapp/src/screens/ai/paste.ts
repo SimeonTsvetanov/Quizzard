@@ -8,6 +8,7 @@ import { labelButton } from "../../dom/controls.ts";
 import { h } from "../../dom/h.ts";
 import { forgetSharedPart, keepSharedPart } from "../../storage/shared.ts";
 import { canReadQuietly, readClipboard } from "./clipboard.ts";
+import type { StatusLine } from "./status.ts";
 
 /** The parts of the window the paste step and the job share. */
 export interface PasteParts {
@@ -178,10 +179,10 @@ export interface PasteStep {
 /**
  * Builds the last step: the field, "Paste" and the job's button.
  * @param app - the mounted creator
- * @param step - the window's parts, the step's number, the job's button words, its run and the window's status line
+ * @param step - the window's parts, the step's number, the job's button words, its run and the status line under its buttons
  * @param signal - aborted when the window closes: nothing is read after that
  */
-export function pasteStep(app: App, step: { readonly parts: PasteParts; readonly number: number; readonly make: string; readonly run: () => Promise<void>; readonly say: (text: string, isError?: boolean) => void }, signal: AbortSignal): PasteStep {
+export function pasteStep(app: App, step: { readonly parts: PasteParts; readonly number: number; readonly make: string; readonly run: () => Promise<void>; readonly note: StatusLine }, signal: AbortSignal): PasteStep {
   const { t } = app;
   const { parts } = step;
   const paste = labelButton("file", t("ai.paste"), { class: "button", "data-ai-paste": "" });
@@ -193,13 +194,13 @@ export function pasteStep(app: App, step: { readonly parts: PasteParts; readonly
       if (parts.go.isConnected && (document.activeElement === document.body || document.activeElement === null)) parts.go.focus();
     });
   };
-  const context: Context = { app, parts, paste, make: step.make, say: step.say, start, intake: { placed: "", isCut: false, count: 0, last: "", isWaiting: false } };
+  const context: Context = { app, parts, paste, make: step.make, say: step.note.say, start, intake: { placed: "", isCut: false, count: 0, last: "", isWaiting: false } };
   // One press reads the clipboard (the browser may ask once, or show its own Paste bubble); refused, the person pastes into the field.
   paste.addEventListener("click", () => {
     void readClipboard().then((text) => {
       if (text !== null) accept(context, text, "button");
       else {
-        step.say(t("ai.pasteRefused"), true);
+        step.note.say(t("ai.pasteRefused"), true);
         parts.field.focus();
       }
     });
@@ -213,6 +214,6 @@ export function pasteStep(app: App, step: { readonly parts: PasteParts; readonly
   });
   parts.go.addEventListener("click", start);
   watchReturn(context, signal);
-  const element = h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepPaste", { n: step.number })), h("p", { class: "quiz-ai-text" }, t("ai.step2Text")), parts.field, h("div", { class: "quiz-ai-actions" }, paste, parts.go));
+  const element = h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepPaste", { n: step.number })), h("p", { class: "quiz-ai-text" }, t("ai.step2Text")), parts.field, step.note.under(h("div", { class: "quiz-ai-actions" }, paste, parts.go)));
   return { element, takeShared: (text) => { accept(context, text, "shared"); }, wait: () => { context.intake.isWaiting = true; } };
 }

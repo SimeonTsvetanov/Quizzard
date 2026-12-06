@@ -4,6 +4,18 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-06
+### Changed
+- **ChatGPT gets the instructions typed in.** In the AI windows, **Copy and open ChatGPT** opens ChatGPT with the instructions already in its message box: send them there. They are still copied too, in case the box stays empty. Gemini and Claude open as before, with the instructions copied.
+- **One press to paste the answer.** Copy the assistant's answer — with the Copy button under the answer or on its block of code — and press **Paste**: Quizzard reads it and does the job at once, without a second button. Pasting into the field yourself does the same.
+- **The answer can come in by itself.** In Chrome and Edge, once you have allowed Quizzard to see what you copy, the answer goes in when you come back from the assistant, while the window waits for one. Quizzard never asks for this without a press and never replaces text you typed into the field.
+- **Answers cut off in the middle can be finished.** Quizzard keeps the part it has and says what to do: write "continue" to the assistant („продължи“ in Bulgarian), copy the next part and press **Paste the next part** — the parts are joined. A cut answer shared from the assistant's app waits for its next share the same way.
+- **Messier answers are accepted.** Answers with citation marks, comments, stray quotes, Markdown escapes or invisible characters, and a copied page source, are read without asking the assistant again.
+- **Shorter instructions.** They are about a quarter shorter, so they fit assistants with a small message box, such as Copilot. For **Another** assistant, instructions over about 10,000 characters are reported, with how to shorten them.
+
+### Fixed
+- **On a phone, the AI window's messages no longer cover its buttons.** A message shows under the buttons it is about — **Paste**, **Make the quiz**, **Paste the next part**, **Copy for the assistant** — instead of over them at the bottom of the window, and an error is marked with a red warning sign.
+
 ## [0.48.1] - 2026-12-05
 ### Changed
 - **The Quiz creator is now called Quizzes** (in Bulgarian „Куизове“), with "Create and play quizzes" („Създавай и играй куизове“) under the name on the home screen, so it is clearer what it does. The new name is also in the tool's header, **Help**, **Settings → Your data**, the installed app's shortcuts and the user guides. Your quizzes, their address (`#/quiz`) and everything you saved stay as they were.

@@ -9,6 +9,7 @@ import type { Asked } from "../../storage/ai-prefs.ts";
 import { offerUndo } from "../common.ts";
 import { wishForm } from "./form.ts";
 import { askedFrom, draftOptions, keepFiles, newTiebreakShortfall, nothingChosen, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, withFetched, withNewTiebreak, withRules, withTiebreakBack } from "./take.ts";
+import type { StatusLine } from "./status.ts";
 import type { AiJob, AiWindow } from "./window.ts";
 
 /** What the person said to the problems so far: an answer short of pictures or of tiebreak questions is taken "as it is" (each its own). */
@@ -75,16 +76,16 @@ async function takeRounds(app: App, window: AiWindow, quizId: string, asked: Ask
  * questions it lacks, with Undo.
  * @param app - the mounted creator
  * @param quiz - the open quiz
- * @param say - the window's status line
+ * @param note - the status line of the job's form
  * @param previous - what instructions given earlier asked, for an answer shared back to this job
  */
-export function addRoundsJob(app: App, quiz: Quiz, say: AiWindow["say"], previous?: Asked): AiJob {
+export function addRoundsJob(app: App, quiz: Quiz, note: StatusLine, previous?: Asked): AiJob {
   const { t } = app;
   const language = quiz.language === "bg" ? "bg" : "en";
   const current = (): Quiz => app.current?.quiz ?? quiz;
   // Room counts the played rounds: the tiebreak is never one of the 20.
   const room = (): number => MAX_ROUNDS - playedRounds(current(), app.env.registries.rounds).length;
-  const form = wishForm(app, "rounds", language, { rounds: room(), questions: MAX_QUESTIONS_PER_ROUND }, say);
+  const form = wishForm(app, "rounds", language, { rounds: room(), questions: MAX_QUESTIONS_PER_ROUND }, note);
   let asked: Asked | undefined = previous;
   const asIs: AsIs = { pictures: false, tiebreak: false };
   return {

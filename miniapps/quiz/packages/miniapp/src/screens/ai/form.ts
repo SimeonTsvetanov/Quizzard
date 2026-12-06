@@ -7,6 +7,7 @@ import type { App } from "../../app/state.ts";
 import { h } from "../../dom/h.ts";
 import { icon } from "../../dom/icons.ts";
 import { ANSWERS, AUDIENCES, DIFFICULTIES, type KeptWishes, NEW_QUESTIONS, PER_ROUND, POINTS, SECONDS, SPECIALS, readCount, readWishes, writeCount, writeWishes } from "../../storage/ai-prefs.ts";
+import type { StatusLine } from "./status.ts";
 
 /** Which parts the form has: a new quiz, rounds for a quiz, questions for a round, tiebreak questions (no kinds of answer, no pictures). */
 export type FormTarget = "quiz" | "rounds" | "questions" | "tiebreak";
@@ -69,16 +70,16 @@ function specialTicks(app: App, chosen: readonly SpecialChoice[]): { readonly el
 }
 
 /** The kinds of answer, named as the editor names them: at least one stays ticked, and the form says why when the last is unticked. */
-function answerTicks(app: App, chosen: readonly AnswerChoice[], say: (text: string) => void): { readonly element: HTMLElement; readonly value: () => AnswerChoice[] } {
+function answerTicks(app: App, chosen: readonly AnswerChoice[], note: StatusLine): { readonly element: HTMLElement; readonly value: () => AnswerChoice[] } {
   const ticks = ANSWERS.map((answer) => ({ answer, ...tick(app, app.t(`answer.${answer}`), chosen.includes(answer), `data-ai-answer-${answer}`) }));
   for (const one of ticks) {
     one.box.addEventListener("change", () => {
       if (ticks.some((other) => other.box.checked)) return;
       one.box.checked = true;
-      say(app.t("ai.keepOneAnswer"));
+      note.say(app.t("ai.keepOneAnswer"));
     });
   }
-  return { element: h("div", { class: "quiz-ai-ticks-row" }, group(app.t("ai.answers"), ...ticks.map((one) => one.row))), value: () => ticks.filter((one) => one.box.checked).map((one) => one.answer) };
+  return { element: h("div", { class: "quiz-ai-ticks-row" }, note.under(group(app.t("ai.answers"), ...ticks.map((one) => one.row)))), value: () => ticks.filter((one) => one.box.checked).map((one) => one.answer) };
 }
 
 /** The lists every form has: what about, for whom, how hard. */
@@ -155,9 +156,9 @@ function keep(app: App, target: FormTarget, now: QuizWishes, room: FormRoom): vo
  * @param target - a new quiz, rounds for a quiz, questions for a round or tiebreak questions
  * @param language - the language of the quiz the rounds or questions are for (a new quiz asks for it)
  * @param room - how many rounds and questions still fit
- * @param say - says something in the window's status line
+ * @param note - the form's status line, put under the kinds of answer
  */
-export function wishForm(app: App, target: FormTarget, language: "en" | "bg", room: FormRoom, say: (text: string) => void): WishForm {
+export function wishForm(app: App, target: FormTarget, language: "en" | "bg", room: FormRoom, note: StatusLine): WishForm {
   const { t } = app;
   const start = readWishes(app.context.storage.prefs);
   const about = aboutFields(app, start);
@@ -165,7 +166,7 @@ export function wishForm(app: App, target: FormTarget, language: "en" | "bg", ro
   const size = sizeFields(app, target, start, room);
   // Tiebreak questions have one kind of answer (a number) and no pictures.
   const isTiebreak = target === "tiebreak";
-  const answers = isTiebreak ? undefined : answerTicks(app, start.answers, say);
+  const answers = isTiebreak ? undefined : answerTicks(app, start.answers, note);
   const specials = target === "questions" || isTiebreak ? undefined : specialTicks(app, start.specials);
   const pictures = isTiebreak ? undefined : tick(app, t("ai.pictures"), start.pictures, "data-ai-pictures", { text: t("ai.picturesInfo"), name: t("ai.picturesAbout") });
   const extra = h("textarea", { class: "quiz-input quiz-ai-extra", rows: "2", maxlength: "300", placeholder: t("ai.extraPlaceholder"), "data-ai-extra": "" });

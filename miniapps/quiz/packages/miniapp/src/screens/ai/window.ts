@@ -1,8 +1,8 @@
 // An AI window: the sheet every job opens in — make a quiz, add rounds, add questions, check the answers
 // (screens/ai/jobs.ts). Up to three steps as soft tiles: what the person wants (a form), giving the
 // prompt to their assistant (send.ts), and its answer coming back (paste.ts); then either the job is done, or the list of
-// what must be fixed (in the app's language, ready to copy back), or the job's own result. One status
-// line stays in view at the window's lower edge. Closing the window stops a job that is still running.
+// what must be fixed (in the app's language, ready to copy back), or the job's own result. Each group of buttons has its
+// status line under it (status.ts). Closing the window stops a job that is still running.
 import "../../styles/sheet.css";
 import "../../styles/ai.css";
 import { type DraftIssue, type IssueLang, type IssueTarget, issueText, issuesForAssistant } from "@simeonts/quizzard-quiz-core/draft";
@@ -16,14 +16,15 @@ import { copyText } from "./clipboard.ts";
 import type { WishForm } from "./form.ts";
 import { type PasteParts, pasteStep } from "./paste.ts";
 import { sendStep } from "./send.ts";
+import { type Say, type StatusLine, statusLines } from "./status.ts";
 
 /** An open AI window, as a job sees it. */
 export interface AiWindow {
   readonly field: HTMLTextAreaElement;
   /** Aborted when the window closes: a job stops before it changes anything. */
   readonly signal: AbortSignal;
-  /** Says something in the status line; `""` empties it. */
-  say(text: string, isError?: boolean): void;
+  /** Says something in the status line under the answer's buttons; `""` empties it. */
+  readonly say: Say;
   /**
    * Shows what must be fixed, ready to be copied back to the assistant; the next Paste replaces the old answer.
    * With `asIs`, a second button takes the answer as it is: it is called, then the job runs again.
@@ -54,38 +55,23 @@ export interface AiJob {
   take(text: string, window: AiWindow): Promise<void>;
 }
 
-/** The status line: emptied first, so the same words said twice are read out twice; a newer word cancels an older one. */
-function statusLine(): { readonly element: HTMLElement; readonly say: AiWindow["say"] } {
-  const element = h("p", { class: "quiz-ai-status", role: "status", "data-ai-status": "" });
-  let pending: ReturnType<typeof setTimeout> | undefined;
-  return {
-    element,
-    say(text, isError = false) {
-      clearTimeout(pending);
-      element.textContent = "";
-      element.toggleAttribute("data-error", isError);
-      if (text !== "") pending = setTimeout(() => { element.textContent = text; }, 40);
-    },
-  };
-}
-
 /** The list of what must be fixed, in the app's language, and the button that copies it for the assistant. */
-function problemsView(app: App, issues: readonly DraftIssue[], target: IssueTarget, say: AiWindow["say"], asIs?: () => void): HTMLElement[] {
+function problemsView(app: App, issues: readonly DraftIssue[], target: IssueTarget, note: StatusLine, asIs?: () => void): HTMLElement[] {
   const { t } = app;
   const lang: IssueLang = app.lang === "bg" ? "bg" : "en";
   const errors = issues.filter((issue) => issue.level === "error");
   const copy = labelButton("copy", t("ai.copyProblems"), { class: "button button--primary", "data-ai-copy-problems": "" });
   copy.addEventListener("click", () => {
-    void copyText(issuesForAssistant(issues, lang, target)).then((isCopied) => { say(t(isCopied ? "ai.problemsCopied" : "ai.copyFailed"), !isCopied); });
+    void copyText(issuesForAssistant(issues, lang, target)).then((isCopied) => { note.say(t(isCopied ? "ai.problemsCopied" : "ai.problemsCopyFailed"), !isCopied); });
   });
   const list = h("ul", { class: "quiz-ai-problems" }, ...errors.map((issue) => h("li", {}, issueText(issue, lang))));
-  if (!asIs) return [h("h3", { tabindex: "-1" }, t("ai.problems", { count: errors.length })), h("p", { class: "quiz-ai-text" }, t("ai.problemsText")), list, copy];
+  if (!asIs) return [h("h3", { tabindex: "-1" }, t("ai.problems", { count: errors.length })), h("p", { class: "quiz-ai-text" }, t("ai.problemsText")), list, note.under(copy)];
   // Only a wish not met (too few pictures or tiebreak questions) can be taken as it is: the answer itself is whole.
   const anyway = labelButton(null, t("ai.asIs"), { class: "button", "data-ai-as-is": "" });
   anyway.addEventListener("click", asIs);
   // Tiebreak questions taken short are topped up with empty ones, which "Write tiebreak questions with AI" fills later.
   const isTiebreak = errors.every((issue) => issue.code === "tiebreak-missing" || issue.code === "tiebreak-few");
-  return [h("h3", { tabindex: "-1" }, t("ai.problems", { count: errors.length })), h("p", { class: "quiz-ai-text" }, t(isTiebreak ? "ai.problemsTextTiebreak" : "ai.problemsTextAsIs")), list, h("div", { class: "quiz-ai-actions" }, copy, anyway)];
+  return [h("h3", { tabindex: "-1" }, t("ai.problems", { count: errors.length })), h("p", { class: "quiz-ai-text" }, t(isTiebreak ? "ai.problemsTextTiebreak" : "ai.problemsTextAsIs")), list, note.under(h("div", { class: "quiz-ai-actions" }, copy, anyway))];
 }
 
 /** The window's frame: the dialog, its title and its close button. */
@@ -111,7 +97,7 @@ function closing(dialog: HTMLDialogElement, closeButton: HTMLButtonElement, open
 }
 
 /** The window as its job sees it, and the section that shows the outcome (what to fix, or the job's own result). */
-function jobView(app: App, job: AiJob, on: { readonly parts: PasteParts; readonly dialog: HTMLDialogElement; readonly signal: AbortSignal; readonly say: AiWindow["say"] }): { readonly view: AiWindow; readonly outcome: HTMLElement } {
+function jobView(app: App, job: AiJob, on: { readonly parts: PasteParts; readonly dialog: HTMLDialogElement; readonly signal: AbortSignal; readonly say: Say; readonly note: StatusLine }): { readonly view: AiWindow; readonly outcome: HTMLElement } {
   const { parts, dialog, say } = on;
   const outcome = h("section", { class: "quiz-ai-step quiz-ai-fix", hidden: "", "data-ai-problems": "" });
   const show = (children: HTMLElement[]): void => {
@@ -127,7 +113,8 @@ function jobView(app: App, job: AiJob, on: { readonly parts: PasteParts; readonl
     say,
     showProblems: (issues, asIs) => {
       parts.isRefused = true;
-      show(problemsView(app, issues, job.target, say, asIs && (() => {
+      on.note.say("");
+      show(problemsView(app, issues, job.target, on.note, asIs && (() => {
         asIs();
         parts.isRefused = false;
         parts.go.click();
@@ -149,14 +136,14 @@ function jobView(app: App, job: AiJob, on: { readonly parts: PasteParts; readonl
 /**
  * Opens an AI window for a job.
  * @param app - the mounted creator
- * @param build - makes the job; it gets the status line, so its form can speak
+ * @param build - makes the job; it gets a status line for its form, so the form can speak
  * @param start - text shared from another app, already in the field
  */
-export function openAiWindow(app: App, build: (say: AiWindow["say"]) => AiJob, start?: string): void {
+export function openAiWindow(app: App, build: (note: StatusLine) => AiJob, start?: string): void {
   const { t } = app;
   const opener = document.activeElement;
-  const status = statusLine();
-  const job = build(status.say);
+  const lines = statusLines();
+  const job = build(lines.line());
   const { dialog, heading, closeButton } = frame(app, job.title);
   const parts: PasteParts = {
     field: h("textarea", { class: "quiz-input quiz-ai-field", rows: "6", spellcheck: "false", autocomplete: "off", "aria-label": t("ai.field"), placeholder: t("ai.placeholder"), "data-ai-field": "" }),
@@ -164,25 +151,26 @@ export function openAiWindow(app: App, build: (say: AiWindow["say"]) => AiJob, s
     isRefused: false,
   };
   const stop = new AbortController();
-  const { view: window, outcome } = jobView(app, job, { parts, dialog, signal: stop.signal, say: status.say });
+  const answerLine = lines.line();
+  const { view: window, outcome } = jobView(app, job, { parts, dialog, signal: stop.signal, say: answerLine.say, note: lines.line() });
   const run = async (): Promise<void> => {
     outcome.hidden = true;
     // Whatever goes wrong while the answer is read, the window says so and stays as it is.
-    await job.take(parts.field.value, window).catch(() => { if (!stop.signal.aborted) status.say(t("ai.failed"), true); });
+    await job.take(parts.field.value, window).catch(() => { if (!stop.signal.aborted) answerLine.say(t("ai.failed"), true); });
   };
   const sendNumber = job.form ? 2 : 1;
-  const answer = pasteStep(app, { parts, number: sendNumber + 1, make: job.make, run, say: status.say }, stop.signal);
+  const answer = pasteStep(app, { parts, number: sendNumber + 1, make: job.make, run, note: answerLine }, stop.signal);
   const onSent = (): void => {
     writeLastJob(app.context.storage.prefs, job.last());
     answer.wait();
   };
   const steps = [
     ...(job.form ? [h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepWish")), job.form.element)] : []),
-    sendStep(app, { number: sendNumber, canShorten: job.form !== undefined, prompt: () => job.prompt(), say: status.say, onSent, ...(job.refusal ? { refusal: () => job.refusal?.() ?? null } : {}) }),
+    sendStep(app, { number: sendNumber, canShorten: job.form !== undefined, prompt: () => job.prompt(), note: lines.line(), onSent, ...(job.refusal ? { refusal: () => job.refusal?.() ?? null } : {}) }),
     answer.element,
   ];
   const intro = h("p", { class: "quiz-ai-text" }, job.intro, " ", h("span", { class: "quiz-ai-private" }, t("ai.private")));
-  dialog.append(h("div", { class: "quiz-ai-body" }, intro, ...steps, outcome, status.element));
+  dialog.append(h("div", { class: "quiz-ai-body" }, intro, ...steps, outcome));
   // A window closed on purpose (or done) lets go of the parts of an answer shared in pieces.
   closing(dialog, closeButton, opener, () => {
     stop.abort();

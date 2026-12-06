@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { dialog, fence, field, make, status } from "./support/ai.ts";
-import { root, screen, stored } from "./support/quiz-ux.ts";
+import { axe, root, screen, stored } from "./support/quiz-ux.ts";
 
 // The hand-off to the person's assistant and back as near to zero effort as browsers allow: ChatGPT opens with the
 // prompt typed in (`?q=`), one press of Paste — or the person's own paste — takes a whole answer at once, an answer
@@ -50,6 +50,17 @@ async function countReads(context: BrowserContext): Promise<void> {
     };
   });
 }
+/** The message in the window is whole in view and overlaps none of its buttons. */
+async function expectClearOfButtons(page: Page): Promise<void> {
+  const message = status(page);
+  await expect(message).toBeInViewport({ ratio: 1 });
+  const box = await message.boundingBox();
+  const buttons = await dialog(page).getByRole("button").evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).filter((one) => one.width > 0).map(({ x, y, width, height }) => ({ x, y, width, height })));
+  expect(box).not.toBeNull();
+  if (!box) return;
+  const overlaps = buttons.filter((one) => one.x < box.x + box.width && box.x < one.x + one.width && one.y < box.y + box.height && box.y < one.y + one.height);
+  expect(overlaps).toEqual([]);
+}
 const reads = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { clipboardReads: number }).clipboardReads);
 
 test.describe("AI hand-off", () => {
@@ -78,7 +89,7 @@ test.describe("AI hand-off", () => {
       await openNew(page);
       await sendToAnother(page);
       await dialog(page).locator("[data-ai-paste]").click();
-      await expect(status(page)).toHaveText("That is the instructions, not the answer. Press Copy on the assistant's answer, then “Paste”.");
+      await expect(status(page)).toHaveText("That is the instructions, not the answer. Copy the assistant's answer, then press “Paste”.");
       await expect(field(page)).toHaveValue("");
       expect(await stored(page)).toHaveLength(0);
     });
@@ -169,6 +180,27 @@ test.describe("AI hand-off", () => {
       await share(CUT[1]);
       await expect(screen(page, "quiz")).toBeVisible();
       expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Cut quiz"]);
+    });
+
+    // 0.49.0: the one status line held to the window's lower edge lay over "Make the quiz" and "Paste the next part" at 390 px.
+    test("on a phone no message lies over a button: it shows under the buttons it speaks for, in view; an error is an alert", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openNew(page);
+      await sendToAnother(page);
+      await expectClearOfButtons(page);
+      await page.evaluate((text) => navigator.clipboard.writeText(text), CUT[0]);
+      await dialog(page).locator("[data-ai-paste]").click();
+      await expect(status(page)).toHaveText(/^The answer stops in the middle\./);
+      await expectClearOfButtons(page);
+      await field(page).fill("");
+      await page.evaluate(() => navigator.clipboard.writeText("Sure! Here are some questions about rivers."));
+      await dialog(page).locator("[data-ai-paste]").click();
+      await expect(status(page)).toHaveText(/^No answer for Quizzard was found in this text\. Copy the assistant's answer, then press “Paste”\.$/);
+      await expect(status(page)).toHaveAttribute("role", "alert");
+      await expectClearOfButtons(page);
+      await axe(page, "an error under the answer's buttons (light)");
+      await page.emulateMedia({ colorScheme: "dark" });
+      await axe(page, "an error under the answer's buttons (dark)");
     });
   });
 

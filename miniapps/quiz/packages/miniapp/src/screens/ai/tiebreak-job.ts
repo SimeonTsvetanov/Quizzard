@@ -10,6 +10,7 @@ import { offerUndo } from "../common.ts";
 import { openRound } from "../round-moves.ts";
 import { wishForm } from "./form.ts";
 import { askedFrom, newTiebreakShortfall, pasted, stillOpen, tiebreakName, withNewTiebreak, withTiebreakBack } from "./take.ts";
+import type { StatusLine } from "./status.ts";
 import type { AiJob, AiWindow } from "./window.ts";
 
 /** Most questions one prompt asks for. */
@@ -56,16 +57,16 @@ async function takeTiebreak(app: App, window: AiWindow, quizId: string, asked: A
  * "Write tiebreak questions with AI".
  * @param app - the mounted creator
  * @param quiz - the open quiz
- * @param say - the window's status line
+ * @param note - the status line of the job's form
  * @param previous - what instructions given earlier asked, for an answer shared back to this job
  */
-export function tiebreakJob(app: App, quiz: Quiz, say: AiWindow["say"], previous?: Asked): AiJob {
+export function tiebreakJob(app: App, quiz: Quiz, note: StatusLine, previous?: Asked): AiJob {
   const { t } = app;
   const language = quiz.language === "bg" ? "bg" : "en";
   const current = (): Quiz => app.current?.quiz ?? quiz;
   const missing = missingTiebreak(quiz, app.env.registries);
   const most = Math.min(MOST, room(app, quiz));
-  const form = wishForm(app, "tiebreak", language, { rounds: 0, questions: most, start: missing > 0 ? missing : MORE }, say);
+  const form = wishForm(app, "tiebreak", language, { rounds: 0, questions: most, start: missing > 0 ? missing : MORE }, note);
   let asked: Asked | undefined = previous;
   const asIs = { isTaken: false };
   return {

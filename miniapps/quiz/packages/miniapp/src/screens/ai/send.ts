@@ -9,6 +9,7 @@ import { numberText } from "../../format.ts";
 import type { TextKey } from "../../i18n/translate.ts";
 import { ASSISTANTS, type Assistant, readAssistant, writeAssistant } from "../../storage/ai-prefs.ts";
 import { copyText } from "./clipboard.ts";
+import type { StatusLine } from "./status.ts";
 
 /** The assistants' own pages; "other" only copies. */
 const PAGES: Readonly<Record<Assistant, string | null>> = {
@@ -35,8 +36,8 @@ export interface SendStep {
   readonly canShorten: boolean;
   /** The prompt as it is now (the form may have changed). */
   prompt(): string;
-  /** Says something in the window's status line. */
-  say(text: string, isError?: boolean): void;
+  /** The step's status line, put under its buttons. */
+  readonly note: StatusLine;
   /** Says nothing can be sent yet (the form asks for nothing): the words to say, or `null` when all is well. */
   refusal?(): string | null;
   /** The prompt was copied or shared. */
@@ -87,7 +88,7 @@ function give(app: App, step: SendStep, assistant: Assistant, details: HTMLDetai
   const { t } = app;
   const refusal = step.refusal?.() ?? null;
   if (refusal !== null) {
-    step.say(refusal, true);
+    step.note.say(refusal, true);
     return;
   }
   const prompt = step.prompt();
@@ -100,11 +101,11 @@ function give(app: App, step: SendStep, assistant: Assistant, details: HTMLDetai
     if (!isCopied && !isFilled) details.open = true;
     // "Another" assistant may be one with a small box: a long prompt is said to be long, with the way round it.
     if (isCopied && url === null && prompt.length > SMALL_BOX) {
-      step.say(t(step.canShorten ? "ai.copiedLong" : "ai.copiedLongCheck", { count: numberText(prompt.length, app.lang), max: numberText(SMALL_BOX, app.lang) }));
+      step.note.say(t(step.canShorten ? "ai.copiedLong" : "ai.copiedLongCheck", { count: numberText(prompt.length, app.lang), max: numberText(SMALL_BOX, app.lang) }));
       return;
     }
     const words = sentWords(isCopied, isFilled, url !== null);
-    step.say(t(words.key, { name }), words.isError);
+    step.note.say(t(words.key, { name }), words.isError);
   });
 }
 
@@ -114,7 +115,7 @@ function shareButton(app: App, step: SendStep): HTMLButtonElement {
   share.addEventListener("click", () => {
     const refusal = step.refusal?.() ?? null;
     if (refusal !== null) {
-      step.say(refusal, true);
+      step.note.say(refusal, true);
       return;
     }
     step.onSent();
@@ -140,5 +141,5 @@ export function sendStep(app: App, step: SendStep): HTMLElement {
   const details = shownPrompt(app, step);
   go.addEventListener("click", () => { give(app, step, chosen, details); });
   const tools = typeof navigator.share === "function" ? [h("div", { class: "quiz-ai-actions" }, shareButton(app, step))] : [];
-  return h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepSend", { n: step.number })), picker(app, chosen, (next) => { chosen = next; label(); }), go, ...tools, details);
+  return h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepSend", { n: step.number })), picker(app, chosen, (next) => { chosen = next; label(); }), step.note.under(go, ...tools), details);
 }

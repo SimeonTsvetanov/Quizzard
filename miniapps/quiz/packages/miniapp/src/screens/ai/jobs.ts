@@ -10,6 +10,7 @@ import { offerUndo } from "../common.ts";
 import { wishForm } from "./form.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import { askedFrom, draftOptions, freeName, keepFiles, nothingChosen, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, tiebreakShortfall, withFetched, withRules, withTiebreakName, withTiebreakTopUp } from "./take.ts";
+import type { StatusLine } from "./status.ts";
 import type { AiJob, AiWindow } from "./window.ts";
 
 /** Most questions in a round (core model limit). */
@@ -47,12 +48,12 @@ async function quizRounds(app: App, quiz: Quiz, language: string, isTopUp: boole
 /**
  * "Make a quiz with AI".
  * @param app - the mounted creator
- * @param say - the window's status line
+ * @param note - the status line of the job's form
  * @param previous - what instructions given earlier asked, for an answer shared back to this job
  */
-export function newQuizJob(app: App, say: AiWindow["say"], previous?: Asked): AiJob {
+export function newQuizJob(app: App, note: StatusLine, previous?: Asked): AiJob {
   const { t } = app;
-  const form = wishForm(app, "quiz", app.lang === "bg" ? "bg" : "en", { rounds: 10, questions: MAX_QUESTIONS }, say);
+  const form = wishForm(app, "quiz", app.lang === "bg" ? "bg" : "en", { rounds: 10, questions: MAX_QUESTIONS }, note);
   // The choices the instructions went out with, once they did: their language wins over the answer's, and their
   // pictures and tiebreak questions are counted. "As it is" takes an answer short of either all the same (each
   // its own: the pictures are asked about first, then the tiebreak).
@@ -110,14 +111,14 @@ export function newQuizJob(app: App, say: AiWindow["say"], previous?: Asked): Ai
  * @param app - the mounted creator
  * @param quiz - the open quiz
  * @param round - the round they are for
- * @param say - the window's status line
+ * @param note - the status line of the job's form
  * @param previous - what instructions given earlier asked, for an answer shared back to this job
  */
-export function addQuestionsJob(app: App, quiz: Quiz, round: Round, say: AiWindow["say"], previous?: Asked): AiJob {
+export function addQuestionsJob(app: App, quiz: Quiz, round: Round, note: StatusLine, previous?: Asked): AiJob {
   const { t } = app;
   const language = quiz.language === "bg" ? "bg" : "en";
   const current = (): Round => app.current?.quiz.rounds.find((one) => one.id === round.id) ?? round;
-  const form = wishForm(app, "questions", language, { rounds: 0, questions: MAX_QUESTIONS - round.questions.length }, say);
+  const form = wishForm(app, "questions", language, { rounds: 0, questions: MAX_QUESTIONS - round.questions.length }, note);
   let asked: Asked | undefined = previous;
   let isAsIs = false;
   return {

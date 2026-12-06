@@ -7,8 +7,8 @@ import type { Locator, Page } from "@playwright/test";
 export const dialog = (page: Page): Locator => page.locator("[data-ai-dialog]");
 /** Its field for the assistant's answer. */
 export const field = (page: Page): Locator => dialog(page).locator("[data-ai-field]");
-/** Its status line. */
-export const status = (page: Page): Locator => dialog(page).locator("[data-ai-status]");
+/** Its status line that speaks now: each group of buttons has its own, and one at a time holds words. */
+export const status = (page: Page): Locator => dialog(page).locator("[data-ai-status]:not(:empty)");
 /** Its last button ("Make the quiz", "Add the rounds", "Add the questions"). */
 export const make = (page: Page): Locator => dialog(page).locator("[data-ai-make]");
 /** An assistant's answer: a sentence, the JSON in a fence, a sentence. */

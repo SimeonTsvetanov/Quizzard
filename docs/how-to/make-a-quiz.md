@@ -34,7 +34,7 @@ Your own assistant — ChatGPT, Gemini, Claude or another — can write the ques
    </picture>
 
 3. Under **Give it to your assistant**, select your assistant, then **Copy and open ChatGPT** (or Gemini, Claude; **Copy the instructions** for another assistant). ChatGPT opens in another tab with the instructions already typed in: send them. Gemini and Claude open in another tab too: start a chat, paste the instructions and send them. The instructions are always copied as well, in case the assistant's box stays empty. On a phone, **Share to an app** sends them straight to the assistant's app.
-4. The assistant answers with one block of code. Select the Copy button on that block, come back to Quizzard and select **Paste**: the quiz is made at once.
+4. Copy the assistant's answer with its Copy button, under the answer or on its block of code. Come back to Quizzard and select **Paste**: the quiz is made at once.
 
 In Chrome and Edge, the first **Paste** asks whether Quizzard may see what you copy. Once you allow it, the answer comes in by itself when you come back to Quizzard, and the quiz is made without a press. Quizzard reads the clipboard only then: while an AI window waits for an answer, and never over text you typed into the field. Other browsers ask each time you select **Paste**.
 

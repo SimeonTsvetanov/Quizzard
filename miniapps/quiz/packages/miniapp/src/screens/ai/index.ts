@@ -22,17 +22,17 @@ export type AiKind = "quiz" | "rounds" | "questions" | "tiebreak" | "check";
 export function openAi(app: App, kind: AiKind, options: { readonly roundId?: string; readonly shared?: string; readonly asked?: Asked } = {}): boolean {
   const quiz = app.current?.quiz;
   if (kind === "quiz") {
-    openAiWindow(app, (say) => newQuizJob(app, say, options.asked), options.shared);
+    openAiWindow(app, (note) => newQuizJob(app, note, options.asked), options.shared);
     return true;
   }
   if (!quiz) return false;
-  if (kind === "rounds") openAiWindow(app, (say) => addRoundsJob(app, quiz, say, options.asked), options.shared);
+  if (kind === "rounds") openAiWindow(app, (note) => addRoundsJob(app, quiz, note, options.asked), options.shared);
   else if (kind === "check") openAiWindow(app, () => checkJob(app, quiz), options.shared);
-  else if (kind === "tiebreak") openAiWindow(app, (say) => tiebreakJob(app, quiz, say, options.asked), options.shared);
+  else if (kind === "tiebreak") openAiWindow(app, (note) => tiebreakJob(app, quiz, note, options.asked), options.shared);
   else {
     const round = quiz.rounds.find((one) => one.id === options.roundId);
     if (!round) return false;
-    openAiWindow(app, (say) => addQuestionsJob(app, quiz, round, say, options.asked), options.shared);
+    openAiWindow(app, (note) => addQuestionsJob(app, quiz, round, note, options.asked), options.shared);
   }
   return true;
 }

@@ -3,8 +3,9 @@
    the field for its answer, then what to fix or what the check found. No outlines: tints and the lift. */
 @layer components {
   /* || Components: AI window */
+  /* 44rem: wide enough for the answer's two buttons side by side with their longest words (below). */
   .quiz-sheet.quiz-ai {
-    inline-size: min(100%, 40rem);
+    inline-size: min(100%, 44rem);
     max-block-size: min(100dvh - var(--space-4), 60rem);
 
     &[open] {
@@ -30,8 +31,6 @@
     padding: var(--space-1) var(--space-2) var(--space-2);
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* What takes the focus is never left under the status line held to the lower edge. */
-    scroll-padding-block-end: 5rem;
   }
 
   .quiz-ai-step {
@@ -57,9 +56,11 @@
     }
   }
 
+  /* `pretty`: no lone last word under a sentence (the paste step's line at 1280 px). */
   .quiz-ai-text {
     margin: 0;
     color: var(--color-text-secondary);
+    text-wrap: pretty;
   }
 
   .quiz-ai-private {
@@ -251,7 +252,8 @@
     resize: vertical;
   }
 
-  /* Two equal buttons side by side; one under the other where their words would break. */
+  /* Two equal buttons side by side; one under the other where their words would break: „Постави следващата
+     част“ with its mark needs about 18.5rem, a half of the window has that from a window body of 41rem. */
   .quiz-ai-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -261,30 +263,35 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    @container (width < 24rem) {
+    @container (width < 41rem) {
       grid-template-columns: minmax(0, 1fr);
     }
   }
 
-  /* Always in the page (a live region that appears with its first words is not read out) and always in
-     view: it holds to the window's lower edge while the steps scroll under it. */
+  /* || Status lines (screens/ai/status.ts): in the flow under the buttons they speak for, so no message lies
+     over a button; the group is a plain block, so an empty line adds no gap. */
   .quiz-ai-status {
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
     margin: 0;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-raised);
-    box-shadow: var(--shadow-2);
     font-weight: var(--weight-semibold);
+    text-wrap: pretty;
+    /* Scrolled into view (status.ts), a line keeps some room under it instead of touching the sheet's edge. */
+    scroll-margin-block-end: var(--space-4);
 
-    &:empty {
-      padding-block: 0;
-      box-shadow: none;
+    &:not(:empty) {
+      margin-block-start: var(--space-3);
     }
+  }
 
-    &[data-error] {
+  /* An error is marked by a red warning sign, as tall as the first line and centred on it; its words keep the text
+     colour: the dark theme's red on a step's tint is under 4.5:1 for body text (axe), the sign needs only 3:1. */
+  .quiz-ai-status--error {
+    display: flex;
+    gap: var(--space-2);
+    align-items: start;
+
+    & svg {
+      flex: none;
+      block-size: 1lh;
       color: var(--color-danger-text);
     }
   }
