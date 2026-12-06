@@ -73,13 +73,11 @@ export function applyStatic(root: ParentNode = document): void {
   root.querySelectorAll<HTMLElement>("[data-i18n-aria-label]").forEach((el) => {
     el.setAttribute("aria-label", t(el.dataset["i18nAriaLabel"] as never, vars));
   });
-  // App texts from app.config (hero, steps, FAQ) — rendered from data, textContent only.
+  // App texts from app.config (hero, FAQ) — rendered from data, textContent only. Home's "How it works" is
+  // three short `data-i18n` steps since 0.53.0; the five quick-start steps of app.config stay in Help and llms.txt.
   const at = text();
   root.querySelectorAll<HTMLElement>("[data-text=tagline]").forEach((el) => { el.textContent = at.tagline; });
   root.querySelectorAll<HTMLElement>("[data-text=description]").forEach((el) => { el.textContent = at.description; });
-  root.querySelectorAll<HTMLElement>("[data-text=steps]").forEach((el) => {
-    el.replaceChildren(...at.help.steps.map((s) => Object.assign(document.createElement("li"), { textContent: s })));
-  });
   root.querySelectorAll<HTMLElement>("[data-text=faq]").forEach((el) => {
     el.replaceChildren(...at.faq.map((f) => {
       const d = document.createElement("details");

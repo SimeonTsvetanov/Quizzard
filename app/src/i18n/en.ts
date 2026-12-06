@@ -215,6 +215,16 @@ export const en = {
       // The trust line under the tiles (design research 2026-12-05, P11); every claim checked against content/legal/privacy.md.
       // A no-break space before each "·", so a wrapped line never starts with one.
       trust: "Free\u00A0· No account\u00A0· Works offline\u00A0· Your quizzes stay on your device",
+      // "How it works" under the trust line (design research 2026-12-05, Top 10 #8): a quiz night in three steps, each
+      // under a picture of the real app (app/index.html carries the same English text for search and no-JS).
+      how: {
+        makeTitle: "Make",
+        makeText: "Write your own questions, or let your AI assistant write the quiz.",
+        playTitle: "Play",
+        playText: "Show it on a TV or projector and move on question by question.",
+        scoreTitle: "Score",
+        scoreText: "Give each team its points: the leaderboard crowns the winner.",
+      },
       open: "Open",
       soon: "Soon",
       comingSoon: "Coming soon, not available yet",

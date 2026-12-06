@@ -72,6 +72,8 @@
   }
 
   .quiz-actions {
+    /* The containing block of the first playable quiz's star burst, laid over Play's row (celebrate.css). */
+    position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);

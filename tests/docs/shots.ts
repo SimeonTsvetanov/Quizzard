@@ -2,7 +2,8 @@
 // one entry per image a page needs; `pnpm docs:images` writes docs/images/[<page>/]<name>-{light,dark}.png.
 // The four images the README also shows (home, teams-result, scores-game, answer-sheet) have `page: ""`
 // and sit directly in docs/images/; every other image is in the folder of the page that embeds it.
-// Sample data only: mixed, real-looking first names, no personal data.
+// Sample data only: mixed, real-looking first names, no personal data. Home's step pictures (home-steps.spec.ts)
+// reuse the helpers exported here.
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 
@@ -84,7 +85,7 @@ const QUIZ_FILE = {
 };
 
 /** Puts the sample quiz into the library of Quizzes (its IndexedDB database) and opens the library. */
-async function seedQuiz(page: Page, file: object = QUIZ_FILE): Promise<void> {
+export async function seedQuiz(page: Page, file: object = QUIZ_FILE): Promise<void> {
   await openTool(page, "#/quiz", async (p) => { await p.locator('[data-miniapp="quiz"] [data-screen="library"]').waitFor(); });
   await page.evaluate((record) => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open("quizzard-quiz");
@@ -101,7 +102,7 @@ async function seedQuiz(page: Page, file: object = QUIZ_FILE): Promise<void> {
 }
 
 /** Lets the cards finish arriving, so no picture is taken in the middle of a move. */
-async function settle(page: Page): Promise<void> {
+export async function settle(page: Page): Promise<void> {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined))));
   await blurFocus(page);
 }
@@ -312,7 +313,7 @@ const HERO_TEAMS = [
 ];
 
 /** A saved game of the sample quiz on its title screen: the four hero teams with these points in round 1 and round 2 (in team order). */
-function heroGame(round1: readonly number[], round2: readonly number[]): object {
+export function heroGame(round1: readonly number[], round2: readonly number[]): object {
   const points = (list: readonly number[]): Record<string, number> => Object.fromEntries(list.map((value, index) => [`t${String(index + 1)}`, value]));
   return { v: 1, heroes: true, index: 0, step: 0, teams: HERO_TEAMS, nextTeam: HERO_TEAMS.length + 1, scores: { r1: points(round1), r2: points(round2) }, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
 }
@@ -329,7 +330,7 @@ async function fixCast(page: Page): Promise<void> {
 }
 
 /** Plays the sample quiz from a saved game and jumps to a screen of the player (`nth` of its tiles); the heroes are drawn once the screen is there. */
-async function playSavedGame(page: Page, game: object, screen: string, nth: number): Promise<void> {
+export async function playSavedGame(page: Page, game: object, screen: string, nth: number): Promise<void> {
   await seedQuiz(page);
   await page.evaluate((value) => { localStorage.setItem("quizzard-quiz:v1:game.docs-quiz", JSON.stringify(value)); }, game);
   await page.reload();

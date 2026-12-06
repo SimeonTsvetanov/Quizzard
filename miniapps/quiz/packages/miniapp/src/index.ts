@@ -4,6 +4,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/library.css";
 import "./styles/quiz.css";
+import "./styles/celebrate.css";
 import "./styles/round.css";
 import "./styles/editor.css";
 import "./styles/special.css";

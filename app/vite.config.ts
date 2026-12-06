@@ -120,7 +120,6 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
         .replace("%APP_JSONLD%", () => JSON.stringify(structuredData(app)).replace(/</g, "\\u003c")) // never "</script>" inside the block
         .replace("connect-src 'self'", () => `connect-src ${connect}`)
         .replace("%APP_TOOLS_LIST%", () => app.help.features.map((f) => `<li><strong>${escapeHtml(f.name)}</strong>: ${escapeHtml(f.text)}</li>`).join(""))
-        .replace("%APP_STEPS%", () => app.help.steps.map((t) => `<li>${escapeHtml(t)}</li>`).join(""))
         .replace("%APP_FAQ%", () => app.faq.map((f) => `<details><summary>${escapeHtml(f.q)}</summary><p>${escapeHtml(f.a)}</p></details>`).join(""));
     },
   };
@@ -270,7 +269,8 @@ export default defineConfig({
       },
       workbox: {
         cacheId: app.id,
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,wasm,txt,json}"],
+        // + Home's "How it works" pictures (6 small WebP, ≈ 70 KB together), so Home is whole offline in either theme.
+        globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,wasm,txt,json}", "how-it-works/*.webp"],
         globIgnores: [
           // Manrope and Unbounded: precache only latin + cyrillic; other subsets still load on demand (unicode-range).
           "**/{manrope,unbounded}-{latin-ext,cyrillic-ext,greek,greek-ext,vietnamese}-*",

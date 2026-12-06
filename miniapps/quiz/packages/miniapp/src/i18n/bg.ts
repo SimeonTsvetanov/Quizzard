@@ -87,6 +87,7 @@ export const bg: Messages = {
     rounds: "Рундове",
     play: "Играй",
     playHint: "Добавете въпрос с отговор, за да играете.",
+    ready: "Куизът Ви е готов за игра.",
     preview: "Преглед",
     export: "Експорт за игра",
     emptyTitle: "Още няма рундове",

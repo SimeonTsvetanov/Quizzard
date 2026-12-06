@@ -9,6 +9,7 @@ import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
 import { bytesText } from "../format.ts";
+import { celebrateFirstPlayable } from "./celebrate.ts";
 import { checkUnfinished, playQuiz } from "./launch.ts";
 import { edit } from "./question-moves.ts";
 import { exportControl, quizFileRow } from "./quiz-files.ts";
@@ -71,7 +72,9 @@ export function quizActions(app: App, quiz: Quiz): HTMLElement {
   play.addEventListener("click", () => { playQuiz(app); });
   preview.addEventListener("click", () => { if (first) app.go({ screen: "preview", quiz: quiz.id, question: first.id }); });
   exportButton.addEventListener("click", () => { checkUnfinished(app, "export", runExport); });
-  const box = h("div", { class: "quiz-actions-box" }, h("div", { class: "quiz-actions" }, play, preview, exportButton), progress);
+  const row = h("div", { class: "quiz-actions" }, play, preview, exportButton);
+  const box = h("div", { class: "quiz-actions-box" }, row, progress);
+  celebrateFirstPlayable(app, quiz.id, { row, play });
   const note = unfinishedNote(app, quiz);
   if (note) box.append(note);
   // The music tools come a moment later (screens/quiz-music.ts, its own chunk): the note under the others, the row in the folded tools.

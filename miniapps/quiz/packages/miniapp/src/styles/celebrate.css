@@ -1,0 +1,73 @@
+/* The celebration of a first playable quiz (screens/celebrate.ts), once per device: the wizard's gold stars burst
+   out of Play while Play rises into place. Transform and opacity only, at most 600 ms (duration-sheet + a short
+   stagger); nothing moves with reduced motion — then only the line "Your quiz is ready to play." is shown. */
+@layer components {
+  /* || Components: burst */
+  /* Laid over the first row of the actions' grid, where Play is (.quiz-actions is its containing block). */
+  .quiz-burst {
+    --quiz-burst-size: var(--space-3);
+    --quiz-burst-reach: var(--space-16);
+
+    position: absolute;
+    grid-area: 1 / 1 / 2 / -1;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .quiz-burst-star {
+    /* Each star's share of the circle; screens/celebrate.ts sets it per star. */
+    --quiz-burst-turn: 0turn;
+
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: var(--quiz-burst-size);
+    block-size: var(--quiz-burst-size);
+    margin: calc(var(--quiz-burst-size) / -2);
+    background: var(--color-highlight);
+    /* A four-pointed sparkle, like the stars on the wizard's hat. */
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    opacity: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: quiz-burst-fly var(--duration-sheet) var(--ease-out) both;
+    }
+
+    /* Every other star a little later and nearer: a burst, not a ring. */
+    &:nth-child(even) {
+      --quiz-burst-reach: var(--space-10);
+
+      animation-delay: calc(var(--duration-fast) / 2);
+    }
+  }
+
+  /* || Components: Play's lift — Play rises into its place as the stars leave it. */
+  .quiz-button[data-celebrate] {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: quiz-play-lift var(--duration-sheet) var(--ease-spring) both;
+    }
+  }
+
+  @keyframes quiz-burst-fly {
+    from {
+      opacity: 1;
+      transform: rotate(var(--quiz-burst-turn)) translateY(0) scale(0.3);
+    }
+
+    60% {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0;
+      transform: rotate(var(--quiz-burst-turn)) translateY(calc(-1 * var(--quiz-burst-reach))) scale(1);
+    }
+  }
+
+  @keyframes quiz-play-lift {
+    from {
+      opacity: 0.6;
+      transform: translateY(var(--space-2)) scale(0.96);
+    }
+  }
+}

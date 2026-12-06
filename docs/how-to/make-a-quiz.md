@@ -18,7 +18,7 @@ A quiz is a deck of cards: its rounds are the stacks and its questions are the c
 
 The new quiz is kept from the first thing you type or choose in it. If you leave it before that — with Back, the home screen or by closing the page — it is not kept, so no empty quiz is left in **Your quizzes**.
 
-Until a question has its text and its answer, the quiz's page shows **Add a question with its answer to play.** in place of **Play**, **Preview** and **Export to play**. Select it to open the question that is not finished.
+Until a question has its text and its answer, the quiz's page shows **Add a question with its answer to play.** in place of **Play**, **Preview** and **Export to play**. Select it to open the question that is not finished. The first time a quiz of yours can be played on this device, the quiz's page says **Your quiz is ready to play.** and a few stars fly out of **Play** for a moment; a tap or a key ends them, and with reduced motion only the line is shown.
 
 To start from a ready-made quiz instead, select **Sample quizzes** (**Play a sample quiz** while you have none), pick one and select **Make my own copy**; see [Try a sample quiz](play-a-quiz.md#try-a-sample-quiz).
 

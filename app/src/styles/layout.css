@@ -94,7 +94,7 @@
     flex: 1;
     width: min(100% - 2 * var(--space-5), var(--content-max));
     margin-inline: auto;
-    /* Phone = app: the tool starts right under the header (see content.css → steps). */
+    /* Phone = app: the tool starts right under the header (design → responsive-layout §2). */
     padding-block: var(--space-4) var(--space-8);
 
     @media (width > 600px) and (not (display-mode: standalone)) {
@@ -109,7 +109,7 @@
 
   /* || Layout: footer */
   .app-footer {
-    /* Phone = app: the footer links live in the menu (see content.css → steps). */
+    /* Phone = app: the footer links live in the menu (design → responsive-layout §2). */
     display: none;
     padding: var(--space-8) var(--space-5) calc(var(--space-8) + var(--safe-bottom));
     text-align: center;

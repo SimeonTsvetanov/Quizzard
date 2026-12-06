@@ -1,0 +1,98 @@
+/* "How it works" on Home (design research 2026-12-05, Top 10 #8): a quiz night in three steps — Make, Play,
+   Score — each a picture of the real app over a short line. Static HTML (app/index.html), no script: Home's
+   first-load JS stays as it was. The pictures are lazy and carry their size, so nothing moves when they arrive. */
+@layer components {
+  /* || Components: how it works */
+  .how {
+    /* Which picture of a step is shown: the light one by default, the dark one in the dark theme. */
+    --how-shot-light: block;
+    --how-shot-dark: none;
+
+    margin-top: var(--space-8);
+
+    :root[data-theme="dark"] & {
+      --how-shot-light: none;
+      --how-shot-dark: block;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) & {
+        --how-shot-light: none;
+        --how-shot-dark: block;
+      }
+    }
+
+    /* The installed app is the tool only, as for the FAQ (content.css): Help carries the steps there. */
+    @media (display-mode: standalone) {
+      display: none;
+    }
+  }
+
+  .how-title {
+    font-size: var(--text-lg);
+
+    @media (width > 600px) {
+      font-size: var(--text-xl);
+    }
+  }
+
+  /* One step under the other on a phone; three side by side from 600 px. */
+  .how-steps {
+    display: grid;
+    gap: var(--space-6);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: how-step;
+
+    @media (width > 600px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-5);
+    }
+  }
+
+  .how-step {
+    counter-increment: how-step;
+  }
+
+  /* The fill shows the picture's place while it loads (and offline before it is kept): a calm tile, never a gap. */
+  .how-shot {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 8 / 5;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+    background: var(--color-fill);
+    box-shadow: var(--shadow-1);
+  }
+
+  .how-shot--light {
+    display: var(--how-shot-light);
+  }
+
+  .how-shot--dark {
+    display: var(--how-shot-dark);
+  }
+
+  /* The step's number before its name, in the accent: a sequence, so the number says something. */
+  .how-step-title {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+
+    &::before {
+      content: counter(how-step);
+      color: var(--color-accent-text);
+    }
+  }
+
+  .how-step-text {
+    margin: var(--space-1) 0 0;
+    color: var(--color-text-secondary);
+    text-wrap: pretty;
+  }
+}

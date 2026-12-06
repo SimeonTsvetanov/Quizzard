@@ -44,7 +44,8 @@
     quiz is kept for a moment in local storage and moved into the database the next time you open
     Quizzes. With the first media file you add, the app asks the browser to keep this
     site's storage persistent (`navigator.storage.persist()`), and before storing a file it asks
-    the browser how much space is free (`navigator.storage.estimate()`).
+    the browser how much space is free (`navigator.storage.estimate()`). Local storage also keeps whether this
+    device has already seen the short celebration of a first quiz that is ready to play, so it is shown only once.
   - **Files you make with Quizzes:** **Export to play** and **Save quiz file** write a
     file on your device that contains the quiz and its pictures, audio and video (the quiz file
     also your notes; the exported file carries them inside but never shows them on the stage).
