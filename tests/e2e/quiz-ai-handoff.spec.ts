@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { dialog, fence, field, make, status } from "./support/ai.ts";
+import { dialog, fence, field, make, noPictures, onlyCopy, status } from "./support/ai.ts";
 import { axe, root, screen, stored } from "./support/quiz-ux.ts";
 
 // The hand-off to the person's assistant and back as near to zero effort as browsers allow: ChatGPT opens with the
@@ -19,12 +19,12 @@ async function openNew(page: Page): Promise<void> {
   await screen(page, "library").waitFor();
   await root(page).locator("[data-ai-open-quiz]").click();
   await expect(dialog(page)).toBeVisible();
-  await dialog(page).locator("[data-ai-pictures]").uncheck();
+  await noPictures(page);
 }
 
 /** Copies the instructions with "Another" assistant (no tab opens). */
 async function sendToAnother(page: Page): Promise<void> {
-  await dialog(page).locator('[data-ai-assistant="other"]').click();
+  await onlyCopy(page);
   await dialog(page).locator("[data-ai-copy]").click();
   await expect(status(page)).not.toBeEmpty();
 }

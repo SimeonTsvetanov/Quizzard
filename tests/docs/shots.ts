@@ -158,11 +158,13 @@ const QUIZ_SHOTS: readonly DocsShot[] = [
     setUp: async (page) => {
       await seedQuiz(page);
       await settle(page);
+      // The one-step door (0.52.0): Topic, its ideas, who plays and the one button; More options closed, with its line.
+      // The ideas are drawn at random: fixed here, so the picture is the same at every run (the first six of the list).
+      await page.evaluate(() => { Math.random = () => 0; });
       await page.locator("[data-ai-open-quiz]").click();
       await page.locator("[data-ai-topic]").fill("Rivers of Europe");
-      await page.locator("[data-ai-special-safe]").check();
-      await page.locator("[data-ai-dialog]").getByRole("button", { name: "About Safe" }).click();
-      await page.locator("[data-ai-special-safe]").scrollIntoViewIfNeeded();
+      await page.locator('[data-ai-who="family"]').check();
+      await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
       await page.waitForTimeout(300);
     },
   },

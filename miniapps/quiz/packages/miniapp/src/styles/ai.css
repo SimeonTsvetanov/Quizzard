@@ -207,8 +207,8 @@
     }
   }
 
-  /* || Giving the prompt: the assistant (radio buttons drawn as one segmented row), then one button. */
-  .quiz-ai-assistants {
+  /* || Segmented rows (screens/ai/segments.ts): the assistant to give the prompt to, who plays — radio buttons drawn as tiles. */
+  .quiz-ai-segments {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--space-1);
@@ -221,7 +221,7 @@
     }
   }
 
-  .quiz-ai-assistant {
+  .quiz-ai-segment {
     position: relative;
     display: grid;
     place-items: center;

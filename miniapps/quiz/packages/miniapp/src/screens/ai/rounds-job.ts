@@ -88,7 +88,7 @@ export function addRoundsJob(app: App, quiz: Quiz, note: StatusLine, previous?: 
   const current = (): Quiz => app.current?.quiz ?? quiz;
   // Room counts the played rounds: the tiebreak is never one of the 20.
   const room = (): number => MAX_ROUNDS - playedRounds(current(), app.env.registries.rounds).length;
-  const form = wishForm(app, "rounds", language, { rounds: room(), questions: MAX_QUESTIONS_PER_ROUND }, note);
+  const form = wishForm(app, { target: "rounds", language, room: { rounds: room(), questions: MAX_QUESTIONS_PER_ROUND }, note });
   let asked: Asked | undefined = previous;
   const asIs: AsIs = { pictures: false, tiebreak: false };
   return {

@@ -54,6 +54,8 @@ export const HOME_HERO_ID: string = quizMeta.id;
 const QUIZ_AUDIENCE_PARAM = "audience";
 /** The quiz creator's parameter after another app shared a text with the installed Quizzard (scripts/share-target.ts). */
 const QUIZ_SHARED_PARAM = "shared";
+/** The quiz creator's parameter of a topic idea on Home: "Make a quiz with AI" opens with it (its app/routes.ts `TOPIC_PARAM`). */
+export const QUIZ_TOPIC_PARAM = "topic";
 
 /**
  * The launch parameters Quizzard passes on to a mini-app (`context.query`), from each package's
@@ -67,7 +69,7 @@ const QUIZ_SHARED_PARAM = "shared";
  * the text itself waits in a cache entry, never in the address — DECISIONS 2026-11-28).
  * A mini-app without a line here gets the whole query.
  */
-const LAUNCH_PARAMS: Readonly<Partial<Record<string, readonly string[]>>> = { teams: [TEAMS_PARAM], scores: [], sheet: [], quiz: [QUIZ_AUDIENCE_PARAM, QUIZ_SHARED_PARAM] };
+const LAUNCH_PARAMS: Readonly<Partial<Record<string, readonly string[]>>> = { teams: [TEAMS_PARAM], scores: [], sheet: [], quiz: [QUIZ_AUDIENCE_PARAM, QUIZ_SHARED_PARAM, QUIZ_TOPIC_PARAM] };
 
 /**
  * Parameters Quizzard adds on its own (never read from the address): Teams names the app in the last

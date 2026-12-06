@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { DRAFT_EXAMPLE } from "../../miniapps/quiz/packages/core/src/draft/example.ts";
-import { dialog, fence, field, make, noPictures, onlyCopy, status } from "./support/ai.ts";
+import { dialog, fence, field, make, moreOptions, noPictures, onlyCopy, status } from "./support/ai.ts";
 import { PICTURES, type SeedFile, type SeedRound, axe, openQuiz, openQuizAgain, pubNight, root, screen, stored } from "./support/quiz-ux.ts";
 
 // The AI windows (DECISIONS 2026-11-28): the person's own assistant writes, the creator reads what is
@@ -79,6 +79,7 @@ test.describe("AI windows", () => {
   test("the form's choices go into the prompt, the ⓘ says what a special round is, and the window passes axe", async ({ page }) => {
     await openNew(page);
     await dialog(page).locator("[data-ai-topic]").fill("Bulgarian history");
+    await moreOptions(page);
     await dialog(page).locator("[data-ai-rounds]").selectOption("2");
     await dialog(page).locator("[data-ai-special-safe]").check();
     const info = dialog(page).getByRole("button", { name: "About Safe" });
@@ -99,11 +100,13 @@ test.describe("AI windows", () => {
     await page.keyboard.press("Escape");
     await root(page).locator("[data-ai-open-quiz]").click();
     await expect(dialog(page).locator("[data-ai-topic]")).toHaveValue("Bulgarian history");
+    await moreOptions(page);
     await expect(dialog(page).locator("[data-ai-special-safe]")).toBeChecked();
   });
 
   test("nothing chosen: no prompt is copied and the window says why", async ({ page }) => {
     await openNew(page);
+    await moreOptions(page);
     await dialog(page).locator("[data-ai-rounds]").selectOption("0");
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
@@ -126,6 +129,7 @@ test.describe("AI windows", () => {
   test("pictures are ticked at first, and the language the instructions asked for wins over the one the answer names", async ({ page }) => {
     await openNew(page);
     await expect(dialog(page).locator("[data-ai-pictures]")).toBeChecked();
+    await moreOptions(page);
     await dialog(page).locator("[data-ai-language]").selectOption("bg");
     await noPictures(page);
     await onlyCopy(page);
@@ -426,6 +430,7 @@ test.describe("AI windows", () => {
 
   test("an answer shared back after the instructions were copied takes their language", async ({ page }) => {
     await openNew(page);
+    await moreOptions(page);
     await dialog(page).locator("[data-ai-language]").selectOption("bg");
     await noPictures(page);
     await onlyCopy(page);
@@ -501,6 +506,7 @@ test.describe("AI windows", () => {
 
   test("TB5-4: a Bulgarian quiz asked from the English creator names its tiebreak in Bulgarian", async ({ page }) => {
     await openNew(page);
+    await moreOptions(page);
     await dialog(page).locator("[data-ai-language]").selectOption("bg");
     await noPictures(page);
     await onlyCopy(page);

@@ -9,6 +9,7 @@ import { numberText } from "../../format.ts";
 import type { TextKey } from "../../i18n/translate.ts";
 import { ASSISTANTS, type Assistant, readAssistant, writeAssistant } from "../../storage/ai-prefs.ts";
 import { copyText } from "./clipboard.ts";
+import { segments } from "./segments.ts";
 import type { StatusLine } from "./status.ts";
 
 /** The assistants' own pages; "other" only copies. */
@@ -59,20 +60,17 @@ function sentWords(isCopied: boolean, isFilled: boolean, hasPage: boolean): { re
   return { key: hasPage ? "ai.opened" : "ai.copied", isError: false };
 }
 
-/** The assistant to pick, as a group of radio buttons drawn as tiles: one Tab stop, arrow keys move; the choice is kept. */
+/** The assistant to pick, as a segmented row (segments.ts); the choice is kept. */
 function picker(app: App, chosen: Assistant, onChange: (next: Assistant) => void): HTMLFieldSetElement {
   const { t } = app;
-  const tiles = ASSISTANTS.map((one) => {
-    const input = h("input", { type: "radio", name: "quiz-ai-assistant", value: one, class: "quiz-ai-radio", "data-ai-assistant": one });
-    input.checked = one === chosen;
-    input.addEventListener("change", () => {
-      if (!input.checked) return;
-      writeAssistant(app.context.storage.prefs, one);
-      onChange(one);
-    });
-    return h("label", { class: "quiz-ai-assistant" }, input, h("span", {}, t(`ai.assistants.${one}`)));
-  });
-  return h("fieldset", { class: "quiz-ai-group" }, h("legend", { class: "quiz-ai-label" }, t("ai.assistant")), h("div", { class: "quiz-ai-assistants" }, ...tiles));
+  const options = ASSISTANTS.map((one) => ({ value: one, label: t(`ai.assistants.${one}`) }));
+  const onPick = (value: string): void => {
+    const next = ASSISTANTS.find((one) => one === value);
+    if (next === undefined) return;
+    writeAssistant(app.context.storage.prefs, next);
+    onChange(next);
+  };
+  return segments({ legend: t("ai.assistant"), name: "quiz-ai-assistant", hook: "data-ai-assistant", options, value: chosen, onPick }).element;
 }
 
 /** The prompt, to be read and copied by hand when copying is refused. */
@@ -109,13 +107,13 @@ function give(app: App, step: SendStep, assistant: Assistant, details: HTMLDetai
   });
 }
 
-/** "Share to an app", where the device has a share sheet. */
-function shareButton(app: App, step: SendStep): HTMLButtonElement {
+/** "Share to an app", where the device has a share sheet; what it says goes to `note`. */
+function shareButton(app: App, step: SendStep, note: StatusLine): HTMLButtonElement {
   const share = labelButton("share", app.t("ai.share"), { class: "button", "data-ai-share": "" });
   share.addEventListener("click", () => {
     const refusal = step.refusal?.() ?? null;
     if (refusal !== null) {
-      step.note.say(refusal, true);
+      note.say(refusal, true);
       return;
     }
     step.onSent();
@@ -124,12 +122,25 @@ function shareButton(app: App, step: SendStep): HTMLButtonElement {
   return share;
 }
 
+/** The controls that give the prompt away, before they are laid out. */
+export interface SendParts {
+  /** The assistant to give it to. */
+  readonly picker: HTMLFieldSetElement;
+  /** "Copy and open …" (the window's one filled button). */
+  readonly go: HTMLButtonElement;
+  /** "Share to an app", where the device can share; none elsewhere. */
+  readonly share: readonly HTMLButtonElement[];
+  /** "Show the instructions", opened by itself when copying is refused. */
+  readonly details: HTMLDetailsElement;
+}
+
 /**
- * Builds the step that gives the prompt to the person's assistant.
+ * Builds the controls that give the prompt to the person's assistant.
  * @param app - the mounted creator
  * @param step - the prompt, the status line and the step's number
+ * @param on - where Share speaks (the step's line by default), and who hears of another assistant chosen
  */
-export function sendStep(app: App, step: SendStep): HTMLElement {
+export function sendParts(app: App, step: SendStep, on: { readonly shareNote?: StatusLine; readonly onAssistant?: (assistant: Assistant) => void } = {}): SendParts {
   const { t } = app;
   let chosen: Assistant = readAssistant(app.context.storage.prefs);
   const go = labelButton("copy", "", { class: "button button--primary quiz-ai-go", "data-ai-copy": "" });
@@ -140,6 +151,22 @@ export function sendStep(app: App, step: SendStep): HTMLElement {
   label();
   const details = shownPrompt(app, step);
   go.addEventListener("click", () => { give(app, step, chosen, details); });
-  const tools = typeof navigator.share === "function" ? [h("div", { class: "quiz-ai-actions" }, shareButton(app, step))] : [];
-  return h("section", { class: "quiz-ai-step" }, h("h3", { tabindex: "-1" }, t("ai.stepSend", { n: step.number })), picker(app, chosen, (next) => { chosen = next; label(); }), step.note.under(go, ...tools), details);
+  const share = typeof navigator.share === "function" ? [shareButton(app, step, on.shareNote ?? step.note)] : [];
+  const onChange = (next: Assistant): void => {
+    chosen = next;
+    label();
+    on.onAssistant?.(next);
+  };
+  return { picker: picker(app, chosen, onChange), go, share, details };
+}
+
+/**
+ * Builds the step that gives the prompt to the person's assistant.
+ * @param app - the mounted creator
+ * @param step - the prompt, the status line and the step's number
+ */
+export function sendStep(app: App, step: SendStep): HTMLElement {
+  const parts = sendParts(app, step);
+  const tools = parts.share.length > 0 ? [h("div", { class: "quiz-ai-actions" }, ...parts.share)] : [];
+  return h("section", { class: "quiz-ai-step" }, h("h3", { tabindex: "-1" }, app.t("ai.stepSend", { n: step.number })), parts.picker, step.note.under(parts.go, ...tools), parts.details);
 }

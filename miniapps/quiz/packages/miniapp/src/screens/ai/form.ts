@@ -1,5 +1,6 @@
 // The form of an AI window (screens/ai/window.ts): what the person wants, chosen with lists and ticks
-// instead of typed to the assistant — so the assistant writes at once and asks nothing. A special round
+// instead of typed to the assistant — so the assistant writes at once and asks nothing. Its controls are laid out as
+// a step of their own, or — for a new quiz — as the one-step door (door.ts: Topic first, the rest under More options). A special round
 // and the pictures each have an ⓘ that says what they are. The choices are kept for the next time (the
 // number of tiebreak questions is not: it follows what the quiz lacks).
 import type { AnswerChoice, AudienceChoice, DifficultyChoice, QuizWishes, SpecialChoice } from "@simeonts/quizzard-quiz-core/draft";
@@ -82,16 +83,19 @@ function answerTicks(app: App, chosen: readonly AnswerChoice[], note: StatusLine
   return { element: h("div", { class: "quiz-ai-ticks-row" }, note.under(group(app.t("ai.answers"), ...ticks.map((one) => one.row)))), value: () => ticks.filter((one) => one.box.checked).map((one) => one.answer) };
 }
 
-/** The lists every form has: what about, for whom, how hard. */
-function aboutFields(app: App, start: KeptWishes): { readonly fields: HTMLElement[]; readonly read: () => Pick<QuizWishes, "topic" | "audience" | "difficulty"> } {
+/** The lists every form has: what about (the door shows Topic apart, first), for whom, how hard. */
+function aboutFields(app: App, start: KeptWishes): { readonly topic: HTMLElement; readonly topicInput: HTMLInputElement; readonly audience: HTMLSelectElement; readonly fields: HTMLElement[]; readonly read: () => Pick<QuizWishes, "topic" | "audience" | "difficulty"> } {
   const { t } = app;
-  const topic = h("input", { type: "text", class: "quiz-input", maxlength: "200", autocomplete: "off", placeholder: t("ai.topicPlaceholder"), "data-ai-topic": "" });
-  topic.value = start.topic;
+  const topicInput = h("input", { type: "text", class: "quiz-input", maxlength: "200", autocomplete: "off", enterkeyhint: "done", placeholder: t("ai.topicPlaceholder"), "data-ai-topic": "" });
+  topicInput.value = start.topic;
   const audience = select(AUDIENCES.map((one) => [one, t(`ai.audiences.${one}`)] as const), start.audience, "data-ai-audience");
   const difficulty = select(DIFFICULTIES.map((one) => [one, t(`ai.difficulties.${one}`)] as const), start.difficulty, "data-ai-difficulty");
   return {
-    fields: [field(t("ai.topic"), topic, true), field(t("ai.audience"), audience), field(t("ai.difficulty"), difficulty)],
-    read: () => ({ topic: topic.value, audience: audience.value as AudienceChoice, difficulty: difficulty.value as DifficultyChoice }),
+    topic: field(t("ai.topic"), topicInput, true),
+    topicInput,
+    audience,
+    fields: [field(t("ai.audience"), audience), field(t("ai.difficulty"), difficulty)],
+    read: () => ({ topic: topicInput.value, audience: audience.value as AudienceChoice, difficulty: difficulty.value as DifficultyChoice }),
   };
 }
 
@@ -150,32 +154,84 @@ function keep(app: App, target: FormTarget, now: QuizWishes, room: FormRoom): vo
   }
 }
 
+/** What a form is for, and what it has: its target, the language of its quiz, the room left and its status line. */
+export interface FormSpec {
+  /** A new quiz, rounds for a quiz, questions for a round or tiebreak questions. */
+  readonly target: FormTarget;
+  /** The language of the quiz the rounds or questions are for (a new quiz asks for it). */
+  readonly language: "en" | "bg";
+  /** How many rounds and questions still fit. */
+  readonly room: FormRoom;
+  /** The form's status line, put under the kinds of answer. */
+  readonly note: StatusLine;
+  /** Topic as the window opens (a topic idea on Home): shown in place of the kept one, and kept only once the person changes something. */
+  readonly topic?: string;
+}
+
+/** The controls of a form before they are laid out: as a step of its own ({@link wishForm}) or as the door of a new quiz (door.ts). */
+export interface WishParts {
+  /** Topic, with its label. */
+  readonly topic: HTMLElement;
+  /** Topic's own field. */
+  readonly topicInput: HTMLInputElement;
+  /** Who plays: the list of every choice (the door's chips set it too). */
+  readonly audience: HTMLSelectElement;
+  /** Labelled lists in small groups, two a row: for whom and how hard, the quiz's own name and language, its size. */
+  readonly grids: readonly (readonly HTMLElement[])[];
+  /** The groups of ticks: kinds of answer, special rounds, pictures. */
+  readonly ticks: readonly HTMLElement[];
+  /** "Anything else?", with its label. */
+  readonly extra: HTMLElement;
+  wishes(): QuizWishes;
+  /** Keeps the choices whenever a control inside `element` changes. */
+  keepOn(element: HTMLElement): void;
+}
+
 /**
- * Builds the form of an AI window.
+ * Builds the controls of the form of an AI window.
  * @param app - the mounted creator
- * @param target - a new quiz, rounds for a quiz, questions for a round or tiebreak questions
- * @param language - the language of the quiz the rounds or questions are for (a new quiz asks for it)
- * @param room - how many rounds and questions still fit
- * @param note - the form's status line, put under the kinds of answer
+ * @param spec - what the form is for, and the topic it opens with
  */
-export function wishForm(app: App, target: FormTarget, language: "en" | "bg", room: FormRoom, note: StatusLine): WishForm {
+export function wishParts(app: App, spec: FormSpec): WishParts {
   const { t } = app;
-  const start = readWishes(app.context.storage.prefs);
+  const { target, room } = spec;
+  const kept = readWishes(app.context.storage.prefs);
+  const start = spec.topic === undefined ? kept : { ...kept, topic: spec.topic };
   const about = aboutFields(app, start);
-  const own = target === "quiz" ? quizFields(app, language) : { fields: [], read: () => ({ name: "", language }) };
+  const own = target === "quiz" ? quizFields(app, spec.language) : { fields: [], read: () => ({ name: "", language: spec.language }) };
   const size = sizeFields(app, target, start, room);
   // Tiebreak questions have one kind of answer (a number) and no pictures.
   const isTiebreak = target === "tiebreak";
-  const answers = isTiebreak ? undefined : answerTicks(app, start.answers, note);
+  const answers = isTiebreak ? undefined : answerTicks(app, start.answers, spec.note);
   const specials = target === "questions" || isTiebreak ? undefined : specialTicks(app, start.specials);
   const pictures = isTiebreak ? undefined : tick(app, t("ai.pictures"), start.pictures, "data-ai-pictures", { text: t("ai.picturesInfo"), name: t("ai.picturesAbout") });
   const extra = h("textarea", { class: "quiz-input quiz-ai-extra", rows: "2", maxlength: "300", placeholder: t("ai.extraPlaceholder"), "data-ai-extra": "" });
   extra.value = start.extra;
-  // Three small groups, two lists a row: what about and for whom, the quiz's own name and language, its size.
-  const grids = [about.fields, own.fields, size.fields].filter((fields) => fields.length > 0).map((fields) => h("div", { class: "quiz-ai-grid" }, ...fields));
   const ticks = [...(answers ? [answers.element] : []), ...(specials ? [specials.element] : []), ...(pictures ? [h("div", { class: "quiz-ai-group" }, pictures.row)] : [])];
-  const element = h("div", { class: "quiz-ai-form" }, ...grids, ...ticks, field(t("ai.extra"), extra, true));
   const wishes = (): QuizWishes => ({ ...about.read(), ...own.read(), ...size.read(), answers: answers?.value() ?? [], specials: specials?.value() ?? [], pictures: pictures?.box.checked ?? false, extra: extra.value, ui: app.lang === "bg" ? "bg" : "en" });
-  element.addEventListener("change", () => { keep(app, target, wishes(), room); });
-  return { element, wishes };
+  return {
+    topic: about.topic,
+    topicInput: about.topicInput,
+    audience: about.audience,
+    grids: [about.fields, own.fields, size.fields].filter((fields) => fields.length > 0),
+    ticks,
+    extra: field(t("ai.extra"), extra, true),
+    wishes,
+    keepOn: (element) => { element.addEventListener("change", () => { keep(app, target, wishes(), room); }); },
+  };
+}
+
+/**
+ * Builds the form of an AI window as a step of its own (rounds, questions or tiebreak questions for a quiz).
+ * @param app - the mounted creator
+ * @param spec - what the form is for
+ */
+export function wishForm(app: App, spec: FormSpec): WishForm {
+  const parts = wishParts(app, spec);
+  // Three small groups, two lists a row: what about and for whom, the quiz's own name and language, its size.
+  const [first = [], ...rest] = parts.grids;
+  const grids = [[parts.topic, ...first], ...rest].map((fields) => h("div", { class: "quiz-ai-grid" }, ...fields));
+  const element = h("div", { class: "quiz-ai-form" }, ...grids, ...parts.ticks, parts.extra);
+  parts.keepOn(element);
+  return { element, wishes: () => parts.wishes() };
 }

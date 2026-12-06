@@ -13,16 +13,28 @@ import { openAiWindow } from "./window.ts";
 /** Which AI window. */
 export type AiKind = "quiz" | "rounds" | "questions" | "tiebreak" | "check";
 
+/** What an AI window may open with. */
+export interface AiOptions {
+  /** The round new questions are for. */
+  readonly roundId?: string;
+  /** Text another app shared with Quizzard, already in the answer's field. */
+  readonly shared?: string;
+  /** What the instructions given earlier asked, for an answer shared back. */
+  readonly asked?: Asked;
+  /** The topic "Make a quiz with AI" opens with (a topic idea on Home); kept only once the person changes something. */
+  readonly topic?: string;
+}
+
 /**
  * Opens an AI window; `false` when its quiz or round is not open (nothing is opened).
  * @param app - the mounted creator
  * @param kind - which job
- * @param options - the round for new questions; text shared from another app, and what its instructions asked
+ * @param options - the round for new questions; text shared from another app, and what its instructions asked; a topic to start with
  */
-export function openAi(app: App, kind: AiKind, options: { readonly roundId?: string; readonly shared?: string; readonly asked?: Asked } = {}): boolean {
+export function openAi(app: App, kind: AiKind, options: AiOptions = {}): boolean {
   const quiz = app.current?.quiz;
   if (kind === "quiz") {
-    openAiWindow(app, (note) => newQuizJob(app, note, options.asked), options.shared);
+    openAiWindow(app, (note) => newQuizJob(app, note, { ...(options.asked ? { asked: options.asked } : {}), ...(options.topic === undefined ? {} : { topic: options.topic }) }), options.shared);
     return true;
   }
   if (!quiz) return false;

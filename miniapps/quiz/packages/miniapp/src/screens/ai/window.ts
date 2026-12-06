@@ -1,6 +1,7 @@
 // An AI window: the sheet every job opens in — make a quiz, add rounds, add questions, check the answers
 // (screens/ai/jobs.ts). Up to three steps as soft tiles: what the person wants (a form), giving the
-// prompt to their assistant (send.ts), and its answer coming back (paste.ts); then either the job is done, or the list of
+// prompt to their assistant (send.ts), and its answer coming back (paste.ts) — a new quiz has the first two in one, the
+// door (door.ts); then either the job is done, or the list of
 // what must be fixed (in the app's language, ready to copy back), or the job's own result. Each group of buttons has its
 // status line under it (status.ts). Closing the window stops a job that is still running.
 import "../../styles/sheet.css";
@@ -13,10 +14,11 @@ import { icon } from "../../dom/icons.ts";
 import { type LastJob, writeLastJob } from "../../storage/ai-prefs.ts";
 import { forgetSharedPart } from "../../storage/shared.ts";
 import { copyText } from "./clipboard.ts";
+import { doorStep } from "./door.ts";
 import { forgetButton } from "./forget.ts";
-import type { WishForm } from "./form.ts";
+import type { WishForm, WishParts } from "./form.ts";
 import { type PasteParts, pasteStep } from "./paste.ts";
-import { sendStep } from "./send.ts";
+import { type SendStep, sendStep } from "./send.ts";
 import { type Say, type StatusLine, statusLines } from "./status.ts";
 
 /** An open AI window, as a job sees it. */
@@ -45,8 +47,10 @@ export interface AiJob {
   readonly intro: string;
   /** What the assistant is asked for: the words of the list of problems follow it. */
   readonly target: IssueTarget;
-  /** What the person chooses before the prompt is copied; none for a check. */
+  /** What the person chooses before the prompt is copied, as a step of its own; none for a check. */
   readonly form?: WishForm;
+  /** The form's controls laid out as the one-step door instead (door.ts): a new quiz only. */
+  readonly door?: WishParts;
   prompt(): string;
   /** Why nothing can be sent yet (nothing chosen, no room), or `null`. */
   refusal?(): string | null;
@@ -152,6 +156,22 @@ function wishStep(app: App, form: WishForm, next: HTMLElement): HTMLElement {
 }
 
 /**
+ * The steps before the answer's: the door of a new quiz; else the form (when the job has one) and the hand-off.
+ * @param send - the hand-off's prompt, line and number
+ * @param answer - the answer's step: the door's "Forget answers…" gives the focus to its heading
+ * @param shareNote - makes the line under the door's "Share to an app"
+ */
+function leadSteps(app: App, job: AiJob, on: { readonly send: SendStep; readonly answer: HTMLElement; readonly shareNote: () => StatusLine }): HTMLElement[] {
+  const next = on.answer.querySelector<HTMLElement>("h3");
+  if (job.door && next) return [doorStep(app, { parts: job.door, send: on.send, shareNote: on.shareNote(), next })];
+  const send = sendStep(app, on.send);
+  return job.form ? [wishStep(app, job.form, send), send] : [send];
+}
+
+/** The number of the answer's step: after the door or a lone hand-off it is the second; after a form and a hand-off, the third. */
+const answerNumber = (job: AiJob): number => (job.form && !job.door ? 3 : 2);
+
+/**
  * Opens an AI window for a job.
  * @param app - the mounted creator
  * @param build - makes the job; it gets a status line for its form, so the form can speak
@@ -176,14 +196,14 @@ export function openAiWindow(app: App, build: (note: StatusLine) => AiJob, start
     // Whatever goes wrong while the answer is read, the window says so and stays as it is.
     await job.take(parts.field.value, window).catch(() => { if (!stop.signal.aborted) answerLine.say(t("ai.failed"), true); });
   };
-  const sendNumber = job.form ? 2 : 1;
-  const answer = pasteStep(app, { parts, number: sendNumber + 1, make: job.make, run, note: answerLine }, stop.signal);
+  const number = answerNumber(job);
+  const answer = pasteStep(app, { parts, number, make: job.make, run, note: answerLine }, stop.signal);
   const onSent = (): void => {
     writeLastJob(app.context.storage.prefs, job.last());
     answer.wait();
   };
-  const send = sendStep(app, { number: sendNumber, canShorten: job.form !== undefined, prompt: () => job.prompt(), note: lines.line(), onSent, ...(job.refusal ? { refusal: () => job.refusal?.() ?? null } : {}) });
-  const steps = [...(job.form ? [wishStep(app, job.form, send)] : []), send, answer.element];
+  const send: SendStep = { number: number - 1, canShorten: job.form !== undefined || job.door !== undefined, prompt: () => job.prompt(), note: lines.line(), onSent, ...(job.refusal ? { refusal: () => job.refusal?.() ?? null } : {}) };
+  const steps = [...leadSteps(app, job, { send, answer: answer.element, shareNote: () => lines.line() }), answer.element];
   const intro = h("p", { class: "quiz-ai-text" }, job.intro, " ", h("span", { class: "quiz-ai-private" }, t("ai.private")));
   dialog.append(h("div", { class: "quiz-ai-body" }, intro, ...steps, outcome));
   // A window closed on purpose (or done) lets go of the parts of an answer shared in pieces.
@@ -194,7 +214,8 @@ export function openAiWindow(app: App, build: (note: StatusLine) => AiJob, start
   app.host.append(dialog);
   dialog.showModal();
   if (start === undefined) {
-    heading.focus();
+    // The door starts where the person starts: in Topic.
+    (job.door?.topicInput ?? heading).focus();
     return;
   }
   // Shared from another app: taken like a paste — a whole answer runs the job, a cut one waits for its next part.

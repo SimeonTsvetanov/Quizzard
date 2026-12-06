@@ -68,7 +68,7 @@ export function tiebreakJob(app: App, quiz: Quiz, note: StatusLine, previous?: A
   const current = (): Quiz => app.current?.quiz ?? quiz;
   const missing = missingTiebreak(quiz, app.env.registries);
   const most = Math.min(MOST, room(app, quiz));
-  const form = wishForm(app, "tiebreak", language, { rounds: 0, questions: most, start: missing > 0 ? missing : MORE }, note);
+  const form = wishForm(app, { target: "tiebreak", language, room: { rounds: 0, questions: most, start: missing > 0 ? missing : MORE }, note });
   let asked: Asked | undefined = previous;
   const asIs = { isTaken: false };
   return {

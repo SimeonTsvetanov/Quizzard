@@ -1,0 +1,86 @@
+/* Quiz creator: "Make a quiz with AI" as a one-step door (screens/ai/door.ts) — Topic with its ideas, who plays, the one
+   filled button, then the quiet "More options" with everything else. Phone first: on a 360 px phone the first three fit
+   the first screen. Built on the AI window's parts (styles/ai.css); no outlines, tints and the lift. */
+@layer components {
+  /* || Components: AI door */
+  /* Topic ideas: two rows of three equal pills on a phone, one row of six where the window is wide. Smaller than a
+     main control (they only fill Topic): a target of 36 px, over the 24 px of WCAG 2.5.8. */
+  .quiz-ai-ideas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    gap: var(--space-2);
+    margin-block-start: calc(-1 * var(--space-1));
+
+    @container (width >= 38rem) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
+  /* The shell's `.button`, made small and quiet: its lift, press and focus ring stay. A longer topic wraps
+     („Българска история“) and its row grows with it, the other rows stay alike. */
+  .quiz-ai-idea {
+    min-block-size: calc(var(--tap-target) - var(--space-2));
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-1);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    line-height: var(--leading-tight);
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  /* "More options": a plain disclosure under the button (ui-patterns §1, plain), the length of the step; closed, the
+     line of what it holds sits under its words in the secondary colour, like a calculator's tape. */
+  .quiz-ai-more {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: start;
+    min-block-size: var(--tap-target);
+    padding: var(--space-2) 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--text-sm);
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus);
+      outline-offset: var(--focus-ring-offset);
+    }
+
+    /* The chevron turns down while the panel is open. */
+    &[aria-expanded="true"] .quiz-ai-more-title svg:last-child {
+      transform: rotate(90deg);
+    }
+  }
+
+  .quiz-ai-more-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-accent-text);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+
+    & svg {
+      flex: none;
+      transition: transform var(--duration-base) var(--ease-out);
+    }
+  }
+
+  .quiz-ai-more-summary {
+    text-wrap: pretty;
+  }
+
+  /* `display: grid` (.quiz-ai-form) would show the panel while it is closed. */
+  .quiz-ai-more-panel[hidden] {
+    display: none;
+  }
+}

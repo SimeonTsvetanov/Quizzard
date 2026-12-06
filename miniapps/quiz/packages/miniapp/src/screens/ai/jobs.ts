@@ -9,7 +9,7 @@ import { freeName } from "../../app/library-load.ts";
 import type { App } from "../../app/state.ts";
 import { withRules } from "../round-rules.ts";
 import { offerUndo } from "../common.ts";
-import { wishForm } from "./form.ts";
+import { wishForm, wishParts } from "./form.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import { askedFrom, draftOptions, keepFiles, nothingChosen, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, tiebreakShortfall, withFetched, withTiebreakName, withTiebreakTopUp } from "./take.ts";
 import type { StatusLine } from "./status.ts";
@@ -53,22 +53,22 @@ async function quizRounds(app: App, quiz: Quiz, language: string, isTopUp: boole
  * "Make a quiz with AI".
  * @param app - the mounted creator
  * @param note - the status line of the job's form
- * @param previous - what instructions given earlier asked, for an answer shared back to this job
+ * @param start - what instructions given earlier asked, for an answer shared back to this job; the topic to open with (a topic idea on Home)
  */
-export function newQuizJob(app: App, note: StatusLine, previous?: Asked): AiJob {
+export function newQuizJob(app: App, note: StatusLine, start: { readonly asked?: Asked; readonly topic?: string } = {}): AiJob {
   const { t } = app;
-  const form = wishForm(app, "quiz", app.lang === "bg" ? "bg" : "en", { rounds: 10, questions: MAX_QUESTIONS }, note);
+  const form = wishParts(app, { target: "quiz", language: app.lang === "bg" ? "bg" : "en", room: { rounds: 10, questions: MAX_QUESTIONS }, note, ...(start.topic === undefined ? {} : { topic: start.topic }) });
   // The choices the instructions went out with, once they did: their language wins over the answer's, and their
   // pictures and tiebreak questions are counted. "As it is" takes an answer short of either all the same (each
   // its own: the pictures are asked about first, then the tiebreak).
-  let asked: Asked | undefined = previous;
+  let asked: Asked | undefined = start.asked;
   let isAsIs = false;
   let isTiebreakAsIs = false;
   return {
     title: t("ai.open"),
     intro: t("ai.intro"),
     target: "quiz",
-    form,
+    door: form,
     prompt: () => {
       const wishes = form.wishes();
       asked = askedFrom(wishes, true);
@@ -122,7 +122,7 @@ export function addQuestionsJob(app: App, quiz: Quiz, round: Round, note: Status
   const { t } = app;
   const language = quiz.language === "bg" ? "bg" : "en";
   const current = (): Round => app.current?.quiz.rounds.find((one) => one.id === round.id) ?? round;
-  const form = wishForm(app, "questions", language, { rounds: 0, questions: MAX_QUESTIONS - round.questions.length }, note);
+  const form = wishForm(app, { target: "questions", language, room: { rounds: 0, questions: MAX_QUESTIONS - round.questions.length }, note });
   let asked: Asked | undefined = previous;
   let isAsIs = false;
   return {

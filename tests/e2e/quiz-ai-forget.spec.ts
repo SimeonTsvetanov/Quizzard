@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dialog, fence, onlyCopy } from "./support/ai.ts";
+import { dialog, fence, moreOptions, onlyCopy } from "./support/ai.ts";
 import { axe, root, screen, stored, undoToast } from "./support/quiz-ux.ts";
 
 // "Forget answers from earlier AI quizzes" (0.50.0, screens/ai/forget.ts): the answers taken from an assistant are kept
@@ -15,16 +15,18 @@ const DRAFT = {
 /** The line of answers to avoid in a prompt (core draft/avoid.ts). */
 const AVOID_LINE = "Do not use these answers again";
 
-/** Opens "Make a quiz with AI" from the library. */
+/** Opens "Make a quiz with AI" from the library, with its More options open: the button ends them (0.52.0). */
 async function openNew(page: Page): Promise<void> {
   await page.goto("#/quiz");
   await screen(page, "library").waitFor();
   await root(page).locator("[data-ai-open-quiz]").click();
   await expect(dialog(page)).toBeVisible();
+  await moreOptions(page);
 }
 
 /** Copies the instructions of the open window for a Bulgarian quiz and gives them back. */
 async function bulgarianPrompt(page: Page): Promise<string> {
+  await moreOptions(page);
   await dialog(page).locator("[data-ai-language]").selectOption("bg");
   await dialog(page).locator("[data-ai-pictures]").uncheck();
   await onlyCopy(page);
@@ -56,8 +58,9 @@ test.describe("forgetting the answers of earlier AI quizzes", () => {
     // A real press at the button's centre, as a person makes it.
     await forget.click();
     await expect(forget).toBeHidden();
-    // The focus goes on to the next step (the button is gone), and the window stays where it was.
-    const nextStep = dialog(page).getByRole("heading", { name: "2. Give it to your assistant" });
+    // The focus goes on to the next step (the button is gone; since 0.52.0 it ends "More options", and the answer's step
+    // comes next), and the window stays where it was.
+    const nextStep = dialog(page).getByRole("heading", { name: "2. Paste the assistant's answer" });
     await expect(nextStep).toBeFocused();
     await expect(nextStep).toBeInViewport();
     await expect(dialog(page).locator("[data-toasts]")).toContainText("2 answers from earlier AI quizzes forgotten. Your quizzes are kept.");
@@ -75,6 +78,7 @@ test.describe("forgetting the answers of earlier AI quizzes", () => {
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toBeHidden();
     await root(page).locator("[data-ai-open-quiz]").click();
+    await moreOptions(page);
     await expect(dialog(page).locator("[data-ai-forget]")).toBeHidden();
     expect(await bulgarianPrompt(page)).not.toContain(AVOID_LINE);
   });

@@ -3,9 +3,9 @@
 import type { App } from "../app/state.ts";
 import { labelButton } from "../dom/controls.ts";
 import type { TextKey } from "../i18n/translate.ts";
-import { type Asked, readLastJob } from "../storage/ai-prefs.ts";
+import { readLastJob } from "../storage/ai-prefs.ts";
 import { forgetSharedText, readSharedPart, readSharedText } from "../storage/shared.ts";
-import type { AiKind } from "./ai/index.ts";
+import type { AiKind, AiOptions } from "./ai/index.ts";
 
 /** An AI window is open or on its way: a second press opens nothing. Kept here, the eager side, so it holds while the code loads. */
 let isOpening = false;
@@ -17,7 +17,7 @@ let isOpening = false;
  * @param options - the round for new questions; text shared from another app
  * @returns whether a window opened
  */
-export async function openAiLazily(app: App, kind: AiKind, options: { readonly roundId?: string; readonly shared?: string; readonly asked?: Asked } = {}): Promise<boolean> {
+export async function openAiLazily(app: App, kind: AiKind, options: AiOptions = {}): Promise<boolean> {
   if (isOpening || app.host.querySelector("[data-ai-dialog]")) return false;
   isOpening = true;
   try {
@@ -58,6 +58,21 @@ export async function takeShared(app: App): Promise<void> {
   const options = last.roundId === undefined ? { shared: text, ...asked } : { shared: text, roundId: last.roundId, ...asked };
   const isShown = (await openAiLazily(app, kind, options)) || (kind !== "quiz" && (await openAiLazily(app, "quiz", { shared: text })));
   if (isShown) await forgetSharedText();
+}
+
+/** Longest topic a link may bring (Topic's own `maxlength`). */
+const TOPIC_MAX = 200;
+
+/**
+ * Opens "Make a quiz with AI" with a topic a link brought (a topic idea on Home, `#/quiz?topic=…`): shown in Topic,
+ * stored nowhere until the person changes something or gives the instructions away. An empty topic opens nothing.
+ * @param app - the mounted creator
+ * @param topic - the link's topic, as found in the address
+ */
+export async function openWithTopic(app: App, topic: string): Promise<void> {
+  const clean = topic.trim().slice(0, TOPIC_MAX);
+  if (clean === "" || app.signal.aborted) return;
+  await openAiLazily(app, "quiz", { topic: clean });
 }
 
 /** The words of each AI button. */

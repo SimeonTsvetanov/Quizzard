@@ -131,12 +131,12 @@ test("a real press at the centre of the hero opens Quizzes; each small tile open
   }
 });
 
-test("keyboard order: the hero, then Teams, Scores and Answer sheet", async ({ page, baseURL }) => {
+test("keyboard order: the hero, its three topic ideas, then Teams, Scores and Answer sheet", async ({ page, baseURL }) => {
   await openHome(page, baseURL);
   const links = await page
     .locator("[data-launcher] a")
-    .evaluateAll((all) => all.map((link) => link.getAttribute("data-card")));
-  expect(links).toEqual(["quiz", ...SECONDARY]);
+    .evaluateAll((all) => all.map((link) => link.getAttribute("data-card") ?? (link.hasAttribute("data-idea") ? "idea" : null)));
+  expect(links).toEqual(["quiz", "idea", "idea", "idea", ...SECONDARY]);
   // Tab from the last control before the list lands on the hero.
   await page.locator("[data-launcher]").evaluate((list) => {
     list.setAttribute("tabindex", "-1");
@@ -144,6 +144,10 @@ test("keyboard order: the hero, then Teams, Scores and Answer sheet", async ({ p
   });
   await page.keyboard.press("Tab");
   await expect(card(page, "quiz")).toBeFocused();
+  for (const idea of await page.locator("[data-launcher] [data-idea]").all()) {
+    await page.keyboard.press("Tab");
+    await expect(idea).toBeFocused();
+  }
   for (const id of SECONDARY) {
     await page.keyboard.press("Tab");
     await expect(card(page, id)).toBeFocused();

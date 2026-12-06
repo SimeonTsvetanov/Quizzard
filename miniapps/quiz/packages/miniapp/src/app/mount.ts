@@ -14,8 +14,8 @@ import { createSaver } from "../storage/saver.ts";
 import { createQuizStore } from "../storage/store.ts";
 import { createUiRegistries } from "../ui-registry.ts";
 import { openQuiz } from "./open-quiz.ts";
-import { AUDIENCE_PARAM, LIBRARY, SHARED_PARAM, createNavigator, type Route } from "./routes.ts";
-import { takeShared } from "../screens/ai-door.ts";
+import { AUDIENCE_PARAM, LIBRARY, SHARED_PARAM, TOPIC_PARAM, createNavigator, type Route } from "./routes.ts";
+import { openWithTopic, takeShared } from "../screens/ai-door.ts";
 import { createSavedTick } from "./saved-tick.ts";
 import type { App } from "./state.ts";
 
@@ -241,8 +241,10 @@ function mountCreator(element: HTMLElement, context: MiniAppContext): Unmount {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); }, { signal });
   draw(app); // the library's frame at once; its lines follow from storage
   void restoreUnsaved(prefs, app.store, app.env.registries).catch(() => undefined).then(() => { shows.last = show(app, shows, app.nav.route(), undefined); return shows.last; }).then(() => {
-    // Opened by the system's share sheet (an installed app on Android): the shared text goes to "Make a quiz with AI".
+    // Opened by the system's share sheet (an installed app on Android): the shared text goes to "Make a quiz with AI";
+    // opened by a topic idea on Home: "Make a quiz with AI" opens with that topic.
     if (context.query.has(SHARED_PARAM)) void takeShared(app);
+    else if (context.query.has(TOPIC_PARAM)) void openWithTopic(app, context.query.get(TOPIC_PARAM) ?? "");
   });
   return () => {
     if (signal.aborted) return;

@@ -214,6 +214,6 @@ export function pasteStep(app: App, step: { readonly parts: PasteParts; readonly
   });
   parts.go.addEventListener("click", start);
   watchReturn(context, signal);
-  const element = h("section", { class: "quiz-ai-step" }, h("h3", {}, t("ai.stepPaste", { n: step.number })), h("p", { class: "quiz-ai-text" }, t("ai.step2Text")), parts.field, step.note.under(h("div", { class: "quiz-ai-actions" }, paste, parts.go)));
+  const element = h("section", { class: "quiz-ai-step" }, h("h3", { tabindex: "-1" }, t("ai.stepPaste", { n: step.number })), h("p", { class: "quiz-ai-text" }, t("ai.step2Text")), parts.field, step.note.under(h("div", { class: "quiz-ai-actions" }, paste, parts.go)));
   return { element, takeShared: (text) => { accept(context, text, "shared"); }, wait: () => { context.intake.isWaiting = true; } };
 }

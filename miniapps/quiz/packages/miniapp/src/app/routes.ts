@@ -32,6 +32,12 @@ export const AUDIENCE_PARAM = "audience";
  */
 export const SHARED_PARAM = "shared";
 
+/**
+ * The launch parameter (`#/quiz?topic=Movies`) of a topic idea on Home: the creator opens "Make a quiz with AI" with
+ * Topic filled in (screens/ai-door.ts `openWithTopic`).
+ */
+export const TOPIC_PARAM = "topic";
+
 /** The first screen. */
 export const LIBRARY: Route = { screen: "library" };
 
