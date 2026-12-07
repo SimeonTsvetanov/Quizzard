@@ -29,8 +29,16 @@ his next salary). Nothing here is built yet. Each step that costs money or is pu
   .app (~15 USD/year at Porkbun), .bg.
 - Confirm availability at the registrar (RDAP 404 on 2026-12-05 is not proof).
 - Hosting stays on **GitHub Pages** (Moni, 2026-12-05). Pages serves a custom domain with free HTTPS.
-  Check before the move how GitHub redirects `simeontsvetanov.github.io/Quizzard/` to the custom domain, then
-  change `basePath` to `/` (single source in `app.config.ts`) and test e2e against the new URL.
+  Checked 2026-12-07 (curl on two live project sites: `twbs.github.io/bootstrap/` → `getbootstrap.com/`,
+  `jekyll.github.io/jekyll/` → `jekyllrb.com/`): the old project address answers **301** to the custom domain
+  and keeps the path. GitHub's custom-domain docs do not describe this, so test it again on the day of the move.
+  The repo keeps the name Quizzard (a rename would change the old address). Then change `basePath` to `/`
+  (single source in `app.config.ts`) and test e2e against the new URL.
+- Bought 2026-12-07: `quizmage.com` at Cloudflare Registrar; DNS zone active (name servers `asa` and `brett`),
+  only the Email Routing records (3 MX, SPF, DKIM) exist. DNS for Pages, from GitHub's docs (read 2026-12-07):
+  apex `A` 185.199.108.153, .109.153, .110.153, .111.153; `AAAA` 2606:50c0:8000::153, 8001, 8002, 8003;
+  `www` `CNAME` → `simeontsvetanov.github.io`. All "DNS only" (not proxied) so GitHub can issue the certificate.
+  GitHub recommends verifying the domain in the account's Pages settings first (a `TXT` record).
 
 ## 3. Search visibility (audit 2026-12-03 → do on the new domain, once)
 Order: domain → structure → registration with search engines.
