@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.53.2] - 2026-12-07
+### Changed
+- **New contact address.** Questions and reports now go to **hello@quizmage.com** (shown in the menu's contact link and in the Privacy, Terms, Support and Legal notice pages).
+
 ## [0.53.1] - 2026-12-07
 ### Changed
 - **Make a quiz with AI: More options now comes before the button.** The choices (rounds, difficulty, language, assistant and the rest) sit above **Copy and open ChatGPT**, so you set them first and then copy. On the smallest phones the button is a short scroll away.

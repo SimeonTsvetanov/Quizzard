@@ -1,6 +1,6 @@
 <!-- From the forge template app-shell/templates/legal/support.md (app-shell 0.2.0, 2026-11-05), filled for Quizzard on 2026-11-22. Public "Support" page — app stores and Google ask for a support URL. The limits are those of the vendored cores (TeamSync names.ts/teams.ts, GG Counter limits.ts). -->
 
-**Support** — Last updated: 22 November 2026
+**Support** — Last updated: 7 December 2026
 
 - **Help:** the in-app Help explains every tool, installing and working offline: [Open Help]({base}#help)
 - **Report a problem or suggest an idea:** [Report a problem]({base}#report) (opens a pre-filled

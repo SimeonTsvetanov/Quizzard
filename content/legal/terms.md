@@ -1,6 +1,6 @@
 <!-- From the forge template app-shell/templates/legal/terms.md (APP-STANDARD §4, 2026-11-05), filled for Quizzard on 2026-11-22 with GG Counter's and TeamSync's wording where the facts are the same: no API, no MCP, no AI features. Not legal advice. {App} and {email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Terms & Conditions** — Last updated: 24 November 2026
+**Terms & Conditions** — Last updated: 7 December 2026
 
 1. **Free, as is.** {App} is provided free of charge, "as is" and "as available", without
    warranties of any kind, express or implied, including fitness for a particular purpose,
