@@ -1,4 +1,4 @@
-// The wizard's tips (DESIGN-2026-12-05 §5 #7, #9): a small speech bubble from the Quizzard wizard at a few
+// The wizard's tips (DESIGN-2026-12-05 §5 #7, #9): a small speech bubble from the Quizmage wizard at a few
 // first-run moments and in context, each shown once per device (storage/tips.ts). A bubble is part of the
 // screen it is drawn with — in the flow, so nothing jumps and nothing under it is covered — at most one per
 // screen, never while a modal is open; it never takes the focus, and its close button or Escape removes it.

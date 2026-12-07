@@ -10,7 +10,7 @@ const repo = (path: string): string => new URL(`../${path}`, import.meta.url).pa
 const PLAYER = "miniapps/quiz/packages/player/src";
 
 describe("the quiz player's heroes stylesheets", () => {
-  it("pass the token check with Quizzard's tokens and the player's own (stage tokens, --qp-*): zero findings", () => {
+  it("pass the token check with Quizmage's tokens and the player's own (stage tokens, --qp-*): zero findings", () => {
     const defined = shellTokens(
       ["design/tokens.css", "app/src/generated/accent.css", `${PLAYER}/render/tokens.css`, `${PLAYER}/styles/frame.css`, `${PLAYER}/styles/panel.css`].map((file) => readFileSync(repo(file), "utf8")),
     );

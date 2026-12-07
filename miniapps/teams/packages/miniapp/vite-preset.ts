@@ -1,4 +1,4 @@
-// Build preset of the Teams mini-app for a host's Vite config (Quizzard PLAN §1.3, T-09/T-10).
+// Build preset of the Teams mini-app for a host's Vite config (Quizmage PLAN §1.3, T-09/T-10).
 // Data only: "shared" = Level 1 body that uses the host's forge components and adds its `teams-*` CSS.
 
 /** What a host's build needs to know about this mini-app. */

@@ -6,7 +6,7 @@ import { putInLibrary } from "./support/quiz-db.ts";
 import { castName, fixedCast, heroesOnFromTitle } from "./support/quiz-ux.ts";
 
 // A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast) and its heroes switched on over the teams
-// (support heroesOnFromTitle; H-15: a new game has them off): its teams are "Quizzard", "B1", "Resident" … — read
+// (support heroesOnFromTitle; H-15: a new game has them off): its teams are "Quizmage", "B1", "Resident" … — read
 // through castName, so a new mascot changes no spec.
 test.beforeEach(async ({ context }) => { await fixedCast(context); });
 const TEAM_1 = castName(1);
@@ -299,12 +299,12 @@ test("AC6: Export to play saves one HTML file that opens from disk with the netw
   await file.goto(pathToFileURL(path).href);
   await expect(view(file, "title")).toContainText("Pub night");
   await expect(file).toHaveTitle("Pub night");
-  // Quizzard's logo leads to the site, in a new tab — the game stays where it is.
+  // Quizmage's logo leads to the site, in a new tab — the game stays where it is.
   const brand = view(file, "title").locator("a[data-brand-link]");
-  await expect(brand).toHaveAttribute("href", "https://simeontsvetanov.github.io/Quizzard/");
+  await expect(brand).toHaveAttribute("href", "https://quizmage.com/");
   await expect(brand).toHaveAttribute("target", "_blank");
   await expect(brand).toHaveAttribute("rel", "noopener");
-  await expect(brand).toHaveAccessibleName("Quizzard — make your own quiz");
+  await expect(brand).toHaveAccessibleName("Quizmage — make your own quiz");
   // The fonts are inside the file.
   expect(await file.evaluate(async () => {
     await document.fonts.ready;

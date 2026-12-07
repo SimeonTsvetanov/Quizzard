@@ -1,10 +1,10 @@
-# Quizzard user documentation
+# Quizmage user documentation
 
-Quizzard is a free toolkit for pub quizzes and game nights. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quizzes** creates and plays quizzes: it makes a quiz with rounds, pictures, audio and video — by hand or with your own AI assistant — and plays it on a big screen, with a hero for each team if you want one. Quizzard runs in your browser, works offline, needs no account and keeps your data on your device. Open it at [simeontsvetanov.github.io/Quizzard](https://simeontsvetanov.github.io/Quizzard/).
+Quizmage is a free toolkit for pub quizzes and game nights. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quizzes** creates and plays quizzes: it makes a quiz with rounds, pictures, audio and video — by hand or with your own AI assistant — and plays it on a big screen, with a hero for each team if you want one. Quizmage runs in your browser, works offline, needs no account and keeps your data on your device. Open it at [simeontsvetanov.github.io/Quizmage](https://quizmage.com/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/home-dark.png">
-  <img src="images/home-light.png" alt="Quizzard home screen: the large Quizzes card, Teams, Scores and Answer sheet in a row, and the trust line." width="390">
+  <img src="images/home-light.png" alt="Quizmage home screen: the large Quizzes card, Teams, Scores and Answer sheet in a row, and the trust line." width="390">
 </picture>
 
 ## How-to guides
@@ -15,8 +15,8 @@ The following guides each cover one task:
 - [Keep score](how-to/keep-score.md) — add players, change scores, read the leaderboard and share it as text.
 - [Use the answer sheet](how-to/use-the-answer-sheet.md) — write your team's answers, mark them and count the points round by round.
 - [Make a quiz](how-to/make-a-quiz.md) — let your AI assistant write it, or name it, add rounds of five kinds and questions with pictures, audio and video, add tiebreak questions, cut a clip, save and print it.
-- [Play a quiz](how-to/play-a-quiz.md) — try a sample quiz, run yours in Quizzard, with heroes if you switch them on, settle a tie with a shootout, play on a TV from one file, or use a host panel with a window for the audience.
-- [Install the app](how-to/install-the-app.md) — open Quizzard like an app, with shortcuts to the tools, without internet, and as a place to share an assistant's answer to on Android.
+- [Play a quiz](how-to/play-a-quiz.md) — try a sample quiz, run yours in Quizmage, with heroes if you switch them on, settle a tie with a shootout, play on a TV from one file, or use a host panel with a window for the audience.
+- [Install the app](how-to/install-the-app.md) — open Quizmage like an app, with shortcuts to the tools, without internet, and as a place to share an assistant's answer to on Android.
 - [Back up and move your data](how-to/back-up-and-move-your-data.md) — save everything to one file, load it on another device or delete it.
 - [Change the language and theme](how-to/change-language-and-theme.md) — switch between English and Български, and between light and dark.
 
@@ -26,8 +26,8 @@ The following guides each cover one task:
 - [Limits](reference/limits.md) — how many names, players, rounds, answers, questions and megabytes each tool takes.
 - [Heroes](reference/heroes.md) — the eight heroes, how to switch them on, how a team gets one, and what they do on each screen of a game.
 - [Tiebreak questions](reference/tiebreak.md) — when the shootout is played, how a question is decided, who wins, and how the **Number** answer reads a number.
-- [Pictures for a quiz made with AI](reference/ai-pictures.md) — every way an assistant can name a picture, where Quizzard downloads it from, its licence, and how many pictures are required.
+- [Pictures for a quiz made with AI](reference/ai-pictures.md) — every way an assistant can name a picture, where Quizmage downloads it from, its licence, and how many pictures are required.
 
 ## About
 
-- [Privacy and data](about/privacy-and-data.md) — what Quizzard saves, where, and what never leaves your device.
+- [Privacy and data](about/privacy-and-data.md) — what Quizmage saves, where, and what never leaves your device.

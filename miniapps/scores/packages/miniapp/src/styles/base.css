@@ -1,11 +1,11 @@
 /* Base layer of the game screen: element defaults for everything it renders (Tailwind's preflight is
    imported into this layer first). `html` and `body` are the page on the standalone site and the
-   screen's scope root inside Quizzard (miniapp-css transform). What acts on the whole document — scroll
+   screen's scope root inside Quizmage (miniapp-css transform). What acts on the whole document — scroll
    padding under the sticky header, text-size adjust, page transitions, the full-height body — belongs
    to the page and stays in the standalone shell's base.css. */
 @layer base {
   html {
-    /* Transparent: inside Quizzard this is the screen's root, and the app's background (Settings → Background)
+    /* Transparent: inside Quizmage this is the screen's root, and the app's background (Settings → Background)
        shows through, as behind every other tool. */
     background: transparent;
     color: var(--color-text);

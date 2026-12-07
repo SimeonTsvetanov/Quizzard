@@ -17,7 +17,7 @@ export const en = {
     emptyPrompt: "…",
     emptyAnswer: "…",
     answer: "Answer",
-    unsupported: "This question needs a newer Quizzard",
+    unsupported: "This question needs a newer Quizmage",
   },
   media: {
     missing: "This file is missing",
@@ -93,7 +93,7 @@ export const en = {
     breakMinutes: "{{n}} min",
   },
   brand: {
-    link: "Quizzard — make your own quiz",
+    link: "Quizmage — make your own quiz",
     line: "Make your own quiz",
   },
   task: {
@@ -260,7 +260,7 @@ export const en = {
   },
   error: {
     title: "This file cannot be played",
-    text: "The quiz inside it is missing or damaged. Export it again from Quizzard.",
+    text: "The quiz inside it is missing or damaged. Export it again from Quizmage.",
   },
   confirm: {
     removeTeamTitle: "Remove {{team}}?",

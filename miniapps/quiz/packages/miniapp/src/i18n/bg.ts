@@ -7,7 +7,7 @@ import { bgSpecial } from "./bg-special.ts";
 import { bgTips } from "./bg-tips.ts";
 
 /**
- * Bulgarian texts of the quiz creator, in Quizzard's one register (app/src/i18n/bg.ts): buttons and menu
+ * Bulgarian texts of the quiz creator, in Quizmage's one register (app/src/i18n/bg.ts): buttons and menu
  * lines are short imperatives ("Добави рунд", "Избери снимка"); sentences are polite plural
  * ("Добавете…", "Вашите"); questions in dialogs are impersonal ("Да се изтрие ли…").
  */
@@ -52,7 +52,7 @@ export const bg: Messages = {
     emptyText: "Куизът е тесте карти: рундовете са купчинките, въпросите са картите. Изиграйте примерен куиз или започнете свой.",
     trust: "Безплатно\u00A0· Без акаунт\u00A0· Работи без интернет\u00A0· Куизовете остават на устройството Ви",
     errorTitle: "Тук не могат да се пазят куизове",
-    errorText: "Този браузър не позволява на приложението да пази куизове — често така е при частно сърфиране. Отворете Quizzard в обикновен прозорец.",
+    errorText: "Този браузър не позволява на приложението да пази куизове — често така е при частно сърфиране. Отворете Quizmage в обикновен прозорец.",
     changed: "Променен {{when}}",
     nameLabel: "Име на куиза",
     rename: "Преименувай {{name}}",
@@ -63,7 +63,7 @@ export const bg: Messages = {
     deleteText: "Рундовете и въпросите му ще бъдат изтрити от това устройство.",
     deleteConfirm: "Изтрий куиза",
     deleted: "„{{name}}“ е изтрит",
-    newer: "Направен е с по-нова версия на Quizzard. Обновете приложението, за да го отворите.",
+    newer: "Направен е с по-нова версия на Quizmage. Обновете приложението, за да го отворите.",
     damaged: "Този куиз не може да се прочете.",
     search: "Търсене във Вашите куизове",
     searchNone: "Няма куиз с „{{text}}“ в името.",
@@ -72,7 +72,7 @@ export const bg: Messages = {
     open: "Изиграй примерен куиз",
     find: "Примерни куизове",
     title: "Примерни куизове",
-    text: "Готови куизове, с които да опитате Quizzard. Изберете един.",
+    text: "Готови куизове, с които да опитате Quizmage. Изберете един.",
     meta: "{{rounds}} · {{questions}} · {{minutes}}",
     inLanguage: { en: "На английски", bg: "На български" },
     pickText: "{{meta}}. Играта не запазва нищо, а Вашето копие влиза във Вашите куизове, готово за промени.",

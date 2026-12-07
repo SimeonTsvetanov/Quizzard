@@ -73,7 +73,7 @@ async function run(parts: Parts, signal: AbortSignal): Promise<File | null> {
     return say(result.reason === "unsupported" ? t("cut.unsupported") : "");
   } catch (error) {
     // Kept for the reports from phones: the message alone does not say what the browser refused.
-    if (!signal.aborted) console.error("Quizzard: the clip could not be cut", error);
+    if (!signal.aborted) console.error("Quizmage: the clip could not be cut", error);
     return say(signal.aborted ? "" : t("cut.failed"));
   } finally {
     start.disabled = false;

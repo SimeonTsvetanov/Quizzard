@@ -404,7 +404,7 @@ describe("pictures: only files of Wikimedia Commons, one media file per file", (
   it("a name that is no Commons file stops the quiz with a message that says how to find one", () => {
     const result = make({ name: "Q", rounds: [{ name: "R", questions: [{ q: "?", a: "!", picture: "https://example.com/x.jpg" }] }] });
     expect(result.quiz).toBeUndefined();
-    expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} })).toContain("names no picture Quizzard can fetch");
+    expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} })).toContain("names no picture Quizmage can fetch");
   });
 });
 
@@ -523,8 +523,8 @@ describe("messages in Bulgarian, and the reading's last slips", () => {
   it("the same issue in Bulgarian, with the place in Bulgarian, and the message for the assistant", () => {
     const result = make({ name: "Q", rounds: [{ name: "R", questions: [{ q: "?" }] }] });
     expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} }, "bg")).toBe("Рунд 1, въпрос 1: Въпросът няма отговор. Дай \"a\" (текст или true / false) или \"options\" с \"correct\". (rounds[0].questions[0].a)");
-    expect(issuesForAssistant(result.issues, "bg").split("\n")[0]).toContain("Quizzard не можа да приеме куиза.");
-    expect(issuesForAssistant(result.issues, "en", "rounds").split("\n")[0]).toBe("Quizzard could not take the quiz. Fix these problems and send ALL the new rounds again, as one list in one code block — not the quiz's own rounds:");
+    expect(issuesForAssistant(result.issues, "bg").split("\n")[0]).toContain("Quizmage не можа да приеме куиза.");
+    expect(issuesForAssistant(result.issues, "en", "rounds").split("\n")[0]).toBe("Quizmage could not take the quiz. Fix these problems and send ALL the new rounds again, as one list in one code block — not the quiz's own rounds:");
   });
 
   it("a one-round quiz written flat keeps its name, language and teams", () => {

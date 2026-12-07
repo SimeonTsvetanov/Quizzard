@@ -82,7 +82,7 @@ export type IssueTarget = "quiz" | "rounds" | "questions";
 const EN: IssueWords = {
   round: "Round {round}",
   question: "question {question}",
-  head: "Quizzard could not take the quiz.",
+  head: "Quizmage could not take the quiz.",
   again: {
     quiz: "Fix these problems and send the whole quiz again, in one code block as before:",
     rounds: "Fix these problems and send ALL the new rounds again, as one list in one code block — not the quiz's own rounds:",
@@ -110,9 +110,9 @@ const EN: IssueWords = {
     "accepted-too-few": "Answers this Golden pyramid question asks for: {needed}, so \"accepted\" must list at least that many; it lists {found}.",
     "digit-invalid": "A Safe question is answered with one digit. Set \"digit\" to a whole number from 0 to 9.",
     "task-no-text": "A free game needs its task. Put what the teams must do in \"text\".",
-    "picture-not-commons": "\"{value}\" names no picture Quizzard can fetch. Write the exact title of an English Wikipedia article (\"Eiffel Tower\"), { \"of\": \"Japan\", \"show\": \"flag\" }, { \"flag\": \"jp\" }, { \"artwork\": \"…\", \"artist\": \"…\" } or an exact Commons file (\"File:….jpg\").",
+    "picture-not-commons": "\"{value}\" names no picture Quizmage can fetch. Write the exact title of an English Wikipedia article (\"Eiffel Tower\"), { \"of\": \"Japan\", \"show\": \"flag\" }, { \"flag\": \"jp\" }, { \"artwork\": \"…\", \"artist\": \"…\" } or an exact Commons file (\"File:….jpg\").",
     "picture-not-found": "There is no file \"{title}\" on Wikimedia Commons. Give the exact title of a Wikipedia article whose main picture shows it instead (\"Eiffel Tower\") — never guess a file name.",
-    "picture-not-image": "\"{title}\" on Wikimedia Commons is not a picture Quizzard can show. Choose a photo or a drawing (JPEG, PNG, WebP or GIF).",
+    "picture-not-image": "\"{title}\" on Wikimedia Commons is not a picture Quizmage can show. Choose a photo or a drawing (JPEG, PNG, WebP or GIF).",
     "picture-no-article": "Wikipedia ({wiki}) has no article \"{title}\" with a free {show}. Give the exact title of another article that has one (a person, a place, a country, an animal…) — album covers, film posters and most modern logos are not free.",
     "picture-no-flag": "FlagCDN has no flag \"{code}\". Use the country's two-letter ISO 3166 code (\"bg\", \"jp\", \"us-ca\" for a US state), or { \"of\": \"…\", \"show\": \"flag\" } for another flag.",
     "picture-no-artwork": "The Art Institute of Chicago has no public-domain artwork \"{title}\"{artist}. Name the work by its Wikipedia article instead ({ \"of\": \"The Starry Night\" }), or choose another one.",
@@ -135,7 +135,7 @@ const EN: IssueWords = {
 const BG: IssueWords = {
   round: "Рунд {round}",
   question: "въпрос {question}",
-  head: "Quizzard не можа да приеме куиза.",
+  head: "Quizmage не можа да приеме куиза.",
   again: {
     quiz: "Поправи тези проблеми и изпрати целия куиз отново, в един блок с код, както преди:",
     rounds: "Поправи тези проблеми и изпрати ВСИЧКИ нови рундове отново, като един списък в един блок с код — не рундовете, които куизът вече има:",
@@ -163,9 +163,9 @@ const BG: IssueWords = {
     "accepted-too-few": "Отговори, които този въпрос от Златната пирамида иска: {needed}, затова \"accepted\" трябва да изброи поне толкова; изброява {found}.",
     "digit-invalid": "На въпрос от Сейфа се отговаря с една цифра. Сложи в \"digit\" цяло число от 0 до 9.",
     "task-no-text": "Свободната игра има нужда от задача. Напиши в \"text\" какво правят отборите.",
-    "picture-not-commons": "\"{value}\" не посочва снимка, която Quizzard може да изтегли. Напиши точното заглавие на статия от английската Уикипедия (\"Eiffel Tower\"), { \"of\": \"Japan\", \"show\": \"flag\" }, { \"flag\": \"jp\" }, { \"artwork\": \"…\", \"artist\": \"…\" } или точен файл от Commons (\"File:….jpg\").",
+    "picture-not-commons": "\"{value}\" не посочва снимка, която Quizmage може да изтегли. Напиши точното заглавие на статия от английската Уикипедия (\"Eiffel Tower\"), { \"of\": \"Japan\", \"show\": \"flag\" }, { \"flag\": \"jp\" }, { \"artwork\": \"…\", \"artist\": \"…\" } или точен файл от Commons (\"File:….jpg\").",
     "picture-not-found": "В Wikimedia Commons няма файл \"{title}\". Вместо това дай точното заглавие на статия от Уикипедия, чиято главна снимка го показва (\"Eiffel Tower\") — никога не измисляй име на файл.",
-    "picture-not-image": "\"{title}\" в Wikimedia Commons не е изображение, което Quizzard може да покаже. Избери снимка или рисунка (JPEG, PNG, WebP или GIF).",
+    "picture-not-image": "\"{title}\" в Wikimedia Commons не е изображение, което Quizmage може да покаже. Избери снимка или рисунка (JPEG, PNG, WebP или GIF).",
     "picture-no-article": "В Уикипедия ({wiki}) няма статия \"{title}\" със {show}. Дай точното заглавие на друга статия, която има (човек, място, държава, животно…) — обложки на албуми, плакати на филми и повечето съвременни логота не са свободни.",
     "picture-no-flag": "FlagCDN няма знаме \"{code}\". Използвай двубуквения код ISO 3166 на държавата (\"bg\", \"jp\", \"us-ca\" за щат в САЩ) или { \"of\": \"…\", \"show\": \"flag\" } за друго знаме.",
     "picture-no-artwork": "Art Institute of Chicago няма произведение в обществено достояние \"{title}\"{artist}. Посочи произведението чрез статията му в Уикипедия ({ \"of\": \"The Starry Night\" }) или избери друго.",

@@ -1,4 +1,4 @@
-/* The wordmark: "Quizzard" in the display face, letter by letter. It closes Home on phones and in the installed
+/* The wordmark: the app's name in the display face, letter by letter (eight letters: one delay step per letter below). It closes Home on phones and in the installed
    app, and opens the footer on desktop browsers. Decoration only (aria-hidden): the name is in the header and the h1.
    The letters arrive each time Home opens (ui/splash.ts sets [data-play]), breathe a few times and rest. */
 @layer components {

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
- * Cascade-layer order every app ships (design → css-architecture §1), plus Quizzard's last layer
+ * Cascade-layer order every app ships (design → css-architecture §1), plus Quizmage's last layer
  * `miniapp` (PLAN §1.3): every mini-app's CSS is wrapped in `miniapp.<id>`, so it beats shell CSS
  * whatever the specificity. The bundler may drop the `@layer a, b;` statement in app.css, and then
  * the FIRST `@layer x { … }` block of each name fixes the order — an import moved above tokens.css

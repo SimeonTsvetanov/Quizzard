@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { attributionName, parseAttribution } from "../src/index.js";
 
-const QUIZZARD = { name: "Quizzard", url: "https://simeontsvetanov.github.io/Quizzard/" };
+const QUIZZARD = { name: "Quizmage", url: "https://quizmage.com/" };
 
 describe("parseAttribution", () => {
   it("accepts a short name and an https address (trimmed)", () => {
@@ -10,19 +10,19 @@ describe("parseAttribution", () => {
     expect(parseAttribution({ name: "  Quiz Night ", url: " https://example.com/quiz " })).toEqual({ name: "Quiz Night", url: "https://example.com/quiz" });
   });
   it.each([
-    ["no object", "Quizzard"],
-    ["missing url", { name: "Quizzard" }],
+    ["no object", "Quizmage"],
+    ["missing url", { name: "Quizmage" }],
     ["empty name", { name: " ", url: QUIZZARD.url }],
     ["name with a line break", { name: "Quiz\nzard", url: QUIZZARD.url }],
-    ["name with markup", { name: "<b>Quizzard</b>", url: QUIZZARD.url }],
-    ["name ending in a digit (the count would merge)", { name: "Quizzard 2", url: QUIZZARD.url }],
+    ["name with markup", { name: "<b>Quizmage</b>", url: QUIZZARD.url }],
+    ["name ending in a digit (the count would merge)", { name: "Quizmage 2", url: QUIZZARD.url }],
     ["name too long", { name: "Q".repeat(41), url: QUIZZARD.url }],
-    ["http address", { name: "Quizzard", url: "http://example.com/" }],
-    ["data address", { name: "Quizzard", url: "data:text/plain,Quizzard" }],
-    ["ftp address", { name: "Quizzard", url: "ftp://example.com/" }],
-    ["credentials in the address", { name: "Quizzard", url: "https://user:pw@example.com/" }],
-    ["address with spaces", { name: "Quizzard", url: "https://exa mple.com/" }],
-    ["no domain", { name: "Quizzard", url: "https://localhost/" }],
+    ["http address", { name: "Quizmage", url: "http://example.com/" }],
+    ["data address", { name: "Quizmage", url: "data:text/plain,Quizmage" }],
+    ["ftp address", { name: "Quizmage", url: "ftp://example.com/" }],
+    ["credentials in the address", { name: "Quizmage", url: "https://user:pw@example.com/" }],
+    ["address with spaces", { name: "Quizmage", url: "https://exa mple.com/" }],
+    ["no domain", { name: "Quizmage", url: "https://localhost/" }],
     ["a lone digit as the name", { name: "7", url: "https://example.com/" }],
     ["a name ending in a digit", { name: "App 2", url: "https://example.com/" }],
   ])("null for %s", (_, value) => {
@@ -40,7 +40,7 @@ describe("parseAttribution", () => {
 
 describe("attributionName", () => {
   it("fuses the count to the name with no space, or leaves the name alone", () => {
-    expect(attributionName("Quizzard", 1)).toBe("Quizzard1");
+    expect(attributionName("Quizmage", 1)).toBe("Quizmage1");
     expect(attributionName("TeamSync", 999)).toBe("TeamSync999");
     expect(attributionName("TeamSync", null)).toBe("TeamSync");
   });

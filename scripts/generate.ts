@@ -24,7 +24,7 @@ const app: AppConfig = config;
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pub = join(root, "app", "public");
 const assets = join(root, "scripts", "page-assets");
-// GitHub Pages path (app.config.basePath, "/Quizzard/"): differs from the id, so never derived from it.
+// The site's path (app.config.basePath, "/" on its own domain): never derived from the id.
 const base = app.basePath;
 if (!app.url.endsWith(base)) throw new Error(`app.config.url (${app.url}) must end with basePath (${base}).`);
 const repoName = app.repo.slice(app.repo.lastIndexOf("/") + 1);
@@ -210,7 +210,7 @@ writeFileSync(join(gen, "credits.json"), `${JSON.stringify(credits, null, 2)}\n`
     ...packages.filter((p) => p.licenseText === undefined).map((p) => `${p.name}: no licence file — add the upstream text to scripts/page-assets/licenses/`),
   ];
   if (problems.length) throw new Error(`third-party-licenses.txt:\n- ${problems.join("\n- ")}`);
-  // Quizzard's own music (DECISIONS 2026-12-02) is named from its manifest, after the packages.
+  // Quizmage's own music (DECISIONS 2026-12-02) is named from its manifest, after the packages.
   const pack = JSON.parse(readFileSync(join(pub, "music", "v1", "manifest.json"), "utf8")) as { tracks: PackSong[] };
   write("third-party-licenses.txt", `${thirdPartyLicensesTxt(app.name, packages)}\n${musicPackTxt(pack.tracks)}`);
 }
@@ -234,7 +234,7 @@ for (const shortcut of app.shortcuts ?? []) {
 const esc = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const logoSvg = readFileSync(join(pub, "logo.svg"), "utf8");
 const logo = logoSvg.replace(/<svg[^>]*>/, "").replace("</svg>", "");
-// The logo box is 160 px whatever the viewBox (template placeholder 64, Quizzard's wizard 512 — PLAN T-03).
+// The logo box is 160 px whatever the viewBox (template placeholder 64, Quizmage's wizard 512 — PLAN T-03).
 const logoScale = 160 / Number(/viewBox="0 0 ([\d.]+)/.exec(logoSvg)?.[1] ?? "64");
 const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
 <rect width="1200" height="630" fill="#F5F5F7"/>

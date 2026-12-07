@@ -2,14 +2,14 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { app } from "../../app.config.ts";
 
-// GG Counter inside Quizzard (PLAN T-12/T-13, SPEC F4, F5, F7, AC3, AC5): what only the host can test —
+// GG Counter inside Quizmage (PLAN T-12/T-13, SPEC F4, F5, F7, AC3, AC5): what only the host can test —
 // the outlet, header slot, title, routing, theme and language, shared storage, overlays over the shell,
 // shell toasts and sheets over its dialogs, CSP, axe, isolation and offline. The screen's own flows
 // (and SPEC F14) are GG Counter's suite, run unedited by the `scores*` projects (playwright.config.ts).
 
 /** Scores' own storage area (its meta.storage), separate from the GG Counter site's keys (DECISIONS 2026-11-23). */
 const STATE_KEY = "quizzard-scores:v1:state";
-/** The standalone page's own prefs, inside the same area (its meta.ts): Quizzard never reads or writes them. */
+/** The standalone page's own prefs, inside the same area (its meta.ts): Quizmage never reads or writes them. */
 const STANDALONE_PREFS = [
   "gg-counter:v1:theme",
   "gg-counter:v1:lang",
@@ -266,7 +266,7 @@ test.describe("without a service worker", () => {
     expect(shellValues.filter((value) => value.includes("Dana"))).toEqual([]);
   });
 
-  test("Quizzard never takes its theme or language from the standalone site's prefs, and Scores never writes them", async ({
+  test("Quizmage never takes its theme or language from the standalone site's prefs, and Scores never writes them", async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: "light" });

@@ -1,5 +1,5 @@
 /* The stage's colours for the exported page (styles/standalone.css imports this file). Inside
-   Quizzard the creator declares the same properties itself (miniapp/src/styles/tokens.css — a mini-app
+   Quizmage the creator declares the same properties itself (miniapp/src/styles/tokens.css — a mini-app
    may only use tokens it declares or the shell's), and test/tokens.test.ts holds the two blocks to
    each other. The stage follows the page's theme (Moni 2026-11-27): a night sky in the dark one, warm paper
    in the light one. Text pairs: ink on the ground >= 15:1, dimmed ink >= 7:1, the accent words >= 4.5:1,

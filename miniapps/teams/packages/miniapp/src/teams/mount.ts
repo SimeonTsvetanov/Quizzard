@@ -1,6 +1,6 @@
 // Mounts the team screen (PLAN T-05 – T-07: names → number of teams → fair random teams) into a host
-// element and returns its unmount (Quizzard PLAN §1.5). The standalone page already has the markup
-// (hydrate); Quizzard gives an empty element (render). Parts: screen.ts, form.ts, names-input.ts,
+// element and returns its unmount (Quizmage PLAN §1.5). The standalone page already has the markup
+// (hydrate); Quizmage gives an empty element (render). Parts: screen.ts, form.ts, names-input.ts,
 // results.ts, result-actions.ts.
 import type { Lang, MiniAppContext, Unmount } from "../contract.ts";
 import { hydrateIcons, icon } from "../dom/icons.ts";

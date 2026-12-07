@@ -59,7 +59,7 @@ describe("displayable", () => {
   });
 });
 
-// Quizzard's palette C · Emerald (DECISIONS 2026-11-22) and the rejected persimmon of option B.
+// Quizmage's palette C · Emerald (DECISIONS 2026-11-22) and the rejected persimmon of option B.
 const EMERALD = { light: "#00804F", dark: "#34D399" } as const;
 const PERSIMMON = "#FF6B2C";
 const ratioOf = (checks: readonly { pair: string; ratio: number }[], name: string): number => {

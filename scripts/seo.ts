@@ -100,25 +100,28 @@ export function sitemapXml(appUrl: string, pages: readonly SitemapPage[]): strin
 }
 
 /**
- * Returns the per-app copy of the host-root robots.txt template. Crawlers ignore it (robots.txt only
- * counts at the host root, seo-geo §6), so a header says so. The template's leading comment block is
- * maintainer notes (where the file lives, what to re-check) and never ships; `<app-id>` is filled
- * with the Pages path segment (`basePath` without slashes — "Quizzard", not the id), and a leftover
- * template instruction ("Replace …") is dropped.
+ * Returns the app's robots.txt from the host-root template. The template's leading comment block is
+ * maintainer notes (where the file lives, what to re-check) and never ships; a leftover template
+ * instruction ("Replace …") is dropped and the Sitemap line names this app's sitemap.
+ *
+ * @remarks robots.txt only counts at the host root (seo-geo §6). An app on its own domain
+ * (`basePath` "/") serves the live file; an app below a shared host's path ships a copy that crawlers
+ * ignore, and its header says so.
  */
 export function perAppRobotsTxt(template: string, app: AppConfig): string {
-  const header = [
-    `# ${app.url}robots.txt — documentation only: crawlers ignore robots.txt below the host root.`,
-    "# The live policy is the hub's https://simeontsvetanov.github.io/robots.txt (until it exists, all bots",
-    "# are allowed by default and the sitemap is submitted in Search Console and Bing Webmaster Tools).",
-    "",
-  ];
+  const header = app.basePath === "/"
+    ? [`# ${app.url}robots.txt — everyone is allowed, AI search and AI training included.`, ""]
+    : [
+      `# ${app.url}robots.txt — documentation only: crawlers ignore robots.txt below the host root.`,
+      `# The live policy is the host's ${new URL("/robots.txt", app.url).href}.`,
+      "",
+    ];
   const lines = template.replace(/\r\n/g, "\n").split("\n");
   const firstRule = lines.findIndex((line) => line.trim() !== "" && !line.startsWith("#"));
   const body = lines
     .slice(firstRule === -1 ? lines.length : firstRule)
     .filter((line) => !(line.startsWith("#") && /\breplace\b|<app-id>/i.test(line)))
-    .map((line) => line.replaceAll("<app-id>", app.basePath.slice(1, -1)));
+    .map((line) => (line.startsWith("Sitemap:") ? `Sitemap: ${app.url}sitemap.xml` : line));
   return [...header, ...body].join("\n");
 }
 
@@ -131,7 +134,7 @@ export function privacySummary(app: AppConfig): string {
 
 /**
  * Returns the machine reference of the links people and agents can write (URL parameters and app
- * shortcuts) as Markdown, for llms-full.txt. Quizzard has no embed, HTTP API or MCP (SPEC §4).
+ * shortcuts) as Markdown, for llms-full.txt. Quizmage has no embed, HTTP API or MCP (SPEC §4).
  */
 export function linkReference(app: AppConfig, level = "##"): string[] {
   const params = app.modes.urlParams;

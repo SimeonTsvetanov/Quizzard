@@ -83,7 +83,7 @@ export function mountMascots(root: HTMLElement): void {
   };
   const head = h("header", { class: "quiz-lab-head" },
     h("div", {}, h("h1", { class: "quiz-lab-h1" }, "Mascots"),
-      h("p", { class: "quiz-lab-lead" }, `Every Quizzard hero (${String(context.mascots.length)}) in every animation and scene, from the mascot registry. An unlisted page for developers: nothing here is saved or sent.`)),
+      h("p", { class: "quiz-lab-lead" }, `Every Quizmage hero (${String(context.mascots.length)}) in every animation and scene, from the mascot registry. An unlisted page for developers: nothing here is saved or sent.`)),
     h("div", { class: "quiz-lab-switches" }, themeSwitch(), motionSwitch(outlet)));
   root.replaceChildren(head, nav, outlet);
   window.addEventListener("hashchange", () => { show(true); });

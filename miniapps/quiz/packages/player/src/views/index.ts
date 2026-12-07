@@ -1,5 +1,5 @@
 // The only file that lists the views. `fallbackView` stands in for a screen without one (a round
-// kind from a later Quizzard), so the game still moves through it.
+// kind from a later Quizmage), so the game still moves through it.
 import { type Registry, createRegistry } from "@simeonts/quizzard-quiz-core/play";
 import { answerView, answersView, codeView } from "./answers.ts";
 import { boardView } from "./board.ts";

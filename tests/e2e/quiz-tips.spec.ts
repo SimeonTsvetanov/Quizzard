@@ -32,7 +32,7 @@ const lineCount = (page: Page, id: string): Promise<number> =>
 test("an empty library's wizard speaks once; Escape closes it without taking the focus; axe light and dark", async ({ page }) => {
   await page.goto("./#/quiz");
   const bubble = tip(page, "library");
-  await expect(bubble).toHaveText("Hi, I'm Quizzard! Play a sample quiz — no typing.");
+  await expect(bubble).toHaveText("Hi, I'm Quizmage! Play a sample quiz — no typing.");
   await expect(bubble).toHaveAttribute("role", "status");
   await expect(bubble.getByRole("button", { name: "Close the tip" })).toBeVisible();
   expect(await focused(page)).not.toContain("data-tip"); // it never takes the focus
@@ -125,7 +125,7 @@ test("TV, Export and Undo tips show once each in context; Help's “Show the tip
 test("Bulgarian: the bubbles speak it, in two lines at most on a 360 px phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("./?lang=bg#/quiz");
-  await expect(tip(page, "library")).toHaveText("Здравейте, аз съм Quizzard! Изиграйте примерен куиз.");
+  await expect(tip(page, "library")).toHaveText("Здравейте, аз съм Quizmage! Изиграйте примерен куиз.");
   await expect(tip(page, "library").getByRole("button", { name: "Затвори съвета" })).toBeVisible();
   expect(await lineCount(page, "library")).toBeLessThanOrEqual(2);
   await root(page).locator("[data-new-quiz]").first().click();

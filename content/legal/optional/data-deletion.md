@@ -8,7 +8,7 @@ see or delete it for you — you control it:
 
 1. **In the app:** Menu → **Settings** → **Storage** → **Clear my data**. This removes everything
    {App} saved on this device (settings{, history, saved items, files}).
-2. **In your browser:** clear this site's data (site settings for `simeontsvetanov.github.io`).
+2. **In your browser:** clear this site's data (site settings for `quizmage.com`).
 3. **Installed app:** uninstalling the app also removes its data on most devices.
 
 {If problem reports:} Reports you sent are public GitHub issues — ask us at {email} to delete one,

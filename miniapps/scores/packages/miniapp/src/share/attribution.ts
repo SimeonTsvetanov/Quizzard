@@ -1,5 +1,5 @@
 // The app a shared leaderboard names: its title line and its last line ("— Made with <name> · <url>").
-// Standalone: GG Counter and its own address. A host (Quizzard) names itself through two launch
+// Standalone: GG Counter and its own address. A host (Quizmage) names itself through two launch
 // parameters it sets itself — never from an address someone could link (the same keys as TeamSync).
 import { STANDALONE_NAME, STANDALONE_URL } from "../meta";
 

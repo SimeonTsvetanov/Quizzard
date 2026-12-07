@@ -1,7 +1,7 @@
 // The seam between the game screen (players, leaderboard, session actions, share) and whatever hosts it
-// (Quizzard PLAN §1.5, GG-01): the screen gets language, theme, toasts, sharing, its header slot, its
+// (Quizmage PLAN §1.5, GG-01): the screen gets language, theme, toasts, sharing, its header slot, its
 // overlay container and its root element only through a `Host`. mount.tsx builds it from the contract's
-// `MiniAppContext` — the same way inside Quizzard and on the standalone site (app/src/miniapp).
+// `MiniAppContext` — the same way inside Quizmage and on the standalone site (app/src/miniapp).
 import type { Lang, MiniAppContext, Unsubscribe } from "./contract.ts";
 
 export type { Unsubscribe } from "./contract.ts";

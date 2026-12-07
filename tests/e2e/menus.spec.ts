@@ -4,7 +4,7 @@ import { app } from "../../app.config.ts";
 
 // The shell's menus with the tools in them (PLAN T-15/T-16; Moni 2026-11-22: "all menus filled in"):
 // Help has a section per tool, Settings lists each tool's saved data with its own Clear, Export and
-// Import carry the tools' data, and Share app names Quizzard.
+// Import carry the tools' data, and Share app names Quizmage.
 const TEAMS_PREFIX = "quizzard-teams:v1:";
 const settings = (page: Page) => page.locator('dialog[data-dialog="settings"][open]');
 const namesBox = (page: Page) => page.locator('[data-miniapp="teams"] #names');
@@ -85,7 +85,7 @@ test("Settings lists each tool's saved data; clearing Teams empties Teams only",
     "Nothing saved",
   );
   await expect(settings(page).locator(`[data-area="${app.id}"]`)).toContainText(
-    "Quizzard settings",
+    "Quizmage settings",
   );
 
   await teamsRow.getByRole("button", { name: "Clear Teams data" }).click();
@@ -166,7 +166,7 @@ test("Export holds the tools' data and Import brings it back", async ({ page }) 
   await expect(namesBox(page)).toHaveValue("Ana\nBoris\nChen\nDana");
 });
 
-test("Share app says Quizzard and gives the Quizzard link", async ({ page }) => {
+test("Share app says Quizmage and gives the Quizmage link", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "share", {
       configurable: true,

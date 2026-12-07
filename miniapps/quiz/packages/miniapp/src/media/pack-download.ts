@@ -1,4 +1,4 @@
-// Downloads Quizzard's own music (DECISIONS 2026-12-02; lazy, with the pack button): the manifest, then only the
+// Downloads Quizmage's own music (DECISIONS 2026-12-02; lazy, with the pack button): the manifest, then only the
 // songs a quiz needs, from the site's own `music/v1/` (same origin: no new address in the CSP, no third party).
 // Every song is checked against the manifest's size and SHA-256; any failure stops the whole download, so the
 // caller adds nothing unless every song arrived whole.

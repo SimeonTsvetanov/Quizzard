@@ -1,9 +1,9 @@
 /** Bulgarian texts of the wizard's tips (part of `bg.ts`); sentences in the polite plural, labels as on screen. */
 export const bgTips = {
   tips: {
-    label: "Съвет от Quizzard",
+    label: "Съвет от Quizmage",
     close: "Затвори съвета",
-    library: "Здравейте, аз съм Quizzard! Изиграйте примерен куиз.",
+    library: "Здравейте, аз съм Quizmage! Изиграйте примерен куиз.",
     editor: "Напишете въпрос и отговор — стига за игра.",
     stage: "„Напред“ продължава, ‹ връща. „Меню“ има всеки екран.",
     tv: "Телевизор? След „Играй“: Меню → „Отвори прозорец за публиката“.",

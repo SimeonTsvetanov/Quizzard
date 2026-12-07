@@ -1,4 +1,4 @@
-/* Quiz creator: the mini-app's own custom properties (the build lets mini-app CSS use only Quizzard's
+/* Quiz creator: the mini-app's own custom properties (the build lets mini-app CSS use only Quizmage's
    tokens, the generated accent and what the mini-app declares here). `:root` is the mount element.
 
    Kind colours (PLAN §1.1): one small colour per question kind so a round reads at a glance — text is

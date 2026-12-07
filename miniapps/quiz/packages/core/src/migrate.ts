@@ -1,5 +1,5 @@
 // The only way a stored or received quiz is read (PLAN §2 rule 4): refuse what is not a quiz or is
-// from a newer Quizzard, bring an older version up step by step, then validate.
+// from a newer Quizmage, bring an older version up step by step, then validate.
 import { QUIZ_FORMAT, QUIZ_VERSION, type QuizFile } from "./model.ts";
 import { type Registries, defaultRegistries } from "./registries.ts";
 import { normalizeTiebreak } from "./tiebreak-ops.ts";
@@ -21,7 +21,7 @@ export interface Migration {
  */
 export const migrations: readonly Migration[] = [];
 
-/** Why a file was not opened: from a newer Quizzard, damaged, or not a quiz at all. */
+/** Why a file was not opened: from a newer Quizmage, damaged, or not a quiz at all. */
 export type OpenFailure = "newer" | "invalid" | "not-a-quiz";
 
 /** The result of {@link open}: the quiz file in the current version, or the reason it was refused. */

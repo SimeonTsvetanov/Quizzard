@@ -19,7 +19,7 @@ export function icon(name: IconName): SVGElement {
 /**
  * Puts its icon in front of every `[data-icon]` element under `root` that has none yet.
  * @remarks Idempotent, because on the standalone site the shell's `hydrateIcons()` has already drawn
- * the static markup's icons before the body mounts; inside Quizzard the body draws them itself.
+ * the static markup's icons before the body mounts; inside Quizmage the body draws them itself.
  */
 export function hydrateIcons(root: ParentNode): void {
   root.querySelectorAll<HTMLElement>("[data-icon]").forEach((element) => {

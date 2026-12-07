@@ -1,4 +1,4 @@
-// Quizzard's own music (DECISIONS 2026-12-02): a pack of free songs (CC0 or Public Domain Mark, each proven on
+// Quizmage's own music (DECISIONS 2026-12-02): a pack of free songs (CC0 or Public Domain Mark, each proven on
 // its Free Music Archive page) served with the site at `music/v1/`, described by its manifest. This module is
 // the manifest's shape and check, the credit line a song carries, and the pure plan of which song goes to
 // which question (the rule is in DECISIONS and in `planPackMusic`). Nothing here fetches: the creator

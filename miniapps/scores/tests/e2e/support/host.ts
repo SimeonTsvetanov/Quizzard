@@ -1,7 +1,7 @@
 // What the Scores screen reaches outside its own root — its header buttons, the host's toasts and share
 // sheet, the language choice and the host's own storage keys — differs per host. Mini-app specs
 // (tests/e2e/miniapp) find it only here: ONE place to adapt per host. The host comes from the
-// Playwright project's `metadata.host` (Quizzard's `scores*` projects, PLAN T-13), else `E2E_HOST`,
+// Playwright project's `metadata.host` (Quizmage's `scores*` projects, PLAN T-13), else `E2E_HOST`,
 // else "standalone".
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -12,7 +12,7 @@ export type ScreenLanguage = "en" | "bg";
 interface HostUi {
   /** The app shared text names (its title line and last line) and its address. */
   readonly attribution: { readonly name: string; readonly url: string };
-  /** The element the screen is mounted on (its blocks; Quizzard: also its overlays). */
+  /** The element the screen is mounted on (its blocks; Quizmage: also its overlays). */
   readonly root: (page: Page) => Locator;
   /** Where the screen's header buttons are (contract `slots.headerActions`). */
   readonly headerActions: (page: Page) => Locator;
@@ -46,22 +46,22 @@ const STANDALONE: HostUi = {
 };
 
 /**
- * Quizzard (app/index.html, app/src/miniapps/{outlet,context}.ts, app/src/ui/{toast,share}.ts at Quizzard
+ * Quizmage (app/index.html, app/src/miniapps/{outlet,context}.ts, app/src/ui/{toast,share}.ts at Quizmage
  * PLAN T-11): the outlet's `[data-miniapp="scores"]` holds the screen and its overlays; the header slot
  * is `[data-header-slot="scores"]`; without a share sheet `shareText` opens its WhatsApp + Copy sheet.
  */
 const QUIZZARD: HostUi = {
-  // Quizzard names itself in shared text (it passes `attribution-name` / `attribution-url` to the screen).
-  attribution: { name: "Quizzard", url: "https://simeontsvetanov.github.io/Quizzard/" },
+  // Quizmage names itself in shared text (it passes `attribution-name` / `attribution-url` to the screen).
+  attribution: { name: "Quizmage", url: "https://quizmage.com/" },
   root: (page) => page.locator('[data-miniapp="scores"]'),
   headerActions: (page) => page.locator('[data-header-slot="scores"]'),
   stickyHeader: (page) => page.locator("[data-header]"),
   toasts: (page) => page.locator("[data-toasts]"),
-  // Quizzard's sheet stays open after Copy (its own shell behaviour): close it, or it covers the next tap.
+  // Quizmage's sheet stays open after Copy (its own shell behaviour): close it, or it covers the next tap.
   copyWithoutShareSheet: async (page) => {
     const sheet = page.locator('dialog[data-dialog="share"]');
     await sheet.getByRole("button", { name: "Copy" }).click();
-    // Closed with the keyboard: a tap anywhere else dismisses the note the test goes on to read (Quizzard 0.11.0).
+    // Closed with the keyboard: a tap anywhere else dismisses the note the test goes on to read (Quizmage 0.11.0).
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
   },
@@ -76,7 +76,7 @@ function isHostName(name: string): name is keyof typeof HOSTS {
 }
 
 /**
- * Returns a setting of the run: the project's `metadata[name]` first (one value per Quizzard project),
+ * Returns a setting of the run: the project's `metadata[name]` first (one value per Quizmage project),
  * then the environment variable (one value for every worker), else undefined.
  * @param name - the metadata key
  * @param variable - the environment variable

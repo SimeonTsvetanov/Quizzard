@@ -1,5 +1,5 @@
 // What makes AI quizzes on the same topic differ from press to press (Moni 2026-12-06: five runs in one assistant
-// gave almost the same questions). An assistant does not randomise well by itself, so Quizzard draws for it: an
+// gave almost the same questions). An assistant does not randomise well by itself, so Quizmage draws for it: an
 // angle per round (a way into the topic, never a new topic), how many web searches to run, and — kept on the device
 // by the creator — answers of earlier AI quizzes not to use again (avoid.ts). The prompts put them in
 // "Write good questions" (guide.ts, tiebreak-prompt.ts); the check of the answers keeps its own rules.
@@ -23,7 +23,7 @@ export interface Angle {
   readonly isNumeric: boolean;
 }
 
-/** The angles Quizzard draws from: each a short line, each a different side of any topic. */
+/** The angles Quizmage draws from: each a short line, each a different side of any topic. */
 export const ANGLES: readonly Angle[] = [
   { text: "records and extremes", isNumeric: true },
   { text: "where names and words come from", isNumeric: false },
@@ -48,7 +48,7 @@ export const SEARCHES_MIN = 1;
 /** Most web searches a prompt asks for: more slow the answer and add little. */
 export const SEARCHES_MAX = 5;
 
-/** What Quizzard drew for one press, and the answers it remembers. */
+/** What Quizmage drew for one press, and the answers it remembers. */
 export interface Variety {
   /** One angle per round (or per tiebreak question), none repeated until every one was used. */
   readonly angles: readonly string[];
@@ -113,16 +113,16 @@ function angleLine(angles: readonly string[], target: AngleTarget, topic: string
   const about = topic.trim() === "" ? "a subject of your choice" : topic.trim();
   if (target === "questions") {
     const ways = angles.length === 1 ? "a way" : "ways";
-    return `- Quizzard drew ${angles.length === 1 ? "an angle" : "angles"}: ${angles.join("; ")} — ${ways} into the round's subject, never a new one.`;
+    return `- Quizmage drew ${angles.length === 1 ? "an angle" : "angles"}: ${angles.join("; ")} — ${ways} into the round's subject, never a new one.`;
   }
   const each = target === "rounds" ? "round" : "question";
   const list = angles.map((angle, index) => `${String(index + 1)}. ${angle}`).join("; ");
-  return `- Angles Quizzard drew, one a ${each}: ${list}. Each ${each} stays about ${about}, seen through its angle, never a new topic; a ${each} the person described keeps their words.`;
+  return `- Angles Quizmage drew, one a ${each}: ${list}. Each ${each} stays about ${about}, seen through its angle, never a new topic; a ${each} the person described keeps their words.`;
 }
 
 /**
  * The lines a press adds to "Write good questions": the searches and the angles (the answers to avoid follow, fitted to the room left).
- * @param variety - what Quizzard drew
+ * @param variety - what Quizmage drew
  * @param target - what the angles are for
  * @param topic - the person's topic; `""` = the assistant chooses
  */
@@ -138,7 +138,7 @@ export function varietyLines(variety: Variety, target: AngleTarget, topic: strin
 /**
  * Builds a prompt with a press's lines in "Write good questions": the searches, the angles and the answers to avoid
  * (as many as the prompt's room allows). Without a draw (the site's guide) the prompt has none of them.
- * @param variety - what Quizzard drew, or `undefined`
+ * @param variety - what Quizmage drew, or `undefined`
  * @param target - what the angles are for
  * @param topic - the person's topic; `""` = the assistant chooses
  * @param build - makes the prompt with the lines for "Write good questions"

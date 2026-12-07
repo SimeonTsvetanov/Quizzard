@@ -33,7 +33,7 @@ export interface Cast {
  * @param cause - the load's error, or what the page held in place of the heroes
  */
 export function warnNoHeroes(cause: unknown): void {
-  console.warn("Quizzard: no heroes", cause);
+  console.warn("Quizmage: no heroes", cause);
 }
 
 /** Calls every listener of a set once and empties it (a listener may stop listening while it runs). */

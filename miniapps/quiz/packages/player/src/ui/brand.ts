@@ -1,16 +1,16 @@
-// Quizzard's logo and name on the stage (Moni 2026-11-24): a quiz shared as a file says where it was
+// Quizmage's logo and name on the stage (Moni 2026-11-24): a quiz shared as a file says where it was
 // made, and its logo leads there. Large on the title and the final screen, small and quiet in a corner
 // on the others (views and styles/brand.css). The logo is a copy of the app's own file (app/public/logo.svg; test/brand.test.ts keeps them equal),
 // carried inside the page as a `data:` picture — the exported page fetches nothing.
 // In the exported page and its audience window it is a link to the site, in a new tab, so a running game
-// stays where it is. Inside Quizzard (Play in the app) it is the mark alone: the host is already in
-// Quizzard, and a stray tap on the stage must not leave a running game (DECISIONS 2026-11-24).
+// stays where it is. Inside Quizmage (Play in the app) it is the mark alone: the host is already in
+// Quizmage, and a stray tap on the stage must not leave a running game (DECISIONS 2026-11-24).
 import logo from "../assets/logo.svg?raw";
 import { h } from "../render/h.ts";
 import type { PlayEnv } from "../views/context.ts";
 
-/** Quizzard's address — the same as `app.config.ts` `url` (test/brand.test.ts holds the two together). */
-export const QUIZZARD_URL = "https://simeontsvetanov.github.io/Quizzard/";
+/** Quizmage's address — the same as `app.config.ts` `url` (test/brand.test.ts holds the two together). */
+export const QUIZZARD_URL = "https://quizmage.com/";
 
 let address: string | null = null;
 
@@ -28,7 +28,7 @@ function logoUrl(): string {
 export function brand(env: PlayEnv, size: "hero" | "corner"): HTMLElement {
   const parts = [
     h("img", { class: "qp-brand-mark", src: logoUrl(), alt: "", width: "96", height: "96", draggable: "false" }),
-    h("span", { class: "qp-brand-words" }, h("span", { class: "qp-brand-name" }, "Quizzard"), ...(size === "hero" ? [h("span", { class: "qp-brand-line" }, env.t("brand.line"))] : [])),
+    h("span", { class: "qp-brand-words" }, h("span", { class: "qp-brand-name" }, "Quizmage"), ...(size === "hero" ? [h("span", { class: "qp-brand-line" }, env.t("brand.line"))] : [])),
   ];
   const props = { class: "qp-brand", "data-brand": size };
   if (env.homeUrl === undefined) return h("span", { ...props, "aria-hidden": "true" }, ...parts);

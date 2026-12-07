@@ -1,10 +1,10 @@
-// The forge a11y-check's `--screens` for Quizzard (PLAN T-13): every vendored mini-app's own scenarios
+// The forge a11y-check's `--screens` for Quizmage (PLAN T-13): every vendored mini-app's own scenarios
 // with `"scope": "miniapp"` (its tests/a11y/screens.json, unedited), each opened from Home by its card,
-// then Quizzard's own scenarios of the quiz player's heroes (HEROES-PLAN H-11) and its shootout (TIEBREAK-PLAN TB-09).
+// then Quizmage's own scenarios of the quiz player's heroes (HEROES-PLAN H-11) and its shootout (TIEBREAK-PLAN TB-09).
 // The check loads `<url>` again before each scenario with `page.goto(url)`; on a hash URL (`#/scores`)
 // that is a same-document navigation that keeps the page — the open dialog, the players — so the run
-// starts at Home (`http://localhost:4173/Quizzard/`), which reloads for real every time.
-//   node .../a11y-check.mjs http://localhost:4173/Quizzard/ --screens "$(node scripts/a11y-screens.ts)"
+// starts at Home (`http://localhost:4173/`), which reloads for real every time.
+//   node .../a11y-check.mjs http://localhost:4173/ --screens "$(node scripts/a11y-screens.ts)"
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,7 +34,7 @@ const SCENE_WAIT_MS = 8000;
 const TIE_WAIT_MS = 3000;
 
 /**
- * Turns a mini-app's scenarios into Quizzard ones: only `"scope": "miniapp"`, each first opens the
+ * Turns a mini-app's scenarios into Quizmage ones: only `"scope": "miniapp"`, each first opens the
  * mini-app from Home; names get the id as a prefix.
  * @param id - the mini-app's route id (its Home card is `[data-card="<id>"]`)
  * @param screens - the mini-app's screens.json

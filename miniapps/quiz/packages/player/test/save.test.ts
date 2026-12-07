@@ -105,7 +105,7 @@ describe("the saved game", () => {
   it("migrates a game saved before 0.44.0 honestly (H-15): its heroes read as off, once — left out then meant on, by default or by choice", () => {
     const fresh = newGame([1]);
     // 0.42–0.43 saved a game with the heroes on (the default, or switched back on) without the key, one with them off as `false`.
-    const withHeroes = { ...toSaved(fresh), teams: fresh.teams.map((team) => ({ ...team, name: team.hero === "wizard" ? "Quizzard" : team.name })) };
+    const withHeroes = { ...toSaved(fresh), teams: fresh.teams.map((team) => ({ ...team, name: team.hero === "wizard" ? "Quizmage" : team.name })) };
     const offThen = { ...withHeroes, heroes: false };
     for (const old of [withHeroes, offThen]) {
       const game = restore(fresh, JSON.parse(JSON.stringify(old)));

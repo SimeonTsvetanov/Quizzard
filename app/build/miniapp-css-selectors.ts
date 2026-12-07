@@ -6,7 +6,7 @@ import type { AtRule } from "postcss";
 import selectorParser from "postcss-selector-parser";
 import { MiniAppCssError } from "./miniapp-css-errors.ts";
 
-/** Selectors that mean "the document root" in a standalone app; inside Quizzard the mount element. */
+/** Selectors that mean "the document root" in a standalone app; inside Quizmage the mount element. */
 const ROOT_TAGS = new Set(["html", "body"]);
 const ROOT_PSEUDOS = new Set([":root", ":host"]);
 
@@ -133,7 +133,7 @@ function isRootNode(node: selectorParser.Node, source: SelectorSource): boolean 
   if (node.type !== "pseudo") return false;
   const name = node.value.toLowerCase();
   if (name === ":host-context" || (name === ":host" && node.nodes.length > 0)) {
-    throw unsupported(node.toString(), "`:host(…)` and `:host-context(…)` (no shadow DOM in Quizzard)", source);
+    throw unsupported(node.toString(), "`:host(…)` and `:host-context(…)` (no shadow DOM in Quizmage)", source);
   }
   return ROOT_PSEUDOS.has(name);
 }

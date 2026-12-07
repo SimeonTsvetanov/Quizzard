@@ -1,5 +1,5 @@
 // Token check of mini-app CSS (PLAN §1.3, T-09): a mini-app's own stylesheets (sources, before Tailwind
-// or Vite touch them) may use only Quizzard's tokens (design/tokens.css + the generated accent) and the
+// or Vite touch them) may use only Quizmage's tokens (design/tokens.css + the generated accent) and the
 // tokens they declare themselves. The Vite plugin (app/build/miniapp-presets.ts) runs it on every listed
 // mini-app package at build start, so `pnpm verify` fails on a finding; by hand:
 //   node scripts/check-miniapp-tokens.ts <folder-or-file>…
@@ -39,7 +39,7 @@ const TOKEN_AT_RULES = new Set(["property", "theme"]);
 const SKIPPED_FOLDERS = /(?:^|[\\/])(?:node_modules|dist|\.tsbuild)(?:[\\/]|$)/;
 
 /**
- * Returns the custom properties the given stylesheets declare (Quizzard's tokens).
+ * Returns the custom properties the given stylesheets declare (Quizmage's tokens).
  * @param sheets - CSS text of design/tokens.css and app/src/generated/accent.css
  */
 export function shellTokens(sheets: readonly string[]): Set<string> {
@@ -49,7 +49,7 @@ export function shellTokens(sheets: readonly string[]): Set<string> {
 }
 
 /**
- * Checks a mini-app's stylesheets: (a) `var(--x)` that neither Quizzard's tokens nor the mini-app
+ * Checks a mini-app's stylesheets: (a) `var(--x)` that neither Quizmage's tokens nor the mini-app
  * define, (b) literal colours outside the mini-app's own root tokens and `@property` initial values,
  * (c) an `@import` of tokens, accent or fonts and `@font-face`, (d) `!important` outside a
  * `prefers-reduced-motion` block.
@@ -77,7 +77,7 @@ function checkRoot(root: Root, file: string, defined: ReadonlySet<string>): Toke
   });
   root.walkDecls((declaration) => {
     for (const [, name = ""] of declaration.value.matchAll(VAR_REFERENCE)) {
-      if (!defined.has(name)) add("UNDEFINED_TOKEN", declaration, `var(${name}) is defined neither by Quizzard's tokens nor by the mini-app`);
+      if (!defined.has(name)) add("UNDEFINED_TOKEN", declaration, `var(${name}) is defined neither by Quizmage's tokens nor by the mini-app`);
     }
     const literal = isTokenDefinition(declaration) ? null : findLiteralColor(declaration.prop, declaration.value);
     if (literal !== null) add("LITERAL_COLOR", declaration, `${declaration.prop}: literal colour ${literal} — use a token`);

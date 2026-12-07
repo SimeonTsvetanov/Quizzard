@@ -1,4 +1,4 @@
-// The quiz creator mini-app (contract `MiniAppModule`): the chunk Quizzard loads for `#/quiz`.
+// The quiz creator mini-app (contract `MiniAppModule`): the chunk Quizmage loads for `#/quiz`.
 // Its CSS comes with it (shared mode, vite-preset.ts).
 import "./styles/tokens.css";
 import "./styles/base.css";

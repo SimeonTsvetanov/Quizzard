@@ -2,7 +2,7 @@
   "name": "@simeonts/teamsync-random-team-generator-miniapp",
   "version": "1.0.4",
   "private": true,
-  "description": "TeamSync's team screen behind the Quizzard mini-app contract; mounted by this repo's app/ and by Quizzard.",
+  "description": "TeamSync's team screen behind the Quizmage mini-app contract; mounted by this repo's app/ and by Quizmage.",
   "type": "module",
   "license": "MIT",
   "exports": {

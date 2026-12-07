@@ -4,7 +4,7 @@
       "startServerCommand": "pnpm -F app preview --port 4174 --strictPort",
       "startServerReadyPattern": "Local",
       "url": [
-        "http://localhost:4174/Quizzard/"
+        "http://localhost:4174/"
       ],
       "numberOfRuns": 1,
       "settings": {

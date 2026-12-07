@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Unit tests of `mount` (src/mount.tsx, PLAN GG-02) as Quizzard calls it: mount → unmount → mount; unmount
+// Unit tests of `mount` (src/mount.tsx, PLAN GG-02) as Quizmage calls it: mount → unmount → mount; unmount
 // leaves no node, listener, observer, timer or theme class behind; the screen's language follows the
 // context (Bulgarian before the first frame, then each switch); its overlays render inside the mount
 // element; the storage migration runs before the first render and only once.
@@ -41,7 +41,7 @@ function signal<T>(initial: T): TestSignal<T> {
   };
 }
 
-/** Quizzard's context with spies, a header slot in the page and controllable signals. */
+/** Quizmage's context with spies, a header slot in the page and controllable signals. */
 function quizzardContext(lang: Lang = "en") {
   const language = signal<Lang>(lang);
   const theme = signal<"light" | "dark">("dark");
@@ -89,7 +89,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe("mount (Quizzard host)", () => {
+describe("mount (Quizmage host)", () => {
   it("mount → unmount → mount: renders the screen inside the element each time and leaves nothing behind", async () => {
     const { context, headerActions } = quizzardContext();
     // A first cycle installs React's one-time document listeners; the second one is measured.

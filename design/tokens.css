@@ -8,7 +8,7 @@
  * Everything is inside `@layer tokens` (design → css-architecture §1): the first layer, so any
  * app or page rule wins over it; the generated per-app accent appends to the same layer later.
  * Version: forge-standards 0.8.0 · 2026-11-06 (in @layer tokens)
- * Quizzard additions (PLAN T-03, DECISIONS 2026-11-22): --color-highlight / --color-on-highlight.
+ * Quizmage additions (PLAN T-03, DECISIONS 2026-11-22): --color-highlight / --color-on-highlight.
  * The accent comes from app.config.accent (the Emerald pair) via app/src/generated/accent.css.
  */
 
@@ -45,7 +45,7 @@
     --color-warning-text: light-dark(oklch(55.2% 0.192 35.3), oklch(78.2% 0.171 67.2)); /* #C93400 / #FF9F0A */
     --color-focus: light-dark(oklch(56.3% 0.193 256.2), oklch(66.9% 0.181 251.8));
 
-    /* ---------- Color: highlight (Quizzard: the logo's star gold) ---------- */
+    /* ---------- Color: highlight (Quizmage: the logo's star gold) ---------- */
     /* Medals and winner marks only. A FILL with --color-on-highlight on it (11.7:1), never a text or
        icon colour: as text it is 1.32:1 on the light page (scripts/tokens.test.ts guards app CSS). */
     --color-highlight: light-dark(oklch(87.9% 0.143 92), oklch(87.9% 0.143 92)); /* #F9D45C */
@@ -56,7 +56,7 @@
     --header-blur: saturate(180%) blur(20px);
     --backdrop: oklch(0% 0 0 / 0.28); /* behind every modal (sheet, menu on phones, alert) */
     --backdrop-blur: blur(8px) saturate(120%); /* the page behind a modal is softly blurred (Moni 2026-11-06) */
-    /* Glass (Quizzard 0.15.0, Moni 2026-11-23): see-through panels over the coloured glow of a screen. Always paired:
+    /* Glass (Quizmage 0.15.0, Moni 2026-11-23): see-through panels over the coloured glow of a screen. Always paired:
        background var(--glass-surface) + box-shadow var(--glass-edge). No backdrop-filter of its own: the only blur on a screen is the modal backdrop
        (modal.css), and a surface that covers the whole screen is solid, not glass. */
     --glass-surface: light-dark(oklch(100% 0 0 / 0.72), oklch(26% 0.004 286 / 0.66));
@@ -72,7 +72,7 @@
     --lift: translateY(-1px);
 
     /* ---------- Typography ---------- */
-    /* Quizzard (Moni 2026-11-23, "a cooler font"): self-hosted Manrope for text, first in the list so
+    /* Quizmage (Moni 2026-11-23, "a cooler font"): self-hosted Manrope for text, first in the list so
        every browser really uses it (with -apple-system first, Chromium showed the system font
        everywhere), then the OS UI font. Both fonts have Latin and Cyrillic. */
     --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

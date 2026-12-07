@@ -1,22 +1,22 @@
-// The eager description of the Scores mini-app (contract `MiniAppMeta`, Quizzard PLAN §1.2): Quizzard's
+// The eager description of the Scores mini-app (contract `MiniAppMeta`, Quizmage PLAN §1.2): Quizmage's
 // Home card, route and Settings → Data read it without loading the game screen. Also the few values of
-// the repo's app.config.ts the package needs, because it never imports that file (Quizzard bundles the
+// the repo's app.config.ts the package needs, because it never imports that file (Quizmage bundles the
 // package alone); scripts/miniapp-sync.test.ts keeps them equal.
 import type { MiniAppMeta, StorageArea } from "./contract.ts";
 
 /**
  * The browser storage the screen owns (contract `StorageArea`); the standalone page's context takes it
  * from here too.
- * @remarks Scores' own area inside Quizzard: the game under `state`. The GG Counter site's keys
+ * @remarks Scores' own area inside Quizmage: the game under `state`. The GG Counter site's keys
  * (`gg-counter:v1:*` and its two pre-forge keys) are another app's and are never read or written
- * (Quizzard DECISIONS 2026-11-23). No IndexedDB database, no OPFS folder.
+ * (Quizmage DECISIONS 2026-11-23). No IndexedDB database, no OPFS folder.
  */
 export const STORAGE_AREA: StorageArea = { prefix: "quizzard-scores:v1:" };
 
 /**
  * The Scores mini-app's meta.
  * @remarks
- * - `icon` is a path relative to the host page, not a bundled asset: Quizzard serves its own mark
+ * - `icon` is a path relative to the host page, not a bundled asset: Quizmage serves its own mark
  *   there (`miniapps/scores.svg`); the standalone site shows no mini-app icon.
  * - `storage` = {@link STORAGE_AREA}.
  */

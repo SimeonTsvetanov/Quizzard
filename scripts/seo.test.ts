@@ -39,14 +39,24 @@ describe("sitemapXml", () => {
 });
 
 describe("perAppRobotsTxt", () => {
-  it("says it is ignored, drops the template's notes and fills <app-id> with the Pages path", () => {
-    const template = "# HOST ROOT ONLY. Crawlers ignore robots.txt inside /<app-id>/. Replace <app-id>.\n# Re-checked by /check-stack.\nUser-agent: *\nAllow: /\n\n# Search crawlers\nUser-agent: Bingbot\nAllow: /\n# Replace <app-id> below.\nSitemap: https://h/<app-id>/sitemap.xml\n";
-    const robots = perAppRobotsTxt(template, app);
-    expect(robots.split("\n")[0]).toMatch(/^# .*crawlers ignore robots\.txt below the host root/);
-    expect(robots).not.toMatch(/HOST ROOT ONLY|check-stack|Replace|<app-id>/);
+  const template = "# HOST ROOT ONLY. Crawlers ignore robots.txt inside /<app-id>/. Replace <app-id>.\n# Re-checked by /check-stack.\nUser-agent: *\nAllow: /\n\n# Search crawlers\nUser-agent: Bingbot\nAllow: /\n# Replace <app-id> below.\nSitemap: https://h/<app-id>/sitemap.xml\n";
+
+  it("is the live file of an app on its own domain: no 'ignored' note, the template's notes dropped, this app's sitemap", () => {
+    const robots = perAppRobotsTxt(template, { ...app, basePath: "/", url: "https://example.org/" });
+    expect(robots.split("\n")[0]).toBe("# https://example.org/robots.txt — everyone is allowed, AI search and AI training included.");
+    expect(robots).not.toMatch(/ignore|HOST ROOT ONLY|check-stack|Replace|<app-id>/);
+    expect(robots).toContain("User-agent: *\nAllow: /");
     expect(robots).toContain("# Search crawlers");
-    // The Pages path ("/Quizzard/") differs from the id ("quizzard"): the sitemap URL must use the path.
-    expect(robots).toContain("Sitemap: https://h/Quizzard/sitemap.xml");
+    expect(robots).toContain("Sitemap: https://example.org/sitemap.xml");
+  });
+
+  it("says it is ignored below a shared host's path and names the host's file", () => {
+    // The path ("/Quiz/") differs from the id: the sitemap URL comes from the app's URL, never from the id.
+    const robots = perAppRobotsTxt(template, { ...app, basePath: "/Quiz/", url: "https://h.example/Quiz/" });
+    expect(robots.split("\n")[0]).toMatch(/^# .*crawlers ignore robots\.txt below the host root/);
+    expect(robots).toContain("https://h.example/robots.txt");
+    expect(robots).not.toMatch(/HOST ROOT ONLY|check-stack|Replace|<app-id>/);
+    expect(robots).toContain("Sitemap: https://h.example/Quiz/sitemap.xml");
   });
 });
 
@@ -63,7 +73,7 @@ describe("agent docs", () => {
     expect(privacySummary(withModes({}, { maxFileMB: 50 }))).toContain("files never leave the device");
   });
 
-  it("documents no embed, HTTP API or MCP — Quizzard has none (SPEC §4)", () => {
+  it("documents no embed, HTTP API or MCP — Quizmage has none (SPEC §4)", () => {
     expect(llmsFullTxt(app) + llmsTxt(app)).not.toMatch(/embed|iframe|MCP|HTTP API|npx/i);
   });
 

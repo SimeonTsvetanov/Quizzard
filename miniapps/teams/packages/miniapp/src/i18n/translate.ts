@@ -1,4 +1,4 @@
-// The body's own translator (Quizzard PLAN §1.2: a mini-app translates its own subtree with its own
+// The body's own translator (Quizmage PLAN §1.2: a mini-app translates its own subtree with its own
 // dictionaries). Resolves keys, `_one`/`_other` plurals and `{{placeholders}}` the way the
 // standalone app's i18next setup does (escapeValue off: every text goes in through textContent).
 import type { Lang } from "../contract.ts";

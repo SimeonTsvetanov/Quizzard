@@ -11,7 +11,7 @@ import { switchHeroesOn } from "./support/quiz-ux.ts";
 // game and the tiebreak's answer — with 2, 4, 7, 8 and 12 teams at five window sizes on the stage, and in the host panel:
 // every team's head and name show whole (never 0 px), on the same line as its controls, inside the window or a list that
 // scrolls, and each column of teams has its heads ("This round" over the controls, "Total" ending with the totals). The
-// teams are a new game's fixed cast (`firstTeams(…, () => 0)`): "Quizzard", "B1", "Resident" … as Moni had them.
+// teams are a new game's fixed cast (`firstTeams(…, () => 0)`): "Quizmage", "B1", "Resident" … as Moni had them.
 const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
 const stage = (page: Page) => page.locator('.qp-stage[data-stage="live"]');
 const shown = (page: Page) => stage(page).locator(".qp-view");
@@ -43,8 +43,8 @@ const quizFile = (language: "en" | "bg" = "en"): object => ({
 /** A 40-character name (the longest a host can type) for team `index`: "Extraordinarily Long Team Name Number 01" … */
 const longName = (index: number): string => `Extraordinarily Long Team Name Number ${String(index + 1).padStart(2, "0")}`;
 
-/** The duck's old default name for team `index` ("Big Quizzard (10)"): the longest default name a saved game carries (TB-11). */
-const duckName = (index: number): string => (index === 0 ? "Big Quizzard" : `Big Quizzard (${String(index + 1)})`);
+/** The duck's old default name for team `index` ("Big Quizmage (10)"): the longest default name a saved game carries (TB-11). */
+const duckName = (index: number): string => (index === 0 ? "Big Quizmage" : `Big Quizmage (${String(index + 1)})`);
 
 /**
  * A saved game on the title screen: `count` teams of the fixed cast, level on 15 points, so all of them go to the
@@ -370,7 +370,7 @@ for (const heroes of [false, true]) {
       });
     }
 
-    // 0.45.0 CI: on an upright phone the tie screen's rows cut "Big Quizzard (10)" (272–289 of 217 canvas px) — the
+    // 0.45.0 CI: on an upright phone the tie screen's rows cut "Big Quizmage (10)" (272–289 of 217 canvas px) — the
     // name takes a second line in its row, the row no taller (DECISIONS 2026-12-02).
     test("390 × 844, 12 teams level with the duck's old default names: every name whole on the tie screen, 12 rows in view", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });

@@ -4,6 +4,12 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-07
+### Changed
+- **Quizzard is now Quizmage.** A new name and a home of its own: **quizmage.com**. Everything else is the same: the wizard, the four tools, free, no account, works offline.
+- **A new address.** The old address (simeontsvetanov.github.io/Quizzard) leads to the new one. Your browser keeps saved data per address, so Quizmage starts empty at quizmage.com. A copy of the old site that your browser or phone still has keeps working with its data, but gets no more updates: save your quizzes there with **Save quiz file**, open them at quizmage.com, then remove the old copy and install Quizmage from the new address.
+- **Privacy:** the page now says that the name quizmage.com and the forwarding of emails sent to its addresses are run by Cloudflare.
+
 ## [0.53.2] - 2026-12-07
 ### Changed
 - **New contact addresses.** Quizzard now answers from addresses on its own domain: a general one in Terms and the Legal notice, one for help on the Support page and one for your data on the Privacy page.

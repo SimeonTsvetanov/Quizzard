@@ -1,7 +1,7 @@
-// What a host may add around the Scores screen beyond the contract (Quizzard PLAN §1.5). The standalone
+// What a host may add around the Scores screen beyond the contract (Quizmage PLAN §1.5). The standalone
 // site uses it for what only its page has: the "how it works + FAQ" block below the leaderboard, the
 // header that changes its layout while the leaderboard card is in view, its own error screen, and
-// showing the game again after Settings → Import or Clear my data without a remount. Quizzard needs none
+// showing the game again after Settings → Import or Clear my data without a remount. Quizmage needs none
 // of it (it remounts after a clear, contract `MiniAppModule`) and never imports this module.
 
 /** The standalone page's extras for one mount element; every member is optional. */

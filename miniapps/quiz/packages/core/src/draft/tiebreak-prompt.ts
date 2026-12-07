@@ -26,7 +26,7 @@ function wishes(chosen: QuizWishes): readonly string[] {
   ];
   return [
     "## What the person chose",
-    `The person already chose these in Quizzard. Do not ask about them: write the new tiebreak questions now. Talk to the person in ${LANGUAGE_NAMES[chosen.ui ?? chosen.language]}.`,
+    `The person already chose these in Quizmage. Do not ask about them: write the new tiebreak questions now. Talk to the person in ${LANGUAGE_NAMES[chosen.ui ?? chosen.language]}.`,
     lines.join("\n"),
   ];
 }
@@ -47,14 +47,14 @@ function format(): readonly string[] {
  * The prompt for tiebreak questions to add to a quiz.
  * @param quiz - the quiz they are for
  * @param chosen - what the person chose in the form; `perRound` is the number of questions
- * @param variety - what Quizzard drew for this press (one angle per question, of those whose answers are numbers)
+ * @param variety - what Quizmage drew for this press (one angle per question, of those whose answers are numbers)
  */
 export function addTiebreakPrompt(quiz: Quiz, chosen: QuizWishes, variety?: Variety): string {
   const rounds = playedRounds(quiz);
   const roundLines = rounds.length === 0 ? "It has no rounds yet." : `Its rounds — do not repeat a question of them either:\n\n${quizLines({ ...quiz, rounds }, false)}`;
   return withVariety(variety, "tiebreak", chosen.topic, (more) => `${[
-    "# Add tiebreak questions to a Quizzard quiz",
-    `You are writing tiebreak questions for the quiz "${quiz.name}" made in Quizzard, a free quiz app. You write only the new questions, as JSON in the format below; the person pastes them into Quizzard, which adds them to the quiz's tiebreak questions.`,
+    "# Add tiebreak questions to a Quizmage quiz",
+    `You are writing tiebreak questions for the quiz "${quiz.name}" made in Quizmage, a free quiz app. You write only the new questions, as JSON in the format below; the person pastes them into Quizmage, which adds them to the quiz's tiebreak questions.`,
     ...wishes(chosen),
     "## The quiz so far",
     tiebreakSoFar(quiz),

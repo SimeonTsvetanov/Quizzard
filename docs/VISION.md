@@ -1,4 +1,4 @@
-# Vision — Quizzard beyond the free toolkit
+# Vision — Quizmage beyond the free toolkit
 
 > **Idea — not planned, not promised.** Recorded 2026-11-30 from Moni's words so it is not lost. Nothing here is in
 > the SPEC, the PLAN or any release; each part would need its own spec, its own decisions and a fresh look at
@@ -6,12 +6,12 @@
 
 ## The idea
 
-Quizzard grows from a free web toolkit into an **official, distributed app** for quiz nights — in the app stores as
+Quizmage grows from a free web toolkit into an **official, distributed app** for quiz nights — in the app stores as
 well as on the web — that hosts and teams come back to, because it remembers them and looks like them.
 
 ## Parts of it
 
-1. **An official distributed app.** Quizzard as an installable app in the stores, not only a PWA on GitHub Pages,
+1. **An official distributed app.** Quizmage as an installable app in the stores, not only a PWA on GitHub Pages,
    with the same offline-first core.
 2. **Paid packs for hosts and for teams.** Hosts buy question packs, round kinds, stage themes or hero sets; teams buy
    things for their own profile (a mascot, its colours, its animations). The free toolkit keeps everything it has.
@@ -30,5 +30,5 @@ well as on the web — that hosts and teams come back to, because it remembers t
 
 Accounts or another way to keep a team's profile across devices; a server for joining a game and keeping stats (today
 nothing leaves the device); payments and store listings; an AI service, or the "copy to your own AI" way of
-**Make a quiz with AI**, for the mascots; and new Terms and Privacy. Each of these changes what Quizzard promises
+**Make a quiz with AI**, for the mascots; and new Terms and Privacy. Each of these changes what Quizmage promises
 today, so each is a decision for Moni first.

@@ -1,4 +1,4 @@
-// Quizzard's own music (DECISIONS 2026-12-02), storing what was downloaded: all songs or none — a song that cannot be
+// Quizmage's own music (DECISIONS 2026-12-02), storing what was downloaded: all songs or none — a song that cannot be
 // stored takes back those stored before it, from storage and from the open quiz's files — and a song whose cutting
 // code cannot be loaded is kept whole instead of failing the download (review of 0.46.0, findings 6 and 7).
 import type { MediaEntry } from "@simeonts/quizzard-quiz-core";
@@ -36,7 +36,7 @@ function storeFailingAt(call: number): { readonly store: QuizStore; readonly kep
   return { store, kept, deleted };
 }
 
-describe("storing Quizzard's music", () => {
+describe("storing Quizmage's music", () => {
   it("stores every song and holds it for the open quiz", async () => {
     const { store, kept } = storeFailingAt(0);
     const media = createMediaUrls();

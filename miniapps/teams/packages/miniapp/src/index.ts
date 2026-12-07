@@ -1,4 +1,4 @@
-// The Teams mini-app (contract `MiniAppModule`): the chunk Quizzard loads for `#/teams` and the body
+// The Teams mini-app (contract `MiniAppModule`): the chunk Quizmage loads for `#/teams` and the body
 // the standalone site mounts on its own page. Its CSS comes with it (shared mode, vite-preset.ts).
 import "./styles/teams.css";
 import type { MiniAppModule } from "./contract.ts";

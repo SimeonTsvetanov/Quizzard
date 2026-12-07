@@ -1,4 +1,4 @@
-// Guards Quizzard's own tokens in design/tokens.css (PLAN T-03): the highlight gold is a fill with
+// Guards Quizmage's own tokens in design/tokens.css (PLAN T-03): the highlight gold is a fill with
 // dark text on it, never a text colour — as text it is 1.32:1 on the light page (DECISIONS 2026-11-22).
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";

@@ -1,6 +1,6 @@
 # Play a quiz
 
-This guide shows you how to run a quiz with **Quizzes** — a sample quiz or one you made: in Quizzard itself, with or without heroes for the teams, with tiebreak questions when teams finish level, on a TV or projector from one exported file, and with a second window for the audience. To make the quiz first, see [Make a quiz](make-a-quiz.md).
+This guide shows you how to run a quiz with **Quizzes** — a sample quiz or one you made: in Quizmage itself, with or without heroes for the teams, with tiebreak questions when teams finish level, on a TV or projector from one exported file, and with a second window for the audience. To make the quiz first, see [Make a quiz](make-a-quiz.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/stage-dark.png">
@@ -20,7 +20,7 @@ Quizzes comes with four ready-made quizzes to try a game without typing anything
   <img src="../images/play-a-quiz/samples-light.png" alt="Sample quizzes on a phone: Around the world and Pop culture 2000s–today with 3 rounds each, then Около света and България и светът, in Bulgarian." width="390">
 </picture>
 
-## Play in Quizzard
+## Play in Quizmage
 
 1. Open the quiz and select **Play**. To start in the middle, select the three dots (**More**) on a round or a question and then **Play from this round** or **Play from here**.
 2. On the title screen, select **Start**.
@@ -46,7 +46,7 @@ The stage follows the theme you chose in **Settings**: a calm night sky in the d
 </picture>
 
 - **Long texts:** a long question, answer or option is drawn smaller until it fits. The slide also keeps its parts apart — the top line, the question, the picture, the options and the explanation never cover each other — so nothing is cut off or hidden.
-- **The Quizzard logo:** large on the title and the final screen, small in a corner on the others. In an exported quiz the logo is a link to the Quizzard website, which opens in another tab.
+- **The Quizmage logo:** large on the title and the final screen, small in a corner on the others. In an exported quiz the logo is a link to the Quizmage website, which opens in another tab.
 
 The screen stays awake while you play.
 
@@ -95,8 +95,8 @@ If two or more teams are level on first place after the last round and the quiz 
 1. On the last **Leaderboard**, select **Next**. **Tiebreak!** shows how many teams are level, the rules and a row of dots for each team. With heroes on, their heroes march to a line.
 2. Select **Next**. **Tiebreak · Question 1** shows the first question with its timer. It shows no points.
 3. When the time is up, or when you want the answers, select **Next**. The answer screen has a row for each team that was level. A team that is already out stays in its row, dimmed.
-4. For a **Number** question, enter each team's number in its field. **read as …** under the field shows how Quizzard read it. If a team has no number, select **No answer**. The room sees the numbers as you enter them. Then select **Show answer**. The answer and its explanation appear, each number shows how far off it was, for example "2 off", and the teams that scored get a tick.
-5. For a question of another kind, select **Show answer** first, then mark each team: the tick (for example "Quizzard got it right") for a team that is right and the cross ("Quizzard missed") for a team that is wrong. The teams that scored get a tick.
+4. For a **Number** question, enter each team's number in its field. **read as …** under the field shows how Quizmage read it. If a team has no number, select **No answer**. The room sees the numbers as you enter them. Then select **Show answer**. The answer and its explanation appear, each number shows how far off it was, for example "2 off", and the teams that scored get a tick.
+5. For a question of another kind, select **Show answer** first, then mark each team: the tick (for example "Quizmage got it right") for a team that is right and the cross ("Quizmage missed") for a team that is wrong. The teams that scored get a tick.
 6. A line says who is out or who wins.
 7. Select **Next**. If one team won, the **Final result** follows with that team first. If the teams are still level, the next question follows.
 
@@ -129,7 +129,7 @@ To give every team a hero, follow these steps:
 1. On **Teams**, select the **Heroes** switch. It is at the top, under the title.
 2. Optional: to change a team's name, select its field and type.
 
-Each team has a hero drawn at random, and a name you never typed becomes its hero's name, for example "Resident". A name you typed stays. Quizzard remembers the choice on this device, so the next game you start has the heroes on too. The host panel and an exported quiz have the same switch on their **Teams** screen; the audience window does not.
+Each team has a hero drawn at random, and a name you never typed becomes its hero's name, for example "Resident". A name you typed stays. Quizmage remembers the choice on this device, so the next game you start has the heroes on too. The host panel and an exported quiz have the same switch on their **Teams** screen; the audience window does not.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/teams-default-dark.png">
@@ -138,7 +138,7 @@ Each team has a hero drawn at random, and a name you never typed becomes its her
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/teams-dark.png">
-  <img src="../images/play-a-quiz/teams-light.png" alt="The Teams screen with the Heroes switch on: Quizzard, B1, Resident and Stichy, each with its hero and number, and the Add team button." width="640">
+  <img src="../images/play-a-quiz/teams-light.png" alt="The Teams screen with the Heroes switch on: Quizmage, B1, Resident and Stichy, each with its hero and number, and the Add team button." width="640">
 </picture>
 
 ### Choose a hero
@@ -153,7 +153,7 @@ The window closes and the team has the hero you chose. If you never typed the te
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/picker-dark.png">
-  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the eight heroes and their names; Quizzard is marked chosen." width="480">
+  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the eight heroes and their names; Quizmage is marked chosen." width="480">
 </picture>
 
 ### Watch the heroes
@@ -185,7 +185,7 @@ To play without heroes, choose one of the following:
 - On **Teams**, clear **Heroes**. The names that followed a hero go back to "Team 1", "Team 2" and so on, and a name you typed stays. Select **Heroes** again to bring the same heroes back.
 - During the game, select **Menu** (or press M) and turn off **Heroes on stage**. Every screen is drawn without heroes, and the names of the teams stay.
 
-A team you add is called "Team 5", and so on. **Heroes on stage** is the same setting as **Heroes**, so both always show the same value. Quizzard remembers the choice for that game and for the next game you start on this device.
+A team you add is called "Team 5", and so on. **Heroes on stage** is the same setting as **Heroes**, so both always show the same value. Quizmage remembers the choice for that game and for the next game you start on this device.
 
 ## The control bar
 
@@ -223,7 +223,7 @@ The menu has the following parts, from top to bottom:
 - **Heroes on stage** turns the heroes on or off. It is off to start with, and is the same setting as **Heroes** on **Teams**.
 - **Pause the room** has **Black screen** and **Break · 5 min**, **Break · 10 min** and **Break · 15 min**, which count down on the stage. While a break runs, **End the break** ends it. The timer and the clip wait meanwhile.
 - **Scores**, **Open audience window**, **Full screen** and **Back to the quiz**.
-- **Language** switches the stage, the buttons and the menu between **English** and **Български**, whatever language the quiz is in. The questions stay as you wrote them. The game stays where it is, and Quizzard remembers the choice for that quiz.
+- **Language** switches the stage, the buttons and the menu between **English** and **Български**, whatever language the quiz is in. The questions stay as you wrote them. The game stays where it is, and Quizmage remembers the choice for that quiz.
 - **Keys** lists every key.
 - **Start the game again** clears every team's points and goes back to the first screen. It asks first, keeps the team names, and **Undo** brings the game back for a few seconds.
 
@@ -231,8 +231,8 @@ Removing a team that already has points asks first too.
 
 ## Play on a TV or projector
 
-1. On the quiz, select **Export**. Quizzard saves one `.html` file.
-2. Copy the file to the computer connected to the TV or projector and open it in a browser. It needs no internet and no Quizzard.
+1. On the quiz, select **Export**. Quizmage saves one `.html` file.
+2. Copy the file to the computer connected to the TV or projector and open it in a browser. It needs no internet and no Quizmage.
 3. Select **Full screen** or press F.
 
 The exported file is a copy of the quiz as it was. Export again after you change the quiz. A file over 100 MB asks first, because it may not open on a phone.
@@ -259,4 +259,4 @@ The control bar under the panel is the same as under the stage.
 - [Tiebreak questions](../reference/tiebreak.md): when they are played, how a question is decided and how a number is read
 - [Heroes](../reference/heroes.md): the eight heroes and what they do on each screen
 - [Limits](../reference/limits.md): teams, points and file sizes
-- [Quizzard user documentation](../index.md)
+- [Quizmage user documentation](../index.md)

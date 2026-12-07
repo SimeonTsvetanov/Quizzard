@@ -161,14 +161,18 @@ export async function checkNow(): Promise<void> {
   }
 }
 
-/** Registers the service worker and wires update prompts, periodic checks and stale-chunk recovery. */
-export function initPwa(): void {
+/**
+ * Registers the service worker and wires update prompts, periodic checks and stale-chunk recovery.
+ * @param legacyNames - Cache Storage names of an older site at this address (app.config `legacyCacheNames`;
+ *   this app has none on its own domain): the take-over from that site's worker offers no Reload
+ */
+export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ?? []): void {
   handlePreloadErrors();
   if (!("serviceWorker" in navigator)) return;
   const hadController = navigator.serviceWorker.controller !== null;
   const state: UpdateState = { hadController, updateRequested: false, legacyTakeover: hadController ? "checking" : "no" };
   if (hadController) {
-    void hasLegacyCaches("caches" in globalThis ? caches : undefined, app.legacyCacheNames ?? []).then((found) => {
+    void hasLegacyCaches("caches" in globalThis ? caches : undefined, legacyNames).then((found) => {
       if (state.legacyTakeover === "checking") state.legacyTakeover = found ? "yes" : "no";
     });
   }

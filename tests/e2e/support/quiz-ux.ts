@@ -22,7 +22,7 @@ export async function fixedCast(context: BrowserContext): Promise<void> {
 
 /**
  * The names of a new game's teams under {@link fixedCast} once {@link switchHeroesOn} switched the heroes on, in order
- * (12 = the most a game has): today team 1 "Quizzard" (the wizard) … team 12 "B1 (2)". Drawn by the player's own code,
+ * (12 = the most a game has): today team 1 "Quizmage" (the wizard) … team 12 "B1 (2)". Drawn by the player's own code,
  * so a new mascot (mascots.ts) changes them here too. With the heroes off (a new game's default) they are "Team 1" ….
  */
 export const FIXED_CAST: readonly string[] = firstTeams(12, String, () => 0).map((team) => team.name);

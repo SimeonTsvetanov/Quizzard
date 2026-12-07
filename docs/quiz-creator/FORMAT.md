@@ -18,7 +18,7 @@ and all the media its questions use. Writer and reader: `miniapps/quiz/packages/
 Header:
 
 ```json
-{ "container": 1, "app": "Quizzard", "file": { "format": "quizzard-quiz", "version": 1, "quiz": {}, "media": [] }, "parts": [{ "id": "m1", "bytes": 12345 }] }
+{ "container": 1, "app": "Quizmage", "file": { "format": "quizzard-quiz", "version": 1, "quiz": {}, "media": [] }, "parts": [{ "id": "m1", "bytes": 12345 }] }
 ```
 
 - `file` is the same versioned `QuizFile` every stored quiz is (SPEC §3.1); its `media` lists exactly
@@ -35,7 +35,7 @@ Header:
 ## Two versions
 
 - **Container version** (byte 8 and `container`): the bytes around the quiz. A higher one than the
-  reader knows → "made with a newer Quizzard".
+  reader knows → "made with a newer Quizmage".
 - **Quiz version** (`file.version`): the quiz model. Opened through core `open()`: a newer one is
   refused whole, an older one is migrated step by step (`migrate.ts`). Fields a reader does not know
   are kept.
@@ -78,7 +78,7 @@ open-string values, which every version-1 reader keeps.
 | `Answer.type` | (open string) | `"list"` — `{ "items": ["Ohio", "Iowa"] }`; `"digit"` — `{ "digit": 7 }` (absent until picked) |
 | `Question.points` | as before | Pyramid question *n* has `{ "value": n }` (question 1 takes the round's 1) |
 
-An older Quizzard opens such a quiz, keeps the rounds untouched, plays none of their screens and shows
+An older Quizmage opens such a quiz, keeps the rounds untouched, plays none of their screens and shows
 their questions as "not supported in this version". `core/test/fixtures/v1/special-rounds.quiz.json` is
 kept for good next to `sample.quiz.json`.
 
@@ -88,12 +88,12 @@ The tiebreak (SPEC §12) needed no new version: a new open-string round kind and
 
 | Where | Field | Values |
 |---|---|---|
-| `Round.kind` | (open string) | `"tiebreak"`: one per quiz, last; its questions are played only to settle a shared first place. Its `defaults` carry `seconds`, `points` (`{ "value": 1 }`, never shown or added up), `questionKind` and `answerType: "open"` (an older Quizzard that adds a question there must get a type it knows) |
+| `Round.kind` | (open string) | `"tiebreak"`: one per quiz, last; its questions are played only to settle a shared first place. Its `defaults` carry `seconds`, `points` (`{ "value": 1 }`, never shown or added up), `questionKind` and `answerType: "open"` (an older Quizmage that adds a question there must get a type it knows) |
 | `Answer.type` | (open string) | `"number"` — `{ "type": "number", "value": 1989, "unit": "m" }`; `value` is absent until set; a finite number, \|value\| ≤ 1e12 and 3 decimals by the creator's and the readers' rules (the schema has no limits, so a stored quiz never fails to open); `unit` up to 20 characters |
 
 - `open()` keeps the first `tiebreak` round, appends the questions of any other to it (up to 50; one that does not fit becomes a `standard`
   round, nothing is dropped) and moves it last, so an older app's Duplicate or a round added after it never breaks the quiz.
-- An older Quizzard plays no screens of a `tiebreak` round (the tie screen as before) and shows its questions as "not supported in this version".
+- An older Quizmage plays no screens of a `tiebreak` round (the tie screen as before) and shows its questions as "not supported in this version".
 - An AI draft carries the questions as a top-level list `quiz.tiebreak` (`{ "q", "number", "unit"?, "explanation"?, "note"? }`, exactly 5 asked), never as a round in
   `rounds`; the reader turns it into this round. See `app/public/ai.md`.
 - Fixtures kept for good: `core/test/fixtures/v1/tiebreak.quiz.json` (last, five Number questions, one with a picture) and `two-tiebreaks.quiz.json`

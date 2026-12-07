@@ -16,8 +16,8 @@ Other rules:
 - Spaces at the start and the end of a name are removed, and blank lines are ignored.
 - Two people can have the same name.
 - Team sizes differ by at most one person. The bigger teams come first.
-- Every possible split is equally likely. Quizzard uses your device's secure random numbers.
-- Quizzard saves the list of names and the number of teams on this device. It doesn't save the teams themselves.
+- Every possible split is equally likely. Quizmage uses your device's secure random numbers.
+- Quizmage saves the list of names and the number of teams on this device. It doesn't save the teams themselves.
 
 ## Scores
 
@@ -31,8 +31,8 @@ Other rules:
 
 Other rules:
 
-- A blank name adds nobody. If the game has 50 players, or the name is too long, Quizzard shows the reason under the field.
-- When a change would take a score past a limit, Quizzard keeps the score and shows a message under the card or the field.
+- A blank name adds nobody. If the game has 50 players, or the name is too long, Quizmage shows the reason under the field.
+- When a change would take a score past a limit, Quizmage keeps the score and shows a message under the card or the field.
 - Two players can have the same name.
 - The leaderboard ranks players by score, highest first. Players with the same score share a place and stay in the order you added them. Medals show places 1 to 3.
 - Selections of **+** or **−** for the same player within 3 seconds count as one change in the list of changes.
@@ -52,8 +52,8 @@ Other rules:
 - A round starts at 1 point for each right answer. Change it in the **A right answer gives** field.
 - A line that has its own points shows a green edge. A line you enter `0` for is marked wrong.
 - A round always has at least one line, and a game always has at least one round.
-- At 1,000 rounds, Quizzard shows "A game can have up to 1000 rounds."
-- If your browser can't save the game, Quizzard says "This browser did not save the game. It stays on screen until you close the page."
+- At 1,000 rounds, Quizmage shows "A game can have up to 1000 rounds."
+- If your browser can't save the game, Quizmage says "This browser did not save the game. It stays on screen until you close the page."
 
 ## Quizzes
 
@@ -78,7 +78,7 @@ Other rules:
 | Video | MP4 (H.264 + AAC), up to 50 MB. A bigger file, or another format such as MOV, can be cut and made smaller while you add it (the same browsers). |
 | A file to cut | Up to 2 GB. The limit of its kind applies to the cut file. |
 | Music under a question | One MP3 or M4A, up to 15 MB; not for audio and video questions. Questions can share a song. |
-| Quizzard's music | 60 songs of up to 90 seconds, AAC 48 kbps mono, about 0.54 MB each (32.5 MB together). Only the songs a quiz needs are downloaded; each is cut to its question's time (at least 30 seconds). |
+| Quizmage's music | 60 songs of up to 90 seconds, AAC 48 kbps mono, about 0.54 MB each (32.5 MB together). Only the songs a quiz needs are downloaded; each is cut to its question's time (at least 30 seconds). |
 | Pictures, audio and video of one quiz | 250 MB together, files with the answer included. A file with the answer has the limits of its kind. |
 | Teams in a game | 2 to 12; a game starts with 4 |
 | Characters in a team name | 40 |
@@ -142,7 +142,7 @@ Other rules:
 - **Write tiebreak questions with AI** has only **Topic**, **Who plays**, **Difficulty**, **New tiebreak questions** and **Anything else? (optional)**: no kinds of answer and no pictures. The questions are in the language of the quiz.
 - **Write questions with AI** has no rounds, time, points or special rounds: the assistant is told the round's own time and points.
 - The form keeps every other choice for the next time.
-- With no standard round and no special round, Quizzard says "Choose at least one round."
+- With no standard round and no special round, Quizmage says "Choose at least one round."
 - With **Pictures from free sources** ticked, an answer with fewer than half of the pictures that were asked for is listed as a problem; **Make it as it is** takes it anyway.
 - The pictures of a quiz made with AI count towards its 250 MB, like any picture.
 
@@ -174,7 +174,7 @@ Every way to name a picture is in [Pictures for a quiz made with AI](ai-pictures
 | Size of an export file | 50 MB |
 | Data of all tools in one file | About 3 MB |
 
-A file over a limit is refused before Quizzard writes anything. A real export is far smaller.
+A file over a limit is refused before Quizmage writes anything. A real export is far smaller.
 
 ## Related
 
@@ -185,4 +185,4 @@ A file over a limit is refused before Quizzard writes anything. A real export is
 - [Pictures for a quiz made with AI](ai-pictures.md)
 - [Heroes](heroes.md)
 - [Tiebreak questions](tiebreak.md)
-- [Quizzard user documentation](../index.md)
+- [Quizmage user documentation](../index.md)

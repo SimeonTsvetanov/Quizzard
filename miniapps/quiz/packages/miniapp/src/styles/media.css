@@ -274,7 +274,7 @@
   }
 }
 
-/* || Components: Quizzard's own music under the songs pickers — its line, its button, the progress with Cancel */
+/* || Components: Quizmage's own music under the songs pickers — its line, its button, the progress with Cancel */
 @layer components {
   .quiz-music-pack {
     display: grid;

@@ -1,6 +1,6 @@
-# Quizzard core
+# Quizmage core
 
-The pure logic behind [Quizzard](https://simeontsvetanov.github.io/Quizzard/): TypeScript with no
+The pure logic behind [Quizmage](https://quizmage.com/): TypeScript with no
 DOM, used only by the web app (private package, not published — PLAN §1.4).
 
 It holds the mini-app contract (`contract.ts`), registry validation (`validateRegistry`) and the

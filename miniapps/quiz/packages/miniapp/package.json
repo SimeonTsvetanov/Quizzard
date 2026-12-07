@@ -2,7 +2,7 @@
   "name": "@simeonts/quizzard-quiz-miniapp",
   "version": "0.1.0",
   "private": true,
-  "description": "Quiz creator: the library, rounds, question editor and preview behind the Quizzard mini-app contract. Storage only through its storage module.",
+  "description": "Quiz creator: the library, rounds, question editor and preview behind the Quizmage mini-app contract. Storage only through its storage module.",
   "type": "module",
   "license": "MIT",
   "exports": {

@@ -13,7 +13,7 @@ import { quizLines } from "./quiz-lines.ts";
 export function checkPrompt(quiz: Quiz, language: "en" | "bg"): string {
   return `${[
     "# Check the answers of a quiz",
-    `You are checking the quiz "${quiz.name}", made in Quizzard, before it is played. Below is every question with the answer Quizzard will show as right. Check each one carefully, with a web search where you can.`,
+    `You are checking the quiz "${quiz.name}", made in Quizmage, before it is played. Below is every question with the answer Quizmage will show as right. Check each one carefully, with a web search where you can.`,
     "## What to report",
     "Report a question only when: its answer is wrong or out of date; another answer is also right and is named neither in the answer nor in \"host also accepts\"; a multiple-choice question marks a wrong option as right or a right one as wrong; the question is unclear, misleading or has a mistake in it; its explanation states something wrong; a Golden pyramid list has a wrong answer or misses a common right one; a Safe answer is not the right digit; a tiebreak answer is not the right number. A question marked [shows … you cannot see] is about that picture, sound or video: judge only its words and its answer. Do not report style or taste.",
     HAND_OVER_HEADING,

@@ -32,7 +32,7 @@ added later without touching what exists, and **a quiz made today opens and play
 | F12 | **English and Bulgarian**, light and dark, phone and desktop, same look as the other tools (the `quiz` violet accent). Help section and user docs. |
 
 **Not in version 1** (designed for, built later): special question and round kinds (hints,
-wheel … — Golden pyramid and Safe came in §10); themed looks of the player; trimming or shrinking audio/video inside Quizzard; making a quiz with AI;
+wheel … — Golden pyramid and Safe came in §10); themed looks of the player; trimming or shrinking audio/video inside Quizmage; making a quiz with AI;
 online sharing; several people editing one quiz.
 
 ## 3. Architecture — how it stays extendable
@@ -73,7 +73,7 @@ creator's lists, the preview, the export and the player all go through the regis
 
 - Every saved quiz and every quiz file carries `version`. Opening runs **migrations** `1 → 2 → …` (pure functions,
   each with tests and a saved sample file of the older version kept in the repo).
-- A file from a **newer** Quizzard than the one opening it is refused with a clear message ("update Quizzard"),
+- A file from a **newer** Quizmage than the one opening it is refused with a clear message ("update Quizmage"),
   never half-read.
 - A question whose **kind is unknown** to this version is kept untouched and shown as "not supported in this
   version" — never dropped, so saving does not lose it.
@@ -84,7 +84,7 @@ creator's lists, the preview, the export and the player all go through the regis
 - `packages/core` — the model, validation (Zod), migrations, the registries' pure parts, limits, the quiz-file
   format, the export assembler. No DOM; unit and property tests.
 - `packages/player` — the played quiz: its own small bundle (no framework), built into one template file.
-- `packages/miniapp` — the creator's screens behind the Quizzard `mount` contract; no framework (Level 1), like the
+- `packages/miniapp` — the creator's screens behind the Quizmage `mount` contract; no framework (Level 1), like the
   Answer sheet. Storage only through its storage module.
 
 ### 3.5 Storage
@@ -129,7 +129,7 @@ play; JPEG, PNG, GIF, SVG and WebP are listed for all versions of Chrome, Edge, 
 - **Why these numbers:** inside the HTML every file becomes text about one third larger and is held in memory while
   playing; 250 MB of media is a ~335 MB file, the most a laptop browser opens comfortably. They are constants in
   `core` and easy to change after real use.
-- A refused file's message names the file, its size or format, and the limit. Later: a Quizzard tool to shrink or
+- A refused file's message names the file, its size or format, and the limit. Later: a Quizmage tool to shrink or
   trim audio and video, linked from that message (not in version 1).
 
 ## 6. The player (the exported HTML)
@@ -139,7 +139,7 @@ play; JPEG, PNG, GIF, SVG and WebP are listed for all versions of Chrome, Edge, 
 - **Flow** (after the reference quiz): title → team names (2–12, default 4, "Team 1" …; the heroes are off for a new game
   unless the host's last game on this device had them on — 0.44.0, DECISIONS 2026-12-01; with the heroes on — 0.42.0,
   DECISIONS 2026-11-30 — each team has a random hero, the first ones from different families, and its hero's name as its
-  name: "Quizzard", "B1", "Resident" …, numbered "B1 (2)" when taken; a name the host never typed follows a changed
+  name: "Quizmage", "B1", "Resident" …, numbered "B1 (2)" when taken; a name the host never typed follows a changed
   hero, a typed one stays; a team added while the heroes are off is "Team 5" …) → per round: rules → each question
   (kind renderer: text on top, media below — pictures fit the space with their own shape, audio/video with
   play/pause — then the options) with the **timer** (question's seconds; runs by itself and moves on; the host can
@@ -214,7 +214,7 @@ expected a line says why ("A Golden pyramid round has exactly 4 questions").
   every reader adds the right numbers; the creator does not offer points in a special round.
 - New answer types: `{ type: "list", items: string[] }` and `{ type: "digit", digit?: number }` (absent = not
   chosen yet). They are offered only in the round kind that fixes them.
-- An older Quizzard keeps such a quiz untouched: the round kind is unknown (no screens, the player passes over
+- An older Quizmage keeps such a quiz untouched: the round kind is unknown (no screens, the player passes over
   it), its questions show as "not supported in this version" — nothing is lost on save (§3.3).
 - Saved games do not change: a round's points per team stay one number. The Safe's entry is "digits right
   0–5"; the stored points are the digits plus the bonus at 5, so totals, the leaderboard, the Scores dialog,
@@ -261,8 +261,8 @@ Plan, tasks and review logs: `HEROES-PLAN.md`; how to add a hero: `MASCOTS.md`. 
 the standings, and more places where heroes show.
 
 ### 11.1 Rules
-- **Eight heroes in six families**, declared once in `player/src/mascots.ts`: Quizzard (wizard), B1, B2, B3 (bananas), Resident (alien),
-  Farty (duck; "Big Quizzard" before 0.43.0), Horny (unicorn), Stichy (bear). Names are proper names, the same in English and Bulgarian.
+- **Eight heroes in six families**, declared once in `player/src/mascots.ts`: Quizmage (wizard), B1, B2, B3 (bananas), Resident (alien),
+  Farty (duck; "Big Quizmage" before 0.43.0), Horny (unicorn), Stichy (bear). Names are proper names, the same in English and Bulgarian.
   B2 always claps sourly.
 - **Cast.** A team has a `hero` and a `colour` (0–11, distinct in a game). A new game has the quiz's `settings.teams` teams (default 4); each hero is drawn at random on the
   host's side (the move carries it, so the reducer stays pure and the audience window gets the same cast): the first six teams from
@@ -310,7 +310,7 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
 
 ### 12.1 Rules
 - **A round kind `tiebreak`** (`apart`): one per quiz, always last, never in round counts, numbering, menus or totals, no points. A quiz file
-  of an older Quizzard opens (the kind is an open string; its player plays no screens of it = the tie screen). `normalizeTiebreak` keeps it
+  of an older Quizmage opens (the kind is an open string; its player plays no screens of it = the tie screen). `normalizeTiebreak` keeps it
   single and last on every open and every creator change; no file is refused for its tiebreaks. Format version stays 1.
 - **Answer type `number`:** `{ type: "number", value?, unit? }`, |value| ≤ 1e12, 3 decimals, unit ≤ 20 characters; read in the language of the app
   or the game (`parseNumber`: EN `.` decimal and `,` or space grouping by three; BG `,` or `.` decimal and space grouping). Offered in every
@@ -345,13 +345,13 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
 | TB6 | The host panel types numbers that reach the room's window as they come in, without losing the caret; the audience window and the previews follow the skip rules (`quiz-tiebreak.spec.ts`). |
 | TB7 | The heroes march to the line once, react at the reveal and crown the winner; no hero element with the heroes off; reduced motion shows the end (`quiz-heroes-shootout.spec.ts`). |
 | TB8 | The exported file plays a shootout offline with the heroes on, with no request and no policy violation (`quiz-tiebreak-export.spec.ts`); axe finds no serious problem on the shootout's screens in both themes; the walk visits every shootout screen at five sizes. |
-| TB9 | Every default team name (longest "Resident (12)") and an old save's "Big Quizzard (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
+| TB9 | Every default team name (longest "Resident (12)") and an old save's "Big Quizmage (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
 | TB10 | The player template stays within 88 KB gzip and the text-only exported page within 432,500 characters (DECISIONS 2026-12-02; 87 KB and 430,500 until the music's song order; 420,000 until H-14). |
 
-## 13. Quizzard's music (0.46.0, 2026-12-02)
+## 13. Quizmage's music (0.46.0, 2026-12-02)
 
 Moni (2026-12-02): free music for the questions for a host who has none, downloaded only when chosen and fitted
-to the quiz. Decisions: DECISIONS 2026-12-02 "Quizzard's music".
+to the quiz. Decisions: DECISIONS 2026-12-02 "Quizmage's music".
 
 ### 13.1 Rules
 - **The pack:** 60 instrumental songs from the Free Music Archive, each CC0 1.0 as its own FMA page states (the
@@ -361,7 +361,7 @@ to the quiz. Decisions: DECISIONS 2026-12-02 "Quizzard's music".
   mono, −18 LUFS, AAC-LC 48 kbps 44.1 kHz M4A with `+faststart`: `app/public/music/v1/<id>.m4a` + `manifest.json`
   (32,516,225 bytes). Built locally by `scripts/music-pack/build.ts` (ffmpeg); CI checks files against the manifest.
   Never precached, not in the sitemap or llms.txt; a changed pack is a new folder (`v2`).
-- **The button:** "Use Quizzard's music" / "Музика от Quizzard" under the songs pickers in "Quiz file, printing and
+- **The button:** "Use Quizmage's music" / "Музика от Quizmage" under the songs pickers in "Quiz file, printing and
   music", with a line about what and how much; also in the list of questions without music. It fills the same
   questions as the pickers (played rounds, not audio/video questions, not the tiebreak; a question with a song keeps it).
 - **Download:** the manifest, then only the songs the plan names, one by one with "Downloading music 3 of 12…" and

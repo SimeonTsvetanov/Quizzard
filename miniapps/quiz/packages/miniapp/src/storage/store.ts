@@ -19,7 +19,7 @@ export interface QuizSummary {
   readonly updatedAt: string;
   /** Size on this device: the quiz data plus the media files its questions use. */
   readonly bytes: number;
-  /** Set when this version cannot open the quiz (made by a newer Quizzard, or damaged); it is kept, never dropped. */
+  /** Set when this version cannot open the quiz (made by a newer Quizmage, or damaged); it is kept, never dropped. */
   readonly problem?: OpenFailure;
 }
 

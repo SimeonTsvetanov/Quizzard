@@ -65,7 +65,7 @@ function importButton(): [HTMLButtonElement, HTMLInputElement] {
   return [button, file];
 }
 
-/** The row's name: the mini-app's, or "Quizzard settings" for the shell's own area. */
+/** The row's name: the mini-app's, or "Quizmage settings" for the shell's own area. */
 const areaName = (item: DataArea): string => (item.entry === undefined ? t("app.data.shell", { name: app.name }) : miniAppName(item.entry));
 
 /**

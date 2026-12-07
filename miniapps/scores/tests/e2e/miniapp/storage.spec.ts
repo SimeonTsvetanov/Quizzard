@@ -66,7 +66,7 @@ test("another app's keys are unchanged after using and clearing a session", asyn
   await expect(playerNames(page)).toHaveCount(0);
   const stored = await storageOf(page);
   for (const [key, value] of Object.entries(OTHER_APPS)) expect(stored[key]).toBe(value);
-  // Inside Quizzard the host's own prefs (`quizzard:v1:*`) are on the origin too; they are not another app's.
+  // Inside Quizmage the host's own prefs (`quizzard:v1:*`) are on the origin too; they are not another app's.
   const foreign = Object.keys(stored).filter((key) => !key.startsWith("quizzard-scores:v1:") && !isHostKey(key));
   expect(foreign.sort()).toEqual(Object.keys(OTHER_APPS).sort());
 });

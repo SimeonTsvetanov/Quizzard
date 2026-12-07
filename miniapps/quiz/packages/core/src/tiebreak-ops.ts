@@ -1,6 +1,6 @@
 // The tiebreak's edits (TIEBREAK-PLAN §1.3-1.4): add it once, remove it, keep it single and last, and take
 // the questions an AI wrote for it (how many it still lacks, filling its empty ones first).
-// An older Quizzard can duplicate it or add rounds after it (it does not know the kind), and the AI or a
+// An older Quizmage can duplicate it or add rounds after it (it does not know the kind), and the AI or a
 // hand-edited file can bring two: `normalizeTiebreak` mends that on every open instead of refusing the
 // file (limits.ts: a saved quiz never locks out). Same rules as ops.ts: a new quiz out, the same quiz
 // object when nothing changes. Texts come from the caller.
@@ -26,7 +26,7 @@ function startQuestions(defaults: RoundDefaults, answerType: string, env: Env): 
 
 /**
  * Adds the tiebreak at the end of the quiz with three empty Number questions. Its round defaults keep
- * the first answer type (Open): an older Quizzard that copies them or adds a question there gets a type
+ * the first answer type (Open): an older Quizmage that copies them or adds a question there gets a type
  * it knows; this version adds Numbers through the kind's `newAnswerType`. The same quiz when the quiz
  * already has one or the kind (or what it needs) is not registered.
  * @param quiz - the quiz

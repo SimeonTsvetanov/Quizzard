@@ -1,4 +1,4 @@
-// Quizzard's own music (DECISIONS 2026-12-02), the parts that need no browser: where the pack is, the manifest
+// Quizmage's own music (DECISIONS 2026-12-02), the parts that need no browser: where the pack is, the manifest
 // and the songs downloaded and checked — offline, a refused answer, a damaged song and Cancel each stop the whole
 // download — and how much of a song a question keeps.
 import fc from "fast-check";
@@ -7,7 +7,7 @@ import type { PackTrack } from "@simeonts/quizzard-quiz-core/pack";
 import { keptSeconds } from "../src/media/pack.ts";
 import { type Fetcher, PackError, downloadSongs, loadManifest, packBase } from "../src/media/pack-download.ts";
 
-const base = packBase("/Quizzard/", "https://example.org");
+const base = packBase("/app/", "https://example.org");
 const song = new Uint8Array([1, 2, 3, 4, 5]);
 /** The SHA-256 of {@link song}. */
 const SONG_SHA256 = "74f81fe167d99b4cb41d6d0ccda82278caee9f3e2f25d5e5a3936ff3dcec60d0";
@@ -40,12 +40,12 @@ async function codeOf(promise: Promise<unknown>): Promise<string> {
   }
 }
 
-describe("downloading Quizzard's music", () => {
+describe("downloading Quizmage's music", () => {
   const signal = new AbortController().signal;
   const url = (name: string): string => new URL(name, base).href;
 
   it("finds the pack under the site's base path (app.config.basePath), whatever the page's own address", () => {
-    expect(base.href).toBe("https://example.org/Quizzard/music/v1/");
+    expect(base.href).toBe("https://example.org/app/music/v1/");
   });
 
   it("reads the manifest and refuses one that is not the pack's", async () => {

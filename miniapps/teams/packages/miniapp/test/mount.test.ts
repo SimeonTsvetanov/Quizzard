@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); });
 
-describe("render mode (Quizzard: empty element)", () => {
+describe("render mode (Quizmage: empty element)", () => {
   it("renders the screen, empties the element on unmount and mounts again", async () => {
     const host = fakeHost();
     const unmount = await mount(element, host);

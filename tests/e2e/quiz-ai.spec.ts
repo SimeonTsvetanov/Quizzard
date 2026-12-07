@@ -258,7 +258,7 @@ test.describe("AI windows", () => {
     await expect(problems.getByRole("heading")).toBeFocused();
     await problems.locator("[data-ai-copy-problems]").click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied.split("\n")[0]).toBe("Quizzard could not take the quiz. Fix these problems and send the whole quiz again, in one code block as before:");
+    expect(copied.split("\n")[0]).toBe("Quizmage could not take the quiz. Fix these problems and send the whole quiz again, in one code block as before:");
     expect(copied.split("\n")).toHaveLength(4);
     // After a refused answer, Paste puts the corrected one in its place (not after it) and takes it at once.
     await page.evaluate((text) => navigator.clipboard.writeText(text), JSON.stringify({ name: "Q", rounds: [{ name: "R", questions: [{ q: "Answer?", a: "Yes" }] }] }));
@@ -274,7 +274,7 @@ test.describe("AI windows", () => {
     await expect(field(page)).toBeFocused();
     await field(page).fill("Sorry, I cannot help with that.");
     await make(page).click();
-    await expect(status(page)).toHaveText(/^No answer for Quizzard was found in this text\./);
+    await expect(status(page)).toHaveText(/^No answer for Quizmage was found in this text\./);
     const cut = '{ "name": "Q", "rounds": [{ "name": "R", "questions": [{ "q": "Cut off he';
     await field(page).fill(cut);
     await make(page).click();
@@ -451,7 +451,7 @@ test.describe("AI windows", () => {
     await page.reload();
     await screen(page, "library").waitFor();
     expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
-    // What Android sends when "Share" in another app picks Quizzard (manifest share_target).
+    // What Android sends when "Share" in another app picks Quizmage (manifest share_target).
     const landed = await page.evaluate(async () => {
       const form = new FormData();
       form.append("title", "Quiz");
@@ -459,7 +459,8 @@ test.describe("AI windows", () => {
       const response = await fetch(`${location.pathname}share-target`, { method: "POST", body: form });
       return response.url;
     });
-    expect(new URL(landed).pathname).toMatch(/\/Quizzard\/(?:index\.html)?$/);
+    // Back on the app's own page (its path comes from app.config.basePath).
+    expect(new URL(landed).pathname.replace(/index\.html$/, "")).toBe(new URL(page.url()).pathname);
     expect(await page.evaluate(async () => (await (await caches.open("quizzard-shared")).match("shared-text"))?.text())).toBe("Quiz\n\n{ \"name\": \"Shared\", \"rounds\": [] }");
   });
   test("TB5-1: the example answer to a whole quiz's instructions makes its five tiebreak questions, last and apart", async ({ page }) => {

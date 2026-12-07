@@ -1,4 +1,4 @@
-// The brand on the stage (ui/brand.ts): it leads to Quizzard's own address, and its logo is the app's.
+// The brand on the stage (ui/brand.ts): it leads to Quizmage's own address, and its logo is the app's.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { QUIZZARD_URL } from "../src/ui/brand.ts";

@@ -2,7 +2,7 @@
   "name": "gg-counter-miniapp",
   "version": "1.2.5",
   "private": true,
-  "description": "GG Counter's game screen behind the Quizzard mini-app contract; mounted by this repo's app/ and by Quizzard (#/scores).",
+  "description": "GG Counter's game screen behind the Quizmage mini-app contract; mounted by this repo's app/ and by Quizmage (#/scores).",
   "type": "module",
   "license": "MIT",
   "exports": {

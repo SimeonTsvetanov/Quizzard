@@ -1,4 +1,4 @@
-// Help of the Scores screen per language (contract `HelpSection`): Quizzard's Help dialog loads it lazily
+// Help of the Scores screen per language (contract `HelpSection`): Quizmage's Help dialog loads it lazily
 // (`MiniAppEntry.help`); app.config.ts takes the steps, the feature names and the FAQ of each language
 // from help/en.ts and help/bg.ts for the standalone site's Help, static page, FAQ JSON-LD and llms.txt —
 // one source, no copy.

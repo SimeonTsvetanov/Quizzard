@@ -1,4 +1,4 @@
-// A text another app shared with the installed Quizzard: the service worker keeps it in one cache entry
+// A text another app shared with the installed Quizmage: the service worker keeps it in one cache entry
 // (scripts/share-target.ts — the names below are the same there; tests/e2e/quiz-ai.spec.ts holds them together), and the
 // creator takes it once: read, shown in a window, then deleted, so opening the same address again opens nothing. An
 // answer shared in parts (cut off mid-way) keeps its parts here until the next share.

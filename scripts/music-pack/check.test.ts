@@ -1,4 +1,4 @@
-// Quizzard's music pack (DECISIONS 2026-12-02): the shipped folder matches its manifest and its track list, and
+// Quizmage's music pack (DECISIONS 2026-12-02): the shipped folder matches its manifest and its track list, and
 // the check catches a missing, changed, extra or unlisted file. Needs no ffmpeg.
 import { describe, expect, it } from "vitest";
 import { PACK_SIZE } from "../../miniapps/quiz/packages/core/src/music.ts";

@@ -122,7 +122,7 @@ test("F22: no pill on the line, a raised last-scored card, a taller score at the
   expect(await shadow(markedCards(page))).not.toBe(await shadow(page.locator(".player-card:not([data-last-scored])").first()));
   const score = await page.getByRole("button", { name: /^Adjust score for Ana/ }).boundingBox();
   expect(score?.height).toBeGreaterThanOrEqual(52);
-  // Phone = a mobile device project (here `phone`, in Quizzard `scores-mobile*`), not a project name.
+  // Phone = a mobile device project (here `phone`, in Quizmage `scores-mobile*`), not a project name.
   // 1.1.0 measured 220 px for a roomy phone card (320 and 390 px; DECISIONS 2026-11-20, F22 before/after).
   if (isMobile) expect(Math.round((await page.locator(".player-card").first().boundingBox())?.height ?? 0)).toBeLessThanOrEqual(220);
 });

@@ -111,7 +111,7 @@ The H-01 import note lists every rename; Moni sees no visual change (side-by-sid
   a clash with the shell or another mini-app.
 - `stage.css`, `figure.css`, `picker.css`: tokens only (`--qp-ink`, `--qp-dim`, `--qp-chip`, `--qp-gold`,
   `--qp-medal`, `--qp-lift`, `--qp-touch`, `--quiz-stage-*`, `--qh-*`). Class prefix `qh-`; rig parts keep `ch-*`.
-- Check: `test/heroes/tokens.test.ts` runs `checkMiniAppCss` over `src/heroes/styles/*.css` with Quizzard's tokens
+- Check: `test/heroes/tokens.test.ts` runs `checkMiniAppCss` over `src/heroes/styles/*.css` with Quizmage's tokens
   + `render/tokens.css` + `styles/frame.css` + `styles/panel.css` (`--qp-touch`, set by TS on the canvas and
   declared only there) as defined names → zero findings. New layout names (`--g`, `--qh-fit`) are declared too.
 
@@ -228,7 +228,7 @@ The figure (idle off: `still`, one `wave` at a time) takes the number badge's sl
 overlay on its corner — no extra width, so the name keeps today's room (M9: every field ≥ 180 px with 12 teams on a
 360 px phone; the upright two-column audience list). M9 is measured with a stub figure before any styling. Host
 (`canEdit`): the slot is a button `qh-pick` (≥ `--qp-touch`, `data-focus="hero-<id>"`), `aria-label` "1. Hero of
-Team 1: Quizzard the Wizard. Change" (the number it shows first: WCAG 2.5.3, review after H-08; replaced by H-13 and
+Team 1: Quizmage the Wizard. Change" (the number it shows first: WCAG 2.5.3, review after H-08; replaced by H-13 and
 its review: "1. Hero of Owls: B1. Change", or "1. B1. Change hero" when the team bears its hero's name); it opens the dialog "Choose a hero" with the picker (1.2: buttons with
 `aria-pressed`; arrows move focus, Enter/Space choose; each option idle when focused or hovered, else `still`).
 Choosing closes the dialog FIRST, then dispatches `setHero`; `sync` swaps the figure inside the same button (2), so
@@ -336,7 +336,7 @@ has a hero that acts out the standings and the award ceremony." · "Всеки �
 Heroes (`heroes/words`):
 | Key | EN | BG |
 |---|---|---|
-| ~~name.wizard … unicorn~~ | H-13: hero names are proper names, the same in EN and BG, in `mascots.ts`: Quizzard · B1 · B2 · B3 · Resident · Big Quizzard · Horny | |
+| ~~name.wizard … unicorn~~ | H-13: hero names are proper names, the same in EN and BG, in `mascots.ts`: Quizmage · B1 · B2 · B3 · Resident · Big Quizmage · Horny | |
 | magic.wizard | cast stars at {{b}} | омагьосва {{b}} със звезди |
 | magic.banana (3 bananas) | pelt {{b}} with bananas | замерва {{b}} с банани |
 | magic.alien | fire hearts at {{b}} | обстрелва {{b}} със сърчица |

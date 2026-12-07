@@ -331,7 +331,7 @@ const QUIZ_SHOTS: readonly DocsShot[] = [
 
 /** The game of the heroes' pictures: the sample quiz's two rounds, four teams with a hero each, heroes on (a saved game, so the points are known). */
 const HERO_TEAMS = [
-  { id: "t1", name: "Quizzard", hero: "wizard", colour: 0 },
+  { id: "t1", name: "Quizmage", hero: "wizard", colour: 0 },
   { id: "t2", name: "B1", hero: "banana-nerd", colour: 1 },
   { id: "t3", name: "Resident", hero: "alien", colour: 2 },
   { id: "t4", name: "Farty", hero: "duck", colour: 3 },
@@ -426,7 +426,7 @@ const HERO_SHOTS: readonly DocsShot[] = [
     crop: (page) => page.locator(stage),
   },
   {
-    // Shared places (H-14): Quizzard and B1 level on 5 points stand together on block 1; there is no block 2.
+    // Shared places (H-14): Quizmage and B1 level on 5 points stand together on block 1; there is no block 2.
     page: "heroes", name: "shared", device: "desktop",
     setUp: async (page) => { await playSavedGame(page, heroGame([3, 2, 1, 0], [2, 3, 3, 1]), "board", 1); },
     crop: (page) => page.locator(stage),

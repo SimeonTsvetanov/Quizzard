@@ -13,15 +13,15 @@ import {
 } from "./size-check.ts";
 import { miniAppChunkPrefix } from "./size-budget.ts";
 
-const BASE = "/Quizzard/";
+const BASE = "/app/";
 const HTML = `<!doctype html><html><head>
 <script src="./theme-init.js"></script>
-<script type="module" crossorigin src="/Quizzard/assets/index-abc.js"></script>
-<link rel="modulepreload" crossorigin href="/Quizzard/assets/shared-def.js">
-<link rel="stylesheet" crossorigin href="/Quizzard/assets/index-xyz.css">
+<script type="module" crossorigin src="/app/assets/index-abc.js"></script>
+<link rel="modulepreload" crossorigin href="/app/assets/shared-def.js">
+<link rel="stylesheet" crossorigin href="/app/assets/index-xyz.css">
 <script type="application/ld+json">{"name":"not a file"}</script>
 <script src="https://example.com/tracker.js"></script>
-</head><body><script type="module" src="/Quizzard/assets/index-abc.js"></script></body></html>`;
+</head><body><script type="module" src="/app/assets/index-abc.js"></script></body></html>`;
 
 describe("firstLoadScripts", () => {
   it("lists classic and module scripts plus modulepreloads, once each, as build paths", () => {
@@ -62,7 +62,7 @@ describe("measureHomeScripts + checkBudget", () => {
   });
   it("a missing file is an error that names it (run the build first)", () => {
     const broken = mkdtempSync(join(tmpdir(), "size-check-"));
-    writeFileSync(join(broken, "index.html"), '<script type="module" src="/Quizzard/assets/gone.js"></script>');
+    writeFileSync(join(broken, "index.html"), '<script type="module" src="/app/assets/gone.js"></script>');
     expect(() => measureHomeScripts(broken, BASE)).toThrow(/gone\.js/);
   });
 });
@@ -72,7 +72,7 @@ describe("the /mascots playground page (brief M-01)", () => {
     const dist = mkdtempSync(join(tmpdir(), "size-check-"));
     mkdirSync(join(dist, "mascots/assets"), { recursive: true });
     writeFileSync(join(dist, "theme-init.js"), "document.documentElement.dataset.x = '1';");
-    writeFileSync(join(dist, "mascots/index.html"), '<script src="../theme-init.js"></script><script type="module" src="/Quizzard/mascots/assets/index-abc.js"></script>');
+    writeFileSync(join(dist, "mascots/index.html"), '<script src="../theme-init.js"></script><script type="module" src="/app/mascots/assets/index-abc.js"></script>');
     writeFileSync(join(dist, "mascots/assets/index-abc.js"), "export const z = 3;");
     const sizes = measureMascotsPage(dist, BASE);
     expect(sizes.map(({ file }) => file)).toEqual(["../theme-init.js", "assets/index-abc.js"]);

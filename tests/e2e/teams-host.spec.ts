@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { app } from "../../app.config.ts";
 
-// TeamSync inside Quizzard (PLAN T-11, SPEC F3, F5, F7, AC3, AC5): what only the host can test. The
+// TeamSync inside Quizmage (PLAN T-11, SPEC F3, F5, F7, AC3, AC5): what only the host can test. The
 // screen's own flows are TeamSync's suite, run by the `teams*` projects (playwright.config.ts).
 
 /** Teams' own storage area (its meta.storage), separate from the TeamSync site's keys (DECISIONS 2026-11-23). */

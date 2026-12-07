@@ -1,6 +1,6 @@
 // The AI windows' one door (lazy: loaded with the first press of an AI button). The library opens "Make a
 // quiz with AI", the quiz "Write rounds", "Write tiebreak questions" and "Check the answers", a standard round
-// "Write questions", the tiebreak "Write tiebreak questions"; a text another app shared with Quizzard opens the
+// "Write questions", the tiebreak "Write tiebreak questions"; a text another app shared with Quizmage opens the
 // job its prompt was given for, with the text already pasted.
 import type { App } from "../../app/state.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
@@ -17,7 +17,7 @@ export type AiKind = "quiz" | "rounds" | "questions" | "tiebreak" | "check";
 export interface AiOptions {
   /** The round new questions are for. */
   readonly roundId?: string;
-  /** Text another app shared with Quizzard, already in the answer's field. */
+  /** Text another app shared with Quizmage, already in the answer's field. */
   readonly shared?: string;
   /** What the instructions given earlier asked, for an answer shared back. */
   readonly asked?: Asked;

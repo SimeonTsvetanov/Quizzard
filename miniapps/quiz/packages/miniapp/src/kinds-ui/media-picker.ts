@@ -90,7 +90,7 @@ function fileOf(data: DataTransfer | null): File | undefined {
 
 /** A file that could not be added for a reason nobody foresaw: said plainly, and kept in the console for the reports from phones. */
 function failed({ t }: KindEditorContext, error: unknown): string {
-  console.error("Quizzard: the file could not be added", error);
+  console.error("Quizmage: the file could not be added", error);
   return t("media.failed");
 }
 

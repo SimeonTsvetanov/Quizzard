@@ -1,7 +1,7 @@
 /**
  * The shared storage module (engineering → browser-storage). Apps never call localStorage,
- * indexedDB, caches or navigator.storage directly. Everything is namespaced by app.id because all
- * micro-apps share the origin simeontsvetanov.github.io.
+ * indexedDB, caches or navigator.storage directly. Everything is namespaced by app.id (forge rule:
+ * micro-apps on a shared origin never mix their data; kept on the app's own domain too).
  */
 import { isRouteSlug } from "@simeonts/quizzard-core";
 import { app } from "../config.ts";
@@ -68,7 +68,7 @@ export async function requestPersist(): Promise<boolean> {
   return "storage" in navigator ? navigator.storage.persist() : false;
 }
 
-// Quizzard's shell keeps preferences only (PLAN §2): no Dexie or OPFS tier. Mini-apps bring their
+// Quizmage's shell keeps preferences only (PLAN §2): no Dexie or OPFS tier. Mini-apps bring their
 // own storage modules and areas (PLAN §1.1 item 8).
 interface ExportData {
   app: string;

@@ -1,4 +1,4 @@
-// The game screen's UI texts with its own i18next instance (Quizzard PLAN §1.2: a mini-app translates its
+// The game screen's UI texts with its own i18next instance (Quizmage PLAN §1.2: a mini-app translates its
 // own subtree; the host's instance is never touched). English (en.ts) is bundled, the default and the
 // fallback; Bulgarian (bg.ts) is its own chunk, loaded before the screen switches to it, so no English
 // frame shows first. mount.tsx starts one instance per mount ({@link startTexts}); components and the

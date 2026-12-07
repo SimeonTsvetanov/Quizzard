@@ -72,7 +72,7 @@ const HREF = /\shref=["']([^"']+)["']/i;
 /**
  * Lists the same-origin scripts a page loads before any user action, as paths inside the build.
  * @param html - the built index.html
- * @param basePath - the Pages path the build uses (`app.basePath`, e.g. `/Quizzard/`)
+ * @param basePath - the Pages path the build uses (`app.basePath`, e.g. `/` or `/app/`)
  * @returns unique paths in page order; external URLs are left out (CSP allows none)
  */
 export function firstLoadScripts(html: string, basePath: string): string[] {
@@ -82,7 +82,7 @@ export function firstLoadScripts(html: string, basePath: string): string[] {
   return [...new Set(paths)];
 }
 
-/** `/Quizzard/assets/x.js` or `./theme-init.js` → `assets/x.js`, `theme-init.js`. */
+/** `/app/assets/x.js` (base `/app/`), `/assets/x.js` (base `/`) or `./theme-init.js` → `assets/x.js`, `theme-init.js`. */
 function toBuildPath(url: string, basePath: string): string {
   const path = url.split(/[?#]/)[0] ?? "";
   if (path.startsWith(basePath)) return path.slice(basePath.length);

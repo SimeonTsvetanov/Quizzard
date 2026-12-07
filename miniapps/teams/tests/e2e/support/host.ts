@@ -1,6 +1,6 @@
 // What the team screen reaches through the contract's host services (`context.shell`: toast,
 // confirm, share) lives in the host's own UI, outside the mini-app root. Mini-app specs find it only
-// here: ONE place to adapt per host. `E2E_HOST` selects it ("standalone" by default; Quizzard's
+// here: ONE place to adapt per host. `E2E_HOST` selects it ("standalone" by default; Quizmage's
 // project `teams` sets "quizzard").
 import type { Locator, Page } from "@playwright/test";
 
@@ -18,7 +18,7 @@ interface HostUi {
 
 /**
  * The forge template's toast region, alert and share sheet (this repo's app/src/ui).
- * Quizzard's app/src/ui (toast.ts, confirm.ts, dialog.ts + share.ts at Quizzard 9615996) builds the
+ * Quizmage's app/src/ui (toast.ts, confirm.ts, dialog.ts + share.ts at Quizmage 9615996) builds the
  * same parts with the same hooks, so it shares this entry until one of them changes.
  */
 const FORGE_SHELL = {
@@ -29,8 +29,8 @@ const FORGE_SHELL = {
 
 const HOSTS = {
   standalone: { ...FORGE_SHELL, attribution: { name: "TeamSync", url: "https://simeontsvetanov.github.io/teamsync-random-team-generator/" } },
-  // Quizzard names itself in the line (it passes `attribution-name` / `attribution-url` to the screen).
-  quizzard: { ...FORGE_SHELL, attribution: { name: "Quizzard", url: "https://simeontsvetanov.github.io/Quizzard/" } },
+  // Quizmage names itself in the line (it passes `attribution-name` / `attribution-url` to the screen).
+  quizzard: { ...FORGE_SHELL, attribution: { name: "Quizmage", url: "https://quizmage.com/" } },
 } as const satisfies Record<string, HostUi>;
 
 function isHostName(name: string): name is keyof typeof HOSTS {

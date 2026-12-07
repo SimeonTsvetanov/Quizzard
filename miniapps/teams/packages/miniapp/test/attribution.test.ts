@@ -9,7 +9,7 @@ import { SHUFFLE_COUNT_IN_ATTRIBUTION, attributionFromQuery } from "../src/teams
 import { fakeHost, stubBrowser, type FakeHost } from "./fake-host.ts";
 
 const TEAMSYNC_URL = "https://simeontsvetanov.github.io/teamsync-random-team-generator/";
-const QUIZZARD_QUERY = `attribution-name=Quizzard&attribution-url=${encodeURIComponent("https://simeontsvetanov.github.io/Quizzard/")}`;
+const QUIZZARD_QUERY = `attribution-name=Quizmage&attribution-url=${encodeURIComponent("https://quizmage.com/")}`;
 
 let element: HTMLElement;
 let writeText: ReturnType<typeof vi.fn<(text: string) => Promise<void>>>;
@@ -59,8 +59,8 @@ describe("attributionFromQuery", () => {
     expect(attributionFromQuery(new URLSearchParams())).toEqual({ attribution: { name: "TeamSync", url: TEAMSYNC_URL }, isShuffleCountOn: true });
   });
   it("takes a valid name and https address from the host; anything else gives TeamSync", () => {
-    expect(attributionFromQuery(new URLSearchParams(QUIZZARD_QUERY)).attribution).toEqual({ name: "Quizzard", url: "https://simeontsvetanov.github.io/Quizzard/" });
-    for (const query of ["attribution-name=Quizzard", "attribution-name=Quizzard&attribution-url=http%3A%2F%2Fx.com%2F", "attribution-name=%3Cb%3E&attribution-url=https%3A%2F%2Fx.com%2F"]) {
+    expect(attributionFromQuery(new URLSearchParams(QUIZZARD_QUERY)).attribution).toEqual({ name: "Quizmage", url: "https://quizmage.com/" });
+    for (const query of ["attribution-name=Quizmage", "attribution-name=Quizmage&attribution-url=http%3A%2F%2Fx.com%2F", "attribution-name=%3Cb%3E&attribution-url=https%3A%2F%2Fx.com%2F"]) {
       expect(attributionFromQuery(new URLSearchParams(query)).attribution.name).toBe("TeamSync");
     }
   });
@@ -119,13 +119,13 @@ describe("the count in copied and shared teams", () => {
     unmount();
   });
 
-  it("names the host's app in its language (Quizzard, BG)", async () => {
+  it("names the host's app in its language (Quizmage, BG)", async () => {
     const host = fakeHost(QUIZZARD_QUERY);
     const unmount = await mount(host);
     generate("Ana\nBoris");
-    expect(await copiedLine()).toBe("— Made with Quizzard1 · https://simeontsvetanov.github.io/Quizzard/");
+    expect(await copiedLine()).toBe("— Made with Quizmage1 · https://quizmage.com/");
     host.setLanguage("bg");
-    expect(await copiedLine()).toBe("— Направено с Quizzard1 · https://simeontsvetanov.github.io/Quizzard/");
+    expect(await copiedLine()).toBe("— Направено с Quizmage1 · https://quizmage.com/");
     unmount();
   });
 

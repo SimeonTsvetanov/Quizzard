@@ -37,7 +37,7 @@ The colour fills the name field only; the rest of the card stays the same. On th
 - To add one point, select **+** in the player's card. To subtract one point, select **−**.
 - To add or subtract any amount, select the score, enter the amount in the **Custom score adjustment** field of the **Adjust score** window, and select **Apply**. Enter a negative number such as `-5` to subtract. On an iPhone or iPad the field opens the keyboard that has a minus sign; other phones show the number pad.
 
-The card and the leaderboard show the changed score at once. If a change would take a score past a limit, Quizzard keeps the score and shows a message. See [Limits](../reference/limits.md).
+The card and the leaderboard show the changed score at once. If a change would take a score past a limit, Quizmage keeps the score and shows a message. See [Limits](../reference/limits.md).
 
 ## Read the cards and the leaderboard
 
@@ -73,10 +73,10 @@ You can't undo either.
 1. In the **Leaderboard** card, select **Share**. The button is turned off while the game has no players.
 2. If your device opens a share sheet, choose the app and the chat. If it has none, a **Share** window opens: select **WhatsApp** or **Copy**.
 
-If you select **Copy**, Quizzard shows "Leaderboard copied ✓". The text looks like the following example. The second line has the date and time on your device.
+If you select **Copy**, Quizmage shows "Leaderboard copied ✓". The text looks like the following example. The second line has the date and time on your device.
 
 ```text
-🏆 Quizzard — Leaderboard
+🏆 Quizmage — Leaderboard
 📅 Nov 23, 2026, 12:40 AM
 
 🥇 34 · Maria
@@ -88,7 +88,7 @@ If you select **Copy**, Quizzard shows "Leaderboard copied ✓". The text looks 
 👑 Winner: Maria — 34 points
 👥 5 players · 97 points in total
 
-— Made with Quizzard · https://simeontsvetanov.github.io/Quizzard/
+— Made with Quizmage · https://quizmage.com/
 ```
 
 The text goes to the app you choose only when you select **Share**. That app's privacy terms apply after that.
@@ -97,4 +97,4 @@ The text goes to the app you choose only when you select **Share**. That app's p
 
 - [Limits](../reference/limits.md) — players, names and scores
 - [Back up and move your data](back-up-and-move-your-data.md)
-- [Quizzard user documentation](../index.md)
+- [Quizmage user documentation](../index.md)

@@ -80,7 +80,7 @@ function licences(): string {
   const parts = [
     ...fontLicences(),
     ["Lucide (icons)", readFileSync(join(packageDir("lucide"), "LICENSE"), "utf8")],
-    ["Quizzard (the player)", readFileSync(join(root, "../../LICENSE"), "utf8")],
+    ["Quizmage (the player)", readFileSync(join(root, "../../LICENSE"), "utf8")],
   ] as const;
   return parts.map(([title, text]) => `${"=".repeat(72)}\n${title}\n${"=".repeat(72)}\n\n${text.trim()}\n`).join("\n");
 }
@@ -170,7 +170,7 @@ export const HEROES_SCRIPT_ID = "qp-heroes";
 export const HEROES_STYLE_ID = "qp-heroes-style";
 
 const HEADER = `<!--
-  A quiz made with Quizzard — https://simeontsvetanov.github.io/Quizzard/
+  A quiz made with Quizmage — https://quizmage.com/
   One file: the player, the quiz and its pictures, audio and video. Nothing is loaded from the internet.
 
   Player: Copyright (c) Simeon Tsvetanov, MIT License.
@@ -196,7 +196,7 @@ function page(player: Bundle, heroes: Bundle): string {
     '<meta name="referrer" content="no-referrer">',
     '<meta name="robots" content="noindex">',
     '<meta name="color-scheme" content="light dark">',
-    "<title>Quizzard quiz</title>",
+    "<title>Quizmage quiz</title>",
     `<style>${player.css}</style>`,
     `<style id="${HEROES_STYLE_ID}">${heroes.css}</style>`,
     "</head>",

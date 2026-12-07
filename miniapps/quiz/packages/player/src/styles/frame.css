@@ -2,7 +2,7 @@
    and the two layouts of the host's window — the stage over the control bar, or the host panel. */
 
 /* || Tokens: the stage, its bar and its windows follow the page's theme (render/tokens.css) —
-   Quizzard's tokens inside the app, the same pairs in the exported page. */
+   Quizmage's tokens inside the app, the same pairs in the exported page. */
 .qp-player {
   --qp-ink: var(--quiz-stage-ink);
   --qp-dim: var(--quiz-stage-dim);

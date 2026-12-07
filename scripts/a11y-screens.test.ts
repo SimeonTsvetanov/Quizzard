@@ -1,4 +1,4 @@
-// Unit tests for scripts/a11y-screens.ts (PLAN T-13): the vendored scenarios as Quizzard runs them, and the
+// Unit tests for scripts/a11y-screens.ts (PLAN T-13): the vendored scenarios as Quizmage runs them, and the
 // quiz player's heroes scenarios (HEROES-PLAN H-11) and its shootout (TIEBREAK-PLAN TB-09).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";

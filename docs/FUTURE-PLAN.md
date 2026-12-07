@@ -47,6 +47,12 @@ Order: domain → structure → registration with search engines.
    intent, a first sentence with the unique advantage ("free, no account, no player limit, works offline, in
    English and Bulgarian"), how it works, a facts table, 4–6 FAQ, a button that opens the tool, hreflang
    en/bg/x-default, canonical, sitemap. Home tiles as real `<a href>` in the HTML.
+   Moni 2026-12-07 ("now that we have a real domain"): do this next, right after the move to quizmage.com —
+   own pages per language for **English, Bulgarian and German** now, **Hindi and Chinese** later, "the way SEO
+   requires". German is a new UI language (shell, four tools, player, legal texts, user docs), so it is a
+   feature of its own: spec → plan → Moni's OK first. It replaces the rule "one English URL per app, no
+   hreflang" (DECISIONS 2026-11-06) — record that with the spec. The move keeps English at the root, so
+   `/bg/…` and `/de/…` are added later without changing any address again.
 2. Home title/H1 with the main intents (e.g. "Free Pub Quiz Maker, Team Generator & Score Keeper").
 3. Help/legal pages: H1 + a one-sentence factual description.
 4. A short "vs Kahoot" facts table (account, limits, offline, price).

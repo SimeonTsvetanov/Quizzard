@@ -1,4 +1,4 @@
-// Help of the Answer sheet per language (contract `HelpSection`): Quizzard's Help dialog loads it
+// Help of the Answer sheet per language (contract `HelpSection`): Quizmage's Help dialog loads it
 // lazily (`MiniAppEntry.help`). UI labels are quoted exactly as in i18n/en.ts and i18n/bg.ts.
 import type { HelpSection } from "./contract.ts";
 

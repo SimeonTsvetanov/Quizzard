@@ -43,7 +43,7 @@ test("a keyboard that only shrinks the visual viewport lifts the sheet: Apply st
     viewport.height = window.innerHeight;
     viewport.dispatchEvent(new Event("resize"));
   });
-  // Read on the screen's root: the property is set on <html> here and on the mount element in Quizzard,
+  // Read on the screen's root: the property is set on <html> here and on the mount element in Quizmage,
   // and the root inherits it from <html>.
   await expect.poll(async () => root.evaluate((element) => getComputedStyle(element).getPropertyValue("--keyboard-inset"))).toBe("0px");
 });

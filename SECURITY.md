@@ -1,8 +1,8 @@
-# Security policy — Quizzard
+# Security policy — Quizmage
 
 ## Supported versions
 Only the latest release is supported: the live app at
-https://simeontsvetanov.github.io/Quizzard/. Fixes ship as a new release.
+https://quizmage.com/. Fixes ship as a new release.
 
 ## Reporting a vulnerability
 Please report privately through GitHub:

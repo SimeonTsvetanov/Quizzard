@@ -56,7 +56,7 @@ MDN's compatibility data (the JSON behind MDN's tables), where Edge follows Chro
   load a file that lives on the phone (inference).
 - **Offline:** effectively no. The spec requires the receiving page to start with a **new empty** cookie store,
   local/session storage, IndexedDB, **service worker registrations and Cache objects**, all permissions "denied",
-  no modal dialogs, no navigation away (spec §6.6.1). So the receiver cannot read the quiz from Quizzard's storage
+  no modal dialogs, no navigation away (spec §6.6.1). So the receiver cannot read the quiz from Quizmage's storage
   and cannot come from the service worker cache: it is fetched from the network, and the quiz (with media) must be
   sent to it through `PresentationConnection.send()` (strings, Blob, ArrayBuffer — Chrome blog above).
 - **User steps:** tap "Present" → pick the display in the browser's picker → the receiver page appears there.
@@ -215,7 +215,7 @@ Vendor pages describe their own product — claims are theirs.
 Not found in any source read: half-time break timer, printing answer sheets, undo during play, autosave
 indicator — these come from Moni's brief and common pub-quiz practice, not from a competitor page.
 
-### Top 15 ideas for Quizzard
+### Top 15 ideas for Quizmage
 
 Effort S/M/L. "v1" = fits version 1 (hand-made quizzes, no backend, no accounts).
 

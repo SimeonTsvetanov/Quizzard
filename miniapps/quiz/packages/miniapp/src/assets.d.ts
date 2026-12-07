@@ -7,7 +7,7 @@ declare module "*?raw" {
   export default text;
 }
 
-// Vite's base path: the app's `base`, which is `app.config.basePath` ("/Quizzard/"); "/" under Vitest. Its mode:
+// Vite's base path: the app's `base`, which is `app.config.basePath`; "/" under Vitest too. Its mode:
 // "production", "e2e" (the e2e build, app/test/vite.e2e.config.ts), "development" or "test" (Vitest).
 interface ImportMeta {
   readonly env: { readonly BASE_URL: string; readonly MODE: string };

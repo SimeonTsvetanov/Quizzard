@@ -15,7 +15,7 @@ test("app loads with title, footer year and no CSP errors", async ({ page }) => 
     if (m.type() === "error" && m.text() !== KNOWN_WEBKIT_VIEWPORT_ERROR) errors.push(m.text());
   });
   await page.goto("./");
-  await expect(page).toHaveTitle(/Quizzard/);
+  await expect(page).toHaveTitle(/Quizmage/);
   await expect(page.locator("[data-year]")).toHaveText(String(new Date().getFullYear()));
   expect(errors).toEqual([]);
 });

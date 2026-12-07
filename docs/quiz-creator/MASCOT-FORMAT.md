@@ -229,7 +229,7 @@ Copy the block below into an AI assistant, fill in the three lines at the top, a
 it after the prompt) as the example drawing. Save the four answers as files and check them (§9).
 
 ````text
-You are drawing a new mascot for Quizzard, a quiz app whose teams are played by cartoon heroes. Every hero is an SVG
+You are drawing a new mascot for Quizmage, a quiz app whose teams are played by cartoon heroes. Every hero is an SVG
 on one shared animation rig; the app animates the parts by their class names, so you must keep the rig exactly.
 
 THE NEW MASCOT
@@ -292,8 +292,8 @@ ANSWER WITH EXACTLY FOUR CODE BLOCKS, nothing else in them:
 1. Save the blocks as `<id>.svg`, `paint.css`, `palette.css` and `entry.ts` (anywhere outside the repo is fine).
 2. Run `pnpm mascot:check <id>.svg --paint paint.css --palette palette.css --entry entry.ts`. Hand the messages back
    to the AI ("fix these: …") until it prints `mascot-check OK`.
-3. Look at it: open **Try a new mascot** on the unlisted playground (`/Quizzard/mascots/#try`, from 0.45.0 on; locally
-   `pnpm build && pnpm preview`, then `http://localhost:4173/Quizzard/mascots/#try`), paste the four pieces and press
+3. Look at it: open **Try a new mascot** on the unlisted playground (`/mascots/#try`, from 0.45.0 on; locally
+   `pnpm build && pnpm preview`, then `http://localhost:4173/mascots/#try`), paste the four pieces and press
    **Check and show**: the same validator's messages, and a drawing without errors on the rig in every animation and
    team colour. Nothing is saved or sent.
 4. Add it to the app with [MASCOTS.md](MASCOTS.md) steps 1–4 (the pieces go where §1 says), then `pnpm verify`.

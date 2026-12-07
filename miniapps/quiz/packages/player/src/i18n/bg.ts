@@ -18,7 +18,7 @@ export const bg: Messages = {
     emptyPrompt: "…",
     emptyAnswer: "…",
     answer: "Отговор",
-    unsupported: "Този въпрос изисква по-нова версия на Quizzard",
+    unsupported: "Този въпрос изисква по-нова версия на Quizmage",
   },
   media: {
     missing: "Този файл липсва",
@@ -94,7 +94,7 @@ export const bg: Messages = {
     breakMinutes: "{{n}} мин",
   },
   brand: {
-    link: "Quizzard — направете свой куиз",
+    link: "Quizmage — направете свой куиз",
     line: "Направете свой куиз",
   },
   task: {
@@ -261,7 +261,7 @@ export const bg: Messages = {
   },
   error: {
     title: "Този файл не може да се играе",
-    text: "Куизът в него липсва или е повреден. Експортирайте го отново от Quizzard.",
+    text: "Куизът в него липсва или е повреден. Експортирайте го отново от Quizmage.",
   },
   confirm: {
     removeTeamTitle: "Да се премахне ли {{team}}?",

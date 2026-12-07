@@ -1,4 +1,4 @@
-/* Quizzard's logo and name on the stage (ui/brand.ts): large on the title and the final screen, small
+/* Quizmage's logo and name on the stage (ui/brand.ts): large on the title and the final screen, small
    and quiet in the bottom corner on the others — never over the content, the timer or zoomed media,
    gone on the black screen. In the exported page it is a link to the site. */
 .qp-brand {

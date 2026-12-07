@@ -13,7 +13,7 @@ const DIST = fileURLToPath(new URL("../../../app/dist/", import.meta.url));
 /**
  * Answers every request of the page under the app's base path from the production build (app/dist).
  * @param page - the page, before its first `goto`
- * @param baseURL - the project's base URL (`http://localhost:4173/Quizzard/`)
+ * @param baseURL - the project's base URL (`http://localhost:4173/`)
  */
 export async function serveProductionBuild(page: Page, baseURL: string | undefined): Promise<void> {
   await page.route(`${baseURL ?? ""}**`, async (route) => {

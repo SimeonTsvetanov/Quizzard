@@ -152,7 +152,7 @@ describe("Write tiebreak questions with AI", () => {
 
   it("asks for the chosen number in the quiz's language, without pictures, listing its tiebreak and rounds", () => {
     const prompt = addTiebreakPrompt(quizWith([written("Колко са костите?"), ...blanks(4)]), chosen);
-    expect(prompt).toContain("# Add tiebreak questions to a Quizzard quiz");
+    expect(prompt).toContain("# Add tiebreak questions to a Quizmage quiz");
     expect(prompt).toContain("- Exactly 2 new tiebreak questions\n- Pictures: no\n- More wishes, in the person's words: about vegetables");
     expect(prompt).toContain("- Language of the questions: Bulgarian (\"bg\")");
     expect(prompt).toContain("Talk to the person in English.");

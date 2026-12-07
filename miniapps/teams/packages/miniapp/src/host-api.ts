@@ -1,7 +1,7 @@
 // What a host may add around the Teams body beyond the contract: launch parameters it reads from
 // `context.query` and events on the mount element. The standalone site uses them for the `?teams=`
 // address, embed mode (postMessage), Android share-target and its install offer (PLAN §1.5); a host
-// that needs none of it (Quizzard) ignores them. Quizzard may name itself in copied teams.
+// that needs none of it (Quizmage) ignores them. Quizmage may name itself in copied teams.
 
 /** `context.query` key: the number of teams to start with (2–10; else the remembered value). */
 export const TEAMS_PARAM = "teams";
@@ -11,7 +11,7 @@ export const SHARED_TEXT_PARAM = "shared";
 
 /**
  * `context.query` keys: the app copied and shared teams name in their last line ("— Made with
- * <name> · <url>"), e.g. `Quizzard` + `https://simeontsvetanov.github.io/Quizzard/`. Both or
+ * <name> · <url>"), e.g. `Quizmage` + `https://quizmage.com/`. Both or
  * neither: a short plain-text name ending in a letter and an https address; anything else gives
  * TeamSync and its own address. A host sets them itself — never from an address someone could link.
  */

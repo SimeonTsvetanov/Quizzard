@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axe, root, screen, view } from "./support/quiz-ux.ts";
 
-// The celebration of a first playable quiz (design research 2026-12-05, Top 10 #10; Quizzard 0.53.0): when Play is
+// The celebration of a first playable quiz (design research 2026-12-05, Top 10 #10; Quizmage 0.53.0): when Play is
 // first on show after the edit that gave the first question its answer, a line says the quiz is ready and a burst
 // of gold stars leaves Play while Play rises — at most 600 ms, ended by any tap or key, never in the way of a press,
 // and once per device (kept in the creator's storage area). With reduced motion only the line is shown.

@@ -79,7 +79,7 @@ describe("drawHero", () => {
     }));
   });
 
-  it("with `() => 0` takes the first candidate in catalogue order: Quizzard, B1, Resident, Farty, Horny, Stichy, B2, B3", () => {
+  it("with `() => 0` takes the first candidate in catalogue order: Quizmage, B1, Resident, Farty, Horny, Stichy, B2, B3", () => {
     expect(cast(8, () => 0)).toEqual(["wizard", "banana-nerd", "alien", "duck", "unicorn", "stichy", "banana-grump", "banana-goof"]);
   });
 });
@@ -99,7 +99,7 @@ describe("a new game with a random cast", () => {
 
   it("with 10 teams: the eight heroes once, then two repeats, numbered names, ten colours", () => {
     const teams = teamsOf(10, () => 0);
-    expect(teams.map((team) => team.name)).toEqual(["Quizzard", "B1", "Resident", "Farty", "Horny", "Stichy", "B2", "B3", "Quizzard (2)", "Resident (2)"]);
+    expect(teams.map((team) => team.name)).toEqual(["Quizmage", "B1", "Resident", "Farty", "Horny", "Stichy", "B2", "B3", "Quizmage (2)", "Resident (2)"]);
     expect(new Set(teams.slice(0, 8).map((team) => team.hero)).size).toBe(8);
     expect(new Set(teams.map((team) => team.colour)).size).toBe(10);
   });

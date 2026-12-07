@@ -4,7 +4,7 @@ import { LONG_NOTE, hiddenLines, control, focused, openQuiz, panel, playWithHero
 // Quiz creator — the player's side of the UX review of 2026-11-24 (docs/quiz-creator/UX-REVIEW-2026-11-24.md).
 
 // A new game's random hero cast is fixed (support/quiz-ux.ts fixedCast) and its heroes switched on over the teams
-// (support heroesOnFromTitle; H-15: a new game has them off): its teams are "Quizzard", "B1", "Resident" … — read
+// (support heroesOnFromTitle; H-15: a new game has them off): its teams are "Quizmage", "B1", "Resident" … — read
 // through castName, so a new mascot changes no spec.
 test.beforeEach(async ({ context }) => { await fixedCast(context); });
 const TEAM_2 = castName(2);

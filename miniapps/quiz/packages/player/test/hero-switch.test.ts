@@ -14,7 +14,7 @@ import { deepFreeze, quizFile } from "./helpers.ts";
 const EN = "Team {{n}}";
 const BG = "Отбор {{n}}";
 
-/** A frozen new game of `count` teams with the draw's first candidates as its cast (Quizzard, B1, Resident, Farty …). */
+/** A frozen new game of `count` teams with the draw's first candidates as its cast (Quizmage, B1, Resident, Farty …). */
 const fresh = (count = 4, words = EN, heroes = false): GameState =>
   deepFreeze(createGame(quizFile([1, 1], count), { teamName: (n) => numberedName(words, n), random: () => 0, heroes }));
 
@@ -49,7 +49,7 @@ describe("a new game (H-15)", () => {
     expect(names(off)).toEqual(["Team 1", "Team 2", "Team 3", "Team 4"]);
     const on = fresh(4, EN, true);
     expect(on.heroes).toBe(true);
-    expect(names(on)).toEqual(["Quizzard", "B1", "Resident", "Farty"]);
+    expect(names(on)).toEqual(["Quizmage", "B1", "Resident", "Farty"]);
     expect(cast(off)).toEqual(cast(on));
   });
 
@@ -66,7 +66,7 @@ describe("switching the heroes on and off before the game starts", () => {
     const teams = play(fresh(), { type: "next" });
     const on = step(teams, heroesOn());
     expect(on.heroes).toBe(true);
-    expect(names(on)).toEqual(["Quizzard", "B1", "Resident", "Farty"]);
+    expect(names(on)).toEqual(["Quizmage", "B1", "Resident", "Farty"]);
     expect(cast(on)).toEqual(cast(teams));
     const off = step(on, heroesOff());
     expect(off).toEqual(teams);
@@ -75,14 +75,14 @@ describe("switching the heroes on and off before the game starts", () => {
 
   it("never touches a typed name, either way", () => {
     const typed = play(fresh(), { type: "setTeamName", teamId: "t2", name: "Owls" }, heroesOn());
-    expect(names(typed)).toEqual(["Quizzard", "Owls", "Resident", "Farty"]);
+    expect(names(typed)).toEqual(["Quizmage", "Owls", "Resident", "Farty"]);
     const renamed = play(typed, { type: "setTeamName", teamId: "t3", name: "Foxes" }, heroesOff());
     expect(names(renamed)).toEqual(["Team 1", "Owls", "Foxes", "Team 4"]);
   });
 
   it("a name a hero gave a team follows its hero; two teams with one hero are numbered", () => {
     const game = play(fresh(), { type: "setHero", teamId: "t3", hero: "wizard" }, heroesOn());
-    expect(names(game)).toEqual(["Quizzard", "B1", "Quizzard (2)", "Farty"]);
+    expect(names(game)).toEqual(["Quizmage", "B1", "Quizmage (2)", "Farty"]);
     expect(names(step(game, heroesOff()))).toEqual(["Team 1", "Team 2", "Team 3", "Team 4"]);
   });
 
@@ -94,13 +94,13 @@ describe("switching the heroes on and off before the game starts", () => {
 
   it("speaks the stage's language: \"Отбор N\" in Bulgarian; English when the move carries no words, or words without a number", () => {
     const bg = fresh(2, BG);
-    expect(names(step(bg, heroesOn(BG)))).toEqual(["Quizzard", "B1"]);
+    expect(names(step(bg, heroesOn(BG)))).toEqual(["Quizmage", "B1"]);
     expect(names(play(bg, heroesOn(BG), heroesOff(BG)))).toEqual(["Отбор 1", "Отбор 2"]);
     // An English name in a game whose stage went Bulgarian is the host's, as far as the Bulgarian words can tell.
     expect(names(step(fresh(2), heroesOn(BG)))).toEqual(["Team 1", "Team 2"]);
     for (const teamName of [undefined, "", "Team", 5]) {
       const action = { type: "setHeroes", value: true, ...(teamName === undefined ? {} : { teamName }) } as unknown as GameAction;
-      expect(names(step(fresh(2), action)), String(teamName)).toEqual(["Quizzard", "B1"]);
+      expect(names(step(fresh(2), action)), String(teamName)).toEqual(["Quizmage", "B1"]);
     }
   });
 

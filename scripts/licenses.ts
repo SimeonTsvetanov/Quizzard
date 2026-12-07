@@ -155,7 +155,7 @@ export function readUpstreamLicenseTexts(dir: string): ReadonlyMap<string, strin
   return new Map(readdirSync(dir).filter((f) => f.endsWith(".txt")).map((f) => [f.slice(0, -4), readFileSync(join(dir, f), "utf8").trim()] as const));
 }
 
-/** What the licences page needs of a song of Quizzard's own music (app/public/music/v1/manifest.json). */
+/** What the licences page needs of a song of Quizmage's own music (app/public/music/v1/manifest.json). */
 export interface PackSong {
   readonly title: string;
   readonly artist: string;
@@ -188,7 +188,7 @@ export function musicPackTxt(songs: readonly PackSong[]): string {
   const lines = songs.map((song) => `- ${song.title} · ${song.artist} · ${PACK_LICENCES[song.licence].name} · ${song.sourcePage}`);
   return [
     RULE,
-    `Quizzard's music (music/v1/) — ${used.map((licence) => licence.name).join(" and ")}, from the Free Music Archive`,
+    `Quizmage's music (music/v1/) — ${used.map((licence) => licence.name).join(" and ")}, from the Free Music Archive`,
     used.map((licence) => licence.url).join(" · "),
     RULE,
     "",

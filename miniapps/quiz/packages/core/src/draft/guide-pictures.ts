@@ -50,7 +50,7 @@ function howMany(ask: PictureAsk): readonly string[] {
 export function pictureSection(ask: PictureAsk): readonly string[] {
   return [
     "## Pictures",
-    "Pictures are part of the job. You do NOT need to open any web page for them. Name what each shows; Quizzard downloads it from free sources.",
+    "Pictures are part of the job. You do NOT need to open any web page for them. Name what each shows; Quizmage downloads it from free sources.",
     ["- `picture` shows it with the question, `answerPicture` with the answer. A picture question still needs its text in `q`.", ...howMany(ask)].join("\n"),
     [
       "Name each picture in ONE of these ways:",
@@ -62,7 +62,7 @@ export function pictureSection(ask: PictureAsk): readonly string[] {
     ].join("\n"),
     [
       "Rules:",
-      "- Real titles only, as the article writes them: Quizzard sends back the ones it cannot find.",
+      "- Real titles only, as the article writes them: Quizmage sends back the ones it cannot find.",
       "- Album covers, film posters and most brand logos are NOT free: for a song or a film, picture the singer, an actor or a place.",
       "- No private people, no pictures of children, no authors or licences.",
       "- Pictures only in standard and Safe rounds; at most one with the question and one with the answer.",

@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { app } from "./app.config.ts";
 
 // e2e runs in CI (and locally with `pnpm e2e`) against `vite preview` with the real base path
-// (app.config.basePath, "/Quizzard/" — not the id).
+// (app.config.basePath — never derived from the id).
 
 /**
  * The browsers and devices every suite runs on (engineering → testing §4); the shell's projects

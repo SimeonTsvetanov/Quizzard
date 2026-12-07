@@ -697,13 +697,13 @@ test("F10: the version-1 quiz file kept in the repo opens; a file that is not a 
   const input = root(page).locator("[data-open-file-input]");
   const fixture = readFileSync(QUIZ_FILE_FIXTURE);
   await input.setInputFiles({ name: "notes.html", mimeType: "text/html", buffer: Buffer.from("<!doctype html><title>x</title>") });
-  await expect(page.getByText("“notes.html” is not a Quizzard quiz file.")).toBeVisible();
+  await expect(page.getByText("“notes.html” is not a Quizmage quiz file.")).toBeVisible();
   await input.setInputFiles({ name: "cut.quizzard", mimeType: "application/octet-stream", buffer: fixture.subarray(0, fixture.length - 500) });
   await expect(page.getByText("“cut.quizzard” is damaged or incomplete. Ask for it to be sent again.")).toBeVisible();
   const newer = Buffer.from(fixture);
   newer[8] = 2;
   await input.setInputFiles({ name: "future.quizzard", mimeType: "application/octet-stream", buffer: newer });
-  await expect(page.getByText("“future.quizzard” was made with a newer Quizzard.")).toBeVisible();
+  await expect(page.getByText("“future.quizzard” was made with a newer Quizmage.")).toBeVisible();
   expect(await storedMedia(page)).toEqual([]);
   await expect(root(page).locator(".quiz-card")).toHaveCount(0);
 

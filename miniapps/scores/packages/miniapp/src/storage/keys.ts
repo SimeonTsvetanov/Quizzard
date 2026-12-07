@@ -1,6 +1,5 @@
-// The storage keys of Scores inside Quizzard. Quizzard shares the origin simeontsvetanov.github.io with
-// Moni's other apps, so every key is namespaced `quizzard-scores:v1:<name>` — Scores' own area, separate
-// from the GG Counter site's `gg-counter:v1:*` keys, which are never read or written here (Quizzard
+// The storage keys of Scores inside Quizmage. Every key is namespaced `quizzard-scores:v1:<name>` — Scores' own area, separate
+// from the GG Counter site's `gg-counter:v1:*` keys, which are never read or written here (Quizmage
 // DECISIONS 2026-11-23). Used by the storage modules only.
 import { STORAGE_AREA } from "../meta";
 

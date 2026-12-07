@@ -42,7 +42,7 @@ export interface PlayEnv {
   readonly entryOf: (id: string) => MediaEntry | undefined;
   /** A number as people write it in the quiz's language. */
   number(value: number): string;
-  /** Where Quizzard's logo on the stage leads: the site, in the exported page; left out inside the app (ui/brand.ts). */
+  /** Where Quizmage's logo on the stage leads: the site, in the exported page; left out inside the app (ui/brand.ts). */
   readonly homeUrl?: string;
   /** This window's heroes: there, on their way, or not to be had (views reach them through views/heroes.ts). */
   readonly cast: Cast;

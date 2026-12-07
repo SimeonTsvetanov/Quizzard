@@ -42,7 +42,7 @@ describe("Add team", () => {
     const changed = step(step(game, { type: "setTeamName", teamId: "t1", name: "Resident" }), { type: "setHero", teamId: "t1", hero: "alien" });
     sync(changed);
     addTeam(root);
-    expect(actions).toEqual([{ type: "addTeam", name: "Quizzard", hero: "wizard" }]);
+    expect(actions).toEqual([{ type: "addTeam", name: "Quizmage", hero: "wizard" }]);
   });
 
   it("with the heroes off takes the lowest free number when its own is taken: never a second \"Team 4\" after a removal", () => {

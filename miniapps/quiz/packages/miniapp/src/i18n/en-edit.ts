@@ -37,7 +37,7 @@ export const enEdit = {
     preview: "Preview",
     goneTitle: "This question is gone",
     goneText: "It was deleted. Go back and pick another one.",
-    unsupportedText: "It was made with a newer Quizzard. It stays in the quiz exactly as it is; update the app to edit it.",
+    unsupportedText: "It was made with a newer Quizmage. It stays in the quiz exactly as it is; update the app to edit it.",
     previous: "Previous question",
     next: "Next question",
     of: "of {{total}}",

@@ -1,5 +1,5 @@
 // Literal-colour detection for scripts/check-miniapp-tokens.ts: mini-app CSS takes every colour from
-// Quizzard's tokens (design → css-architecture §5), so a hex, a colour function or a named colour in a
+// Quizmage's tokens (design → css-architecture §5), so a hex, a colour function or a named colour in a
 // declaration is a finding. System colours (CanvasText …) and keywords stay allowed: forced-colours
 // rules need them and they follow the person's settings.
 

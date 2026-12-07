@@ -1,4 +1,4 @@
-// What an AI assistant reads before it writes for Quizzard: the draft format with every limit, how to
+// What an AI assistant reads before it writes for Quizmage: the draft format with every limit, how to
 // write good questions, how to name pictures, and how to hand the result over. Built from the same
 // limits and round kinds the reader checks (convert.ts), so the text never promises what the code
 // refuses. `draftGuide` is the whole guide (the site serves it as `ai.md`, scripts/generate.ts); the
@@ -50,7 +50,7 @@ export interface QuizWishes {
   readonly pictures: boolean;
   /** Anything else the person wants, in their own words. */
   readonly extra: string;
-  /** The language the person reads Quizzard in (its buttons; the assistant talks to them in it); the questions' language when not said. */
+  /** The language the person reads Quizmage in (its buttons; the assistant talks to them in it); the questions' language when not said. */
   readonly ui?: "en" | "bg";
 }
 
@@ -123,7 +123,7 @@ const QUALITY_RULES: readonly string[] = [
 
 /**
  * "Write good questions": what makes a question interesting and right, then a press's own lines.
- * @param more - what Quizzard drew for this press (variety.ts): searches, angles, answers to avoid
+ * @param more - what Quizmage drew for this press (variety.ts): searches, angles, answers to avoid
  */
 export function qualitySection(more: readonly string[] = []): readonly string[] {
   return ["## Write good questions", [...QUALITY_RULES, ...more].join("\n")];
@@ -183,8 +183,8 @@ function askSection(): readonly string[] {
  */
 export function draftGuide(): string {
   return `${[
-    "# How to make a quiz for Quizzard",
-    "You are helping a person make a quiz for Quizzard, a free quiz app (https://simeontsvetanov.github.io/Quizzard/). You write the quiz as JSON in the format below; the person pastes it into Quizzard, which checks it and turns it into a quiz they can edit, play on a big screen and export.",
+    "# How to make a quiz for Quizmage",
+    "You are helping a person make a quiz for Quizmage, a free quiz app (https://quizmage.com/). You write the quiz as JSON in the format below; the person pastes it into Quizmage, which checks it and turns it into a quiz they can edit, play on a big screen and export.",
     ...askSection(),
     ...formatSections("quiz", ALL_SPECIALS),
     ...pictureSection({ target: "guide", rounds: 0, perRound: 0 }),
@@ -228,7 +228,7 @@ function wishSection(wishes: QuizWishes, target: Target, more: readonly string[]
   const what = { quiz: "the quiz", rounds: "the new rounds", questions: "the new questions" }[target];
   return [
     "## What the person chose",
-    `The person already chose these in Quizzard. Do not ask about them: write ${what} now. Talk to the person in ${LANGUAGE_NAMES[wishes.ui ?? wishes.language]}.`,
+    `The person already chose these in Quizmage. Do not ask about them: write ${what} now. Talk to the person in ${LANGUAGE_NAMES[wishes.ui ?? wishes.language]}.`,
     wishLines(wishes, target, more).join("\n"),
   ];
 }
@@ -236,12 +236,12 @@ function wishSection(wishes: QuizWishes, target: Target, more: readonly string[]
 /**
  * The prompt for a new quiz with the person's choices.
  * @param wishes - what the person chose in the form
- * @param variety - what Quizzard drew for this press (one angle per standard round); none for a prompt without
+ * @param variety - what Quizmage drew for this press (one angle per standard round); none for a prompt without
  */
 export function newQuizPrompt(wishes: QuizWishes, variety?: Variety): string {
   return withVariety(variety, "rounds", wishes.topic, (more) => `${[
-    "# Make a quiz for Quizzard",
-    "You write a quiz for Quizzard, a free quiz app, as JSON in the format below; the person pastes it into Quizzard.",
+    "# Make a quiz for Quizmage",
+    "You write a quiz for Quizmage, a free quiz app, as JSON in the format below; the person pastes it into Quizmage.",
     ...wishSection(wishes, "quiz"),
     ...formatSections("quiz", wishes.specials),
     ...(wishes.pictures ? pictureSection({ target: "quiz", rounds: wishes.rounds, perRound: wishes.perRound }) : []),
@@ -254,7 +254,7 @@ export function newQuizPrompt(wishes: QuizWishes, variety?: Variety): string {
  * The prompt for rounds to add to a quiz: its rounds so far (no question twice), the person's choices.
  * @param quiz - the quiz the rounds are for
  * @param wishes - what the person chose in the form
- * @param variety - what Quizzard drew for this press (one angle per new standard round)
+ * @param variety - what Quizmage drew for this press (one angle per new standard round)
  */
 export function addRoundsPrompt(quiz: Quiz, wishes: QuizWishes, variety?: Variety): string {
   // The tiebreak is no round of the count (20 played rounds and the tiebreak fit), nor of the list: the
@@ -264,8 +264,8 @@ export function addRoundsPrompt(quiz: Quiz, wishes: QuizWishes, variety?: Variet
   // A quiz with fewer than 5 tiebreak questions it can play gets the rest with the rounds (DECISIONS 2026-12-02).
   const missing = missingTiebreak(quiz);
   return withVariety(variety, "rounds", wishes.topic, (more) => `${[
-    "# Add rounds to a Quizzard quiz",
-    `You are adding rounds to the quiz "${quiz.name}" made in Quizzard, a free quiz app. You write only the new rounds, as JSON in the format below; the person pastes them into Quizzard, which adds them after the rounds it has.`,
+    "# Add rounds to a Quizmage quiz",
+    `You are adding rounds to the quiz "${quiz.name}" made in Quizmage, a free quiz app. You write only the new rounds, as JSON in the format below; the person pastes them into Quizmage, which adds them after the rounds it has.`,
     ...wishSection(wishes, "rounds", missing > 0 ? [tiebreakWishForRounds(missing)] : []),
     "## The quiz so far",
     `It has ${String(played)} of at most ${String(l.MAX_ROUNDS)} rounds: write at most ${String(l.MAX_ROUNDS - played)} new rounds. Do not repeat a question it already has.\n\n${quizLines({ ...quiz, rounds: playedList }, false)}`,
@@ -281,13 +281,13 @@ export function addRoundsPrompt(quiz: Quiz, wishes: QuizWishes, variety?: Variet
  * @param quiz - the quiz
  * @param round - the round the questions are for
  * @param wishes - what the person chose in the form
- * @param variety - what Quizzard drew for this press (an angle or two into the round's subject)
+ * @param variety - what Quizmage drew for this press (an angle or two into the round's subject)
  */
 export function addQuestionsPrompt(quiz: Quiz, round: Round, wishes: QuizWishes, variety?: Variety): string {
   const own = round.questions.map((question, index) => `${String(index + 1)}. ${question.prompt.replace(/\s+/g, " ").trim()}`).join("\n");
   return withVariety(variety, "questions", wishes.topic, (more) => `${[
-    "# Add questions to a Quizzard round",
-    `You are adding questions to the round "${round.name}" of the quiz "${quiz.name}" made in Quizzard, a free quiz app. Its questions get ${String(round.defaults.seconds)} seconds and ${String(round.defaults.points.value)} point(s) each unless one says otherwise. You write only the new questions, as JSON in the format below; the person pastes them into Quizzard, which adds them at the end of the round.`,
+    "# Add questions to a Quizmage round",
+    `You are adding questions to the round "${round.name}" of the quiz "${quiz.name}" made in Quizmage, a free quiz app. Its questions get ${String(round.defaults.seconds)} seconds and ${String(round.defaults.points.value)} point(s) each unless one says otherwise. You write only the new questions, as JSON in the format below; the person pastes them into Quizmage, which adds them at the end of the round.`,
     ...wishSection(wishes, "questions"),
     "## The round so far",
     `Do not repeat a question it already has${own === "" ? " (it has none yet)" : ""}.${own === "" ? "" : `\n\n${own}`}`,

@@ -1,4 +1,4 @@
-// "Use Quizzard's music" in the quiz's music tools (DECISIONS 2026-12-02): one line says what it is and about how
+// "Use Quizmage's music" in the quiz's music tools (DECISIONS 2026-12-02): one line says what it is and about how
 // much it downloads; the button fills every question without music from the site's own free songs (media/pack.ts,
 // loaded with the first press), with a progress line and Cancel while it downloads. A failure, Cancel or no
 // connection says so and adds nothing; a success says how many questions got music, with Undo. The download in

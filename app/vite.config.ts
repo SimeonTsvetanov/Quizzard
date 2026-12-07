@@ -15,7 +15,7 @@ import { mergeMiniAppPresets, type MiniAppPackage, type ShellStyles } from "./bu
 
 const app: AppConfig = config;
 
-// GitHub Pages path from app.config (differs from the id: "/Quizzard/"); dev, build and preview use it.
+// The site's path from app.config ("/" on its own domain; never derived from the id); dev, build and preview use it.
 const BASE = app.basePath;
 
 const fromHere = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
@@ -102,6 +102,8 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
         .replace("style-src 'self'", dev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'")
         // Least privilege: WebAssembly compilation only for apps that ship .wasm (security §1).
         .replace("script-src 'self'", () => (app.csp?.wasm ? "script-src 'self' 'wasm-unsafe-eval'" : "script-src 'self'"))
+        // The wordmark (splash, Home, footer): the name letter by letter, each letter a span the CSS animates (wordmark.css).
+        .replaceAll("%APP_WORDMARK%", () => Array.from(new Intl.Segmenter("en", { granularity: "grapheme" }).segment(app.name), ({ segment }) => `<span>${escapeHtml(segment)}</span>`).join(""))
         .replaceAll("%APP_NAME%", () => escapeHtml(app.name))
         .replaceAll("%APP_TAGLINE%", () => escapeHtml(app.tagline))
         .replaceAll("%APP_DESCRIPTION%", () => escapeHtml(app.description))
@@ -159,37 +161,6 @@ function swHandover(): Plugin {
   };
 }
 
-/** Cookie with which tests/e2e/legacy-2025.spec.ts asks `vite preview` for the 2025 site. */
-const LEGACY_SITE_COOKIE = /(?:^|;\s*)e2e-legacy-2025=1(?:;|$)/;
-/** The 2025 files the take-over e2e needs, by path below BASE (tests/e2e/fixtures/legacy-2025/). */
-const LEGACY_SITE_FILES = new Map([
-  ["", "index.html"], ["index.html", "index.html"], ["service-worker.js", "service-worker.js"], ["manifest.json", "manifest.json"],
-]);
-const LEGACY_SITE_TYPES: Record<string, string> = { html: "text/html", js: "text/javascript", json: "application/json" };
-
-/**
- * `vite preview` only (GitHub Pages never runs it): with the cookie `e2e-legacy-2025=1` the page, the
- * service worker and the manifest are the 2025 site's, so the e2e test can install the real 2025
- * worker on this origin and path, then "deploy" this build by dropping the cookie (Playwright cannot
- * intercept a service worker's own script request).
- */
-function previewLegacySite(): Plugin {
-  const fixtures = new URL("../tests/e2e/fixtures/legacy-2025/", import.meta.url);
-  return {
-    name: "quizzard-preview-legacy-2025",
-    configurePreviewServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const path = req.url?.split("?")[0] ?? "";
-        const file = path.startsWith(BASE) ? LEGACY_SITE_FILES.get(path.slice(BASE.length)) : undefined;
-        if (file === undefined || !LEGACY_SITE_COOKIE.test(req.headers.cookie ?? "")) { next(); return; }
-        res.setHeader("content-type", `${LEGACY_SITE_TYPES[file.slice(file.lastIndexOf(".") + 1)] ?? "text/plain"}; charset=utf-8`);
-        res.setHeader("cache-control", "no-cache");
-        res.end(readFileSync(new URL(file, fixtures)));
-      });
-    },
-  };
-}
-
 /** Cookie with which tests/e2e/pwa.spec.ts asks `vite preview` for the next deploy's worker. */
 const NEXT_DEPLOY_COOKIE = /(?:^|;\s*)e2e-next-deploy=(\w+)/;
 
@@ -229,15 +200,13 @@ export default defineConfig({
   plugins: [
     ...miniApps.plugins,
     appHtml(),
-    previewLegacySite(),
     previewNextDeploy(),
     pagesNotFound(),
     swHandover(),
     VitePWA({
       registerType: "prompt",
       injectRegister: false,
-      // The 2025 site's URLs (DECISIONS 2026-11-22 T-02): installed copies update the worker and
-      // re-read the manifest at the URLs they know; a renamed worker would leave theirs running.
+      // The names the app has always used for its worker and manifest (first chosen to match the 2025 site's).
       filename: "service-worker.js",
       manifestFilename: "manifest.json",
       // No includeAssets: globPatterns below already match every public file worth precaching.
@@ -245,14 +214,13 @@ export default defineConfig({
       // media-less one would override both (pwa → pwa §2).
       pwaAssets: { config: true, overrideManifestIcons: true, injectThemeColor: false },
       manifest: {
-        // id = start_url = the identity Chrome computed for the 2025 manifest (it had no id): the
-        // installed app updates in place instead of becoming a second app (DECISIONS T-02).
+        // id = start_url: an installed app is recognised by it, so it never changes at one address.
         id: BASE, name: app.name, short_name: app.name, description: app.description,
         lang: app.languages[0] ?? "en", start_url: BASE, scope: BASE, display: "standalone",
         background_color: "#000000", theme_color: "#000000", orientation: "any",
         categories: [...app.categories],
         launch_handler: { client_mode: ["navigate-existing", "auto"] },
-        // Android, installed: "Share" in another app (an AI assistant's answer) lists Quizzard; the service
+        // Android, installed: "Share" in another app (an AI assistant's answer) lists Quizmage; the service
         // worker answers the POST on the device (scripts/share-target.ts). DECISIONS 2026-11-28.
         share_target: {
           action: `${BASE}${SHARE_TARGET_PATH}`,
@@ -281,7 +249,7 @@ export default defineConfig({
           "scene.js",
           // The unlisted /mascots playground (vite.mascots.config.ts, built after this one): never precached.
           "mascots/**",
-          // Quizzard's own music (DECISIONS 2026-12-02): fetched only when a host asks for it, then kept in the quiz.
+          // Quizmage's own music (DECISIONS 2026-12-02): fetched only when a host asks for it, then kept in the quiz.
           "music/**",
           // Install-dialog screenshots and the social image are never needed offline (pwa §3).
           "screenshots/**",
@@ -294,7 +262,8 @@ export default defineConfig({
           "manifest.json",
         ],
         cleanupOutdatedCaches: true,
-        // Takes over from the 2025 worker at once and deletes its caches (scripts/sw-handover.ts).
+        // Takes over from an older site's worker at once (app.config.legacyCacheNames; none on this domain) and
+        // answers Android's share (scripts/sw-handover.ts, share-target.ts).
         importScripts: [SW_HANDOVER_FILE, SHARE_TARGET_FILE],
         // Any query (?lang=, ?teams=) still matches the precached page.
         ignoreURLParametersMatching: [/.*/],

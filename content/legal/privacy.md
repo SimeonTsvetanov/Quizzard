@@ -1,4 +1,4 @@
-<!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizzard on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
+<!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
 **Privacy** — Last updated: 7 December 2026
 
@@ -52,18 +52,20 @@
     also your notes; the exported file carries them inside but never shows them on the stage).
     These files leave your device only when you send or share them yourself; **Share** hands the
     quiz file to the app you choose in your device's share menu.
-  - **Separate from the author's other apps:** {App} keeps its data under its own names. The
-    TeamSync and GG Counter sites are on the same web address (`simeontsvetanov.github.io`), but
-    {App} does not read, change or delete what they saved, and they do not see {App}'s data.
+  - **Separate from the author's other apps:** {App} is on its own web address (`quizmage.com`).
+    The TeamSync and GG Counter sites are on another address, so your browser keeps their data apart:
+    {App} cannot read, change or delete what they saved, and they do not see {App}'s data.
   - When part of a new version cannot load and the app reloads itself, this tab's session storage
     keeps the time of that reload until the tab is closed, so the app never reloads in a loop.
-  - Data that the 2025 version of {App} saved in this browser is not read, changed or deleted.
+  - **The earlier address:** until December 2026 {App} was called Quizzard and lived at
+    `simeontsvetanov.github.io/Quizzard/`. What you saved there stays in your browser under that
+    address; {App} at `quizmage.com` cannot read, change or delete it and starts empty.
 
   None of this leaves your device or is synced anywhere. **Settings → Your data** shows what
   each tool and {App} itself have saved, with a **Clear** for each tool; **Export my data** and
   **Import data** cover {App}'s settings and the tools' data in one file (not the quizzes in
-  Quizzes), and **Clear my data** deletes all of it, the quizzes included. Clearing this site's data in your browser removes everything, including the
-  data of the author's other apps on the same address.
+  Quizzes), and **Clear my data** deletes all of it, the quizzes included. Clearing this site's data in your browser removes everything
+  {App} saved.
 - **Offline copy:** so {App} works without internet, your browser keeps an offline copy of the
   app's own files (not your data) in its Cache Storage, managed by a service worker. If you tap
   **Keep data on this device** in Settings → Storage, the app asks the browser to keep this site's
@@ -98,7 +100,7 @@
   Each of them receives the usual data of a web request — your IP address, your browser's user agent
   and the titles, codes or file names asked for — and nothing else. The pictures are stored in your
   quiz with their author and licence, which the question's editor shows.
-- **Quizzard's music:** only when you press **Use Quizzard's music**, the app downloads the songs your
+- **Quizmage's music:** only when you press **Use Quizmage's music**, the app downloads the songs your
   quiz needs from this same website (GitHub Pages, as for the app itself; no other service is
   contacted). They are free music (CC0: their makers gave up their rights) and are stored in your quiz like a song of
   your own, with their title, artist and licence.
@@ -127,10 +129,12 @@
   the error message, where in the app's code it happened, the last action, the app version, your
   browser's user agent, whether the app is installed and the time to your clipboard.
 - **Links to other sites:** links to GitHub, LinkedIn, WhatsApp and Buy Me a Coffee open those
-  sites, which have their own privacy policies. In a quiz exported to one file, the Quizzard logo is a link
-  to the Quizzard site on GitHub Pages; it opens only when someone selects it.
+  sites, which have their own privacy policies. In a quiz exported to one file, the Quizmage logo is a link
+  to the Quizmage site; it opens only when someone selects it.
 - **Hosting:** the site is hosted on GitHub Pages. GitHub logs visitor IP addresses for security
-  purposes — see the GitHub Privacy Statement.
+  purposes — see the GitHub Privacy Statement. The name `quizmage.com` is registered with Cloudflare,
+  which also answers the lookups of that name (DNS); the pages themselves come from GitHub, not
+  through Cloudflare.
 
 ## When data reaches us (GDPR Art. 13)
 
@@ -141,10 +145,11 @@ This applies only to an email you send to the contact address and to a GitHub is
   included — to answer you and to fix the problem you report.
 - **Legal basis:** legitimate interest in answering the messages people send and in keeping
   {App} working (Art. 6(1)(f) GDPR).
-- **Recipients:** Google (provider of the contact mailbox); for issues, GitHub, which hosts and
-  publishes them under its own privacy statement.
-- **Transfers outside the EU:** Google and GitHub may process this data in the USA. Both state
-  that they take part in the EU–US Data Privacy Framework (Commission adequacy decision of
+- **Recipients:** Cloudflare (receives an email sent to an address at `quizmage.com` and forwards
+  it to the contact mailbox) and Google (provider of that mailbox); for issues, GitHub, which hosts
+  and publishes them under its own privacy statement.
+- **Transfers outside the EU:** Cloudflare, Google and GitHub may process this data in the USA. Each
+  states that it takes part in the EU–US Data Privacy Framework (Commission adequacy decision of
   10 July 2023); see their privacy statements.
 - **Retention:** emails are deleted at the latest one month after the conversation ends. Public
   GitHub issues stay public until we delete them; you can edit your text on GitHub at any time or

@@ -86,7 +86,7 @@ describe("thirdPartyLicensesTxt", () => {
 });
 
 describe("musicPackTxt", () => {
-  it("names every song of Quizzard's music with its maker, licence and page", () => {
+  it("names every song of Quizmage's music with its maker, licence and page", () => {
     const txt = musicPackTxt([
       { title: "Calm Currents", artist: "HoliznaCC0", licence: "CC0-1.0", sourcePage: "https://freemusicarchive.org/music/holiznacc0/x/" },
       { title: "Main Stem", artist: "U.S. Army Blues", licence: "PDM-1.0", sourcePage: "https://freemusicarchive.org/music/US_Army_Blues/y/" },
@@ -97,7 +97,7 @@ describe("musicPackTxt", () => {
 
   it("names only the licences the pack has, and says what CC0 means for the song", () => {
     const txt = musicPackTxt([{ title: "Calm Currents", artist: "HoliznaCC0", licence: "CC0-1.0", sourcePage: "https://freemusicarchive.org/music/holiznacc0/x/" }]);
-    expect(txt).toContain("Quizzard's music (music/v1/) — CC0 1.0, from the Free Music Archive");
+    expect(txt).toContain("Quizmage's music (music/v1/) — CC0 1.0, from the Free Music Archive");
     expect(txt).toContain("its maker dedicated the song (the music and the recording) to the public domain under CC0 1.0.");
     expect(txt).not.toMatch(/Public Domain Mark|as their makers marked them/);
   });

@@ -4,7 +4,7 @@ import { openApp } from "../support/entry.ts";
 import { attribution, confirmDialog, shareSheet, toasts } from "../support/host.ts";
 
 // TeamSync's team screen — acceptance criteria from docs/SPEC.md §9. Runs on the standalone page
-// and inside Quizzard (`#/teams`): only the screen's root and the host services of the contract
+// and inside Quizmage (`#/teams`): only the screen's root and the host services of the contract
 // (support/host.ts) are touched; the standalone shell's own parts are in tests/e2e/shell.
 const FOLLOWERS = ["Moni", "Iliyana", "George", "Viki", "Eli", "Asen", "Lubomir", "Ralica", "Venci", "Slavi", "Joni", "Apapa", "Mitaka G", "Tonkata", "Dinkata", "Keti", "Raiko", "Tancheto"];
 const names = (n: number): string => Array.from({ length: n }, (_, i) => `Player ${String(i + 1)}`).join("\n");

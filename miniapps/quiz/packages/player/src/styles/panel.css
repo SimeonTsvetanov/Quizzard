@@ -194,7 +194,7 @@
   min-width: 0;
   font-size: 15px;
 
-  /* A cell holds the hero, a 16 px field with "Big Quizzard (12)" whole (TB-11) and the remove button. */
+  /* A cell holds the hero, a 16 px field with "Big Quizmage (12)" whole (TB-11) and the remove button. */
   & .qp-teams,
   & .qp-teams[data-count] {
     grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));

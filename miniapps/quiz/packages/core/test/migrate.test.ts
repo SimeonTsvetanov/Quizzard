@@ -79,14 +79,14 @@ describe("AC8: the version-1 sample file opens in this version", () => {
   it("fields this version does not know are kept at every level", () => {
     const file = mustOpen(
       changed((copy) => {
-        Object.assign(copy, { exportedBy: "Quizzard 9" });
+        Object.assign(copy, { exportedBy: "Quizmage 9" });
         Object.assign(copy.quiz, { theme: "neon" });
         Object.assign(copy.quiz.settings, { tiebreak: "closest" });
         Object.assign(copy.quiz.rounds[0] ?? {}, { joker: true });
         Object.assign(copy.media[0] ?? {}, { sha256: "abc" });
       }),
     );
-    expect(file).toMatchObject({ exportedBy: "Quizzard 9", quiz: { theme: "neon", settings: { tiebreak: "closest" }, rounds: [{ joker: true }, {}] }, media: [{ sha256: "abc" }, {}, {}] });
+    expect(file).toMatchObject({ exportedBy: "Quizmage 9", quiz: { theme: "neon", settings: { tiebreak: "closest" }, rounds: [{ joker: true }, {}] }, media: [{ sha256: "abc" }, {}, {}] });
   });
 });
 

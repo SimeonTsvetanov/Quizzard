@@ -9,7 +9,7 @@ import type { Saved } from "./state.ts";
 
 /**
  * The switch (DECISIONS 2026-11-22): true = copied and shared teams end with the app name plus how
- * many times in a row the same people were shuffled ("— Made with Quizzard3 · …"). A host overrides
+ * many times in a row the same people were shuffled ("— Made with Quizmage3 · …"). A host overrides
  * it with the launch parameter `shuffle-count=on|off`.
  */
 export const SHUFFLE_COUNT_IN_ATTRIBUTION = true;

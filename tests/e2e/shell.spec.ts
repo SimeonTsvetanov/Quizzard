@@ -62,7 +62,7 @@ test("regression: saved dark theme is applied by theme-init.js before the app JS
 test("storage is namespaced and Clear my data keeps other apps' data", async ({ page }) => {
   await page.goto("./#settings");
   await page.click("label[for=theme-dark]");
-  // The namespace is app.id ("quizzard"), not the Pages path segment ("Quizzard"): they differ here.
+  // The namespace is app.id ("quizzard"), not the Pages path segment ("Quizmage"): they differ here.
   const appId = app.id;
   const keys = await page.evaluate(() => Object.keys(localStorage));
   expect(keys.every((k) => k.startsWith(`${appId}:v1:`))).toBe(true);
@@ -349,14 +349,14 @@ test("policy pages render and keep the email out of the HTML source", async ({ p
 });
 
 // "More free tools" was a GitHub search that found none of the apps (Moni 2026-11-25): now a page of our own.
-test("More free tools opens our own page that lists Quizzard and the other tools", async ({ page }) => {
+test("More free tools opens our own page that lists Quizmage and the other tools", async ({ page }) => {
   await page.goto("./");
   // The link sits in the footer or in the menu, by the width of the window: its address is what counts.
   await expect(page.locator(`a[href="${app.url}tools/"]`).first()).toBeAttached();
   await page.goto("./tools/");
   const body = page.locator(".page-body");
   await expect(body.getByRole("heading", { level: 1 })).toHaveText("More free tools");
-  await expect(body.getByRole("link", { name: /Quizzard/ })).toBeVisible();
+  await expect(body.getByRole("link", { name: /Quizmage/ })).toBeVisible();
   for (const tool of app.otherTools) await expect(body.getByRole("link", { name: tool.name, exact: true })).toHaveAttribute("href", tool.url);
 });
 

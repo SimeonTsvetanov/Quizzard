@@ -28,7 +28,7 @@ describe("checkMiniAppCss", () => {
 
   it("flags a var() nobody defines, with file and line", () => {
     const [finding] = checkMiniAppCss([{ path: "m.css", css: ".a {\n  z-index: var(--z-modal);\n}" }], TOKENS);
-    expect(finding && formatFinding(finding)).toBe("m.css:2 UNDEFINED_TOKEN var(--z-modal) is defined neither by Quizzard's tokens nor by the mini-app");
+    expect(finding && formatFinding(finding)).toBe("m.css:2 UNDEFINED_TOKEN var(--z-modal) is defined neither by Quizmage's tokens nor by the mini-app");
   });
 
   it("does not count Tailwind @theme variables as defined (Tailwind emits none with `reference`)", () => {

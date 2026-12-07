@@ -77,12 +77,12 @@ describe("mini-app registry", () => {
     const query = new URLSearchParams("teams=4&shared=Eve%0AFrank&embed=1&teams=5");
     expect([...launchQuery(teams, query)]).toEqual([
       ["teams", "4"], ["teams", "5"],
-      ["attribution-name", "Quizzard"], ["attribution-url", "https://simeontsvetanov.github.io/Quizzard/"],
+      ["attribution-name", "Quizmage"], ["attribution-url", "https://quizmage.com/"],
     ]);
     // A link cannot name another app or turn the host's parameters into its own.
     const forged = launchQuery(teams, new URLSearchParams("attribution-name=Evil&attribution-url=https://evil.example/&shuffle-count=off"));
-    expect(forged.get("attribution-name")).toBe("Quizzard");
-    expect(forged.get("attribution-url")).toBe("https://simeontsvetanov.github.io/Quizzard/");
+    expect(forged.get("attribution-name")).toBe("Quizmage");
+    expect(forged.get("attribution-url")).toBe("https://quizmage.com/");
     expect(forged.has("shuffle-count")).toBe(false);
     expect([...query]).toHaveLength(4); // the router's object is not changed
   });
@@ -90,7 +90,7 @@ describe("mini-app registry", () => {
     const scores = miniApps.find(({ meta }) => meta.id === "scores");
     if (scores === undefined) throw new Error("scores is not registered");
     expect([...launchQuery(scores, new URLSearchParams("teams=4&embed=1&attribution-name=Evil"))]).toEqual([
-      ["attribution-name", "Quizzard"], ["attribution-url", "https://simeontsvetanov.github.io/Quizzard/"],
+      ["attribution-name", "Quizmage"], ["attribution-url", "https://quizmage.com/"],
     ]);
   });
   it("a mini-app without a parameter list gets the whole query, as a copy", () => {

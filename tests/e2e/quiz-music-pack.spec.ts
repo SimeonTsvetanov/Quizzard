@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { putInLibrary, storedMediaSizes } from "./support/quiz-db.ts";
 import { control, root, stage, stored, toastWith, undoToast } from "./support/quiz-ux.ts";
 
-// Quizzard's own music (DECISIONS 2026-12-02): "Use Quizzard's music" fills every question without music from the
+// Quizmage's own music (DECISIONS 2026-12-02): "Use Quizmage's music" fills every question without music from the
 // site's own `music/v1/` — only the songs the quiz needs, with progress — and adds nothing when the connection
 // fails half-way; Undo and "Remove the music" take the songs off; the editor shows each song's credit; the exported
 // file carries the songs; the stage plays one under a question. The plan and the download checks are unit tested
@@ -65,7 +65,7 @@ async function openTools(page: Page, quiz: object = QUIZ, isUnfolded = true): Pr
   await expect(root(page).locator("[data-music-pack-row]")).toContainText("Free music (CC0)");
 }
 
-test("Quizzard's music: a connection lost half-way adds nothing and says so", async ({ page }) => {
+test("Quizmage's music: a connection lost half-way adds nothing and says so", async ({ page }) => {
   await openTools(page);
   let songs = 0;
   await page.route("**/music/v1/*.m4a", async (route) => {
@@ -74,7 +74,7 @@ test("Quizzard's music: a connection lost half-way adds nothing and says so", as
     else await route.continue();
   });
   await root(page).locator("[data-music-pack]").click();
-  await expect(toastWith(page, "Quizzard's music needs the internet once. Connect and try again — nothing was added.")).toBeVisible();
+  await expect(toastWith(page, "Quizmage's music needs the internet once. Connect and try again — nothing was added.")).toBeVisible();
   expect(songs).toBe(2);
   expect(await music(page)).toEqual([null, null, null, null, null, null]);
   expect(await storedMediaSizes(page)).toHaveLength(1);
@@ -93,7 +93,7 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("Quizzard's music from the list of questions without music: the tools open with the progress and Cancel; Cancel adds nothing and gives the focus to the button", async ({ page }) => {
+test("Quizmage's music from the list of questions without music: the tools open with the progress and Cancel; Cancel adds nothing and gives the focus to the button", async ({ page }) => {
   const asking = { ...QUIZ, quiz: { ...QUIZ.quiz, settings: { teams: 2, music: true } } };
   await openTools(page, asking, false);
   // Each song waits long enough for Cancel to be pressed while it downloads.
@@ -118,7 +118,7 @@ test("Quizzard's music from the list of questions without music: the tools open 
   expect(await storedMediaSizes(page)).toHaveLength(1);
 });
 
-test("Quizzard's music fills every question without music with its own song, cut to the question's time, with Undo, credits, export, stage and Remove", async ({ page }, testInfo) => {
+test("Quizmage's music fills every question without music with its own song, cut to the question's time, with Undo, credits, export, stage and Remove", async ({ page }, testInfo) => {
   test.slow();
   const errors: string[] = [];
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });

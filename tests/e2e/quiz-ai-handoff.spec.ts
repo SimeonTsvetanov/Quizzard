@@ -81,7 +81,7 @@ test.describe("AI hand-off", () => {
       const url = new URL(tab.url());
       expect(url.origin).toBe("https://chatgpt.com");
       expect(url.searchParams.get("q")).toBe(prompt);
-      expect(prompt).toContain("# Make a quiz for Quizzard");
+      expect(prompt).toContain("# Make a quiz for Quizmage");
       await expect(status(page)).toHaveText("ChatGPT opens with the instructions typed in: send them there. They are copied too, in case its box stays empty.");
     });
 
@@ -176,7 +176,7 @@ test.describe("AI hand-off", () => {
         await page.goto("#/quiz?shared=1");
       };
       await share(CUT[0]);
-      await expect(status(page)).toHaveText("The answer stops mid-way. Write “continue” to the assistant, then share its next part with Quizzard too.");
+      await expect(status(page)).toHaveText("The answer stops mid-way. Write “continue” to the assistant, then share its next part with Quizmage too.");
       await share(CUT[1]);
       await expect(screen(page, "quiz")).toBeVisible();
       expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Cut quiz"]);
@@ -195,7 +195,7 @@ test.describe("AI hand-off", () => {
       await field(page).fill("");
       await page.evaluate(() => navigator.clipboard.writeText("Sure! Here are some questions about rivers."));
       await dialog(page).locator("[data-ai-paste]").click();
-      await expect(status(page)).toHaveText(/^No answer for Quizzard was found in this text\. Copy the assistant's answer, then press “Paste”\.$/);
+      await expect(status(page)).toHaveText(/^No answer for Quizmage was found in this text\. Copy the assistant's answer, then press “Paste”\.$/);
       await expect(status(page)).toHaveAttribute("role", "alert");
       await expectClearOfButtons(page);
       await axe(page, "an error under the answer's buttons (light)");

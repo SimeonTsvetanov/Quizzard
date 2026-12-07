@@ -1,6 +1,6 @@
 // Per-app accent colours (design → design-system §3, accessibility §2): derives the accent
 // token set from app.config.accent and refuses colours that fail WCAG. Used by scripts/generate.ts.
-// Quizzard addition (PLAN T-03): besides one hex, an explicit light/dark pair that is checked, not derived.
+// Quizmage addition (PLAN T-03): besides one hex, an explicit light/dark pair that is checked, not derived.
 
 import { contrast, displayable, formatOklch as fmt, hexToOklch, toRgb, type Oklch, type Rgb } from "./color-math.ts";
 

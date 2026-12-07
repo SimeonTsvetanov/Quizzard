@@ -1,6 +1,6 @@
 // React side of the host seam (host.ts): mount.tsx puts the `Host` here once, and the game screen reads
 // language, toasts, sharing, its header slot and its root through these hooks only — never through the
-// page's own i18n, toast or theme modules (Quizzard PLAN §1.5).
+// page's own i18n, toast or theme modules (Quizmage PLAN §1.5).
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 import { PortalContainerContext } from "../components/ui/portal-container";
 import type { Lang } from "../contract.ts";

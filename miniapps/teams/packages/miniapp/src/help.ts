@@ -1,4 +1,4 @@
-// Help of the Teams screen per language (contract `HelpSection`): Quizzard's Help dialog loads it
+// Help of the Teams screen per language (contract `HelpSection`): Quizmage's Help dialog loads it
 // lazily (`MiniAppEntry.help`); app.config.ts imports the same data for the standalone site's Help,
 // static page, FAQ JSON-LD and llms.txt — one source, no copy.
 import type { HelpSection } from "./contract.ts";
@@ -27,7 +27,7 @@ export const help: TeamsHelp = {
       { name: "Copy and Share", text: "Copy gives a ready-to-paste text for any chat. Share opens your phone's share sheet; where there is none, it opens a window with WhatsApp and Copy." },
       { name: "Bring a list from a chat", text: "Paste a list from WhatsApp, Viber or notes — numbers, bullets, emoji and “[time] Name:” prefixes are removed automatically." },
       { name: "Link with the number of teams", text: "A link that ends in #/teams?teams=3 opens Teams with 3 teams selected. Names are never part of a link." },
-      { name: "Works offline", text: "After the first visit Teams works without internet; install Quizzard to open it like an app." },
+      { name: "Works offline", text: "After the first visit Teams works without internet; install Quizmage to open it like an app." },
       { name: "Keyboard", text: "Ctrl+Enter (⌘+Enter on a Mac) in the names box makes the teams; Tab moves through every control." },
     ],
     faq: [
@@ -53,7 +53,7 @@ export const help: TeamsHelp = {
       { name: "Копиране и споделяне", text: "„Копирай“ дава готов текст за всеки чат. „Сподели“ отваря менюто за споделяне на телефона; където няма такова, отваря прозорец с WhatsApp и „Копирай“." },
       { name: "Списък от чат", text: "Поставете списък от WhatsApp, Viber или бележки — номерата, тиретата, емоджитата и „[час] Име:“ се махат автоматично." },
       { name: "Линк с броя отбори", text: "Линк, който завършва на #/teams?teams=3, отваря „Отбори“ с избрани 3 отбора. Имената никога не са част от линк." },
-      { name: "Работи без интернет", text: "След първото посещение „Отбори“ работи без интернет; инсталирайте Quizzard, за да се отваря като приложение." },
+      { name: "Работи без интернет", text: "След първото посещение „Отбори“ работи без интернет; инсталирайте Quizmage, за да се отваря като приложение." },
       { name: "Клавиатура", text: "Ctrl+Enter (⌘+Enter на Mac) в полето с имената прави отборите; Tab минава през всички бутони." },
     ],
     faq: [

@@ -2,7 +2,7 @@
   "name": "@simeonts/quizzard-sheet-miniapp",
   "version": "0.1.0",
   "private": true,
-  "description": "Answer sheet: a team's own answers and points, round by round, behind the Quizzard mini-app contract.",
+  "description": "Answer sheet: a team's own answers and points, round by round, behind the Quizmage mini-app contract.",
   "type": "module",
   "license": "MIT",
   "exports": {

@@ -5,10 +5,10 @@
   "outputs": [],
   "core": "@simeonts/quizzard-core",
   "mcpLocal": null,
-  "app": "https://simeontsvetanov.github.io/Quizzard/",
+  "app": "https://quizmage.com/",
   "api": null,
   "mcp": null,
-  "llms": "https://simeontsvetanov.github.io/Quizzard/llms.txt",
+  "llms": "https://quizmage.com/llms.txt",
   "status": "draft",
   "version": "0.26.0"
 }

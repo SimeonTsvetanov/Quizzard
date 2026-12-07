@@ -1,4 +1,4 @@
-// The mini-app contract (PLAN §1.2): the only API between the Quizzard shell and a mini-app.
+// The mini-app contract (PLAN §1.2): the only API between the Quizmage shell and a mini-app.
 // Types only; app repos carry a verbatim copy that `scripts/contract-sync.test.ts` compares.
 // Because `mount` receives a DOM element and launch parameters, the contract needs the DOM types
 // even though core has no DOM lib of its own; nothing in core uses DOM globals at runtime.
@@ -76,7 +76,7 @@ export interface HelpSection {
  * or clipping ancestor, so overlays (e.g. Radix portals) render inside it.
  */
 export interface MiniAppContext {
-  /** Where the mini-app runs: inside Quizzard or in its own standalone site. */
+  /** Where the mini-app runs: inside Quizmage or in its own standalone site. */
   readonly host: "quizzard" | "standalone";
   readonly language: Signal<Lang>;
   /** Resolved theme; the shell owns `color-scheme` on `<html>`. */
@@ -87,7 +87,7 @@ export interface MiniAppContext {
     toast(message: string, options?: { tone?: "info" | "error"; action?: { label: string; run(): void } }): void;
     confirm(options: { title: string; text?: string; confirm: string; cancel?: string; danger?: boolean }): Promise<boolean>;
     share(data: { title?: string; text: string; url?: string }): Promise<"shared" | "copied" | "cancelled" | "failed">;
-    /** Sets the part before `— Quizzard` in the page title; `null` = the mini-app's name. */
+    /** Sets the part before `— Quizmage` in the page title; `null` = the mini-app's name. */
     setTitle(part: string | null): void;
     /** No update offer is shown while `true` (e.g. during a game). */
     setBusy(isBusy: boolean): void;

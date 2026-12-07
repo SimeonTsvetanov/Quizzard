@@ -31,7 +31,7 @@ The buttons on a quiz's card rename it, make a copy or delete it. A deleted quiz
 
 ## Let your AI assistant write the quiz
 
-Your own assistant — ChatGPT, Gemini, Claude or another — can write the questions. Quizzard does not talk to it: you carry a text to the assistant and its answer back.
+Your own assistant — ChatGPT, Gemini, Claude or another — can write the questions. Quizmage does not talk to it: you carry a text to the assistant and its answer back.
 
 1. In **Your quizzes**, select **Make a quiz with AI**.
 2. Under **What is the quiz about?**, type a topic or select one of the six topic ideas under **Topic** (a new set each time the window opens), and choose who plays: **Kids**, **Family**, **Friends** or **Quiz fans**.
@@ -42,21 +42,21 @@ Your own assistant — ChatGPT, Gemini, Claude or another — can write the ques
 
    Everything else is under **More options**, closed to start with. Closed, it says in one line what is chosen now, such as "3 rounds × 6 questions · Medium · English · ChatGPT". Open, it has your assistant, who plays with all six choices (also colleagues and teenagers), the difficulty, the name and the language of the quiz, the number of rounds and questions, the time and points, the kinds of answer, the special rounds, **Pictures from free sources** and **Anything else?**. The **ⓘ** beside a special round says what it is. **Language of the questions** starts as the language of the app, and **Pictures from free sources** is ticked to start with. Your choices are kept for the next time, except the name and the language of the quiz.
 3. Select **Copy and open ChatGPT**, or the assistant you chose under **More options** (Gemini, Claude; **Copy the instructions** for another assistant). ChatGPT opens in another tab with the instructions already typed in: send them. Gemini and Claude open in another tab too: start a chat, paste the instructions and send them. The instructions are always copied as well, in case the assistant's box stays empty. On a phone, **Share to an app** under **More options** sends them straight to the assistant's app.
-4. Copy the assistant's answer with its Copy button, under the answer or on its block of code. Come back to Quizzard and select **Paste**: the quiz is made at once.
+4. Copy the assistant's answer with its Copy button, under the answer or on its block of code. Come back to Quizmage and select **Paste**: the quiz is made at once.
 
-In Chrome and Edge, the first **Paste** asks whether Quizzard may see what you copy. Once you allow it, the answer comes in by itself when you come back to Quizzard, and the quiz is made without a press. Quizzard reads the clipboard only then: while an AI window waits for an answer, and never over text you typed into the field. Other browsers ask each time you select **Paste**.
+In Chrome and Edge, the first **Paste** asks whether Quizmage may see what you copy. Once you allow it, the answer comes in by itself when you come back to Quizmage, and the quiz is made without a press. Quizmage reads the clipboard only then: while an AI window waits for an answer, and never over text you typed into the field. Other browsers ask each time you select **Paste**.
 
-If the answer stops in the middle, Quizzard keeps the part it has and the button becomes **Paste the next part**. Write "continue" to the assistant, copy the rest of the answer and select **Paste the next part**: the parts are joined and the quiz is made.
+If the answer stops in the middle, Quizmage keeps the part it has and the button becomes **Paste the next part**. Write "continue" to the assistant, copy the rest of the answer and select **Paste the next part**: the parts are joined and the quiz is made.
 
 Instructions for another assistant that are longer than about 10,000 characters are reported when you copy them, because some assistants, such as Copilot, take no more. Choose fewer rounds or questions, or use ChatGPT, Gemini or Claude.
 
 The quiz opens, ready to edit and play. The assistant writes text questions (open answer, multiple choice, true / false) and the rounds Golden pyramid, Safe, Make the quizmaster laugh and Free game. It asks for 5 tiebreak questions too, each answered with one number; see [Add tiebreak questions](#add-tiebreak-questions).
 
-The quiz is in the language you chose in the form, even if the assistant's answer names another. This holds once you copied, shared or opened the instructions in that window, and also for the answer you share back to Quizzard from the assistant's app. An answer pasted into a window that gave out no instructions keeps its own language.
+The quiz is in the language you chose in the form, even if the assistant's answer names another. This holds once you copied, shared or opened the instructions in that window, and also for the answer you share back to Quizmage from the assistant's app. An answer pasted into a window that gave out no instructions keeps its own language.
 
-If something in the answer does not fit, Quizzard lists what must be fixed, in the language of the app. Select **Copy for the assistant**, paste the list into the chat, and paste the corrected answer back: **Paste** puts it in place of the old one.
+If something in the answer does not fit, Quizmage lists what must be fixed, in the language of the app. Select **Copy for the assistant**, paste the list into the chat, and paste the corrected answer back: **Paste** puts it in place of the old one.
 
-Make a quiz on the same topic again and you get different questions: each time, Quizzard picks at random a way into the topic for every round (such as records, where names come from, or the last few years) and how many web searches the assistant should run, if it can. The instructions also list the answers of your last quizzes made with AI, up to 60 per language, so the assistant does not use them again. They ask for surprising facts you can check on Wikipedia or another reliable source, leaning to recent years, with a line on why each is interesting. Quizzard keeps those answers on this device only. To start afresh, select **Forget answers from earlier AI quizzes** at the end of **More options** (under the form in the other AI windows). It shows how many answers are kept, and only while there are some. Your quizzes stay, and **Undo** brings the answers back for a few seconds. **Clear** next to Quizzes in **Settings → Your data** deletes these answers too, but also every quiz on this device.
+Make a quiz on the same topic again and you get different questions: each time, Quizmage picks at random a way into the topic for every round (such as records, where names come from, or the last few years) and how many web searches the assistant should run, if it can. The instructions also list the answers of your last quizzes made with AI, up to 60 per language, so the assistant does not use them again. They ask for surprising facts you can check on Wikipedia or another reliable source, leaning to recent years, with a line on why each is interesting. Quizmage keeps those answers on this device only. To start afresh, select **Forget answers from earlier AI quizzes** at the end of **More options** (under the form in the other AI windows). It shows how many answers are kept, and only while there are some. Your quizzes stay, and **Undo** brings the answers back for a few seconds. **Clear** next to Quizzes in **Settings → Your data** deletes these answers too, but also every quiz on this device.
 
 Check the answers before you play: an assistant can get a fact wrong.
 
@@ -64,7 +64,7 @@ Check the answers before you play: an assistant can get a fact wrong.
 
 **Pictures from free sources** is ticked to start with; untick it for a quiz without pictures. With the tick and two or more standard rounds, the assistant makes one standard round all of pictures and gives about one in four of the other questions a picture too, with the question or with its answer. With one standard round, about one in three of its questions gets a picture. **Write rounds with AI** and **Write questions with AI** ask for pictures in the same way.
 
-The assistant doesn't have to open a web page. It names what each picture shows in one of five ways, and Quizzard downloads the picture itself, from free sources only:
+The assistant doesn't have to open a web page. It names what each picture shows in one of five ways, and Quizmage downloads the picture itself, from free sources only:
 
 - **A Wikipedia article**, such as "Eiffel Tower" or "Adele": the article's picture, from Wikimedia Commons.
 - **Another picture of an article**: its flag, logo, coat of arms or location map, such as the flag of Barcelona.
@@ -72,11 +72,11 @@ The assistant doesn't have to open a web page. It names what each picture shows 
 - **A painting** of the Art Institute of Chicago, by its title and artist.
 - **An exact file** of [Wikimedia Commons](https://commons.wikimedia.org/).
 
-Quizzard makes each picture the right size and keeps its author and licence, which the question's editor shows under the file name. The slide shows the picture alone. A picture that can't be found, or has no free licence, is listed as a problem for the assistant to fix, so a made-up picture never gets in. Downloading needs an internet connection.
+Quizmage makes each picture the right size and keeps its author and licence, which the question's editor shows under the file name. The slide shows the picture alone. A picture that can't be found, or has no free licence, is listed as a problem for the assistant to fix, so a made-up picture never gets in. Downloading needs an internet connection.
 
 Album covers, film posters and most modern logos are not free, so no assistant can name them. For one of those, add your own picture: open the question, select **Picture** under **Kind of question**, then **Choose a picture**.
 
-If the answer has fewer than half of the pictures that were asked for, Quizzard lists that as a problem too. Send the list to the assistant, or select **Make it as it is** to take the answer without them.
+If the answer has fewer than half of the pictures that were asked for, Quizmage lists that as a problem too. Send the list to the assistant, or select **Make it as it is** to take the answer without them.
 
 Every way to name a picture, the licence of each source and the exact numbers are in [Pictures for a quiz made with AI](../reference/ai-pictures.md).
 
@@ -93,11 +93,11 @@ Every way to name a picture, the licence of each source and the exact numbers ar
 
 **Write tiebreak questions with AI** asks for tiebreak questions alone, in the language of the quiz and without pictures. **New tiebreak questions** starts at the number the quiz lacks to have 5; with 5 already, it starts at 3, and you can choose 1 to 5. The assistant sees the quiz's rounds and tiebreak questions, so it does not repeat them. The new questions go into the empty tiebreak questions first, then after the others; a quiz without tiebreak questions gets them. The tiebreak questions open, and **Undo** puts them back as they were.
 
-If the answer has fewer playable tiebreak questions than were asked for, Quizzard lists that as a problem for the assistant. Send the list to the assistant, or select **Make it as it is**: the quiz or the rounds are taken with the tiebreak questions topped up to 5 with empty ones. They are marked **Not finished**, and **Play** lists them before you select **Play anyway**. **Write tiebreak questions with AI** fills them later. An answer with more than 5 is kept as it is. An answer pasted into a window that gave out no instructions is taken as it is, without this check.
+If the answer has fewer playable tiebreak questions than were asked for, Quizmage lists that as a problem for the assistant. Send the list to the assistant, or select **Make it as it is**: the quiz or the rounds are taken with the tiebreak questions topped up to 5 with empty ones. They are marked **Not finished**, and **Play** lists them before you select **Play anyway**. **Write tiebreak questions with AI** fills them later. An answer with more than 5 is kept as it is. An answer pasted into a window that gave out no instructions is taken as it is, without this check.
 
-### Share the answer to Quizzard (Android)
+### Share the answer to Quizmage (Android)
 
-With Quizzard installed on an Android phone, you can also select **Share** on the assistant's answer and pick **Quizzard**: the AI window you copied the instructions from opens again — in its quiz or round — and takes the answer at once. An answer that stops in the middle waits there: write "continue" to the assistant and share the next part to Quizzard the same way.
+With Quizmage installed on an Android phone, you can also select **Share** on the assistant's answer and pick **Quizmage**: the AI window you copied the instructions from opens again — in its quiz or round — and takes the answer at once. An answer that stops in the middle waits there: write "continue" to the assistant and share the next part to Quizmage the same way.
 
 ## Add rounds
 
@@ -158,7 +158,7 @@ Tiebreak questions are played only if two or more teams finish level on first pl
 
 1. On the quiz, go to **Tiebreak questions** under the rounds and select **Add tiebreak questions**. The section shows once the quiz has a round. Three questions with the answer kind **Number** are added, and their page opens.
 2. Select a question. In **Question**, enter what the teams are asked, for example "How many bones has an adult human?".
-3. Under **The right number**, enter the answer, for example `206`. **Read as 206** shows how Quizzard understood it, in the language of the app. English reads `1,000` as a thousand and `.` as the decimal mark; Български reads `,` or `.` as the decimal mark.
+3. Under **The right number**, enter the answer, for example `206`. **Read as 206** shows how Quizmage understood it, in the language of the app. English reads `1,000` as a thousand and `.` as the decimal mark; Български reads `,` or `.` as the decimal mark.
 4. Optional: in **Unit (optional)**, enter a unit such as `m`.
 5. Optional: enter an **Explanation shown with the answer (optional)**, add a picture, audio or video, or change the **Time**.
 6. Select **Done**, and do the same for each of the other questions.
@@ -186,7 +186,7 @@ The tiebreak questions stand apart from the rounds:
 - A question can have any kind of answer. With **Open answer**, **Multiple choice** or **True / false**, the host marks each team right or wrong while playing.
 - A question of the tiebreak has no **Play from here** and is not listed among the questions without music.
 
-To take them out, select **Remove tiebreak questions** (the bin) on the card. A tiebreak whose questions have no text is removed at once; otherwise Quizzard asks first. **Undo** brings it back. **Print answers** lists the tiebreak questions after the rounds.
+To take them out, select **Remove tiebreak questions** (the bin) on the card. A tiebreak whose questions have no text is removed at once; otherwise Quizmage asks first. **Undo** brings it back. **Print answers** lists the tiebreak questions after the rounds.
 
 ## Add questions
 
@@ -238,7 +238,7 @@ A round's card and a question's card have the same row of buttons:
 | Bin | Delete the card. A round with questions asks first. **Undo** brings a deleted card back. |
 | Three dots (**More**) | For a round: **Preview this round**, **Play from this round**, **Move to the top** and **Move to the bottom**. For a question: **Preview**, **Play from here**, **Move to the top**, **Move to the bottom** and **Move to round…**. |
 
-For a long round, select **List** over the questions. Each question is then one short row. **Cards** shows the small slides again. Quizzard remembers the choice on this device.
+For a long round, select **List** over the questions. Each question is then one short row. **Cards** shows the small slides again. Quizmage remembers the choice on this device.
 
 ## Check the quiz
 
@@ -246,7 +246,7 @@ For a long round, select **List** over the questions. Each question is then one 
 - A long question, answer or explanation is never cut: the slide draws the texts smaller until all of them fit. The preview beside the editor shows the result.
 - Select **Preview** to see the questions as they will be played. **Show answer** shows the reveal.
 - Tiebreak questions that are not finished are counted too. The game plays only the finished ones.
-- Select **Play** to run the whole quiz. If questions are not finished, Quizzard lists them first. Select one to finish it, or select **Play anyway**.
+- Select **Play** to run the whole quiz. If questions are not finished, Quizmage lists them first. Select one to finish it, or select **Play anyway**.
 
 ## Keep the questions out of sight
 
@@ -268,7 +268,7 @@ To add music to the whole quiz:
 
 Every question without music gets one of the songs, in the order of their names. With fewer songs than questions, the songs start again from the first. A question that already has a song keeps it. Where the browser can cut a clip, each song is cut to the time of its question.
 
-No songs of your own? Select **Use Quizzard's music** in the same place. Every question without music gets a song from Quizzard's own free music: 60 instrumental songs from the [Free Music Archive](https://freemusicarchive.org/) that their makers gave to the public domain (CC0). Nothing is downloaded until you select the button. Then only the songs your quiz needs are downloaded, about half a megabyte each, while the line under the button says, for example, **Downloading music 3 of 12…**. **Cancel** stops it. Without an internet connection, or if the download stops half-way, nothing is added and a message says so.
+No songs of your own? Select **Use Quizmage's music** in the same place. Every question without music gets a song from Quizmage's own free music: 60 instrumental songs from the [Free Music Archive](https://freemusicarchive.org/) that their makers gave to the public domain (CC0). Nothing is downloaded until you select the button. Then only the songs your quiz needs are downloaded, about half a megabyte each, while the line under the button says, for example, **Downloading music 3 of 12…**. **Cancel** stops it. Without an internet connection, or if the download stops half-way, nothing is added and a message says so.
 
 - Every question gets a different song. Only a quiz with more than 60 questions hears a song again, as far from its first time as possible.
 - The songs of one round are in one style (chill, jazz, retro games or groove), and the next round has another style.
@@ -280,16 +280,16 @@ The question shows the song's title, artist and licence under its name, for exam
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/music-dark.png">
-  <img src="../images/make-a-quiz/music-light.png" alt="The quiz's tools: Save quiz file, Print answers, Choose a folder of songs, Choose single songs and Use Quizzard's music." width="390">
+  <img src="../images/make-a-quiz/music-light.png" alt="The quiz's tools: Save quiz file, Print answers, Choose a folder of songs, Choose single songs and Use Quizmage's music." width="390">
 </picture>
 
-When you add questions later, the quiz shows how many have no music, for example **2 questions have no music**. Select the message to see them, such as "Round 1 (History) – question 3", and select **Choose songs** or **Use Quizzard's music** to fill them. **Remove the music** takes the music off every question; **Undo** brings it back.
+When you add questions later, the quiz shows how many have no music, for example **2 questions have no music**. Select the message to see them, such as "Round 1 (History) – question 3", and select **Choose songs** or **Use Quizmage's music** to fill them. **Remove the music** takes the music off every question; **Undo** brings it back.
 
 ## Save, share and print
 
 Select **Quiz file, printing and music** on the quiz to open these tools:
 
-- **Choose a folder of songs**, **Choose single songs** and **Use Quizzard's music** add music to the whole quiz, see [Add music](#add-music).
+- **Choose a folder of songs**, **Choose single songs** and **Use Quizmage's music** add music to the whole quiz, see [Add music](#add-music).
 
 - **Save quiz file** saves the quiz with its pictures, audio and video as one `.quizzard` file. Use it as your backup and to move the quiz to another device. On a phone, **Share** sends the same file.
 - **Print answers** prints a sheet for the host: every question with its answer, explanation, host note and points, one round to a page.
@@ -305,4 +305,4 @@ To make a file that plays the quiz on a TV, see [Play on a TV or projector](play
 - [Limits](../reference/limits.md): characters, files, rounds and points
 - [Pictures for a quiz made with AI](../reference/ai-pictures.md)
 - [Privacy and data](../about/privacy-and-data.md)
-- [Quizzard user documentation](../index.md)
+- [Quizmage user documentation](../index.md)

@@ -1,4 +1,4 @@
-// Quizzard's own music (DECISIONS 2026-12-02): the manifest check, the credit line, the questions a pack fills and
+// Quizmage's own music (DECISIONS 2026-12-02): the manifest check, the credit line, the questions a pack fills and
 // the plan of which song goes where — a different song per question while they last, then repeats as far apart
 // as possible; one style per round, rounds in different styles; calm songs for long questions; the same quiz
 // always gets the same songs.
@@ -25,7 +25,7 @@ const slotsArb = fc.array(fc.record({ roundIndex: fc.integer({ min: 0, max: 6 })
   .map((list) => list.sort((a, b) => a.roundIndex - b.roundIndex).map((slot, index): PackSlot => ({ ...slot, questionId: `q${String(index)}` })));
 const seedArb = fc.string({ minLength: 1, maxLength: 12 });
 
-describe("the plan of Quizzard's music", () => {
+describe("the plan of Quizmage's music", () => {
   it("gives every slot one song, in the slots' order; different songs while they last, then each repeat as far apart as the pack allows", () => {
     fc.assert(fc.property(slotsArb, tracksArb, seedArb, (slots, tracks, seed) => {
       const picks = planPackMusic(slots, tracks, seed);

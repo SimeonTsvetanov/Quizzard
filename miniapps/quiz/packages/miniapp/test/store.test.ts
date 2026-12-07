@@ -80,7 +80,7 @@ describe("put and get", () => {
     expect(await store.get("nope")).toEqual({ ok: false, reason: "missing" });
   });
 
-  it("reads only through core open(): a quiz from a newer Quizzard is refused, a damaged record is invalid", async () => {
+  it("reads only through core open(): a quiz from a newer Quizmage is refused, a damaged record is invalid", async () => {
     await putRaw(QUIZZES, { ...toFile(quizWith("Future", 0)), version: QUIZ_VERSION + 1 });
     await putRaw(QUIZZES, { format: QUIZ_FORMAT, version: 1, quiz: { id: "broken", name: "Broken" }, media: [] });
     expect(await store.get("q1")).toEqual({ ok: false, reason: "newer" });

@@ -1,5 +1,5 @@
 // The one way a mini-app spec (tests/e2e/miniapp) opens and reloads the Scores screen, in whichever host
-// runs the suite: this repo's standalone page, or Quizzard behind `#/scores` (its PLAN T-13: projects
+// runs the suite: this repo's standalone page, or Quizmage behind `#/scores` (its PLAN T-13: projects
 // `scores*`). The route comes from the project's `metadata.miniappHash`, else `E2E_MINIAPP_HASH`, else
 // none (standalone). Shell specs (tests/e2e/shell) are standalone-only and navigate directly.
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -16,7 +16,7 @@ export interface OpenAppOptions {
 /**
  * Returns the address of the screen relative to the baseURL.
  * @remarks Standalone the launch parameters are the page's query (`./?x=1`); behind a hash route they
- * follow the route (`./#/scores?x=1`), which is where Quizzard's router reads them.
+ * follow the route (`./#/scores?x=1`), which is where Quizmage's router reads them.
  */
 export function appUrl(query?: string): string {
   const hash = runSetting("miniappHash", "E2E_MINIAPP_HASH") ?? "";
@@ -39,7 +39,7 @@ export async function seedStorage(page: Page, entries: Readonly<Record<string, s
 
 /**
  * Opens the Scores screen (with `storage` already saved, as a returning user has it) and waits until it
- * is on screen — Quizzard loads it as a lazy chunk.
+ * is on screen — Quizmage loads it as a lazy chunk.
  * @returns the screen's root; scope a locator to it where it could also match host UI
  */
 export async function openApp(page: Page, { storage, query }: OpenAppOptions = {}): Promise<Locator> {

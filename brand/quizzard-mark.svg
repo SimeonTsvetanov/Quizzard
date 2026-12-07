@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<!-- Quizzard small mark (16–48 px): the wizard's hat with a star. The full wizard is not readable at tab size. -->
+<!-- Quizmage small mark (16–48 px): the wizard's hat with a star. The full wizard is not readable at tab size. -->
 <rect width="64" height="64" rx="14" fill="#F3E9CF"/>
 <path d="M36 7c-1 9 4 20 13 33H15C23 28 30 17 36 7Z" fill="#275373"/>
 <path d="M36 7c-1 9 4 20 13 33H36Z" fill="#183A4E"/>

@@ -70,18 +70,18 @@ describe("share text", () => {
 describe("attribution from the host", () => {
   afterEach(() => { setAttribution(null); });
   it("names the host in the title and the last line when the host sets both parameters", () => {
-    setAttribution(parseAttribution(new URLSearchParams("attribution-name=Quizzard&attribution-url=https://simeontsvetanov.github.io/Quizzard/")));
+    setAttribution(parseAttribution(new URLSearchParams("attribution-name=Quizmage&attribution-url=https://quizmage.com/")));
     const labels = leaderboardLabels();
-    expect(labels.title).toContain("Quizzard");
-    expect(labels.attribution).toBe("— Made with Quizzard · https://simeontsvetanov.github.io/Quizzard/");
+    expect(labels.title).toContain("Quizmage");
+    expect(labels.attribution).toBe("— Made with Quizmage · https://quizmage.com/");
   });
   it.each([
     ["no parameters", ""],
-    ["only a name", "attribution-name=Quizzard"],
-    ["http address", "attribution-name=Quizzard&attribution-url=http://example.com/"],
-    ["credentials", "attribution-name=Quizzard&attribution-url=https://a:b@example.com/"],
+    ["only a name", "attribution-name=Quizmage"],
+    ["http address", "attribution-name=Quizmage&attribution-url=http://example.com/"],
+    ["credentials", "attribution-name=Quizmage&attribution-url=https://a:b@example.com/"],
     ["script as a name", "attribution-name=<script>&attribution-url=https://example.com/"],
-    ["no domain", "attribution-name=Quizzard&attribution-url=https://localhost/"],
+    ["no domain", "attribution-name=Quizmage&attribution-url=https://localhost/"],
   ])("keeps GG Counter for %s", (_, query) => {
     expect(parseAttribution(new URLSearchParams(query))).toBeNull();
     setAttribution(parseAttribution(new URLSearchParams(query)));

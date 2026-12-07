@@ -44,13 +44,13 @@ export interface ViewState {
   selectNext: boolean;
   /** The browser was asked to keep this site's storage (once, with the first media file). */
   hasAskedToKeep: boolean;
-  /** "Use Quizzard's music" is downloading (screens/quiz-pack.ts): kept here, so a redraw shows its progress and Cancel. */
+  /** "Use Quizmage's music" is downloading (screens/quiz-pack.ts): kept here, so a redraw shows its progress and Cancel. */
   packRun: PackRun | null;
   /** The pack's button takes the focus when it is drawn next (a run ended while the focus was on its controls). */
   isPackFocus: boolean;
 }
 
-/** A download of Quizzard's music in progress. */
+/** A download of Quizmage's music in progress. */
 export interface PackRun {
   /** The quiz it fills. */
   readonly quiz: string;

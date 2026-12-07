@@ -102,7 +102,7 @@ test.describe("AI: the tiebreak questions after the quiz is made", () => {
     await expect(dialog(page).locator("[data-ai-pictures], [data-ai-answer-open], [data-ai-rounds]")).toHaveCount(0);
     await axe(page, "ai-tiebreak-window");
     const prompt = await copyPrompt(page);
-    expect(prompt).toContain("# Add tiebreak questions to a Quizzard quiz");
+    expect(prompt).toContain("# Add tiebreak questions to a Quizmage quiz");
     expect(prompt).toContain("- Language of the questions: Bulgarian (\"bg\")\n- Exactly 5 new tiebreak questions\n- Pictures: no");
     expect(prompt).toContain("1. Краставицата плод ли е?");
     await field(page).fill(fence({ questions: TIEBREAK }));

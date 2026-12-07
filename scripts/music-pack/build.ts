@@ -1,5 +1,5 @@
 /**
- * Builds Quizzard's own music pack (DECISIONS 2026-12-02, "Quizzard's music"): every track of
+ * Builds Quizmage's own music pack (DECISIONS 2026-12-02, "Quizmage's music"): every track of
  * scripts/music-pack/tracks.json → app/public/music/v1/<id>.m4a + manifest.json. A local tool, never run in
  * CI (it needs ffmpeg and the originals); CI only checks the result (scripts/music-pack/check.ts).
  *

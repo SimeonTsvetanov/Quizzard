@@ -1,4 +1,4 @@
-// Pictures of a draft (guide.ts, "Pictures"): an assistant names what a picture shows, and Quizzard fetches it
+// Pictures of a draft (guide.ts, "Pictures"): an assistant names what a picture shows, and Quizmage fetches it
 // itself (the creator's ai/pictures.ts) from free sources only — no assistant needs to open a web page (Moni
 // 2026-11-29: Gemini left every picture out rather than browse). The ways to name one:
 // - a Wikipedia article's title ("Eiffel Tower"): its picture through Wikidata (P18), else the article's free

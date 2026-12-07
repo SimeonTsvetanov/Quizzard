@@ -462,7 +462,7 @@
     font-size: 2.2cqi;
   }
 
-  /* Room for the Quizzard mark in the corner under a text that reaches the bottom: part of the text's
+  /* Room for the Quizmage mark in the corner under a text that reaches the bottom: part of the text's
      own box, so the slide's fit counts it (content may run into the canvas's padding unseen). */
   & .quiz-slide[data-reveal] .quiz-slide-explanation:is([data-length="m"], [data-length="l"]) {
     padding-block-end: 3.8cqi;

@@ -126,7 +126,7 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await toTeams(page);
   const buttons = heroButtons(shown(page));
   await expect(buttons).toHaveText(["1", "2", "3"]); // the number on the hero's corner
-  expect(await Promise.all([0, 1, 2].map((index) => buttons.nth(index).getAttribute("aria-label")))).toEqual(["1. Quizzard. Change hero", "2. B1. Change hero", "3. Resident. Change hero"]); // a team bearing its hero's name: said once
+  expect(await Promise.all([0, 1, 2].map((index) => buttons.nth(index).getAttribute("aria-label")))).toEqual(["1. Quizmage. Change hero", "2. B1. Change hero", "3. Resident. Change hero"]); // a team bearing its hero's name: said once
   await expect(shown(page).locator(".qp-team-number")).toHaveCount(0);
   await expect(shown(page).locator(".qp-hint")).toContainText("Select a hero to change it.");
   // The mouse: the picker opens on the team's hero, a click on another closes it and the same button shows it.
@@ -134,9 +134,9 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await buttons.first().click();
   await expect(picker(page)).toBeVisible();
   await expect(picker(page).getByRole("heading")).toHaveText("Choose a hero");
-  await expect(picker(page).getByRole("group", { name: "Quizzard" }).getByRole("button")).toHaveCount(8);
-  await expect(option(page, "Quizzard")).toHaveAttribute("aria-pressed", "true");
-  await expect(option(page, "Quizzard")).toBeFocused();
+  await expect(picker(page).getByRole("group", { name: "Quizmage" }).getByRole("button")).toHaveCount(8);
+  await expect(option(page, "Quizmage")).toHaveAttribute("aria-pressed", "true");
+  await expect(option(page, "Quizmage")).toBeFocused();
   await axe(page, "hero picker");
   // A hero another team has is never blocked; the default name follows the hero, with the lowest free number.
   await option(page, "Resident").click();
@@ -162,7 +162,7 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await expect(option(page, "B2")).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
-  await expect(option(page, "Quizzard")).toBeFocused();
+  await expect(option(page, "Quizmage")).toBeFocused();
   await page.keyboard.press("ArrowLeft"); // round the end
   await expect(option(page, "Stichy")).toBeFocused();
   await page.keyboard.press("Escape");
@@ -183,13 +183,13 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await expect(picker(page)).toHaveCount(0);
   await expect(buttons.nth(1)).toBeFocused();
   expect(await heroKeys(shown(page))).toEqual(["alien:0", "wizard:1", "alien:2"]);
-  await expect.poll(() => fieldValues(shown(page))).toEqual(["Resident (2)", "Quizzard", "Resident"]);
+  await expect.poll(() => fieldValues(shown(page))).toEqual(["Resident (2)", "Quizmage", "Resident"]);
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view"); // Space in the picker never moved the game on
   // The choice is the game's: kept over a reload.
   await page.reload();
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
   await expect.poll(() => heroKeys(shown(page))).toEqual(["alien:0", "wizard:1", "alien:2"]);
-  await expect.poll(() => fieldValues(shown(page))).toEqual(["Resident (2)", "Quizzard", "Resident"]);
+  await expect.poll(() => fieldValues(shown(page))).toEqual(["Resident (2)", "Quizmage", "Resident"]);
 });
 
 test("Teams screen: a team added waves hello, alone; a renamed one waves once its name has settled", async ({ page }) => {
@@ -329,7 +329,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await axe(page, "teams");
     await heroButtons(shown(page)).first().focus();
     await page.keyboard.press("Enter");
-    await expect(option(page, "Quizzard")).toBeFocused();
+    await expect(option(page, "Quizmage")).toBeFocused();
     await axe(page, "hero picker");
     await page.keyboard.press("Escape");
     await expect(picker(page)).toHaveCount(0);

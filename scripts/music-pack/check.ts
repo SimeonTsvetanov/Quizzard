@@ -1,5 +1,5 @@
 /**
- * Checks Quizzard's music pack against its manifest (DECISIONS 2026-12-02): the manifest's shape and licence
+ * Checks Quizmage's music pack against its manifest (DECISIONS 2026-12-02): the manifest's shape and licence
  * fields (core `parsePackManifest`), one file per track and no other, each file's size and SHA-256, and that
  * every track of scripts/music-pack/tracks.json is there with the same title, maker, page, licence and licence
  * sentence. Run by `pnpm test`

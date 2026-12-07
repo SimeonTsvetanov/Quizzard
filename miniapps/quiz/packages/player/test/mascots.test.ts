@@ -11,7 +11,7 @@ const ART_DIR = new URL("../src/heroes/art/", import.meta.url);
 describe("the mascots", () => {
   it("are the eight heroes with their names (Moni, 2026-11-30; the duck is Farty and Stichy joins, 2026-12-01): the same in every language", () => {
     expect(MASCOTS.map((mascot) => `${mascot.id} ${mascot.family} ${mascot.name}`)).toEqual([
-      "wizard wizard Quizzard", "banana-nerd banana B1", "banana-grump banana B2", "banana-goof banana B3",
+      "wizard wizard Quizmage", "banana-nerd banana B1", "banana-grump banana B2", "banana-goof banana B3",
       "alien alien Resident", "duck duck Farty", "unicorn unicorn Horny", "stichy bear Stichy",
     ]);
   });

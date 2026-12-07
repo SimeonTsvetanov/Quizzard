@@ -236,8 +236,8 @@ describe("AC5: the message of a refused file names the file, what it is and the 
 
   it("a quiz file's refusals name the file too", () => {
     const app = { t, lang: "en" as const };
-    expect(refusedText(app, "x.html", { ok: false, reason: "not-a-quiz" })).toContain("“x.html” is not a Quizzard quiz file");
-    expect(refusedText(app, "x.quizzard", { ok: false, reason: "newer" })).toContain("newer Quizzard");
+    expect(refusedText(app, "x.html", { ok: false, reason: "not-a-quiz" })).toContain("“x.html” is not a Quizmage quiz file");
+    expect(refusedText(app, "x.quizzard", { ok: false, reason: "newer" })).toContain("newer Quizmage");
     expect(refusedText(app, "x.quizzard", { ok: false, reason: "damaged" })).toBe(refusedText(app, "x.quizzard", { ok: false, reason: "invalid" }));
     expect(refusedText(app, "x.quizzard", { ok: false, reason: "media-too-big", entry: { ...MEDIA[1], id: "s", type: "audio", mime: "audio/mpeg", name: "long.mp3", bytes: 1 } })).toBe("“x.quizzard” cannot be opened: its file “long.mp3” is over the limit of 15 MB.");
     expect(refusedText(app, "x.quizzard", { ok: false, reason: "media-format", entry: { id: "s", type: "image", mime: "image/svg+xml", name: "logo.svg", bytes: 1 } })).toContain("“logo.svg”");

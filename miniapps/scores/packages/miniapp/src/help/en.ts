@@ -23,7 +23,7 @@ export const featureNamesEn = [
   "Game saved on the device only",
 ] as const;
 
-/** One sentence per feature, for Quizzard's Help (the standalone site shows the names only). */
+/** One sentence per feature, for Quizmage's Help (the standalone site shows the names only). */
 const FEATURE_TEXTS: Readonly<Record<(typeof featureNamesEn)[number], string>> = {
   "Up to 50 players per game": "Add everyone at the table; a name can be up to 40 characters.",
   "+1 / −1 buttons and custom score changes": "Tap + or − for one point, or tap the score to add or subtract any amount.",
@@ -38,11 +38,11 @@ const FEATURE_TEXTS: Readonly<Record<(typeof featureNamesEn)[number], string>> =
 export const faqEn: HelpSection["faq"] = [
   {
     q: "Is Scores free?",
-    a: "Yes. Scores is part of Quizzard and free to use, with no account, no sign-up and no ads. The source code is open under the MIT licence.",
+    a: "Yes. Scores is part of Quizmage and free to use, with no account, no sign-up and no ads. The source code is open under the MIT licence.",
   },
   {
     q: "Does Scores work offline?",
-    a: "Yes, after the first visit. Your browser keeps a copy of Quizzard, so Scores opens and keeps score without internet. A notice in the header shows when you are offline.",
+    a: "Yes, after the first visit. Your browser keeps a copy of Quizmage, so Scores opens and keeps score without internet. A notice in the header shows when you are offline.",
   },
   {
     q: "Where are my scores saved, and are they sent anywhere?",

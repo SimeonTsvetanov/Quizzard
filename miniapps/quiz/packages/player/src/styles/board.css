@@ -232,7 +232,7 @@
     grid-area: 1 / 2;
     font-size: max(1.1em, var(--qp-read));
 
-    /* Upright, a name too long for its place beside the points and buttons takes a second line ("Big Quizzard (10)"
+    /* Upright, a name too long for its place beside the points and buttons takes a second line ("Big Quizmage (10)"
        on a phone, 0.45.0). A word too wide for the place or a name longer than two lines is drawn smaller
        (views/name-fit.ts), down to `--qp-read`; longer still, it ends in "…" with the whole name as its title. */
     [data-shape="tall"] & {

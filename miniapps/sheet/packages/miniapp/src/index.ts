@@ -1,4 +1,4 @@
-// The Answer sheet mini-app (contract `MiniAppModule`): the chunk Quizzard loads for `#/sheet`.
+// The Answer sheet mini-app (contract `MiniAppModule`): the chunk Quizmage loads for `#/sheet`.
 // Its CSS comes with it (shared mode, vite-preset.ts).
 import "./styles/sheet.css";
 import type { MiniAppModule } from "./contract.ts";

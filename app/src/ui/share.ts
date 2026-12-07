@@ -70,7 +70,7 @@ export async function shareText(message: string, { title = app.name, url }: Shar
   }
 }
 
-/** Share app (menu): "Quizzard — tagline" and the link through the same single Share flow. */
+/** Share app (menu): "Quizmage — tagline" and the link through the same single Share flow. */
 export async function shareApp(): Promise<void> {
   await shareText(`${app.name} — ${text().tagline}`, { url: app.url });
 }

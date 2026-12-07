@@ -86,7 +86,7 @@ describe("the audience's list", () => {
 describe("the host's list", () => {
   it("makes each hero a button named after its number, team and hero (the number it shows first: label in name), kept by its focus key", () => {
     const { slots } = list({ canEdit: true });
-    expect(slots.map((slot) => slot.getAttribute("aria-label"))).toEqual(["1. Hero of Owls: Quizzard. Change", "2. Hero of Foxes: Resident. Change", "3. Hero of Bears: B2. Change"]);
+    expect(slots.map((slot) => slot.getAttribute("aria-label"))).toEqual(["1. Hero of Owls: Quizmage. Change", "2. Hero of Foxes: Resident. Change", "3. Hero of Bears: B2. Change"]);
     expect(slots.map((slot) => slot.getAttribute("aria-label")?.startsWith(slot.textContent))).toEqual([true, true, true]);
     expect(slots.map((slot) => slot.getAttribute("data-focus"))).toEqual(["hero-t1", "hero-t2", "hero-t3"]);
     expect(slots[0]?.getAttribute("aria-hidden")).toBeNull();
@@ -124,7 +124,7 @@ describe("the host's list", () => {
     const group = dialog.shown();
     expect(group?.getAttribute("role")).toBe("group");
     expect(group?.getAttribute("aria-label")).toBe("Foxes");
-    expect(options(group).map((option) => option.textContent)).toEqual(["Quizzard", "B1", "B2", "B3", "Residentchosen", "Farty", "Horny", "Stichy"]);
+    expect(options(group).map((option) => option.textContent)).toEqual(["Quizmage", "B1", "B2", "B3", "Residentchosen", "Farty", "Horny", "Stichy"]);
     expect(options(group).map((option) => option.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "false", "true", "false", "false", "false"]);
     expect(document.activeElement).toBe(options(group)[4]);
   });

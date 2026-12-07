@@ -1,28 +1,28 @@
 # Change the language and theme
 
-This guide shows you how to switch Quizzard between English and Български, and between the light and dark look.
+This guide shows you how to switch Quizmage between English and Български, and between the light and dark look.
 
 ## Change the language
 
 1. Go to **Menu** > **Settings**.
 2. Under **Language**, select **English** or **Български**.
 
-The language changes at once in Quizzard and in all four tools, and Quizzard remembers it on this device. It applies to the texts on screen, to **Help**, and to the text you copy or share from **Teams** and **Scores**. The questions of a quiz stay in the language you wrote them in.
+The language changes at once in Quizmage and in all four tools, and Quizmage remembers it on this device. It applies to the texts on screen, to **Help**, and to the text you copy or share from **Teams** and **Scores**. The questions of a quiz stay in the language you wrote them in.
 
-In **Make a quiz with AI**, **Language of the questions** starts in the language of Quizzard: with Quizzard in Български, the quiz is in Bulgarian unless you choose **English**. Once you copied, shared or opened the instructions in the window, the quiz takes the language chosen there, even if the assistant's answer names another — also when you share the answer back to Quizzard from the assistant's app. An answer pasted into a window that gave out no instructions (for example after you closed it and opened it again) keeps its own language. **Write rounds with AI** and **Write questions with AI** write in the language of the quiz they are for. The list of what must be fixed in an assistant's answer is in the language of Quizzard.
+In **Make a quiz with AI**, **Language of the questions** starts in the language of Quizmage: with Quizmage in Български, the quiz is in Bulgarian unless you choose **English**. Once you copied, shared or opened the instructions in the window, the quiz takes the language chosen there, even if the assistant's answer names another — also when you share the answer back to Quizmage from the assistant's app. An answer pasted into a window that gave out no instructions (for example after you closed it and opened it again) keeps its own language. **Write rounds with AI** and **Write questions with AI** write in the language of the quiz they are for. The list of what must be fixed in an assistant's answer is in the language of Quizmage.
 
 While you play a quiz, **Language** in the player's menu switches the stage, its buttons and its menu between **English** and **Български** for that quiz alone. See [The menu](play-a-quiz.md#the-menu). The policy pages (**Terms**, **Privacy**, **AI notice**, **Legal notice**, **Contact**) are in English in every language.
 
-Quizzard starts in English until you choose another language. It doesn't pick a language from your browser.
+Quizmage starts in English until you choose another language. It doesn't pick a language from your browser.
 
 ## Change the theme
 
 1. Go to **Menu** > **Settings**.
 2. Under **Theme**, select **System**, **Light** or **Dark**.
 
-**System** follows the light or dark setting of your device, and is the default. **Light** and **Dark** stay as you set them. Quizzard remembers the choice on this device.
+**System** follows the light or dark setting of your device, and is the default. **Light** and **Dark** stay as you set them. Quizmage remembers the choice on this device.
 
-The stage of a quiz you play in Quizzard follows this theme too. A quiz exported to one file follows the light or dark setting of the device that opens it.
+The stage of a quiz you play in Quizmage follows this theme too. A quiz exported to one file follows the light or dark setting of the device that opens it.
 
 On a window wider than 600 pixels, the header has a theme button that goes through **System**, **Light** and **Dark** each time you select it. On a phone, **Settings** is the only place for the theme.
 
@@ -30,4 +30,4 @@ On a window wider than 600 pixels, the header has a theme button that goes throu
 
 - [Settings](../reference/settings.md) — every option in **Settings**
 - [Back up and move your data](back-up-and-move-your-data.md) — the file also holds your theme and language
-- [Quizzard user documentation](../index.md)
+- [Quizmage user documentation](../index.md)

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The debounced save of the names list (PLAN TS-02 regression): typing still waiting for its save
-// is written when the screen unmounts (the user leaves `#/teams` inside Quizzard) or the page is
+// is written when the screen unmounts (the user leaves `#/teams` inside Quizmage) or the page is
 // hidden or closed; after unmount nothing is written any more.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import teams from "../src/index.ts";

@@ -1,5 +1,5 @@
-// Where the game screen puts things on the page, decided per host (Quizzard PLAN §1.1 item 5, §1.5).
-// Inside Quizzard everything stays inside the mount element: the screen's box, the overlay container for
+// Where the game screen puts things on the page, decided per host (Quizmage PLAN §1.1 item 5, §1.5).
+// Inside Quizmage everything stays inside the mount element: the screen's box, the overlay container for
 // Radix portals, the custom properties (keyboard inset) and the theme class + `lang` the screen needs.
 // On the standalone site the screen is the page: the mount element (its `<main>`) is the screen's box
 // and overlays, custom properties, theme and language stay on `<body>` / `<html>` exactly as before.
@@ -37,7 +37,7 @@ export const placeOnPage: PlaceScreen = (element) => {
 };
 
 /**
- * Quizzard's placement: the screen's box and the overlay container are new children of `element`, the
+ * Quizmage's placement: the screen's box and the overlay container are new children of `element`, the
  * properties go on `element`, and so do the theme class (`light`/`dark`, for the `dark:` variant of
  * theme.css) and `lang` (the screen's own language: English when a dictionary cannot load).
  */

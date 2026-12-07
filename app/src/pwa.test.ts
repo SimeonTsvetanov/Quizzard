@@ -30,10 +30,12 @@ interface StartOptions {
   storage?: Pick<Storage, "getItem" | "setItem">;
   /** Cache Storage names; omitted = no Cache Storage at all. */
   cacheNames?: Promise<string[]>;
+  /** Cache names of an older site at this address (initPwa's parameter); omitted = the app's own config. */
+  legacyNames?: readonly string[];
 }
 
 /** Stubs window, document, navigator, location, sessionStorage and caches, then runs initPwa(). */
-function start({ controlled = true, storage = memoryStorage(), cacheNames }: StartOptions = {}) {
+function start({ controlled = true, storage = memoryStorage(), cacheNames, legacyNames }: StartOptions = {}) {
   const win = new EventTarget();
   const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
   const serviceWorker = Object.assign(new EventTarget(), { controller: controlled ? {} : null });
@@ -44,7 +46,8 @@ function start({ controlled = true, storage = memoryStorage(), cacheNames }: Sta
   vi.stubGlobal("location", { reload });
   vi.stubGlobal("sessionStorage", storage);
   if (cacheNames) vi.stubGlobal("caches", { keys: () => cacheNames });
-  initPwa();
+  if (legacyNames) initPwa(legacyNames);
+  else initPwa();
   const options: RegisterSWOptions | undefined = vi.mocked(registerSW).mock.calls.at(-1)?.[0];
   if (!options) throw new Error("initPwa() did not call registerSW()");
   return { win, doc, serviceWorker, reload, options };
@@ -165,8 +168,8 @@ describe("initPwa: updates", () => {
     expect(reload).not.toHaveBeenCalled();
     expect(vi.mocked(showToast)).not.toHaveBeenCalled();
   });
-  it("a page loaded under the 2025 worker: its take-over offers nothing, a later update does", async () => {
-    const { serviceWorker, reload } = start({ cacheNames: Promise.resolve(["quizzard-complete-icons-2025"]) });
+  it("a page loaded under an older site's worker: its take-over offers nothing, a later update does", async () => {
+    const { serviceWorker, reload } = start({ cacheNames: Promise.resolve(["quizzard-complete-icons-2025"]), legacyNames: ["quizzard-complete-icons-2025"] });
     await settle(); // the Cache Storage answer arrives
     serviceWorker.dispatchEvent(new Event("controllerchange"));
     expect(vi.mocked(showToast)).not.toHaveBeenCalled();
@@ -174,9 +177,15 @@ describe("initPwa: updates", () => {
     expect(vi.mocked(showToast)).toHaveBeenLastCalledWith(expect.objectContaining({ pinned: true }));
     expect(reload).not.toHaveBeenCalled();
   });
+  it("this app lists no older site: a cache with an old name changes nothing, every update is offered", async () => {
+    const { serviceWorker } = start({ cacheNames: Promise.resolve(["quizzard-complete-icons-2025"]) });
+    await settle();
+    serviceWorker.dispatchEvent(new Event("controllerchange"));
+    expect(vi.mocked(showToast)).toHaveBeenLastCalledWith(expect.objectContaining({ pinned: true }));
+  });
   it("a Cache Storage answer after the first controller change never silences a later update", async () => {
     let answer: (names: string[]) => void = () => undefined;
-    const { serviceWorker } = start({ cacheNames: new Promise((resolve) => { answer = resolve; }) });
+    const { serviceWorker } = start({ cacheNames: new Promise((resolve) => { answer = resolve; }), legacyNames: ["quizzard-complete-icons-2025"] });
     serviceWorker.dispatchEvent(new Event("controllerchange"));
     expect(vi.mocked(showToast)).toHaveBeenCalledOnce();
     answer(["quizzard-complete-icons-2025"]);

@@ -1,4 +1,4 @@
-/* The exported page only: what the app's shell gives the player inside Quizzard — the page itself,
+/* The exported page only: what the app's shell gives the player inside Quizmage — the page itself,
    the font and weight tokens the slide uses, and the kind colours. The fonts' @font-face rules (data
    URLs) are added in front of this file by build.ts. */
 @import "../render/tokens.css";

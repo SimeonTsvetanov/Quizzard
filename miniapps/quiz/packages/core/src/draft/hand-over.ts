@@ -24,13 +24,13 @@ export const BUTTONS = {
 /** The line the guide's answer ends with: no window showed the person the way back, so it names the buttons in both languages. */
 function guideLine(): string {
   const words = (lang: "en" | "bg"): string => `"${BUTTONS[lang].paste}" and "${BUTTONS[lang].quiz}"`;
-  return `After it, write only one short line in the person's language: press Copy on the block, go back to Quizzard, choose Quizzes, then "${BUTTONS.en.open}" (in Bulgarian: "${BUTTONS.bg.open}"), press ${words("en")} (in Bulgarian: ${words("bg")}). No summary, no other code block.`;
+  return `After it, write only one short line in the person's language: press Copy on the block, go back to Quizmage, choose Quizzes, then "${BUTTONS.en.open}" (in Bulgarian: "${BUTTONS.bg.open}"), press ${words("en")} (in Bulgarian: ${words("bg")}). No summary, no other code block.`;
 }
 
 /**
  * "Hand it over": one code block that holds exactly what is pasted, nothing around it, and how a cut-off answer goes on.
  * @param target - what the answer is: a whole quiz, rounds to add, questions to add
- * @param options - `guide`: the site's guide, whose answer ends with a line naming Quizzard's buttons
+ * @param options - `guide`: the site's guide, whose answer ends with a line naming Quizmage's buttons
  */
 export function handOverSection(target: HandOverTarget, options: { readonly guide?: boolean } = {}): readonly string[] {
   const shape = { quiz: "the WHOLE quiz as one object", rounds: "ALL the new rounds as one LIST: `[ { round }, { round } ]`", questions: "ALL the new questions as one object: `{ \"questions\": [ { question }, … ] }`" }[target];

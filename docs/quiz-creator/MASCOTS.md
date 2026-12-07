@@ -72,8 +72,8 @@ The scenes (`heroes/scenes/`, `heroes/director/`) choose them; a mascot never ne
 
 ## The /mascots playground (0.45.0)
 
-An unlisted developer page, `https://simeontsvetanov.github.io/Quizzard/mascots/` (locally after `pnpm build`:
-`pnpm preview`, then `http://localhost:4173/Quizzard/mascots/`), never indexed and in no sitemap, `llms.txt`, menu or
+An unlisted developer page, `https://quizmage.com/mascots/` (locally after `pnpm build`:
+`pnpm preview`, then `http://localhost:4173/mascots/`), never indexed and in no sitemap, `llms.txt`, menu or
 manifest. Everything on it comes from `MASCOTS` and the rig's `ANIMATIONS`, so a new mascot shows there with nothing
 else to add:
 

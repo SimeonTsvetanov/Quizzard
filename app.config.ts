@@ -1,9 +1,9 @@
 /**
- * app.config.ts — the single source of truth for Quizzard (APP-STANDARD §0).
+ * app.config.ts — the single source of truth for Quizmage (APP-STANDARD §0).
  * Menu, Help, legal pages, llms.txt, JSON-LD, manifest, sitemap and the README usage section are
  * GENERATED from this object. Never duplicate these values elsewhere.
  * Scaffolded from the forge template (PLAN T-01); embed, MCP, API and n8n are not part of
- * Quizzard v1 (SPEC §4), so their config fields were removed. The share target came in on
+ * the app's v1 (SPEC §4), so their config fields were removed. The share target came in on
  * 2026-11-28, for "Make a quiz with AI" only (DECISIONS); it is set in app/vite.config.ts.
  */
 
@@ -25,8 +25,8 @@ export interface AppText {
 
 /** Everything user-facing that the generator, the build and the app read. */
 export interface AppConfig {
-  readonly id: string; // kebab-case, = storage namespace ("quizzard:v1:…")
-  /** URL path on GitHub Pages. Differs from `id` (capital Q, the 2025 site's URL), so it is explicit. */
+  readonly id: string; // kebab-case, = storage namespace ("quizzard:v1:…"); kept from the app's first name, Quizzard (DECISIONS 2026-12-07)
+  /** URL path of the site: "/" on its own domain (was "/Quizzard/" on github.io until 0.54.0). Never derived from `id`. */
   readonly basePath: `/${string}/`;
   readonly name: string;
   readonly shortName?: string; // Home Screen label, ≤ 12 chars
@@ -83,13 +83,13 @@ export interface AppConfig {
 
 export const app = {
   id: "quizzard",
-  basePath: "/Quizzard/",
-  name: "Quizzard",
+  basePath: "/",
+  name: "Quizmage",
   tagline: "The Quiz Toolkit",
   description: "Free pub quiz and game night toolkit: quiz maker, random team generator, score keeper and answer sheet. Works offline, no account, data stays with you.",
-  url: "https://simeontsvetanov.github.io/Quizzard/",
+  url: "https://quizmage.com/",
   repo: "https://github.com/SimeonTsvetanov/Quizzard",
-  version: "0.53.2",
+  version: "0.54.0",
   languages: ["en", "bg"],
   // Palette C · Emerald (DECISIONS 2026-11-22): white text on the light one (5.00:1), dark text on the dark one.
   accent: { light: "#00804F", dark: "#34D399" },
@@ -104,25 +104,19 @@ export const app = {
   // Long-press the installed app's icon → open a tool directly (PLAN T-21). Absolute paths: a manifest
   // resolves URLs against its own address, so a bare "#/teams" would point at manifest.json.
   shortcuts: [
-    { name: "Teams", url: "/Quizzard/#/teams" },
-    { name: "Scores", url: "/Quizzard/#/scores" },
-    { name: "Answer sheet", url: "/Quizzard/#/sheet" },
-    { name: "Quizzes", url: "/Quizzard/#/quiz" },
+    { name: "Teams", url: "/#/teams" },
+    { name: "Scores", url: "/#/scores" },
+    { name: "Answer sheet", url: "/#/sheet" },
+    { name: "Quizzes", url: "/#/quiz" },
   ],
   contact: { email: "hello@quizmage.com", support: "support@quizmage.com", privacy: "privacy@quizmage.com" },
   support: { buyMeACoffee: "https://buymeacoffee.com/simeontsvetanov" },
   ai: { builtWithAI: true, usesAIFeatures: false },
   ads: { enabled: false },
   // Carried over from the 2025 site (branch legacy-2025, index.html, commit b68a5ff, 2025-06-25): the Google
-  // verification token that site served at this URL. Keeping it keeps that Google account's ownership of the
-  // property valid; no new token was made. Remove it only if Moni no longer wants that ownership.
+  // verification token of Moni's Google account. It proves ownership of whatever address serves it, so the same
+  // account can add https://quizmage.com/ in Search Console without a new token.
   seo: { googleVerification: "iV0XiTpnAw_U3AGR_IPF40DAbr0Et18Bjg3kLA0HTW8" },
-  // Every name a 2025 worker (public/sw.js, then public/service-worker.js) ever used — read from the
-  // whole history of branch `legacy-2025` (PLAN T-02, DECISIONS 2026-11-22).
-  legacyCacheNames: [
-    "quizzard-v1.0.1", "quizzard-static-v1.0.1", "quizzard-v2.1", "quizzard-simple", "quizzard-fixed-theme-2025",
-    "quizzard-mint-icons-2025", "quizzard-favicons-new-logo-2024", "quizzard-complete-icons-2025", "quizzard-cache-v1",
-  ],
   analytics: { umami: false },
   storage: { tiers: ["prefs", "indexeddb"], stores: ["theme", "language", "dismissed prompts", "report draft", "quizzes"] },
   limits: {},
@@ -138,18 +132,18 @@ export const app = {
       "Tap Teams to split people into fair random teams.",
       "Tap Scores to keep score during the game.",
       "Tap Answer sheet to write your team's answers and count its points round by round.",
-      "The arrow at the top left takes you back to all tools. Install Quizzard to use it offline at your quiz night.",
+      "The arrow at the top left takes you back to all tools. Install Quizmage to use it offline at your quiz night.",
     ],
     // The four tools, one sentence each: Help → Features, llms.txt, llms-full.txt and the JSON-LD featureList.
     features: [
       { name: "Teams", route: "#/teams", text: "A random team generator: paste or type the names, choose 2 to 10 teams and get fair teams whose sizes differ by at most one, ready to copy or share." },
       { name: "Scores", route: "#/scores", text: "A score keeper for game night: add up to 50 players, change a score with + and − or by any amount, give each name a colour (the meeple colours of board games, or your own), follow the ranked leaderboard and each score's history, and share the leaderboard as text." },
       { name: "Answer sheet", route: "#/sheet", text: "A team's own answer sheet for a pub quiz: write the answers round by round, mark each ✓ or ✗ and see the points per question and per round, bonus points and the running total." },
-      { name: "Quizzes", route: "#/quiz", text: "Create and play quizzes — a quiz maker for your own pub quiz or quiz night: questions with open, multiple-choice or true/false answers, pictures, audio and video, and time and points per round or per question. Cut and shrink a clip while you add it (in most current browsers) and show a picture, a sound or a video with the answer. Add music that plays while a question's time runs — a song per question, a folder of songs for the whole quiz, or Quizzard's own free music (CC0, downloaded only when you choose it). Five round kinds: Standard, Golden pyramid, Safe, Make the quizmaster laugh and Free game. Or let your own AI assistant (ChatGPT, Gemini, Claude or another) write it: Make a quiz with AI asks for the topic, who plays, the difficulty, the language, the rounds, the questions and the kinds of answer in a short form, with pictures from Wikimedia Commons ticked from the start — the assistant only names what a picture shows, and Quizzard downloads the free picture itself from Wikimedia, FlagCDN (country flags) or the Art Institute of Chicago (paintings); you copy the instructions to the assistant and paste its answer back, and Quizzard checks it and makes the quiz in the language you chose. Write rounds with AI and Write questions with AI add to a quiz you have, with Undo, and Check the answers with AI lists the answers your assistant doubts. Quizzard sends nothing to any AI service. Play it on a TV or projector, in a dark or a light look that follows your theme, with a timer, points, a leaderboard and breaks, from a host panel with a separate audience window, in English or Bulgarian. Switch on the heroes and every team gets one that acts out the standings and the award ceremony. Or export it as one HTML file that plays offline in any browser. Quizzes stay on your device; a quiz file moves one to another device." },
+      { name: "Quizzes", route: "#/quiz", text: "Create and play quizzes — a quiz maker for your own pub quiz or quiz night: questions with open, multiple-choice or true/false answers, pictures, audio and video, and time and points per round or per question. Cut and shrink a clip while you add it (in most current browsers) and show a picture, a sound or a video with the answer. Add music that plays while a question's time runs — a song per question, a folder of songs for the whole quiz, or Quizmage's own free music (CC0, downloaded only when you choose it). Five round kinds: Standard, Golden pyramid, Safe, Make the quizmaster laugh and Free game. Or let your own AI assistant (ChatGPT, Gemini, Claude or another) write it: Make a quiz with AI asks for the topic, who plays, the difficulty, the language, the rounds, the questions and the kinds of answer in a short form, with pictures from Wikimedia Commons ticked from the start — the assistant only names what a picture shows, and Quizmage downloads the free picture itself from Wikimedia, FlagCDN (country flags) or the Art Institute of Chicago (paintings); you copy the instructions to the assistant and paste its answer back, and Quizmage checks it and makes the quiz in the language you chose. Write rounds with AI and Write questions with AI add to a quiz you have, with Undo, and Check the answers with AI lists the answers your assistant doubts. Quizmage sends nothing to any AI service. Play it on a TV or projector, in a dark or a light look that follows your theme, with a timer, points, a leaderboard and breaks, from a host panel with a separate audience window, in English or Bulgarian. Switch on the heroes and every team gets one that acts out the standings and the award ceremony. Or export it as one HTML file that plays offline in any browser. Quizzes stay on your device; a quiz file moves one to another device." },
     ],
   },
   // Was a GitHub search for repositories named "simeonts-microapp": it found none of the apps (Moni 2026-11-25).
-  moreTools: "https://simeontsvetanov.github.io/Quizzard/tools/",
+  moreTools: "https://quizmage.com/tools/",
   otherTools: [
     { name: "TeamSync", url: "https://simeontsvetanov.github.io/teamsync-random-team-generator/", text: "Random team generator on its own: paste the names, pick the number of teams and share the result." },
     { name: "GG Counter", url: "https://simeontsvetanov.github.io/GG-counter/", text: "Score tracker for board-game nights: players, points, a leaderboard and the history of every change." },
@@ -157,16 +151,16 @@ export const app = {
   ],
   author: { name: "Simeon Tsvetanov", country: "Bulgaria", linkedin: "https://www.linkedin.com/in/simeon-tsvetanov-a00963159", github: "https://github.com/SimeonTsvetanov" },
   faq: [
-    { q: "What is Quizzard?", a: "Quizzard is a free toolkit for pub quizzes and game nights with four tools: Teams makes random teams, Scores keeps score for game night, Answer sheet records your team's answers and points and Quizzes lets you create and play your own quiz — or let your AI assistant write it. It runs in your browser and works offline." },
+    { q: "What is Quizmage?", a: "Quizmage is a free toolkit for pub quizzes and game nights with four tools: Teams makes random teams, Scores keeps score for game night, Answer sheet records your team's answers and points and Quizzes lets you create and play your own quiz — or let your AI assistant write it. It runs in your browser and works offline." },
     { q: "How do I split people into random teams?", a: "Open Teams, type or paste the names one per line, choose 2 to 10 teams and tap “Generate teams”. Every split is equally likely and team sizes differ by at most one." },
     { q: "How do I keep score on game night?", a: "Open Scores, add each player by name and tap + or − on a card to change that score by one point, or tap the score to add or subtract any amount. The leaderboard ranks everyone, each score keeps its history and Share sends the leaderboard as text." },
-    { q: "Can I use Quizzard as a pub quiz answer and score sheet?", a: "Yes. Answer sheet is made for your team's scribe: write the answers round by round, mark each one ✓ or ✗ and it counts the points per question and per round, with bonus points and a running total. It replaces pen and paper for your own team's answers." },
-    { q: "Is Quizzard free?", a: "Yes. It is free and open source (MIT), needs no account or sign-in and runs in your browser." },
+    { q: "Can I use Quizmage as a pub quiz answer and score sheet?", a: "Yes. Answer sheet is made for your team's scribe: write the answers round by round, mark each one ✓ or ✗ and it counts the points per question and per round, with bonus points and a running total. It replaces pen and paper for your own team's answers." },
+    { q: "Is Quizmage free?", a: "Yes. It is free and open source (MIT), needs no account or sign-in and runs in your browser." },
     { q: "Does my data leave my device?", a: "No. Teams, scores, answers and quizzes stay in this browser on your device and are never uploaded. They leave it only when you share a result, save, share or export a quiz file, or send a problem report yourself. Make a quiz with AI sends nothing to any AI service: you copy the text to your assistant yourself, and only the pictures its answer names are downloaded, from free sources: Wikimedia (Wikipedia, Wikidata, Wikimedia Commons), FlagCDN and the Art Institute of Chicago." },
-    { q: "Can my data disappear on an iPhone?", a: "In a Safari tab, yes: Safari may delete the data of a site you have not opened for 7 days. Add Quizzard to the Home Screen and it is kept. To be safe, use Settings → Export my data, and save each quiz with “Save quiz file”." },
-    { q: "Does Quizzard work offline?", a: "Yes. After the first visit it works without a connection, also when installed. Only the AI windows need one: for your assistant, and to download the pictures its answer names." },
-    { q: "Is Quizzard available in Bulgarian?", a: "Yes. The app is in English and Bulgarian; choose the language in Settings." },
-    { q: "Can I make and run my own pub quiz with Quizzard?", a: "Yes. Open Quizzes, add rounds of five kinds (Standard, Golden pyramid, Safe, Make the quizmaster laugh, Free game) and write questions with open, multiple-choice or true/false answers, pictures, audio or video — or press “Make a quiz with AI”, fill in a short form, copy the instructions to your own assistant (ChatGPT, Gemini, Claude or another) and paste its answer back: Quizzard checks it and makes the quiz. Select Play to run it on a TV or projector with a timer, points per team, a leaderboard and breaks, from a host panel with an audience window. Switch on the heroes and every team gets one that acts out the standings and the award ceremony. Or select Export to play to get one HTML file that plays offline in any browser." },
+    { q: "Can my data disappear on an iPhone?", a: "In a Safari tab, yes: Safari may delete the data of a site you have not opened for 7 days. Add Quizmage to the Home Screen and it is kept. To be safe, use Settings → Export my data, and save each quiz with “Save quiz file”." },
+    { q: "Does Quizmage work offline?", a: "Yes. After the first visit it works without a connection, also when installed. Only the AI windows need one: for your assistant, and to download the pictures its answer names." },
+    { q: "Is Quizmage available in Bulgarian?", a: "Yes. The app is in English and Bulgarian; choose the language in Settings." },
+    { q: "Can I make and run my own pub quiz with Quizmage?", a: "Yes. Open Quizzes, add rounds of five kinds (Standard, Golden pyramid, Safe, Make the quizmaster laugh, Free game) and write questions with open, multiple-choice or true/false answers, pictures, audio or video — or press “Make a quiz with AI”, fill in a short form, copy the instructions to your own assistant (ChatGPT, Gemini, Claude or another) and paste its answer back: Quizmage checks it and makes the quiz. Select Play to run it on a TV or projector with a timer, points per team, a leaderboard and breaks, from a host panel with an audience window. Switch on the heroes and every team gets one that acts out the standings and the award ceremony. Or select Export to play to get one HTML file that plays offline in any browser." },
   ],
   l10n: {
     bg: {
@@ -179,26 +173,26 @@ export const app = {
           "Докоснете „Отбори“, за да разделите хората на честни случайни отбори.",
           "Докоснете „Точки“, за да водите резултата по време на играта.",
           "Докоснете „Лист с отговори“, за да записвате отговорите на отбора и да броите точките му рунд по рунд.",
-          "Стрелката горе вляво връща към всички инструменти. Инсталирайте Quizzard, за да го ползвате офлайн на куиз вечерта.",
+          "Стрелката горе вляво връща към всички инструменти. Инсталирайте Quizmage, за да го ползвате офлайн на куиз вечерта.",
         ],
         features: [
           { name: "Отбори", text: "Генератор на случайни отбори: напишете или поставете имената, изберете от 2 до 10 отбора и получете честни отбори, чийто размер се различава най-много с един, готови за копиране или споделяне." },
           { name: "Точки", text: "Водене на резултат за игрална вечер: добавете до 50 играчи, променяйте точките с + и − или с произволна стойност, дайте цвят на всяко име (цветовете на мипълите от настолните игри или Ваш), следете класирането и историята на всеки резултат и споделете класирането като текст." },
           { name: "Лист с отговори", text: "Собствен лист с отговори на отбора за куиз: записвайте отговорите рунд по рунд, отбелязвайте всеки с ✓ или ✗ и вижте точките за въпрос и за рунд, бонус точките и общия резултат." },
-          { name: "Куизове", text: "Създавайте и играйте куизове — създател на куизове за Вашия куиз или куиз вечер: въпроси с отворен отговор, избор от няколко или вярно/невярно, снимки, аудио и видео, време и точки за рунд или за отделен въпрос. Изрежете и смалете клип още при добавянето му (в повечето съвременни браузъри) и покажете картина, звук или видео с отговора. Добавете музика, която свири, докато тече времето на въпроса — песен за въпрос или папка с песни за целия куиз. Пет вида рундове: „Обикновен“, „Златна пирамида“, „Сейф“, „Разсмей куизмастъра“ и „Свободна игра“. Или оставете Вашия ИИ асистент (ChatGPT, Gemini, Claude или друг) да го напише: „Направи куиз с ИИ“ пита в кратък формуляр за темата, кой играе, трудността, езика, рундовете, въпросите и видовете отговор, като „Снимки от свободни източници“ е отметнато от самото начало — асистентът само посочва какво показва снимката, а Quizzard сам изтегля свободната снимка от Wikimedia, FlagCDN (знамена на държави) или Art Institute of Chicago (картини); копирате инструкциите в асистента и поставяте отговора му обратно, а Quizzard го проверява и прави куиза на избрания от Вас език. „Напиши рундове с ИИ“ и „Напиши въпроси с ИИ“ добавят към вече направен куиз, с „Отмени“, а „Провери отговорите с ИИ“ изброява отговорите, в които асистентът се съмнява. Quizzard не изпраща нищо на никоя ИИ услуга. Играйте на телевизор или проектор, в тъмен или светъл вид според темата Ви, с таймер, точки, класиране и почивки, от панел за водещия с отделен прозорец за публиката, на английски или български. Включете героите и всеки отбор получава герой, който разиграва класирането и награждаването. Или го експортирайте като един HTML файл, който работи офлайн във всеки браузър. Куизовете остават на Вашето устройство; файл на куиз го пренася на друго устройство." },
+          { name: "Куизове", text: "Създавайте и играйте куизове — създател на куизове за Вашия куиз или куиз вечер: въпроси с отворен отговор, избор от няколко или вярно/невярно, снимки, аудио и видео, време и точки за рунд или за отделен въпрос. Изрежете и смалете клип още при добавянето му (в повечето съвременни браузъри) и покажете картина, звук или видео с отговора. Добавете музика, която свири, докато тече времето на въпроса — песен за въпрос или папка с песни за целия куиз. Пет вида рундове: „Обикновен“, „Златна пирамида“, „Сейф“, „Разсмей куизмастъра“ и „Свободна игра“. Или оставете Вашия ИИ асистент (ChatGPT, Gemini, Claude или друг) да го напише: „Направи куиз с ИИ“ пита в кратък формуляр за темата, кой играе, трудността, езика, рундовете, въпросите и видовете отговор, като „Снимки от свободни източници“ е отметнато от самото начало — асистентът само посочва какво показва снимката, а Quizmage сам изтегля свободната снимка от Wikimedia, FlagCDN (знамена на държави) или Art Institute of Chicago (картини); копирате инструкциите в асистента и поставяте отговора му обратно, а Quizmage го проверява и прави куиза на избрания от Вас език. „Напиши рундове с ИИ“ и „Напиши въпроси с ИИ“ добавят към вече направен куиз, с „Отмени“, а „Провери отговорите с ИИ“ изброява отговорите, в които асистентът се съмнява. Quizmage не изпраща нищо на никоя ИИ услуга. Играйте на телевизор или проектор, в тъмен или светъл вид според темата Ви, с таймер, точки, класиране и почивки, от панел за водещия с отделен прозорец за публиката, на английски или български. Включете героите и всеки отбор получава герой, който разиграва класирането и награждаването. Или го експортирайте като един HTML файл, който работи офлайн във всеки браузър. Куизовете остават на Вашето устройство; файл на куиз го пренася на друго устройство." },
         ],
       },
       faq: [
-        { q: "Какво е Quizzard?", a: "Quizzard е безплатен комплект от инструменти за куиз и игрални вечери с четири части: „Отбори“ прави случайни отбори, „Точки“ води резултата на игралната вечер, „Лист с отговори“ записва отговорите и точките на Вашия отбор, а с „Куизове“ създавате и играете свой собствен куиз — или оставяте Вашия ИИ асистент да го напише. Работи в браузъра Ви и без интернет." },
+        { q: "Какво е Quizmage?", a: "Quizmage е безплатен комплект от инструменти за куиз и игрални вечери с четири части: „Отбори“ прави случайни отбори, „Точки“ води резултата на игралната вечер, „Лист с отговори“ записва отговорите и точките на Вашия отбор, а с „Куизове“ създавате и играете свой собствен куиз — или оставяте Вашия ИИ асистент да го напише. Работи в браузъра Ви и без интернет." },
         { q: "Как да разделя хората на случайни отбори?", a: "Отворете „Отбори“, напишете или поставете имената по едно на ред, изберете от 2 до 10 отбора и натиснете „Направи отбори“. Всяко разпределение е еднакво вероятно, а размерът на отборите се различава най-много с един." },
         { q: "Как да водя резултата на игрална вечер?", a: "Отворете „Точки“, добавете всеки играч с име и натиснете + или − на картата му, за да промените точките с една, или натиснете самия резултат, за да добавите или извадите произволна стойност. Класирането подрежда всички, всеки резултат пази историята си, а „Сподели“ изпраща класирането като текст." },
-        { q: "Може ли Quizzard да е лист за отговори и точки на куиз?", a: "Да. „Лист с отговори“ е направен за човека, който записва за отбора: пишете отговорите рунд по рунд, отбелязвате всеки с ✓ или ✗, а листът брои точките за въпрос и за рунд, с бонус точки и общ резултат. Заменя химикалката и листа за собствените отговори на отбора Ви." },
-        { q: "Безплатен ли е Quizzard?", a: "Да. Безплатен е, с отворен код (MIT), без акаунт и вход, и работи в браузъра Ви." },
+        { q: "Може ли Quizmage да е лист за отговори и точки на куиз?", a: "Да. „Лист с отговори“ е направен за човека, който записва за отбора: пишете отговорите рунд по рунд, отбелязвате всеки с ✓ или ✗, а листът брои точките за въпрос и за рунд, с бонус точки и общ резултат. Заменя химикалката и листа за собствените отговори на отбора Ви." },
+        { q: "Безплатен ли е Quizmage?", a: "Да. Безплатен е, с отворен код (MIT), без акаунт и вход, и работи в браузъра Ви." },
         { q: "Напускат ли данните ми устройството?", a: "Не. Отборите, точките, отговорите и куизовете остават в този браузър на Вашето устройство и никога не се качват. Напускат го само когато Вие споделите резултат, запазите, споделите или експортирате файл на куиз, или изпратите съобщение за проблем. „Направи куиз с ИИ“ не изпраща нищо на никоя ИИ услуга: текста към асистента копирате Вие, а се изтеглят само снимките, посочени в отговора му, и то от свободни източници: Wikimedia (Уикипедия, Wikidata, Wikimedia Commons), FlagCDN и Art Institute of Chicago." },
-        { q: "Могат ли данните ми да изчезнат на iPhone?", a: "В раздел на Safari — да: Safari може да изтрие данните на сайт, който не сте отваряли 7 дни. Добавете Quizzard към началния екран и те се пазят. За сигурност ползвайте Настройки → „Експортирай данните ми“ и запазете всеки куиз със „Запази файл на куиза“." },
-        { q: "Работи ли Quizzard офлайн?", a: "Да. След първото посещение работи и без връзка, също и като инсталирано приложение. Връзка е нужна само за прозорците с ИИ: за асистента и за изтеглянето на снимките, посочени в отговора му." },
-        { q: "Има ли Quizzard на български?", a: "Да. Приложението е на английски и български; изберете езика от „Настройки“." },
-        { q: "Мога ли да направя и да водя свой куиз с Quizzard?", a: "Да. Отворете „Куизове“, добавете рундове от пет вида („Обикновен“, „Златна пирамида“, „Сейф“, „Разсмей куизмастъра“, „Свободна игра“) и напишете въпроси с отворен отговор, избор от няколко или вярно/невярно, със снимки, аудио или видео — или натиснете „Направи куиз с ИИ“, попълнете кратък формуляр, копирайте инструкциите в своя асистент (ChatGPT, Gemini, Claude или друг) и поставете отговора му обратно: Quizzard го проверява и прави куиза. Изберете „Играй“, за да го водите на телевизор или проектор с таймер, точки за всеки отбор, класиране и почивки, от панел за водещия с прозорец за публиката. Включете героите и всеки отбор получава герой, който разиграва класирането и награждаването. Или изберете „Експорт за игра“ за един HTML файл, който работи офлайн във всеки браузър." },
+        { q: "Могат ли данните ми да изчезнат на iPhone?", a: "В раздел на Safari — да: Safari може да изтрие данните на сайт, който не сте отваряли 7 дни. Добавете Quizmage към началния екран и те се пазят. За сигурност ползвайте Настройки → „Експортирай данните ми“ и запазете всеки куиз със „Запази файл на куиза“." },
+        { q: "Работи ли Quizmage офлайн?", a: "Да. След първото посещение работи и без връзка, също и като инсталирано приложение. Връзка е нужна само за прозорците с ИИ: за асистента и за изтеглянето на снимките, посочени в отговора му." },
+        { q: "Има ли Quizmage на български?", a: "Да. Приложението е на английски и български; изберете езика от „Настройки“." },
+        { q: "Мога ли да направя и да водя свой куиз с Quizmage?", a: "Да. Отворете „Куизове“, добавете рундове от пет вида („Обикновен“, „Златна пирамида“, „Сейф“, „Разсмей куизмастъра“, „Свободна игра“) и напишете въпроси с отворен отговор, избор от няколко или вярно/невярно, със снимки, аудио или видео — или натиснете „Направи куиз с ИИ“, попълнете кратък формуляр, копирайте инструкциите в своя асистент (ChatGPT, Gemini, Claude или друг) и поставете отговора му обратно: Quizmage го проверява и прави куиза. Изберете „Играй“, за да го водите на телевизор или проектор с таймер, точки за всеки отбор, класиране и почивки, от панел за водещия с прозорец за публиката. Включете героите и всеки отбор получава герой, който разиграва класирането и награждаването. Или изберете „Експорт за игра“ за един HTML файл, който работи офлайн във всеки браузър." },
       ],
     },
   },

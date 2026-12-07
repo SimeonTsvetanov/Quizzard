@@ -36,7 +36,7 @@ const LEVEL_WAVE = { "--ch-wave-x": "0px", "--ch-wave-y": "0px" } as const;
 
 /** Every mascot, in catalogue order (the picker's order). Values of the tuning come from the approved prototypes. */
 export const MASCOTS = [
-  { id: "wizard", family: "wizard", name: "Quizzard" },
+  { id: "wizard", family: "wizard", name: "Quizmage" },
   { id: "banana-nerd", family: "banana", name: "B1", root: LEVEL_WAVE },
   { id: "banana-grump", family: "banana", name: "B2", grumpy: true, root: LEVEL_WAVE },
   // Its body sparks start far left of the body: moved back over it.

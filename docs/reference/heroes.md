@@ -8,7 +8,7 @@ Every hero has a name that is the same in English and Български. The fo
 
 | Name | Looks like | Its magic |
 |---|---|---|
-| Quizzard | A wizard with a pointed hat and a staff | Casts stars |
+| Quizmage | A wizard with a pointed hat and a staff | Casts stars |
 | B1 | A banana with glasses and a bow tie | Pelts with bananas |
 | B2 | A grumpy banana | Pelts with bananas; always claps sourly |
 | B3 | A goofy banana with glasses | Pelts with bananas |
@@ -19,7 +19,7 @@ Every hero has a name that is the same in English and Български. The fo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/picker-dark.png">
-  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the eight heroes and their names; Quizzard is marked chosen." width="640">
+  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the eight heroes and their names; Quizmage is marked chosen." width="640">
 </picture>
 
 Each team also has a team colour, shown as a ring under its hero and in its small head. Most heroes also take it in a hat, a cap or clothes, so the same hero looks a little different on each team; B2 and B3 show it in the ring only. A game has 12 team colours, one for each team, so no two teams of a game share one.
@@ -50,7 +50,7 @@ The heroes are optional. The following table lists where the switch is.
 - A team's name is its hero's name, for example "Resident". If another team has that name, it gets a number: "Resident (2)", then "Resident (3)". Removing a team never renames the others.
 - A name you never typed follows the hero when you change it. A name you typed stays.
 - A game saved before heroes existed gets heroes by the order of its teams, and its names stay.
-- A team of an older saved game that is still called "Big Quizzard", the duck's earlier name, keeps that name, like a name you typed.
+- A team of an older saved game that is still called "Big Quizmage", the duck's earlier name, keeps that name, like a name you typed.
 - With the heroes off, a team you add is called "Team 5", and so on: the lowest number no team has, so two teams never share a name.
 
 ## Long names
@@ -85,8 +85,8 @@ What plays depends on the round:
 - After a round in which no team scored, the heroes stand in their places.
 - When nobody has points yet, the first five teams stand in a row and wave in turn.
 - Every hero on the stage shows its team's points under its name tag, on a block and on the ground alike. Points are written as in the list, for example "2.5 points" in English and "2,5 точки" in Bulgarian. On a phone, where the name tags are too small to read, the hero shows the number only, and the marks on the ground show no place number, so the two numbers cannot be mixed up; the list shows every place.
-- Teams that are level on points share a place, as in the list, and their heroes stand side by side on that place's block, or on its mark on the ground from place 4 on. With places 1, 1 and 3, block 1 holds two heroes and there is no block 2. When teams draw level during a round, the scene first plays the changes of order, and then the level heroes hop together onto their shared block. Level teams never push each other. When more than three teams share the podium's places, the caption names three and counts the others, for example "Standings: 1. Quizzard · 1. B1 · 1. Resident · +3 more".
-- A caption under the stage says what is happening, for example "Standings: 1. Farty · 2. Resident · 3. Quizzard". A screen reader hears the standings once, for example "After Music: 1. Farty, 2. Resident, 3. Quizzard".
+- Teams that are level on points share a place, as in the list, and their heroes stand side by side on that place's block, or on its mark on the ground from place 4 on. With places 1, 1 and 3, block 1 holds two heroes and there is no block 2. When teams draw level during a round, the scene first plays the changes of order, and then the level heroes hop together onto their shared block. Level teams never push each other. When more than three teams share the podium's places, the caption names three and counts the others, for example "Standings: 1. Quizmage · 1. B1 · 1. Resident · +3 more".
+- A caption under the stage says what is happening, for example "Standings: 1. Farty · 2. Resident · 3. Quizmage". A screen reader hears the standings once, for example "After Music: 1. Farty, 2. Resident, 3. Quizmage".
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/board-dark.png">
@@ -113,7 +113,7 @@ What plays depends on the round:
 
 The tiebreak plays after the last **Leaderboard** when two or more teams are level on first place and the quiz has tiebreak questions. See [Tiebreak questions](tiebreak.md).
 
-- **Tiebreak!** shows the heroes of the level teams squeezed together on a gold block "1", pushing each other. In about three seconds, one by one, they hop down and walk to a chalk line, and turn to face each other. With up to three level teams a caption says it, for example "Tiebreak! Quizzard, B1 and Resident step up to the line." Up to five heroes then stand and idle on the line; with more they stand still. With seven or more level teams, the line has two rows.
+- **Tiebreak!** shows the heroes of the level teams squeezed together on a gold block "1", pushing each other. In about three seconds, one by one, they hop down and walk to a chalk line, and turn to face each other. With up to three level teams a caption says it, for example "Tiebreak! Quizmage, B1 and Resident step up to the line." Up to five heroes then stand and idle on the line; with more they stand still. With seven or more level teams, the line has two rows.
 - **The answer of a tiebreak question** has a small hero in each team's row. When you show the answer, the heroes of the teams that scored cheer and the heroes of the teams that missed sulk, each for a moment. A team that is out trudges off once. The hero of the team that wins the tiebreak keeps cheering with a crown over its head.
 - **The Final result** gives the cup to the winner of the shootout.
 
@@ -126,9 +126,9 @@ The tiebreak plays after the last **Leaderboard** when two or more teams are lev
 
 - The winner jumps with the cup (Horny balances it on its horn) and confetti falls behind the texts.
 - Second place applauds and third place claps sourly. Teams from fourth place on stand in the list with small heroes that clap. When there are more than three teams, the last one sulks.
-- A caption says it in words, for example "Award ceremony! Farty win the cup, Resident applaud, Quizzard clap sourly and B1 sulk."
+- A caption says it in words, for example "Award ceremony! Farty win the cup, Resident applaud, Quizmage clap sourly and B1 sulk."
 - Teams that are level on points stand side by side on one step of the podium. Their names stay on one line: a long name is drawn smaller, and only a name too long even then ends in "…". The heroes of a shared first place are never smaller than the hero of a second or third place. Every team ranked first, second or third stands on the podium, also when more than three teams share those places.
-- When first place is shared and no winner was picked, all the heroes of first place jump together and the cup stands on their block. The caption reads, for example, "Quizzard and B1 share the win".
+- When first place is shared and no winner was picked, all the heroes of first place jump together and the cup stands on their block. The caption reads, for example, "Quizmage and B1 share the win".
 - A game where nobody scored has no ceremony.
 
 ## Behaviour
@@ -138,7 +138,7 @@ The tiebreak plays after the last **Leaderboard** when two or more teams are lev
 - **Audience window:** while it is open, the scene plays in the audience window. The host panel shows the same screen with the heroes standing still in their end positions.
 - **Reduced motion:** when your device asks for reduced motion, a scene shows its end at once with a short fade, and no confetti falls. The heroes stand still.
 - **Off by default:** every screen in this page shows the heroes only when the switch is on; with it off the screens are drawn without them.
-- **Offline:** the heroes are part of Quizzard and of an exported quiz file. They need no internet.
+- **Offline:** the heroes are part of Quizmage and of an exported quiz file. They need no internet.
 - **Not loaded:** if the heroes cannot be loaded, the screens are shown without them, and the switches **Heroes** and **Heroes on stage** say "Heroes did not load. Reload the page when online."
 - **Where they never are:** the title, the rules, the questions (also the tiebreak questions), the answers of the rounds, the Golden pyramid, the Safe, the black screen, the menu and the own screens of Quizzes (the editor and the preview).
 
@@ -148,4 +148,4 @@ The tiebreak plays after the last **Leaderboard** when two or more teams are lev
 - [Tiebreak questions](tiebreak.md): the rules of the shootout
 - [Settings](settings.md): the switches of the player's menu
 - [Limits](limits.md): teams and heroes
-- [Quizzard user documentation](../index.md)
+- [Quizmage user documentation](../index.md)

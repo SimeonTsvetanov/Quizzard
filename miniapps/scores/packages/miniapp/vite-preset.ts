@@ -1,4 +1,4 @@
-// Build preset of the Scores mini-app for a host's Vite config (Quizzard PLAN §1.3, T-12): data the host
+// Build preset of the Scores mini-app for a host's Vite config (Quizmage PLAN §1.3, T-12): data the host
 // merges into its own config. "isolated": the screen brings its own preflight, Tailwind theme and
 // utilities and none of the host's component CSS applies inside it. Tailwind finds the screen's sources
 // through the `@source` lines of src/styles/body.css (relative to that file, so they work from any Vite

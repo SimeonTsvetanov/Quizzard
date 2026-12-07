@@ -1,5 +1,5 @@
 // Who a copied or shared result names in its attribution line ("— Made with <name> · <url>"): a
-// host app (Quizzard) may name itself instead of TeamSync. Used by the team screen (miniapp).
+// host app (Quizmage) may name itself instead of TeamSync. Used by the team screen (miniapp).
 import * as z from "zod";
 
 /** The app a copied or shared result names: its display name and address. */
@@ -15,7 +15,7 @@ export const MAX_ATTRIBUTION_URL_LENGTH = 200;
 
 /**
  * Letters, digits, spaces and a few name marks; it starts with a letter or digit and ends with a
- * letter, so a number fused to it ("Quizzard3") always reads as the count. A one-character name
+ * letter, so a number fused to it ("Quizmage3") always reads as the count. A one-character name
  * must therefore be a letter (a lone digit passed until CI's property test found it, 2026-11-22).
  */
 const NAME_PATTERN = /^(?:\p{L}|[\p{L}\p{N}][\p{L}\p{M}\p{N} .'’&+!-]*[\p{L}\p{M}])$/u;
@@ -40,7 +40,7 @@ export function parseAttribution(value: unknown): Attribution | null {
 
 /**
  * Returns the app name as the attribution line shows it: with the shuffle count fused on
- * ("Quizzard3", no space) when one is given, else the name alone.
+ * ("Quizmage3", no space) when one is given, else the name alone.
  * @param name - the attribution name
  * @param count - shuffles of the roster behind the result, or null for none
  */

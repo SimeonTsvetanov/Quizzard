@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-// "How it works" on Home (design research 2026-12-05, Top 10 #8; Quizzard 0.53.0): a quiz night in three steps —
+// "How it works" on Home (design research 2026-12-05, Top 10 #8; Quizmage 0.53.0): a quiz night in three steps —
 // Make, Play, Score — each a picture of the real app (tests/docs/home-steps.spec.ts makes them) over one short line,
 // under the trust line and before the FAQ. Static HTML: the text is in the page for search engines, translated by
 // `data-i18n`; the pictures are lazy, sized, and follow the theme.

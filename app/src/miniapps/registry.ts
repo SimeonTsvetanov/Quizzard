@@ -59,15 +59,15 @@ export const TIPS_KEYS: ReadonlyMap<string, string> = new Map([[quizMeta.id, QUI
 
 /** The quiz creator's launch parameter (its app/routes.ts `AUDIENCE_PARAM`; the shell reads only a package's light modules). */
 const QUIZ_AUDIENCE_PARAM = "audience";
-/** The quiz creator's parameter after another app shared a text with the installed Quizzard (scripts/share-target.ts). */
+/** The quiz creator's parameter after another app shared a text with the installed Quizmage (scripts/share-target.ts). */
 const QUIZ_SHARED_PARAM = "shared";
 /** The quiz creator's parameter of a topic idea on Home: "Make a quiz with AI" opens with it (its app/routes.ts `TOPIC_PARAM`). */
 export const QUIZ_TOPIC_PARAM = "topic";
 
 /**
- * The launch parameters Quizzard passes on to a mini-app (`context.query`), from each package's
+ * The launch parameters Quizmage passes on to a mini-app (`context.query`), from each package's
  * host API; the rest of a route's query stays out. TeamSync's `shared` (Android share target) and
- * embed mode belong to its standalone site (PLAN §2: none in Quizzard v1), so `#/teams?shared=…`
+ * embed mode belong to its standalone site (PLAN §2: none in Quizmage v1), so `#/teams?shared=…`
  * never fills its list. GG Counter's screen reads no launch parameter (its host-api lists none), so
  * `scores` gets an empty query; so does the Answer sheet. The quiz creator's screens live in
  * `history.state`, never in the address; its parameters are `audience`, with which a playing quiz
@@ -79,8 +79,8 @@ export const QUIZ_TOPIC_PARAM = "topic";
 const LAUNCH_PARAMS: Readonly<Partial<Record<string, readonly string[]>>> = { teams: [TEAMS_PARAM], scores: [], sheet: [], quiz: [QUIZ_AUDIENCE_PARAM, QUIZ_SHARED_PARAM, QUIZ_TOPIC_PARAM] };
 
 /**
- * Parameters Quizzard adds on its own (never read from the address): Teams names the app in the last
- * line of copied and shared teams, so inside Quizzard that line says Quizzard and links here
+ * Parameters Quizmage adds on its own (never read from the address): Teams names the app in the last
+ * line of copied and shared teams, so inside Quizmage that line says Quizmage and links here
  * (TeamSync host API; DECISIONS 2026-11-22).
  */
 const HOST_PARAMS: Readonly<Partial<Record<string, readonly (readonly [string, string])[]>>> = {
@@ -124,7 +124,7 @@ export function miniAppTagline(entry: MiniAppEntry): string {
 }
 
 /**
- * Returns the launch parameters of a route that the mini-app takes from Quizzard.
+ * Returns the launch parameters of a route that the mini-app takes from Quizmage.
  * @param entry - the registry line
  * @param query - the query of the route (`#/<id>?…`)
  * @returns a new object; only the parameters listed for the mini-app, all of them when none are listed
@@ -132,12 +132,12 @@ export function miniAppTagline(entry: MiniAppEntry): string {
 export function launchQuery(entry: MiniAppEntry, query: URLSearchParams): URLSearchParams {
   const allowed = LAUNCH_PARAMS[entry.meta.id];
   const fromRoute = allowed === undefined ? new URLSearchParams(query) : new URLSearchParams([...query].filter(([name]) => allowed.includes(name)));
-  // Set by Quizzard itself, after the filter: a link can never supply or change them.
+  // Set by Quizmage itself, after the filter: a link can never supply or change them.
   for (const [name, value] of HOST_PARAMS[entry.meta.id] ?? []) fromRoute.set(name, value);
   return fromRoute;
 }
 
-/** One row of Settings → Your data: a mini-app that can be opened, or Quizzard's own settings. */
+/** One row of Settings → Your data: a mini-app that can be opened, or Quizmage's own settings. */
 export interface DataArea {
   /** The mini-app id, or the app id for the shell's own area. */
   readonly id: string;

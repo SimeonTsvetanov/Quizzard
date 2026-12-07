@@ -4,7 +4,7 @@ This page lists the home screen, the header, every option in **Settings**, every
 
 ## Home screen
 
-The home screen has one card for each tool. **Quizzes** is the large card at the top, with "Create and play quizzes" and **Open**. Under it, **Teams**, **Scores** and **Answer sheet** are three smaller cards in one row. On a phone a small card shows the tool's icon and name; on a wider screen it also shows one line about the tool and **Open**. The whole card opens the tool. The tool you opened last, other than Quizzes, is the first of the small cards the next time you open Quizzard.
+The home screen has one card for each tool. **Quizzes** is the large card at the top, with "Create and play quizzes" and **Open**. Under it, **Teams**, **Scores** and **Answer sheet** are three smaller cards in one row. On a phone a small card shows the tool's icon and name; on a wider screen it also shows one line about the tool and **Open**. The whole card opens the tool. The tool you opened last, other than Quizzes, is the first of the small cards the next time you open Quizmage.
 
 Under the cards, in a browser (not in the installed app), **How it works** shows a quiz night in three steps, each with a picture of the app: **Make**, **Play** and **Score**. The frequently asked questions follow it.
 
@@ -21,9 +21,9 @@ Inside a tool, the header has the following buttons from left to right. Each has
 
 | Button | What it does |
 |---|---|
-| **Back** (arrow) | Goes one step back: in Quizzes from a question to its round, then the quiz, then your quizzes; from a tool's first screen to the home screen. The Quizzard logo goes straight to the home screen. |
+| **Back** (arrow) | Goes one step back: in Quizzes from a question to its round, then the quiz, then your quizzes; from a tool's first screen to the home screen. The Quizmage logo goes straight to the home screen. |
 | The tool's own buttons | **Scores**: **Open leaderboard** and **Clear session**. **Answer sheet**: **Clear game**. **Teams** and **Quizzes** have none. |
-| **Share app** | Shares the name and address of Quizzard. Shown only when the window is wider than 600 pixels; on a phone it is in the menu. |
+| **Share app** | Shares the name and address of Quizmage. Shown only when the window is wider than 600 pixels; on a phone it is in the menu. |
 | **Theme** | Goes through **System**, **Light** and **Dark**. Shown only when the window is wider than 600 pixels. |
 | **Open menu** (three lines) | Opens the menu. |
 
@@ -33,18 +33,18 @@ The following options are in **Settings**, in the order of the window.
 
 | Option | What it does | Values | Default |
 |---|---|---|---|
-| **Theme** | Sets the colours of Quizzard. | **System**, **Light**, **Dark** | **System** (follows your device) |
+| **Theme** | Sets the colours of Quizmage. | **System**, **Light**, **Dark** | **System** (follows your device) |
 | **Background** | Behind every screen: a starry night sky in the dark theme and soft mountains under abstract clouds in the light theme, moving slowly; **Simple** is a quiet glow. Nothing moves when your device asks for reduced motion. | **Animated**, **Simple** | **Animated** |
-| **Language** | Sets the language of Quizzard, its tools and **Help**. A quiz you create, also with AI, starts in this language; what an assistant's answer must fix is listed in it too. | **English**, **Български** | **English** |
-| **Your data** | Lists the data each tool and Quizzard itself saved, with its size. **Clear** deletes the data of one tool, after you confirm; for **Quizzes** that is every quiz with its pictures, audio and video. Shows **Nothing saved** for an empty tool. | **Teams**, **Scores**, **Answer sheet**, **Quizzes**, **Quizzard settings** | — |
+| **Language** | Sets the language of Quizmage, its tools and **Help**. A quiz you create, also with AI, starts in this language; what an assistant's answer must fix is listed in it too. | **English**, **Български** | **English** |
+| **Your data** | Lists the data each tool and Quizmage itself saved, with its size. **Clear** deletes the data of one tool, after you confirm; for **Quizzes** that is every quiz with its pictures, audio and video. Shows **Nothing saved** for an empty tool. | **Teams**, **Scores**, **Answer sheet**, **Quizzes**, **Quizmage settings** | — |
 | **Space used** | The space the browser reports for this website, including the offline copy. It is not the size of your data. | — | — |
-| **Kept permanently** | Whether the browser promises not to clear Quizzard's data when space runs low. | **Yes ✓**, **Not yet** | **Not yet** |
+| **Kept permanently** | Whether the browser promises not to clear Quizmage's data when space runs low. | **Yes ✓**, **Not yet** | **Not yet** |
 | **Keep data on this device** | Asks the browser to keep the data permanently. | — | — |
 | **Export my data** | Saves the settings and the data of every tool in one file, except your quizzes. Save those with **Save quiz file**. | `quizzard-data-YYYY-MM-DD.json` | — |
 | **Import data** | Replaces the data on this device with the content of an export file, after you confirm. The quizzes on this device stay. Files from other apps are refused. | An export file of up to 50 MB | — |
-| **Clear my data** | Deletes everything Quizzard and its tools saved on this device, quizzes included, after you confirm. Other apps aren't affected. | — | — |
+| **Clear my data** | Deletes everything Quizmage and its tools saved on this device, quizzes included, after you confirm. Other apps aren't affected. | — | — |
 
-**Quizzard settings** in **Your data** has no **Clear**. **Clear my data** deletes it with everything else.
+**Quizmage settings** in **Your data** has no **Clear**. **Clear my data** deletes it with everything else.
 
 ## Menu
 
@@ -55,21 +55,21 @@ The menu has four groups. The following table lists the entries in the order of 
 | Use | **Help** | Opens the help. Inside a tool, the section of that tool comes first. Works offline. |
 | Use | **Settings** | Opens [Settings](#settings). |
 | Use | **What's new** | Lists the changes of recent versions. |
-| App | **Share app** | Shares the name and address of Quizzard with the share sheet, or opens a window with **WhatsApp** and **Copy**. |
-| App | **Install app** | Installs Quizzard, or shows the steps. Reads **Installed ✓** when installed. |
-| App | **Check for updates** | Asks for a newer version right away. If there is one, Quizzard loads it and reloads; if not, it says **You have the latest version** with the version number. Needs internet. |
+| App | **Share app** | Shares the name and address of Quizmage with the share sheet, or opens a window with **WhatsApp** and **Copy**. |
+| App | **Install app** | Installs Quizmage, or shows the steps. Reads **Installed ✓** when installed. |
+| App | **Check for updates** | Asks for a newer version right away. If there is one, Quizmage loads it and reloads; if not, it says **You have the latest version** with the version number. Needs internet. |
 | App | **Report a problem** | Opens a form. See [Report a problem](#report-a-problem). |
-| About | **About** | Shows the version, the author, the open-source projects Quizzard uses and their licence texts. |
+| About | **About** | Shows the version, the author, the open-source projects Quizmage uses and their licence texts. |
 | About | **Terms**, **Privacy**, **AI notice**, **Legal notice**, **Contact** | Open the policy and contact pages inside the app. |
 | Support | **Support ☕**, **GitHub**, **LinkedIn** | Open the author's support page, the source code and the author's profile. |
 
 ### Report a problem
 
-The **Report a problem** form has a **Type** (**Problem**, **Idea** or **Question**), a **Short title** and a **What happened / your idea** field. A list of technical details is attached, and you can untick each one: the app version, your browser, the screen size, whether Quizzard is installed, your browser's language and the time. They never contain names, players, scores or answers. Quizzard sends nothing by itself. **Open on GitHub** opens GitHub with your text filled in. The issue is public and needs a free GitHub account.
+The **Report a problem** form has a **Type** (**Problem**, **Idea** or **Question**), a **Short title** and a **What happened / your idea** field. A list of technical details is attached, and you can untick each one: the app version, your browser, the screen size, whether Quizmage is installed, your browser's language and the time. They never contain names, players, scores or answers. Quizmage sends nothing by itself. **Open on GitHub** opens GitHub with your text filled in. The issue is public and needs a free GitHub account.
 
 ## Quiz player menu
 
-The menu of the quiz player (select **Menu** or press M while you play a quiz) has three switches. They belong to the game you play, not to **Settings**, and Quizzard remembers them for that game. Quizzard also remembers the last choice of **Heroes on stage** on this device, for the next game you start.
+The menu of the quiz player (select **Menu** or press M while you play a quiz) has three switches. They belong to the game you play, not to **Settings**, and Quizmage remembers them for that game. Quizmage also remembers the last choice of **Heroes on stage** on this device, for the next game you start.
 
 | Switch | What it does | Default |
 |---|---|---|
@@ -88,7 +88,7 @@ The footer at the end of the page has the following links. The page shown for an
 | **Terms**, **Privacy**, **AI notice**, **Legal notice**, **Contact** | Open the policy and contact pages. |
 | **Support ☕** | Opens the author's support page. |
 | The version, for example `v0.25.0` | Opens **What's new**. |
-| **More free tools** | Opens a page with the author's free apps: Quizzard, TeamSync, GG Counter and PDF → PNG. |
+| **More free tools** | Opens a page with the author's free apps: Quizmage, TeamSync, GG Counter and PDF → PNG. |
 
 ## Related
 
@@ -96,4 +96,4 @@ The footer at the end of the page has the following links. The page shown for an
 - [Heroes](heroes.md)
 - [Change the language and theme](../how-to/change-language-and-theme.md)
 - [Back up and move your data](../how-to/back-up-and-move-your-data.md)
-- [Quizzard user documentation](../index.md)
+- [Quizmage user documentation](../index.md)

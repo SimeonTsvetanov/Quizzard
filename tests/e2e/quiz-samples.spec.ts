@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-// Sample quizzes (DESIGN-2026-12-05 §5 #2, Quizzard 0.51.0): an empty library leads with "Play a sample quiz", its one
+// Sample quizzes (DESIGN-2026-12-05 §5 #2, Quizmage 0.51.0): an empty library leads with "Play a sample quiz", its one
 // main button; a sample plays on the stage at once and leaves nothing in the library; "Make my own copy" adds one
 // editable quiz; a full library keeps "Sample quizzes" under its cards. The samples' content is unit tested
 // (miniapps/quiz/packages/miniapp/test/samples.test.ts).

@@ -1,9 +1,9 @@
-/* The game screen's stylesheet without the forge tokens, the accent or fonts (Quizzard PLAN §1.3: the
+/* The game screen's stylesheet without the forge tokens, the accent or fonts (Quizmage PLAN §1.3: the
    host supplies them). Two hosts import it: the standalone app.css (after its tokens, Tailwind and the
-   layer order) and miniapp.css (Quizzard). Components in on-screen order; every value is a token. */
+   layer order) and miniapp.css (Quizmage). Components in on-screen order; every value is a token. */
 
 /* The screen's own sources, for Tailwind's utilities: relative to this file, so it works from any Vite
-   root (the standalone app's or Quizzard's). Code only: words in these stylesheets are no class names,
+   root (the standalone app's or Quizmage's). Code only: words in these stylesheets are no class names,
    nor are those in the comments of the verbatim contract copy (its `filter` would add a utility). */
 @source "../**/*.{ts,tsx}";
 @source not "../contract.ts";

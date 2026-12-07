@@ -1,4 +1,4 @@
-// Quizzard's own music in a quiz (DECISIONS 2026-12-02; lazy, with the pack button): plans a song for every
+// Quizmage's own music in a quiz (DECISIONS 2026-12-02; lazy, with the pack button): plans a song for every
 // question without music (core `planPackMusic`), downloads only those songs (pack-download.ts), cuts each to its
 // question's time by copying its packets — no second encoding, so a 30 s piece is a third of the 90 s file — and
 // stores them like the host's own songs, each with its credit line. Nothing is added unless every song arrived and
@@ -128,7 +128,7 @@ async function storeFor(app: App, quizId: string, taken: readonly Taken[], signa
 }
 
 /**
- * Gives every question without music a song of Quizzard's own music and turns "music on every question" on.
+ * Gives every question without music a song of Quizmage's own music and turns "music on every question" on.
  * @param app - the mounted creator, with its quiz open
  * @param onProgress - called before each download with how many songs are done and how many there are
  * @param signal - Cancel, or the screen going away

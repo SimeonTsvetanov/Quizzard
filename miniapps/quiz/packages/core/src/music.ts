@@ -11,7 +11,7 @@ import { type Registries, defaultRegistries } from "./registries.ts";
 import { isApart } from "./rounds/apart.ts";
 
 /**
- * Quizzard's own music (music-pack.ts) in two numbers, for the line that says how much its button downloads before
+ * Quizmage's own music (music-pack.ts) in two numbers, for the line that says how much its button downloads before
  * the manifest is fetched: how many songs it has and their average size in bytes (checked against the manifest by
  * scripts/music-pack/check.test.ts).
  */

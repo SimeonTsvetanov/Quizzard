@@ -313,7 +313,7 @@
 }
 
 /* Seven teams and more on a wide stage: two columns of teams need the width, and their names most of it (TB-11:
-   "Big Quizzard (12)" whole beside its stepper); the answers beside them are fitted to what is left. Only where the
+   "Big Quizmage (12)" whole beside its stepper); the answers beside them are fitted to what is left. Only where the
    answers stand beside the table: a round without answers (`data-tally`) has the table alone in one column — given
    the answers' narrow column it drew every name 0 px wide (hotfix 0.43.1, DECISIONS 2026-12-01). The answers take what
    they need up to a quarter: the Safe's code of five windows fits there whole. */

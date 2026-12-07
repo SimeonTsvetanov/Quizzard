@@ -75,7 +75,7 @@ export function encodeQuizFileHead(file: QuizFile, parts: readonly QuizFilePart[
   const ids = new Set(parts.map((part) => part.id));
   if (ids.size !== parts.length || parts.length !== file.media.length || !file.media.every((entry) => ids.has(entry.id))) throw new RangeError("quiz file: the parts must be the quiz's media files, one each");
   const sized = { ...file, media: file.media.map((entry) => ({ ...entry, bytes: parts.find((part) => part.id === entry.id)?.bytes ?? entry.bytes })) };
-  const header = new TextEncoder().encode(JSON.stringify({ container: QUIZ_FILE_CONTAINER, app: "Quizzard", file: sized, parts }));
+  const header = new TextEncoder().encode(JSON.stringify({ container: QUIZ_FILE_CONTAINER, app: "Quizmage", file: sized, parts }));
   const head = new Uint8Array(QUIZ_FILE_PREFIX_BYTES + header.length);
   for (let index = 0; index < QUIZ_FILE_MAGIC.length; index += 1) head[index] = QUIZ_FILE_MAGIC.charCodeAt(index);
   head[8] = QUIZ_FILE_CONTAINER;

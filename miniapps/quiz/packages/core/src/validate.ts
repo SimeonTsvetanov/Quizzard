@@ -1,6 +1,6 @@
 // Is this value a version-1 quiz file? The envelope is checked by model.ts; what belongs to a kind
 // or an answer type is checked by its registry entry. A kind or type that is not registered is NOT
-// an error: its payload is kept as opaque data (SPEC §3.3), so a quiz from a Quizzard that knows
+// an error: its payload is kept as opaque data (SPEC §3.3), so a quiz from a Quizmage that knows
 // more kinds opens here and loses nothing when it is saved again.
 import { type Question, type QuizFile, quizFileSchema } from "./model.ts";
 import { type Registries, defaultRegistries } from "./registries.ts";

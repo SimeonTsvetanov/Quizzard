@@ -1,4 +1,4 @@
-// What makes AI quizzes on one topic differ (src/draft/variety.ts): the angles Quizzard draws (no repeats, the
+// What makes AI quizzes on one topic differ (src/draft/variety.ts): the angles Quizmage draws (no repeats, the
 // topic kept, the same seed the same draw), the number of web searches, and the rules every job's prompt carries.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -12,7 +12,7 @@ const round = quiz.rounds[0];
 if (!round) throw new Error("the example has a round");
 const ALL = ANGLES.map((angle) => angle.text);
 
-describe("the angles Quizzard draws", () => {
+describe("the angles Quizmage draws", () => {
   it("property: up to the whole list, no angle twice in one draw", () => {
     fc.assert(fc.property(fc.integer(), fc.integer({ min: 0, max: ALL.length }), (seed, count) => {
       const drawn = drawAngles(count, seededRandom(seed));
@@ -95,10 +95,10 @@ describe("the prompts of every job that writes questions", () => {
 
   it("keep the topic: each round is the topic seen through its angle, in the order drawn", () => {
     const [first = "", second = ""] = variety.angles;
-    expect(jobs.quiz).toContain(`- Angles Quizzard drew, one a round: 1. ${first}; 2. ${second}; `);
+    expect(jobs.quiz).toContain(`- Angles Quizmage drew, one a round: 1. ${first}; 2. ${second}; `);
     expect(jobs.quiz).toContain("Each round stays about Geography, seen through its angle, never a new topic; a round the person described keeps their words.");
     expect(jobs.rounds).toContain("Each round stays about Geography");
-    expect(jobs.questions).toContain(`- Quizzard drew an angle: ${first} — a way into the round's subject, never a new one.`);
+    expect(jobs.questions).toContain(`- Quizmage drew an angle: ${first} — a way into the round's subject, never a new one.`);
     expect(jobs.tiebreak).toContain("one a question: 1. ");
     expect(jobs.tiebreak).toContain("Each question stays about Geography");
     expect(newQuizPrompt({ ...WISHES, topic: "" }, variety)).toContain("Each round stays about a subject of your choice, seen through its angle");
@@ -106,7 +106,7 @@ describe("the prompts of every job that writes questions", () => {
 
   it("a quiz of special rounds only draws no angles", () => {
     const prompt = newQuizPrompt({ ...WISHES, rounds: 0, specials: ["safe"] }, drawVariety({ count: 0, avoid: [], random: seededRandom(1) }));
-    expect(prompt).not.toContain("Angles Quizzard drew");
+    expect(prompt).not.toContain("Angles Quizmage drew");
     expect(prompt).toMatch(/do [1-5] searches? for fresh/);
   });
 });
