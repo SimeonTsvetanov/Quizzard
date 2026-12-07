@@ -1,24 +1,23 @@
 /**
  * Tells IndexNow (Bing, Yandex and the other engines that share it; not Google) which pages of the
- * live site to read again: every URL of the live sitemap. Run by the deploy workflow after a deploy:
+ * live site to read again: every page of the sitemap (`sitePaths`). Run by the deploy workflow after a deploy:
  * `node scripts/indexnow.ts`. It never fails a deploy — a refusal is printed as a warning — because
  * the site is already live and the engines also find the pages through the sitemap.
  */
 import { app as config, type AppConfig } from "../app.config.ts";
-import { indexNowRequest, sitemapUrls } from "./seo.ts";
+import { indexNowRequest, sitePaths } from "./seo.ts";
 
 const app: AppConfig = config;
 const ENDPOINT = "https://api.indexnow.org/indexnow";
 
-/** Prints a GitHub Actions warning (a plain line elsewhere). */
-const warn = (message: string): void => { console.log(`::warning title=IndexNow::${message}`); };
+/** Prints a GitHub Actions warning (a plain line elsewhere); the text is escaped so it cannot start a workflow command. */
+const warn = (message: string): void => {
+  console.log(`::warning title=IndexNow::${message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A")}`);
+};
 
 try {
-  const sitemap = await fetch(`${app.url}sitemap.xml`, { signal: AbortSignal.timeout(20_000) });
-  if (!sitemap.ok) throw new Error(`${app.url}sitemap.xml answered ${String(sitemap.status)}`);
-  const request = indexNowRequest(app, sitemapUrls(await sitemap.text()));
+  const request = indexNowRequest(app, sitePaths(app).map((path) => `${app.url}${path}`));
   if (request === undefined) console.log("indexnow: no key in app.config.seo.indexNowKey — nothing sent.");
-  else if (request.urlList.length === 0) warn("the live sitemap lists no URL of this host — nothing sent.");
   else {
     const response = await fetch(ENDPOINT, {
       method: "POST",

@@ -44,7 +44,7 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
   const doc = dom.window.document;
   const t = translator(app, lang, dictionary);
   const text = textsOf(app, lang);
-  translateStatic(doc, doc, { lang, text, t });
+  translateStatic(doc, doc, { lang, text, t, home: `${app.basePath}${languagePath(app, lang)}` }); // also the header's name: this language's Home
 
   const one = (selector: string): Element => {
     const found = doc.head.querySelector(selector);
@@ -71,8 +71,6 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
     if (other) meta.setAttribute("content", ogLocale(other));
   });
   one('script[type="application/ld+json"]').textContent = JSON.stringify(structuredData(app, lang)).replace(/</g, "\\u003c"); // never "</script>" inside the block
-  // The name in the header leads to this language's Home (the app handles the click itself; this is for no-JS).
-  doc.querySelectorAll("a[data-home-link]").forEach((link) => { link.setAttribute("href", `${app.basePath}${languagePath(app, lang)}`); });
   // This language's manifest: the installed app then starts at this language's address.
   const manifest = one('link[rel="manifest"]');
   manifest.setAttribute("href", `${app.basePath}${languagePath(app, lang)}${(manifest.getAttribute("href") ?? "").split("/").pop() ?? ""}`);

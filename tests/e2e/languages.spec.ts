@@ -13,6 +13,9 @@ const SAVED = `${app.id}:v1:lang`;
 /** The path of the app in a language, as the address bar shows it. */
 const pathOf = (lang: (typeof app.languages)[number]): string => `${app.basePath}${languagePath(app, lang)}`;
 
+/** A language's choice in the open Settings sheet (a sheet that is closing stays in the page for a moment). */
+const langChoice = (page: Page, lang: string) => page.locator(`dialog[data-dialog="settings"][open] label[for="lang-${lang}"]`);
+
 /** The served page of a language as text, the way a crawler without JavaScript reads it. */
 async function served(page: Page, lang: (typeof app.languages)[number]): Promise<string> {
   const response = await page.request.get(`./${languagePath(app, lang)}`);
@@ -83,7 +86,7 @@ test.describe("language addresses", () => {
     await page.goto("./#/teams");
     await page.evaluate(() => { (window as unknown as { marker: string }).marker = "same page"; });
     await page.evaluate(() => { location.hash = "#settings"; });
-    await page.locator(`label[for="lang-${lang}"]`).click();
+    await langChoice(page, lang).click();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
     expect(new URL(page.url()).pathname).toBe(pathOf(lang));
     await page.keyboard.press("Escape");
@@ -92,9 +95,38 @@ test.describe("language addresses", () => {
     expect(await page.evaluate(() => (window as unknown as { marker?: string }).marker)).toBe("same page");
     // And back: English lives at the app's own address.
     await page.evaluate(() => { location.hash = "#settings"; });
-    await page.locator('label[for="lang-en"]').click();
+    await langChoice(page, "en").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     expect(new URL(page.url()).pathname).toBe(pathOf("en"));
+  });
+
+  test("Back after a switch keeps the language and its address; the name in the header leads to that language's Home", async ({ page }) => {
+    await page.goto("./");
+    await page.locator('[data-card="teams"]').click(); // the entry below, Home, was written at the app's own address
+    await expect.poll(() => new URL(page.url()).hash).toBe("#/teams");
+    await page.locator("[data-menu-open]").click(); // Settings from the menu adds no entry of its own
+    await page.locator('[data-menu] [data-action="settings"]').click();
+    await langChoice(page, lang).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => new URL(page.url()).hash).toBe("#/teams");
+    await page.goBack();
+    await expect(page.locator("[data-launcher]")).toBeVisible();
+    await expect.poll(() => new URL(page.url()).pathname).toBe(pathOf(lang));
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page.locator("a[data-home-link]")).toHaveAttribute("href", pathOf(lang));
+    await page.reload(); // the address on show is the language's own: a reload stays in it
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+  });
+
+  test("Share app sends the address of the language on show", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { configurable: true, value: (data: unknown) => { (window as unknown as { shared: unknown }).shared = data; return Promise.resolve(); } });
+    });
+    await page.goto(`./${languagePath(app, lang)}`);
+    await page.locator("[data-menu-open]").click();
+    await page.locator('[data-menu] [data-action="share"]').click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { shared?: { url?: string } }).shared?.url)).toBe(languageUrl(app, lang));
   });
 
   test("the footer lists the languages as real links; a click switches in place and is remembered", async ({ page }) => {

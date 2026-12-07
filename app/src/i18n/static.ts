@@ -15,6 +15,8 @@ export interface StaticLanguage {
   readonly t: (key: string) => string;
   /** The app.config texts in this language. */
   readonly text: AppText;
+  /** The path of the app in this language (`/`, `/bg/`): where the brand link leads. */
+  readonly home: string;
 }
 
 /**
@@ -23,7 +25,7 @@ export interface StaticLanguage {
  * @param root - where to look; the whole document for a full pass
  * @param language - the language, its dictionary and its app texts
  */
-export function translateStatic(doc: Document, root: ParentNode, { lang, t, text }: StaticLanguage): void {
+export function translateStatic(doc: Document, root: ParentNode, { lang, t, text, home }: StaticLanguage): void {
   doc.documentElement.lang = lang;
   root.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
     el.textContent = t(el.dataset["i18n"] ?? "");
@@ -31,11 +33,14 @@ export function translateStatic(doc: Document, root: ParentNode, { lang, t, text
   root.querySelectorAll<HTMLElement>("[data-i18n-aria-label]").forEach((el) => {
     el.setAttribute("aria-label", t(el.dataset["i18nAriaLabel"] ?? ""));
   });
-  // The language list (footer): the language on show is marked for assistive technology.
-  root.querySelectorAll<HTMLElement>("[data-lang]").forEach((el) => {
+  // The language list (footer): the language on show is marked for assistive technology. Links only —
+  // a mini-app may mark its own controls with `data-lang`.
+  root.querySelectorAll<HTMLElement>("a[data-lang]").forEach((el) => {
     if (el.dataset["lang"] === lang) el.setAttribute("aria-current", "true");
     else el.removeAttribute("aria-current");
   });
+  // The brand link opens Home in the language on show, also in a new tab.
+  root.querySelectorAll<HTMLElement>("a[data-home-link]").forEach((el) => { el.setAttribute("href", home); });
   // App texts from app.config (hero, FAQ, the tools list of the page without JavaScript) — textContent only.
   // Home's "How it works" is three short `data-i18n` steps since 0.53.0; the five quick-start steps of
   // app.config stay in Help and llms.txt.

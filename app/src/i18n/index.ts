@@ -68,12 +68,17 @@ export function initI18n(): void {
   showAddress(lng); // a saved choice or `?lang=` opened at the app's own address
   applyStatic();
   watchLanguageLinks();
+  // Back and Forward reach entries written before a switch, with the other language's address: no page
+  // loads there, so the language on show stays and the entry's address is put right.
+  addEventListener("popstate", () => { showAddress(getLanguage()); });
 }
 
 export const t = i18next.t.bind(i18next);
 export const getLanguage = (): Lang => (supported(i18next.language) ? i18next.language : "en");
 /** App texts from app.config (tagline, help, FAQ …) in the current language. */
 export const text = (): AppText => appText(getLanguage());
+/** The app's address in the language on show, absolute: what "Share app" sends. */
+export const languageUrl = (): string => new URL(pathOfLang(getLanguage(), app.basePath, app.languages), app.url).href;
 
 /** Switches language, remembers it, moves to its address, re-translates static HTML and notifies the app (`i18n:change`). */
 export function setLanguage(lang: Lang): void {
@@ -88,7 +93,8 @@ export function setLanguage(lang: Lang): void {
 /** Translates the static shell (i18n/static.ts) into the language on show. */
 export function applyStatic(root: ParentNode = document): void {
   const vars = { name: app.name };
-  translateStatic(document, root, { lang: getLanguage(), text: text(), t: (key) => t(key as never, vars) });
+  const lang = getLanguage();
+  translateStatic(document, root, { lang, text: text(), t: (key) => t(key as never, vars), home: pathOfLang(lang, app.basePath, app.languages) });
 }
 
 /**

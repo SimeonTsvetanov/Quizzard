@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { app as config, type AppConfig } from "../app.config.ts";
-import { alternateLinks, alternates, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, ogLocaleAlternates, pageTitle, perAppRobotsTxt, privacySummary, siteVerificationTag, sitemapUrls, sitemapXml, structuredData } from "./seo.ts";
+import { alternateLinks, alternates, sitePaths, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, ogLocaleAlternates, pageTitle, perAppRobotsTxt, privacySummary, siteVerificationTag, sitemapXml, structuredData } from "./seo.ts";
 
 const app: AppConfig = config;
 
@@ -235,9 +235,11 @@ describe("llmsTxt", () => {
 describe("IndexNow (seo-geo §6)", () => {
   const keyed: AppConfig = { ...app, seo: { indexNowKey: "0123456789abcdef-KEY" } };
 
-  it("reads every loc of a sitemap, with or without language versions", () => {
-    const xml = sitemapXml("https://example.org/", [{ path: "", alternates: [{ hreflang: "en", href: "https://example.org/" }] }, { path: "terms/", lastmod: "2026-10-01" }]);
-    expect(sitemapUrls(xml)).toEqual(["https://example.org/", "https://example.org/terms/"]);
+  it("lists every page of the site once: the app in each language, the policy pages, the tools page", () => {
+    const paths = sitePaths(app);
+    expect(paths.slice(0, app.languages.length)).toEqual(app.languages.map((lang) => languagePath(app, lang)));
+    expect(paths).toEqual(expect.arrayContaining(["terms/", "privacy/", "ai-notice/", "legal-notice/", "support/", "tools/"]));
+    expect(new Set(paths).size).toBe(paths.length);
   });
 
   it("sends the host's own URLs with the key and the key file at the host's root", () => {

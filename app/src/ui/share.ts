@@ -1,6 +1,6 @@
 import { app } from "../config.ts";
 import { showToast } from "./toast.ts";
-import { t, text } from "../i18n/index.ts";
+import { languageUrl, t, text } from "../i18n/index.ts";
 import { h } from "./dom.ts";
 import { icon } from "./icons.ts";
 import { openDialog } from "./dialog.ts";
@@ -70,7 +70,7 @@ export async function shareText(message: string, { title = app.name, url }: Shar
   }
 }
 
-/** Share app (menu): "Quizmage — tagline" and the link through the same single Share flow. */
+/** Share app (menu): "Quizmage — tagline" and the link, in the language on show, through the same single Share flow. */
 export async function shareApp(): Promise<void> {
-  await shareText(`${app.name} — ${text().tagline}`, { url: app.url });
+  await shareText(`${app.name} — ${text().tagline}`, { url: languageUrl() });
 }

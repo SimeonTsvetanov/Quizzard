@@ -159,9 +159,9 @@ export interface EmptyStateOptions {
  * @param options - the words, the mark and the button
  */
 export function emptyState(options: EmptyStateOptions): HTMLElement {
-  // The wizard is the shell's own logo file, next to the page (a decoration: the words say it all).
+  // The wizard is the shell's own logo file, at the site's base path (a decoration: the words say it all).
   const mark = options.hasWizard === true
-    ? h("img", { class: "quiz-empty-wizard", src: "logo.svg", alt: "", width: "96", height: "96" })
+    ? h("img", { class: "quiz-empty-wizard", src: `${import.meta.env.BASE_URL}logo.svg`, alt: "", width: "96", height: "96" })
     : h("span", { class: "quiz-empty-mark" }, icon(options.icon ?? "deck", 28));
   const box = h("div", { class: "quiz-empty" }, ...(options.icon === null ? [] : [mark]), h("p", { class: "quiz-empty-title" }, options.title), h("p", { class: "quiz-empty-text" }, options.text));
   if (options.action) box.append(options.action);

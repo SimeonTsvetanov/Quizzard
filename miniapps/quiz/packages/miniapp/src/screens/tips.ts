@@ -96,7 +96,7 @@ export function tipBubble(app: App, id: TipId, options: TipBubbleOptions): HTMLE
   const closeButton = iconButton("x", t("tips.close"), { class: "quiz-tip-close", "data-tip-close": "" });
   closeButton.addEventListener("click", () => { close(bubble, tip, options); });
   // The wizard is the shell's own logo file, as in the empty library (a decoration: the words say it all).
-  if (place !== "below-wizard") bubble.append(h("img", { class: "quiz-tip-wizard", src: "logo.svg", alt: "", width: "32", height: "32" }));
+  if (place !== "below-wizard") bubble.append(h("img", { class: "quiz-tip-wizard", src: `${import.meta.env.BASE_URL}logo.svg`, alt: "", width: "32", height: "32" }));
   bubble.append(h("div", { class: "quiz-tip-bubble" }, h("p", { class: "quiz-tip-text" }, t(`tips.${id}`)), closeButton));
   closeOnEscape(app, bubble, tip, options);
   return bubble;

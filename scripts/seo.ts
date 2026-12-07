@@ -32,9 +32,13 @@ export function indexNowKey(app: AppConfig & SeoSettings): string | undefined {
   return key;
 }
 
-/** Returns every `<loc>` of a sitemap, in order. */
-export function sitemapUrls(xml: string): string[] {
-  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1] ?? "");
+/**
+ * Every page of the site as a path below the app's URL: the app in each language, the policy pages and
+ * the tools page. The sitemap and the IndexNow call list the same pages.
+ * @param app - the app; its languages name the language folders
+ */
+export function sitePaths(app: AppConfig): string[] {
+  return [...app.languages.map((lang) => languagePath(app, lang)), ...POLICY_PAGES.map((slug) => `${slug}/`), "tools/"];
 }
 
 /**

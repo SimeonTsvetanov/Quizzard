@@ -16,7 +16,7 @@ import { accentCss, resolveAccent } from "./accent.ts";
 import { POLICY_TITLES, legalFills, policyBodyHtml } from "./legal.ts";
 import { TOOLS_TITLE, toolsBody, toolsDescription } from "./tools-page.ts";
 import { type PackSong, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
-import { POLICY_PAGES, alternates, escapeHtml, indexNowKey, languagePath, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, perAppRobotsTxt, sitemapXml } from "./seo.ts";
+import { POLICY_PAGES, alternates, escapeHtml, indexNowKey, languagePath, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, perAppRobotsTxt, sitePaths, sitemapXml } from "./seo.ts";
 
 // Widen the `as const` literal types so optional modes (null today) type-check when enabled.
 const app: AppConfig = config;
@@ -58,17 +58,16 @@ const changelogText = readFileSync(join(root, "CHANGELOG.md"), "utf8");
 const releaseDate = latestReleaseDate(changelogText);
 const policyDate = (slug: string): string | undefined =>
   lastUpdatedDate(readFileSync(join(root, "content", "legal", `${slug}.md`), "utf8")); // no date → no lastmod (never borrow the app's)
+const languagePaths = new Set(app.languages.map((lang) => languagePath(app, lang)));
 write(
   "sitemap.xml",
-  sitemapXml(app.url, [
+  sitemapXml(app.url, sitePaths(app).map((path) => {
     // The app in every language: one entry each, all with the same set of versions (docs/languages/SPEC.md §2).
-    ...app.languages.map((lang) => ({ path: languagePath(app, lang), ...(releaseDate ? { lastmod: releaseDate } : {}), alternates: alternates(app) })),
-    ...POLICY_PAGES.map((slug) => {
-      const lastmod = policyDate(slug);
-      return { path: `${slug}/`, ...(lastmod ? { lastmod } : {}) };
-    }),
-    { path: "tools/" },
-  ]),
+    if (languagePaths.has(path)) return { path, ...(releaseDate ? { lastmod: releaseDate } : {}), alternates: alternates(app) };
+    const slug = POLICY_PAGES.find((page) => `${page}/` === path);
+    const lastmod = slug === undefined ? undefined : policyDate(slug);
+    return { path, ...(lastmod ? { lastmod } : {}) };
+  })),
 );
 
 // IndexNow key file (seo-geo §6): `<key>.txt` holding the key, at the root of an app on its own host —
