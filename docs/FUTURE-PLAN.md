@@ -78,6 +78,22 @@ marks (a bubble that shows what to do, with "don't show again"). Do this after t
 screens no longer change. Options to compare then: short silent screen videos/GIFs per task generated from
 Playwright (always current), an interactive "try a sample quiz" walk-through, coach marks on first use only.
 
+### 6a. "How it works" clips — frozen until after the rename (Moni, 2026-12-07)
+A trial on 2026-12-07 recorded three clips from the real app (Make 5.7 s, Play 5.9 s, Score 8.7 s; MP4 800 px,
+≈ 470 KB light / 490 KB dark for all three, vs ≈ 70 KB for today's three pictures). Not in the app. Moni's notes for
+the real version:
+- Slower, each beat on screen long enough to read (logical timing, not a fixed speed-up); higher quality is fine —
+  the files are small.
+- After each clip, the app's logo for a moment (an end card), so it ends beautifully.
+- Rename-proof: no hard-coded name. Generate the clips like the pictures (Playwright from the built app, names from
+  `app.config.ts`, the end card from `brand/`), so a new name means re-running one script. Today the name shows in
+  the editor header, the stage's corner mark, the title slide and the podium — all from the config.
+- How the trial was made: CDP `Page.startScreencast` (JPEG, frame timestamps + marks per beat) → system ffmpeg
+  (cut by marks, crossfades 0.25 s). Editor at a 1280 × 800 window with `zoom: 1.6` (the 800 × 500 layout, sharp);
+  the stage without zoom (it sizes itself to the window) with its bottom toolbar cropped. Playwright's own video
+  needs its ffmpeg build, which is not installed here.
+- When built: lazy, start only on screen, pause button, pictures stay for reduced motion; English + Bulgarian.
+
 ## 7. Design research (2026-12-05)
 How the most visited sites and apps (apple.com, Canva, Duolingo, Kahoot, pubquiz.io …) funnel a first-time visitor to a
 first success: [research/DESIGN-2026-12-05.md](research/DESIGN-2026-12-05.md) (Top 10 changes in §5). Key points: one
