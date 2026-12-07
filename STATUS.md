@@ -1,6 +1,6 @@
 # STATUS — Quizzard
 
-**Updated:** 2026-12-07 · **Phase:** 3 Build — **0.53.1: More options before "Copy and open" in the AI door; "How it works" pictures in Bulgarian** (on 0.53.0 live 2026-12-07: wizard tips, "How it works" on Home, first-playable celebration, topic ideas off Home). Checked: `pnpm verify`, Chromium desktop + phone e2e. Next: Chromium `ci.yml`, Moni's "пускай", release, live check. Still untried from 0.49.0/0.50.0: a real assistant round trip on a phone, Android share sheet with a cut answer, iPhone/Firefox clipboard prompts. Before: 0.52.0 one-step AI door; 0.51.x sample quizzes, hero wait; older in DECISIONS.
+**Updated:** 2026-12-07 · **Phase:** 3 Build — **0.53.1 live 2026-12-07** (More options before "Copy and open" in the AI door; "How it works" pictures in Bulgarian; live check: BG and EN each show and fetch only their own set, door order right, no console errors). 0.53.0 live the same day (wizard tips, "How it works", first-playable celebration, topic ideas off Home). Open: Lighthouse in CI failed 2 of 4 runs since 0.53.0 on TBT (280–375 ms) while local measures show no regression; a red run now keeps its report (artifact `lighthouse-report`) — read it next time; offered Moni a median of 3 runs. Still untried from 0.49.0/0.50.0: a real assistant round trip on a phone, Android share sheet with a cut answer, iPhone/Firefox clipboard prompts.
 
 ## Done
 - Old code in branch `legacy-2025`. Spec and plan approved by Moni (2026-11-22). Brand in `brand/` (logo A, palette C Emerald).
