@@ -3,8 +3,8 @@ import { dialog, moreOptions, onlyCopy, status } from "./support/ai.ts";
 import { axe, root, screen } from "./support/quiz-ux.ts";
 
 // "Make a quiz with AI" as a one-step door (0.52.0, design research 2026-12-05 Top 10 #3 and #6): Topic with topic
-// ideas, who plays and one filled button in the first view; every other choice under "More options", closed, with a
-// line of what it holds. A topic idea on Home opens the door with its topic, and stores nothing until the person acts.
+// ideas, who plays, "More options" (closed, with a line of what it holds: every other choice) and last the one filled
+// button, so the choices come before the button that copies them (Moni 2026-12-07). A topic idea on Home opens the door with its topic, and stores nothing until the person acts.
 
 /** The kept choices of the AI forms (storage/ai-prefs.ts), or `null` before any was kept. */
 const keptWishes = (page: Page): Promise<string | null> => page.evaluate(() => localStorage.getItem("quizzard-quiz:v1:ai.wishes"));
@@ -16,7 +16,7 @@ async function openDoor(page: Page, address = "#/quiz"): Promise<void> {
   await expect(dialog(page)).toBeVisible();
 }
 
-/** The parts of the first view: Topic, its six ideas, who plays, "Copy and open" and the closed "More options". */
+/** The parts of the first view: Topic, its six ideas, who plays, the closed "More options" and "Copy and open". */
 function firstView(page: Page): { readonly topic: Locator; readonly ideas: Locator; readonly who: Locator; readonly go: Locator; readonly more: Locator } {
   return {
     topic: dialog(page).locator("[data-ai-topic]"),
@@ -43,6 +43,11 @@ test.describe("the AI door", () => {
     await expect(dialog(page).locator(".quiz-ai-door .button--primary:visible")).toHaveCount(1);
     await expect(view.more).toHaveAttribute("aria-expanded", "false");
     await expect(view.more).toHaveText(/^More options\s*3 rounds × 6 questions · Medium · English · ChatGPT$/);
+    // The choices come before the button that copies them, closed and open.
+    const order = await dialog(page).evaluate((door) =>
+      ["[data-ai-who]", "[data-ai-more]", "[data-ai-more-panel]", "[data-ai-copy]"].map((hook) => [...door.querySelectorAll("*")].indexOf(door.querySelector(hook) ?? door)),
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
     for (const hidden of ["[data-ai-rounds]", "[data-ai-language]", "[data-ai-pictures]", '[data-ai-assistant="other"]', "[data-ai-extra]"]) await expect(dialog(page).locator(hidden)).toBeHidden();
     await axe(page, "the AI door, closed (light)");
     await page.emulateMedia({ colorScheme: "dark" });
@@ -55,6 +60,8 @@ test.describe("the AI door", () => {
     await axe(page, "the AI door, More options open (dark)");
     await page.emulateMedia({ colorScheme: "light" });
     await axe(page, "the AI door, More options open (light)");
+    const above = async (one: Locator, other: Locator): Promise<boolean> => ((await one.boundingBox())?.y ?? 0) < ((await other.boundingBox())?.y ?? 0);
+    expect(await above(dialog(page).locator("[data-ai-rounds]"), view.go)).toBe(true);
     await dialog(page).locator("[data-ai-rounds]").selectOption("4");
     await dialog(page).locator("[data-ai-per-round]").selectOption("8");
     await dialog(page).locator('[data-ai-assistant="claude"]').click();
@@ -63,15 +70,18 @@ test.describe("the AI door", () => {
     await expect(view.go).toHaveText("Copy and open Claude");
   });
 
-  test("on a 360 px phone Topic, the ideas, who plays and the button fit the first screen, in English and in Bulgarian", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 640 });
-    for (const address of ["#/quiz", "?lang=bg#/quiz"]) {
+  test("on a 360 px phone Topic, the ideas and who plays fit the first screen, and from 390 × 844 the button too, in English and in Bulgarian", async ({ page }) => {
+    for (const [width, height, address] of [[360, 640, "#/quiz"], [360, 640, "?lang=bg#/quiz"], [390, 844, "#/quiz"], [390, 844, "?lang=bg#/quiz"]] as const) {
+      await page.setViewportSize({ width, height });
       await openDoor(page, address);
       // Measured in the app's own font: its Cyrillic faces come a moment after the window, and a fallback is wider.
       const words = (await firstView(page).go.textContent()) ?? "";
       await expect.poll(() => page.evaluate((text) => ["400", "600", "700"].every((weight) => document.fonts.check(`${weight} 16px Manrope`, text)), words)).toBe(true);
       const view = firstView(page);
       for (const idea of await view.ideas.all()) await expect(idea).toBeInViewport({ ratio: 1 });
+      await expect(view.who).toBeInViewport({ ratio: 1 });
+      // More options comes before the button (Moni 2026-12-07): on the smallest phone the button is a short scroll away.
+      if (height > 640) await expect(view.go).toBeInViewport({ ratio: 1 });
       expect(await dialog(page).locator(".quiz-ai-body").evaluate((body) => body.scrollTop)).toBe(0);
       await page.keyboard.press("Escape");
     }

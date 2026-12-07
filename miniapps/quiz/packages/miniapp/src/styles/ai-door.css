@@ -1,6 +1,7 @@
-/* Quiz creator: "Make a quiz with AI" as a one-step door (screens/ai/door.ts) — Topic with its ideas, who plays, the one
-   filled button, then the quiet "More options" with everything else. Phone first: on a 360 px phone the first three fit
-   the first screen. Built on the AI window's parts (styles/ai.css); no outlines, tints and the lift. */
+/* Quiz creator: "Make a quiz with AI" as a one-step door (screens/ai/door.ts) — Topic with its ideas, who plays, the
+   quiet "More options" with everything else, then the one filled button: the choices before the button that copies
+   them (Moni 2026-12-07). Phone first: Topic, the ideas and who plays fit a 360 × 640 screen, the button too from
+   390 × 844. Built on the AI window's parts (styles/ai.css); no outlines, tints and the lift. */
 @layer components {
   /* || Components: AI door */
   /* Topic ideas: two rows of three equal pills on a phone, one row of six where the window is wide. Smaller than a
@@ -33,7 +34,7 @@
     overflow-wrap: break-word;
   }
 
-  /* "More options": a plain disclosure under the button (ui-patterns §1, plain), the length of the step; closed, the
+  /* "More options": a plain disclosure over the button (ui-patterns §1, plain), the length of the step; closed, the
      line of what it holds sits under its words in the secondary colour, like a calculator's tape. */
   .quiz-ai-more {
     display: grid;

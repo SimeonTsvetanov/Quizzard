@@ -1,13 +1,14 @@
 // `pnpm docs:images` also makes the pictures of Home's "How it works" (app/index.html, how-it-works.css): one per
 // step — Make, Play, Score — in the light and the dark theme, from the real app with the docs' sample quiz. A small
-// 16:10 window (640 × 400 at 1.25×, so 800 × 500 pixels, the size index.html declares), reduced motion, English;
+// 16:10 window (640 × 400 at 1.25×, so 800 × 500 pixels, the size index.html declares), reduced motion, in English
+// (`<step>-<theme>.webp`) and in Bulgarian with the same quiz in Bulgarian (`<step>-<theme>-bg.webp`, Moni 2026-12-07);
 // written as WebP into app/public/how-it-works/ (committed: the build does not run a browser).
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { heroGame, playSavedGame, seedQuiz, settle, tipsSeen } from "./shots.ts";
+import { QUIZ_FILE_BG, heroGame, playSavedGame, seedQuiz, settle, tipsSeen } from "./shots.ts";
 
-/** Where the pictures go; app/index.html names them `<step>-<theme>.webp`. */
+/** Where the pictures go; app/index.html names them `<step>-<theme>.webp` and `<step>-<theme>-bg.webp`. */
 const FOLDER = "app/public/how-it-works";
 /** WebP quality: the UI's text stays clean at the size Home shows it, at about 15–35 KB a picture. */
 const QUALITY = 74;
@@ -18,15 +19,15 @@ const stage = '.qp-stage[data-stage="live"]';
 /** One step's picture: its name and how to bring the app there. */
 interface StepShot {
   readonly name: "make" | "play" | "score";
-  readonly setUp: (page: Page) => Promise<void>;
+  readonly setUp: (page: Page, file?: object) => Promise<void>;
 }
 
 const STEPS: readonly StepShot[] = [
   {
     // Make: the sample quiz open in the creator — its rounds, its totals and Play.
     name: "make",
-    setUp: async (page) => {
-      await seedQuiz(page);
+    setUp: async (page, file) => {
+      await seedQuiz(page, file);
       await page.locator(`${quizRoot} .quiz-card-open`).first().click();
       await page.locator(`${quizRoot} [data-play-quiz]`).waitFor();
       await settle(page);
@@ -35,8 +36,8 @@ const STEPS: readonly StepShot[] = [
   {
     // Play: the stage on a question, as the room sees it on the TV.
     name: "play",
-    setUp: async (page) => {
-      await seedQuiz(page);
+    setUp: async (page, file) => {
+      await seedQuiz(page, file);
       await page.locator(`${quizRoot} .quiz-card-open`).first().click();
       await page.locator(`${quizRoot} [data-play-quiz]`).click();
       await page.locator(`${stage} [data-view="title"]`).waitFor();
@@ -49,25 +50,34 @@ const STEPS: readonly StepShot[] = [
   {
     // Score: the podium of a finished game, the teams' heroes on it and the winner on top.
     name: "score",
-    setUp: async (page) => { await playSavedGame(page, heroGame([3, 2, 1, 0], [0, 0, 3, 5]), "final", 0); },
+    setUp: async (page, file) => { await playSavedGame(page, heroGame([3, 2, 1, 0], [0, 0, 3, 5]), "final", 0, file); },
   },
 ];
 
 mkdirSync(FOLDER, { recursive: true });
 
+/** The two languages of the pictures: the address, the sample quiz and the file name's ending. */
+const LANGUAGES = [
+  { lang: "en", address: "./", file: undefined, suffix: "", locale: "en-US" },
+  { lang: "bg", address: "./?lang=bg", file: QUIZ_FILE_BG, suffix: "-bg", locale: "bg-BG" },
+] as const;
+
 for (const step of STEPS) {
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`Home step picture ${step.name}-${colorScheme}`, async ({ browser }) => {
-      const context = await browser.newContext({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1.25, colorScheme, reducedMotion: "reduce", locale: "en-US", bypassCSP: true });
-      await context.addInitScript(tipsSeen);
-      const page = await context.newPage();
-      await page.goto("./");
-      await expect(page.getByRole("heading", { level: 1 })).toBeAttached(); // explicit ready signal, never networkidle
-      await step.setUp(page);
-      await page.mouse.move(-1, -1); // no hover state in the picture
-      const png = await page.screenshot({ animations: "disabled", style: HIDE_TOASTS });
-      await sharp(png).webp({ quality: QUALITY, effort: 6 }).toFile(`${FOLDER}/${step.name}-${colorScheme}.webp`);
-      await context.close();
-    });
+    for (const language of LANGUAGES) {
+      test(`Home step picture ${step.name}-${colorScheme}${language.suffix}`, async ({ browser }) => {
+        const context = await browser.newContext({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 1.25, colorScheme, reducedMotion: "reduce", locale: language.locale, bypassCSP: true });
+        await context.addInitScript(tipsSeen);
+        const page = await context.newPage();
+        await page.goto(language.address);
+        await expect(page.getByRole("heading", { level: 1 })).toBeAttached(); // explicit ready signal, never networkidle
+        await expect(page.locator("html")).toHaveAttribute("lang", language.lang);
+        await step.setUp(page, language.file);
+        await page.mouse.move(-1, -1); // no hover state in the picture
+        const png = await page.screenshot({ animations: "disabled", style: HIDE_TOASTS });
+        await sharp(png).webp({ quality: QUALITY, effort: 6 }).toFile(`${FOLDER}/${step.name}-${colorScheme}${language.suffix}.webp`);
+        await context.close();
+      });
+    }
   }
 }

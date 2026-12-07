@@ -67,26 +67,33 @@
         </section>
         <!-- Decoration: the name in letters that arrive one by one each time Home opens (wordmark.css, ui/splash.ts). -->
         <p class="wordmark wordmark--home" data-wordmark aria-hidden="true"><span>Q</span><span>u</span><span>i</span><span>z</span><span>z</span><span>a</span><span>r</span><span>d</span></p>
-        <!-- A quiz night in three pictures of the real app (tests/docs/home-steps.spec.ts makes them, light + dark; the
-             page's theme picks one, how-it-works.css). The text is the content: the pictures are decoration (alt=""). -->
+        <!-- A quiz night in three pictures of the real app (tests/docs/home-steps.spec.ts makes them, light + dark, English
+             + Bulgarian; the page's theme and language pick one, how-it-works.css). The text is the content: the pictures
+             are decoration (alt=""). -->
         <section class="how" aria-labelledby="how-title">
           <h2 class="how-title" id="how-title" data-i18n="shell.howItWorks">How it works</h2>
           <ol class="how-steps" role="list">
             <li class="how-step">
-              <img class="how-shot how-shot--light" src="./how-it-works/make-light.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
-              <img class="how-shot how-shot--dark" src="./how-it-works/make-dark.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--light how-shot--en" src="./how-it-works/make-light.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--light how-shot--bg" src="./how-it-works/make-light-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--dark how-shot--en" src="./how-it-works/make-dark.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--dark how-shot--bg" src="./how-it-works/make-dark-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <h3 class="how-step-title" data-i18n="app.home.how.makeTitle">Make</h3>
               <p class="how-step-text" data-i18n="app.home.how.makeText">Write your own questions, or let your AI assistant write the quiz.</p>
             </li>
             <li class="how-step">
-              <img class="how-shot how-shot--light" src="./how-it-works/play-light.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
-              <img class="how-shot how-shot--dark" src="./how-it-works/play-dark.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--light how-shot--en" src="./how-it-works/play-light.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--light how-shot--bg" src="./how-it-works/play-light-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--dark how-shot--en" src="./how-it-works/play-dark.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--dark how-shot--bg" src="./how-it-works/play-dark-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <h3 class="how-step-title" data-i18n="app.home.how.playTitle">Play</h3>
               <p class="how-step-text" data-i18n="app.home.how.playText">Show it on a TV or projector and move on question by question.</p>
             </li>
             <li class="how-step">
-              <img class="how-shot how-shot--light" src="./how-it-works/score-light.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
-              <img class="how-shot how-shot--dark" src="./how-it-works/score-dark.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--light how-shot--en" src="./how-it-works/score-light.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--light how-shot--bg" src="./how-it-works/score-light-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--dark how-shot--en" src="./how-it-works/score-dark.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--dark how-shot--bg" src="./how-it-works/score-dark-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <h3 class="how-step-title" data-i18n="app.home.how.scoreTitle">Score</h3>
               <p class="how-step-text" data-i18n="app.home.how.scoreText">Give each team its points: the leaderboard crowns the winner.</p>
             </li>

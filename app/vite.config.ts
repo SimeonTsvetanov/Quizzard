@@ -269,7 +269,7 @@ export default defineConfig({
       },
       workbox: {
         cacheId: app.id,
-        // + Home's "How it works" pictures (6 small WebP, ≈ 70 KB together), so Home is whole offline in either theme.
+        // + Home's "How it works" pictures (12 small WebP, ≈ 145 KB together), so Home is whole offline in either theme and language.
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,wasm,txt,json}", "how-it-works/*.webp"],
         globIgnores: [
           // Manrope and Unbounded: precache only latin + cyrillic; other subsets still load on demand (unicode-range).

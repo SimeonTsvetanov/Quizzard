@@ -136,7 +136,7 @@ for (const viewport of [
             img.getAttribute("alt"),
           ]),
         );
-      expect(attributes).toHaveLength(6);
+      expect(attributes).toHaveLength(12); // light + dark, English + Bulgarian
       for (const one of attributes) expect(one).toEqual(["800", "500", "lazy", ""]);
       await showPictures(page);
       for (const picture of await shownPictures(page).all()) {
@@ -172,10 +172,21 @@ test("the pictures follow the theme: the system's, and the one chosen in the app
   expect(await shown()).toEqual(["make-light.webp", "play-light.webp", "score-light.webp"]);
 });
 
-test("in Bulgarian the steps are Bulgarian", async ({ page }) => {
+test("in Bulgarian the steps and their pictures are Bulgarian, and only the pictures on show are fetched", async ({ page }) => {
+  const fetched: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/how-it-works/")) fetched.push(new URL(request.url()).pathname.split("/").pop() ?? "");
+  });
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("./?lang=bg");
   await expect(section(page).getByRole("heading", { level: 2 })).toHaveText("Как работи");
   await expectTexts(page, BG);
+  await showPictures(page);
+  const shown = await shownPictures(page).evaluateAll((pictures) =>
+    pictures.map((img) => new URL((img as HTMLImageElement).src).pathname.split("/").pop()),
+  );
+  expect(shown).toEqual(["make-light-bg.webp", "play-light-bg.webp", "score-light-bg.webp"]);
+  expect(fetched.sort()).toEqual([...shown].sort());
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

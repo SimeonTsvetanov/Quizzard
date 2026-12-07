@@ -1,7 +1,8 @@
 // "Make a quiz with AI" as a one-step door (design research 2026-12-05, Top 10 #3 and #6): Topic with a few topic ideas
-// under it, who plays as one segmented row and the window's one filled button, "Copy and open …"; every other choice of
-// the form (form.ts) and of the hand-off (send.ts) waits under "More options", closed, which says in one line what they
-// are now. The paste step (paste.ts) follows as before. Only the whole-quiz job opens this way (window.ts).
+// under it, who plays as one segmented row, then "More options", closed, which says in one line what it holds (every
+// other choice of the form, form.ts, and of the hand-off, send.ts), and last the window's one filled button, "Copy and
+// open …": the choices come before the button that copies them (Moni 2026-12-07). The paste step (paste.ts) follows as
+// before. Only the whole-quiz job opens this way (window.ts).
 import "../../styles/ai-door.css";
 import type { QuizWishes } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
@@ -76,7 +77,7 @@ function moreOptions(app: App, panel: HTMLElement): { readonly toggle: HTMLButto
 }
 
 /**
- * Builds the door's step: Topic and its ideas, who plays, "Copy and open …", and More options with everything else.
+ * Builds the door's step: Topic and its ideas, who plays, More options with everything else, then "Copy and open …".
  * @param app - the mounted creator
  * @param spec - the form's controls, the prompt, the status lines and the next step's heading
  */
@@ -94,7 +95,7 @@ export function doorStep(app: App, spec: DoorSpec): HTMLElement {
   // Copying refused opens "Show the instructions" by itself (send.ts): it must not stay shut inside a closed panel.
   send.details.addEventListener("toggle", () => { if (send.details.open) more.open(); });
   const step = h("section", { class: "quiz-ai-step quiz-ai-door" },
-    h("h3", { tabindex: "-1" }, t("ai.stepDoor")), parts.topic, ideas(app, parts.topicInput), whoPlays(app, parts.audience), spec.send.note.under(send.go), more.toggle, panel);
+    h("h3", { tabindex: "-1" }, t("ai.stepDoor")), parts.topic, ideas(app, parts.topicInput), whoPlays(app, parts.audience), more.toggle, panel, spec.send.note.under(send.go));
   parts.keepOn(step);
   step.addEventListener("change", update);
   update();

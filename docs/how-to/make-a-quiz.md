@@ -37,7 +37,7 @@ Your own assistant — ChatGPT, Gemini, Claude or another — can write the ques
 2. Under **What is the quiz about?**, type a topic or select one of the six topic ideas under **Topic** (a new set each time the window opens), and choose who plays: **Kids**, **Family**, **Friends** or **Quiz fans**.
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/ai-dark.png">
-     <img src="../images/make-a-quiz/ai-light.png" alt="Make a quiz with AI on a phone: the topic Rivers of Europe, six topic ideas, Family chosen, Copy and open ChatGPT and More options, closed." width="390">
+     <img src="../images/make-a-quiz/ai-light.png" alt="Make a quiz with AI on a phone: the topic Rivers of Europe, six topic ideas, Family chosen, More options, closed, and Copy and open ChatGPT under it." width="390">
    </picture>
 
    Everything else is under **More options**, closed to start with. Closed, it says in one line what is chosen now, such as "3 rounds × 6 questions · Medium · English · ChatGPT". Open, it has your assistant, who plays with all six choices (also colleagues and teenagers), the difficulty, the name and the language of the quiz, the number of rounds and questions, the time and points, the kinds of answer, the special rounds, **Pictures from free sources** and **Anything else?**. The **ⓘ** beside a special round says what it is. **Language of the questions** starts as the language of the app, and **Pictures from free sources** is ticked to start with. Your choices are kept for the next time, except the name and the language of the quiz.

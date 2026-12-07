@@ -4,6 +4,11 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.53.1] - 2026-12-07
+### Changed
+- **Make a quiz with AI: More options now comes before the button.** The choices (rounds, difficulty, language, assistant and the rest) sit above **Copy and open ChatGPT**, so you set them first and then copy. On the smallest phones the button is a short scroll away.
+- **How it works in Bulgarian.** With the app in Bulgarian, the three pictures on the home screen show the app and a sample quiz in Bulgarian. Only the pictures for your language and theme are downloaded.
+
 ## [0.53.0] - 2026-12-07
 ### Added
 - **Tips from the wizard.** The first time you open an empty **Your quizzes**, a new quiz's first question and the stage, the Quizzard wizard says in a short bubble what to do next. Three more tips come once each where they help: how to show a quiz on a TV, what **Export** does, and that **Undo** brings back what you deleted. Each shows once on this device; close it with ✕ or Escape. **Help → Tips from the wizard → Show the tips again** brings them back.

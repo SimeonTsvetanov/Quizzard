@@ -84,6 +84,31 @@ const QUIZ_FILE = {
   },
 };
 
+/** The same quiz in Bulgarian (same ids, so a saved game fits both), for Home's "How it works" pictures in Bulgarian. */
+export const QUIZ_FILE_BG = {
+  ...QUIZ_FILE,
+  quiz: {
+    ...QUIZ_FILE.quiz, name: "Куиз вечер", language: "bg",
+    rounds: [
+      {
+        ...QUIZ_FILE.quiz.rounds[0], name: "История",
+        questions: [
+          { id: "q1", kind: "text", prompt: "Коя река тече през Париж?", answer: { type: "open", text: "Сена" }, explanation: "Разделя се около два острова." },
+          { id: "q2", kind: "text", prompt: "Кои от тези са планети?", answer: { type: "choice", options: [{ id: "a", text: "Марс" }, { id: "b", text: "Европа" }, { id: "c", text: "Венера" }], correct: ["a", "c"] } },
+          { id: "q3", kind: "text", prompt: "Великата китайска стена се вижда от Луната.", answer: { type: "trueFalse", correct: false } },
+        ],
+      },
+      {
+        ...QUIZ_FILE.quiz.rounds[1], name: "Музика",
+        questions: [
+          { id: "q4", kind: "text", prompt: "Назовете групата и песента.", answer: { type: "open", text: "Queen — Bohemian Rhapsody" }, points: { value: 2, note: "1 за групата, 1 за песента" } },
+          { id: "q5", kind: "text", prompt: "Кой инструмент има 88 клавиша?", answer: { type: "open", text: "Пианото" } },
+        ],
+      },
+    ],
+  },
+};
+
 /** Puts the sample quiz into the library of Quizzes (its IndexedDB database) and opens the library. */
 export async function seedQuiz(page: Page, file: object = QUIZ_FILE): Promise<void> {
   await openTool(page, "#/quiz", async (p) => { await p.locator('[data-miniapp="quiz"] [data-screen="library"]').waitFor(); });
@@ -159,7 +184,7 @@ const QUIZ_SHOTS: readonly DocsShot[] = [
     setUp: async (page) => {
       await seedQuiz(page);
       await settle(page);
-      // The one-step door (0.52.0): Topic, its ideas, who plays and the one button; More options closed, with its line.
+      // The one-step door (0.52.0): Topic, its ideas, who plays, More options closed with its line, then the one button (0.53.1).
       // The ideas are drawn at random: fixed here, so the picture is the same at every run (the first six of the list).
       await page.evaluate(() => { Math.random = () => 0; });
       await page.locator("[data-ai-open-quiz]").click();
@@ -330,8 +355,8 @@ async function fixCast(page: Page): Promise<void> {
 }
 
 /** Plays the sample quiz from a saved game and jumps to a screen of the player (`nth` of its tiles); the heroes are drawn once the screen is there. */
-export async function playSavedGame(page: Page, game: object, screen: string, nth: number): Promise<void> {
-  await seedQuiz(page);
+export async function playSavedGame(page: Page, game: object, screen: string, nth: number, file: object = QUIZ_FILE): Promise<void> {
+  await seedQuiz(page, file);
   await page.evaluate((value) => { localStorage.setItem("quizzard-quiz:v1:game.docs-quiz", JSON.stringify(value)); }, game);
   await page.reload();
   await page.locator(`${quizRoot} .quiz-card-open`).first().click();
