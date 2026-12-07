@@ -53,17 +53,46 @@ Order: domain → structure → registration with search engines.
 Success after 8 weeks (audit): Bing indexes every sitemap URL; ≥ 3 of 10 non-brand Google queries in the
 top 20; ChatGPT mentions in ≥ 12/24 answers with a link to our domain; no "CS50 project" confusion.
 
-## 4. Making money (research only, 2026-12-05)
-| Option | What it needs | Main risk | Verdict |
-|---|---|---|---|
-| Accounts (Google/Apple), 1–2 month trial, then one-time ~20 € | a sign-in service (e.g. Supabase/Firebase) + a merchant of record (Paddle or Lemon Squeezy, ~5 % + 0.50 USD per sale, they handle EU VAT); not on GitHub Pages alone | removes our strongest advantage "no account" (audit); big privacy/legal change | not as described |
-| **Free core + one-time "Pro" unlock (10–20 €) with a licence key, no account** | merchant of record with licence keys (Lemon Squeezy has them built in); offline signature check in the app | a skilled person can bypass client-side checks — acceptable | **recommended first** |
-| Ads | own domain (AdSense usually rejects `*.github.io`), a GDPR consent banner, ads never on the stage | breaks "no cookies"; earns ~nothing at today's traffic | later or never |
-| Sell the whole product | users and revenue first (e.g. Acquire.com) | code is public under MIT — today's code stays free to copy; only future versions could be closed; browser code can only be obfuscated | not now |
-| Paid branded edition for pubs/quiz companies | logo/colours on stage, question packs | sales effort | idea to test |
-Pro ideas: venue logo and colours on the stage, more heroes, more music packs, no "Made with" mark.
-Rule: GitHub Pages must not be "primarily … commercial transactions or SaaS" (GitHub Pages limits) — payment
-pages live at the merchant of record; a mostly paid app would need a host that allows commercial use.
+## 4. Making money and distribution (research 2026-12-07; nothing built, nothing decided)
+Full report with sources, what is verified / estimated / unconfirmed: [research/MONETIZATION-2026-12-07.md](research/MONETIZATION-2026-12-07.md).
+It replaces the short table of 2026-12-05 (Lemon Squeezy, recommended then, closed sign-ups on 2026-11-16 and stops on 2027-03-31).
+Moni's idea (2026-12-07): ads in the free version, a paid version without ads (accounts → server, maybe Cloudflare), an Android
+app on Google Play; prepare for every scenario, build none of it yet.
+
+What the research found:
+- **Ads last, probably never.** Meta serves apps only (since 2020-04-11). AdSense: no ads on tool or stage screens, a consent
+  banner for EEA visitors, a looser CSP; estimate $3–10 a month at 10,000 Bulgaria-heavy visits (payout threshold €70); in
+  Bulgaria most likely a VAT registration under чл. 97а ЗДДС with monthly returns. Only text pages could carry ads.
+- **A paid version needs no accounts and no server:** a merchant of record (Stripe Managed Payments, Paddle, Polar, Creem —
+  ≈ €9 net of a €10 sale) + a signed licence key checked offline. Price €10 or more. Not copy protection in an MIT client.
+- **Ideas that fit, best first:** venue/host branding on the stage; ready-made quiz packs (no Bulgarian seller found); a
+  per-event pass; players answer from their phones (needs a server, ≈ $0–5 a month); a supporter licence.
+- **Cloudflare piece by piece beats a bundle:** .com ≈ $10.46 a year, static hosting and mail forwarding free, Workers Paid
+  $5 a month only when accounts/sync exist (≈ $0–5 a month up to 10,000 monthly users). GitHub Pages does not allow a
+  primarily commercial site.
+- **Google Play:** US$25 once (not 60); 12 testers for 14 consecutive days; `assetlinks.json` at the root of the domain (so
+  after the move); a sale inside the Play app must use Play Billing (15 % in the EEA) or the Play app sells nothing; once the
+  app earns, an individual's address and phone are public from 2027-03-01 (trader declaration by 2027-02-01).
+- **Bulgaria:** the first euro decides the cost — 10 % as occasional "other income", or as a regular activity 15 % + self-employed
+  contributions (≈ €172 a month minimum in 2026, unless the salary already reaches the cap); ЕООД ≈ €28 to register,
+  accounting ≈ €600–1,200 a year (one provider's estimate). Statutes were not read directly — accountant first.
+- **Exit:** small apps sell for ≈ 2–4× yearly profit (Flippa H1 2026 average 2.24×); no revenue, no price. Published MIT
+  versions stay MIT; the name, logo, domain and unpublished Pro/content are what can be owned and sold.
+
+Hard to change later — decide at the rename/move:
+1. **Origin.** A new domain is a new origin: installed apps and saved quizzes do not follow. Move once, with the rename; fix
+   apex vs `www` for good; release an export/import hand-over on the old address first; rehearse on a throw-away repo.
+2. **Public repo.** Paid features and quiz packs never enter the public MIT repo (open core: MIT core, private Pro/content).
+   Check the new name as a trade mark before buying the domain.
+3. **Trader status and public address** (Play, legal notice, NRA) — one consistent answer before the first euro.
+4. **"No cookies" and the strict CSP** survive everything except ads.
+5. **Transferable accounts** (domain, repo, payments) and sole authorship, for a later sale.
+
+Stages (each behind a gate; details and the 11 questions for the accountant in the report):
+0 Decide (name, host, hand-over, open-core rule) → 1 Move (domain, rename, data hand-over) → 2 Grow (text pages, Microsoft
+Store, optionally Play as a free app) → 3 First money (one-time Pro or content pack via a merchant of record; gate: accountant's
+answers, onboarding confirmed, yearly net ≥ 2× yearly compliance cost) → 4 Server features (accounts, sync, phones) →
+5 Ads on text pages only / sale of the product (with 12 months of revenue history).
 
 ## 5. Official e-mail (needs the domain)
 - Receive free: Cloudflare Email Routing forwards e.g. `hello@` / `support@` to Moni's Gmail.
