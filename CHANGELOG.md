@@ -4,6 +4,16 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-07
+### Added
+- **Quizmage in Bulgarian has its own address: quizmage.com/bg/.** The page there is in Bulgarian from the first moment, so Google and Bing can show it to people who search in Bulgarian. English stays at quizmage.com.
+- **The address follows your language.** Choose a language in Settings and the address changes with it, without a reload: a link you copy or share opens in that language. Old links with `?lang=bg` still work.
+- **Languages in the footer** (on a computer): English and Български, each a link to its address.
+- **Installed in Bulgarian, opens in Bulgarian.** Installing from quizmage.com/bg/ gives an app that starts in Bulgarian, with its shortcuts named in Bulgarian.
+
+### Changed
+- If you chose Bulgarian before, quizmage.com now opens at quizmage.com/bg/ for you. Nothing else changes: your quizzes, teams and scores are the same at both addresses.
+
 ## [0.54.0] - 2026-12-07
 ### Changed
 - **Quizzard is now Quizmage.** A new name and a home of its own: **quizmage.com**. Everything else is the same: the wizard, the four tools, free, no account, works offline.

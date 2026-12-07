@@ -2,7 +2,7 @@
  * Search and agent files built from app.config.ts (growth → seo-geo). Pure functions: used by
  * scripts/generate.ts (sitemap.xml, robots.txt, llms.txt) and app/vite.config.ts (head, JSON-LD).
  */
-import type { AppConfig } from "../app.config.ts";
+import { textsOf, type AppConfig, type AppLang } from "../app.config.ts";
 
 /** The og-image that generate.ts renders (seo-geo §3: 1200×630 PNG, absolute URL in the head). */
 export const OG_IMAGE = { file: "og-image.png", width: 1200, height: 630, type: "image/png" } as const;
@@ -15,13 +15,101 @@ export const POLICY_PAGES = ["terms", "privacy", "ai-notice", "legal-notice", "s
  * field joined AppConfig still type-checks.
  */
 export interface SeoSettings {
-  readonly seo?: { readonly googleVerification?: string };
+  readonly seo?: { readonly googleVerification?: string; readonly indexNowKey?: string };
 }
 
-/** One sitemap entry; `lastmod` is omitted when the page's real last change is unknown (seo-geo §6). */
+/** The IndexNow key format (indexnow.org): 8–128 characters of a–z, A–Z, 0–9 and dash. */
+const INDEXNOW_KEY = /^[A-Za-z0-9-]{8,128}$/;
+
+/**
+ * Returns the app's IndexNow key, or undefined when none is set.
+ * @throws {@link Error} `INDEXNOW_KEY` when the configured key is not in the protocol's format
+ */
+export function indexNowKey(app: AppConfig & SeoSettings): string | undefined {
+  const key = app.seo?.indexNowKey;
+  if (key === undefined) return undefined;
+  if (!INDEXNOW_KEY.test(key)) throw new Error("INDEXNOW_KEY: app.config.seo.indexNowKey must be 8–128 characters of a–z, A–Z, 0–9 and dash.");
+  return key;
+}
+
+/** Returns every `<loc>` of a sitemap, in order. */
+export function sitemapUrls(xml: string): string[] {
+  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1] ?? "");
+}
+
+/**
+ * Returns the IndexNow request for the app's pages (indexnow.org: POST /indexnow), or undefined when
+ * the app has no key. The key file is `<key>.txt` at the root of the host, so it covers every URL of it;
+ * URLs of another host are left out (the protocol refuses them).
+ * @param app - the app; its URL names the host
+ * @param urls - the pages that changed, absolute
+ */
+export function indexNowRequest(app: AppConfig & SeoSettings, urls: readonly string[]): { readonly host: string; readonly key: string; readonly keyLocation: string; readonly urlList: readonly string[] } | undefined {
+  const key = indexNowKey(app);
+  if (key === undefined) return undefined;
+  const { host, origin } = new URL(app.url);
+  return { host, key, keyLocation: `${origin}/${key}.txt`, urlList: urls.filter((url) => URL.canParse(url) && new URL(url).host === host) };
+}
+
+/** One version of a page for `hreflang`: a language code or `x-default`, and the version's absolute URL. */
+export interface Alternate {
+  readonly hreflang: string;
+  readonly href: string;
+}
+
+/**
+ * One sitemap entry; `lastmod` is omitted when the page's real last change is unknown (seo-geo §6).
+ * `alternates` lists every language version of the page, itself included (Google: localized versions).
+ */
 export interface SitemapPage {
   readonly path: string;
   readonly lastmod?: string;
+  readonly alternates?: readonly Alternate[];
+}
+
+/** `og:locale` of each UI language. */
+const OG_LOCALES: Readonly<Record<AppLang, string>> = { en: "en_US", bg: "bg_BG" };
+
+/**
+ * Returns the folder of a language below the app's address: `""` for the first language (it lives at
+ * the address itself), `"bg/"` for another (docs/languages/SPEC.md §2).
+ */
+export function languagePath(app: AppConfig, lang: AppLang): string {
+  return lang === app.languages[0] ? "" : `${lang}/`;
+}
+
+/** Returns the absolute URL of the app in one language. */
+export function languageUrl(app: AppConfig, lang: AppLang): string {
+  return `${app.url}${languagePath(app, lang)}`;
+}
+
+/**
+ * Returns the `hreflang` set of the app's page: every language and `x-default` (the first language's
+ * address). Every version carries the same set, itself included; an app in one language has none.
+ */
+export function alternates(app: AppConfig): readonly Alternate[] {
+  if (app.languages.length < 2) return [];
+  return [...app.languages.map((lang): Alternate => ({ hreflang: lang, href: languageUrl(app, lang) })), { hreflang: "x-default", href: app.url }];
+}
+
+/** Returns the `<link rel="alternate" hreflang>` tags of {@link alternates}, one per line (indented for the head). */
+export function alternateLinks(app: AppConfig): string {
+  return alternates(app).map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}" />`).join("\n    ");
+}
+
+/** Returns the `og:locale` of a language. */
+export function ogLocale(lang: AppLang): string {
+  return OG_LOCALES[lang];
+}
+
+/** Returns the `og:locale:alternate` tags of a page in `lang`: the other languages' locales. */
+export function ogLocaleAlternates(app: AppConfig, lang: AppLang): string {
+  return app.languages.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${ogLocale(l)}" />`).join("\n    ");
+}
+
+/** Returns the page title of the app in one language: `{name} — {tagline}`. */
+export function pageTitle(app: AppConfig, lang: AppLang): string {
+  return `${app.name} — ${textsOf(app, lang).tagline}`;
 }
 
 const ISO_DATE = /\d{4}-\d{2}-\d{2}/;
@@ -49,25 +137,34 @@ export function siteVerificationTag(app: AppConfig & SeoSettings): string {
 }
 
 /**
- * Returns the JSON-LD items for the app page: WebApplication (entity data, never ratings) and
- * FAQPage (kept as data only; its text equals the visible FAQ) — seo-geo §5.
+ * Returns the JSON-LD items of the app's page in one language: WebApplication (entity data, never
+ * ratings) and FAQPage (kept as data only; its text equals the visible FAQ) — seo-geo §5. The first
+ * language's page, the site's home, also carries WebSite: the site name in results is read only there.
+ * @param app - the app
+ * @param lang - the page's language; its texts and its address go into the data
  */
-export function structuredData(app: AppConfig): readonly object[] {
+export function structuredData(app: AppConfig, lang: AppLang = app.languages[0] ?? "en"): readonly object[] {
+  const text = textsOf(app, lang);
+  const url = languageUrl(app, lang);
   const author = { "@type": "Person", name: app.author.name, sameAs: [app.author.github, app.author.linkedin].filter(Boolean) };
-  const features = app.help.features.map((f) => f.name);
+  const features = text.help.features.map((f) => f.name);
   const webApplication = {
-    "@context": "https://schema.org", "@type": "WebApplication", name: app.name, url: app.url,
-    description: app.description, image: ogImageUrl(app), applicationCategory: "UtilitiesApplication",
+    "@context": "https://schema.org", "@type": "WebApplication", name: app.name, url,
+    description: text.description, image: ogImageUrl(app), applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any — runs in the browser", browserRequirements: "Requires JavaScript and a current browser (Chrome, Edge, Firefox or Safari).",
-    offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" }, isAccessibleForFree: true, inLanguage: "en",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" }, isAccessibleForFree: true, inLanguage: lang,
     softwareVersion: app.version, author, sameAs: [app.repo],
     ...(features.length ? { featureList: features } : {}),
   };
   const faqPage = {
-    "@context": "https://schema.org", "@type": "FAQPage",
-    mainEntity: app.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    "@context": "https://schema.org", "@type": "FAQPage", inLanguage: lang,
+    mainEntity: text.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
   };
-  return [webApplication, faqPage];
+  // A site name needs its own host: an app below a shared host's path leaves it to the host's root page.
+  const webSite = lang === app.languages[0] && app.basePath === "/"
+    ? [{ "@context": "https://schema.org", "@type": "WebSite", name: app.name, url: app.url, inLanguage: [...app.languages] }]
+    : [];
+  return [webApplication, faqPage, ...webSite];
 }
 
 /** Returns the date (YYYY-MM-DD) of the newest dated release in a Keep-a-Changelog file, if any. */
@@ -93,10 +190,18 @@ export function lastUpdatedDate(markdown: string): string | undefined {
   return `${words[3] ?? ""}-${String(month).padStart(2, "0")}-${(words[1] ?? "").padStart(2, "0")}`;
 }
 
-/** Returns sitemap.xml for absolute canonical URLs under `appUrl` (no priority/changefreq). */
+/**
+ * Returns sitemap.xml for absolute canonical URLs under `appUrl` (no priority/changefreq). A page with
+ * language versions lists them all, itself included, as `xhtml:link` (Google: localized versions).
+ */
 export function sitemapXml(appUrl: string, pages: readonly SitemapPage[]): string {
-  const urls = pages.map((p) => `  <url><loc>${appUrl}${p.path}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ""}</url>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+  const hasAlternates = pages.some((p) => p.alternates?.length);
+  const urls = pages.map((p) => {
+    const links = (p.alternates ?? []).map((a) => `<xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${a.href}"/>`).join("");
+    return `  <url><loc>${appUrl}${p.path}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ""}${links}</url>`;
+  });
+  const namespaces = `xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${hasAlternates ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : ""}`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset ${namespaces}>\n${urls.join("\n")}\n</urlset>\n`;
 }
 
 /**
@@ -160,7 +265,7 @@ export function llmsFullTxt(app: AppConfig): string {
     "",
     ...linkReference(app), "",
     ...(limits.length ? ["## Limits", ...limits, ""] : []),
-    ...(app.languages.length > 1 ? ["## Languages", `- UI: ${app.languages.join(", ")} (English is the default).`, ""] : []),
+    ...(app.languages.length > 1 ? ["## Languages", ...app.languages.map((lang) => `- ${lang}: ${languageUrl(app, lang)}${lang === app.languages[0] ? " (the default)" : ""}`), ""] : []),
     "## How to use (steps)", ...app.help.steps.map((t, i) => `${String(i + 1)}. ${t}`), "",
     ...(app.help.features.length ? ["## Tools and features", ...app.help.features.map((f) => `- ${f.name}${toolLink(app, f) ? ` (${toolLink(app, f) ?? ""})` : ""}: ${f.text}`), ""] : []),
     "## FAQ", ...app.faq.flatMap((f) => [`### ${f.q}`, f.a]), "",

@@ -93,7 +93,7 @@ export function openHelp(): void {
     ...(at.help.features.length ? [section(t("shell.help.features"), ...at.help.features.map((f) => h("p", {}, h("strong", {}, `${f.name}: `), f.text)))] : []),
     section(t("shell.help.install"), list([t("shell.help.installAndroid"), t("shell.help.installIOS"), t("shell.help.installDesktop")])),
     section(t("shell.help.service"), ...service),
-    section(t("shell.help.privacy"), p(t("shell.help.privacyText")), h("p", {}, h("a", { href: "./privacy/" }, t("shell.help.privacyLink")))),
+    section(t("shell.help.privacy"), p(t("shell.help.privacyText")), h("p", {}, h("a", { href: `${import.meta.env.BASE_URL}privacy/` }, t("shell.help.privacyLink")))),
     section(t("shell.help.limits"), list([
       ...(app.limits.maxFileMB ? [t("shell.help.maxFile", { mb: app.limits.maxFileMB })] : []),
       ...(app.limits.maxItems ? [t("shell.help.maxItems", { n: app.limits.maxItems })] : []),

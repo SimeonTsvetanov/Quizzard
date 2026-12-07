@@ -35,7 +35,8 @@ export interface AppConfig {
   readonly url: string; // canonical URL; ends with basePath (generate.ts checks)
   readonly repo: string;
   readonly version: string; // = root package.json "version" (generate.ts fails on a mismatch); build injects it into HTML + JSON-LD
-  readonly languages: readonly ("en" | "bg")[]; // English first and default
+  /** English first and default: it lives at the app's address, every other language in its own folder (`bg/`). */
+  readonly languages: readonly ("en" | "bg")[];
   /** One entry per extra language in `languages`, same number of steps/features/FAQ (generate.ts checks). */
   readonly l10n?: { readonly bg?: AppText };
   /**
@@ -70,7 +71,12 @@ export interface AppConfig {
   readonly author: { readonly name: string; readonly country: string; readonly linkedin?: string; readonly github?: string }; // Legal notice, About, Support, JSON-LD
   /** `wasm: true` adds 'wasm-unsafe-eval' to script-src — only when the build ships .wasm (engineering → security §1). */
   readonly csp?: { readonly wasm?: boolean; /** Origins the app fetches from besides its own (CSP connect-src). */ readonly connect?: readonly string[] };
-  readonly seo?: { readonly googleVerification?: string }; // Search Console meta token (growth → seo-geo §3); omit when unused
+  /**
+   * `googleVerification`: Search Console meta token (growth → seo-geo §3). `indexNowKey`: the IndexNow key (Bing and
+   * others; 8–128 characters of a–z, A–Z, 0–9, dash) — public by design: generate.ts serves it as `<key>.txt` and
+   * the deploy workflow sends the sitemap's URLs with it (scripts/indexnow.ts). Omit what is unused.
+   */
+  readonly seo?: { readonly googleVerification?: string; readonly indexNowKey?: string };
   readonly faq: readonly { readonly q: string; readonly a: string }[]; // 5–10, also FAQPage JSON-LD
   readonly shortcuts?: readonly { readonly name: string; readonly url: string }[];
   /**
@@ -81,6 +87,22 @@ export interface AppConfig {
   readonly legacyCacheNames?: readonly string[];
 }
 
+/** A UI language of the app. */
+export type AppLang = AppConfig["languages"][number];
+
+/** Each language's own name — never translated (a person must find their language in the list). */
+export const LANGUAGE_NAMES: Readonly<Record<AppLang, string>> = { en: "English", bg: "Български" };
+
+/**
+ * The app's texts in one language; the first language is the config itself.
+ * @param config - the app
+ * @param lang - one of `config.languages`; a language without `l10n` texts reads the first language's
+ */
+export function textsOf(config: AppConfig, lang: AppLang): AppText {
+  const base: AppText = { tagline: config.tagline, description: config.description, help: config.help, faq: config.faq };
+  return lang === "en" ? base : (config.l10n?.[lang] ?? base); // English is always first (generate.ts checks)
+}
+
 export const app = {
   id: "quizzard",
   basePath: "/",
@@ -89,7 +111,7 @@ export const app = {
   description: "Free pub quiz and game night toolkit: quiz maker, random team generator, score keeper and answer sheet. Works offline, no account, data stays with you.",
   url: "https://quizmage.com/",
   repo: "https://github.com/SimeonTsvetanov/Quizzard",
-  version: "0.54.0",
+  version: "0.55.0",
   languages: ["en", "bg"],
   // Palette C · Emerald (DECISIONS 2026-11-22): white text on the light one (5.00:1), dark text on the dark one.
   accent: { light: "#00804F", dark: "#34D399" },
@@ -116,7 +138,7 @@ export const app = {
   // Carried over from the 2025 site (branch legacy-2025, index.html, commit b68a5ff, 2025-06-25): the Google
   // verification token of Moni's Google account. It proves ownership of whatever address serves it, so the same
   // account can add https://quizmage.com/ in Search Console without a new token.
-  seo: { googleVerification: "iV0XiTpnAw_U3AGR_IPF40DAbr0Et18Bjg3kLA0HTW8" },
+  seo: { googleVerification: "iV0XiTpnAw_U3AGR_IPF40DAbr0Et18Bjg3kLA0HTW8", indexNowKey: "a3905b048649476e212bbe57ecb2d6a2" },
   analytics: { umami: false },
   storage: { tiers: ["prefs", "indexeddb"], stores: ["theme", "language", "dismissed prompts", "report draft", "quizzes"] },
   limits: {},

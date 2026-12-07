@@ -1,6 +1,6 @@
 # Languages and search pages — PLAN
 
-Status: **draft for Moni's approval** (2026-12-07); spec: [SPEC.md](SPEC.md). Every task ends green (`pnpm verify`)
+Status: **approved by Moni on 2026-12-07**; spec: [SPEC.md](SPEC.md). Done: S-01, S-02 (Moni, 2026-12-07), S-03 and step 1 (L-01 … L-07, in 0.55.0; as built: DECISIONS 2026-12-07). Open in step 0: the hub page (S-04), S-05 is in `docs/LISTINGS.md`. Every task ends green (`pnpm verify`)
 and deployable; each step is one release after Moni's "пускай". Facts checked on 2026-12-07 are in §6.
 
 Findings from reading the code that shape this plan:

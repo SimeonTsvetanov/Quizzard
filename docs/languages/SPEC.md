@@ -1,6 +1,6 @@
 # Languages and search pages — SPEC
 
-Status: **draft for Moni's approval** (2026-12-07). Nothing here is built. Owner request (Moni, 2026-12-07): "now that
+Status: **approved by Moni on 2026-12-07** ("за всичко ти казвам да": D1–D7 as recommended; D3 has no named reader yet, so German ships marked "beta" unless one is found). Step 0 and step 1 are built (PLAN). Owner request (Moni, 2026-12-07): "now that
 we have a real domain … a page for bg, en, de … the way SEO requires; Hindi and Chinese later", plus the open items
 of the Encorp.ai audit of 2026-12-03 (FUTURE-PLAN §3). Plan: [PLAN.md](PLAN.md).
 

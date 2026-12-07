@@ -1,0 +1,63 @@
+/**
+ * Puts one language into the page's static markup: `data-i18n="key"` (text), `data-i18n-aria-label="key"`
+ * and the app.config texts (`data-text`). The browser runs it when the language is picked or changed
+ * (i18n/index.ts); the build runs it once per language to write that language's own page
+ * (build/language-pages.ts), so a crawler and a browser without JavaScript read the same words.
+ * DOM only through its arguments: no `document`, no storage.
+ */
+import type { AppText } from "../config.ts";
+
+/** What {@link translateStatic} writes. */
+export interface StaticLanguage {
+  /** The language's code, for `<html lang>` and the language list. */
+  readonly lang: string;
+  /** Looks a dictionary key up; `{{name}}` is filled by the caller's `t`. */
+  readonly t: (key: string) => string;
+  /** The app.config texts in this language. */
+  readonly text: AppText;
+}
+
+/**
+ * Translates every marked element under `root`.
+ * @param doc - the document that owns `root` (new FAQ elements are made by it)
+ * @param root - where to look; the whole document for a full pass
+ * @param language - the language, its dictionary and its app texts
+ */
+export function translateStatic(doc: Document, root: ParentNode, { lang, t, text }: StaticLanguage): void {
+  doc.documentElement.lang = lang;
+  root.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset["i18n"] ?? "");
+  });
+  root.querySelectorAll<HTMLElement>("[data-i18n-aria-label]").forEach((el) => {
+    el.setAttribute("aria-label", t(el.dataset["i18nAriaLabel"] ?? ""));
+  });
+  // The language list (footer): the language on show is marked for assistive technology.
+  root.querySelectorAll<HTMLElement>("[data-lang]").forEach((el) => {
+    if (el.dataset["lang"] === lang) el.setAttribute("aria-current", "true");
+    else el.removeAttribute("aria-current");
+  });
+  // App texts from app.config (hero, FAQ, the tools list of the page without JavaScript) — textContent only.
+  // Home's "How it works" is three short `data-i18n` steps since 0.53.0; the five quick-start steps of
+  // app.config stay in Help and llms.txt.
+  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, content: string): HTMLElementTagNameMap[K] => {
+    const el = doc.createElement(tag);
+    el.textContent = content;
+    return el;
+  };
+  root.querySelectorAll<HTMLElement>("[data-text=tagline]").forEach((el) => { el.textContent = text.tagline; });
+  root.querySelectorAll<HTMLElement>("[data-text=description]").forEach((el) => { el.textContent = text.description; });
+  root.querySelectorAll<HTMLElement>("[data-text=faq]").forEach((el) => {
+    el.replaceChildren(...text.faq.map((f) => {
+      const details = doc.createElement("details");
+      details.append(make("summary", f.q), make("p", f.a));
+      return details;
+    }));
+  });
+  root.querySelectorAll<HTMLElement>("[data-text=tools]").forEach((el) => {
+    el.replaceChildren(...text.help.features.map((f) => {
+      const item = doc.createElement("li");
+      item.append(make("strong", f.name), `: ${f.text}`);
+      return item;
+    }));
+  });
+}

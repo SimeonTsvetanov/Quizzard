@@ -16,7 +16,7 @@ import { accentCss, resolveAccent } from "./accent.ts";
 import { POLICY_TITLES, legalFills, policyBodyHtml } from "./legal.ts";
 import { TOOLS_TITLE, toolsBody, toolsDescription } from "./tools-page.ts";
 import { type PackSong, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
-import { POLICY_PAGES, escapeHtml, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, perAppRobotsTxt, sitemapXml } from "./seo.ts";
+import { POLICY_PAGES, alternates, escapeHtml, indexNowKey, languagePath, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, perAppRobotsTxt, sitemapXml } from "./seo.ts";
 
 // Widen the `as const` literal types so optional modes (null today) type-check when enabled.
 const app: AppConfig = config;
@@ -52,7 +52,7 @@ const fill = (text: string): string =>
 // robots.txt — the hub's host-root policy, kept per app as documentation only (seo-geo §6).
 write("robots.txt", perAppRobotsTxt(readFileSync(join(assets, "robots.txt"), "utf8"), app));
 
-// sitemap.xml — app + policy pages; lastmod = each page's real last change, never the build date
+// sitemap.xml — the app in each language + policy pages; lastmod = each page's real last change, never the build date
 // (seo-geo §6): app = latest CHANGELOG release, policy = its "Last updated" date, else omitted.
 const changelogText = readFileSync(join(root, "CHANGELOG.md"), "utf8");
 const releaseDate = latestReleaseDate(changelogText);
@@ -61,7 +61,8 @@ const policyDate = (slug: string): string | undefined =>
 write(
   "sitemap.xml",
   sitemapXml(app.url, [
-    { path: "", ...(releaseDate ? { lastmod: releaseDate } : {}) },
+    // The app in every language: one entry each, all with the same set of versions (docs/languages/SPEC.md §2).
+    ...app.languages.map((lang) => ({ path: languagePath(app, lang), ...(releaseDate ? { lastmod: releaseDate } : {}), alternates: alternates(app) })),
     ...POLICY_PAGES.map((slug) => {
       const lastmod = policyDate(slug);
       return { path: `${slug}/`, ...(lastmod ? { lastmod } : {}) };
@@ -69,6 +70,13 @@ write(
     { path: "tools/" },
   ]),
 );
+
+// IndexNow key file (seo-geo §6): `<key>.txt` holding the key, at the root of an app on its own host —
+// the protocol reads it there; below a shared host's path a root key file is the host's to serve.
+{
+  const key = indexNowKey(app);
+  if (key !== undefined && base === "/") write(`${key}.txt`, key);
+}
 
 // llms.txt — llmstxt.org format for agents (seo-geo §8); details go to llms-full.txt below.
 write("llms.txt", llmsTxt(app));

@@ -298,11 +298,13 @@ test("SEO, agent and licence files are real files", async ({ request }) => {
   }
 });
 
-test("static head: one English URL, describedby llms.txt, complete social tags (seo-geo §2–§3)", async ({
+// One address per language since 0.55.0 (DECISIONS 2026-12-07): the hreflang set itself is checked in languages.spec.ts.
+test("static head: self canonical, no ?lang= address, describedby llms.txt, complete social tags (seo-geo §2–§3)", async ({
   request,
 }) => {
   const html = await (await request.get("./")).text();
-  expect(html).not.toMatch(/hreflang|\?lang=/);
+  expect(html).not.toMatch(/\?lang=/);
+  expect(html.match(/<link rel="alternate" hreflang="/g) ?? []).toHaveLength(app.languages.length + 1); // each language + x-default
   expect(html).toContain(`<link rel="canonical" href="${app.url}" />`);
   expect(html).toContain(`rel="describedby" type="text/plain" href="${app.url}llms.txt"`);
   for (const tag of [

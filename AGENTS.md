@@ -16,6 +16,10 @@ creator) behind a `mount` contract; all of their code and data live in this repo
 - Run `pnpm verify` before saying "done"; keep working while it fails. Never weaken a lint rule or a test.
 - The Pages path comes only from `app.config.basePath` (Vite, generate, Playwright); storage keys use
   `app.id` (`quizzard:v1:*`). Never derive one from the other.
+- Languages (docs/languages/SPEC.md + PLAN.md): one address per language — English at `basePath`, every other one in its folder
+  (`/bg/`), each with its own static HTML, written by the build from the one `app/index.html` (`app/build/language-pages.ts`) and
+  translated by the code the browser runs (`app/src/i18n/static.ts`). The address decides the language; never link `?lang=`, never
+  a second template. Every version lists all versions (hreflang, sitemap).
 - Not in v1 (PLAN §2): MCP, embed mode, title rotation, API/n8n, Dexie/OPFS in the shell. The share target is in since
   2026-11-28, for "Make a quiz with AI" only (DECISIONS).
 - Moni corrects/dislikes something → apply it and add an entry to `LEARNINGS.md`.

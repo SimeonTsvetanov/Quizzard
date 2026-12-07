@@ -163,8 +163,8 @@ function mark(): HTMLElement {
 function withIcon<T extends HTMLElement>(card: T, entry: MiniAppEntry): T {
   // Set through the CSSOM, which the Content Security Policy allows (a style attribute it does not).
   // An absolute address: a relative one in a custom property is resolved against the stylesheet that
-  // uses it (assets/…), not against the page.
-  card.style.setProperty("--launcher-icon", `url("${new URL(entry.meta.icon, document.baseURI).href}")`);
+  // uses it (assets/…), not against the page. From the app's path, not the page's: `/bg/` is the same app.
+  card.style.setProperty("--launcher-icon", `url("${new URL(entry.meta.icon, new URL(import.meta.env.BASE_URL, location.origin)).href}")`);
   return card;
 }
 

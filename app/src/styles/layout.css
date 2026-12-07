@@ -120,6 +120,16 @@
       margin: var(--space-1) 0;
     }
 
+    /* The languages, each a link to its own address; the one on show reads as text, not as a link. */
+    & .languages {
+      margin-block: var(--space-2);
+
+      & [aria-current="true"] {
+        color: var(--color-text);
+        text-decoration: none;
+      }
+    }
+
     @media (width > 600px) and (not (display-mode: standalone)) {
       display: block;
     }

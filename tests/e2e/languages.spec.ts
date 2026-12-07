@@ -1,0 +1,139 @@
+import { expect, test, type Page } from "@playwright/test";
+import { app as config, textsOf, type AppConfig } from "../../app.config.ts";
+import { alternates, languagePath, languageUrl } from "../../scripts/seo.ts";
+
+// One address per language (docs/languages/SPEC.md): `/` is English, `/bg/` Bulgarian. Each is the app
+// with its static HTML in that language; the address decides the language, and only a choice saved in
+// Settings moves a visitor from `/`.
+const app: AppConfig = config;
+const others = app.languages.slice(1);
+const other = others[0];
+const SAVED = `${app.id}:v1:lang`;
+
+/** The path of the app in a language, as the address bar shows it. */
+const pathOf = (lang: (typeof app.languages)[number]): string => `${app.basePath}${languagePath(app, lang)}`;
+
+/** The served page of a language as text, the way a crawler without JavaScript reads it. */
+async function served(page: Page, lang: (typeof app.languages)[number]): Promise<string> {
+  const response = await page.request.get(`./${languagePath(app, lang)}`);
+  expect(response.status(), lang).toBe(200);
+  return response.text();
+}
+
+test.describe("language addresses", () => {
+  test.skip(!other, "an app in one language has no language addresses");
+  const lang = other ?? "en";
+
+  test("each language's page is in that language before JavaScript runs", async ({ page }) => {
+    for (const each of app.languages) {
+      const html = await served(page, each);
+      const text = textsOf(app, each);
+      expect(html, each).toMatch(new RegExp(`<html lang="${each}"`));
+      expect(html, each).toContain(text.description);
+      for (const item of text.faq) expect(html, each).toContain(item.q.replaceAll("&", "&amp;"));
+      for (const feature of text.help.features) expect(html, each).toContain(`<strong>${feature.name}</strong>`); // the part without JavaScript
+      expect(html, each).toMatch(new RegExp(`<link rel="canonical" href="${languageUrl(app, each)}"`));
+    }
+    // The other language's words are not left in a page (the first FAQ question is different in each).
+    expect(await served(page, lang)).not.toContain(app.faq[0]?.q ?? "missing");
+  });
+
+  test("every version lists all versions, itself included, and they point back at each other", async ({ page }) => {
+    const expected = alternates(app).map((a) => `${a.hreflang} ${a.href}`).sort();
+    for (const each of app.languages) {
+      const html = await served(page, each);
+      const found = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => `${m[1] ?? ""} ${m[2] ?? ""}`).sort();
+      expect(found, each).toEqual(expected);
+    }
+    const sitemap = await (await page.request.get("./sitemap.xml")).text();
+    for (const each of app.languages) {
+      const entry = new RegExp(`<url><loc>${languageUrl(app, each)}</loc>.*?</url>`).exec(sitemap)?.[0] ?? "";
+      for (const version of alternates(app)) expect(entry, each).toContain(`hreflang="${version.hreflang}" href="${version.href}"`);
+    }
+  });
+
+  test("a language's address shows that language and saves nothing", async ({ page }) => {
+    await page.goto(`./${languagePath(app, lang)}`);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page.locator("[data-menu-open]")).not.toHaveAttribute("aria-label", "Open menu");
+    await expect(page.locator("[data-launcher] li").first()).toBeVisible(); // the tools load from the app's path, not the folder's
+    expect(await page.evaluate((key) => localStorage.getItem(key), SAVED)).toBeNull();
+    await page.goto("./");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+
+  test("a saved choice opened at the app's own address moves to its language's address, screen kept", async ({ page }) => {
+    await page.addInitScript(([key, value]) => { localStorage.setItem(key ?? "", value ?? ""); }, [SAVED, JSON.stringify(lang)]);
+    await page.goto("./#/teams");
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    expect(new URL(page.url()).pathname).toBe(pathOf(lang));
+    expect(new URL(page.url()).hash).toBe("#/teams");
+    await expect(page.locator("[data-outlet]")).toBeVisible();
+  });
+
+  test("an old ?lang= link moves to the language's address and drops the parameter", async ({ page }) => {
+    await page.goto(`./?lang=${lang}&x=1#help`);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    const url = new URL(page.url());
+    expect(`${url.pathname}${url.search}${url.hash}`).toBe(`${pathOf(lang)}?x=1#help`);
+    expect(await page.evaluate((key) => localStorage.getItem(key), SAVED)).toBeNull(); // a link is one visit, not a choice
+  });
+
+  test("Settings moves between the addresses without a load and keeps the open tool", async ({ page }) => {
+    await page.goto("./#/teams");
+    await page.evaluate(() => { (window as unknown as { marker: string }).marker = "same page"; });
+    await page.evaluate(() => { location.hash = "#settings"; });
+    await page.locator(`label[for="lang-${lang}"]`).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    expect(new URL(page.url()).pathname).toBe(pathOf(lang));
+    await page.keyboard.press("Escape");
+    await expect.poll(() => new URL(page.url()).hash).toBe("#/teams");
+    expect(new URL(page.url()).pathname).toBe(pathOf(lang));
+    expect(await page.evaluate(() => (window as unknown as { marker?: string }).marker)).toBe("same page");
+    // And back: English lives at the app's own address.
+    await page.evaluate(() => { location.hash = "#settings"; });
+    await page.locator('label[for="lang-en"]').click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    expect(new URL(page.url()).pathname).toBe(pathOf("en"));
+  });
+
+  test("the footer lists the languages as real links; a click switches in place and is remembered", async ({ page }) => {
+    await page.goto("./");
+    const link = page.locator(`.app-footer a[data-lang="${lang}"]`);
+    test.skip(!(await link.isVisible()), "the footer is hidden on phones: the language is in Settings there");
+    await expect(link).toHaveAttribute("href", pathOf(lang));
+    await expect(link).toHaveAttribute("hreflang", lang);
+    await expect(page.locator('.app-footer a[data-lang="en"]')).toHaveAttribute("aria-current", "true");
+    await link.click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    expect(new URL(page.url()).pathname).toBe(pathOf(lang));
+    await expect(link).toHaveAttribute("aria-current", "true");
+    expect(await page.evaluate((key) => localStorage.getItem(key), SAVED)).toBe(JSON.stringify(lang));
+  });
+
+  test("a language's page installs the app at that language's address", async ({ page }) => {
+    await page.goto(`./${languagePath(app, lang)}`);
+    const href = await page.locator('link[rel="manifest"]').getAttribute("href");
+    expect(href).toBe(`${pathOf(lang)}manifest.json`);
+    // because the manifest is plain JSON; the test reads its shape
+    const manifest = (await (await page.request.get(href ?? "")).json()) as { id: string; scope: string; start_url: string; lang: string; icons: { src: string }[]; shortcuts?: { url: string }[] };
+    expect(manifest).toMatchObject({ id: app.basePath, scope: app.basePath, start_url: pathOf(lang), lang });
+    for (const icon of manifest.icons) expect((await page.request.get(icon.src)).status(), icon.src).toBe(200);
+    for (const shortcut of manifest.shortcuts ?? []) expect(shortcut.url.startsWith(`${pathOf(lang)}#/`), shortcut.url).toBe(true);
+  });
+
+  test("offline, a language's page reloads from the saved copy", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "Service workers are Chromium-only in Playwright");
+    await page.goto("./");
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await page.reload(); // the first load is not controlled yet: the worker takes pages from their next load
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+    await context.setOffline(true);
+    await page.goto(`./${languagePath(app, lang)}`);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page.locator("[data-menu-open]")).toBeAttached();
+    await expect(page.locator("[data-ep-offline]")).toHaveCount(0);
+    await context.setOffline(false);
+  });
+});

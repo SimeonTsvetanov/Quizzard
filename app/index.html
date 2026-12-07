@@ -8,6 +8,7 @@
     <title>%APP_NAME% — %APP_TAGLINE%</title>
     <meta name="description" content="%APP_DESCRIPTION%" />
     <link rel="canonical" href="%APP_URL%" />
+    %APP_ALTERNATES%
     <link rel="describedby" type="text/plain" href="%APP_URL%llms.txt" title="Docs for AI agents (llms.txt)" />
     %APP_SITE_VERIFICATION%
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F5F7" />
@@ -15,7 +16,8 @@
     <meta name="apple-mobile-web-app-title" content="%APP_NAME%" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="%APP_NAME%" />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content="%APP_OG_LOCALE%" />
+    %APP_OG_LOCALE_ALTERNATES%
     <meta property="og:title" content="%APP_NAME% — %APP_TAGLINE%" />
     <meta property="og:description" content="%APP_DESCRIPTION%" />
     <meta property="og:url" content="%APP_URL%" />
@@ -104,10 +106,10 @@
           <div data-text="faq">%APP_FAQ%</div>
         </section>
         <noscript>
-          <h2>What you can do</h2>
-          <p>The tools need JavaScript. %APP_NAME% has:</p>
-          <ul>%APP_TOOLS_LIST%</ul>
-          <p>Without JavaScript you can still read the <a href="./privacy/">Privacy</a>, <a href="./terms/">Terms</a>, <a href="./ai-notice/">AI notice</a>, <a href="./legal-notice/">Legal notice</a> and <a href="./support/">Contact</a> pages.</p>
+          <h2 data-i18n="shell.noJs.title">What you can do</h2>
+          <p data-i18n="shell.noJs.intro">The tools need JavaScript. %APP_NAME% has:</p>
+          <ul data-text="tools">%APP_TOOLS_LIST%</ul>
+          <p><span data-i18n="shell.noJs.read">Without JavaScript you can still read these pages:</span> <a href="./privacy/" data-i18n="shell.menu.privacy">Privacy</a>, <a href="./terms/" data-i18n="shell.menu.terms">Terms</a>, <a href="./ai-notice/" data-i18n="shell.menu.aiNotice">AI notice</a>, <a href="./legal-notice/" data-i18n="shell.menu.legalNotice">Legal notice</a>, <a href="./support/" data-i18n="shell.menu.contact">Contact</a>.</p>
         </noscript>
       </div>
       <section class="outlet" data-outlet tabindex="-1" hidden></section>
@@ -120,6 +122,7 @@
         <a href="./legal-notice/" data-i18n="shell.menu.legalNotice">Legal notice</a> · <a href="./support/" data-i18n="shell.menu.contact">Contact</a> ·
         <a href="https://buymeacoffee.com/simeontsvetanov" target="_blank" rel="noopener" data-i18n="shell.menu.supportMe">Support ☕</a>
       </nav>
+      %APP_LANGUAGE_LINKS%
       <p class="version"><a href="#whats-new" data-action="whats-new">v<span data-version>%APP_VERSION%</span></a> · <a href="%APP_MORE_TOOLS%" target="_blank" rel="noopener" data-i18n="shell.moreTools">More free tools</a></p>
     </footer>
     <dialog class="menu" data-menu aria-label="Menu" data-i18n-aria-label="shell.menu.title">

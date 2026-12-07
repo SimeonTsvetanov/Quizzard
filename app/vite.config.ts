@@ -1,17 +1,19 @@
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { app as config, type AppConfig } from "../app.config.ts";
-import { OG_IMAGE, escapeHtml, ogImageAlt, ogImageUrl, siteVerificationTag, structuredData } from "../scripts/seo.ts";
+import { LANGUAGE_NAMES, app as config, type AppConfig } from "../app.config.ts";
+import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageAlt, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
 import { SHARE_TARGET_FILE, SHARE_TARGET_PATH, shareTargetScript } from "../scripts/share-target.ts";
 import { SW_HANDOVER_FILE, swHandoverScript } from "../scripts/sw-handover.ts";
 import { vitePreset as teamsPreset } from "@simeonts/teamsync-random-team-generator-miniapp/vite-preset";
 import { vitePreset as scoresPreset } from "gg-counter-miniapp/vite-preset";
 import { vitePreset as sheetPreset } from "@simeonts/quizzard-sheet-miniapp/vite-preset";
 import { vitePreset as quizPreset } from "@simeonts/quizzard-quiz-miniapp/vite-preset";
+import { languageManifest, languagePage, type Dictionary } from "./build/language-pages.ts";
 import { mergeMiniAppPresets, type MiniAppPackage, type ShellStyles } from "./build/miniapp-presets.ts";
+import { resources } from "./src/generated/locales.ts";
 
 const app: AppConfig = config;
 
@@ -19,6 +21,9 @@ const app: AppConfig = config;
 const BASE = app.basePath;
 
 const fromHere = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
+
+/** The web app manifest's file name (each language's copy keeps it in its folder). */
+const MANIFEST_FILE = "manifest.json";
 
 /**
  * Mini-app packages and their folders; their CSS is scoped at build time (PLAN §1.3) and checked
@@ -90,8 +95,16 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
   const verification = siteVerificationTag(app);
   const origin = (u: string | null | undefined): string => (u ? new URL(u).origin : "");
   const connect = page === "mascots" ? "'self'" : ["'self'", origin(app.feedback.webhook), ...(app.csp?.connect ?? [])].filter(Boolean).join(" ");
-  // One English URL per app: no hreflang or ?lang= alternates (DECISIONS 2026-11-06); other UI
-  // languages are client-side translations only.
+  // One address per language (docs/languages/SPEC.md): this page is the first language's; languagePages()
+  // writes the others from it. Every version lists all of them (hreflang) and names the footer's language list.
+  const first = app.languages[0] ?? "en";
+  const alternateTags = alternateLinks(app);
+  const localeAlternates = ogLocaleAlternates(app, first);
+  const languageLinks = app.languages.length > 1
+    ? `<nav class="languages" aria-label="Language" data-i18n-aria-label="shell.language.label">${app.languages
+      .map((lang) => `<a href="${BASE}${languagePath(app, lang)}" hreflang="${lang}" lang="${lang}" data-lang="${lang}"${lang === first ? ' aria-current="true"' : ""}>${escapeHtml(LANGUAGE_NAMES[lang])}</a>`)
+      .join(" · ")}</nav>`
+    : "";
   return {
     name: "forge-app-html",
     transformIndexHtml(html, ctx) {
@@ -115,6 +128,10 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
         .replaceAll("%OG_IMAGE_TYPE%", () => OG_IMAGE.type)
         .replaceAll("%OG_IMAGE_URL%", () => ogImageUrl(app))
         .replace(/^ *%APP_SITE_VERIFICATION%\n/m, () => verification ? `    ${verification}\n` : "") // no empty line when unset
+        .replace(/^ *%APP_ALTERNATES%\n/m, () => alternateTags ? `    ${alternateTags}\n` : "")
+        .replace(/^ *%APP_OG_LOCALE_ALTERNATES%\n/m, () => localeAlternates ? `    ${localeAlternates}\n` : "")
+        .replace(/^ *%APP_LANGUAGE_LINKS%\n/m, () => languageLinks ? `      ${languageLinks}\n` : "")
+        .replaceAll("%APP_OG_LOCALE%", () => ogLocale(first))
         .replaceAll("%APP_MORE_TOOLS%", () => app.moreTools.replaceAll("&", "&amp;"))
         .replaceAll("%APP_LANG%", () => app.languages[0] ?? "en")
         .replaceAll("%APP_VERSION%", () => escapeHtml(app.version)) // no-JS footer too; = package.json (generate.ts checks)
@@ -122,7 +139,38 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
         .replace("%APP_JSONLD%", () => JSON.stringify(structuredData(app)).replace(/</g, "\\u003c")) // never "</script>" inside the block
         .replace("connect-src 'self'", () => `connect-src ${connect}`)
         .replace("%APP_TOOLS_LIST%", () => app.help.features.map((f) => `<li><strong>${escapeHtml(f.name)}</strong>: ${escapeHtml(f.text)}</li>`).join(""))
-        .replace("%APP_FAQ%", () => app.faq.map((f) => `<details><summary>${escapeHtml(f.q)}</summary><p>${escapeHtml(f.a)}</p></details>`).join(""));
+        .replace("%APP_FAQ%", () => app.faq.map((f) => `<details><summary>${escapeHtml(f.q)}</summary><p>${escapeHtml(f.a)}</p></details>`).join(""))
+        // Addresses from the app's path, not the page's: the same markup is served at `/bg/`, and the app
+        // moves between the languages' addresses without a load (src/i18n/index.ts).
+        .replace(/\b(href|src)="\.\//g, (_match, attribute: string) => `${attribute}="${BASE}`);
+    },
+  };
+}
+
+/**
+ * Writes the page and the manifest of every language but the first into its folder (`bg/index.html`,
+ * `bg/manifest.json`) from the built ones (build/language-pages.ts). Listed after the plugins that
+ * finish `index.html` on disk; the service worker is made later (closeBundle) and precaches them.
+ */
+function languagePages(): Plugin {
+  let outDirectory = "";
+  return {
+    name: "quizzard-language-pages",
+    apply: "build",
+    enforce: "post",
+    configResolved(resolved) { outDirectory = resolve(resolved.root, resolved.build.outDir); },
+    writeBundle() {
+      const page = join(outDirectory, "index.html");
+      if (!existsSync(page)) return; // a build without the app's page (the mascots playground)
+      const html = readFileSync(page, "utf8");
+      const manifest = join(outDirectory, MANIFEST_FILE);
+      for (const lang of app.languages.slice(1)) {
+        const dictionary: Dictionary = resources[lang];
+        const folder = join(outDirectory, lang);
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, "index.html"), languagePage(html, app, lang, dictionary));
+        if (existsSync(manifest)) writeFileSync(join(folder, MANIFEST_FILE), languageManifest(readFileSync(manifest, "utf8"), app, lang, dictionary));
+      }
     },
   };
 }
@@ -208,7 +256,7 @@ export default defineConfig({
       injectRegister: false,
       // The names the app has always used for its worker and manifest (first chosen to match the 2025 site's).
       filename: "service-worker.js",
-      manifestFilename: "manifest.json",
+      manifestFilename: MANIFEST_FILE,
       // No includeAssets: globPatterns below already match every public file worth precaching.
       // injectThemeColor off: index.html has two media theme-color metas (light/dark); a third
       // media-less one would override both (pwa → pwa §2).
@@ -285,5 +333,6 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
     smallMarkIcon(), // after VitePWA: its icon links exist by then
+    languagePages(), // last: copies of the finished page
   ],
 });

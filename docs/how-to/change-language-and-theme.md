@@ -13,7 +13,9 @@ In **Make a quiz with AI**, **Language of the questions** starts in the language
 
 While you play a quiz, **Language** in the player's menu switches the stage, its buttons and its menu between **English** and **Български** for that quiz alone. See [The menu](play-a-quiz.md#the-menu). The policy pages (**Terms**, **Privacy**, **AI notice**, **Legal notice**, **Contact**) are in English in every language.
 
-Quizmage starts in English until you choose another language. It doesn't pick a language from your browser.
+Each language has its own address: English at `https://quizmage.com/` and Български at `https://quizmage.com/bg/`. When you change the language, the address changes with it, so a link you copy or share opens Quizmage in that language. On a computer, the bottom of the page lists both languages as links. Your quizzes, teams and scores are the same at both addresses.
+
+Quizmage opens in English at `https://quizmage.com/` until you choose another language; after that it opens in the language you chose. It doesn't pick a language from your browser.
 
 ## Change the theme
 

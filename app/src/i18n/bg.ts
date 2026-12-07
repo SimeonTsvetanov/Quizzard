@@ -59,6 +59,13 @@ export const bg: Messages = {
     },
     backdrop: { label: "Фон", scene: "Анимиран", simple: "Изчистен" },
     language: { label: "Език" },
+    noJs: {
+      title: "Какво можете да правите",
+      intro: "Инструментите имат нужда от JavaScript. {{name}} има:",
+      read: "Без JavaScript пак можете да прочетете тези страници:",
+    },
+    ogImageAlt: "Логото на {{name}} с надпис: {{tagline}}",
+    screenshot: { narrow: "{{name}} на телефон", wide: "{{name}} на компютър" },
     settings: {
       title: "Настройки",
       storage: "Данни",

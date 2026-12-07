@@ -57,6 +57,15 @@ export const en = {
     },
     backdrop: { label: "Background", scene: "Animated", simple: "Simple" },
     language: { label: "Language" },
+    // The page without JavaScript (index.html <noscript>): written into each language's page by the build.
+    noJs: {
+      title: "What you can do",
+      intro: "The tools need JavaScript. {{name}} has:",
+      read: "Without JavaScript you can still read these pages:",
+    },
+    // Texts outside the page: the picture for link previews and the install dialog's pictures (the build writes them).
+    ogImageAlt: "{{name}} logo with the tagline: {{tagline}}",
+    screenshot: { narrow: "{{name}} on a phone", wide: "{{name}} on a computer" },
     settings: {
       title: "Settings",
       storage: "Storage",

@@ -41,6 +41,7 @@ his next salary). Nothing here is built yet. Each step that costs money or is pu
   GitHub recommends verifying the domain in the account's Pages settings first (a `TXT` record).
 
 ## 3. Search visibility (audit 2026-12-03 → do on the new domain, once)
+Since 2026-12-07 this section is worked through `docs/languages/SPEC.md` and `PLAN.md` (approved by Moni); the list below is the audit's, kept for reference.
 Order: domain → structure → registration with search engines.
 1. Multilingual, logical pages (Moni: "properly multilingual with logical pages"): static pages per tool and
    language, e.g. `/teams/`, `/scores/`, `/answer-sheet/`, `/quiz-maker/` and `/bg/…`, with H1 = the search

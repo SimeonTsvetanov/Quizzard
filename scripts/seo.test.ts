@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { app as config, type AppConfig } from "../app.config.ts";
-import { lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, perAppRobotsTxt, privacySummary, siteVerificationTag, sitemapXml, structuredData } from "./seo.ts";
+import { alternateLinks, alternates, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, ogLocaleAlternates, pageTitle, perAppRobotsTxt, privacySummary, siteVerificationTag, sitemapUrls, sitemapXml, structuredData } from "./seo.ts";
 
 const app: AppConfig = config;
 
@@ -35,6 +35,58 @@ describe("sitemapXml", () => {
     expect(xml).toContain("<url><loc>https://example.org/a/</loc><lastmod>2026-10-01</lastmod></url>");
     expect(xml).toContain("<url><loc>https://example.org/a/terms/</loc></url>");
     expect(xml).not.toMatch(/priority|changefreq|\?lang=/);
+  });
+});
+
+describe("language addresses (docs/languages/SPEC.md §2)", () => {
+  const one: AppConfig = { ...app, languages: ["en"] };
+
+  it("keeps the first language at the app's address and gives every other one a folder", () => {
+    expect(languagePath(app, "en")).toBe("");
+    expect(languagePath(app, "bg")).toBe("bg/");
+    expect(languageUrl(app, "en")).toBe(app.url);
+    expect(languageUrl(app, "bg")).toBe(`${app.url}bg/`);
+  });
+
+  it("lists every language and x-default, the same set for every version", () => {
+    expect(alternates(app)).toEqual([
+      ...app.languages.map((lang) => ({ hreflang: lang, href: languageUrl(app, lang) })),
+      { hreflang: "x-default", href: app.url },
+    ]);
+    expect(alternateLinks(app).split("\n")).toHaveLength(app.languages.length + 1);
+    expect(alternateLinks(app)).toContain(`<link rel="alternate" hreflang="bg" href="${app.url}bg/" />`);
+  });
+
+  it("has no hreflang and no locale alternates for an app in one language", () => {
+    expect(alternates(one)).toEqual([]);
+    expect(alternateLinks(one)).toBe("");
+    expect(ogLocaleAlternates(one, "en")).toBe("");
+  });
+
+  it("names the other languages' locales on each page, never its own", () => {
+    expect(ogLocaleAlternates(app, "en")).toBe('<meta property="og:locale:alternate" content="bg_BG" />');
+    expect(ogLocaleAlternates(app, "bg")).toBe('<meta property="og:locale:alternate" content="en_US" />');
+  });
+
+  it("titles each language's page with its own tagline", () => {
+    expect(pageTitle(app, "en")).toBe(`${app.name} — ${app.tagline}`);
+    expect(pageTitle(app, "bg")).toBe(`${app.name} — ${app.l10n?.bg?.tagline ?? ""}`);
+  });
+
+  it("writes each version into the sitemap with every version, itself included", () => {
+    const set = alternates(app);
+    const xml = sitemapXml(app.url, [...app.languages.map((lang) => ({ path: languagePath(app, lang), alternates: set })), { path: "terms/" }]);
+    expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+    const entries = xml.match(/<url>.*?<\/url>/g) ?? [];
+    expect(entries).toHaveLength(app.languages.length + 1);
+    for (const entry of entries.slice(0, app.languages.length)) {
+      for (const version of set) expect(entry).toContain(`<xhtml:link rel="alternate" hreflang="${version.hreflang}" href="${version.href}"/>`);
+    }
+    expect(entries.at(-1)).toBe(`<url><loc>${app.url}terms/</loc></url>`); // a page in one language lists none
+  });
+
+  it("leaves the xhtml namespace out of a sitemap without versions", () => {
+    expect(sitemapXml("https://example.org/", [{ path: "" }])).not.toContain("xhtml");
   });
 });
 
@@ -95,6 +147,19 @@ describe("structuredData", () => {
 
   it("FAQPage questions equal the visible FAQ", () => {
     expect(faqPage.mainEntity.map((q) => q.name)).toEqual(app.faq.map((f) => f.q));
+  });
+
+  it("describes another language's page in that language, at its own address", () => {
+    const [bgApplication, bgFaq] = structuredData(app, "bg") as [Record<string, unknown>, { mainEntity: { name: string }[] }];
+    expect(bgApplication).toMatchObject({ inLanguage: "bg", url: `${app.url}bg/`, description: app.l10n?.bg?.description, softwareVersion: app.version });
+    expect(bgFaq.mainEntity.map((q) => q.name)).toEqual(app.l10n?.bg?.faq.map((f) => f.q));
+  });
+
+  it("names the site (WebSite) only on the root page of its own host", () => {
+    const types = (items: readonly object[]): unknown[] => items.map((item) => (item as Record<string, unknown>)["@type"]);
+    expect(types(structuredData(app))).toEqual(["WebApplication", "FAQPage", "WebSite"]);
+    expect(types(structuredData(app, "bg"))).toEqual(["WebApplication", "FAQPage"]);
+    expect(types(structuredData({ ...app, basePath: "/app/", url: "https://example.org/app/" }))).toEqual(["WebApplication", "FAQPage"]);
   });
 });
 
@@ -164,5 +229,30 @@ describe("llmsTxt", () => {
       const lines = section.split("\n").slice(1).filter((l) => l.trim());
       for (const line of lines) expect(line).toMatch(/^- \[[^\]]+\]\([^)]+\)(: .+)?$/);
     }
+  });
+});
+
+describe("IndexNow (seo-geo §6)", () => {
+  const keyed: AppConfig = { ...app, seo: { indexNowKey: "0123456789abcdef-KEY" } };
+
+  it("reads every loc of a sitemap, with or without language versions", () => {
+    const xml = sitemapXml("https://example.org/", [{ path: "", alternates: [{ hreflang: "en", href: "https://example.org/" }] }, { path: "terms/", lastmod: "2026-10-01" }]);
+    expect(sitemapUrls(xml)).toEqual(["https://example.org/", "https://example.org/terms/"]);
+  });
+
+  it("sends the host's own URLs with the key and the key file at the host's root", () => {
+    const request = indexNowRequest(keyed, [app.url, `${app.url}bg/`, "https://elsewhere.example/page", "not a url"]);
+    const { host, origin } = new URL(app.url);
+    expect(request).toEqual({ host, key: "0123456789abcdef-KEY", keyLocation: `${origin}/0123456789abcdef-KEY.txt`, urlList: [app.url, `${app.url}bg/`] });
+  });
+
+  it("sends nothing without a key and refuses a key outside the protocol's format", () => {
+    expect(indexNowRequest({ ...app, seo: {} }, [app.url])).toBeUndefined();
+    expect(() => indexNowKey({ ...app, seo: { indexNowKey: "short" } })).toThrow(/INDEXNOW_KEY/);
+    expect(() => indexNowKey({ ...app, seo: { indexNowKey: "has space in the key" } })).toThrow(/INDEXNOW_KEY/);
+  });
+
+  it("this app's key is in the protocol's format", () => {
+    expect(indexNowKey(app)).toMatch(/^[A-Za-z0-9-]{8,128}$/);
   });
 });
