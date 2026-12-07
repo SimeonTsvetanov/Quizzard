@@ -69,16 +69,16 @@ describe("names follow heroes until typed", () => {
     expect([...names(game)].sort()).toEqual(["B1", ...Array.from({ length: 11 }, (_, index) => `B1 (${String(index + 2)})`)].sort());
   });
 
-  it("an old save's \"Big Quizmage\" (the duck's name before Farty, 2026-12-01) is kept as a typed name: never renamed", () => {
+  it("an old save's \"Big Quizzard\" (the duck's name before Farty, 2026-12-01) is kept as a typed name: never renamed", () => {
     const saved = JSON.parse(JSON.stringify(toSaved(heroGame()))) as { teams: { name: string; hero: string }[] };
-    const old = { ...saved, teams: saved.teams.map((team) => (team.hero === "duck" ? { ...team, name: "Big Quizmage" } : team)) };
+    const old = { ...saved, teams: saved.teams.map((team) => (team.hero === "duck" ? { ...team, name: "Big Quizzard" } : team)) };
     let game = deepFreeze(restore(heroGame(), old));
-    expect(names(game)).toEqual(["Quizmage", "B1", "Resident", "Big Quizmage"]);
-    expect(isHeroName("Big Quizmage", "duck")).toBe(false);
+    expect(names(game)).toEqual(["Quizmage", "B1", "Resident", "Big Quizzard"]);
+    expect(isHeroName("Big Quizzard", "duck")).toBe(false);
     game = step(game, { type: "setHero", teamId: "t4", hero: "stichy" });
-    expect(game.teams[3]).toMatchObject({ name: "Big Quizmage", hero: "stichy" });
+    expect(game.teams[3]).toMatchObject({ name: "Big Quizzard", hero: "stichy" });
     game = step(game, { type: "setHero", teamId: "t1", hero: "duck" });
-    expect(names(game)).toEqual(["Farty", "B1", "Resident", "Big Quizmage"]);
+    expect(names(game)).toEqual(["Farty", "B1", "Resident", "Big Quizzard"]);
   });
 
   it("an added team carries the name and hero its move gives", () => {

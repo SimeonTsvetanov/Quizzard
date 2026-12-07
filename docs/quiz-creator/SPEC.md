@@ -262,7 +262,7 @@ the standings, and more places where heroes show.
 
 ### 11.1 Rules
 - **Eight heroes in six families**, declared once in `player/src/mascots.ts`: Quizmage (wizard), B1, B2, B3 (bananas), Resident (alien),
-  Farty (duck; "Big Quizmage" before 0.43.0), Horny (unicorn), Stichy (bear). Names are proper names, the same in English and Bulgarian.
+  Farty (duck; "Big Quizzard" before 0.43.0), Horny (unicorn), Stichy (bear). Names are proper names, the same in English and Bulgarian.
   B2 always claps sourly.
 - **Cast.** A team has a `hero` and a `colour` (0–11, distinct in a game). A new game has the quiz's `settings.teams` teams (default 4); each hero is drawn at random on the
   host's side (the move carries it, so the reducer stays pure and the audience window gets the same cast): the first six teams from
@@ -345,7 +345,7 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
 | TB6 | The host panel types numbers that reach the room's window as they come in, without losing the caret; the audience window and the previews follow the skip rules (`quiz-tiebreak.spec.ts`). |
 | TB7 | The heroes march to the line once, react at the reveal and crown the winner; no hero element with the heroes off; reduced motion shows the end (`quiz-heroes-shootout.spec.ts`). |
 | TB8 | The exported file plays a shootout offline with the heroes on, with no request and no policy violation (`quiz-tiebreak-export.spec.ts`); axe finds no serious problem on the shootout's screens in both themes; the walk visits every shootout screen at five sizes. |
-| TB9 | Every default team name (longest "Resident (12)") and an old save's "Big Quizmage (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
+| TB9 | Every default team name (longest "Resident (12)") and an old save's "Big Quizzard (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
 | TB10 | The player template stays within 88 KB gzip and the text-only exported page within 432,500 characters (DECISIONS 2026-12-02; 87 KB and 430,500 until the music's song order; 420,000 until H-14). |
 
 ## 13. Quizmage's music (0.46.0, 2026-12-02)

@@ -7,7 +7,7 @@ import { switchHeroesOn } from "./support/quiz-ux.ts";
 // heroes' name tags, the scores table (S), the tiebreak's opening and answer rows, the tie screen and the final — at 1280 × 720,
 // 1920 × 1080, 390 × 844 and 844 × 390 with 2 to 12 teams, and in the host panel of presenter mode. A name is cut
 // when its text reaches past its box (`scrollWidth > clientWidth`); a name that does not fit is drawn smaller
-// (views/name-fit.ts). Each game here has only ducks named "Big Quizmage", "Big Quizmage (2)" … "Big Quizmage (12)":
+// (views/name-fit.ts). Each game here has only ducks named "Big Quizzard", "Big Quizzard (2)" … "Big Quizzard (12)":
 // the duck's default names before it became Farty (DECISIONS 2026-12-01), longer than every default name now
 // ("Resident (12)"), and what a save from 0.42 still carries (kept as typed names). Every team has the same points: the
 // board after the last round leads into the tiebreak with all of them. Games are seeded as saved games.
@@ -31,7 +31,7 @@ const QUIZ = {
 };
 
 /** The default name of team `index` (0 = the first) in a game of ducks. */
-const duckName = (index: number): string => (index === 0 ? "Big Quizmage" : `Big Quizmage (${String(index + 1)})`);
+const duckName = (index: number): string => (index === 0 ? "Big Quizzard" : `Big Quizzard (${String(index + 1)})`);
 
 /** A saved game on the title screen: `count` ducks with their default names, 5 points each in round 1. */
 function savedGame(count: number): object {
@@ -75,7 +75,7 @@ async function settle(page: Page): Promise<void> {
  */
 const cutNames = (scope: Locator): Promise<string[]> => scope.evaluate((element) => [...element.querySelectorAll<HTMLElement>("*")].flatMap((part) => {
   const text = part instanceof HTMLInputElement ? part.value : part.textContent;
-  if (!/^Big Quizmage( \(\d+\))?$/.test(text.trim()) || part.classList.contains("qp-visually-hidden") || part.clientWidth === 0 || !part.checkVisibility()) return [];
+  if (!/^Big Quizzard( \(\d+\))?$/.test(text.trim()) || part.classList.contains("qp-visually-hidden") || part.clientWidth === 0 || !part.checkVisibility()) return [];
   const overflow = getComputedStyle(part).overflowX;
   if (!(part instanceof HTMLInputElement) && overflow !== "hidden" && overflow !== "clip") return [];
   return part.scrollWidth > part.clientWidth ? [`${part.className}: "${text}" ${String(part.scrollWidth)} > ${String(part.clientWidth)}`] : [];

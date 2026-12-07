@@ -336,7 +336,7 @@ has a hero that acts out the standings and the award ceremony." · "Всеки �
 Heroes (`heroes/words`):
 | Key | EN | BG |
 |---|---|---|
-| ~~name.wizard … unicorn~~ | H-13: hero names are proper names, the same in EN and BG, in `mascots.ts`: Quizmage · B1 · B2 · B3 · Resident · Big Quizmage · Horny | |
+| ~~name.wizard … unicorn~~ | H-13: hero names are proper names, the same in EN and BG, in `mascots.ts`: Quizmage · B1 · B2 · B3 · Resident · Big Quizzard · Horny | |
 | magic.wizard | cast stars at {{b}} | омагьосва {{b}} със звезди |
 | magic.banana (3 bananas) | pelt {{b}} with bananas | замерва {{b}} с банани |
 | magic.alien | fire hearts at {{b}} | обстрелва {{b}} със сърчица |

@@ -43,8 +43,8 @@ const quizFile = (language: "en" | "bg" = "en"): object => ({
 /** A 40-character name (the longest a host can type) for team `index`: "Extraordinarily Long Team Name Number 01" … */
 const longName = (index: number): string => `Extraordinarily Long Team Name Number ${String(index + 1).padStart(2, "0")}`;
 
-/** The duck's old default name for team `index` ("Big Quizmage (10)"): the longest default name a saved game carries (TB-11). */
-const duckName = (index: number): string => (index === 0 ? "Big Quizmage" : `Big Quizmage (${String(index + 1)})`);
+/** The duck's old default name for team `index` ("Big Quizzard (10)"): the longest default name a saved game carries (TB-11). */
+const duckName = (index: number): string => (index === 0 ? "Big Quizzard" : `Big Quizzard (${String(index + 1)})`);
 
 /**
  * A saved game on the title screen: `count` teams of the fixed cast, level on 15 points, so all of them go to the
@@ -370,7 +370,7 @@ for (const heroes of [false, true]) {
       });
     }
 
-    // 0.45.0 CI: on an upright phone the tie screen's rows cut "Big Quizmage (10)" (272–289 of 217 canvas px) — the
+    // 0.45.0 CI: on an upright phone the tie screen's rows cut "Big Quizzard (10)" (272–289 of 217 canvas px) — the
     // name takes a second line in its row, the row no taller (DECISIONS 2026-12-02).
     test("390 × 844, 12 teams level with the duck's old default names: every name whole on the tie screen, 12 rows in view", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
