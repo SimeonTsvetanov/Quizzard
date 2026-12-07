@@ -77,7 +77,7 @@ describe("quiz file: write → read", () => {
     expect(new TextDecoder().decode(bytes.subarray(0, 8))).toBe("QUIZZARD");
     expect([...bytes.subarray(8, 12)]).toEqual([1, 0, 0, 0]);
     const length = new DataView(bytes.buffer).getUint32(12, false);
-    expect(JSON.parse(new TextDecoder().decode(bytes.subarray(16, 16 + length)))).toMatchObject({ container: 1, app: "Quizmage", file: { format: "quizzard-quiz", version: 1 }, parts: [{ id: "m-image", bytes: 16 }, { id: "m-audio", bytes: 5 }, { id: "m-video", bytes: 5 }] });
+    expect(JSON.parse(new TextDecoder().decode(bytes.subarray(16, 16 + length)))).toMatchObject({ container: 1, app: "Quizzard", file: { format: "quizzard-quiz", version: 1 }, parts: [{ id: "m-image", bytes: 16 }, { id: "m-audio", bytes: 5 }, { id: "m-video", bytes: 5 }] });
   });
 
   it("a quiz without media is a head alone; texts in any script survive", () => {

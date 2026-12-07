@@ -24,7 +24,7 @@ None of this is synced anywhere. **Settings** > **Your data** shows what each to
 
 Teams and Scores started as the TeamSync and GG Counter sites. Those sites are on another web address, so your browser keeps their data apart: Quizmage can't read, change or delete what they saved, and they don't see Quizmage's data. A list or game you saved there is still there, and Teams and Scores in Quizmage start empty.
 
-Until December 2026 Quizmage was called Quizzard and lived at `simeontsvetanov.github.io/Quizzard/`. What you saved there stays in your browser under that address. Quizmage at `quizmage.com` can't read it and starts empty.
+Until December 2026 Quizmage was called Quizzard and lived at `simeontsvetanov.github.io/Quizzard/`, which now leads to `quizmage.com`. What you saved there stays in your browser under that address. Quizmage at `quizmage.com` can't read it and starts empty. To delete it, use **Clear my data** in the old copy if your browser or phone still has one, or clear the site data of `simeontsvetanov.github.io` in your browser. That also deletes the data of TeamSync and GG Counter on that address.
 
 Clearing this site's data in your browser removes everything Quizmage saved. **Clear my data** in Quizmage deletes your settings, the tools' data and your quizzes.
 

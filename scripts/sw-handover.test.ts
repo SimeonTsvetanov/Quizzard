@@ -49,7 +49,7 @@ const OTHER_APPS = [`teamsync-precache-v2-${ORIGIN}/teamsync-random-team-generat
 
 describe("swHandoverScript", () => {
   it("this app lists no older site: its worker always waits for Reload and deletes nothing", async () => {
-    const config: Pick<AppConfig, "legacyCacheNames"> = app;
+    const config: AppConfig = app;
     expect(config.legacyCacheNames ?? []).toEqual([]);
     expect(await installAndActivate([...LEGACY, OWN_PRECACHE], { config })).toEqual({ skipped: false, remaining: [...LEGACY, OWN_PRECACHE] });
   });

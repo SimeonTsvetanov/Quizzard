@@ -58,8 +58,11 @@
   - When part of a new version cannot load and the app reloads itself, this tab's session storage
     keeps the time of that reload until the tab is closed, so the app never reloads in a loop.
   - **The earlier address:** until December 2026 {App} was called Quizzard and lived at
-    `simeontsvetanov.github.io/Quizzard/`. What you saved there stays in your browser under that
-    address; {App} at `quizmage.com` cannot read, change or delete it and starts empty.
+    `simeontsvetanov.github.io/Quizzard/`, which now leads to `quizmage.com`. What you saved there
+    stays in your browser under that address; {App} at `quizmage.com` cannot read, change or delete
+    it and starts empty. To delete it, use **Clear my data** in the old copy if your browser or phone
+    still has one, or clear the site data of `simeontsvetanov.github.io` in your browser — that also
+    deletes the data of the author's other apps on that address.
 
   None of this leaves your device or is synced anywhere. **Settings → Your data** shows what
   each tool and {App} itself have saved, with a **Clear** for each tool; **Export my data** and
@@ -138,7 +141,8 @@
 
 ## When data reaches us (GDPR Art. 13)
 
-This applies only to an email you send to the contact address and to a GitHub issue you submit.
+This applies only to an email you send to one of our addresses at `quizmage.com` and to a GitHub
+issue you submit.
 
 - **Controller:** Simeon Tsvetanov, Bulgaria — {privacy email}.
 - **What and why (purpose):** your message, your email address and any technical details you

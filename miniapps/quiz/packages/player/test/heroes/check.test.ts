@@ -86,7 +86,7 @@ const BROKEN: readonly (readonly [RuleId, string, MascotInput])[] = [
   ["sheet", "a url() as a palette value", { ...STICHY, entry, palette: STICHY.palette.replace("--qh-bear-nose: #4a2a17", "--qh-bear-nose: url(https://e.test/p.svg#g)") }],
   ["clash", "another mascot's class", { ...STICHY, entry, paint: `${STICHY.paint}\n.c-ink{fill:var(--qh-bear)}` }],
   ["clash", "another mascot's token", { ...STICHY, entry, palette: STICHY.palette.replace("--qh-bear:", "--qh-ink: #000;\n    --qh-bear:") }],
-  ["entry", "the wizard's name", { ...STICHY, entry: entryWith({ name: "quizzard" }) }],
+  ["entry", "the wizard's name", { ...STICHY, entry: entryWith({ name: "quizmage" }) }],
   ["entry", "a file named otherwise", { ...STICHY, entry, file: "teddy.svg" }],
   ["entry", "a cup on a part the art lacks", { ...STICHY, entry: entryWith({ cup: { selector: ".ch-horn", dx: 0 } }) }],
   ["words", "a new family without words", { ...STICHY, entry: entryWith({ words: undefined }) }],
@@ -155,8 +155,8 @@ describe("the drawing as a tree", () => {
 
 describe("formatReports", () => {
   it("writes one line per mascot and one per finding", () => {
-    const lines = formatReports([checkMascot({ ...STICHY, entry: entryWith({ name: "quizzard" }) }, WITHOUT_STICHY)]);
+    const lines = formatReports([checkMascot({ ...STICHY, entry: entryWith({ name: "quizmage" }) }, WITHOUT_STICHY)]);
     expect(lines[0]).toMatch(/^FAIL stichy \(120 elements, \d+ characters\)$/);
-    expect(lines.slice(1)).toEqual([expect.stringMatching(/^ {5}error \[entry\] name "quizzard" is already wizard's/)]);
+    expect(lines.slice(1)).toEqual([expect.stringMatching(/^ {5}error \[entry\] name "quizmage" is already wizard's/)]);
   });
 });

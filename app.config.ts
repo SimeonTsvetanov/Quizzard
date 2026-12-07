@@ -27,7 +27,7 @@ export interface AppText {
 export interface AppConfig {
   readonly id: string; // kebab-case, = storage namespace ("quizzard:v1:…"); kept from the app's first name, Quizzard (DECISIONS 2026-12-07)
   /** URL path of the site: "/" on its own domain (was "/Quizzard/" on github.io until 0.54.0). Never derived from `id`. */
-  readonly basePath: `/${string}/`;
+  readonly basePath: "/" | `/${string}/`;
   readonly name: string;
   readonly shortName?: string; // Home Screen label, ≤ 12 chars
   readonly tagline: string; // ≤ 60 chars incl. name in <title> "{name} — {tagline}"
