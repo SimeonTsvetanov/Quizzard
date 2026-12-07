@@ -52,4 +52,18 @@ describe("policyBodyHtml", () => {
     expect(html).not.toContain(app.contact.email);
     expect(html).toContain(`data-email-domain="${app.contact.email.split("@")[1] ?? ""}"`);
   });
+
+  it("the Privacy and Support pages answer from their own addresses, the others from the general contact", () => {
+    const users = (slug: string): string[] => [...policyBodyHtml(slug, source(slug), fills).matchAll(/data-email-user="([^"]*)"/g)].map((match) => match[1] ?? "");
+    const user = (address: string | undefined): string => (address ?? app.contact.email).split("@")[0] ?? "";
+    expect(new Set(users("privacy"))).toEqual(new Set([user(app.contact.privacy)]));
+    expect(new Set(users("support"))).toEqual(new Set([user(app.contact.support)]));
+    expect(new Set([...users("terms"), ...users("legal-notice")])).toEqual(new Set([user(app.contact.email)]));
+  });
+
+  it("an app without those addresses uses the general contact everywhere", () => {
+    const plain = legalFills({ ...app, contact: { email: "a@example.com" } });
+    expect(plain["{privacy email}"]).toBe(plain["{email}"]);
+    expect(plain["{support email}"]).toBe(plain["{email}"]);
+  });
 });

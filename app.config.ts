@@ -47,7 +47,8 @@ export interface AppConfig {
   /** A colour of its own per mini-app id (Home tile + the tool's screen); a tool without one keeps `accent`. */
   readonly toolAccents?: Readonly<Record<string, { readonly light: string; readonly dark: string }>>;
   readonly categories: readonly string[]; // manifest categories, e.g. ["utilities"]
-  readonly contact: { readonly email: string };
+  /** `email` = general contact (Terms, Legal notice); `support` and `privacy` = the Support and Privacy pages, `email` when absent. */
+  readonly contact: { readonly email: string; readonly support?: string; readonly privacy?: string };
   readonly support: { readonly buyMeACoffee: string; readonly githubSponsors?: string; readonly kofi?: string };
   readonly ai: { readonly builtWithAI: boolean; readonly usesAIFeatures: boolean; readonly provider?: string; readonly model?: string };
   readonly ads: { readonly enabled: boolean }; // only with a recorded decision
@@ -108,7 +109,7 @@ export const app = {
     { name: "Answer sheet", url: "/Quizzard/#/sheet" },
     { name: "Quizzes", url: "/Quizzard/#/quiz" },
   ],
-  contact: { email: "hello@quizmage.com" },
+  contact: { email: "hello@quizmage.com", support: "support@quizmage.com", privacy: "privacy@quizmage.com" },
   support: { buyMeACoffee: "https://buymeacoffee.com/simeontsvetanov" },
   ai: { builtWithAI: true, usesAIFeatures: false },
   ads: { enabled: false },

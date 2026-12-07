@@ -6,7 +6,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [0.53.2] - 2026-12-07
 ### Changed
-- **New contact address.** Questions and reports now go to **hello@quizmage.com** (shown in the menu's contact link and in the Privacy, Terms, Support and Legal notice pages).
+- **New contact addresses.** Quizzard now answers from addresses on its own domain: a general one in Terms and the Legal notice, one for help on the Support page and one for your data on the Privacy page.
 
 ## [0.53.1] - 2026-12-07
 ### Changed

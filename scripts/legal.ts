@@ -19,15 +19,21 @@ const COMMENT = /<!--[\s\S]*?-->/g;
 
 /**
  * Returns the fills of the policy texts: placeholder → value from `app`.
- * @remarks The email becomes data attributes that the page's year.js joins, never plain text in
+ * @remarks An email becomes data attributes that the page's year.js joins, never plain text in
  * the HTML (anti-scraping; shell.spec.ts checks the support page).
  */
 export function legalFills(app: AppConfig): Readonly<Record<string, string>> {
-  const [user = "", domain = ""] = app.contact.email.split("@");
+  const link = (address: string): string => {
+    const [user = "", domain = ""] = address.split("@");
+    return `<a data-email-user="${user}" data-email-domain="${domain}">email (needs JavaScript)</a>`;
+  };
   return {
     "{App}": app.name, "{app url}": app.url, "{repo}": app.repo, "{base}": app.basePath, "{country}": app.author.country,
     "{linkedin}": app.author.linkedin ?? "https://www.linkedin.com/",
-    "{email}": `<a data-email-user="${user}" data-email-domain="${domain}">email (needs JavaScript)</a>`,
+    "{email}": link(app.contact.email),
+    // Each page answers from its own address; an app without one uses the general contact.
+    "{support email}": link(app.contact.support ?? app.contact.email),
+    "{privacy email}": link(app.contact.privacy ?? app.contact.email),
   };
 }
 

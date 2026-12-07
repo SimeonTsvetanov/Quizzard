@@ -1,8 +1,8 @@
-<!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizzard on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {email} are filled by scripts/generate.ts from app.config.ts. -->
+<!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizzard on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
 **Privacy** — Last updated: 7 December 2026
 
-- **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {email}). The
+- **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
   reaches us, the section "When data reaches us" below applies.
 - **In the browser:** {App} and its tools (Teams, Scores, Answer sheet and Quizzes) run
@@ -136,7 +136,7 @@
 
 This applies only to an email you send to the contact address and to a GitHub issue you submit.
 
-- **Controller:** Simeon Tsvetanov, Bulgaria — {email}.
+- **Controller:** Simeon Tsvetanov, Bulgaria — {privacy email}.
 - **What and why (purpose):** your message, your email address and any technical details you
   included — to answer you and to fix the problem you report.
 - **Legal basis:** legitimate interest in answering the messages people send and in keeping
@@ -148,9 +148,9 @@ This applies only to an email you send to the contact address and to a GitHub is
   10 July 2023); see their privacy statements.
 - **Retention:** emails are deleted at the latest one month after the conversation ends. Public
   GitHub issues stay public until we delete them; you can edit your text on GitHub at any time or
-  ask us at {email} to delete the issue.
+  ask us at {privacy email} to delete the issue.
 - **Your rights:** access, rectification, erasure, restriction, objection and data portability —
-  write to {email}. You can also complain to the Commission for Personal Data Protection (КЗЛД),
+  write to {privacy email}. You can also complain to the Commission for Personal Data Protection (КЗЛД),
   2 Prof. Tsvetan Lazarov Blvd, 1592 Sofia, kzld@cpdp.bg.
 
-- **Contact:** {email}
+- **Contact:** {privacy email}

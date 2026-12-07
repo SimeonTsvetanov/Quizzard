@@ -5,7 +5,7 @@
 - **Help:** the in-app Help explains every tool, installing and working offline: [Open Help]({base}#help)
 - **Report a problem or suggest an idea:** [Report a problem]({base}#report) (opens a pre-filled
   GitHub issue, which needs a free GitHub account) or [GitHub issues]({repo}/issues).
-- **Email:** {email}
+- **Email:** {support email}
 - **LinkedIn:** [Simeon Tsvetanov]({linkedin})
 - **Limits:** Teams takes up to 1,000 names of up to 100 characters and makes 2–10 teams; Scores
   takes up to 50 players with names up to 40 characters and scores from −999,999 to 999,999.
