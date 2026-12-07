@@ -70,11 +70,15 @@ for (const viewport of [
 
     test("the pictures are lazy, carry their size and load; the page does not move when they arrive", async ({ page }) => {
       await page.addInitScript(() => {
-        const shifts: number[] = [];
+        // Each shift with what moved (class, top before → after), so a failure says where it came from.
+        const shifts: string[] = [];
         Object.assign(window, { stepShifts: shifts });
+        const name = (node: unknown): string => (node instanceof Element ? `${node.tagName}.${node.className}` : (node as Node | null)?.nodeName ?? "?");
         new PerformanceObserver((list) => {
           for (const entry of list.getEntries()) {
-            if (Reflect.get(entry, "hadRecentInput") !== true) shifts.push(Number(Reflect.get(entry, "value")));
+            if (Reflect.get(entry, "hadRecentInput") === true) continue;
+            const sources = (Reflect.get(entry, "sources") as { node?: Node; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[] | undefined) ?? [];
+            shifts.push(`${String(Reflect.get(entry, "value"))} @${String(Math.round(entry.startTime))}ms: ${sources.map((one) => `${name(one.node)} ${String(one.previousRect.y)}→${String(one.currentRect.y)} h${String(one.previousRect.height)}→${String(one.currentRect.height)}`).join("; ")}`);
           }
         }).observe({ type: "layout-shift", buffered: true });
       });
