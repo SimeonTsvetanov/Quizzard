@@ -251,6 +251,7 @@ export const en = {
     help: {
       tool: "{{tool}} — how to use it",
       aboutTool: "About this tool",
+      offline: "Help needs the internet the first time. Try again when you are online.",
       tipsAgain: "Show the tips again",
       tipsReset: "The tips will show again, each at its place ✓",
     },

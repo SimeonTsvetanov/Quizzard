@@ -12,7 +12,7 @@ import { app } from "./config.ts";
 import { hydrateIcons } from "./ui/icons.ts";
 import { applyTheme, getTheme, initTheme } from "./ui/theme.ts";
 import { initBackdrop } from "./ui/scene.ts";
-import { initI18n } from "./i18n/index.ts";
+import { initI18n, t } from "./i18n/index.ts";
 import { shareApp } from "./ui/share.ts";
 import { installErrorScreen, show as showErrorScreen } from "./ui/error-screen.ts";
 import { initOfflineIndicator } from "./ui/offline.ts";
@@ -23,7 +23,7 @@ import { maybeShowWhatsNew, openWhatsNew } from "./ui/whats-new.ts";
 import { flushReportQueue, openReport } from "./ui/report.ts";
 import { initInstall, openInstall, updateMenuLabel } from "./ui/install.ts";
 import { checkNow, initPwa } from "./pwa.ts";
-import { relocateToasts } from "./ui/toast.ts";
+import { relocateToasts, showToast } from "./ui/toast.ts";
 import { returnToMenuAfter } from "./ui/menu-return.ts";
 import { trackKeyboardInset } from "./ui/keyboard-inset.ts";
 import { miniApps, registryErrors } from "./miniapps/registry.ts";
@@ -67,11 +67,17 @@ let requests = 0;
 const actions: Record<string, () => void | Promise<void>> = {
   help: () => {
     const request = requests;
+    const asked = location.hash;
     return import("./ui/help.ts").then(({ openHelp }) => {
-      // The address may already name another sheet whose hashchange has not fired yet: opening Help now would write
-      // #help back over it, and Settings would never open.
+      // The address may have moved on to another sheet whose hashchange has not fired yet: opening Help now would write
+      // #help back over it, and Settings would never open. An address that only stayed (#share never clears) is no such move.
       const named = location.hash.slice(1);
-      if (request === requests && (named === "help" || !Object.hasOwn(actions, named))) openHelp();
+      const movedOn = location.hash !== asked && named !== "help" && Object.hasOwn(actions, named);
+      if (request === requests && !movedOn) openHelp();
+    }, () => {
+      // The chunk did not arrive: a first visit that lost its connection before the app was saved for offline use.
+      // A note, not the error screen: nothing is broken, and the next tap tries again.
+      showToast({ message: t("app.help.offline") });
     });
   },
   settings: openSettings, about: openAbout, "whats-new": openWhatsNew, report: openReport,
@@ -96,8 +102,10 @@ document.addEventListener("click", (e) => {
   const isFromMenu = menu?.contains(target) ?? false;
   menu?.close();
   const opened = runAction(name);
-  // Opened from the menu → closing it leads back to the menu, not two steps back to the screen.
-  if (isFromMenu && name !== "share" && name !== "update") void Promise.resolve(opened).then(() => { returnToMenuAfter(target, showMenu); }); // Share and the update check are actions, not places
+  const request = requests;
+  // Opened from the menu → closing it leads back to the menu, not two steps back to the screen. Share and the update
+  // check are actions, not places; a sheet that arrived after a newer request is not this item's sheet.
+  if (isFromMenu && name !== "share" && name !== "update") void Promise.resolve(opened).then(() => { if (request === requests) returnToMenuAfter(target, showMenu); });
 });
 const openFromHash = (): void => {
   const name = location.hash.slice(1);

@@ -100,6 +100,17 @@ describe("a tool page's content file", () => {
     expect(codeOf(() => page("en", source({ faq: 7 })))).toBe("TOOL_PAGE_BODY");
   });
 
+  it("refuses text that is not there: an empty cell, a bare step or question, and a question asked twice", () => {
+    expect(codeOf(() => page("en", source().replace("| Fact 2 | Value 2 |", "| Fact 2 |  |")))).toBe("TOOL_PAGE_BODY");
+    expect(codeOf(() => page("en", source().replace("| Fact 2 | Value 2 |", "|  | Value 2 |")))).toBe("TOOL_PAGE_BODY");
+    expect(codeOf(() => page("en", source().replace("2. Step 2.", "2.")))).toBe("TOOL_PAGE_BODY");
+    expect(codeOf(() => page("en", source().replace("### Question 2?", "###")))).toBe("TOOL_PAGE_BODY");
+    expect(() => page("en", source().replace("### Question 2?", "### question 1?"))).toThrow(/is there twice/);
+    const compare = comparison();
+    expect(codeOf(() => page("en", source({ compare: compare.map((line) => line.replace("| Row 1 | Ours 1 | Theirs 1 |", "| Row 1 |  | Theirs 1 |")) })))).toBe("TOOL_PAGE_BODY");
+    expect(codeOf(() => page("en", source({ compare: compare.map((line) => line.replace("| Row 2 | Ours 2 | Theirs 2 |", "| Row 2 | Ours 2 |")) })))).toBe("TOOL_PAGE_BODY");
+  });
+
   it("throws only ToolPageError, whatever the file holds (property)", () => {
     fc.assert(fc.property(fc.string({ maxLength: 400 }), fc.string({ maxLength: 40 }), (body, line) => {
       const code = codeOf(() => page("en", `${source().split("## How")[0] ?? ""}${line}\n${body}`));

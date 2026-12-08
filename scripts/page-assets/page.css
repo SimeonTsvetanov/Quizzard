@@ -54,7 +54,13 @@
 .page-sources li + li { margin-top: var(--space-1); }
 /* Every answer collapsed, like Home's FAQ (its JSON-LD equals this visible text). */
 .page-faq details { padding: var(--space-2) 0; box-shadow: inset 0 -1px 0 var(--color-separator); }
-.page-faq summary { cursor: pointer; min-height: var(--tap-target); display: flex; align-items: center; font-weight: var(--weight-semibold); }
+/* The same chevron as Home's FAQ (content.css): `display: flex` drops the browser's own marker, and a collapsed
+   question must still read as "tap to open". */
+.page-faq summary { cursor: pointer; min-height: var(--tap-target); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); list-style: none; font-weight: var(--weight-semibold); }
+.page-faq summary::-webkit-details-marker { display: none; }
+.page-faq { --chevron-size: 8px; --chevron-stroke: 2px; }
+.page-faq summary::after { content: ""; flex: none; width: var(--chevron-size); height: var(--chevron-size); margin-inline-end: var(--space-2); border-inline-end: var(--chevron-stroke) solid var(--color-text-tertiary); border-block-end: var(--chevron-stroke) solid var(--color-text-tertiary); transform: rotate(45deg); transition: transform var(--duration-fast) var(--ease-standard); }
+.page-faq details[open] summary::after { transform: rotate(-135deg); }
 .page-faq p { margin: var(--space-2) 0 var(--space-3); }
 /* The other tools' pages: one per line, each link a main tap target of its own (44 px, a11y-check). */
 .page-tools { padding-inline-start: var(--space-6); }

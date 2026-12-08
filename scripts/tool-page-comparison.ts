@@ -3,7 +3,7 @@
 // by scripts/tool-page-html.ts. The other product's name never reaches the head or the JSON-LD.
 import type { Token, Tokens } from "marked";
 import { ToolPageError, isRealDay } from "./tool-page-fields.ts";
-import { checkCount, isLink, isList, isParagraph, isPlain, isTable, plainText } from "./tool-page-markdown.ts";
+import { checkCount, isLink, isList, isParagraph, isPlain, isTable, plainText, requiredText } from "./tool-page-markdown.ts";
 
 /** Columns (the rows' labels + 2–3 products), rows and sources a comparison may have. */
 const COUNTS = { columns: [3, 4], rows: [2, 10], sources: [1, 10] } as const;
@@ -40,7 +40,7 @@ function readSource(file: string, item: Tokens.ListItem, index: number): Compari
   if (link === undefined || !isLink(link) || !/^https:\/\/[^\s"'<>]+$/.test(link.href)) return fail();
   const read = /^[,;·–—-]?\s*(\d{4}-\d{2}-\d{2})$/.exec(plainText(rest, where))?.[1] ?? fail();
   if (!isRealDay(read)) fail();
-  return { label: plainText(link.tokens, where), href: link.href, read };
+  return { label: requiredText(link.tokens, where), href: link.href, read };
 }
 
 /**
@@ -55,7 +55,7 @@ export function readComparison(file: string, heading: string, tokens: readonly T
   if (tokens.length !== 4 || caption === undefined || !isParagraph(caption) || table === undefined || !isTable(table) || footnote === undefined || !isParagraph(footnote) || list === undefined || !isList(list) || list.ordered) {
     throw new ToolPageError("TOOL_PAGE_BODY", `${file}: the comparison section is a caption paragraph, one table, a footnote paragraph and a list of sources.`);
   }
-  const cells = (row: readonly Tokens.TableCell[], where: string): string[] => row.map((cell) => plainText(cell.tokens, where));
+  const cells = (row: readonly Tokens.TableCell[], where: string): string[] => row.map((cell) => requiredText(cell.tokens, where));
   const columns = cells(table.header, `${file} comparison head`);
   const rows = table.rows.map((row, i) => {
     const [label = "", ...values] = cells(row, `${file} comparison row ${String(i + 1)}`);
@@ -66,10 +66,10 @@ export function readComparison(file: string, heading: string, tokens: readonly T
   checkCount(file, "comparison sources", list.items.length, COUNTS.sources);
   return {
     heading,
-    caption: plainText(caption.tokens, `${file} comparison caption`),
+    caption: requiredText(caption.tokens, `${file} comparison caption`),
     columns,
     rows,
-    footnote: plainText(footnote.tokens, `${file} comparison footnote`),
+    footnote: requiredText(footnote.tokens, `${file} comparison footnote`),
     sources: list.items.map((item, i) => readSource(file, item, i)),
   };
 }

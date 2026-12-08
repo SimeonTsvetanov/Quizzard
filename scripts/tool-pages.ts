@@ -7,7 +7,7 @@ import type { AppConfig, AppLang } from "../app.config.ts";
 import type { ToolPageSlug } from "./seo.ts";
 import { checkComparedNames, checkComparisonVersions, readComparison, type ToolPageComparison } from "./tool-page-comparison.ts";
 import { ToolPageError, checkFrontMatter, splitFrontMatter, type ToolPageFields } from "./tool-page-fields.ts";
-import { checkCount, isHeading, isList, isParagraph, isTable, plainText } from "./tool-page-markdown.ts";
+import { checkCount, isHeading, isList, isParagraph, isTable, requiredText } from "./tool-page-markdown.ts";
 
 export { ToolPageError, type ToolPageErrorCode } from "./tool-page-fields.ts";
 export type { ComparisonSource, ToolPageComparison } from "./tool-page-comparison.ts";
@@ -39,7 +39,7 @@ function sections(file: string, body: string): { readonly heading: string; reado
   const found: { heading: string; tokens: Token[] }[] = [];
   for (const token of marked.lexer(body)) {
     if (token.type === "space") continue;
-    if (isHeading(token) && token.depth === 2) found.push({ heading: plainText(token.tokens, `${file} heading`), tokens: [] });
+    if (isHeading(token) && token.depth === 2) found.push({ heading: requiredText(token.tokens, `${file} heading`), tokens: [] });
     else if (found.length === 0) throw new ToolPageError("TOOL_PAGE_BODY", `${file}: the body starts with a "## " heading.`);
     else found.at(-1)?.tokens.push(token);
   }
@@ -53,7 +53,7 @@ function sections(file: string, body: string): { readonly heading: string; reado
 function readSteps(file: string, tokens: readonly Token[]): string[] {
   const [list] = tokens;
   if (tokens.length !== 1 || list === undefined || !isList(list) || !list.ordered) throw new ToolPageError("TOOL_PAGE_BODY", `${file}: the first section is one numbered list (1. 2. 3.).`);
-  const steps = list.items.map((item, i) => plainText(item.tokens, `${file} step ${String(i + 1)}`));
+  const steps = list.items.map((item, i) => requiredText(item.tokens, `${file} step ${String(i + 1)}`));
   checkCount(file, "steps", steps.length, COUNTS.steps);
   return steps;
 }
@@ -62,7 +62,7 @@ function readSteps(file: string, tokens: readonly Token[]): string[] {
 function readFacts(file: string, tokens: readonly Token[]): Pick<ToolPage["facts"], "columns" | "items"> {
   const [table] = tokens;
   if (tokens.length !== 1 || table === undefined || !isTable(table) || table.header.length !== 2) throw new ToolPageError("TOOL_PAGE_BODY", `${file}: the second section is one table of two columns.`);
-  const cell = (cells: readonly Tokens.TableCell[], i: 0 | 1, where: string): string => plainText(cells[i]?.tokens, where);
+  const cell = (cells: readonly Tokens.TableCell[], i: 0 | 1, where: string): string => requiredText(cells[i]?.tokens, where);
   const items = table.rows.map((row, i) => ({ label: cell(row, 0, `${file} fact ${String(i + 1)}`), value: cell(row, 1, `${file} fact ${String(i + 1)}`) }));
   checkCount(file, "facts", items.length, COUNTS.facts);
   return { columns: [cell(table.header, 0, `${file} table head`), cell(table.header, 1, `${file} table head`)], items };
@@ -76,7 +76,10 @@ function readFaq(file: string, tokens: readonly Token[]): { q: string; a: string
     if (question === undefined || !isHeading(question) || question.depth !== 3 || answer === undefined || !isParagraph(answer)) {
       throw new ToolPageError("TOOL_PAGE_BODY", `${file}: the third section is "### question" headings, each followed by one paragraph.`);
     }
-    faq.push({ q: plainText(question.tokens, `${file} question`), a: plainText(answer.tokens, `${file} answer`) });
+    const q = requiredText(question.tokens, `${file} question`);
+    // The same question twice would be two FAQPage entries of one name.
+    if (faq.some((other) => other.q.toLowerCase() === q.toLowerCase())) throw new ToolPageError("TOOL_PAGE_BODY", `${file}: the question "${q}" is there twice.`);
+    faq.push({ q, a: requiredText(answer.tokens, `${file} answer`) });
   }
   checkCount(file, "faq", faq.length, COUNTS.faq);
   return faq;

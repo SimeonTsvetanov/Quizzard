@@ -223,3 +223,45 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
   });
 }
+
+// Help loads on first use (DECISIONS 2026-12-08). When its file cannot be fetched — a first visit that lost its
+// connection before the app was saved for offline use — the person gets a note and can try again; the app stays.
+test("Help that cannot load says so in a note, and opens on the next try", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.route("**/assets/help-*.js", (route) => route.abort("internetdisconnected"));
+  await page.click("[data-menu-open]");
+  await page.click('dialog[data-menu] [data-action="help"]');
+  await expect(page.locator(".toast")).toHaveText("Help needs the internet the first time. Try again when you are online.");
+  await expect(page.locator("[data-launcher]")).toBeVisible();
+  await expect(page.locator(".es")).toHaveCount(0); // the app, not the error screen
+  await expect(page.locator("dialog.sheet[open]")).toHaveCount(0);
+  await page.unroute("**/assets/help-*.js");
+  await page.click("[data-menu-open]");
+  await page.click('dialog[data-menu] [data-action="help"]');
+  await expect(page.locator('dialog[data-dialog="help"][open]')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// The installed app has no "About this tool": the pages are not saved for offline use, so the link could end on
+// "not found" inside the app's window (Home's line of links is hidden there for the same reason).
+test("the installed app's Help has no links to the tool pages", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "display-mode is emulated through the Chromium DevTools protocol");
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setEmulatedMedia", { features: [{ name: "display-mode", value: "standalone" }] });
+  await page.goto("./#help");
+  await expect(page.locator('dialog[data-dialog="help"][open]')).toBeVisible();
+  await expect(page.locator("a[data-about-tool]")).toHaveCount(0);
+});
+
+// A collapsed answer shows it can be opened: the chevron Home's FAQ has (`display: flex` drops the browser's marker).
+test("a question on a tool page has a chevron that turns when it opens", async ({ page }) => {
+  await page.goto(`./${toolPagePath(app, "quiz-maker", "en")}`);
+  const summary = page.locator(".page-faq summary").first();
+  const turn = (): Promise<string> => summary.evaluate((el) => getComputedStyle(el, "::after").transform);
+  expect(await summary.evaluate((el) => getComputedStyle(el, "::after").width)).toBe("8px");
+  const closed = await turn();
+  await summary.click();
+  await expect.poll(turn).not.toBe(closed);
+});

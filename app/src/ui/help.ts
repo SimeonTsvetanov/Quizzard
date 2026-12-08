@@ -18,12 +18,14 @@ const list = (items: readonly string[], ordered = false): HTMLElement =>
 
 /**
  * "About this tool": a link to the tool's own page in the language on show (app.config `toolPages`), an ordinary
- * navigation; none for a tool without a page.
+ * navigation; none for a tool without a page, and none in the installed app: the pages are not saved for offline use
+ * (scripts/precache.ts), so offline the link would end on "not found" inside the app's window (Home hides its line
+ * of links there for the same reason).
  * @param route - the tool's route, e.g. "#/teams"
  */
 function aboutTool(route: string | undefined): HTMLAnchorElement | undefined {
   const page = app.toolPages.find((p) => p.route === route);
-  if (page === undefined) return undefined;
+  if (page === undefined || matchMedia("(display-mode: standalone)").matches) return undefined;
   return h("a", { href: `${pathOfLang(getLanguage(), app.basePath, app.languages)}${page.slug}/`, "data-about-tool": page.slug }, t("app.help.aboutTool"));
 }
 

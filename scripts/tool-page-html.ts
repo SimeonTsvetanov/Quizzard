@@ -76,7 +76,8 @@ function pictureHtml(page: ToolPage, picture: ToolPagePicture): string {
 
 /** Returns a day (YYYY-MM-DD) as the page's language writes it in full: "8 December 2026", "8 декември 2026 г.". */
 function longDate(lang: string, iso: string): string {
-  return new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+  // English the house way, day first ("8 December 2026", as the captions write it): plain "en" gives "December 8, 2026".
+  return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 }
 
 /**

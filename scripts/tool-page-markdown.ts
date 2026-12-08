@@ -32,6 +32,18 @@ export function plainText(tokens: readonly Token[] | undefined, where: string): 
 }
 
 /**
+ * Returns the text of inline tokens like {@link plainText} and refuses an empty one: an empty table cell, a bare
+ * "1." or a bare "###" would reach the page as an empty cell or as a question without words in the JSON-LD.
+ * @param where - names the place in the file for the error message
+ * @throws {@link ToolPageError} `TOOL_PAGE_BODY` on anything but plain text, or on no text at all
+ */
+export function requiredText(tokens: readonly Token[] | undefined, where: string): string {
+  const text = plainText(tokens, where);
+  if (text === "") throw new ToolPageError("TOOL_PAGE_BODY", `${where}: has no text.`);
+  return text;
+}
+
+/**
  * Throws unless `count` is within `[min, max]`.
  * @param file - the content file, for the message
  * @param what - the part counted, for the message
