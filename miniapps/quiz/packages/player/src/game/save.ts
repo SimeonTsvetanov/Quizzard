@@ -8,8 +8,8 @@ import { type TeamDraft, castTeams } from "./cast.ts";
 import { roundIds } from "./scores.ts";
 import { fitsMode, shootoutAnswers } from "./shootout.ts";
 import type { SoloQuiz } from "./solo.ts";
-import { isRecord, readSolo } from "./solo-save.ts";
-import { MAX_SCORE, TEAM_NAME_MAX, type GameScreen, type GameState, type ShootMark, type Shootout, type Solo, type Team, type Timer, type TimerStatus, freshTimer } from "./state.ts";
+import { type SavedSolo, isRecord, readSolo, savedScreen, savedSolo } from "./solo-save.ts";
+import { MAX_SCORE, TEAM_NAME_MAX, type GameScreen, type GameState, type ShootMark, type Shootout, type Team, type Timer, type TimerStatus, freshTimer } from "./state.ts";
 
 /** The version of the saved game's shape. */
 export const SAVE_VERSION = 1;
@@ -36,8 +36,8 @@ export interface SavedGame {
   readonly heroes?: true;
   /** The tiebreak questions' marks; left out when there are none (also by games saved before them). */
   readonly shootout?: Shootout;
-  /** A solo game's answers and marks; left out when there are none (also by games saved before them). */
-  readonly solo?: Solo;
+  /** A solo game's answers, marks and screen; left out in a game of teams (also by games saved before them). */
+  readonly solo?: SavedSolo;
   readonly timer: Timer;
 }
 
@@ -58,7 +58,7 @@ export function restingTimer(timer: Timer): Timer {
  */
 export function toSaved(state: GameState): SavedGame {
   const { index, step, teams, nextTeam, scores, bonus, winner, auto } = state;
-  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), ...(state.heroes === true ? { heroes: true } : {}), ...(state.shootout === undefined ? {} : { shootout: state.shootout }), ...(state.solo === undefined ? {} : { solo: state.solo }), timer: restingTimer(state.timer) };
+  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), ...(state.heroes === true ? { heroes: true } : {}), ...(state.shootout === undefined ? {} : { shootout: state.shootout }), ...savedSolo(state), timer: restingTimer(state.timer) };
 }
 
 function whole(value: unknown, min: number, max: number, fallback: number): number {
@@ -141,7 +141,9 @@ export function restore(fresh: GameState, saved: unknown, quiz?: SoloQuiz): Game
   const teams = readTeams(saved["teams"]);
   if (teams === null) return fresh;
   const teamIds = new Set(teams.map((team) => team.id));
-  const index = whole(saved["index"], 0, fresh.screens.length - 1, 0);
+  const number = whole(saved["index"], 0, fresh.screens.length - 1, 0);
+  // A solo game goes on at the screen it was on, wherever an edit of the quiz has moved it (third review, 2026-12-08).
+  const index = (teams.length === 1 ? savedScreen(saved["solo"], fresh.screens, number) : undefined) ?? number;
   const screen = fresh.screens[index];
   const winner = saved["winner"];
   // The switch is the saved game's own: a new game's (this device's last choice, H-15) never carries over to it.

@@ -125,10 +125,11 @@ describe("points typed in a solo game are kept by hand (finding 3)", () => {
 describe("questions before a restored screen are final (finding 4)", () => {
   it("in a save without `locked`, or with no `solo` key and a run-out timer", () => {
     const seen = stored(goTo(answer(soloGame(), "q1", pick("a")), "answer q1"));
-    const back = restore(soloGame(), { ...seen, solo: { answers: { q1: pick("a") }, marks: {} } }, QUIZ);
+    const back = restore(soloGame(), { ...seen, solo: { answers: { q1: pick("a") }, marks: {}, at: { screen: "answer", roundId: "r1", questionId: "q1" } } }, QUIZ);
     expect(takesAnswer(goTo(back, "question q1"), "q1", QUIZ)).toBe(false);
     const ranOut = { ...stored(goTo(soloGame(), "question q2")), solo: undefined, timer: { status: "done", totalMs: 10_000, leftMs: 0, cueMs: 0 } };
-    expect(restore(soloGame(), JSON.parse(JSON.stringify(ranOut)), QUIZ).solo?.locked).toEqual(["q1", "q2"]);
+    // A save that names no screen does not make final what lies before its number (third review, 2026-12-08).
+    expect(restore(soloGame(), JSON.parse(JSON.stringify(ranOut)), QUIZ).solo?.locked).toEqual(["q2"]);
   });
 
   it("a question added to a round already played cannot change its points", () => {

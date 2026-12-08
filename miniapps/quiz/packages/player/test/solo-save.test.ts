@@ -18,7 +18,8 @@ function played(): GameState {
 describe("the saved solo game", () => {
   it("comes back with its answers, marks and points — but not the count of refused presses", () => {
     const game = played();
-    expect(toSaved(game).solo).toEqual(game.solo);
+    // With the screen it is on, found again after an edit of the quiz (third review, 2026-12-08).
+    expect(toSaved(game).solo).toEqual({ ...game.solo, at: { screen: "board", roundId: "r1" } });
     expect(toSaved(game)).not.toHaveProperty("soloNudge");
     expect(restore(soloGame(), stored(game), QUIZ)).toEqual(game);
   });
@@ -34,20 +35,24 @@ describe("the saved solo game", () => {
   });
 
   it("drops what no longer fits the quiz: unknown questions, answers of another shape, marks that are no booleans", () => {
-    const saved = { ...stored(played()), solo: { answers: { q1: { type: "open", text: "b" }, q3: { type: "trueFalse", value: true }, gone: pick("b"), p1: typed("Item 0"), tb1: number("10"), q2: { type: "choice", picked: ["zz"] } }, marks: { q4: "yes", q5: false, gone: true } } };
+    const saved = { ...stored(played()), solo: { at: { screen: "board", roundId: "r1" }, answers: { q1: { type: "open", text: "b" }, q3: { type: "trueFalse", value: true }, gone: pick("b"), p1: typed("Item 0"), tb1: number("10"), q2: { type: "choice", picked: ["zz"] } }, marks: { q4: "yes", q5: false, gone: true } } };
     const back = restore(soloGame(), saved, QUIZ);
-    // Every question before the saved screen is final, and the round whose score screen was left is closed.
+    // Every question before the screen the save names is final, and the round whose score screen was left is closed.
     expect(back.solo).toEqual({ answers: { q3: { type: "trueFalse", value: true } }, marks: { q5: false }, locked: ["q1", "q2", "q3", "q4", "q5"], closed: ["r1"] });
     // q3 right (1); q5 has no answer: wrong whatever the mark.
     expect(roundScore(back, "r1", "t1")).toBe(1);
   });
 
-  it("writes the points again from the marks: a quiz edited since, or a score changed by hand in storage", () => {
-    const saved = { ...stored(played()), scores: { r1: { t1: 99 } } };
-    expect(roundScore(restore(soloGame(), saved, QUIZ), "r1", "t1")).toBe(4);
+  it("writes the points again from the marks on the score screen; a closed round keeps the points it was given", () => {
     const file = soloFile();
     const repriced = soloQuiz({ rounds: file.quiz.rounds.map((round) => (round.id === STANDARD.id ? { ...round, questions: round.questions.map((question) => ({ ...question, points: { value: 3 } })) } : round)) }, "en");
-    expect(roundScore(restore(soloGame(), saved, repriced), "r1", "t1")).toBe(9);
+    const onScore = { ...stored(move(goTo(answer(answer(answer(soloGame(), "q1", pick("b")), "q4", typed("Lyon")), "q5", number("42")), "score r1"), { type: "soloMark", questionId: "q4", right: true })), scores: { r1: { t1: 99 } } };
+    expect(roundScore(restore(soloGame(), onScore, QUIZ), "r1", "t1")).toBe(4);
+    expect(roundScore(restore(soloGame(), onScore, repriced), "r1", "t1")).toBe(9);
+    // Third review, 2026-12-08: a round left behind is fixed — an edit of the quiz never moves its points.
+    const closed = { ...stored(played()), scores: { r1: { t1: 99 } } };
+    expect(roundScore(restore(soloGame(), closed, QUIZ), "r1", "t1")).toBe(99);
+    expect(roundScore(restore(soloGame(), stored(played()), repriced), "r1", "t1")).toBe(4);
   });
 
   it("drops the answers of a game of teams and when the quiz is not given", () => {

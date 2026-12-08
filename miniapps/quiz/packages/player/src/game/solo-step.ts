@@ -66,18 +66,20 @@ export function scoreIndex(state: GameState, roundId: string, kinds: Kinds = scr
 }
 
 /**
- * A round left behind, closed (`solo.closed`: no mark of it changes again, SOLO-SPEC §7) with every typed answer
- * marked: the person's own mark, else the app's proposal made a mark (a perfect match right, anything else wrong). Its
- * points then never depend on the language a number is read in.
+ * A round left behind, closed (`solo.closed`: no mark of it changes again, SOLO-SPEC §7) with every question final and
+ * every typed answer marked: the person's own mark, else the app's proposal made a mark (a perfect match right,
+ * anything else wrong). Its points then never depend on the language a number is read in.
  */
 function withFrozenMarks(state: GameState, round: Round, quiz: SoloQuiz): GameState {
-  const { answers = {}, marks = {}, closed = [] } = state.solo ?? {};
+  const { answers = {}, marks = {}, locked = [], closed = [] } = state.solo ?? {};
   const frozen = round.questions.flatMap((question) => {
     const judgement = judge(question, ownValue(answers, question.id), quiz.rules);
     return judgement.fixed || ownValue(marks, question.id) !== undefined ? [] : [[question.id, judgement.proposed === "right"] as const];
   });
-  if (frozen.length === 0 && closed.includes(round.id)) return state;
-  return withSolo(state, { answers, ...state.solo, marks: { ...marks, ...Object.fromEntries(frozen) }, closed: closed.includes(round.id) ? closed : [...closed, round.id] });
+  // A closed round is fixed: a question of it the move did not pass (a save of a quiz edited since) is final too.
+  const open = round.questions.flatMap((question) => (locked.includes(question.id) ? [] : [question.id]));
+  if (frozen.length === 0 && open.length === 0 && closed.includes(round.id)) return state;
+  return withSolo(state, { answers, ...state.solo, marks: { ...marks, ...Object.fromEntries(frozen) }, locked: [...locked, ...open], closed: closed.includes(round.id) ? closed : [...closed, round.id] });
 }
 
 /**
@@ -95,9 +97,29 @@ function withRoundPoints(state: GameState, quiz: SoloQuiz, roundId: string): Gam
 }
 
 /**
- * The game with the points of every round scored from marks whose score screen it has reached written again; a round
- * left behind gets its marks first ({@link withFrozenMarks}). The other rounds keep what they have (nothing, while
- * played). After a move, a restored game, a quiz edited since, a player started in another language.
+ * The game with its closed rounds fixed (§7): their marks frozen ({@link withFrozenMarks}) wherever the game is — also
+ * on their own score screen, so a typed answer an edit moved into one never holds "next" — and their points kept as
+ * written: a quiz edited since never moves them (third review, 2026-12-08), as typed points of a team game never move.
+ * Only a closed round without points gets them from its marks. Reads no position: a restore that cannot trust the
+ * saved one runs only this.
+ * @param state - the game
+ * @param quiz - the quiz
+ */
+export function withClosedRounds(state: GameState, quiz: SoloQuiz): GameState {
+  const team = state.teams[0]?.id ?? "";
+  return (state.solo?.closed ?? []).reduce((game, roundId) => {
+    const round = quiz.rounds.get(roundId);
+    if (!round || !isScoredFromMarks(game, roundId, quiz)) return game;
+    const frozen = withFrozenMarks(game, round, quiz);
+    return game.scores[roundId]?.[team] === undefined ? withRoundPoints(frozen, quiz, roundId) : frozen;
+  }, state);
+}
+
+/**
+ * The game with the points of every open round scored from marks whose score screen it has reached written again; a
+ * round left behind gets its marks first and is closed ({@link withFrozenMarks}), a closed one stays as
+ * {@link withClosedRounds} keeps it. The other rounds keep what they have (nothing, while played). After a move, a
+ * restored game, a quiz edited since, a player started in another language.
  * @param state - the game
  * @param quiz - the quiz
  * @param kinds - the screen kinds
@@ -106,9 +128,9 @@ export function withSoloPoints(state: GameState, quiz: SoloQuiz, kinds: Kinds = 
   return roundIds(state).reduce((game, roundId) => {
     const at = scoreIndex(game, roundId, kinds);
     const round = quiz.rounds.get(roundId);
-    if (!round || at < 0 || game.index < at || !isScoredFromMarks(game, roundId, quiz)) return game;
+    if (!round || at < 0 || game.index < at || isClosed(game, roundId) || !isScoredFromMarks(game, roundId, quiz)) return game;
     return withRoundPoints(game.index > at ? withFrozenMarks(game, round, quiz) : game, quiz, roundId);
-  }, state);
+  }, withClosedRounds(state, quiz));
 }
 
 function without<T>(record: Readonly<Record<string, T>>, key: string): Readonly<Record<string, T>> {

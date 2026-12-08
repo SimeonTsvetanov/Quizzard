@@ -1,12 +1,21 @@
 // A solo game's saved part read back (SOLO-SPEC S11) for save.ts `restore`: the answers, marks, final answers, rounds
 // kept by hand and rounds closed, fitted to the quiz as it is now — it may have been edited since — and the rules the
 // game keeps while it is played made true again for a save that missed them (an older build's, a quiz edited between
-// sessions; second code review, 2026-12-08). Read with a hand check: the stored value may be anything.
+// sessions; second code review, 2026-12-08). The save names the screen it was on (`at`), so a restore finds it again
+// and trusts the position only then (third review). Read with a hand check: the stored value may be anything.
 import { type Given, isAnswerable, ownValue } from "@simeonts/quizzard-quiz-core/play";
 import { roundIds, roundScore } from "./scores.ts";
 import { type SoloQuiz, cleanGiven, isScoredFromMarks, withSolo } from "./solo.ts";
-import { scoreIndex, withLocks, withSoloPoints } from "./solo-step.ts";
-import type { GameState } from "./state.ts";
+import { scoreIndex, withClosedRounds, withLocks, withSoloPoints } from "./solo-step.ts";
+import { type GameScreen, type GameState, type Solo, isSolo } from "./state.ts";
+
+/** A screen as a solo save names it: its kind and the round or question it shows. */
+export type ScreenAt = Pick<GameScreen, "screen" | "roundId" | "questionId" | "shootout">;
+
+/** A solo game's saved part: what the person did, and the screen the game was on. */
+export interface SavedSolo extends Solo {
+  readonly at?: ScreenAt;
+}
 
 /**
  * Whether a saved value is a record (not `null`, not a list).
@@ -28,6 +37,41 @@ function entriesOf<T>(value: unknown, keep: (key: string, entry: unknown) => T |
 /** The strings of a saved list that `keep` takes, once each; none when it is no list. */
 function idsOf(value: unknown, keep: (id: string) => boolean): readonly string[] {
   return Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && keep(id)))] : [];
+}
+
+/**
+ * The saved part of a game's solo play: for a game of one team, its answers and marks with the screen on show (`at`) —
+ * also with nothing answered yet, so a restore can trust the position; for a game of teams, `solo` as it is (none).
+ * @param state - the game
+ */
+export function savedSolo(state: GameState): { readonly solo?: SavedSolo } {
+  const screen = state.screens[state.index];
+  if (!isSolo(state) || screen === undefined) return state.solo === undefined ? {} : { solo: state.solo };
+  const { screen: kind, roundId, questionId, shootout } = screen;
+  const at: ScreenAt = { screen: kind, ...(roundId === undefined ? {} : { roundId }), ...(questionId === undefined ? {} : { questionId }), ...(shootout ? { shootout } : {}) };
+  return { solo: { answers: {}, marks: {}, ...state.solo, at } };
+}
+
+/** Whether a screen is the one a save names (`at`, anything). */
+function isAt(screen: GameScreen | undefined, at: unknown): boolean {
+  return screen !== undefined && isRecord(at) && at["screen"] === screen.screen && at["roundId"] === screen.roundId && at["questionId"] === screen.questionId && (at["shootout"] === true) === (screen.shootout === true);
+}
+
+/**
+ * The screen a solo save was on, found again by what it shows (`solo.at`): a quiz edited since moves it to another
+ * number. The nearest to the saved number when more than one shows the same.
+ * @param solo - the saved `solo`; anything
+ * @param screens - the restored game's screens
+ * @param near - the saved number
+ * @returns its index; `undefined` for a save without `at` or a screen the quiz no longer has
+ */
+export function savedScreen(solo: unknown, screens: readonly GameScreen[], near: number): number | undefined {
+  const at = isRecord(solo) ? solo["at"] : undefined;
+  let found: number | undefined;
+  screens.forEach((screen, index) => {
+    if (isAt(screen, at) && (found === undefined || Math.abs(index - near) < Math.abs(found - near))) found = index;
+  });
+  return found;
 }
 
 /** What a save says the person did, read before the game puts it to use. */
@@ -68,9 +112,12 @@ function withoutEarlyPoints(game: GameState, quiz: SoloQuiz, locked: readonly st
 /**
  * A solo game's saved part put into a restored game: only with one team, only of answerable questions and of the
  * rounds it plays, each answer of its question's shape (a quiz edited since may have changed it); a save without a list
- * has none. Then what the game keeps while it is played: points that can only have been typed are kept by hand; every
- * question before the saved screen is final, and one whose time had run out (also in a save with no `solo` at all);
- * points written before their round's score screen are dropped; the points of the rounds reached are written.
+ * has none. Then what the game keeps while it is played: points that can only have been typed are kept by hand; a
+ * closed round keeps its points, its questions final; one whose time had run out is final (also in a save with no
+ * `solo` at all). When the screen on show is the one the save names, the position is trusted too: every question
+ * before it is final, points written before their round's score screen are dropped, the points of the rounds reached
+ * are written. Without that (an older save, its screen edited away) nothing is made final, closed or scored from the
+ * number alone: a person who edits the quiz sees every answer, so nothing is left to hide — only to keep.
  * @param value - the saved `solo`; anything
  * @param game - the restored game, without `solo`
  * @param quiz - the quiz as the solo moves read it; left out = nothing is read
@@ -94,5 +141,6 @@ export function readSolo(value: unknown, game: GameState, quiz: SoloQuiz | undef
   const byHand = idsOf(saved["byHand"], (id) => played.has(id));
   const typed = typedRounds(withSolo(game, { ...read, byHand }), quiz, read);
   const solo = withSolo(game, { ...read, byHand: [...byHand, ...typed], closed: idsOf(saved["closed"], (id) => played.has(id)) });
+  if (!isAt(game.screens[game.index], saved["at"])) return withClosedRounds(withLocks(solo, game.index, quiz), quiz);
   return withSoloPoints(withLocks(withoutEarlyPoints(solo, quiz, read.locked), 0, quiz), quiz);
 }

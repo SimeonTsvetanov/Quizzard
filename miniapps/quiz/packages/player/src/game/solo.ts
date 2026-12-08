@@ -150,14 +150,15 @@ export function markingRound(state: GameState, quiz: SoloQuiz, kinds: Registry<S
 
 /**
  * The typed answers of the score screen on show that still need the person's mark (S6), in the round's order; none
- * elsewhere. While there is one, "next" does not leave the screen.
+ * elsewhere, and none in a closed round, whose marks can no longer change (§7). While there is one, "next" does not
+ * leave the screen.
  * @param state - the game
  * @param quiz - the quiz
  * @param kinds - the screen kinds
  */
 export function unmarkedHere(state: GameState, quiz: SoloQuiz, kinds: Registry<ScreenKind> = screenKinds): readonly string[] {
   const round = markingRound(state, quiz, kinds);
-  return round ? unmarked(round, state.solo?.answers ?? {}, state.solo?.marks ?? {}, quiz.rules) : [];
+  return round && !isClosed(state, round.id) ? unmarked(round, state.solo?.answers ?? {}, state.solo?.marks ?? {}, quiz.rules) : [];
 }
 
 /**
