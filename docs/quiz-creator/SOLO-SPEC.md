@@ -1,6 +1,6 @@
 # Playing alone (one team) — SPEC
 
-Status: **draft, 2026-12-08 — waits for Moni's approval** (forge flow: spec → plan → build). Nothing is built yet.
+Status: **approved by Moni on 2026-12-08** ("всичките както ги препоръчваш"); plan: [SOLO-PLAN.md](SOLO-PLAN.md). Ships as 0.57.0, before German.
 Source: Moni, 2026-12-08. A friend made a quiz and played it on a phone; he wanted to tap the right answer or type
 it, and could not: the stage only shows the questions, and a host enters each team's points after the round.
 
@@ -42,7 +42,7 @@ round, on the screen that shows the points. A game with two or more teams plays 
   after the round." It lives in the player, so the exported one-file quiz shows it too.
 - **S8 · The answer slides** (after the round's questions, as today) show the person's own answer next to the right
   one: a right pick with a check, a wrong pick crossed and the right option marked.
-- **S9 · Rounds without answers on the slide** (first version, see Q1): Golden pyramid, Laugh and Task rounds keep
+- **S9 · Rounds without answers on the slide** (first version, §6 Q1): Golden pyramid, Laugh and Task rounds keep
   today's entry — the person gives their own points with the stepper. The Laugh round's "two prizes" text gets a
   one-team wording. The Safe is automatic (S3).
 - **S10 · What cannot happen with one team stays away:** the tie and tiebreak screens (they need a shared first
@@ -70,7 +70,7 @@ All paths are under `miniapps/quiz/packages/`.
 
 Players on their own phones joining a host's game (VISION "Teams join on their phones" is another feature). Fuzzy
 matching of typed answers. A time bonus or streaks. Solo answering in the Golden pyramid (several typed answers
-per question) unless Q1 says otherwise.
+per question): §6 Q1.
 
 ## 5. Risks
 
@@ -82,13 +82,12 @@ per question) unless Q1 says otherwise.
 - **Heroes.** The board and ceremony scenes are written for ranks (others clap, a team sulks): they need a look
   with one hero.
 
-## 6. Open questions for Moni
+## 6. Decided by Moni (2026-12-08)
 
-- **Q1 · Special rounds.** First version as in S9 (pyramid, Laugh, Task: own points by hand; Safe automatic), or
-  typed answers in the Golden pyramid too?
-- **Q2 · When the right answer shows.** As at a quiz night — after the round's questions (S8) — or right after
-  each question?
-- **Q3 · Order.** Before German (it becomes 0.57.0 and German 0.58.0) or after it?
+- **Q1 · Special rounds:** as in S9 — the Safe is automatic; Golden pyramid, Laugh and Task keep the points by hand.
+- **Q2 · When the right answer shows:** after the round's questions, as at a quiz night (S8).
+- **Q3 · Order:** before German: playing alone is 0.57.0, German 0.58.0.
+- Still his to decide, with the measured numbers: the size budgets (§5).
 
 ## 7. Done when
 
