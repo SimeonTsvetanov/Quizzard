@@ -4,7 +4,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
-## [0.55.0] - 2026-12-07
+## [0.55.0] - 2026-12-08
 ### Added
 - **Quizmage in Bulgarian has its own address: quizmage.com/bg/.** The page there is in Bulgarian from the first moment, so Google and Bing can show it to people who search in Bulgarian. English stays at quizmage.com.
 - **The address follows your language.** Choose a language in Settings and the address changes with it, without a reload: a link you copy or share opens in that language. Old links with `?lang=bg` still work.
