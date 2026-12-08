@@ -42,8 +42,9 @@
 }
 
 /* Score entry: the teams' rows come first, under the panel's head — the previews and cards after them (hotfix 0.43.1
-   sweep: on a laptop's 1000 × 474 window the rows started below the fold). */
-.qp-panel-body:has(.qp-panel-score) > .qp-host-controls {
+   sweep: on a laptop's 1000 × 474 window the rows started below the fold). So does the slide a team playing alone
+   answers on. */
+.qp-panel-body:has(:is(.qp-panel-score, .qp-panel-slide)) > .qp-host-controls {
   order: -1;
 }
 

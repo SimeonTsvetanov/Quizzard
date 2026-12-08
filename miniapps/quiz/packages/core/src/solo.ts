@@ -52,9 +52,13 @@ export function isAnswerable(question: Question): boolean {
   return ANSWERABLE.has(question.answer.type);
 }
 
-/** A record's own value: a question id such as "constructor" never reads an inherited one (records come from saved games). */
-function ownValue<T>(record: Readonly<Record<string, T>>, id: string): T | undefined {
-  return Object.hasOwn(record, id) ? record[id] : undefined;
+/**
+ * A record's own value: a question id such as "constructor" never reads an inherited one (records come from saved games).
+ * @param record - answers or marks by question id; left out = none
+ * @param id - the question
+ */
+export function ownValue<T>(record: Readonly<Record<string, T>> | undefined, id: string): T | undefined {
+  return record !== undefined && Object.hasOwn(record, id) ? record[id] : undefined;
 }
 
 /** A typed answer as compared: Unicode NFC, case folded the same in every locale, spaces trimmed and collapsed. */

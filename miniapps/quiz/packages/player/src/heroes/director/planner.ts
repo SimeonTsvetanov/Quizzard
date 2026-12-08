@@ -27,7 +27,7 @@ export type How = Takeover | "mixed";
  * - fist: shakes a fist at whoever landed on it
  * - step-in: walks into a place nobody holds (the chain closes)
  * - exit: leaves the stage, thrown off ("air") or trudging ("walk")
- * - react: a team that did not move claps (sourly when somebody jumped over it)
+ * - react: a team that did not move claps (sourly when somebody jumped over it); a team alone on the stage cheers
  * - settle: everybody idle at their places
  */
 export type Step =
@@ -41,7 +41,7 @@ export type Step =
   | { readonly kind: "fist"; readonly team: string; readonly at: string; readonly cycle: number }
   | { readonly kind: "step-in"; readonly team: string; readonly place: number; readonly cycle: number }
   | { readonly kind: "exit"; readonly team: string; readonly from: number; readonly via: "air" | "walk"; readonly cycle: number }
-  | { readonly kind: "react"; readonly team: string; readonly anim: "clap" | "clap-grumpy"; readonly cycle: number }
+  | { readonly kind: "react"; readonly team: string; readonly anim: "clap" | "clap-grumpy" | "cheer"; readonly cycle: number }
   | { readonly kind: "settle"; readonly cycle: number };
 
 /** A planned scene: from `prev` (team ids, best first) to `next` on a stage with `V` places. */
@@ -223,7 +223,10 @@ function cycleSteps(chain: readonly string[], change: Change, cycle: number): St
   return steps;
 }
 
-/** Teams that keep their place on the stage clap, sourly when somebody jumped over them. */
+/**
+ * Teams that keep their place on the stage clap, sourly when somebody jumped over them; a team playing alone has
+ * nobody to applaud and cheers for its own points.
+ */
 function bystanders(next: readonly string[], moved: readonly string[], change: Change, cycle: number): Step[] {
   const { rank } = change;
   const steps: Step[] = [];
@@ -231,7 +234,8 @@ function bystanders(next: readonly string[], moved: readonly string[], change: C
     if (change.src.get(team) !== change.dst.get(team)) return;
     const place = index + 1;
     const isJumped = moved.some((id) => rank(nodeOf(change.src, id)) > place && rank(nodeOf(change.dst, id)) < place);
-    steps.push({ kind: "react", team, anim: isJumped ? "clap-grumpy" : "clap", cycle });
+    const clap = isJumped ? "clap-grumpy" : "clap";
+    steps.push({ kind: "react", team, anim: next.length === 1 ? "cheer" : clap, cycle });
   });
   return steps;
 }

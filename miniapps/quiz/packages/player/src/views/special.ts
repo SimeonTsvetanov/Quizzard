@@ -25,10 +25,10 @@ export interface EntryWords {
 export interface RoundStage extends RegistryEntry {
   /** The picture of the round's opening: how it scores, with a short animation. */
   figure(env: PlayEnv, round: Round): HTMLElement;
-  /** The rules in short lines beside the picture. */
-  rules(env: PlayEnv, round: Round): readonly string[];
-  /** The points guide's lines. */
-  guide(env: PlayEnv, round: Round): readonly GuideLine[];
+  /** The rules in short lines beside the picture; `alone` = a game of one team (SOLO-SPEC S9). */
+  rules(env: PlayEnv, round: Round, alone: boolean): readonly string[];
+  /** The points guide's lines; `alone` = a game of one team. */
+  guide(env: PlayEnv, round: Round, alone: boolean): readonly GuideLine[];
   /** The score entry's words when the host enters something else than points; left out = points. */
   entry?(env: PlayEnv, team: string): EntryWords;
   /** What stands under the round's list of answers; left out = nothing. */
@@ -78,18 +78,23 @@ function prize(mark: string, text: string, place: string): HTMLElement {
   return h("div", { class: "qp-prize", "data-prize": place }, h("span", { class: "qp-prize-mark" }, mark), h("span", { class: "qp-prize-text" }, text));
 }
 
-/** "Make the quizmaster laugh": two medals — the funniest team's prize and the runner-up's. */
+/**
+ * "Make the quizmaster laugh": two medals — the funniest team's prize and the runner-up's. A team playing alone has
+ * no rivals to beat: it gives itself a prize by how funny its joke was.
+ */
 const laughStage: RoundStage = {
   id: "laugh",
   figure: (env, round) => {
     const { first, second } = laughPrizes(round);
     return h("div", { class: "qp-prizes" }, prize("1", env.labels.points(first), "first"), prize("2", env.labels.points(second), "second"));
   },
-  rules: (env) => [env.t("task.laughEvery"), env.t("task.laughTell"), env.t("task.laughTwo"), env.t("task.laughOnly")],
-  guide: (env, round) => [
-    { label: env.t("task.first"), text: env.labels.points(laughPrizes(round).first) },
-    { label: env.t("task.second"), text: env.labels.points(laughPrizes(round).second) },
-    { label: env.t("task.others"), text: env.labels.points(0) },
+  rules: (env, _round, alone) => (alone
+    ? [env.t("solo.laughEvery"), env.t("task.laughTell"), env.t("solo.laughPrizes"), `${env.t("solo.laughNone")}: ${env.labels.points(0)}`]
+    : [env.t("task.laughEvery"), env.t("task.laughTell"), env.t("task.laughTwo"), env.t("task.laughOnly")]),
+  guide: (env, round, alone) => [
+    { label: env.t(alone ? "solo.laughFirst" : "task.first"), text: env.labels.points(laughPrizes(round).first) },
+    { label: env.t(alone ? "solo.laughSecond" : "task.second"), text: env.labels.points(laughPrizes(round).second) },
+    { label: env.t(alone ? "solo.laughNone" : "task.others"), text: env.labels.points(0) },
   ],
 };
 

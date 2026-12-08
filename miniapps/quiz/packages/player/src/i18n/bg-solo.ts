@@ -18,4 +18,11 @@ export const bgSolo: Messages["solo"] = {
   markFirst: "Първо отбележете всеки написан отговор като верен или грешен.",
   roundSum: "Този рунд: {{points}}",
   fromAnswers: "От Вашите отговори",
+  outOf_one: "{{n}} от {{total}} точка",
+  outOf_other: "{{n}} от {{total}} точки",
+  laughEvery: "Измислете един виц, докато тече таймерът",
+  laughPrizes: "Точките си давате сами: първата награда за много смешен виц, втората за смешен",
+  laughFirst: "Много смешен",
+  laughSecond: "Смешен",
+  laughNone: "Не е смешен",
 };

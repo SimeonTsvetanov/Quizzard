@@ -1,0 +1,144 @@
+import { pathToFileURL } from "node:url";
+import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { watchCsp } from "./support/csp.ts";
+import { putInLibrary } from "./support/quiz-db.ts";
+
+// Playing alone in the exported one-file quiz (docs/quiz-creator/SOLO-PLAN.md SO-05; SOLO-SPEC S7, S11): the page
+// exported from the creator, opened from disk with the network off, has "Play alone" and its bubble on the teams
+// screen; the answers are given on the slide, the typed one is marked on the score screen after "next" asked for it;
+// a reload keeps the answers and the marks (the page's own `quizzard-play:<quizId>`), and nothing is requested,
+// logged as an error or blocked by the file's CSP.
+const QUIZ_ID = "solo-export";
+const PLANETS = [
+  { id: "a", text: "Mars" },
+  { id: "b", text: "Europa" },
+  { id: "c", text: "Venus" },
+];
+const QUIZ = {
+  format: "quizzard-quiz",
+  version: 1,
+  media: [],
+  quiz: {
+    id: QUIZ_ID,
+    name: "Alone to go",
+    createdAt: "2026-12-08T10:00:00.000Z",
+    updatedAt: "2026-12-08T10:00:00.000Z",
+    language: "en",
+    settings: { teams: 4 },
+    rounds: [
+      {
+        id: "r1",
+        kind: "standard",
+        name: "Space",
+        manualAdvance: true,
+        defaults: { seconds: 60, points: { value: 1 }, questionKind: "text", answerType: "open" },
+        questions: [
+          {
+            id: "c1",
+            kind: "text",
+            prompt: "Which planet is red?",
+            answer: { type: "choice", options: PLANETS, correct: ["a"] },
+          },
+          {
+            id: "o1",
+            kind: "text",
+            prompt: "Which river flows through Paris?",
+            answer: { type: "open", text: "The Seine" },
+          },
+        ],
+      },
+    ],
+  },
+};
+
+const stage = (page: Page): Locator => page.locator('.qp-stage[data-stage="live"]');
+const view = (page: Page, name: string): Locator => stage(page).locator(`[data-view="${name}"]`);
+const prompt = (page: Page): Locator => stage(page).locator(".quiz-slide-prompt");
+const mark = (page: Page, mark: "right" | "wrong"): Locator =>
+  stage(page).locator(`[data-solo-row="o1"] [data-solo-mark="${mark}"]`);
+
+/** Exports the quiz from the app and saves the downloaded page; returns its path. */
+async function exportFile(page: Page, testInfo: TestInfo): Promise<string> {
+  await page.goto("./#/quiz");
+  await expect(
+    page.locator('[data-miniapp="quiz"]').getByRole("heading", { name: "Your quizzes" }),
+  ).toBeVisible();
+  await putInLibrary(page, [QUIZ]);
+  await page.reload();
+  await page.locator('[data-miniapp="quiz"] .quiz-card button').first().click();
+  const download = page.waitForEvent("download");
+  await page.locator('[data-miniapp="quiz"] [data-export]').click();
+  const path = testInfo.outputPath("Alone to go.html");
+  await (await download).saveAs(path);
+  return path;
+}
+
+test("the exported file plays alone, offline: Play alone, answers on the slide, the gate and the marks, all kept through a reload", async ({
+  page,
+  browser,
+  isMobile,
+}, testInfo) => {
+  const path = await exportFile(page, testInfo);
+  const context = await browser.newContext({
+    offline: true,
+    ...(isMobile
+      ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+      : { viewport: { width: 1280, height: 720 } }),
+  });
+  const violations = await watchCsp(context);
+  const requests: string[] = [];
+  const errors: string[] = [];
+  await context.route(/^(?!file:|data:|blob:)/, (route) => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  context.on("weberror", (error) => errors.push(error.error().message));
+  context.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  const file = await context.newPage();
+  await file.goto(pathToFileURL(path).href);
+  await expect(view(file, "title")).toBeVisible();
+
+  // The teams screen: four teams, "Play alone" leaves one and the bubble says how a game alone is played.
+  await file.keyboard.press("Space");
+  await expect(view(file, "teams-view").locator("[data-team-name]")).toHaveCount(4);
+  await view(file, "teams-view").getByRole("button", { name: "Play alone" }).click();
+  await expect(view(file, "teams-view").locator("[data-team-name]")).toHaveCount(1);
+  await expect(view(file, "teams-view").getByRole("note")).toContainText("Playing alone");
+
+  // The answers on the slide.
+  for (let press = 0; press < 2; press += 1) await file.keyboard.press("Space");
+  await expect(prompt(file)).toHaveText("Which planet is red?");
+  await stage(file).getByRole("button", { name: "A Mars", exact: true }).click();
+  await file.keyboard.press("Space");
+  await expect(prompt(file)).toHaveText("Which river flows through Paris?");
+  await stage(file).getByRole("textbox", { name: "Your answer" }).fill("Seine");
+  await file.keyboard.press("Enter");
+
+  // The score screen: "next" waits for the typed answer's mark.
+  for (let press = 0; press < 8 && !(await view(file, "score").isVisible()); press += 1)
+    {await file.keyboard.press("Space");}
+  await expect(stage(file).locator("[data-solo-row]")).toHaveCount(2);
+  await file.keyboard.press("Space");
+  await expect(stage(file).locator(".qp-solo-gate .qp-bubble")).toBeVisible();
+  await expect(mark(file, "right")).toBeFocused();
+  await mark(file, "right").click();
+  await expect(stage(file).locator("[data-solo-sum]")).toHaveText("This round: 2 points");
+
+  // A reload: the mark and the answers are still there.
+  expect(
+    await file.evaluate((key) => localStorage.getItem(key) ?? "", `quizzard-play:${QUIZ_ID}`),
+  ).toContain('"solo"');
+  await file.reload();
+  await expect(mark(file, "right")).toHaveAttribute("aria-pressed", "true");
+  await expect(stage(file).locator("[data-solo-sum]")).toHaveText("This round: 2 points");
+  await expect(stage(file).locator('[data-solo-row="c1"]')).toHaveAttribute("data-mark", "right");
+  await file.keyboard.press("Space");
+  await expect(view(file, "board").locator("[data-board-total]")).toHaveText("2");
+
+  expect(requests).toEqual([]);
+  expect(errors).toEqual([]);
+  expect(violations).toEqual([]);
+  await context.close();
+});

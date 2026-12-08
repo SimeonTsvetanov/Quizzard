@@ -78,10 +78,15 @@ function row({ env, state, canEdit }: ViewContext, solo: SoloRound, question: Qu
   const isOwn = canEdit && !judge(question, answerOf(state, question.id), quiz.rules).fixed;
   const name = env.t("question.name", { n: index + 1 });
   const line = (label: string, text: string): HTMLElement => h("p", { class: "qp-solo-line" }, h("span", { class: "qp-solo-label" }, label), h("span", { class: "qp-solo-text" }, text));
-  const right = isOwn ? roundButton("check", env.t("solo.markRight"), { "data-solo-mark": "right", "data-focus": `mark-right:${question.id}` }) : null;
-  const wrong = isOwn ? roundButton("x", env.t("solo.markWrong"), { "data-solo-mark": "wrong", "data-focus": `mark-wrong:${question.id}` }) : null;
-  right?.addEventListener("click", () => { env.dispatch({ type: "soloMark", questionId: question.id, right: true }); });
-  wrong?.addEventListener("click", () => { env.dispatch({ type: "soloMark", questionId: question.id, right: false }); });
+  // ✓ and ✗: each a press of the move soloMark.
+  const toggle = (isRight: boolean): HTMLButtonElement => {
+    const mark = isRight ? "right" : "wrong";
+    const button = roundButton(isRight ? "check" : "x", env.t(isRight ? "solo.markRight" : "solo.markWrong"), { "data-solo-mark": mark, "data-focus": `mark-${mark}:${question.id}` });
+    button.addEventListener("click", () => { env.dispatch({ type: "soloMark", questionId: question.id, right: isRight }); });
+    return button;
+  };
+  const right = isOwn ? toggle(true) : null;
+  const wrong = isOwn ? toggle(false) : null;
   const wait = h("span", { class: "qp-solo-wait" }, env.t("solo.markIt"));
   const mark = right && wrong ? h("span", { class: "qp-solo-mark", role: "group", "aria-label": name }, right, wrong, wait) : h("span", { class: "qp-solo-mark" });
   const points = h("span", { class: "qp-solo-points" });
@@ -124,7 +129,8 @@ export function soloScore(context: ViewContext, solo: SoloRound): DrawnView {
     all.textContent = `${env.t("score.total")}: ${env.number(roundsTotal(next, teamId, round.id))}`;
     const waiting = unmarked(round, next.solo?.answers ?? {}, next.solo?.marks ?? {}, quiz.rules);
     const nudge = next.soloNudge ?? 0;
-    if (waiting.length === 0 || nudge === 0) gate.replaceChildren();
+    // The bubble answers a press in the window with the controls; the room's window and the previews never show it (S12).
+    if (waiting.length === 0 || nudge === 0 || !canEdit) gate.replaceChildren();
     else if (nudge !== nudges || gate.childElementCount === 0) gate.replaceChildren(bubble(env.t("solo.markFirst"), { "data-tail": "down" }));
     // Only a new refusal moves the focus: the first answer to mark, scrolled into its list.
     if (nudge > nudges && canEdit) rows.find((one) => one.id === waiting[0])?.right?.focus();

@@ -81,11 +81,12 @@
   padding: 1.3cqi 1.8cqi;
   border-radius: inherit;
   text-align: start;
+}
 
-  &:focus-visible {
-    outline: 0.5cqi solid var(--qp-ink);
-    outline-offset: 0.4cqi;
-  }
+/* An option's button and a typed answer's field: the ring in the slide's sizes. */
+.qp-player :is(.qp-solo-option, .qp-solo-field):focus-visible {
+  outline: 0.5cqi solid var(--qp-ink);
+  outline-offset: 0.4cqi;
 }
 
 /* || Solo: the typed answer, in place of the empty line */
@@ -108,11 +109,6 @@
   &::placeholder {
     color: var(--qp-dim);
     opacity: 1;
-  }
-
-  &:focus-visible {
-    outline: 0.5cqi solid var(--qp-ink);
-    outline-offset: 0.4cqi;
   }
 
   /* The Safe's digit: the window itself is the field. */
@@ -138,6 +134,14 @@
 .qp-player .quiz-digit-box:has(> .qp-solo-field) {
   min-width: var(--qp-touch, 0px);
   min-height: var(--qp-touch, 0px);
+}
+
+/* || Solo: the slide with its controls in the host's panel (S12), a tool's size */
+.qp-panel-slide {
+  max-width: 40rem;
+  overflow: hidden;
+  border-radius: var(--qp-r-sm);
+  box-shadow: var(--qp-page-lift);
 }
 
 /* || Solo: the answer given, under the right one on an answer slide (S8) */

@@ -49,14 +49,24 @@
   }
 }
 
+/* The numbers of the list: a question's number, its points (in even figures) and the sums. */
+.qp-solo-n,
+.qp-solo-points,
+.qp-solo-sums {
+  font-family: var(--qp-display);
+  font-weight: 700;
+}
+
+.qp-solo-n,
+.qp-solo-points {
+  font-variant-numeric: tabular-nums;
+}
+
 .qp-solo-n {
   grid-area: n;
   align-self: start;
   min-width: 1.2em;
   color: var(--qp-dim);
-  font-family: var(--qp-display);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 /* The two answers' labels in one column, so the answers start on one line. */
@@ -123,9 +133,6 @@
   grid-area: points;
   min-width: 2.4em;
   color: var(--qp-gold);
-  font-family: var(--qp-display);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
   text-align: end;
 }
 
@@ -134,8 +141,6 @@
   flex-wrap: wrap;
   gap: 8px 32px;
   justify-content: space-between;
-  font-family: var(--qp-display);
-  font-weight: 700;
 }
 
 .qp-solo-sum {

@@ -1,6 +1,6 @@
 import { type Round, roundMaxPoints, scoreCap, scoreEntryOf } from "@simeonts/quizzard-quiz-core/play";
 import { roundScore, roundsTotal } from "../game/scores.ts";
-import { MAX_SCORE, type GameState, type Team } from "../game/state.ts";
+import { MAX_SCORE, type GameState, type Team, isSolo } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { pointsText } from "../render/slide.ts";
 import type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "./context.ts";
@@ -123,10 +123,10 @@ function stackNames(table: HTMLElement): void {
  * What the round's questions are worth (AC3: the note shows at score entry): the round's points for
  * "each question", then every question that has its own.
  */
-function pointsGuide({ env, round }: ViewContext): HTMLElement {
+function pointsGuide({ env, state, round }: ViewContext): HTMLElement {
   if (!round) return h("div");
   const line = (label: string, text: string): HTMLElement => h("li", { class: "qp-guide-line" }, h("span", { class: "qp-guide-label" }, label), h("span", { class: "qp-guide-points" }, text));
-  const special = roundStages.get(round.kind)?.guide(env, round).map((one) => line(one.label, one.text));
+  const special = roundStages.get(round.kind)?.guide(env, round, isSolo(state)).map((one) => line(one.label, one.text));
   const own = round.questions.flatMap((question, index) => (question.points === undefined ? [] : [line(env.t("score.question", { n: index + 1 }), pointsText(question.points, env.labels))]));
   const lines = special ?? [line(env.t("score.each"), pointsText(round.defaults.points, env.labels)), ...own];
   return h("aside", { class: "qp-guide", ...(special ? { "data-guide": round.kind } : {}) },

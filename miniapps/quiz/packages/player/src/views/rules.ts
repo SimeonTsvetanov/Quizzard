@@ -1,4 +1,5 @@
 import { type Round, effectiveSeconds, roundMaxPoints } from "@simeonts/quizzard-quiz-core/play";
+import { isSolo } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { pointsText } from "../render/slide.ts";
 import type { PlayEnv, ViewEntry } from "./context.ts";
@@ -24,10 +25,10 @@ function rulesText(round: Round): HTMLElement[] {
 }
 
 /** A special round's opening: its picture beside the chips, the short rules and the round's own text. */
-function intro(env: PlayEnv, round: Round): HTMLElement | null {
+function intro(env: PlayEnv, round: Round, alone: boolean): HTMLElement | null {
   const stage = roundStages.get(round.kind);
   if (!stage) return null;
-  const lines = stage.rules(env, round).map((line) => h("li", { class: "qp-intro-rule" }, line));
+  const lines = stage.rules(env, round, alone).map((line) => h("li", { class: "qp-intro-rule" }, line));
   return h("div", { class: "qp-intro", "data-intro": round.kind },
     h("div", { class: "qp-intro-figure", "aria-hidden": "true" }, stage.figure(env, round)),
     h("div", { class: "qp-intro-text" }, chips(env, round), h("ul", { class: "qp-intro-rules" }, ...lines), ...rulesText(round)));
@@ -37,9 +38,9 @@ function intro(env: PlayEnv, round: Round): HTMLElement | null {
 export const rulesView: ViewEntry = {
   id: "rules",
   tile: ({ env }) => ({ mark: env.t("tile.rules"), name: env.t("tile.rules") }),
-  stage: ({ env, round }) => {
+  stage: ({ env, state, round }) => {
     if (!round) return { element: viewRoot("rules") };
-    const special = intro(env, round);
+    const special = intro(env, round, isSolo(state));
     if (special) return { element: viewRoot("rules", kicker(...roundCount(env, round)), heading(round.name), special) };
     return { element: viewRoot("rules", kicker(...roundCount(env, round)), heading(round.name), chips(env, round), ...rulesText(round)) };
   },

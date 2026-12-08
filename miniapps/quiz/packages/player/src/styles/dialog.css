@@ -375,30 +375,29 @@
   }
 }
 
-.qp-table-field {
+/* A cell's number: a field in its well, or — a round played alone and scored from its marks — read only, without
+   the well (SOLO-SPEC S5). */
+.qp-table-field,
+.qp-table-fixed {
   width: 4rem;
   min-height: 44px;
+  color: var(--qp-text);
+  font-family: var(--qp-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.qp-table-field {
   padding: 0 4px;
   border: 0;
   border-radius: 14px;
   background: var(--qp-page-tint);
-  color: var(--qp-text);
-  font-family: var(--qp-display);
-  font-size: 17px;
-  font-weight: 700;
   text-align: center;
 }
 
-/* A round played alone and scored from its marks: the number without the well, read only (views: SOLO-SPEC S5). */
 .qp-table-fixed {
   display: inline-grid;
   place-items: center;
-  width: 4rem;
-  min-height: 44px;
-  color: var(--qp-text);
-  font-family: var(--qp-display);
-  font-size: 17px;
-  font-weight: 700;
 }
 
 .qp-table-total {

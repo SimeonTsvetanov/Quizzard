@@ -1,5 +1,7 @@
 import type { Standing } from "../game/scores.ts";
 import { finalStandingsOf } from "../game/shootout.ts";
+import { gameMaxPoints, soloQuiz } from "../game/solo.ts";
+import { type GameState, isSolo } from "../game/state.ts";
 import { brand } from "../ui/brand.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
@@ -48,6 +50,26 @@ function restLine(env: PlayEnv, line: Standing): HTMLElement {
     h("span", { class: "qp-rest-points" }, env.number(line.total)));
 }
 
+/**
+ * A game played alone ends with its points out of all its rounds could give: "12 of 30 points". Points past that
+ * total (a round typed by hand before the game became solo) read as the points alone.
+ * @param env - the words and the quiz
+ * @param state - the game
+ * @param points - the one team's final points
+ */
+function soloResult(env: PlayEnv, state: GameState, points: number): string {
+  const most = gameMaxPoints(state, soloQuiz(env.file.quiz, env.lang));
+  return points > most ? env.labels.points(points) : env.t("solo.outOf", { n: env.number(points), total: env.number(most), count: most });
+}
+
+/** The title over the podium: who won ("Winner", "Winners", or that nobody scored); played alone, the points of all there were (S10). */
+function finalTitle(env: PlayEnv, state: GameState, lines: readonly Standing[]): string {
+  if (isSolo(state)) return soloResult(env, state, lines[0]?.total ?? 0);
+  // A game nobody scored in has no winner to name.
+  if (!lines.some((line) => line.total > 0)) return env.t("final.none");
+  return env.t(lines.filter((line) => line.rank === 1).length > 1 ? "final.winners" : "final.winner");
+}
+
 /** The podium: places 1–3 on their steps (teams level on points together on one), the others listed beside it. */
 export const finalView: ViewEntry = {
   id: "final",
@@ -58,14 +80,11 @@ export const finalView: ViewEntry = {
     const top = lines.filter((line) => line.rank <= PODIUM_SIZE);
     const rest = lines.filter((line) => line.rank > PODIUM_SIZE);
     const steps = podiumSteps(top);
-    const winners = lines.filter((line) => line.rank === 1).length;
-    // A game nobody scored in has no winner to name.
     const hasPoints = lines.some((line) => line.total > 0);
-    const title = winners > 1 ? "final.winners" : "final.winner";
     const others = h("ol", { class: "qp-rest" }, ...rest.map((line) => restLine(env, line)));
     shareRows(others, rest.length, rest.length);
     const root = viewRoot("final",
-      h("header", { class: "qp-view-head" }, kicker(env.t("final.title")), heading(env.t(hasPoints ? title : "final.none"))),
+      h("header", { class: "qp-view-head" }, kicker(env.t("final.title")), heading(finalTitle(env, state, lines))),
       h("div", { class: "qp-final-body", ...(rest.length > 0 ? { "data-rest": "" } : {}) },
         // Document order is 1st, 2nd, 3rd (for reading); the stylesheet puts the first in the middle.
         h("ol", { class: "qp-podium", "data-count": String(steps.length), ...(hasPoints ? {} : { "data-empty": "" }) }, ...steps.map((step) => podiumStep(env, step))),

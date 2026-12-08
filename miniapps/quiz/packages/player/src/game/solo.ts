@@ -2,7 +2,7 @@
 // shape the game keeps, which screen takes an answer, the rounds scored from marks and their points written into
 // `scores` — so the board, the Scores dialog and the final read them as any score. Pure; core/src/solo.ts judges.
 // Read by the reducer (solo-step.ts), the saved game (save.ts) and the views.
-import { ANSWER_TEXT_MAX, type Given, type Question, type Quiz, type Registry, type Round, type RoundKind, type SoloRules, cut, isAnswerable, isChoiceAnswer, isDigit, soloRoundPoints, unmarked } from "@simeonts/quizzard-quiz-core/play";
+import { ANSWER_TEXT_MAX, type Given, type Question, type Quiz, type Registry, type Round, type RoundKind, type SoloRules, cut, isAnswerable, isChoiceAnswer, isDigit, ownValue, roundMaxPoints, soloRoundPoints, unmarked } from "@simeonts/quizzard-quiz-core/play";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
 import { cleanScore, roundIds, roundScore } from "./scores.ts";
 import { type GameState, type Solo, isSolo } from "./state.ts";
@@ -29,11 +29,6 @@ export interface SoloQuiz {
 export function soloQuiz(quiz: Pick<Quiz, "rounds">, lang: string, kinds?: Registry<RoundKind>): SoloQuiz {
   const questions = quiz.rounds.flatMap((round) => round.questions.map((question) => [question.id, { round, question }] as const));
   return { rounds: new Map(quiz.rounds.map((round) => [round.id, round])), questions: new Map(questions), rules: { lang, ...(kinds ? { rounds: kinds } : {}) } };
-}
-
-/** A record's own value: an id such as "constructor" never reads an inherited one. */
-function ownValue<T>(record: Readonly<Record<string, T>> | undefined, id: string): T | undefined {
-  return record !== undefined && Object.hasOwn(record, id) ? record[id] : undefined;
 }
 
 /**
@@ -170,6 +165,20 @@ export function withRoundPoints(state: GameState, quiz: SoloQuiz, roundId: strin
  */
 export function withSoloPoints(state: GameState, quiz: SoloQuiz): GameState {
   return roundIds(state).filter((roundId) => isScoredFromMarks(state, roundId, quiz)).reduce((game, roundId) => withRoundPoints(game, quiz, roundId), state);
+}
+
+/**
+ * The most points the game's rounds can give (S10's "X of Y points"): every round's maximum as its kind defines it —
+ * a Safe's digits and bonus, a laugh round's first prize, a free round's questions added up (core `roundMaxPoints`).
+ * The tiebreak gives none.
+ * @param state - the game
+ * @param quiz - the quiz
+ */
+export function gameMaxPoints(state: GameState, quiz: SoloQuiz): number {
+  return roundIds(state).reduce((sum, roundId) => {
+    const round = quiz.rounds.get(roundId);
+    return sum + (round ? roundMaxPoints(round, quiz.rules.rounds) : 0);
+  }, 0);
 }
 
 /**

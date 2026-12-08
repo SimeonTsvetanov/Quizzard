@@ -22,4 +22,13 @@ export const enSolo = {
   roundSum: "This round: {{points}}",
   /** The Scores dialog: a round whose points come from the marks. */
   fromAnswers: "From your answers",
+  /** The final's title (S10): the points out of all the rounds could give; `count` = that total. */
+  outOf_one: "{{n}} of {{total}} point",
+  outOf_other: "{{n}} of {{total}} points",
+  /** "Make the quizmaster laugh" with one team (S9): no rivals, the team gives its own points. */
+  laughEvery: "Think up one joke while the timer runs",
+  laughPrizes: "Give yourself the points: first prize for a very funny joke, second for a funny one",
+  laughFirst: "Very funny",
+  laughSecond: "Funny",
+  laughNone: "Not funny",
 };

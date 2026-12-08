@@ -398,3 +398,112 @@ for (const colorScheme of ["light", "dark"] as const) {
     await axe(page, `score (${colorScheme})`);
   });
 }
+
+// || SO-05: a whole game alone, from the creator's library to the final (SOLO-SPEC §7 "Done when").
+
+/** A standard round of every answer type, a Safe (bonus 3) and a free game worth 3: the most points are 5 + 8 + 3. */
+const WALK = { ...quizFile("solo-walk", [
+  round("r1", "standard", [
+    question("c1", "Which planet is red?", { type: "choice", options: PLANETS, correct: ["a"] }),
+    question("c2", "Which of these are planets?", { type: "choice", options: PLANETS, correct: ["a", "c"] }),
+    question("tf", "Mars has rings.", { type: "trueFalse", correct: false }),
+    question("o1", "Which river flows through Paris?", { type: "open", text: "The Seine" }),
+    question("n1", "How many moons has Jupiter?", { type: "number", value: 95 }),
+  ], { manualAdvance: true }),
+  round("r2", "safe", [1, 2, 3, 4, 5].map((digit) => question(`d${String(digit)}`, `Digit ${String(digit)}?`, { type: "digit", digit })), { data: { bonus: 3 }, manualAdvance: true }),
+  round("r3", "task", [question("t1", "Draw the quizmaster.", { type: "none" })], { data: { points: 3 }, manualAdvance: true }),
+]) };
+const WALK_FOUR = { ...WALK, quiz: { ...(WALK as { quiz: object }).quiz, settings: { teams: 4 } } };
+
+/** Axe on the screen on show in the light and the dark theme; the page is left light. */
+async function axeBothThemes(page: Page, name: string): Promise<void> {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await axe(page, `${name} (${colorScheme})`);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+test("a whole game alone: Play alone from four teams, every answer on the slide, the marks, the Safe with its bonus, the free game by hand, the boards and the final's 13 of 16 points; left and resumed with the answers kept", async ({ page }) => {
+  test.slow(); // a game of sixteen screens and four accessibility checks
+  await openPlayer(page, WALK_FOUR);
+  await page.keyboard.press("Space");
+  await expect(view(page, "teams-view").locator("[data-team-name]")).toHaveCount(4);
+  await view(page, "teams-view").getByRole("button", { name: "Play alone" }).click();
+  await expect(view(page, "teams-view").locator("[data-team-name]")).toHaveCount(1);
+  await page.keyboard.press("Space");
+  await nextTo(page, "Which planet is red?");
+  await option(page, "A Mars").click();
+  await nextTo(page, "Which of these are planets?");
+  for (const name of ["A Mars", "C Venus"]) await option(page, name).click();
+  await nextTo(page, "Mars has rings.");
+  await option(page, "True").click();
+  await nextTo(page, "Which river flows through Paris?");
+  await answerField(page).fill("the seine");
+  await page.keyboard.press("Enter");
+  await nextTo(page, "How many moons has Jupiter?");
+  await answerField(page).fill("94");
+  await page.keyboard.press("Enter");
+
+  // Left for the creator and opened again: the game goes on where it was, every answer kept.
+  await control(page, "exit").click();
+  await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
+  await root(page).locator("[data-play-quiz]").click();
+  await expect(prompt(page)).toHaveText("How many moons has Jupiter?");
+  await expect(page.locator("[data-undo-strip]")).toContainText("Continuing your last game");
+  await expect(answerField(page)).toHaveValue("94");
+  await page.keyboard.press("ArrowLeft");
+  await expect(answerField(page)).toHaveValue("the seine");
+  await page.keyboard.press("ArrowLeft");
+  expect(await picked(page)).toEqual(["True"]);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+
+  // Round 1: c1 and c2 right, tf wrong, "the seine" proposed right, 94 to mark — "next" waits for it.
+  await toScore(page);
+  await expect(roundSum(page)).toHaveText("This round: 3 points");
+  await page.keyboard.press("Space");
+  await expect(gate(page)).toBeVisible();
+  await markButton(page, "n1", "wrong").click();
+  await expect(roundSum(page)).toHaveText("This round: 3 points");
+  await page.keyboard.press("Space");
+  const board = view(page, "board");
+  await expect(board.locator("[data-board-total]")).toHaveText("3");
+  await expect(board.locator(".qp-board-move")).toHaveText("");
+  await axeBothThemes(page, "board");
+
+  // The Safe: five digits, all right — 5 points and the bonus of 3, with no entry.
+  await page.keyboard.press("Space");
+  for (const digit of [1, 2, 3, 4, 5]) {
+    await nextTo(page, `Digit ${String(digit)}?`);
+    await answerField(page).pressSequentially(String(digit));
+    await page.keyboard.press("Enter");
+  }
+  await toScore(page);
+  await expect(stage(page).locator("[data-solo-row]")).toHaveCount(5);
+  await expect(stage(page).locator('[data-solo-row][data-mark="right"]')).toHaveCount(5);
+  await expect(roundSum(page)).toHaveText("This round: 8 points");
+  await page.keyboard.press("Space");
+  await expect(view(page, "board").locator("[data-board-total]")).toHaveText("11");
+
+  // The free game: the team gives its own points with the stepper.
+  await page.keyboard.press("Space");
+  await expect(view(page, "rules")).toContainText("Up to 3 points");
+  await page.keyboard.press("Space");
+  await expect(view(page, "slide-view")).toContainText("Draw the quizmaster.");
+  await page.keyboard.press("Space");
+  const tally = stage(page).locator('[data-view="score"][data-tally]');
+  await expect(tally).toBeVisible();
+  for (let press = 0; press < 2; press += 1) await tally.getByRole("button", { name: "One point more for Team 1" }).click();
+  await expect(tally.getByRole("textbox", { name: "Points of Team 1" })).toHaveValue("2");
+  await page.keyboard.press("Space");
+  await expect(view(page, "board").locator("[data-board-total]")).toHaveText("13");
+
+  // The final: one place on the podium and the points out of all there were.
+  await page.keyboard.press("Space");
+  const final = view(page, "final");
+  await expect(final.locator(".qp-heading")).toHaveText("13 of 16 points");
+  await expect(final.locator("[data-podium-team]")).toHaveCount(1);
+  await expect(final.locator("[data-podium-team]")).toContainText("Team 1");
+  await axeBothThemes(page, "final");
+});

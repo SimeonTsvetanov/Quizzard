@@ -1,6 +1,7 @@
 import { type Round, effectivePoints, isApart, playedRounds } from "@simeonts/quizzard-quiz-core/play";
 import { isSolo } from "../game/state.ts";
 import { fitSlideText } from "../render/fit.ts";
+import { h } from "../render/h.ts";
 import type { SlidePhase } from "../render/registry.ts";
 import { pointsText, renderSlide } from "../render/slide.ts";
 import type { DrawnView, HostAnswer, ViewContext, ViewEntry } from "./context.ts";
@@ -115,6 +116,13 @@ export const questionView: ViewEntry = {
     // Played alone, the answer is given on the slide: an answer brings the controls up to date, never draws them anew.
     const sync = soloSlide(context, slide);
     return sync ? { ...view, sync } : view;
+  },
+  // Played alone with the room's window open, the answer is given in the host's panel: the slide with its controls (S12).
+  panel: (context) => {
+    if (!isSolo(context.state)) return null;
+    const slide = slideOf(context, false, undefined);
+    const sync = soloSlide(context, slide);
+    return sync ? { element: h("div", { class: "qp-panel-slide" }, slide ?? ""), sync } : null;
   },
   answer: hostAnswer,
   tile: (context) => ({ mark: String(questionNumber(context)), name: context.env.t("question.name", { n: questionNumber(context) }), group: context.env.t("tile.questions") }),

@@ -1,7 +1,8 @@
 // The scenes of the /mascots playground: the player's real stage (its views and the heroes' director and scenes,
-// not a copy) on a small fake game of 2–12 teams whose mascots are picked here. Each scene is played by drawing the
-// screen before it and then its own screen, as the live stage does when the host moves on (heroes PLAN §3.1);
-// "Play again" does it once more.
+// not a copy) on a small fake game of 1–12 teams (core MIN_TEAMS, MAX_TEAMS) whose mascots are picked here. Each
+// scene is played by drawing the screen before it and then its own screen, as the live stage does when the host
+// moves on (heroes PLAN §3.1); "Play again" does it once more.
+import { MAX_TEAMS, MIN_TEAMS } from "@simeonts/quizzard-quiz-core/play";
 import { createCast, createEnv, createStage, type Stage } from "@simeonts/quizzard-quiz-player/lab";
 import { h } from "../../dom/h.ts";
 import { button, chipGroup, selectField, viewHead } from "./controls.ts";
@@ -9,9 +10,6 @@ import { SCENES, labFile, labTeams, sceneGames, type LabTeam, type SceneId } fro
 import type { LabView } from "./gallery.ts";
 import { mascotLabel, type LabContext } from "./lab.ts";
 
-/** The fewest and the most teams of a game (core MIN_TEAMS, MAX_TEAMS). */
-const MIN_TEAMS = 2;
-const MAX_TEAMS = 12;
 
 /**
  * The first `count` teams: one mascot of each family first (as the random cast gives a game's first teams), then the
