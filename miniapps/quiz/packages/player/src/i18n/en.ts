@@ -1,4 +1,5 @@
 import { enShootout } from "./en-shootout.ts";
+import { enSolo } from "./en-solo.ts";
 import { enTeams } from "./en-teams.ts";
 
 /** English texts of the player — the source of truth for every key (bg.ts must match). */
@@ -63,6 +64,7 @@ export const en = {
     empty: "This quiz has no questions yet",
   },
   teams: enTeams,
+  solo: enSolo,
   round: {
     each: "{{time}} per question",
     rules: "Rules",

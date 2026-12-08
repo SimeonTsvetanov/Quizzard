@@ -1,10 +1,12 @@
 import { type Round, effectivePoints, isApart, playedRounds } from "@simeonts/quizzard-quiz-core/play";
+import { isSolo } from "../game/state.ts";
 import { fitSlideText } from "../render/fit.ts";
 import type { SlidePhase } from "../render/registry.ts";
 import { pointsText, renderSlide } from "../render/slide.ts";
 import type { DrawnView, HostAnswer, ViewContext, ViewEntry } from "./context.ts";
 import { viewRoot } from "./parts.ts";
 import { shootPlace } from "./shootout-parts.ts";
+import { soloSlide } from "./solo-slide.ts";
 
 /**
  * The right answer of the context's question in words, for the host.
@@ -101,11 +103,19 @@ export function questionNumber({ round, question }: ViewContext): number {
   return round && question ? round.questions.indexOf(question) + 1 : 0;
 }
 
-/** A question with its timer: the shared slide, the running dial where the time chip is. */
+/** A question with its timer: the shared slide, the running dial where the time chip is; played alone, answered on it. */
 export const questionView: ViewEntry = {
   id: "question",
-  // In a preview there is no dial: the slide shows the question's time as its chip.
-  stage: (context) => slideView(context, slideOf(context, false, context.clock ?? undefined)),
+  // A team added or removed on this screen turns the slide's answer into controls or back into painted text.
+  structure: (state) => (isSolo(state) ? "solo" : ""),
+  stage: (context) => {
+    // In a preview there is no dial: the slide shows the question's time as its chip.
+    const slide = slideOf(context, false, context.clock ?? undefined);
+    const view = slideView(context, slide);
+    // Played alone, the answer is given on the slide: an answer brings the controls up to date, never draws them anew.
+    const sync = soloSlide(context, slide);
+    return sync ? { ...view, sync } : view;
+  },
   answer: hostAnswer,
   tile: (context) => ({ mark: String(questionNumber(context)), name: context.env.t("question.name", { n: questionNumber(context) }), group: context.env.t("tile.questions") }),
 };

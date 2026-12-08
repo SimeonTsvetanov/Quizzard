@@ -1,4 +1,5 @@
 import { bgShootout } from "./bg-shootout.ts";
+import { bgSolo } from "./bg-solo.ts";
 import { bgTeams } from "./bg-teams.ts";
 import type { Messages } from "./en.ts";
 
@@ -64,6 +65,7 @@ export const bg: Messages = {
     empty: "В този куиз още няма въпроси",
   },
   teams: bgTeams,
+  solo: bgSolo,
   round: {
     each: "{{time}} на въпрос",
     rules: "Правила",

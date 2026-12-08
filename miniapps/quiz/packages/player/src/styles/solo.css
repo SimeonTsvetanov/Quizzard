@@ -1,0 +1,135 @@
+/* A game played alone (SOLO-SPEC S2; views/solo-slide.ts): the slide's options as buttons and the typed answer's
+   field. A pick is a gold ring with a gold dot on the tile's corner (and, on a lettered option, the letter filled) —
+   never the green fill and check of a revealed right answer, and seen without colour too. The slide's sizes (cqi),
+   never under a finger's size (--qp-touch, ui/stage.ts) on the real screen; a field's text never under 16 real px,
+   below which iPhone Safari zooms the page. */
+
+/* || Solo: an option, painted or a button */
+.qp-player .quiz-slide-option {
+  &[data-picked] {
+    position: relative;
+  }
+
+  /* The ring is drawn over the button the tile holds, so it shows in every window. */
+  &[data-picked]::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 0.45cqi var(--qp-gold);
+    content: "";
+    pointer-events: none;
+  }
+
+  &[data-picked]::before {
+    position: absolute;
+    inset-block-start: -0.7cqi;
+    inset-inline-end: -0.7cqi;
+    width: 2.2cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--qp-gold);
+    box-shadow: var(--quiz-stage-lift);
+    content: "";
+  }
+
+  &[data-picked] .quiz-slide-letter {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--qp-gold);
+    color: var(--qp-ground);
+  }
+
+  /* The button is the whole tile: the tile gives it its padding. */
+  &:has(> .qp-solo-option) {
+    padding: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 160ms var(--qp-ease), background-color 160ms var(--qp-ease);
+    }
+  }
+
+  &:has(> .qp-solo-option:enabled:active) {
+    transform: scale(0.97);
+  }
+
+  /* Locked (the time is up): what was not picked steps back. */
+  &:has(> .qp-solo-option:disabled):not([data-picked]) {
+    opacity: 0.55;
+  }
+
+  @media (hover: hover) {
+    &:has(> .qp-solo-option:enabled:hover) {
+      background: var(--qp-chip-strong);
+    }
+  }
+}
+
+.qp-player .qp-solo-option {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1.4cqi;
+  align-self: stretch;
+  min-width: 0;
+  min-height: var(--qp-touch, 0px);
+  padding: 1.3cqi 1.8cqi;
+  border-radius: inherit;
+  text-align: start;
+
+  &:focus-visible {
+    outline: 0.5cqi solid var(--qp-ink);
+    outline-offset: 0.4cqi;
+  }
+}
+
+/* || Solo: the typed answer, in place of the empty line */
+.qp-player .qp-solo-field {
+  display: flex;
+  align-items: center;
+  width: min(100%, 72cqi);
+  min-height: max(1.9em, var(--qp-touch, 0px));
+  margin-block: 2cqi 0;
+  padding: 0 0.7em;
+  border: 0;
+  border-radius: 1.8cqi;
+  background: var(--qp-chip);
+  box-shadow: var(--quiz-stage-lift);
+  color: var(--qp-ink);
+  font-size: max(3cqi, calc(var(--qp-touch, 0px) * 0.37));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  &::placeholder {
+    color: var(--qp-dim);
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 0.5cqi solid var(--qp-ink);
+    outline-offset: 0.4cqi;
+  }
+
+  /* The Safe's digit: the window itself is the field. */
+  &[data-solo-field="digit"] {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: inherit;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font-size: max(1em, calc(var(--qp-touch, 0px) * 0.37));
+    text-align: center;
+
+    &::placeholder {
+      color: inherit;
+    }
+  }
+}
+
+.qp-player .quiz-digit-box:has(> .qp-solo-field) {
+  min-width: var(--qp-touch, 0px);
+  min-height: var(--qp-touch, 0px);
+}
