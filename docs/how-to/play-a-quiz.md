@@ -24,7 +24,7 @@ Quizzes comes with four ready-made quizzes to try a game without typing anything
 
 1. Open the quiz and select **Play**. To start in the middle, select the three dots (**More**) on a round or a question and then **Play from this round** or **Play from here**.
 2. On the title screen, select **Start**.
-3. On **Teams**, enter each team's name, or keep "Team 1" to "Team 4" (a long name is drawn smaller so that it fits; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 1 to 12 teams and starts with 4 teams. If you want a hero for each team, see [Turn the heroes on](#turn-the-heroes-on).
+3. On **Teams**, enter each team's name, or keep "Team 1" to "Team 4" (a long name is drawn smaller so that it fits; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 1 to 12 teams and starts with 4 teams. To play by yourself, select **Play alone**; see [Play a quiz alone](play-a-quiz-alone.md). If you want a hero for each team, see [Turn the heroes on](#turn-the-heroes-on).
 4. Select **Next** to go on. Each round shows its rules, its questions with their timer, the **Answers** one by one, the **Scores** and the **Leaderboard**. The game ends with the **Final result**, after a tiebreak when first place is shared.
 5. To leave, select the cross (**Back to the quiz**). The game is saved, and **Play** continues where you left it.
 
@@ -67,6 +67,8 @@ After the answers of a round, the **Scores** screen lists all of them in short, 
 Enter each team's points with the field or the plus and minus buttons. On a computer or TV the teams stand in one column up to six teams, and in two columns from seven teams on. With many teams the rows get lower and the buttons smaller, and a long name such as "Resident (12)" is drawn smaller so that it shows in full (see [Long names](../reference/heroes.md#long-names)). Next to them, **Points in this round** shows what each question gives. To correct a round later, select **Scores** in the control bar or press S: a table shows every team's points per round, and you can change any number.
 
 To start a break from the score screen, select **5 min**, **10 min** or **15 min** next to **Break**. During a break the stage shows the countdown, the standings so far (in one list, also with many teams) and the answers of the round that ended. If the quiz has music, the break plays its songs one after the other, never the same song twice in a row; pausing the break rests the music, and it stops when the break ends. The next break goes on where the last one stopped, with the same song at the same moment, also after you reload the page.
+
+In a game with one team, you answer on the slide and Quizmage counts the points instead; see [Play a quiz alone](play-a-quiz-alone.md).
 
 ## Play the special rounds
 
@@ -116,7 +118,7 @@ The following rules apply while you play:
 - If the questions are used up and teams are still level, **A tie for first place** opens for the teams that are still in. Select **Winner** on one team or give it a point.
 - If you go **Back** and change a mark or a score, the shootout follows: a tie that is gone passes the tiebreak over, and a decided shootout opens again.
 - The game is saved with its marks, so a reload continues on the same screen. **Start the game again** clears them.
-- Only a shared first place starts a tiebreak. A shared second or third place does not.
+- Only a shared first place starts a tiebreak. A shared second or third place does not. A game with one team has no tie and no tiebreak.
 
 ## Play with heroes
 
@@ -256,6 +258,7 @@ The control bar under the panel is the same as under the stage.
 ## Related
 
 - [Make a quiz](make-a-quiz.md)
+- [Play a quiz alone](play-a-quiz-alone.md): answer on the slide and let Quizmage count the points
 - [Tiebreak questions](../reference/tiebreak.md): when they are played, how a question is decided and how a number is read
 - [Heroes](../reference/heroes.md): the eight heroes and what they do on each screen
 - [Limits](../reference/limits.md): teams, points and file sizes

@@ -492,6 +492,60 @@ const TIEBREAK_SHOTS: readonly DocsShot[] = [
   },
 ];
 
+/**
+ * Plays the sample quiz alone ("Play alone" on the teams screen) up to the first question of round 1, with the timer at rest.
+ * Round 1 asks a typed answer, several right options and a true/false question.
+ */
+async function playAlone(page: Page): Promise<void> {
+  await seedQuiz(page);
+  await page.locator(`${quizRoot} .quiz-card-open`).first().click();
+  await page.locator(`${quizRoot} [data-play-quiz]`).click();
+  await page.locator(`${stage} [data-view="title"]`).waitFor();
+  await page.keyboard.press("Space");
+  await page.locator(`${stage} [data-view="teams-view"]`).waitFor();
+  await page.locator(`${stage} [data-play-alone]`).click();
+  await page.locator(`${stage} [data-team-name]`).first().waitFor();
+  for (let press = 0; press < 2; press += 1) await page.keyboard.press("Space"); // the round's rules, then its first question
+  await page.locator(`${stage} .quiz-slide-prompt`).waitFor();
+  await page.keyboard.press("KeyT"); // the timer rests: the picture is the same every time
+}
+
+/** The pictures of "Play a quiz alone": a question with the options tapped, and the round's score screen with its marks. */
+const SOLO_SHOTS: readonly DocsShot[] = [
+  {
+    // Question 2 (several right options): Mars and Venus tapped.
+    page: "play-a-quiz-alone", name: "question", device: "phone",
+    setUp: async (page) => {
+      await playAlone(page);
+      await page.keyboard.press("Space");
+      await page.locator(`${stage} .quiz-slide-prompt`).filter({ hasText: "Which of these are planets?" }).waitFor();
+      for (const name of ["A Mars", "C Venus"]) await page.locator(stage).getByRole("button", { name, exact: true }).click();
+      await settle(page);
+    },
+    crop: (page) => page.locator(stage),
+  },
+  {
+    // The score screen of round 1: a typed answer marked right, a tapped one right (fixed ✓), a tapped one wrong (fixed ✗).
+    page: "play-a-quiz-alone", name: "score", device: "phone",
+    setUp: async (page) => {
+      await playAlone(page);
+      await page.locator(stage).getByRole("textbox", { name: "Your answer" }).fill("Seine");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Space");
+      await page.locator(`${stage} .quiz-slide-prompt`).filter({ hasText: "Which of these are planets?" }).waitFor();
+      for (const name of ["A Mars", "C Venus"]) await page.locator(stage).getByRole("button", { name, exact: true }).click();
+      await page.keyboard.press("Space");
+      await page.locator(`${stage} .quiz-slide-prompt`).filter({ hasText: "Great Wall" }).waitFor();
+      await page.locator(stage).getByRole("button", { name: "True", exact: true }).click();
+      for (let press = 0; press < 12 && (await page.locator(`${stage} .qp-view`).getAttribute("data-view")) !== "score"; press += 1) await page.keyboard.press("Space");
+      await page.locator(`${stage} [data-view="score"]`).waitFor();
+      await page.locator(`${stage} [data-solo-row="q1"] [data-solo-mark="right"]`).click();
+      await settle(page);
+    },
+    crop: (page) => page.locator(stage),
+  },
+];
+
 /** The names of the Teams picture: nine people, three teams of three (they fit above the buttons on a phone). */
 const NAMES = ["Maria", "Liam", "Aisha", "Kenji", "Elena", "Noah", "Priya", "Carlos", "Sofia"];
 
@@ -611,6 +665,7 @@ export const DOCS_SHOTS: readonly DocsShot[] = [
   ...QUIZ_SHOTS,
   ...HERO_SHOTS,
   ...TIEBREAK_SHOTS,
+  ...SOLO_SHOTS,
 ];
 
 /**

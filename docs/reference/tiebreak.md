@@ -10,6 +10,7 @@ Tiebreak questions settle a shared first place. They are played one at a time, o
 |---|---|
 | Two or more teams are level on first place after the last round, and the quiz has playable tiebreak questions | The stage opens **Tiebreak!** and plays the questions. |
 | One team is first | The game goes to the **Final result**. No tiebreak question is shown. |
+| The game has one team (see [Play a quiz alone](../how-to/play-a-quiz-alone.md)) | There is no shared place, so the game goes to the **Final result**. No tiebreak question is shown. |
 | Second place, third place or a lower place is shared | The game goes to the **Final result**. Only a shared first place starts a tiebreak. |
 | The quiz has no tiebreak questions, or none of them is finished | **A tie for first place** opens, where you name the winner or add points. |
 | You select **Skip to the tie screen** | **A tie for first place** opens, with **Undo** for a few seconds. |
@@ -110,6 +111,7 @@ The full list of limits is in [Limits](limits.md).
 
 - [Make a quiz](../how-to/make-a-quiz.md)
 - [Play a quiz](../how-to/play-a-quiz.md)
+- [Play a quiz alone](../how-to/play-a-quiz-alone.md)
 - [Heroes](heroes.md#the-tiebreak): what the heroes do in the shootout
 - [Limits](limits.md)
 - [Quizmage user documentation](../index.md)
