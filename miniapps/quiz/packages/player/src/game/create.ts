@@ -1,10 +1,10 @@
 // Builds a game from a quiz: the list of screens (title, teams, every round's own screens from its
 // round kind, the shootout of the tiebreak questions, the tie screen, podium) with what the reducer needs of each written next to it — so the
 // state carries no reference to the quiz and stays plain data.
-import { type MediaEntry, type PlayerScreen, type Question, type QuizFile, type Registry, type Round, type RoundKind, MAX_TEAMS, MIN_TEAMS, RESTING_PLAYBACK, SHOOTOUT_SCREENS, clamp, createRoundKinds, numberValue, shootoutPlaces, tiebreakOf } from "@simeonts/quizzard-quiz-core/play";
+import { type MediaEntry, type PlayerScreen, type Question, type QuizFile, type Registry, type Round, type RoundKind, MAX_TEAMS, RESTING_PLAYBACK, SHOOTOUT_SCREENS, clamp, createRoundKinds, numberValue, shootoutPlaces, tiebreakOf } from "@simeonts/quizzard-quiz-core/play";
 import { type Random, castTeams, drawHero, nextColour } from "./cast.ts";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
-import { PLAYER_SCREENS, type GameScreen, type GameState, type Team, freshTimer } from "./state.ts";
+import { GAME_MIN_TEAMS, PLAYER_SCREENS, type GameScreen, type GameState, type Team, freshTimer } from "./state.ts";
 import { step } from "./step.ts";
 import { heroTeamName } from "./team-names.ts";
 
@@ -136,7 +136,7 @@ export function buildScreens(file: QuizFile, rounds: Registry<RoundKind> = defau
  * @param heroNames - name the drawn teams after their heroes (the heroes on); default true
  */
 export function firstTeams(count: number, teamName: (number: number) => string, random?: Random, heroNames = true): readonly Team[] {
-  const size = clamp(Math.round(count), MIN_TEAMS, MAX_TEAMS);
+  const size = clamp(Math.round(count), GAME_MIN_TEAMS, MAX_TEAMS);
   const ids = Array.from({ length: size }, (_, index) => `t${String(index + 1)}`);
   if (random === undefined) return castTeams(ids.map((id, index) => ({ id, name: teamName(index + 1) })));
   return ids.reduce<Team[]>((teams, id, index) => {

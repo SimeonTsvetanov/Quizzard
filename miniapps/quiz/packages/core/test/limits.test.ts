@@ -12,7 +12,7 @@ describe("limits (SPEC §5)", () => {
     expect(core.EXPORT_WARN_BYTES).toBe(100 * MB);
     expect(core.PICTURE_MAX_EDGE_PX).toBe(1920);
     expect([core.MIN_OPTIONS, core.MAX_OPTIONS]).toEqual([2, 8]);
-    expect([core.MIN_TEAMS, core.MAX_TEAMS, core.DEFAULT_TEAMS]).toEqual([2, 12, 4]);
+    expect([core.MIN_TEAMS, core.MAX_TEAMS, core.DEFAULT_TEAMS]).toEqual([1, 12, 4]);
   });
 
   it("accepts exactly the formats of the SPEC", () => {

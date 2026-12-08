@@ -3,11 +3,11 @@
 // it, so a quiz that was edited between two sessions in the app still opens (the position is kept
 // inside the list, scores of rounds and teams that are gone are dropped). Read with a hand check:
 // the stored value may be anything.
-import { MAX_TEAMS, MIN_TEAMS, clamp, cut, normalizeNumber } from "@simeonts/quizzard-quiz-core/play";
+import { MAX_TEAMS, clamp, cut, normalizeNumber } from "@simeonts/quizzard-quiz-core/play";
 import { type TeamDraft, castTeams } from "./cast.ts";
 import { roundIds } from "./scores.ts";
 import { fitsMode, shootoutAnswers } from "./shootout.ts";
-import { MAX_SCORE, TEAM_NAME_MAX, type GameScreen, type GameState, type ShootMark, type Shootout, type Team, type Timer, type TimerStatus, freshTimer } from "./state.ts";
+import { GAME_MIN_TEAMS, MAX_SCORE, TEAM_NAME_MAX, type GameScreen, type GameState, type ShootMark, type Shootout, type Team, type Timer, type TimerStatus, freshTimer } from "./state.ts";
 
 /** The version of the saved game's shape. */
 export const SAVE_VERSION = 1;
@@ -74,7 +74,7 @@ function readTeam(entry: unknown): TeamDraft | null {
 
 /** The saved teams with a hero and a distinct colour each (a game saved before heroes gets them by team order). */
 function readTeams(value: unknown): readonly Team[] | null {
-  if (!Array.isArray(value) || value.length < MIN_TEAMS || value.length > MAX_TEAMS) return null;
+  if (!Array.isArray(value) || value.length < GAME_MIN_TEAMS || value.length > MAX_TEAMS) return null;
   const teams: TeamDraft[] = [];
   for (const entry of value) {
     const team = readTeam(entry);

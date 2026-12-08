@@ -20,7 +20,8 @@ describe("quiz ops", () => {
     const quiz = sampleQuiz([1]);
     expect(core.renameQuiz(quiz, "New name")).toEqual({ ...quiz, name: "New name" });
     expect(core.setTeams(quiz, 6).settings.teams).toBe(6);
-    expect(core.setTeams(quiz, 1).settings.teams).toBe(2);
+    expect(core.setTeams(quiz, 1).settings.teams).toBe(1);
+    expect(core.setTeams(quiz, 0).settings.teams).toBe(1);
     expect(core.setTeams(quiz, 99).settings.teams).toBe(12);
     expect(core.setTeams(quiz, 3.6).settings.teams).toBe(4);
     expect(core.touch(quiz, "2027-01-01T00:00:00.000Z")).toEqual({ ...quiz, updatedAt: "2027-01-01T00:00:00.000Z" });

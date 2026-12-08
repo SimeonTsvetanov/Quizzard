@@ -85,7 +85,7 @@ export function renameQuiz(quiz: Quiz, name: string): Quiz {
 }
 
 /**
- * Sets the number of teams the player starts with (2–12).
+ * Sets the number of teams the player starts with (1–12; one team plays alone, SOLO-SPEC S1).
  * @param quiz - the quiz
  * @param teams - the wanted number
  */

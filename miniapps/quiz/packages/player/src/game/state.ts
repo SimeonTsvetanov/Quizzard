@@ -143,6 +143,11 @@ export interface GameState {
 export const CUE_MS = 2500;
 /** The longest team name. */
 export const TEAM_NAME_MAX = 40;
+/**
+ * The fewest teams the game takes. Core's `MIN_TEAMS` is already 1 (SOLO-SPEC S1), but the game has no
+ * solo screens yet, so it keeps 2 until SOLO-PLAN SO-02 removes this and reads `MIN_TEAMS` again.
+ */
+export const GAME_MIN_TEAMS = 2;
 /** The lengths of a break the menu offers, in minutes. */
 export const BREAK_MINUTES: readonly number[] = [5, 10, 15];
 /** The longest break, in minutes. */

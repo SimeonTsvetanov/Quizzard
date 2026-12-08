@@ -50,8 +50,8 @@ export const MIN_OPTIONS = 2;
 /** Most options of a multiple-choice answer (SPEC F4). */
 export const MAX_OPTIONS = 8;
 
-/** Fewest teams of a game (SPEC §6). */
-export const MIN_TEAMS = 2;
+/** Fewest teams of a game: one team plays alone (SOLO-SPEC S1; was 2 until 0.57.0). */
+export const MIN_TEAMS = 1;
 /** Most teams of a game (SPEC §6). */
 export const MAX_TEAMS = 12;
 /** Teams of a new quiz (SPEC §6). */
