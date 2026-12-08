@@ -54,17 +54,18 @@
     }
   }
 
-  &:has(> .qp-solo-option:enabled:active) {
+  &:has(> .qp-solo-option[aria-disabled="false"]:active) {
     transform: scale(0.97);
   }
 
-  /* Locked (the time is up): what was not picked steps back. */
-  &:has(> .qp-solo-option:disabled):not([data-picked]) {
+  /* Locked (the time is up, the answer is final): what was not picked steps back. `aria-disabled`, not `disabled`,
+     so a focused option keeps the focus. */
+  &:has(> .qp-solo-option[aria-disabled="true"]):not([data-picked]) {
     opacity: 0.55;
   }
 
   @media (hover: hover) {
-    &:has(> .qp-solo-option:enabled:hover) {
+    &:has(> .qp-solo-option[aria-disabled="false"]:hover) {
       background: var(--qp-chip-strong);
     }
   }
@@ -81,6 +82,10 @@
   padding: 1.3cqi 1.8cqi;
   border-radius: inherit;
   text-align: start;
+
+  &[aria-disabled="true"] {
+    cursor: default;
+  }
 }
 
 /* An option's button and a typed answer's field: the ring in the slide's sizes. */
@@ -109,6 +114,11 @@
   &::placeholder {
     color: var(--qp-dim);
     opacity: 1;
+  }
+
+  /* Locked: read only (not disabled), so a focused field keeps the focus and its text. */
+  &[readonly] {
+    cursor: default;
   }
 
   /* The Safe's digit: the window itself is the field. */

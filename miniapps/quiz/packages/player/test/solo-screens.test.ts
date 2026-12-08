@@ -183,12 +183,24 @@ describe("a \"next\" refused on the score screen (S6)", () => {
 });
 
 describe("the score screens that keep the stepper", () => {
-  it("a game of two teams, a solo round with nothing answered and a round scored by hand (the pyramid)", () => {
-    for (const state of [goTo(soloGame(2), "score r1"), goTo(soloGame(), "score r1"), goTo(answer(soloGame(), "q1", pick("b")), "score r3")]) {
+  it("a game of two teams and a round scored by hand (the pyramid)", () => {
+    for (const state of [goTo(soloGame(2), "score r1"), goTo(answer(soloGame(), "q1", pick("b")), "score r3")]) {
       const { root } = draw(scoreView, state);
       expect(root.querySelector(".qp-score-table .qp-stepper")).not.toBeNull();
       expect(root.querySelector(".qp-solo-body, [data-solo]")).toBeNull();
     }
+  });
+});
+
+describe("a round played alone with nothing answered (S2 \"No answer is a wrong answer\", S5; code review 2026-12-08)", () => {
+  it("lists its questions as \"No answer\", wrong, 0 points — never the stepper", () => {
+    const { root } = draw(scoreView, goTo(soloGame(), "score r1"));
+    expect(root.querySelector(".qp-stepper, .qp-score-table")).toBeNull();
+    expect(texts(root, "[data-solo-row] .qp-solo-line:first-of-type .qp-solo-text")).toEqual(Array(5).fill("No answer"));
+    expect([...root.querySelectorAll("[data-solo-row]")].map((row) => row.getAttribute("data-mark"))).toEqual(Array(5).fill("wrong"));
+    expect(texts(root, ".qp-solo-points")).toEqual(Array(5).fill("0"));
+    expect(texts(root, "[data-solo-sum]")).toEqual(["This round: 0 points"]);
+    expect(root.querySelector("[data-solo-mark]")).toBeNull();
   });
 });
 
@@ -228,14 +240,23 @@ describe("the answer slides (S8)", () => {
 describe("the Scores dialog", () => {
   const env = createEnv({ file: soloFile(), dispatch: () => undefined });
 
-  it("a round scored from the marks is a plain number that says where it comes from; the others stay fields; sync updates it", () => {
+  it("a round scored from the marks is a plain number that says where it comes from; the round by hand stays a field; sync updates it", () => {
     const state = scoreScreen();
     const board = createScoreboard(env, state);
     const fixed = board.element.querySelector('[data-cell="t1:r1"]');
     expect([fixed?.tagName, fixed?.getAttribute("title"), fixed?.textContent]).toEqual(["SPAN", "From your answers", "2 (From your answers)"]);
-    expect(board.element.querySelector('[data-cell="t1:r2"]')?.tagName).toBe("INPUT");
+    expect(board.element.querySelector('[data-cell="t1:r3"]')?.tagName).toBe("INPUT");
     board.sync(move(state, { type: "soloMark", questionId: "q5", right: true }));
     expect(fixed?.textContent).toBe("4 (From your answers)");
+  });
+
+  it("a round still played reads \"–\", its answers given or not: its points would tell which are right (code review 2026-12-08)", () => {
+    const playing = answer(answer(soloGame(), "q1", pick("b")), "q3", { type: "trueFalse", value: true });
+    const board = createScoreboard(env, playing);
+    expect(["t1:r1", "t1:r2"].map((cell) => board.element.querySelector(`[data-cell="${cell}"]`)?.textContent)).toEqual(["– (From your answers)", "– (From your answers)"]);
+    expect(board.element.querySelector('[data-table-total="t1"]')?.textContent).toBe("0");
+    board.sync(goTo(playing, "score r1"));
+    expect(board.element.querySelector('[data-cell="t1:r1"]')?.textContent).toBe("2 (From your answers)");
   });
 
   it("a game of two teams keeps every cell a field", () => {

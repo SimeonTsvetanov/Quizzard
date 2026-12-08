@@ -187,6 +187,12 @@
   &:empty {
     display: none;
   }
+
+  /* The host's list on an upright screen stretches its rows: each button a row of its own, as wide as the list —
+     "Add team" exactly where and as it was alone (0.56.0). */
+  [data-shape="tall"] .qp-teams-view .qp-teams-box:has(.qp-team-field) > & {
+    flex-direction: column;
+  }
 }
 
 /* The host's switch "Heroes" over the teams (H-15): the menu's switch in the stage's sizes, a finger's size on a phone. */

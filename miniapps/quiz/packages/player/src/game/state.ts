@@ -103,13 +103,23 @@ export interface Shootout {
 }
 
 /**
- * What one person gave and marked in a solo game (SOLO-SPEC S2–S5), by question id. Never empty: a game with no
- * answer and no mark leaves it out. Only a solo game has it (game/solo-step.ts drops it when a team is added).
+ * What one person gave and marked in a solo game (SOLO-SPEC S2–S5), by question id. Never empty: a game with nothing
+ * in it leaves it out. Only a solo game has it (game/solo-step.ts drops it when a team is added).
  */
 export interface Solo {
   readonly answers: Readonly<Record<string, Given>>;
   /** The person's own marks of typed answers: `true` = right. */
   readonly marks: Readonly<Record<string, boolean>>;
+  /**
+   * The questions whose answer is final (S2): their screen was left for a later one, or their time ran out. No
+   * timer and no way back opens them again (game/solo-step.ts `withLocks`). Left out = none.
+   */
+  readonly locked?: readonly string[];
+  /**
+   * The rounds that had points by hand when the game became solo: they keep those points and the stepper, and take
+   * no answer on the slide. Left out = none.
+   */
+  readonly byHand?: readonly string[];
 }
 
 /** The whole game. */

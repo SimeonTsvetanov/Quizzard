@@ -4,10 +4,10 @@
 // creator ("Play") and in the exported page.
 import { type Channel, createChannel, forAudience } from "./channel.ts";
 import { createEnv } from "./env.ts";
-import { createGame, startAt } from "./game/create.ts";
+import { createGame } from "./game/create.ts";
 import { screenKinds } from "./game/kinds.ts";
-import { restore, toSaved } from "./game/save.ts";
-import { type SoloQuiz, isScoredFromMarks, markingRound, soloQuiz, withSoloPoints } from "./game/solo.ts";
+import { toSaved } from "./game/save.ts";
+import { type SoloQuiz, soloQuiz } from "./game/solo.ts";
 import type { GameAction, GameState } from "./game/state.ts";
 import { needsTicks, step } from "./game/step.ts";
 import { type Translate, createTranslator, playerLang } from "./i18n/translate.ts";
@@ -29,6 +29,7 @@ import { keepAwake } from "./ui/wake.ts";
 import { type HeroesWiring, wireHeroes } from "./ui/heroes-wiring.ts";
 import type { DialogContent, PlayEnv } from "./views/context.ts";
 import type { AudienceLink, GameStorage, InnerOptions, InnerPlayer } from "./player-types.ts";
+import { firstGame, isSavedAtOnce, passesUpright } from "./player-solo.ts";
 
 export type * from "./player-types.ts";
 
@@ -112,18 +113,8 @@ function move(session: Session, action: GameAction): void {
   const next = step(before, action, screenKinds, session.solo);
   if (next === before) return;
   if (next.sound === true && ranOut(before, next)) playTimeUp();
-  const isMove = action.type !== "tick" || next.index !== before.index;
-  adopt(session, next, isMove || performance.now() - session.lastSave >= SAVE_EVERY_MS);
+  adopt(session, next, isSavedAtOnce(before, next, action) || performance.now() - session.lastSave >= SAVE_EVERY_MS);
   if (next.lang !== before.lang && next.lang !== undefined) session.options.onLang?.(next.lang);
-}
-
-/**
- * Whether the screen on show passes over its upright parts as a wide stage does: the host panel, a wide stage, and
- * the score screen of a round played alone and scored from its marks — one list on every stage (views/solo-score.ts).
- */
-function isWide(session: Session): boolean {
-  const round = markingRound(session.state, session.solo);
-  return session.presenter !== null || showsAllParts(session.stage.element) || (round !== undefined && isScoredFromMarks(session.state, round.id, session.solo));
 }
 
 /** Opens a dialog — or, when that same dialog is open, closes it (its key pressed again). */
@@ -197,7 +188,7 @@ function createSession(options: InnerOptions): Session {
   const commands: Commands = {
     // Moves that lose something ask first or offer Undo (ui/guards.ts); the audience's own reports go straight to `move`.
     // The host panel shows every part of a screen at once, like a wide stage.
-    dispatch: (action) => { dispatch(shaped(action, isWide(session))); },
+    dispatch: (action) => { dispatch(shaped(action, passesUpright(session.state, session.solo, session.presenter !== null || showsAllParts(session.stage.element)))); },
     openMenu: () => {
       toggleDialog(session, "menu", t("menu.title"), (close) => ({ content: menuContent({ env, state: session.state, commands, isPresenting: session.presenter !== null, close }) }));
     },
@@ -223,10 +214,7 @@ function createSession(options: InnerOptions): Session {
     music: createMusic(options.mediaUrl, songsOf(file), { place: readBreakPlace(readSaved(options.storage)) }),
     heroes,
     solo,
-    // A player that takes another's place goes on with its game as it is — never through storage, which
-    // keeps neither a running timer nor a break and may not be there at all (an exported page); a solo game's
-    // points are read again in the new language (a typed number may read otherwise).
-    state: options.resume ? withSoloPoints(options.resume.state, solo) : startAt(restore(fresh, readSaved(options.storage), solo), options.startAt),
+    state: firstGame(fresh, () => readSaved(options.storage), solo, options),
     overlay: null,
     presenter: null,
     lastSave: performance.now(),

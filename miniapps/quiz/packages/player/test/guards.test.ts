@@ -73,8 +73,8 @@ describe("guarded dispatch", () => {
     const player = setup(step(scored(), { type: "next" }));
     player.dispatch({ type: "playAlone" });
     const dialog = player.root.querySelector("dialog");
-    expect(dialog?.textContent).toContain("Play alone?");
-    expect(dialog?.textContent).toContain("The other teams and their 3 points will be removed.");
+    expect(dialog?.querySelector("h2")?.textContent).toBe("Keep only one team?");
+    expect(dialog?.textContent).toContain("The other 2 teams and their 3 points will be removed.");
     expect([...(dialog?.querySelectorAll("button") ?? [])].map((button) => button.textContent)).toEqual(["Cancel", "Play alone"]);
     dialog?.querySelector<HTMLElement>('[data-confirm="cancel"]')?.click();
     await settle();
@@ -87,6 +87,20 @@ describe("guarded dispatch", () => {
     const own = setup(step(step(newGame(), { type: "setScore", roundId: "r1", teamId: "t1", value: 3 }), { type: "next" }));
     own.dispatch({ type: "playAlone" });
     expect([own.root.querySelector("dialog"), own.state().teams.length]).toEqual([null, 1]);
+  });
+
+  it("\"Play alone\" counts the teams it removes, in English and Bulgarian (code review 2026-12-08)", () => {
+    const two = step(step(newGame([2, 1], 2), { type: "setScore", roundId: "r1", teamId: "t2", value: 3 }), { type: "next" });
+    const player = setup(two);
+    player.dispatch({ type: "playAlone" });
+    expect(player.root.querySelector("dialog")?.textContent).toContain("The other team and its 3 points will be removed.");
+    const root = document.createElement("div");
+    document.body.replaceChildren(root);
+    const file = quizFile([2, 1]);
+    const env = createEnv({ file: { ...file, quiz: { ...file.quiz, language: "bg" } }, dispatch: () => undefined });
+    guarded({ root, env, undo: createUndoStrip("Undo"), getState: () => two, move: () => undefined, replace: () => undefined })({ type: "playAlone" });
+    expect(root.querySelector("dialog h2")?.textContent).toBe("Да остане ли само един отбор?");
+    expect(root.querySelector("dialog")?.textContent).toContain("Другият отбор и неговите 3 точки ще бъдат премахнати.");
   });
 
   it("starting again with points asks with the numbers, then offers Undo that brings the whole game back", async () => {

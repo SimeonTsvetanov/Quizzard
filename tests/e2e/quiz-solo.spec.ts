@@ -346,6 +346,46 @@ test("Play alone from four teams; a round's answers on its answer slides and its
   await expect(view(page, "board").locator("[data-board-total]")).toHaveText("5");
 });
 
+/** Moves on with Space, up to 20 presses, until the round's score screen is on show. */
+async function spaceToScore(page: Page): Promise<void> {
+  for (let press = 0; press < 20 && !(await view(page, "score").isVisible()); press += 1) await page.keyboard.press("Space");
+  await expect(view(page, "score")).toBeVisible();
+}
+
+test("an answer is final once its screen is left: Back shows it locked; the round's points stay hidden until its score screen", async ({ page }) => {
+  await playAlone(page, ROUND, "Which planet is red?");
+  await option(page, "A Mars").click();
+  await nextTo(page, "Which of these are planets?");
+  // The Scores dialog in the middle of the round: no number that would tell whether the tap was right.
+  await page.keyboard.press("KeyS");
+  const cell = page.locator('[data-dialog="scores"] [data-cell="t1:r1"]');
+  await expect(cell).toHaveText("– (From your answers)");
+  await expect(page.locator('[data-dialog="scores"] [data-table-total="t1"]')).toHaveText("0");
+  await page.keyboard.press("Escape");
+  // Back to the question left: the pick is shown, locked, and a tap changes nothing.
+  await page.keyboard.press("ArrowLeft");
+  await expect(prompt(page)).toHaveText("Which planet is red?");
+  for (const button of await stage(page).locator("button.qp-solo-option").all()) await expect(button).toHaveAttribute("aria-disabled", "true");
+  // Forced: Playwright waits for an aria-disabled button to be enabled; a person's tap does reach it.
+  await option(page, "B Europa").click({ force: true });
+  expect(await picked(page)).toEqual(["A Mars"]);
+  await spaceToScore(page);
+  await expect(roundSum(page)).toHaveText("This round: 1 point");
+  await page.keyboard.press("KeyS");
+  await expect(cell).toHaveText("1 (From your answers)");
+});
+
+test("a round with nothing answered lists every question as \"No answer\" for 0 points, and \"next\" goes on", async ({ page }) => {
+  await playAlone(page, ROUND, "Which planet is red?");
+  await spaceToScore(page);
+  await expect(stage(page).locator(".qp-stepper")).toHaveCount(0);
+  await expect(stage(page).locator('[data-solo-row][data-mark="wrong"]')).toHaveCount(6);
+  await expect(stage(page).locator("[data-solo-row] .qp-solo-line:first-of-type .qp-solo-text")).toHaveText(Array<string>(6).fill("No answer"));
+  await expect(roundSum(page)).toHaveText("This round: 0 points");
+  for (let press = 0; press < 2 && !(await view(page, "board").isVisible()); press += 1) await page.keyboard.press("Space");
+  await expect(view(page, "board").locator("[data-board-total]")).toHaveText("0");
+});
+
 test("a long typed answer wraps in its row: the score screen never gets wider than the page", async ({ page }) => {
   await playAlone(page, quizFile("solo-long", [round("r1", "standard", [question("o", "Say it long.", { type: "open", text: "Short" })])]), "Say it long.");
   await answerField(page).fill(`${"Pneumonoultramicroscopicsilicovolcanoconiosis".repeat(5)} and ${"many words ".repeat(12)}`);

@@ -1,11 +1,12 @@
-// Properties of a solo game over any sequence of moves (SOLO-PLAN SO-02): the score of every round scored from
-// marks is its points from the marks, answers live only in a game of one team, and a saved game comes back as it was.
+// Properties of a solo game over any sequence of moves (SOLO-PLAN SO-02; code review 2026-12-08): the score of every
+// round scored from marks is its points from the marks once its score screen is reached and nothing before, a final
+// answer never changes, answers live only in a game of one team, and a saved game comes back as it was.
 import fc from "fast-check";
 import { type Given, soloRoundPoints } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
 import { restore, toSaved } from "../src/game/save.ts";
 import { cleanScore, roundIds, roundScore } from "../src/game/scores.ts";
-import { isScoredFromMarks } from "../src/game/solo.ts";
+import { answerOf, isScoredFromMarks } from "../src/game/solo.ts";
 import { type GameAction, type GameState, isSolo } from "../src/game/state.ts";
 import { screenNames } from "./helpers.ts";
 import { QUIZ, move, soloGame } from "./solo-quiz.ts";
@@ -55,25 +56,41 @@ const anyStep: fc.Arbitrary<readonly GameAction[]> = fc.oneof(
   { weight: 2, arbitrary: fc.tuple(questionId, fc.boolean()).map(([id, right]): GameAction[] => [jumpTo(`score ${id.startsWith("d") ? "r2" : "r1"}`), { type: "soloMark", questionId: id, right }]) },
 );
 
-/** What must hold after every move. */
-function assertSolo(state: GameState): void {
+/** The rounds whose score screen a game has reached since it was last a new solo game; `null` = not tracked (a team came or went). */
+type Reached = Set<string> | null;
+
+/** What must hold after every move: the points of a round scored from marks once counted, none before; final answers stay. */
+function assertSolo(before: GameState, state: GameState, action: GameAction, reached: Reached): void {
   if (!isSolo(state)) expect(state).not.toHaveProperty("solo");
   const team = state.teams[0]?.id ?? "";
   for (const roundId of roundIds(state)) {
     const round = QUIZ.rounds.get(roundId);
     if (!round || !isScoredFromMarks(state, roundId, QUIZ)) continue;
+    const isCounted = state.index >= NAMES.indexOf(`score ${roundId}`);
+    if (isCounted) reached?.add(roundId);
     const points = soloRoundPoints(round, state.solo?.answers ?? {}, state.solo?.marks ?? {}, QUIZ.rules);
-    expect(roundScore(state, roundId, team)).toBe(cleanScore(points ?? Number.NaN));
+    if (isCounted) expect(roundScore(state, roundId, team)).toBe(cleanScore(points ?? Number.NaN));
+    else if (reached?.has(roundId) === false) expect(state.scores[roundId]?.[team]).toBeUndefined();
+  }
+  // "Start the game again" clears every answer; a team coming or going ends the solo game.
+  if (!isSolo(state) || !isSolo(before) || action.type === "restart") return;
+  for (const id of before.solo?.locked ?? []) {
+    expect(state.solo?.locked).toContain(id);
+    expect(answerOf(state, id)).toEqual(answerOf(before, id));
   }
 }
 
 describe("solo game properties", () => {
-  it("the stored score of a round scored from marks is always its points from the marks; a save comes back the same", () => {
+  it("a round's score is its points from the marks from its score screen on, nothing before; a final answer never changes; a save comes back the same", () => {
     fc.assert(fc.property(fc.integer({ min: 1, max: 2 }), fc.array(anyStep, { minLength: 5, maxLength: 60 }).map((steps) => steps.flat()), (teams, actions) => {
       let state = soloGame(teams);
+      let reached: Reached = teams === 1 ? new Set() : null;
       for (const action of actions) {
+        const before = state;
         state = move(state, action);
-        assertSolo(state);
+        if (state.teams.length !== before.teams.length) reached = null;
+        if (action.type === "restart" && isSolo(state)) reached = new Set();
+        assertSolo(before, state, action, reached);
       }
       const back = restore(soloGame(teams), JSON.parse(JSON.stringify(toSaved(state))), QUIZ);
       expect(back.solo).toEqual(state.solo);

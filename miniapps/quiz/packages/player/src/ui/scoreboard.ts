@@ -1,6 +1,7 @@
 // The scores dialog (S): every team's points per round in one table, each one a field — to look at
 // the standings at any time and to correct a number of an earlier round. A round played alone and
-// scored from its marks is a plain number: its points change only with the marks (SOLO-SPEC S5).
+// scored from its marks is a plain number: its points change only with the marks (SOLO-SPEC S5), and read "–" until
+// its score screen counts them (an answer's points would tell whether it is right).
 import { cleanRoundPoints } from "@simeonts/quizzard-quiz-core/play";
 import { roundIds, roundScore, total } from "../game/scores.ts";
 import { isScoredFromMarks, soloQuiz } from "../game/solo.ts";
@@ -33,10 +34,16 @@ function cell(env: PlayEnv, state: GameState, teamId: string, roundId: string, l
   return field;
 }
 
+/** What a cell of a round scored from the marks reads: its points once counted (game/solo-step.ts), "–" before. */
+function fixedText(state: GameState, teamId: string, roundId: string): string {
+  const points = state.scores[roundId]?.[teamId];
+  return points === undefined ? "–" : String(points);
+}
+
 /** A round's points that come from the marks: a number, read only, that says where it comes from. */
 function fixedCell(env: PlayEnv, state: GameState, teamId: string, roundId: string): HTMLElement {
   const note = env.t("solo.fromAnswers");
-  return h("span", { class: "qp-table-fixed", title: note, "data-cell": `${teamId}:${roundId}` }, String(roundScore(state, roundId, teamId)), h("span", { class: "qp-visually-hidden" }, ` (${note})`));
+  return h("span", { class: "qp-table-fixed", title: note, "data-cell": `${teamId}:${roundId}` }, fixedText(state, teamId, roundId), h("span", { class: "qp-visually-hidden" }, ` (${note})`));
 }
 
 /**
@@ -65,9 +72,8 @@ export function createScoreboard(env: PlayEnv, state: GameState): Scoreboard {
         table.querySelector(`[data-table-total="${team.id}"]`)?.replaceChildren(env.number(total(next, team.id)));
         for (const round of rounds) {
           const field = table.querySelector(`[data-cell="${team.id}:${round.roundId}"]`);
-          const points = String(roundScore(next, round.roundId, team.id));
-          if (field instanceof HTMLInputElement && document.activeElement !== field) field.value = points;
-          else if (field?.firstChild instanceof Text) field.firstChild.data = points;
+          if (field instanceof HTMLInputElement && document.activeElement !== field) field.value = String(roundScore(next, round.roundId, team.id));
+          else if (field?.firstChild instanceof Text) field.firstChild.data = fixedText(next, team.id, round.roundId);
         }
       }
     },

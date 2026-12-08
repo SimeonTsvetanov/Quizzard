@@ -53,12 +53,13 @@ const playAlone: Guard = (options, action) => {
   if (action.type !== "playAlone") return false;
   const { env, root, getState, move } = options;
   const state = getState();
-  const points = pointsAtStake({ ...state, teams: state.teams.slice(1) }).points;
+  const others = state.teams.slice(1);
+  const points = pointsAtStake({ ...state, teams: others }).points;
   if (points <= 0) return false;
   void confirmDialog({
     root,
-    title: `${env.t("solo.alone")}?`,
-    text: env.t("solo.aloneText", { points: env.labels.points(points) }),
+    title: env.t("solo.aloneTitle"),
+    text: env.t("solo.aloneText", { count: others.length, points: env.labels.points(points) }),
     confirm: env.t("solo.alone"),
     cancel: env.t("confirm.cancel"),
   }).then((isConfirmed) => { if (isConfirmed) move(action); });

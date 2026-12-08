@@ -54,6 +54,8 @@ const QUIZ = {
 const stage = (page: Page): Locator => page.locator('.qp-stage[data-stage="live"]');
 const view = (page: Page, name: string): Locator => stage(page).locator(`[data-view="${name}"]`);
 const prompt = (page: Page): Locator => stage(page).locator(".quiz-slide-prompt");
+/** A typed answer that would run a script if it were ever read as markup. */
+const MARKUP = '<img src=x onerror="window.hacked=1">';
 const mark = (page: Page, mark: "right" | "wrong"): Locator =>
   stage(page).locator(`[data-solo-row="o1"] [data-solo-mark="${mark}"]`);
 
@@ -113,13 +115,17 @@ test("the exported file plays alone, offline: Play alone, answers on the slide, 
   await stage(file).getByRole("button", { name: "A Mars", exact: true }).click();
   await file.keyboard.press("Space");
   await expect(prompt(file)).toHaveText("Which river flows through Paris?");
-  await stage(file).getByRole("textbox", { name: "Your answer" }).fill("Seine");
+  // Typed with markup: only ever text (on the score list below too).
+  await stage(file).getByRole("textbox", { name: "Your answer" }).fill(MARKUP);
   await file.keyboard.press("Enter");
 
   // The score screen: "next" waits for the typed answer's mark.
   for (let press = 0; press < 8 && !(await view(file, "score").isVisible()); press += 1)
     {await file.keyboard.press("Space");}
   await expect(stage(file).locator("[data-solo-row]")).toHaveCount(2);
+  await expect(stage(file).locator('[data-solo-row="o1"] .qp-solo-text').first()).toHaveText(MARKUP);
+  await expect(file.locator('img[src="x"]')).toHaveCount(0);
+  expect(await file.evaluate(() => "hacked" in window)).toBe(false);
   await file.keyboard.press("Space");
   await expect(stage(file).locator(".qp-solo-gate .qp-bubble")).toBeVisible();
   await expect(mark(file, "right")).toBeFocused();

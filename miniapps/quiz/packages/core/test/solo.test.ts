@@ -136,6 +136,12 @@ describe("unmarked", () => {
     expect(unmarked(quiz, {}, {}, EN)).toEqual([]);
   });
 
+  it("is empty for a round with a question not answered on the slide, as its points are entered by hand (code review 2026-12-08)", () => {
+    const mixed = round("standard", [bush, question("l", { type: "list", items: ["Ohio"] })]);
+    expect(unmarked(mixed, { q4: typed("D. Bush") }, {}, EN)).toEqual([]);
+    expect(soloRoundPoints(mixed, { q4: typed("D. Bush") }, {}, EN)).toBeUndefined();
+  });
+
   it("reads only the records' own keys: a question id such as \"constructor\" is not marked by Object's", () => {
     const odd = question("constructor", { type: "open", text: "x" });
     expect(unmarked(round("standard", [odd]), { constructor: typed("y") }, {}, EN)).toEqual(["constructor"]);

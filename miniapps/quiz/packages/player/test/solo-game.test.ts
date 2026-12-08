@@ -49,7 +49,7 @@ describe("one team (S1)", () => {
 describe("soloAnswer (S2)", () => {
   it("is kept on the question's own screen while the time runs or has not started", () => {
     const started = move(goTo(soloGame(), "question q1"), { type: "timerStart" });
-    expect(takesAnswer(started, "q1")).toBe(true);
+    expect(takesAnswer(started, "q1", QUIZ)).toBe(true);
     const picked = move(started, { type: "soloAnswer", questionId: "q1", given: pick("c", "b", "zz") });
     expect(answerOf(picked, "q1")).toEqual(pick("b", "c"));
     expect(answer(soloGame(), "q4", typed("x".repeat(400))).solo?.answers["q4"]).toEqual(typed("x".repeat(300)));
@@ -60,7 +60,7 @@ describe("soloAnswer (S2)", () => {
     const given = { type: "soloAnswer", questionId: "q1", given: pick("b") } as const;
     const late = move(onQ1, { type: "tick", ms: 10_000 });
     expect(late.timer.status).toBe("cue");
-    expect(takesAnswer(late, "q1")).toBe(false);
+    expect(takesAnswer(late, "q1", QUIZ)).toBe(false);
     expect(move(late, given)).toBe(late);
     const done = move(late, { type: "timerPause" });
     expect(done.timer.status).toBe("done");
@@ -89,58 +89,60 @@ describe("soloAnswer (S2)", () => {
     expect(move(q3, { type: "soloAnswer", questionId: "q3", given: { type: "trueFalse", value: "yes" } })).toBe(q3);
   });
 
-  it("an empty answer clears it; the same answer changes nothing; a changed answer drops its mark", () => {
-    const lyon = moves(goTo(answer(soloGame(), "q4", typed("Lyon")), "score r1"), { type: "soloMark", questionId: "q4", right: true });
-    expect(markOf(lyon, "q4")).toBe(true);
-    const again = goTo(lyon, "question q4");
-    expect(move(again, { type: "soloAnswer", questionId: "q4", given: typed("Lyon") })).toBe(again);
-    const changed = move(again, { type: "soloAnswer", questionId: "q4", given: typed("Paris?") });
-    expect(markOf(changed, "q4")).toBeUndefined();
-    expect(move(changed, { type: "soloAnswer", questionId: "q4", given: typed("   ") })).not.toHaveProperty("solo");
+  it("an empty answer clears it; the same answer changes nothing", () => {
+    const lyon = answer(soloGame(), "q4", typed("Lyon"));
+    expect(move(lyon, { type: "soloAnswer", questionId: "q4", given: typed("Lyon") })).toBe(lyon);
+    expect(move(lyon, { type: "soloAnswer", questionId: "q4", given: typed("   ") }).solo?.answers).toEqual({});
     expect(answer(answer(soloGame(), "q1", pick("a")), "q1", pick()).solo).toBeUndefined();
-    expect(answer(answer(soloGame(), "q3", { type: "trueFalse", value: false }), "q3", null).solo).toBeUndefined();
+    expect(answer(answer(soloGame(), "q3", { type: "trueFalse", value: false }), "q3", null).solo?.answers).toEqual({});
     const none = goTo(soloGame(), "question q1");
     expect(move(none, { type: "soloAnswer", questionId: "q1", given: null })).toBe(none);
   });
 });
 
 describe("the round's points (S3–S5)", () => {
-  it("a standard round: right taps and proposed typed answers count at once, a mark changes the sum", () => {
+  it("a standard round: counted when its score screen is reached, never before; a mark changes the sum", () => {
     const game = roundOne();
+    // Nothing is written while the round is played: the points would tell whether an answer is right.
+    expect(game.scores["r1"]).toBeUndefined();
+    expect(goTo(game, "answer q5").scores["r1"]).toBeUndefined();
     // q1 1 + q3 1 + q5 2 (42 = 42, proposed right); q2 half right is wrong; q4 waits for a mark.
-    expect(roundScore(game, "r1", "t1")).toBe(4);
+    expect(roundScore(goTo(game, "score r1"), "r1", "t1")).toBe(4);
     const marked = move(goTo(game, "score r1"), { type: "soloMark", questionId: "q4", right: true });
     expect(roundScore(marked, "r1", "t1")).toBe(5);
     expect(roundScore(move(marked, { type: "soloMark", questionId: "q5", right: false }), "r1", "t1")).toBe(3);
   });
 
   it("a Safe: one point a digit and its bonus when all five are right", () => {
-    let game = soloGame();
-    for (const n of [1, 2, 3, 4, 5]) game = answer(game, `d${String(n)}`, digit(n));
-    expect(roundScore(game, "r2", "t1")).toBe(8);
-    expect(roundScore(answer(game, "d3", digit(9)), "r2", "t1")).toBe(4);
+    const safe = (...code: number[]): GameState => goTo(code.reduce((game, n, index) => answer(game, `d${String(index + 1)}`, digit(n)), soloGame()), "score r2");
+    expect(roundScore(safe(1, 2, 3, 4, 5), "r2", "t1")).toBe(8);
+    expect(roundScore(safe(1, 2, 9, 4, 5), "r2", "t1")).toBe(4);
   });
 
-  it("setScore is refused for a round scored from marks and works for one scored by hand or with nothing recorded", () => {
+  it("setScore is refused for every round answered on the slide, answered or not, and works for one scored by hand", () => {
     const game = roundOne();
-    expect(isScoredFromMarks(game, "r1", QUIZ)).toBe(true);
+    expect([isScoredFromMarks(game, "r1", QUIZ), isScoredFromMarks(soloGame(), "r2", QUIZ), isScoredFromMarks(game, "r3", QUIZ)]).toEqual([true, true, false]);
     expect(move(game, { type: "setScore", roundId: "r1", teamId: "t1", value: 9 })).toBe(game);
+    expect(move(game, { type: "setScore", roundId: "r2", teamId: "t1", value: 2 })).toBe(game);
     expect(roundScore(move(game, { type: "setScore", roundId: "r3", teamId: "t1", value: 6 }), "r3", "t1")).toBe(6);
-    expect(roundScore(move(game, { type: "setScore", roundId: "r2", teamId: "t1", value: 2 }), "r2", "t1")).toBe(2);
-    expect(isScoredFromMarks(game, "r3", QUIZ)).toBe(false);
   });
 
-  it("a game that becomes solo in the middle keeps the points entered; a round answered from then on is scored from its marks", () => {
-    const two = moves(soloGame(2), { type: "setScore", roundId: "r1", teamId: "t1", value: 7 }, { type: "setScore", roundId: "r2", teamId: "t1", value: 3 }, { type: "setScore", roundId: "r1", teamId: "t2", value: 9 });
+  it("a game that becomes solo in the middle keeps the rounds with points by hand as they are; the others are scored from their marks", () => {
+    const two = moves(soloGame(2), { type: "setScore", roundId: "r2", teamId: "t1", value: 3 }, { type: "setScore", roundId: "r1", teamId: "t2", value: 9 });
     const alone = move(two, { type: "removeTeam", teamId: "t2" });
-    expect(alone.scores).toEqual({ r1: { t1: 7 }, r2: { t1: 3 } });
-    expect(roundScore(move(alone, { type: "setScore", roundId: "r1", teamId: "t1", value: 6 }), "r1", "t1")).toBe(6);
-    const answered = answer(alone, "q1", pick("b"));
-    expect(answered.scores).toEqual({ r1: { t1: 1 }, r2: { t1: 3 } });
+    expect(alone.solo?.byHand).toEqual(["r2"]);
+    expect(alone.scores).toEqual({ r1: {}, r2: { t1: 3 } });
+    // The round kept by hand: the stepper works, its questions take no answer.
+    expect(roundScore(move(alone, { type: "setScore", roundId: "r2", teamId: "t1", value: 2 }), "r2", "t1")).toBe(2);
+    const d1 = goTo(alone, "question d1");
+    expect(move(d1, { type: "soloAnswer", questionId: "d1", given: digit(1) })).toBe(d1);
+    expect(roundScore(goTo(d1, "score r2"), "r2", "t1")).toBe(3);
+    // A round with no points by hand is answered from then on and scored from its marks.
+    expect(goTo(answer(alone, "q1", pick("b")), "score r1").scores).toEqual({ r1: { t1: 1 }, r2: { t1: 3 } });
   });
 
   it("a team added makes a normal game: the answers go, the points stay; Start again clears both", () => {
-    const game = roundOne();
+    const game = goTo(roundOne(), "score r1");
     const joined = move(game, { type: "addTeam", name: "Friends" });
     expect(joined).not.toHaveProperty("solo");
     expect(roundScore(joined, "r1", "t1")).toBe(4);

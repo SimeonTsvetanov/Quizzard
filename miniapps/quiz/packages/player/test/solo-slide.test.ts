@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Answering on the slide in a game played alone (SOLO-PLAN SO-03, views/solo-slide.ts): the options as buttons and
 // the typed answer's field in the host's window, each change given at once and shown without drawing the slide
-// anew; locked when the time is up; only shown in the other windows; a normal game's slide exactly as before; and
+// anew; locked when the answer is final (time up, its screen left), keeping the focus; only shown in the other windows; a normal game's slide exactly as before; and
 // Space, Enter and typing on these controls never a stage command (ui/commands.ts).
 import { describe, expect, it } from "vitest";
 import { createEnv } from "../src/env.ts";
@@ -9,7 +9,7 @@ import type { GameAction, GameState } from "../src/game/state.ts";
 import { type Commands, listenKeys } from "../src/ui/commands.ts";
 import { contextOf } from "../src/views/context.ts";
 import { questionView, slideOf, slideView } from "../src/views/question.ts";
-import { answer, digit, goTo, number, pick, soloFile, soloGame, typed } from "./solo-quiz.ts";
+import { answer, digit, goTo, move, moves, number, pick, soloFile, soloGame, typed } from "./solo-quiz.ts";
 
 /** The question screen of `questionId` drawn in a window; the moves its controls made. */
 function draw(state: GameState, { canEdit = true, lang = "en" }: { canEdit?: boolean; lang?: string } = {}): { root: HTMLElement; actions: GameAction[]; sync: (next: GameState) => void } {
@@ -93,13 +93,32 @@ describe("options played alone", () => {
     expect(given(actions)).toEqual([{ type: "trueFalse", value: false }, null]);
   });
 
-  it("locked when the time is up: disabled, the pick still shown; unlocked again with the timer restarted", () => {
-    const state = answer(soloGame(), "q1", pick("b"));
-    const { root, sync } = draw(timeUp(state));
-    expect(buttons(root).every((button) => button.disabled)).toBe(true);
+  it("locked when the time is up: aria-disabled, the pick still shown; the timer set back and started again leaves it locked", () => {
+    const state = moves(goTo(soloGame(), "question q1"), { type: "timerStart" }, { type: "soloAnswer", questionId: "q1", given: pick("b") });
+    const { root, actions, sync } = draw(state);
+    expect(buttons(root).map((button) => button.getAttribute("aria-disabled"))).toEqual(["false", "false", "false"]);
+    const late = move(state, { type: "tick", ms: 10_000 });
+    sync(late);
+    expect(buttons(root).map((button) => button.getAttribute("aria-disabled"))).toEqual(["true", "true", "true"]);
     expect(buttons(root)[1]?.getAttribute("aria-pressed")).toBe("true");
-    sync(state);
-    expect(buttons(root).some((button) => button.disabled)).toBe(false);
+    sync(moves(late, { type: "timerReset" }, { type: "timerStart" }));
+    expect(buttons(root).every((button) => button.getAttribute("aria-disabled") === "true" && !button.disabled)).toBe(true);
+    buttons(root)[0]?.click();
+    expect(actions).toEqual([]);
+  });
+
+  it("the focused option keeps the focus when it locks (a disabled button would drop it to the page)", () => {
+    const state = move(goTo(soloGame(), "question q1"), { type: "timerStart" });
+    const { root, sync } = draw(state);
+    buttons(root)[2]?.focus();
+    sync(move(state, { type: "tick", ms: 10_000 }));
+    expect(document.activeElement).toBe(buttons(root)[2]);
+  });
+
+  it("Back to a question already left shows the answer given, locked", () => {
+    const back = moves(answer(soloGame(), "q1", pick("c")), { type: "next" }, { type: "back" });
+    const { root } = draw(back);
+    expect(buttons(root).map((button) => [button.getAttribute("aria-pressed"), button.getAttribute("aria-disabled")])).toEqual([["false", "true"], ["false", "true"], ["true", "true"]]);
   });
 
   it("in the audience's window only show the pick: no button", () => {
@@ -137,11 +156,17 @@ describe("a typed answer played alone", () => {
     expect([input.value, input.selectionStart]).toEqual(["Par", 3]);
   });
 
-  it("shows the answer kept (a reload), and is locked with it when the time is up", () => {
+  it("shows the answer kept (a reload), and is locked with it when the time is up: read only, the focus and the text kept", () => {
     const state = answer(soloGame(), "q5", number("42"));
     expect(field(draw(state).root).value).toBe("42");
     const locked = field(draw(timeUp(state)).root);
-    expect([locked.value, locked.disabled]).toEqual(["42", true]);
+    expect([locked.value, locked.readOnly, locked.disabled]).toEqual(["42", true, false]);
+    const running = move(state, { type: "timerStart" });
+    const { root, sync } = draw(running);
+    const input = field(root);
+    input.focus();
+    sync(move(running, { type: "tick", ms: 10_000 }));
+    expect([document.activeElement, input.readOnly, input.value]).toEqual([input, true, "42"]);
   });
 
   it("Enter lets the field go, so the next Space is \"next\"", () => {

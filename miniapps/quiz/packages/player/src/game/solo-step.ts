@@ -1,16 +1,108 @@
 // The reducer's solo moves (SOLO-PLAN SO-02): an answer given on the slide, the person's mark of a typed answer, and
 // the rules every other move follows in a solo game — "next" held on a score screen with an unmarked answer (S6),
-// points by hand refused where the marks give them, the answers dropped when a team joins. Pure, like game/step.ts,
+// points by hand refused where the marks give them, the answers dropped when a team joins; and what a move settles —
+// the answers it made final, the rounds kept by hand when a game becomes solo, and the points of the rounds whose score
+// screen the game has reached, never before: a round's points would tell whether an answer is right ("points are
+// computed at the end of the round", Moni; code review 2026-12-08). Pure, like game/step.ts,
 // whose HANDLERS map the moves and whose `step` passes every result through {@link settleSolo}. The audience's window
 // sends actions too and the channel checks only their type, so every field is checked here.
-import { type Registry, isAnswerable, judge } from "@simeonts/quizzard-quiz-core/play";
-import type { ScreenKind } from "./kinds.ts";
-import { type SoloQuiz, answerOf, cleanGiven, isScoredFromMarks, markOf, markingRound, takesAnswer, unmarkedHere, withRoundPoints, withSolo, withSoloPoints } from "./solo.ts";
+import { type Registry, type Round, judge, ownValue, soloRoundPoints } from "@simeonts/quizzard-quiz-core/play";
+import { type ScreenKind, screenKinds } from "./kinds.ts";
+import { cleanScore, roundIds, roundScore } from "./scores.ts";
+import { type SoloQuiz, answerOf, cleanGiven, isScoredFromMarks, isSoloQuestion, markOf, markingRound, takesAnswer, unmarkedHere, withSolo } from "./solo.ts";
 import { PLAYER_SCREENS, type GameAction, type GameState, type Solo, isSolo } from "./state.ts";
 
 type Kinds = Registry<ScreenKind>;
 
 const NOTHING: Solo = { answers: {}, marks: {} };
+
+/** The question asked on screen `index` when it takes answers in a solo game (its own question screen, not the shootout's). */
+function soloQuestionAt(state: GameState, index: number, quiz: SoloQuiz, kinds: Kinds): string | undefined {
+  const screen = state.screens[index];
+  if (screen?.questionId === undefined || screen.shootout === true || kinds.get(screen.screen)?.isQuestion !== true) return undefined;
+  return isSoloQuestion(state, screen.questionId, quiz) ? screen.questionId : undefined;
+}
+
+/**
+ * The game with the answers a move made final (S2 "final when the time runs out or the person moves on"): the question
+ * of every screen from `from` up to the one on show, which the game left for a later one — "next", the time's own move
+ * on or a jump from the menu alike, so a question skipped by a jump is final too (with no answer) — and the question on
+ * show once its time has run out. Going back makes nothing final: no screen before a question shows its answer.
+ * @param state - the game after the move
+ * @param from - the screen the move started from
+ * @param quiz - the quiz
+ * @param kinds - the screen kinds
+ */
+export function withLocks(state: GameState, from: number, quiz: SoloQuiz, kinds: Kinds = screenKinds): GameState {
+  if (!isSolo(state)) return state;
+  const ids: string[] = [];
+  for (let index = Math.max(0, from); index < state.index; index += 1) ids.push(soloQuestionAt(state, index, quiz, kinds) ?? "");
+  const { status } = state.timer;
+  if (status === "done" || status === "cue") ids.push(soloQuestionAt(state, state.index, quiz, kinds) ?? "");
+  const locked = state.solo?.locked ?? [];
+  const added = [...new Set(ids)].filter((id) => id !== "" && !locked.includes(id));
+  return added.length === 0 ? state : withSolo(state, { answers: {}, marks: {}, ...state.solo, locked: [...locked, ...added] });
+}
+
+/**
+ * A game that has just become solo, with the rounds that have points by hand kept so (`solo.byHand`): their points and
+ * their stepper stay; every other round is scored from its marks.
+ */
+function withByHand(state: GameState, quiz: SoloQuiz): GameState {
+  const team = state.teams[0];
+  if (!team || !isSolo(state)) return state;
+  const byHand = roundIds(state).filter((roundId) => isScoredFromMarks(state, roundId, quiz) && roundScore(state, roundId, team.id) > 0);
+  return byHand.length === 0 ? state : withSolo(state, { answers: {}, marks: {}, ...state.solo, byHand });
+}
+
+/** The index of a round's score entry; -1 when it has none. */
+function scoreIndex(state: GameState, roundId: string, kinds: Kinds): number {
+  return state.screens.findIndex((screen) => screen.roundId === roundId && screen.shootout !== true && kinds.get(screen.screen)?.isScoreEntry === true);
+}
+
+/**
+ * A round left behind with every typed answer marked: the person's own mark, else the app's proposal made a mark (a
+ * perfect match right, anything else wrong). Its points then never depend on the language a number is read in.
+ */
+function withFrozenMarks(state: GameState, round: Round, quiz: SoloQuiz): GameState {
+  const { answers = {}, marks = {} } = state.solo ?? {};
+  const frozen = round.questions.flatMap((question) => {
+    const judgement = judge(question, ownValue(answers, question.id), quiz.rules);
+    return judgement.fixed || ownValue(marks, question.id) !== undefined ? [] : [[question.id, judgement.proposed === "right"] as const];
+  });
+  return frozen.length === 0 ? state : withSolo(state, { answers, ...state.solo, marks: { ...marks, ...Object.fromEntries(frozen) } });
+}
+
+/**
+ * The game with a round's points from its marks written as the one team's score (S5), cleaned as `setScore` cleans
+ * them — also 0, so a round counted shows its points and one still played shows none. The same game for a round not
+ * scored from marks.
+ */
+function withRoundPoints(state: GameState, quiz: SoloQuiz, roundId: string): GameState {
+  const round = quiz.rounds.get(roundId);
+  const team = state.teams[0];
+  if (!round || !team || !isScoredFromMarks(state, roundId, quiz)) return state;
+  const points = soloRoundPoints(round, state.solo?.answers ?? {}, state.solo?.marks ?? {}, quiz.rules);
+  if (points === undefined || state.scores[roundId]?.[team.id] === cleanScore(points)) return state;
+  return { ...state, scores: { ...state.scores, [roundId]: { ...state.scores[roundId], [team.id]: cleanScore(points) } } };
+}
+
+/**
+ * The game with the points of every round scored from marks whose score screen it has reached written again; a round
+ * left behind gets its marks first ({@link withFrozenMarks}). The other rounds keep what they have (nothing, while
+ * played). After a move, a restored game, a quiz edited since, a player started in another language.
+ * @param state - the game
+ * @param quiz - the quiz
+ * @param kinds - the screen kinds
+ */
+export function withSoloPoints(state: GameState, quiz: SoloQuiz, kinds: Kinds = screenKinds): GameState {
+  return roundIds(state).reduce((game, roundId) => {
+    const at = scoreIndex(game, roundId, kinds);
+    const round = quiz.rounds.get(roundId);
+    if (!round || at < 0 || game.index < at || !isScoredFromMarks(game, roundId, quiz)) return game;
+    return withRoundPoints(game.index > at ? withFrozenMarks(game, round, quiz) : game, quiz, roundId);
+  }, state);
+}
 
 function without<T>(record: Readonly<Record<string, T>>, key: string): Readonly<Record<string, T>> {
   return Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
@@ -25,9 +117,10 @@ export function canPlayAlone(state: GameState): boolean {
 }
 
 /**
- * Keeps the answer given on a question's own screen (S2); the round's points follow. Refused (the same state) outside
- * a solo game, on another screen, after the time ran out, for a question not answered on the slide and for an answer
- * that does not fit it. An empty answer (or `null`) clears the record; a changed one drops the person's mark of it.
+ * Keeps the answer given on a question's own screen (S2); its points wait for the round's score screen. Refused (the
+ * same state) outside a solo game, on another screen, once the answer is final (time up, its screen left), for a
+ * question not answered on the slide and for an answer that does not fit it. An empty answer (or `null`) clears the
+ * record; a changed one drops the person's mark of it.
  * @param state - the game; never changed
  * @param action - the question and the answer
  * @param kinds - the screen kinds
@@ -36,18 +129,19 @@ export function canPlayAlone(state: GameState): boolean {
 export function soloAnswer(state: GameState, action: Extract<GameAction, { type: "soloAnswer" }>, kinds: Kinds, quiz: SoloQuiz | undefined): GameState {
   const { questionId } = action;
   const placed = quiz?.questions.get(questionId);
-  if (!quiz || !placed || !isAnswerable(placed.question) || !takesAnswer(state, questionId, kinds)) return state;
+  if (!quiz || !placed || !takesAnswer(state, questionId, quiz, kinds)) return state;
   const given: unknown = action.given;
   const cleaned = given === null ? null : cleanGiven(placed.question, given);
   if (cleaned === undefined || JSON.stringify(cleaned) === JSON.stringify(answerOf(state, questionId) ?? null)) return state;
-  const { answers, marks } = state.solo ?? NOTHING;
-  const kept = cleaned === null ? without(answers, questionId) : { ...answers, [questionId]: cleaned };
-  return withRoundPoints(withSolo(state, { answers: kept, marks: without(marks, questionId) }), quiz, placed.round.id);
+  const solo = state.solo ?? NOTHING;
+  const kept = cleaned === null ? without(solo.answers, questionId) : { ...solo.answers, [questionId]: cleaned };
+  return withSolo(state, { ...solo, answers: kept, marks: without(solo.marks, questionId) });
 }
 
 /**
- * The person marks a typed answer right or wrong (S4) on its round's score screen; the round's points follow. Refused
- * outside a solo game, on another screen, for a mark the app fixes (S3, an empty typed answer) and for the same mark.
+ * The person marks a typed answer right or wrong (S4) on its round's score screen; {@link settleSolo} writes the points.
+ * Refused outside a solo game, on another screen, in a round not scored from marks, for a mark the app fixes (S3, an
+ * empty typed answer) and for the same mark.
  * @param state - the game; never changed
  * @param action - the question and the mark
  * @param kinds - the screen kinds
@@ -57,10 +151,10 @@ export function soloMark(state: GameState, action: Extract<GameAction, { type: "
   const { questionId } = action;
   const right: unknown = action.right;
   const placed = quiz?.questions.get(questionId);
-  if (!quiz || !placed || typeof right !== "boolean" || markingRound(state, quiz, kinds) !== placed.round || !isAnswerable(placed.question)) return state;
+  if (!quiz || !placed || typeof right !== "boolean" || markingRound(state, quiz, kinds) !== placed.round) return state;
   if (judge(placed.question, answerOf(state, questionId), quiz.rules).fixed || markOf(state, questionId) === right) return state;
-  const { answers, marks } = state.solo ?? NOTHING;
-  return withRoundPoints(withSolo(state, { answers, marks: { ...marks, [questionId]: right } }), quiz, placed.round.id);
+  const solo = state.solo ?? NOTHING;
+  return withSolo(state, { ...solo, marks: { ...solo.marks, [questionId]: right } });
 }
 
 /** The press of "next" refused (S6): the game stays and counts it, for the view's bubble. */
@@ -88,8 +182,10 @@ function isHeld(before: GameState, after: GameState, action: GameAction, kinds: 
 /**
  * A move's result with the solo rules applied: "next" or auto-advance held (S6); `setScore` refused for a round
  * scored from marks (solo.ts `isScoredFromMarks`); the answers dropped by "Start the game again" and when a team is
- * added (a normal game: the points so far stay); the points written again when the game becomes solo; the count of
- * refused presses dropped on another screen.
+ * added (a normal game: the points so far stay); the count of refused presses dropped on another screen. Then what
+ * the move settled: a game just made solo keeps its rounds with points by hand and the questions already passed are
+ * final; the questions passed by the move and one whose time ran out are final; the points of the rounds whose score
+ * screen is reached are written.
  * @param before - the game the move was made on
  * @param after - the game after the move
  * @param action - the move
@@ -100,7 +196,10 @@ export function settleSolo(before: GameState, after: GameState, action: GameActi
   if (after === before) return after;
   if (isHeld(before, after, action, kinds, quiz)) return action.type === "next" ? nudge(before) : { ...before, timer: { ...before.timer, status: "done", leftMs: 0, cueMs: 0 } };
   if (action.type === "setScore" && isScoredFromMarks(before, action.roundId, quiz)) return before;
-  let settled = after.index === before.index || after.soloNudge === undefined ? after : withoutNudge(after);
-  if (action.type === "restart" || !isSolo(settled)) settled = withSolo(settled, undefined);
-  return quiz !== undefined && isSolo(settled) && !isSolo(before) ? withSoloPoints(settled, quiz) : settled;
+  const moved = after.index === before.index || after.soloNudge === undefined ? after : withoutNudge(after);
+  if (action.type === "restart" || !isSolo(moved)) return withSolo(moved, undefined);
+  if (quiz === undefined) return moved;
+  const isNew = !isSolo(before);
+  const settled = withLocks(isNew ? withByHand(moved, quiz) : moved, isNew ? 0 : before.index, quiz, kinds);
+  return isNew || settled.index !== before.index || settled.solo !== before.solo ? withSoloPoints(settled, quiz, kinds) : settled;
 }

@@ -1,10 +1,10 @@
 // Playing alone, the game's side (SOLO-SPEC S2–S6): the quiz as the solo moves read it, an answer cleaned to the
-// shape the game keeps, which screen takes an answer, the rounds scored from marks and their points written into
-// `scores` — so the board, the Scores dialog and the final read them as any score. Pure; core/src/solo.ts judges.
-// Read by the reducer (solo-step.ts), the saved game (save.ts) and the views.
-import { ANSWER_TEXT_MAX, type Given, type Question, type Quiz, type Registry, type Round, type RoundKind, type SoloRules, cut, isAnswerable, isChoiceAnswer, isDigit, ownValue, roundMaxPoints, soloRoundPoints, unmarked } from "@simeonts/quizzard-quiz-core/play";
+// shape the game keeps, which screen takes an answer, which rounds are scored from marks. Pure; core/src/solo.ts
+// judges, solo-step.ts writes what a move makes final (locks, points). Read by the reducer (solo-step.ts), the saved
+// game (save.ts) and the views.
+import { ANSWER_TEXT_MAX, type Given, type Question, type Quiz, type Registry, type Round, type RoundKind, type SoloRules, cut, isAnswerable, isChoiceAnswer, isDigit, ownValue, roundMaxPoints, unmarked } from "@simeonts/quizzard-quiz-core/play";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
-import { cleanScore, roundIds, roundScore } from "./scores.ts";
+import { roundIds } from "./scores.ts";
 import { type GameState, type Solo, isSolo } from "./state.ts";
 
 /** A question with the round that holds it. */
@@ -91,28 +91,52 @@ export function cleanGiven(question: Question, value: unknown): Given | null | u
 }
 
 /**
- * Whether the screen on show takes the answer to a question (S2): a solo game, that question's own question screen
- * (never the shootout's), and its time not run out — a timer `done` or `cue`; one never started, or no timer, takes it.
+ * Whether a question is answered on the slide in this game: a solo game and a round scored from its marks (S2). A
+ * question of any other round takes no answer and waits for no mark (S9, a round kept by hand).
  * @param state - the game
  * @param questionId - the question
+ * @param quiz - the quiz
+ */
+export function isSoloQuestion(state: GameState, questionId: string, quiz: SoloQuiz): boolean {
+  const placed = quiz.questions.get(questionId);
+  return placed !== undefined && isScoredFromMarks(state, placed.round.id, quiz);
+}
+
+/**
+ * Whether a question's answer is final (S2): its screen was left for a later one, or its time ran out.
+ * @param state - the game
+ * @param questionId - the question
+ */
+export function isLocked(state: GameState, questionId: string): boolean {
+  return state.solo?.locked?.includes(questionId) === true;
+}
+
+/**
+ * Whether the screen on show takes the answer to a question (S2): a solo game, that question's own question screen
+ * (never the shootout's) in a round scored from marks, the answer not final, and its time not run out — a timer
+ * `done` or `cue`; one never started, or no timer, takes it.
+ * @param state - the game
+ * @param questionId - the question
+ * @param quiz - the quiz
  * @param kinds - the screen kinds
  */
-export function takesAnswer(state: GameState, questionId: string, kinds: Registry<ScreenKind> = screenKinds): boolean {
+export function takesAnswer(state: GameState, questionId: string, quiz: SoloQuiz, kinds: Registry<ScreenKind> = screenKinds): boolean {
   const screen = state.screens[state.index];
-  if (!isSolo(state) || screen?.questionId !== questionId || screen.shootout === true) return false;
+  if (screen?.questionId !== questionId || screen.shootout === true || !isSoloQuestion(state, questionId, quiz) || isLocked(state, questionId)) return false;
   return kinds.get(screen.screen)?.isQuestion === true && state.timer.status !== "done" && state.timer.status !== "cue";
 }
 
 /**
- * The round whose answers are marked on the screen on show: a solo game on a round's score entry (not the shootout's).
+ * The round whose answers are marked on the screen on show: a solo game on the score entry (not the shootout's) of a
+ * round scored from marks.
  * @param state - the game
  * @param quiz - the quiz
  * @param kinds - the screen kinds
  */
 export function markingRound(state: GameState, quiz: SoloQuiz, kinds: Registry<ScreenKind> = screenKinds): Round | undefined {
   const screen = state.screens[state.index];
-  if (!isSolo(state) || screen?.roundId === undefined || screen.shootout === true || kinds.get(screen.screen)?.isScoreEntry !== true) return undefined;
-  return quiz.rounds.get(screen.roundId);
+  if (screen?.roundId === undefined || screen.shootout === true || kinds.get(screen.screen)?.isScoreEntry !== true) return undefined;
+  return isScoredFromMarks(state, screen.roundId, quiz) ? quiz.rounds.get(screen.roundId) : undefined;
 }
 
 /**
@@ -128,43 +152,17 @@ export function unmarkedHere(state: GameState, quiz: SoloQuiz, kinds: Registry<S
 }
 
 /**
- * Whether a round of a solo game is scored from marks: all its questions are answered on the slide and an answer or a
- * mark of one of them is recorded. Its points are then written by the solo moves and never typed (`setScore` refused);
- * a round with nothing recorded keeps the points entered so far (a game that became solo in the middle).
+ * Whether a round of a solo game is scored from marks (S5): all its questions are answered on the slide (not S9's
+ * pyramid, Laugh or Task, nor a round holding a list, a "none" or an unknown answer type) and it had no points by hand
+ * when the game became solo (`solo.byHand`). Nothing given is "No answer", a wrong one: such a round never falls back
+ * to the stepper. Its points are written by the solo moves and never typed (`setScore` refused).
  * @param state - the game
  * @param roundId - the round
  * @param quiz - the quiz; left out = no round is
  */
 export function isScoredFromMarks(state: GameState, roundId: string, quiz: SoloQuiz | undefined): boolean {
   const round = quiz?.rounds.get(roundId);
-  if (!round || !isSolo(state) || !round.questions.every(isAnswerable)) return false;
-  return round.questions.some((question) => answerOf(state, question.id) !== undefined || markOf(state, question.id) !== undefined);
-}
-
-/**
- * The game with a round's points from its marks written as the one team's score (S5), cleaned as `setScore` cleans
- * them; the same game for a round scored by hand, or when not solo.
- * @param state - the game
- * @param quiz - the quiz
- * @param roundId - the round
- */
-export function withRoundPoints(state: GameState, quiz: SoloQuiz, roundId: string): GameState {
-  const round = quiz.rounds.get(roundId);
-  const team = state.teams[0];
-  if (!round || !team || !isSolo(state) || !roundIds(state).includes(roundId)) return state;
-  const points = soloRoundPoints(round, state.solo?.answers ?? {}, state.solo?.marks ?? {}, quiz.rules);
-  if (points === undefined || roundScore(state, roundId, team.id) === cleanScore(points)) return state;
-  return { ...state, scores: { ...state.scores, [roundId]: { ...state.scores[roundId], [team.id]: cleanScore(points) } } };
-}
-
-/**
- * The game with the points of every round scored from marks written again (a restored game, a quiz edited since, a
- * player started in another language); rounds with nothing recorded keep their points.
- * @param state - the game
- * @param quiz - the quiz
- */
-export function withSoloPoints(state: GameState, quiz: SoloQuiz): GameState {
-  return roundIds(state).filter((roundId) => isScoredFromMarks(state, roundId, quiz)).reduce((game, roundId) => withRoundPoints(game, quiz, roundId), state);
+  return round !== undefined && isSolo(state) && round.questions.every(isAnswerable) && state.solo?.byHand?.includes(roundId) !== true;
 }
 
 /**
@@ -182,12 +180,16 @@ export function gameMaxPoints(state: GameState, quiz: SoloQuiz): number {
 }
 
 /**
- * The game with other answers and marks; with none, `solo` is left out (as in a new game).
+ * The game with other answers, marks, final answers and rounds kept by hand; with none of them, `solo` is left out
+ * (as in a new game), and so is an empty list.
  * @param state - the game; never changed
- * @param solo - the answers and marks; `undefined` clears them
+ * @param solo - what the person gave; `undefined` clears it
  */
 export function withSolo(state: GameState, solo: Solo | undefined): GameState {
-  if (solo !== undefined && (Object.keys(solo.answers).length > 0 || Object.keys(solo.marks).length > 0)) return { ...state, solo };
+  const { answers = {}, marks = {}, locked = [], byHand = [] } = solo ?? {};
+  if (Object.keys(answers).length > 0 || Object.keys(marks).length > 0 || locked.length > 0 || byHand.length > 0) {
+    return { ...state, solo: { answers, marks, ...(locked.length > 0 ? { locked } : {}), ...(byHand.length > 0 ? { byHand } : {}) } };
+  }
   if (state.solo === undefined) return state;
   // A fresh copy, so taking the key out of it leaves the given state as it was.
   const cleared: { -readonly [K in keyof GameState]: GameState[K] } = { ...state };

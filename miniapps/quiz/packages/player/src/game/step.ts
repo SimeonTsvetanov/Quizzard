@@ -3,7 +3,7 @@
 // return the SAME state object, so callers can tell with `next === state`. Screens are asked from
 // the screen-kind registry; nothing here names one. Moving to a screen is in move.ts, the shootout's
 // moves in shootout-step.ts, the solo moves and rules in solo-step.ts.
-import { type PlaybackCommand, type Registry, MAX_TEAMS, RESTING_PLAYBACK, clamp, cut, playbackStep, playbackTick } from "@simeonts/quizzard-quiz-core/play";
+import { type PlaybackCommand, type Registry, MAX_TEAMS, MIN_TEAMS, RESTING_PLAYBACK, clamp, cut, playbackStep, playbackTick } from "@simeonts/quizzard-quiz-core/play";
 import { isHeroId } from "../mascots.ts";
 import { drawHero, nextColour } from "./cast.ts";
 import { setHero, setHeroes } from "./heroes-step.ts";
@@ -194,7 +194,7 @@ const addTeam: Handler<"addTeam"> = (state, { name, hero }) => {
 };
 
 const removeTeam: Handler<"removeTeam"> = (state, { teamId }) => {
-  if (state.teams.length <= 1 || !hasTeam(state, teamId)) return state;
+  if (state.teams.length <= MIN_TEAMS || !hasTeam(state, teamId)) return state;
   const scores = Object.fromEntries(Object.entries(state.scores).map(([roundId, round]) => [roundId, without(round, teamId)]));
   return withoutTeamMarks({ ...state, teams: state.teams.filter((team) => team.id !== teamId), scores, bonus: without(state.bonus, teamId), winner: state.winner === teamId ? null : state.winner }, teamId);
 };

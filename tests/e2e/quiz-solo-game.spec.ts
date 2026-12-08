@@ -4,7 +4,8 @@ import { control, panel, root, stage, view } from "./support/quiz-ux.ts";
 
 // Playing alone, the game around the slide (docs/quiz-creator/SOLO-PLAN.md SO-05; SOLO-SPEC S1, S10, S12): a quiz
 // with a tiebreak goes from the last board straight to the final (one team has no tie); a team added in the middle
-// makes it a normal game that keeps its points, and removing it again makes it a solo game without answers; with the
+// makes it a normal game that keeps its points, and removing it again makes it a solo game without answers whose rounds
+// with points keep them by hand; with the
 // room's window open, the answers and the marks are given in the host's panel and the room's window only shows them —
 // never a control, the teams screen's bubble or the score screen's. The whole walk: quiz-solo.spec.ts.
 
@@ -146,17 +147,20 @@ test("a team added in the middle makes a normal game that keeps the points; remo
   await expect(page.locator('[data-dialog="scores"] [data-cell="t1:r1"]')).toHaveValue("2");
   await page.keyboard.press("Escape");
 
-  // Back to one team: solo again, the slide takes answers, none is given, round 1's points are still 2.
+  // Back to one team: solo again. Round 1 has points, so it keeps them by hand (its slide takes no answer, its score
+  // screen is the stepper); round 2 had none, so its slide takes answers again.
   await page.keyboard.press("KeyM");
   await menu.locator('[data-jump-screen="teams"]').click();
   await view(page, "teams-view").locator("[data-team-remove]").last().click();
   await expect(view(page, "teams-view").locator("[data-team-name]")).toHaveCount(1);
   await expect(view(page, "teams-view").getByRole("note")).toBeVisible();
   await nextToQuestion(page, "Which planet is red?");
-  await expect(stage(page).locator("button.qp-solo-option")).toHaveCount(3);
-  await expect(stage(page).locator('button.qp-solo-option[aria-pressed="true"]')).toHaveCount(0);
+  await expect(stage(page).locator("button.qp-solo-option")).toHaveCount(0);
   await nextUntil(page, "board");
   await expect(view(page, "board").locator("[data-board-total]")).toHaveText("2");
+  await nextToQuestion(page, "Which moon is icy?");
+  await expect(stage(page).locator("button.qp-solo-option")).toHaveCount(3);
+  await expect(stage(page).locator('button.qp-solo-option[aria-pressed="true"]')).toHaveCount(0);
 });
 
 test("two windows: the host's panel takes the answers and the marks; the room's window shows them, with no control and no bubble", async ({

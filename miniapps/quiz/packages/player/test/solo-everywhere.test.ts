@@ -61,9 +61,10 @@ describe("the most points of a game (S10's Y)", () => {
 
 /** The solo game at its end with 4 points of round 1: q1 right, q5 typed "42" (proposed right, 2 points), q4 typed wrong. */
 function endedWithFour(): GameState {
+  // In the round's order: a question passed on the way is final.
   let game = answer(soloGame(), "q1", pick("b"));
-  game = answer(game, "q5", number("42"));
   game = answer(game, "q4", typed("Rome"));
+  game = answer(game, "q5", number("42"));
   game = move(goTo(game, "score r1"), { type: "soloMark", questionId: "q4", right: true });
   return goTo(game, "final");
 }

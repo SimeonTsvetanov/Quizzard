@@ -2,8 +2,8 @@
 // the window with the controls the painted options become buttons and the empty answer line (the Safe's "?") a field;
 // any other window (the audience's, the host's previews) only shows what was given. A game of two or more teams, the
 // shootout and the creator's slides never come here, so theirs is the slide render/ draws.
-import { ANSWER_TEXT_MAX, type Given, type Question, isAnswerable, isChoiceAnswer } from "@simeonts/quizzard-quiz-core/play";
-import { answerOf, takesAnswer } from "../game/solo.ts";
+import { ANSWER_TEXT_MAX, type Given, type Question, isChoiceAnswer } from "@simeonts/quizzard-quiz-core/play";
+import { type SoloQuiz, answerOf, isSoloQuestion, soloQuiz, takesAnswer } from "../game/solo.ts";
 import { type GameState, isSolo } from "../game/state.ts";
 import { h, releaseAfterPointer } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
@@ -18,6 +18,7 @@ interface Parts {
   readonly question: Question;
   readonly area: HTMLElement;
   readonly context: ViewContext;
+  readonly quiz: SoloQuiz;
   readonly give: (given: Given | null) => void;
 }
 
@@ -45,10 +46,14 @@ function optionValues(question: Question): readonly OptionValue[] {
   return isChoiceAnswer(question.answer) ? question.answer.options.map((option) => option.id) : [true, false];
 }
 
-/** `choice` and `trueFalse`: each painted option gets `data-picked`; with the controls its content moves into a button. */
-function options({ question, area, context, give }: Parts): Show {
+/**
+ * `choice` and `trueFalse`: each painted option gets `data-picked`; with the controls its content moves into a button.
+ * Locked, a button is `aria-disabled` and its press does nothing: a `disabled` one would drop the focus to the page.
+ */
+function options({ question, area, context, quiz, give }: Parts): Show {
   const values = optionValues(question);
   let given: Given | undefined;
+  let isOpen = false;
   const items = [...area.querySelectorAll<HTMLElement>(".quiz-slide-option")].map((item, index) => {
     const value = values[index] ?? "";
     if (!context.canEdit) return { item, value, button: null };
@@ -58,19 +63,19 @@ function options({ question, area, context, give }: Parts): Show {
     // A tap hands the focus back to the page, so Space is "next" again; pressed from the keyboard it keeps the focus
     // (ui/commands.ts leaves Space and Enter on a button to the button).
     releaseAfterPointer(button);
-    button.addEventListener("click", () => { give(tapped(question, given, value)); });
+    button.addEventListener("click", () => { if (isOpen) give(tapped(question, given, value)); });
     item.append(button);
     return { item, value, button };
   });
   return (state) => {
     given = answerOf(state, question.id);
-    const isOpen = takesAnswer(state, question.id);
+    isOpen = takesAnswer(state, question.id, quiz);
     for (const { item, value, button } of items) {
       const isOn = isPicked(given, value);
       item.toggleAttribute("data-picked", isOn);
       if (!button) continue;
       button.setAttribute("aria-pressed", String(isOn));
-      button.disabled = !isOpen;
+      button.setAttribute("aria-disabled", String(!isOpen));
     }
   };
 }
@@ -117,9 +122,12 @@ function typedInput({ question, context, give }: Parts, kept: () => Given | unde
   return input;
 }
 
-/** `open`, `number` and `digit`: a field in place of the empty line (of the Safe's "?"); without the controls, the text given. */
+/**
+ * `open`, `number` and `digit`: a field in place of the empty line (of the Safe's "?"); without the controls, the text
+ * given. Locked, the field is read only — it keeps the focus and its text.
+ */
 function field(parts: Parts): Show | null {
-  const { question, area, context } = parts;
+  const { question, area, context, quiz } = parts;
   const isDigit = question.answer.type === "digit";
   const spot = area.querySelector(isDigit ? ".quiz-digit-value" : ".quiz-slide-line");
   if (!spot) return null;
@@ -133,7 +141,7 @@ function field(parts: Parts): Show | null {
   spot.replaceWith(input);
   return (state) => {
     given = answerOf(state, question.id);
-    input.disabled = !takesAnswer(state, question.id);
+    input.readOnly = !takesAnswer(state, question.id, quiz);
     // The field typed in holds the newest text: writing it back would move the caret.
     if (document.activeElement !== input) input.value = textOf(given);
   };
@@ -141,18 +149,21 @@ function field(parts: Parts): Show | null {
 
 /**
  * Makes a question's slide answerable in a solo game: options become buttons (`aria-pressed`), the empty answer a
- * field; each change is given at once (`soloAnswer`). Locked (`takesAnswer`), they stay as they are and take nothing.
+ * field; each change is given at once (`soloAnswer`). Locked (`takesAnswer`: the time is up, or the answer is final
+ * since its screen was left — Back to it shows the answer given, locked), they keep what was given and take nothing.
  * @param context - the question screen
  * @param slide - its slide (views/question.ts `slideOf`)
  * @returns what brings the answer up to date with each game (the view's `sync`); `null` outside a solo game, for a
- * question not answered on the slide and on the shootout's screens — the slide is then left as drawn
+ * question of a round not scored from marks and on the shootout's screens — the slide is then left as drawn
  */
 export function soloSlide(context: ViewContext, slide: HTMLElement | null): Show | null {
-  const { state, question } = context;
+  const { state, question, env } = context;
   const area = slide?.querySelector<HTMLElement>(".quiz-slide-answer");
-  if (!area || !question || !isSolo(state) || context.screen.shootout === true || !isAnswerable(question)) return null;
-  const give = (given: Given | null): void => { context.env.dispatch({ type: "soloAnswer", questionId: question.id, given }); };
-  const parts: Parts = { question, area, context, give };
+  if (!area || !question || !isSolo(state) || context.screen.shootout === true) return null;
+  const quiz = soloQuiz(env.file.quiz, env.lang);
+  if (!isSoloQuestion(state, question.id, quiz)) return null;
+  const give = (given: Given | null): void => { env.dispatch({ type: "soloAnswer", questionId: question.id, given }); };
+  const parts: Parts = { question, area, context, quiz, give };
   const type = question.answer.type;
   const show = type === "choice" || type === "trueFalse" ? options(parts) : field(parts);
   show?.(state);
@@ -168,7 +179,7 @@ export function soloSlide(context: ViewContext, slide: HTMLElement | null): Show
  */
 export function soloReveal({ env, state, question, screen }: ViewContext, slide: HTMLElement | null): void {
   const area = slide?.querySelector(".quiz-slide-answer");
-  if (!area || !question || !isSolo(state) || screen.shootout === true || !isAnswerable(question)) return;
+  if (!area || !question || !isSolo(state) || screen.shootout === true || !isSoloQuestion(state, question.id, soloQuiz(env.file.quiz, env.lang))) return;
   const given = answerOf(state, question.id);
   const isOptions = question.answer.type === "choice" || question.answer.type === "trueFalse";
   if (given === undefined || !isOptions) {
@@ -182,4 +193,19 @@ export function soloReveal({ env, state, question, screen }: ViewContext, slide:
     item.append(h("span", { class: "qp-visually-hidden" }, ` (${env.t("solo.yourPick")})`));
     if (!item.hasAttribute("data-correct")) item.append(icon("x", 16));
   });
+}
+
+/**
+ * Shows the code the person gave on a Safe's code slide (its answers shown together; S8, as {@link soloReveal} shows
+ * one digit): "Your answer: 1 2 9 4 5" under the right code, "?" for a digit not given, "No answer" for none at all.
+ * @param context - the code screen (its question is the Safe's last)
+ * @param slide - its slide
+ */
+export function soloCode({ env, state, round, screen }: ViewContext, slide: HTMLElement | null): void {
+  const area = slide?.querySelector(".quiz-slide-answer");
+  const last = round?.questions.at(-1);
+  if (!area || !round || !last || !isSolo(state) || screen.shootout === true || !isSoloQuestion(state, last.id, soloQuiz(env.file.quiz, env.lang))) return;
+  const given = round.questions.map((question) => answerOf(state, question.id));
+  const digits = given.map((one) => (one?.type === "digit" ? String(one.digit) : "?")).join(" ");
+  area.append(h("p", { class: "qp-solo-given" }, given.every((one) => one === undefined) ? env.t("solo.noAnswer") : env.t("solo.yourAnswerIs", { text: digits })));
 }

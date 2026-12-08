@@ -11,7 +11,10 @@ export const enSolo = {
   /** The teams screen (S1, S7). */
   alone: "Play alone",
   aloneNote: "Playing alone: tap or type your answer on the screen. Tapped answers are scored for you. Typed answers you mark right or wrong yourself after the round.",
-  aloneText: "The other teams and their {{points}} will be removed.",
+  /** "Play alone" asks first when a team it removes has points: `count` = the teams it removes. */
+  aloneTitle: "Keep only one team?",
+  aloneText_one: "The other team and its {{points}} will be removed.",
+  aloneText_other: "The other {{count}} teams and their {{points}} will be removed.",
   /** The score screen (S5, S6). */
   right: "Right",
   wrong: "Wrong",

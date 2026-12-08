@@ -7,7 +7,8 @@ import { MAX_TEAMS, MIN_TEAMS, clamp, cut, isAnswerable, normalizeNumber } from 
 import { type TeamDraft, castTeams } from "./cast.ts";
 import { roundIds } from "./scores.ts";
 import { fitsMode, shootoutAnswers } from "./shootout.ts";
-import { type SoloQuiz, cleanGiven, withSolo, withSoloPoints } from "./solo.ts";
+import { type SoloQuiz, cleanGiven, withSolo } from "./solo.ts";
+import { withLocks, withSoloPoints } from "./solo-step.ts";
 import { MAX_SCORE, TEAM_NAME_MAX, type GameScreen, type GameState, type ShootMark, type Shootout, type Solo, type Team, type Timer, type TimerStatus, freshTimer } from "./state.ts";
 
 /** The version of the saved game's shape. */
@@ -130,9 +131,15 @@ function entriesOf<T>(value: unknown, keep: (key: string, entry: unknown) => T |
   }));
 }
 
+/** The strings of a saved list that `keep` takes, once each; none when it is no list. */
+function idsOf(value: unknown, keep: (id: string) => boolean): readonly string[] {
+  return Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && keep(id)))] : [];
+}
+
 /**
- * A solo game's saved answers and marks fitted to the game: only with one team, only of answerable questions of the
- * rounds it plays, each answer of its question's shape (a quiz edited since may have changed it). Nothing without the quiz.
+ * A solo game's saved answers, marks, final answers and rounds kept by hand fitted to the game: only with one team,
+ * only of answerable questions and of the rounds it plays, each answer of its question's shape (a quiz edited since may
+ * have changed it); a save without a list has none. A question whose time had run out is final. Nothing without the quiz.
  */
 function readSolo(value: unknown, game: GameState, quiz: SoloQuiz | undefined): GameState {
   if (quiz === undefined || game.teams.length !== 1 || !isRecord(value)) return game;
@@ -146,7 +153,8 @@ function readSolo(value: unknown, game: GameState, quiz: SoloQuiz | undefined): 
     return question && cleanGiven(question, given);
   });
   const marks = entriesOf(value["marks"], (id, mark) => (typeof mark === "boolean" && questionOf(id) ? mark : null));
-  return withSoloPoints(withSolo(game, { answers, marks }), quiz);
+  const solo = { answers, marks, locked: idsOf(value["locked"], (id) => questionOf(id) !== undefined), byHand: idsOf(value["byHand"], (id) => played.has(id)) };
+  return withSoloPoints(withLocks(withSolo(game, solo), game.index, quiz), quiz);
 }
 
 const STATUSES: readonly string[] = ["idle", "running", "paused", "done", "cue"];

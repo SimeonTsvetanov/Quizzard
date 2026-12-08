@@ -2,7 +2,7 @@ import { h } from "../render/h.ts";
 import type { ViewEntry } from "./context.ts";
 import { heading, kicker, roundLine, viewRoot } from "./parts.ts";
 import { hostAnswer, questionNumber, slideOf, slideView } from "./question.ts";
-import { soloReveal } from "./solo-slide.ts";
+import { soloCode, soloReveal } from "./solo-slide.ts";
 
 /** The "Answers" divider between a round's last question and its first answer. */
 export const answersView: ViewEntry = {
@@ -13,13 +13,18 @@ export const answersView: ViewEntry = {
   tile: ({ env }) => ({ mark: env.t("answers.title"), name: env.t("answers.title") }),
 };
 
-/** A Safe's whole code on one slide — its last digit's slide under the code's own heading, without that question's text. */
+/**
+ * A Safe's whole code on one slide — its last digit's slide under the code's own heading, without that question's text;
+ * played alone, with the code the person gave (S8).
+ */
 export const codeView: ViewEntry = {
   id: "code",
   stage: (context) => {
     const { question, env } = context;
     if (!question) return slideView(context, null);
-    return slideView(context, slideOf({ ...context, question: { ...question, prompt: env.t("special.codeTitle"), explanation: "" } }, true, null, "code"));
+    const slide = slideOf({ ...context, question: { ...question, prompt: env.t("special.codeTitle"), explanation: "" } }, true, null, "code");
+    soloCode(context, slide);
+    return slideView(context, slide);
   },
   tile: ({ env }) => ({ mark: env.t("special.code"), name: env.t("special.codeTitle"), group: env.t("answers.title") }),
 };

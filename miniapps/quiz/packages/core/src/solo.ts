@@ -132,15 +132,18 @@ export function finalMark(question: Question, given: Given | undefined, own: boo
 }
 
 /**
- * The round's answerable questions that still need a mark (S6), in the round's order.
+ * The round's questions that still need a mark (S6), in the round's order.
  * @param round - the round
  * @param answers - what the person gave, by question id
  * @param marks - the person's own marks, by question id
  * @param rules - the quiz's language
+ * @returns none for a round with a question not answered on the slide: its points are entered by hand, as
+ * {@link soloRoundPoints} says, so nothing in it waits for a mark
  */
 export function unmarked(round: Round, answers: GivenAnswers, marks: OwnMarks, rules: SoloRules): readonly string[] {
+  if (!round.questions.every(isAnswerable)) return [];
   return round.questions
-    .filter((question) => isAnswerable(question) && finalMark(question, ownValue(answers, question.id), ownValue(marks, question.id), rules) === undefined)
+    .filter((question) => finalMark(question, ownValue(answers, question.id), ownValue(marks, question.id), rules) === undefined)
     .map((question) => question.id);
 }
 
