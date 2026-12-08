@@ -7,7 +7,7 @@ import { createEnv } from "./env.ts";
 import { createGame, startAt } from "./game/create.ts";
 import { screenKinds } from "./game/kinds.ts";
 import { restore, toSaved } from "./game/save.ts";
-import { type SoloQuiz, soloQuiz, withSoloPoints } from "./game/solo.ts";
+import { type SoloQuiz, isScoredFromMarks, markingRound, soloQuiz, withSoloPoints } from "./game/solo.ts";
 import type { GameAction, GameState } from "./game/state.ts";
 import { needsTicks, step } from "./game/step.ts";
 import { type Translate, createTranslator, playerLang } from "./i18n/translate.ts";
@@ -117,6 +117,15 @@ function move(session: Session, action: GameAction): void {
   if (next.lang !== before.lang && next.lang !== undefined) session.options.onLang?.(next.lang);
 }
 
+/**
+ * Whether the screen on show passes over its upright parts as a wide stage does: the host panel, a wide stage, and
+ * the score screen of a round played alone and scored from its marks — one list on every stage (views/solo-score.ts).
+ */
+function isWide(session: Session): boolean {
+  const round = markingRound(session.state, session.solo);
+  return session.presenter !== null || showsAllParts(session.stage.element) || (round !== undefined && isScoredFromMarks(session.state, round.id, session.solo));
+}
+
 /** Opens a dialog — or, when that same dialog is open, closes it (its key pressed again). */
 function toggleDialog(session: Session, name: string, title: string, build: (close: () => void) => DialogContent): void {
   const isSame = session.overlay?.name === name;
@@ -188,7 +197,7 @@ function createSession(options: InnerOptions): Session {
   const commands: Commands = {
     // Moves that lose something ask first or offer Undo (ui/guards.ts); the audience's own reports go straight to `move`.
     // The host panel shows every part of a screen at once, like a wide stage.
-    dispatch: (action) => { dispatch(shaped(action, session.presenter !== null || showsAllParts(session.stage.element))); },
+    dispatch: (action) => { dispatch(shaped(action, isWide(session))); },
     openMenu: () => {
       toggleDialog(session, "menu", t("menu.title"), (close) => ({ content: menuContent({ env, state: session.state, commands, isPresenting: session.presenter !== null, close }) }));
     },

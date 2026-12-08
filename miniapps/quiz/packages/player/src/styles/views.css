@@ -65,7 +65,7 @@
   font-size: 1.2em;
 
   /* Up to four teams: room for large cards. */
-  &:is([data-count="2"], [data-count="3"], [data-count="4"]) {
+  &:is([data-count="1"], [data-count="2"], [data-count="3"], [data-count="4"]) {
     gap: 28px 32px;
     font-size: 1.5em;
   }
@@ -176,6 +176,17 @@
   background: none;
   box-shadow: none;
   color: var(--qp-dim);
+}
+
+/* "Add team" and "Play alone" side by side (SOLO-SPEC S1); either may be missing (twelve teams, one team). */
+.qp-teams-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+
+  &:empty {
+    display: none;
+  }
 }
 
 /* The host's switch "Heroes" over the teams (H-15): the menu's switch in the stage's sizes, a finger's size on a phone. */

@@ -1,6 +1,7 @@
 // The moves that lose something pass through here before they are made: removing a team that has
-// points asks first, with the numbers; starting the game again asks when there are points to clear
-// and can be undone for a few seconds either way; skipping the tiebreak questions can be undone.
+// points asks first, with the numbers (and so does "Play alone" for the teams it removes); starting
+// the game again asks when there are points to clear and can be undone for a few seconds either way;
+// skipping the tiebreak questions can be undone.
 // Every other move goes straight on.
 import { roundIds, roundScore, total } from "../game/scores.ts";
 import type { GameAction, GameState } from "../game/state.ts";
@@ -47,6 +48,23 @@ const removeTeam: Guard = (options, action) => {
   return true;
 };
 
+/** "Play alone" asks as removing a team does: only when a team it removes has points (S1); else it plays at once. */
+const playAlone: Guard = (options, action) => {
+  if (action.type !== "playAlone") return false;
+  const { env, root, getState, move } = options;
+  const state = getState();
+  const points = pointsAtStake({ ...state, teams: state.teams.slice(1) }).points;
+  if (points <= 0) return false;
+  void confirmDialog({
+    root,
+    title: `${env.t("solo.alone")}?`,
+    text: env.t("solo.aloneText", { points: env.labels.points(points) }),
+    confirm: env.t("solo.alone"),
+    cancel: env.t("confirm.cancel"),
+  }).then((isConfirmed) => { if (isConfirmed) move(action); });
+  return true;
+};
+
 const restart: Guard = (options, action) => {
   if (action.type !== "restart") return false;
   const { env, root, undo, getState, move, replace } = options;
@@ -80,7 +98,7 @@ const shootSkip: Guard = (options, action) => {
   return true;
 };
 
-const GUARDS: readonly Guard[] = [removeTeam, restart, shootSkip];
+const GUARDS: readonly Guard[] = [removeTeam, playAlone, restart, shootSkip];
 
 /**
  * Wraps the player's `dispatch`: a move that loses something asks first or offers Undo.

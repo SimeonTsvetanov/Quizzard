@@ -389,6 +389,18 @@
   text-align: center;
 }
 
+/* A round played alone and scored from its marks: the number without the well, read only (views: SOLO-SPEC S5). */
+.qp-table-fixed {
+  display: inline-grid;
+  place-items: center;
+  width: 4rem;
+  min-height: 44px;
+  color: var(--qp-text);
+  font-family: var(--qp-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
 .qp-table-total {
   padding-inline-end: 18px;
   color: var(--qp-text);

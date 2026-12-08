@@ -2,6 +2,7 @@ import { h } from "../render/h.ts";
 import type { ViewEntry } from "./context.ts";
 import { heading, kicker, roundLine, viewRoot } from "./parts.ts";
 import { hostAnswer, questionNumber, slideOf, slideView } from "./question.ts";
+import { soloReveal } from "./solo-slide.ts";
 
 /** The "Answers" divider between a round's last question and its first answer. */
 export const answersView: ViewEntry = {
@@ -23,10 +24,17 @@ export const codeView: ViewEntry = {
   tile: ({ env }) => ({ mark: env.t("special.code"), name: env.t("special.codeTitle"), group: env.t("answers.title") }),
 };
 
-/** One answer: the question again with its answer and explanation, which come in a moment later by themselves. */
+/**
+ * One answer: the question again with its answer and explanation, which come in a moment later by themselves; played
+ * alone, with the answer the person gave (S8).
+ */
 export const answerView: ViewEntry = {
   id: "answer",
-  stage: (context) => slideView(context, slideOf(context, true, null, "answer")),
+  stage: (context) => {
+    const slide = slideOf(context, true, null, "answer");
+    soloReveal(context, slide);
+    return slideView(context, slide);
+  },
   answer: hostAnswer,
   tile: (context) => ({ mark: String(questionNumber(context)), name: context.env.t("tile.answer", { n: questionNumber(context) }), group: context.env.t("answers.title") }),
 };

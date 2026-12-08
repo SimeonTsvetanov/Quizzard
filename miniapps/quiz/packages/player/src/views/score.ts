@@ -9,6 +9,7 @@ import { fitName } from "./name-fit.ts";
 import { scoreHeads } from "./score-heads.ts";
 import { heading, kicker, roundLine, shareRows, stepper, teamDigest, viewRoot, type Stepper } from "./parts.ts";
 import { answerList, breakRow, fitRecap } from "./recap.ts";
+import { soloRound, soloScore, soloScoreStage } from "./solo-score.ts";
 import { type EntryWords, roundStages } from "./special.ts";
 
 /** From more teams than this the table has two columns on a wide stage. */
@@ -146,6 +147,8 @@ export const scoreView: ViewEntry = {
   tile: ({ env }) => ({ mark: env.t("score.title"), name: env.t("score.title") }),
   structure: teamDigest,
   stage: (context) => {
+    const solo = soloRound(context);
+    if (solo) return soloScoreStage(context, solo);
     const { env, round, canEdit, state } = context;
     const table = scoreTable(context, canEdit);
     // One heading, two words: "Scores" — and "Answers" where the answers are a part of their own.
@@ -162,6 +165,11 @@ export const scoreView: ViewEntry = {
   },
   panel: (context) => {
     const { env, round } = context;
+    const solo = soloRound(context);
+    if (solo) {
+      const list = soloScore(context, solo);
+      return { ...list, element: h("div", { class: "qp-panel-score" }, list.element, h("div", { class: "qp-panel-score-side" }, breakRow(env))) };
+    }
     const table = scoreTable(context, true);
     const side = h("div", { class: "qp-panel-score-side" }, ...(round ? [answerList(env, round, env.t("answers.title"))] : []), pointsGuide(context), breakRow(env));
     return { element: h("div", { class: "qp-panel-score" }, table.element, side), ...(table.sync ? { sync: table.sync } : {}) };

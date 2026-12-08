@@ -1,13 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { putInLibrary } from "./support/quiz-db.ts";
-import { root, stage } from "./support/quiz-ux.ts";
+import { axe, control, root, stage, view } from "./support/quiz-ux.ts";
 
-// Playing alone (docs/quiz-creator/SOLO-PLAN.md SO-03, SOLO-SPEC S2): a quiz whose settings name one team starts as
-// a solo game, and the person answers on the slide — options are buttons, a typed answer a field — kept at once,
-// through a reload, and locked when the time is up. "Play alone" on the teams screen comes with SO-04; until then a
-// game is solo from the quiz's `settings.teams`. The reducer and the controls are unit tested
-// (miniapps/quiz/packages/player/test/solo-*.test.ts).
+// Playing alone (docs/quiz-creator/SOLO-PLAN.md SO-03, SO-04; SOLO-SPEC S1–S8): a quiz whose settings name one team
+// starts as a solo game, and "Play alone" on the teams screen makes one of any other; the person answers on the slide
+// — options are buttons, a typed answer a field — kept at once, through a reload, and locked when the time is up. The
+// round's score screen lists the answers with their marks: typed ones are marked by the person, and "next" waits for
+// every mark. The reducer and the controls are unit tested (miniapps/quiz/packages/player/test/solo-*.test.ts).
 
 const PLANETS = [{ id: "a", text: "Mars" }, { id: "b", text: "Europa" }, { id: "c", text: "Venus" }];
 const question = (id: string, prompt: string, answer: object, extra: object = {}): object => ({ id, kind: "text", prompt, answer, ...extra });
@@ -49,8 +49,8 @@ async function picked(page: Page): Promise<string[]> {
   return stage(page).locator('button.qp-solo-option[aria-pressed="true"]').evaluateAll((buttons) => buttons.map((button) => button.textContent));
 }
 
-/** Puts a quiz into the library, plays it and walks from the title over the teams and the rules to its first question. */
-async function playAlone(page: Page, file: object, firstPrompt: string): Promise<void> {
+/** Puts a quiz into the library and plays it: the title is on the stage. */
+async function openPlayer(page: Page, file: object): Promise<void> {
   await page.goto("./#/quiz");
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
   await putInLibrary(page, [file]);
@@ -58,6 +58,11 @@ async function playAlone(page: Page, file: object, firstPrompt: string): Promise
   await root(page).locator(".quiz-card button").first().click();
   await root(page).locator("[data-play-quiz]").click();
   await expect(stage(page).locator('[data-view="title"]')).toBeVisible();
+}
+
+/** Puts a quiz into the library, plays it and walks from the title over the teams and the rules to its first question. */
+async function playAlone(page: Page, file: object, firstPrompt: string): Promise<void> {
+  await openPlayer(page, file);
   await page.keyboard.press("Space");
   await expect(stage(page).locator("[data-team-name]")).toHaveCount(1);
   for (let press = 0; press < 2; press += 1) await page.keyboard.press("Space");
@@ -207,5 +212,189 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined))));
     const result = await new AxeBuilder({ page }).include('[data-miniapp="quiz"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => `${violation.id} ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
+  });
+}
+
+// || SO-04: "Play alone", the score screen of a round scored from its marks, the answer slides, the Scores dialog.
+
+/** A round with every answer type the score screen marks; {@link FOUR_TEAMS} is it for the default four teams. */
+const ROUND = quizFile("solo-round", [round("r1", "standard", [
+  question("c1", "Which planet is red?", { type: "choice", options: PLANETS, correct: ["a"] }),
+  question("c2", "Which of these are planets?", { type: "choice", options: PLANETS, correct: ["a", "c"] }),
+  question("tf", "Mars has rings.", { type: "trueFalse", correct: false }),
+  question("o1", "Which river flows through Paris?", { type: "open", text: "The Seine" }),
+  question("o2", "Which river flows through Vienna?", { type: "open", text: "Danube" }),
+  question("n1", "How many moons has Jupiter?", { type: "number", value: 95 }),
+], { manualAdvance: true })]);
+const FOUR_TEAMS = { ...ROUND, quiz: { ...(ROUND as { quiz: object }).quiz, settings: { teams: 4 } } };
+
+const NOTE = "Playing alone: tap or type your answer on the screen. Tapped answers are scored for you. Typed answers you mark right or wrong yourself after the round.";
+const soloRow = (page: Page, id: string): Locator => stage(page).locator(`[data-solo-row="${id}"]`);
+const markButton = (page: Page, id: string, mark: "right" | "wrong"): Locator => soloRow(page, id).locator(`[data-solo-mark="${mark}"]`);
+const roundSum = (page: Page): Locator => stage(page).locator("[data-solo-sum]");
+/** How the text of each picked option is drawn: struck through only on an answer slide, for a wrong pick. */
+const struck = (page: Page): Promise<string[]> => stage(page).locator("[data-picked] .quiz-slide-option-text").evaluateAll((texts) => texts.map((text) => getComputedStyle(text).textDecorationLine));
+const gate = (page: Page): Locator => stage(page).locator(".qp-solo-gate .qp-bubble");
+
+/** From the title to the teams screen, "Play alone" there: one team and the bubble. */
+async function aloneFromTeams(page: Page): Promise<void> {
+  await openPlayer(page, FOUR_TEAMS);
+  await page.keyboard.press("Space");
+  const teams = view(page, "teams-view");
+  await expect(teams.locator("[data-team-name]")).toHaveCount(4);
+  await expect(teams.locator(".qp-hint")).toHaveText("1 to 12 teams. Type each team's name.");
+  await teams.getByRole("button", { name: "Play alone" }).click();
+  await expect(teams.locator("[data-team-name]")).toHaveCount(1);
+  await expect(teams.getByRole("note")).toHaveText(NOTE);
+  await expect(teams.locator("[data-team-remove], [data-play-alone]")).toHaveCount(0);
+}
+
+/** Moves on with Space until the round's score screen is on show. */
+async function toScore(page: Page): Promise<void> {
+  for (let press = 0; press < 12 && !(await view(page, "score").isVisible()); press += 1) await page.keyboard.press("Space");
+  await expect(view(page, "score")).toBeVisible();
+}
+
+/** Plays the round: c1 and c2 right, tf wrong, o1 typed as proposed right, o2 typed otherwise (to mark), n1 the number. */
+async function playRound(page: Page): Promise<void> {
+  await page.keyboard.press("Space");
+  await nextTo(page, "Which planet is red?");
+  await option(page, "A Mars").click();
+  expect(await struck(page)).toEqual(["none"]);
+  await nextTo(page, "Which of these are planets?");
+  for (const name of ["A Mars", "C Venus"]) await option(page, name).click();
+  await nextTo(page, "Mars has rings.");
+  await option(page, "True").click();
+  await nextTo(page, "Which river flows through Paris?");
+  await answerField(page).fill("  the seine ");
+  await page.keyboard.press("Enter");
+  await nextTo(page, "Which river flows through Vienna?");
+  await answerField(page).fill("Donau");
+  await page.keyboard.press("Enter");
+  await nextTo(page, "How many moons has Jupiter?");
+  await answerField(page).fill("95");
+  await page.keyboard.press("Enter");
+}
+
+test("Play alone from four teams; a round's answers on its answer slides and its score screen; Next waits for every mark; the board, a reload and the Scores dialog follow the marks", async ({ page, isMobile }) => {
+  await aloneFromTeams(page);
+  await playRound(page);
+  // The answer slides: the pick beside the check, a wrong pick crossed, the typed answer under the right one.
+  await page.keyboard.press("Space");
+  await expect(view(page, "answers")).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(stage(page).locator("[data-picked]")).toHaveText(["AMars (your pick)"]);
+  await expect(stage(page).locator("[data-picked][data-correct]")).toHaveCount(1);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  await expect(prompt(page)).toHaveText("Mars has rings.");
+  await expect(stage(page).locator("[data-picked]")).toHaveText("True (your pick)");
+  await expect(stage(page).locator("[data-picked]:not([data-correct]) svg")).toHaveCount(1);
+  expect(await struck(page)).toEqual(["line-through"]);
+  await expect(stage(page).locator("[data-correct]")).toHaveText("False");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");
+  await expect(prompt(page)).toHaveText("Which river flows through Vienna?");
+  await expect(stage(page).locator(".qp-solo-given")).toHaveText("Your answer: Donau");
+  await expect(stage(page).locator(".quiz-slide-answer").locator("button, input")).toHaveCount(0);
+
+  await toScore(page);
+  await expect(stage(page).locator("[data-solo-row]")).toHaveCount(6);
+  await expect(stage(page).locator(".qp-score-table")).toHaveCount(0);
+  for (const id of ["c1", "c2", "tf"]) await expect(soloRow(page, id).locator("button")).toHaveCount(0);
+  await expect(soloRow(page, "c1")).toHaveAttribute("data-mark", "right");
+  await expect(soloRow(page, "tf")).toHaveAttribute("data-mark", "wrong");
+  await expect(markButton(page, "o1", "right")).toHaveAttribute("aria-pressed", "true");
+  await expect(markButton(page, "n1", "right")).toHaveAttribute("aria-pressed", "true");
+  await expect(soloRow(page, "o2")).toHaveAttribute("data-mark", "none");
+  await expect(soloRow(page, "o2")).toContainText("Mark it");
+  await expect(roundSum(page)).toHaveText("This round: 4 points");
+  if (isMobile) {
+    const sizes = await stage(page).locator("button[data-solo-mark]").evaluateAll((buttons) => buttons.map((button) => Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height)));
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44);
+  }
+
+  // Next is refused, said why, and the first answer to mark has the focus; the bar's button is not disabled.
+  await page.keyboard.press("Space");
+  await expect(view(page, "score")).toBeVisible();
+  await expect(gate(page)).toHaveText("Mark each typed answer as right or wrong first.");
+  await expect(markButton(page, "o2", "right")).toBeFocused();
+  await expect(control(page, "next")).toBeEnabled();
+  await control(page, "next").click();
+  await expect(view(page, "score")).toBeVisible();
+  await expect(markButton(page, "o2", "right")).toBeFocused();
+
+  await markButton(page, "o2", "wrong").click();
+  await expect(roundSum(page)).toHaveText("This round: 4 points");
+  await expect(gate(page)).toHaveCount(0);
+  await markButton(page, "o2", "right").click();
+  await expect(roundSum(page)).toHaveText("This round: 5 points");
+  await expect(markButton(page, "o2", "wrong")).toHaveAttribute("aria-pressed", "false");
+
+  // A reload keeps the marks; the Scores dialog shows the round's points read only.
+  await page.reload();
+  await expect(markButton(page, "o2", "right")).toHaveAttribute("aria-pressed", "true");
+  await expect(roundSum(page)).toHaveText("This round: 5 points");
+  await page.keyboard.press("KeyS");
+  const cell = page.locator('[data-dialog="scores"] [data-cell="t1:r1"]');
+  await expect(cell).toHaveText("5 (From your answers)");
+  await expect(cell).toHaveAttribute("title", "From your answers");
+  expect(await cell.evaluate((element) => element.tagName)).toBe("SPAN");
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press("Space");
+  await expect(view(page, "board").locator("[data-board-total]")).toHaveText("5");
+});
+
+test("a long typed answer wraps in its row: the score screen never gets wider than the page", async ({ page }) => {
+  await playAlone(page, quizFile("solo-long", [round("r1", "standard", [question("o", "Say it long.", { type: "open", text: "Short" })])]), "Say it long.");
+  await answerField(page).fill(`${"Pneumonoultramicroscopicsilicovolcanoconiosis".repeat(5)} and ${"many words ".repeat(12)}`);
+  await page.keyboard.press("Enter");
+  await toScore(page);
+  const row = soloRow(page, "o");
+  await expect(row).toBeVisible();
+  expect(await row.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test.describe("Play alone on a phone", () => {
+  test.skip(({ isMobile }) => !isMobile, "the sizes a finger needs");
+
+  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    test(`at ${String(viewport.width)} × ${String(viewport.height)} "Play alone" and the marks are at least 44 px, and the bubble covers no control`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await openPlayer(page, FOUR_TEAMS);
+      await page.keyboard.press("Space");
+      const alone = view(page, "teams-view").locator("[data-play-alone]");
+      const box = await alone.boundingBox();
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+      await alone.click();
+      const note = view(page, "teams-view").getByRole("note");
+      await expect(note).toBeVisible();
+      // Nothing under the note: every control of the screen takes its own tap.
+      for (const control of await view(page, "teams-view").locator("button, input").all()) {
+        const covered = await control.evaluate((element, noteBox) => {
+          const rect = element.getBoundingClientRect();
+          return !(rect.right <= noteBox.left || rect.left >= noteBox.right || rect.bottom <= noteBox.top || rect.top >= noteBox.bottom);
+        }, await note.evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect));
+        expect(covered).toBe(false);
+      }
+      const noteBox = await note.boundingBox();
+      const stageBox = await stage(page).boundingBox();
+      expect((noteBox?.y ?? 0) + (noteBox?.height ?? 0)).toBeLessThanOrEqual((stageBox?.y ?? 0) + (stageBox?.height ?? 0) + 1);
+    });
+  }
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the teams screen with the bubble and the solo score screen have no serious accessibility problem (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await aloneFromTeams(page);
+    await axe(page, `teams (${colorScheme})`);
+    await playRound(page);
+    await toScore(page);
+    await page.keyboard.press("Space");
+    await expect(gate(page)).toBeVisible();
+    await axe(page, `score (${colorScheme})`);
   });
 }

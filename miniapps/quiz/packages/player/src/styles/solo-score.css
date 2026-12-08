@@ -1,0 +1,143 @@
+/* The score screen of a round played alone and scored from its marks (views/solo-score.ts, SOLO-SPEC S5, S6): the
+   round's questions in one list in place of the answers and the team table, in one part on every stage. The list
+   scrolls inside the screen and long answers wrap, never widening it; text never under 16 real px on a phone
+   (`--qp-touch` is 44 real px), the ✓ / ✗ toggles a finger's size. */
+
+/* || Solo score: the body, the bubble of S6 over the list, the sums under it */
+.qp-solo-body {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  min-height: 0;
+  font-size: max(30px, calc(var(--qp-touch, 0px) * 0.37));
+}
+
+.qp-solo-rows {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+  /* Room for the focus ring and the rows' shadow inside the scrolling box. */
+  margin-inline: -10px;
+  padding: 6px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.qp-solo-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "n texts mark points";
+  gap: 8px 24px;
+  align-items: center;
+  padding: 14px 24px;
+  border-radius: var(--qp-r-md);
+  background: var(--qp-chip);
+  box-shadow: var(--qp-lift);
+
+  /* Waiting for the person's mark: a gold ring, and "Mark it" in words (never the colour alone). */
+  &[data-mark="none"] {
+    box-shadow: inset 0 0 0 4px var(--qp-gold), var(--qp-lift);
+  }
+
+  /* Upright: the answers have the row's width, the mark and the points a line of their own under them. */
+  [data-shape="tall"] & {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "n texts texts" ". mark points";
+    padding-inline: 20px;
+  }
+}
+
+.qp-solo-n {
+  grid-area: n;
+  align-self: start;
+  min-width: 1.2em;
+  color: var(--qp-dim);
+  font-family: var(--qp-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The two answers' labels in one column, so the answers start on one line. */
+.qp-solo-texts {
+  display: grid;
+  grid-area: texts;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 0.5em;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.qp-solo-line {
+  display: contents;
+}
+
+/* The small words: an answer's label, and "Mark it" under the toggles. */
+.qp-solo-label,
+.qp-solo-wait {
+  font-size: max(0.7em, var(--qp-read, 0px));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.qp-solo-label {
+  color: var(--qp-dim);
+}
+
+.qp-solo-text {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.qp-solo-mark {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: mark;
+  gap: 12px;
+  align-items: center;
+  justify-content: end;
+
+  & > svg {
+    width: 1.4em;
+    height: 1.4em;
+  }
+
+  [data-mark="right"] > & {
+    color: var(--qp-right);
+  }
+
+  [data-mark="wrong"] > & {
+    color: var(--qp-warn);
+  }
+}
+
+.qp-solo-wait {
+  flex-basis: 100%;
+  text-align: end;
+}
+
+.qp-solo-points {
+  grid-area: points;
+  min-width: 2.4em;
+  color: var(--qp-gold);
+  font-family: var(--qp-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.qp-solo-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  justify-content: space-between;
+  font-family: var(--qp-display);
+  font-weight: 700;
+}
+
+.qp-solo-sum {
+  color: var(--qp-gold);
+}

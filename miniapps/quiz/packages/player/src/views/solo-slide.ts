@@ -6,7 +6,9 @@ import { ANSWER_TEXT_MAX, type Given, type Question, isAnswerable, isChoiceAnswe
 import { answerOf, takesAnswer } from "../game/solo.ts";
 import { type GameState, isSolo } from "../game/state.ts";
 import { h, releaseAfterPointer } from "../render/h.ts";
+import { icon } from "../render/icons.ts";
 import type { ViewContext } from "./context.ts";
+import { givenText } from "./solo-score.ts";
 
 /** Brings the slide's answer up to date with the game: what is given, and whether it can still change. */
 type Show = (state: GameState) => void;
@@ -38,9 +40,14 @@ function tapped(question: Question, given: Given | undefined, value: OptionValue
   return next.length === 0 ? null : { type: "choice", picked: next };
 }
 
+/** What each painted option of a `choice` or `trueFalse` slide stands for, in the slide's order. */
+function optionValues(question: Question): readonly OptionValue[] {
+  return isChoiceAnswer(question.answer) ? question.answer.options.map((option) => option.id) : [true, false];
+}
+
 /** `choice` and `trueFalse`: each painted option gets `data-picked`; with the controls its content moves into a button. */
 function options({ question, area, context, give }: Parts): Show {
-  const values: readonly OptionValue[] = isChoiceAnswer(question.answer) ? question.answer.options.map((option) => option.id) : [true, false];
+  const values = optionValues(question);
   let given: Given | undefined;
   const items = [...area.querySelectorAll<HTMLElement>(".quiz-slide-option")].map((item, index) => {
     const value = values[index] ?? "";
@@ -150,4 +157,29 @@ export function soloSlide(context: ViewContext, slide: HTMLElement | null): Show
   const show = type === "choice" || type === "trueFalse" ? options(parts) : field(parts);
   show?.(state);
   return show;
+}
+
+/**
+ * Shows the person's own answer on an answer slide of a solo game (S8): a picked option keeps its pick (with a cross
+ * when it is not a right one; the slide marks the right ones), a typed answer is a line under the right one; "No
+ * answer" when nothing was given. Not interactive; a game of two or more teams and the shootout keep the slide as drawn.
+ * @param context - an answer screen
+ * @param slide - its slide
+ */
+export function soloReveal({ env, state, question, screen }: ViewContext, slide: HTMLElement | null): void {
+  const area = slide?.querySelector(".quiz-slide-answer");
+  if (!area || !question || !isSolo(state) || screen.shootout === true || !isAnswerable(question)) return;
+  const given = answerOf(state, question.id);
+  const isOptions = question.answer.type === "choice" || question.answer.type === "trueFalse";
+  if (given === undefined || !isOptions) {
+    area.append(h("p", { class: "qp-solo-given" }, given ? env.t("solo.yourAnswerIs", { text: givenText(env, question, given) }) : env.t("solo.noAnswer")));
+    return;
+  }
+  const values = optionValues(question);
+  area.querySelectorAll(".quiz-slide-option").forEach((item, index) => {
+    if (!isPicked(given, values[index] ?? "")) return;
+    item.setAttribute("data-picked", "");
+    item.append(h("span", { class: "qp-visually-hidden" }, ` (${env.t("solo.yourPick")})`));
+    if (!item.hasAttribute("data-correct")) item.append(icon("x", 16));
+  });
 }

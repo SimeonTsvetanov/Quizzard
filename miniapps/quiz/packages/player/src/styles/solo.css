@@ -32,6 +32,12 @@
     content: "";
   }
 
+  /* An answer slide (S8): a pick that is not a right option is struck through, with a cross after it. */
+  [data-reveal] &[data-picked]:not([data-correct]) .quiz-slide-option-text {
+    text-decoration: line-through;
+    text-decoration-thickness: 0.08em;
+  }
+
   &[data-picked] .quiz-slide-letter {
     aspect-ratio: 1;
     border-radius: 50%;
@@ -132,4 +138,52 @@
 .qp-player .quiz-digit-box:has(> .qp-solo-field) {
   min-width: var(--qp-touch, 0px);
   min-height: var(--qp-touch, 0px);
+}
+
+/* || Solo: the answer given, under the right one on an answer slide (S8) */
+.qp-player .qp-solo-given {
+  margin-block-start: 1.2cqi;
+  color: var(--qp-dim);
+  font-size: 2.4cqi;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* || The player's speech bubble (views/bubble.ts): a short note in the stage's sizes, its tail pointing up at what it
+   is about — in the flow of its screen, so it never covers a control. */
+.qp-bubble {
+  position: relative;
+  max-width: 34em;
+  margin-block-start: 0.5em;
+  padding: 0.65em 1em;
+  border-radius: var(--qp-r-md);
+  background: var(--qp-chip-strong);
+  box-shadow: var(--qp-lift);
+  color: var(--qp-ink);
+  font-size: max(26px, calc(var(--qp-touch, 0px) * 0.34));
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+
+  /* A triangle above the edge, not over it: the bubble's colour has some see-through in the dark. */
+  &::before {
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: 1.4em;
+    width: 1.1em;
+    height: 0.55em;
+    background: inherit;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    content: "";
+  }
+
+  /* Over what it is about (the score screen's list): the tail points down. */
+  &[data-tail="down"] {
+    margin-block: 0 0.5em;
+
+    &::before {
+      inset-block: 100% auto;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+  }
 }

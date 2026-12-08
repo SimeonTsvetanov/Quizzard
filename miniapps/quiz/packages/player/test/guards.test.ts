@@ -69,6 +69,26 @@ describe("guarded dispatch", () => {
     expect(player.root.querySelector("dialog")).toBeNull();
   });
 
+  it("\"Play alone\" asks when a team it removes has points (SOLO-SPEC S1); without points it plays alone at once", async () => {
+    const player = setup(step(scored(), { type: "next" }));
+    player.dispatch({ type: "playAlone" });
+    const dialog = player.root.querySelector("dialog");
+    expect(dialog?.textContent).toContain("Play alone?");
+    expect(dialog?.textContent).toContain("The other teams and their 3 points will be removed.");
+    expect([...(dialog?.querySelectorAll("button") ?? [])].map((button) => button.textContent)).toEqual(["Cancel", "Play alone"]);
+    dialog?.querySelector<HTMLElement>('[data-confirm="cancel"]')?.click();
+    await settle();
+    expect(player.state().teams).toHaveLength(3);
+    player.dispatch({ type: "playAlone" });
+    player.root.querySelector<HTMLElement>('[data-confirm="ok"]')?.click();
+    await settle();
+    expect(player.state().teams.map((team) => team.id)).toEqual(["t1"]);
+    // Points of the team that stays are not lost: nothing to ask.
+    const own = setup(step(step(newGame(), { type: "setScore", roundId: "r1", teamId: "t1", value: 3 }), { type: "next" }));
+    own.dispatch({ type: "playAlone" });
+    expect([own.root.querySelector("dialog"), own.state().teams.length]).toEqual([null, 1]);
+  });
+
   it("starting again with points asks with the numbers, then offers Undo that brings the whole game back", async () => {
     const before = step(scored(), { type: "next" });
     const player = setup(before);

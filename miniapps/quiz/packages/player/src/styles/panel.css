@@ -228,6 +228,15 @@
     font-size: 18px;
   }
 
+  /* Played alone: the list of a round's answers and the bubbles at the panel's reading size. */
+  & .qp-solo-body {
+    font-size: 16px;
+  }
+
+  & .qp-bubble {
+    font-size: 15px;
+  }
+
   & .qp-tie-cards {
     grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
     gap: 10px;
