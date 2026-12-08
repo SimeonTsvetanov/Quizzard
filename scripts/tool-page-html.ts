@@ -6,7 +6,7 @@ import { OG_IMAGE, escapeHtml, languagePath, ogImageUrl, ogLocale } from "./seo.
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS, type StaticPageTexts } from "./static-page-texts.ts";
 import { jsonLdText, toolPageAlternates, toolPagePath, toolPageStructuredData, toolPageUrl } from "./tool-page-data.ts";
-import type { ToolPage } from "./tool-pages.ts";
+import type { ToolPage, ToolPageComparison } from "./tool-pages.ts";
 
 /** The page's picture as built: paths below the app's address (light and dark) and its size in pixels. */
 export interface ToolPagePicture {
@@ -71,10 +71,34 @@ function pictureHtml(page: ToolPage, picture: ToolPagePicture): string {
   return `<picture class="page-picture${shape}"><source media="(prefers-color-scheme: dark)" srcset="${picture.dark}" ${size} /><img src="${picture.light}" alt="${escapeHtml(page.pictureAlt)}" ${size} decoding="async" /></picture>`;
 }
 
-/** Returns the page's content: H1, lead, the button, the picture, steps, facts, questions and the date. */
+/** Returns a day (YYYY-MM-DD) as the page's language writes it in full: "8 December 2026", "8 декември 2026 г.". */
+function longDate(lang: string, iso: string): string {
+  return new Intl.DateTimeFormat(lang, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+/**
+ * Returns the comparison section: its heading, a real table with a caption and header cells, the footnote and the
+ * sources as visible links with the day each was read. `nofollow`: the links back a fact, they recommend nothing.
+ */
+function comparisonHtml(comparison: ToolPageComparison, lang: string, texts: StaticPageTexts): string {
+  const [labelColumn = "", ...products] = comparison.columns;
+  const head = [labelColumn, ...products].map((column) => `<th scope="col">${escapeHtml(column)}</th>`).join("");
+  const rows = comparison.rows.map((row) => `<tr><th scope="row">${escapeHtml(row.label)}</th>${row.cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`);
+  const sources = comparison.sources.map(
+    (s) => `<li><a href="${escapeHtml(s.href)}" rel="nofollow noopener">${escapeHtml(s.label)}</a>, ${escapeHtml(texts.read)} <time datetime="${s.read}">${escapeHtml(longDate(lang, s.read))}</time></li>`,
+  );
+  return [
+    `<h2>${escapeHtml(comparison.heading)}</h2>`,
+    `<table class="page-compare"><caption>${escapeHtml(comparison.caption)}</caption><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>`,
+    `<p class="page-footnote">${escapeHtml(comparison.footnote)}</p>`,
+    `<h3 class="page-sources-title">${escapeHtml(texts.sources)}</h3>`,
+    `<ul class="page-sources">${sources.join("")}</ul>`,
+  ].join("\n");
+}
+
+/** Returns the page's content: H1, lead, the button, the picture, steps, facts, the comparison, questions and the date. */
 function body(app: AppConfig, page: ToolPage, picture: ToolPagePicture, texts: StaticPageTexts): string {
   const open = `${app.basePath}${languagePath(app, page.lang)}${page.route}`;
-  const date = new Intl.DateTimeFormat(page.lang, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${page.lastUpdated}T00:00:00Z`));
   const [labelColumn, valueColumn] = page.facts.columns;
   return [
     `<h1>${escapeHtml(page.h1)}</h1>`,
@@ -87,9 +111,10 @@ function body(app: AppConfig, page: ToolPage, picture: ToolPagePicture, texts: S
     `<table class="page-facts"><thead><tr><th scope="col">${escapeHtml(labelColumn)}</th><th scope="col">${escapeHtml(valueColumn)}</th></tr></thead><tbody>${page.facts.items
       .map((fact) => `<tr><th scope="row">${escapeHtml(fact.label)}</th><td>${escapeHtml(fact.value)}</td></tr>`)
       .join("")}</tbody></table>`,
+    ...(page.comparison === undefined ? [] : [comparisonHtml(page.comparison, page.lang, texts)]),
     `<h2>${escapeHtml(page.faq.heading)}</h2>`,
     `<div class="page-faq">${page.faq.items.map((f) => `<details><summary>${escapeHtml(f.q)}</summary><p>${escapeHtml(f.a)}</p></details>`).join("")}</div>`,
-    `<p class="page-updated">${escapeHtml(texts.lastUpdated)} <time datetime="${page.lastUpdated}">${escapeHtml(date)}</time></p>`,
+    `<p class="page-updated">${escapeHtml(texts.lastUpdated)} <time datetime="${page.lastUpdated}">${escapeHtml(longDate(page.lang, page.lastUpdated))}</time></p>`,
   ].join("\n");
 }
 

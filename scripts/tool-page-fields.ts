@@ -2,7 +2,7 @@
 // their check. Hand-written: the scripts have no Zod (it is a dependency of the packages, not of the repo root).
 
 /** Stable codes of a content file that does not follow the format. */
-export type ToolPageErrorCode = "TOOL_PAGE_FILE" | "TOOL_PAGE_FIELD" | "TOOL_PAGE_BODY" | "TOOL_PAGE_LANGUAGES";
+export type ToolPageErrorCode = "TOOL_PAGE_FILE" | "TOOL_PAGE_FIELD" | "TOOL_PAGE_BODY" | "TOOL_PAGE_LANGUAGES" | "TOOL_PAGE_COMPARISON";
 
 /** A tool page's content is not in the expected format; `generate` stops with it. */
 export class ToolPageError extends Error {
@@ -75,7 +75,7 @@ export function splitFrontMatter(file: string, markdown: string): { readonly fie
 }
 
 /** Returns true when `iso` (YYYY-MM-DD) is a real day of the calendar. */
-function isRealDay(iso: string): boolean {
+export function isRealDay(iso: string): boolean {
   const date = new Date(`${iso}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso);
 }

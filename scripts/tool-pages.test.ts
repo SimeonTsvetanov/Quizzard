@@ -10,7 +10,7 @@ import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
 import { toolPageAlternates } from "./tool-page-data.ts";
 import { toolPageHtml, toolPagePictureFiles, type ToolPagePicture } from "./tool-page-html.ts";
-import { ToolPageError, checkToolPages, parseToolPage, type ToolPage } from "./tool-pages.ts";
+import { TOOL_PAGE_SLUGS, ToolPageError, checkToolPages, parseToolPage, type ToolPage } from "./tool-pages.ts";
 
 const FIELDS = {
   title: "Free pub quiz maker — Quizmage",
@@ -24,8 +24,19 @@ const FIELDS = {
   lastUpdated: "2026-12-08",
 };
 
+/** A comparison section of `rows` rows and the given sources (`[label](href), date` lines). */
+function comparison({ rows = 2, sources = ["[Other plans](https://other.example/plans/), 2026-12-08"] }: { rows?: number; sources?: readonly string[] } = {}): string[] {
+  const range = Array.from({ length: rows }, (_, i) => i + 1);
+  return [
+    "## Quizmage and Other! at a glance", "", "Quizmage and Other! at a glance — facts as published on 8 December 2026.", "",
+    "| What | Quizmage | Other! |", "|---|---|---|", ...range.map((i) => `| Row ${String(i)} | Ours ${String(i)} | Theirs ${String(i)} |`), "",
+    "Other! facts: other.example, read 8 Dec 2026. Other! is a trademark of Other AS.", "",
+    ...sources.map((line) => `- ${line}`), "",
+  ];
+}
+
 /** A valid content file; `fields` replace or (as undefined) drop front matter lines, the counts size the body. */
-function source({ fields = {}, steps = 3, facts = 3, faq = 4 }: { fields?: Partial<Record<string, string | undefined>>; steps?: number; facts?: number; faq?: number } = {}): string {
+function source({ fields = {}, steps = 3, facts = 3, faq = 4, compare }: { fields?: Partial<Record<string, string | undefined>>; steps?: number; facts?: number; faq?: number; compare?: readonly string[] } = {}): string {
   const all = { ...FIELDS, ...fields };
   const front = Object.entries<string | undefined>(all).flatMap(([name, value]) => (value === undefined ? [] : [`${name}: ${value}`]));
   const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
@@ -33,6 +44,7 @@ function source({ fields = {}, steps = 3, facts = 3, faq = 4 }: { fields?: Parti
     "---", ...front, "---", "",
     "## How it works", "", ...range(steps).map((i) => `${String(i)}. Step ${String(i)}.`), "",
     "## Facts", "", "| What | Value |", "|---|---|", ...range(facts).map((i) => `| Fact ${String(i)} | Value ${String(i)} |`), "",
+    ...(compare ?? []),
     "## Questions", "", ...range(faq).flatMap((i) => [`### Question ${String(i)}?`, "", `Answer ${String(i)}.`, ""]),
   ].join("\n");
 }
@@ -55,6 +67,7 @@ const SHELL = readFileSync(join(import.meta.dirname, "page-assets/page.html"), "
   .replaceAll("BUILD_YEAR", "2026");
 
 const page = (lang: "en" | "bg", text = source()): ToolPage => parseToolPage(`quiz-maker.${lang}.md`, text, app);
+const realFile = (slug: string, lang: string): string => readFileSync(join(import.meta.dirname, `../content/pages/${slug}.${lang}.md`), "utf8");
 const documentOf = (html: string): Document => new DOMParser().parseFromString(html, "text/html");
 
 describe("a tool page's content file", () => {
@@ -104,9 +117,10 @@ describe("the pages as a set", () => {
     expect(() => { checkToolPages([page("en")], app); }).toThrow(/quiz-maker\.bg\.md is missing/);
   });
 
-  it("accepts the real content files", () => {
-    const pages = (["en", "bg"] as const).map((lang) => page(lang, readFileSync(join(import.meta.dirname, `../content/pages/quiz-maker.${lang}.md`), "utf8")));
+  it("accepts the real content files: every slug in every language", () => {
+    const pages = TOOL_PAGE_SLUGS.flatMap((slug) => app.languages.map((lang) => parseToolPage(`${slug}.${lang}.md`, realFile(slug, lang), app)));
     expect(() => { checkToolPages(pages, app); }).not.toThrow();
+    expect(pages).toHaveLength(TOOL_PAGE_SLUGS.length * app.languages.length);
   });
 });
 
@@ -174,5 +188,84 @@ describe("the static page shell", () => {
     expect(html).toContain("<title>Terms &amp; Conditions · Quizmage</title>");
     expect(html).toContain("$& body"); // "$" in a value is never a replacement pattern
     expect(() => staticPageHtml(`${SHELL}PAGE_UNKNOWN`, { lang: "en", policyLang: "en", path: "", title: "", description: "", home: "/", appName: "", texts: STATIC_PAGE_TEXTS.en, body: "" })).toThrow(/STATIC_PAGE_PLACE/);
+  });
+});
+
+describe("the comparison section", () => {
+  const compared = (lang: "en" | "bg", options: Parameters<typeof comparison>[0] = {}): ToolPage => page(lang, source({ compare: comparison(options) }));
+
+  it("reads the caption, the table, the footnote and the dated sources between the facts and the questions", () => {
+    const parsed = compared("en", { rows: 3 });
+    expect(parsed.comparison).toMatchObject({
+      heading: "Quizmage and Other! at a glance",
+      caption: "Quizmage and Other! at a glance — facts as published on 8 December 2026.",
+      columns: ["What", "Quizmage", "Other!"],
+      footnote: "Other! facts: other.example, read 8 Dec 2026. Other! is a trademark of Other AS.",
+      sources: [{ label: "Other plans", href: "https://other.example/plans/", read: "2026-12-08" }],
+    });
+    expect(parsed.comparison?.rows[2]).toEqual({ label: "Row 3", cells: ["Ours 3", "Theirs 3"] });
+    expect(parsed.faq.items).toHaveLength(4);
+    expect(page("en").comparison).toBeUndefined();
+  });
+
+  it("renders a real table with a caption and header cells, the footnote and the sources as nofollow links", () => {
+    const doc = documentOf(toolPageHtml(SHELL, app, compared("bg"), PICTURE));
+    const table = doc.querySelector("table.page-compare");
+    expect(table?.querySelector("caption")?.textContent).toBe("Quizmage and Other! at a glance — facts as published on 8 December 2026.");
+    expect([...(table?.querySelectorAll('thead th[scope="col"]') ?? [])].map((th) => th.textContent)).toEqual(["What", "Quizmage", "Other!"]);
+    expect([...(table?.querySelectorAll('tbody th[scope="row"]') ?? [])].map((th) => th.textContent)).toEqual(["Row 1", "Row 2"]);
+    expect(table?.querySelectorAll("tbody td")).toHaveLength(4);
+    expect(doc.querySelector(".page-footnote")?.textContent).toContain("trademark");
+    expect(doc.querySelector(".page-sources-title")?.textContent).toBe(STATIC_PAGE_TEXTS.bg.sources);
+    const link = doc.querySelector(".page-sources a");
+    expect([link?.getAttribute("href"), link?.getAttribute("rel"), link?.textContent]).toEqual(["https://other.example/plans/", "nofollow noopener", "Other plans"]);
+    expect(doc.querySelector(".page-sources time")?.getAttribute("datetime")).toBe("2026-12-08");
+    expect(doc.querySelector(".page-sources li")?.textContent).toBe("Other plans, прочетено на 8 декември 2026 г.");
+    const order = [...doc.querySelectorAll(".page-body h2")].map((h) => h.textContent);
+    expect(order.indexOf("Quizmage and Other! at a glance")).toBe(order.indexOf("Questions") - 1);
+  });
+
+  it("refuses a section of another shape, a source without its date or not on https", () => {
+    const withSources = (sources: readonly string[]): string | undefined => codeOf(() => compared("en", { sources }));
+    expect(withSources(["[Other plans](https://other.example/plans/)"])).toBe("TOOL_PAGE_BODY");
+    expect(withSources(["[Other plans](http://other.example/plans/), 2026-12-08"])).toBe("TOOL_PAGE_BODY");
+    expect(withSources(["[Other plans](https://other.example/plans/), 2026-02-30"])).toBe("TOOL_PAGE_BODY");
+    expect(withSources(["Other plans, 2026-12-08"])).toBe("TOOL_PAGE_BODY");
+    expect(codeOf(() => compared("en", { rows: 1 }))).toBe("TOOL_PAGE_BODY");
+    const noFootnote = comparison().filter((line) => !line.startsWith("Other! facts"));
+    expect(codeOf(() => page("en", source({ compare: noFootnote })))).toBe("TOOL_PAGE_BODY");
+  });
+
+  it("refuses unequal comparisons between languages: rows, presence, sources", () => {
+    expect(() => { checkToolPages([compared("en"), compared("bg")], app); }).not.toThrow();
+    expect(() => { checkToolPages([compared("en"), compared("bg", { rows: 3 })], app); }).toThrow(/quiz-maker\.bg\.md: comparison rows has 3 entries, quiz-maker\.en\.md has 2/);
+    expect(() => { checkToolPages([compared("en"), page("bg")], app); }).toThrow(/comparison section is in only one/);
+    expect(() => { checkToolPages([compared("en"), compared("bg", { sources: ["[Other plans](https://other.example/plans/), 2026-12-07"] })], app); }).toThrow(/sources or their dates differ/);
+    expect(codeOf(() => { checkToolPages([compared("en"), compared("bg", { rows: 3 })], app); })).toBe("TOOL_PAGE_LANGUAGES");
+  });
+
+  it("refuses the compared product's name, with or without its punctuation, in the title, description, H1, alt text or questions", () => {
+    const named = (fields: Partial<Record<string, string>>, faq = ""): string | undefined =>
+      codeOf(() => page("en", source({ fields, compare: comparison() }).replace("Answer 1.", `Answer 1.${faq}`)));
+    expect(named({ title: "Quiz maker like Other! — Quizmage" })).toBe("TOOL_PAGE_COMPARISON");
+    expect(named({ description: "An other alternative." })).toBe("TOOL_PAGE_COMPARISON");
+    expect(named({ h1: "Quiz maker vs Other" })).toBe("TOOL_PAGE_COMPARISON");
+    expect(named({ pictureAlt: "A screen next to OTHER!" })).toBe("TOOL_PAGE_COMPARISON");
+    expect(named({}, " Unlike Other!.")).toBe("TOOL_PAGE_COMPARISON");
+    expect(named({ title: "Quizmage quiz maker — Quizmage" })).toBeUndefined(); // the app's own column name is allowed
+  });
+
+  it("keeps Kahoot! out of the real quiz-maker page's head and JSON-LD, in both languages", () => {
+    for (const lang of app.languages) {
+      const parsed = parseToolPage(`quiz-maker.${lang}.md`, realFile("quiz-maker", lang), app);
+      const html = toolPageHtml(SHELL, app, parsed, PICTURE);
+      const doc = documentOf(html);
+      expect(html.slice(0, html.indexOf("</head>"))).not.toMatch(/kahoot/i);
+      expect(doc.querySelector('script[type="application/ld+json"]')?.textContent).not.toMatch(/kahoot/i);
+      expect([doc.querySelector("h1")?.textContent, doc.querySelector(".page-picture img")?.getAttribute("alt")].join(" ")).not.toMatch(/kahoot/i);
+      expect(parsed.comparison?.rows.map((r) => r.label)).toHaveLength(5);
+      expect(doc.querySelectorAll(".page-sources a[rel='nofollow noopener']")).toHaveLength(6);
+      expect(doc.querySelector(".page-compare caption")?.textContent).toMatch(/Kahoot!/);
+    }
   });
 });

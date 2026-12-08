@@ -1,6 +1,6 @@
 // The words of the static page shell (scripts/page-assets/page.html) in each UI language: footer links, the
-// language list, the breadcrumb and the date line. Labels the app also shows are copies of its dictionaries
-// (app/src/i18n/<lang>.ts); app/build/static-page-texts.test.ts keeps them equal.
+// language list, the breadcrumb, the date line and a comparison's sources. Labels the app also shows are copies of
+// its dictionaries (app/src/i18n/<lang>.ts); app/build/static-page-texts.test.ts keeps them equal.
 import type { AppLang } from "../app.config.ts";
 
 /** The shell's words in one language. */
@@ -22,6 +22,10 @@ export interface StaticPageTexts {
   readonly breadcrumb: string;
   /** Words before a page's last change date. */
   readonly lastUpdated: string;
+  /** Heading of a comparison's list of sources (tool pages). */
+  readonly sources: string;
+  /** Word between a source's link and the day it was read: "…, read 8 December 2026". */
+  readonly read: string;
   /** Alt text of the social image (shell.ogImageAlt); `{name}` and `{tagline}` are the app's. */
   readonly ogImageAlt: string;
 }
@@ -40,6 +44,8 @@ export const STATIC_PAGE_TEXTS: Readonly<Record<AppLang, StaticPageTexts>> = {
     back: "Back to {name}",
     breadcrumb: "Breadcrumb",
     lastUpdated: "Last updated:",
+    sources: "Sources",
+    read: "read",
     ogImageAlt: "{name} logo with the tagline: {tagline}",
   },
   bg: {
@@ -54,6 +60,8 @@ export const STATIC_PAGE_TEXTS: Readonly<Record<AppLang, StaticPageTexts>> = {
     back: "Обратно към {name}",
     breadcrumb: "Къде сте",
     lastUpdated: "Последна промяна:",
+    sources: "Източници",
+    read: "прочетено на",
     ogImageAlt: "Логото на {name} с надпис: {tagline}",
   },
 };

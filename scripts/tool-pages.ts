@@ -1,11 +1,15 @@
 // The content of the tool pages (docs/languages/SPEC.md §2.3): content/pages/<slug>.<lang>.md, read and checked
 // here, written to HTML by scripts/tool-page-html.ts. Front matter = one-line fields; the body = three sections
-// (steps as an ordered list, facts as a two-column table, questions as ### headings with one paragraph each).
+// (steps as an ordered list, facts as a two-column table, questions as ### headings with one paragraph each), with an
+// optional comparison section (scripts/tool-page-comparison.ts) between the facts and the questions.
 import { marked, type Token, type Tokens } from "marked";
 import type { AppConfig, AppLang } from "../app.config.ts";
+import { checkComparedNames, checkComparisonVersions, readComparison, type ToolPageComparison } from "./tool-page-comparison.ts";
 import { ToolPageError, checkFrontMatter, splitFrontMatter, type ToolPageFields } from "./tool-page-fields.ts";
+import { checkCount, isHeading, isList, isParagraph, isTable, plainText } from "./tool-page-markdown.ts";
 
 export { ToolPageError, type ToolPageErrorCode } from "./tool-page-fields.ts";
+export type { ComparisonSource, ToolPageComparison } from "./tool-page-comparison.ts";
 
 /** The tool pages' slugs, the same in every language (DECISIONS: D1); .gitignore lists their generated folders. */
 export const TOOL_PAGE_SLUGS = ["quiz-maker", "team-generator", "score-keeper", "answer-sheet"] as const;
@@ -29,25 +33,8 @@ export interface ToolPage extends ToolPageFields {
   /** `columns` = the table's header row; each item is a row: what, and its value. */
   readonly facts: ToolPageSection<{ readonly label: string; readonly value: string }> & { readonly columns: readonly [string, string] };
   readonly faq: ToolPageSection<{ readonly q: string; readonly a: string }>;
-}
-
-const isPlain = (token: Token): token is Tokens.Text | Tokens.Escape => token.type === "text" || token.type === "escape";
-const isHeading = (token: Token): token is Tokens.Heading => token.type === "heading";
-const isList = (token: Token): token is Tokens.List => token.type === "list";
-const isTable = (token: Token): token is Tokens.Table => token.type === "table";
-const isParagraph = (token: Token): token is Tokens.Paragraph => token.type === "paragraph";
-
-/**
- * Returns the text of inline tokens; anything but plain text (emphasis, links, code, HTML) is refused, because
- * the same words go into JSON-LD and must read the same there.
- */
-function plainText(tokens: readonly Token[] | undefined, where: string): string {
-  let text = "";
-  for (const token of tokens ?? []) {
-    if (!isPlain(token)) throw new ToolPageError("TOOL_PAGE_BODY", `${where}: plain text only, found ${token.type} "${token.raw}".`);
-    text += token.type === "text" && token.tokens?.length ? plainText(token.tokens, where) : token.text;
-  }
-  return text.replace(/\s+/g, " ").trim();
+  /** The optional comparison with another product (PLAN P-05); never in the head or the JSON-LD. */
+  readonly comparison?: ToolPageComparison;
 }
 
 /** Returns the body's `##` sections: each heading's text and the tokens up to the next one. */
@@ -59,14 +46,10 @@ function sections(file: string, body: string): { readonly heading: string; reado
     else if (found.length === 0) throw new ToolPageError("TOOL_PAGE_BODY", `${file}: the body starts with a "## " heading.`);
     else found.at(-1)?.tokens.push(token);
   }
-  if (found.length !== 3) throw new ToolPageError("TOOL_PAGE_BODY", `${file}: needs 3 "## " sections (steps, facts, questions), found ${String(found.length)}.`);
+  if (found.length !== 3 && found.length !== 4) {
+    throw new ToolPageError("TOOL_PAGE_BODY", `${file}: needs 3 "## " sections (steps, facts, questions) or 4 (steps, facts, comparison, questions), found ${String(found.length)}.`);
+  }
   return found;
-}
-
-/** Throws unless `count` is within the range of `what`. */
-function checkCount(file: string, what: keyof typeof COUNTS, count: number): void {
-  const [min, max] = COUNTS[what];
-  if (count < min || count > max) throw new ToolPageError("TOOL_PAGE_BODY", `${file}: ${what} has ${String(count)} entries, allowed ${String(min)}–${String(max)}.`);
 }
 
 /** Returns the steps: one ordered list. */
@@ -74,7 +57,7 @@ function readSteps(file: string, tokens: readonly Token[]): string[] {
   const [list] = tokens;
   if (tokens.length !== 1 || list === undefined || !isList(list) || !list.ordered) throw new ToolPageError("TOOL_PAGE_BODY", `${file}: the first section is one numbered list (1. 2. 3.).`);
   const steps = list.items.map((item, i) => plainText(item.tokens, `${file} step ${String(i + 1)}`));
-  checkCount(file, "steps", steps.length);
+  checkCount(file, "steps", steps.length, COUNTS.steps);
   return steps;
 }
 
@@ -84,7 +67,7 @@ function readFacts(file: string, tokens: readonly Token[]): Pick<ToolPage["facts
   if (tokens.length !== 1 || table === undefined || !isTable(table) || table.header.length !== 2) throw new ToolPageError("TOOL_PAGE_BODY", `${file}: the second section is one table of two columns.`);
   const cell = (cells: readonly Tokens.TableCell[], i: 0 | 1, where: string): string => plainText(cells[i]?.tokens, where);
   const items = table.rows.map((row, i) => ({ label: cell(row, 0, `${file} fact ${String(i + 1)}`), value: cell(row, 1, `${file} fact ${String(i + 1)}`) }));
-  checkCount(file, "facts", items.length);
+  checkCount(file, "facts", items.length, COUNTS.facts);
   return { columns: [cell(table.header, 0, `${file} table head`), cell(table.header, 1, `${file} table head`)], items };
 }
 
@@ -98,7 +81,7 @@ function readFaq(file: string, tokens: readonly Token[]): { q: string; a: string
     }
     faq.push({ q: plainText(question.tokens, `${file} question`), a: plainText(answer.tokens, `${file} answer`) });
   }
-  checkCount(file, "faq", faq.length);
+  checkCount(file, "faq", faq.length, COUNTS.faq);
   return faq;
 }
 
@@ -118,19 +101,26 @@ export function parseToolPage(file: string, markdown: string, app: AppConfig): T
   }
   const { fields, body } = splitFrontMatter(file, markdown);
   const routes = app.help.features.flatMap((f) => (f.route ? [f.route] : []));
-  const [steps, facts, faq] = sections(file, body);
+  const [steps, facts, ...rest] = sections(file, body);
+  const [compared, faq] = rest.length === 2 ? rest : [undefined, rest[0]];
   if (steps === undefined || facts === undefined || faq === undefined) throw new ToolPageError("TOOL_PAGE_BODY", `${file}: needs 3 sections.`);
-  return {
+  const page: ToolPage = {
     slug: knownSlug,
     lang: knownLang,
     ...checkFrontMatter(file, fields, routes),
     steps: { heading: steps.heading, items: readSteps(file, steps.tokens) },
     facts: { heading: facts.heading, ...readFacts(file, facts.tokens) },
     faq: { heading: faq.heading, items: readFaq(file, faq.tokens) },
+    ...(compared === undefined ? {} : { comparison: readComparison(file, compared.heading, compared.tokens) }),
   };
+  if (page.comparison !== undefined) checkComparedNames(file, page, page.comparison, app.name);
+  return page;
 }
 
-/** Throws when `page` differs from `first`, the same slug's page in the first language, in counts, route or picture. */
+/**
+ * Throws when `page` differs from `first`, the same slug's page in the first language, in counts, route, picture or
+ * comparison.
+ */
 function compareVersions(first: ToolPage, page: ToolPage): void {
   const where = `${page.slug}.${page.lang}.md`;
   const other = `${first.slug}.${first.lang}.md`;
@@ -141,11 +131,12 @@ function compareVersions(first: ToolPage, page: ToolPage): void {
   for (const field of ["route", "picture"] as const) {
     if (page[field] !== first[field]) throw new ToolPageError("TOOL_PAGE_LANGUAGES", `${where}: ${field} "${page[field]}" differs from "${first[field]}" in ${other}.`);
   }
+  checkComparisonVersions(where, page.comparison, other, first.comparison);
 }
 
 /**
  * Checks the pages as a set: every slug in every language of the app, the same number of steps, facts and
- * questions, the same route and picture in each; no two slugs open the same tool.
+ * questions, the same route and picture and the same comparison in each; no two slugs open the same tool.
  * @throws {@link ToolPageError} `TOOL_PAGE_LANGUAGES` naming the file and what differs
  */
 export function checkToolPages(pages: readonly ToolPage[], app: AppConfig): void {

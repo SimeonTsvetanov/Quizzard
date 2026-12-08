@@ -30,6 +30,15 @@
 .page-steps { padding-inline-start: var(--space-6); }
 .page-steps li + li { margin-top: var(--space-3); }
 .page-facts th[scope="row"] { font-weight: var(--weight-semibold); }
+/* The comparison (quiz-maker/): the caption carries the date of the facts, so it reads before the table; the cells
+   start at the top, because the product columns wrap to different heights on a phone. */
+.page-compare caption { caption-side: top; text-align: start; padding-bottom: var(--space-2); font-size: var(--text-sm); color: var(--color-text-secondary); }
+.page-compare th, .page-compare td { vertical-align: top; }
+.page-compare th[scope="row"] { font-weight: var(--weight-semibold); }
+.page-footnote, .page-sources { font-size: var(--text-sm); color: var(--color-text-secondary); }
+.page-sources-title { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-md); }
+.page-sources { padding-inline-start: var(--space-5); }
+.page-sources li + li { margin-top: var(--space-1); }
 /* Every answer collapsed, like Home's FAQ (its JSON-LD equals this visible text). */
 .page-faq details { padding: var(--space-2) 0; box-shadow: inset 0 -1px 0 var(--color-separator); }
 .page-faq summary { cursor: pointer; min-height: var(--tap-target); display: flex; align-items: center; font-weight: var(--weight-semibold); }

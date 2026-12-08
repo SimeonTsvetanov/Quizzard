@@ -32,6 +32,27 @@ lastUpdated: 2026-12-08
 | Without internet | Works offline after the first visit; Export to play makes one HTML file that plays in any browser |
 | Languages | English and Bulgarian |
 
+## Quizmage and Kahoot! at a glance
+
+Quizmage and Kahoot! at a glance — facts as published on 8 December 2026.
+
+| What | Quizmage | Kahoot! |
+|---|---|---|
+| Account to host | None | Needed |
+| Account to join | None | Usually none |
+| How people take part | One screen, up to 12 teams; answers on paper or aloud, no player devices | Each player joins on their own device; free Kahoot! Go plan (personal use, friends and family): up to 10 participants |
+| Host a live game without internet | Yes, after the first visit; making a quiz with AI needs internet | No: live games and multiplayer require an internet connection (offline: self-study and solo only, in the app) |
+| Price | Free, open source (MIT) | Free plan (Kahoot! Go); paid Kahoot!+ plans |
+
+Kahoot! facts: kahoot.com/pricing-personal and support.kahoot.com, read 8 Dec 2026; they may have changed. Different tools: Kahoot! players answer on their own devices; Quizmage runs on one screen, teams answer on paper. Kahoot! is a trademark of Kahoot! AS; Quizmage is not affiliated with it.
+
+- [Account to host: support.kahoot.com, article 29428983927059](https://support.kahoot.com/hc/en-us/articles/29428983927059), 2026-12-08
+- [Account to host: support.kahoot.com, article 4409807867539](https://support.kahoot.com/hc/en-us/articles/4409807867539), 2026-12-08
+- [Account to join: support.kahoot.com, article 360039890713](https://support.kahoot.com/hc/en-us/articles/360039890713), 2026-12-08
+- [How people take part: support.kahoot.com, article 115003072287](https://support.kahoot.com/hc/en-us/articles/115003072287), 2026-12-08
+- [How people take part and price: kahoot.com/pricing-personal](https://kahoot.com/pricing-personal/), 2026-12-08
+- [Host a live game without internet: support.kahoot.com, article 31800498701725](https://support.kahoot.com/hc/en-us/articles/31800498701725), 2026-12-08
+
 ## Questions about the quiz maker
 
 ### Is the quiz maker free?
