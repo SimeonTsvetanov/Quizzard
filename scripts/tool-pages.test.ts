@@ -308,7 +308,9 @@ describe("the comparison section", () => {
       expect([doc.querySelector("h1")?.textContent, doc.querySelector(".page-picture img")?.getAttribute("alt")].join(" ")).not.toMatch(/kahoot/i);
       expect(parsed.comparison?.rows.map((r) => r.label)).toHaveLength(5);
       expect(doc.querySelectorAll(".page-sources a[rel='nofollow noopener']")).toHaveLength(6);
-      expect(doc.querySelector(".page-compare caption")?.textContent).toMatch(/Kahoot!/);
+      expect(doc.querySelector(".page-compare caption")?.textContent).toMatch(/\b20\d\d\b/); // the caption carries the date of the facts
+      expect([...doc.querySelectorAll("h2")].some((h) => h.textContent.includes("Kahoot!"))).toBe(true); // the heading above names both products
+      expect(doc.querySelectorAll(".page-compare td[data-label]")).toHaveLength((parsed.comparison?.rows.length ?? 0) * 2); // each cell names its product for the stacked phone layout
     }
   });
 });

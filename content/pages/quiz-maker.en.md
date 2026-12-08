@@ -34,7 +34,7 @@ lastUpdated: 2026-12-08
 
 ## Quizmage and Kahoot! at a glance
 
-Quizmage and Kahoot! at a glance — facts as published on 8 December 2026.
+Facts as published on 8 December 2026.
 
 | What | Quizmage | Kahoot! |
 |---|---|---|

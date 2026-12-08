@@ -34,7 +34,7 @@ lastUpdated: 2026-12-08
 
 ## Quizmage и Kahoot! накратко
 
-Quizmage и Kahoot! накратко — факти към 8 декември 2026 г.
+Факти към 8 декември 2026 г.
 
 | Какво | Quizmage | Kahoot! |
 |---|---|---|

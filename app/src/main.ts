@@ -67,7 +67,12 @@ let requests = 0;
 const actions: Record<string, () => void | Promise<void>> = {
   help: () => {
     const request = requests;
-    return import("./ui/help.ts").then(({ openHelp }) => { if (request === requests) openHelp(); });
+    return import("./ui/help.ts").then(({ openHelp }) => {
+      // The address may already name another sheet whose hashchange has not fired yet: opening Help now would write
+      // #help back over it, and Settings would never open.
+      const named = location.hash.slice(1);
+      if (request === requests && (named === "help" || !Object.hasOwn(actions, named))) openHelp();
+    });
   },
   settings: openSettings, about: openAbout, "whats-new": openWhatsNew, report: openReport,
   install: openInstall, share: () => { void shareApp(); }, update: () => { void checkNow(); },

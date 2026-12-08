@@ -82,17 +82,21 @@ function longDate(lang: string, iso: string): string {
 /**
  * Returns the comparison section: its heading, a real table with a caption and header cells, the footnote and the
  * sources as visible links with the day each was read. `nofollow`: the links back a fact, they recommend nothing.
+ * On a phone three columns leave no room for a whole word, so page.css stacks each row (label, then one line per
+ * product, named by `data-label`); the roles keep it a table for a screen reader when its boxes are no longer one.
  */
 function comparisonHtml(comparison: ToolPageComparison, lang: string, texts: StaticPageTexts): string {
   const [labelColumn = "", ...products] = comparison.columns;
-  const head = [labelColumn, ...products].map((column) => `<th scope="col">${escapeHtml(column)}</th>`).join("");
-  const rows = comparison.rows.map((row) => `<tr><th scope="row">${escapeHtml(row.label)}</th>${row.cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`);
+  const head = [labelColumn, ...products].map((column) => `<th scope="col" role="columnheader">${escapeHtml(column)}</th>`).join("");
+  const rows = comparison.rows.map(
+    (row) => `<tr role="row"><th scope="row" role="rowheader">${escapeHtml(row.label)}</th>${row.cells.map((cell, i) => `<td role="cell" data-label="${escapeHtml(products[i] ?? "")}">${escapeHtml(cell)}</td>`).join("")}</tr>`,
+  );
   const sources = comparison.sources.map(
     (s) => `<li><a href="${escapeHtml(s.href)}" rel="nofollow noopener">${escapeHtml(s.label)}</a>, ${escapeHtml(texts.read)} <time datetime="${s.read}">${escapeHtml(longDate(lang, s.read))}</time></li>`,
   );
   return [
     `<h2>${escapeHtml(comparison.heading)}</h2>`,
-    `<table class="page-compare"><caption>${escapeHtml(comparison.caption)}</caption><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>`,
+    `<table class="page-compare" role="table"><caption>${escapeHtml(comparison.caption)}</caption><thead role="rowgroup"><tr role="row">${head}</tr></thead><tbody role="rowgroup">${rows.join("")}</tbody></table>`,
     `<p class="page-footnote">${escapeHtml(comparison.footnote)}</p>`,
     `<h3 class="page-sources-title">${escapeHtml(texts.sources)}</h3>`,
     `<ul class="page-sources">${sources.join("")}</ul>`,

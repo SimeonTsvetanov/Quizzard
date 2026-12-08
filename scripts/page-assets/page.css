@@ -30,14 +30,24 @@
 .page-steps { padding-inline-start: var(--space-6); }
 .page-steps li + li { margin-top: var(--space-3); }
 .page-facts th[scope="row"] { font-weight: var(--weight-semibold); }
-/* Two columns fit whole words even at 320 px: no break inside a word (the card's "anywhere" split labels on phones).
-   The comparison's 3–4 columns keep "anywhere": whole words would make the page scroll sideways at 320 px (1.4.10). */
-.page-facts th, .page-facts td { overflow-wrap: break-word; }
+/* Two columns fit whole words even at 320 px: no break inside a word (the card's "anywhere" split labels on phones). */
+.page-facts th, .page-facts td, .page-compare th, .page-compare td { overflow-wrap: break-word; }
 /* The comparison (quiz-maker/): the caption carries the date of the facts, so it reads before the table; the cells
    start at the top, because the product columns wrap to different heights on a phone. */
 .page-compare caption { caption-side: top; text-align: start; padding-bottom: var(--space-2); font-size: var(--text-sm); color: var(--color-text-secondary); }
 .page-compare th, .page-compare td { vertical-align: top; }
 .page-compare th[scope="row"] { font-weight: var(--weight-semibold); }
+/* Phones: three columns would break inside words (Moni's picture, 2026-12-08) or scroll sideways (1.4.10), so each
+   row stacks: its label, then one line per product with the product's name in front (the header row is read from
+   `data-label` instead; it stays for screen readers). One separator per row, not per cell. */
+@media (width <= 600px) {
+  .page-compare, .page-compare caption, .page-compare tbody, .page-compare tr, .page-compare th[scope="row"], .page-compare td { display: block; } /* the caption too: a table caption of a block box shrinks to one letter a line */
+  .page-compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .page-compare tr { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-separator); }
+  .page-compare th[scope="row"], .page-compare td { padding: 0; border-bottom: 0; }
+  .page-compare td { margin-top: var(--space-1); }
+  .page-compare td::before { content: attr(data-label) ": "; font-weight: var(--weight-semibold); }
+}
 .page-footnote, .page-sources { font-size: var(--text-sm); color: var(--color-text-secondary); }
 .page-sources-title { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-md); }
 .page-sources { padding-inline-start: var(--space-5); }
