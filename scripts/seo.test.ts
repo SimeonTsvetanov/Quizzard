@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { app as config, pageTitle, textsOf, type AppConfig } from "../app.config.ts";
-import { alternateLinks, alternates, checkPageTitles, sitePaths, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, ogLocaleAlternates, perAppRobotsTxt, privacySummary, siteVerificationTag, sitemapXml, structuredData } from "./seo.ts";
+import { llmsFullTxt, llmsTxt, privacySummary } from "./llms.ts";
+import { alternateLinks, alternates, checkPageTitles, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, ogLocaleAlternates, perAppRobotsTxt, siteVerificationTag, sitemapXml, structuredData, toolPageUrl } from "./seo.ts";
+import { sitePaths } from "./site-pages.ts";
 
 const app: AppConfig = config;
 
@@ -213,14 +215,25 @@ describe("search texts (T-20)", () => {
     expect(webApplication.featureList).toEqual(tools.map((f) => f.name));
   });
 
-  it("gives llms.txt a deep link and a sentence per tool, and llms-full.txt the same", () => {
+  it("gives llms.txt a deep link, its English page and a sentence per tool, and llms-full.txt the same", () => {
     const text = llmsTxt(app);
     const full = llmsFullTxt(app);
     for (const f of tools) {
-      expect(text).toContain(`- [${f.name}](${app.url}${f.route ?? ""}): opens the ${f.name} tool directly`);
+      const page = app.toolPages.find((p) => p.route === f.route);
+      const pageUrl = page ? toolPageUrl(app, page.slug, "en") : "missing";
+      expect(text).toContain(`- [${f.name}](${app.url}${f.route ?? ""}): opens the ${f.name} tool directly; about it: [${page?.label.en ?? ""}](${pageUrl})`);
       expect(text).toContain(`${f.name} — ${f.text}`);
-      expect(full).toContain(`- ${f.name} (${app.url}${f.route ?? ""}): ${f.text}`);
+      expect(full).toContain(`- ${f.name} (${app.url}${f.route ?? ""}; page: ${pageUrl}): ${f.text}`);
     }
+  });
+
+  it("names English pages only in llms.txt; llms-full.txt lists each other language's address and tool pages", () => {
+    expect(llmsTxt(app)).not.toContain(`${app.url}bg/`);
+    const languages = llmsFullTxt(app).split("## Languages\n")[1]?.split("\n\n")[0] ?? "";
+    expect(languages.split("\n")).toEqual([
+      `- en: ${app.url} (the default)`,
+      `- bg: ${app.url}bg/; tool pages: ${app.toolPages.map((p) => toolPageUrl(app, p.slug, "bg")).join(", ")}`,
+    ]);
   });
 });
 
@@ -245,10 +258,12 @@ describe("llmsTxt", () => {
 describe("IndexNow (seo-geo §6)", () => {
   const keyed: AppConfig = { ...app, seo: { indexNowKey: "0123456789abcdef-KEY" } };
 
-  it("lists every page of the site once: the app in each language, the policy pages, the tools page", () => {
+  it("lists every page of the site once: the app and each tool page in each language, the policy pages, the tools page", () => {
     const paths = sitePaths(app);
     expect(paths.slice(0, app.languages.length)).toEqual(app.languages.map((lang) => languagePath(app, lang)));
     expect(paths).toEqual(expect.arrayContaining(["terms/", "privacy/", "ai-notice/", "legal-notice/", "support/", "tools/"]));
+    expect(paths).toEqual(expect.arrayContaining(["quiz-maker/", "bg/quiz-maker/", "team-generator/", "bg/team-generator/", "score-keeper/", "bg/score-keeper/", "answer-sheet/", "bg/answer-sheet/"]));
+    expect(paths).toHaveLength(app.languages.length * (1 + app.toolPages.length) + 6);
     expect(new Set(paths).size).toBe(paths.length);
   });
 

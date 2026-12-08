@@ -1,3 +1,6 @@
+---
+description: How to get help with {App}: the in-app Help, reporting a problem or an idea on GitHub, email and LinkedIn, and the limits of Teams and Scores.
+---
 <!-- From the forge template app-shell/templates/legal/support.md (app-shell 0.2.0, 2026-11-05), filled for Quizmage on 2026-11-22. Public "Support" page — app stores and Google ask for a support URL. The limits are those of the vendored cores (TeamSync names.ts/teams.ts, GG Counter limits.ts). -->
 
 **Support** — Last updated: 7 December 2026

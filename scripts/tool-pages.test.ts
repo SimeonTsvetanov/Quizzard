@@ -6,9 +6,9 @@ import { join } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { app } from "../app.config.ts";
+import { toolPageAlternates } from "./seo.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
-import { toolPageAlternates } from "./tool-page-data.ts";
 import { toolPageHtml, toolPagePictureFiles, type ToolPagePicture } from "./tool-page-html.ts";
 import { ToolPageError, checkToolPages, checkToolPagesExist, parseToolPage, type ToolPage } from "./tool-pages.ts";
 
@@ -167,6 +167,10 @@ describe("a tool page's HTML", () => {
       expect(doc.querySelector(".page-actions a")?.getAttribute("href")).toBe(lang === "en" ? "/#/quiz" : "/bg/#/quiz");
       expect(doc.querySelector(".ep-brand")?.getAttribute("href")).toBe(lang === "en" ? "/" : "/bg/");
       expect(doc.querySelector(".page-nav")?.getAttribute("aria-label")).toBe(STATIC_PAGE_TEXTS[lang].policies);
+      // As on Home (seo-check): the agents' docs and the social card's alt text, the og:image's own.
+      expect(doc.querySelector('link[rel="describedby"]')?.getAttribute("href")).toBe("https://quizmage.com/llms.txt");
+      expect(doc.querySelector('meta[name="twitter:image:alt"]')?.getAttribute("content")).toBe(doc.querySelector('meta[property="og:image:alt"]')?.getAttribute("content"));
+      expect(doc.querySelector('meta[name="twitter:image:alt"]')?.getAttribute("content")).toContain(app.name);
     }
     expect(toolPageAlternates(app, "quiz-maker")).toHaveLength(3);
   });

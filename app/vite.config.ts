@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { LANGUAGE_NAMES, app as config, pageTitle, type AppConfig } from "../app.config.ts";
 import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageAlt, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
+import { toolPageGlobIgnores } from "../scripts/precache.ts";
 import { SHARE_TARGET_FILE, SHARE_TARGET_PATH, shareTargetScript } from "../scripts/share-target.ts";
 import { SW_HANDOVER_FILE, swHandoverScript } from "../scripts/sw-handover.ts";
 import { vitePreset as teamsPreset } from "@simeonts/teamsync-random-team-generator-miniapp/vite-preset";
@@ -306,6 +307,9 @@ export default defineConfig({
           "mascots/**",
           // Quizmage's own music (DECISIONS 2026-12-02): fetched only when a host asks for it, then kept in the quiz.
           "music/**",
+          // The tool pages of every language and their pictures (docs/languages/PLAN.md P-06): reading pages for visitors
+          // from search; offline, a visit to one gets the offline 404 page. `pnpm size` fails if one is precached.
+          ...toolPageGlobIgnores(app),
           // Install-dialog screenshots and the social image are never needed offline (pwa §3).
           "screenshots/**",
           "og-image.png",

@@ -14,15 +14,16 @@ import sharp from "sharp";
 import { app as config, type AppConfig } from "../app.config.ts";
 import { draftGuide } from "../miniapps/quiz/packages/core/src/draft/guide.ts";
 import { accentCss, resolveAccent } from "./accent.ts";
-import { POLICY_TITLES, legalFills, policyBodyHtml } from "./legal.ts";
+import { POLICY_TITLES, legalFills, policyBodyHtml, policyDescription, policyHeading } from "./legal.ts";
+import { llmsFullTxt, llmsTxt } from "./llms.ts";
+import { sitemapPages } from "./site-pages.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
-import { toolPagePath } from "./tool-page-data.ts";
 import { type ToolPagePicture, toolPageHtml, toolPagePictureFiles } from "./tool-page-html.ts";
-import { checkToolPages, checkToolPagesExist, parseToolPage } from "./tool-pages.ts";
+import { type ToolPage, checkToolPages, checkToolPagesExist, parseToolPage } from "./tool-pages.ts";
 import { TOOLS_TITLE, toolsBody, toolsDescription } from "./tools-page.ts";
 import { type PackSong, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
-import { POLICY_PAGES, alternates, checkPageTitles, indexNowKey, languagePath, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, perAppRobotsTxt, sitePaths, sitemapXml } from "./seo.ts";
+import { POLICY_PAGES, checkPageTitles, indexNowKey, lastUpdatedDate, latestReleaseDate, perAppRobotsTxt, sitemapXml, toolPagePath } from "./seo.ts";
 
 // Widen the `as const` literal types so optional modes (null today) type-check when enabled.
 const app: AppConfig = config;
@@ -58,23 +59,7 @@ const fill = (text: string): string =>
 // robots.txt — the hub's host-root policy, kept per app as documentation only (seo-geo §6).
 write("robots.txt", perAppRobotsTxt(readFileSync(join(assets, "robots.txt"), "utf8"), app));
 
-// sitemap.xml — the app in each language + policy pages; lastmod = each page's real last change, never the build date
-// (seo-geo §6): app = latest CHANGELOG release, policy = its "Last updated" date, else omitted.
 const changelogText = readFileSync(join(root, "CHANGELOG.md"), "utf8");
-const releaseDate = latestReleaseDate(changelogText);
-const policyDate = (slug: string): string | undefined =>
-  lastUpdatedDate(readFileSync(join(root, "content", "legal", `${slug}.md`), "utf8")); // no date → no lastmod (never borrow the app's)
-const languagePaths = new Set(app.languages.map((lang) => languagePath(app, lang)));
-write(
-  "sitemap.xml",
-  sitemapXml(app.url, sitePaths(app).map((path) => {
-    // The app in every language: one entry each, all with the same set of versions (docs/languages/SPEC.md §2).
-    if (languagePaths.has(path)) return { path, ...(releaseDate ? { lastmod: releaseDate } : {}), alternates: alternates(app) };
-    const slug = POLICY_PAGES.find((page) => `${page}/` === path);
-    const lastmod = slug === undefined ? undefined : policyDate(slug);
-    return { path, ...(lastmod ? { lastmod } : {}) };
-  })),
-);
 
 // IndexNow key file (seo-geo §6): `<key>.txt` holding the key, at the root of an app on its own host —
 // the protocol reads it there; below a shared host's path a root key file is the host's to serve.
@@ -139,8 +124,10 @@ const englishPage = { lang: firstLang, policyLang: firstLang, home: base, appNam
 const legalFillValues = legalFills(app);
 for (const slug of POLICY_PAGES) {
   const title = POLICY_TITLES[slug]; // optional pages live in content/legal/optional until enabled
-  const body = policyBodyHtml(`content/legal/${slug}.md`, readFileSync(join(root, "content", "legal", `${slug}.md`), "utf8"), legalFillValues);
-  write(join(slug, "index.html"), staticPageHtml(shell, { ...englishPage, path: `${slug}/`, title: `${title} · ${app.name}`, description: `${title} for ${app.name}.`, body }));
+  const [name, source] = [`content/legal/${slug}.md`, readFileSync(join(root, "content", "legal", `${slug}.md`), "utf8")];
+  const body = policyHeading(name, title, policyBodyHtml(name, source, legalFillValues));
+  const description = policyDescription(name, source, legalFillValues);
+  write(join(slug, "index.html"), staticPageHtml(shell, { ...englishPage, path: `${slug}/`, title: `${title} · ${app.name}`, description, body }));
 }
 
 // "More free tools" (footer, 404): scripts/tools-page.ts.
@@ -148,15 +135,16 @@ write(join("tools", "index.html"), staticPageHtml(shell, { ...englishPage, path:
 
 // Tool pages (docs/languages/SPEC.md §2.3): content/pages/<slug>.<lang>.md → <lang folder><slug>/index.html, checked
 // as a set (scripts/tool-pages.ts). The picture comes from docs/images (light + dark PNG), made a WebP of at most
-// 1280 px once per slug; WebP keeps it out of the service worker's precache (globPatterns), like the page needs.
+// 1280 px once per slug. Neither the pages nor their pictures are precached (app/vite.config.ts globIgnores,
+// scripts/precache.ts): reading pages for visitors from search, not needed offline.
+const pagesDir = join(root, "content", "pages");
+const toolPageFiles = existsSync(pagesDir) ? readdirSync(pagesDir).filter((name) => name.endsWith(".md")).sort() : [];
+const toolPages: readonly ToolPage[] = toolPageFiles.map((name) => parseToolPage(name, readFileSync(join(pagesDir, name), "utf8"), app));
+checkToolPagesExist(toolPages, app);
+checkToolPages(toolPages, app);
 {
-  const pagesDir = join(root, "content", "pages");
-  const files = existsSync(pagesDir) ? readdirSync(pagesDir).filter((name) => name.endsWith(".md")).sort() : [];
-  const pages = files.map((name) => parseToolPage(name, readFileSync(join(pagesDir, name), "utf8"), app));
-  checkToolPagesExist(pages, app);
-  checkToolPages(pages, app);
   const pictures = new Map<string, ToolPagePicture>();
-  for (const page of pages) {
+  for (const page of toolPages) {
     let picture = pictures.get(page.slug);
     if (picture === undefined) {
       const out = toolPagePictureFiles(page);
@@ -173,6 +161,19 @@ write(join("tools", "index.html"), staticPageHtml(shell, { ...englishPage, path:
     }
     write(join(toolPagePath(app, page.slug, page.lang), "index.html"), toolPageHtml(shell, app, page, picture));
   }
+}
+
+// sitemap.xml — every page of scripts/site-pages.ts: the app and each tool page in every language (each entry with all
+// its versions), the policy pages and the tools page. lastmod = each page's real last change, never the build date
+// (seo-geo §6): the app = the latest CHANGELOG release, a tool page = its content file's lastUpdated, a policy = its
+// "Last updated" date; no date → no lastmod (never borrow the app's).
+{
+  const releaseDate = latestReleaseDate(changelogText);
+  write("sitemap.xml", sitemapXml(app.url, sitemapPages(app, {
+    ...(releaseDate ? { release: releaseDate } : {}),
+    policy: (slug) => lastUpdatedDate(readFileSync(join(root, "content", "legal", `${slug}.md`), "utf8")),
+    toolPage: (slug, lang) => toolPages.find((page) => page.slug === slug && page.lang === lang)?.lastUpdated,
+  })));
 }
 
 // llms-full.txt — complete reference for agents (APP-STANDARD §10), from app.config only.

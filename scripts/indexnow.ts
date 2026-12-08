@@ -1,11 +1,12 @@
 /**
  * Tells IndexNow (Bing, Yandex and the other engines that share it; not Google) which pages of the
- * live site to read again: every page of the sitemap (`sitePaths`). Run by the deploy workflow after a deploy:
+ * live site to read again: every page of the sitemap (`sitePaths`, scripts/site-pages.ts). Run by the deploy workflow after a deploy:
  * `node scripts/indexnow.ts`. It never fails a deploy — a refusal is printed as a warning — because
  * the site is already live and the engines also find the pages through the sitemap.
  */
 import { app as config, type AppConfig } from "../app.config.ts";
-import { indexNowRequest, sitePaths } from "./seo.ts";
+import { indexNowRequest } from "./seo.ts";
+import { sitePaths } from "./site-pages.ts";
 
 const app: AppConfig = config;
 const ENDPOINT = "https://api.indexnow.org/indexnow";

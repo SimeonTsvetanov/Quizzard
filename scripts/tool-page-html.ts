@@ -2,10 +2,10 @@
 // with the page's head block, breadcrumb, content and language list. Pure: scripts/generate.ts reads the files,
 // makes the pictures and writes the result.
 import { LANGUAGE_NAMES, textsOf, type AppConfig } from "../app.config.ts";
-import { OG_IMAGE, escapeHtml, languagePath, ogImageUrl, ogLocale } from "./seo.ts";
+import { OG_IMAGE, escapeHtml, languagePath, ogImageUrl, ogLocale, toolPageAlternates, toolPagePath, toolPageUrl } from "./seo.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS, type StaticPageTexts } from "./static-page-texts.ts";
-import { jsonLdText, toolPageAlternates, toolPagePath, toolPageStructuredData, toolPageUrl } from "./tool-page-data.ts";
+import { jsonLdText, toolPageStructuredData } from "./tool-page-data.ts";
 import type { ToolPage, ToolPageComparison } from "./tool-pages.ts";
 
 /** The page's picture as built: paths below the app's address (light and dark) and its size in pixels. */
@@ -25,13 +25,15 @@ export function toolPagePictureFiles(page: Pick<ToolPage, "slug" | "picture">): 
   return { light: `${page.slug}/${name}-light.webp`, dark: `${page.slug}/${name}-dark.webp` };
 }
 
-/** Returns the head tags of a tool page: its versions, Open Graph and JSON-LD. */
+/** Returns the head tags of a tool page: its versions, the agents' docs, Open Graph, the social card and JSON-LD. */
 function headTags(app: AppConfig, page: ToolPage, picture: ToolPagePicture, texts: StaticPageTexts): string {
   const url = toolPageUrl(app, page.slug, page.lang);
   const imageAlt = texts.ogImageAlt.replace("{name}", app.name).replace("{tagline}", textsOf(app, page.lang).tagline);
   const meta = (property: string, content: string): string => `<meta property="${property}" content="${escapeHtml(content)}" />`;
   return [
     ...toolPageAlternates(app, page.slug).map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}" />`),
+    // The agents' docs of the whole app, as on Home (seo-geo §8): they are in English and link every tool's page.
+    `<link rel="describedby" type="text/plain" href="${app.url}llms.txt" title="Docs for AI agents (llms.txt)" />`,
     meta("og:type", "website"),
     meta("og:site_name", app.name),
     meta("og:locale", ogLocale(page.lang)),
@@ -45,6 +47,7 @@ function headTags(app: AppConfig, page: ToolPage, picture: ToolPagePicture, text
     meta("og:image:height", String(OG_IMAGE.height)),
     meta("og:image:type", OG_IMAGE.type),
     '<meta name="twitter:card" content="summary_large_image" />',
+    `<meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}" />`,
     `<script type="application/ld+json">${jsonLdText(toolPageStructuredData(app, page, `${app.url}${picture.light.slice(app.basePath.length)}`))}</script>`,
   ].join("\n    ");
 }

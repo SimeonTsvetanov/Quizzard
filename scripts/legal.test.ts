@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { app } from "../app.config.ts";
-import { legalFills, placeholdersIn, policyBodyHtml } from "./legal.ts";
+import { POLICY_TITLES, legalFills, placeholdersIn, policyBodyHtml, policyDescription, policyHeading } from "./legal.ts";
 import { POLICY_PAGES, lastUpdatedDate } from "./seo.ts";
 
 const legalDir = join(dirname(fileURLToPath(import.meta.url)), "..", "content", "legal");
@@ -28,6 +28,16 @@ describe("policy texts (content/legal) — no template placeholder ever ships", 
 
   it.each(POLICY_PAGES)("%s has a real \"Last updated\" date", (slug) => {
     expect(lastUpdatedDate(source(slug))).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it.each(POLICY_PAGES)("%s has one H1, its title, and a one-sentence description of at most 155 characters (audit §3.3)", (slug) => {
+    const html = policyHeading(slug, POLICY_TITLES[slug], policyBodyHtml(slug, source(slug), fills));
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html.startsWith(`<h1>${POLICY_TITLES[slug].replace("&", "&amp;")}</h1>\n<p>Last updated: `)).toBe(true);
+    const description = policyDescription(slug, source(slug), fills);
+    expect(description.length).toBeLessThanOrEqual(155);
+    expect(description).toContain(app.name);
+    expect(description).not.toBe(`${POLICY_TITLES[slug]} for ${app.name}.`);
   });
 
   it("the legal notice names the author and country of app.config", () => {
@@ -65,5 +75,28 @@ describe("policyBodyHtml", () => {
     const plain = legalFills({ ...app, contact: { email: "a@example.com" } });
     expect(plain["{privacy email}"]).toBe(plain["{email}"]);
     expect(plain["{support email}"]).toBe(plain["{email}"]);
+  });
+});
+
+describe("the policy page's head and H1", () => {
+  const withDescription = (text: string): string => `---\ndescription: ${text}\n---\n<!-- note -->\n**Privacy** — Last updated: 7 December 2026\n\nText.\n`;
+
+  it("reads the description, fills it, and keeps the front matter out of the body", () => {
+    expect(policyDescription("demo", withDescription("How {App} handles your data."), { "{App}": "Demo" })).toBe("How Demo handles your data.");
+    expect(policyBodyHtml("demo", withDescription("How {App} works."), {})).toBe("<p><strong>Privacy</strong> — Last updated: 7 December 2026</p>\n<p>Text.</p>\n");
+  });
+
+  it("refuses a missing front matter, a long, unfinished or two-sentence description, or a placeholder left in it", () => {
+    expect(() => policyDescription("a.md", "**Privacy** — Last updated: 1 May 2026\n", {})).toThrow(/^LEGAL_DESCRIPTION: a\.md starts with/);
+    expect(() => policyDescription("a.md", withDescription(`${"x".repeat(155)}.`), {})).toThrow(/156 characters, at most 155/);
+    expect(() => policyDescription("a.md", withDescription("No full stop"), {})).toThrow(/ends with a full stop/);
+    expect(() => policyDescription("a.md", withDescription("One. Two."), {})).toThrow(/more than one sentence/);
+    expect(() => policyDescription("a.md", withDescription("About {N} things."), {})).toThrow(/\{N\}/);
+  });
+
+  it("makes the bold title the one H1 and keeps the date line under it; refuses another first line or a second H1", () => {
+    expect(policyHeading("t.md", "Terms & Conditions", "<p><strong>Terms &amp; Conditions</strong> — Last updated: 7 December 2026</p>\n<p>1.</p>")).toBe("<h1>Terms &amp; Conditions</h1>\n<p>Last updated: 7 December 2026</p>\n<p>1.</p>");
+    expect(() => policyHeading("t.md", "Privacy", "<p>Privacy — Last updated: 7 December 2026</p>")).toThrow(/^LEGAL_HEADING: t\.md must start with/);
+    expect(() => policyHeading("t.md", "Privacy", "<p><strong>Privacy</strong> — x</p><h1>More</h1>")).toThrow(/has a "# " heading/);
   });
 });

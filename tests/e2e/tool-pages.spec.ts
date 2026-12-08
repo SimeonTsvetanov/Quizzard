@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { app as config, pageTitle, type AppConfig, type AppLang } from "../../app.config.ts";
-import { languagePath } from "../../scripts/seo.ts";
+import { languagePath, toolPagePath, toolPageUrl } from "../../scripts/seo.ts";
 
 // Home's line under the name and the tools' own pages (docs/languages/PLAN.md P-03, P-04; SPEC D5): the line links
 // each tool's page in the page's language, follows a switch in place, and each page opens its tool in its language.
@@ -13,11 +13,14 @@ test.use({ serviceWorkers: "block" });
 /** The path of the app in a language: "/" or "/bg/". */
 const pathOf = (lang: AppLang): string => `${app.basePath}${languagePath(app, lang)}`;
 
-/** The H1 of a tool page, from its content file's front matter. */
-function h1Of(slug: string, lang: AppLang): string {
+/** A field of a tool page's content file's front matter (`h1`, `lastUpdated` …). */
+function fieldOf(slug: string, lang: AppLang, field: string): string {
   const file = readFileSync(new URL(`../../content/pages/${slug}.${lang}.md`, import.meta.url), "utf8");
-  return /^h1: (.+)$/m.exec(file)?.[1] ?? "missing";
+  return new RegExp(`^${field}: (.+)$`, "m").exec(file)?.[1] ?? "missing";
 }
+
+/** The H1 of a tool page, from its content file's front matter. */
+const h1Of = (slug: string, lang: AppLang): string => fieldOf(slug, lang, "h1");
 
 /** The line on show: Home's own on phones, the footer's on desktop browsers; exactly one is visible. */
 async function visibleLine(page: Page): Promise<Locator> {
@@ -138,5 +141,85 @@ for (const colorScheme of ["light", "dark"] as const) {
     );
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  });
+}
+
+// PLAN P-06: the sitemap names every tool page with its versions and its own day; the precache names none of them.
+test("the sitemap lists every tool page in every language, each with all its versions and its content file's day", async ({ request }) => {
+  const xml = await (await request.get("./sitemap.xml")).text();
+  const urls = xml.match(/<url>.*?<\/url>/g) ?? [];
+  expect(urls).toHaveLength(app.languages.length * (1 + app.toolPages.length) + 6);
+  for (const { slug } of app.toolPages) {
+    for (const lang of app.languages) {
+      const entry = urls.find((u) => u.includes(`<loc>${toolPageUrl(app, slug, lang)}</loc>`)) ?? "";
+      expect(entry, `${slug} ${lang}`).toContain(`<lastmod>${fieldOf(slug, lang, "lastUpdated")}</lastmod>`);
+      for (const version of app.languages) expect(entry).toContain(`hreflang="${version}" href="${toolPageUrl(app, slug, version)}"/>`);
+      expect(entry).toContain(`hreflang="x-default" href="${toolPageUrl(app, slug, "en")}"/>`);
+    }
+  }
+});
+
+test("the service worker precaches no tool page and no tool page picture, but both Homes", async ({ request }) => {
+  const worker = await (await request.get("./service-worker.js")).text();
+  const urls = [...worker.matchAll(/\{url:"([^"]+)",revision:/g)].map((m) => m[1] ?? "");
+  expect(urls).toEqual(expect.arrayContaining(["index.html", ...app.languages.slice(1).map((lang) => `${languagePath(app, lang)}index.html`)]));
+  const folders = app.toolPages.flatMap(({ slug }) => app.languages.map((lang) => toolPagePath(app, slug, lang)));
+  expect(urls.filter((url) => folders.some((folder) => url.startsWith(folder)))).toEqual([]);
+});
+
+test.describe("offline", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  test("a tool page offline shows the offline page; Home still opens from the precache", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "Service workers are Chromium-only in Playwright");
+    await page.goto("./");
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+    await context.setOffline(true);
+    for (const lang of app.languages) {
+      await page.goto(`.${pathOf(lang)}${app.toolPages[0]?.slug ?? "missing"}/`);
+      await expect(page.locator("[data-ep-offline]").first()).toBeVisible();
+    }
+    await page.goto("./");
+    await expect(page.locator("[data-menu-open]")).toBeAttached();
+    await context.setOffline(false);
+  });
+});
+
+// Regressions found by the P-06 screenshots: the policy-link colour of the card painted the main button's text in the
+// button's own colour (axe cannot measure text on a gradient), and the card's `overflow-wrap: anywhere` split facts
+// labels in the middle of a word on phones.
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`a tool page's main button is readable and its facts keep whole words at 390 px (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const lang of app.languages) {
+      await page.goto(`.${pathOf(lang)}quiz-maker/`);
+      const button = await page.locator(".page-actions a").evaluate((a) => {
+        const style = getComputedStyle(a);
+        const probe = document.createElement("span");
+        probe.style.color = "var(--color-on-accent)";
+        a.append(probe);
+        const onAccent = getComputedStyle(probe).color;
+        probe.remove();
+        return { color: style.color, background: style.backgroundImage, onAccent };
+      });
+      expect(button.color, lang).toBe(button.onAccent);
+      expect(button.background, lang).not.toContain(button.color);
+      const split = await page.locator(".page-facts th, .page-facts td").evaluateAll((cells) =>
+        cells.filter((cell) => cell.scrollWidth > cell.clientWidth || cell.textContent.split(/[\s/‐-]+/).some((word) => {
+          const range = document.createRange();
+          const text = cell.firstChild;
+          if (!(text instanceof Text)) return false;
+          const start = text.data.indexOf(word);
+          if (start < 0 || word === "") return false;
+          range.setStart(text, start);
+          range.setEnd(text, start + word.length);
+          return range.getClientRects().length > 1; // one word on two lines (a break at a hyphen or slash is fine)
+        })).map((cell) => cell.textContent));
+      expect(split, lang).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), lang).toBe(0);
+    }
   });
 }

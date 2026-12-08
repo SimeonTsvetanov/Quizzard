@@ -7,7 +7,7 @@
 .page-body h1 { font-size: var(--text-2xl); margin-top: 0; font-weight: var(--weight-bold); }
 .page-body h2 { font-weight: var(--weight-bold); }
 .page-body h2 { font-size: var(--text-lg); margin-top: var(--space-8); }
-.page-body a, .page-nav a, .page-foot a { color: var(--color-accent-text); font-weight: var(--weight-semibold); text-decoration: none; } /* no underlines (Moni 2026-11-06); the weight is the non-colour cue of WCAG 1.4.1 (G182) — keep it */
+.page-body a:not(.ep-button), .page-nav a, .page-foot a { color: var(--color-accent-text); font-weight: var(--weight-semibold); text-decoration: none; } /* no underlines (Moni 2026-11-06); the weight is the non-colour cue of WCAG 1.4.1 (G182) — keep it */
 .page-body table { width: 100%; border-collapse: collapse; font-size: var(--text-md); }
 .page-body th, .page-body td { text-align: start; padding: var(--space-2); border-bottom: 1px solid var(--color-separator); }
 .page-nav { margin-top: var(--space-6); text-align: center; font-size: var(--text-sm); color: var(--color-text-secondary); }
@@ -30,6 +30,9 @@
 .page-steps { padding-inline-start: var(--space-6); }
 .page-steps li + li { margin-top: var(--space-3); }
 .page-facts th[scope="row"] { font-weight: var(--weight-semibold); }
+/* Two columns fit whole words even at 320 px: no break inside a word (the card's "anywhere" split labels on phones).
+   The comparison's 3–4 columns keep "anywhere": whole words would make the page scroll sideways at 320 px (1.4.10). */
+.page-facts th, .page-facts td { overflow-wrap: break-word; }
 /* The comparison (quiz-maker/): the caption carries the date of the facts, so it reads before the table; the cells
    start at the top, because the product columns wrap to different heights on a phone. */
 .page-compare caption { caption-side: top; text-align: start; padding-bottom: var(--space-2); font-size: var(--text-sm); color: var(--color-text-secondary); }
@@ -43,9 +46,9 @@
 .page-faq details { padding: var(--space-2) 0; box-shadow: inset 0 -1px 0 var(--color-separator); }
 .page-faq summary { cursor: pointer; min-height: var(--tap-target); display: flex; align-items: center; font-weight: var(--weight-semibold); }
 .page-faq p { margin: var(--space-2) 0 var(--space-3); }
-/* The other tools' pages: one per line, each line a tap target of its own. */
+/* The other tools' pages: one per line, each link a main tap target of its own (44 px, a11y-check). */
 .page-tools { padding-inline-start: var(--space-6); }
-.page-tools a { display: inline-block; padding-block: var(--space-2); }
+.page-tools a { display: inline-flex; align-items: center; min-height: var(--tap-target); }
 .page-updated { margin-top: var(--space-8); font-size: var(--text-sm); color: var(--color-text-secondary); }
 
 @media print { .ep-header, .page-nav, .page-actions, .page-footer .languages { display: none; } .page-body { box-shadow: none; } }

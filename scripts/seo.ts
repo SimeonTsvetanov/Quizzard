@@ -1,6 +1,6 @@
 /**
- * Search and agent files built from app.config.ts (growth → seo-geo). Pure functions: used by
- * scripts/generate.ts (sitemap.xml, robots.txt, llms.txt) and app/vite.config.ts (head, JSON-LD).
+ * Search files and addresses built from app.config.ts (growth → seo-geo). Pure functions: used by
+ * scripts/generate.ts (sitemap.xml, robots.txt), scripts/site-pages.ts, scripts/llms.ts and app/vite.config.ts (head, JSON-LD).
  */
 import { pageTitle, textsOf, type AppConfig, type AppLang } from "../app.config.ts";
 
@@ -30,15 +30,6 @@ export function indexNowKey(app: AppConfig & SeoSettings): string | undefined {
   if (key === undefined) return undefined;
   if (!INDEXNOW_KEY.test(key)) throw new Error("INDEXNOW_KEY: app.config.seo.indexNowKey must be 8–128 characters of a–z, A–Z, 0–9 and dash.");
   return key;
-}
-
-/**
- * Every page of the site as a path below the app's URL: the app in each language, the policy pages and
- * the tools page. The sitemap and the IndexNow call list the same pages.
- * @param app - the app; its languages name the language folders
- */
-export function sitePaths(app: AppConfig): string[] {
-  return [...app.languages.map((lang) => languagePath(app, lang)), ...POLICY_PAGES.map((slug) => `${slug}/`), "tools/"];
 }
 
 /**
@@ -94,6 +85,33 @@ export function languageUrl(app: AppConfig, lang: AppLang): string {
 export function alternates(app: AppConfig): readonly Alternate[] {
   if (app.languages.length < 2) return [];
   return [...app.languages.map((lang): Alternate => ({ hreflang: lang, href: languageUrl(app, lang) })), { hreflang: "x-default", href: app.url }];
+}
+
+/** A tool page's slug, the same in every language (app.config `toolPages`; docs/languages/SPEC.md §2.3). */
+export type ToolPageSlug = AppConfig["toolPages"][number]["slug"];
+
+/** Returns the path of a tool page below the app's URL: `quiz-maker/`, `bg/quiz-maker/`. */
+export function toolPagePath(app: AppConfig, slug: ToolPageSlug, lang: AppLang): string {
+  return `${languagePath(app, lang)}${slug}/`;
+}
+
+/** Returns the absolute URL of a tool page. */
+export function toolPageUrl(app: AppConfig, slug: ToolPageSlug, lang: AppLang): string {
+  return `${app.url}${toolPagePath(app, slug, lang)}`;
+}
+
+/**
+ * Returns the `hreflang` set of a tool page: every language and `x-default` (the first language's page). Every
+ * version carries the same set, itself included (scripts/tool-pages.ts makes sure each version exists); an app in
+ * one language has none.
+ */
+export function toolPageAlternates(app: AppConfig, slug: ToolPageSlug): readonly Alternate[] {
+  if (app.languages.length < 2) return [];
+  const first = app.languages[0] ?? "en";
+  return [
+    ...app.languages.map((lang): Alternate => ({ hreflang: lang, href: toolPageUrl(app, slug, lang) })),
+    { hreflang: "x-default", href: toolPageUrl(app, slug, first) },
+  ];
 }
 
 /** Returns the `<link rel="alternate" hreflang>` tags of {@link alternates}, one per line (indented for the head). */
@@ -242,101 +260,4 @@ export function perAppRobotsTxt(template: string, app: AppConfig): string {
     .filter((line) => !(line.startsWith("#") && /\breplace\b|<app-id>/i.test(line)))
     .map((line) => (line.startsWith("Sitemap:") ? `Sitemap: ${app.url}sitemap.xml` : line));
   return [...header, ...body].join("\n");
-}
-
-/** Returns the privacy facts shared by llms.txt and llms-full.txt (one fact, one place). */
-export function privacySummary(app: AppConfig): string {
-  // "files" only for apps that take files (limits.maxFileMB set); otherwise what people type or paste.
-  const what = app.limits.maxFileMB ? "files never leave the device" : "what you type or paste is processed on the device and never uploaded";
-  return `In the browser, ${what}. No accounts, cookies, tracking or analytics.`;
-}
-
-/**
- * Returns the machine reference of the links people and agents can write (URL parameters and app
- * shortcuts) as Markdown, for llms-full.txt. Quizmage has no embed, HTTP API or MCP (SPEC §4).
- */
-export function linkReference(app: AppConfig, level = "##"): string[] {
-  const params = app.modes.urlParams;
-  const out: string[] = [`${level} URL parameters`];
-  if (params.length) out.push(...params.map((u) => `- \`${u.name}\` = ${u.values} (default ${u.default}): ${u.meaning}`));
-  else out.push("- none");
-  const example = params.filter((u) => /^[^\s]+$/.test(u.default)); // only literal defaults make a real link
-  if (example.length) out.push(`- Example: ${app.url}?${example.map((u) => `${u.name}=${encodeURIComponent(u.default)}`).join("&")}`);
-  if (app.shortcuts?.length) out.push("", "App shortcuts (long-press the installed app icon):", ...app.shortcuts.map((sc) => `- ${sc.name}: ${new URL(sc.url, app.url).href}`));
-  return out;
-}
-
-/** Returns llms-full.txt — the complete reference for agents (APP-STANDARD §10, seo-geo §8). */
-export function llmsFullTxt(app: AppConfig): string {
-  const limits = [
-    app.limits.maxFileMB ? `- Max file size: ${String(app.limits.maxFileMB)} MB` : "",
-    app.limits.maxItems ? `- Max items: ${String(app.limits.maxItems)}` : "",
-  ].filter(Boolean);
-  return [
-    `# ${app.name} — full reference`, "", `> ${app.tagline}`, "", app.description, "", `Version: ${app.version}`, "",
-    "## Usage modes",
-    `- Browser: ${app.url} (installable PWA, works offline after first visit)`,
-    "",
-    ...linkReference(app), "",
-    ...(limits.length ? ["## Limits", ...limits, ""] : []),
-    ...(app.languages.length > 1 ? ["## Languages", ...app.languages.map((lang) => `- ${lang}: ${languageUrl(app, lang)}${lang === app.languages[0] ? " (the default)" : ""}`), ""] : []),
-    "## How to use (steps)", ...app.help.steps.map((t, i) => `${String(i + 1)}. ${t}`), "",
-    ...(app.help.features.length ? ["## Tools and features", ...app.help.features.map((f) => `- ${f.name}${toolLink(app, f) ? ` (${toolLink(app, f) ?? ""})` : ""}: ${f.text}`), ""] : []),
-    "## FAQ", ...app.faq.flatMap((f) => [`### ${f.q}`, f.a]), "",
-    "## Privacy", `- ${privacySummary(app)}`, "",
-    "## About", `- Licence: MIT · Source: ${app.repo} · Author: ${app.author.name} · Support: ${app.support.buyMeACoffee}`, "",
-  ].join("\n");
-}
-
-/** Returns the limits sentence for agent docs, or "" when the app sets none. */
-function limitsSentence(app: AppConfig): string {
-  const parts = [
-    app.limits.maxFileMB ? `files up to ${String(app.limits.maxFileMB)} MB` : "",
-    app.limits.maxItems ? `up to ${String(app.limits.maxItems)} items` : "",
-  ].filter(Boolean);
-  return parts.length ? `Limits: ${parts.join(", ")}.` : "";
-}
-
-/** Returns the deep link of a tool (`route` "#/teams" → "<app url>#/teams"), or undefined for a feature without a route. */
-function toolLink(app: AppConfig, feature: AppConfig["help"]["features"][number]): string | undefined {
-  return feature.route ? `${app.url}${feature.route}` : undefined;
-}
-
-/** Returns the "## Use it" link list: every way to use the app, as `- [name](url): note`. */
-function useItLinks(app: AppConfig): string[] {
-  const tools = app.help.features.flatMap((f) => {
-    const url = toolLink(app, f);
-    return url ? [`- [${f.name}](${url}): opens the ${f.name} tool directly`] : [];
-  });
-  return [
-    `- [Open ${app.name}](${app.url}): the app in the browser; installable, works offline after the first visit`,
-    ...tools,
-    `- [Source code](${app.repo}): MIT licence`,
-  ];
-}
-
-/** Returns the "Tools: …" paragraph of llms.txt — one sentence per tool, "" when the app lists none. */
-function toolsParagraph(app: AppConfig): string {
-  return app.help.features.length ? `Tools: ${app.help.features.map((f) => `${f.name} — ${f.text}`).join(" ")}` : "";
-}
-
-/**
- * Returns llms.txt in the llmstxt.org format (seo-geo §8): H1 → `>` summary → plain paragraphs
- * (what it does, limits, privacy, FAQ answers) → link-only `## Use it` → `## Optional`.
- * Tables and parameter lists belong in llms-full.txt.
- */
-export function llmsTxt(app: AppConfig): string {
-  return [
-    `# ${app.name}`, "", `> ${app.description}`, "",
-    ...[toolsParagraph(app), `How to use it: ${app.help.steps.join(" ")}`].filter(Boolean).flatMap((p) => [p, ""]),
-    ...[limitsSentence(app), `Privacy: ${privacySummary(app)}`].filter(Boolean).flatMap((p) => [p, ""]),
-    ...app.faq.flatMap((f) => [`${f.q} ${f.a}`, ""]),
-    "## Use it", ...useItLinks(app), "",
-    "## Optional",
-    `- [Full reference](${app.url}llms-full.txt): usage, URL parameters, limits and features`,
-    `- [Make a quiz for a person](${app.url}ai.md): what to ask them and the JSON format Quizzes takes ("Make a quiz with AI")`,
-    `- [Privacy](${app.url}privacy/): what is processed and stored`,
-    `- [Terms](${app.url}terms/): conditions of use`,
-    "",
-  ].join("\n");
 }

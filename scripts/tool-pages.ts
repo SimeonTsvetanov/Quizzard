@@ -4,6 +4,7 @@
 // optional comparison section (scripts/tool-page-comparison.ts) between the facts and the questions.
 import { marked, type Token, type Tokens } from "marked";
 import type { AppConfig, AppLang } from "../app.config.ts";
+import type { ToolPageSlug } from "./seo.ts";
 import { checkComparedNames, checkComparisonVersions, readComparison, type ToolPageComparison } from "./tool-page-comparison.ts";
 import { ToolPageError, checkFrontMatter, splitFrontMatter, type ToolPageFields } from "./tool-page-fields.ts";
 import { checkCount, isHeading, isList, isParagraph, isTable, plainText } from "./tool-page-markdown.ts";
@@ -11,11 +12,6 @@ import { checkCount, isHeading, isList, isParagraph, isTable, plainText } from "
 export { ToolPageError, type ToolPageErrorCode } from "./tool-page-fields.ts";
 export type { ComparisonSource, ToolPageComparison } from "./tool-page-comparison.ts";
 
-/**
- * A tool page's slug, the same in every language (DECISIONS: D1): one of `app.config.toolPages`; .gitignore lists their
- * generated folders.
- */
-export type ToolPageSlug = AppConfig["toolPages"][number]["slug"];
 
 /** How many steps, facts and questions a page has (SPEC §2.3: 3 steps, 4–6 questions). */
 const COUNTS = { steps: [3, 5], facts: [3, 12], faq: [4, 6] } as const;

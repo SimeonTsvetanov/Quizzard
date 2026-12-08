@@ -1,3 +1,6 @@
+---
+description: The terms of use of {App}: a free, open-source app provided as is, your rights to your data, acceptable use, liability and how to reach the author.
+---
 <!-- From the forge template app-shell/templates/legal/terms.md (APP-STANDARD §4, 2026-11-05), filled for Quizmage on 2026-11-22 with GG Counter's and TeamSync's wording where the facts are the same: no API, no MCP, no AI features. Not legal advice. {App} and {email} are filled by scripts/generate.ts from app.config.ts. -->
 
 **Terms & Conditions** — Last updated: 7 December 2026

@@ -1,3 +1,6 @@
+---
+description: How AI relates to {App}: it was built with AI coding tools, its tools use no AI, and Make a quiz with AI works with an assistant you choose.
+---
 <!-- From the forge template app-shell/templates/legal/ai-notice.md (APP-STANDARD §5, legal-pages §4, 2026-11-07): Variant A, which ships for every app. Quizmage v1 has no AI features (SPEC §8, app.config ai.usesAIFeatures: false), so Variant B (EU AI Act Art. 50) does not apply; the quiz creator gets its own AI/legal review. Not legal advice. -->
 
 **AI notice** — Last updated: 6 December 2026

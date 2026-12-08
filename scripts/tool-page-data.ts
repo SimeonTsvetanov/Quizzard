@@ -1,30 +1,8 @@
-// Addresses and JSON-LD of the tool pages (docs/languages/SPEC.md §2.3; growth → seo-geo §5). Pure: used by
-// scripts/tool-page-html.ts, and later by the sitemap (PLAN P-06).
-import { textsOf, type AppConfig, type AppLang } from "../app.config.ts";
-import { languagePath, languageUrl, type Alternate } from "./seo.ts";
-import type { ToolPage, ToolPageSlug } from "./tool-pages.ts";
-
-/** Returns the path of a tool page below the app's URL: `quiz-maker/`, `bg/quiz-maker/`. */
-export function toolPagePath(app: AppConfig, slug: ToolPageSlug, lang: AppLang): string {
-  return `${languagePath(app, lang)}${slug}/`;
-}
-
-/** Returns the absolute URL of a tool page. */
-export function toolPageUrl(app: AppConfig, slug: ToolPageSlug, lang: AppLang): string {
-  return `${app.url}${toolPagePath(app, slug, lang)}`;
-}
-
-/**
- * Returns the `hreflang` set of a tool page: every language and `x-default` (the first language's page). Every
- * version carries the same set, itself included (scripts/tool-pages.ts makes sure each version exists).
- */
-export function toolPageAlternates(app: AppConfig, slug: ToolPageSlug): readonly Alternate[] {
-  const first = app.languages[0] ?? "en";
-  return [
-    ...app.languages.map((lang): Alternate => ({ hreflang: lang, href: toolPageUrl(app, slug, lang) })),
-    { hreflang: "x-default", href: toolPageUrl(app, slug, first) },
-  ];
-}
+// JSON-LD of the tool pages (docs/languages/SPEC.md §2.3; growth → seo-geo §5); their addresses are in scripts/seo.ts.
+// Pure: used by scripts/tool-page-html.ts.
+import { textsOf, type AppConfig } from "../app.config.ts";
+import { languageUrl, toolPageUrl } from "./seo.ts";
+import type { ToolPage } from "./tool-pages.ts";
 
 /** Returns the tool's own name in the page's language (app.config `help.features`, found by its route). */
 export function toolName(app: AppConfig, page: ToolPage): string {

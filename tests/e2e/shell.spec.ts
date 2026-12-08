@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { app } from "../../app.config.ts";
+import { POLICY_TITLES } from "../../scripts/legal.ts";
+import { POLICY_PAGES } from "../../scripts/seo.ts";
 
 // App-shell e2e (APP-STANDARD §14): dialogs, theme, storage namespacing, offline, policy + error pages.
 const serious = async (page: Page): Promise<string[]> => {
@@ -29,6 +31,15 @@ for (const dialog of ["help", "settings", "about", "whats-new", "report"]) {
     expect(await serious(page)).toEqual([]);
   });
 }
+
+// Help has no address of its own (#help opens a dialog on Home): the document keeps Home's one H1 and description; the
+// dialog's title is an H2 (languages PLAN P-04, audit §3.3).
+test("Help keeps one H1 on the page and Home's description", async ({ page }) => {
+  await page.goto("./#help");
+  await expect(page.locator('dialog[data-dialog="help"][open] h2').first()).toBeVisible();
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", app.description);
+});
 
 test("changing the deep link replaces the open dialog (no stacking)", async ({ page }) => {
   await page.goto("./#help");
@@ -337,9 +348,15 @@ test("FAQ is on the page on every screen size, answers collapsed (seo-geo §4)",
 });
 
 test("policy pages render and keep the email out of the HTML source", async ({ page, request }) => {
-  for (const slug of ["terms", "privacy", "ai-notice", "legal-notice", "support"]) {
+  for (const slug of POLICY_PAGES) {
     await page.goto(`./${slug}/`);
     await expect(page.locator(".page-body")).not.toContainText("PAGE_BODY");
+    // One H1, the page's name, and a sentence that says what the page is (languages PLAN P-04, audit §3.3).
+    await expect(page.locator("h1"), slug).toHaveCount(1);
+    await expect(page.locator(".page-body > h1"), slug).toHaveText(POLICY_TITLES[slug]);
+    const description = (await page.locator('meta[name="description"]').getAttribute("content")) ?? "";
+    expect(description.length, slug).toBeLessThanOrEqual(155);
+    expect(description, slug).toMatch(new RegExp(`^[^.]*${app.name}[^.]*\\.$`));
     // A template placeholder ("Last updated: {date}") once went live (scripts/legal.test.ts too).
     await expect(page.locator(".page-body")).not.toContainText(/[{}]/);
     await expect(page.locator(".page-body")).toContainText(
@@ -358,6 +375,8 @@ test("More free tools opens our own page that lists Quizmage and the other tools
   await page.goto("./tools/");
   const body = page.locator(".page-body");
   await expect(body.getByRole("heading", { level: 1 })).toHaveText("More free tools");
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^Free tools by .{20,130}\.$/);
   await expect(body.getByRole("link", { name: /Quizmage/ })).toBeVisible();
   for (const tool of app.otherTools) await expect(body.getByRole("link", { name: tool.name, exact: true })).toHaveAttribute("href", tool.url);
 });
