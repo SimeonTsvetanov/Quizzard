@@ -5,7 +5,9 @@
 import { type Channel, createChannel, forAudience } from "./channel.ts";
 import { createEnv } from "./env.ts";
 import { createGame, startAt } from "./game/create.ts";
+import { screenKinds } from "./game/kinds.ts";
 import { restore, toSaved } from "./game/save.ts";
+import { type SoloQuiz, soloQuiz, withSoloPoints } from "./game/solo.ts";
 import type { GameAction, GameState } from "./game/state.ts";
 import { needsTicks, step } from "./game/step.ts";
 import { type Translate, createTranslator, playerLang } from "./i18n/translate.ts";
@@ -55,6 +57,8 @@ interface Session {
   readonly undo: UndoStrip;
   readonly music: Music;
   readonly heroes: HeroesWiring;
+  /** The quiz as the solo moves read it, in this player's language. */
+  readonly solo: SoloQuiz;
   state: GameState;
   overlay: Overlay | null;
   presenter: Presenter | null;
@@ -105,7 +109,7 @@ function adopt(session: Session, state: GameState, isSaved = true): void {
 /** Makes a move: the reducer, then {@link adopt}; a tick on the same screen is saved only now and then. */
 function move(session: Session, action: GameAction): void {
   const before = session.state;
-  const next = step(before, action);
+  const next = step(before, action, screenKinds, session.solo);
   if (next === before) return;
   if (next.sound === true && ranOut(before, next)) playTimeUp();
   const isMove = action.type !== "tick" || next.index !== before.index;
@@ -200,6 +204,7 @@ function createSession(options: InnerOptions): Session {
   };
   const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, shown: () => session.presenter?.panel ?? session.stage, choice: options.heroesChoice });
   const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, random: options.random, openDialog: (...dialog) => { toggleDialog(session, ...dialog); } });
+  const solo = soloQuiz(file.quiz, env.lang);
   const fresh = createGame(file, { teamName: (n) => t("teamName", { n }), random: options.heroes === undefined ? undefined : env.random, heroes: heroes.chosen() });
   const dispatch = guarded({ root, env, undo, getState: () => session.state, move: (action) => { move(session, action); }, replace: (state) => { adopt(session, state); } });
   const session: Session = {
@@ -208,9 +213,11 @@ function createSession(options: InnerOptions): Session {
     bar: createBar(t, commands),
     music: createMusic(options.mediaUrl, songsOf(file), { place: readBreakPlace(readSaved(options.storage)) }),
     heroes,
+    solo,
     // A player that takes another's place goes on with its game as it is — never through storage, which
-    // keeps neither a running timer nor a break and may not be there at all (an exported page).
-    state: options.resume?.state ?? startAt(restore(fresh, readSaved(options.storage)), options.startAt),
+    // keeps neither a running timer nor a break and may not be there at all (an exported page); a solo game's
+    // points are read again in the new language (a typed number may read otherwise).
+    state: options.resume ? withSoloPoints(options.resume.state, solo) : startAt(restore(fresh, readSaved(options.storage), solo), options.startAt),
     overlay: null,
     presenter: null,
     lastSave: performance.now(),

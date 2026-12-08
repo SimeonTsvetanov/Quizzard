@@ -1,10 +1,10 @@
 // The game's reducer (SPEC §6, AC9), move by move.
-import { MAX_TEAMS, createRegistry } from "@simeonts/quizzard-quiz-core/play";
+import { MAX_TEAMS, MIN_TEAMS, createRegistry } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
 import { buildScreens, createGame, firstTeams, roundStart } from "../src/game/create.ts";
 import { type ScreenKind, createScreenKinds } from "../src/game/kinds.ts";
 import { total } from "../src/game/scores.ts";
-import { CUE_MS, GAME_MIN_TEAMS, MAX_SCORE, TEAM_NAME_MAX, type GameAction, type GameState, freshTimer } from "../src/game/state.ts";
+import { CUE_MS, MAX_SCORE, TEAM_NAME_MAX, type GameAction, type GameState, freshTimer } from "../src/game/state.ts";
 import { peekNext, step } from "../src/game/step.ts";
 import { at, castOf, deepFreeze, newGame, quizFile, screenNames, tiebreakGame, tiebreakQuestion } from "./helpers.ts";
 
@@ -44,15 +44,16 @@ describe("createGame", () => {
     expect(screenNames(createGame(strange, { teamName: String })).filter((name) => name.startsWith("rules"))).toEqual(["rules r1"]);
   });
 
-  it("starts on the title with the quiz's number of teams (kept inside 2–12), no scores, questions running by themselves", () => {
+  it("starts on the title with the quiz's number of teams (kept inside 1–12), no scores, questions running by themselves", () => {
     const game = newGame([1], 5);
     expect(at(game)).toBe("title");
     expect(game.teams.map(({ id, name }) => ({ id, name }))).toEqual([1, 2, 3, 4, 5].map((n) => ({ id: `t${String(n)}`, name: `Team ${String(n)}` })));
     expect(castOf(game.teams)).toEqual(["wizard 0", "banana-nerd 1", "banana-grump 2", "banana-goof 3", "alien 4"]);
     expect(game).toMatchObject({ nextTeam: 6, scores: {}, bonus: {}, winner: null, auto: true, step: 0 });
-    expect(firstTeams(1, String)).toHaveLength(GAME_MIN_TEAMS);
+    expect(firstTeams(1, String)).toHaveLength(1);
+    expect(firstTeams(0, String)).toHaveLength(MIN_TEAMS);
     expect(firstTeams(99, String)).toHaveLength(MAX_TEAMS);
-    expect(firstTeams(Number.NaN, String)).toHaveLength(GAME_MIN_TEAMS);
+    expect(firstTeams(Number.NaN, String)).toHaveLength(MIN_TEAMS);
   });
 
   it("a screen of a round kind from the future plays as a plain screen: no timer, no reveal", () => {
@@ -274,14 +275,14 @@ describe("teams", () => {
     expect(step(game, { type: "setTeamName", teamId: "nope", name: "x" })).toBe(game);
   });
 
-  it("adds teams with new ids up to 12 and removes them down to 2", () => {
+  it("adds teams with new ids up to 12 and removes them down to 1 (SOLO-SPEC S1)", () => {
     let game = newGame([1], 3);
     for (let n = 0; n < 20; n += 1) game = step(game, { type: "addTeam", name: `New ${String(n)}` });
     expect(game.teams).toHaveLength(MAX_TEAMS);
     expect(new Set(game.teams.map((team) => team.id)).size).toBe(MAX_TEAMS);
     expect(step(game, { type: "addTeam", name: "one more" })).toBe(game);
     for (const team of [...game.teams]) game = step(game, { type: "removeTeam", teamId: team.id });
-    expect(game.teams).toHaveLength(GAME_MIN_TEAMS);
+    expect(game.teams).toHaveLength(1);
     expect(step(game, { type: "removeTeam", teamId: game.teams[0]?.id ?? "" })).toBe(game);
   });
 

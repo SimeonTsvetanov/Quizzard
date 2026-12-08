@@ -1,6 +1,7 @@
 // Adding up: a team's points, the standings after a round with who moved, shared first place and
 // the final order. Pure; the reducer, the views and the tests all read scores through here.
-import type { GameState, Team } from "./state.ts";
+import { clamp } from "@simeonts/quizzard-quiz-core/play";
+import { MAX_SCORE, type GameState, type Team } from "./state.ts";
 
 /** One line of a leaderboard. */
 export interface Standing {
@@ -22,6 +23,14 @@ export interface Standing {
  */
 export function roundIds(state: GameState): readonly string[] {
   return [...new Set(state.screens.flatMap((screen) => (screen.roundId === undefined || screen.shootout === true ? [] : [screen.roundId])))];
+}
+
+/**
+ * Points as the game keeps them: 0–999 in halves.
+ * @param value - any number; not finite = 0
+ */
+export function cleanScore(value: number): number {
+  return clamp(Math.round(value * 2) / 2, 0, MAX_SCORE);
 }
 
 /**

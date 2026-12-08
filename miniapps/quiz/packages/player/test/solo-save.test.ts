@@ -1,0 +1,57 @@
+// A solo game saved and continued (SOLO-SPEC S11): the answers and marks are an optional part of the saved game,
+// fitted to the quiz as it is now; a saved game with one team is no longer thrown away.
+import { describe, expect, it } from "vitest";
+import { roundScore } from "../src/game/scores.ts";
+import { restore, toSaved } from "../src/game/save.ts";
+import { soloQuiz } from "../src/game/solo.ts";
+import type { GameState } from "../src/game/state.ts";
+import { QUIZ, STANDARD, answer, goTo, move, number, pick, soloFile, soloGame, typed } from "./solo-quiz.ts";
+
+/** What storage gives back: the saved value through JSON. */
+const stored = (state: GameState): Record<string, unknown> => JSON.parse(JSON.stringify(toSaved(state))) as Record<string, unknown>;
+
+function played(): GameState {
+  const game = answer(answer(answer(soloGame(), "q1", pick("b")), "q4", typed("Lyon")), "q5", number("42"));
+  return move(move(move(goTo(game, "score r1"), { type: "soloMark", questionId: "q4", right: true }), { type: "next" }), { type: "next", wide: true });
+}
+
+describe("the saved solo game", () => {
+  it("comes back with its answers, marks and points — but not the count of refused presses", () => {
+    const game = played();
+    expect(toSaved(game).solo).toEqual(game.solo);
+    expect(toSaved(game)).not.toHaveProperty("soloNudge");
+    expect(restore(soloGame(), stored(game), QUIZ)).toEqual(game);
+  });
+
+  it("a saved game with one team is continued; one without answers reads as none", () => {
+    const one = move(soloGame(), { type: "setScore", roundId: "r3", teamId: "t1", value: 4 });
+    const back = restore(soloGame(), stored(one), QUIZ);
+    expect(back.teams).toHaveLength(1);
+    expect(roundScore(back, "r3", "t1")).toBe(4);
+    expect(back).not.toHaveProperty("solo");
+  });
+
+  it("drops what no longer fits the quiz: unknown questions, answers of another shape, marks that are no booleans", () => {
+    const saved = { ...stored(played()), solo: { answers: { q1: { type: "open", text: "b" }, q3: { type: "trueFalse", value: true }, gone: pick("b"), p1: typed("Item 0"), tb1: number("10"), q2: { type: "choice", picked: ["zz"] } }, marks: { q4: "yes", q5: false, gone: true } } };
+    const back = restore(soloGame(), saved, QUIZ);
+    expect(back.solo).toEqual({ answers: { q3: { type: "trueFalse", value: true } }, marks: { q5: false } });
+    // q3 right (1); q5 has no answer: wrong whatever the mark.
+    expect(roundScore(back, "r1", "t1")).toBe(1);
+  });
+
+  it("writes the points again from the marks: a quiz edited since, or a score changed by hand in storage", () => {
+    const saved = { ...stored(played()), scores: { r1: { t1: 99 } } };
+    expect(roundScore(restore(soloGame(), saved, QUIZ), "r1", "t1")).toBe(4);
+    const file = soloFile();
+    const repriced = soloQuiz({ rounds: file.quiz.rounds.map((round) => (round.id === STANDARD.id ? { ...round, questions: round.questions.map((question) => ({ ...question, points: { value: 3 } })) } : round)) }, "en");
+    expect(roundScore(restore(soloGame(), saved, repriced), "r1", "t1")).toBe(9);
+  });
+
+  it("drops the answers of a game of teams and when the quiz is not given", () => {
+    const solo = stored(played());
+    const teams = { ...solo, teams: [...(solo["teams"] as unknown[]), { id: "t2", name: "Friends" }] };
+    expect(restore(soloGame(2), teams, QUIZ)).not.toHaveProperty("solo");
+    expect(restore(soloGame(), solo)).not.toHaveProperty("solo");
+    expect(restore(soloGame(), { ...solo, solo: "x" }, QUIZ)).not.toHaveProperty("solo");
+  });
+});

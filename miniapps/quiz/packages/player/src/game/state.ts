@@ -2,7 +2,7 @@
 // their scores, the timer and the reveal. Everything here is plain JSON — it is saved after every
 // move (save.ts) and sent as it is to the audience window (channel.ts). No DOM, no clock: time comes
 // in through the `tick` action.
-import type { Playback, PlaybackCommand } from "@simeonts/quizzard-quiz-core/play";
+import type { Given, Playback, PlaybackCommand } from "@simeonts/quizzard-quiz-core/play";
 import type { HeroId } from "../hero-types.ts";
 
 /** The player's own screens around the rounds; a round's screens come from its round kind (core). */
@@ -102,6 +102,16 @@ export interface Shootout {
   readonly skipped?: true;
 }
 
+/**
+ * What one person gave and marked in a solo game (SOLO-SPEC S2–S5), by question id. Never empty: a game with no
+ * answer and no mark leaves it out. Only a solo game has it (game/solo-step.ts drops it when a team is added).
+ */
+export interface Solo {
+  readonly answers: Readonly<Record<string, Given>>;
+  /** The person's own marks of typed answers: `true` = right. */
+  readonly marks: Readonly<Record<string, boolean>>;
+}
+
 /** The whole game. */
 export interface GameState {
   readonly screens: readonly GameScreen[];
@@ -137,17 +147,19 @@ export interface GameState {
   readonly curtain: Curtain | null;
   /** The tiebreak questions' marks; left out until the host marks one (or skips them). */
   readonly shootout?: Shootout;
+  /** The answers and marks of a solo game; left out until the person gives one. */
+  readonly solo?: Solo;
+  /**
+   * Counts the presses of "next" refused on a solo score screen with an unmarked answer (S6), so the view can say
+   * why and focus that answer; left out until one is refused, dropped on another screen. Never saved.
+   */
+  readonly soloNudge?: number;
 }
 
 /** How long the "next" cue shows between a finished timer and the next screen. */
 export const CUE_MS = 2500;
 /** The longest team name. */
 export const TEAM_NAME_MAX = 40;
-/**
- * The fewest teams the game takes. Core's `MIN_TEAMS` is already 1 (SOLO-SPEC S1), but the game has no
- * solo screens yet, so it keeps 2 until SOLO-PLAN SO-02 removes this and reads `MIN_TEAMS` again.
- */
-export const GAME_MIN_TEAMS = 2;
 /** The lengths of a break the menu offers, in minutes. */
 export const BREAK_MINUTES: readonly number[] = [5, 10, 15];
 /** The longest break, in minutes. */
@@ -202,7 +214,21 @@ export type GameAction =
   | { readonly type: "shootMark"; readonly questionId: string; readonly teamId: string; readonly value: ShootMark | null }
   /** Skips the tiebreak questions to the tie screen (`true`, moving on), or opens them again (`false`). */
   | { readonly type: "shootSkip"; readonly value: boolean }
+  /** Teams screen: one team plays alone — the first is kept, the others go as `removeTeam` takes them (S1). */
+  | { readonly type: "playAlone" }
+  /** Solo: the answer given on the question's own screen; `null` or an empty one clears it (S2). */
+  | { readonly type: "soloAnswer"; readonly questionId: string; readonly given: Given | null }
+  /** Solo: the person's mark of a typed answer, on its round's score screen (S4). */
+  | { readonly type: "soloMark"; readonly questionId: string; readonly right: boolean }
   | { readonly type: "restart" };
+
+/**
+ * Whether the game is played alone: exactly one team (S1). Never a stored flag.
+ * @param state - the game
+ */
+export function isSolo(state: Pick<GameState, "teams">): boolean {
+  return state.teams.length === 1;
+}
 
 /**
  * A timer at its start.

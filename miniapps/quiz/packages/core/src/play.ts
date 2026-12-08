@@ -24,4 +24,4 @@ export * from "./round-points.ts";
 export * from "./solo.ts";
 export * from "./rounds/standard.ts";
 export { EXPORT_MEDIA_ATTR, EXPORT_QUIZ_ID, isPlayableFile, readEmbeddedQuiz } from "./export.ts";
-export { DEFAULT_TEAMS, LIST_ITEMS_MAX, MAX_POINTS, MAX_TEAMS, MIN_TEAMS, NUMBER_DECIMALS, NUMBER_MAX_ABS, ROUND_NAME_MAX, clamp, cut } from "./limits.ts";
+export { ANSWER_TEXT_MAX, DEFAULT_TEAMS, LIST_ITEMS_MAX, MAX_POINTS, MAX_TEAMS, MIN_TEAMS, NUMBER_DECIMALS, NUMBER_MAX_ABS, ROUND_NAME_MAX, clamp, cut } from "./limits.ts";

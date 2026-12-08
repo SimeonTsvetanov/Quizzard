@@ -2,7 +2,7 @@
 // that cannot be made (back on the first screen, a thirteenth team, a score for an unknown round)
 // return the SAME state object, so callers can tell with `next === state`. Screens are asked from
 // the screen-kind registry; nothing here names one. Moving to a screen is in move.ts, the shootout's
-// moves in shootout-step.ts.
+// moves in shootout-step.ts, the solo moves and rules in solo-step.ts.
 import { type PlaybackCommand, type Registry, MAX_TEAMS, RESTING_PLAYBACK, clamp, cut, playbackStep, playbackTick } from "@simeonts/quizzard-quiz-core/play";
 import { isHeroId } from "../mascots.ts";
 import { drawHero, nextColour } from "./cast.ts";
@@ -10,13 +10,15 @@ import { setHero, setHeroes } from "./heroes-step.ts";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
 import { enter, runsItself, seek } from "./move.ts";
 import { shootMark, shootSkip, withShootout, withoutTeamMarks } from "./shootout-step.ts";
-import { roundIds } from "./scores.ts";
-import { CLIP_END_GRACE_MS, CUE_MS, GAME_MIN_TEAMS, MAX_BREAK_MINUTES, MAX_SCORE, TEAM_NAME_MAX, type GameAction, type GameState, type Timer, freshTimer } from "./state.ts";
+import { cleanScore, roundIds } from "./scores.ts";
+import type { SoloQuiz } from "./solo.ts";
+import { canPlayAlone, settleSolo, soloAnswer, soloMark } from "./solo-step.ts";
+import { CLIP_END_GRACE_MS, CUE_MS, MAX_BREAK_MINUTES, TEAM_NAME_MAX, type GameAction, type GameState, type Timer, freshTimer } from "./state.ts";
 
 type Kinds = Registry<ScreenKind>;
 
-/** Handles one action type. */
-type Handler<T extends GameAction["type"]> = (state: GameState, action: Extract<GameAction, { type: T }>, kinds: Kinds) => GameState;
+/** Handles one action type; `quiz` only for the solo moves. */
+type Handler<T extends GameAction["type"]> = (state: GameState, action: Extract<GameAction, { type: T }>, kinds: Kinds, quiz: SoloQuiz | undefined) => GameState;
 
 /**
  * Whether the screen on show has reveals to walk through for whoever asks: the parts of an `upright`
@@ -168,11 +170,6 @@ const startBreak: Handler<"break"> = (state, { minutes }) => {
   return cover(state, { kind: "break", totalMs, leftMs: totalMs });
 };
 
-/** Points as the game keeps them: 0–999 in halves. */
-function cleanScore(value: number): number {
-  return clamp(Math.round(value * 2) / 2, 0, MAX_SCORE);
-}
-
 function without(record: Readonly<Record<string, number>>, key: string): Readonly<Record<string, number>> {
   return Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
 }
@@ -197,7 +194,7 @@ const addTeam: Handler<"addTeam"> = (state, { name, hero }) => {
 };
 
 const removeTeam: Handler<"removeTeam"> = (state, { teamId }) => {
-  if (state.teams.length <= GAME_MIN_TEAMS || !hasTeam(state, teamId)) return state;
+  if (state.teams.length <= 1 || !hasTeam(state, teamId)) return state;
   const scores = Object.fromEntries(Object.entries(state.scores).map(([roundId, round]) => [roundId, without(round, teamId)]));
   return withoutTeamMarks({ ...state, teams: state.teams.filter((team) => team.id !== teamId), scores, bonus: without(state.bonus, teamId), winner: state.winner === teamId ? null : state.winner }, teamId);
 };
@@ -258,6 +255,9 @@ const HANDLERS: { readonly [T in GameAction["type"]]: Handler<T> } = {
   restart,
   shootMark: (state, action) => shootMark(state, action),
   shootSkip: (state, action, kinds) => shootSkip(state, action, kinds),
+  playAlone: (state, _action, kinds) => (canPlayAlone(state) ? state.teams.slice(1).reduce((game, team) => removeTeam(game, { type: "removeTeam", teamId: team.id }, kinds, undefined), state) : state),
+  soloAnswer,
+  soloMark,
 };
 
 /**
@@ -265,12 +265,13 @@ const HANDLERS: { readonly [T in GameAction["type"]]: Handler<T> } = {
  * @param state - the game; never changed
  * @param action - the move
  * @param kinds - the screen kinds (tests pass their own)
+ * @param quiz - the quiz as the solo moves read it (game/solo.ts `soloQuiz`); left out = the solo moves are refused
  * @returns the next game, or the same object when the move changes nothing
  */
-export function step(state: GameState, action: GameAction, kinds: Kinds = screenKinds): GameState {
+export function step(state: GameState, action: GameAction, kinds: Kinds = screenKinds, quiz?: SoloQuiz): GameState {
   // Safe: HANDLERS maps every action type to the handler of that same type.
   const handler = HANDLERS[action.type] as Handler<GameAction["type"]>;
-  return handler(state, action, kinds);
+  return settleSolo(state, handler(state, action, kinds, quiz), action, kinds, quiz);
 }
 
 /**

@@ -1,6 +1,6 @@
 import { MAX_TEAMS } from "@simeonts/quizzard-quiz-core/play";
 import { drawHero } from "../game/cast.ts";
-import { GAME_MIN_TEAMS, TEAM_NAME_MAX, type GameAction, type GameState, type Team } from "../game/state.ts";
+import { TEAM_NAME_MAX, type GameAction, type GameState, type Team } from "../game/state.ts";
 import { freeNumberedName, heroTeamName } from "../game/team-names.ts";
 import type { TeamsHeroes } from "../hero-types.ts";
 import { h } from "../render/h.ts";
@@ -8,6 +8,9 @@ import type { DrawnView, ViewContext, ViewEntry } from "./context.ts";
 import { heroMode, heroesApi, heroesOn, heroesShown } from "./heroes.ts";
 import { fitName } from "./name-fit.ts";
 import { heading, pillButton, roundButton, teamDigest, viewRoot } from "./parts.ts";
+
+// SO-04: the screen still offers 2–12 teams (no remove button at 2, the hint) until "Play alone" and its bubble come.
+const SCREEN_MIN_TEAMS = 2;
 
 /** The words of the remove button of team `index`: "Remove Owls" (an empty name reads "Remove Team 2"). */
 function removeLabel(env: ViewContext["env"], name: string, index: number): string {
@@ -31,7 +34,7 @@ function teamItem({ env, state }: ViewContext, index: number, isEditable: boolea
   // While the host types, the text scrolls in the field as in any other; the name is fitted once it is left.
   field.addEventListener("blur", () => { fitName(field); });
   item.append(field);
-  if (state.teams.length > GAME_MIN_TEAMS) {
+  if (state.teams.length > SCREEN_MIN_TEAMS) {
     const remove = roundButton("x", removeLabel(env, team.name, index), { class: "qp-team-remove", "data-team-remove": team.id, "data-focus": `team-remove:${String(index)}` });
     remove.addEventListener("click", () => { env.dispatch({ type: "removeTeam", teamId: team.id }); });
     item.append(remove);
@@ -130,7 +133,7 @@ export const teamsView: ViewEntry = {
     // The host's switch under the heading (beside it on a low wide screen, views.css), not over the list.
     const top = canEdit ? h("div", { class: "qp-teams-top" }, heading(env.t("teams.title")), heroesSwitch(context)) : heading(env.t("teams.title"));
     const root = viewRoot("teams-view", top, list.element);
-    if (canEdit) root.append(h("p", { class: "qp-hint" }, env.t("teams.hint", { min: GAME_MIN_TEAMS, max: MAX_TEAMS }) + list.hint));
+    if (canEdit) root.append(h("p", { class: "qp-hint" }, env.t("teams.hint", { min: SCREEN_MIN_TEAMS, max: MAX_TEAMS }) + list.hint));
     return { ...list, element: root };
   },
   panel: (context) => {

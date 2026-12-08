@@ -2,14 +2,14 @@
 // its list of screens, back undoes next, the totals are the sums of what was entered, a saved game
 // comes back as it was, and no move ever changes the game it was given.
 import fc from "fast-check";
-import { MAX_TEAMS } from "@simeonts/quizzard-quiz-core/play";
+import { MAX_TEAMS, MIN_TEAMS } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
 import { isTeamColour } from "../src/game/cast.ts";
 import { HERO_IDS, isHeroId } from "../src/mascots.ts";
 import { createGame } from "../src/game/create.ts";
 import { restingTimer, restore, toSaved } from "../src/game/save.ts";
 import { finalStandings, roundIds, roundScore, roundsTotal, standings, total } from "../src/game/scores.ts";
-import { GAME_MIN_TEAMS, MAX_SCORE, type GameAction, type GameState } from "../src/game/state.ts";
+import { MAX_SCORE, type GameAction, type GameState } from "../src/game/state.ts";
 import { step } from "../src/game/step.ts";
 import { finalStandingsOf, shootoutOutcome } from "../src/game/shootout.ts";
 import { deepFreeze, quizFile, tiebreakFile, tiebreakQuestion } from "./helpers.ts";
@@ -62,7 +62,7 @@ function assertSound(state: GameState): void {
   expect(screen).toBeDefined();
   expect(state.step).toBeGreaterThanOrEqual(0);
   expect(state.step).toBeLessThanOrEqual(screen?.steps ?? 0);
-  expect(state.teams.length).toBeGreaterThanOrEqual(GAME_MIN_TEAMS);
+  expect(state.teams.length).toBeGreaterThanOrEqual(MIN_TEAMS);
   expect(state.teams.length).toBeLessThanOrEqual(MAX_TEAMS);
   expect(new Set(state.teams.map((team) => team.id)).size).toBe(state.teams.length);
   // Every team has a hero and a colour of its own.

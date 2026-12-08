@@ -1,13 +1,14 @@
 // The saved game (AC9: a reload continues): the part of the state that changes while playing. The
 // list of screens is not saved — it is built again from the quiz, and what was saved is fitted to
 // it, so a quiz that was edited between two sessions in the app still opens (the position is kept
-// inside the list, scores of rounds and teams that are gone are dropped). Read with a hand check:
-// the stored value may be anything.
-import { MAX_TEAMS, clamp, cut, normalizeNumber } from "@simeonts/quizzard-quiz-core/play";
+// inside the list, scores of rounds and teams that are gone are dropped, so are a solo game's answers
+// of questions that are gone). Read with a hand check: the stored value may be anything.
+import { MAX_TEAMS, MIN_TEAMS, clamp, cut, isAnswerable, normalizeNumber } from "@simeonts/quizzard-quiz-core/play";
 import { type TeamDraft, castTeams } from "./cast.ts";
 import { roundIds } from "./scores.ts";
 import { fitsMode, shootoutAnswers } from "./shootout.ts";
-import { GAME_MIN_TEAMS, MAX_SCORE, TEAM_NAME_MAX, type GameScreen, type GameState, type ShootMark, type Shootout, type Team, type Timer, type TimerStatus, freshTimer } from "./state.ts";
+import { type SoloQuiz, cleanGiven, withSolo, withSoloPoints } from "./solo.ts";
+import { MAX_SCORE, TEAM_NAME_MAX, type GameScreen, type GameState, type ShootMark, type Shootout, type Solo, type Team, type Timer, type TimerStatus, freshTimer } from "./state.ts";
 
 /** The version of the saved game's shape. */
 export const SAVE_VERSION = 1;
@@ -34,6 +35,8 @@ export interface SavedGame {
   readonly heroes?: true;
   /** The tiebreak questions' marks; left out when there are none (also by games saved before them). */
   readonly shootout?: Shootout;
+  /** A solo game's answers and marks; left out when there are none (also by games saved before them). */
+  readonly solo?: Solo;
   readonly timer: Timer;
 }
 
@@ -54,7 +57,7 @@ export function restingTimer(timer: Timer): Timer {
  */
 export function toSaved(state: GameState): SavedGame {
   const { index, step, teams, nextTeam, scores, bonus, winner, auto } = state;
-  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), ...(state.heroes === true ? { heroes: true } : {}), ...(state.shootout === undefined ? {} : { shootout: state.shootout }), timer: restingTimer(state.timer) };
+  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), ...(state.heroes === true ? { heroes: true } : {}), ...(state.shootout === undefined ? {} : { shootout: state.shootout }), ...(state.solo === undefined ? {} : { solo: state.solo }), timer: restingTimer(state.timer) };
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -74,7 +77,7 @@ function readTeam(entry: unknown): TeamDraft | null {
 
 /** The saved teams with a hero and a distinct colour each (a game saved before heroes gets them by team order). */
 function readTeams(value: unknown): readonly Team[] | null {
-  if (!Array.isArray(value) || value.length < GAME_MIN_TEAMS || value.length > MAX_TEAMS) return null;
+  if (!Array.isArray(value) || value.length < MIN_TEAMS || value.length > MAX_TEAMS) return null;
   const teams: TeamDraft[] = [];
   for (const entry of value) {
     const team = readTeam(entry);
@@ -118,6 +121,34 @@ function readShootout(value: unknown, fresh: GameState, teamIds: ReadonlySet<str
   return Object.keys(marks).length > 0 || isSkipped ? { shootout: { marks, ...(isSkipped ? { skipped: true } : {}) } } : {};
 }
 
+/** Entries of a saved record whose key and value pass `keep`; nothing when it is no record. */
+function entriesOf<T>(value: unknown, keep: (key: string, entry: unknown) => T | null | undefined): Readonly<Record<string, T>> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(Object.entries(value).flatMap(([key, entry]) => {
+    const kept = keep(key, entry);
+    return kept === null || kept === undefined ? [] : [[key, kept] as const];
+  }));
+}
+
+/**
+ * A solo game's saved answers and marks fitted to the game: only with one team, only of answerable questions of the
+ * rounds it plays, each answer of its question's shape (a quiz edited since may have changed it). Nothing without the quiz.
+ */
+function readSolo(value: unknown, game: GameState, quiz: SoloQuiz | undefined): GameState {
+  if (quiz === undefined || game.teams.length !== 1 || !isRecord(value)) return game;
+  const played = new Set(roundIds(game));
+  const questionOf = (id: string) => {
+    const placed = quiz.questions.get(id);
+    return placed && played.has(placed.round.id) && isAnswerable(placed.question) ? placed.question : undefined;
+  };
+  const answers = entriesOf(value["answers"], (id, given) => {
+    const question = questionOf(id);
+    return question && cleanGiven(question, given);
+  });
+  const marks = entriesOf(value["marks"], (id, mark) => (typeof mark === "boolean" && questionOf(id) ? mark : null));
+  return withSoloPoints(withSolo(game, { answers, marks }), quiz);
+}
+
 const STATUSES: readonly string[] = ["idle", "running", "paused", "done", "cue"];
 
 /** The saved timer when it belongs to the screen (same length), else that screen's fresh one. */
@@ -133,9 +164,10 @@ function readTimer(value: unknown, fresh: Timer): Timer {
  * A new game with a saved one put into it.
  * @param fresh - the game just built from the quiz
  * @param saved - what storage gave back; anything
+ * @param quiz - the quiz as the solo moves read it; left out = a solo game's answers are not read
  * @returns the game to continue; `fresh` itself when the saved value is not a game of this version
  */
-export function restore(fresh: GameState, saved: unknown): GameState {
+export function restore(fresh: GameState, saved: unknown, quiz?: SoloQuiz): GameState {
   if (!isRecord(saved) || saved["v"] !== SAVE_VERSION) return fresh;
   const teams = readTeams(saved["teams"]);
   if (teams === null) return fresh;
@@ -146,7 +178,9 @@ export function restore(fresh: GameState, saved: unknown): GameState {
   // The switch is the saved game's own: a new game's (this device's last choice, H-15) never carries over to it.
   const base: { -readonly [K in keyof GameState]: GameState[K] } = { ...fresh };
   delete base.heroes;
-  return {
+  delete base.solo;
+  delete base.soloNudge;
+  const game: GameState = {
     ...base,
     index,
     step: whole(saved["step"], 0, screen?.steps ?? 0, 0),
@@ -162,4 +196,5 @@ export function restore(fresh: GameState, saved: unknown): GameState {
     ...readShootout(saved["shootout"], fresh, teamIds),
     timer: readTimer(saved["timer"], freshTimer(screen?.seconds ?? 0)),
   };
+  return readSolo(saved["solo"], game, quiz);
 }

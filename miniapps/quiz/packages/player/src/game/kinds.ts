@@ -25,6 +25,8 @@ export interface ScreenKind extends RegistryEntry {
   readonly isAnswer?: true;
   /** The screen shows no media at all: no picture, clip or music, nothing to zoom. */
   readonly noMedia?: true;
+  /** The round's points are entered here: a solo game marks its typed answers here, and holds "next" until they are (game/solo.ts). */
+  readonly isScoreEntry?: true;
 }
 
 /** A fresh registry with the screens of a standard round and the player's own. */
@@ -41,9 +43,9 @@ export function createScreenKinds(): Registry<ScreenKind> {
     // A Safe whose answers are not shown one by one: the whole code on one slide.
     { id: SAFE_SCREENS.code },
     // The round's answers in one list, then the points entry: two parts on an upright screen, one screen on a wide one.
-    { id: STANDARD_SCREENS.score, steps: 1, upright: true },
+    { id: STANDARD_SCREENS.score, steps: 1, upright: true, isScoreEntry: true },
     // A round without answers: the points alone, in one part on any screen.
-    { id: TASK_SCREENS.tally },
+    { id: TASK_SCREENS.tally, isScoreEntry: true },
     { id: STANDARD_SCREENS.board },
     // The shootout (TIEBREAK-PLAN §5.2): only while first place is shared and not skipped; a question until one before it decided it.
     { id: SHOOTOUT_SCREENS.intro, isSkipped: (state) => !isShootoutLive(state) },
