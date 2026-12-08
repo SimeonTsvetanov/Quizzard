@@ -64,13 +64,17 @@ const menu = document.querySelector<HTMLDialogElement>("[data-menu]");
 // precached, so it opens offline too. Each run counts as a request: a sheet that arrives late opens only when nothing
 // was asked for meanwhile (a deep link changed from #help to #settings must end on Settings).
 let requests = 0;
+// On its own, not chained: the build then wraps exactly this import, so a chunk that fails goes through
+// `vite:preloadError` like every other lazy part (pwa.ts reloads the page once for a chunk a deploy replaced). Chained
+// with `.then`, the handlers below would catch the failure first and a stale chunk would never heal.
+const loadHelp = (): Promise<{ readonly openHelp: () => void } | undefined> => import("./ui/help.ts");
 const actions: Record<string, () => void | Promise<void>> = {
   help: () => {
     const request = requests;
     const asked = location.hash;
-    return import("./ui/help.ts").then((help: { readonly openHelp: () => void } | undefined) => {
-      // No module: the chunk failed and pwa.ts is reloading the page for it (a stale chunk after a deploy; Vite then
-      // resolves the import with `undefined`, as for a mini-app in miniapps/outlet.ts).
+    return loadHelp().then((help) => {
+      // No module: the chunk failed and pwa.ts is reloading the page for it (Vite then resolves the import with
+      // `undefined`, as for a mini-app in miniapps/outlet.ts).
       if (help === undefined) return;
       // The address may have moved on to another sheet whose hashchange has not fired yet: opening Help now would write
       // #help back over it, and Settings would never open. An address that only stayed (#share never clears) is no such move.
