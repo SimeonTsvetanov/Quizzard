@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { app as config, type AppConfig } from "../app.config.ts";
-import { alternateLinks, alternates, sitePaths, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, ogLocaleAlternates, pageTitle, perAppRobotsTxt, privacySummary, siteVerificationTag, sitemapXml, structuredData } from "./seo.ts";
+import { app as config, pageTitle, textsOf, type AppConfig } from "../app.config.ts";
+import { alternateLinks, alternates, checkPageTitles, sitePaths, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, ogLocaleAlternates, perAppRobotsTxt, privacySummary, siteVerificationTag, sitemapXml, structuredData } from "./seo.ts";
 
 const app: AppConfig = config;
 
@@ -68,9 +68,19 @@ describe("language addresses (docs/languages/SPEC.md §2)", () => {
     expect(ogLocaleAlternates(app, "bg")).toBe('<meta property="og:locale:alternate" content="en_US" />');
   });
 
-  it("titles each language's page with its own tagline", () => {
-    expect(pageTitle(app, "en")).toBe(`${app.name} — ${app.tagline}`);
-    expect(pageTitle(app, "bg")).toBe(`${app.name} — ${app.l10n?.bg?.tagline ?? ""}`);
+  it("titles Home in each language with the name first and that language's search words (D5)", () => {
+    expect(pageTitle(app, "en")).toBe("Quizmage — Free Pub Quiz Maker, Teams & Score Keeper");
+    expect(pageTitle(app, "bg")).toBe("Quizmage — безплатен създател на куизове, отбори и точки");
+    expect(pageTitle(app, "bg")).not.toContain(app.tagline); // the tagline stays the tagline (splash, share, manifest)
+    expect(() => { checkPageTitles(app); }).not.toThrow();
+    for (const lang of app.languages) expect(pageTitle(app, lang).length, lang).toBeLessThanOrEqual(60);
+  });
+
+  it("refuses a title over 60 characters, in any language, naming it", () => {
+    const long: AppConfig = { ...app, l10n: { bg: { ...textsOf(app, "bg"), titleTail: "б".repeat(50) } } };
+    expect(() => { checkPageTitles(long); }).toThrow(/PAGE_TITLE: the bg title .* has 61 characters, at most 60/);
+    expect(() => { checkPageTitles({ ...app, titleTail: "x".repeat(50) }); }).toThrow(/PAGE_TITLE: the en title/);
+    expect(() => { checkPageTitles({ ...app, titleTail: "x".repeat(49) }); }).not.toThrow(); // 60 exactly
   });
 
   it("writes each version into the sitemap with every version, itself included", () => {

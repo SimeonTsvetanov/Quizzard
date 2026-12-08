@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { app as config, type AppConfig } from "../../app.config.ts";
+import { app as config, pageTitle, type AppConfig } from "../../app.config.ts";
 import { bg } from "../src/i18n/bg.ts";
 import { languageManifest, languagePage } from "./language-pages.ts";
 
@@ -10,14 +10,14 @@ const text = app.l10n?.bg;
 const PAGE = `<!doctype html>
 <html lang="en">
   <head>
-    <title>${app.name} — ${app.tagline}</title>
+    <title>${pageTitle(app, "en")}</title>
     <meta name="description" content="${app.description}" />
     <link rel="canonical" href="${app.url}" />
     <link rel="alternate" hreflang="en" href="${app.url}" />
     <link rel="alternate" hreflang="bg" href="${app.url}bg/" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="bg_BG" />
-    <meta property="og:title" content="x" />
+    <meta property="og:title" content="${pageTitle(app, "en")}" />
     <meta property="og:description" content="x" />
     <meta property="og:url" content="${app.url}" />
     <meta property="og:image:alt" content="x" />
@@ -30,6 +30,7 @@ const PAGE = `<!doctype html>
     <h1>${app.name}</h1>
     <p data-text="description">${app.description}</p>
     <button data-i18n-aria-label="shell.menu.open" aria-label="Open menu"></button>
+    <p class="tool-links"><span data-i18n="app.home.toolLinks">Free tools for quiz night:</span> ${app.toolPages.map((p) => `<a href="/${p.slug}/" data-tool-page="${p.slug}">${p.label.en}</a>`).join("&nbsp;· ")}</p>
     <h2 data-i18n="shell.faq">FAQ</h2>
     <div data-text="faq"><details><summary>English question</summary><p>English answer</p></details></div>
     <noscript><h2 data-i18n="shell.noJs.title">What you can do</h2><ul data-text="tools"><li><strong>Teams</strong>: English</li></ul></noscript>
@@ -51,6 +52,18 @@ describe("languagePage", () => {
     expect(html).toContain(`"url":"${app.url}bg/"`);
     expect(html).toContain('<link rel="manifest" href="/bg/manifest.json">');
     expect(html).not.toContain('"@type":"WebSite"'); // the site name is read at the root page only
+  });
+
+  it("titles the tab and og:title \"Quizmage — \" and the language's search words", () => {
+    expect(html).toContain(`<title>${pageTitle(app, "bg")}</title>`);
+    expect(html).toContain(`<meta property="og:title" content="${pageTitle(app, "bg")}">`);
+    expect(pageTitle(app, "bg")).toMatch(/^Quizmage — безплатен/);
+  });
+
+  it("writes the line under the name in the language: its words, each tool's label and its page below the folder", () => {
+    expect(html).toContain(`<span data-i18n="app.home.toolLinks">${bg.app.home.toolLinks}</span>`);
+    for (const p of app.toolPages) expect(html).toContain(`<a href="/bg/${p.slug}/" data-tool-page="${p.slug}">${p.label.bg}</a>`);
+    expect(html).not.toContain(app.toolPages[0]?.label.en ?? "missing");
   });
 
   it("keeps the same set of versions as the first language's page", () => {

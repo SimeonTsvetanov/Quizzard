@@ -1,25 +1,31 @@
-import { app } from "../config.ts";
-import { t } from "../i18n/index.ts";
+// The window title of each screen: Home's search title in the language on show, a tool's name, task progress.
+import { app, pageTitle } from "../config.ts";
+import { getLanguage, t } from "../i18n/index.ts";
 
-/** Title of the Home screen, captured by {@link initTitle}. */
-let homeTitle = "";
+/** Whether the app runs installed, where the window shows the bare name (set once by {@link initTitle}). */
+let isInstalled = false;
 
-/**
- * Sets the window title of the installed app to the bare name (the tab keeps "{name} — {tagline}"
- * from index.html, the search title) and remembers it as the Home title. No title rotation (PLAN §2).
- */
-export function initTitle(): void {
-  if (matchMedia("(display-mode: standalone)").matches) document.title = app.name;
-  homeTitle = document.title;
+/** Returns Home's title: the bare name in the installed app's window, else "{name} — …" in the language on show. */
+function homeTitle(): string {
+  return isInstalled ? app.name : pageTitle(app, getLanguage());
 }
 
 /**
- * Sets the title of the screen on show: Home's title, or `<part> — {name}` inside a mini-app
- * (PLAN §1.1 item 6).
+ * Sets Home's title for the start: the installed app's window gets the bare name, the tab "{name} — …", the search
+ * title the static HTML already carries. No title rotation (PLAN §2).
+ */
+export function initTitle(): void {
+  isInstalled = matchMedia("(display-mode: standalone)").matches;
+  document.title = homeTitle();
+}
+
+/**
+ * Sets the title of the screen on show: Home's title in the language on show (also after a switch in place), or
+ * `<part> — {name}` inside a mini-app (PLAN §1.1 item 6).
  * @param part - the mini-app's name or its own part (`context.shell.setTitle`); `null` = Home
  */
 export function setScreenTitle(part: string | null): void {
-  document.title = part === null ? homeTitle : `${part} — ${app.name}`;
+  document.title = part === null ? homeTitle() : `${part} — ${app.name}`;
 }
 
 /** While a task runs: "45% · App"; when done in a background tab: "✓ Done · App". */

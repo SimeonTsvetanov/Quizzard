@@ -96,7 +96,18 @@ function comparisonHtml(comparison: ToolPageComparison, lang: string, texts: Sta
   ].join("\n");
 }
 
-/** Returns the page's content: H1, lead, the button, the picture, steps, facts, the comparison, questions and the date. */
+/** Returns the links to the other tools' pages in the page's language (app.config `toolPages`, in its order). */
+function otherToolsHtml(app: AppConfig, page: ToolPage, texts: StaticPageTexts): string {
+  const links = app.toolPages
+    .filter((other) => other.slug !== page.slug)
+    .map((other) => `<li><a href="${app.basePath}${toolPagePath(app, other.slug, page.lang)}">${escapeHtml(other.label[page.lang])}</a></li>`);
+  return `<h2>${escapeHtml(texts.otherTools.replace("{name}", app.name))}</h2>\n<ul class="page-tools">${links.join("")}</ul>`;
+}
+
+/**
+ * Returns the page's content: H1, lead, the button, the picture, steps, facts, the comparison, questions, the other
+ * tools and the date.
+ */
 function body(app: AppConfig, page: ToolPage, picture: ToolPagePicture, texts: StaticPageTexts): string {
   const open = `${app.basePath}${languagePath(app, page.lang)}${page.route}`;
   const [labelColumn, valueColumn] = page.facts.columns;
@@ -114,6 +125,7 @@ function body(app: AppConfig, page: ToolPage, picture: ToolPagePicture, texts: S
     ...(page.comparison === undefined ? [] : [comparisonHtml(page.comparison, page.lang, texts)]),
     `<h2>${escapeHtml(page.faq.heading)}</h2>`,
     `<div class="page-faq">${page.faq.items.map((f) => `<details><summary>${escapeHtml(f.q)}</summary><p>${escapeHtml(f.a)}</p></details>`).join("")}</div>`,
+    otherToolsHtml(app, page, texts),
     `<p class="page-updated">${escapeHtml(texts.lastUpdated)} <time datetime="${page.lastUpdated}">${escapeHtml(longDate(page.lang, page.lastUpdated))}</time></p>`,
   ].join("\n");
 }

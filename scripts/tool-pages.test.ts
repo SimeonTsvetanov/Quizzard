@@ -10,7 +10,7 @@ import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
 import { toolPageAlternates } from "./tool-page-data.ts";
 import { toolPageHtml, toolPagePictureFiles, type ToolPagePicture } from "./tool-page-html.ts";
-import { TOOL_PAGE_SLUGS, ToolPageError, checkToolPages, parseToolPage, type ToolPage } from "./tool-pages.ts";
+import { ToolPageError, checkToolPages, checkToolPagesExist, parseToolPage, type ToolPage } from "./tool-pages.ts";
 
 const FIELDS = {
   title: "Free pub quiz maker — Quizmage",
@@ -67,6 +67,9 @@ const SHELL = readFileSync(join(import.meta.dirname, "page-assets/page.html"), "
   .replaceAll("BUILD_YEAR", "2026");
 
 const page = (lang: "en" | "bg", text = source()): ToolPage => parseToolPage(`quiz-maker.${lang}.md`, text, app);
+const SLUGS = app.toolPages.map((p) => p.slug);
+/** Every real content file, parsed. */
+const realPages = (): ToolPage[] => SLUGS.flatMap((slug) => app.languages.map((lang) => parseToolPage(`${slug}.${lang}.md`, realFile(slug, lang), app)));
 const realFile = (slug: string, lang: string): string => readFileSync(join(import.meta.dirname, `../content/pages/${slug}.${lang}.md`), "utf8");
 const documentOf = (html: string): Document => new DOMParser().parseFromString(html, "text/html");
 
@@ -118,9 +121,34 @@ describe("the pages as a set", () => {
   });
 
   it("accepts the real content files: every slug in every language", () => {
-    const pages = TOOL_PAGE_SLUGS.flatMap((slug) => app.languages.map((lang) => parseToolPage(`${slug}.${lang}.md`, realFile(slug, lang), app)));
+    const pages = realPages();
     expect(() => { checkToolPages(pages, app); }).not.toThrow();
-    expect(pages).toHaveLength(TOOL_PAGE_SLUGS.length * app.languages.length);
+    expect(() => { checkToolPagesExist(pages, app); }).not.toThrow();
+    expect(pages).toHaveLength(SLUGS.length * app.languages.length);
+  });
+});
+
+describe("app.config toolPages and the content files", () => {
+  it("lists the four pages of D1, each about a tool of the app", () => {
+    expect(SLUGS).toEqual(["quiz-maker", "team-generator", "score-keeper", "answer-sheet"]);
+    const routes = app.help.features.map((f) => f.route);
+    for (const entry of app.toolPages) expect(routes, entry.slug).toContain(entry.route);
+  });
+
+  it("refuses a content file whose slug has no entry in app.config", () => {
+    const without = { ...app, toolPages: app.toolPages.filter((p) => p.slug !== "quiz-maker") };
+    expect(codeOf(() => parseToolPage("quiz-maker.en.md", source(), without))).toBe("TOOL_PAGE_FILE");
+    expect(() => parseToolPage("quiz-maker.en.md", source(), without)).toThrow(/app\.config toolPages/);
+  });
+
+  it("refuses an entry in app.config without its content files, naming the missing file", () => {
+    const pages = realPages();
+    expect(() => { checkToolPagesExist(pages.filter((p) => p.slug !== "score-keeper"), app); }).toThrow(/score-keeper \(app\.config toolPages\): content\/pages\/score-keeper\.en\.md is missing/);
+    expect(codeOf(() => { checkToolPagesExist(pages.filter((p) => !(p.slug === "answer-sheet" && p.lang === "bg")), app); })).toBe("TOOL_PAGE_LANGUAGES");
+  });
+
+  it("refuses a page that opens another tool than its app.config entry", () => {
+    expect(codeOf(() => page("en", source({ fields: { route: "#/teams" } })))).toBe("TOOL_PAGE_FIELD");
   });
 });
 
@@ -141,6 +169,17 @@ describe("a tool page's HTML", () => {
       expect(doc.querySelector(".page-nav")?.getAttribute("aria-label")).toBe(STATIC_PAGE_TEXTS[lang].policies);
     }
     expect(toolPageAlternates(app, "quiz-maker")).toHaveLength(3);
+  });
+
+  it("links the other three tools' pages in its own language, in app.config's order, and Home", () => {
+    for (const lang of ["en", "bg"] as const) {
+      const doc = documentOf(toolPageHtml(SHELL, app, page(lang), PICTURE));
+      const folder = lang === "en" ? "/" : "/bg/";
+      const links = [...doc.querySelectorAll(".page-tools a")].map((a) => `${a.getAttribute("href") ?? ""} ${a.textContent}`);
+      expect(links).toEqual(app.toolPages.filter((p) => p.slug !== "quiz-maker").map((p) => `${folder}${p.slug}/ ${p.label[lang]}`));
+      expect(doc.querySelector(".page-tools")?.previousElementSibling?.textContent).toBe(STATIC_PAGE_TEXTS[lang].otherTools.replace("{name}", app.name));
+      expect(doc.querySelector(".page-crumbs a")?.getAttribute("href")).toBe(folder);
+    }
   });
 
   it("writes JSON-LD that parses: WebApplication part of the site, the visible FAQ, the breadcrumb", () => {

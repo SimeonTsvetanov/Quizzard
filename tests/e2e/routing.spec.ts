@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { app } from "../../app.config.ts";
+import { app, pageTitle } from "../../app.config.ts";
 
 // Router, outlet, header Back and title (PLAN T-05) with the routing probe mini-app
 // (app/test/fixtures/probe-miniapp.ts), which only the e2e build registers (app/test/dist).
@@ -19,7 +19,7 @@ interface ProbeCounters {
 }
 
 const PROBE_CHUNK = "**/assets/probe-miniapp-*.js";
-const HOME_TITLE = `${app.name} — ${app.tagline}`;
+const HOME_TITLE = pageTitle(app, "en"); // "Quizmage — Free Pub Quiz Maker, Teams & Score Keeper" (languages SPEC D5)
 
 const counters = async (page: Page): Promise<ProbeCounters> => {
   const value: unknown = await page.evaluate((): unknown => Reflect.get(window, "quizzardProbe"));

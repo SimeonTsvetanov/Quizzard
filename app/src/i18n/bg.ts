@@ -218,6 +218,7 @@ export const bg: Messages = {
       // Moni's own words (DECISIONS 2026-12-05): the informal "ти" here on purpose, the rest of the UI says "Вие".
       heroPitch: "Създавай и играй куизове",
       trust: "Безплатно\u00A0· Без акаунт\u00A0· Работи без интернет\u00A0· Куизовете остават на устройството Ви",
+      toolLinks: "Безплатни инструменти за куиз вечер:",
       how: {
         makeTitle: "Създайте",
         makeText: "Напишете свои въпроси или оставете Вашия ИИ асистент да напише куиза.",
@@ -245,6 +246,7 @@ export const bg: Messages = {
     },
     help: {
       tool: "{{tool}} — как се ползва",
+      aboutTool: "За този инструмент",
       tipsAgain: "Покажи съветите отново",
       tipsReset: "Съветите ще се покажат отново, всеки на мястото си ✓",
     },

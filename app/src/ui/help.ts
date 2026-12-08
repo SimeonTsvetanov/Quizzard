@@ -1,5 +1,6 @@
 import type { HelpSection, MiniAppEntry } from "@simeonts/quizzard-core";
 import { app } from "../config.ts";
+import { pathOfLang } from "../i18n/address.ts";
 import { getLanguage, t, text } from "../i18n/index.ts";
 import { TIPS_KEYS, miniAppName, miniApps } from "../miniapps/registry.ts";
 import { createPrefs } from "../storage/index.ts";
@@ -14,6 +15,23 @@ function section(title: string, ...content: Node[]): HTMLDetailsElement {
 const p = (s: string): HTMLParagraphElement => h("p", {}, s);
 const list = (items: readonly string[], ordered = false): HTMLElement =>
   h(ordered ? "ol" : "ul", {}, ...items.map((i) => h("li", {}, i)));
+
+/**
+ * "About this tool": a link to the tool's own page in the language on show (app.config `toolPages`), an ordinary
+ * navigation; none for a tool without a page.
+ * @param route - the tool's route, e.g. "#/teams"
+ */
+function aboutTool(route: string | undefined): HTMLAnchorElement | undefined {
+  const page = app.toolPages.find((p) => p.route === route);
+  if (page === undefined) return undefined;
+  return h("a", { href: `${pathOfLang(getLanguage(), app.basePath, app.languages)}${page.slug}/`, "data-about-tool": page.slug }, t("app.help.aboutTool"));
+}
+
+/** A feature of the app's own Help: its name, what it does and the link to its page. */
+function featureLine(feature: { readonly name: string; readonly text: string }, route: string | undefined): HTMLParagraphElement {
+  const about = aboutTool(route);
+  return h("p", {}, h("strong", {}, `${feature.name}: `), feature.text, ...(about ? [" ", about] : []));
+}
 
 /** "Show the tips again" for a tool that gives tips: forgets the ones it has shown, so each shows once more. */
 function tipsAgain(entry: MiniAppEntry, key: string): HTMLButtonElement {
@@ -32,6 +50,8 @@ function toolSection(entry: MiniAppEntry, help: HelpSection): HTMLDetailsElement
     ...(help.features.length ? [h("h3", {}, t("shell.help.features")), ...help.features.map((f) => h("p", {}, h("strong", {}, `${f.name}: `), f.text))] : []),
     ...(help.faq.length ? [h("h3", {}, t("shell.help.faq")), ...help.faq.map((f) => h("div", { class: "faq" }, h("strong", {}, f.q), p(f.a)))] : []));
   part.dataset["helpTool"] = entry.meta.id;
+  const about = aboutTool(`#/${entry.meta.id}`);
+  if (about) part.lastElementChild?.append(h("p", {}, about));
   const tipsKey = TIPS_KEYS.get(entry.meta.id);
   if (tipsKey !== undefined) part.lastElementChild?.append(h("p", {}, tipsAgain(entry, tipsKey)));
   return part;
@@ -90,7 +110,8 @@ export function openHelp(): void {
   const sections = [
     section(t("shell.help.whatItDoes"), p(at.description)),
     section(t("shell.help.quickStart"), list(at.help.steps, true)),
-    ...(at.help.features.length ? [section(t("shell.help.features"), ...at.help.features.map((f) => h("p", {}, h("strong", {}, `${f.name}: `), f.text)))] : []),
+    // A language's features carry no routes: the first language's, in the same order (generate.ts checks the count).
+    ...(at.help.features.length ? [section(t("shell.help.features"), ...at.help.features.map((f, i) => featureLine(f, app.help.features[i]?.route)))] : []),
     section(t("shell.help.install"), list([t("shell.help.installAndroid"), t("shell.help.installIOS"), t("shell.help.installDesktop")])),
     section(t("shell.help.service"), ...service),
     section(t("shell.help.privacy"), p(t("shell.help.privacyText")), h("p", {}, h("a", { href: `${import.meta.env.BASE_URL}privacy/` }, t("shell.help.privacyLink")))),

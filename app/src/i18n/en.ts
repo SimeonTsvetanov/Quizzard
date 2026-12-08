@@ -219,6 +219,8 @@ export const en = {
       // The trust line under the tiles (design research 2026-12-05, P11); every claim checked against content/legal/privacy.md.
       // A no-break space before each "·", so a wrapped line never starts with one.
       trust: "Free\u00A0· No account\u00A0· Works offline\u00A0· Your quizzes stay on your device",
+      // The words before the links to the tools' own pages under the name (languages PLAN P-03, P-04; labels: app.config toolPages).
+      toolLinks: "Free tools for quiz night:",
       // "How it works" under the trust line (design research 2026-12-05, Top 10 #8): a quiz night in three steps, each
       // under a picture of the real app (app/index.html carries the same English text for search and no-JS).
       how: {
@@ -248,6 +250,7 @@ export const en = {
     },
     help: {
       tool: "{{tool}} — how to use it",
+      aboutTool: "About this tool",
       tipsAgain: "Show the tips again",
       tipsReset: "The tips will show again, each at its place ✓",
     },

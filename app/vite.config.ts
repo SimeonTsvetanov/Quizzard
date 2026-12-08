@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { LANGUAGE_NAMES, app as config, type AppConfig } from "../app.config.ts";
+import { LANGUAGE_NAMES, app as config, pageTitle, type AppConfig } from "../app.config.ts";
 import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageAlt, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
 import { SHARE_TARGET_FILE, SHARE_TARGET_PATH, shareTargetScript } from "../scripts/share-target.ts";
 import { SW_HANDOVER_FILE, swHandoverScript } from "../scripts/sw-handover.ts";
@@ -105,6 +105,11 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
       .map((lang) => `<a href="${BASE}${languagePath(app, lang)}" hreflang="${lang}" lang="${lang}" data-lang="${lang}"${lang === first ? ' aria-current="true"' : ""}>${escapeHtml(LANGUAGE_NAMES[lang])}</a>`)
       .join(" · ")}</nav>`
     : "";
+  // Each tool's own page in the first language; the language pages and a switch in place rewrite label and address
+  // (src/i18n/static.ts). A no-break space before each "·", so a wrapped line never starts with one.
+  const toolLinks = app.toolPages
+    .map((p) => `<a href="${BASE}${languagePath(app, first)}${p.slug}/" data-tool-page="${p.slug}">${escapeHtml(p.label[first])}</a>`)
+    .join("&nbsp;· ");
   return {
     name: "forge-app-html",
     transformIndexHtml(html, ctx) {
@@ -117,6 +122,8 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
         .replace("script-src 'self'", () => (app.csp?.wasm ? "script-src 'self' 'wasm-unsafe-eval'" : "script-src 'self'"))
         // The wordmark (splash, Home, footer): the name letter by letter, each letter a span the CSS animates (wordmark.css).
         .replaceAll("%APP_WORDMARK%", () => Array.from(new Intl.Segmenter("en", { granularity: "grapheme" }).segment(app.name), ({ segment }) => `<span>${escapeHtml(segment)}</span>`).join(""))
+        .replaceAll("%APP_PAGE_TITLE%", () => escapeHtml(pageTitle(app, first)))
+        .replaceAll("%APP_TOOL_LINKS%", () => toolLinks)
         .replaceAll("%APP_NAME%", () => escapeHtml(app.name))
         .replaceAll("%APP_TAGLINE%", () => escapeHtml(app.tagline))
         .replaceAll("%APP_DESCRIPTION%", () => escapeHtml(app.description))

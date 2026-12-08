@@ -5,18 +5,20 @@
  * (build/language-pages.ts), so a crawler and a browser without JavaScript read the same words.
  * DOM only through its arguments: no `document`, no storage.
  */
-import type { AppText } from "../config.ts";
+import type { AppLang, AppText, ToolPageLink } from "../config.ts";
 
 /** What {@link translateStatic} writes. */
 export interface StaticLanguage {
-  /** The language's code, for `<html lang>` and the language list. */
-  readonly lang: string;
+  /** The language's code, for `<html lang>`, the language list and the tool links' labels. */
+  readonly lang: AppLang;
   /** Looks a dictionary key up; `{{name}}` is filled by the caller's `t`. */
   readonly t: (key: string) => string;
   /** The app.config texts in this language. */
   readonly text: AppText;
   /** The path of the app in this language (`/`, `/bg/`): where the brand link leads. */
   readonly home: string;
+  /** The tools' static pages (app.config `toolPages`): Home's line under the name links them in this language. */
+  readonly toolPages: readonly ToolPageLink[];
 }
 
 /**
@@ -25,7 +27,7 @@ export interface StaticLanguage {
  * @param root - where to look; the whole document for a full pass
  * @param language - the language, its dictionary and its app texts
  */
-export function translateStatic(doc: Document, root: ParentNode, { lang, t, text, home }: StaticLanguage): void {
+export function translateStatic(doc: Document, root: ParentNode, { lang, t, text, home, toolPages }: StaticLanguage): void {
   doc.documentElement.lang = lang;
   root.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
     el.textContent = t(el.dataset["i18n"] ?? "");
@@ -41,6 +43,13 @@ export function translateStatic(doc: Document, root: ParentNode, { lang, t, text
   });
   // The brand link opens Home in the language on show, also in a new tab.
   root.querySelectorAll<HTMLElement>("a[data-home-link]").forEach((el) => { el.setAttribute("href", home); });
+  // Each tool's page in this language: same slug, this language's folder and label (ordinary links, no router).
+  root.querySelectorAll<HTMLElement>("a[data-tool-page]").forEach((el) => {
+    const page = toolPages.find((p) => p.slug === el.dataset["toolPage"]);
+    if (page === undefined) return;
+    el.setAttribute("href", `${home}${page.slug}/`);
+    el.textContent = page.label[lang];
+  });
   // App texts from app.config (hero, FAQ, the tools list of the page without JavaScript) — textContent only.
   // Home's "How it works" is three short `data-i18n` steps since 0.53.0; the five quick-start steps of
   // app.config stay in Help and llms.txt.

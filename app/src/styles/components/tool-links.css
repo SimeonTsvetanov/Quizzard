@@ -1,0 +1,44 @@
+/* The line under the name (languages PLAN P-03, P-04; DECISIONS 2026-12-08): what the app is for, in the words people
+   search with, each tool a real link to its own page. It sits under the wordmark on show — Home's on phones, the
+   footer's on desktop browsers — so the page carries it twice and shows one. The installed app is the tool only (no
+   page text there, like the FAQ). */
+@layer components {
+  /* || Components: tool links */
+  .tool-links {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    text-align: center;
+    text-wrap: balance;
+    /* A 24 px line, so each link's padded box below is a target of at least 24 px (WCAG 2.5.8) that does not reach
+       into the next line's. */
+    line-height: var(--space-6);
+
+    /* The app's link look (base.css: accent + semibold, no underline); each link is one unbroken phrase. Inline, not
+       inline-block: an atomic box lets Chrome break before the no-break space, and a line then starts with "·". */
+    & a {
+      padding-block: var(--space-1);
+      white-space: nowrap;
+    }
+
+    @media (display-mode: standalone) {
+      display: none;
+    }
+  }
+
+  .tool-links--home {
+    /* Desktop browsers carry the wordmark, and this line, in the footer instead (wordmark.css). */
+    @media (width > 600px) and (not (display-mode: standalone)) {
+      display: none;
+    }
+  }
+
+  .tool-links--footer {
+    margin-block-end: var(--space-5);
+
+    /* Home's line: with a tool open the footer keeps only its own links. */
+    :root[data-tool] & {
+      display: none;
+    }
+  }
+}

@@ -1,0 +1,142 @@
+import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { app as config, pageTitle, type AppConfig, type AppLang } from "../../app.config.ts";
+import { languagePath } from "../../scripts/seo.ts";
+
+// Home's line under the name and the tools' own pages (docs/languages/PLAN.md P-03, P-04; SPEC D5): the line links
+// each tool's page in the page's language, follows a switch in place, and each page opens its tool in its language.
+// The tab title starts with the name in every language.
+const app: AppConfig = config;
+test.use({ serviceWorkers: "block" });
+
+/** The path of the app in a language: "/" or "/bg/". */
+const pathOf = (lang: AppLang): string => `${app.basePath}${languagePath(app, lang)}`;
+
+/** The H1 of a tool page, from its content file's front matter. */
+function h1Of(slug: string, lang: AppLang): string {
+  const file = readFileSync(new URL(`../../content/pages/${slug}.${lang}.md`, import.meta.url), "utf8");
+  return /^h1: (.+)$/m.exec(file)?.[1] ?? "missing";
+}
+
+/** The line on show: Home's own on phones, the footer's on desktop browsers; exactly one is visible. */
+async function visibleLine(page: Page): Promise<Locator> {
+  await expect(page.locator("[data-launcher]")).not.toHaveAttribute("aria-busy", "true"); // the text under the tiles waits for them
+  const line = page.locator(".tool-links").filter({ visible: true });
+  await expect(line).toHaveCount(1);
+  return line;
+}
+
+/** The one language choice of the open Settings sheet. */
+const langChoice = (page: Page, lang: AppLang): Locator => page.locator(`dialog[data-dialog="settings"][open] label[for="lang-${lang}"]`);
+
+for (const viewport of [{ width: 320, height: 640 }, { width: 1280, height: 800 }]) {
+  test(`the line under the name is whole at ${String(viewport.width)}×${String(viewport.height)}, without sideways scrolling`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("./");
+    const line = await visibleLine(page);
+    await line.scrollIntoViewIfNeeded();
+    await expect(line).toBeInViewport({ ratio: 1 });
+    for (const link of await line.locator("a").all()) {
+      const box = await link.boundingBox();
+      expect(box, await link.innerText()).not.toBeNull();
+      expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= viewport.width, await link.innerText()).toBe(true);
+      expect(box?.height ?? 0, "a target of at least 24 px").toBeGreaterThanOrEqual(24);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    // Right under the wordmark that is on show.
+    expect(await line.evaluate((el) => el.previousElementSibling?.classList.contains("wordmark"))).toBe(true);
+  });
+}
+
+for (const lang of app.languages) {
+  test(`${lang}: each link of the line opens its tool's page in the language (200, its H1)`, async ({ page }) => {
+    await page.goto(`.${pathOf(lang)}`);
+    await expect(page).toHaveTitle(pageTitle(app, lang));
+    const line = await visibleLine(page);
+    const links = line.locator("a");
+    await expect(links).toHaveText(app.toolPages.map((p) => p.label[lang]));
+    for (const [index, tool] of app.toolPages.entries()) {
+      const href = `${pathOf(lang)}${tool.slug}/`;
+      await expect(links.nth(index)).toHaveAttribute("href", href);
+      const response = await page.request.get(`.${href}`);
+      expect(response.status(), href).toBe(200);
+      expect(await response.text(), href).toContain(`<h1>${h1Of(tool.slug, lang)}</h1>`);
+    }
+    // An ordinary navigation, not the hash router: the page itself loads.
+    const last = app.toolPages.at(-1);
+    await links.last().click();
+    await expect(page).toHaveURL(new RegExp(`${pathOf(lang)}${last?.slug ?? "missing"}/$`));
+    await expect(page.locator("h1")).toHaveText(h1Of(last?.slug ?? "", lang));
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+  });
+}
+
+test("after a switch in Settings the line links the Bulgarian pages and the tab title is Bulgarian; and back", async ({ page }) => {
+  const [first = "en", other = "bg"] = app.languages;
+  await page.goto("./");
+  await expect(page).toHaveTitle(pageTitle(app, first));
+  for (const lang of [other, first]) {
+    await page.evaluate(() => { location.hash = "#settings"; });
+    await langChoice(page, lang).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveTitle(pageTitle(app, lang));
+    for (const line of await page.locator(".tool-links").all()) { // both copies, the hidden one too
+      await expect(line.locator("span")).toHaveText(lang === "en" ? "Free tools for quiz night:" : "Безплатни инструменти за куиз вечер:");
+      await expect(line.locator("a")).toHaveText(app.toolPages.map((p) => p.label[lang]));
+      for (const [index, tool] of app.toolPages.entries()) await expect(line.locator("a").nth(index)).toHaveAttribute("href", `${pathOf(lang)}${tool.slug}/`);
+    }
+  }
+});
+
+test("the title starts with the name in every language and stays the tool's inside a tool", async ({ page }) => {
+  await page.goto(`.${pathOf("bg")}`);
+  await expect(page).toHaveTitle(/^Quizmage — безплатен/);
+  await page.goto(`.${pathOf("bg")}#/teams`);
+  await expect(page).toHaveTitle(`Отбори — ${app.name}`);
+});
+
+for (const lang of app.languages) {
+  test(`${lang}: a tool page's main button opens the tool in the page's language; its other links lead to the other pages`, async ({ page }) => {
+    for (const tool of app.toolPages) {
+      await page.goto(`.${pathOf(lang)}${tool.slug}/`);
+      await expect(page.locator(".page-tools a")).toHaveText(app.toolPages.filter((p) => p !== tool).map((p) => p.label[lang]));
+      await expect(page.locator(".page-crumbs a")).toHaveAttribute("href", pathOf(lang));
+      await page.locator(".page-actions a").click();
+      await expect.poll(() => new URL(page.url()).pathname).toBe(pathOf(lang));
+      expect(new URL(page.url()).hash).toBe(tool.route);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.locator(`[data-outlet] [data-miniapp="${tool.route.slice(2)}"]`)).toBeVisible();
+    }
+  });
+}
+
+test("Help links each tool's page as \"About this tool\", in the language on show", async ({ page }) => {
+  await page.goto(`.${pathOf("bg")}#help`);
+  const help = page.locator('dialog[data-dialog="help"][open]');
+  for (const tool of app.toolPages) {
+    const id = tool.route.slice(2);
+    const link = help.locator(`[data-help-tool="${id}"] a[data-about-tool]`);
+    await expect(link, id).toHaveAttribute("href", `${pathOf("bg")}${tool.slug}/`);
+    await expect(link, id).toHaveText("За този инструмент");
+  }
+  await expect(help.locator("a[data-about-tool]")).toHaveCount(app.toolPages.length * 2); // + the app's own feature list
+  const teams = help.locator('[data-help-tool="teams"]');
+  if (!(await teams.evaluate((section) => (section as HTMLDetailsElement).open))) await teams.locator("summary").click(); // phones: sections start closed
+  await teams.locator("a[data-about-tool]").click();
+  await expect(page.locator("h1")).toHaveText(h1Of("team-generator", "bg"));
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`no serious accessibility violations on Home with the line under the name (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("./");
+    await visibleLine(page);
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))),
+    );
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  });
+}

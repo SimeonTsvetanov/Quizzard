@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <title>%APP_NAME% — %APP_TAGLINE%</title>
+    <title>%APP_PAGE_TITLE%</title>
     <meta name="description" content="%APP_DESCRIPTION%" />
     <link rel="canonical" href="%APP_URL%" />
     %APP_ALTERNATES%
@@ -18,7 +18,7 @@
     <meta property="og:site_name" content="%APP_NAME%" />
     <meta property="og:locale" content="%APP_OG_LOCALE%" />
     %APP_OG_LOCALE_ALTERNATES%
-    <meta property="og:title" content="%APP_NAME% — %APP_TAGLINE%" />
+    <meta property="og:title" content="%APP_PAGE_TITLE%" />
     <meta property="og:description" content="%APP_DESCRIPTION%" />
     <meta property="og:url" content="%APP_URL%" />
     <meta property="og:image" content="%OG_IMAGE_URL%" />
@@ -69,6 +69,9 @@
         </section>
         <!-- Decoration: the name in letters that arrive one by one each time Home opens (wordmark.css, ui/splash.ts). -->
         <p class="wordmark wordmark--home" data-wordmark aria-hidden="true">%APP_WORDMARK%</p>
+        <!-- What the app is for, under the name: real links to each tool's own page in the page's language (languages PLAN
+             P-03, P-04). Phones show this one; desktop browsers the footer's copy under the footer's wordmark (tool-links.css). -->
+        <p class="tool-links tool-links--home"><span data-i18n="app.home.toolLinks">Free tools for quiz night:</span> %APP_TOOL_LINKS%</p>
         <!-- A quiz night in three pictures of the real app (tests/docs/home-steps.spec.ts makes them, light + dark, English
              + Bulgarian; the page's theme and language pick one, how-it-works.css). The text is the content: the pictures
              are decoration (alt=""). -->
@@ -116,6 +119,7 @@
     </main>
     <footer class="app-footer">
       <p class="wordmark wordmark--footer" data-wordmark aria-hidden="true">%APP_WORDMARK%</p>
+      <p class="tool-links tool-links--footer"><span data-i18n="app.home.toolLinks">Free tools for quiz night:</span> %APP_TOOL_LINKS%</p>
       <p>© <span data-year>%BUILD_YEAR%</span> Simeon Tsvetanov. <span data-i18n="shell.rights">All rights reserved.</span></p>
       <nav aria-label="Policies" data-i18n-aria-label="shell.policies">
         <a href="./terms/" data-i18n="shell.menu.terms">Terms</a> · <a href="./privacy/" data-i18n="shell.menu.privacy">Privacy</a> · <a href="./ai-notice/" data-i18n="shell.menu.aiNotice">AI notice</a> ·

@@ -2,7 +2,7 @@
  * Search and agent files built from app.config.ts (growth → seo-geo). Pure functions: used by
  * scripts/generate.ts (sitemap.xml, robots.txt, llms.txt) and app/vite.config.ts (head, JSON-LD).
  */
-import { textsOf, type AppConfig, type AppLang } from "../app.config.ts";
+import { pageTitle, textsOf, type AppConfig, type AppLang } from "../app.config.ts";
 
 /** The og-image that generate.ts renders (seo-geo §3: 1200×630 PNG, absolute URL in the head). */
 export const OG_IMAGE = { file: "og-image.png", width: 1200, height: 630, type: "image/png" } as const;
@@ -111,9 +111,19 @@ export function ogLocaleAlternates(app: AppConfig, lang: AppLang): string {
   return app.languages.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${ogLocale(l)}" />`).join("\n    ");
 }
 
-/** Returns the page title of the app in one language: `{name} — {tagline}`. */
-export function pageTitle(app: AppConfig, lang: AppLang): string {
-  return `${app.name} — ${textsOf(app, lang).tagline}`;
+/** The tab title's length budget (growth → seo-geo §3: Google truncates by width; our style budget is 60). */
+const MAX_TITLE = 60;
+
+/**
+ * Checks Home's tab title in every language: it starts with the name and fits {@link MAX_TITLE} characters.
+ * @throws {@link Error} `PAGE_TITLE` naming the language and its length
+ */
+export function checkPageTitles(app: AppConfig): void {
+  for (const lang of app.languages) {
+    const title = pageTitle(app, lang);
+    if (!title.startsWith(`${app.name} — `)) throw new Error(`PAGE_TITLE: the ${lang} title "${title}" must start with "${app.name} — ".`);
+    if (title.length > MAX_TITLE) throw new Error(`PAGE_TITLE: the ${lang} title "${title}" has ${String(title.length)} characters, at most ${String(MAX_TITLE)} (app.config titleTail).`);
+  }
 }
 
 const ISO_DATE = /\d{4}-\d{2}-\d{2}/;

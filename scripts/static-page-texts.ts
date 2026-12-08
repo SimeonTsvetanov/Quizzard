@@ -1,5 +1,5 @@
 // The words of the static page shell (scripts/page-assets/page.html) in each UI language: footer links, the
-// language list, the breadcrumb, the date line and a comparison's sources. Labels the app also shows are copies of
+// language list, the breadcrumb, the date line, a comparison's sources and the links to the other tools. Labels the app also shows are copies of
 // its dictionaries (app/src/i18n/<lang>.ts); app/build/static-page-texts.test.ts keeps them equal.
 import type { AppLang } from "../app.config.ts";
 
@@ -28,6 +28,8 @@ export interface StaticPageTexts {
   readonly read: string;
   /** Alt text of the social image (shell.ogImageAlt); `{name}` and `{tagline}` are the app's. */
   readonly ogImageAlt: string;
+  /** Heading of a tool page's links to the other tools' pages; `{name}` is the app's name. */
+  readonly otherTools: string;
 }
 
 /** The shell's words, per UI language. */
@@ -47,6 +49,7 @@ export const STATIC_PAGE_TEXTS: Readonly<Record<AppLang, StaticPageTexts>> = {
     sources: "Sources",
     read: "read",
     ogImageAlt: "{name} logo with the tagline: {tagline}",
+    otherTools: "Other tools in {name}",
   },
   bg: {
     policies: "Правила",
@@ -63,5 +66,6 @@ export const STATIC_PAGE_TEXTS: Readonly<Record<AppLang, StaticPageTexts>> = {
     sources: "Източници",
     read: "прочетено на",
     ogImageAlt: "Логото на {name} с надпис: {tagline}",
+    otherTools: "Други инструменти в {name}",
   },
 };

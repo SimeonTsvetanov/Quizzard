@@ -18,6 +18,8 @@ export interface UrlParam {
 /** Texts shown to users that also exist in another UI language (app-shell → i18n §3). */
 export interface AppText {
   readonly tagline: string;
+  /** The words after "{name} — " in Home's tab title (search title, D5): the tagline stays the tagline everywhere else. */
+  readonly titleTail: string;
   readonly description: string;
   readonly help: AppConfig["help"];
   readonly faq: AppConfig["faq"];
@@ -30,7 +32,9 @@ export interface AppConfig {
   readonly basePath: "/" | `/${string}/`;
   readonly name: string;
   readonly shortName?: string; // Home Screen label, ≤ 12 chars
-  readonly tagline: string; // ≤ 60 chars incl. name in <title> "{name} — {tagline}"
+  readonly tagline: string; // splash, share text, manifest, og-image; the tab title uses `titleTail`
+  /** Home's tab title is "{name} — {titleTail}", ≤ 60 characters in every language (scripts/seo.ts `checkPageTitles`). */
+  readonly titleTail: string;
   readonly description: string; // 1–2 sentences, ≤ 155 chars for <meta description>
   readonly url: string; // canonical URL; ends with basePath (generate.ts checks)
   readonly repo: string;
@@ -64,6 +68,13 @@ export interface AppConfig {
     /** Every option explained. `route` (language-independent, e.g. "#/teams") makes a tool's deep link in llms.txt. */
     readonly features: readonly { readonly name: string; readonly text: string; readonly route?: string }[];
   };
+  /**
+   * The static page of each tool (docs/languages/SPEC.md §2.3), in the order of Home's line under the name. The slug is
+   * the page's folder in every language (`/quiz-maker/`, `/bg/quiz-maker/`), `route` the tool it is about (as in
+   * `help.features`), `label` its link text per language. scripts/tool-pages.ts refuses a slug without its
+   * content/pages files and a content file without an entry here.
+   */
+  readonly toolPages: readonly ToolPageLink[];
   /** "More free tools" link (footer, 404): this app's own page `tools/`, written by scripts/generate.ts from `otherTools`. */
   readonly moreTools: string;
   /** The author's other free tools, listed on the `tools/` page. A new tool is one more line here. */
@@ -90,6 +101,13 @@ export interface AppConfig {
 /** A UI language of the app. */
 export type AppLang = AppConfig["languages"][number];
 
+/** One tool's static page: its folder, the tool it opens and its link label in each language (`AppConfig.toolPages`). */
+export interface ToolPageLink {
+  readonly slug: string;
+  readonly route: string;
+  readonly label: Readonly<Record<AppLang, string>>;
+}
+
 /** Each language's own name — never translated (a person must find their language in the list). */
 export const LANGUAGE_NAMES: Readonly<Record<AppLang, string>> = { en: "English", bg: "Български" };
 
@@ -99,8 +117,18 @@ export const LANGUAGE_NAMES: Readonly<Record<AppLang, string>> = { en: "English"
  * @param lang - one of `config.languages`; a language without `l10n` texts reads the first language's
  */
 export function textsOf(config: AppConfig, lang: AppLang): AppText {
-  const base: AppText = { tagline: config.tagline, description: config.description, help: config.help, faq: config.faq };
+  const base: AppText = { tagline: config.tagline, titleTail: config.titleTail, description: config.description, help: config.help, faq: config.faq };
   return lang === "en" ? base : (config.l10n?.[lang] ?? base); // English is always first (generate.ts checks)
+}
+
+/**
+ * Returns the tab title of the app's Home in one language: "{name} — {title tail}". The name always comes first and
+ * is never translated (Moni, LEARNINGS 2026-12-08).
+ * @param config - the app
+ * @param lang - one of `config.languages`
+ */
+export function pageTitle(config: AppConfig, lang: AppLang): string {
+  return `${config.name} — ${textsOf(config, lang).titleTail}`;
 }
 
 export const app = {
@@ -108,6 +136,7 @@ export const app = {
   basePath: "/",
   name: "Quizmage",
   tagline: "The Quiz Toolkit",
+  titleTail: "Free Pub Quiz Maker, Teams & Score Keeper",
   description: "Free pub quiz and game night toolkit: quiz maker, random team generator, score keeper and answer sheet. Works offline, no account, data stays with you.",
   url: "https://quizmage.com/",
   repo: "https://github.com/SimeonTsvetanov/Quizzard",
@@ -164,6 +193,13 @@ export const app = {
       { name: "Quizzes", route: "#/quiz", text: "Create and play quizzes — a quiz maker for your own pub quiz or quiz night: questions with open, multiple-choice or true/false answers, pictures, audio and video, and time and points per round or per question. Cut and shrink a clip while you add it (in most current browsers) and show a picture, a sound or a video with the answer. Add music that plays while a question's time runs — a song per question, a folder of songs for the whole quiz, or Quizmage's own free music (CC0, downloaded only when you choose it). Five round kinds: Standard, Golden pyramid, Safe, Make the quizmaster laugh and Free game. Or let your own AI assistant (ChatGPT, Gemini, Claude or another) write it: Make a quiz with AI asks for the topic, who plays, the difficulty, the language, the rounds, the questions and the kinds of answer in a short form, with pictures from Wikimedia Commons ticked from the start — the assistant only names what a picture shows, and Quizmage downloads the free picture itself from Wikimedia, FlagCDN (country flags) or the Art Institute of Chicago (paintings); you copy the instructions to the assistant and paste its answer back, and Quizmage checks it and makes the quiz in the language you chose. Write rounds with AI and Write questions with AI add to a quiz you have, with Undo, and Check the answers with AI lists the answers your assistant doubts. Quizmage sends nothing to any AI service. Play it on a TV or projector, in a dark or a light look that follows your theme, with a timer, points, a leaderboard and breaks, from a host panel with a separate audience window, in English or Bulgarian. Switch on the heroes and every team gets one that acts out the standings and the award ceremony. Or export it as one HTML file that plays offline in any browser. Quizzes stay on your device; a quiz file moves one to another device." },
     ],
   },
+  // Home's line under the name and the tool pages' "Other tools" (languages PLAN P-03, P-04; DECISIONS 2026-12-08).
+  toolPages: [
+    { slug: "quiz-maker", route: "#/quiz", label: { en: "Pub quiz maker", bg: "Създател на куизове" } },
+    { slug: "team-generator", route: "#/teams", label: { en: "Random team generator", bg: "Генератор на отбори" } },
+    { slug: "score-keeper", route: "#/scores", label: { en: "Score keeper", bg: "Броене на точки" } },
+    { slug: "answer-sheet", route: "#/sheet", label: { en: "Quiz answer sheet", bg: "Лист за отговори" } },
+  ],
   // Was a GitHub search for repositories named "simeonts-microapp": it found none of the apps (Moni 2026-11-25).
   moreTools: "https://quizmage.com/tools/",
   otherTools: [
@@ -188,6 +224,7 @@ export const app = {
     bg: {
       // The Bulgarian tagline is Moni's call (PLAN T-19); the English one stands until then.
       tagline: "The Quiz Toolkit",
+      titleTail: "безплатен създател на куизове, отбори и точки",
       description: "Безплатни инструменти за куиз и игрални вечери: създател на куизове, случайни отбори, точки и лист с отговори. Офлайн, без акаунт, данните остават при Вас.",
       help: {
         steps: [

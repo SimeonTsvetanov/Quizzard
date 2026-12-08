@@ -94,7 +94,7 @@ export function setLanguage(lang: Lang): void {
 export function applyStatic(root: ParentNode = document): void {
   const vars = { name: app.name };
   const lang = getLanguage();
-  translateStatic(document, root, { lang, text: text(), t: (key) => t(key as never, vars), home: pathOfLang(lang, app.basePath, app.languages) });
+  translateStatic(document, root, { lang, text: text(), t: (key) => t(key as never, vars), home: pathOfLang(lang, app.basePath, app.languages), toolPages: app.toolPages });
 }
 
 /**

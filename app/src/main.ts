@@ -17,7 +17,6 @@ import { shareApp } from "./ui/share.ts";
 import { installErrorScreen, show as showErrorScreen } from "./ui/error-screen.ts";
 import { initOfflineIndicator } from "./ui/offline.ts";
 import { initTitle } from "./ui/title.ts";
-import { openHelp } from "./ui/help.ts";
 import { openSettings } from "./ui/settings.ts";
 import { openAbout } from "./ui/about.ts";
 import { maybeShowWhatsNew, openWhatsNew } from "./ui/whats-new.ts";
@@ -61,10 +60,23 @@ document.querySelectorAll<HTMLAnchorElement>("[data-contact]").forEach((a) => {
 // Actions: menu items, header buttons and deep links (#help, #settings, …) share one table.
 const menu = document.querySelector<HTMLDialogElement>("[data-menu]");
 // An action may open its sheet a moment later (What's new loads its lines first): it returns when the sheet is open.
+// Help loads on first use, like What's new, to keep Home's first load in its 60 KB (DECISIONS 2026-12-08); its chunk is
+// precached, so it opens offline too. Each run counts as a request: a sheet that arrives late opens only when nothing
+// was asked for meanwhile (a deep link changed from #help to #settings must end on Settings).
+let requests = 0;
 const actions: Record<string, () => void | Promise<void>> = {
-  help: openHelp, settings: openSettings, about: openAbout, "whats-new": openWhatsNew, report: openReport,
+  help: () => {
+    const request = requests;
+    return import("./ui/help.ts").then(({ openHelp }) => { if (request === requests) openHelp(); });
+  },
+  settings: openSettings, about: openAbout, "whats-new": openWhatsNew, report: openReport,
   install: openInstall, share: () => { void shareApp(); }, update: () => { void checkNow(); },
 };
+/** Runs an action by its name and counts it as the newest request. */
+function runAction(name: string): void | Promise<void> {
+  requests += 1;
+  return actions[name]?.();
+}
 /** Opens the menu. */
 function showMenu(): void {
   if (menu === null || menu.open) return;
@@ -78,13 +90,13 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   const isFromMenu = menu?.contains(target) ?? false;
   menu?.close();
-  const opened = actions[name]?.();
+  const opened = runAction(name);
   // Opened from the menu → closing it leads back to the menu, not two steps back to the screen.
   if (isFromMenu && name !== "share" && name !== "update") void Promise.resolve(opened).then(() => { returnToMenuAfter(target, showMenu); }); // Share and the update check are actions, not places
 });
 const openFromHash = (): void => {
   const name = location.hash.slice(1);
-  if (name !== "share" && name !== "update" && Object.hasOwn(actions, name)) void actions[name]?.();
+  if (name !== "share" && name !== "update" && Object.hasOwn(actions, name)) void runAction(name);
 };
 window.addEventListener("hashchange", openFromHash);
 

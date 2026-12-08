@@ -11,10 +11,11 @@ import { checkCount, isHeading, isList, isParagraph, isTable, plainText } from "
 export { ToolPageError, type ToolPageErrorCode } from "./tool-page-fields.ts";
 export type { ComparisonSource, ToolPageComparison } from "./tool-page-comparison.ts";
 
-/** The tool pages' slugs, the same in every language (DECISIONS: D1); .gitignore lists their generated folders. */
-export const TOOL_PAGE_SLUGS = ["quiz-maker", "team-generator", "score-keeper", "answer-sheet"] as const;
-/** A tool page's slug. */
-export type ToolPageSlug = (typeof TOOL_PAGE_SLUGS)[number];
+/**
+ * A tool page's slug, the same in every language (DECISIONS: D1): one of `app.config.toolPages`; .gitignore lists their
+ * generated folders.
+ */
+export type ToolPageSlug = AppConfig["toolPages"][number]["slug"];
 
 /** How many steps, facts and questions a page has (SPEC §2.3: 3 steps, 4–6 questions). */
 const COUNTS = { steps: [3, 5], facts: [3, 12], faq: [4, 6] } as const;
@@ -94,18 +95,20 @@ function readFaq(file: string, tokens: readonly Token[]): { q: string; a: string
  */
 export function parseToolPage(file: string, markdown: string, app: AppConfig): ToolPage {
   const [, slug = "", lang = ""] = /^([a-z0-9-]+)\.([a-z]{2})\.md$/.exec(file) ?? [];
-  const knownSlug = TOOL_PAGE_SLUGS.find((s) => s === slug);
+  const entry = app.toolPages.find((p) => p.slug === slug);
   const knownLang = app.languages.find((l) => l === lang);
-  if (knownSlug === undefined || knownLang === undefined) {
-    throw new ToolPageError("TOOL_PAGE_FILE", `${file}: name it <slug>.<lang>.md with a slug of ${TOOL_PAGE_SLUGS.join(", ")} and a language of ${app.languages.join(", ")}.`);
+  if (entry === undefined || knownLang === undefined) {
+    const slugs = app.toolPages.map((p) => p.slug).join(", ");
+    throw new ToolPageError("TOOL_PAGE_FILE", `${file}: name it <slug>.<lang>.md with a slug of app.config toolPages (${slugs}) and a language of ${app.languages.join(", ")}.`);
   }
   const { fields, body } = splitFrontMatter(file, markdown);
-  const routes = app.help.features.flatMap((f) => (f.route ? [f.route] : []));
+  // The page opens the tool its app.config entry names: Home's line, Help and the page agree on what it is about.
+  const routes = app.help.features.flatMap((f) => (f.route === entry.route ? [f.route] : []));
   const [steps, facts, ...rest] = sections(file, body);
   const [compared, faq] = rest.length === 2 ? rest : [undefined, rest[0]];
   if (steps === undefined || facts === undefined || faq === undefined) throw new ToolPageError("TOOL_PAGE_BODY", `${file}: needs 3 sections.`);
   const page: ToolPage = {
-    slug: knownSlug,
+    slug: entry.slug,
     lang: knownLang,
     ...checkFrontMatter(file, fields, routes),
     steps: { heading: steps.heading, items: readSteps(file, steps.tokens) },
@@ -132,6 +135,18 @@ function compareVersions(first: ToolPage, page: ToolPage): void {
     if (page[field] !== first[field]) throw new ToolPageError("TOOL_PAGE_LANGUAGES", `${where}: ${field} "${page[field]}" differs from "${first[field]}" in ${other}.`);
   }
   checkComparisonVersions(where, page.comparison, other, first.comparison);
+}
+
+/**
+ * Checks that every tool page of app.config has its content: a file per language.
+ * @throws {@link ToolPageError} `TOOL_PAGE_LANGUAGES` naming the first missing file
+ */
+export function checkToolPagesExist(pages: readonly ToolPage[], app: AppConfig): void {
+  for (const { slug } of app.toolPages) {
+    for (const lang of app.languages) {
+      if (!pages.some((p) => p.slug === slug && p.lang === lang)) throw new ToolPageError("TOOL_PAGE_LANGUAGES", `${slug} (app.config toolPages): content/pages/${slug}.${lang}.md is missing.`);
+    }
+  }
 }
 
 /**

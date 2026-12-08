@@ -12,6 +12,7 @@
 @import "./layout.css";
 @import "./components/scene.css";
 @import "./components/wordmark.css";
+@import "./components/tool-links.css";
 @import "./components/splash.css";
 @import "./components/header.css";
 @import "./components/content.css";

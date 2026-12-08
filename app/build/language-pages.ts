@@ -6,8 +6,8 @@
  */
 import i18next from "i18next";
 import { JSDOM } from "jsdom";
-import { textsOf, type AppConfig, type AppLang } from "../../app.config.ts";
-import { languagePath, languageUrl, ogLocale, pageTitle, structuredData } from "../../scripts/seo.ts";
+import { pageTitle, textsOf, type AppConfig, type AppLang } from "../../app.config.ts";
+import { languagePath, languageUrl, ogLocale, structuredData } from "../../scripts/seo.ts";
 import { translateStatic } from "../src/i18n/static.ts";
 
 /** A language's dictionary: nested keys → texts (src/i18n/<lang>.ts). */
@@ -44,7 +44,8 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
   const doc = dom.window.document;
   const t = translator(app, lang, dictionary);
   const text = textsOf(app, lang);
-  translateStatic(doc, doc, { lang, text, t, home: `${app.basePath}${languagePath(app, lang)}` }); // also the header's name: this language's Home
+  // Also the header's name and the tool links: this language's Home and tool pages.
+  translateStatic(doc, doc, { lang, text, t, home: `${app.basePath}${languagePath(app, lang)}`, toolPages: app.toolPages });
 
   const one = (selector: string): Element => {
     const found = doc.head.querySelector(selector);
