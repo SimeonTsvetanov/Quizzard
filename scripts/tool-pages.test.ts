@@ -1,0 +1,178 @@
+// @vitest-environment jsdom
+// The tool pages (scripts/tool-pages.ts, tool-page-html.ts, static-page.ts): the content format, the set of
+// languages and the HTML; jsdom parses the result as a browser would.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { app } from "../app.config.ts";
+import { staticPageHtml } from "./static-page.ts";
+import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
+import { toolPageAlternates } from "./tool-page-data.ts";
+import { toolPageHtml, toolPagePictureFiles, type ToolPagePicture } from "./tool-page-html.ts";
+import { ToolPageError, checkToolPages, parseToolPage, type ToolPage } from "./tool-pages.ts";
+
+const FIELDS = {
+  title: "Free pub quiz maker — Quizmage",
+  description: "Make a pub quiz in the browser.",
+  h1: "Pub quiz maker",
+  lead: "Quizzes makes a pub quiz.",
+  button: "Open the quiz maker",
+  route: "#/quiz",
+  picture: "play-a-quiz/stage",
+  pictureAlt: "A question on a big screen.",
+  lastUpdated: "2026-12-08",
+};
+
+/** A valid content file; `fields` replace or (as undefined) drop front matter lines, the counts size the body. */
+function source({ fields = {}, steps = 3, facts = 3, faq = 4 }: { fields?: Partial<Record<string, string | undefined>>; steps?: number; facts?: number; faq?: number } = {}): string {
+  const all = { ...FIELDS, ...fields };
+  const front = Object.entries<string | undefined>(all).flatMap(([name, value]) => (value === undefined ? [] : [`${name}: ${value}`]));
+  const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
+  return [
+    "---", ...front, "---", "",
+    "## How it works", "", ...range(steps).map((i) => `${String(i)}. Step ${String(i)}.`), "",
+    "## Facts", "", "| What | Value |", "|---|---|", ...range(facts).map((i) => `| Fact ${String(i)} | Value ${String(i)} |`), "",
+    "## Questions", "", ...range(faq).flatMap((i) => [`### Question ${String(i)}?`, "", `Answer ${String(i)}.`, ""]),
+  ].join("\n");
+}
+
+const codeOf = (run: () => unknown): string | undefined => {
+  try {
+    run();
+  } catch (error: unknown) {
+    return error instanceof ToolPageError ? error.code : "OTHER";
+  }
+  return undefined;
+};
+
+const PICTURE: ToolPagePicture = { light: "/quiz-maker/stage-light.webp", dark: "/quiz-maker/stage-dark.webp", width: 1280, height: 800 };
+const SHELL = readFileSync(join(import.meta.dirname, "page-assets/page.html"), "utf8")
+  .replace(/<!--[\s\S]*?-->\s*/g, "")
+  .replaceAll("/APP_BASE/", app.basePath)
+  .replaceAll("APP_NAME", app.name)
+  .replaceAll("APP_URL", app.url)
+  .replaceAll("BUILD_YEAR", "2026");
+
+const page = (lang: "en" | "bg", text = source()): ToolPage => parseToolPage(`quiz-maker.${lang}.md`, text, app);
+const documentOf = (html: string): Document => new DOMParser().parseFromString(html, "text/html");
+
+describe("a tool page's content file", () => {
+  it("reads the fields and the three sections of a valid file", () => {
+    const parsed = page("en");
+    expect(parsed).toMatchObject({ slug: "quiz-maker", lang: "en", ...FIELDS });
+    expect(parsed.steps).toEqual({ heading: "How it works", items: ["Step 1.", "Step 2.", "Step 3."] });
+    expect(parsed.facts.columns).toEqual(["What", "Value"]);
+    expect(parsed.facts.items[2]).toEqual({ label: "Fact 3", value: "Value 3" });
+    expect(parsed.faq.items[0]).toEqual({ q: "Question 1?", a: "Answer 1." });
+  });
+
+  it("refuses a missing, unknown, too long or malformed field with TOOL_PAGE_FIELD", () => {
+    expect(() => page("en", source({ fields: { h1: undefined } }))).toThrow(/h1 is missing/);
+    expect(codeOf(() => page("en", source({ fields: { colour: "red" } })))).toBe("TOOL_PAGE_FIELD");
+    expect(codeOf(() => page("en", source({ fields: { title: "x".repeat(61) } })))).toBe("TOOL_PAGE_FIELD");
+    expect(codeOf(() => page("en", source({ fields: { route: "#/nowhere" } })))).toBe("TOOL_PAGE_FIELD");
+    expect(codeOf(() => page("en", source({ fields: { lastUpdated: "2026-02-30" } })))).toBe("TOOL_PAGE_FIELD");
+    expect(codeOf(() => page("en", "## No front matter"))).toBe("TOOL_PAGE_FIELD");
+  });
+
+  it("refuses an unknown slug or language, Markdown formatting and counts out of range", () => {
+    expect(codeOf(() => parseToolPage("quiz-wizard.en.md", source(), app))).toBe("TOOL_PAGE_FILE");
+    expect(codeOf(() => parseToolPage("quiz-maker.de.md", source(), app))).toBe("TOOL_PAGE_FILE");
+    expect(codeOf(() => page("en", source().replace("Step 2.", "Step **2**.")))).toBe("TOOL_PAGE_BODY");
+    expect(codeOf(() => page("en", source({ steps: 2 })))).toBe("TOOL_PAGE_BODY");
+    expect(codeOf(() => page("en", source({ faq: 7 })))).toBe("TOOL_PAGE_BODY");
+  });
+
+  it("throws only ToolPageError, whatever the file holds (property)", () => {
+    fc.assert(fc.property(fc.string({ maxLength: 400 }), fc.string({ maxLength: 40 }), (body, line) => {
+      const code = codeOf(() => page("en", `${source().split("## How")[0] ?? ""}${line}\n${body}`));
+      expect(code).not.toBe("OTHER");
+    }));
+  });
+});
+
+describe("the pages as a set", () => {
+  it("passes when every language has the same counts, route and picture", () => {
+    expect(() => { checkToolPages([page("en"), page("bg")], app); }).not.toThrow();
+  });
+
+  it("names the file and the part that differs between languages", () => {
+    expect(() => { checkToolPages([page("en"), page("bg", source({ faq: 5 }))], app); }).toThrow(/quiz-maker\.bg\.md: faq has 5 entries, quiz-maker\.en\.md has 4/);
+    expect(() => { checkToolPages([page("en"), page("bg", source({ facts: 4 }))], app); }).toThrow(/facts has 4/);
+    expect(() => { checkToolPages([page("en"), page("bg", source({ fields: { picture: "play-a-quiz/board" } }))], app); }).toThrow(/picture/);
+    expect(() => { checkToolPages([page("en")], app); }).toThrow(/quiz-maker\.bg\.md is missing/);
+  });
+
+  it("accepts the real content files", () => {
+    const pages = (["en", "bg"] as const).map((lang) => page(lang, readFileSync(join(import.meta.dirname, `../content/pages/quiz-maker.${lang}.md`), "utf8")));
+    expect(() => { checkToolPages(pages, app); }).not.toThrow();
+  });
+});
+
+describe("a tool page's HTML", () => {
+  it("has its language, self canonical, the hreflang set, og:locale and a language list in each language", () => {
+    for (const lang of ["en", "bg"] as const) {
+      const doc = documentOf(toolPageHtml(SHELL, app, page(lang), PICTURE));
+      const self = lang === "en" ? "https://quizmage.com/quiz-maker/" : "https://quizmage.com/bg/quiz-maker/";
+      expect(doc.documentElement.lang).toBe(lang);
+      expect(doc.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(self);
+      expect([...doc.querySelectorAll('link[rel="alternate"]')].map((l) => `${l.getAttribute("hreflang") ?? ""} ${l.getAttribute("href") ?? ""}`))
+        .toEqual(["en https://quizmage.com/quiz-maker/", "bg https://quizmage.com/bg/quiz-maker/", "x-default https://quizmage.com/quiz-maker/"]);
+      expect(doc.querySelector('meta[property="og:locale"]')?.getAttribute("content")).toBe(lang === "en" ? "en_US" : "bg_BG");
+      expect(doc.querySelector('meta[property="og:url"]')?.getAttribute("content")).toBe(self);
+      expect(doc.querySelector(".languages [aria-current]")?.getAttribute("hreflang")).toBe(lang);
+      expect(doc.querySelector(".page-actions a")?.getAttribute("href")).toBe(lang === "en" ? "/#/quiz" : "/bg/#/quiz");
+      expect(doc.querySelector(".ep-brand")?.getAttribute("href")).toBe(lang === "en" ? "/" : "/bg/");
+      expect(doc.querySelector(".page-nav")?.getAttribute("aria-label")).toBe(STATIC_PAGE_TEXTS[lang].policies);
+    }
+    expect(toolPageAlternates(app, "quiz-maker")).toHaveLength(3);
+  });
+
+  it("writes JSON-LD that parses: WebApplication part of the site, the visible FAQ, the breadcrumb", () => {
+    const parsed = page("bg");
+    const doc = documentOf(toolPageHtml(SHELL, app, parsed, PICTURE));
+    const scripts = doc.querySelectorAll('script[type="application/ld+json"]');
+    expect(scripts).toHaveLength(1);
+    const [webApplication, faqPage, breadcrumbs] = JSON.parse(scripts[0]?.textContent ?? "") as Record<string, unknown>[];
+    expect(webApplication).toMatchObject({ "@type": "WebApplication", name: "Куизове", inLanguage: "bg", isPartOf: { "@type": "WebSite", url: app.url }, image: "https://quizmage.com/quiz-maker/stage-light.webp" });
+    expect(faqPage).toMatchObject({ "@type": "FAQPage", mainEntity: parsed.faq.items.map((f) => ({ name: f.q, acceptedAnswer: { text: f.a } })) });
+    expect([...doc.querySelectorAll(".page-faq summary")].map((s) => s.textContent)).toEqual(parsed.faq.items.map((f) => f.q));
+    expect(breadcrumbs).toMatchObject({ "@type": "BreadcrumbList", itemListElement: [{ item: "https://quizmage.com/bg/" }, { item: "https://quizmage.com/bg/quiz-maker/" }] });
+  });
+
+  it("escapes the content in the markup and writes < as \\u003c inside the JSON-LD block", () => {
+    // The parser already refuses HTML in a file (above); the HTML must stay safe for any page value all the same.
+    const valid = page("en");
+    const tricky: ToolPage = { ...valid, h1: "Quiz <script>alert(1)</script> & co", faq: { ...valid.faq, items: [{ q: "Q?", a: "Answer </script><b>1</b> & \"2\"." }, ...valid.faq.items] } };
+    expect(codeOf(() => page("en", source().replace("Answer 1.", "Answer <b>1</b>.")))).toBe("TOOL_PAGE_BODY");
+    const html = toolPageHtml(SHELL, app, tricky, PICTURE);
+    expect(html).not.toContain("<script>alert(1)");
+    expect(html).not.toContain("<b>1</b>");
+    expect(html).toContain("<h1>Quiz &lt;script&gt;alert(1)&lt;/script&gt; &amp; co</h1>");
+    const block = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "";
+    expect(block).not.toContain("<");
+    expect(JSON.stringify(JSON.parse(block))).toContain("</script><b>1</b>");
+    expect(documentOf(html).querySelectorAll("script:not([src])")).toHaveLength(1); // the CSP allows no inline script but data
+  });
+
+  it("shows the picture in both themes with its size, and a phone screenshot narrow", () => {
+    const doc = documentOf(toolPageHtml(SHELL, app, page("en"), PICTURE));
+    const img = doc.querySelector(".page-picture img");
+    expect(img?.getAttribute("alt")).toBe(FIELDS.pictureAlt);
+    expect([img?.getAttribute("width"), img?.getAttribute("height")]).toEqual(["1280", "800"]);
+    expect(doc.querySelector(".page-picture source")?.getAttribute("media")).toBe("(prefers-color-scheme: dark)");
+    expect(documentOf(toolPageHtml(SHELL, app, page("en"), { ...PICTURE, width: 780, height: 1688 })).querySelector(".page-picture--phone")).not.toBeNull();
+    expect(toolPagePictureFiles(page("en"))).toEqual({ light: "quiz-maker/stage-light.webp", dark: "quiz-maker/stage-dark.webp" });
+  });
+});
+
+describe("the static page shell", () => {
+  it("drops the optional lines of a page without them and refuses a place it does not know", () => {
+    const html = staticPageHtml(SHELL, { lang: "en", policyLang: "en", path: "terms/", title: "Terms & Conditions · Quizmage", description: "d", home: "/", appName: app.name, texts: STATIC_PAGE_TEXTS.en, body: "$& body" });
+    expect(html).not.toMatch(/PAGE_|TEXT_|hreflang/);
+    expect(html).toContain("<title>Terms &amp; Conditions · Quizmage</title>");
+    expect(html).toContain("$& body"); // "$" in a value is never a replacement pattern
+    expect(() => staticPageHtml(`${SHELL}PAGE_UNKNOWN`, { lang: "en", policyLang: "en", path: "", title: "", description: "", home: "/", appName: "", texts: STATIC_PAGE_TEXTS.en, body: "" })).toThrow(/STATIC_PAGE_PLACE/);
+  });
+});

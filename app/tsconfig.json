@@ -30,7 +30,8 @@
     "../scripts/share-target.ts",
     "../scripts/check-miniapp-tokens.ts",
     "../scripts/css-colors.ts",
-    "../scripts/size-budget.ts"
+    "../scripts/size-budget.ts",
+    "../scripts/static-page-texts.ts"
   ],
   "references": [
     {

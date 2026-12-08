@@ -39,5 +39,12 @@ app/public/ai-notice/
 app/public/legal-notice/
 app/public/support/
 app/public/tools/
+# Tool pages (+ their pictures) from content/pages/*.md: the slugs of scripts/tool-pages.ts TOOL_PAGE_SLUGS, and every
+# language folder but English's
+app/public/quiz-maker/
+app/public/team-generator/
+app/public/score-keeper/
+app/public/answer-sheet/
+app/public/bg/
 packages/*/LICENSE
 package-lock.json

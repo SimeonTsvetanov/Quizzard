@@ -1,0 +1,55 @@
+---
+title: Free pub quiz maker for your quiz night — Quizmage
+description: Make your own pub quiz in the browser, or let your AI assistant write it, then play it on a TV with a timer and a leaderboard. Free, no account.
+h1: Pub quiz maker
+lead: Quizzes, the quiz maker of Quizmage, makes a pub quiz of up to 20 rounds with open, multiple-choice or true/false questions, pictures, audio and video. Quizzes is free, needs no account, works offline and keeps your quizzes on your device.
+button: Open the quiz maker
+route: #/quiz
+picture: play-a-quiz/stage
+pictureAlt: A question of the round History on a big screen: "Which river flows through Paris?", with 30 seconds on the timer and 1 point.
+lastUpdated: 2026-12-08
+---
+
+## How to make and run a pub quiz
+
+1. Open Quizzes and select New quiz, then add rounds and write each question with its answer. Or select Make a quiz with AI, copy the instructions to your own assistant (ChatGPT, Gemini, Claude or another) and paste its answer back.
+2. Select Play and show the quiz on a TV or projector. With two screens, select Open audience window: the stage goes to the TV and your own window becomes the host panel.
+3. After each round, enter the points of every team. The leaderboard ranks the teams, and the game ends with the final result.
+
+## Quizzes in numbers
+
+| What | Value |
+|---|---|
+| Price | Free, with no account and no sign-in |
+| Rounds in a quiz | Up to 20, plus tiebreak questions after the last round |
+| Questions in a round | Up to 50 |
+| Kinds of answer | Open answer, multiple choice with 2 to 8 options, true / false and a number |
+| Kinds of round | Standard, Golden pyramid, Safe, Make the quizmaster laugh and Free game |
+| Time and points | 5 to 600 seconds and 0 to 100 points for a question |
+| Pictures, audio and video | Up to 250 MB for one quiz: a picture or a sound up to 15 MB, a video up to 50 MB |
+| Teams in a game | 2 to 12 |
+| Where quizzes are kept | In this browser on your device; Save quiz file makes a copy |
+| Without internet | Works offline after the first visit; Export to play makes one HTML file that plays in any browser |
+| Languages | English and Bulgarian |
+
+## Questions about the quiz maker
+
+### Is the quiz maker free?
+
+Yes. Quizzes is part of Quizmage, which is free and open source (MIT). Quizzes needs no account or sign-in and runs in your browser.
+
+### Can AI write the quiz for me?
+
+Yes, your own assistant can. Select Make a quiz with AI, choose the topic, who plays and the difficulty, copy the instructions to ChatGPT, Gemini, Claude or another assistant and paste its answer back: Quizmage checks the answer and makes the quiz. Quizmage sends nothing to any AI service. Check the answers before you play, because an assistant can get a fact wrong.
+
+### How do I show the quiz on a TV or projector?
+
+Open the quiz, select Play and then Full screen. With a second screen, select Open audience window, move that window to the TV and run the game from the host panel in your own window. Or select Export to play and open the one HTML file on the computer connected to the TV: the file needs no internet and no Quizmage.
+
+### Where are my quizzes saved?
+
+Your quizzes are saved in this browser on your device and are never uploaded. Save quiz file makes one file with the quiz and its pictures, audio and video, to keep as a backup or to move the quiz to another device.
+
+### Does the quiz maker work offline?
+
+Yes. After the first visit Quizzes works without a connection, also when Quizmage is installed. Only Make a quiz with AI needs one: for your assistant, and to download the pictures its answer names.

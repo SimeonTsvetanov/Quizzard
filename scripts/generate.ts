@@ -1,11 +1,12 @@
 /**
  * Generates everything user-facing from app.config.ts (APP-STANDARD §0). Run: `pnpm generate`
  * (also runs before dev/build). Writes into app/public/: robots.txt, sitemap.xml, llms.txt,
- * 404.html + error-page assets, tokens.css, standalone policy pages from content/legal/*.md,
+ * 404.html + error-page assets, tokens.css, standalone policy pages from content/legal/*.md, the tool
+ * pages of every language from content/pages/*.md (+ their pictures),
  * third-party-licenses.txt (full licence texts of everything shipped), and LICENSE (current
  * year) at the repo root. Never hand-edit the outputs.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { stripTypeScriptTypes } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -14,9 +15,14 @@ import { app as config, type AppConfig } from "../app.config.ts";
 import { draftGuide } from "../miniapps/quiz/packages/core/src/draft/guide.ts";
 import { accentCss, resolveAccent } from "./accent.ts";
 import { POLICY_TITLES, legalFills, policyBodyHtml } from "./legal.ts";
+import { staticPageHtml } from "./static-page.ts";
+import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
+import { toolPagePath } from "./tool-page-data.ts";
+import { type ToolPagePicture, toolPageHtml, toolPagePictureFiles } from "./tool-page-html.ts";
+import { checkToolPages, parseToolPage } from "./tool-pages.ts";
 import { TOOLS_TITLE, toolsBody, toolsDescription } from "./tools-page.ts";
 import { type PackSong, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
-import { POLICY_PAGES, alternates, escapeHtml, indexNowKey, languagePath, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, perAppRobotsTxt, sitePaths, sitemapXml } from "./seo.ts";
+import { POLICY_PAGES, alternates, indexNowKey, languagePath, lastUpdatedDate, latestReleaseDate, llmsFullTxt, llmsTxt, perAppRobotsTxt, sitePaths, sitemapXml } from "./seo.ts";
 
 // Widen the `as const` literal types so optional modes (null today) type-check when enabled.
 const app: AppConfig = config;
@@ -122,27 +128,51 @@ writeFileSync(
   writeFileSync(join(pub, "fonts.css"), fontsCss);
 }
 
+// The static page shell (scripts/page-assets/page.html): APP_* values here, each page's own in scripts/static-page.ts.
+const shell = fill(readFileSync(join(assets, "page.html"), "utf8"));
+const firstLang = app.languages[0] ?? "en";
+// The policy pages and the tools page are English only (languages SPEC D4: translations come in step 4).
+const englishPage = { lang: firstLang, policyLang: firstLang, home: base, appName: app.name, texts: STATIC_PAGE_TEXTS[firstLang] } as const;
+
 // Standalone policy pages from content/legal/*.md (same text as the in-app dialogs); a placeholder
 // left in a text fails the run (scripts/legal.ts).
-const shell = readFileSync(join(assets, "page.html"), "utf8");
 const legalFillValues = legalFills(app);
 for (const slug of POLICY_PAGES) {
   const title = POLICY_TITLES[slug]; // optional pages live in content/legal/optional until enabled
   const body = policyBodyHtml(`content/legal/${slug}.md`, readFileSync(join(root, "content", "legal", `${slug}.md`), "utf8"), legalFillValues);
-  const html = shell
-    .replace('<article class="page-body">PAGE_BODY</article>', `<article class="page-body">${body}</article>`)
-    .replaceAll("PAGE_TITLE", title)
-    .replaceAll("PAGE_DESCRIPTION", `${title} for ${app.name}.`)
-    .replaceAll("PAGE_SLUG", slug);
-  write(join(slug, "index.html"), fill(html));
+  write(join(slug, "index.html"), staticPageHtml(shell, { ...englishPage, path: `${slug}/`, title: `${title} · ${app.name}`, description: `${title} for ${app.name}.`, body }));
 }
 
 // "More free tools" (footer, 404): scripts/tools-page.ts.
-write(join("tools", "index.html"), fill(shell
-  .replace('<article class="page-body">PAGE_BODY</article>', `<article class="page-body">${toolsBody(app)}</article>`)
-  .replaceAll("PAGE_TITLE", TOOLS_TITLE)
-  .replaceAll("PAGE_DESCRIPTION", escapeHtml(toolsDescription(app)))
-  .replaceAll("PAGE_SLUG", "tools")));
+write(join("tools", "index.html"), staticPageHtml(shell, { ...englishPage, path: "tools/", title: `${TOOLS_TITLE} · ${app.name}`, description: toolsDescription(app), body: toolsBody(app) }));
+
+// Tool pages (docs/languages/SPEC.md §2.3): content/pages/<slug>.<lang>.md → <lang folder><slug>/index.html, checked
+// as a set (scripts/tool-pages.ts). The picture comes from docs/images (light + dark PNG), made a WebP of at most
+// 1280 px once per slug; WebP keeps it out of the service worker's precache (globPatterns), like the page needs.
+{
+  const pagesDir = join(root, "content", "pages");
+  const files = existsSync(pagesDir) ? readdirSync(pagesDir).filter((name) => name.endsWith(".md")).sort() : [];
+  const pages = files.map((name) => parseToolPage(name, readFileSync(join(pagesDir, name), "utf8"), app));
+  checkToolPages(pages, app);
+  const pictures = new Map<string, ToolPagePicture>();
+  for (const page of pages) {
+    let picture = pictures.get(page.slug);
+    if (picture === undefined) {
+      const out = toolPagePictureFiles(page);
+      const make = async (theme: "light" | "dark", file: string): Promise<{ width: number; height: number }> => {
+        const source = join(root, "docs", "images", `${page.picture}-${theme}.png`);
+        if (!existsSync(source)) throw new Error(`TOOL_PAGE_PICTURE: ${page.slug}: docs/images/${page.picture}-${theme}.png is missing.`);
+        mkdirSync(dirname(join(pub, file)), { recursive: true });
+        return sharp(source).resize({ width: 1280, withoutEnlargement: true }).webp({ quality: 80 }).toFile(join(pub, file));
+      };
+      const [light, dark] = [await make("light", out.light), await make("dark", out.dark)];
+      if (light.width !== dark.width || light.height !== dark.height) throw new Error(`TOOL_PAGE_PICTURE: ${page.picture}: the light and dark pictures differ in size.`);
+      picture = { light: `${base}${out.light}`, dark: `${base}${out.dark}`, width: light.width, height: light.height };
+      pictures.set(page.slug, picture);
+    }
+    write(join(toolPagePath(app, page.slug, page.lang), "index.html"), toolPageHtml(shell, app, page, picture));
+  }
+}
 
 // llms-full.txt — complete reference for agents (APP-STANDARD §10), from app.config only.
 write("llms-full.txt", llmsFullTxt(app));
