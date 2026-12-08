@@ -125,8 +125,11 @@ export interface ViewEntry extends RegistryEntry {
    * again when this text changes, and only synced otherwise (so a focused field keeps its caret).
    */
   structure?(state: GameState): string;
-  /** The right answer of the screen, for the host. */
-  answer?(context: ViewContext): HostAnswer | null;
+  /**
+   * The right answer of the screen, for the host; a text says why the host's answer card shows none (it stands in
+   * the card's place), `null` = no answer on this screen.
+   */
+  answer?(context: ViewContext): HostAnswer | string | null;
   /** The screen's tile in the menu's grid; a view without one is not listed there. */
   tile?(context: ViewContext): JumpTile;
 }

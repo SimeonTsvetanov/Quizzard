@@ -5,7 +5,7 @@
 // (`soloNudge`) shows the bubble and focuses the first answer still to mark.
 import { type Given, type Question, type Round, effectivePoints, finalMark, judge, scoreEntryOf, unmarked } from "@simeonts/quizzard-quiz-core/play";
 import { roundScore, roundsTotal } from "../game/scores.ts";
-import { type SoloQuiz, answerOf, isScoredFromMarks, markOf, soloQuiz } from "../game/solo.ts";
+import { type SoloQuiz, answerOf, isClosed, isScoredFromMarks, markOf, soloQuiz } from "../game/solo.ts";
 import type { GameState } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
@@ -69,13 +69,16 @@ function sign(env: PlayEnv, mark: string | undefined): (Node | string)[] {
   return [icon(isRight ? "check" : "x", 24), h("span", { class: "qp-visually-hidden" }, env.t(isRight ? "solo.right" : "solo.wrong"))];
 }
 
-/** A question's row: its number, the two answers, the mark (two toggles for a typed one) and its points. */
+/**
+ * A question's row: its number, the two answers, the mark (two toggles for a typed one while the round is open; fixed
+ * once its score screen was left, SOLO-SPEC §7) and its points.
+ */
 function row({ env, state, canEdit }: ViewContext, solo: SoloRound, question: Question, index: number): Row {
   const { round, quiz } = solo;
   const entry = scoreEntryOf(round);
   // A round counted through its entry (the Safe) gives a point a right answer; its bonus is in the round's sum.
   const worth = entry ? entry.toPoints(round, 1) - entry.toPoints(round, 0) : effectivePoints(round, question).value;
-  const isOwn = canEdit && !judge(question, answerOf(state, question.id), quiz.rules).fixed;
+  const isOwn = canEdit && !isClosed(state, round.id) && !judge(question, answerOf(state, question.id), quiz.rules).fixed;
   const name = env.t("question.name", { n: index + 1 });
   const line = (label: string, text: string): HTMLElement => h("p", { class: "qp-solo-line" }, h("span", { class: "qp-solo-label" }, label), h("span", { class: "qp-solo-text" }, text));
   // ✓ and ✗: each a press of the move soloMark.

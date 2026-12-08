@@ -28,7 +28,7 @@ export function passesUpright(state: GameState, solo: SoloQuiz, isWide: boolean)
  * @param options - the player's options: the game handed over, the screen to start at
  */
 export function firstGame(fresh: GameState, load: () => unknown, solo: SoloQuiz, options: Pick<InnerOptions, "resume" | "startAt">): GameState {
-  return options.resume ? withSoloPoints(options.resume.state, solo) : startAt(restore(fresh, load(), solo), options.startAt);
+  return options.resume ? withSoloPoints(options.resume.state, solo) : startAt(restore(fresh, load(), solo), options.startAt, solo);
 }
 
 /**

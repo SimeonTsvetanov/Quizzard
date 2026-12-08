@@ -190,6 +190,11 @@ test("two windows: the host's panel takes the answers and the marks; the room's 
   );
   await expect(room.locator("[data-picked]")).toHaveText("AMars");
   await expect(room.locator("button, input")).toHaveCount(0);
+  // The panel's answer card keeps the right answer for the answer slides (§6 Q2): no text of it, for any reader.
+  const answerCard = panel(page).locator('[data-card="answer"]');
+  await expect(answerCard).toContainText("Playing alone: the right answer shows after the round's questions.");
+  await expect(answerCard).not.toContainText("Mars");
+  await expect(answerCard.locator("[data-host-answer]")).toHaveCount(0);
 
   // A typed answer: typed in the panel, read in the room.
   await forward.click();
@@ -197,6 +202,8 @@ test("two windows: the host's panel takes the answers and the marks; the room's 
   await panel(page).getByRole("textbox", { name: "Your answer" }).fill("Seine");
   await panel(page).getByRole("textbox", { name: "Your answer" }).press("Enter");
   await expect(room.locator(".qp-solo-field")).toHaveText("Seine");
+  await expect(answerCard).not.toContainText("Seine");
+  await expect(answerCard.locator("[data-host-answer]")).toHaveCount(0);
   await expect(room.locator("button, input")).toHaveCount(0);
 
   // The score screen: the marks in the panel; a refused "next" shows its bubble there and nowhere else.

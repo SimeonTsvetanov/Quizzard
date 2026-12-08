@@ -1,12 +1,13 @@
 // Properties of a solo game over any sequence of moves (SOLO-PLAN SO-02; code review 2026-12-08): the score of every
 // round scored from marks is its points from the marks once its score screen is reached and nothing before, a final
-// answer never changes, answers live only in a game of one team, and a saved game comes back as it was.
+// answer never changes, a round's marks never change once its score screen is left (second review), answers live only
+// in a game of one team, and a saved game comes back as it was.
 import fc from "fast-check";
 import { type Given, soloRoundPoints } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
 import { restore, toSaved } from "../src/game/save.ts";
 import { cleanScore, roundIds, roundScore } from "../src/game/scores.ts";
-import { answerOf, isScoredFromMarks } from "../src/game/solo.ts";
+import { answerOf, isScoredFromMarks, markOf } from "../src/game/solo.ts";
 import { type GameAction, type GameState, isSolo } from "../src/game/state.ts";
 import { screenNames } from "./helpers.ts";
 import { QUIZ, move, soloGame } from "./solo-quiz.ts";
@@ -78,6 +79,13 @@ function assertSolo(before: GameState, state: GameState, action: GameAction, rea
     expect(state.solo?.locked).toContain(id);
     expect(answerOf(state, id)).toEqual(answerOf(before, id));
   }
+  for (const roundId of before.solo?.closed ?? []) {
+    expect(state.solo?.closed).toContain(roundId);
+    for (const question of QUIZ.rounds.get(roundId)?.questions ?? []) expect(markOf(state, question.id)).toBe(markOf(before, question.id));
+  }
+  // A round whose score screen was left is closed; points typed in a solo game keep their round by hand.
+  for (const roundId of roundIds(state)) if (isScoredFromMarks(state, roundId, QUIZ) && state.index > NAMES.indexOf(`score ${roundId}`)) expect(state.solo?.closed).toContain(roundId);
+  if (action.type === "setScore" && state !== before) expect(state.solo?.byHand).toContain(action.roundId);
 }
 
 describe("solo game properties", () => {

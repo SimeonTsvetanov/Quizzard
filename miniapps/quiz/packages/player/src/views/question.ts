@@ -1,4 +1,5 @@
 import { type Round, effectivePoints, isApart, playedRounds } from "@simeonts/quizzard-quiz-core/play";
+import { isSoloQuestion, soloQuiz } from "../game/solo.ts";
 import { isSolo } from "../game/state.ts";
 import { fitSlideText } from "../render/fit.ts";
 import { h } from "../render/h.ts";
@@ -56,6 +57,17 @@ export function slideOf({ env, state, screen, round, question, media }: ViewCont
     entryOf: env.entryOf,
     ...(media ? { media } : {}),
   });
+}
+
+/**
+ * The host's answer card of a question screen. Played alone, a question answered on the slide keeps its right answer
+ * for the answer slides after the round's questions (SOLO-SPEC §6 Q2): the person answers in the host's panel (S12),
+ * so the card says so instead. A round scored by hand (S9) keeps the answer: there the person is their own host.
+ */
+function questionAnswer(context: ViewContext): HostAnswer | string | null {
+  const { env, state, question, screen } = context;
+  const isAsked = question !== undefined && isSolo(state) && screen.shootout !== true && isSoloQuestion(state, question.id, soloQuiz(env.file.quiz, env.lang));
+  return isAsked ? env.t("solo.answerLater") : hostAnswer(context);
 }
 
 /** The smallest a crowded slide is drawn at, against its normal size. */
@@ -124,6 +136,6 @@ export const questionView: ViewEntry = {
     const sync = soloSlide(context, slide);
     return sync ? { element: h("div", { class: "qp-panel-slide" }, slide ?? ""), sync } : null;
   },
-  answer: hostAnswer,
+  answer: questionAnswer,
   tile: (context) => ({ mark: String(questionNumber(context)), name: context.env.t("question.name", { n: questionNumber(context) }), group: context.env.t("tile.questions") }),
 };

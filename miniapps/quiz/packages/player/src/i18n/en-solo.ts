@@ -7,6 +7,8 @@ export const enSolo = {
   /** On an option picked, for screen readers (S8). */
   yourPick: "your pick",
   rightAnswer: "Right answer",
+  /** The host panel's answer card on a question answered on the slide (§6 Q2): no right answer before the answer slides. */
+  answerLater: "Playing alone: the right answer shows after the round's questions.",
   noAnswer: "No answer",
   /** The teams screen (S1, S7). */
   alone: "Play alone",

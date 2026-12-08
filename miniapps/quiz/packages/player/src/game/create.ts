@@ -4,6 +4,7 @@
 import { type MediaEntry, type PlayerScreen, type Question, type QuizFile, type Registry, type Round, type RoundKind, MAX_TEAMS, MIN_TEAMS, RESTING_PLAYBACK, SHOOTOUT_SCREENS, clamp, createRoundKinds, numberValue, shootoutPlaces, tiebreakOf } from "@simeonts/quizzard-quiz-core/play";
 import { type Random, castTeams, drawHero, nextColour } from "./cast.ts";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
+import type { SoloQuiz } from "./solo.ts";
 import { PLAYER_SCREENS, type GameScreen, type GameState, type Team, freshTimer } from "./state.ts";
 import { step } from "./step.ts";
 import { heroTeamName } from "./team-names.ts";
@@ -183,12 +184,14 @@ export function roundStart(state: GameState, roundId: string): number {
 
 /**
  * A game moved to the first screen of a question or a round ("Play from here"); the same game when the id names neither.
+ * Played alone, the questions the jump passes are final, as after any jump (S2).
  * @param state - the game
  * @param id - a question's or a round's id; left out = the game as it is
+ * @param quiz - the quiz as the solo moves read it
  */
-export function startAt(state: GameState, id: string | undefined): GameState {
+export function startAt(state: GameState, id: string | undefined, quiz?: SoloQuiz): GameState {
   if (id === undefined) return state;
   const byQuestion = state.screens.findIndex((screen) => screen.questionId === id);
   const index = byQuestion === -1 ? state.screens.findIndex((screen) => screen.roundId === id) : byQuestion;
-  return index === -1 ? state : step(state, { type: "jump", index });
+  return index === -1 ? state : step(state, { type: "jump", index }, screenKinds, quiz);
 }

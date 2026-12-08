@@ -46,7 +46,7 @@ function whereParts(env: PlayEnv, state: GameState): (Node | string)[] {
 function answerLines(env: PlayEnv, state: GameState): readonly HTMLElement[] {
   const context = contextOf(env, state, { canEdit: false, clock: null });
   const answer = (env.views.get(context.screen.screen) ?? fallbackView).answer?.(context) ?? null;
-  if (answer === null) return [h("p", { class: "qp-card-empty" }, env.t("host.noAnswer"))];
+  if (answer === null || typeof answer === "string") return [h("p", { class: "qp-card-empty" }, answer ?? env.t("host.noAnswer"))];
   const lines = [h("p", { class: "qp-host-answer", "data-host-answer": "" }, answer.text === "" ? env.labels.emptyAnswer : answer.text)];
   // A tiebreak question has no points.
   if (answer.points !== "") lines.push(h("p", { class: "qp-host-points" }, answer.points));

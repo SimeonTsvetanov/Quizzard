@@ -56,6 +56,8 @@ To finish the round, follow these steps:
 2. For each typed answer, select **Mark as right** (the check) or **Mark as wrong** (the cross). A typed answer that matches the right one exactly is already proposed as right; you can still change it.
 3. Select **Next**. If a typed answer has no mark yet, a bubble says "Mark each typed answer as right or wrong first." and the first unmarked answer has the focus.
 
+Your marks are final once you go on from this screen. If you come back to it with **Back** or from the menu, you see the marks, but you can't change them.
+
 A typed answer that you left empty is wrong, and it needs no mark. Quizmage adds up the points of the right answers and shows **This round** and **Total** at the end of the list. The round's points show only on this screen, never during the round, so a tap tells you nothing about whether it was right. The **Leaderboard** and **Scores** then carry them forward.
 
 ## Finish the game
@@ -75,7 +77,7 @@ To play with others, select **Add team** on **Teams**. The game becomes an ordin
 ## Other ways to play alone
 
 - **Exported quiz:** a quiz you export plays alone in the same way, and keeps your answers and marks when you reload the page. See [Play on a TV or projector](play-a-quiz.md#play-on-a-tv-or-projector).
-- **Audience window:** you give the answers in the window that has the controls. The audience window shows them and takes no taps. See [Use a host panel and an audience window](play-a-quiz.md#use-a-host-panel-and-an-audience-window).
+- **Audience window:** you give the answers in the window that has the controls. The audience window shows them and takes no taps. On a question you answer on the slide, the host panel's **Answer** card doesn't show the right answer: it says "Playing alone: the right answer shows after the round's questions." In a round you score yourself, the card shows the answer as usual. See [Use a host panel and an audience window](play-a-quiz.md#use-a-host-panel-and-an-audience-window).
 
 ## Related
 

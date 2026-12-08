@@ -112,6 +112,15 @@ export function isLocked(state: GameState, questionId: string): boolean {
 }
 
 /**
+ * Whether a round's marks are final (SOLO-SPEC §7): its score screen was left for a later one.
+ * @param state - the game
+ * @param roundId - the round
+ */
+export function isClosed(state: GameState, roundId: string): boolean {
+  return state.solo?.closed?.includes(roundId) === true;
+}
+
+/**
  * Whether the screen on show takes the answer to a question (S2): a solo game, that question's own question screen
  * (never the shootout's) in a round scored from marks, the answer not final, and its time not run out — a timer
  * `done` or `cue`; one never started, or no timer, takes it.
@@ -153,8 +162,8 @@ export function unmarkedHere(state: GameState, quiz: SoloQuiz, kinds: Registry<S
 
 /**
  * Whether a round of a solo game is scored from marks (S5): all its questions are answered on the slide (not S9's
- * pyramid, Laugh or Task, nor a round holding a list, a "none" or an unknown answer type) and it had no points by hand
- * when the game became solo (`solo.byHand`). Nothing given is "No answer", a wrong one: such a round never falls back
+ * pyramid, Laugh or Task, nor a round holding a list, a "none" or an unknown answer type) and it is not kept by hand
+ * (`solo.byHand`). Nothing given is "No answer", a wrong one: such a round never falls back
  * to the stepper. Its points are written by the solo moves and never typed (`setScore` refused).
  * @param state - the game
  * @param roundId - the round
@@ -180,15 +189,15 @@ export function gameMaxPoints(state: GameState, quiz: SoloQuiz): number {
 }
 
 /**
- * The game with other answers, marks, final answers and rounds kept by hand; with none of them, `solo` is left out
+ * The game with other answers, marks, final answers, rounds kept by hand and rounds closed; with none of them, `solo` is left out
  * (as in a new game), and so is an empty list.
  * @param state - the game; never changed
  * @param solo - what the person gave; `undefined` clears it
  */
 export function withSolo(state: GameState, solo: Solo | undefined): GameState {
-  const { answers = {}, marks = {}, locked = [], byHand = [] } = solo ?? {};
-  if (Object.keys(answers).length > 0 || Object.keys(marks).length > 0 || locked.length > 0 || byHand.length > 0) {
-    return { ...state, solo: { answers, marks, ...(locked.length > 0 ? { locked } : {}), ...(byHand.length > 0 ? { byHand } : {}) } };
+  const { answers = {}, marks = {}, locked = [], byHand = [], closed = [] } = solo ?? {};
+  if (Object.keys(answers).length > 0 || Object.keys(marks).length > 0 || locked.length > 0 || byHand.length > 0 || closed.length > 0) {
+    return { ...state, solo: { answers, marks, ...(locked.length > 0 ? { locked } : {}), ...(byHand.length > 0 ? { byHand } : {}), ...(closed.length > 0 ? { closed } : {}) } };
   }
   if (state.solo === undefined) return state;
   // A fresh copy, so taking the key out of it leaves the given state as it was.

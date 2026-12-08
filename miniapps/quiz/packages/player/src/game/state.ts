@@ -116,10 +116,15 @@ export interface Solo {
    */
   readonly locked?: readonly string[];
   /**
-   * The rounds that had points by hand when the game became solo: they keep those points and the stepper, and take
-   * no answer on the slide. Left out = none.
+   * The rounds with points by hand: they had points when the game became solo, or the solo game took points typed
+   * for them. They keep those points and the stepper, and take no answer on the slide. Left out = none.
    */
   readonly byHand?: readonly string[];
+  /**
+   * The rounds scored from marks whose score screen was left for a later screen: their marks are final (SOLO-SPEC §7),
+   * Back to that screen shows them fixed. Left out = none.
+   */
+  readonly closed?: readonly string[];
 }
 
 /** The whole game. */
