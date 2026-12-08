@@ -1,6 +1,6 @@
 # Languages and search pages — PLAN
 
-Status: **approved by Moni on 2026-12-07**; spec: [SPEC.md](SPEC.md). Done: S-01, S-02 (Moni, 2026-12-07), S-03 and step 1 (L-01 … L-07, in 0.55.0; as built: DECISIONS 2026-12-07). Step 1 is live since 2026-12-08 (0.55.0; live check in STATUS). S-04: the hub page lists Quizmage since 2026-12-08 (`simeontsvetanov.github.io` `6c2662f`); S-05 is in `docs/LISTINGS.md`. Open: L-08 on a real phone, the repo's "About → Website" (Moni). Every task ends green (`pnpm verify`) **Step 2 is built (0.56.0, 2026-12-08): P-01 … P-06; as built and what differs from this plan: DECISIONS 2026-12-08.** Waiting for Moni's read of the Bulgarian texts and his go.
+Status: **approved by Moni on 2026-12-07**; spec: [SPEC.md](SPEC.md). Done: S-01, S-02 (Moni, 2026-12-07), S-03 and step 1 (L-01 … L-07, in 0.55.0; as built: DECISIONS 2026-12-07). Step 1 is live since 2026-12-08 (0.55.0; live check in STATUS). S-04: the hub page lists Quizmage since 2026-12-08 (`simeontsvetanov.github.io` `6c2662f`); S-05 is in `docs/LISTINGS.md`. Open: L-08 on a real phone, the repo's "About → Website" (Moni). Every task ends green (`pnpm verify`) **Step 2 is live since 2026-12-08 (0.56.0): P-01 … P-06; as built and what differs from this plan: DECISIONS 2026-12-08; live check in STATUS.** Next: step 3 (German); Moni decides whether playing alone (docs/quiz-creator/SOLO-SPEC.md) comes first.
 and deployable; each step is one release after Moni's "пускай". Facts checked on 2026-12-07 are in §6.
 
 Findings from reading the code that shape this plan:
