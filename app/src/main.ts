@@ -68,15 +68,19 @@ const actions: Record<string, () => void | Promise<void>> = {
   help: () => {
     const request = requests;
     const asked = location.hash;
-    return import("./ui/help.ts").then(({ openHelp }) => {
+    return import("./ui/help.ts").then((help: { readonly openHelp: () => void } | undefined) => {
+      // No module: the chunk failed and pwa.ts is reloading the page for it (a stale chunk after a deploy; Vite then
+      // resolves the import with `undefined`, as for a mini-app in miniapps/outlet.ts).
+      if (help === undefined) return;
       // The address may have moved on to another sheet whose hashchange has not fired yet: opening Help now would write
       // #help back over it, and Settings would never open. An address that only stayed (#share never clears) is no such move.
       const named = location.hash.slice(1);
       const movedOn = location.hash !== asked && named !== "help" && Object.hasOwn(actions, named);
-      if (request === requests && !movedOn) openHelp();
+      if (request === requests && !movedOn) help.openHelp();
     }, () => {
-      // The chunk did not arrive: a first visit that lost its connection before the app was saved for offline use.
-      // A note, not the error screen: nothing is broken, and the next tap tries again.
+      // The chunk did not arrive a second time within a minute (the first failure reloads the page, pwa.ts): a first
+      // visit that lost its connection before the app was saved for offline use. A note, not the error screen:
+      // nothing is broken, and the next tap tries again.
       showToast({ message: t("app.help.offline") });
     });
   },

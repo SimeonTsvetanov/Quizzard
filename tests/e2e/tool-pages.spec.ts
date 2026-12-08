@@ -224,35 +224,48 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-// Help loads on first use (DECISIONS 2026-12-08). When its file cannot be fetched — a first visit that lost its
-// connection before the app was saved for offline use — the person gets a note and can try again; the app stays.
+// Help loads on first use (DECISIONS 2026-12-08). When its file cannot be fetched, the page reloads once, as for any
+// chunk a deploy may have replaced (pwa.ts). When it still cannot — a first visit that lost its connection before the
+// app was saved for offline use — the person gets a note and can try again; the app stays, no error screen.
 test("Help that cannot load says so in a note, and opens on the next try", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
   await page.route("**/assets/help-*.js", (route) => route.abort("internetdisconnected"));
-  await page.click("[data-menu-open]");
-  await page.click('dialog[data-menu] [data-action="help"]');
+  const openHelp = async (): Promise<void> => {
+    await page.click("[data-menu-open]");
+    await page.click('dialog[data-menu] [data-action="help"]');
+  };
+  const reloaded = page.waitForEvent("load");
+  await openHelp(); // the first failure reloads the page
+  await reloaded;
+  await openHelp(); // the second one, within a minute, is the note
   await expect(page.locator(".toast")).toHaveText("Help needs the internet the first time. Try again when you are online.");
   await expect(page.locator("[data-launcher]")).toBeVisible();
   await expect(page.locator(".es")).toHaveCount(0); // the app, not the error screen
   await expect(page.locator("dialog.sheet[open]")).toHaveCount(0);
   await page.unroute("**/assets/help-*.js");
-  await page.click("[data-menu-open]");
-  await page.click('dialog[data-menu] [data-action="help"]');
+  await openHelp();
   await expect(page.locator('dialog[data-dialog="help"][open]')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 // The installed app has no "About this tool": the pages are not saved for offline use, so the link could end on
-// "not found" inside the app's window (Home's line of links is hidden there for the same reason).
-test("the installed app's Help has no links to the tool pages", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "display-mode is emulated through the Chromium DevTools protocol");
-  const session = await page.context().newCDPSession(page);
-  await session.send("Emulation.setEmulatedMedia", { features: [{ name: "display-mode", value: "standalone" }] });
+// "not found" inside the app's window (Home's line of links is hidden there for the same reason). Playwright cannot
+// emulate `display-mode`, so the one media query the app asks is answered for it.
+test("the installed app's Help has no links to the tool pages", async ({ page }) => {
+  await page.addInitScript(() => {
+    const ask = window.matchMedia.bind(window);
+    window.matchMedia = (query: string): MediaQueryList => {
+      const list = ask(query);
+      if (query === "(display-mode: standalone)") Object.defineProperty(list, "matches", { value: true });
+      return list;
+    };
+  });
   await page.goto("./#help");
-  await expect(page.locator('dialog[data-dialog="help"][open]')).toBeVisible();
-  await expect(page.locator("a[data-about-tool]")).toHaveCount(0);
+  const help = page.locator('dialog[data-dialog="help"][open]');
+  await expect(help.locator("[data-help-tool]").first()).toBeAttached();
+  await expect(help.locator("a[data-about-tool]")).toHaveCount(0);
 });
 
 // A collapsed answer shows it can be opened: the chevron Home's FAQ has (`display: flex` drops the browser's marker).
