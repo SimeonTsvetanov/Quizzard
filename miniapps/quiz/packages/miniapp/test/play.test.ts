@@ -136,5 +136,8 @@ describe("Help names the player's own buttons as the player shows them", () => {
     // The heroes' switch on the Teams screen and in the menu (H-15).
     for (const label of [player.en.teams.heroes, player.en.menu.heroes]) expect(JSON.stringify(help.en)).toContain(`“${label}”`);
     for (const label of [player.bg.teams.heroes, player.bg.menu.heroes]) expect(JSON.stringify(help.bg)).toContain(`„${label}“`);
+    // Playing alone (SOLO-SPEC S1): the Teams screen and its "Play alone" button.
+    for (const label of [player.en.teams.title, player.en.solo.alone]) expect(JSON.stringify(help.en)).toContain(`“${label}”`);
+    for (const label of [player.bg.teams.title, player.bg.solo.alone]) expect(JSON.stringify(help.bg)).toContain(`„${label}“`);
   });
 });

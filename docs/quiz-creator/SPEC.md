@@ -136,7 +136,7 @@ play; JPEG, PNG, GIF, SVG and WebP are listed for all versions of Chrome, Edge, 
 
 - **One file:** the player's code and styles, the quiz as data, each media file embedded and turned back into a
   playable file when the page opens. No network. Strict Content-Security-Policy inside the file.
-- **Flow** (after the reference quiz): title → team names (2–12, default 4, "Team 1" …; the heroes are off for a new game
+- **Flow** (after the reference quiz): title → team names (1–12, default 4, "Team 1" …; one team plays alone, §14; the heroes are off for a new game
   unless the host's last game on this device had them on — 0.44.0, DECISIONS 2026-12-01; with the heroes on — 0.42.0,
   DECISIONS 2026-11-30 — each team has a random hero, the first ones from different families, and its hero's name as its
   name: "Quizmage", "B1", "Resident" …, numbered "B1 (2)" when taken; a name the host never typed follows a changed
@@ -391,3 +391,11 @@ to the quiz. Decisions: DECISIONS 2026-12-02 "Quizmage's music".
 | MU5 | `scripts/music-pack/check.test.ts`: the shipped files match the manifest (count, sizes, SHA-256, licence fields) and every source field of tracks.json; only CC0. |
 | MU6 | Never the same song twice in a row with two or more songs, every song before one comes again, and a break goes on where the last stopped, also from the saved game (fast-check, `player/test/music-order.test.ts`, `music.test.ts`). |
 | MU7 | A 12 s question with three 2 s songs plays at least three different songs in a row, none looped, with no console error (`quiz-music-order.spec.ts`). |
+
+## 14. Playing alone (0.57.0, 2026-12-08)
+
+A game with **exactly one team** is played alone: the person answers on the slide (taps an option, types a written
+answer), the app scores the picked answers, and after each round the person marks every typed answer right or wrong.
+The rules (S1–S12), the score screen, saved games and the exported file are in [SOLO-SPEC.md](SOLO-SPEC.md); the
+build's decisions in DECISIONS 2026-12-08 (SO-01 … SO-05). A game takes **1–12 teams** (`MIN_TEAMS` 1, was 2); a game
+with two or more teams plays as before.

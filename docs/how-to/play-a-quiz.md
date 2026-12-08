@@ -24,7 +24,7 @@ Quizzes comes with four ready-made quizzes to try a game without typing anything
 
 1. Open the quiz and select **Play**. To start in the middle, select the three dots (**More**) on a round or a question and then **Play from this round** or **Play from here**.
 2. On the title screen, select **Start**.
-3. On **Teams**, enter each team's name, or keep "Team 1" to "Team 4" (a long name is drawn smaller so that it fits; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 2 to 12 teams and starts with 4 teams. If you want a hero for each team, see [Turn the heroes on](#turn-the-heroes-on).
+3. On **Teams**, enter each team's name, or keep "Team 1" to "Team 4" (a long name is drawn smaller so that it fits; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 1 to 12 teams and starts with 4 teams. If you want a hero for each team, see [Turn the heroes on](#turn-the-heroes-on).
 4. Select **Next** to go on. Each round shows its rules, its questions with their timer, the **Answers** one by one, the **Scores** and the **Leaderboard**. The game ends with the **Final result**, after a tiebreak when first place is shared.
 5. To leave, select the cross (**Back to the quiz**). The game is saved, and **Play** continues where you left it.
 

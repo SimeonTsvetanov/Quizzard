@@ -142,7 +142,7 @@ function sceneSetup(id: SceneId, teams: readonly Team[], seedOf: Parameters<type
  * Returns the two games a scene is played from: on arrival at the scene's screen from the screen before, the stage
  * plays its scene once (heroes PLAN §3.1).
  * @param id - the scene
- * @param teams - the game's teams (2–12)
+ * @param teams - the game's teams (1–12)
  * @param seedOf - the heroes' scene seed
  */
 export function sceneGames(id: SceneId, teams: readonly Team[], seedOf: Parameters<typeof swapRound>[2]): SceneGames {

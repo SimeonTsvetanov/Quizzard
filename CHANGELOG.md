@@ -4,6 +4,16 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-08
+### Added
+- **Play a quiz alone.** Keep one team, or press "Play alone" on Teams. Tap your answer on the slide, or type it when the question asks for a written one. After each round, mark every typed answer ✓ or ✗; the answers you tapped are scored for you, and Quizmage adds up the points. The game ends with your result: "X of Y points".
+- The answer slides show your own answer next to the right one, and "Next" waits until every typed answer of the round is marked.
+- It works in the exported quiz file too, and your answers and marks stay after a reload.
+
+### Changed
+- A game can have 1 to 12 teams (it was 2 to 12), also in a quiz made with AI.
+- In Bulgarian the Answer sheet is called „Лист за отговори“ everywhere.
+
 ## [0.56.0] - 2026-12-08
 ### Added
 - **A page for each tool**, in English and Bulgarian: [Pub quiz maker](https://quizmage.com/quiz-maker/), [Random team generator](https://quizmage.com/team-generator/), [Score keeper](https://quizmage.com/score-keeper/) and [Quiz answer sheet](https://quizmage.com/answer-sheet/) (the Bulgarian ones are below quizmage.com/bg/). Each says what the tool does, how to use it in three steps, its limits in numbers and the usual questions, with a button that opens the tool.

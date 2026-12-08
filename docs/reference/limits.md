@@ -80,7 +80,7 @@ Other rules:
 | Music under a question | One MP3 or M4A, up to 15 MB; not for audio and video questions. Questions can share a song. |
 | Quizmage's music | 60 songs of up to 90 seconds, AAC 48 kbps mono, about 0.54 MB each (32.5 MB together). Only the songs a quiz needs are downloaded; each is cut to its question's time (at least 30 seconds). |
 | Pictures, audio and video of one quiz | 250 MB together, files with the answer included. A file with the answer has the limits of its kind. |
-| Teams in a game | 2 to 12; a game starts with 4 |
+| Teams in a game | 1 to 12; a game starts with 4; one team plays alone |
 | Characters in a team name | 40 |
 | Heroes | 8, in 6 families; a team has one when the heroes are on (off to start with), and teams can share a hero |
 | Team colours | 12, one for each team of a game |

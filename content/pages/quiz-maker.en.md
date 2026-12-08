@@ -14,7 +14,7 @@ lastUpdated: 2026-12-08
 
 1. Open Quizzes and select New quiz, then add rounds and write each question with its answer. Or select Make a quiz with AI, copy the instructions to your own assistant (ChatGPT, Gemini, Claude or another) and paste its answer back.
 2. Select Play and show the quiz on a TV or projector. With two screens, select Open audience window: the stage goes to the TV and your own window becomes the host panel.
-3. After each round, enter the points of every team. The leaderboard ranks the teams, and the game ends with the final result.
+3. After each round, enter the points of every team; playing alone, you mark your typed answers right or wrong and Quizmage counts the points. The leaderboard ranks the teams, and the game ends with the final result.
 
 ## Quizzes in numbers
 
@@ -27,7 +27,8 @@ lastUpdated: 2026-12-08
 | Kinds of round | Standard, Golden pyramid, Safe, Make the quizmaster laugh and Free game |
 | Time and points | 5 to 600 seconds and 0 to 100 points for a question |
 | Pictures, audio and video | Up to 250 MB for one quiz: a picture or a sound up to 15 MB, a video up to 50 MB |
-| Teams in a game | 2 to 12 |
+| Teams in a game | 1 to 12 |
+| Playing alone | One team: tap or type your answers on the slide; tapped answers are scored for you, typed ones you mark right or wrong after each round |
 | Where quizzes are kept | In this browser on your device; Save quiz file makes a copy |
 | Without internet | Works offline after the first visit; Export to play makes one HTML file that plays in any browser |
 | Languages | English and Bulgarian |
