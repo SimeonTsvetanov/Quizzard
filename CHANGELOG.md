@@ -4,6 +4,17 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-08
+### Added
+- **A page for each tool**, in English and Bulgarian: [Pub quiz maker](https://quizmage.com/quiz-maker/), [Random team generator](https://quizmage.com/team-generator/), [Score keeper](https://quizmage.com/score-keeper/) and [Quiz answer sheet](https://quizmage.com/answer-sheet/) (the Bulgarian ones are below quizmage.com/bg/). Each says what the tool does, how to use it in three steps, its limits in numbers and the usual questions, with a button that opens the tool.
+- **Links to these pages** under the Quizmage name on the home page, and **About this tool** next to each tool in Help.
+- **Quizmage and Kahoot! at a glance** on the quiz maker's page: five dated facts with their sources. The two are different tools, and the page says so.
+
+### Changed
+- The browser tab and search results now say what Quizmage is: "Quizmage — Free Pub Quiz Maker, Teams & Score Keeper" (in Bulgarian: „Quizmage — безплатен създател на куизове, отбори и точки“). The big name on the home page stays Quizmage.
+- Help opens a moment later the first time (it loads when you ask for it); it still works offline.
+- Terms, Privacy and the other policy pages each have a one-sentence description for search results.
+
 ## [0.55.0] - 2026-12-08
 ### Added
 - **Quizmage in Bulgarian has its own address: quizmage.com/bg/.** The page there is in Bulgarian from the first moment, so Google and Bing can show it to people who search in Bulgarian. English stays at quizmage.com.

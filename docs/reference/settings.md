@@ -52,7 +52,7 @@ The menu has four groups. The following table lists the entries in the order of 
 
 | Group | Entry | What it does |
 |---|---|---|
-| Use | **Help** | Opens the help. Inside a tool, the section of that tool comes first. Works offline. |
+| Use | **Help** | Opens the help. Inside a tool, the section of that tool comes first. **About this tool** next to each tool opens its page on quizmage.com (that page needs a connection). Works offline. |
 | Use | **Settings** | Opens [Settings](#settings). |
 | Use | **What's new** | Lists the changes of recent versions. |
 | App | **Share app** | Shares the name and address of Quizmage with the share sheet, or opens a window with **WhatsApp** and **Copy**. |
