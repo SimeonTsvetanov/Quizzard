@@ -222,8 +222,8 @@ export const app = {
   ],
   l10n: {
     bg: {
-      // The Bulgarian tagline is Moni's call (PLAN T-19); the English one stands until then.
-      tagline: "The Quiz Toolkit",
+      // Moni chose it on 2026-12-09 (PLAN T-19, DECISIONS); the og-image keeps the English brand line.
+      tagline: "Всичко за куиз вечерта",
       titleTail: "безплатен създател на куизове, отбори и точки",
       description: "Безплатни инструменти за куиз и игрални вечери: създател на куизове, случайни отбори, точки и лист за отговори. Офлайн, без акаунт, данните са при Вас.",
       help: {

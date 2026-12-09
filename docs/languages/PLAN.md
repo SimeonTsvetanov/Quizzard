@@ -86,7 +86,7 @@ Findings from reading the code that shape this plan:
   links, `globIgnores` for the tool pages, e2e (button opens the tool in the page's language; no-JS text), a11y
   check, `seo-check`/`geo-check` per page, Lighthouse.
 
-## Step 3 — German (release 0.57.0)
+## Step 3 — German (release 0.58.0; 0.57.0 was playing alone)
 - **G-01** Types first: one `Lang` list per package widened to `"de"` and every `=== "bg" ? "bg" : "en"` replaced
   by a lookup, so a fourth language later is a data change. Compiler-led; no behaviour change (tests stay green).
 - **G-02** Texts: shell, four mini-apps, player, heroes' words (+ validator families), tips, samples (two German
@@ -104,7 +104,7 @@ Findings from reading the code that shape this plan:
 - **G-06** The German review of D3 (a person reads the glossary, Home, one tool page and one played quiz), then
   release; without a reader: the "beta" mark of D3.
 
-## Step 4 — Legal texts in Bulgarian and German (release 0.58.0, if D4 = yes)
+## Step 4 — Legal texts in Bulgarian and German (release 0.59.0, if D4 = yes)
 - **T-01** `content/legal/<slug>.<lang>.md`, the same placeholders and "Last updated"; a line at the top of each
   translation: the English text prevails. Addresses `/bg/privacy/` …, `/de/datenschutz/` is NOT used (same slugs).
 - **T-02** In-app dialogs load the page of the current language; hreflang + sitemap; `legal-reviewer` run (also:
