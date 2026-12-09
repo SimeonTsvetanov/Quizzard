@@ -7,7 +7,7 @@ button: Open the quiz maker
 route: #/quiz
 picture: play-a-quiz/stage
 pictureAlt: A question of the round History on a big screen: "Which river flows through Paris?", with 30 seconds on the timer and 1 point.
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 ---
 
 ## How to make and run a pub quiz
@@ -35,24 +35,24 @@ lastUpdated: 2026-12-08
 
 ## Quizmage and Kahoot! at a glance
 
-Facts as published on 8 December 2026.
+Facts as published on 9 December 2026.
 
 | What | Quizmage | Kahoot! |
 |---|---|---|
-| Account to host | None | Needed |
+| Account to host | None | Needed, unless the game's creator has turned on guest hosting (certain plans) |
 | Account to join | None | Usually none |
 | How people take part | One screen, up to 12 teams; no player devices needed: answers on paper, aloud or in the Answer sheet on a team's phone | Usually each player joins on their own device; a "Classic unplugged" mode runs on one shared screen and the host enters the group's answer; free Kahoot! Go plan (personal use, friends and family): up to 10 participants |
 | Host a live game without internet | Yes, after the first visit; making a quiz with AI needs internet | No: live games and multiplayer require an internet connection (offline: self-study and solo only, in the app) |
 | Price | Free, open source (MIT) | Free plan (Kahoot! Go); paid Kahoot!+ plans |
 
-Kahoot! facts: kahoot.com/pricing-personal and support.kahoot.com, read 8 Dec 2026; they may have changed. Different tools: Kahoot! players usually answer on their own devices; Quizmage runs on one screen; teams answer on paper, aloud or in its Answer sheet. Kahoot! is a trademark of Kahoot! AS; Quizmage is not affiliated with it.
+Kahoot! facts: kahoot.com/pricing-personal and support.kahoot.com, read 9 Dec 2026; they may have changed. Different tools: Kahoot! players usually answer on their own devices; Quizmage runs on one screen; teams answer on paper, aloud or in its Answer sheet. Kahoot! is a trademark of Kahoot! AS; Quizmage is not affiliated with it.
 
-- [Account to host: support.kahoot.com, article 29428983927059](https://support.kahoot.com/hc/en-us/articles/29428983927059), 2026-12-08
-- [Account to host: support.kahoot.com, article 4409807867539](https://support.kahoot.com/hc/en-us/articles/4409807867539), 2026-12-08
-- [Account to join: support.kahoot.com, article 360039890713](https://support.kahoot.com/hc/en-us/articles/360039890713), 2026-12-08
-- [How people take part: support.kahoot.com, article 115003072287](https://support.kahoot.com/hc/en-us/articles/115003072287), 2026-12-08
-- [How people take part and price: kahoot.com/pricing-personal](https://kahoot.com/pricing-personal/), 2026-12-08
-- [Host a live game without internet: support.kahoot.com, article 31800498701725](https://support.kahoot.com/hc/en-us/articles/31800498701725), 2026-12-08
+- [Account to host: support.kahoot.com, article 29428983927059](https://support.kahoot.com/hc/en-us/articles/29428983927059), 2026-12-09
+- [Account to host: support.kahoot.com, article 4409807867539](https://support.kahoot.com/hc/en-us/articles/4409807867539), 2026-12-09
+- [Account to join: support.kahoot.com, article 360039890713](https://support.kahoot.com/hc/en-us/articles/360039890713), 2026-12-09
+- [How people take part: support.kahoot.com, article 115003072287](https://support.kahoot.com/hc/en-us/articles/115003072287), 2026-12-09
+- [How people take part and price: kahoot.com/pricing-personal](https://kahoot.com/pricing-personal/), 2026-12-09
+- [Host a live game without internet: support.kahoot.com, article 31800498701725](https://support.kahoot.com/hc/en-us/articles/31800498701725), 2026-12-09
 
 ## Questions about the quiz maker
 
