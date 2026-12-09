@@ -11,7 +11,7 @@ export const deTips = {
     editor: "Schreib eine Frage und ihre Antwort – das reicht zum Spielen!",
     stage: "„Weiter“ geht vor, ‹ zurück. Im „Menü“ ist jeder Bildschirm.",
     tv: "Am Fernseher? Nach „Spielen“: Menü → „Fenster fürs Publikum öffnen“.",
-    export: "„Exportieren“ macht aus dem Quiz eine Datei zum Aufheben oder Verschicken.",
+    export: "„Export“ macht aus dem Quiz eine Datei zum Aufheben oder Verschicken.",
     undo: "Aus Versehen gelöscht? Tippe auf „Rückgängig“.",
   },
 };

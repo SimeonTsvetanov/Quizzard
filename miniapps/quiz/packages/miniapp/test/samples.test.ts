@@ -8,6 +8,8 @@ import { SAMPLES_BG } from "../src/samples/bg.ts";
 import { SAMPLES_DE } from "../src/samples/de.ts";
 import { SAMPLES_EN } from "../src/samples/en.ts";
 import { type Sample, sampleQuiz, samplesFor } from "../src/samples/sample.ts";
+import { LANGUAGES } from "../src/contract.ts";
+import { createTranslator, loadLanguage } from "../src/i18n/translate.ts";
 
 const ALL: readonly Sample[] = [...SAMPLES_EN, ...SAMPLES_BG, ...SAMPLES_DE];
 const NOW = "2026-12-06T10:00:00.000Z";
@@ -85,6 +87,17 @@ describe("the sample quizzes", () => {
 
   it("the German ones are a Safe quiz and a Golden pyramid quiz, like the English and Bulgarian pairs", () => {
     expect(SAMPLES_DE.map((sample) => playedRounds(quizOf(sample))[2]?.kind)).toEqual(["safe", "pyramid"]);
+  });
+
+  // Layout review 2026-12-09: German "… 9 Min.. Beim Spielen …" — the meta ends with the minutes, which German
+  // abbreviates with a period, so the text after it must not start with another one.
+  it.each(LANGUAGES)("the %s offer's text never doubles a period after the meta", async (lang) => {
+    await loadLanguage(lang);
+    const t = createTranslator(lang);
+    for (const count of [1, 9]) {
+      const meta = t("samples.meta", { rounds: t("count.rounds", { count: 3 }), questions: t("count.questions", { count: 13 }), minutes: t("count.minutes", { count }) });
+      expect(t("samples.pickText", { meta })).not.toMatch(/\.\./);
+    }
   });
 
   it("a draft that breaks a rule gives no quiz", () => {

@@ -5,6 +5,9 @@
 .page-body { background: var(--glass-surface-strong); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border-radius: var(--radius-xl); box-shadow: var(--glass-edge), var(--shadow-2); padding: clamp(var(--space-5), 4vw, var(--space-10)); line-height: var(--leading-normal); overflow-wrap: anywhere; } /* long URLs/emails never overflow the card (Moni 2026-11-08) */
 .page-body h1, .page-body h2 { letter-spacing: var(--tracking-tight); text-wrap: balance; }
 .page-body h1 { font-size: var(--text-2xl); margin-top: 0; font-weight: var(--weight-bold); }
+/* The narrowest phones: one step smaller, so every h1 of the tool pages breaks between words, never inside one
+   ("Antwortbogen fürs Quiz" at 320 px; layout review 2026-12-09). */
+@media (width < 340px) { .page-body h1 { font-size: var(--text-xl); } }
 .page-body h2 { font-weight: var(--weight-bold); }
 .page-body h2 { font-size: var(--text-lg); margin-top: var(--space-8); }
 .page-body a:not(.ep-button), .page-nav a, .page-foot a { color: var(--color-accent-text); font-weight: var(--weight-semibold); text-decoration: none; } /* no underlines (Moni 2026-11-06); the weight is the non-colour cue of WCAG 1.4.1 (G182) — keep it */

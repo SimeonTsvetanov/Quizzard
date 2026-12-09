@@ -35,7 +35,7 @@ export const de: Messages = {
   newRound: "Neue Runde",
   deleteRound: "Runde löschen",
   deleteRoundTitle: "Runde {{n}} löschen?",
-  deleteRoundText: "Ihre Antworten und Punkte werden gelöscht.",
+  deleteRoundText: "Die Antworten und Punkte dieser Runde werden gelöscht.",
   roundDeleted: "Runde {{n}} gelöscht",
   clearGame: "Spiel leeren",
   clearTitle: "Das ganze Spiel leeren?",

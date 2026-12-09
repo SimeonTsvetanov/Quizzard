@@ -131,4 +131,10 @@
       margin: var(--space-5) 0 var(--space-2);
     }
   }
+
+  /* || Components: what's new (ui/whats-new.ts) */
+  /* A long address or word wraps inside its line: the sheet never scrolls sideways on a 320 px phone. */
+  .whats-new-list {
+    overflow-wrap: anywhere;
+  }
 }

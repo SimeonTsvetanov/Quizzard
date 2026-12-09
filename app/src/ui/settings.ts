@@ -1,4 +1,4 @@
-import { app, languageChoiceName } from "../config.ts";
+import { LANGUAGE_NAMES, app, languageChoiceName } from "../config.ts";
 import { dataAreas, miniAppName, type DataArea } from "../miniapps/registry.ts";
 import { areaSize, clearArea, clearDatabases, databasesSize, planArea, readArea, type AreaImport } from "../storage/areas.ts";
 import { clearAll, estimate, exportAll, importAll, isPersisted, requestPersist } from "../storage/index.ts";
@@ -16,13 +16,16 @@ const group = (title: string, ...content: Node[]): HTMLElement =>
 /** Label left, value right; wraps under each other when narrow. */
 const row = (label: string, value: HTMLElement): HTMLElement => h("div", { class: "row" }, h("span", { class: "row-label" }, label), value);
 
-function segmented(name: string, legend: string, options: readonly { value: string; label: string; lang?: string }[], current: string, onPick: (v: string) => void): HTMLFieldSetElement {
+/** One option of a segmented control; `note` is a smaller line under the label ("(Beta)"). */
+interface SegmentOption { readonly value: string; readonly label: string; readonly note?: string; readonly lang?: string }
+
+function segmented(name: string, legend: string, options: readonly SegmentOption[], current: string, onPick: (v: string) => void): HTMLFieldSetElement {
   const set = h("fieldset", { class: "segmented" }, h("legend", { class: "visually-hidden" }, legend));
   for (const o of options) {
     const input = h("input", { type: "radio", name, value: o.value, id: `${name}-${o.value}` });
     input.checked = current === o.value;
     input.addEventListener("change", () => { onPick(o.value); });
-    set.append(h("label", { for: `${name}-${o.value}`, ...(o.lang ? { lang: o.lang } : {}) }, input, o.label));
+    set.append(h("label", { for: `${name}-${o.value}`, ...(o.lang ? { lang: o.lang } : {}) }, input, o.label, ...(o.note ? [h("span", { class: "segmented-note" }, o.note)] : [])));
   }
   return set;
 }
@@ -137,7 +140,8 @@ function clearButton(): HTMLButtonElement {
  */
 function languageChoice(): HTMLFieldSetElement {
   const choice = segmented("lang", t("shell.language.label"),
-    app.languages.map((l) => ({ value: l, label: languageChoiceName(app, l), lang: l })),
+    // The name, and " (Beta)" — what languageChoiceName adds — on a line of its own (settings.css).
+    app.languages.map((l) => ({ value: l, label: LANGUAGE_NAMES[l], note: languageChoiceName(app, l).slice(LANGUAGE_NAMES[l].length), lang: l })),
     getLanguage(), (v) => {
       void setLanguage(v as (typeof app.languages)[number]).then((outcome) => {
         const sheet = choice.closest<HTMLDialogElement>("dialog[open]");

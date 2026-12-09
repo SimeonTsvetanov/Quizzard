@@ -449,6 +449,9 @@
     font-family: var(--font-sans);
     font-size: var(--text-md);
     font-weight: var(--weight-bold);
+    /* A long compound breaks only at the soft hyphen home.ts puts at its seam ("Antwort-/bogen"): `auto` needs a
+       dictionary many Chromium builds lack. The text's `overflow-wrap: anywhere` stays the last resort. */
+    hyphens: manual;
 
     @media (width > 600px) {
       font-family: var(--font-display);

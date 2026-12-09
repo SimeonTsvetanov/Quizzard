@@ -65,6 +65,7 @@ commit. German is marked "beta" until a person has read it (SPEC D3).
 | player | der Spieler, die Spieler; better "Person", "Namen", "alle" | Teilnehmer |
 | points | die Punkte | |
 | score (state of a game) | der Punktestand | Score |
+| answers and scores (the round's scoring screen) | die Auswertung | „Antworten und Punkte“ (two lines on a 1280 px stage) |
 | leaderboard, standings | die Rangliste | Bestenliste, Leaderboard |
 | place (1st, 2nd) | der Platz | Rang |
 | winner | der Sieger; "Sieg für …" in captions | Gewinner |

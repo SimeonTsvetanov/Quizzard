@@ -82,7 +82,7 @@ export const de: Messages = {
     meta: "{{rounds}} · {{questions}} · {{minutes}}",
     inLanguage: { en: "Auf Englisch", bg: "Auf Bulgarisch", de: "Auf Deutsch" },
     pickText:
-      "{{meta}}. Beim Spielen wird nichts gespeichert; deine eigene Kopie landet in deinen Quizzen, bereit zum Ändern.",
+      "{{meta}} – beim Spielen wird nichts gespeichert; deine eigene Kopie landet in deinen Quizzen, bereit zum Ändern.",
     play: "Spielen",
     copy: "Eigene Kopie anlegen",
     copied: "„{{name}}“ ist jetzt in deinen Quizzen",
@@ -107,7 +107,7 @@ export const de: Messages = {
     unfinished_one: "{{count}} Frage ist nicht fertig",
     unfinished_other: "{{count}} Fragen sind nicht fertig",
     more: "Quizdatei, Drucken und Musik",
-    exportShort: "Exportieren",
+    exportShort: "Export",
     notLoaded:
       "Das Quiz konnte nicht geöffnet werden: Ein Teil der App wurde nicht geladen. Prüfe die Verbindung und versuch es noch einmal.",
   },

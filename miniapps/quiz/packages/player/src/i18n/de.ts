@@ -82,7 +82,7 @@ export const de: Messages = {
   },
   score: {
     title: "Punkte",
-    withAnswers: "Antworten und Punkte",
+    withAnswers: "Auswertung",
     sub: "Punkte für {{round}}",
     points: "Punkte von {{team}}",
     less: "Ein Punkt weniger für {{team}}",

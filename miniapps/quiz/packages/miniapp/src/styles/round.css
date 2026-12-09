@@ -89,9 +89,22 @@
     flex: none;
   }
 
-  /* "30 s · 1 point · note": wraps under the name when it is long, never cut. */
-  .quiz-settings-gist {
+  /* A round's name and its gist (round-settings.ts): side by side when both fit on one line, else the gist on a line
+     of its own under the name; the chevron stays at the end of the strip either way. */
+  .quiz-settings-head {
     flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  /* "30 s · 1 point · note": never cut. Beside the name only when it fits there on one line, else on a line of its own
+     under it; where it wraps, it wraps between its parts, never inside one ("1 Min.", "· 10 Punkte": round-settings.ts
+     `gistLine` binds them with no-break spaces), so no line ends with a "·" (layout review 2026-12-09). */
+  .quiz-settings-gist {
+    flex: 1 1 auto;
     min-width: 0;
     color: var(--color-text-secondary);
     font-size: var(--text-sm);

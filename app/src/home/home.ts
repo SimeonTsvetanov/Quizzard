@@ -168,12 +168,25 @@ function withIcon<T extends HTMLElement>(card: T, entry: MiniAppEntry): T {
   return card;
 }
 
+/**
+ * Where a tool's name may break on a small tile: a soft hyphen at the seam of a compound (layout review 2026-12-09,
+ * "Antwortbog/en"), as no hyphenation dictionary can be relied on (home.css). The tile's only: titles, the manifest and
+ * Help keep the tool's own name.
+ */
+const TILE_NAMES: Readonly<Partial<Record<string, string>>> = { Antwortbogen: "Antwort\u00ADbogen" };
+
+/** The tool's name on its tile: with its break, shown, and the plain name for screen readers (Chromium keeps a soft hyphen in it). */
+function tileName(name: string): (Node | string)[] {
+  const shown = TILE_NAMES[name];
+  return shown === undefined ? [name] : [h("span", { "aria-hidden": "true" }, shown), h("span", { class: "visually-hidden" }, name)];
+}
+
 /** The name, then one line: the hero's pitch, a tagline on the others (not shown on a small phone tile, home.css). */
 function texts(entry: MiniAppEntry, isHero: boolean): HTMLElement {
   return h(
     "span",
     { class: "launcher-text" },
-    h("span", { class: "launcher-name" }, miniAppName(entry)),
+    h("span", { class: "launcher-name" }, ...tileName(miniAppName(entry))),
     h("span", { class: "launcher-tagline" }, isHero ? t("app.home.heroPitch") : miniAppTagline(entry)),
   );
 }

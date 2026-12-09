@@ -38,6 +38,16 @@ function gist(app: App, round: Round): string {
   return `${time} · ${points}`;
 }
 
+/**
+ * The gist as the closed strip shows it: the time and the points each unbreakable ("1 Min.", "10 Punkte") and every "·"
+ * bound to the part after it, so a line never ends with a dot (layout review 2026-12-09; round.css); a note the host
+ * wrote after them still wraps between its words.
+ */
+function gistLine(app: App, round: Round): string {
+  const glue = (text: string): string => text.replaceAll(" ", "\u00A0");
+  return gist(app, round).split(" · ").map((part, index) => (index < 2 ? glue(part) : part)).join(" ·\u00A0");
+}
+
 /** The pickers of what a new question starts as. */
 function defaultsPickers(app: App, round: Round, onChange: () => void): HTMLElement[] {
   const { t, env, ui } = app;
@@ -97,13 +107,13 @@ function tiebreakBody(app: App, round: Round, time: HTMLElement, edit: (change: 
  */
 export function roundSettings(app: App, round: Round, onChange: () => void): HTMLElement {
   const { t } = app;
-  const summaryText = h("span", { class: "quiz-settings-gist", "data-round-gist": "" }, gist(app, round));
+  const summaryText = h("span", { class: "quiz-settings-gist", "data-round-gist": "" }, gistLine(app, round));
   const freshRules = (): void => { void import("./round-rules.ts").then(({ syncRules }) => syncRules(app, round.id)).catch(() => undefined); };
   // Also once when the round is shown: a quiz made before the text followed its numbers is put right.
   freshRules();
   const changed = (): void => {
     const now = live(app, round.id);
-    if (now) summaryText.textContent = gist(app, now.round);
+    if (now) summaryText.textContent = gistLine(app, now.round);
     onChange();
     // The rules text the round was given names these numbers: it follows them (screens/round-rules.ts).
     freshRules();
@@ -115,7 +125,7 @@ export function roundSettings(app: App, round: Round, onChange: () => void): HTM
   const isOwn = ownsScreen(app, round);
   const timeLabel = t(isOwn ? "round.timeOwn" : "round.time");
   const time = (isOwn ? minutesField : secondsField)(app, timeLabel, round.defaults.seconds, (seconds) => { edit((quiz) => setRoundDefaults(quiz, round.id, { seconds })); });
-  const summary = h("summary", { class: "quiz-settings-summary" }, icon("settings", 20), h("span", { class: "quiz-settings-name" }, t("round.settings")), summaryText);
+  const summary = h("summary", { class: "quiz-settings-summary" }, icon("settings", 20), h("span", { class: "quiz-settings-head" }, h("span", { class: "quiz-settings-name" }, t("round.settings")), summaryText));
   if (isApart(round, app.env.registries.rounds)) return strip(app, summary, tiebreakBody(app, round, time.element, edit), false);
   const points = pointsFields(app, t("round.points"), round.defaults.points, (value) => { edit((quiz) => setRoundDefaults(quiz, round.id, { points: value })); });
   const rules = textField({ label: t("round.rules"), value: round.rules ?? "", max: RULES_MAX, rows: 2, placeholder: t("round.rulesPlaceholder"), props: { "data-round-rules": "" }, onInput: (value) => { edit((quiz) => setRoundRules(quiz, round.id, value)); } });

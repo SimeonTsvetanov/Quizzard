@@ -22,6 +22,7 @@ import { type CardPlace, duplicate, edit, placeOf, remove } from "./question-mov
 import { newQuestion } from "./round.ts";
 import { roundPlace, showLive, slideProps } from "./slide-props.ts";
 import { tipBubble } from "./tips.ts";
+import { keepBarRoom } from "./bar-room.ts";
 
 /** The live preview and how to draw it again. */
 interface Live {
@@ -222,6 +223,7 @@ export function editorScreen(app: App, quiz: Quiz): HTMLElement {
     controller.abort();
     media.stop();
   };
+  keepBarRoom(screen, AbortSignal.any([controller.signal, app.signal]));
   const live = livePreview(app, questionId, media);
   live.element.toggleAttribute("data-open", app.view.isLiveOpen);
   keys(app, screen, place);

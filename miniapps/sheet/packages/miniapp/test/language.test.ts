@@ -24,4 +24,9 @@ describe("the sheet's dictionaries", () => {
     expect(error).toHaveBeenCalledWith("LANGUAGE_CHUNK_FAILED: answer sheet bg —", expect.any(Error));
     expect(createTranslator("bg")("addLine")).toBe(en.addLine);
   });
+
+  // docs/languages/GLOSSARY-de.md: German says "du"; "Ihre Antworten …" read as the formal "your" (layout review 2026-12-09).
+  it("German never addresses the person formally", () => {
+    for (const [key, text] of Object.entries(de)) expect(text, key).not.toMatch(/(^|[^\p{L}])(Sie|Ihre?[mnrs]?|Ihnen)([^\p{L}]|$)/u);
+  });
 });
