@@ -58,16 +58,9 @@ export const en = {
     backdrop: { label: "Background", scene: "Animated", simple: "Simple" },
     // `beta`: the line on the Home of a language still marked beta (app.config `betaLanguages`, languages PLAN G-06), before
     // "Report a problem"; shown only in such a language, so each language's text speaks of its own version.
-    language: { label: "Language", beta: "This version is new. Found a mistake?" },
-    // The page without JavaScript (index.html <noscript>): written into each language's page by the build.
-    noJs: {
-      title: "What you can do",
-      intro: "The tools need JavaScript. {{name}} has:",
-      read: "Without JavaScript you can still read these pages:",
-    },
-    // Texts outside the page: the picture for link previews and the install dialog's pictures (the build writes them).
-    ogImageAlt: "{{name}} logo with the tagline: {{tagline}}",
-    screenshot: { narrow: "{{name}} on a phone", wide: "{{name}} on a computer" },
+    // `loadFailed`: a language's words did not arrive (first visit, lost connection; languages PLAN G-07) — names in their
+    // own words (LANGUAGE_NAMES), `current` = the language that stays on show.
+    language: { label: "Language", beta: "This version is new. Found a mistake?", loadFailed: "Couldn't load {{language}}. Showing {{current}}. Try again when you're online." },
     settings: {
       title: "Settings",
       storage: "Storage",
@@ -260,5 +253,22 @@ export const en = {
     report: {
       public: "Reports become public GitHub issues.",
     },
+  },
+} as const;
+
+/**
+ * The words only the build writes, never the running app (languages PLAN G-07): the page without JavaScript
+ * (index.html <noscript>), the link-preview picture's alt text and the install dialog's pictures. Same `shell.` keys as
+ * the markup uses; app/build/language-pages.ts adds them to a language's dictionary, so the language's chunk carries none.
+ */
+export const enPage = {
+  shell: {
+    noJs: {
+      title: "What you can do",
+      intro: "The tools need JavaScript. {{name}} has:",
+      read: "Without JavaScript you can still read these pages:",
+    },
+    ogImageAlt: "{{name}} logo with the tagline: {{tagline}}",
+    screenshot: { narrow: "{{name}} on a phone", wide: "{{name}} on a computer" },
   },
 } as const;

@@ -4,7 +4,7 @@ import { areaSize, clearArea, clearDatabases, databasesSize, planArea, readArea,
 import { clearAll, estimate, exportAll, importAll, isPersisted, requestPersist } from "../storage/index.ts";
 import { getLanguage, setLanguage, t } from "../i18n/index.ts";
 import { formatBytes, h } from "./dom.ts";
-import { openDialog } from "./dialog.ts";
+import { openDialog, redrawDialog } from "./dialog.ts";
 import { confirmAction } from "./confirm.ts";
 import { applyTheme, getTheme, type Theme } from "./theme.ts";
 import { applyBackdrop, getBackdrop, type Backdrop } from "./scene.ts";
@@ -130,19 +130,40 @@ function clearButton(): HTMLButtonElement {
   return button;
 }
 
+/**
+ * The language choice. Each by its own name, never translated, marked "(Beta)" while app.config `betaLanguages` lists
+ * it (languages PLAN G-06). The sheet is redrawn in place once the switch settled — in the new language, or in the old
+ * one with the failure announced — unless it was closed meanwhile (a language's words may arrive after Escape).
+ */
+function languageChoice(): HTMLFieldSetElement {
+  const choice = segmented("lang", t("shell.language.label"),
+    app.languages.map((l) => ({ value: l, label: languageChoiceName(app, l), lang: l })),
+    getLanguage(), (v) => {
+      void setLanguage(v as (typeof app.languages)[number]).then((outcome) => {
+        const sheet = choice.closest<HTMLDialogElement>("dialog[open]");
+        if ((outcome !== "shown" && outcome !== "failed") || sheet === null) return;
+        redrawDialog(sheet, t("shell.settings.title"), settingsBody());
+        sheet.querySelector<HTMLElement>(`#lang-${getLanguage()}`)?.focus(); // the choice replaced the focused one
+      });
+    });
+  return choice;
+}
+
 /** Opens the Settings sheet: theme, language, saved data per tool, storage (usage, keep, export/import) and delete-all. */
 export function openSettings(): void {
+  openDialog("settings", t("shell.settings.title"), settingsBody());
+}
+
+/** The Settings sheet's content in the language on show. */
+function settingsBody(): Node[] {
   const theme = segmented("theme", t("shell.theme.label"),
     (["system", "light", "dark"] as const satisfies readonly Theme[]).map((v) => ({ value: v, label: t(`shell.theme.${v}`) })),
     getTheme(), (v) => { applyTheme(v as Theme, true); });
   const backdrop = segmented("backdrop", t("shell.backdrop.label"),
     (["scene", "simple"] as const satisfies readonly Backdrop[]).map((v) => ({ value: v, label: t(`shell.backdrop.${v}`) })),
     getBackdrop(), (v) => { applyBackdrop(v as Backdrop, true); });
-  // Language picker only when the app ships more than one language (app-shell rule 9). Each by its own name, never
-  // translated, marked "(Beta)" while app.config `betaLanguages` lists it (languages PLAN G-06).
-  const language = segmented("lang", t("shell.language.label"),
-    app.languages.map((l) => ({ value: l, label: languageChoiceName(app, l), lang: l })),
-    getLanguage(), (v) => { setLanguage(v as (typeof app.languages)[number]); openSettings(); });
+  // Language picker only when the app ships more than one language (app-shell rule 9).
+  const language = languageChoice();
 
   const used = h("span", { class: "row-value" }, "…");
   const kept = h("span", { class: "row-value" }, "…");
@@ -166,7 +187,7 @@ export function openSettings(): void {
   const [importBtn, file] = importButton();
   const clear = clearButton();
 
-  openDialog("settings", t("shell.settings.title"), [
+  return [
     group(t("shell.theme.label"), theme),
     group(t("shell.backdrop.label"), backdrop),
     ...(app.languages.length > 1 ? [group(t("shell.language.label"), language)] : []),
@@ -178,5 +199,5 @@ export function openSettings(): void {
       h("div", { class: "button-stack" }, keep, exportBtn, importBtn), file),
     h("p", { class: "group-note" }, t("shell.settings.hint")),
     group(t("shell.settings.danger"), h("div", { class: "button-stack" }, clear)),
-  ]);
+  ];
 }

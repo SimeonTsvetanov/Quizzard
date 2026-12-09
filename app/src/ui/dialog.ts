@@ -26,7 +26,8 @@ export function openDialog(id: string, title: string, body: Node[], options: Dia
   // Only one sheet at a time (deep links can change while one is open).
   document.querySelectorAll<HTMLDialogElement>("dialog.sheet[open]").forEach((d) => { d.close(); });
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const close = h("button", { class: "icon-button", type: "button", "aria-label": t("shell.close") });
+  // data-i18n-aria-label: a language switch relabels an open sheet's ✕ with the rest of the page (i18n/static.ts).
+  const close = h("button", { class: "icon-button", type: "button", "aria-label": t("shell.close"), "data-i18n-aria-label": "shell.close" });
   close.append(icon("close"));
   const heading = h("h2", { id: `dlg-${id}`, tabindex: "-1", autofocus: "" }, title);
   const dialog = h("dialog", { class: options.compact ? "sheet sheet--compact" : "sheet", "data-dialog": id, "aria-labelledby": `dlg-${id}` },
@@ -91,4 +92,20 @@ export function openDialog(id: string, title: string, body: Node[], options: Dia
   relocateToasts(); // a toast shown before the sheet opened moves into it (accessibility §5)
   if (location.hash !== `#${id}`) history.replaceState(history.state, "", `#${id}`);
   return dialog;
+}
+
+/**
+ * Redraws an open sheet in place — its title, its head's tooltips and its body — so its place in history, a Back arrow to the
+ * menu and its open state stay as they are (Settings after a language switch, whose words arrive a moment later:
+ * reopening it then raced the person's next Escape or deep link).
+ * @param dialog - a sheet {@link openDialog} opened
+ * @param title - its title in the language on show
+ * @param body - its new content
+ */
+export function redrawDialog(dialog: HTMLDialogElement, title: string, body: Node[]): void {
+  const heading = dialog.querySelector(".sheet-head h2");
+  if (heading !== null) heading.textContent = title;
+  // The head's buttons carry data-i18n-aria-label, so the switch has relabelled them already; a tooltip repeats its label.
+  dialog.querySelectorAll<HTMLElement>(".sheet-head [title][aria-label]").forEach((button) => { button.title = button.getAttribute("aria-label") ?? button.title; });
+  dialog.querySelector(".sheet-body")?.replaceChildren(...body);
 }

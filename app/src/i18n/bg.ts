@@ -4,7 +4,7 @@
  * polite plural ("Изберете", "Вашите"); plain words; keep "GitHub" and iOS
  * labels (Share, Add to Home Screen) in Latin as the device shows them. Written and reviewed by Claude (app-shell → i18n §5).
  */
-import type { Messages } from "./index.ts";
+import type { Messages, PageMessages } from "./index.ts";
 
 export const bg: Messages = {
   shell: {
@@ -58,14 +58,7 @@ export const bg: Messages = {
       dark: "Тъмна",
     },
     backdrop: { label: "Фон", scene: "Анимиран", simple: "Изчистен" },
-    language: { label: "Език", beta: "Тази версия е нова. Намерихте грешка?" },
-    noJs: {
-      title: "Какво можете да правите",
-      intro: "Инструментите имат нужда от JavaScript. {{name}} има:",
-      read: "Без JavaScript пак можете да прочетете тези страници:",
-    },
-    ogImageAlt: "Логото на {{name}} с надпис: {{tagline}}",
-    screenshot: { narrow: "{{name}} на телефон", wide: "{{name}} на компютър" },
+    language: { label: "Език", beta: "Тази версия е нова. Намерихте грешка?", loadFailed: "{{language}} не се зареди. Показваме {{current}}. Опитайте пак, когато сте онлайн." },
     settings: {
       title: "Настройки",
       storage: "Данни",
@@ -254,5 +247,18 @@ export const bg: Messages = {
     report: {
       public: "Съобщенията стават публични GitHub issues.",
     },
+  },
+};
+
+/** The words only the build writes (en.ts `enPage`): same keys and placeholders. */
+export const bgPage: PageMessages = {
+  shell: {
+    noJs: {
+      title: "Какво можете да правите",
+      intro: "Инструментите имат нужда от JavaScript. {{name}} има:",
+      read: "Без JavaScript пак можете да прочетете тези страници:",
+    },
+    ogImageAlt: "Логото на {{name}} с надпис: {{tagline}}",
+    screenshot: { narrow: "{{name}} на телефон", wide: "{{name}} на компютър" },
   },
 };

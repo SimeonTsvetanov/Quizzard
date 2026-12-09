@@ -47,4 +47,5 @@ export const de: Messages = {
   roundsFull: "Ein Spiel kann bis zu {{max}} Runden haben.",
   notSaved:
     "Dieser Browser hat das Spiel nicht gespeichert. Es bleibt auf dem Bildschirm, bis du die Seite schließt.",
+  languageFailed: "Der Antwortbogen konnte nicht auf {{language}} geladen werden. Du siehst ihn auf {{current}}. Versuch es noch einmal, wenn du online bist.",
 };

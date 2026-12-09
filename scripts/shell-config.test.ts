@@ -1,24 +1,13 @@
-// The shell's copy of the config (scripts/shell-config.ts): the same values as app.config.ts, with the texts of the
-// languages on show only — a language that has words but is not on show yet never reaches Home's bundle.
+// The shell's generated modules (scripts/shell-config.ts): the config copy carries English only, and every other
+// language on show is a chunk of its own — its dictionary and its app.config texts (languages PLAN G-02, G-07).
 import { describe, expect, it } from "vitest";
 import { app, type AppConfig } from "../app.config.ts";
-import { shellConfig, shellConfigModule } from "./shell-config.ts";
+import { chunkLanguages, languagePackFile, languagePackModule, localesModule, pageTextsModule, shellConfig, shellConfigModule } from "./shell-config.ts";
 
 describe("the shell's copy of the config", () => {
-  it("keeps every value of the config but the texts of languages not on show", () => {
+  it("keeps every value of the config but the other languages' texts", () => {
     const copy = shellConfig(app);
-    const withoutTexts = (config: AppConfig): Omit<AppConfig, "l10n"> & { readonly l10n: null } => ({ ...config, l10n: null });
-    expect(withoutTexts(copy)).toEqual(withoutTexts(app));
-    expect(Object.keys(copy.l10n ?? {})).toEqual(app.languages.filter((lang) => lang !== "en"));
-    for (const lang of app.languages) if (lang !== "en") expect(copy.l10n?.[lang]).toEqual(app.l10n[lang]);
-    expect(copy.l10n?.de?.tagline).toBe("Alles für den Quizabend"); // German is on show since 0.58.0 (languages PLAN G-05)
-  });
-
-  it("drops a language's texts until it is on show, and keeps them once it is", () => {
-    const hidden: AppConfig = { ...app, languages: ["en"] };
-    expect(shellConfig(hidden).l10n).toEqual({});
-    const shown: AppConfig = { ...app, languages: ["en", "bg", "de"] };
-    expect(Object.keys(shellConfig(shown).l10n ?? {})).toEqual(["bg", "de"]);
+    expect(copy).toEqual({ ...app, l10n: {} });
   });
 
   it("writes a module whose value is the copy", () => {
@@ -26,5 +15,48 @@ describe("the shell's copy of the config", () => {
     expect(module).toContain("export const shellApp = ");
     const json = module.slice(module.indexOf("= ") + 2, module.lastIndexOf(" as const;"));
     expect(JSON.parse(json)).toEqual(JSON.parse(JSON.stringify(shellConfig(app))));
+    expect(module).not.toContain(app.l10n.de.tagline); // German texts travel in German's chunk
+  });
+});
+
+describe("one chunk per language on show but English", () => {
+  it("lists the languages on show without English, in their order", () => {
+    expect(chunkLanguages(app)).toEqual(app.languages.filter((lang) => lang !== "en"));
+    expect(chunkLanguages({ ...app, languages: ["en"] })).toEqual([]);
+    const shown: AppConfig = { ...app, languages: ["en", "de", "bg"] };
+    expect(chunkLanguages(shown)).toEqual(["de", "bg"]);
+  });
+
+  it("locales.ts bundles English and imports every other language lazily, nothing else", () => {
+    const module = localesModule(app);
+    expect(module).toContain('export { en } from "../i18n/en.ts";');
+    for (const lang of chunkLanguages(app)) expect(module).toContain(`  ${lang}: () => import("./${languagePackFile(lang)}"),`);
+    expect(module.match(/import\(/g)).toHaveLength(chunkLanguages(app).length);
+    expect(module).not.toMatch(/import \{ (bg|de) \}/); // no static import of another dictionary
+    expect(localesModule({ ...app, languages: ["en"] })).toContain("export const languagePacks = {\n} as const;");
+  });
+
+  it("a language's chunk carries its dictionary and exactly its app.config texts", () => {
+    const module = languagePackModule(app, "de");
+    expect(languagePackFile("de")).toBe("language-de.ts");
+    expect(module).toContain('import { de } from "../i18n/de.ts";');
+    const json = module.slice(module.indexOf("texts: ") + "texts: ".length, module.lastIndexOf(" };"));
+    expect(JSON.parse(json)).toEqual(app.l10n.de);
+    expect(module).not.toContain(app.l10n.bg.tagline);
+    expect(module).not.toContain(app.tagline);
+  });
+
+  it("refuses a language without texts", () => {
+    expect(() => languagePackModule({ ...app, l10n: {} }, "bg")).toThrow(/l10n\.bg is missing/);
+  });
+
+  it("keeps the words only the build writes out of every chunk, in a module of their own", () => {
+    for (const lang of chunkLanguages(app)) expect(languagePackModule(app, lang)).not.toContain("Page");
+    const module = pageTextsModule(app);
+    for (const lang of chunkLanguages(app)) {
+      expect(module).toContain(`import { ${lang}Page } from "../i18n/${lang}.ts";`);
+      expect(module).toContain(`  ${lang}: ${lang}Page,`);
+    }
+    expect(module).not.toContain("enPage");
   });
 });

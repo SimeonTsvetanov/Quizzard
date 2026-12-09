@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, type Rolldown } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { app as config, languageChoiceName, pageTitle, type AppConfig, type AppLang } from "../app.config.ts";
 import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageAlt, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
@@ -12,9 +12,11 @@ import { vitePreset as teamsPreset } from "@simeonts/teamsync-random-team-genera
 import { vitePreset as scoresPreset } from "gg-counter-miniapp/vite-preset";
 import { vitePreset as sheetPreset } from "@simeonts/quizzard-sheet-miniapp/vite-preset";
 import { vitePreset as quizPreset } from "@simeonts/quizzard-quiz-miniapp/vite-preset";
-import { languageManifest, languagePage, type Dictionary } from "./build/language-pages.ts";
+import { languageManifest, languagePage, withPageTexts, type Dictionary } from "./build/language-pages.ts";
 import { mergeMiniAppPresets, type MiniAppPackage, type ShellStyles } from "./build/miniapp-presets.ts";
-import { resources } from "./src/generated/locales.ts";
+import { languagePackFile } from "../scripts/shell-config.ts";
+import { languagePacks } from "./src/generated/locales.ts";
+import { pageTexts } from "./src/generated/page-texts.ts";
 
 const app: AppConfig = config;
 
@@ -155,13 +157,40 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
   };
 }
 
-/** The shell's dictionaries the build carries: those of the languages on show (generated/locales.ts), by language. */
-const dictionaries: Readonly<Partial<Record<AppLang, Dictionary>>> = resources;
+/** The shell's language chunks (generated/locales.ts): every language on show but the first, by language. */
+const packLoaders: Readonly<Partial<Record<AppLang, () => Promise<{ readonly pack: { readonly messages: Dictionary } }>>>> = languagePacks;
+/** The words only the build writes (generated/page-texts.ts), by language: never in a chunk. */
+const buildTexts: Readonly<Partial<Record<AppLang, Dictionary>>> = pageTexts;
+
+/**
+ * Returns a language's shell dictionary for its page: the words of the same chunk module the app loads, plus those only
+ * the build writes.
+ * @throws {@link Error} when generated/locales.ts or page-texts.ts lacks the language (run pnpm generate)
+ */
+async function dictionaryOf(lang: AppLang): Promise<Dictionary> {
+  const load = packLoaders[lang];
+  const page = buildTexts[lang];
+  if (load === undefined || page === undefined) throw new Error(`language pages: ${lang} is not in src/generated/ — run pnpm generate`);
+  return withPageTexts((await load()).pack.messages, page);
+}
+
+/**
+ * Returns the built files a language's page preloads (languages PLAN G-07): its chunk (src/generated/language-<lang>.ts)
+ * and every chunk that one imports, as addresses below the base path.
+ * @throws {@link Error} when the build has no chunk for the language
+ */
+function languageChunkAddresses(bundle: Rolldown.OutputBundle, lang: AppLang): readonly string[] {
+  const module = fromHere(`./src/generated/${languagePackFile(lang)}`);
+  const chunk = Object.values(bundle).find((item) => item.type === "chunk" && item.facadeModuleId === module);
+  if (chunk?.type !== "chunk") throw new Error(`language pages: the build has no chunk of src/generated/${languagePackFile(lang)}`);
+  return [chunk.fileName, ...chunk.imports].map((file) => `${BASE}${file}`);
+}
 
 /**
  * Writes the page and the manifest of every language but the first into its folder (`bg/index.html`,
- * `bg/manifest.json`) from the built ones (build/language-pages.ts). Listed after the plugins that
- * finish `index.html` on disk; the service worker is made later (closeBundle) and precaches them.
+ * `bg/manifest.json`) from the built ones (build/language-pages.ts); each page preloads its own language's chunk.
+ * Listed after the plugins that finish `index.html` on disk; the service worker is made later (closeBundle) and
+ * precaches them.
  */
 function languagePages(): Plugin {
   let outDirectory = "";
@@ -170,17 +199,16 @@ function languagePages(): Plugin {
     apply: "build",
     enforce: "post",
     configResolved(resolved) { outDirectory = resolve(resolved.root, resolved.build.outDir); },
-    writeBundle() {
+    async writeBundle(_options, bundle) {
       const page = join(outDirectory, "index.html");
       if (!existsSync(page)) return; // a build without the app's page (the mascots playground)
       const html = readFileSync(page, "utf8");
       const manifest = join(outDirectory, MANIFEST_FILE);
       for (const lang of app.languages.slice(1)) {
-        const dictionary = dictionaries[lang];
-        if (dictionary === undefined) throw new Error(`language pages: app/src/i18n/${lang}.ts is not in src/generated/locales.ts — run pnpm generate`);
+        const dictionary = await dictionaryOf(lang);
         const folder = join(outDirectory, lang);
         mkdirSync(folder, { recursive: true });
-        writeFileSync(join(folder, "index.html"), languagePage(html, app, lang, dictionary));
+        writeFileSync(join(folder, "index.html"), languagePage(html, app, lang, dictionary, languageChunkAddresses(bundle, lang)));
         if (existsSync(manifest)) writeFileSync(join(folder, MANIFEST_FILE), languageManifest(readFileSync(manifest, "utf8"), app, lang, dictionary));
       }
     },

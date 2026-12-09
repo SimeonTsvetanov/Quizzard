@@ -1,13 +1,13 @@
 // The window title of each screen: Home's search title in the language on show, a tool's name, task progress.
-import { app, pageTitle } from "../config.ts";
-import { getLanguage, t } from "../i18n/index.ts";
+import { app, tabTitle } from "../config.ts";
+import { t, text } from "../i18n/index.ts";
 
 /** Whether the app runs installed, where the window shows the bare name (set once by {@link initTitle}). */
 let isInstalled = false;
 
 /** Returns Home's title: the bare name in the installed app's window, else "{name} — …" in the language on show. */
 function homeTitle(): string {
-  return isInstalled ? app.name : pageTitle(app, getLanguage());
+  return isInstalled ? app.name : tabTitle(app.name, text());
 }
 
 /**

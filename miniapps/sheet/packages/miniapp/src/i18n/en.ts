@@ -41,6 +41,8 @@ export const en = {
   cancel: "Cancel",
   roundsFull: "A game can have up to {{max}} rounds.",
   notSaved: "This browser did not save the game. It stays on screen until you close the page.",
+  // A language's words did not arrive (languages PLAN G-07); the names come from Intl.DisplayNames in the words on show.
+  languageFailed: "Couldn't load the answer sheet in {{language}}. Showing it in {{current}}. Try again when you're online.",
 } as const;
 
 /** The shape every language's dictionary must have. */

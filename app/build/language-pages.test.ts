@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { app as config, pageTitle, type AppConfig } from "../../app.config.ts";
-import { bg } from "../src/i18n/bg.ts";
-import { de } from "../src/i18n/de.ts";
-import { languageManifest, languagePage } from "./language-pages.ts";
+import { bg, bgPage } from "../src/i18n/bg.ts";
+import { de, dePage } from "../src/i18n/de.ts";
+import { languageManifest, languagePage, withPageTexts } from "./language-pages.ts";
 
 const app: AppConfig = config;
 const text = app.l10n?.bg;
@@ -42,8 +42,19 @@ const PAGE = `<!doctype html>
   </body>
 </html>`;
 
+// A language's page is written with its whole dictionary: the app's words and those only the build writes.
+const bgWords = withPageTexts(bg, bgPage);
+const deWords = withPageTexts(de, dePage);
+
+describe("withPageTexts", () => {
+  it("adds the build-only words below the same keys and keeps every word of the app", () => {
+    const merged = withPageTexts({ shell: { close: "Затвори", menu: { help: "Помощ" } } }, { shell: { ogImageAlt: "Лого", noJs: { title: "Какво" } } });
+    expect(merged).toEqual({ shell: { close: "Затвори", menu: { help: "Помощ" }, ogImageAlt: "Лого", noJs: { title: "Какво" } } });
+  });
+});
+
 describe("languagePage", () => {
-  const html = languagePage(PAGE, app, "bg", bg);
+  const html = languagePage(PAGE, app, "bg", bgWords);
 
   it("writes the language into the head: lang, title, description, own canonical, locale, JSON-LD, manifest", () => {
     expect(html).toContain('<html lang="bg">');
@@ -86,7 +97,7 @@ describe("languagePage", () => {
     expect(html).toContain(`aria-label="${bg.shell.menu.open}"`);
     expect(html).toContain(text?.faq[0]?.q ?? "missing");
     expect(html).not.toContain("English question");
-    expect(html).toContain(bg.shell.noJs.title);
+    expect(html).toContain(bgPage.shell.noJs.title);
     expect(html).toContain(`<strong>${text?.help.features[0]?.name ?? "missing"}</strong>`);
     expect(html).not.toContain("<strong>Teams</strong>");
   });
@@ -98,12 +109,12 @@ describe("languagePage", () => {
   });
 
   it("fails loudly when the page lacks a tag it fills", () => {
-    expect(() => languagePage(PAGE.replace('<link rel="canonical" href="https://quizmage.com/" />', ""), app, "bg", bg)).toThrow(/LANGUAGE_PAGE.*canonical/);
+    expect(() => languagePage(PAGE.replace('<link rel="canonical" href="https://quizmage.com/" />', ""), app, "bg", bgWords)).toThrow(/LANGUAGE_PAGE.*canonical/);
   });
 });
 
 describe("languagePage in German (languages PLAN G-05, G-06)", () => {
-  const html = languagePage(PAGE, app, "de", de);
+  const html = languagePage(PAGE, app, "de", deWords);
   const textDe = app.l10n?.de;
 
   it("writes German into the head: lang, title, description, canonical, locales, JSON-LD, manifest", () => {
@@ -134,6 +145,22 @@ describe("languagePage in German (languages PLAN G-05, G-06)", () => {
   });
 });
 
+describe("languagePage preloads its own language's chunk (languages PLAN G-07)", () => {
+  const script = '<script type="module" crossorigin src="/assets/index-abc.js"></script>';
+  const page = PAGE.replace('<link rel="manifest" href="/manifest.json" />', `<link rel="manifest" href="/manifest.json" />\n    ${script}`);
+
+  it("puts a modulepreload per address right after the app's script, in the script's CORS mode", () => {
+    const html = languagePage(page, app, "de", deWords, ["/assets/language-de-x1.js", "/assets/shared-y2.js"]);
+    const served = '<script type="module" crossorigin="" src="/assets/index-abc.js"></script>'; // as the serializer writes it
+    expect(html).toContain(`${served}<link rel="modulepreload" crossorigin="" href="/assets/language-de-x1.js"><link rel="modulepreload" crossorigin="" href="/assets/shared-y2.js">`);
+    expect(html.match(/rel="modulepreload"/g)).toHaveLength(2);
+  });
+  it("adds none without addresses, and needs the app's script only when it adds one", () => {
+    expect(languagePage(page, app, "bg", bgWords)).not.toContain("modulepreload");
+    expect(() => languagePage(PAGE, app, "bg", bgWords, ["/assets/language-bg-z3.js"])).toThrow(/LANGUAGE_PAGE.*script/);
+  });
+});
+
 describe("languageManifest", () => {
   const first = JSON.stringify({
     id: "/", scope: "/", start_url: "/", lang: "en", name: app.name, description: app.description,
@@ -142,7 +169,7 @@ describe("languageManifest", () => {
     shortcuts: [{ name: "Teams", url: "/#/teams", icons: [{ src: "shortcut-teams-96x96.png" }] }],
   });
   // because the manifest is plain JSON; the test reads its shape
-  const manifest = JSON.parse(languageManifest(first, app, "bg", bg)) as Record<string, unknown> & { icons: { src: string }[]; screenshots: { src: string; label: string }[]; shortcuts: { name: string; url: string; icons: { src: string }[] }[] };
+  const manifest = JSON.parse(languageManifest(first, app, "bg", bgWords)) as Record<string, unknown> & { icons: { src: string }[]; screenshots: { src: string; label: string }[]; shortcuts: { name: string; url: string; icons: { src: string }[] }[] };
 
   it("is the same app that starts at the language's address", () => {
     expect(manifest).toMatchObject({ id: "/", scope: "/", start_url: "/bg/", lang: "bg", name: app.name, description: text?.description });
@@ -156,7 +183,7 @@ describe("languageManifest", () => {
 
   it("starts the German app at /de/ with its own shortcuts", () => {
     // because the manifest is plain JSON; the test reads its shape
-    const german = JSON.parse(languageManifest(first, app, "de", de)) as { start_url: string; lang: string; shortcuts: { url: string }[] };
+    const german = JSON.parse(languageManifest(first, app, "de", deWords)) as { start_url: string; lang: string; shortcuts: { url: string }[] };
     expect(german).toMatchObject({ start_url: "/de/", lang: "de" });
     expect(german.shortcuts[0]?.url).toBe("/de/#/teams");
   });

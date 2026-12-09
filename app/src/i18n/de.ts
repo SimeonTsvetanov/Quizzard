@@ -4,7 +4,7 @@
  * löschen"); sentences = du-imperative ("Wähle", "deine"); quotes „…“; iOS labels as the German device shows
  * them ("Teilen", "Zum Home-Bildschirm"). Written by Claude, not yet read by a native speaker (SPEC D3, "beta").
  */
-import type { Messages } from "./index.ts";
+import type { Messages, PageMessages } from "./index.ts";
 
 export const de: Messages = {
   shell: {
@@ -59,14 +59,7 @@ export const de: Messages = {
       dark: "Dunkel",
     },
     backdrop: { label: "Hintergrund", scene: "Animiert", simple: "Schlicht" },
-    language: { label: "Sprache", beta: "Die deutsche Fassung ist neu. Fehler gefunden?" },
-    noJs: {
-      title: "Was du tun kannst",
-      intro: "Die Tools brauchen JavaScript. {{name}} bietet:",
-      read: "Ohne JavaScript kannst du diese Seiten trotzdem lesen:",
-    },
-    ogImageAlt: "Logo von {{name}} mit dem Slogan: {{tagline}}",
-    screenshot: { narrow: "{{name}} auf einem Handy", wide: "{{name}} auf einem Computer" },
+    language: { label: "Sprache", beta: "Die deutsche Fassung ist neu. Fehler gefunden?", loadFailed: "{{language}} konnte nicht geladen werden. Du siehst {{current}}. Versuch es noch einmal, wenn du online bist." },
     settings: {
       title: "Einstellungen",
       storage: "Speicher",
@@ -285,5 +278,18 @@ export const de: Messages = {
     report: {
       public: "Meldungen werden zu öffentlichen GitHub-Issues.",
     },
+  },
+};
+
+/** The words only the build writes (en.ts `enPage`): same keys and placeholders. */
+export const dePage: PageMessages = {
+  shell: {
+    noJs: {
+      title: "Was du tun kannst",
+      intro: "Die Tools brauchen JavaScript. {{name}} bietet:",
+      read: "Ohne JavaScript kannst du diese Seiten trotzdem lesen:",
+    },
+    ogImageAlt: "Logo von {{name}} mit dem Slogan: {{tagline}}",
+    screenshot: { narrow: "{{name}} auf einem Handy", wide: "{{name}} auf einem Computer" },
   },
 };

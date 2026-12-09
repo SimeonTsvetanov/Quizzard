@@ -1,31 +1,52 @@
 /**
- * i18n (app-shell → i18n): i18next with typed keys. English is the default and the
- * fallback; other languages come only from app.config `languages` (generated/locales.ts).
- * The address decides (docs/languages/SPEC.md §3): `/bg/` shows Bulgarian, the app's own address
- * English. Only at the app's own address a choice saved in Settings (pref "lang") or an old
- * `?lang=xx` link counts, and the address then moves to that language's. No browser auto-detect
- * (Moni's decision 2026-11-05). Each language's page carries its own static HTML (SEO, no-JS); the
- * same `data-i18n` / `data-i18n-aria-label` attributes translate it here when the language changes.
+ * i18n (app-shell → i18n): i18next with typed keys. English is the default and the fallback, and the only language
+ * in Home's bundle; each other language of app.config `languages` is a chunk of its own (dictionary + app texts,
+ * generated/locales.ts), loaded when it is shown — its page preloads it, so it costs no extra round trip (languages
+ * PLAN G-07). The address decides (docs/languages/SPEC.md §3): `/bg/` shows Bulgarian, the app's own address
+ * English. Only at the app's own address a choice saved in Settings (pref "lang") or an old `?lang=xx` link counts,
+ * and the address then moves to that language's. No browser auto-detect (Moni's decision 2026-11-05). Each
+ * language's page carries its own static HTML (SEO, no-JS); the same `data-i18n` / `data-i18n-aria-label`
+ * attributes translate it here when the language changes.
  */
 import i18next from "i18next";
-import { app, appText, isBetaLanguage, type AppText } from "../config.ts";
-import { resources } from "../generated/locales.ts";
+import { LANGUAGE_NAMES, app, englishText, isBetaLanguage, type AppText } from "../config.ts";
+import { en, languagePacks } from "../generated/locales.ts";
 import { prefs } from "../storage/index.ts";
 import { langOfPath, pathOfLang } from "./address.ts";
-import type { en } from "./en.ts";
+import { loadPack, type PackLoader } from "./pack.ts";
 import { translateStatic } from "./static.ts";
+import type { enPage } from "./en.ts";
 
 /** Deep "string" version of the English dictionary — the type every other language must satisfy. */
 type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
 export type Messages = Widen<typeof en>;
+/** The words only the build writes (en.ts `enPage`), in the shape every other language must give them. */
+export type PageMessages = Widen<typeof enPage>;
 export type Lang = AppConfigLang;
 type AppConfigLang = (typeof app.languages)[number];
+
+/** How a language request ended: on show, kept the language before it (its chunk failed), overtaken by a newer request, or the page reloads. */
+export type LanguageOutcome = "shown" | "failed" | "superseded" | "reloading";
+
+/** What the app gives i18n at the start. */
+export interface I18nOptions {
+  /** Says a language that could not be loaded out loud, once per request (main.ts: a toast). */
+  readonly announce: (message: string) => void;
+}
 
 declare module "i18next" {
   interface CustomTypeOptions {
     resources: { translation: typeof en };
   }
 }
+
+/** Each language on show but English: the import of its chunk. */
+const loaders: Readonly<Partial<Record<Lang, PackLoader>>> = languagePacks;
+/** The app texts of every language whose words are in: English from the start, another once its chunk arrived. */
+const texts = new Map<Lang, AppText>([["en", englishText]]);
+let announce: I18nOptions["announce"] = () => undefined;
+/** Numbers the language requests: only the newest one is shown, so a quick second choice wins over a slow first. */
+let requests = 0;
 
 const supported = (v: string | null | undefined): v is Lang => !!v && (app.languages as readonly string[]).includes(v);
 
@@ -51,40 +72,85 @@ function showAddress(lang: Lang): void {
   history.replaceState(history.state, "", `${path}${search}${location.hash}`);
 }
 
-/** Synchronous (all bundles are in the build) so even the error screen is translated. */
-export function initI18n(): void {
-  const lng = pick();
+/**
+ * Starts i18n: English at once (synchronous, so the error screen speaks from here on), then the language on show.
+ * @param options - how a failed language is announced
+ * @returns resolves when the language on show is drawn — after its chunk arrived, or in English when it failed
+ */
+export function initI18n(options: I18nOptions): Promise<LanguageOutcome> {
+  announce = options.announce;
   void i18next.init({
-    lng,
+    lng: "en",
     fallbackLng: "en",
     supportedLngs: [...app.languages],
-    resources: Object.fromEntries(Object.entries(resources).map(([k, v]) => [k, { translation: v }])),
+    resources: { en: { translation: en } },
     interpolation: { escapeValue: false }, // the DOM is built with textContent only — never innerHTML
     initAsync: false,
   });
-  showAddress(lng); // a saved choice or `?lang=` opened at the app's own address
-  applyStatic();
   watchLanguageLinks();
   // Back and Forward reach entries written before a switch, with the other language's address: no page
   // loads there, so the language on show stays and the entry's address is put right.
   addEventListener("popstate", () => { showAddress(getLanguage()); });
+  return showLanguage(pick(), false);
 }
 
 export const t = i18next.t.bind(i18next);
 export const getLanguage = (): Lang => (supported(i18next.language) ? i18next.language : "en");
 /** App texts from app.config (tagline, help, FAQ …) in the current language. */
-export const text = (): AppText => appText(getLanguage());
+export const text = (): AppText => texts.get(getLanguage()) ?? englishText;
 /** The app's address in the language on show, absolute: what "Share app" sends. */
 export const languageUrl = (): string => new URL(pathOfLang(getLanguage(), app.basePath, app.languages), app.url).href;
 
-/** Switches language, remembers it, moves to its address, re-translates static HTML and notifies the app (`i18n:change`). */
-export function setLanguage(lang: Lang): void {
-  if (lang === "en") prefs.remove("lang");
-  else prefs.set("lang", lang);
-  void i18next.changeLanguage(lang);
+/**
+ * Switches language once its words are in: remembers it, moves to its address, re-translates static HTML and
+ * notifies the app (`i18n:change`). A failed chunk keeps the language on show and is announced.
+ * @param lang - the language a person chose
+ */
+export function setLanguage(lang: Lang): Promise<LanguageOutcome> {
+  return showLanguage(lang, true);
+}
+
+/**
+ * Brings a language's words in and shows it, unless a newer request came meanwhile.
+ * @param lang - the language asked for
+ * @param isChoice - a person's choice (remembered, `i18n:change`), not the start
+ */
+async function showLanguage(lang: Lang, isChoice: boolean): Promise<LanguageOutcome> {
+  requests += 1;
+  const request = requests;
+  const words = await bringWords(lang);
+  if (request !== requests) return "superseded";
+  if (words === "failed") {
+    // At the start the page's static words may be the failed language's (its own page): English replaces them. The
+    // address and the saved choice stay as they are, so the next load tries again.
+    if (!isChoice) applyStatic();
+    announce(t("shell.language.loadFailed", { language: LANGUAGE_NAMES[lang], current: LANGUAGE_NAMES[getLanguage()] }));
+  }
+  if (words !== "ready") return words;
+  void i18next.changeLanguage(lang); // its words are in: i18next switches synchronously
+  if (isChoice && lang === "en") prefs.remove("lang");
+  else if (isChoice) prefs.set("lang", lang);
   showAddress(lang);
   applyStatic();
-  document.dispatchEvent(new CustomEvent("i18n:change", { detail: lang }));
+  if (isChoice) document.dispatchEvent(new CustomEvent("i18n:change", { detail: lang }));
+  return "shown";
+}
+
+/** Makes a language's words available: at once for English and a language already loaded, else from its chunk. */
+async function bringWords(lang: Lang): Promise<"ready" | "failed" | "reloading"> {
+  if (texts.has(lang)) return "ready";
+  const loader = loaders[lang];
+  // because generate.ts writes a loader for every language on show but English: none means a stale generated folder
+  if (loader === undefined) return "failed";
+  const load = await loadPack(loader);
+  if (load.status === "reloading") return "reloading";
+  if (load.status === "failed") {
+    console.error(`${load.code}: ${lang} — ${load.message}`); // for the report dialog's details
+    return "failed";
+  }
+  i18next.addResourceBundle(lang, "translation", load.pack.messages);
+  texts.set(lang, load.pack.texts);
+  return "ready";
 }
 
 /** Translates the static shell (i18n/static.ts) into the language on show. */
@@ -105,6 +171,6 @@ function watchLanguageLinks(): void {
     if (!supported(lang) || event.defaultPrevented) return;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // a new tab is a real visit
     event.preventDefault();
-    setLanguage(lang);
+    void setLanguage(lang);
   });
 }

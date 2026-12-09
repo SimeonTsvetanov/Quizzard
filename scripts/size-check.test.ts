@@ -7,11 +7,11 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
-  HOME_JS_BUDGET_KB, MINIAPP_FIRST_OPEN_BUDGETS_KB, MINIAPP_JS_BUDGETS_KB, checkBudget, checkFirstOpenBudget, checkHomeHasNoMiniAppCode, checkMiniAppBudget, firstLoadScripts,
+  HOME_JS_BUDGET_KB, MINIAPP_FIRST_OPEN_BUDGETS_KB, MINIAPP_JS_BUDGETS_KB, checkBudget, checkFirstOpenBudget, checkHomeHasNoMiniAppCode, checkLanguageHomes, checkMiniAppBudget, firstLoadScripts,
   measureFirstOpen, measureHomeScripts, measureMiniAppScripts, staticImports,
   checkTemplateBudget, PLAYER_TEMPLATE_BUDGET_KB, MASCOTS_PAGE_BUDGET_KB, checkMascotsBudget, measureMascotsPage,
 } from "./size-check.ts";
-import { miniAppChunkPrefix } from "./size-budget.ts";
+import { chunkLanguage, heaviestLanguageLoad, miniAppChunkPrefix } from "./size-budget.ts";
 
 const BASE = "/app/";
 const HTML = `<!doctype html><html><head>
@@ -114,6 +114,54 @@ describe("mini-app budgets (PLAN T-10)", () => {
   });
   it("every shipped budget is a positive number of KB", () => {
     for (const budget of Object.values(MINIAPP_JS_BUDGETS_KB)) expect(budget).toBeGreaterThan(0);
+  });
+});
+
+describe("only the language on show is loaded (languages PLAN G-07)", () => {
+  const LANGS = ["en", "bg", "de"] as const;
+
+  it("a chunk named for a language belongs to it; the 8-character hash may hold a dash", () => {
+    expect(chunkLanguage("assets/miniapp-sheet-de-C5ZKIn-R.js", LANGS)).toBe("de");
+    expect(chunkLanguage("assets/miniapp-sheet-help-bg-q04rKxPx.js", LANGS)).toBe("bg");
+    expect(chunkLanguage("assets/language-de-B2gTI9Z8.js", LANGS)).toBe("de");
+    expect(chunkLanguage("assets/miniapp-sheet-help-q04rKxPx.js", LANGS)).toBeNull();
+    expect(chunkLanguage("assets/miniapp-sheet-main-ab-de-xy.js", LANGS)).toBeNull(); // "-de-" inside the hash is no language
+    expect(chunkLanguage("assets/miniapp-sheet-decks-q04rKxPx.js", LANGS)).toBeNull();
+  });
+
+  it("a mini-app's budget holds what its heaviest language loads: the shared chunks plus that language's", () => {
+    const sizes = [
+      { file: "assets/miniapp-sheet-main-AAAAAAAA.js", gzipBytes: 5000 },
+      { file: "assets/miniapp-sheet-help-BBBBBBBB.js", gzipBytes: 1000 },
+      { file: "assets/miniapp-sheet-bg-CCCCCCCC.js", gzipBytes: 900 },
+      { file: "assets/miniapp-sheet-help-bg-DDDDDDDD.js", gzipBytes: 1300 },
+      { file: "assets/miniapp-sheet-de-EEEEEEEE.js", gzipBytes: 800 },
+      { file: "assets/miniapp-sheet-help-de-FFFFFFFF.js", gzipBytes: 1200 },
+    ];
+    const load = heaviestLanguageLoad(sizes, LANGS);
+    expect(load.lang).toBe("bg");
+    expect(load.sizes.map(({ file }) => file)).toEqual(["assets/miniapp-sheet-main-AAAAAAAA.js", "assets/miniapp-sheet-help-BBBBBBBB.js", "assets/miniapp-sheet-bg-CCCCCCCC.js", "assets/miniapp-sheet-help-bg-DDDDDDDD.js"]);
+    expect(checkMiniAppBudget("sheet", load.sizes, 10, load.lang ?? undefined).report).toContain('size-check PASS: Mini-app "sheet" JS (heaviest language: bg) 8 KB gzip (budget 10 KB)');
+  });
+
+  it("without language chunks every chunk counts and no language is named", () => {
+    const sizes = [{ file: "assets/miniapp-teams-main-AAAAAAAA.js", gzipBytes: 5000 }, { file: "assets/miniapp-teams-help-BBBBBBBB.js", gzipBytes: 1000 }];
+    expect(heaviestLanguageLoad(sizes, LANGS)).toEqual({ lang: null, sizes });
+    expect(heaviestLanguageLoad([], LANGS)).toEqual({ lang: null, sizes: [] });
+  });
+
+  it("each language's Home is held to Home's budget: the entry plus the chunk its page preloads", () => {
+    const dist = mkdtempSync(join(tmpdir(), "size-check-languages-"));
+    mkdirSync(join(dist, "assets"));
+    mkdirSync(join(dist, "bg"));
+    writeFileSync(join(dist, "assets/index-abc.js"), "export const x = 1;");
+    writeFileSync(join(dist, "assets/language-bg-AAAAAAAA.js"), "y".repeat(200));
+    writeFileSync(join(dist, "bg/index.html"), '<script type="module" src="/app/assets/index-abc.js"></script><link rel="modulepreload" href="/app/assets/language-bg-AAAAAAAA.js">');
+    const [bg, ...rest] = checkLanguageHomes(dist, BASE, ["en", "bg"]);
+    expect(rest).toEqual([]);
+    expect(bg?.isWithinBudget).toBe(true);
+    expect(bg?.report).toMatch(/Home first-load JS at \/bg\/ .*assets\/index-abc\.js .*assets\/language-bg-AAAAAAAA\.js/);
+    expect(() => checkLanguageHomes(dist, BASE, ["en", "de"])).toThrow(/de/); // a language page the build did not write
   });
 });
 

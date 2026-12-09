@@ -48,6 +48,13 @@ describe("mini-app registry", () => {
     expect(help?.default.en.steps.length).toBeGreaterThan(0);
     expect(help?.default.bg?.steps).toHaveLength(help?.default.en.steps.length ?? -1);
   });
+  it("sheet loads only the Help of the language on show, English beside it (languages PLAN G-07)", async () => {
+    const sheet = miniApps.find(({ meta }) => meta.id === "sheet");
+    expect(sheet?.meta.languages).toEqual(["en", "bg", "de"]);
+    const help = await sheet?.help?.(); // no language set in this test: English
+    expect(Object.keys(help?.default ?? {})).toEqual(["en"]);
+    expect(help?.default.en.steps.length).toBeGreaterThan(0);
+  });
   it("every tool has its own area, apart from the standalone sites' keys (DECISIONS 2026-11-23)", () => {
     const areas = Object.fromEntries(miniApps.map(({ meta }) => [meta.id, meta.storage]));
     expect(areas).toEqual({

@@ -1,7 +1,8 @@
 // `pnpm size` (the last step of `pnpm verify`) — Home's first-load JavaScript budget (SPEC §7, PLAN
 // T-07): the gzip size of every script the built app/dist/index.html loads up front — `<script src>`
 // (module entry and classic) and `<link rel="modulepreload">` — never lazy chunks or the service
-// worker — and that none of it is mini-app code (React never reaches Home, PLAN §1.1 item 1). Then
+// worker — and that none of it is mini-app code (React never reaches Home, PLAN §1.1 item 1); the same budget for
+// each language's Home (`bg/index.html`), which also preloads its language's chunk (languages PLAN G-07). Then
 // each mini-app's lazy JavaScript (PLAN T-10): every `assets/miniapp-<id>-*.js` chunk (named by
 // app/build/miniapp-chunks.ts), and what its first open loads (PLAN T-12): the main chunk and every
 // chunk it imports statically. Last, the quiz player's template (quiz-creator SPEC AC11): the one page
@@ -13,9 +14,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
-import { app } from "../app.config.ts";
+import { APP_LANGUAGES, app } from "../app.config.ts";
 import { checkToolPagesNotPrecached } from "./precache.ts";
-import { type BudgetResult, type ScriptSize, budgetVerdict, miniAppChunkPrefix, toKb } from "./size-budget.ts";
+import { type BudgetResult, type ScriptSize, budgetVerdict, heaviestLanguageLoad, miniAppChunkPrefix, toKb } from "./size-budget.ts";
 import { checkHeroesBudget, checkNoHeroesUpFront, withoutHeroes } from "./size-heroes.ts";
 
 /**
@@ -25,8 +26,9 @@ import { checkHeroesBudget, checkNoHeroesUpFront, withoutHeroes } from "./size-h
 export const HOME_JS_BUDGET_KB = 60;
 
 /**
- * Lazy JS budget per mini-app in KB gzip: all its chunks together (body, lazy parts, Help). TeamSync
- * 1.0.3 is 35 KB, most of it zod (its core validates input); SPEC §7 caps GG Counter at 125 KB.
+ * Lazy JS budget per mini-app in KB gzip: all its chunks together (body, lazy parts, Help) — of those named for a
+ * language (`…-de-<hash>.js`, loaded only while it is on show: languages PLAN G-07), only the heaviest language's.
+ * TeamSync 1.0.3 is 35 KB, most of it zod (its core validates input); SPEC §7 caps GG Counter at 125 KB.
  */
 export const MINIAPP_JS_BUDGETS_KB: Readonly<Record<string, number>> = { teams: 40, sheet: 10 };
 
@@ -96,10 +98,11 @@ function toBuildPath(url: string, basePath: string): string {
  * Measures the first-load scripts of a build.
  * @param distDir - the build folder (`app/dist`)
  * @param basePath - the Pages path of the build
- * @throws {@link Error} when index.html or one of its scripts is missing (run `pnpm build` first)
+ * @param page - the page inside the build: Home, or a language's Home (`bg/index.html`)
+ * @throws {@link Error} when the page or one of its scripts is missing (run `pnpm build` first)
  */
-export function measureHomeScripts(distDir: string, basePath: string): ScriptSize[] {
-  const html = readFileSync(join(distDir, "index.html"), "utf8");
+export function measureHomeScripts(distDir: string, basePath: string, page = "index.html"): ScriptSize[] {
+  const html = readFileSync(join(distDir, page), "utf8");
   return firstLoadScripts(html, basePath).map((file) => ({ file, gzipBytes: gzipSync(readFileSync(join(distDir, file))).length }));
 }
 
@@ -107,9 +110,21 @@ export function measureHomeScripts(distDir: string, basePath: string): ScriptSiz
  * Compares the measured scripts with the budget.
  * @param sizes - from {@link measureHomeScripts}
  * @param budgetKb - the budget in KB gzip
+ * @param label - what the report names: Home, or a language's Home
  */
-export function checkBudget(sizes: readonly ScriptSize[], budgetKb: number = HOME_JS_BUDGET_KB): BudgetResult {
-  return budgetVerdict({ label: "Home first-load JS", sizes, budgetKb });
+export function checkBudget(sizes: readonly ScriptSize[], budgetKb: number = HOME_JS_BUDGET_KB, label = "Home first-load JS"): BudgetResult {
+  return budgetVerdict({ label, sizes, budgetKb });
+}
+
+/**
+ * Compares each language's Home but the first (`<lang>/index.html`: the entry plus its language's chunk) with Home's
+ * budget.
+ * @param distDir - the build folder (`app/dist`)
+ * @param basePath - the Pages path of the build
+ * @param languages - the languages on show, the first one at the app's own address
+ */
+export function checkLanguageHomes(distDir: string, basePath: string, languages: readonly string[]): BudgetResult[] {
+  return languages.slice(1).map((lang) => checkBudget(measureHomeScripts(distDir, basePath, `${lang}/index.html`), HOME_JS_BUDGET_KB, `Home first-load JS at /${lang}/`));
 }
 
 /**
@@ -129,12 +144,13 @@ export function measureMiniAppScripts(distDir: string, id: string): ScriptSize[]
 /**
  * Compares a mini-app's chunks with its budget.
  * @param id - the mini-app's registry id (the report names it)
- * @param sizes - from {@link measureMiniAppScripts}; none fails, because a budgeted mini-app without
- * chunks means the build stopped naming them and the budget would pass unchecked
+ * @param sizes - from {@link measureMiniAppScripts}, or one language's load of them (`heaviestLanguageLoad`); none
+ * fails, because a budgeted mini-app without chunks means the build stopped naming them and the budget would pass unchecked
  * @param budgetKb - the budget in KB gzip
+ * @param lang - the language whose load `sizes` is, when the mini-app has language chunks (the report names it)
  */
-export function checkMiniAppBudget(id: string, sizes: readonly ScriptSize[], budgetKb: number): BudgetResult {
-  const result = budgetVerdict({ label: `Mini-app "${id}" JS`, sizes, budgetKb });
+export function checkMiniAppBudget(id: string, sizes: readonly ScriptSize[], budgetKb: number, lang?: string): BudgetResult {
+  const result = budgetVerdict({ label: `Mini-app "${id}" JS${lang === undefined ? "" : ` (heaviest language: ${lang})`}`, sizes, budgetKb });
   if (sizes.length > 0) return result;
   return { isWithinBudget: false, totalKb: 0, report: `size-check FAIL: no assets/${miniAppChunkPrefix(id)}*.js in the build (app/build/miniapp-chunks.ts names them)` };
 }
@@ -244,8 +260,12 @@ function main(): void {
   const quizFirstOpen = measureFirstOpen(distDir, "quiz", home).map(({ file }) => file);
   const results = [
     checkBudget(homeSizes),
+    ...checkLanguageHomes(distDir, app.basePath, app.languages),
     checkHomeHasNoMiniAppCode(distDir, home),
-    ...Object.entries(MINIAPP_JS_BUDGETS_KB).map(([id, budgetKb]) => checkMiniAppBudget(id, measureMiniAppScripts(distDir, id), budgetKb)),
+    ...Object.entries(MINIAPP_JS_BUDGETS_KB).map(([id, budgetKb]) => {
+      const load = heaviestLanguageLoad(measureMiniAppScripts(distDir, id), APP_LANGUAGES);
+      return checkMiniAppBudget(id, load.sizes, budgetKb, load.lang ?? undefined);
+    }),
     ...Object.entries(MINIAPP_FIRST_OPEN_BUDGETS_KB).map(([id, budgetKb]) => checkFirstOpenBudget(id, measureFirstOpen(distDir, id, home), budgetKb)),
     checkTemplateBudget(template),
     checkHeroesBudget(template),

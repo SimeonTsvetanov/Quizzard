@@ -35,7 +35,8 @@ const SHIPPED: readonly MiniAppEntry[] = [
   {
     meta: sheetMeta,
     load: () => import("@simeonts/quizzard-sheet-miniapp"),
-    help: () => import("@simeonts/quizzard-sheet-miniapp/help"),
+    // Only the Help of the language on show (with English, the contract's fallback) is loaded (languages PLAN G-07).
+    help: () => import("@simeonts/quizzard-sheet-miniapp/help").then(({ loadHelp }) => loadHelp(getLanguage())),
   },
   {
     meta: quizMeta,

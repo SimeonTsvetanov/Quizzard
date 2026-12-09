@@ -30,32 +30,49 @@ import { miniApps, registryErrors } from "./miniapps/registry.ts";
 import { startScreens } from "./router/screen.ts";
 import { startSplash } from "./ui/splash.ts";
 
-initI18n(); // first: every later module (incl. the error screen) uses t()
-installErrorScreen();
-hydrateIcons();
-initTheme();
-initBackdrop();
-trackKeyboardInset(); // sheets stay above the on-screen keyboard (iOS Safari needs the measured inset)
-initOfflineIndicator();
-initTitle();
-initInstall();
-// Language switch: static HTML is re-translated by setLanguage(); refresh the JS-set labels too.
-document.addEventListener("i18n:change", () => { applyTheme(getTheme()); updateMenuLabel(); });
+// First: every later module (incl. the error screen) uses t(). English is ready at once; another language's words come
+// in their own chunk (preloaded by its page), and nothing is drawn before they are in (languages PLAN G-07). No
+// top-level await: it would make the build split this entry into many chunks (a lazy chunk may not import from an
+// entry that is still waiting), so the drawing steps below run once the language is shown.
+const languageShown = initI18n({ announce: (message) => { showToast({ message }); } });
+installErrorScreen(); // in English until the language on show is in
 
-// Footer: runtime year (never hard-coded) and version.
-document.querySelectorAll("[data-year]").forEach((el) => { el.textContent = String(new Date().getFullYear()); });
-document.querySelectorAll("[data-version]").forEach((el) => { el.textContent = app.version; });
+/** Draws the shell's own parts: icons, theme, title, install, footer values and the header's shadow. */
+function drawShell(): void {
+  hydrateIcons();
+  initTheme();
+  initBackdrop();
+  trackKeyboardInset(); // sheets stay above the on-screen keyboard (iOS Safari needs the measured inset)
+  initOfflineIndicator();
+  initTitle();
+  initInstall();
+  // Language switch: static HTML is re-translated by setLanguage(); refresh the JS-set labels too.
+  document.addEventListener("i18n:change", () => { applyTheme(getTheme()); updateMenuLabel(); });
 
-// LinkedIn from app.config (the static link is the default; hidden if the app has none).
-document.querySelectorAll<HTMLAnchorElement>("[data-author-linkedin]").forEach((a) => {
-  if (app.author.linkedin) a.href = app.author.linkedin; else a.remove();
-});
+  // Footer: runtime year (never hard-coded) and version.
+  document.querySelectorAll("[data-year]").forEach((el) => { el.textContent = String(new Date().getFullYear()); });
+  document.querySelectorAll("[data-version]").forEach((el) => { el.textContent = app.version; });
 
-// Contact email rendered by JS only (anti-scraping, APP-STANDARD §7).
-document.querySelectorAll<HTMLAnchorElement>("[data-contact]").forEach((a) => {
-  a.href = `mailto:${app.contact.email}`;
-  a.textContent = app.contact.email;
-});
+  // LinkedIn from app.config (the static link is the default; hidden if the app has none).
+  document.querySelectorAll<HTMLAnchorElement>("[data-author-linkedin]").forEach((a) => {
+    if (app.author.linkedin) a.href = app.author.linkedin; else a.remove();
+  });
+
+  // Contact email rendered by JS only (anti-scraping, APP-STANDARD §7).
+  document.querySelectorAll<HTMLAnchorElement>("[data-contact]").forEach((a) => {
+    a.href = `mailto:${app.contact.email}`;
+    a.textContent = app.contact.email;
+  });
+
+  // Header shadow after scrolling (IntersectionObserver, no scroll listeners).
+  const header = document.querySelector<HTMLElement>("[data-header]");
+  const sentinel = document.querySelector("[data-sentinel]");
+  if (header && sentinel) {
+    new IntersectionObserver(([entry]) => {
+      header.toggleAttribute("data-scrolled", entry ? !entry.isIntersecting : false);
+    }).observe(sentinel);
+  }
+}
 
 // Actions: menu items, header buttons and deep links (#help, #settings, …) share one table.
 const menu = document.querySelector<HTMLDialogElement>("[data-menu]");
@@ -102,51 +119,51 @@ function showMenu(): void {
   menu.showModal();
   relocateToasts(); // a visible toast (e.g. the update offer) moves into the menu, not under it
 }
-document.addEventListener("click", (e) => {
-  const target = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-action]") : null;
-  const name = target?.dataset["action"];
-  if (!name || !Object.hasOwn(actions, name)) return;
-  e.preventDefault();
-  const isFromMenu = menu?.contains(target) ?? false;
-  menu?.close();
-  const opened = runAction(name);
-  const request = requests;
-  // Opened from the menu → closing it leads back to the menu, not two steps back to the screen. Share and the update
-  // check are actions, not places; a sheet that arrived after a newer request is not this item's sheet.
-  if (isFromMenu && name !== "share" && name !== "update") void Promise.resolve(opened).then(() => { if (request === requests) returnToMenuAfter(target, showMenu); });
-});
 const openFromHash = (): void => {
   const name = location.hash.slice(1);
   if (name !== "share" && name !== "update" && Object.hasOwn(actions, name)) void runAction(name);
 };
-window.addEventListener("hashchange", openFromHash);
 
-// Screens: Home or one mini-app (#/<id>), header Back, title. Development and the e2e build check
-// the registry first; production relies on registry.test.ts and ships without the validator.
-const registryProblems = import.meta.env.DEV || import.meta.env.MODE === "e2e" ? registryErrors() : [];
-if (registryProblems.length > 0) showErrorScreen(new Error(registryProblems.map(({ code, message }) => `${code}: ${message}`).join("\n")));
-else startScreens(miniApps);
-openFromHash(); // after the router: a #help launch opens over the Home it shows
+/** Starts the app once the language on show is in: actions, menu, screens, reports, updates and the splash. */
+function startApp(): void {
+  document.addEventListener("click", (e) => {
+    const target = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-action]") : null;
+    const name = target?.dataset["action"];
+    if (!name || !Object.hasOwn(actions, name)) return;
+    e.preventDefault();
+    const isFromMenu = menu?.contains(target) ?? false;
+    menu?.close();
+    const opened = runAction(name);
+    const request = requests;
+    // Opened from the menu → closing it leads back to the menu, not two steps back to the screen. Share and the update
+    // check are actions, not places; a sheet that arrived after a newer request is not this item's sheet.
+    if (isFromMenu && name !== "share" && name !== "update") void Promise.resolve(opened).then(() => { if (request === requests) returnToMenuAfter(target, showMenu); });
+  });
+  window.addEventListener("hashchange", openFromHash);
 
-document.querySelector("[data-menu-open]")?.addEventListener("click", showMenu);
-document.querySelector("[data-menu-close]")?.addEventListener("click", () => { menu?.close(); });
-// Light dismiss: a tap outside the menu closes it.
-menu?.addEventListener("click", (e) => {
-  const r = menu.getBoundingClientRect();
-  if (e.target === menu && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) menu.close();
-});
+  // Screens: Home or one mini-app (#/<id>), header Back, title. Development and the e2e build check
+  // the registry first; production relies on registry.test.ts and ships without the validator.
+  const registryProblems = import.meta.env.DEV || import.meta.env.MODE === "e2e" ? registryErrors() : [];
+  if (registryProblems.length > 0) showErrorScreen(new Error(registryProblems.map(({ code, message }) => `${code}: ${message}`).join("\n")));
+  else startScreens(miniApps);
+  openFromHash(); // after the router: a #help launch opens over the Home it shows
 
-// Header shadow after scrolling (IntersectionObserver, no scroll listeners).
-const header = document.querySelector<HTMLElement>("[data-header]");
-const sentinel = document.querySelector("[data-sentinel]");
-if (header && sentinel) {
-  new IntersectionObserver(([entry]) => {
-    header.toggleAttribute("data-scrolled", entry ? !entry.isIntersecting : false);
-  }).observe(sentinel);
+  document.querySelector("[data-menu-open]")?.addEventListener("click", showMenu);
+  document.querySelector("[data-menu-close]")?.addEventListener("click", () => { menu?.close(); });
+  // Light dismiss: a tap outside the menu closes it.
+  menu?.addEventListener("click", (e) => {
+    const r = menu.getBoundingClientRect();
+    if (e.target === menu && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) menu.close();
+  });
+
+  window.addEventListener("online", flushReportQueue);
+  flushReportQueue();
+  maybeShowWhatsNew();
+  initPwa();
+  startSplash();
 }
 
-window.addEventListener("online", flushReportQueue);
-flushReportQueue();
-maybeShowWhatsNew();
-initPwa();
-startSplash();
+void languageShown.then(() => {
+  drawShell();
+  startApp();
+});

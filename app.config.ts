@@ -167,7 +167,17 @@ export function textsOf(config: AppConfig, lang: AppLang): AppText {
  * @param lang - one of `config.languages`
  */
 export function pageTitle(config: AppConfig, lang: AppLang): string {
-  return `${config.name} — ${textsOf(config, lang).titleTail}`;
+  return tabTitle(config.name, textsOf(config, lang));
+}
+
+/**
+ * Returns Home's tab title from the name and one language's texts (the shell, which holds only the texts of the
+ * language on show: languages PLAN G-07).
+ * @param name - the app's name, never translated
+ * @param texts - the texts of the language on show
+ */
+export function tabTitle(name: string, texts: AppText): string {
+  return `${name} — ${texts.titleTail}`;
 }
 
 export const app = {

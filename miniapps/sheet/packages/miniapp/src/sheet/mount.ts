@@ -7,7 +7,8 @@ import type { MiniAppContext, Unmount } from "../contract.ts";
 import { LIMITS, addLine, blankGame, blankRound, isBlankGame, isBlankRound, parseGame, parsePoints, typePoints, type Game, type Question, type Round } from "../core/game.ts";
 import { icon } from "../dom/icons.ts";
 import { h } from "../dom/h.ts";
-import { createTranslator } from "../i18n/translate.ts";
+import { createTranslator, loadLanguage } from "../i18n/translate.ts";
+import { announceMissing, followLanguage } from "./language.ts";
 import { SAVE_KEY, saveNow, saveSoon, type Sheet } from "./state.ts";
 import { currentRound, labelRow, points, refresh, render, rowElement, showMark, showTabArrows, showWorth } from "./view.ts";
 
@@ -271,15 +272,18 @@ function wire(sheet: Sheet): void {
 }
 
 /**
- * Mounts the answer sheet into `element`.
+ * Mounts the answer sheet into `element`, once the language on show is loaded (languages PLAN G-07).
  * @param element - an empty element of the host
  * @param context - the host's services; the sheet is stored under `game` in the mini-app's own area,
  * and "Clear game" goes into the host's header slot
- * @returns the unmount: writes a pending save, removes every listener and empties `element` and the slot
+ * @returns the unmount: writes a pending save, removes every listener and empties `element` and the slot; the
+ * sheet in English, said once, when its language's words did not arrive
  */
-export function mountSheet(element: HTMLElement, context: MiniAppContext): Unmount {
+export async function mountSheet(element: HTMLElement, context: MiniAppContext): Promise<Unmount> {
+  const asked = context.language.get();
+  const isIn = await loadLanguage(asked);
   const controller = new AbortController();
-  const lang = context.language.get();
+  const lang = isIn ? asked : "en";
   const game = parseGame(context.storage.prefs.get<unknown>(SAVE_KEY, null));
   const clearButton = h("button", { type: "button", class: "icon-button", "data-sheet-clear": "" });
   clearButton.append(icon("eraser"));
@@ -291,11 +295,8 @@ export function mountSheet(element: HTMLElement, context: MiniAppContext): Unmou
   render(sheet);
   wire(sheet);
   context.shell.setBusy(!isBlankGame(game));
-  const stopLanguage = context.language.subscribe((next) => {
-    sheet.lang = next;
-    sheet.t = createTranslator(next);
-    render(sheet);
-  });
+  if (!isIn) announceMissing(sheet, asked);
+  const stopLanguage = followLanguage(sheet, asked);
   return () => {
     if (controller.signal.aborted) return;
     if (sheet.saveTimer !== undefined) saveNow(sheet);

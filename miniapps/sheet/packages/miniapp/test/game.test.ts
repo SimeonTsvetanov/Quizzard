@@ -4,7 +4,8 @@ import {
   LIMITS, addLine, blankGame, blankQuestion, blankRound, formatPoints, gameTotal, isBlankGame, parseGame, parsePoints,
   roundCounts, roundPoints, setWorth, shownPoints, toSaved, typePoints, worthOf, type Game, type Mark, type Round,
 } from "../src/core/game.ts";
-import { help } from "../src/help.ts";
+import { loadHelp } from "../src/help.ts";
+import { LANGUAGES, type HelpSection, type Lang } from "../src/contract.ts";
 import { bg } from "../src/i18n/bg.ts";
 import { de } from "../src/i18n/de.ts";
 import { en, type Messages } from "../src/i18n/en.ts";
@@ -186,11 +187,22 @@ describe("texts", () => {
   const dictionaries: Readonly<Record<"en" | "bg" | "de", Messages>> = { en, bg, de };
   const placeholders = (text: string): string[] => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1] ?? "").sort();
 
-  it("Help has the same number of steps, features and questions in every language", () => {
-    for (const lang of ["bg", "de"] as const) {
-      expect(help[lang].steps).toHaveLength(help.en.steps.length);
-      expect(help[lang].features).toHaveLength(help.en.features.length);
-      expect(help[lang].faq).toHaveLength(help.en.faq.length);
+  /** Each language's Help, the way the shell loads it: one language at a time, with English beside it. */
+  const helpOf = async (lang: Lang): Promise<HelpSection> => {
+    const loaded = (await loadHelp(lang)).default;
+    expect(Object.keys(loaded).sort()).toEqual([...new Set(["en", lang])].sort()); // never a third language
+    const section = loaded[lang];
+    if (section === undefined) throw new Error(`no ${lang} Help`);
+    return section;
+  };
+
+  it("Help has the same number of steps, features and questions in every language", async () => {
+    const english = await helpOf("en");
+    for (const lang of LANGUAGES) {
+      const section = await helpOf(lang);
+      expect(section.steps).toHaveLength(english.steps.length);
+      expect(section.features).toHaveLength(english.features.length);
+      expect(section.faq).toHaveLength(english.faq.length);
     }
   });
 
@@ -205,9 +217,9 @@ describe("texts", () => {
   });
 
   // Help names the sheet's buttons: each quoted label is the button's own text in that language.
-  it.each([["en", "“", "”"], ["bg", "„", "“"], ["de", "„", "“"]] as const)("%s Help quotes the buttons exactly", (lang, open, close) => {
+  it.each([["en", "“", "”"], ["bg", "„", "“"], ["de", "„", "“"]] as const)("%s Help quotes the buttons exactly", async (lang, open, close) => {
     const words = dictionaries[lang];
-    const all = JSON.stringify(help[lang]);
+    const all = JSON.stringify(await helpOf(lang));
     for (const label of [words.addLine, words.eachRight, words.bonus, words.deleteRound, words.clearGame, words.removeDone, words.undo]) {
       expect(all).toContain(`${open}${label}${close}`);
     }

@@ -13,7 +13,7 @@ function addBackButton(sheet: HTMLDialogElement): void {
   const head = sheet.querySelector(".sheet-head");
   const close = head?.querySelector<HTMLButtonElement>("button.icon-button");
   if (!head || !close || head.querySelector("[data-menu-back]")) return;
-  const back = h("button", { class: "icon-button sheet-back", type: "button", "data-menu-back": "", "aria-label": t("shell.menu.backToMenu"), title: t("shell.menu.backToMenu") });
+  const back = h("button", { class: "icon-button sheet-back", type: "button", "data-menu-back": "", "aria-label": t("shell.menu.backToMenu"), "data-i18n-aria-label": "shell.menu.backToMenu", title: t("shell.menu.backToMenu") });
   back.append(icon("back"));
   back.addEventListener("click", () => { close.click(); });
   head.prepend(back);

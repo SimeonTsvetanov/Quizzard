@@ -13,6 +13,21 @@ import { translateStatic } from "../src/i18n/static.ts";
 /** A language's dictionary: nested keys → texts (src/i18n/<lang>.ts). */
 export interface Dictionary { readonly [key: string]: string | Dictionary }
 
+/**
+ * Returns a language's whole dictionary for its page: the app's words plus those only the build writes
+ * (src/i18n/<lang>.ts `<lang>Page`, kept out of the language's chunk — languages PLAN G-07). Both share the `shell.` keys.
+ * @param messages - the dictionary the app loads
+ * @param page - the build-only words
+ */
+export function withPageTexts(messages: Dictionary, page: Dictionary): Dictionary {
+  const merged: Record<string, string | Dictionary> = { ...messages };
+  for (const [key, value] of Object.entries(page)) {
+    const own = merged[key];
+    merged[key] = typeof value === "object" && typeof own === "object" ? withPageTexts(own, value) : value;
+  }
+  return merged;
+}
+
 /** The fields of the built manifest that a language's copy changes. */
 interface Manifest {
   readonly [field: string]: unknown;
@@ -36,10 +51,12 @@ function translator(app: AppConfig, lang: AppLang, dictionary: Dictionary): (key
  * @param html - the built page of the first language (every asset address already absolute)
  * @param app - the app; its `l10n` holds the language's app texts
  * @param lang - a language of `app.languages` other than the first
- * @param dictionary - the language's UI dictionary
+ * @param dictionary - the language's UI dictionary with its build-only words ({@link withPageTexts})
+ * @param preload - addresses of the language's own chunk and its imports (languages PLAN G-07): each gets a
+ * `<link rel="modulepreload">` after the app's script, so its words load with the app and never after it
  * @throws {@link Error} `LANGUAGE_PAGE` when the page lacks a head tag this function fills
  */
-export function languagePage(html: string, app: AppConfig, lang: AppLang, dictionary: Dictionary): string {
+export function languagePage(html: string, app: AppConfig, lang: AppLang, dictionary: Dictionary, preload: readonly string[] = []): string {
   const dom = new JSDOM(html);
   const doc = dom.window.document;
   const t = translator(app, lang, dictionary);
@@ -75,7 +92,21 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
   // This language's manifest: the installed app then starts at this language's address.
   const manifest = one('link[rel="manifest"]');
   manifest.setAttribute("href", `${app.basePath}${languagePath(app, lang)}${(manifest.getAttribute("href") ?? "").split("/").pop() ?? ""}`);
+  if (preload.length > 0) preloadAfter(one('script[type="module"]'), preload);
   return dom.serialize();
+}
+
+/** Puts a `modulepreload` link per address right after the app's script, with the same CORS mode, so the browser reuses the fetch. */
+function preloadAfter(script: Element, addresses: readonly string[]): void {
+  const links = addresses.map((href) => {
+    const link = script.ownerDocument.createElement("link");
+    link.setAttribute("rel", "modulepreload");
+    const crossOrigin = script.getAttribute("crossorigin");
+    if (crossOrigin !== null) link.setAttribute("crossorigin", crossOrigin);
+    link.setAttribute("href", href);
+    return link;
+  });
+  script.after(...links);
 }
 
 /**
@@ -84,7 +115,7 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
  * @param json - the built manifest of the first language
  * @param app - the app
  * @param lang - a language of `app.languages` other than the first
- * @param dictionary - the language's UI dictionary
+ * @param dictionary - the language's UI dictionary with its build-only words ({@link withPageTexts})
  */
 export function languageManifest(json: string, app: AppConfig, lang: AppLang, dictionary: Dictionary): string {
   const manifest = JSON.parse(json) as Manifest;
