@@ -1,6 +1,6 @@
 # Playing alone (one team) — PLAN (ships in 0.57.0)
 
-Status: **in work, 2026-12-08**. Spec: [SOLO-SPEC.md](SOLO-SPEC.md) (approved by Moni 2026-12-08). One builder per
+Status: **done — live in 0.57.0 since 2026-12-09** (three code reviews after SO-06, DECISIONS 2026-12-08 and 2026-12-09). Spec: [SOLO-SPEC.md](SOLO-SPEC.md) (approved by Moni 2026-12-08). One builder per
 task, in order (one working tree); every task ends with `pnpm verify` green except the size line of SO-05 (below)
 and with its e2e green in `chromium` and `mobile-chrome`. Paths are under `miniapps/quiz/packages/` unless they start
 with `docs/`, `tests/`, `app/`, `content/` or `scripts/`.
