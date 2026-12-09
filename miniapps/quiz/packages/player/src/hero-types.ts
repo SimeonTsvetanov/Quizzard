@@ -4,8 +4,14 @@
 // hero-cast.ts).
 import type { HeroId } from "./mascots.ts";
 
+/**
+ * Every language the player (and its heroes) speaks, English first: the language of a quiz in any other. Its own list,
+ * not the quiz core's — the heroes are a bundle apart; scripts/languages.test.ts keeps the two equal.
+ */
+export const PLAYER_LANGUAGES = ["en", "bg"] as const;
+
 /** A language the player (and its heroes) speaks. */
-export type Lang = "en" | "bg";
+export type Lang = (typeof PLAYER_LANGUAGES)[number];
 
 /** The heroes a team can have and their families: declared once, in mascots.ts. */
 export type { HeroFamily, HeroId } from "./mascots.ts";

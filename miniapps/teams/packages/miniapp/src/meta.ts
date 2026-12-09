@@ -1,6 +1,6 @@
 // The eager description of the Teams mini-app (contract `MiniAppMeta`): Quizmage's Home card,
 // route and Settings → Data read it without loading the body; app/ reads its storage area.
-import type { MiniAppMeta } from "./contract.ts";
+import { LANGUAGES, type MiniAppMeta } from "./contract.ts";
 
 /**
  * The Teams mini-app's meta.
@@ -21,7 +21,7 @@ export const meta: MiniAppMeta = {
   name: { en: "Teams", bg: "Отбори" },
   tagline: { en: "Fair random teams in seconds", bg: "Честни случайни отбори за секунди" },
   icon: "miniapps/teams.svg",
-  languages: ["en", "bg"],
+  languages: LANGUAGES,
   status: "ready",
   storage: { prefix: "quizzard-teams:v1:" },
 };

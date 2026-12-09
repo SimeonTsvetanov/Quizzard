@@ -109,7 +109,7 @@ export interface Round {
   readonly manualAdvance?: boolean;
 }
 
-/** A quiz: the deck. Timestamps are ISO 8601 strings; `language` is the player's language ("en", "bg"). */
+/** A quiz: the deck. Timestamps are ISO 8601 strings; `language` is the player's language (a code of `QUIZ_LANGUAGES`; any other plays in English). */
 export interface Quiz {
   readonly id: string;
   readonly name: string;

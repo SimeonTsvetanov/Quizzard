@@ -4,7 +4,7 @@
 // frame shows first. mount.tsx starts one instance per mount ({@link startTexts}); components and the
 // share text call t(), which always reads the instance of the current mount.
 import i18next, { type i18n } from "i18next";
-import type { Lang, Unsubscribe } from "../contract.ts";
+import { LANGUAGES, type Lang, type Unsubscribe } from "../contract.ts";
 import type { Signal } from "../host.ts";
 import { en } from "./en";
 
@@ -24,9 +24,6 @@ type Leaves<T, Prefix extends string = ""> = {
 
 /** Values for the `{{name}}` placeholders of a text; `count` also picks the plural form. */
 export type MessageValues = Readonly<Record<string, string | number>>;
-
-/** The languages the screen translates (`meta.languages`). */
-const LANGUAGES: readonly Lang[] = ["en", "bg"];
 
 /** Loads each non-English dictionary from its own chunk (precached by the host's service worker). */
 const PACKS: Readonly<Record<Exclude<Lang, "en">, () => Promise<Messages>>> = {

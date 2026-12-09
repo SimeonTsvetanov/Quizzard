@@ -1,6 +1,8 @@
 // What the AI windows remember (screens/ai/): the person's last choices in a form and the assistant they
 // give prompts to — each read back through a check, so a broken or hand-made value never reaches a form —
 // and which job a prompt was last given for, so an answer shared back from another app goes to that job.
+// The main entry, not the draft door: the eager AI buttons (screens/ai-door.ts) read the last job through this file.
+import { type QuizLang, isQuizLang } from "@simeonts/quizzard-quiz-core";
 import type { AnswerChoice, AudienceChoice, DifficultyChoice, QuizWishes, SpecialChoice } from "@simeonts/quizzard-quiz-core/draft";
 
 /** The mini-app's own small preferences (contract `storage.prefs`). */
@@ -98,7 +100,7 @@ export function writeAssistant(prefs: Prefs, assistant: Assistant): void {
 
 /** What the instructions asked for, as far as taking the answer needs it: its language and its pictures. */
 export interface Asked {
-  readonly language: "en" | "bg";
+  readonly language: QuizLang;
   readonly pictures: boolean;
   readonly rounds: number;
   readonly perRound: number;
@@ -121,7 +123,7 @@ function askedOf(value: unknown): Asked | undefined {
   const count = (one: unknown): number | undefined => (typeof one === "number" && Number.isInteger(one) && one >= 0 && one <= 50 ? one : undefined);
   const rounds = count(raw["rounds"]);
   const perRound = count(raw["perRound"]);
-  if ((raw["language"] !== "en" && raw["language"] !== "bg") || typeof raw["pictures"] !== "boolean" || rounds === undefined || perRound === undefined) return undefined;
+  if (!isQuizLang(raw["language"]) || typeof raw["pictures"] !== "boolean" || rounds === undefined || perRound === undefined) return undefined;
   return { language: raw["language"], pictures: raw["pictures"], rounds, perRound, ...(raw["tiebreak"] === true ? { tiebreak: true } : {}) };
 }
 

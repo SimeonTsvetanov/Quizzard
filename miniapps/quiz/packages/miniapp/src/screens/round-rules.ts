@@ -4,11 +4,10 @@
 // "3 points for first place" after the prize was set to 4). A text the host rewrote is left alone.
 import { type Quiz, type Registries, type Round, laughPrizes, safeBonus, setRoundRules, shapeOf, taskPoints } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
-import type { Lang } from "../contract.ts";
-import { type TextKey, type Translate, createTranslator, loadLanguage } from "../i18n/translate.ts";
+import { LANGUAGES, type Lang } from "../contract.ts";
+import { type TextKey, type Translate, createTranslator, isLang, loadLanguage } from "../i18n/translate.ts";
 import { roundKindUis } from "../round-kinds-ui.ts";
 
-const LANGS: readonly Lang[] = ["en", "bg"];
 /** The numbers a rules text may name; each stands in the pattern as "any number". */
 const NAMES = ["bonus", "first", "second", "points", "minutes"] as const;
 
@@ -42,7 +41,7 @@ export async function givenRules(round: Round, lang: Lang, registries: Registrie
  * @param language - the quiz's language
  */
 export async function withRules(app: App, rounds: readonly Round[], language: string): Promise<Round[]> {
-  const lang = language === "bg" ? "bg" : "en";
+  const lang = isLang(language) ? language : "en";
   return Promise.all(rounds.map(async (round) => {
     if ((round.rules ?? "") !== "") return round;
     const rules = await givenRules(round, lang, app.env.registries);
@@ -65,13 +64,13 @@ function isGiven(text: string, key: TextKey, words: Translate): boolean {
  * @returns the same quiz when nothing had to change
  */
 export async function withFreshRules(app: App, quiz: Quiz): Promise<Quiz> {
-  await Promise.all(LANGS.map(loadLanguage));
+  await Promise.all(LANGUAGES.map(loadLanguage));
   let next = quiz;
   for (const round of quiz.rounds) {
     const key = shapeOf(round, app.env.registries) ? roundKindUis.get(round.kind)?.rules : undefined;
     const text = round.rules ?? "";
     if (key === undefined || text.trim() === "") continue;
-    for (const lang of LANGS) {
+    for (const lang of LANGUAGES) {
       const words = createTranslator(lang);
       if (!isGiven(text, key, words)) continue;
       const fresh = words(key, valuesOf(round, lang));

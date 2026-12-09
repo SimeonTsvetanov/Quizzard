@@ -4,7 +4,7 @@
 // quiz must bring (counted, put in, topped up, taken back by Undo). A job that is stopped (its window closed)
 // changes nothing.
 import { type Env, type MediaEntry, type Question, type Quiz, ROUND_NAME_MAX, type Registries, type Round, TIEBREAK_AI, addQuestion, addTiebreak, cut, fillTiebreak, isApart, isQuestionReady, removeTiebreak, shootoutQuestions, tiebreakOf } from "@simeonts/quizzard-quiz-core";
-import { type DraftIssue, type PendingPicture, type QuizWishes, picturesNeeded, readPasted } from "@simeonts/quizzard-quiz-core/draft";
+import { type DraftIssue, type PendingPicture, type QuizLang, type QuizWishes, picturesNeeded, readPasted } from "@simeonts/quizzard-quiz-core/draft";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import type { App } from "../../app/state.ts";
 import { quizWords } from "../../i18n/translate.ts";
@@ -139,7 +139,7 @@ export function withTiebreakName(rounds: readonly Round[], name: string, registr
  * @param wishes - the choices the prompt is made from (`perRound`: the number of questions of the tiebreak job)
  * @param tiebreak - whether the prompt asks for tiebreak questions (a whole quiz's always; new rounds' while the quiz lacks some)
  */
-export function askedFrom(wishes: { readonly language: "en" | "bg"; readonly pictures: boolean; readonly rounds: number; readonly perRound: number }, tiebreak = false): Asked {
+export function askedFrom(wishes: { readonly language: QuizLang; readonly pictures: boolean; readonly rounds: number; readonly perRound: number }, tiebreak = false): Asked {
   return { language: wishes.language, pictures: wishes.pictures, rounds: wishes.rounds, perRound: wishes.perRound, ...(tiebreak ? { tiebreak: true } : {}) };
 }
 

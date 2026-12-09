@@ -4,9 +4,11 @@
 // refuses. `draftGuide` is the whole guide (the site serves it as `ai.md`, scripts/generate.ts); the
 // creator copies a prompt made for one job — a new quiz, more rounds, more questions, a check of the
 // answers — with what the person chose in its form.
+import { QUIZ_LANGUAGES, type QuizLang } from "../languages.ts";
 import type { Quiz, Round } from "../model.ts";
 import { DRAFT_EXAMPLE } from "./example.ts";
 import { pictureSection } from "./guide-pictures.ts";
+import { QUIZ_LANGUAGE_CODES, QUIZ_LANGUAGE_NAMES, orList } from "./language-names.ts";
 import { QUOTES_RULE, handOverSection, jsonBlock } from "./hand-over.ts";
 import { TIEBREAK_FIELD, TIEBREAK_WISH, roundsTiebreakSection, tiebreakSection, tiebreakWishForRounds } from "./guide-tiebreak.ts";
 import { quizLines } from "./quiz-lines.ts";
@@ -38,7 +40,7 @@ export interface QuizWishes {
   readonly difficulty: DifficultyChoice;
   /** The quiz's name; `""` = the assistant thinks of one. */
   readonly name: string;
-  readonly language: "en" | "bg";
+  readonly language: QuizLang;
   /** Standard rounds, and questions in each (for more questions: the number of questions). */
   readonly rounds: number;
   readonly perRound: number;
@@ -51,14 +53,12 @@ export interface QuizWishes {
   /** Anything else the person wants, in their own words. */
   readonly extra: string;
   /** The language the person reads Quizmage in (its buttons; the assistant talks to them in it); the questions' language when not said. */
-  readonly ui?: "en" | "bg";
+  readonly ui?: QuizLang;
 }
 
 /** What the result of a prompt is: a whole quiz, rounds to add, questions to add. */
 type Target = "quiz" | "rounds" | "questions";
 
-/** The languages' names, for the assistant. */
-export const LANGUAGE_NAMES = { en: "English", bg: "Bulgarian" } as const;
 const AUDIENCE_WORDS: Readonly<Record<AudienceChoice, string>> = { friends: "friends", colleagues: "colleagues at work", family: "a family, adults and children together", children: "children of about 8 to 12", teens: "teenagers", experts: "keen quiz players who like it hard" };
 const ANSWER_WORDS: Readonly<Record<AnswerChoice, string>> = { open: "open answers", choice: "multiple choice", trueFalse: "true / false" };
 const SPECIAL_WORDS: Readonly<Record<SpecialChoice, string>> = { pyramid: "Golden pyramid", safe: "Safe", laugh: "Make the quizmaster laugh", task: "a free game" };
@@ -100,7 +100,7 @@ const SPECIAL_SECTIONS: Readonly<Record<SpecialChoice, readonly string[]>> = {
 function roundSections(target: Target): readonly string[] {
   const quiz = [
     "### The quiz",
-    `- \`name\` (required): up to ${String(l.QUIZ_NAME_MAX)} characters; \`language\`: \`"en"\` or \`"bg"\`, that of your questions; \`teams\`: ${String(l.MIN_TEAMS)}–${String(l.MAX_TEAMS)}, default ${String(l.DEFAULT_TEAMS)}.\n- \`rounds\` (required): 1–${String(l.MAX_ROUNDS)}, played in this order.\n${TIEBREAK_FIELD}`,
+    `- \`name\` (required): up to ${String(l.QUIZ_NAME_MAX)} characters; \`language\`: ${QUIZ_LANGUAGE_CODES}, that of your questions; \`teams\`: ${String(l.MIN_TEAMS)}–${String(l.MAX_TEAMS)}, default ${String(l.DEFAULT_TEAMS)}.\n- \`rounds\` (required): 1–${String(l.MAX_ROUNDS)}, played in this order.\n${TIEBREAK_FIELD}`,
   ];
   const round = [
     "### Every round",
@@ -173,7 +173,7 @@ function askSection(): readonly string[] {
   return [
     "## Ask first",
     "Talk to the person in their own language. Before you write anything, ask these in ONE short message, and offer a sensible default for each. If the person already told you, or says \"go\", do not ask again: use the defaults.",
-    `- What is the quiz about, and who plays (friends, colleagues, children)? How hard?\n- Its name, and the language of the questions (English or Bulgarian).\n- How many rounds and how many questions per round (at most ${String(l.MAX_ROUNDS)} rounds, ${String(l.MAX_QUESTIONS_PER_ROUND)} questions a round; 5–10 a round plays well). A round may have a theme.\n- Which special rounds, if any: Golden pyramid, Safe, Make the quizmaster laugh, a free game.\n- Seconds per question (default ${String(l.DEFAULT_SECONDS)}) and points per question (default ${String(l.DEFAULT_POINTS)}).\n- Open answers, multiple choice, true / false, or a mix?\n- Pictures? You need no web page for them: you only name what each one shows (see Pictures).`,
+    `- What is the quiz about, and who plays (friends, colleagues, children)? How hard?\n- Its name, and the language of the questions (${orList(QUIZ_LANGUAGES.map((lang) => QUIZ_LANGUAGE_NAMES[lang]))}).\n- How many rounds and how many questions per round (at most ${String(l.MAX_ROUNDS)} rounds, ${String(l.MAX_QUESTIONS_PER_ROUND)} questions a round; 5–10 a round plays well). A round may have a theme.\n- Which special rounds, if any: Golden pyramid, Safe, Make the quizmaster laugh, a free game.\n- Seconds per question (default ${String(l.DEFAULT_SECONDS)}) and points per question (default ${String(l.DEFAULT_POINTS)}).\n- Open answers, multiple choice, true / false, or a mix?\n- Pictures? You need no web page for them: you only name what each one shows (see Pictures).`,
   ];
 }
 
@@ -214,7 +214,7 @@ function wishLines(wishes: QuizWishes, target: Target, more: readonly string[]):
   return [
     ...aboutLines(wishes),
     ...(target === "quiz" ? [`- Name of the quiz: ${wishes.name.trim() === "" ? "think of a short, fun one" : wishes.name.trim()}`] : []),
-    `- Language of the questions: ${LANGUAGE_NAMES[wishes.language]} ("${wishes.language}")`,
+    `- Language of the questions: ${QUIZ_LANGUAGE_NAMES[wishes.language]} ("${wishes.language}")`,
     standard,
     ...specials,
     ...(target === "quiz" ? [TIEBREAK_WISH] : more),
@@ -228,7 +228,7 @@ function wishSection(wishes: QuizWishes, target: Target, more: readonly string[]
   const what = { quiz: "the quiz", rounds: "the new rounds", questions: "the new questions" }[target];
   return [
     "## What the person chose",
-    `The person already chose these in Quizmage. Do not ask about them: write ${what} now. Talk to the person in ${LANGUAGE_NAMES[wishes.ui ?? wishes.language]}.`,
+    `The person already chose these in Quizmage. Do not ask about them: write ${what} now. Talk to the person in ${QUIZ_LANGUAGE_NAMES[wishes.ui ?? wishes.language]}.`,
     wishLines(wishes, target, more).join("\n"),
   ];
 }

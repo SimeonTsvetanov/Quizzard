@@ -60,21 +60,12 @@ export function textOf(parts: readonly Part[]): string {
   return parts.map((part) => (typeof part === "string" ? part : part.name)).join("");
 }
 
-/**
- * Returns a team's name as a part: bare in English, in Bulgarian quotes („…“) in Bulgarian.
- * @param lang - the quiz's language
- * @param name - the team's name as typed
- */
-export function teamName(lang: Lang, name: string): Part[] {
-  return [{ name: lang === "bg" ? `„${name}“` : name }];
-}
-
-/** The Bulgarian neuter ordinal ending of a whole number (1-во, 2-ро, 3-то, 7-мо, 5-о …). */
+/** The Bulgarian neuter ordinal ending of a whole number, with its dash (1-во, 2-ро, 3-то, 7-мо, 5-о …). */
 function bulgarianEnding(n: number): string {
   const lastTwo = n % 100;
-  if (lastTwo >= 11 && lastTwo <= 19) return "о";
-  const endings: Readonly<Record<number, string>> = { 1: "во", 2: "ро", 3: "то", 4: "то", 7: "мо", 8: "мо" };
-  return endings[n % 10] ?? "о";
+  if (lastTwo >= 11 && lastTwo <= 19) return "-о";
+  const endings: Readonly<Record<number, string>> = { 1: "-во", 2: "-ро", 3: "-то", 4: "-то", 7: "-мо", 8: "-мо" };
+  return endings[n % 10] ?? "-о";
 }
 
 /** The English ordinal suffix of a whole number (1st, 2nd, 3rd, 11th, 21st …). */
@@ -85,13 +76,28 @@ function englishSuffix(n: number): string {
   return suffixes[n % 10] ?? "th";
 }
 
+/** How each language writes a team's name in a caption: bare in English, in Bulgarian quotes („…“) in Bulgarian. */
+const NAMES: Readonly<Record<Lang, (name: string) => string>> = { en: (name) => name, bg: (name) => `„${name}“` };
+
+/** What each language writes after the number of a place. */
+const ORDINAL_ENDINGS: Readonly<Record<Lang, (n: number) => string>> = { en: englishSuffix, bg: bulgarianEnding };
+
+/**
+ * Returns a team's name as a part: bare in English, in Bulgarian quotes („…“) in Bulgarian.
+ * @param lang - the quiz's language
+ * @param name - the team's name as typed
+ */
+export function teamName(lang: Lang, name: string): Part[] {
+  return [{ name: NAMES[lang](name) }];
+}
+
 /**
  * Returns the ordinal of a place: "1st", "2nd" … in English, "1-во", "2-ро" … in Bulgarian (as "място" needs).
  * @param lang - the quiz's language
  * @param n - a place, a whole number ≥ 1
  */
 export function ordinal(lang: Lang, n: number): string {
-  return lang === "bg" ? `${String(n)}-${bulgarianEnding(n)}` : `${String(n)}${englishSuffix(n)}`;
+  return `${String(n)}${ORDINAL_ENDINGS[lang](n)}`;
 }
 
 /**

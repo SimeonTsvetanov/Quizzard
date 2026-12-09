@@ -2,6 +2,7 @@
 // files, nothing it has to count — and `fromDraft`, which turns one into a quiz of the current version
 // or says, place by place, what must be fixed. The rounds get the same shape the creator gives a new
 // round of their kind (special-rounds.ts), so a quiz made here is a quiz the editor could have made.
+import { QUIZ_LANGUAGES, type QuizLang } from "../languages.ts";
 import * as limits from "../limits.ts";
 import type { Answer, Points, Question, Quiz, Round } from "../model.ts";
 import { type Env, defaultEnv } from "../ops.ts";
@@ -13,9 +14,6 @@ import type { DraftIssue } from "./issue.ts";
 import { type PendingPicture, pictureFrom, pictureKey } from "./pictures.ts";
 import { type ApartDraft, TIEBREAK_DRAFT_NAME, apartDrafts, ignoreTiebreak, quizTiebreak } from "./tiebreak.ts";
 import { ANSWER_PICTURE_NAMES, PICTURE_NAMES, PROMPT_NAMES, type Raw, type Reader, isRaw, listOf, note, numberOf, pick, textOf } from "./reader.ts";
-
-/** The languages a quiz can be played in. */
-export const DRAFT_LANGUAGES = ["en", "bg"] as const;
 
 /** What the caller gives a draft that leaves something out. */
 export interface DraftOptions {
@@ -248,13 +246,13 @@ function roundOf(job: RoundJob, base: Pick<Round, "id" | "kind" | "name">): Roun
 }
 
 /** How a language may be written: its code ("bg", "bg-BG") or its name in English or in the language itself. */
-const LANGUAGE_WORDS: readonly (readonly [RegExp, (typeof DRAFT_LANGUAGES)[number]])[] = [[/^(?:bg(?![a-z])|bul|бълг)/i, "bg"], [/^(?:en(?![a-z])|eng|англ)/i, "en"]];
+const LANGUAGE_WORDS: Readonly<Record<QuizLang, RegExp>> = { en: /^(?:en(?![a-z])|eng|англ)/i, bg: /^(?:bg(?![a-z])|bul|бълг)/i };
 
 /** The quiz's language: the draft's when it is one the player speaks, else the caller's. */
 function languageOf(reader: Reader, value: unknown, fallback: string): string {
   if (value === undefined || value === null) return fallback;
   const given = typeof value === "string" ? value.trim() : "";
-  const known = LANGUAGE_WORDS.find(([pattern]) => pattern.test(given))?.[1];
+  const known = QUIZ_LANGUAGES.find((lang) => LANGUAGE_WORDS[lang].test(given));
   if (known) return known;
   note(reader, "fixed", "language", "language-unknown", { value: typeof value === "string" ? value : JSON.stringify(value), used: fallback });
   return fallback;

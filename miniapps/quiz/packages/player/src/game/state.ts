@@ -147,7 +147,7 @@ export interface GameState {
   readonly auto: boolean;
   /** A soft sound is played when a question's time is up; left out = off (it is off unless the host switches it on). */
   readonly sound?: boolean;
-  /** The language the host picked for this game ("en", "bg"); left out = the quiz's own. */
+  /** The language the host picked for this game (a code of `PLAYER_LANGUAGES`); left out = the quiz's own. */
   readonly lang?: string;
   /**
    * The heroes are on; left out = off (H-15, 0.44.0: a new game starts with them off unless the host switched them on for

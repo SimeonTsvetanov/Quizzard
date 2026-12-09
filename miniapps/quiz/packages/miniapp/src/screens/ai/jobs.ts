@@ -4,7 +4,7 @@
 // fetched (ai/pictures.ts) — then the quiz is made or changed, with Undo, or what must be fixed is listed.
 // A job whose window was closed, or whose quiz or round is gone meanwhile, changes nothing.
 import { MAX_QUESTIONS_PER_ROUND, type MediaEntry, type Question, type Quiz, type Round, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
-import { type QuizWishes, addQuestionsPrompt, fromDraft, newQuizPrompt, questionsFromDraft } from "@simeonts/quizzard-quiz-core/draft";
+import { type QuizWishes, addQuestionsPrompt, fromDraft, newQuizPrompt, questionsFromDraft, quizLang } from "@simeonts/quizzard-quiz-core/draft";
 import { freeName } from "../../app/library-load.ts";
 import type { App } from "../../app/state.ts";
 import { withRules } from "../round-rules.ts";
@@ -57,7 +57,7 @@ async function quizRounds(app: App, quiz: Quiz, language: string, isTopUp: boole
  */
 export function newQuizJob(app: App, note: StatusLine, start: { readonly asked?: Asked; readonly topic?: string } = {}): AiJob {
   const { t } = app;
-  const form = wishParts(app, { target: "quiz", language: app.lang === "bg" ? "bg" : "en", room: { rounds: 10, questions: MAX_QUESTIONS }, note, ...(start.topic === undefined ? {} : { topic: start.topic }) });
+  const form = wishParts(app, { target: "quiz", language: app.lang, room: { rounds: 10, questions: MAX_QUESTIONS }, note, ...(start.topic === undefined ? {} : { topic: start.topic }) });
   // The choices the instructions went out with, once they did: their language wins over the answer's, and their
   // pictures and tiebreak questions are counted. "As it is" takes an answer short of either all the same (each
   // its own: the pictures are asked about first, then the tiebreak).
@@ -120,7 +120,7 @@ export function newQuizJob(app: App, note: StatusLine, start: { readonly asked?:
  */
 export function addQuestionsJob(app: App, quiz: Quiz, round: Round, note: StatusLine, previous?: Asked): AiJob {
   const { t } = app;
-  const language = quiz.language === "bg" ? "bg" : "en";
+  const language = quizLang(quiz.language);
   const current = (): Round => app.current?.quiz.rounds.find((one) => one.id === round.id) ?? round;
   const form = wishForm(app, { target: "questions", language, room: { rounds: 0, questions: MAX_QUESTIONS - round.questions.length }, note });
   let asked: Asked | undefined = previous;

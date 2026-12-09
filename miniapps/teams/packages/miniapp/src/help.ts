@@ -1,13 +1,10 @@
 // Help of the Teams screen per language (contract `HelpSection`): Quizmage's Help dialog loads it
 // lazily (`MiniAppEntry.help`); app.config.ts imports the same data for the standalone site's Help,
 // static page, FAQ JSON-LD and llms.txt — one source, no copy.
-import type { HelpSection } from "./contract.ts";
+import type { HelpSection, Lang } from "./contract.ts";
 
 /** Help texts in every language the body translates. */
-export interface TeamsHelp {
-  readonly en: HelpSection;
-  readonly bg: HelpSection;
-}
+export type TeamsHelp = Readonly<Record<Lang, HelpSection>>;
 
 /**
  * Quick-start steps (exact UI labels), every feature and the FAQ, in English and Bulgarian.

@@ -3,7 +3,7 @@
 // own preferences (contract `storage.prefs`, key `ai.avoid`); the AI window forgets them alone (screens/ai/forget.ts),
 // "Clear" next to Quizzes in Settings → Your data with every quiz; read back through a check, so a broken or
 // hand-made value never reaches a prompt.
-import { AVOID_ANSWER_MAX } from "@simeonts/quizzard-quiz-core/draft";
+import { AVOID_ANSWER_MAX, QUIZ_LANGUAGES, type QuizLang } from "@simeonts/quizzard-quiz-core/draft";
 
 /** The mini-app's own small preferences (contract `storage.prefs`). */
 interface Prefs {
@@ -12,15 +12,13 @@ interface Prefs {
   remove(key: string): void;
 }
 
-/** The languages questions are written in. */
-export type AvoidLanguage = "en" | "bg";
+/** The languages questions are written in: every language a quiz can be in. */
+export type AvoidLanguage = QuizLang;
 
 /** The preference key the answers are kept under. */
 export const AVOID_KEY = "ai.avoid";
 /** Most answers kept per language: about the last ten rounds — more than any prompt's line holds. */
 export const AVOID_KEPT = 60;
-/** Every language answers are kept in. */
-const LANGUAGES: readonly AvoidLanguage[] = ["en", "bg"];
 
 /** The kept answers of one language, checked: texts only, none longer than core keeps, at most {@link AVOID_KEPT}. */
 function listOf(value: unknown): string[] {
@@ -48,8 +46,8 @@ function keep(prefs: Prefs, language: AvoidLanguage, answers: readonly string[])
     seen.add(key);
     return true;
   });
-  const other: AvoidLanguage = language === "en" ? "bg" : "en";
-  prefs.set(AVOID_KEY, { [language]: unique.slice(0, AVOID_KEPT), [other]: readAvoid(prefs, other) });
+  const others = QUIZ_LANGUAGES.filter((one) => one !== language).map((one) => [one, readAvoid(prefs, one)]);
+  prefs.set(AVOID_KEY, { [language]: unique.slice(0, AVOID_KEPT), ...Object.fromEntries(others) });
 }
 
 /**
@@ -69,7 +67,7 @@ export function rememberAnswers(prefs: Prefs, language: AvoidLanguage, answers: 
  * @param prefs - the mini-app's preferences
  */
 export function countAvoid(prefs: Prefs): number {
-  return LANGUAGES.reduce((sum, language) => sum + readAvoid(prefs, language).length, 0);
+  return QUIZ_LANGUAGES.reduce((sum, language) => sum + readAvoid(prefs, language).length, 0);
 }
 
 /**
@@ -78,7 +76,7 @@ export function countAvoid(prefs: Prefs): number {
  * @returns Undo: puts the forgotten answers back behind any remembered since, so the newest stay first
  */
 export function forgetAnswers(prefs: Prefs): () => void {
-  const forgotten = LANGUAGES.map((language) => [language, readAvoid(prefs, language)] as const);
+  const forgotten = QUIZ_LANGUAGES.map((language) => [language, readAvoid(prefs, language)] as const);
   prefs.remove(AVOID_KEY);
   return () => {
     for (const [language, answers] of forgotten) if (answers.length > 0) keep(prefs, language, [...readAvoid(prefs, language), ...answers]);

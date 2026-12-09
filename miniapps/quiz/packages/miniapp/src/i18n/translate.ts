@@ -3,7 +3,7 @@
 // standalone app's i18next setup does (escapeValue off: every text goes in through textContent).
 // English comes with the creator; another language is loaded when it is the one on show
 // (`loadLanguage`), so nobody's first open carries a dictionary they do not read.
-import type { Lang } from "../contract.ts";
+import { LANGUAGES, type Lang } from "../contract.ts";
 import { en, type Messages } from "./en.ts";
 
 /** Dotted paths of every text in a dictionary, e.g. `"error.NAMES_EMPTY"`. */
@@ -25,8 +25,16 @@ export type Translate = (key: TextKey, values?: TextValues) => string;
 
 const DICTIONARIES: Partial<Record<Lang, Messages>> = { en };
 
-/** How each language other than English is fetched. */
-const LOADERS: Partial<Record<Lang, () => Promise<Messages>>> = { bg: () => import("./bg.ts").then((module) => module.bg) };
+/** How each language other than English (which comes with the creator) is fetched. */
+const LOADERS: Readonly<Record<Exclude<Lang, "en">, () => Promise<Messages>>> = { bg: () => import("./bg.ts").then((module) => module.bg) };
+
+/**
+ * Tells whether a code is one of the creator's languages (contract `LANGUAGES`).
+ * @param code - a language code, e.g. a quiz's `language`
+ */
+export function isLang(code: string): code is Lang {
+  return (LANGUAGES as readonly string[]).includes(code);
+}
 
 /**
  * Makes a language's dictionary ready for {@link createTranslator}. Until it is — and if it cannot
@@ -34,10 +42,9 @@ const LOADERS: Partial<Record<Lang, () => Promise<Messages>>> = { bg: () => impo
  * @param lang - the language the host shows
  */
 export async function loadLanguage(lang: Lang): Promise<void> {
-  const load = LOADERS[lang];
-  if (DICTIONARIES[lang] !== undefined || !load) return;
+  if (lang === "en" || DICTIONARIES[lang] !== undefined) return;
   try {
-    DICTIONARIES[lang] = await load();
+    DICTIONARIES[lang] = await LOADERS[lang]();
   } catch {
     // Offline before the language was ever cached: English is shown.
   }
@@ -93,7 +100,7 @@ export function createTranslator(lang: Lang): Translate {
  * @param shown - the language the creator shows
  */
 export async function quizWords(language: string, shown: Lang): Promise<{ readonly lang: Lang; readonly words: Translate }> {
-  const lang: Lang = language === "en" || language === "bg" ? language : shown;
+  const lang = isLang(language) ? language : shown;
   await loadLanguage(lang);
   return { lang, words: createTranslator(lang) };
 }

@@ -1,6 +1,6 @@
 // The eager description of the quiz creator (contract `MiniAppMeta`): the Home card, the route and
 // Settings → Your data read it without loading the body.
-import type { MiniAppMeta } from "./contract.ts";
+import { LANGUAGES, type MiniAppMeta } from "./contract.ts";
 
 /**
  * The quiz creator's meta.
@@ -16,7 +16,7 @@ export const meta: MiniAppMeta = {
   // The same line as the hero tile (app.home.heroPitch); BG in Moni's own informal words (DECISIONS 2026-12-05).
   tagline: { en: "Create and play quizzes", bg: "Създавай и играй куизове" },
   icon: "miniapps/quiz.svg",
-  languages: ["en", "bg"],
+  languages: LANGUAGES,
   status: "ready",
   storage: { prefix: "quizzard-quiz:v1:", databases: ["quizzard-quiz"] },
 };

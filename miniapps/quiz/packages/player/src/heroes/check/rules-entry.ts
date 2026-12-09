@@ -1,5 +1,6 @@
 // The validator's rules for a mascot's registry entry (the line in mascots.ts) and a new family's magic words
 // (MASCOT-FORMAT.md §4, §5, §6). An entry comes in as JSON or as the TypeScript object literal of mascots.ts.
+import { PLAYER_LANGUAGES, type Lang } from "../../hero-types.ts";
 import type { Mascot } from "../../mascots.ts";
 import { error, warning, type Finding } from "./findings.ts";
 import { OPTIONAL_PARTS, ROOT_PROPERTIES } from "./rig.ts";
@@ -7,14 +8,11 @@ import { queryAll, type ArtNode } from "./tree.ts";
 
 /** An entry as a new mascot brings it: the registry line, and its magic words when its family is new. */
 export interface MascotEntry extends Mascot {
-  readonly words?: { readonly en: string; readonly bg: string };
+  readonly words?: Readonly<Record<Lang, string>>;
 }
 
-/** The magic words of every registered family, by language (heroes/words/en.ts and bg.ts, `magic`). */
-export interface FamilyWords {
-  readonly en: Readonly<Record<string, string>>;
-  readonly bg: Readonly<Record<string, string>>;
-}
+/** The magic words of every registered family, by language (heroes/words/<lang>.ts, `magic`). */
+export type FamilyWords = Readonly<Record<Lang, Readonly<Record<string, string>>>>;
 
 const KEYS: ReadonlySet<string> = new Set(["id", "family", "name", "grumpy", "parts", "shot", "cup", "root", "words"]);
 const ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
@@ -120,11 +118,11 @@ export function checkSelectors(entry: MascotEntry, root: ArtNode): Finding[] {
  * @param words - the registered families' words
  */
 export function checkWords(entry: MascotEntry, words: FamilyWords): Finding[] {
-  const isKnown = Object.hasOwn(words.en, entry.family) && Object.hasOwn(words.bg, entry.family);
+  const isKnown = PLAYER_LANGUAGES.every((lang) => Object.hasOwn(words[lang], entry.family));
   if (isKnown) return entry.words === undefined ? [] : [warning("words", `family "${entry.family}" already has its magic words: the entry's words are not used (drop them)`)];
   const given: unknown = entry.words;
-  if (!isRecord(given)) return [error("words", `family "${entry.family}" is new: add words: { en: "…{{b}}…", bg: "…{{b}}…" } — what its magic does to {{b}}, the hero it hits`)];
-  return (["en", "bg"] as const).flatMap((lang) => {
+  if (!isRecord(given)) return [error("words", `family "${entry.family}" is new: add words: { ${PLAYER_LANGUAGES.map((lang) => `${lang}: "…{{b}}…"`).join(", ")} } — what its magic does to {{b}}, the hero it hits`)];
+  return PLAYER_LANGUAGES.flatMap((lang) => {
     const text = given[lang];
     if (typeof text !== "string" || text.trim() === "") return [error("words", `words.${lang} is missing: what the magic does to {{b}}`)];
     const marks = [...text.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]);

@@ -26,6 +26,7 @@ export * from "./kinds/kind.ts";
 export * from "./kinds/picture.ts";
 export * from "./kinds/text.ts";
 export * from "./kinds/video.ts";
+export * from "./languages.ts";
 export * from "./limits.ts";
 export * from "./media.ts";
 export * from "./music.ts";

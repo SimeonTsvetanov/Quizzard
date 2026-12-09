@@ -1,11 +1,18 @@
 // The mini-app contract (PLAN §1.2): the only API between the Quizmage shell and a mini-app.
-// Types only; app repos carry a verbatim copy that `scripts/contract-sync.test.ts` compares.
+// Types and two constants; app repos carry a verbatim copy that `scripts/contract-sync.test.ts` compares.
 // Because `mount` receives a DOM element and launch parameters, the contract needs the DOM types
 // even though core has no DOM lib of its own; nothing in core uses DOM globals at runtime.
 /// <reference lib="dom" />
 
+/**
+ * Every language the contract knows, English first (the fallback). One more code here makes the compiler name
+ * every `Record<Lang, …>` that needs its words (docs/languages/PLAN.md G-01); `scripts/languages.test.ts` keeps
+ * it equal to the shell's list.
+ */
+export const LANGUAGES = ["en", "bg"] as const;
+
 /** A language the shell can show; a mini-app may support a subset (`MiniAppMeta.languages`). */
-export type Lang = "en" | "bg";
+export type Lang = (typeof LANGUAGES)[number];
 
 /** A text in English plus optional translations; the shell falls back to English. */
 export type Text = { readonly en: string } & Partial<Record<Lang, string>>;
@@ -43,7 +50,7 @@ export interface StorageArea {
 
 /**
  * Eager, tiny description of a mini-app: Home card, route, Help and Settings use it without
- * loading the mini-app. It imports nothing but the icon URL.
+ * loading the mini-app. It imports nothing but the icon URL and the contract (`LANGUAGES`).
  */
 export interface MiniAppMeta {
   /** Contract version the mini-app was built for; the shell refuses any other value. */

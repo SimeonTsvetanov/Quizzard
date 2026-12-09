@@ -2,7 +2,8 @@
 // and the numbers of the rule. `error` stops the quiz from being made; `fixed` was put right while reading
 // (a text cut to its longest length, a number brought into its range) and is only reported. The words come
 // in English and Bulgarian: the person reads them in the app's language and sends the same words on to
-// their assistant, which reads either.
+// their assistant, which reads either. `WORDS` needs one entry per language of QUIZ_LANGUAGES.
+import type { QuizLang } from "../languages.ts";
 
 /** Every rule a draft can break. */
 export type DraftCode =
@@ -59,8 +60,8 @@ export interface DraftIssue {
   readonly values: IssueValues;
 }
 
-/** The languages the messages come in. */
-export type IssueLang = "en" | "bg";
+/** The languages the messages come in: every language a quiz can be in. */
+export type IssueLang = QuizLang;
 
 /** The words of a language: each rule with `{name}` where a value goes, the places and the message's first line. */
 interface IssueWords {

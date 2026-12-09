@@ -4,7 +4,7 @@
 // open …": the choices come before the button that copies them (Moni 2026-12-07). The paste step (paste.ts) follows as
 // before. Only the whole-quiz job opens this way (window.ts).
 import "../../styles/ai-door.css";
-import type { QuizWishes } from "@simeonts/quizzard-quiz-core/draft";
+import { QUIZ_LANGUAGE_OWN_NAMES, type QuizWishes } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import { h } from "../../dom/h.ts";
 import { icon } from "../../dom/icons.ts";
@@ -33,7 +33,7 @@ export interface DoorSpec {
 
 /** The topic ideas: each tap fills Topic (kept like a typed topic) and sends nothing. */
 function ideas(app: App, topic: HTMLInputElement): HTMLElement {
-  const list = TOPIC_IDEAS[app.lang === "bg" ? "bg" : "en"];
+  const list = TOPIC_IDEAS[app.lang];
   const buttons = drawIdeas(list, IDEAS_SHOWN).map((idea) => {
     const button = h("button", { type: "button", class: "button quiz-ai-idea", "data-ai-idea": "" }, idea);
     button.addEventListener("click", () => {
@@ -58,7 +58,7 @@ function summaryOf(app: App, wishes: QuizWishes, assistant: Assistant): string {
   const { t } = app;
   const size = wishes.rounds > 0 ? [`${t("ai.summaryRounds", { count: wishes.rounds })} × ${t("ai.summaryQuestions", { count: wishes.perRound })}`] : [];
   const specials = wishes.specials.length > 0 ? [t("ai.summarySpecials", { count: wishes.specials.length })] : [];
-  const language = wishes.language === "bg" ? "Български" : "English";
+  const language = QUIZ_LANGUAGE_OWN_NAMES[wishes.language];
   return [...size, ...specials, t(`ai.difficulties.${wishes.difficulty}`), language, t(`ai.assistants.${assistant}`)].join(" · ");
 }
 

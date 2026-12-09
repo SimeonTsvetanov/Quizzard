@@ -1,12 +1,9 @@
 // Help of the quiz creator per language (contract `HelpSection`): Quizmage's Help dialog loads it
 // lazily (`MiniAppEntry.help`). UI labels are quoted exactly as in i18n/en.ts and i18n/bg.ts.
-import type { HelpSection } from "./contract.ts";
+import type { HelpSection, Lang } from "./contract.ts";
 
 /** Help texts in every language the body translates. */
-export interface QuizHelp {
-  readonly en: HelpSection;
-  readonly bg: HelpSection;
-}
+export type QuizHelp = Readonly<Record<Lang, HelpSection>>;
 
 /** Quick-start steps, every feature and the FAQ; both languages keep the same number of items (help.test.ts). */
 export const help: QuizHelp = {

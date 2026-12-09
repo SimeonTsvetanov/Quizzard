@@ -3,7 +3,7 @@
 // a step of their own, or — for a new quiz — as the one-step door (door.ts: Topic first, the rest under More options). A special round
 // and the pictures each have an ⓘ that says what they are. The choices are kept for the next time (the
 // number of tiebreak questions is not: it follows what the quiz lacks).
-import type { AnswerChoice, AudienceChoice, DifficultyChoice, QuizWishes, SpecialChoice } from "@simeonts/quizzard-quiz-core/draft";
+import { type AnswerChoice, type AudienceChoice, type DifficultyChoice, QUIZ_LANGUAGES, QUIZ_LANGUAGE_OWN_NAMES, type QuizLang, type QuizWishes, type SpecialChoice, quizLang } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import { h } from "../../dom/h.ts";
 import { icon } from "../../dom/icons.ts";
@@ -129,12 +129,15 @@ function sizeFields(app: App, target: FormTarget, start: KeptWishes, room: FormR
   return { fields, read: () => ({ rounds: Number(rounds.value), perRound: Number(per.value), seconds: Number(seconds.value), points: Number(points.value) }) };
 }
 
+/** The quiz languages in the order the form lists them: Bulgarian first since the form came in (2026-11-28) — the list reversed. */
+const LANGUAGE_CHOICES: readonly QuizLang[] = [...QUIZ_LANGUAGES].reverse();
+
 /** The quiz's own name and language (a new quiz only). */
-function quizFields(app: App, language: "en" | "bg"): { readonly fields: HTMLElement[]; readonly read: () => Pick<QuizWishes, "name" | "language"> } {
+function quizFields(app: App, language: QuizLang): { readonly fields: HTMLElement[]; readonly read: () => Pick<QuizWishes, "name" | "language"> } {
   const { t } = app;
   const name = h("input", { type: "text", class: "quiz-input", maxlength: "80", autocomplete: "off", placeholder: t("ai.namePlaceholder"), "data-ai-name": "" });
-  const choice = select([["bg", "Български", "bg"], ["en", "English", "en"]], language, "data-ai-language");
-  return { fields: [field(t("ai.name"), name), field(t("ai.language"), choice)], read: () => ({ name: name.value, language: choice.value === "bg" ? "bg" : "en" }) };
+  const choice = select(LANGUAGE_CHOICES.map((code) => [code, QUIZ_LANGUAGE_OWN_NAMES[code], code] as const), language, "data-ai-language");
+  return { fields: [field(t("ai.name"), name), field(t("ai.language"), choice)], read: () => ({ name: name.value, language: quizLang(choice.value) }) };
 }
 
 /** Keeps the choices a form shows — only those: the next window starts where it was left. */
@@ -159,7 +162,7 @@ export interface FormSpec {
   /** A new quiz, rounds for a quiz, questions for a round or tiebreak questions. */
   readonly target: FormTarget;
   /** The language of the quiz the rounds or questions are for (a new quiz asks for it). */
-  readonly language: "en" | "bg";
+  readonly language: QuizLang;
   /** How many rounds and questions still fit. */
   readonly room: FormRoom;
   /** The form's status line, put under the kinds of answer. */
@@ -208,7 +211,7 @@ export function wishParts(app: App, spec: FormSpec): WishParts {
   const extra = h("textarea", { class: "quiz-input quiz-ai-extra", rows: "2", maxlength: "300", placeholder: t("ai.extraPlaceholder"), "data-ai-extra": "" });
   extra.value = start.extra;
   const ticks = [...(answers ? [answers.element] : []), ...(specials ? [specials.element] : []), ...(pictures ? [h("div", { class: "quiz-ai-group" }, pictures.row)] : [])];
-  const wishes = (): QuizWishes => ({ ...about.read(), ...own.read(), ...size.read(), answers: answers?.value() ?? [], specials: specials?.value() ?? [], pictures: pictures?.box.checked ?? false, extra: extra.value, ui: app.lang === "bg" ? "bg" : "en" });
+  const wishes = (): QuizWishes => ({ ...about.read(), ...own.read(), ...size.read(), answers: answers?.value() ?? [], specials: specials?.value() ?? [], pictures: pictures?.box.checked ?? false, extra: extra.value, ui: app.lang });
   return {
     topic: about.topic,
     topicInput: about.topicInput,

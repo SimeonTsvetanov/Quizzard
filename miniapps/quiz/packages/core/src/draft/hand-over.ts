@@ -2,6 +2,8 @@
 // ```json block with nothing around it, how quotes are written inside a text, and how a cut-off answer goes on (the
 // "Hand it over" section, with the guide's line naming the creator's buttons) — plus the layout of the example JSON (one item a line: half the characters of the indented form, and an
 // assistant that copies it answers shorter, so it is cut off less often).
+import { QUIZ_LANGUAGES, type QuizLang } from "../languages.ts";
+import { QUIZ_LANGUAGE_NAMES } from "./language-names.ts";
 
 /** The heading every prompt hands over under; an answer never has it, so a copied prompt is told apart by it. */
 export const HAND_OVER_HEADING = "## Hand it over";
@@ -9,22 +11,45 @@ export const HAND_OVER_HEADING = "## Hand it over";
 /** How quotes are written inside a text: a plain double quote would end the JSON string. */
 export const QUOTES_RULE = "Inside a text, quote with „…“, “…” or ‘…’, never with a plain \" (it would end the text).";
 
+/** The word a person writes to have a cut-off answer go on, per language. */
+const CONTINUE_WORDS: Readonly<Record<QuizLang, string>> = { en: "continue", bg: "продължи" };
+
+/** The other languages' words, „quoted“ in brackets after the English one; `""` with English alone. */
+const OTHER_CONTINUE_WORDS = QUIZ_LANGUAGES.filter((lang) => lang !== "en").map((lang) => `„${CONTINUE_WORDS[lang]}“`).join(", ");
+
 /** What the assistant does when its answer is cut off: the window joins the parts (the person pastes each). */
-export const CONTINUE_RULE = "If you are cut off and the person writes \"continue\" (or „продължи“), go on in a new ```json block exactly where you stopped, even mid-word, without repeating anything.";
+export const CONTINUE_RULE = `If you are cut off and the person writes "${CONTINUE_WORDS.en}"${OTHER_CONTINUE_WORDS === "" ? "" : ` (or ${OTHER_CONTINUE_WORDS})`}, go on in a new \`\`\`json block exactly where you stopped, even mid-word, without repeating anything.`;
 
 /** What an answer is: a whole quiz, rounds to add, questions to add. */
 export type HandOverTarget = "quiz" | "rounds" | "questions";
 
+/** The labels of the creator's buttons a prompt names, in one language. */
+interface ButtonWords {
+  readonly open: string;
+  readonly paste: string;
+  readonly quiz: string;
+  readonly rounds: string;
+  readonly questions: string;
+  readonly check: string;
+}
+
 /** The words of the creator's buttons the hand-over line names, in the language the person reads. */
-export const BUTTONS = {
+export const BUTTONS: Readonly<Record<QuizLang, ButtonWords>> = {
   en: { open: "Make a quiz with AI", paste: "Paste", quiz: "Make the quiz", rounds: "Add the rounds", questions: "Add the questions", check: "Show the results" },
   bg: { open: "Направи куиз с ИИ", paste: "Постави", quiz: "Направи куиза", rounds: "Добави рундовете", questions: "Добави въпросите", check: "Покажи резултата" },
-} as const;
+};
 
-/** The line the guide's answer ends with: no window showed the person the way back, so it names the buttons in both languages. */
+/** A text in English, then in every other language in brackets: `"Paste" (in Bulgarian: "Постави")`. */
+function inEveryLanguage(text: (lang: QuizLang) => string): string {
+  const others = QUIZ_LANGUAGES.filter((lang) => lang !== "en").map((lang) => `in ${QUIZ_LANGUAGE_NAMES[lang]}: ${text(lang)}`);
+  return others.length === 0 ? text("en") : `${text("en")} (${others.join("; ")})`;
+}
+
+/** The line the guide's answer ends with: no window showed the person the way back, so it names the buttons in every language. */
 function guideLine(): string {
-  const words = (lang: "en" | "bg"): string => `"${BUTTONS[lang].paste}" and "${BUTTONS[lang].quiz}"`;
-  return `After it, write only one short line in the person's language: press Copy on the block, go back to Quizmage, choose Quizzes, then "${BUTTONS.en.open}" (in Bulgarian: "${BUTTONS.bg.open}"), press ${words("en")} (in Bulgarian: ${words("bg")}). No summary, no other code block.`;
+  const open = inEveryLanguage((lang) => `"${BUTTONS[lang].open}"`);
+  const take = inEveryLanguage((lang) => `"${BUTTONS[lang].paste}" and "${BUTTONS[lang].quiz}"`);
+  return `After it, write only one short line in the person's language: press Copy on the block, go back to Quizmage, choose Quizzes, then ${open}, press ${take}. No summary, no other code block.`;
 }
 
 /**

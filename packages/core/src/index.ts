@@ -4,6 +4,7 @@
  */
 export {
   CONTRACT_VERSION,
+  LANGUAGES,
   type HelpSection,
   type Lang,
   type MiniAppContext,

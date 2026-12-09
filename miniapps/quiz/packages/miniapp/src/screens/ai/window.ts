@@ -65,7 +65,7 @@ export interface AiJob {
 /** The list of what must be fixed, in the app's language, and the button that copies it for the assistant. */
 function problemsView(app: App, issues: readonly DraftIssue[], target: IssueTarget, note: StatusLine, asIs?: () => void): HTMLElement[] {
   const { t } = app;
-  const lang: IssueLang = app.lang === "bg" ? "bg" : "en";
+  const lang: IssueLang = app.lang;
   const errors = issues.filter((issue) => issue.level === "error");
   const copy = labelButton("copy", t("ai.copyProblems"), { class: "button button--primary", "data-ai-copy-problems": "" });
   copy.addEventListener("click", () => {

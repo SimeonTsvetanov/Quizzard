@@ -76,11 +76,19 @@ export function commonsTitle(value: string): string | undefined {
   return /^[a-z]+:\/\//i.test(text) ? undefined : asTitle(text);
 }
 
-/** The Wikipedias whose articles' main pictures can be fetched (the app's connect-src lists their hosts). */
+/**
+ * The Wikipedias whose articles' main pictures can be fetched. Its own list, not the quiz's languages: a new one also
+ * needs its host in the app's connect-src and in Privacy (scripts/languages.test.ts checks the first).
+ */
 export const PICTURE_WIKIS = ["en", "bg"] as const;
 
 /** An article page of one of those Wikipedias: `https://en.wikipedia.org/wiki/Eiffel_Tower`. */
-const ARTICLE_PAGE = /^https?:\/\/(en|bg)\.(?:m\.)?wikipedia\.org\/wiki\/([^?#]+)/i;
+const ARTICLE_PAGE = new RegExp(`^https?:\\/\\/(${PICTURE_WIKIS.join("|")})\\.(?:m\\.)?wikipedia\\.org\\/wiki\\/([^?#]+)`, "i");
+
+/** Tells whether a code names one of {@link PICTURE_WIKIS}. */
+function isPictureWiki(code: string | undefined): code is (typeof PICTURE_WIKIS)[number] {
+  return (PICTURE_WIKIS as readonly (string | undefined)[]).includes(code);
+}
 
 /** Longest article title MediaWiki allows, in characters. */
 const TITLE_MAX = 255;
@@ -146,7 +154,7 @@ export function pictureFrom(value: unknown): PictureRef | undefined {
   if (!article) return undefined;
   const wiki = text(raw["wiki"], 5)?.toLowerCase();
   const show = SHOWS[(text(raw["show"], 30) ?? "photo").toLowerCase()] ?? "photo";
-  return { ...article, from: "article", ...(wiki === "bg" || wiki === "en" ? { wiki } : {}), show };
+  return { ...article, from: "article", ...(isPictureWiki(wiki) ? { wiki } : {}), show };
 }
 
 /**

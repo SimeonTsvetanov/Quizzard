@@ -4,6 +4,7 @@
 import { type Quiz, sequentialIds, totals } from "@simeonts/quizzard-quiz-core";
 import { freeName } from "../app/library-load.ts";
 import type { App } from "../app/state.ts";
+import { LANGUAGES, type Lang } from "../contract.ts";
 import { type Sheet, type SheetItem, openSheet } from "../dom/sheet.ts";
 import { wholeMinutes } from "../format.ts";
 import { quizWords } from "../i18n/translate.ts";
@@ -13,8 +14,11 @@ import { type Sample, sampleQuiz, samplesFor } from "../samples/sample.ts";
 import { takeGame } from "../storage/game.ts";
 import { withRules } from "./round-rules.ts";
 
-/** Every sample, English first; the sheet puts the app's language first. */
-const SAMPLES: readonly Sample[] = [...SAMPLES_EN, ...SAMPLES_BG];
+/** The samples written in each language (each language its own, not translations of each other). */
+const SAMPLES_OF: Readonly<Record<Lang, readonly Sample[]>> = { en: SAMPLES_EN, bg: SAMPLES_BG };
+
+/** Every sample, in the order of the languages (English first); the sheet puts the app's language first. */
+const SAMPLES: readonly Sample[] = LANGUAGES.flatMap((lang) => SAMPLES_OF[lang]);
 
 /** A sample with its quiz, as the sheet lists it. */
 interface Offer {

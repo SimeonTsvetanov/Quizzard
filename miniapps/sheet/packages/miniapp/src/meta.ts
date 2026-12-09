@@ -1,6 +1,6 @@
 // The eager description of the Answer sheet mini-app (contract `MiniAppMeta`): the Home card, the
 // route and Settings → Your data read it without loading the body.
-import type { MiniAppMeta } from "./contract.ts";
+import { LANGUAGES, type MiniAppMeta } from "./contract.ts";
 
 /**
  * The Answer sheet's meta.
@@ -13,7 +13,7 @@ export const meta: MiniAppMeta = {
   name: { en: "Answer sheet", bg: "Лист за отговори" },
   tagline: { en: "Your team's answers and points, round by round", bg: "Отговорите и точките на отбора, рунд по рунд" },
   icon: "miniapps/sheet.svg",
-  languages: ["en", "bg"],
+  languages: LANGUAGES,
   status: "ready",
   storage: { prefix: "quizzard-sheet:v1:" },
 };

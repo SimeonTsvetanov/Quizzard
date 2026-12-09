@@ -2,7 +2,7 @@
 // Home card, route and Settings → Data read it without loading the game screen. Also the few values of
 // the repo's app.config.ts the package needs, because it never imports that file (Quizmage bundles the
 // package alone); scripts/miniapp-sync.test.ts keeps them equal.
-import type { MiniAppMeta, StorageArea } from "./contract.ts";
+import { LANGUAGES, type MiniAppMeta, type StorageArea } from "./contract.ts";
 
 /**
  * The browser storage the screen owns (contract `StorageArea`); the standalone page's context takes it
@@ -26,7 +26,7 @@ export const meta: MiniAppMeta = {
   name: { en: "Scores", bg: "Точки" },
   tagline: { en: "Keep score on game night", bg: "Резултатът на игралната вечер" },
   icon: "miniapps/scores.svg",
-  languages: ["en", "bg"],
+  languages: LANGUAGES,
   status: "ready",
   storage: STORAGE_AREA,
 };

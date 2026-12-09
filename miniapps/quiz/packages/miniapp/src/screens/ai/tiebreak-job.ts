@@ -3,7 +3,7 @@
 // language, without pictures. They fill the tiebreak's empty questions first, then follow its others; a quiz
 // without a tiebreak gets one. With Undo; a job whose window was closed, or whose quiz is gone, changes nothing.
 import { MAX_QUESTIONS_PER_ROUND, type Quiz, isBlankTiebreakQuestion, missingTiebreak, tiebreakOf } from "@simeonts/quizzard-quiz-core";
-import { type QuizWishes, addTiebreakPrompt, tiebreakFromDraft } from "@simeonts/quizzard-quiz-core/draft";
+import { type QuizWishes, addTiebreakPrompt, quizLang, tiebreakFromDraft } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import { offerUndo } from "../common.ts";
@@ -64,7 +64,7 @@ async function takeTiebreak(app: App, window: AiWindow, quizId: string, asked: A
  */
 export function tiebreakJob(app: App, quiz: Quiz, note: StatusLine, previous?: Asked): AiJob {
   const { t } = app;
-  const language = quiz.language === "bg" ? "bg" : "en";
+  const language = quizLang(quiz.language);
   const current = (): Quiz => app.current?.quiz ?? quiz;
   const missing = missingTiebreak(quiz, app.env.registries);
   const most = Math.min(MOST, room(app, quiz));

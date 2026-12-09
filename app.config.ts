@@ -39,10 +39,13 @@ export interface AppConfig {
   readonly url: string; // canonical URL; ends with basePath (generate.ts checks)
   readonly repo: string;
   readonly version: string; // = root package.json "version" (generate.ts fails on a mismatch); build injects it into HTML + JSON-LD
-  /** English first and default: it lives at the app's address, every other language in its own folder (`bg/`). */
-  readonly languages: readonly ("en" | "bg")[];
+  /**
+   * The languages on show — addresses, sitemap, hreflang, Settings, manifest; a subset of {@link APP_LANGUAGES}. English
+   * first and default: it lives at the app's address, every other language in its own folder (`bg/`).
+   */
+  readonly languages: readonly AppLang[];
   /** One entry per extra language in `languages`, same number of steps/features/FAQ (generate.ts checks). */
-  readonly l10n?: { readonly bg?: AppText };
+  readonly l10n?: Partial<Readonly<Record<Exclude<AppLang, "en">, AppText>>>;
   /**
    * The one accent (design-system §3): a #RRGGBB that scripts/accent.ts derives both themes from, or
    * an explicit `{ light, dark }` pair that it only checks (text on it, link text and focus ring on
@@ -98,8 +101,15 @@ export interface AppConfig {
   readonly legacyCacheNames?: readonly string[];
 }
 
+/**
+ * Every language the app has words for, English first (docs/languages/PLAN.md G-01). Each `Record<AppLang, …>` needs
+ * an entry per code here, so one more code makes the compiler name every place that needs its words; it goes on show
+ * only once `app.languages` lists it. `scripts/languages.test.ts` keeps the packages' own lists equal to this one.
+ */
+export const APP_LANGUAGES = ["en", "bg"] as const;
+
 /** A UI language of the app. */
-export type AppLang = AppConfig["languages"][number];
+export type AppLang = (typeof APP_LANGUAGES)[number];
 
 /** One tool's static page: its folder, the tool it opens and its link label in each language (`AppConfig.toolPages`). */
 export interface ToolPageLink {

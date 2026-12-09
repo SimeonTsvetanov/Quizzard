@@ -2,6 +2,7 @@
 // paint and palette additions, its registry entry and a new family's words — against the rules of the format, and
 // every registered mascot at once. Pure and browser-safe: no DOM, no Node; scripts/mascot-check.ts reads the files
 // for `pnpm mascot:check`, and the /mascots playground hands it a pasted drawing.
+import { PLAYER_LANGUAGES } from "../../hero-types.ts";
 import type { Mascot } from "../../mascots.ts";
 import { error, hasErrors, warning, type Finding } from "./findings.ts";
 import { checkEntry, checkSelectors, checkWords, type FamilyWords, type MascotEntry } from "./rules-entry.ts";
@@ -118,7 +119,7 @@ export function checkRegistry(base: MascotBase, arts: Readonly<Record<string, st
   const ids = base.mascots.map((mascot) => mascot.id);
   for (const id of new Set(ids.filter((value, index) => ids.indexOf(value) !== index))) findings.push(error("entry", `id "${id}" is registered twice`));
   for (const family of new Set(base.mascots.map((mascot) => mascot.family))) {
-    for (const lang of ["en", "bg"] as const) if (!Object.hasOwn(base.words[lang], family)) findings.push(error("words", `family "${family}" has no magic words in ${lang}`));
+    for (const lang of PLAYER_LANGUAGES) if (!Object.hasOwn(base.words[lang], family)) findings.push(error("words", `family "${family}" has no magic words in ${lang}`));
   }
   return [...reports, { id: null, findings, size: null }];
 }

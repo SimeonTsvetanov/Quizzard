@@ -3,7 +3,7 @@
 // fill its tiebreak (DECISIONS 2026-12-02). Read (core draft/), checked, pictures fetched, then added with Undo.
 // A job whose window was closed, or whose quiz is gone meanwhile, changes nothing.
 import { MAX_QUESTIONS_PER_ROUND, MAX_ROUNDS, type Quiz, insertRound, missingTiebreak, playedRounds, tiebreakOf, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
-import { type QuizWishes, type RoundsResult, addRoundsPrompt, roundsFromDraft } from "@simeonts/quizzard-quiz-core/draft";
+import { type QuizWishes, type RoundsResult, addRoundsPrompt, quizLang, roundsFromDraft } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import { offerUndo } from "../common.ts";
@@ -84,7 +84,7 @@ async function takeRounds(app: App, window: AiWindow, quizId: string, asked: Ask
  */
 export function addRoundsJob(app: App, quiz: Quiz, note: StatusLine, previous?: Asked): AiJob {
   const { t } = app;
-  const language = quiz.language === "bg" ? "bg" : "en";
+  const language = quizLang(quiz.language);
   const current = (): Quiz => app.current?.quiz ?? quiz;
   // Room counts the played rounds: the tiebreak is never one of the 20.
   const room = (): number => MAX_ROUNDS - playedRounds(current(), app.env.registries.rounds).length;

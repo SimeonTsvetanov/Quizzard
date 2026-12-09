@@ -5,7 +5,8 @@
 import type { Quiz } from "../model.ts";
 import { playedRounds } from "../rounds/apart.ts";
 import { DRAFT_EXAMPLE } from "./example.ts";
-import { LANGUAGE_NAMES, type QuizWishes, aboutLines, qualitySection } from "./guide.ts";
+import { type QuizWishes, aboutLines, qualitySection } from "./guide.ts";
+import { QUIZ_LANGUAGE_NAMES } from "./language-names.ts";
 import { TIEBREAK_OWN, TIEBREAK_RULES, tiebreakSoFar } from "./guide-tiebreak.ts";
 import { QUOTES_RULE, handOverSection, jsonBlock } from "./hand-over.ts";
 import { quizLines } from "./quiz-lines.ts";
@@ -19,14 +20,14 @@ function wishes(chosen: QuizWishes): readonly string[] {
   const count = chosen.perRound;
   const lines = [
     ...aboutLines(chosen),
-    `- Language of the questions: ${LANGUAGE_NAMES[chosen.language]} ("${chosen.language}")`,
+    `- Language of the questions: ${QUIZ_LANGUAGE_NAMES[chosen.language]} ("${chosen.language}")`,
     `- Exactly ${String(count)} new tiebreak question${count === 1 ? "" : "s"}`,
     "- Pictures: no",
     ...(chosen.extra.trim() === "" ? [] : [`- More wishes, in the person's words: ${chosen.extra.trim()}`]),
   ];
   return [
     "## What the person chose",
-    `The person already chose these in Quizmage. Do not ask about them: write the new tiebreak questions now. Talk to the person in ${LANGUAGE_NAMES[chosen.ui ?? chosen.language]}.`,
+    `The person already chose these in Quizmage. Do not ask about them: write the new tiebreak questions now. Talk to the person in ${QUIZ_LANGUAGE_NAMES[chosen.ui ?? chosen.language]}.`,
     lines.join("\n"),
   ];
 }

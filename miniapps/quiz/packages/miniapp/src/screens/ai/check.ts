@@ -41,7 +41,7 @@ function finding(app: App, quiz: Quiz, item: CheckItem, close: () => Promise<voi
  */
 export function checkJob(app: App, quiz: Quiz): AiJob {
   const { t } = app;
-  const language = app.lang === "bg" ? "bg" : "en";
+  const language = app.lang;
   return {
     title: t("ai.check"),
     intro: t("ai.introCheck"),
