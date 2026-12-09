@@ -4,7 +4,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
-## [0.57.0] - 2026-12-08
+## [0.57.0] - 2026-12-09
 ### Added
 - **Play a quiz alone.** Keep one team, or press "Play alone" on Teams. Tap your answer on the slide, or type it when the question asks for a written one. After each round, mark every typed answer ✓ or ✗; the answers you tapped are scored for you, and Quizmage adds up the points. The game ends with your result: "X of Y points".
 - The answer slides show your own answer next to the right one, and "Next" waits until every typed answer of the round is marked.
