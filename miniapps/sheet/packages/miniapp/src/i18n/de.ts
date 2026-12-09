@@ -1,0 +1,50 @@
+import type { Messages } from "./en.ts";
+
+/**
+ * German texts of the Answer sheet. Same keys and {{placeholders}} as en.ts; style per
+ * docs/languages/GLOSSARY-de.md ("du"). Written by Claude, not yet read by a native speaker (SPEC D3, "beta").
+ */
+export const de: Messages = {
+  total: "Gesamt",
+  totalLabel: "Bisher gesamt: {{points}} Punkte",
+  round: "Runde {{n}}",
+  roundRight: "{{right}} von {{judged}} richtig",
+  roundPointsLabel: "{{points}} Punkte",
+  roundNameLabel: "Name von Runde {{n}} (optional)",
+  roundNamePlaceholder: "Name (optional)…",
+  answerLabel: "Antwort {{n}}",
+  answerPlaceholder: "Antwort…",
+  right: "Richtig",
+  wrong: "Falsch",
+  markGroup: "Frage {{n}}",
+  pointsLabel: "Punkte für Frage {{n}}",
+  roundsNav: "Runden",
+  tabRound: "Runde",
+  tabPoints: "Punkte",
+  eachRight: "Eine richtige Antwort gibt",
+  addLine: "Antwort hinzufügen",
+  removeLines: "Antworten entfernen",
+  removeLine: "Antwort {{n}} entfernen",
+  removeDone: "Fertig",
+  lineRemoved: "Antwort {{n}} entfernt",
+  tabsPrev: "Frühere Runden",
+  tabsNext: "Spätere Runden",
+  answers: "Antworten",
+  bonus: "Bonuspunkte",
+  bonusHint: "Zusätzliche oder verlorene Punkte für diese Runde, z. B. 2 oder −1",
+  newRound: "Neue Runde",
+  deleteRound: "Runde löschen",
+  deleteRoundTitle: "Runde {{n}} löschen?",
+  deleteRoundText: "Ihre Antworten und Punkte werden gelöscht.",
+  roundDeleted: "Runde {{n}} gelöscht",
+  clearGame: "Spiel leeren",
+  clearTitle: "Das ganze Spiel leeren?",
+  clearText: "Alle Runden, Antworten und Punkte dieses Spiels werden gelöscht.",
+  clearConfirm: "Spiel leeren",
+  cleared: "Spiel geleert",
+  undo: "Rückgängig",
+  cancel: "Abbrechen",
+  roundsFull: "Ein Spiel kann bis zu {{max}} Runden haben.",
+  notSaved:
+    "Dieser Browser hat das Spiel nicht gespeichert. Es bleibt auf dem Bildschirm, bis du die Seite schließt.",
+};

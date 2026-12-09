@@ -1,0 +1,51 @@
+// German texts of the Teams screen: same keys and {{placeholders}} as en.ts (i18n.test.ts).
+// Style per docs/languages/GLOSSARY-de.md: "du", buttons = infinitive or noun, sentences = du-imperative.
+// Written by Claude, not yet read by a native speaker (SPEC D3, "beta").
+import type { Messages } from "./en.ts";
+
+/** Every text the body shows, in German. */
+export const de: Messages = {
+  namesLabel: "Namen",
+  namesPlaceholder: "Ein Name pro Zeile…",
+  namesHint: "Ein Name pro Zeile. Leere Zeilen werden ignoriert.",
+  namesCount_one: "{{count}} Name",
+  namesCount_other: "{{count}} Namen",
+  clear: "Leeren",
+  cleared: "Namensliste geleert",
+  sharedIn_one: "{{count}} Name aus dem geteilten Text hinzugefügt",
+  sharedIn_other: "{{count}} Namen aus dem geteilten Text hinzugefügt",
+  teamsLabel: "Teams",
+  fewerTeams: "Weniger Teams",
+  moreTeams: "Mehr Teams",
+  generate: "Teams auslosen",
+  yourTeams: "Deine Teams",
+  teamTitle: "Team {{n}}",
+  membersCount_one: "{{count}} Person",
+  membersCount_other: "{{count}} Personen",
+  ready_one: "{{count}} Team ist fertig",
+  ready_other: "{{count}} Teams sind fertig",
+  regenerate: "Neu mischen",
+  startOver: "Leeren und neu starten",
+  startOverTitle: "Namen und Teams leeren?",
+  startOverMessage: "Die Namensliste wird von diesem Gerät entfernt und die Teams auf dem Bildschirm verschwinden. Du beginnst mit einer leeren Liste.",
+  startOverConfirm: "Leeren",
+  copy: "Kopieren",
+  share: "Teilen",
+  shareTitle: "Teams teilen",
+  editNames: "‹ Namen",
+  copied: "Teams kopiert ✓",
+  copyFailed: "Kopieren nicht möglich – markiere die Teams und kopiere sie von Hand.",
+  copyHeading: "✨ TEAMS AUSGELOST ✨",
+  copyTeam: "🏆 Team {{n}} | Mitglieder - {{members}}",
+  attribution: "— Gemacht mit {{name}} · {{url}}",
+  error: {
+    NAMES_EMPTY: "Füge mindestens zwei Namen hinzu, einen pro Zeile.",
+    NAMES_TOO_MANY: "Das sind mehr als 1.000 Namen – teile die Liste in kleinere Gruppen auf.",
+    NAME_TOO_LONG: "Ein Name darf höchstens 100 Zeichen haben.",
+    NAMES_INVALID: "Jeder Name darf höchstens 100 Zeichen haben.",
+    TEAMS_OUT_OF_RANGE: "Wähle zwischen 2 und 10 Teams.",
+    TEAMS_MORE_THAN_NAMES: "Du hast {{names}} Namen – füge mehr Namen hinzu oder wähle weniger als {{teams}} Teams.",
+  },
+  undo: "Rückgängig",
+  undone: "Rückgängig gemacht ✓",
+};
