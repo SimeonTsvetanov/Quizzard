@@ -2,16 +2,26 @@
 // External file (CSP forbids inline scripts). textContent only — never innerHTML.
 // Offline (the service worker served this page for an uncached address): show the offline variant.
 (function () {
-  // The app's language (Settings → Language, saved as JSON): each other language's texts sit in data-<code> and
-  // data-<code>-offline attributes of 404.html, its two tab titles here — a language without them stays English.
+  // The language: the address's folder when it is a language on show (a dead link under /de/, or the service worker's
+  // offline fallback there), else the choice saved in Settings (JSON), else English — the app's own order
+  // (app/src/i18n/address.ts). Each other language's texts sit in data-<code> and data-<code>-offline attributes of
+  // 404.html, its two tab titles here; data-ep-languages (generated) lists the languages on show, default first.
   var TITLES = { bg: { missing: "Страницата не е намерена ", offline: "Няма връзка " }, de: { missing: "Seite nicht gefunden ", offline: "Keine Verbindung " } };
-  var lang;
-  try { lang = JSON.parse(localStorage.getItem("quizzard:v1:lang") || "null"); } catch { lang = null; }
-  var own = typeof lang === "string" && Object.prototype.hasOwnProperty.call(TITLES, lang) ? lang : null;
+  var shown = (document.documentElement.getAttribute("data-ep-languages") || "").split(" ").slice(1);
+  var homes = document.querySelectorAll("[data-ep-home]");
+  var base = homes.length > 0 ? homes[0].getAttribute("href") : "/";
+  var isOwn = function (code) { return typeof code === "string" && shown.indexOf(code) !== -1 && Object.prototype.hasOwnProperty.call(TITLES, code); };
+  var folder = location.pathname.indexOf(base) === 0 ? location.pathname.slice(base.length).split("/")[0] : "";
+  var saved;
+  try { saved = JSON.parse(localStorage.getItem("quizzard:v1:lang") || "null"); } catch { saved = null; }
+  var own = null;
+  if (isOwn(folder)) own = folder;
+  else if (isOwn(saved)) own = saved;
   if (own) {
     document.documentElement.lang = own;
     document.querySelectorAll(`[data-${own}]`).forEach(function (el) { el.textContent = el.getAttribute(`data-${own}`); });
     document.title = document.title.replace(/^[^·]*/, TITLES[own].missing);
+    homes.forEach(function (el) { el.setAttribute("href", `${base}${own}/`); });
   }
   if (!navigator.onLine) {
     document.querySelectorAll("[data-ep-offline-text]").forEach(function (el) { el.textContent = el.getAttribute(own ? `data-${own}-offline` : "data-ep-offline-text"); });

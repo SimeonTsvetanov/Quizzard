@@ -1,6 +1,6 @@
 // The quizzes the paste corpus (corpus.ts) is made of: a whole Bulgarian quiz the size the instructions ask for
-// by default (4 rounds of 8 and the 5 tiebreak questions) and a smaller English one, both written the way
-// assistants write them — quotes, apostrophes, brackets and dashes inside the texts.
+// by default (4 rounds of 8 and the 5 tiebreak questions) and smaller English and German ones, all written the way
+// assistants write them — quotes („…“ in German and Bulgarian), apostrophes, brackets and dashes inside the texts.
 
 /** A Bulgarian quiz of 4 rounds × 8 questions and 5 tiebreak questions, as an assistant answers the instructions. */
 export const QUIZ_BG = {
@@ -119,5 +119,45 @@ export const QUIZ_EN = {
     { q: "How high is Mount Everest?", number: 8848.86, unit: "m" },
     { q: "In which year did the Titanic sink?", number: 1912 },
     { q: "How many kilometres is a marathon?", number: 42.195, unit: "km" },
+  ],
+} as const;
+
+/** A German quiz of 2 rounds × 4 questions and 5 tiebreak questions, „…“ around titles as German assistants write. */
+export const QUIZ_DE = {
+  name: "Quizabend im „Goldenen Hirsch“",
+  language: "de",
+  teams: 5,
+  rounds: [
+    {
+      type: "standard",
+      name: "Bücher & Filme",
+      seconds: 30,
+      points: 1,
+      questions: [
+        { q: "Wer schrieb „Faust“?", a: "Johann Wolfgang von Goethe" },
+        { q: "Wie heißt der Kater in „Pettersson und Findus“?", a: "Findus" },
+        { q: "Welcher Film spielt im „Grand Budapest Hotel“?", options: ["Grand Budapest Hotel", "Titanic", "Casablanca", "Amélie"], correct: 1 },
+        { q: "„Das Boot“ kam 1981 in die Kinos.", a: true, explanation: "Der Film startete im September 1981." },
+      ],
+    },
+    {
+      type: "standard",
+      name: "Natur & Technik",
+      seconds: 30,
+      points: 1,
+      questions: [
+        { q: "Welches chemische Symbol hat Gold?", a: "Au" },
+        { q: "Welcher Planet heißt „der Rote Planet“?", options: ["Venus", "Mars", "Jupiter", "Merkur"], correct: 2 },
+        { q: "Wie viele Knochen hat ein erwachsener Mensch [ungefähr]?", a: "206" },
+        { q: "Licht ist schneller als Schall.", a: true },
+      ],
+    },
+  ],
+  tiebreak: [
+    { q: "In welchem Jahr fiel die Berliner Mauer?", number: 1989 },
+    { q: "Wie viele Tasten hat ein Klavier?", number: 88 },
+    { q: "Wie hoch ist die Zugspitze?", number: 2962, unit: "m" },
+    { q: "Wie lang ist ein Marathon?", number: 42.195, unit: "km" },
+    { q: "Wie viele Einwohner hat Liechtenstein, gerundet auf Tausend?", number: 40000 },
   ],
 } as const;

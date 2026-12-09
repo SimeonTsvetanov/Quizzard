@@ -24,10 +24,13 @@ import { type ToolPage, checkToolPages, checkToolPagesExist, parseToolPage } fro
 import { TOOLS_TITLE, toolsBody, toolsDescription } from "./tools-page.ts";
 import { type PackSong, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
 import { POLICY_PAGES, checkPageTitles, indexNowKey, lastUpdatedDate, latestReleaseDate, perAppRobotsTxt, sitemapXml, toolPagePath } from "./seo.ts";
+import { fillPageTemplate } from "./page-fill.ts";
+import { withLanguagesFilled } from "./languages-phrase.ts";
 import { chunkLanguages, languagePackFile, languagePackModule, localesModule, pageTextsModule, shellConfigModule } from "./shell-config.ts";
 
-// Widen the `as const` literal types so optional modes (null today) type-check when enabled.
-const app: AppConfig = config;
+// Widen the `as const` literal types so optional modes (null today) type-check when enabled; the language lists of the
+// texts ({languages}) are filled from app.languages + betaLanguages (scripts/languages-phrase.ts).
+const app: AppConfig = withLanguagesFilled(config);
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pub = join(root, "app", "public");
@@ -35,7 +38,6 @@ const assets = join(root, "scripts", "page-assets");
 // The site's path (app.config.basePath, "/" on its own domain): never derived from the id.
 const base = app.basePath;
 if (!app.url.endsWith(base)) throw new Error(`app.config.url (${app.url}) must end with basePath (${base}).`);
-const repoName = app.repo.slice(app.repo.lastIndexOf("/") + 1);
 const year = String(new Date().getFullYear());
 // One version: root package.json = app.config.version (the build injects it into HTML + JSON-LD).
 const pkgVersion = (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version?: string }).version;
@@ -45,17 +47,7 @@ const write = (rel: string, text: string): void => {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);
 };
-const fill = (text: string): string =>
-  text
-    .replace(/<!--[\s\S]*?-->\s*/g, "") // internal template notes never ship
-    .replaceAll("APP_MORE_TOOLS", app.moreTools.replaceAll("&", "&amp;"))
-    .replaceAll("/APP_BASE/", base)
-    .replaceAll("APP_NAME", app.name)
-    .replaceAll("APP_REPO", repoName)
-    .replaceAll("APP_LANG", app.languages[0] ?? "en")
-    .replaceAll("APP_URL", app.url)
-    .replaceAll("APP_ID", app.id)
-    .replaceAll("BUILD_YEAR", year);
+const fill = (text: string): string => fillPageTemplate(text, app, year);
 
 // robots.txt — the hub's host-root policy, kept per app as documentation only (seo-geo §6).
 write("robots.txt", perAppRobotsTxt(readFileSync(join(assets, "robots.txt"), "utf8"), app));

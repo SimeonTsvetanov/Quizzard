@@ -5,6 +5,7 @@ import { type Answer, type Given, type Question, type Round, type SoloRules, fin
 
 const EN: SoloRules = { lang: "en" };
 const BG: SoloRules = { lang: "bg" };
+const DE: SoloRules = { lang: "de" };
 
 /** A question with an answer; `points` = its own points. */
 function question(id: string, answer: Answer, points?: number): Question {
@@ -103,6 +104,13 @@ describe("judge: typed answers are the person's to mark (S4)", () => {
     expect(judge(height, number("8848,86"), EN)).toEqual({ fixed: false, proposed: undefined });
     expect(judge(height, number("8849"), EN)).toEqual({ fixed: false, proposed: undefined });
     expect(judge(height, number("about 8848"), EN)).toEqual({ fixed: false, proposed: undefined });
+  });
+
+  it("number: in a German quiz the comma is the decimal mark and the point groups thousands (1.000,5)", () => {
+    expect(judge(height, number("8848,86"), DE)).toEqual({ fixed: false, proposed: "right" });
+    expect(judge(height, number("8.848,86"), DE)).toEqual({ fixed: false, proposed: "right" });
+    expect(judge(height, number("8848.86"), DE)).toEqual({ fixed: false, proposed: undefined });
+    expect(judge(height, number("8849"), DE)).toEqual({ fixed: false, proposed: undefined });
   });
 
   it("number: compared on the answer's rounding; an answer without a number proposes nothing", () => {

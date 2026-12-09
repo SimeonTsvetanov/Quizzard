@@ -57,6 +57,23 @@ function isGiven(text: string, key: TextKey, words: Translate): boolean {
   return new RegExp(`^${pattern}$`, "u").test(text.trim());
 }
 
+/** The languages a given rules text may be in, the quiz's own first: older quizzes were given texts in the app's language. */
+function rulesLanguages(quiz: Quiz): readonly Lang[] {
+  return isLang(quiz.language) ? [quiz.language, ...LANGUAGES.filter((lang) => lang !== quiz.language)] : LANGUAGES;
+}
+
+/**
+ * The language whose given rules text a text is, trying them in order; each language's dictionary is loaded only
+ * once the ones before it did not match, so a quiz in English never fetches the German words to check English text.
+ */
+async function givenLanguage(text: string, key: TextKey, languages: readonly Lang[]): Promise<Lang | undefined> {
+  for (const lang of languages) {
+    await loadLanguage(lang);
+    if (isGiven(text, key, createTranslator(lang))) return lang;
+  }
+  return undefined;
+}
+
 /**
  * The quiz with every special round's untouched rules text brought in step with the round's numbers.
  * @param app - the mounted creator
@@ -64,19 +81,15 @@ function isGiven(text: string, key: TextKey, words: Translate): boolean {
  * @returns the same quiz when nothing had to change
  */
 export async function withFreshRules(app: App, quiz: Quiz): Promise<Quiz> {
-  await Promise.all(LANGUAGES.map(loadLanguage));
   let next = quiz;
   for (const round of quiz.rounds) {
     const key = shapeOf(round, app.env.registries) ? roundKindUis.get(round.kind)?.rules : undefined;
     const text = round.rules ?? "";
     if (key === undefined || text.trim() === "") continue;
-    for (const lang of LANGUAGES) {
-      const words = createTranslator(lang);
-      if (!isGiven(text, key, words)) continue;
-      const fresh = words(key, valuesOf(round, lang));
-      if (fresh !== text) next = setRoundRules(next, round.id, fresh);
-      break;
-    }
+    const lang = await givenLanguage(text, key, rulesLanguages(quiz));
+    if (lang === undefined) continue;
+    const fresh = createTranslator(lang)(key, valuesOf(round, lang));
+    if (fresh !== text) next = setRoundRules(next, round.id, fresh);
   }
   return next;
 }

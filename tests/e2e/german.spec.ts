@@ -52,6 +52,10 @@ test("German Home shows the beta line near the bottom; its link opens Report a p
 test("the served German page carries the beta line without JavaScript; the English and Bulgarian ones keep it hidden", async ({ request }) => {
   const german = await (await request.get(GERMAN)).text();
   expect(german).toMatch(/<p class="beta-note" data-beta-note="">/);
+  // Without JavaScript its link still leads somewhere: a new issue on GitHub, like the 404 page's report link (code
+  // review 2026-12-09); with JavaScript data-action="report" opens Report a problem instead (test above).
+  const link = /<p class="beta-note"[^>]*>.*?<a href="([^"]+)" data-action="report"/.exec(german)?.[1]?.replaceAll("&amp;", "&");
+  expect(link).toBe(`${app.repo}/issues/new?template=bug_report.yml&title=%5BProblem%5D%20`);
   for (const lang of ["en", "bg"] as const) {
     const html = await (await request.get(`./${languagePath(app, lang)}`)).text();
     expect(html, lang).toMatch(/<p class="beta-note" data-beta-note(="")? hidden(="")?>/);

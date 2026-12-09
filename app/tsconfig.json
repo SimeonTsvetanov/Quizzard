@@ -25,6 +25,8 @@
     "vite.mascots.config.ts",
     "pwa-assets.config.ts",
     "../app.config.ts",
+    "../app.config.bg.ts",
+    "../app.config.de.ts",
     "../scripts/seo.ts",
     "../scripts/precache.ts",
     "../scripts/sw-handover.ts",
@@ -33,7 +35,8 @@
     "../scripts/css-colors.ts",
     "../scripts/size-budget.ts",
     "../scripts/shell-config.ts",
-    "../scripts/static-page-texts.ts"
+    "../scripts/static-page-texts.ts",
+    "../scripts/languages-phrase.ts"
   ],
   "references": [
     {

@@ -3,8 +3,10 @@
      (/APP_BASE/…). No inline JS/CSS (meta CSP). Generated from app.config.ts: replace APP_* tokens.
      tokens.css is copied to public/ by the build. The service worker also serves this page for any
      uncached address while OFFLINE (navigateFallback) — error-page.js then shows the offline variant
-     (web.dev PWA checklist: never the browser's own offline page). Template: app-shell 0.5.0 (2026-11-06). -->
-<html lang="en">
+     (web.dev PWA checklist: never the browser's own offline page). Template: app-shell 0.5.0 (2026-11-06).
+     data-ep-languages = the languages on show, default first; data-ep-home = the links that go to Home in the
+     language the page shows (error-page.js: the address's language folder, then the saved choice, then English). -->
+<html lang="en" data-ep-languages="APP_SHOWN_LANGUAGES">
   <head>
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'self'; object-src 'none'; form-action 'self'" />
     <meta charset="utf-8" />
@@ -24,7 +26,7 @@
   </head>
   <body>
     <header class="ep-header">
-      <a class="ep-brand" href="/APP_BASE/">
+      <a class="ep-brand" href="/APP_BASE/" data-ep-home>
         <img src="/APP_BASE/logo.svg" alt="" width="28" height="28" />
         <span>APP_NAME</span>
       </a>
@@ -42,7 +44,7 @@
         <p class="ep-text" data-ep-online><span data-bg="Дори магьосникът не може да я намери. Адресът" data-de="Selbst der Zauberer findet sie nicht. Die Adresse">Even the wizard can’t find it. The address</span>
           <code class="ep-path" data-ep-path>you opened</code> <span data-bg="не е част от APP_NAME — може би е стара или сгрешена връзка." data-de="gehört nicht zu APP_NAME – vielleicht ein alter oder vertippter Link.">isn’t part of APP_NAME — maybe an old or mistyped link.</span></p>
         <div class="ep-actions">
-          <a class="ep-button ep-button--primary" href="/APP_BASE/" data-bg="Към APP_NAME" data-de="Zurück zu APP_NAME">Back to APP_NAME</a>
+          <a class="ep-button ep-button--primary" href="/APP_BASE/" data-ep-home data-bg="Към APP_NAME" data-de="Zurück zu APP_NAME">Back to APP_NAME</a>
           <a class="ep-button" data-ep-report data-ep-online href="https://github.com/SimeonTsvetanov/APP_REPO/issues/new?template=bug_report.yml&title=%5BProblem%5D%20Broken%20link" data-bg="Съобщи за счупена връзка" data-de="Kaputten Link melden">Report a broken link</a>
         </div>
       </div>

@@ -5,6 +5,7 @@
 import { marked, type Token, type Tokens } from "marked";
 import type { AppConfig, AppLang } from "../app.config.ts";
 import type { ToolPageSlug } from "./seo.ts";
+import { LANGUAGES_TOKEN, LANGUAGES_TOKEN_START, languagesTokenCount } from "./languages-phrase.ts";
 import { checkComparedNames, checkComparisonVersions, readComparison, type ToolPageComparison } from "./tool-page-comparison.ts";
 import { ToolPageError, checkFrontMatter, splitFrontMatter, type ToolPageFields } from "./tool-page-fields.ts";
 import { checkCount, isHeading, isList, isParagraph, isTable, requiredText } from "./tool-page-markdown.ts";
@@ -133,7 +134,16 @@ function compareVersions(first: ToolPage, page: ToolPage): void {
   for (const field of ["route", "picture"] as const) {
     if (page[field] !== first[field]) throw new ToolPageError("TOOL_PAGE_LANGUAGES", `${where}: ${field} "${page[field]}" differs from "${first[field]}" in ${other}.`);
   }
+  // The language list is data (app.languages + betaLanguages, scripts/languages-phrase.ts): a version that writes it
+  // by hand would keep a stale list or a stale "beta" while the others follow the config.
+  const [tokens, expected] = [languagesTokenCount(bodyTexts(page)), languagesTokenCount(bodyTexts(first))];
+  if (tokens !== expected) throw new ToolPageError("TOOL_PAGE_LANGUAGES", `${where}: names the languages by ${LANGUAGES_TOKEN} or ${LANGUAGES_TOKEN_START} ${String(tokens)} times, ${other} ${String(expected)}.`);
   checkComparisonVersions(where, page.comparison, other, first.comparison);
+}
+
+/** Returns the texts of a page's body: steps, facts and questions (where a language list may stand). */
+function bodyTexts(page: ToolPage): string[] {
+  return [...page.steps.items, ...page.facts.items.flatMap((f) => [f.label, f.value]), ...page.faq.items.flatMap((f) => [f.q, f.a])];
 }
 
 /**

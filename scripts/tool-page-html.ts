@@ -1,7 +1,8 @@
 // A tool page in one language as HTML (docs/languages/SPEC.md §2.3): the static page shell (scripts/static-page.ts)
 // with the page's head block, breadcrumb, content and language list. Pure: scripts/generate.ts reads the files,
 // makes the pictures and writes the result.
-import { languageChoiceName, textsOf, type AppConfig } from "../app.config.ts";
+import { languageChoiceName, type AppConfig } from "../app.config.ts";
+import { fillLanguages } from "./languages-phrase.ts";
 import { OG_IMAGE, escapeHtml, languagePath, ogImageUrl, ogLocale, toolPageAlternates, toolPagePath, toolPageUrl } from "./seo.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS, type StaticPageTexts } from "./static-page-texts.ts";
@@ -28,7 +29,8 @@ export function toolPagePictureFiles(page: Pick<ToolPage, "slug" | "picture">): 
 /** Returns the head tags of a tool page: its versions, the agents' docs, Open Graph, the social card and JSON-LD. */
 function headTags(app: AppConfig, page: ToolPage, picture: ToolPagePicture, texts: StaticPageTexts): string {
   const url = toolPageUrl(app, page.slug, page.lang);
-  const imageAlt = texts.ogImageAlt.replace("{name}", app.name).replace("{tagline}", textsOf(app, page.lang).tagline);
+  // og-image.png is drawn once, with the first language's tagline: the alt names what it shows, in this language.
+  const imageAlt = texts.ogImageAlt.replace("{name}", app.name).replace("{tagline}", app.tagline);
   const meta = (property: string, content: string): string => `<meta property="${property}" content="${escapeHtml(content)}" />`;
   return [
     ...toolPageAlternates(app, page.slug).map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}" />`),
@@ -138,14 +140,27 @@ function body(app: AppConfig, page: ToolPage, picture: ToolPagePicture, texts: S
   ].join("\n");
 }
 
+/** Returns a page with the language lists of its steps, facts and questions filled in its own language. */
+function withLanguages(page: ToolPage, app: AppConfig): ToolPage {
+  const fill = (value: string): string => fillLanguages(value, app, page.lang);
+  return {
+    ...page,
+    steps: { ...page.steps, items: page.steps.items.map(fill) },
+    facts: { ...page.facts, items: page.facts.items.map((f) => ({ label: fill(f.label), value: fill(f.value) })) },
+    faq: { ...page.faq, items: page.faq.items.map((f) => ({ q: fill(f.q), a: fill(f.a) })) },
+  };
+}
+
 /**
  * Returns a tool page as a whole HTML document.
  * @param shell - page.html with its APP_* values filled (scripts/generate.ts)
  * @param app - the app
- * @param page - the page in one language
+ * @param source - the page in one language as read from its content file; its `{languages}` are filled here, from
+ * `app.languages` and `betaLanguages`
  * @param picture - the page's picture as built
  */
-export function toolPageHtml(shell: string, app: AppConfig, page: ToolPage, picture: ToolPagePicture): string {
+export function toolPageHtml(shell: string, app: AppConfig, source: ToolPage, picture: ToolPagePicture): string {
+  const page = withLanguages(source, app);
   const texts = STATIC_PAGE_TEXTS[page.lang];
   return staticPageHtml(shell, {
     lang: page.lang,

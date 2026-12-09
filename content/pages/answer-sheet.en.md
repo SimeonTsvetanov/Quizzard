@@ -30,7 +30,7 @@ lastUpdated: 2026-12-09
 | What adds up | The points of each line, of each round and the Total of the whole game |
 | Where the game is kept | In this browser on your device until you clear it; the other teams can't see it |
 | Without internet | Works offline after the first visit |
-| Languages | English, Bulgarian and German (beta) |
+| Languages | {Languages} |
 
 ## Questions about the answer sheet
 

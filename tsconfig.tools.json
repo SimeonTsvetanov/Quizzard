@@ -18,6 +18,8 @@
   },
   "include": [
     "app.config.ts",
+    "app.config.bg.ts",
+    "app.config.de.ts",
     "scripts/**/*.ts",
     "vitest.config.ts",
     "playwright.config.ts",

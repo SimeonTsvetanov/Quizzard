@@ -30,7 +30,7 @@ lastUpdated: 2026-12-09
 | „Kopieren“ und „Teilen“ | Ein Textblock pro Team, bereit zum Einfügen in jeden Chat |
 | Wo die Liste gespeichert ist | Die letzte Namensliste und die Zahl der Teams bleiben in diesem Browser auf deinem Gerät; Namen kommen nie in einen Link |
 | Ohne Internet | Funktioniert nach dem ersten Besuch offline |
-| Sprachen | Englisch, Bulgarisch und Deutsch (Beta) |
+| Sprachen | {Languages} |
 
 ## Fragen zum Team-Generator
 

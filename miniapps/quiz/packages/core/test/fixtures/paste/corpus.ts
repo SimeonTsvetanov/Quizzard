@@ -1,7 +1,7 @@
 // The paste corpus: what people really paste into "The assistant's answer" (research run 2026-12-05, 30 pastes,
 // widened here). Each case is a whole paste and what it must read as: the quiz, or why it is refused. Cases
 // marked `before: "pass"` already read before the joining of parts (0.48.1) and must never regress.
-import { QUIZ_BG, QUIZ_EN } from "./quizzes.ts";
+import { QUIZ_BG, QUIZ_DE, QUIZ_EN } from "./quizzes.ts";
 import { after, asciiOnly, dedent, htmlSource, lineStart, linesAbove, mapPrompts, mapTexts, markdownEscaped, pretty, pythonRepr, requote, trailingCommas } from "./texts.ts";
 
 /** What a paste must read as. */
@@ -18,8 +18,10 @@ export interface PasteCase {
 
 const BG = pretty(QUIZ_BG);
 const EN = pretty(QUIZ_EN);
+const DE = pretty(QUIZ_DE);
 const bg = { draft: QUIZ_BG };
 const en = { draft: QUIZ_EN };
+const de = { draft: QUIZ_DE };
 
 /** How the assistants hand over a block: a line before, the fence, the line the instructions ask for after. */
 const message = (json: string, before = "Ето вашия куиз:", lang = "json"): string => `${before}\n\n\`\`\`${lang}\n${json}\n\`\`\`\n\nНатиснете Copy върху блока, върнете се в Quizzard и натиснете „Постави“, после „Направи куиза“.`;
@@ -112,5 +114,20 @@ const REFUSED: readonly PasteCase[] = [
   { id: "misfit", what: "a cut quiz, then whole rounds 3–4 sent again as a list (nothing joins on)", text: `${HEAD}\n\n${pretty(QUIZ_BG.rounds.slice(2))}`, expected: { reason: "broken" } },
 ];
 
+/** German answers (quiz language "de" since 0.58.0, code review 2026-12-09): the same shapes in German words. */
+const GERMAN: readonly PasteCase[] = [
+  { id: "german-message", what: "a German answer: „Hier ist dein Quiz:“ before the block, the closing line after, „…“ inside the texts", text: `Hier ist dein Quiz:\n\n\`\`\`json\n${DE}\n\`\`\`\n\nTippe im Block auf „Kopieren“, geh zurück zu Quizmage, tippe auf „Einfügen“ und dann auf „Quiz erstellen“.`, expected: de },
+  { id: "german-low-high-quotes", what: "„ “ as the JSON's quotes (German autocorrect), with „…“ inside the texts too", text: requote(DE, "„", "“"), expected: de },
+  {
+    id: "continued-german",
+    what: "a German answer cut in round 2; after the person's “weiter” the rest repeats the cut line",
+    text: (() => {
+      const cut = after(DE, "\"q\": \"Welcher Planet");
+      return `Hier ist dein Quiz:\n\n\`\`\`json\n${DE.slice(0, cut)}\n\`\`\`\n\nweiter\n\nHier ist der Rest des Quiz:\n\n\`\`\`json\n${dedent(DE.slice(lineStart(DE, cut)))}\n\`\`\``;
+    })(),
+    expected: de,
+  },
+];
+
 /** Every case of the corpus. */
-export const PASTE_CORPUS: readonly PasteCase[] = [...PASSING, ...CONTINUED, ...CUT_OFF, ...SLIPS, ...REFUSED];
+export const PASTE_CORPUS: readonly PasteCase[] = [...PASSING, ...CONTINUED, ...CUT_OFF, ...SLIPS, ...REFUSED, ...GERMAN];

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { app as config, pageTitle, type AppConfig } from "../../app.config.ts";
 import { bg, bgPage } from "../src/i18n/bg.ts";
 import { de, dePage } from "../src/i18n/de.ts";
+import { ogImageAlt } from "../../scripts/seo.ts";
 import { languageManifest, languagePage, withPageTexts } from "./language-pages.ts";
 
 const app: AppConfig = config;
@@ -142,6 +143,26 @@ describe("languagePage in German (languages PLAN G-05, G-06)", () => {
   it("shows the beta line in German, with Report a problem as its action (G-06)", () => {
     expect(html).toContain(`<p class="beta-note" data-beta-note=""><span data-i18n="shell.language.beta">${de.shell.language.beta}</span> <a href="#report" data-action="report" data-i18n="shell.menu.report">${de.shell.menu.report}</a></p>`);
     expect(`${de.shell.language.beta} ${de.shell.menu.report}`).toBe("Die deutsche Fassung ist neu. Fehler gefunden? Problem melden");
+  });
+});
+
+// Code review 2026-12-09: og-image.png is drawn once, with the English tagline; its alt text in every language must
+// name what the picture shows (the sentence stays in the page's language).
+describe("the share picture's alt text names the tagline the picture shows", () => {
+  const altOf = (html: string, attribute: string): string => new RegExp(`<meta ${attribute} content="([^"]*)">`).exec(html)?.[1] ?? "";
+  const pages = { bg: languagePage(PAGE, app, "bg", bgWords), de: languagePage(PAGE, app, "de", deWords) } as const;
+
+  it("English Home (index.html, filled by the build)", () => {
+    expect(ogImageAlt(app)).toBe(`${app.name} logo with the tagline: ${app.tagline}`);
+  });
+
+  it.each([
+    ["bg", `Логото на ${app.name} с надпис: ${app.tagline}`],
+    ["de", `Logo von ${app.name} mit dem Slogan: ${app.tagline}`],
+  ] as const)("%s Home", (lang, alt) => {
+    expect(altOf(pages[lang], 'property="og:image:alt"')).toBe(alt);
+    expect(altOf(pages[lang], 'name="twitter:image:alt"')).toBe(alt);
+    expect(alt).not.toContain(app.l10n?.[lang]?.tagline ?? "missing");
   });
 });
 

@@ -1,12 +1,17 @@
+// @vitest-environment jsdom
 // The 404 / offline page (scripts/page-assets/404.html + error-page.js) carries every other language of the app in
-// `data-<code>` attributes and its two tab titles in error-page.js `TITLES`: each language has all of them.
+// `data-<code>` attributes and its two tab titles in error-page.js `TITLES`: each language has all of them. The page
+// shows the language of the address's folder (`/de/…`), else the saved choice, else English, and "Back" goes there.
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { APP_LANGUAGES } from "../app.config.ts";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { APP_LANGUAGES, app, type AppConfig, type AppLang } from "../app.config.ts";
+import { fillPageTemplate } from "./page-fill.ts";
 
-const ASSETS = new URL("./page-assets/", import.meta.url);
-const page = readFileSync(new URL("404.html", ASSETS), "utf8");
-const script = readFileSync(new URL("error-page.js", ASSETS), "utf8");
+// A path, not a URL: the jsdom environment brings its own URL class, which readFileSync does not take.
+const ASSETS = join(import.meta.dirname, "page-assets");
+const page = readFileSync(join(ASSETS, "404.html"), "utf8");
+const script = readFileSync(join(ASSETS, "error-page.js"), "utf8");
 const others = APP_LANGUAGES.filter((lang) => lang !== "en");
 
 /** How many elements carry an attribute. */
@@ -21,5 +26,84 @@ describe("the 404 page's languages", () => {
 
   it.each(others)("%s has both tab titles in error-page.js", (lang) => {
     expect(script).toMatch(new RegExp(`\\b${lang}: \\{ missing: "[^"]+ ", offline: "[^"]+ " \\}`));
+  });
+});
+
+/** What a visit to a dead address must show. */
+interface Visit {
+  readonly path: string;
+  readonly saved?: AppLang;
+  readonly config?: Partial<Pick<AppConfig, "basePath" | "languages">>;
+  readonly offline?: boolean;
+}
+
+/** Opens the generated 404 page at an address (as GitHub Pages or the service worker serves it) and runs its script. */
+function visit({ path, saved, config = {}, offline = false }: Visit): Document {
+  const filled = fillPageTemplate(page, { ...app, ...config }, "2026");
+  localStorage.clear();
+  if (saved !== undefined) localStorage.setItem("quizzard:v1:lang", JSON.stringify(saved));
+  history.replaceState(null, "", path);
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(!offline);
+  const parsed = new DOMParser().parseFromString(filled, "text/html");
+  document.replaceChild(document.importNode(parsed.documentElement, true), document.documentElement);
+  // DOMParser never runs scripts: error-page.js runs here as the page's deferred script would.
+  const runner = document.createElement("script");
+  runner.textContent = script;
+  document.body.append(runner);
+  return document;
+}
+
+/** The page's language, its heading, its tab title and where "Back to Quizmage" and the header's name lead. */
+function shown(doc: Document): { lang: string; title: string; heading: string; back: (string | null)[] } {
+  const back = [...doc.querySelectorAll("[data-ep-home]")].map((link) => link.getAttribute("href"));
+  return { lang: doc.documentElement.lang, title: doc.title, heading: doc.querySelector("h1")?.textContent ?? "", back };
+}
+
+describe("the 404 page picks the language of the address, then the saved choice, then English", () => {
+  afterEach(() => {
+    localStorage.clear();
+    history.replaceState(null, "", "/");
+  });
+
+  it("a dead link under /de/ is German and leads back to /de/", () => {
+    const result = shown(visit({ path: "/de/no-such-page" }));
+    expect(result).toEqual({ lang: "de", title: expect.stringMatching(/^Seite nicht gefunden · /) as string, heading: "Diese Seite hat sich in Rauch aufgelöst", back: ["/de/", "/de/"] });
+  });
+
+  it("a dead link under /bg/ is Bulgarian and leads back to /bg/, whatever was saved", () => {
+    const result = shown(visit({ path: "/bg/quiz-maker/old", saved: "de" }));
+    expect(result.lang).toBe("bg");
+    expect(result.heading).toBe("Тази страница изчезна в облак дим");
+    expect(result.back).toEqual(["/bg/", "/bg/"]);
+  });
+
+  it("at the app's own path the saved choice counts", () => {
+    const result = shown(visit({ path: "/no-such-page", saved: "de" }));
+    expect(result.lang).toBe("de");
+    expect(result.back).toEqual(["/de/", "/de/"]);
+  });
+
+  it("at the app's own path with nothing saved it is English and leads back to /", () => {
+    const result = shown(visit({ path: "/no-such-page" }));
+    expect(result).toEqual({ lang: "en", title: "Page not found · Quizmage", heading: "This page vanished in a puff of smoke", back: ["/", "/"] });
+  });
+
+  it("a folder or saved choice of a language not on show stays English", () => {
+    const config = { languages: ["en", "bg"] } as const;
+    expect(shown(visit({ path: "/de/x", config })).back).toEqual(["/", "/"]);
+    expect(shown(visit({ path: "/x", saved: "de", config })).lang).toBe("en");
+  });
+
+  it("follows the Pages path of app.config", () => {
+    const result = shown(visit({ path: "/quizzard/bg/x", config: { basePath: "/quizzard/" } }));
+    expect(result.lang).toBe("bg");
+    expect(result.back).toEqual(["/quizzard/bg/", "/quizzard/bg/"]);
+  });
+
+  it("the service worker's offline fallback under /de/ is the German offline page", () => {
+    const result = shown(visit({ path: "/de/x", offline: true }));
+    expect(result.heading).toBe("Du bist offline");
+    expect(result.title).toMatch(/^Keine Verbindung · /);
+    expect(result.back).toEqual(["/de/", "/de/"]);
   });
 });

@@ -8,7 +8,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 ### Added
 - **Quizmage in German (beta), at its own address: [quizmage.com/de/](https://quizmage.com/de/).** The whole app, the four tools and the stage speak German; choose "Deutsch (Beta)" in Settings. The German version is new: if you find a mistake, the line at the bottom of the German home page opens "Report a problem".
 - **A page for each tool in German:** [Quiz-Maker](https://quizmage.com/de/quiz-maker/), [Team-Generator](https://quizmage.com/de/team-generator/), [Punktezähler](https://quizmage.com/de/score-keeper/) and [Antwortbogen fürs Quiz](https://quizmage.com/de/answer-sheet/).
-- **German as a quiz language:** make a quiz with AI in German; numbers are read and written the German way (1.000,5), and pictures come from the German Wikipedia too.
+- **German as a quiz language:** make a quiz with AI in German; numbers are read and written the German way (1.000,5). A picture can also come from the German Wikipedia when the assistant gives the address of a German article; the instructions still ask for the titles of English Wikipedia articles.
 - **Two German sample quizzes:** "Quer durch Deutschland" and "Musik, Film & Sport".
 
 ### Changed

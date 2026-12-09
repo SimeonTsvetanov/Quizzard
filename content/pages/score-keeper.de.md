@@ -31,7 +31,7 @@ lastUpdated: 2026-12-09
 | „Teilen“ | Die Rangliste als Text, für jeden Chat |
 | Wo das Spiel gespeichert ist | In diesem Browser auf deinem Gerät; nichts wird an einen Server geschickt |
 | Ohne Internet | Funktioniert nach dem ersten Besuch offline |
-| Sprachen | Englisch, Bulgarisch und Deutsch (Beta) |
+| Sprachen | {Languages} |
 
 ## Fragen zum Punktezähler
 

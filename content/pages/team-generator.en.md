@@ -30,7 +30,7 @@ lastUpdated: 2026-12-09
 | Copy and Share | One block of text per team, ready to paste in any chat |
 | Where the list is kept | The last list of names and the number of teams stay in this browser on your device; names are never put in a link |
 | Without internet | Works offline after the first visit |
-| Languages | English, Bulgarian and German (beta) |
+| Languages | {Languages} |
 
 ## Questions about the team generator
 

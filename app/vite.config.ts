@@ -6,6 +6,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import { app as config, languageChoiceName, pageTitle, type AppConfig, type AppLang } from "../app.config.ts";
 import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageAlt, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
 import { toolPageGlobIgnores } from "../scripts/precache.ts";
+import { withLanguagesFilled } from "../scripts/languages-phrase.ts";
 import { SHARE_TARGET_FILE, SHARE_TARGET_PATH, shareTargetScript } from "../scripts/share-target.ts";
 import { SW_HANDOVER_FILE, swHandoverScript } from "../scripts/sw-handover.ts";
 import { vitePreset as teamsPreset } from "@simeonts/teamsync-random-team-generator-miniapp/vite-preset";
@@ -18,7 +19,8 @@ import { languagePackFile } from "../scripts/shell-config.ts";
 import { languagePacks } from "./src/generated/locales.ts";
 import { pageTexts } from "./src/generated/page-texts.ts";
 
-const app: AppConfig = config;
+// The language lists of the texts ({languages}) filled from app.languages + betaLanguages (scripts/languages-phrase.ts).
+const app: AppConfig = withLanguagesFilled(config);
 
 // The site's path from app.config ("/" on its own domain; never derived from the id); dev, build and preview use it.
 const BASE = app.basePath;

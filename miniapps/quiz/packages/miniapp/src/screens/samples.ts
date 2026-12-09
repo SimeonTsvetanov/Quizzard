@@ -21,10 +21,19 @@ const SAMPLES_OF: Readonly<Record<Lang, readonly Sample[]>> = { en: SAMPLES_EN, 
 /** Every sample, in the order of the languages (English first); the sheet offers those of the app's language first (`samplesFor`). */
 const SAMPLES: readonly Sample[] = LANGUAGES.flatMap((lang) => SAMPLES_OF[lang]);
 
-/** A sample with its quiz, as the sheet lists it. */
+/** A sample with its quiz as the sheet lists it: name and size only, without its language's words. */
 interface Offer {
   readonly sample: Sample;
   readonly quiz: Quiz;
+}
+
+/**
+ * The quiz of a sample for the sheet's list: its name and size need no words of its language, so no other language's
+ * dictionary is loaded (an English or Bulgarian visitor never fetches the German one for the list). The rules texts
+ * and the tiebreak's name come with {@link buildQuiz} once the sample is played or copied.
+ */
+function listedQuiz(app: App, sample: Sample): Quiz | undefined {
+  return sampleQuiz(sample, { now: new Date().toISOString(), env: { ...app.env, ids: sequentialIds(`${sample.id}-`) }, tiebreakName: app.t("tiebreak.name"), keepsId: true });
 }
 
 /**
@@ -104,15 +113,18 @@ function showOffer(app: App, sheet: Sheet, offer: Offer): void {
 }
 
 /**
- * Opens the sheet of sample quizzes: those in the app's language first, then the English and Bulgarian ones with their language said.
+ * Opens the sheet of sample quizzes: those in the app's language first, then every other language's with their
+ * language said. Only the app's language is used: a sample's own words load when it is opened.
  * @param app - the mounted creator
  */
-export async function openSamples(app: App): Promise<void> {
+export function openSamples(app: App): void {
   const { t } = app;
-  const built = await Promise.all(samplesFor(SAMPLES, app.lang).map(async (sample) => ({ sample, quiz: await buildQuiz(app, sample, false) })));
-  // A second press while the samples were read: the sheet of the first is open already.
+  // A second press while this module was loading: the sheet of the first is open already.
   if (app.signal.aborted || app.host.querySelector("[data-sheet]")) return;
-  const offers = built.flatMap((one): Offer[] => (one.quiz ? [{ sample: one.sample, quiz: one.quiz }] : []));
+  const offers = samplesFor(SAMPLES, app.lang).flatMap((sample): Offer[] => {
+    const quiz = listedQuiz(app, sample);
+    return quiz ? [{ sample, quiz }] : [];
+  });
   const items = offers.map((offer): SheetItem => {
     const meta = metaOf(app, offer.quiz);
     const detail = offer.sample.language === app.lang ? meta : `${t(`samples.inLanguage.${offer.sample.language}`)} · ${meta}`;

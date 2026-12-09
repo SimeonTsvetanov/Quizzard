@@ -26,7 +26,7 @@ export interface StaticPageTexts {
   readonly sources: string;
   /** Word between a source's link and the day it was read: "…, read 8 December 2026". */
   readonly read: string;
-  /** Alt text of the social image (shell.ogImageAlt); `{name}` and `{tagline}` are the app's. */
+  /** Alt text of the social image (shell.ogImageAlt); `{name}` is the app's, `{tagline}` the one og-image.png shows (`app.tagline`). */
   readonly ogImageAlt: string;
   /** Heading of a tool page's links to the other tools' pages; `{name}` is the app's name. */
   readonly otherTools: string;

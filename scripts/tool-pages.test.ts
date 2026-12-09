@@ -12,6 +12,13 @@ import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
 import { toolPageHtml, toolPagePictureFiles, type ToolPagePicture } from "./tool-page-html.ts";
 import { ToolPageError, checkToolPages, checkToolPagesExist, parseToolPage, type ToolPage } from "./tool-pages.ts";
 
+/** The share picture's alt text per language: the sentence in the language, the tagline the picture shows. */
+const SHARE_PICTURE_ALT: Readonly<Record<AppLang, string>> = {
+  en: `${app.name} logo with the tagline: ${app.tagline}`,
+  bg: `Логото на ${app.name} с надпис: ${app.tagline}`,
+  de: `Logo von ${app.name} mit dem Slogan: ${app.tagline}`,
+};
+
 const FIELDS = {
   title: "Free pub quiz maker — Quizmage",
   description: "Make a pub quiz in the browser.",
@@ -189,6 +196,8 @@ describe("a tool page's HTML", () => {
       expect(doc.querySelector('link[rel="describedby"]')?.getAttribute("href")).toBe("https://quizmage.com/llms.txt");
       expect(doc.querySelector('meta[name="twitter:image:alt"]')?.getAttribute("content")).toBe(doc.querySelector('meta[property="og:image:alt"]')?.getAttribute("content"));
       expect(doc.querySelector('meta[name="twitter:image:alt"]')?.getAttribute("content")).toContain(app.name);
+      // The picture is og-image.png, drawn once with the English tagline: the alt names it in the page's language.
+      expect(doc.querySelector('meta[property="og:image:alt"]')?.getAttribute("content")).toBe(SHARE_PICTURE_ALT[lang]);
     }
     expect(toolPageAlternates(app, "quiz-maker")).toHaveLength(4);
   });

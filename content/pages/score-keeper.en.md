@@ -31,7 +31,7 @@ lastUpdated: 2026-12-09
 | Share | The ranked leaderboard as text, for any chat |
 | Where the game is kept | In this browser on your device; nothing is sent to a server |
 | Without internet | Works offline after the first visit |
-| Languages | English, Bulgarian and German (beta) |
+| Languages | {Languages} |
 
 ## Questions about the score keeper
 

@@ -54,6 +54,25 @@ test.describe("language addresses", () => {
     // Every language on show and x-default → English: the set grew with German.
     expect(alternates(app).map((a) => a.hreflang)).toEqual([...app.languages, "x-default"]);
   });
+
+  // Code review 2026-12-09: the 404 page followed only the saved choice and always led back to `/`.
+  test("a dead link speaks the language of its folder, else the saved one, and leads back to that Home", async ({ page }) => {
+    const back = page.getByRole("link", { name: /^(Back to|Към|Zurück zu) / });
+    for (const lang of others) {
+      await page.goto(`./${languagePath(app, lang)}no-such-page`);
+      await expect(page.locator("html"), lang).toHaveAttribute("lang", lang);
+      await expect(back, lang).toHaveAttribute("href", pathOf(lang));
+    }
+    await page.goto("./no-such-page");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(back).toHaveAttribute("href", app.basePath);
+    const [saved] = others;
+    if (saved === undefined) return;
+    await page.evaluate(([key, value]) => { localStorage.setItem(key, JSON.stringify(value)); }, [SAVED, saved] as const);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", saved);
+    await expect(back).toHaveAttribute("href", pathOf(saved));
+  });
 });
 
 for (const lang of others) {

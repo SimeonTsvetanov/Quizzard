@@ -31,7 +31,7 @@ lastUpdated: 2026-12-09
 | Allein spielen | Ein Team: Tippe deine Antworten auf der Folie an oder gib sie ein; angetippte Antworten werden für dich gewertet, eingegebene markierst du nach jeder Runde als richtig oder falsch |
 | Wo die Quizze gespeichert sind | In diesem Browser auf deinem Gerät; „Quizdatei speichern“ macht eine Kopie |
 | Ohne Internet | Funktioniert nach dem ersten Besuch offline; „Zum Spielen exportieren“ macht eine einzige HTML-Datei, die sich in jedem Browser spielen lässt |
-| Sprachen | Englisch, Bulgarisch und Deutsch (Beta) |
+| Sprachen | {Languages} |
 
 ## Quizmage und Kahoot! im Überblick
 

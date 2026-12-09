@@ -72,7 +72,8 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
   const content = (selector: string, value: string): void => { one(selector).setAttribute("content", value); };
   const title = pageTitle(app, lang);
   const url = languageUrl(app, lang);
-  const imageAlt = t("shell.ogImageAlt", { tagline: text.tagline });
+  // og-image.png is drawn once, with the first language's tagline: the alt names what it shows, in this language.
+  const imageAlt = t("shell.ogImageAlt", { tagline: app.tagline });
   doc.title = title;
   content('meta[name="description"]', text.description);
   one('link[rel="canonical"]').setAttribute("href", url);

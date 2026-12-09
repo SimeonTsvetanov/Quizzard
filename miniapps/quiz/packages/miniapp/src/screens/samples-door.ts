@@ -12,7 +12,7 @@ import { labelButton } from "../dom/controls.ts";
 export function samplesButton(app: App, look: string, label: string): HTMLButtonElement {
   const button = labelButton("play", label, { class: look, "data-samples": "" });
   button.addEventListener("click", () => {
-    void import("./samples.ts").then(({ openSamples }) => openSamples(app)).catch(() => {
+    void import("./samples.ts").then(({ openSamples }) => { openSamples(app); }).catch(() => {
       if (!app.signal.aborted) app.context.shell.toast(app.t("samples.notLoaded"), { tone: "error" });
     });
   });

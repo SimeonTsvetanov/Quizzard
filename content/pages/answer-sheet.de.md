@@ -30,7 +30,7 @@ lastUpdated: 2026-12-09
 | Was sich zusammenzählt | Die Punkte jeder Zeile, jeder Runde und das Gesamt des ganzen Spiels |
 | Wo das Spiel gespeichert ist | In diesem Browser auf deinem Gerät, bis du es leerst; die anderen Teams können es nicht sehen |
 | Ohne Internet | Funktioniert nach dem ersten Besuch offline |
-| Sprachen | Englisch, Bulgarisch und Deutsch (Beta) |
+| Sprachen | {Languages} |
 
 ## Fragen zum Antwortbogen
 
