@@ -35,7 +35,7 @@ The exact title of an English Wikipedia article, as the article writes it:
 
 - Quizmage takes the picture of the article's Wikidata item ("image"). An article without one gives its main picture, only when that picture's licence is free.
 - A title that redirects to another article, such as a different spelling, gives that article's picture.
-- The address of an English or Bulgarian Wikipedia article works too, for example `"https://bg.wikipedia.org/wiki/Рила"`: Quizmage then asks that Wikipedia.
+- The address of an English, Bulgarian or German Wikipedia article works too, for example `"https://bg.wikipedia.org/wiki/Рила"`: Quizmage then asks that Wikipedia.
 - A painting with its own article can be named by its title, for example `"The Starry Night"`.
 
 ### Another picture of an article
@@ -54,7 +54,7 @@ An article's title in `of`, and which of its pictures in `show`:
 | `map` | The location map |
 
 - Without `show`, Quizmage takes the article's picture, as in [A Wikipedia article](#a-wikipedia-article).
-- `"wiki": "bg"` looks the title up in Bulgarian Wikipedia. English Wikipedia is used otherwise.
+- `"wiki": "bg"` looks the title up in Bulgarian Wikipedia, `"wiki": "de"` in German Wikipedia. English Wikipedia is used otherwise.
 - Quizmage reads these pictures from the article's Wikidata item. It takes the value marked as preferred first, and skips a value marked as deprecated or one that has an end date, such as a former flag.
 
 ### A country's flag

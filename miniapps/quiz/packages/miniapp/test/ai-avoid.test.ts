@@ -24,9 +24,11 @@ describe("the answers to avoid", () => {
     const store = prefs();
     rememberAnswers(store, "en", ["Lake Baikal", "Ob"]);
     rememberAnswers(store, "bg", ["Дунав"]);
+    rememberAnswers(store, "de", ["Donau", "Rhein"]);
     rememberAnswers(store, "en", ["Danube", "lake baikal"]);
     expect(readAvoid(store, "en")).toEqual(["Danube", "lake baikal", "Ob"]);
     expect(readAvoid(store, "bg")).toEqual(["Дунав"]);
+    expect(readAvoid(store, "de")).toEqual(["Donau", "Rhein"]);
   });
 
   it("keep at most 60 a language: the oldest go", () => {
@@ -69,7 +71,8 @@ describe("the answers to avoid", () => {
     expect(countAvoid(store)).toBe(0);
     rememberAnswers(store, "en", ["Danube", "Ob"]);
     rememberAnswers(store, "bg", ["Дунав"]);
-    expect(countAvoid(store)).toBe(3);
+    rememberAnswers(store, "de", ["Donau"]);
+    expect(countAvoid(store)).toBe(4);
     expect(countAvoid(prefs({ [AVOID_KEY]: { en: ["ok", 7] } }))).toBe(1);
   });
 
@@ -77,10 +80,12 @@ describe("the answers to avoid", () => {
     const store = prefs({ "ai.wishes": { topic: "Rivers" } });
     rememberAnswers(store, "en", ["Danube"]);
     rememberAnswers(store, "bg", ["Дунав"]);
+    rememberAnswers(store, "de", ["Donau"]);
     forgetAnswers(store);
     expect(countAvoid(store)).toBe(0);
     expect(readAvoid(store, "en")).toEqual([]);
     expect(readAvoid(store, "bg")).toEqual([]);
+    expect(readAvoid(store, "de")).toEqual([]);
     expect(store.get(AVOID_KEY, null)).toBeNull();
     expect(store.get("ai.wishes", null)).toEqual({ topic: "Rivers" });
   });
@@ -89,11 +94,13 @@ describe("the answers to avoid", () => {
     const store = prefs();
     rememberAnswers(store, "en", ["Danube", "Ob"]);
     rememberAnswers(store, "bg", ["Дунав"]);
+    rememberAnswers(store, "de", ["Donau"]);
     const undo = forgetAnswers(store);
     rememberAnswers(store, "en", ["Volga", "ob"]);
     undo();
     expect(readAvoid(store, "en")).toEqual(["Volga", "ob", "Danube"]);
     expect(readAvoid(store, "bg")).toEqual(["Дунав"]);
+    expect(readAvoid(store, "de")).toEqual(["Donau"]);
     const full = prefs();
     rememberAnswers(full, "en", Array.from({ length: AVOID_KEPT }, (_, index) => `old ${String(index)}`));
     const undoFull = forgetAnswers(full);

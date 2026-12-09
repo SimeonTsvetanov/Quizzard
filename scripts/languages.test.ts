@@ -3,7 +3,7 @@
 // (`QUIZ_LANGUAGES`) and the player (`PLAYER_LANGUAGES`, a bundle apart). They cannot import each other, so this
 // test keeps them the same list — and every language on show (`app.languages`) in it, and the player menu's languages
 // (`MENU_LANGUAGES`) those on show.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { APP_LANGUAGES, app, textsOf } from "../app.config.ts";
 import { QUIZ_LANGUAGES } from "../miniapps/quiz/packages/core/src/languages.ts";
@@ -30,21 +30,12 @@ const LISTS: Readonly<Record<string, unknown>> = {
   "Answer sheet meta.languages": await metaLanguages("sheet"),
   "Quizzes meta.languages": await metaLanguages("quiz"),
   "player PLAYER_LANGUAGES": PLAYER_LANGUAGES,
+  "quiz core QUIZ_LANGUAGES": QUIZ_LANGUAGES,
 };
-
-/**
- * The app's languages a quiz cannot be written in yet: German has every UI text (languages PLAN G-02), the quiz language
- * — AI prompts, number reading, picture wikis — comes with G-03, which empties this list.
- */
-const NOT_QUIZ_LANGUAGES_YET: readonly string[] = ["de"];
 
 describe("the packages' language lists", () => {
   it.each(Object.entries(LISTS))("%s is the app's list, in its order", (_where, list) => {
     expect(list).toEqual(APP_LANGUAGES);
-  });
-
-  it("the quiz core's QUIZ_LANGUAGES is the app's list, in its order, but for the languages G-03 adds", () => {
-    expect(QUIZ_LANGUAGES).toEqual(APP_LANGUAGES.filter((lang) => !NOT_QUIZ_LANGUAGES_YET.includes(lang)));
   });
 
   it("the player's menu offers exactly the languages on show", () => {
@@ -75,5 +66,10 @@ describe("the packages' language lists", () => {
 
   it("every Wikipedia a quiz's pictures come from is in the CSP's connect-src", () => {
     for (const wiki of PICTURE_WIKIS) expect(app.csp.connect).toContain(`https://${wiki}.wikipedia.org`);
+  });
+
+  it("every Wikipedia a quiz's pictures come from is named in Privacy (\"Pictures for a quiz made with AI\")", () => {
+    const privacy = readFileSync(new URL("../content/legal/privacy.md", import.meta.url), "utf8").replace(/\s+/g, " ");
+    for (const wiki of PICTURE_WIKIS) expect(privacy).toContain(`${wiki}.wikipedia.org`);
   });
 });

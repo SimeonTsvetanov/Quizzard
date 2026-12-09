@@ -165,6 +165,12 @@ describe("Write tiebreak questions with AI", () => {
     expect(addTiebreakPrompt(quizWith(), { ...chosen, perRound: 1 })).toContain("- Exactly 1 new tiebreak question\n");
   });
 
+  it("asks a German quiz's questions in German and talks German to a person whose app is in German", () => {
+    const prompt = addTiebreakPrompt(quizWith(), { ...chosen, language: "de", ui: "de" });
+    expect(prompt).toContain("- Language of the questions: German (\"de\")");
+    expect(prompt).toContain("Talk to the person in German.");
+  });
+
   it("reads `{ questions }`, a bare `{ tiebreak }` or a round holding them", () => {
     const list = [{ q: "Year?", number: 1989 }, { q: "Height?", number: 8848.86, unit: "m" }];
     for (const text of [JSON.stringify({ questions: list }), JSON.stringify({ tiebreak: list }), JSON.stringify([{ name: "x", questions: list }])]) {

@@ -146,6 +146,13 @@ commit. German is marked "beta" until a person has read it (SPEC D3).
 | score screen | der Punktebildschirm | |
 | the Safe's dial | das Zahlenschloss | |
 | topic ideas (AI form) | die Themenideen | |
+| option (of a multiple-choice question) | die Option, die Optionen | Antwortmöglichkeit |
+| code block (an assistant's answer) | der Codeblock | Code-Block |
+| main picture (of a Wikipedia article) | das Hauptbild | |
+| location map (`show: "map"`) | die Karte | Lagekarte |
+| public domain | gemeinfrei | Public Domain |
+| decimal places | die Nachkommastellen | Dezimalstellen |
+| continue (the word a person writes to an assistant whose answer stopped) | „weiter“ | „fortfahren“ |
 | heroes' captions: a team | the name in „…“ with a verb in the singular („Eulen“ schubst „Füchse“ vom 1. Platz) | plural verbs |
 
 ## The "beta" mark

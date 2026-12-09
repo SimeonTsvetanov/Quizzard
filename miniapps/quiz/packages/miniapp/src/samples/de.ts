@@ -1,8 +1,7 @@
 // The German sample quizzes ("Play a sample quiz", offered only when the app is in German: screens/samples.ts): drafts
 // in the format an AI assistant writes (core draft/), read by `fromDraft` like any answer. Written for a German pub
 // quiz (Kneipenquiz), not translated from the English or Bulgarian ones; only well-known, stable facts, each question
-// says why. Voice and words: docs/languages/GLOSSARY-de.md. The drafts name no `language`: the draft reader learns
-// German with the quiz languages (languages PLAN G-03); until then the sample's own `language` is the quiz's.
+// says why. Voice and words: docs/languages/GLOSSARY-de.md.
 import type { Sample } from "./sample.ts";
 
 /** "Quer durch Deutschland": general knowledge, geography, a Safe and three tiebreak questions. */
@@ -11,6 +10,7 @@ const ACROSS_GERMANY: Sample = {
   language: "de",
   draft: {
     name: "Quer durch Deutschland",
+    language: "de",
     rounds: [
       {
         type: "standard",
@@ -65,6 +65,7 @@ const MUSIC_FILM_SPORT: Sample = {
   language: "de",
   draft: {
     name: "Musik, Film & Sport",
+    language: "de",
     rounds: [
       {
         type: "standard",

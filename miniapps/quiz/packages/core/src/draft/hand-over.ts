@@ -12,7 +12,7 @@ export const HAND_OVER_HEADING = "## Hand it over";
 export const QUOTES_RULE = "Inside a text, quote with „…“, “…” or ‘…’, never with a plain \" (it would end the text).";
 
 /** The word a person writes to have a cut-off answer go on, per language. */
-const CONTINUE_WORDS: Readonly<Record<QuizLang, string>> = { en: "continue", bg: "продължи" };
+const CONTINUE_WORDS: Readonly<Record<QuizLang, string>> = { en: "continue", bg: "продължи", de: "weiter" };
 
 /** The other languages' words, „quoted“ in brackets after the English one; `""` with English alone. */
 const OTHER_CONTINUE_WORDS = QUIZ_LANGUAGES.filter((lang) => lang !== "en").map((lang) => `„${CONTINUE_WORDS[lang]}“`).join(", ");
@@ -37,6 +37,7 @@ interface ButtonWords {
 export const BUTTONS: Readonly<Record<QuizLang, ButtonWords>> = {
   en: { open: "Make a quiz with AI", paste: "Paste", quiz: "Make the quiz", rounds: "Add the rounds", questions: "Add the questions", check: "Show the results" },
   bg: { open: "Направи куиз с ИИ", paste: "Постави", quiz: "Направи куиза", rounds: "Добави рундовете", questions: "Добави въпросите", check: "Покажи резултата" },
+  de: { open: "Quiz mit KI erstellen", paste: "Einfügen", quiz: "Quiz erstellen", rounds: "Runden hinzufügen", questions: "Fragen hinzufügen", check: "Ergebnisse anzeigen" },
 };
 
 /** A text in English, then in every other language in brackets: `"Paste" (in Bulgarian: "Постави")`. */

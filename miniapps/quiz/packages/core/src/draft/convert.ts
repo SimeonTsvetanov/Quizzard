@@ -245,8 +245,15 @@ function roundOf(job: RoundJob, base: Pick<Round, "id" | "kind" | "name">): Roun
   return shape.answerType === "none" ? taskRound(job, base) : shapedRound(job, base);
 }
 
-/** How a language may be written: its code ("bg", "bg-BG") or its name in English or in the language itself. */
-const LANGUAGE_WORDS: Readonly<Record<QuizLang, RegExp>> = { en: /^(?:en(?![a-z])|eng|англ)/i, bg: /^(?:bg(?![a-z])|bul|бълг)/i };
+/**
+ * How a language may be written: its code ("bg", "bg-BG"), its name in English, in the language itself or in Bulgarian
+ * ("German", "Deutsch", "немски"; "ger"/"deu" are ISO 639-2 codes too).
+ */
+const LANGUAGE_WORDS: Readonly<Record<QuizLang, RegExp>> = {
+  en: /^(?:en(?![a-z])|eng|англ)/i,
+  bg: /^(?:bg(?![a-z])|bul|бълг)/i,
+  de: /^(?:de(?![a-z])|ger|deu|нем)/i,
+};
 
 /** The quiz's language: the draft's when it is one the player speaks, else the caller's. */
 function languageOf(reader: Reader, value: unknown, fallback: string): string {

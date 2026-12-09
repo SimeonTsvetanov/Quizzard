@@ -4,7 +4,7 @@
 // list and its guards: the creator's first open and the player carry this file; the names live in draft/language-names.ts.
 
 /** Every language a quiz can be in, English first. */
-export const QUIZ_LANGUAGES = ["en", "bg"] as const;
+export const QUIZ_LANGUAGES = ["en", "bg", "de"] as const;
 
 /** A language a quiz can be in. */
 export type QuizLang = (typeof QUIZ_LANGUAGES)[number];

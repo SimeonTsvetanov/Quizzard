@@ -109,7 +109,7 @@ describe("fromDraft: what stops a quiz", () => {
 
 describe("fromDraft: what it puts right and reports", () => {
   it("missing names, a long text, numbers outside their range and an unknown language", () => {
-    const result = make({ language: "de", teams: 40, rounds: [{ seconds: 2, points: 500, questions: [{ q: "x".repeat(core.PROMPT_MAX + 10), a: "y" }] }] });
+    const result = make({ language: "fr", teams: 40, rounds: [{ seconds: 2, points: 500, questions: [{ q: "x".repeat(core.PROMPT_MAX + 10), a: "y" }] }] });
     const quiz = result.quiz;
     expect(result.issues.every((issue) => issue.level === "fixed")).toBe(true);
     expect(result.issues.map((issue) => issue.code).sort()).toEqual(["language-unknown", "name-missing", "name-missing", "number-out-of-range", "number-out-of-range", "number-out-of-range", "text-too-long"]);
@@ -285,8 +285,16 @@ describe("fromDraft: slips of real assistants", () => {
 
   it("true / false in quotes is true / false; a language may be written as a word", () => {
     expect(first({ q: "The Moon is a planet.", a: "False" })?.answer).toEqual({ type: "trueFalse", correct: false });
-    for (const [written, language] of [["Bulgarian", "bg"], ["български", "bg"], ["bg-BG", "bg"], ["English", "en"], ["EN", "en"]] as const) {
+    for (const [written, language] of [["Bulgarian", "bg"], ["български", "bg"], ["bg-BG", "bg"], ["English", "en"], ["EN", "en"], ["de", "de"], ["de-AT", "de"], ["German", "de"], ["Deutsch", "de"], ["deu", "de"], ["немски", "de"]] as const) {
       expect(make({ name: "Q", language: written, rounds: [{ name: "R", questions: [{ q: "?", a: "!" }] }] }).quiz?.language).toBe(language);
+    }
+  });
+
+  it("a word that only looks like a language's is not one: Dutch, Danish, dansk, nl stay unknown", () => {
+    for (const written of ["Dutch", "Danish", "dansk", "nl", "default"]) {
+      const result = make({ name: "Q", language: written, rounds: [{ name: "R", questions: [{ q: "?", a: "!" }] }] });
+      expect(result.quiz?.language, written).toBe("en");
+      expect(result.issues.map((issue) => issue.code), written).toEqual(["language-unknown"]);
     }
   });
 
@@ -377,6 +385,14 @@ describe("pictures: only files of Wikimedia Commons, one media file per file", (
     expect(articleTitle("Star Wars: The Mandalorian")).toEqual({ wiki: "en", title: "Star Wars: The Mandalorian" });
   });
 
+  it("German Wikipedia by an article's address or by \"wiki\": \"de\"; a Wikipedia not listed is not asked", () => {
+    expect(articleTitle("https://de.wikipedia.org/wiki/K%C3%B6lner_Dom")).toEqual({ wiki: "de", title: "Kölner Dom" });
+    expect(articleTitle("https://de.m.wikipedia.org/wiki/Zugspitze")).toEqual({ wiki: "de", title: "Zugspitze" });
+    expect(pictureFrom({ of: "Köln", show: "coat of arms", wiki: "de" })).toEqual({ from: "article", wiki: "de", title: "Köln", show: "arms" });
+    expect(pictureFrom({ of: "Köln", wiki: "fr" })).toEqual({ from: "article", wiki: "en", title: "Köln", show: "photo" });
+    expect(articleTitle("https://fr.wikipedia.org/wiki/Paris")).toBeUndefined();
+  });
+
   it("a flag by its code, another picture of an article, an artwork, a file — each read as what it names", () => {
     expect(pictureFrom({ flag: "JP" })).toEqual({ from: "flag", code: "jp" });
     expect(pictureFrom({ flag: "us-ca" })).toEqual({ from: "flag", code: "us-ca" });
@@ -448,6 +464,7 @@ describe("the check of the answers", () => {
     expect(prompt).toContain("3. How high is Mount Everest? → 8848.86 m\n   explanation shown: The height China and Nepal announced together in 2020.");
     expect(prompt).toContain("a tiebreak answer is not the right number");
     expect(prompt).toContain("in Bulgarian");
+    expect(checkPrompt(quiz, "de")).toContain("Write `problem` (what is wrong, with the right fact) and `suggestion` (the corrected answer or question) in German.");
     // One block and nothing around it; a cut-off answer goes on where it stopped; quotes in a text never end it.
     expect(prompt).toContain("Answer with ONE ```json code block and nothing before or after it");
     expect(prompt).toContain("go on in a new ```json block exactly where you stopped");
@@ -483,6 +500,15 @@ describe("the prompts with the person's choices", () => {
     expect(newQuizPrompt({ ...wishes, pictures: false })).not.toContain("## Pictures");
   });
 
+  it("a German quiz: the questions in German, the person talked to in the app's language, the codes include \"de\"", () => {
+    const german = newQuizPrompt({ ...wishes, language: "de", ui: "de" });
+    expect(german).toContain("- Language of the questions: German (\"de\")");
+    expect(german).toContain("Talk to the person in German.");
+    expect(newQuizPrompt({ ...wishes, language: "de", ui: "en" })).toContain("Talk to the person in English.");
+    expect(draftGuide()).toContain("`language`: `\"en\"`, `\"bg\"` or `\"de\"`, that of your questions");
+    expect(draftGuide()).toContain("the language of the questions (English, Bulgarian or German)");
+  });
+
   it("with pictures ticked, require one round of pictures and about a quarter of the other questions with one", () => {
     const prompt = newQuizPrompt({ ...wishes, rounds: 3, perRound: 6 });
     expect(prompt).toContain("- Pictures: YES — required");
@@ -513,9 +539,9 @@ describe("the prompts with the person's choices", () => {
     for (const one of [rounds, questions]) expect(one).toContain("If you are cut off and the person writes \"continue\"");
   });
 
-  it("the guide on the site explains every special round and pictures, with the buttons in both languages", () => {
+  it("the guide on the site explains every special round and pictures, with the buttons in every language", () => {
     const guide = draftGuide();
-    for (const part of ["`pyramid`", "`safe`", "`laugh`", "`task`", "## Pictures", "## Ask first", "(in Bulgarian: \"Постави\" and \"Направи куиза\")"]) expect(guide).toContain(part);
+    for (const part of ["`pyramid`", "`safe`", "`laugh`", "`task`", "## Pictures", "## Ask first", "(in Bulgarian: \"Постави\" and \"Направи куиза\"; in German: \"Einfügen\" and \"Quiz erstellen\")"]) expect(guide).toContain(part);
   });
 });
 

@@ -97,6 +97,26 @@ describe("the answer screen", () => {
     host.remove();
   });
 
+  it("the host's field in a German game reads a decimal comma and dot groups, and refuses an English decimal", () => {
+    const file = tiebreakFile([1], TIEBREAK);
+    const german = createEnv({ file: { ...file, quiz: { ...file.quiz, language: "de" } }, dispatch: () => undefined });
+    const context = contextOf(german, levelAt("shootout-answer tb1"), { canEdit: true, clock: null, isLive: true });
+    const host = german.views.get(context.screen.screen)?.stage(context).element ?? document.createElement("div");
+    document.body.append(host);
+    const field = host.querySelector<HTMLInputElement>('[data-shoot-field="t1"]');
+    const read = host.querySelector('[data-shoot-read="t1"]');
+    if (!field) throw new Error("no field");
+    const typed = (text: string): [string | null, string | null | undefined] => {
+      field.value = text;
+      field.dispatchEvent(new Event("input"));
+      return [field.getAttribute("aria-invalid"), read?.textContent];
+    };
+    expect(typed("1.989,5")).toEqual([null, "gelesen als 1989,5"]);
+    expect(typed("12.345")).toEqual([null, "gelesen als 12.345"]);
+    expect(typed("1989.5")).toEqual(["true", "Keine Zahl"]);
+    host.remove();
+  });
+
   it("still level after the last question: the questions are used up, not “next question”", () => {
     let game = marks(levelAt("shootout-answer tb1"), "tb1", { t1: 1990, t2: 1988 });
     game = marks(game, "tb3", { t1: 90, t2: 86 });

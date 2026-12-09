@@ -185,7 +185,7 @@ export const app = {
   // "Make a quiz with AI" fetches the pictures an assistant named, only when its answer names any: Wikipedia
   // (en, bg) and Wikidata lead to Wikimedia Commons (its API and file hosts); country flags from FlagCDN; public-domain
   // artworks from the Art Institute of Chicago (DECISIONS 2026-11-28, 2026-11-29; privacy "Pictures for a quiz made with AI").
-  csp: { connect: ["https://commons.wikimedia.org", "https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://en.wikipedia.org", "https://bg.wikipedia.org", "https://www.wikidata.org", "https://flagcdn.com", "https://api.artic.edu", "https://www.artic.edu"] },
+  csp: { connect: ["https://commons.wikimedia.org", "https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://en.wikipedia.org", "https://bg.wikipedia.org", "https://de.wikipedia.org", "https://www.wikidata.org", "https://flagcdn.com", "https://api.artic.edu", "https://www.artic.edu"] },
   modes: { urlParams: [] },
   help: {
     steps: [

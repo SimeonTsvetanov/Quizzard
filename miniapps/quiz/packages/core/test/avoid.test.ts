@@ -65,6 +65,7 @@ describe("every job's prompt fits the smaller assistants' box", () => {
     const prompts = [
       newQuizPrompt(FULL, draw(4)),
       newQuizPrompt({ ...FULL, language: "bg", ui: "bg", rounds: 10, perRound: 15 }, draw(10)),
+      newQuizPrompt({ ...FULL, language: "de", ui: "de", rounds: 10, perRound: 15 }, draw(10)),
       addRoundsPrompt(quiz, FULL, draw(4)),
       addQuestionsPrompt(quiz, round, { ...FULL, perRound: 20 }, draw(2)),
       addTiebreakPrompt(quiz, { ...FULL, perRound: 5 }, draw(5, LONG, true)),
@@ -85,6 +86,8 @@ describe("every job's prompt fits the smaller assistants' box", () => {
       newQuizPrompt({ ...FULL, rounds: 10, perRound: 20 }, longest(10)),
       newQuizPrompt({ ...FULL, language: "bg", ui: "bg", rounds: 10, perRound: 20 }, longest(10)),
       addRoundsPrompt(quiz, { ...FULL, language: "bg", ui: "bg", rounds: 10, perRound: 20 }, longest(10)),
+      newQuizPrompt({ ...FULL, language: "de", ui: "de", rounds: 10, perRound: 20 }, longest(10)),
+      addRoundsPrompt(quiz, { ...FULL, language: "de", ui: "de", rounds: 10, perRound: 20 }, longest(10)),
       addQuestionsPrompt(quiz, round, { ...FULL, perRound: 20 }, longest(2)),
       addTiebreakPrompt(quiz, { ...FULL, perRound: 5 }, longest(5, true)),
     ];

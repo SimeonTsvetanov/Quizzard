@@ -54,5 +54,8 @@ describe("what the AI windows remember", () => {
     const store = prefs({});
     writeLastJob(store, { kind: "tiebreak", quizId: "q1", asked });
     expect(readLastJob(store)).toEqual({ kind: "tiebreak", quizId: "q1", asked });
+    const german = { ...asked, language: "de" as const };
+    writeLastJob(store, { kind: "tiebreak", quizId: "q2", asked: german });
+    expect(readLastJob(store)).toEqual({ kind: "tiebreak", quizId: "q2", asked: german });
   });
 });

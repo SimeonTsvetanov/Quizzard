@@ -39,6 +39,14 @@ describe("the sample quizzes", () => {
     expect(isQuizFile(toFile(quizOf(sample)))).toBe(true);
   });
 
+  it.each(ALL.map((sample) => [sample.id, sample] as const))("%s names its own language in the draft, which the reader keeps over any other", (_id, sample) => {
+    expect(sample.draft["language"]).toBe(sample.language);
+    const other = sample.language === "en" ? "bg" : "en";
+    const result = fromDraft(sample.draft, { now: NOW, language: other, quizName: "x", roundName: String }, env());
+    expect(result.issues).toEqual([]);
+    expect(result.quiz?.language).toBe(sample.language);
+  });
+
   it.each(ALL.map((sample) => [sample.id, sample] as const))("%s is short: 2 standard rounds of 5, one special round, 3 tiebreak questions", (_id, sample) => {
     const quiz = quizOf(sample);
     const played = playedRounds(quiz);

@@ -1,9 +1,10 @@
 // What is wrong with a draft (convert.ts), said so an assistant can fix it by itself: where, which rule,
 // and the numbers of the rule. `error` stops the quiz from being made; `fixed` was put right while reading
 // (a text cut to its longest length, a number brought into its range) and is only reported. The words come
-// in English and Bulgarian: the person reads them in the app's language and sends the same words on to
-// their assistant, which reads either. `WORDS` needs one entry per language of QUIZ_LANGUAGES.
+// in every quiz language (German in issue-de.ts): the person reads them in the app's language and sends the same
+// words on to their assistant, which reads any. `WORDS` needs one entry per language of QUIZ_LANGUAGES.
 import type { QuizLang } from "../languages.ts";
+import { DE_ISSUE_WORDS } from "./issue-de.ts";
 
 /** Every rule a draft can break. */
 export type DraftCode =
@@ -123,7 +124,7 @@ const EN: IssueWords = {
     "field-ignored": "\"{field}\" is not used in a \"{type}\" round and was left out.",
     "text-too-long": "The text was longer than {max} characters and was cut. Shorten it.",
     "number-out-of-range": "{value} is not allowed here (whole numbers from {min} to {max}, in steps of {step}); {used} was used.",
-    "language-unknown": "Language \"{value}\" is not supported; \"{used}\" was used. Use \"en\" or \"bg\".",
+    "language-unknown": "Language \"{value}\" is not supported; \"{used}\" was used. Use \"en\", \"bg\" or \"de\".",
     "number-invalid": "A tiebreak answer is one number: a JSON number with a dot for decimals (1989, 8848.86); this question was left out.",
     "tiebreak-missing": "The quiz needs exactly {expected} tiebreak questions in \"tiebreak\", each with \"q\" and \"number\"; it has {found}.",
     "tiebreak-few": "New tiebreak questions asked for: {expected}, each with \"q\" and one \"number\"; the answer has {found} that can be played.",
@@ -176,7 +177,7 @@ const BG: IssueWords = {
     "field-ignored": "\"{field}\" не се използва в рунд от вида \"{type}\" и е пропуснато.",
     "text-too-long": "Текстът беше по-дълъг от {max} знака и е съкратен. Скъси го.",
     "number-out-of-range": "{value} не е позволено тук (цели числа от {min} до {max}, през {step}); използвано е {used}.",
-    "language-unknown": "Езикът \"{value}\" не се поддържа; използван е \"{used}\". Използвай \"en\" или \"bg\".",
+    "language-unknown": "Езикът \"{value}\" не се поддържа; използван е \"{used}\". Използвай \"en\", \"bg\" или \"de\".",
     "number-invalid": "Отговорът на въпрос за дузпи е едно число: JSON число с точка за десетичните (1989, 8848.86); този въпрос е пропуснат.",
     "tiebreak-missing": "Куизът трябва да има точно {expected} въпроса за дузпи в \"tiebreak\", всеки с \"q\" и \"number\"; има {found}.",
     "tiebreak-few": "Поискани нови въпроса за дузпи: {expected}, всеки с \"q\" и едно \"number\"; в отговора има {found}, които могат да се играят.",
@@ -186,7 +187,7 @@ const BG: IssueWords = {
   },
 };
 
-const WORDS: Readonly<Record<IssueLang, IssueWords>> = { en: EN, bg: BG };
+const WORDS: Readonly<Record<IssueLang, IssueWords>> = { en: EN, bg: BG, de: DE_ISSUE_WORDS };
 
 /** Puts the values in place of `{name}`. */
 function fill(text: string, values: IssueValues): string {

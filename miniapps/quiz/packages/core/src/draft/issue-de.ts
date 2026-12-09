@@ -1,0 +1,58 @@
+// The German words of a draft's issues (issue.ts `WORDS.de`; languages PLAN G-03), in a file of their own so issue.ts
+// stays one concept. The person reads them in the app's language and sends them on to the assistant, so JSON keys and
+// values stay in plain "…" as in English and Bulgarian; voice and words per docs/languages/GLOSSARY-de.md ("du").
+
+/** Every issue's message in German, with the same `{name}` places as the English one. */
+export const DE_ISSUE_WORDS = {
+  round: "Runde {round}",
+  question: "Frage {question}",
+  head: "Quizmage konnte das Quiz nicht übernehmen.",
+  again: {
+    quiz: "Behebe diese Probleme und schick das ganze Quiz noch einmal, in einem Codeblock wie vorher:",
+    rounds: "Behebe diese Probleme und schick ALLE neuen Runden noch einmal, als eine Liste in einem Codeblock – nicht die Runden, die das Quiz schon hat:",
+    questions: "Behebe diese Probleme und schick ALLE neuen Fragen noch einmal, als { \"questions\": [ … ] } in einem Codeblock:",
+  },
+  // After "mit", so each word carries its own ending: "mit freiem Hauptbild", "mit freier Flagge".
+  shows: { photo: "freiem Hauptbild", flag: "freier Flagge", logo: "freiem Logo", arms: "freiem Wappen", map: "freier Karte" },
+  decimalRange: "{value} ist hier nicht erlaubt (Zahlen von {min} bis {max}, mit höchstens {decimals} Nachkommastellen); verwendet wurde {used}.",
+  rules: {
+    "not-object": "Das Quiz muss ein einziges JSON-Objekt mit einer Liste \"rounds\" sein.",
+    "wrong-type": "Hier muss {expected} stehen.",
+    "no-rounds": "Das Quiz hat keine Runden. Füge in \"rounds\" mindestens eine Runde hinzu.",
+    "too-many-rounds": "Runden in einem Quiz: höchstens {max}; dieses hat {found}. Entferne Runden oder leg sie zusammen.",
+    "rounds-room": "Neue Runden, die noch ins Quiz passen: {room} (höchstens {max} insgesamt); geschickt: {found}. Schick weniger.",
+    "unknown-round-type": "Unbekannte Rundenart \"{type}\". Verwende eine von: {allowed}.",
+    "no-questions": "Diese Runde hat keine Fragen. Füge in \"questions\" mindestens eine Frage hinzu.",
+    "too-many-questions": "Fragen in einer Runde: höchstens {max}; diese hat {found}. Teile sie in zwei Runden.",
+    "questions-room": "Neue Fragen, die noch in die Runde passen: {room} (höchstens {max} insgesamt); geschickt: {found}. Schick weniger.",
+    "wrong-count": "Fragen in einer Runde der Art \"{type}\": genau {expected}; diese hat {found}.",
+    "question-no-text": "Die Frage hat keinen Text. Schreib die Frage in \"q\".",
+    "answer-missing": "Die Frage hat keine Antwort. Gib \"a\" an (einen Text oder true / false) oder \"options\" mit \"correct\".",
+    "options-count": "Optionen einer Multiple-Choice-Frage: {min} bis {max}; diese hat {found}.",
+    "option-empty": "Option {option} ist leer. Jede Option braucht einen Text.",
+    "correct-missing": "Keine Option ist als richtig markiert. Setz \"correct\" auf die Nummer der richtigen Option (die erste ist 1) oder auf eine Liste von Nummern.",
+    "correct-unknown": "\"correct\" ist \"{value}\" und nennt keine der Optionen. Schreib die Nummer der Option ohne Anführungszeichen (die erste ist 1).",
+    "accepted-too-few": "Antworten, die diese Frage der Goldenen Pyramide verlangt: {needed}, also muss \"accepted\" mindestens so viele nennen; es nennt {found}.",
+    "digit-invalid": "Eine Frage des Tresors wird mit einer Ziffer beantwortet. Setz \"digit\" auf eine ganze Zahl von 0 bis 9.",
+    "task-no-text": "Ein freies Spiel braucht seine Aufgabe. Schreib in \"text\", was die Teams tun sollen.",
+    "picture-not-commons": "\"{value}\" nennt kein Bild, das Quizmage laden kann. Schreib den genauen Titel eines Artikels der englischen Wikipedia (\"Eiffel Tower\"), { \"of\": \"Japan\", \"show\": \"flag\" }, { \"flag\": \"jp\" }, { \"artwork\": \"…\", \"artist\": \"…\" } oder eine genaue Datei von Commons (\"File:….jpg\").",
+    "picture-not-found": "Auf Wikimedia Commons gibt es keine Datei \"{title}\". Gib stattdessen den genauen Titel eines Wikipedia-Artikels an, dessen Hauptbild es zeigt (\"Eiffel Tower\") – rate nie einen Dateinamen.",
+    "picture-not-image": "\"{title}\" auf Wikimedia Commons ist kein Bild, das Quizmage zeigen kann. Wähle ein Foto oder eine Zeichnung (JPEG, PNG, WebP oder GIF).",
+    "picture-no-article": "Wikipedia ({wiki}) hat keinen Artikel \"{title}\" mit {show}. Gib den genauen Titel eines anderen Artikels an, der eins hat (eine Person, ein Ort, ein Land, ein Tier …) – Albumcover, Filmplakate und die meisten modernen Logos sind nicht frei.",
+    "picture-no-flag": "FlagCDN hat keine Flagge \"{code}\". Verwende den zweibuchstabigen ISO-3166-Code des Landes (\"bg\", \"jp\", \"us-ca\" für einen US-Bundesstaat) oder { \"of\": \"…\", \"show\": \"flag\" } für eine andere Flagge.",
+    "picture-no-artwork": "Das Art Institute of Chicago hat kein gemeinfreies Werk \"{title}\"{artist}. Nenn das Werk stattdessen über seinen Wikipedia-Artikel ({ \"of\": \"The Starry Night\" }) oder wähle ein anderes.",
+    "pictures-missing": "Die Person wollte Bilder, und das Quiz hat {found}. Mindestens {needed} Fragen brauchen eins (eine Standardrunde ganz aus Bildern, etwa jede vierte der übrigen): füge sie hinzu, wie es der Abschnitt Pictures sagt.",
+    "name-missing": "Der Name fehlte; verwendet wurde \"{used}\".",
+    "list-too-long": "Einträge, die eine Liste haben darf: {max}; nur die ersten {max} wurden behalten.",
+    "field-ignored": "\"{field}\" wird in einer Runde der Art \"{type}\" nicht verwendet und wurde weggelassen.",
+    "text-too-long": "Der Text war länger als {max} Zeichen und wurde gekürzt. Kürze ihn.",
+    "number-out-of-range": "{value} ist hier nicht erlaubt (ganze Zahlen von {min} bis {max}, in Schritten von {step}); verwendet wurde {used}.",
+    "language-unknown": "Die Sprache \"{value}\" wird nicht unterstützt; verwendet wurde \"{used}\". Verwende \"en\", \"bg\" oder \"de\".",
+    "number-invalid": "Die Antwort auf eine Stichfrage ist eine Zahl: eine JSON-Zahl mit Punkt für die Nachkommastellen (1989, 8848.86); diese Frage wurde weggelassen.",
+    "tiebreak-missing": "Das Quiz braucht genau {expected} Stichfragen in \"tiebreak\", jede mit \"q\" und \"number\"; es hat {found}.",
+    "tiebreak-few": "Verlangte neue Stichfragen: {expected}, jede mit \"q\" und einer \"number\"; die Antwort hat {found}, die gespielt werden können.",
+    "tiebreak-moved": "Stichfragen gehören in die Liste \"tiebreak\" des Quiz, nicht in \"rounds\"; diese Runde wurde als sie gelesen.",
+    "tiebreak-twice": "Das Quiz hat seine Stichfragen schon; diese Runde \"tiebreak\" in \"rounds\" wurde weggelassen.",
+    "tiebreak-ignored": "Das Quiz hat schon genug Stichfragen; diese wurden weggelassen.",
+  },
+} as const;

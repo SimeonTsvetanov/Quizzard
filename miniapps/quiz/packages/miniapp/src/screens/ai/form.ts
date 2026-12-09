@@ -129,8 +129,11 @@ function sizeFields(app: App, target: FormTarget, start: KeptWishes, room: FormR
   return { fields, read: () => ({ rounds: Number(rounds.value), perRound: Number(per.value), seconds: Number(seconds.value), points: Number(points.value) }) };
 }
 
-/** The quiz languages in the order the form lists them: Bulgarian first since the form came in (2026-11-28) — the list reversed. */
-const LANGUAGE_CHOICES: readonly QuizLang[] = [...QUIZ_LANGUAGES].reverse();
+/**
+ * The quiz languages in the order the form lists them: Bulgarian first, as since the form came in (2026-11-28), then the
+ * others in the list's order — English, German (languages G-03: a new language joins at the end, nothing moves).
+ */
+const LANGUAGE_CHOICES: readonly QuizLang[] = ["bg", ...QUIZ_LANGUAGES.filter((code) => code !== "bg")];
 
 /** The quiz's own name and language (a new quiz only). */
 function quizFields(app: App, language: QuizLang): { readonly fields: HTMLElement[]; readonly read: () => Pick<QuizWishes, "name" | "language"> } {
@@ -211,7 +214,7 @@ export function wishParts(app: App, spec: FormSpec): WishParts {
   const extra = h("textarea", { class: "quiz-input quiz-ai-extra", rows: "2", maxlength: "300", placeholder: t("ai.extraPlaceholder"), "data-ai-extra": "" });
   extra.value = start.extra;
   const ticks = [...(answers ? [answers.element] : []), ...(specials ? [specials.element] : []), ...(pictures ? [h("div", { class: "quiz-ai-group" }, pictures.row)] : [])];
-  const wishes = (): QuizWishes => ({ ...about.read(), ...own.read(), ...size.read(), answers: answers?.value() ?? [], specials: specials?.value() ?? [], pictures: pictures?.box.checked ?? false, extra: extra.value, ui: quizLang(app.lang) });
+  const wishes = (): QuizWishes => ({ ...about.read(), ...own.read(), ...size.read(), answers: answers?.value() ?? [], specials: specials?.value() ?? [], pictures: pictures?.box.checked ?? false, extra: extra.value, ui: app.lang });
   return {
     topic: about.topic,
     topicInput: about.topicInput,

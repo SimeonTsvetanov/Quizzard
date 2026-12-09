@@ -3,7 +3,7 @@ description: How {App} handles your data: what stays in your browser, what leave
 ---
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 7 December 2026
+**Privacy** — Last updated: 9 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -95,10 +95,10 @@ description: How {App} handles your data: what stays in your browser, what leave
   **Settings → Your data** deletes them too, together with all your quizzes.
 - **Pictures for a quiz made with AI:** only when an assistant's answer that names pictures is
   pasted or shared into an AI window, {App} fetches them itself, from free sources only:
-  - **Wikimedia** (run by the Wikimedia Foundation): Wikipedia (en.wikipedia.org, bg.wikipedia.org)
-    and Wikidata (www.wikidata.org) for the pictures of the articles named, then Wikimedia Commons
-    (commons.wikimedia.org, thumb.wikimedia.org, upload.wikimedia.org) for the files, under its own
-    [privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy);
+  - **Wikimedia** (run by the Wikimedia Foundation): Wikipedia (en.wikipedia.org, bg.wikipedia.org,
+    de.wikipedia.org) and Wikidata (www.wikidata.org) for the pictures of the articles named, then
+    Wikimedia Commons (commons.wikimedia.org, thumb.wikimedia.org, upload.wikimedia.org) for the files,
+    under its own [privacy policy](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy);
   - **FlagCDN** (flagcdn.com, by Flagpedia.net) for country flags;
   - **the Art Institute of Chicago** (api.artic.edu, www.artic.edu) for public-domain artworks, under
     its own [privacy policy](https://www.artic.edu/privacy-policy).

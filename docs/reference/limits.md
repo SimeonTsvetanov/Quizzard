@@ -122,7 +122,7 @@ The form of **Make a quiz with AI**, **Write rounds with AI**, **Write questions
 | **Who plays** | **Friends**, **Colleagues**, **Family, with children**, **Children, 8–12**, **Teenagers**, **Quiz fans** | **Friends** |
 | **Difficulty** | **Easy**, **Medium**, **Hard**, **Mixed** | **Medium** |
 | **Name of the quiz** | Up to 80 characters; empty lets the assistant pick one | Empty |
-| **Language of the questions** | **Български**, **English** | The language of the app |
+| **Language of the questions** | **Български**, **English**, **Deutsch** | The language of the app |
 | **Standard rounds** | 0 to 10, and no more than the quiz has room for | 3 |
 | **Questions per round** | 3, 4, 5, 6, 7, 8, 10, 12, 15 or 20 | 6 |
 | **New questions** (**Write questions with AI**) | 1 to 6, 8, 10, 12, 15 or 20, and no more than the round has room for | 5 |
@@ -156,7 +156,7 @@ Other rules:
 | Pictures required, **Write questions with AI** | About one in four of the questions asked for (at least 1) |
 | Pictures per question | One with the question and one with the answer |
 | Rounds that take pictures | Standard rounds and a Safe; in other rounds, and in the tiebreak, they are left out |
-| Ways to name a picture | A Wikipedia article (English, or Bulgarian by its address or `"wiki": "bg"`), an article's flag, logo, coat of arms or location map, a country's ISO 3166 code, an artwork of the Art Institute of Chicago, an exact Wikimedia Commons file |
+| Ways to name a picture | A Wikipedia article (English, or Bulgarian or German by its address or `"wiki": "bg"` / `"wiki": "de"`), an article's flag, logo, coat of arms or location map, a country's ISO 3166 code, an artwork of the Art Institute of Chicago, an exact Wikimedia Commons file |
 | Size downloaded | Wikimedia Commons: about 1,600 px on the long side; FlagCDN: 1,280 px wide; Art Institute of Chicago: 843 px wide |
 | Credit line (author and licence) | Up to 140 characters, shown in the question's editor, not on the slide |
 

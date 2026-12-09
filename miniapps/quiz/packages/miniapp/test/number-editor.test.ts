@@ -28,7 +28,7 @@ const problem = (element: HTMLElement): HTMLElement | null => element.querySelec
 
 describe("the number answer's editor", () => {
   beforeAll(async () => {
-    await loadLanguage("bg");
+    await Promise.all([loadLanguage("bg"), loadLanguage("de")]);
   });
 
   it("shows the stored number in the UI language's way, with its unit and the read line", () => {
@@ -52,6 +52,20 @@ describe("the number answer's editor", () => {
     expect(readLine(en.element)?.textContent).toBe("Read as 8849");
     type(en.field, "12,345");
     expect(readLine(en.element)?.textContent).toBe("Read as 12,345");
+  });
+
+  it("reads German: a decimal comma, a dot only groups by three, and an English decimal is refused", () => {
+    const de = editor({ type: "number", value: 8848.86 }, "de");
+    expect(de.field.value).toBe("8848,86");
+    expect(readLine(de.element)?.textContent).toBe("Gelesen als 8848,86");
+    type(de.field, "1.000,5");
+    expect(de.changes.at(-1)).toEqual({ type: "number", value: 1000.5 });
+    type(de.field, "12.345");
+    expect(readLine(de.element)?.textContent).toBe("Gelesen als 12.345");
+    type(de.field, "8848.86");
+    expect(de.changes.at(-1)).toEqual({ type: "number" });
+    de.field.dispatchEvent(new Event("blur"));
+    expect(problem(de.element)?.textContent).toBe("Gib eine Zahl ein, z. B. 1969 oder 8848,86");
   });
 
   it("keeps a wrong text as typed while focused and says so only on leaving; the answer is unfinished meanwhile", () => {

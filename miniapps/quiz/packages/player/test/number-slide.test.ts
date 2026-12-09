@@ -11,7 +11,7 @@ import { numberAnswerSlide } from "../src/render/answers/number.ts";
 import type { SlideView } from "../src/render/registry.ts";
 import { renderSlide } from "../src/render/slide.ts";
 
-function view(lang: "en" | "bg", reveal: boolean): SlideView {
+function view(lang: "en" | "bg" | "de", reveal: boolean): SlideView {
   return { reveal, labels: stageLabels(createTranslator(lang), lang) };
 }
 
@@ -37,6 +37,9 @@ describe("the number answer on the slide", () => {
     expect(slide({ type: "number", value: 8848.86, unit: "m" }, view("bg", true)).querySelector(".quiz-slide-right")?.textContent).toBe("8848,86 m");
     expect(numberAnswerSlide.text({ type: "number", value: 1989 }, view("en", true).labels)).toBe("1989");
     expect(numberAnswerSlide.text({ type: "number", value: 12345 }, view("en", true).labels)).toBe("12,345");
+    expect(slide({ type: "number", value: 8848.86, unit: "m" }, view("de", true)).querySelector(".quiz-slide-right")?.textContent).toBe("8848,86 m");
+    expect(numberAnswerSlide.text({ type: "number", value: 1989 }, view("de", true).labels)).toBe("1989");
+    expect(numberAnswerSlide.text({ type: "number", value: 12345.5 }, view("de", true).labels)).toBe("12.345,5");
   });
 
   it("an answer without its number reveals the 'no answer' word", () => {

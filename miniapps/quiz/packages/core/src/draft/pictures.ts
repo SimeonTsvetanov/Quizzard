@@ -80,7 +80,7 @@ export function commonsTitle(value: string): string | undefined {
  * The Wikipedias whose articles' main pictures can be fetched. Its own list, not the quiz's languages: a new one also
  * needs its host in the app's connect-src and in Privacy (scripts/languages.test.ts checks the first).
  */
-export const PICTURE_WIKIS = ["en", "bg"] as const;
+export const PICTURE_WIKIS = ["en", "bg", "de"] as const;
 
 /** An article page of one of those Wikipedias: `https://en.wikipedia.org/wiki/Eiffel_Tower`. */
 const ARTICLE_PAGE = new RegExp(`^https?:\\/\\/(${PICTURE_WIKIS.join("|")})\\.(?:m\\.)?wikipedia\\.org\\/wiki\\/([^?#]+)`, "i");

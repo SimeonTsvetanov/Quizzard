@@ -14,19 +14,22 @@ interface NumberRule {
 
 /**
  * Each quiz language's rule. English: `.` is the decimal mark; a space or a `,` (the same one throughout) only groups
- * by three. Bulgarian: one `,` or `.` is the decimal mark; only a space groups by three.
+ * by three. Bulgarian: one `,` or `.` is the decimal mark; only a space groups by three. German, English mirrored: `,`
+ * is the decimal mark; a space or a `.` (the same one throughout) only groups by three, so `1.5` is refused, not 15.
  */
 const NUMBER_RULES: Readonly<Record<QuizLang, NumberRule>> = {
   en: { pattern: /^(-?)(\d{1,3}(?:([ ,])\d{3})(?:\3\d{3})*|\d+)(?:\.(\d+))?$/, decimals: 4 },
   bg: { pattern: /^(-?)(\d{1,3}(?: \d{3})+|\d+)(?:[.,](\d+))?$/, decimals: 3 },
+  de: { pattern: /^(-?)(\d{1,3}(?:([ .])\d{3})(?:\3\d{3})*|\d+)(?:,(\d+))?$/, decimals: 4 },
 };
 
 /**
  * Reads a number as typed in a language; `null` for anything else. In English `1,000` and `1 000`
  * are a thousand and `1,5` is refused (a comma only groups by three); in Bulgarian `8849,86` and
- * `8849.86` are the same and only a space groups. A leading minus is allowed.
+ * `8849.86` are the same and only a space groups; in German `1.000,5` is a thousand and a half and
+ * `1.5` is refused (a dot only groups by three). A leading minus is allowed.
  * @param text - what was typed
- * @param lang - the language it was typed in (`bg…` = Bulgarian rules; a language without rules of its own English)
+ * @param lang - the language it was typed in (`bg…` = Bulgarian rules, `de…` German; a language without rules of its own English)
  * @returns the number as read, not yet clamped or rounded (see {@link normalizeNumber})
  */
 export function parseNumber(text: string, lang: string): number | null {
@@ -37,7 +40,7 @@ export function parseNumber(text: string, lang: string): number | null {
   if (!match) return null;
   const [, sign = "", whole = ""] = match;
   const decimals = match[rule.decimals] ?? "";
-  const value = Number(`${sign}${whole.replace(/[ ,]/g, "")}${decimals === "" ? "" : `.${decimals}`}`);
+  const value = Number(`${sign}${whole.replace(/[ ,.]/g, "")}${decimals === "" ? "" : `.${decimals}`}`);
   if (!Number.isFinite(value)) return null;
   return value === 0 ? 0 : value;
 }

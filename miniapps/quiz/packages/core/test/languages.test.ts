@@ -9,7 +9,8 @@ describe("quizLang", () => {
   it("keeps a listed code and reads anything else as English", () => {
     expect(quizLang("bg")).toBe("bg");
     expect(quizLang("en")).toBe("en");
-    expect(quizLang("de")).toBe("en");
+    expect(quizLang("de")).toBe("de");
+    expect(quizLang("fr")).toBe("en");
     expect(quizLang("BG")).toBe("en");
     expect(quizLang("")).toBe("en");
     expect(quizLang("toString")).toBe("en");
@@ -37,6 +38,8 @@ describe("the names", () => {
       expect(QUIZ_LANGUAGE_OWN_NAMES[lang]).not.toBe("");
     }
     expect(QUIZ_LANGUAGE_OWN_NAMES.bg).toBe("Български");
+    expect(QUIZ_LANGUAGE_OWN_NAMES.de).toBe("Deutsch");
+    expect(QUIZ_LANGUAGE_NAMES.de).toBe("German");
   });
 });
 

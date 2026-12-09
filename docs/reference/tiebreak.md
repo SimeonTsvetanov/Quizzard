@@ -82,17 +82,18 @@ A question with a **Number** answer is not finished until it has its number. In 
 
 The field and the host's entry read what you type in the language of the app or of the game.
 
-| | English | Български |
-|---|---|---|
-| Decimal mark | `.` as in `8848.86` | `,` or `.` as in `8848,86` |
-| Digit groups | A comma or a space, always three digits: `8,849`, `1 000` | A space, always three digits: `1 969` |
-| A comma between other digits | Not a number: `1,5` | The decimal mark |
-| Negative | A leading `-` | A leading `-` |
-| Anything else | Not a number | Not a number |
+| | English | Български | Deutsch |
+|---|---|---|---|
+| Decimal mark | `.` as in `8848.86` | `,` or `.` as in `8848,86` | `,` as in `8848,86` |
+| Digit groups | A comma or a space, always three digits: `8,849`, `1 000` | A space, always three digits: `1 969` | A dot or a space, always three digits: `8.849`, `1 000` |
+| A comma between other digits | Not a number: `1,5` | The decimal mark | The decimal mark |
+| A dot between other digits | The decimal mark | The decimal mark | Not a number: `1.5` |
+| Negative | A leading `-` | A leading `-` | A leading `-` |
+| Anything else | Not a number | Not a number | Not a number |
 
 Other kinds of space between digit groups, such as a no-break space, count as a space. A text that is not a number reads **Type a number, like 1969 or 8848.86** in the creator and **Not a number** on the stage.
 
-The answer is shown in the way of the language. In both languages a number of four digits has no group mark, so a year reads `1989`, and from five digits English groups with a comma (`12,345`) and Български with a space (`12 345`).
+The answer is shown in the way of the language. In every language a number of four digits has no group mark, so a year reads `1989`, and from five digits English groups with a comma (`12,345`), Български with a space (`12 345`) and Deutsch with a dot (`12.345`).
 
 ## Limits
 

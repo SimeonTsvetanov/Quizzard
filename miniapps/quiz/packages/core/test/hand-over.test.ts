@@ -20,16 +20,18 @@ describe("the prompts' hand-over", () => {
     for (const prompt of PROMPTS) {
       expect(prompt).toContain("```json code block");
       expect(prompt).toContain("never with a plain \"");
-      expect(prompt).toContain("If you are cut off and the person writes \"continue\"");
+      expect(prompt).toContain("If you are cut off and the person writes \"continue\" (or „продължи“, „weiter“)");
     }
     // The site's guide alone ends the answer with the way back: no window showed it to the person.
-    expect(draftGuide()).toContain("(in Bulgarian: \"Постави\" and \"Направи куиза\")");
+    expect(draftGuide()).toContain("(in Bulgarian: \"Постави\" and \"Направи куиза\"; in German: \"Einfügen\" and \"Quiz erstellen\")");
+    expect(draftGuide()).toContain("then \"Make a quiz with AI\" (in Bulgarian: \"Направи куиз с ИИ\"; in German: \"Quiz mit KI erstellen\")");
     for (const prompt of PROMPTS.slice(0, 4)) expect(prompt).toContain("Write nothing before or after the block.");
   });
 
   it("a whole quiz with every option asked for fits the smaller assistants' box: under 10,000 characters", () => {
     expect(newQuizPrompt(WISHES).length).toBeLessThan(10_000);
     expect(newQuizPrompt({ ...WISHES, language: "bg", ui: "bg", rounds: 10, perRound: 15 }).length).toBeLessThan(10_000);
+    expect(newQuizPrompt({ ...WISHES, language: "de", ui: "de", rounds: 10, perRound: 15 }).length).toBeLessThan(10_000);
   });
 
   it("the example in a prompt is the guide's own JSON, one question a line", () => {
