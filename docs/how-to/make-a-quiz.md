@@ -158,7 +158,7 @@ Tiebreak questions are played only if two or more teams finish level on first pl
 
 1. On the quiz, go to **Tiebreak questions** under the rounds and select **Add tiebreak questions**. The section shows once the quiz has a round. Three questions with the answer kind **Number** are added, and their page opens.
 2. Select a question. In **Question**, enter what the teams are asked, for example "How many bones has an adult human?".
-3. Under **The right number**, enter the answer, for example `206`. **Read as 206** shows how Quizmage understood it, in the language of the app. English reads `1,000` as a thousand and `.` as the decimal mark; Български reads `,` or `.` as the decimal mark.
+3. Under **The right number**, enter the answer, for example `206`. **Read as 206** shows how Quizmage understood it, in the language of the app. English reads `1,000` as a thousand and `.` as the decimal mark; Български reads `,` or `.` as the decimal mark; Deutsch reads `1.000,5` as a thousand and a half, with `,` as the decimal mark.
 4. Optional: in **Unit (optional)**, enter a unit such as `m`.
 5. Optional: enter an **Explanation shown with the answer (optional)**, add a picture, audio or video, or change the **Time**.
 6. Select **Done**, and do the same for each of the other questions.

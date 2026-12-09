@@ -1,8 +1,8 @@
-import { app } from "../config.ts";
+import { app, languageChoiceName } from "../config.ts";
 import { dataAreas, miniAppName, type DataArea } from "../miniapps/registry.ts";
 import { areaSize, clearArea, clearDatabases, databasesSize, planArea, readArea, type AreaImport } from "../storage/areas.ts";
 import { clearAll, estimate, exportAll, importAll, isPersisted, requestPersist } from "../storage/index.ts";
-import { getLanguage, LANG_NAMES, setLanguage, t } from "../i18n/index.ts";
+import { getLanguage, setLanguage, t } from "../i18n/index.ts";
 import { formatBytes, h } from "./dom.ts";
 import { openDialog } from "./dialog.ts";
 import { confirmAction } from "./confirm.ts";
@@ -138,9 +138,10 @@ export function openSettings(): void {
   const backdrop = segmented("backdrop", t("shell.backdrop.label"),
     (["scene", "simple"] as const satisfies readonly Backdrop[]).map((v) => ({ value: v, label: t(`shell.backdrop.${v}`) })),
     getBackdrop(), (v) => { applyBackdrop(v as Backdrop, true); });
-  // Language picker only when the app ships more than one language (app-shell rule 9).
+  // Language picker only when the app ships more than one language (app-shell rule 9). Each by its own name, never
+  // translated, marked "(Beta)" while app.config `betaLanguages` lists it (languages PLAN G-06).
   const language = segmented("lang", t("shell.language.label"),
-    app.languages.map((l) => ({ value: l, label: LANG_NAMES[l], lang: l })),
+    app.languages.map((l) => ({ value: l, label: languageChoiceName(app, l), lang: l })),
     getLanguage(), (v) => { setLanguage(v as (typeof app.languages)[number]); openSettings(); });
 
   const used = h("span", { class: "row-value" }, "…");

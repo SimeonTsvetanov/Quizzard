@@ -9,7 +9,7 @@ This guide shows you how to run a quiz with **Quizzes** — a sample quiz or one
 
 ## Try a sample quiz
 
-Quizzes comes with four ready-made quizzes to try a game without typing anything: **Around the world** and **Pop culture 2000s–today** in English, **Около света** and **България и светът** in Bulgarian. Each has two rounds of five questions, a Safe or a Golden pyramid, and three tiebreak questions.
+Quizzes comes with six ready-made quizzes to try a game without typing anything: **Around the world** and **Pop culture 2000s–today** in English, **Около света** and **България и светът** in Bulgarian, **Quer durch Deutschland** and **Musik, Film & Sport** in German. Those in the language of Quizmage come first. Each has two rounds of five questions, a Safe or a Golden pyramid, and three tiebreak questions.
 
 1. On the home screen, select **Quizzes**. When you have no quizzes yet, select **Play a sample quiz**; otherwise select **Sample quizzes** under your quiz cards.
 2. Select a quiz. The ones in the language of the app come first.
@@ -225,7 +225,7 @@ The menu has the following parts, from top to bottom:
 - **Heroes on stage** turns the heroes on or off. It is off to start with, and is the same setting as **Heroes** on **Teams**.
 - **Pause the room** has **Black screen** and **Break · 5 min**, **Break · 10 min** and **Break · 15 min**, which count down on the stage. While a break runs, **End the break** ends it. The timer and the clip wait meanwhile.
 - **Scores**, **Open audience window**, **Full screen** and **Back to the quiz**.
-- **Language** switches the stage, the buttons and the menu between **English** and **Български**, whatever language the quiz is in. The questions stay as you wrote them. The game stays where it is, and Quizmage remembers the choice for that quiz.
+- **Language** switches the stage, the buttons and the menu between **English**, **Български** and **Deutsch (Beta)**, whatever language the quiz is in. The questions stay as you wrote them. The game stays where it is, and Quizmage remembers the choice for that quiz.
 - **Keys** lists every key.
 - **Start the game again** clears every team's points and goes back to the first screen. It asks first, keeps the team names, and **Undo** brings the game back for a few seconds.
 

@@ -46,5 +46,6 @@ app/public/team-generator/
 app/public/score-keeper/
 app/public/answer-sheet/
 app/public/bg/
+app/public/de/
 packages/*/LICENSE
 package-lock.json

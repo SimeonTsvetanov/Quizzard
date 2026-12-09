@@ -19,6 +19,8 @@ export interface StaticLanguage {
   readonly home: string;
   /** The tools' static pages (app.config `toolPages`): Home's line under the name links them in this language. */
   readonly toolPages: readonly ToolPageLink[];
+  /** Whether the language is still marked beta (app.config `betaLanguages`): Home then shows its line that asks for mistakes. */
+  readonly isBeta: boolean;
 }
 
 /**
@@ -27,7 +29,7 @@ export interface StaticLanguage {
  * @param root - where to look; the whole document for a full pass
  * @param language - the language, its dictionary and its app texts
  */
-export function translateStatic(doc: Document, root: ParentNode, { lang, t, text, home, toolPages }: StaticLanguage): void {
+export function translateStatic(doc: Document, root: ParentNode, { lang, t, text, home, toolPages, isBeta }: StaticLanguage): void {
   doc.documentElement.lang = lang;
   root.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
     el.textContent = t(el.dataset["i18n"] ?? "");
@@ -41,6 +43,7 @@ export function translateStatic(doc: Document, root: ParentNode, { lang, t, text
     if (el.dataset["lang"] === lang) el.setAttribute("aria-current", "true");
     else el.removeAttribute("aria-current");
   });
+  root.querySelectorAll<HTMLElement>("[data-beta-note]").forEach((el) => { el.hidden = !isBeta; });
   // The brand link opens Home in the language on show, also in a new tab.
   root.querySelectorAll<HTMLElement>("a[data-home-link]").forEach((el) => { el.setAttribute("href", home); });
   // Each tool's page in this language: same slug, this language's folder and label (ordinary links, no router).

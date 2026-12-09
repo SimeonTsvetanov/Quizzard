@@ -1,14 +1,15 @@
 // `pnpm docs:images` also makes the pictures of Home's "How it works" (app/index.html, how-it-works.css): one per
 // step — Make, Play, Score — in the light and the dark theme, from the real app with the docs' sample quiz. A small
 // 16:10 window (640 × 400 at 1.25×, so 800 × 500 pixels, the size index.html declares), reduced motion, in English
-// (`<step>-<theme>.webp`) and in Bulgarian with the same quiz in Bulgarian (`<step>-<theme>-bg.webp`, Moni 2026-12-07);
-// written as WebP into app/public/how-it-works/ (committed: the build does not run a browser).
+// (`<step>-<theme>.webp`), in Bulgarian with the same quiz in Bulgarian (`<step>-<theme>-bg.webp`, Moni 2026-12-07) and
+// in German with it in German (`<step>-<theme>-de.webp`, languages PLAN G-05); written as WebP into
+// app/public/how-it-works/ (committed: the build does not run a browser).
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { QUIZ_FILE_BG, heroGame, playSavedGame, seedQuiz, settle, tipsSeen } from "./shots.ts";
+import { QUIZ_FILE_BG, QUIZ_FILE_DE, heroGame, playSavedGame, seedQuiz, settle, tipsSeen } from "./shots.ts";
 
-/** Where the pictures go; app/index.html names them `<step>-<theme>.webp` and `<step>-<theme>-bg.webp`. */
+/** Where the pictures go; app/index.html names them `<step>-<theme>.webp`, `<step>-<theme>-bg.webp` and `-de.webp`. */
 const FOLDER = "app/public/how-it-works";
 /** WebP quality: the UI's text stays clean at the size Home shows it, at about 15–35 KB a picture. */
 const QUALITY = 74;
@@ -56,10 +57,11 @@ const STEPS: readonly StepShot[] = [
 
 mkdirSync(FOLDER, { recursive: true });
 
-/** The two languages of the pictures: the address, the sample quiz and the file name's ending. */
+/** The languages of the pictures: the address, the sample quiz and the file name's ending. */
 const LANGUAGES = [
   { lang: "en", address: "./", file: undefined, suffix: "", locale: "en-US" },
   { lang: "bg", address: "./?lang=bg", file: QUIZ_FILE_BG, suffix: "-bg", locale: "bg-BG" },
+  { lang: "de", address: "./de/", file: QUIZ_FILE_DE, suffix: "-de", locale: "de-DE" },
 ] as const;
 
 for (const step of STEPS) {

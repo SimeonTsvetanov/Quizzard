@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { app as config, pageTitle, textsOf, type AppConfig } from "../app.config.ts";
 import { llmsFullTxt, llmsTxt, privacySummary } from "./llms.ts";
-import { alternateLinks, alternates, checkPageTitles, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, ogLocaleAlternates, perAppRobotsTxt, siteVerificationTag, sitemapXml, structuredData, toolPageUrl } from "./seo.ts";
+import { alternateLinks, alternates, checkPageTitles, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, ogLocale, ogLocaleAlternates, perAppRobotsTxt, siteVerificationTag, sitemapXml, structuredData, toolPageUrl } from "./seo.ts";
 import { sitePaths } from "./site-pages.ts";
 
 const app: AppConfig = config;
@@ -66,14 +66,18 @@ describe("language addresses (docs/languages/SPEC.md §2)", () => {
   });
 
   it("names the other languages' locales on each page, never its own", () => {
-    expect(ogLocaleAlternates(app, "en")).toBe('<meta property="og:locale:alternate" content="bg_BG" />');
-    expect(ogLocaleAlternates(app, "bg")).toBe('<meta property="og:locale:alternate" content="en_US" />');
+    const tag = (locale: string): string => `<meta property="og:locale:alternate" content="${locale}" />`;
+    expect(ogLocaleAlternates(app, "en").split("\n    ")).toEqual([tag("bg_BG"), tag("de_DE")]);
+    expect(ogLocaleAlternates(app, "bg").split("\n    ")).toEqual([tag("en_US"), tag("de_DE")]);
+    expect(ogLocaleAlternates(app, "de").split("\n    ")).toEqual([tag("en_US"), tag("bg_BG")]);
+    expect(ogLocale("de")).toBe("de_DE");
   });
 
   it("titles Home in each language with the name first and that language's search words (D5)", () => {
     expect(pageTitle(app, "en")).toBe("Quizmage — Free Pub Quiz Maker, Teams & Score Keeper");
     expect(pageTitle(app, "bg")).toBe("Quizmage — безплатен създател на куизове, отбори и точки");
     expect(pageTitle(app, "bg")).not.toContain(app.tagline); // the tagline stays the tagline (splash, share, manifest)
+    expect(pageTitle(app, "de")).toBe("Quizmage — Quiz erstellen, Teams auslosen & Punkte zählen");
     expect(() => { checkPageTitles(app); }).not.toThrow();
     for (const lang of app.languages) expect(pageTitle(app, lang).length, lang).toBeLessThanOrEqual(60);
   });
@@ -165,12 +169,16 @@ describe("structuredData", () => {
     const [bgApplication, bgFaq] = structuredData(app, "bg") as [Record<string, unknown>, { mainEntity: { name: string }[] }];
     expect(bgApplication).toMatchObject({ inLanguage: "bg", url: `${app.url}bg/`, description: app.l10n?.bg?.description, softwareVersion: app.version });
     expect(bgFaq.mainEntity.map((q) => q.name)).toEqual(app.l10n?.bg?.faq.map((f) => f.q));
+    const [deApplication, deFaq] = structuredData(app, "de") as [Record<string, unknown>, { mainEntity: { name: string }[] }];
+    expect(deApplication).toMatchObject({ inLanguage: "de", url: `${app.url}de/`, description: app.l10n?.de?.description, softwareVersion: app.version });
+    expect(deFaq.mainEntity.map((q) => q.name)).toEqual(app.l10n?.de?.faq.map((f) => f.q));
   });
 
   it("names the site (WebSite) only on the root page of its own host", () => {
     const types = (items: readonly object[]): unknown[] => items.map((item) => (item as Record<string, unknown>)["@type"]);
     expect(types(structuredData(app))).toEqual(["WebApplication", "FAQPage", "WebSite"]);
     expect(types(structuredData(app, "bg"))).toEqual(["WebApplication", "FAQPage"]);
+    expect(types(structuredData(app, "de"))).toEqual(["WebApplication", "FAQPage"]);
     expect(types(structuredData({ ...app, basePath: "/app/", url: "https://example.org/app/" }))).toEqual(["WebApplication", "FAQPage"]);
   });
 });
@@ -186,14 +194,16 @@ describe("siteVerificationTag", () => {
 describe("search texts (T-20)", () => {
   const tools = app.help.features;
 
-  it("keeps the meta description within the 155-character style budget, in both languages", () => {
+  it("keeps the meta description within the 155-character style budget, in every language", () => {
     expect(app.description.length).toBeLessThanOrEqual(155);
     expect((app.l10n?.bg?.description ?? "").length).toBeLessThanOrEqual(155);
+    expect((app.l10n?.de?.description ?? "").length).toBeLessThanOrEqual(155);
   });
 
-  it("names all four tools, in the same order and number in English and Bulgarian", () => {
+  it("names all four tools, in the same order and number in every language", () => {
     expect(tools.map((f) => f.name)).toEqual(["Teams", "Scores", "Answer sheet", "Quizzes"]);
     expect(app.l10n?.bg?.help.features).toHaveLength(tools.length);
+    expect(app.l10n?.de?.help.features).toHaveLength(tools.length);
     for (const f of tools) expect(f.route).toMatch(/^#\/[a-z]+$/);
   });
 
@@ -229,10 +239,12 @@ describe("search texts (T-20)", () => {
 
   it("names English pages only in llms.txt; llms-full.txt lists each other language's address and tool pages", () => {
     expect(llmsTxt(app)).not.toContain(`${app.url}bg/`);
+    expect(llmsTxt(app)).not.toContain(`${app.url}de/`);
     const languages = llmsFullTxt(app).split("## Languages\n")[1]?.split("\n\n")[0] ?? "";
     expect(languages.split("\n")).toEqual([
       `- en: ${app.url} (the default)`,
       `- bg: ${app.url}bg/; tool pages: ${app.toolPages.map((p) => toolPageUrl(app, p.slug, "bg")).join(", ")}`,
+      `- de: ${app.url}de/; tool pages: ${app.toolPages.map((p) => toolPageUrl(app, p.slug, "de")).join(", ")}`,
     ]);
   });
 });
@@ -263,6 +275,7 @@ describe("IndexNow (seo-geo §6)", () => {
     expect(paths.slice(0, app.languages.length)).toEqual(app.languages.map((lang) => languagePath(app, lang)));
     expect(paths).toEqual(expect.arrayContaining(["terms/", "privacy/", "ai-notice/", "legal-notice/", "support/", "tools/"]));
     expect(paths).toEqual(expect.arrayContaining(["quiz-maker/", "bg/quiz-maker/", "team-generator/", "bg/team-generator/", "score-keeper/", "bg/score-keeper/", "answer-sheet/", "bg/answer-sheet/"]));
+    expect(paths).toEqual(expect.arrayContaining(["de/", "de/quiz-maker/", "de/team-generator/", "de/score-keeper/", "de/answer-sheet/"]));
     expect(paths).toHaveLength(app.languages.length * (1 + app.toolPages.length) + 6);
     expect(new Set(paths).size).toBe(paths.length);
   });

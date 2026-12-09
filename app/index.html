@@ -72,8 +72,8 @@
         <!-- What the app is for, under the name: real links to each tool's own page in the page's language (languages PLAN
              P-03, P-04). Phones show this one; desktop browsers the footer's copy under the footer's wordmark (tool-links.css). -->
         <p class="tool-links tool-links--home"><span data-i18n="app.home.toolLinks">Free tools for quiz night:</span> %APP_TOOL_LINKS%</p>
-        <!-- A quiz night in three pictures of the real app (tests/docs/home-steps.spec.ts makes them, light + dark, English
-             + Bulgarian; the page's theme and language pick one, how-it-works.css). The text is the content: the pictures
+        <!-- A quiz night in three pictures of the real app (tests/docs/home-steps.spec.ts makes them, light + dark, English,
+             Bulgarian + German; the page's theme and language pick one, how-it-works.css). The text is the content: the pictures
              are decoration (alt=""). -->
         <section class="how" aria-labelledby="how-title">
           <h2 class="how-title" id="how-title" data-i18n="shell.howItWorks">How it works</h2>
@@ -81,24 +81,30 @@
             <li class="how-step">
               <img class="how-shot how-shot--light how-shot--en" src="./how-it-works/make-light.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--light how-shot--bg" src="./how-it-works/make-light-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--light how-shot--de" src="./how-it-works/make-light-de.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--dark how-shot--en" src="./how-it-works/make-dark.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--dark how-shot--bg" src="./how-it-works/make-dark-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--dark how-shot--de" src="./how-it-works/make-dark-de.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <h3 class="how-step-title" data-i18n="app.home.how.makeTitle">Make</h3>
               <p class="how-step-text" data-i18n="app.home.how.makeText">Write your own questions, or let your AI assistant write the quiz.</p>
             </li>
             <li class="how-step">
               <img class="how-shot how-shot--light how-shot--en" src="./how-it-works/play-light.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--light how-shot--bg" src="./how-it-works/play-light-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--light how-shot--de" src="./how-it-works/play-light-de.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--dark how-shot--en" src="./how-it-works/play-dark.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--dark how-shot--bg" src="./how-it-works/play-dark-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--dark how-shot--de" src="./how-it-works/play-dark-de.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <h3 class="how-step-title" data-i18n="app.home.how.playTitle">Play</h3>
               <p class="how-step-text" data-i18n="app.home.how.playText">Show it on a TV or projector and move on question by question.</p>
             </li>
             <li class="how-step">
               <img class="how-shot how-shot--light how-shot--en" src="./how-it-works/score-light.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--light how-shot--bg" src="./how-it-works/score-light-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--light how-shot--de" src="./how-it-works/score-light-de.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--dark how-shot--en" src="./how-it-works/score-dark.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--dark how-shot--bg" src="./how-it-works/score-dark-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--dark how-shot--de" src="./how-it-works/score-dark-de.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <h3 class="how-step-title" data-i18n="app.home.how.scoreTitle">Score</h3>
               <p class="how-step-text" data-i18n="app.home.how.scoreText">Give each team its points: the leaderboard crowns the winner.</p>
             </li>
@@ -108,6 +114,9 @@
           <h2 data-i18n="shell.faq">FAQ</h2>
           <div data-text="faq">%APP_FAQ%</div>
         </section>
+        <!-- A language whose words no native speaker has read yet (app.config `betaLanguages`, languages PLAN G-06) asks for
+             mistakes here; the language decides whether it shows (src/i18n/static.ts), so the English page keeps it hidden. -->
+        <p class="beta-note" data-beta-note hidden><span data-i18n="shell.language.beta">This version is new. Found a mistake?</span> <a href="#report" data-action="report" data-i18n="shell.menu.report">Report a problem</a></p>
         <noscript>
           <h2 data-i18n="shell.noJs.title">What you can do</h2>
           <p data-i18n="shell.noJs.intro">The tools need JavaScript. %APP_NAME% has:</p>

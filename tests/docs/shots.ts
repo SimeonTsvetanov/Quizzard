@@ -109,6 +109,31 @@ export const QUIZ_FILE_BG = {
   },
 };
 
+/** The same quiz in German (same ids), for Home's "How it works" pictures in German (languages PLAN G-05; GLOSSARY-de.md). */
+export const QUIZ_FILE_DE = {
+  ...QUIZ_FILE,
+  quiz: {
+    ...QUIZ_FILE.quiz, name: "Quizabend", language: "de",
+    rounds: [
+      {
+        ...QUIZ_FILE.quiz.rounds[0], name: "Geschichte",
+        questions: [
+          { id: "q1", kind: "text", prompt: "Welcher Fluss fließt durch Paris?", answer: { type: "open", text: "Die Seine" }, explanation: "Sie teilt sich um zwei Inseln." },
+          { id: "q2", kind: "text", prompt: "Welche davon sind Planeten?", answer: { type: "choice", options: [{ id: "a", text: "Mars" }, { id: "b", text: "Europa" }, { id: "c", text: "Venus" }], correct: ["a", "c"] } },
+          { id: "q3", kind: "text", prompt: "Die Chinesische Mauer ist vom Mond aus zu sehen.", answer: { type: "trueFalse", correct: false } },
+        ],
+      },
+      {
+        ...QUIZ_FILE.quiz.rounds[1], name: "Musik",
+        questions: [
+          { id: "q4", kind: "text", prompt: "Nenne die Band und den Song.", answer: { type: "open", text: "Queen — Bohemian Rhapsody" }, points: { value: 2, note: "1 für die Band, 1 für den Song" } },
+          { id: "q5", kind: "text", prompt: "Welches Instrument hat 88 Tasten?", answer: { type: "open", text: "Das Klavier" } },
+        ],
+      },
+    ],
+  },
+};
+
 /** Puts the sample quiz into the library of Quizzes (its IndexedDB database) and opens the library. */
 export async function seedQuiz(page: Page, file: object = QUIZ_FILE): Promise<void> {
   await openTool(page, "#/quiz", async (p) => { await p.locator('[data-miniapp="quiz"] [data-screen="library"]').waitFor(); });

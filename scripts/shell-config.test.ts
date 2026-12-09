@@ -11,6 +11,7 @@ describe("the shell's copy of the config", () => {
     expect(withoutTexts(copy)).toEqual(withoutTexts(app));
     expect(Object.keys(copy.l10n ?? {})).toEqual(app.languages.filter((lang) => lang !== "en"));
     for (const lang of app.languages) if (lang !== "en") expect(copy.l10n?.[lang]).toEqual(app.l10n[lang]);
+    expect(copy.l10n?.de?.tagline).toBe("Alles für den Quizabend"); // German is on show since 0.58.0 (languages PLAN G-05)
   });
 
   it("drops a language's texts until it is on show, and keeps them once it is", () => {

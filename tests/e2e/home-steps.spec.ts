@@ -17,6 +17,11 @@ const EN = [
   ["Play", "Show it on a TV or projector and move on question by question."],
   ["Score", "Give each team its points: the leaderboard crowns the winner."],
 ];
+const DE = [
+  ["Erstellen", "Schreib deine eigenen Fragen oder lass deinen KI-Assistenten das Quiz schreiben."],
+  ["Spielen", "Zeig es auf einem Fernseher oder Beamer und geh Frage für Frage weiter."],
+  ["Auswerten", "Gib jedem Team seine Punkte: Die Rangliste kürt den Sieger."],
+];
 const BG = [
   ["Създайте", "Напишете свои въпроси или оставете Вашия ИИ асистент да напише куиза."],
   ["Играйте", "Покажете го на телевизор или проектор и продължавайте въпрос по въпрос."],
@@ -136,7 +141,7 @@ for (const viewport of [
             img.getAttribute("alt"),
           ]),
         );
-      expect(attributes).toHaveLength(12); // light + dark, English + Bulgarian
+      expect(attributes).toHaveLength(18); // light + dark, English + Bulgarian + German
       for (const one of attributes) expect(one).toEqual(["800", "500", "lazy", ""]);
       await showPictures(page);
       for (const picture of await shownPictures(page).all()) {
@@ -172,22 +177,27 @@ test("the pictures follow the theme: the system's, and the one chosen in the app
   expect(await shown()).toEqual(["make-light.webp", "play-light.webp", "score-light.webp"]);
 });
 
-test("in Bulgarian the steps and their pictures are Bulgarian, and only the pictures on show are fetched", async ({ page }) => {
-  const fetched: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("/how-it-works/")) fetched.push(new URL(request.url()).pathname.split("/").pop() ?? "");
+for (const { lang, address, heading, texts } of [
+  { lang: "bg", address: "./?lang=bg", heading: "Как работи", texts: BG },
+  { lang: "de", address: "./de/", heading: "So funktioniert’s", texts: DE },
+]) {
+  test(`in ${lang} the steps and their pictures are in that language, and only the pictures on show are fetched`, async ({ page }) => {
+    const fetched: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/how-it-works/")) fetched.push(new URL(request.url()).pathname.split("/").pop() ?? "");
+    });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto(address);
+    await expect(section(page).getByRole("heading", { level: 2 })).toHaveText(heading);
+    await expectTexts(page, texts);
+    await showPictures(page);
+    const shown = await shownPictures(page).evaluateAll((pictures) =>
+      pictures.map((img) => new URL((img as HTMLImageElement).src).pathname.split("/").pop()),
+    );
+    expect(shown).toEqual([`make-light-${lang}.webp`, `play-light-${lang}.webp`, `score-light-${lang}.webp`]);
+    expect(fetched.sort()).toEqual([...shown].sort());
   });
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("./?lang=bg");
-  await expect(section(page).getByRole("heading", { level: 2 })).toHaveText("Как работи");
-  await expectTexts(page, BG);
-  await showPictures(page);
-  const shown = await shownPictures(page).evaluateAll((pictures) =>
-    pictures.map((img) => new URL((img as HTMLImageElement).src).pathname.split("/").pop()),
-  );
-  expect(shown).toEqual(["make-light-bg.webp", "play-light-bg.webp", "score-light-bg.webp"]);
-  expect(fetched.sort()).toEqual([...shown].sort());
-});
+}
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`the steps have no serious accessibility problem (${colorScheme})`, async ({ page }) => {

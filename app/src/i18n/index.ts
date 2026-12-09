@@ -8,7 +8,7 @@
  * same `data-i18n` / `data-i18n-aria-label` attributes translate it here when the language changes.
  */
 import i18next from "i18next";
-import { app, appText, LANGUAGE_NAMES, type AppText } from "../config.ts";
+import { app, appText, isBetaLanguage, type AppText } from "../config.ts";
 import { resources } from "../generated/locales.ts";
 import { prefs } from "../storage/index.ts";
 import { langOfPath, pathOfLang } from "./address.ts";
@@ -26,9 +26,6 @@ declare module "i18next" {
     resources: { translation: typeof en };
   }
 }
-
-/** Native names — never translated (a user must find their own language). */
-export const LANG_NAMES: Readonly<Record<Lang, string>> = LANGUAGE_NAMES;
 
 const supported = (v: string | null | undefined): v is Lang => !!v && (app.languages as readonly string[]).includes(v);
 
@@ -94,7 +91,7 @@ export function setLanguage(lang: Lang): void {
 export function applyStatic(root: ParentNode = document): void {
   const vars = { name: app.name };
   const lang = getLanguage();
-  translateStatic(document, root, { lang, text: text(), t: (key) => t(key as never, vars), home: pathOfLang(lang, app.basePath, app.languages), toolPages: app.toolPages });
+  translateStatic(document, root, { lang, text: text(), t: (key) => t(key as never, vars), home: pathOfLang(lang, app.basePath, app.languages), toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang) });
 }
 
 /**

@@ -31,7 +31,7 @@ lastUpdated: 2026-12-09
 | Playing alone | One team: tap or type your answers on the slide; tapped answers are scored for you, typed ones you mark right or wrong after each round |
 | Where quizzes are kept | In this browser on your device; Save quiz file makes a copy |
 | Without internet | Works offline after the first visit; Export to play makes one HTML file that plays in any browser |
-| Languages | English and Bulgarian |
+| Languages | English, Bulgarian and German (beta) |
 
 ## Quizmage and Kahoot! at a glance
 

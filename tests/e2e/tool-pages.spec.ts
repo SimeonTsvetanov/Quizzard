@@ -30,13 +30,18 @@ async function visibleLine(page: Page): Promise<Locator> {
   return line;
 }
 
+/** The words before the links of the line under the name, per language (src/i18n/<lang>.ts `app.home.toolLinks`). */
+const TOOL_LINKS_LEAD: Readonly<Record<AppLang, string>> = { en: "Free tools for quiz night:", bg: "Безплатни инструменти за куиз вечер:", de: "Kostenlose Tools für den Quizabend:" };
+/** "About this tool" in Help, per language (`app.help.aboutTool`). */
+const ABOUT_TOOL: Readonly<Record<AppLang, string>> = { en: "About this tool", bg: "За този инструмент", de: "Über dieses Tool" };
+
 /** The one language choice of the open Settings sheet. */
 const langChoice = (page: Page, lang: AppLang): Locator => page.locator(`dialog[data-dialog="settings"][open] label[for="lang-${lang}"]`);
 
-for (const viewport of [{ width: 320, height: 640 }, { width: 1280, height: 800 }]) {
-  test(`the line under the name is whole at ${String(viewport.width)}×${String(viewport.height)}, without sideways scrolling`, async ({ page }) => {
+for (const [lang, viewport] of app.languages.flatMap((one) => [{ width: 320, height: 640 }, { width: 1280, height: 800 }].map((size) => [one, size] as const))) {
+  test(`${lang}: the line under the name is whole at ${String(viewport.width)}×${String(viewport.height)}, without sideways scrolling`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto("./");
+    await page.goto(`.${pathOf(lang)}`);
     const line = await visibleLine(page);
     await line.scrollIntoViewIfNeeded();
     await expect(line).toBeInViewport({ ratio: 1 });
@@ -75,18 +80,18 @@ for (const lang of app.languages) {
   });
 }
 
-test("after a switch in Settings the line links the Bulgarian pages and the tab title is Bulgarian; and back", async ({ page }) => {
-  const [first = "en", other = "bg"] = app.languages;
+test("after a switch in Settings the line links each language's pages and the tab title is in it; and back", async ({ page }) => {
+  const [first = "en", ...others] = app.languages;
   await page.goto("./");
   await expect(page).toHaveTitle(pageTitle(app, first));
-  for (const lang of [other, first]) {
+  for (const lang of [...others, first]) {
     await page.evaluate(() => { location.hash = "#settings"; });
     await langChoice(page, lang).click();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
     await page.keyboard.press("Escape");
     await expect(page).toHaveTitle(pageTitle(app, lang));
     for (const line of await page.locator(".tool-links").all()) { // both copies, the hidden one too
-      await expect(line.locator("span")).toHaveText(lang === "en" ? "Free tools for quiz night:" : "Безплатни инструменти за куиз вечер:");
+      await expect(line.locator("span")).toHaveText(TOOL_LINKS_LEAD[lang]);
       await expect(line.locator("a")).toHaveText(app.toolPages.map((p) => p.label[lang]));
       for (const [index, tool] of app.toolPages.entries()) await expect(line.locator("a").nth(index)).toHaveAttribute("href", `${pathOf(lang)}${tool.slug}/`);
     }
@@ -98,6 +103,10 @@ test("the title starts with the name in every language and stays the tool's insi
   await expect(page).toHaveTitle(/^Quizmage — безплатен/);
   await page.goto(`.${pathOf("bg")}#/teams`);
   await expect(page).toHaveTitle(`Отбори — ${app.name}`);
+  await page.goto(`.${pathOf("de")}`);
+  await expect(page).toHaveTitle(/^Quizmage — Quiz erstellen/);
+  await page.goto(`.${pathOf("de")}#/teams`);
+  await expect(page).toHaveTitle(`Teams — ${app.name}`);
 });
 
 for (const lang of app.languages) {
@@ -115,21 +124,23 @@ for (const lang of app.languages) {
   });
 }
 
-test("Help links each tool's page as \"About this tool\", in the language on show", async ({ page }) => {
-  await page.goto(`.${pathOf("bg")}#help`);
-  const help = page.locator('dialog[data-dialog="help"][open]');
-  for (const tool of app.toolPages) {
-    const id = tool.route.slice(2);
-    const link = help.locator(`[data-help-tool="${id}"] a[data-about-tool]`);
-    await expect(link, id).toHaveAttribute("href", `${pathOf("bg")}${tool.slug}/`);
-    await expect(link, id).toHaveText("За този инструмент");
-  }
-  await expect(help.locator("a[data-about-tool]")).toHaveCount(app.toolPages.length * 2); // + the app's own feature list
-  const teams = help.locator('[data-help-tool="teams"]');
-  if (!(await teams.evaluate((section) => (section as HTMLDetailsElement).open))) await teams.locator("summary").click(); // phones: sections start closed
-  await teams.locator("a[data-about-tool]").click();
-  await expect(page.locator("h1")).toHaveText(h1Of("team-generator", "bg"));
-});
+for (const lang of app.languages.slice(1)) {
+  test(`${lang}: Help links each tool's page as "About this tool", in the language on show`, async ({ page }) => {
+    await page.goto(`.${pathOf(lang)}#help`);
+    const help = page.locator('dialog[data-dialog="help"][open]');
+    for (const tool of app.toolPages) {
+      const id = tool.route.slice(2);
+      const link = help.locator(`[data-help-tool="${id}"] a[data-about-tool]`);
+      await expect(link, id).toHaveAttribute("href", `${pathOf(lang)}${tool.slug}/`);
+      await expect(link, id).toHaveText(ABOUT_TOOL[lang]);
+    }
+    await expect(help.locator("a[data-about-tool]")).toHaveCount(app.toolPages.length * 2); // + the app's own feature list
+    const teams = help.locator('[data-help-tool="teams"]');
+    if (!(await teams.evaluate((section) => (section as HTMLDetailsElement).open))) await teams.locator("summary").click(); // phones: sections start closed
+    await teams.locator("a[data-about-tool]").click();
+    await expect(page.locator("h1")).toHaveText(h1Of("team-generator", lang));
+  });
+}
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`no serious accessibility violations on Home with the line under the name (${colorScheme})`, async ({ page }) => {
@@ -159,7 +170,7 @@ test("the sitemap lists every tool page in every language, each with all its ver
   }
 });
 
-test("the service worker precaches no tool page and no tool page picture, but both Homes", async ({ request }) => {
+test("the service worker precaches no tool page and no tool page picture, but every language's Home", async ({ request }) => {
   const worker = await (await request.get("./service-worker.js")).text();
   const urls = [...worker.matchAll(/\{url:"([^"]+)",revision:/g)].map((m) => m[1] ?? "");
   expect(urls).toEqual(expect.arrayContaining(["index.html", ...app.languages.slice(1).map((lang) => `${languagePath(app, lang)}index.html`)]));

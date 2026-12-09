@@ -15,10 +15,16 @@ export type Lang = (typeof PLAYER_LANGUAGES)[number];
 
 /**
  * The languages the menu offers to switch the stage to, English first: the app's languages on show (`app.languages`;
- * scripts/languages.test.ts keeps the two equal). A language of {@link PLAYER_LANGUAGES} not in it still plays a quiz
- * written in it, but nobody can pick it (docs/languages/PLAN.md: German goes on show with G-05).
+ * scripts/languages.test.ts keeps the two equal). A language of {@link PLAYER_LANGUAGES} not in it would still play a
+ * quiz written in it, but nobody could pick it (German is on show since 0.58.0, docs/languages/PLAN.md G-05).
  */
-export const MENU_LANGUAGES: readonly Lang[] = ["en", "bg"];
+export const MENU_LANGUAGES: readonly Lang[] = ["en", "bg", "de"];
+
+/**
+ * The languages of {@link MENU_LANGUAGES} the menu marks "(Beta)", as every other language choice of the app does: app.config
+ * `betaLanguages`, the one list that decides it (languages PLAN G-06; scripts/languages.test.ts keeps the two equal).
+ */
+export const MENU_BETA_LANGUAGES: readonly Lang[] = ["de"];
 
 /** The heroes a team can have and their families: declared once, in mascots.ts. */
 export type { HeroFamily, HeroId } from "./mascots.ts";

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { app } from "../app.config.ts";
+import { app, type AppLang } from "../app.config.ts";
 import { toolPageAlternates } from "./seo.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
@@ -66,7 +66,7 @@ const SHELL = readFileSync(join(import.meta.dirname, "page-assets/page.html"), "
   .replaceAll("APP_URL", app.url)
   .replaceAll("BUILD_YEAR", "2026");
 
-const page = (lang: "en" | "bg", text = source()): ToolPage => parseToolPage(`quiz-maker.${lang}.md`, text, app);
+const page = (lang: AppLang, text = source()): ToolPage => parseToolPage(`quiz-maker.${lang}.md`, text, app);
 const SLUGS = app.toolPages.map((p) => p.slug);
 /** Every real content file, parsed. */
 const realPages = (): ToolPage[] => SLUGS.flatMap((slug) => app.languages.map((lang) => parseToolPage(`${slug}.${lang}.md`, realFile(slug, lang), app)));
@@ -94,7 +94,7 @@ describe("a tool page's content file", () => {
 
   it("refuses an unknown slug or language, Markdown formatting and counts out of range", () => {
     expect(codeOf(() => parseToolPage("quiz-wizard.en.md", source(), app))).toBe("TOOL_PAGE_FILE");
-    expect(codeOf(() => parseToolPage("quiz-maker.de.md", source(), app))).toBe("TOOL_PAGE_FILE");
+    expect(codeOf(() => parseToolPage("quiz-maker.hi.md", source(), app))).toBe("TOOL_PAGE_FILE"); // a language not on show
     expect(codeOf(() => page("en", source().replace("Step 2.", "Step **2**.")))).toBe("TOOL_PAGE_BODY");
     expect(codeOf(() => page("en", source({ steps: 2 })))).toBe("TOOL_PAGE_BODY");
     expect(codeOf(() => page("en", source({ faq: 7 })))).toBe("TOOL_PAGE_BODY");
@@ -121,14 +121,16 @@ describe("a tool page's content file", () => {
 
 describe("the pages as a set", () => {
   it("passes when every language has the same counts, route and picture", () => {
-    expect(() => { checkToolPages([page("en"), page("bg")], app); }).not.toThrow();
+    expect(() => { checkToolPages([page("en"), page("bg"), page("de")], app); }).not.toThrow();
   });
 
   it("names the file and the part that differs between languages", () => {
-    expect(() => { checkToolPages([page("en"), page("bg", source({ faq: 5 }))], app); }).toThrow(/quiz-maker\.bg\.md: faq has 5 entries, quiz-maker\.en\.md has 4/);
-    expect(() => { checkToolPages([page("en"), page("bg", source({ facts: 4 }))], app); }).toThrow(/facts has 4/);
-    expect(() => { checkToolPages([page("en"), page("bg", source({ fields: { picture: "play-a-quiz/board" } }))], app); }).toThrow(/picture/);
+    expect(() => { checkToolPages([page("en"), page("bg", source({ faq: 5 })), page("de")], app); }).toThrow(/quiz-maker\.bg\.md: faq has 5 entries, quiz-maker\.en\.md has 4/);
+    expect(() => { checkToolPages([page("en"), page("bg"), page("de", source({ faq: 5 }))], app); }).toThrow(/quiz-maker\.de\.md: faq has 5 entries, quiz-maker\.en\.md has 4/);
+    expect(() => { checkToolPages([page("en"), page("bg", source({ facts: 4 })), page("de")], app); }).toThrow(/facts has 4/);
+    expect(() => { checkToolPages([page("en"), page("bg"), page("de", source({ fields: { picture: "play-a-quiz/board" } }))], app); }).toThrow(/picture/);
     expect(() => { checkToolPages([page("en")], app); }).toThrow(/quiz-maker\.bg\.md is missing/);
+    expect(() => { checkToolPages([page("en"), page("bg")], app); }).toThrow(/quiz-maker\.de\.md is missing/);
   });
 
   it("accepts the real content files: every slug in every language", () => {
@@ -165,31 +167,36 @@ describe("app.config toolPages and the content files", () => {
 
 describe("a tool page's HTML", () => {
   it("has its language, self canonical, the hreflang set, og:locale and a language list in each language", () => {
-    for (const lang of ["en", "bg"] as const) {
+    const LOCALES = { en: "en_US", bg: "bg_BG", de: "de_DE" } as const;
+    for (const lang of app.languages) {
       const doc = documentOf(toolPageHtml(SHELL, app, page(lang), PICTURE));
-      const self = lang === "en" ? "https://quizmage.com/quiz-maker/" : "https://quizmage.com/bg/quiz-maker/";
+      const folder = lang === "en" ? "/" : `/${lang}/`;
+      const self = `https://quizmage.com${folder}quiz-maker/`;
       expect(doc.documentElement.lang).toBe(lang);
       expect(doc.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(self);
       expect([...doc.querySelectorAll('link[rel="alternate"]')].map((l) => `${l.getAttribute("hreflang") ?? ""} ${l.getAttribute("href") ?? ""}`))
-        .toEqual(["en https://quizmage.com/quiz-maker/", "bg https://quizmage.com/bg/quiz-maker/", "x-default https://quizmage.com/quiz-maker/"]);
-      expect(doc.querySelector('meta[property="og:locale"]')?.getAttribute("content")).toBe(lang === "en" ? "en_US" : "bg_BG");
+        .toEqual(["en https://quizmage.com/quiz-maker/", "bg https://quizmage.com/bg/quiz-maker/", "de https://quizmage.com/de/quiz-maker/", "x-default https://quizmage.com/quiz-maker/"]);
+      expect(doc.querySelector('meta[property="og:locale"]')?.getAttribute("content")).toBe(LOCALES[lang]);
+      expect([...doc.querySelectorAll('meta[property="og:locale:alternate"]')].map((m) => m.getAttribute("content"))).toEqual(app.languages.filter((l) => l !== lang).map((l) => LOCALES[l]));
+      // The language list names each language by its own name, German marked beta (app.config betaLanguages, PLAN G-06).
+      expect([...doc.querySelectorAll(".languages a")].map((a) => a.textContent)).toEqual(["English", "Български", "Deutsch (Beta)"]);
       expect(doc.querySelector('meta[property="og:url"]')?.getAttribute("content")).toBe(self);
       expect(doc.querySelector(".languages [aria-current]")?.getAttribute("hreflang")).toBe(lang);
-      expect(doc.querySelector(".page-actions a")?.getAttribute("href")).toBe(lang === "en" ? "/#/quiz" : "/bg/#/quiz");
-      expect(doc.querySelector(".ep-brand")?.getAttribute("href")).toBe(lang === "en" ? "/" : "/bg/");
+      expect(doc.querySelector(".page-actions a")?.getAttribute("href")).toBe(`${folder}#/quiz`);
+      expect(doc.querySelector(".ep-brand")?.getAttribute("href")).toBe(folder);
       expect(doc.querySelector(".page-nav")?.getAttribute("aria-label")).toBe(STATIC_PAGE_TEXTS[lang].policies);
       // As on Home (seo-check): the agents' docs and the social card's alt text, the og:image's own.
       expect(doc.querySelector('link[rel="describedby"]')?.getAttribute("href")).toBe("https://quizmage.com/llms.txt");
       expect(doc.querySelector('meta[name="twitter:image:alt"]')?.getAttribute("content")).toBe(doc.querySelector('meta[property="og:image:alt"]')?.getAttribute("content"));
       expect(doc.querySelector('meta[name="twitter:image:alt"]')?.getAttribute("content")).toContain(app.name);
     }
-    expect(toolPageAlternates(app, "quiz-maker")).toHaveLength(3);
+    expect(toolPageAlternates(app, "quiz-maker")).toHaveLength(4);
   });
 
   it("links the other three tools' pages in its own language, in app.config's order, and Home", () => {
-    for (const lang of ["en", "bg"] as const) {
+    for (const lang of app.languages) {
       const doc = documentOf(toolPageHtml(SHELL, app, page(lang), PICTURE));
-      const folder = lang === "en" ? "/" : "/bg/";
+      const folder = lang === "en" ? "/" : `/${lang}/`;
       const links = [...doc.querySelectorAll(".page-tools a")].map((a) => `${a.getAttribute("href") ?? ""} ${a.textContent}`);
       expect(links).toEqual(app.toolPages.filter((p) => p.slug !== "quiz-maker").map((p) => `${folder}${p.slug}/ ${p.label[lang]}`));
       expect(doc.querySelector(".page-tools")?.previousElementSibling?.textContent).toBe(STATIC_PAGE_TEXTS[lang].otherTools.replace("{name}", app.name));
@@ -246,7 +253,7 @@ describe("the static page shell", () => {
 });
 
 describe("the comparison section", () => {
-  const compared = (lang: "en" | "bg", options: Parameters<typeof comparison>[0] = {}): ToolPage => page(lang, source({ compare: comparison(options) }));
+  const compared = (lang: AppLang, options: Parameters<typeof comparison>[0] = {}): ToolPage => page(lang, source({ compare: comparison(options) }));
 
   it("reads the caption, the table, the footnote and the dated sources between the facts and the questions", () => {
     const parsed = compared("en", { rows: 3 });
@@ -291,11 +298,11 @@ describe("the comparison section", () => {
   });
 
   it("refuses unequal comparisons between languages: rows, presence, sources", () => {
-    expect(() => { checkToolPages([compared("en"), compared("bg")], app); }).not.toThrow();
-    expect(() => { checkToolPages([compared("en"), compared("bg", { rows: 3 })], app); }).toThrow(/quiz-maker\.bg\.md: comparison rows has 3 entries, quiz-maker\.en\.md has 2/);
-    expect(() => { checkToolPages([compared("en"), page("bg")], app); }).toThrow(/comparison section is in only one/);
-    expect(() => { checkToolPages([compared("en"), compared("bg", { sources: ["[Other plans](https://other.example/plans/), 2026-12-07"] })], app); }).toThrow(/sources or their dates differ/);
-    expect(codeOf(() => { checkToolPages([compared("en"), compared("bg", { rows: 3 })], app); })).toBe("TOOL_PAGE_LANGUAGES");
+    expect(() => { checkToolPages([compared("en"), compared("bg"), compared("de")], app); }).not.toThrow();
+    expect(() => { checkToolPages([compared("en"), compared("bg", { rows: 3 }), compared("de")], app); }).toThrow(/quiz-maker\.bg\.md: comparison rows has 3 entries, quiz-maker\.en\.md has 2/);
+    expect(() => { checkToolPages([compared("en"), compared("bg"), page("de")], app); }).toThrow(/comparison section is in only one/);
+    expect(() => { checkToolPages([compared("en"), compared("bg"), compared("de", { sources: ["[Other plans](https://other.example/plans/), 2026-12-07"] })], app); }).toThrow(/sources or their dates differ/);
+    expect(codeOf(() => { checkToolPages([compared("en"), compared("bg"), compared("de", { rows: 3 })], app); })).toBe("TOOL_PAGE_LANGUAGES");
   });
 
   it("refuses the compared product's name, with or without its punctuation, in the title, description, H1, alt text or questions", () => {
@@ -309,7 +316,7 @@ describe("the comparison section", () => {
     expect(named({ title: "Quizmage quiz maker — Quizmage" })).toBeUndefined(); // the app's own column name is allowed
   });
 
-  it("keeps Kahoot! out of the real quiz-maker page's head and JSON-LD, in both languages", () => {
+  it("keeps Kahoot! out of the real quiz-maker page's head and JSON-LD, in every language", () => {
     for (const lang of app.languages) {
       const parsed = parseToolPage(`quiz-maker.${lang}.md`, realFile("quiz-maker", lang), app);
       const html = toolPageHtml(SHELL, app, parsed, PICTURE);

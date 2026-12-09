@@ -7,7 +7,7 @@ button: Open the team generator
 route: #/teams
 picture: teams-result
 pictureAlt: Three teams of three names each, with the buttons Shuffle again, Share, Copy and Clear and start over.
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 ---
 
 ## How to make random teams
@@ -30,7 +30,7 @@ lastUpdated: 2026-12-08
 | Copy and Share | One block of text per team, ready to paste in any chat |
 | Where the list is kept | The last list of names and the number of teams stay in this browser on your device; names are never put in a link |
 | Without internet | Works offline after the first visit |
-| Languages | English and Bulgarian |
+| Languages | English, Bulgarian and German (beta) |
 
 ## Questions about the team generator
 

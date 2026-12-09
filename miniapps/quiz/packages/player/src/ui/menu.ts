@@ -1,7 +1,7 @@
 // The menu (M): every screen as a grid to jump to; whether questions run by themselves, the sound and
 // the heroes; the black screen and a break; the tools; the keys; and, apart at the end, starting again.
 import { BREAK_MINUTES, type GameState } from "../game/state.ts";
-import { MENU_LANGUAGES, type Lang } from "../hero-types.ts";
+import { MENU_BETA_LANGUAGES, MENU_LANGUAGES, type Lang } from "../hero-types.ts";
 import { h } from "../render/h.ts";
 import { icon, type StageIcon } from "../render/icons.ts";
 import type { PlayEnv } from "../views/context.ts";
@@ -79,10 +79,17 @@ function switches({ env: { t, cast }, state, commands: { dispatch } }: MenuOptio
 
 /** Each language's own name on its button: never translated, a host finds their language by it. */
 const LANGUAGE_NAMES: Readonly<Record<Lang, string>> = { en: "English", bg: "Български", de: "Deutsch" };
+/** Each language's word for "beta", after the name of a language still marked so ("Deutsch (Beta)"). */
+const BETA_WORDS: Readonly<Record<Lang, string>> = { en: "beta", bg: "бета", de: "Beta" };
+
+/** The name a language is picked by: "Deutsch (Beta)" while it is marked. */
+function languageName(lang: Lang): string {
+  return MENU_BETA_LANGUAGES.includes(lang) ? `${LANGUAGE_NAMES[lang]} (${BETA_WORDS[lang]})` : LANGUAGE_NAMES[lang];
+}
 
 /** The language of the stage: the quiz's own unless the host picks another one of the languages on show. */
 function languageSection({ env, commands, close }: MenuOptions): HTMLElement {
-  const pick = (lang: Lang): HTMLButtonElement => menuButton(null, LANGUAGE_NAMES[lang], () => {
+  const pick = (lang: Lang): HTMLButtonElement => menuButton(null, languageName(lang), () => {
     close();
     commands.dispatch({ type: "setLang", lang });
   }, { "data-lang": lang, lang, "aria-pressed": String(env.lang === lang) });

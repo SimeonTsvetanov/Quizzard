@@ -6,7 +6,7 @@
  */
 import i18next from "i18next";
 import { JSDOM } from "jsdom";
-import { pageTitle, textsOf, type AppConfig, type AppLang } from "../../app.config.ts";
+import { isBetaLanguage, pageTitle, textsOf, type AppConfig, type AppLang } from "../../app.config.ts";
 import { languagePath, languageUrl, ogLocale, structuredData } from "../../scripts/seo.ts";
 import { translateStatic } from "../src/i18n/static.ts";
 
@@ -45,7 +45,7 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
   const t = translator(app, lang, dictionary);
   const text = textsOf(app, lang);
   // Also the header's name and the tool links: this language's Home and tool pages.
-  translateStatic(doc, doc, { lang, text, t, home: `${app.basePath}${languagePath(app, lang)}`, toolPages: app.toolPages });
+  translateStatic(doc, doc, { lang, text, t, home: `${app.basePath}${languagePath(app, lang)}`, toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang) });
 
   const one = (selector: string): Element => {
     const found = doc.head.querySelector(selector);

@@ -4,6 +4,16 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-09
+### Added
+- **Quizmage in German (beta), at its own address: [quizmage.com/de/](https://quizmage.com/de/).** The whole app, the four tools and the stage speak German; choose "Deutsch (Beta)" in Settings. The German version is new: if you find a mistake, the line at the bottom of the German home page opens "Report a problem".
+- **A page for each tool in German:** [Quiz-Maker](https://quizmage.com/de/quiz-maker/), [Team-Generator](https://quizmage.com/de/team-generator/), [Punktezähler](https://quizmage.com/de/score-keeper/) and [Antwortbogen fürs Quiz](https://quizmage.com/de/answer-sheet/).
+- **German as a quiz language:** make a quiz with AI in German; numbers are read and written the German way (1.000,5), and pictures come from the German Wikipedia too.
+- **Two German sample quizzes:** "Quer durch Deutschland" and "Musik, Film & Sport".
+
+### Changed
+- The Bulgarian tagline is „Всичко за куиз вечерта“.
+
 ## [0.57.0] - 2026-12-09
 ### Added
 - **Play a quiz alone.** Keep one team, or press "Play alone" on Teams. Tap your answer on the slide, or type it when the question asks for a written one. After each round, mark every typed answer ✓ or ✗; the answers you tapped are scored for you, and Quizmage adds up the points. The game ends with your result: "X of Y points".

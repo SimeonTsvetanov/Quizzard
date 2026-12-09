@@ -40,17 +40,11 @@ export function sampleQuiz(sample: Sample, options: SampleOptions): Quiz | undef
 }
 
 /**
- * The languages whose samples are offered in every app language. The others' are offered only in their own: the
- * German ones are written for a German table (a Kneipenquiz), not for everyone (languages PLAN G-02).
- */
-export const SAMPLES_FOR_EVERYONE: readonly Lang[] = ["en", "bg"];
-
-/**
- * The samples offered in a language: its own first, then those every language offers, each language's in its own order.
+ * The samples offered in a language: its own first, then every other language's, each language's in its own order. The
+ * same rule for every language on show (languages PLAN G-05: the German ones joined the English and Bulgarian ones).
  * @param samples - all of them
  * @param lang - the language the app shows
  */
 export function samplesFor<T extends Pick<Sample, "language">>(samples: readonly T[], lang: Lang): T[] {
-  const others = samples.filter((one) => one.language !== lang && SAMPLES_FOR_EVERYONE.includes(one.language));
-  return [...samples.filter((one) => one.language === lang), ...others];
+  return [...samples.filter((one) => one.language === lang), ...samples.filter((one) => one.language !== lang)];
 }

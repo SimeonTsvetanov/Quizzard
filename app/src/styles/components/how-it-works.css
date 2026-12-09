@@ -1,7 +1,7 @@
 /* "How it works" on Home (design research 2026-12-05, Top 10 #8): a quiz night in three steps — Make, Play,
    Score — each a picture of the real app over a short line. Static HTML (app/index.html), no script: Home's
    first-load JS stays as it was. The pictures are lazy and carry their size, so nothing moves when they arrive; one set
-   per theme and language (English, Bulgarian), and only the one on show is fetched. */
+   per theme and language (English, Bulgarian, German), and only the one on show is fetched. */
 @layer components {
   /* || Components: how it works */
   .how {
@@ -75,10 +75,11 @@
     display: var(--how-shot-dark);
   }
 
-  /* The language picks the set: the Bulgarian pictures (the app and its sample quiz in Bulgarian) while the page is in
-     Bulgarian (i18n sets <html lang>), the English ones otherwise. Not shown, a lazy picture is not fetched. */
-  :root:lang(bg) .how-shot--en,
-  :root:not(:lang(bg)) .how-shot--bg {
+  /* The language picks the set: the Bulgarian or the German pictures (the app and its sample quiz in that language)
+     while the page is in it (i18n sets <html lang>), the English ones otherwise. Not shown, a lazy picture is not fetched. */
+  :root:is(:lang(bg), :lang(de)) .how-shot--en,
+  :root:not(:lang(bg)) .how-shot--bg,
+  :root:not(:lang(de)) .how-shot--de {
     display: none;
   }
 

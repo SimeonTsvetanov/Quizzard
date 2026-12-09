@@ -59,7 +59,7 @@ export const de: Messages = {
       dark: "Dunkel",
     },
     backdrop: { label: "Hintergrund", scene: "Animiert", simple: "Schlicht" },
-    language: { label: "Sprache" },
+    language: { label: "Sprache", beta: "Die deutsche Fassung ist neu. Fehler gefunden?" },
     noJs: {
       title: "Was du tun kannst",
       intro: "Die Tools brauchen JavaScript. {{name}} bietet:",

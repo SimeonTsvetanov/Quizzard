@@ -1,7 +1,7 @@
 // The site's page list (scripts/site-pages.ts): the sitemap's entries and their days, the IndexNow list.
 import { describe, expect, it } from "vitest";
 import { app as config, type AppConfig, type AppLang } from "../app.config.ts";
-import { languagePath, sitemapXml, toolPagePath, toolPageUrl } from "./seo.ts";
+import { languagePath, languageUrl, sitemapXml, toolPagePath, toolPageUrl } from "./seo.ts";
 import { type PageDates, sitePaths, sitemapPages } from "./site-pages.ts";
 
 const app: AppConfig = config;
@@ -40,13 +40,17 @@ describe("sitemap entries (docs/languages/SPEC.md §2.4, PLAN P-06)", () => {
     expect(sitemapPages(app, { policy: () => undefined, toolPage: () => undefined }).every((p) => p.lastmod === undefined)).toBe(true);
   });
 
-  it("writes 16 addresses for two languages and four tool pages, each tool page with three xhtml:link lines", () => {
+  it("writes 21 addresses for three languages and four tool pages, each tool page with four xhtml:link lines", () => {
     const xml = sitemapXml(app.url, pages);
     const urls = xml.match(/<url>.*?<\/url>/g) ?? [];
     expect(urls).toHaveLength(app.languages.length * (1 + app.toolPages.length) + 6);
     const quizMakerBg = urls.find((u) => u.includes(`<loc>${app.url}bg/quiz-maker/</loc>`)) ?? "";
     expect(quizMakerBg.match(/<xhtml:link /g)).toHaveLength(app.languages.length + 1);
     expect(quizMakerBg).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="${app.url}quiz-maker/"/>`);
+    expect(urls).toHaveLength(21);
+    const homeDe = urls.find((u) => u.includes(`<loc>${app.url}de/</loc>`)) ?? "";
+    for (const lang of ["en", "bg", "de"] as const) expect(homeDe).toContain(`hreflang="${lang}" href="${languageUrl(app, lang)}"/>`);
+    expect(homeDe).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="${app.url}"/>`);
   });
 
   it("is the same list, in the same order, as the IndexNow call's", () => {

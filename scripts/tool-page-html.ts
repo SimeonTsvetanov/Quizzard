@@ -1,7 +1,7 @@
 // A tool page in one language as HTML (docs/languages/SPEC.md §2.3): the static page shell (scripts/static-page.ts)
 // with the page's head block, breadcrumb, content and language list. Pure: scripts/generate.ts reads the files,
 // makes the pictures and writes the result.
-import { LANGUAGE_NAMES, textsOf, type AppConfig } from "../app.config.ts";
+import { languageChoiceName, textsOf, type AppConfig } from "../app.config.ts";
 import { OG_IMAGE, escapeHtml, languagePath, ogImageUrl, ogLocale, toolPageAlternates, toolPagePath, toolPageUrl } from "./seo.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS, type StaticPageTexts } from "./static-page-texts.ts";
@@ -62,7 +62,7 @@ function breadcrumb(app: AppConfig, page: ToolPage, texts: StaticPageTexts): str
 function languageList(app: AppConfig, page: ToolPage, texts: StaticPageTexts): string {
   const links = app.languages.map((lang) => {
     const current = lang === page.lang ? ' aria-current="true"' : "";
-    return `<a href="${app.basePath}${toolPagePath(app, page.slug, lang)}" hreflang="${lang}" lang="${lang}"${current}>${escapeHtml(LANGUAGE_NAMES[lang])}</a>`;
+    return `<a href="${app.basePath}${toolPagePath(app, page.slug, lang)}" hreflang="${lang}" lang="${lang}"${current}>${escapeHtml(languageChoiceName(app, lang))}</a>`;
   });
   return `<nav class="languages" aria-label="${escapeHtml(texts.language)}">${links.join(" · ")}</nav>`;
 }

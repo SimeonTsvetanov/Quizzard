@@ -7,7 +7,7 @@ button: Open the score keeper
 route: #/scores
 picture: scores-game
 pictureAlt: Scores with five player cards and medals; the names of Maria, Liam, Aisha and Kenji are filled red, blue, yellow and green, Elena's is plain.
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 ---
 
 ## How to keep score on game night
@@ -31,7 +31,7 @@ lastUpdated: 2026-12-08
 | Share | The ranked leaderboard as text, for any chat |
 | Where the game is kept | In this browser on your device; nothing is sent to a server |
 | Without internet | Works offline after the first visit |
-| Languages | English and Bulgarian |
+| Languages | English, Bulgarian and German (beta) |
 
 ## Questions about the score keeper
 

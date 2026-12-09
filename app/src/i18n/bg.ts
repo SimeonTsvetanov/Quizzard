@@ -58,7 +58,7 @@ export const bg: Messages = {
       dark: "Тъмна",
     },
     backdrop: { label: "Фон", scene: "Анимиран", simple: "Изчистен" },
-    language: { label: "Език" },
+    language: { label: "Език", beta: "Тази версия е нова. Намерихте грешка?" },
     noJs: {
       title: "Какво можете да правите",
       intro: "Инструментите имат нужда от JavaScript. {{name}} има:",

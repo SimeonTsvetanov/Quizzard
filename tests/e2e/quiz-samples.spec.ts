@@ -24,7 +24,7 @@ const storedCount = (page: Page) =>
       }),
   );
 
-async function openEmpty(page: Page, lang: "en" | "bg" = "en"): Promise<void> {
+async function openEmpty(page: Page, lang: "en" | "bg" | "de" = "en"): Promise<void> {
   await page.goto(`./?lang=${lang}#/quiz`);
   await expect(root(page).locator(".quiz-empty")).toBeVisible();
 }
@@ -49,11 +49,13 @@ test("an empty library leads with the samples: Play opens the stage, and Back le
   await root(page).locator("[data-samples]").click();
   // The app's language first; the others say theirs and carry it for screen readers.
   const lines = sheet(page).locator("[data-sample]");
-  await expect(lines).toHaveCount(4);
+  await expect(lines).toHaveCount(6); // two per language on show (German since 0.58.0)
   await expect(lines.nth(0)).toContainText("Around the world");
   await expect(lines.nth(1)).toContainText("Pop culture 2000s–today");
   await expect(lines.nth(2)).toContainText("In Bulgarian");
   await expect(lines.nth(2).locator('[lang="bg"]')).toHaveText("Около света");
+  await expect(lines.nth(4)).toContainText("In German");
+  await expect(lines.nth(4).locator('[lang="de"]')).toHaveText("Quer durch Deutschland");
   await lines.nth(0).click();
   await expect(sheet(page).getByRole("heading", { name: "Around the world" })).toBeVisible();
   await expect(sheet(page)).toContainText("3 rounds · 15 questions");
@@ -112,9 +114,25 @@ test("in Bulgarian the Bulgarian samples come first", async ({ page }) => {
   await expect(lines.nth(0)).toContainText("Около света");
   await expect(lines.nth(1)).toContainText("България и светът");
   await expect(lines.nth(2)).toContainText("На английски");
+  await expect(lines.nth(4)).toContainText("На немски");
   await lines.nth(1).click();
   await sheet(page).getByRole("button", { name: "Играй", exact: true }).click();
   await expect(root(page).locator('[data-screen="play"]')).toContainText("България и светът");
+});
+
+test("in German the German samples come first, then the English and the Bulgarian ones, by the same rule", async ({ page }) => {
+  await openEmpty(page, "de");
+  await expect(root(page).locator(".button--primary")).toHaveText("Beispielquiz spielen");
+  await root(page).locator("[data-samples]").click();
+  const lines = sheet(page).locator("[data-sample]");
+  await expect(lines).toHaveCount(6);
+  await expect(lines.nth(0)).toContainText("Quer durch Deutschland");
+  await expect(lines.nth(1)).toContainText("Musik, Film & Sport");
+  await expect(lines.nth(2)).toContainText("Auf Englisch");
+  await expect(lines.nth(4)).toContainText("Auf Bulgarisch");
+  await lines.nth(0).click();
+  await sheet(page).getByRole("button", { name: "Spielen", exact: true }).click();
+  await expect(root(page).locator('[data-screen="play"]')).toContainText("Quer durch Deutschland");
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -128,7 +146,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await openEmpty(page);
     await check("empty library");
     await root(page).locator("[data-samples]").click();
-    await expect(sheet(page).locator("[data-sample]")).toHaveCount(4);
+    await expect(sheet(page).locator("[data-sample]")).toHaveCount(6);
     await check("sample quizzes");
     await sheet(page).locator("[data-sample]").first().click();
     await expect(sheet(page).getByRole("button", { name: "Play", exact: true })).toBeVisible();

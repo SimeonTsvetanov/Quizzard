@@ -502,6 +502,8 @@ test("the menu changes the language of the game: the stage, the bar and the menu
   const before = await page.evaluate(() => document.querySelector('.qp-stage[data-stage="live"] .qp-view')?.getAttribute("data-view"));
   await page.keyboard.press("KeyM");
   await expect(page.locator('[data-dialog="menu"] [data-lang="en"]')).toHaveAttribute("aria-pressed", "true");
+  // Every language on show, German marked beta as in every language choice (languages PLAN G-05, G-06).
+  await expect(page.locator('[data-dialog="menu"] button[data-lang]')).toHaveText(["English", "Български", "Deutsch (Beta)"]);
   await page.locator('[data-dialog="menu"] [data-lang="bg"]').click();
   await expect(control(page, "next")).toHaveAccessibleName(/Напред/);
   await expect(page.locator(".qp-player")).toHaveAttribute("lang", "bg");
@@ -515,6 +517,10 @@ test("the menu changes the language of the game: the stage, the bar and the menu
   await page.keyboard.press("KeyM");
   await page.locator('[data-dialog="menu"] [data-lang="en"]').click();
   await expect(control(page, "next")).toHaveAccessibleName(/Next/);
+  await page.keyboard.press("KeyM");
+  await page.locator('[data-dialog="menu"] [data-lang="de"]').click();
+  await expect(control(page, "next")).toHaveAccessibleName(/Weiter/);
+  await expect(page.locator(".qp-player")).toHaveAttribute("lang", "de");
 });
 
 // Code review 2026-11-25: the change used to save the game and read it back, which stopped a break and

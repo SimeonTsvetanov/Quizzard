@@ -1,14 +1,14 @@
 // One language list per package (docs/languages/PLAN.md G-01): the shell (app.config `APP_LANGUAGES`), the mini-app
 // contract (packages/core, copied into every mini-app) and each mini-app's `meta.languages`, the quiz core
 // (`QUIZ_LANGUAGES`) and the player (`PLAYER_LANGUAGES`, a bundle apart). They cannot import each other, so this
-// test keeps them the same list — and every language on show (`app.languages`) in it, and the player menu's languages
-// (`MENU_LANGUAGES`) those on show.
+// test keeps them the same list — and every language on show (`app.languages`) in it, the player menu's languages
+// (`MENU_LANGUAGES`) those on show and its beta marks (`MENU_BETA_LANGUAGES`) app.config `betaLanguages`.
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { APP_LANGUAGES, app, textsOf } from "../app.config.ts";
 import { QUIZ_LANGUAGES } from "../miniapps/quiz/packages/core/src/languages.ts";
 import { PICTURE_WIKIS } from "../miniapps/quiz/packages/core/src/draft/pictures.ts";
-import { MENU_LANGUAGES, PLAYER_LANGUAGES } from "../miniapps/quiz/packages/player/src/hero-types.ts";
+import { MENU_BETA_LANGUAGES, MENU_LANGUAGES, PLAYER_LANGUAGES } from "../miniapps/quiz/packages/player/src/hero-types.ts";
 import { LANGUAGES } from "../packages/core/src/contract.ts";
 import { checkPageTitles } from "./seo.ts";
 
@@ -40,6 +40,11 @@ describe("the packages' language lists", () => {
 
   it("the player's menu offers exactly the languages on show", () => {
     expect(MENU_LANGUAGES).toEqual(app.languages);
+  });
+
+  it("the player's menu marks exactly the beta languages, and every beta language is on show (languages PLAN G-06)", () => {
+    expect(MENU_BETA_LANGUAGES).toEqual(app.betaLanguages);
+    for (const lang of app.betaLanguages) expect(app.languages).toContain(lang);
   });
 
   it("every language on show has words in every package, English first", () => {

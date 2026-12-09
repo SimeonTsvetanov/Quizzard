@@ -19,7 +19,7 @@ The following guides each cover one task:
 - [Play a quiz alone](how-to/play-a-quiz-alone.md) — keep one team, tap or type your answers on the slide, mark the typed ones and read your result.
 - [Install the app](how-to/install-the-app.md) — open Quizmage like an app, with shortcuts to the tools, without internet, and as a place to share an assistant's answer to on Android.
 - [Back up and move your data](how-to/back-up-and-move-your-data.md) — save everything to one file, load it on another device or delete it.
-- [Change the language and theme](how-to/change-language-and-theme.md) — switch between English and Български, and between light and dark.
+- [Change the language and theme](how-to/change-language-and-theme.md) — switch between English, Български and Deutsch (beta), and between light and dark.
 
 ## Reference
 

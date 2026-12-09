@@ -7,7 +7,7 @@ button: Open the answer sheet
 route: #/sheet
 picture: answer-sheet
 pictureAlt: Answer sheet with rounds 1 and 2 in the top bar, a total of 14, and round 2 open with five answers, check and cross buttons and points.
-lastUpdated: 2026-12-08
+lastUpdated: 2026-12-09
 ---
 
 ## How to keep your team's answers and points
@@ -30,7 +30,7 @@ lastUpdated: 2026-12-08
 | What adds up | The points of each line, of each round and the Total of the whole game |
 | Where the game is kept | In this browser on your device until you clear it; the other teams can't see it |
 | Without internet | Works offline after the first visit |
-| Languages | English and Bulgarian |
+| Languages | English, Bulgarian and German (beta) |
 
 ## Questions about the answer sheet
 

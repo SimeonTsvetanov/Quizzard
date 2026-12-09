@@ -1,0 +1,13 @@
+/* The line on the Home of a language still marked beta (app.config `betaLanguages`, languages PLAN G-06): "Die deutsche
+   Fassung ist neu. Fehler gefunden? Problem melden." Quiet — a footnote under the FAQ, never a banner; its link opens
+   Report a problem. The `hidden` attribute decides whether it shows (src/i18n/static.ts), so no display here. */
+@layer components {
+  /* || Components: beta note */
+  .beta-note {
+    margin: var(--space-8) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    text-align: center;
+    text-wrap: balance;
+  }
+}

@@ -4,7 +4,7 @@
 import { textsOf, type AppConfig, type AppLang, type AppText } from "../../app.config.ts";
 import { shellApp } from "./generated/app.ts";
 
-export { LANGUAGE_NAMES, pageTitle } from "../../app.config.ts";
+export { isBetaLanguage, languageChoiceName, pageTitle } from "../../app.config.ts";
 export type { AppLang, AppText, ToolPageLink } from "../../app.config.ts";
 export const app: AppConfig = shellApp;
 

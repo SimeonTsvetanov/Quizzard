@@ -77,9 +77,9 @@ describe("the sample quizzes", () => {
     }
   });
 
-  it("are offered in the app's language first; the German ones only in German", () => {
-    expect(samplesFor(ALL, "bg").map((one) => one.language)).toEqual(["bg", "bg", "en", "en"]);
-    expect(samplesFor(ALL, "en").map((one) => one.id)).toEqual([...SAMPLES_EN, ...SAMPLES_BG].map((one) => one.id));
+  it("are offered in the app's language first, then every other language's, the same rule in every language", () => {
+    expect(samplesFor(ALL, "bg").map((one) => one.language)).toEqual(["bg", "bg", "en", "en", "de", "de"]);
+    expect(samplesFor(ALL, "en").map((one) => one.id)).toEqual([...SAMPLES_EN, ...SAMPLES_BG, ...SAMPLES_DE].map((one) => one.id));
     expect(samplesFor(ALL, "de").map((one) => one.language)).toEqual(["de", "de", "en", "en", "bg", "bg"]);
   });
 

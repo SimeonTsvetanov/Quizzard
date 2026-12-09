@@ -15,12 +15,12 @@ const worker = (urls: readonly string[]): string => `define(["./workbox-abc"],(f
 describe("globIgnores of the tool pages", () => {
   it("leaves out every tool page in every language and its pictures", () => {
     for (const { slug } of app.toolPages) {
-      for (const file of [`${slug}/index.html`, `bg/${slug}/index.html`, `${slug}/stage-light.webp`, `${slug}/teams-result-dark.webp`]) expect(isIgnored(file), file).toBe(true);
+      for (const file of [`${slug}/index.html`, `bg/${slug}/index.html`, `de/${slug}/index.html`, `${slug}/stage-light.webp`, `${slug}/teams-result-dark.webp`]) expect(isIgnored(file), file).toBe(true);
     }
   });
 
   it("keeps Home in every language, its manifests, the policy pages, the 404 page and Home's own pictures", () => {
-    for (const file of ["index.html", "bg/index.html", "bg/manifest.json", "terms/index.html", "tools/index.html", "404.html", "how-it-works/teams-light-en.webp", "assets/index-abc.js"]) {
+    for (const file of ["index.html", "bg/index.html", "bg/manifest.json", "de/index.html", "de/manifest.json", "terms/index.html", "tools/index.html", "404.html", "how-it-works/make-light-de.webp", "assets/index-abc.js"]) {
       expect(isIgnored(file), file).toBe(false);
     }
   });

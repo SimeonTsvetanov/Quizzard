@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { LANGUAGE_NAMES, app as config, pageTitle, type AppConfig, type AppLang } from "../app.config.ts";
+import { app as config, languageChoiceName, pageTitle, type AppConfig, type AppLang } from "../app.config.ts";
 import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageAlt, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
 import { toolPageGlobIgnores } from "../scripts/precache.ts";
 import { SHARE_TARGET_FILE, SHARE_TARGET_PATH, shareTargetScript } from "../scripts/share-target.ts";
@@ -103,7 +103,7 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
   const localeAlternates = ogLocaleAlternates(app, first);
   const languageLinks = app.languages.length > 1
     ? `<nav class="languages" aria-label="Language" data-i18n-aria-label="shell.language.label">${app.languages
-      .map((lang) => `<a href="${BASE}${languagePath(app, lang)}" hreflang="${lang}" lang="${lang}" data-lang="${lang}"${lang === first ? ' aria-current="true"' : ""}>${escapeHtml(LANGUAGE_NAMES[lang])}</a>`)
+      .map((lang) => `<a href="${BASE}${languagePath(app, lang)}" hreflang="${lang}" lang="${lang}" data-lang="${lang}"${lang === first ? ' aria-current="true"' : ""}>${escapeHtml(languageChoiceName(app, lang))}</a>`)
       .join(" · ")}</nav>`
     : "";
   // Each tool's own page in the first language; the language pages and a switch in place rewrite label and address
@@ -297,7 +297,7 @@ export default defineConfig({
       },
       workbox: {
         cacheId: app.id,
-        // + Home's "How it works" pictures (12 small WebP, ≈ 145 KB together), so Home is whole offline in either theme and language.
+        // + Home's "How it works" pictures (18 small WebP, ≈ 212 KB together), so Home is whole offline in either theme and language.
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,wasm,txt,json}", "how-it-works/*.webp"],
         globIgnores: [
           // Manrope and Unbounded: precache only latin + cyrillic; other subsets still load on demand (unicode-range).

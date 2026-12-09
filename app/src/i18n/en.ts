@@ -56,7 +56,9 @@ export const en = {
       dark: "Dark",
     },
     backdrop: { label: "Background", scene: "Animated", simple: "Simple" },
-    language: { label: "Language" },
+    // `beta`: the line on the Home of a language still marked beta (app.config `betaLanguages`, languages PLAN G-06), before
+    // "Report a problem"; shown only in such a language, so each language's text speaks of its own version.
+    language: { label: "Language", beta: "This version is new. Found a mistake?" },
     // The page without JavaScript (index.html <noscript>): written into each language's page by the build.
     noJs: {
       title: "What you can do",
