@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { IDEAS_SHOWN, TOPIC_IDEAS, drawIdeas } from "../src/screens/ai/topics.ts";
 
 describe("topic ideas", () => {
-  it("has 16 distinct, short ideas in each language, the Bulgarian list with Bulgaria's own", () => {
+  it("has 16 distinct, short ideas in each language, the Bulgarian list with Bulgaria's own, the German one with Germany's", () => {
     for (const list of Object.values(TOPIC_IDEAS)) {
       expect(list).toHaveLength(16);
       expect(new Set(list).size).toBe(list.length);
@@ -17,6 +17,7 @@ describe("topic ideas", () => {
     }
     expect(TOPIC_IDEAS.bg.filter((idea) => idea.startsWith("Българ"))).toHaveLength(3);
     expect(TOPIC_IDEAS.bg.every((idea) => /^[А-Яа-я ,-]+$/.test(idea))).toBe(true);
+    expect(TOPIC_IDEAS.de).toEqual(expect.arrayContaining(["Bundesliga", "Deutsche Geschichte", "Schlager"]));
   });
 
   it("draws six distinct ideas from the list, never changing it", () => {

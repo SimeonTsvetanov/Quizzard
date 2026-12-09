@@ -40,10 +40,17 @@ export function sampleQuiz(sample: Sample, options: SampleOptions): Quiz | undef
 }
 
 /**
- * Every sample, those in a language first (the one the app shows), each language's in its own order.
+ * The languages whose samples are offered in every app language. The others' are offered only in their own: the
+ * German ones are written for a German table (a Kneipenquiz), not for everyone (languages PLAN G-02).
+ */
+export const SAMPLES_FOR_EVERYONE: readonly Lang[] = ["en", "bg"];
+
+/**
+ * The samples offered in a language: its own first, then those every language offers, each language's in its own order.
  * @param samples - all of them
- * @param lang - the language to put first
+ * @param lang - the language the app shows
  */
 export function samplesFor<T extends Pick<Sample, "language">>(samples: readonly T[], lang: Lang): T[] {
-  return [...samples.filter((one) => one.language === lang), ...samples.filter((one) => one.language !== lang)];
+  const others = samples.filter((one) => one.language !== lang && SAMPLES_FOR_EVERYONE.includes(one.language));
+  return [...samples.filter((one) => one.language === lang), ...others];
 }

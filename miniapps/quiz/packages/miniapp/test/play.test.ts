@@ -128,16 +128,19 @@ describe("creator entries on the player's slide parts", () => {
 });
 
 describe("Help names the player's own buttons as the player shows them", () => {
-  it("in both languages", async () => {
+  it("in every language", async () => {
     const { help } = await import("../src/help.ts");
-    const player = { en: (await import("../../player/src/i18n/en.ts")).en, bg: (await import("../../player/src/i18n/bg.ts")).bg };
+    const player = { en: (await import("../../player/src/i18n/en.ts")).en, bg: (await import("../../player/src/i18n/bg.ts")).bg, de: (await import("../../player/src/i18n/de.ts")).de };
     for (const label of [player.en.control.audience, player.en.control.scores, player.en.menu.restart]) expect(JSON.stringify(help.en)).toContain(`“${label}”`);
     for (const label of [player.bg.control.audience, player.bg.control.scores, player.bg.menu.restart]) expect(JSON.stringify(help.bg)).toContain(`„${label}“`);
+    for (const label of [player.de.control.audience, player.de.control.scores, player.de.menu.restart]) expect(JSON.stringify(help.de)).toContain(`„${label}“`);
     // The heroes' switch on the Teams screen and in the menu (H-15).
     for (const label of [player.en.teams.heroes, player.en.menu.heroes]) expect(JSON.stringify(help.en)).toContain(`“${label}”`);
     for (const label of [player.bg.teams.heroes, player.bg.menu.heroes]) expect(JSON.stringify(help.bg)).toContain(`„${label}“`);
+    for (const label of [player.de.teams.heroes, player.de.menu.heroes]) expect(JSON.stringify(help.de)).toContain(`„${label}“`);
     // Playing alone (SOLO-SPEC S1): the Teams screen and its "Play alone" button.
     for (const label of [player.en.teams.title, player.en.solo.alone]) expect(JSON.stringify(help.en)).toContain(`“${label}”`);
     for (const label of [player.bg.teams.title, player.bg.solo.alone]) expect(JSON.stringify(help.bg)).toContain(`„${label}“`);
+    for (const label of [player.de.teams.title, player.de.solo.alone]) expect(JSON.stringify(help.de)).toContain(`„${label}“`);
   });
 });

@@ -8,6 +8,7 @@ import { LIBRARY, ROUTE_KEY, SUB_KEY, entryState, readDepth, readRoute, type Rou
 import { bytesText, changedText, dateTimeText, numberText, parseNumber, slideLabels, wholeMinutes } from "../src/format.ts";
 import { help } from "../src/help.ts";
 import { bg } from "../src/i18n/bg.ts";
+import { de } from "../src/i18n/de.ts";
 import { en } from "../src/i18n/en.ts";
 import { createTranslator, loadLanguage } from "../src/i18n/translate.ts";
 import { kindUis } from "../src/kinds-ui/index.ts";
@@ -22,7 +23,7 @@ import { answerChoices, canShow, createUiRegistries, kindChoices } from "../src/
 
 
 // Bulgarian is loaded when it is the language on show; the tests ask for it up front.
-beforeAll(() => loadLanguage("bg"));
+beforeAll(async () => { await Promise.all([loadLanguage("bg"), loadLanguage("de")]); });
 const env = (): Env => ({ ids: sequentialIds("x"), registries: createRegistries() });
 
 function sample(): Quiz {
@@ -197,28 +198,35 @@ describe("UX review helpers", () => {
 
 describe("texts and meta", () => {
   const keys = (node: object, prefix = ""): string[] => Object.entries(node).flatMap(([key, value]) => (typeof value === "string" ? [`${prefix}${key}`] : keys(value as object, `${prefix}${key}.`)));
-  it("Bulgarian has every key English has, and no empty text", () => {
-    expect(keys(bg)).toEqual(keys(en));
+  it.each([["bg", bg], ["de", de]] as const)("%s has every key English has, the same {{placeholders}} and no empty text", (_lang, other) => {
+    expect(keys(other)).toEqual(keys(en));
     const texts = (node: object): string[] => Object.values(node).flatMap((value: unknown) => (typeof value === "string" ? [value] : texts(value as object)));
-    expect([...texts(en), ...texts(bg)].filter((text) => text.trim() === "")).toEqual([]);
+    expect([...texts(en), ...texts(other)].filter((text) => text.trim() === "")).toEqual([]);
+    const placeholders = (text: string): string[] => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1] ?? "").sort();
+    texts(en).forEach((text, index) => { expect(placeholders(texts(other)[index] ?? ""), keys(en)[index]).toEqual(placeholders(text)); });
   });
-  it("plurals follow the count in both languages", () => {
+  it("plurals follow the count in every language", () => {
     expect(createTranslator("en")("count.questions", { count: 1 })).toBe("1 question");
     expect(createTranslator("en")("count.questions", { count: 3 })).toBe("3 questions");
     expect(createTranslator("bg")("count.rounds", { count: 1 })).toBe("1 рунд");
     expect(createTranslator("bg")("count.rounds", { count: 3 })).toBe("3 рунда");
+    expect(createTranslator("de")("count.rounds", { count: 1 })).toBe("1 Runde");
+    expect(createTranslator("de")("count.rounds", { count: 3 })).toBe("3 Runden");
   });
-  it("Help has the same number of steps, features and questions in both languages", () => {
-    expect(help.bg.steps).toHaveLength(help.en.steps.length);
-    expect(help.bg.features).toHaveLength(help.en.features.length);
-    expect(help.bg.faq).toHaveLength(help.en.faq.length);
+  it("Help has the same number of steps, features and questions in every language", () => {
+    for (const lang of ["bg", "de"] as const) {
+      expect(help[lang].steps).toHaveLength(help.en.steps.length);
+      expect(help[lang].features).toHaveLength(help.en.features.length);
+      expect(help[lang].faq).toHaveLength(help.en.faq.length);
+    }
   });
   it("Help quotes the UI labels exactly", () => {
     for (const label of [en.library.new, en.round.add, en.question.add, en.answer.open, en.answer.choice, en.answer.trueFalse, en.done, en.quiz.preview, en.preview.showAnswer, en.round.settings, en.timing.fromRound, en.quiz.play, en.quiz.export, en.library.newName, en.editor.another, en.round.view.cards, en.round.view.list, en.print.button, en.quiz.more, en.menu.playFrom, en.menu.toRound, en.editor.round, en.unfinished.go.play, en.unfinished.go.export, en.question.unfinished, en.quiz.exportShort]) expect(JSON.stringify(help.en)).toContain(`“${label}”`);
     for (const label of [bg.library.new, bg.round.add, bg.question.add, bg.answer.open, bg.answer.choice, bg.answer.trueFalse, bg.done, bg.quiz.preview, bg.preview.showAnswer, bg.round.settings, bg.timing.fromRound, bg.quiz.play, bg.quiz.export, bg.library.newName, bg.editor.another, bg.round.view.cards, bg.round.view.list, bg.print.button, bg.quiz.more, bg.menu.playFrom, bg.menu.toRound, bg.editor.round, bg.unfinished.go.play, bg.unfinished.go.export, bg.question.unfinished, bg.quiz.exportShort]) expect(JSON.stringify(help.bg)).toContain(`„${label}“`);
+    for (const label of [de.library.new, de.round.add, de.question.add, de.answer.open, de.answer.choice, de.answer.trueFalse, de.done, de.quiz.preview, de.preview.showAnswer, de.round.settings, de.timing.fromRound, de.quiz.play, de.quiz.export, de.library.newName, de.editor.another, de.round.view.cards, de.round.view.list, de.print.button, de.quiz.more, de.menu.playFrom, de.menu.toRound, de.editor.round, de.unfinished.go.play, de.unfinished.go.export, de.question.unfinished, de.quiz.exportShort]) expect(JSON.stringify(help.de)).toContain(`„${label}“`);
   });
   it("meta declares the database the storage module opens, so Settings can measure and clear it", () => {
-    expect(meta).toMatchObject({ id: "quiz", status: "ready", contract: 1, languages: ["en", "bg"] });
+    expect(meta).toMatchObject({ id: "quiz", status: "ready", contract: 1, languages: ["en", "bg", "de"] });
     expect(meta.storage).toEqual({ prefix: "quizzard-quiz:v1:", databases: [DB_NAME] });
   });
 });

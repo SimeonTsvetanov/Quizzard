@@ -18,8 +18,8 @@ import { LANGUAGES, type MiniAppMeta } from "./contract.ts";
 export const meta: MiniAppMeta = {
   contract: 1,
   id: "teams",
-  name: { en: "Teams", bg: "Отбори" },
-  tagline: { en: "Fair random teams in seconds", bg: "Честни случайни отбори за секунди" },
+  name: { en: "Teams", bg: "Отбори", de: "Teams" },
+  tagline: { en: "Fair random teams in seconds", bg: "Честни случайни отбори за секунди", de: "Faire Teams per Zufall in Sekunden" },
   icon: "miniapps/teams.svg",
   languages: LANGUAGES,
   status: "ready",

@@ -2,7 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { numberText, stageLabels } from "../src/env.ts";
 import { bg } from "../src/i18n/bg.ts";
+import { de } from "../src/i18n/de.ts";
 import { en } from "../src/i18n/en.ts";
+import { MENU_LANGUAGES, PLAYER_LANGUAGES } from "../src/hero-types.ts";
 import { createTranslator, playerLang } from "../src/i18n/translate.ts";
 import { designOf } from "../src/ui/stage.ts";
 
@@ -47,15 +49,18 @@ describe("the player's words", () => {
     return Object.entries(node as Record<string, unknown>).flatMap(([key, value]) => shape(value, prefix === "" ? key : `${prefix}.${key}`));
   }
 
-  it("Bulgarian has every key of English with the same placeholders", () => {
-    expect(shape(bg)).toEqual(shape(en));
+  it.each([["bg", bg], ["de", de]] as const)("%s has every key of English with the same placeholders", (_lang, words) => {
+    expect(shape(words)).toEqual(shape(en));
   });
 
   it("the quiz's language picks the dictionary; a language the player lacks plays in English", () => {
     expect(playerLang("bg")).toBe("bg");
     expect(playerLang("en")).toBe("en");
-    expect(playerLang("de")).toBe("en");
+    expect(playerLang("de")).toBe("de");
+    expect(playerLang("fr")).toBe("en");
     expect(playerLang("toString")).toBe("en");
+    expect(createTranslator("de")("control.next")).toBe("Weiter");
+    expect(createTranslator("de")("unit.points", { count: 1, n: "1" })).toBe("1 Punkt");
     expect(createTranslator("bg")("control.next")).toBe("Напред");
     expect(createTranslator("en")("teamName", { n: 3 })).toBe("Team 3");
     expect(createTranslator("en")("unit.points", { count: 1, n: "1" })).toBe("1 point");
@@ -69,5 +74,10 @@ describe("the player's words", () => {
     expect(labels.points(1.5)).toBe("1,5 точки");
     expect(labels.seconds(30)).toBe("30 сек");
     expect(labels.trueText).toBe("Вярно");
+  });
+
+  it("the menu offers languages the player speaks, English first (scripts/languages.test.ts: those on show)", () => {
+    expect(MENU_LANGUAGES[0]).toBe("en");
+    for (const lang of MENU_LANGUAGES) expect(PLAYER_LANGUAGES).toContain(lang);
   });
 });

@@ -22,7 +22,7 @@ function area(label: string, rows: number, hook: string): { box: HTMLLabelElemen
 
 /** The validator's base: the registry, the families' words and the heroes' stylesheets. */
 function baseOf(context: LabContext): MascotBase {
-  return { mascots: context.mascots, words: { en: context.lab.enWords.magic, bg: context.lab.bgWords.magic }, ...MASCOT_SHEETS };
+  return { mascots: context.mascots, words: { en: context.lab.enWords.magic, bg: context.lab.bgWords.magic, de: context.lab.deWords.magic }, ...MASCOT_SHEETS };
 }
 
 /** The findings as a list, errors first. */

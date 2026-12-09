@@ -8,10 +8,17 @@ import type { HeroId } from "./mascots.ts";
  * Every language the player (and its heroes) speaks, English first: the language of a quiz in any other. Its own list,
  * not the quiz core's — the heroes are a bundle apart; scripts/languages.test.ts keeps the two equal.
  */
-export const PLAYER_LANGUAGES = ["en", "bg"] as const;
+export const PLAYER_LANGUAGES = ["en", "bg", "de"] as const;
 
 /** A language the player (and its heroes) speaks. */
 export type Lang = (typeof PLAYER_LANGUAGES)[number];
+
+/**
+ * The languages the menu offers to switch the stage to, English first: the app's languages on show (`app.languages`;
+ * scripts/languages.test.ts keeps the two equal). A language of {@link PLAYER_LANGUAGES} not in it still plays a quiz
+ * written in it, but nobody can pick it (docs/languages/PLAN.md: German goes on show with G-05).
+ */
+export const MENU_LANGUAGES: readonly Lang[] = ["en", "bg"];
 
 /** The heroes a team can have and their families: declared once, in mascots.ts. */
 export type { HeroFamily, HeroId } from "./mascots.ts";

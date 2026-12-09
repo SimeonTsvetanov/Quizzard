@@ -8,4 +8,5 @@ export { sceneSeed } from "./director/order.ts";
 export { createFigure, createHeroArt, paintTeam } from "./rig/figure.ts";
 export { ANIMATIONS, play, prefersReducedMotion, stopAnimation, type AnimationName } from "./rig/play.ts";
 export { bg as bgWords } from "./words/bg.ts";
+export { de as deWords } from "./words/de.ts";
 export { en as enWords } from "./words/en.ts";

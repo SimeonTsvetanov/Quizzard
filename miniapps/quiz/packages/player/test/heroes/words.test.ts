@@ -1,10 +1,12 @@
-// The heroes' own texts (heroes/words/): Bulgarian has every English key and the same `{{x}}` in each text;
-// names are bare in English and in „…“ in Bulgarian; ordinals read right in both ("1st place", "1-во място");
+// The heroes' own texts (heroes/words/): Bulgarian and German have every English key and the same `{{x}}` in each
+// text; names are bare in English and in „…“ in Bulgarian and German; ordinals read right in each ("1st place",
+// "1-во място", "1. Platz");
 // a scene's caption comes out of its key, the teams and the attacker's own magic.
 import { describe, expect, it } from "vitest";
 import type { HeroId, Lang } from "../../src/hero-types.ts";
 import type { Caption } from "../../src/heroes/director/captions.ts";
 import { bg } from "../../src/heroes/words/bg.ts";
+import { de } from "../../src/heroes/words/de.ts";
 import { en } from "../../src/heroes/words/en.ts";
 import { andList, captionParts, fill, magicOf, ordinal, placeName, standingsParts, teamName, textOf } from "../../src/heroes/words/fill.ts";
 import { MASCOTS } from "../../src/mascots.ts";
@@ -29,13 +31,14 @@ const lookup = { name: (id: string): string => TEAMS[id]?.name ?? id, hero: (id:
 const caption = (lang: Lang, value: Caption): string => textOf(captionParts(lang, value, lookup));
 
 describe("the dictionaries", () => {
-  it("have the same keys in English and Bulgarian, no empty text, the same placeholders in each", () => {
+  it.each([["bg", bg], ["de", de]] as const)("%s has the keys of English, no empty text, the same placeholders in each", (_lang, words) => {
     const english = texts(en);
-    const bulgarian = texts(bg);
-    expect([...bulgarian.keys()].sort()).toEqual([...english.keys()].sort());
+    const other = texts(words);
+    expect([...other.keys()].sort()).toEqual([...english.keys()].sort());
     for (const [key, text] of english) {
       expect(text.trim(), key).not.toBe("");
-      expect(placeholders(bulgarian.get(key) ?? ""), key).toEqual(placeholders(text));
+      expect((other.get(key) ?? "").trim(), key).not.toBe("");
+      expect(placeholders(other.get(key) ?? ""), key).toEqual(placeholders(text));
     }
   });
 
@@ -43,7 +46,8 @@ describe("the dictionaries", () => {
     const families = [...new Set(MASCOTS.map((mascot) => mascot.family))].sort();
     expect(Object.keys(en.magic).sort()).toEqual(families);
     expect(Object.keys(bg.magic).sort()).toEqual(families);
-    expect("name" in en || "name" in bg).toBe(false);
+    expect(Object.keys(de.magic).sort()).toEqual(families);
+    expect("name" in en || "name" in bg || "name" in de).toBe(false);
   });
 });
 
@@ -62,14 +66,16 @@ describe("fill", () => {
     expect(textOf(andList("en", names))).toBe("A, B and C");
     expect(textOf(andList("en", names.slice(0, 2)))).toBe("A and B");
     expect(textOf(andList("bg", ["А", "Б"].map((name) => teamName("bg", name))))).toBe("„А“ и „Б“");
+    expect(textOf(andList("de", ["A", "B", "C"].map((name) => teamName("de", name))))).toBe("„A“, „B“ und „C“");
     expect(andList("en", [])).toEqual([]);
   });
 });
 
 describe("team names", () => {
-  it("are bare in English and in Bulgarian quotes in Bulgarian, whatever was typed", () => {
+  it("are bare in English and in „…“ quotes in Bulgarian and German, whatever was typed", () => {
     expect(teamName("en", "Levski")).toEqual([{ name: "Levski" }]);
     expect(teamName("bg", "Левски")).toEqual([{ name: "„Левски“" }]);
+    expect(teamName("de", "Die Klugscheißer")).toEqual([{ name: "„Die Klugscheißer“" }]);
   });
 });
 
@@ -82,9 +88,14 @@ describe("ordinals", () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 21, 22, 27].map((n) => ordinal("bg", n))).toEqual(["1-во", "2-ро", "3-то", "4-то", "5-о", "6-о", "7-мо", "8-мо", "9-о", "10-о", "11-о", "12-о", "21-во", "22-ро", "27-мо"]);
   });
 
+  it("read right in German (an ordinal dot)", () => {
+    expect([1, 2, 3, 11, 21, 101].map((n) => ordinal("de", n))).toEqual(["1.", "2.", "3.", "11.", "21.", "101."]);
+  });
+
   it("make the place names of the plan's table", () => {
     expect([1, 2, 3, 4, 5].map((place) => textOf(placeName("en", place)))).toEqual(["1st place", "2nd place", "3rd place", "4th place", "5th place"]);
     expect([1, 2, 3, 4, 5].map((place) => textOf(placeName("bg", place)))).toEqual(["1-во място", "2-ро място", "3-то място", "4-то място", "5-о място"]);
+    expect([1, 2, 3].map((place) => textOf(placeName("de", place)))).toEqual(["1. Platz", "2. Platz", "3. Platz"]);
   });
 });
 
@@ -93,23 +104,25 @@ describe("scene captions", () => {
     const push: Caption = { key: "scene.push", a: "owls", b: "foxes", place: 1 };
     expect(caption("en", push)).toBe("Owls push Foxes off 1st place");
     expect(caption("bg", push)).toBe("„Owls“ избутва „Foxes“ от 1-во място");
+    expect(caption("de", push)).toBe("„Owls“ schubst „Foxes“ vom 1. Platz");
   });
 
   it("magic: the attacker's own magic, the three bananas sharing theirs", () => {
     expect(caption("en", { key: "scene.magic", a: "owls", b: "foxes", place: 2 })).toBe("Owls cast stars at Foxes and take 2nd place");
     expect(caption("bg", { key: "scene.magic", a: "foxes", b: "owls", place: 3 })).toBe("„Foxes“ замерва „Owls“ с банани и взема 3-то място");
+    expect(caption("de", { key: "scene.magic", a: "foxes", b: "owls", place: 3 })).toBe("„Foxes“ bewirft „Owls“ mit Bananen und holt sich den 3. Platz");
     expect(caption("en", { key: "scene.magic", a: "ducks", b: "unis", place: 1 })).toBe("Ducks turn round and splash Unis with water and take 1st place");
     expect(caption("en", { key: "scene.magic", a: "unis", b: "ducks", place: 1 })).toBe("Unis fire their horn at Ducks and take 1st place");
     expect(["banana-nerd", "banana-grump", "banana-goof"].map((hero) => magicOf(hero as HeroId))).toEqual(["banana", "banana", "banana"]);
   });
 
-  it("every caption key has words in both languages and names its teams", () => {
+  it("every caption key has words in every language and names its teams", () => {
     const all: Caption[] = [
       ...(["scene.enter", "scene.off", "scene.edge", "scene.getup", "scene.sulk", "scene.exit"] as const).map((key) => ({ key, a: "owls" })),
       ...(["scene.toPlace", "scene.stepIn"] as const).map((key) => ({ key, a: "owls", place: 4 })),
       ...(["scene.landOn", "scene.fist"] as const).map((key) => ({ key, a: "owls", b: "foxes" })),
     ];
-    for (const lang of ["en", "bg"] as const) {
+    for (const lang of ["en", "bg", "de"] as const) {
       for (const value of all) {
         const text = caption(lang, value);
         expect(text, `${lang} ${value.key}`).not.toMatch(/\{\{/);
@@ -123,6 +136,7 @@ describe("scene captions", () => {
   it("the settled stage names the podium", () => {
     expect(textOf(standingsParts("en", ["Owls", "Foxes", "Bears", "Moles"]))).toBe("Standings: 1. Owls · 2. Foxes · 3. Bears");
     expect(textOf(standingsParts("bg", ["Сови"]))).toBe("Класиране: 1. „Сови“");
+    expect(textOf(standingsParts("de", ["Eulen", "Füchse"]))).toBe("Rangliste: 1. „Eulen“ · 2. „Füchse“");
     expect(standingsParts("en", ["Owls"]).filter((part) => typeof part !== "string")).toEqual([{ name: "Owls" }]);
   });
 });

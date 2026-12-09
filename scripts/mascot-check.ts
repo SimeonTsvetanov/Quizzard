@@ -7,6 +7,7 @@ import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkMascot, checkRegistry, formatReports, parseEntry, reportsHaveErrors, type MascotBase, type MascotReport } from "../miniapps/quiz/packages/player/src/heroes/check/index.ts";
 import { bg } from "../miniapps/quiz/packages/player/src/heroes/words/bg.ts";
+import { de } from "../miniapps/quiz/packages/player/src/heroes/words/de.ts";
 import { en } from "../miniapps/quiz/packages/player/src/heroes/words/en.ts";
 import { MASCOTS } from "../miniapps/quiz/packages/player/src/mascots.ts";
 
@@ -18,7 +19,7 @@ const read = (url: URL | string): string => readFileSync(url, "utf8");
 export function repoBase(): MascotBase {
   return {
     mascots: MASCOTS,
-    words: { en: en.magic, bg: bg.magic },
+    words: { en: en.magic, bg: bg.magic, de: de.magic },
     paint: read(new URL("styles/paint.css", HEROES)),
     palette: read(new URL("styles/palette.css", HEROES)),
     rig: read(new URL("styles/rig.css", HEROES)),

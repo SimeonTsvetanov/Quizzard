@@ -1,7 +1,7 @@
 // The menu (M): every screen as a grid to jump to; whether questions run by themselves, the sound and
 // the heroes; the black screen and a break; the tools; the keys; and, apart at the end, starting again.
 import { BREAK_MINUTES, type GameState } from "../game/state.ts";
-import { PLAYER_LANGUAGES, type Lang } from "../hero-types.ts";
+import { MENU_LANGUAGES, type Lang } from "../hero-types.ts";
 import { h } from "../render/h.ts";
 import { icon, type StageIcon } from "../render/icons.ts";
 import type { PlayEnv } from "../views/context.ts";
@@ -78,15 +78,15 @@ function switches({ env: { t, cast }, state, commands: { dispatch } }: MenuOptio
 }
 
 /** Each language's own name on its button: never translated, a host finds their language by it. */
-const LANGUAGE_NAMES: Readonly<Record<Lang, string>> = { en: "English", bg: "Български" };
+const LANGUAGE_NAMES: Readonly<Record<Lang, string>> = { en: "English", bg: "Български", de: "Deutsch" };
 
-/** The language of the stage: the quiz's own unless the host picks another one. */
+/** The language of the stage: the quiz's own unless the host picks another one of the languages on show. */
 function languageSection({ env, commands, close }: MenuOptions): HTMLElement {
   const pick = (lang: Lang): HTMLButtonElement => menuButton(null, LANGUAGE_NAMES[lang], () => {
     close();
     commands.dispatch({ type: "setLang", lang });
   }, { "data-lang": lang, lang, "aria-pressed": String(env.lang === lang) });
-  return section(env.t("menu.language"), h("div", { class: "qp-menu-tools" }, ...PLAYER_LANGUAGES.map(pick)));
+  return section(env.t("menu.language"), h("div", { class: "qp-menu-tools" }, ...MENU_LANGUAGES.map(pick)));
 }
 
 /** "Start the game again", in a part of its own at the end: it asks before any points are cleared (ui/guards.ts). */

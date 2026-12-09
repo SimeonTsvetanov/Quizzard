@@ -7,8 +7,8 @@ import type { HelpSection, Lang } from "./contract.ts";
 export type TeamsHelp = Readonly<Record<Lang, HelpSection>>;
 
 /**
- * Quick-start steps (exact UI labels), every feature and the FAQ, in English and Bulgarian.
- * @remarks Both languages keep the same number of items (generate.ts and help.test.ts check).
+ * Quick-start steps (exact UI labels), every feature and the FAQ, in English, Bulgarian and German.
+ * @remarks All languages keep the same number of items (generate.ts and help.test.ts check).
  */
 export const help: TeamsHelp = {
   en: {
@@ -61,6 +61,32 @@ export const help: TeamsHelp = {
       { q: "Работи ли без интернет?", a: "Да, след първото посещение. Можете и да го инсталирате на телефона или компютъра, за да се отваря като приложение." },
       { q: "Как да изпратя отборите в чата?", a: "Натиснете „Сподели“ и изберете приложението за чат, или „Копирай“ и поставете текста където искате." },
       { q: "Мога ли да взема списъка от WhatsApp?", a: "Да. Копирайте съобщението със списъка и го поставете — остават само имената." },
+    ],
+  },
+  de: {
+    steps: [
+      "Schreib oder füge die Namen ein, einen pro Zeile.",
+      "Wähle mit − und + die Zahl der Teams.",
+      "Tippe auf „Teams auslosen“.",
+      "Nicht zufrieden? Tippe auf „Neu mischen“ – dann kopiere oder teile die Teams.",
+    ],
+    features: [
+      { name: "Faires Mischen", text: "Jede mögliche Aufteilung ist gleich wahrscheinlich (Fisher–Yates mit den sicheren Zufallszahlen deines Geräts). Die Teams unterscheiden sich um höchstens eine Person, die größeren zuerst." },
+      { name: "Merkt sich deine Liste", text: "Deine letzte Namensliste und die Zahl der Teams bleiben auf diesem Gerät, so ist die wöchentliche Runde ein Tipp. „Leeren“ entfernt die Liste (mit „Rückgängig“); Einstellungen → „Meine Daten löschen“ entfernt alles." },
+      { name: "Kopieren und Teilen", text: "„Kopieren“ gibt dir einen Text, den du in jeden Chat einfügen kannst. „Teilen“ öffnet das Teilen-Menü deines Handys; wo es keines gibt, öffnet sich ein Fenster mit WhatsApp und „Kopieren“." },
+      { name: "Liste aus einem Chat", text: "Füge eine Liste aus WhatsApp, Viber oder deinen Notizen ein – Nummern, Aufzählungszeichen, Emojis und „[Uhrzeit] Name:“ werden automatisch entfernt." },
+      { name: "Link mit der Zahl der Teams", text: "Ein Link, der auf #/teams?teams=3 endet, öffnet „Teams“ mit 3 gewählten Teams. Namen stehen nie in einem Link." },
+      { name: "Funktioniert offline", text: "Nach dem ersten Besuch funktioniert „Teams“ ohne Internet; installiere Quizmage, um es wie eine App zu öffnen." },
+      { name: "Tastatur", text: "Strg+Enter (⌘+Enter auf dem Mac) im Namensfeld lost die Teams aus; mit Tab erreichst du jedes Bedienelement." },
+    ],
+    faq: [
+      { q: "Ist „Teams“ kostenlos?", a: "Ja. Es ist kostenlos und Open Source (MIT-Lizenz), ohne Werbung und ohne Anmeldung." },
+      { q: "Sind die Teams wirklich fair?", a: "Ja. „Teams“ mischt nach Fisher–Yates mit den sicheren Zufallszahlen deines Geräts, so ist jede Aufteilung gleich wahrscheinlich. Die Teams unterscheiden sich um höchstens eine Person." },
+      { q: "Werden die Namen irgendwohin geschickt?", a: "Nein. Alles wird in deinem Browser auf deinem Gerät berechnet. Namen werden nicht hochgeladen und stehen nie in Links." },
+      { q: "Wie viele Namen und Teams sind möglich?", a: "Bis zu 1.000 Namen und 2 bis 10 Teams. Ein Name darf bis zu 100 Zeichen haben; doppelte Namen sind erlaubt." },
+      { q: "Funktioniert es offline?", a: "Ja, nach dem ersten Besuch. Du kannst es auch auf deinem Handy oder Computer installieren und wie eine App öffnen." },
+      { q: "Wie schicke ich die Teams in den Gruppenchat?", a: "Tippe auf „Teilen“ und wähle die Chat-App, oder tippe auf „Kopieren“ und füge den Text irgendwo ein." },
+      { q: "Kann ich die Liste aus WhatsApp nehmen?", a: "Ja. Kopiere die Nachricht mit der Liste und füge sie ein – „Teams“ behält nur die Namen." },
     ],
   },
 };

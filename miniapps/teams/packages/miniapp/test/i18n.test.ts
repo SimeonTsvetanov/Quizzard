@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bg } from "../src/i18n/bg.ts";
+import { de } from "../src/i18n/de.ts";
 import { en } from "../src/i18n/en.ts";
 import { createTranslator, type TextKey } from "../src/i18n/translate.ts";
 
@@ -20,12 +21,13 @@ const placeholders = (text: string): string[] => [...text.matchAll(/\{\{(\w+)\}\
 const english = flat(en);
 
 describe("dictionaries", () => {
-  it("Bulgarian has the same keys and placeholders as English, none empty", () => {
-    const bulgarian = flat(bg);
-    expect([...bulgarian.keys()].sort()).toEqual([...english.keys()].sort());
+  it.each([["bg", bg], ["de", de]] as const)("%s has the same keys and placeholders as English, none empty", (_lang, dictionary) => {
+    const other = flat(dictionary);
+    expect([...other.keys()].sort()).toEqual([...english.keys()].sort());
     for (const [key, text] of english) {
       expect(text.trim(), key).not.toBe("");
-      expect(placeholders(bulgarian.get(key) ?? ""), key).toEqual(placeholders(text));
+      expect((other.get(key) ?? "").trim(), key).not.toBe("");
+      expect(placeholders(other.get(key) ?? ""), key).toEqual(placeholders(text));
     }
   });
 
@@ -41,6 +43,7 @@ describe("createTranslator", () => {
     expect(createTranslator("en")("namesCount", { count: 1 })).toBe("1 name");
     expect(createTranslator("en")("namesCount", { count: 0 })).toBe("0 names");
     expect(createTranslator("bg")("membersCount", { count: 5 })).toBe("5 души");
+    expect(createTranslator("de")("membersCount", { count: 1 })).toBe("1 Person");
     expect(createTranslator("en")("error.TEAMS_MORE_THAN_NAMES", { names: 3, teams: 4 })).toBe("You have 3 names — add more names or choose fewer than 4 teams.");
   });
 

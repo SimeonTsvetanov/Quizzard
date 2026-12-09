@@ -1,11 +1,13 @@
 // Help of the quiz creator per language (contract `HelpSection`): Quizmage's Help dialog loads it
-// lazily (`MiniAppEntry.help`). UI labels are quoted exactly as in i18n/en.ts and i18n/bg.ts.
+// lazily (`MiniAppEntry.help`). UI labels are quoted exactly as in i18n/en.ts and i18n/bg.ts; the German Help is
+// in help-de.ts (quoted as in i18n/de*.ts).
 import type { HelpSection, Lang } from "./contract.ts";
+import { helpDe } from "./help-de.ts";
 
 /** Help texts in every language the body translates. */
 export type QuizHelp = Readonly<Record<Lang, HelpSection>>;
 
-/** Quick-start steps, every feature and the FAQ; both languages keep the same number of items (help.test.ts). */
+/** Quick-start steps, every feature and the FAQ; every language keeps the same number of items (logic.test.ts). */
 export const help: QuizHelp = {
   en: {
     steps: [
@@ -143,6 +145,7 @@ export const help: QuizHelp = {
       { q: "Каква е разликата между „Експорт за игра“ и „Запази файл на куиза“?", a: "„Експорт за игра“ прави файл .html, който само пуска куиза — във всеки браузър, без Quizmage. „Запази файл на куиза“ прави файл .quizzard, който Quizmage отваря отново за редактиране. Големите куизове с видео правят големи файлове: размерът се показва, а над 100 MB експортът първо пита." },
     ],
   },
+  de: helpDe,
 };
 
 // eslint-disable-next-line no-restricted-syntax -- because the contract's `MiniAppEntry.help` reads the module's default export

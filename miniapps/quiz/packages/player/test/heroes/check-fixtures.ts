@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import type { MascotBase, MascotInput } from "../../src/heroes/check/index.ts";
 import { bg } from "../../src/heroes/words/bg.ts";
+import { de } from "../../src/heroes/words/de.ts";
 import { en } from "../../src/heroes/words/en.ts";
 import { MASCOTS } from "../../src/mascots.ts";
 
@@ -13,7 +14,7 @@ const read = (path: string): string => readFileSync(new URL(path, HEROES), "utf8
 /** The repo's registry and stylesheets. */
 export const REPO: MascotBase = {
   mascots: MASCOTS,
-  words: { en: en.magic, bg: bg.magic },
+  words: { en: en.magic, bg: bg.magic, de: de.magic },
   paint: read("styles/paint.css"),
   palette: read("styles/palette.css"),
   rig: read("styles/rig.css"),
@@ -38,14 +39,14 @@ export const STICHY_ENTRY = `{
   id: "stichy", family: "bear", name: "Stichy",
   cup: { selector: ".ch-head", dx: 0 },
   root: { "--fx-ox": "26px", "--ch-wave-x": "-38px", "--ch-wave-y": "-34px" },
-  words: { en: "throw stitched hearts at {{b}}", bg: "замеря {{b}} с плюшени сърчица" },
+  words: { en: "throw stitched hearts at {{b}}", bg: "замеря {{b}} с плюшени сърчица", de: "bewirft {{b}} mit Plüschherzen" },
 },`;
 
 /** The repo as it was before Stichy: no Stichy in the registry, the words or the stylesheets. */
 export const WITHOUT_STICHY: MascotBase = {
   ...REPO,
   mascots: MASCOTS.filter((mascot) => mascot.id !== "stichy"),
-  words: { en: withoutBear(en.magic), bg: withoutBear(bg.magic) },
+  words: { en: withoutBear(en.magic), bg: withoutBear(bg.magic), de: withoutBear(de.magic) },
   paint: REPO.paint.replace(STICHY_PAINT, ""),
   palette: REPO.palette.replace(STICHY_PALETTE, ""),
 };

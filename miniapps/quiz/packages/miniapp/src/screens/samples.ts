@@ -9,15 +9,16 @@ import { type Sheet, type SheetItem, openSheet } from "../dom/sheet.ts";
 import { wholeMinutes } from "../format.ts";
 import { quizWords } from "../i18n/translate.ts";
 import { SAMPLES_BG } from "../samples/bg.ts";
+import { SAMPLES_DE } from "../samples/de.ts";
 import { SAMPLES_EN } from "../samples/en.ts";
 import { type Sample, sampleQuiz, samplesFor } from "../samples/sample.ts";
 import { takeGame } from "../storage/game.ts";
 import { withRules } from "./round-rules.ts";
 
 /** The samples written in each language (each language its own, not translations of each other). */
-const SAMPLES_OF: Readonly<Record<Lang, readonly Sample[]>> = { en: SAMPLES_EN, bg: SAMPLES_BG };
+const SAMPLES_OF: Readonly<Record<Lang, readonly Sample[]>> = { en: SAMPLES_EN, bg: SAMPLES_BG, de: SAMPLES_DE };
 
-/** Every sample, in the order of the languages (English first); the sheet puts the app's language first. */
+/** Every sample, in the order of the languages (English first); the sheet offers those of the app's language first (`samplesFor`). */
 const SAMPLES: readonly Sample[] = LANGUAGES.flatMap((lang) => SAMPLES_OF[lang]);
 
 /** A sample with its quiz, as the sheet lists it. */
@@ -103,7 +104,7 @@ function showOffer(app: App, sheet: Sheet, offer: Offer): void {
 }
 
 /**
- * Opens the sheet of sample quizzes: those in the app's language first, the others with their language said.
+ * Opens the sheet of sample quizzes: those in the app's language first, then the English and Bulgarian ones with their language said.
  * @param app - the mounted creator
  */
 export async function openSamples(app: App): Promise<void> {

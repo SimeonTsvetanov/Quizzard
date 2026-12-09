@@ -106,7 +106,7 @@ export interface AppConfig {
  * an entry per code here, so one more code makes the compiler name every place that needs its words; it goes on show
  * only once `app.languages` lists it. `scripts/languages.test.ts` keeps the packages' own lists equal to this one.
  */
-export const APP_LANGUAGES = ["en", "bg"] as const;
+export const APP_LANGUAGES = ["en", "bg", "de"] as const;
 
 /** A UI language of the app. */
 export type AppLang = (typeof APP_LANGUAGES)[number];
@@ -119,7 +119,7 @@ export interface ToolPageLink {
 }
 
 /** Each language's own name — never translated (a person must find their language in the list). */
-export const LANGUAGE_NAMES: Readonly<Record<AppLang, string>> = { en: "English", bg: "Български" };
+export const LANGUAGE_NAMES: Readonly<Record<AppLang, string>> = { en: "English", bg: "Български", de: "Deutsch" };
 
 /**
  * The app's texts in one language; the first language is the config itself.
@@ -205,10 +205,10 @@ export const app = {
   },
   // Home's line under the name and the tool pages' "Other tools" (languages PLAN P-03, P-04; DECISIONS 2026-12-08).
   toolPages: [
-    { slug: "quiz-maker", route: "#/quiz", label: { en: "Pub quiz maker", bg: "Създател на куизове" } },
-    { slug: "team-generator", route: "#/teams", label: { en: "Random team generator", bg: "Генератор на отбори" } },
-    { slug: "score-keeper", route: "#/scores", label: { en: "Score keeper", bg: "Броене на точки" } },
-    { slug: "answer-sheet", route: "#/sheet", label: { en: "Quiz answer sheet", bg: "Лист за отговори" } },
+    { slug: "quiz-maker", route: "#/quiz", label: { en: "Pub quiz maker", bg: "Създател на куизове", de: "Quiz-Maker" } },
+    { slug: "team-generator", route: "#/teams", label: { en: "Random team generator", bg: "Генератор на отбори", de: "Team-Generator" } },
+    { slug: "score-keeper", route: "#/scores", label: { en: "Score keeper", bg: "Броене на точки", de: "Punktezähler" } },
+    { slug: "answer-sheet", route: "#/sheet", label: { en: "Quiz answer sheet", bg: "Лист за отговори", de: "Antwortbogen fürs Quiz" } },
   ],
   // Was a GitHub search for repositories named "simeonts-microapp": it found none of the apps (Moni 2026-11-25).
   moreTools: "https://quizmage.com/tools/",
@@ -262,6 +262,40 @@ export const app = {
         { q: "Работи ли Quizmage офлайн?", a: "Да. След първото посещение работи и без връзка, също и като инсталирано приложение. Връзка е нужна само за прозорците с ИИ: за асистента и за изтеглянето на снимките, посочени в отговора му." },
         { q: "Има ли Quizmage на български?", a: "Да. Приложението е на английски и български; изберете езика от „Настройки“." },
         { q: "Мога ли да направя и да водя свой куиз с Quizmage?", a: "Да. Отворете „Куизове“, добавете рундове от пет вида („Обикновен“, „Златна пирамида“, „Сейф“, „Разсмей куизмастъра“, „Свободна игра“) и напишете въпроси с отворен отговор, избор от няколко или вярно/невярно, със снимки, аудио или видео — или натиснете „Направи куиз с ИИ“, попълнете кратък формуляр, копирайте инструкциите в своя асистент (ChatGPT, Gemini, Claude или друг) и поставете отговора му обратно: Quizmage го проверява и прави куиза. Изберете „Играй“, за да го водите на телевизор или проектор с таймер, точки за всеки отбор, класиране и почивки, от панел за водещия с прозорец за публиката. Включете героите и всеки отбор получава герой, който разиграва класирането и награждаването. Или изберете „Експорт за игра“ за един HTML файл, който работи офлайн във всеки браузър." },
+      ],
+    },
+    // German (languages PLAN G-02): words and voice of docs/languages/GLOSSARY-de.md; on show only once `languages` lists
+    // "de" (G-05). Written by Claude, not yet read by a native speaker (SPEC D3: "beta").
+    de: {
+      tagline: "Alles für den Quizabend",
+      titleTail: "Quiz erstellen, Teams auslosen & Punkte zählen",
+      description: "Kostenlose Tools für Kneipenquiz und Spieleabend: Quiz erstellen, Teams auslosen, Punkte zählen, Antwortbogen. Offline, ohne Konto, Daten bleiben bei dir.",
+      help: {
+        steps: [
+          "Tippe auf „Quizze“, die große Karte ganz oben, um dein eigenes Quiz zu machen (oder tippe dort auf „Quiz mit KI erstellen“ und lass es deinen eigenen KI-Assistenten schreiben). Spiel es dann auf einem großen Bildschirm oder exportiere es als eine Datei, die offline läuft.",
+          "Tippe auf „Teams“, um Leute in faire, zufällige Teams aufzuteilen.",
+          "Tippe auf „Punkte“, um während des Spiels den Punktestand zu führen.",
+          "Tippe auf „Antwortbogen“, um die Antworten deines Teams aufzuschreiben und seine Punkte Runde für Runde zu zählen.",
+          "Der Pfeil oben links bringt dich zurück zu allen Tools. Installiere Quizmage, um es an deinem Quizabend offline zu nutzen.",
+        ],
+        features: [
+          { name: "Teams", text: "Ein Team-Generator per Zufall: Schreib oder füge die Namen ein, wähle 2 bis 10 Teams und bekomm faire Teams, deren Größe sich um höchstens eine Person unterscheidet – fertig zum Kopieren oder Teilen." },
+          { name: "Punkte", text: "Ein Punktezähler für den Spieleabend: Füge bis zu 50 Spieler hinzu, ändere Punkte mit + und − oder um eine beliebige Zahl, gib jedem Namen eine Farbe (die Meeple-Farben von Brettspielen oder deine eigene), verfolge die Rangliste und den Verlauf jeder Punktzahl und teile die Rangliste als Text." },
+          { name: "Antwortbogen", text: "Der eigene Antwortbogen eines Teams fürs Kneipenquiz: Schreib die Antworten Runde für Runde auf, markiere jede mit ✓ oder ✗ und sieh die Punkte pro Frage und pro Runde, Bonuspunkte und den Gesamtstand." },
+          { name: "Quizze", text: "Quizze erstellen und spielen – ein Quiz-Maker für dein eigenes Kneipenquiz oder deinen Quizabend: Fragen mit offener Antwort, Multiple Choice oder Wahr/Falsch, Bilder, Ton und Video, Zeit und Punkte pro Runde oder pro Frage. Schneide und verkleinere einen Clip schon beim Hinzufügen (in den meisten aktuellen Browsern) und zeig ein Bild, einen Ton oder ein Video mit der Antwort. Füge Musik hinzu, die läuft, während die Zeit einer Frage abläuft – ein Song pro Frage, ein Ordner mit Songs für das ganze Quiz oder Quizmages eigene freie Musik (CC0, nur heruntergeladen, wenn du sie wählst). Fünf Rundenarten: Standardrunde, Goldene Pyramide, Der Tresor, Lachrunde und Freies Spiel. Oder lass es deinen eigenen KI-Assistenten schreiben (ChatGPT, Gemini, Claude oder einen anderen): „Quiz mit KI erstellen“ fragt in einem kurzen Formular nach Thema, Publikum, Schwierigkeit, Sprache, Runden, Fragen und Antwortarten, und „Bilder aus freien Quellen“ ist von Anfang an angehakt – der Assistent nennt nur, was ein Bild zeigt, und Quizmage lädt das freie Bild selbst von Wikimedia, FlagCDN (Länderflaggen) oder dem Art Institute of Chicago (Gemälde) herunter; du kopierst die Anweisungen zum Assistenten und fügst seine Antwort wieder ein, und Quizmage prüft sie und macht das Quiz in der Sprache, die du gewählt hast. „Runden mit KI schreiben“ und „Fragen mit KI schreiben“ ergänzen ein Quiz, das du schon hast, mit „Rückgängig“, und „Antworten mit KI prüfen“ listet die Antworten auf, die dein Assistent bezweifelt. Quizmage schickt nichts an einen KI-Dienst. Spiel es auf einem Fernseher oder Beamer, in einem dunklen oder hellen Design, das deinem Design folgt, mit Timer, Punkten, Rangliste und Pausen, über eine Steuerung mit eigenem Fenster fürs Publikum, auf Englisch, Bulgarisch oder Deutsch. Schalte die Helden ein, und jedes Team bekommt einen, der die Rangliste und die Siegerehrung nachspielt. Oder exportiere es als eine HTML-Datei, die in jedem Browser offline läuft. Quizze bleiben auf deinem Gerät; eine Quizdatei bringt eines auf ein anderes Gerät." },
+        ],
+      },
+      faq: [
+        { q: "Was ist Quizmage?", a: "Quizmage ist ein kostenloser Werkzeugkasten für Kneipenquiz und Spieleabend mit vier Tools: „Teams“ lost zufällige Teams aus, „Punkte“ zählt die Punkte am Spieleabend, „Antwortbogen“ hält die Antworten und Punkte deines Teams fest, und mit „Quizze“ erstellst und spielst du dein eigenes Quiz – oder lässt es deinen KI-Assistenten schreiben. Es läuft in deinem Browser und funktioniert offline." },
+        { q: "Wie teile ich Leute in zufällige Teams auf?", a: "Öffne „Teams“, schreib oder füge die Namen ein, einen pro Zeile, wähle 2 bis 10 Teams und tippe auf „Teams auslosen“. Jede Aufteilung ist gleich wahrscheinlich, und die Teams unterscheiden sich um höchstens eine Person." },
+        { q: "Wie zähle ich Punkte am Spieleabend?", a: "Öffne „Punkte“, füge alle Spieler mit Namen hinzu und tippe auf einer Karte auf + oder −, um die Punktzahl um einen Punkt zu ändern, oder tippe auf die Punktzahl, um eine beliebige Zahl dazuzugeben oder abzuziehen. Die Rangliste ordnet alle, jede Punktzahl behält ihren Verlauf, und „Teilen“ schickt die Rangliste als Text." },
+        { q: "Kann ich Quizmage als Antwortbogen und Punktezettel fürs Kneipenquiz nutzen?", a: "Ja. „Antwortbogen“ ist für die Person gemacht, die fürs Team schreibt: Schreib die Antworten Runde für Runde auf, markiere jede mit ✓ oder ✗, und der Bogen zählt die Punkte pro Frage und pro Runde, mit Bonuspunkten und Gesamtstand. Er ersetzt Stift und Papier für die Antworten deines Teams." },
+        { q: "Ist Quizmage kostenlos?", a: "Ja. Es ist kostenlos und Open Source (MIT), braucht kein Konto und keine Anmeldung und läuft in deinem Browser." },
+        { q: "Verlassen meine Daten mein Gerät?", a: "Nein. Teams, Punkte, Antworten und Quizze bleiben in diesem Browser auf deinem Gerät und werden nie hochgeladen. Sie verlassen es nur, wenn du selbst ein Ergebnis teilst, eine Quizdatei speicherst, teilst oder exportierst oder ein Problem meldest. „Quiz mit KI erstellen“ schickt nichts an einen KI-Dienst: Den Text für deinen Assistenten kopierst du selbst, und heruntergeladen werden nur die Bilder, die seine Antwort nennt, aus freien Quellen: Wikimedia (Wikipedia, Wikidata, Wikimedia Commons), FlagCDN und das Art Institute of Chicago." },
+        { q: "Können meine Daten auf einem iPhone verschwinden?", a: "In einem Safari-Tab ja: Safari kann die Daten einer Seite löschen, die du 7 Tage lang nicht geöffnet hast. Füge Quizmage zum Home-Bildschirm hinzu, dann bleiben sie erhalten. Zur Sicherheit nutze Einstellungen → „Meine Daten exportieren“ und speichere jedes Quiz mit „Quizdatei speichern“." },
+        { q: "Funktioniert Quizmage offline?", a: "Ja. Nach dem ersten Besuch funktioniert es ohne Verbindung, auch installiert. Nur die KI-Fenster brauchen eine: für deinen Assistenten und um die Bilder herunterzuladen, die seine Antwort nennt." },
+        { q: "Gibt es Quizmage auf Deutsch?", a: "Ja. Die App gibt es auf Englisch, Bulgarisch und Deutsch (die deutsche Fassung ist neu und noch Beta); wähle die Sprache in den Einstellungen." },
+        { q: "Kann ich mit Quizmage mein eigenes Kneipenquiz erstellen und leiten?", a: "Ja. Öffne „Quizze“, füge Runden von fünf Arten hinzu (Standardrunde, Goldene Pyramide, Der Tresor, Lachrunde, Freies Spiel) und schreib Fragen mit offener Antwort, Multiple Choice oder Wahr/Falsch, mit Bildern, Ton oder Video – oder tippe auf „Quiz mit KI erstellen“, füll ein kurzes Formular aus, kopiere die Anweisungen zu deinem eigenen Assistenten (ChatGPT, Gemini, Claude oder einem anderen) und füge seine Antwort wieder ein: Quizmage prüft sie und macht das Quiz. Wähle „Spielen“, um es auf einem Fernseher oder Beamer zu leiten, mit Timer, Punkten pro Team, Rangliste und Pausen, über eine Steuerung mit Fenster fürs Publikum. Schalte die Helden ein, und jedes Team bekommt einen, der die Rangliste und die Siegerehrung nachspielt. Oder wähle „Zum Spielen exportieren“ für eine HTML-Datei, die in jedem Browser offline läuft." },
       ],
     },
   },

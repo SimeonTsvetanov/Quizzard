@@ -4,7 +4,7 @@
 (function () {
   // The app's language (Settings → Language, saved as JSON): each other language's texts sit in data-<code> and
   // data-<code>-offline attributes of 404.html, its two tab titles here — a language without them stays English.
-  var TITLES = { bg: { missing: "Страницата не е намерена ", offline: "Няма връзка " } };
+  var TITLES = { bg: { missing: "Страницата не е намерена ", offline: "Няма връзка " }, de: { missing: "Seite nicht gefunden ", offline: "Keine Verbindung " } };
   var lang;
   try { lang = JSON.parse(localStorage.getItem("quizzard:v1:lang") || "null"); } catch { lang = null; }
   var own = typeof lang === "string" && Object.prototype.hasOwnProperty.call(TITLES, lang) ? lang : null;

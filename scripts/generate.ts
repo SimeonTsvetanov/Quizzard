@@ -24,6 +24,7 @@ import { type ToolPage, checkToolPages, checkToolPagesExist, parseToolPage } fro
 import { TOOLS_TITLE, toolsBody, toolsDescription } from "./tools-page.ts";
 import { type PackSong, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
 import { POLICY_PAGES, checkPageTitles, indexNowKey, lastUpdatedDate, latestReleaseDate, perAppRobotsTxt, sitemapXml, toolPagePath } from "./seo.ts";
+import { shellConfigModule } from "./shell-config.ts";
 
 // Widen the `as const` literal types so optional modes (null today) type-check when enabled.
 const app: AppConfig = config;
@@ -340,6 +341,7 @@ if (readme.includes("<!-- forge:usage:start -->")) {
       .map((l) => `import { ${l} } from "../i18n/${l}.ts";`)
       .join("\n")}\n\nexport const resources = { ${langs.join(", ")} } as const;\n`,
   );
+  writeFileSync(join(gen, "app.ts"), shellConfigModule(app));
 }
 
 // LICENSE with the current year (never hard-coded).

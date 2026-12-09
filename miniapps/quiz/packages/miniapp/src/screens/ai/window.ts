@@ -6,7 +6,7 @@
 // status line under it (status.ts). Closing the window stops a job that is still running.
 import "../../styles/sheet.css";
 import "../../styles/ai.css";
-import { type DraftIssue, type IssueLang, type IssueTarget, issueText, issuesForAssistant } from "@simeonts/quizzard-quiz-core/draft";
+import { type DraftIssue, type IssueLang, type IssueTarget, issueText, issuesForAssistant, quizLang } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import { labelButton } from "../../dom/controls.ts";
 import { h } from "../../dom/h.ts";
@@ -65,7 +65,7 @@ export interface AiJob {
 /** The list of what must be fixed, in the app's language, and the button that copies it for the assistant. */
 function problemsView(app: App, issues: readonly DraftIssue[], target: IssueTarget, note: StatusLine, asIs?: () => void): HTMLElement[] {
   const { t } = app;
-  const lang: IssueLang = app.lang;
+  const lang: IssueLang = quizLang(app.lang); // the issues have words in every quiz language; any other app language reads English
   const errors = issues.filter((issue) => issue.level === "error");
   const copy = labelButton("copy", t("ai.copyProblems"), { class: "button button--primary", "data-ai-copy-problems": "" });
   copy.addEventListener("click", () => {

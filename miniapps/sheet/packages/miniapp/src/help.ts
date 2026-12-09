@@ -1,11 +1,11 @@
 // Help of the Answer sheet per language (contract `HelpSection`): Quizmage's Help dialog loads it
-// lazily (`MiniAppEntry.help`). UI labels are quoted exactly as in i18n/en.ts and i18n/bg.ts.
+// lazily (`MiniAppEntry.help`). UI labels are quoted exactly as in i18n/en.ts, bg.ts and de.ts.
 import type { HelpSection, Lang } from "./contract.ts";
 
 /** Help texts in every language the body translates. */
 export type SheetHelp = Readonly<Record<Lang, HelpSection>>;
 
-/** Quick-start steps, every feature and the FAQ; both languages keep the same number of items (help.test.ts). */
+/** Quick-start steps, every feature and the FAQ; every language keeps the same number of items (help.test.ts). */
 export const help: SheetHelp = {
   en: {
     steps: [
@@ -53,6 +53,30 @@ export const help: SheetHelp = {
       { q: "Как да изтрия рунд?", a: "Отворете рунда и докоснете „Изтрий рунда“ най-долу и потвърдете. „Отмени“ го връща за няколко секунди." },
       { q: "Как да започна нова игра?", a: "Докоснете гумичката най-горе („Изчисти играта“) и потвърдете. „Отмени“ връща играта за няколко секунди." },
       { q: "Виждат ли другите отбори моя лист?", a: "Не. Той се пази само в този браузър на Вашето устройство и не се изпраща никъде." },
+    ],
+  },
+  de: {
+    steps: [
+      "Schreib die Antwort deines Teams in die erste Zeile. Tippe auf „Antwort hinzufügen“ (oder drücke Enter) für die nächste Frage.",
+      "Wenn die Antworten vorgelesen werden, tippe auf ✓ für eine richtige oder auf ✗ für eine falsche Antwort.",
+      "Die Punkte der Runde stehen rechts neben ihrem Namen, der Gesamtstand des ganzen Spiels oben rechts.",
+      "Tippe auf das + neben den Rundennummern oben, wenn die nächste Runde beginnt. Tippe auf eine Nummer, um zu dieser Runde zurückzugehen.",
+    ],
+    features: [
+      { name: "Was eine Zeile bringt", text: "Die Zahl am Ende jeder Zeile ist das, was diese Zeile bringt: 0 für eine falsche Antwort, die Punkte der Runde für eine richtige. Die Zahlen der markierten Zeilen ergeben zusammen die Runde." },
+      { name: "Punkte einer Runde", text: "Jede richtige Antwort gibt 1 Punkt. Gibt eine ganze Runde etwas anderes, ändere die Zahl nach „Eine richtige Antwort gibt“, zum Beispiel 2; jede Zeile dieser Runde folgt." },
+      { name: "Andere Punkte für eine Frage", text: "Schreib die Punkte ans Ende einer Zeile, zum Beispiel 6 oder 0,5: Die Zeile zählt mit diesen Punkten als richtig und bekommt einen grünen Rand. Eine 0 macht sie falsch." },
+      { name: "Bonuspunkte", text: "„Bonuspunkte“ unter einer Runde gibt ihr zusätzliche Punkte oder zieht mit einem Minus welche ab, zum Beispiel −1." },
+      { name: "Namen der Runden", text: "Eine Runde kann einen Namen wie „Geschichte“ haben; das ist freiwillig." },
+      { name: "Frühere Runden", text: "Jede Runde ist oben eine Nummer mit ihren Punkten darunter. Tippe darauf, um die Runde zu öffnen und eine Antwort, eine Markierung oder die Punkte zu korrigieren; der Gesamtstand folgt sofort." },
+      { name: "Auf diesem Gerät gespeichert", text: "Das Spiel bleibt in diesem Browser, bis du es leerst – auch wenn du die App schließt oder keine Verbindung hast." },
+    ],
+    faq: [
+      { q: "Wie entferne ich eine Zeile, die ich aus Versehen hinzugefügt habe?", a: "Tippe auf das rote − neben „Antwort hinzufügen“, dann auf das rote − in der Zeile, dann auf „Fertig“. „Rückgängig“ holt eine entfernte Zeile für ein paar Sekunden zurück. Auf einer Tastatur entfernt Backspace in einer leeren Zeile sie auch." },
+      { q: "Ich habe mehr Runden, als oben Platz haben. Wie komme ich zu ihnen?", a: "Wische die Reihe der Rundennummern zur Seite oder tippe auf den Pfeil an ihrem Ende. Das + für eine neue Runde ist immer da. Ein Spiel kann bis zu 1.000 Runden haben." },
+      { q: "Wie lösche ich eine Runde?", a: "Öffne die Runde, tippe ganz unten auf „Runde löschen“ und bestätige. „Rückgängig“ holt sie für ein paar Sekunden zurück." },
+      { q: "Wie starte ich ein neues Spiel?", a: "Tippe oben auf den Radiergummi („Spiel leeren“) und bestätige. „Rückgängig“ holt das Spiel für ein paar Sekunden zurück." },
+      { q: "Können die anderen Teams meinen Antwortbogen sehen?", a: "Nein. Er ist nur in diesem Browser auf deinem Gerät gespeichert und wird nirgendwohin geschickt." },
     ],
   },
 };

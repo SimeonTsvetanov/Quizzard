@@ -57,7 +57,7 @@ async function quizRounds(app: App, quiz: Quiz, language: string, isTopUp: boole
  */
 export function newQuizJob(app: App, note: StatusLine, start: { readonly asked?: Asked; readonly topic?: string } = {}): AiJob {
   const { t } = app;
-  const form = wishParts(app, { target: "quiz", language: app.lang, room: { rounds: 10, questions: MAX_QUESTIONS }, note, ...(start.topic === undefined ? {} : { topic: start.topic }) });
+  const form = wishParts(app, { target: "quiz", language: quizLang(app.lang), room: { rounds: 10, questions: MAX_QUESTIONS }, note, ...(start.topic === undefined ? {} : { topic: start.topic }) });
   // The choices the instructions went out with, once they did: their language wins over the answer's, and their
   // pictures and tiebreak questions are counted. "As it is" takes an answer short of either all the same (each
   // its own: the pictures are asked about first, then the tiebreak).

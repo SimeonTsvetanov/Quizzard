@@ -23,8 +23,8 @@ export const STORAGE_AREA: StorageArea = { prefix: "quizzard-scores:v1:" };
 export const meta: MiniAppMeta = {
   contract: 1,
   id: "scores",
-  name: { en: "Scores", bg: "Точки" },
-  tagline: { en: "Keep score on game night", bg: "Резултатът на игралната вечер" },
+  name: { en: "Scores", bg: "Точки", de: "Punkte" },
+  tagline: { en: "Keep score on game night", bg: "Резултатът на игралната вечер", de: "Punkte zählen am Spieleabend" },
   icon: "miniapps/scores.svg",
   languages: LANGUAGES,
   status: "ready",

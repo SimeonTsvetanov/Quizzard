@@ -2,6 +2,7 @@
 // mascot handed in the format (the worked example), and every rule has a fixture that breaks it. The validator is
 // pure, so these run without a DOM.
 import { describe, expect, it } from "vitest";
+import { PLAYER_LANGUAGES } from "../../src/hero-types.ts";
 import { RULES, checkMascot, checkRegistry, formatReports, parseEntry, reportsHaveErrors, type MascotInput, type RuleId } from "../../src/heroes/check/index.ts";
 import { parseArt, queryAll } from "../../src/heroes/check/tree.ts";
 import { ARTS, REPO, STICHY, STICHY_ENTRY, WITHOUT_STICHY } from "./check-fixtures.ts";
@@ -31,7 +32,7 @@ describe("the registered mascots", () => {
     const stray = checkRegistry(REPO, { ...ARTS, "dragon.svg": STICHY.svg }).at(-1)?.findings ?? [];
     expect(stray.map((finding) => finding.message)).toEqual([expect.stringContaining("dragon.svg is no mascot's")]);
     const words = checkRegistry({ ...REPO, words: WITHOUT_STICHY.words }, ARTS).at(-1)?.findings ?? [];
-    expect(words.map((finding) => finding.rule)).toEqual(["words", "words"]);
+    expect(words.map((finding) => finding.rule)).toEqual(PLAYER_LANGUAGES.map(() => "words")); // one per language without them
     const twice = checkRegistry({ ...REPO, paint: `${REPO.paint}\n.s-f{fill:var(--qh-ink)}`, palette: `${REPO.palette}\n:root{--qh-ink:#000}` }, ARTS).at(-1)?.findings ?? [];
     expect(twice.map((finding) => finding.rule)).toEqual(["clash", "clash"]);
   });

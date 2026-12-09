@@ -3,6 +3,7 @@
 // as text, so nothing is escaped).
 import type { Lang } from "../hero-types.ts";
 import { bg } from "./bg.ts";
+import { de } from "./de.ts";
 import { en, type Messages } from "./en.ts";
 
 // The heroes speak the same languages and cannot import i18n/ (their own words live in heroes/words/).
@@ -25,7 +26,7 @@ export type TextValues = Readonly<Record<string, string | number>>;
 /** Returns the text of `key` in one language. */
 export type Translate = (key: TextKey, values?: TextValues) => string;
 
-const DICTIONARIES: Readonly<Record<Lang, Messages>> = { en, bg };
+const DICTIONARIES: Readonly<Record<Lang, Messages>> = { en, bg, de };
 
 /** Reads a dotted path; undefined when any part is missing. */
 function lookup(messages: Messages, path: string): string | undefined {

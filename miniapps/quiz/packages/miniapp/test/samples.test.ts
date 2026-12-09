@@ -5,10 +5,11 @@ import { type Question, type Quiz, createRegistries, isQuestionReady, isQuizFile
 import { fromDraft } from "@simeonts/quizzard-quiz-core/draft";
 import { describe, expect, it } from "vitest";
 import { SAMPLES_BG } from "../src/samples/bg.ts";
+import { SAMPLES_DE } from "../src/samples/de.ts";
 import { SAMPLES_EN } from "../src/samples/en.ts";
 import { type Sample, sampleQuiz, samplesFor } from "../src/samples/sample.ts";
 
-const ALL: readonly Sample[] = [...SAMPLES_EN, ...SAMPLES_BG];
+const ALL: readonly Sample[] = [...SAMPLES_EN, ...SAMPLES_BG, ...SAMPLES_DE];
 const NOW = "2026-12-06T10:00:00.000Z";
 const env = (prefix = "s") => ({ ids: sequentialIds(prefix), registries: createRegistries() });
 
@@ -25,6 +26,7 @@ describe("the sample quizzes", () => {
   it("are two per language, with ids unique and safe as storage keys", () => {
     expect(SAMPLES_EN.map((one) => one.language)).toEqual(["en", "en"]);
     expect(SAMPLES_BG.map((one) => one.language)).toEqual(["bg", "bg"]);
+    expect(SAMPLES_DE.map((one) => one.language)).toEqual(["de", "de"]);
     expect(new Set(ALL.map((one) => one.id)).size).toBe(ALL.length);
     for (const sample of ALL) expect(sample.id).toMatch(/^sample-[a-z]+-[a-z]+$/);
   });
@@ -67,9 +69,14 @@ describe("the sample quizzes", () => {
     }
   });
 
-  it("are offered in the app's language first", () => {
+  it("are offered in the app's language first; the German ones only in German", () => {
     expect(samplesFor(ALL, "bg").map((one) => one.language)).toEqual(["bg", "bg", "en", "en"]);
-    expect(samplesFor(ALL, "en").map((one) => one.id)).toEqual(ALL.map((one) => one.id));
+    expect(samplesFor(ALL, "en").map((one) => one.id)).toEqual([...SAMPLES_EN, ...SAMPLES_BG].map((one) => one.id));
+    expect(samplesFor(ALL, "de").map((one) => one.language)).toEqual(["de", "de", "en", "en", "bg", "bg"]);
+  });
+
+  it("the German ones are a Safe quiz and a Golden pyramid quiz, like the English and Bulgarian pairs", () => {
+    expect(SAMPLES_DE.map((sample) => playedRounds(quizOf(sample))[2]?.kind)).toEqual(["safe", "pyramid"]);
   });
 
   it("a draft that breaks a rule gives no quiz", () => {

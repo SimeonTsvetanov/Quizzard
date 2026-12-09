@@ -4,6 +4,10 @@ import {
   LIMITS, addLine, blankGame, blankQuestion, blankRound, formatPoints, gameTotal, isBlankGame, parseGame, parsePoints,
   roundCounts, roundPoints, setWorth, shownPoints, toSaved, typePoints, worthOf, type Game, type Mark, type Round,
 } from "../src/core/game.ts";
+import { help } from "../src/help.ts";
+import { bg } from "../src/i18n/bg.ts";
+import { de } from "../src/i18n/de.ts";
+import { en, type Messages } from "../src/i18n/en.ts";
 
 const question = (text: string, mark: Mark, points: number | null = null) => ({ text, mark, points });
 const round = (questions: ReturnType<typeof question>[], extra: Partial<Round> = {}): Round => ({ name: "", points: 1, bonus: 0, questions, ...extra });
@@ -179,18 +183,33 @@ describe("saving and loading", () => {
 });
 
 describe("texts", () => {
-  it("Help has the same number of steps, features and questions in both languages", async () => {
-    const { help } = await import("../src/help.ts");
-    expect(help.bg.steps).toHaveLength(help.en.steps.length);
-    expect(help.bg.features).toHaveLength(help.en.features.length);
-    expect(help.bg.faq).toHaveLength(help.en.faq.length);
+  const dictionaries: Readonly<Record<"en" | "bg" | "de", Messages>> = { en, bg, de };
+  const placeholders = (text: string): string[] => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1] ?? "").sort();
+
+  it("Help has the same number of steps, features and questions in every language", () => {
+    for (const lang of ["bg", "de"] as const) {
+      expect(help[lang].steps).toHaveLength(help.en.steps.length);
+      expect(help[lang].features).toHaveLength(help.en.features.length);
+      expect(help[lang].faq).toHaveLength(help.en.faq.length);
+    }
   });
 
-  it("Bulgarian has every key and placeholder of English", async () => {
-    const { en } = await import("../src/i18n/en.ts");
-    const { bg } = await import("../src/i18n/bg.ts");
-    const placeholders = (text: string): string[] => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1] ?? "").sort();
-    expect(Object.keys(bg).sort()).toEqual(Object.keys(en).sort());
-    for (const [key, text] of Object.entries(en)) expect(placeholders(Reflect.get(bg, key) as string), key).toEqual(placeholders(text));
+  it.each(["bg", "de"] as const)("%s has every key and placeholder of English, none empty", (lang) => {
+    const words = dictionaries[lang];
+    expect(Object.keys(words).sort()).toEqual(Object.keys(en).sort());
+    for (const [key, text] of Object.entries(en)) {
+      const other: unknown = Reflect.get(words, key);
+      expect(typeof other === "string" && other.trim() !== "", key).toBe(true);
+      expect(placeholders(String(other)), key).toEqual(placeholders(text));
+    }
+  });
+
+  // Help names the sheet's buttons: each quoted label is the button's own text in that language.
+  it.each([["en", "“", "”"], ["bg", "„", "“"], ["de", "„", "“"]] as const)("%s Help quotes the buttons exactly", (lang, open, close) => {
+    const words = dictionaries[lang];
+    const all = JSON.stringify(help[lang]);
+    for (const label of [words.addLine, words.eachRight, words.bonus, words.deleteRound, words.clearGame, words.removeDone, words.undo]) {
+      expect(all).toContain(`${open}${label}${close}`);
+    }
   });
 });

@@ -26,7 +26,10 @@ export type Translate = (key: TextKey, values?: TextValues) => string;
 const DICTIONARIES: Partial<Record<Lang, Messages>> = { en };
 
 /** How each language other than English (which comes with the creator) is fetched. */
-const LOADERS: Readonly<Record<Exclude<Lang, "en">, () => Promise<Messages>>> = { bg: () => import("./bg.ts").then((module) => module.bg) };
+const LOADERS: Readonly<Record<Exclude<Lang, "en">, () => Promise<Messages>>> = {
+  bg: () => import("./bg.ts").then((module) => module.bg),
+  de: () => import("./de.ts").then((module) => module.de),
+};
 
 /**
  * Tells whether a code is one of the creator's languages (contract `LANGUAGES`).

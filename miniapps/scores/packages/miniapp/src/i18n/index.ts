@@ -1,6 +1,6 @@
 // The game screen's UI texts with its own i18next instance (Quizmage PLAN §1.2: a mini-app translates its
 // own subtree; the host's instance is never touched). English (en.ts) is bundled, the default and the
-// fallback; Bulgarian (bg.ts) is its own chunk, loaded before the screen switches to it, so no English
+// fallback; every other language (bg.ts, de.ts) is its own chunk, loaded before the screen switches to it, so no English
 // frame shows first. mount.tsx starts one instance per mount ({@link startTexts}); components and the
 // share text call t(), which always reads the instance of the current mount.
 import i18next, { type i18n } from "i18next";
@@ -28,6 +28,7 @@ export type MessageValues = Readonly<Record<string, string | number>>;
 /** Loads each non-English dictionary from its own chunk (precached by the host's service worker). */
 const PACKS: Readonly<Record<Exclude<Lang, "en">, () => Promise<Messages>>> = {
   bg: () => import("./bg").then((module) => module.bg),
+  de: () => import("./de").then((module) => module.de),
 };
 
 /** Dictionaries loaded so far; shared by every instance, so a language loads once per page. */

@@ -10,8 +10,8 @@ import { LANGUAGES, type MiniAppMeta } from "./contract.ts";
 export const meta: MiniAppMeta = {
   contract: 1,
   id: "sheet",
-  name: { en: "Answer sheet", bg: "Лист за отговори" },
-  tagline: { en: "Your team's answers and points, round by round", bg: "Отговорите и точките на отбора, рунд по рунд" },
+  name: { en: "Answer sheet", bg: "Лист за отговори", de: "Antwortbogen" },
+  tagline: { en: "Your team's answers and points, round by round", bg: "Отговорите и точките на отбора, рунд по рунд", de: "Antworten und Punkte deines Teams, Runde für Runde" },
   icon: "miniapps/sheet.svg",
   languages: LANGUAGES,
   status: "ready",

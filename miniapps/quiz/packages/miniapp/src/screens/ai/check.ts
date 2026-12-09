@@ -2,7 +2,7 @@
 // its answer and names the ones that look wrong; the window lists them, each with the way to its question.
 // A doubt about a whole round or the whole quiz is listed too, without a way to a question.
 import { type Quiz, findQuestion } from "@simeonts/quizzard-quiz-core";
-import { type CheckItem, checkPrompt, readCheck } from "@simeonts/quizzard-quiz-core/draft";
+import { type CheckItem, checkPrompt, quizLang, readCheck } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import { labelButton } from "../../dom/controls.ts";
 import { h } from "../../dom/h.ts";
@@ -41,7 +41,8 @@ function finding(app: App, quiz: Quiz, item: CheckItem, close: () => Promise<voi
  */
 export function checkJob(app: App, quiz: Quiz): AiJob {
   const { t } = app;
-  const language = app.lang;
+  // Talks to the person in the app's language when quizzes can be written in it (QUIZ_LANGUAGES), else in English.
+  const language = quizLang(app.lang);
   return {
     title: t("ai.check"),
     intro: t("ai.introCheck"),

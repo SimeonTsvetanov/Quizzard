@@ -80,7 +80,7 @@ export const de: Messages = {
     title: "Beispielquizze",
     text: "Fertige Quizze, um Quizmage auszuprobieren. Such dir eins aus.",
     meta: "{{rounds}} · {{questions}} · {{minutes}}",
-    inLanguage: { en: "Auf Englisch", bg: "Auf Bulgarisch" },
+    inLanguage: { en: "Auf Englisch", bg: "Auf Bulgarisch", de: "Auf Deutsch" },
     pickText:
       "{{meta}}. Beim Spielen wird nichts gespeichert; deine eigene Kopie landet in deinen Quizzen, bereit zum Ändern.",
     play: "Spielen",

@@ -63,7 +63,7 @@ export interface SitemapPage {
 }
 
 /** `og:locale` of each UI language. */
-const OG_LOCALES: Readonly<Record<AppLang, string>> = { en: "en_US", bg: "bg_BG" };
+const OG_LOCALES: Readonly<Record<AppLang, string>> = { en: "en_US", bg: "bg_BG", de: "de_DE" };
 
 /**
  * Returns the folder of a language below the app's address: `""` for the first language (it lives at

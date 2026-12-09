@@ -10,13 +10,14 @@ import { HEROES } from "../miniapps/quiz/packages/player/src/heroes/catalogue.ts
 import { MASCOTS } from "../miniapps/quiz/packages/player/src/mascots.ts";
 import { checkTry, declarations, paletteTokens, parseFinding, rootOf } from "../miniapps/quiz/packages/miniapp/src/play/mascots/try-check.ts";
 import { bg } from "../miniapps/quiz/packages/player/src/heroes/words/bg.ts";
+import { de } from "../miniapps/quiz/packages/player/src/heroes/words/de.ts";
 import { en } from "../miniapps/quiz/packages/player/src/heroes/words/en.ts";
 
 /** A heroes stylesheet as text (as `pnpm mascot:check` reads it; a path, as jsdom's URL is no file URL for node:fs). */
 const sheet = (name: string): string => readFileSync(join(import.meta.dirname, `../miniapps/quiz/packages/player/src/heroes/styles/${name}.css`), "utf8");
 
 describe("try a new mascot", () => {
-  const base = { mascots: MASCOTS, words: { en: en.magic, bg: bg.magic }, paint: sheet("paint"), palette: sheet("palette"), rig: sheet("rig") };
+  const base = { mascots: MASCOTS, words: { en: en.magic, bg: bg.magic, de: de.magic }, paint: sheet("paint"), palette: sheet("palette"), rig: sheet("rig") };
   const stichy = MASCOTS.find((mascot) => mascot.id === "stichy");
 
   it("shows a registered drawing with its entry (checked as a change of it: a warning)", () => {

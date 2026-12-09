@@ -9,7 +9,7 @@
  * every `Record<Lang, …>` that needs its words (docs/languages/PLAN.md G-01); `scripts/languages.test.ts` keeps
  * it equal to the shell's list.
  */
-export const LANGUAGES = ["en", "bg"] as const;
+export const LANGUAGES = ["en", "bg", "de"] as const;
 
 /** A language the shell can show; a mini-app may support a subset (`MiniAppMeta.languages`). */
 export type Lang = (typeof LANGUAGES)[number];

@@ -13,7 +13,7 @@ the tests that pin the heroes on purpose, are in [MASCOTS.md](MASCOTS.md). Decis
 | The drawing | `miniapps/quiz/packages/player/src/heroes/art/<id>.svg` | The mascot on the rig: the rig's parts by class (§2), colours by paint class (§3). |
 | Paint additions | `heroes/styles/paint.css`, a block `/* \|\| <Name> … */` | One rule per new colour: `.s-f{fill:var(--qh-bear)}`. Left out when the art reuses existing classes. |
 | Palette additions | `heroes/styles/palette.css`, a comment and its lines in `:root` | One token per new colour: `--qh-bear: #c98b55;`. Left out when no class is new. |
-| The entry | `MASCOTS` in `miniapps/quiz/packages/player/src/mascots.ts` | `{ id, family, name, … }` (§4); `words: { en, bg }` when the family is new (§5, they go to `heroes/words/`). |
+| The entry | `MASCOTS` in `miniapps/quiz/packages/player/src/mascots.ts` | `{ id, family, name, … }` (§4); `words: { en, bg, de }` when the family is new (§5, they go to `heroes/words/`). |
 
 Everything else (the hero ids, the picker, the random cast, the default team names, the art bundle) derives from the
 entry. The validator checks the four pieces together, before any of them is copied into the repo (§6).
@@ -114,10 +114,11 @@ Selectors are classes joined by a space or `>` (`.ch-head > .ch-horn`), nothing 
 
 ## 5. A new family's magic words
 
-A family that is not registered yet brings `words: { en, bg }` in the entry: what its magic does to the hero it hits,
+A family that is not registered yet brings `words: { en, bg, de }` in the entry: what its magic does to the hero it hits,
 as a verb phrase for a team (plural), with that hero once as `{{b}}`, under 60 characters. The scene reads
 "`<team>` `<words>` and take 2nd place". Example: `"throw stitched hearts at {{b}}"` / `"замеря {{b}} с плюшени
-сърчица"`. They go to `magic` in `heroes/words/en.ts` and `bg.ts`. A known family's words are reused: leave them out.
+сърчица"` / `"bewirft {{b}} mit Plüschherzen"` (German: a verb for one team, `{{b}}` in the accusative). They go to `magic` in
+`heroes/words/en.ts`, `bg.ts` and `de.ts`. A known family's words are reused: leave them out.
 
 ## 6. The validator
 
@@ -219,7 +220,7 @@ needle's point and are moved back over the body, the short paw waves a little li
   id: "stichy", family: "bear", name: "Stichy",
   cup: { selector: ".ch-head", dx: 0 },
   root: { "--fx-ox": "26px", "--ch-wave-x": "-38px", "--ch-wave-y": "-34px" },
-  words: { en: "throw stitched hearts at {{b}}", bg: "замеря {{b}} с плюшени сърчица" },
+  words: { en: "throw stitched hearts at {{b}}", bg: "замеря {{b}} с плюшени сърчица", de: "bewirft {{b}} mit Plüschherzen" },
 },
 ```
 
@@ -277,8 +278,9 @@ RULES FOR THE ENTRY
 - cup: { selector: ".ch-…", dx: 0 } when the trophy should sit on a part other than the prop;
 - root: { "--fx-ox": "Npx", "--fx-oy": "Npx" } when the cast origin is far from the body (moves the body sparks back
   over it); { "--ch-wave-x": "Npx", "--ch-wave-y": "Npx" } to lift the waving left arm clear of a big head;
-- words (only for a new family): { en: "…{{b}}…", bg: "…{{b}}…" } — what the magic does to the hero it hits, a verb
-  phrase for a team in the plural, {{b}} once, under 60 characters ("throw stitched hearts at {{b}}").
+- words (only for a new family): { en: "…{{b}}…", bg: "…{{b}}…", de: "…{{b}}…" } — what the magic does to the hero it
+  hits, a verb phrase for a team (English plural, Bulgarian and German singular), {{b}} once, under 60 characters
+  ("throw stitched hearts at {{b}}").
 
 ANSWER WITH EXACTLY FOUR CODE BLOCKS, nothing else in them:
 1. ```svg — the drawing (<id>.svg)

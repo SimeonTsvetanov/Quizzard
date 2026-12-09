@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { LANGUAGE_NAMES, app as config, pageTitle, type AppConfig } from "../app.config.ts";
+import { LANGUAGE_NAMES, app as config, pageTitle, type AppConfig, type AppLang } from "../app.config.ts";
 import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageAlt, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
 import { toolPageGlobIgnores } from "../scripts/precache.ts";
 import { SHARE_TARGET_FILE, SHARE_TARGET_PATH, shareTargetScript } from "../scripts/share-target.ts";
@@ -155,6 +155,9 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
   };
 }
 
+/** The shell's dictionaries the build carries: those of the languages on show (generated/locales.ts), by language. */
+const dictionaries: Readonly<Partial<Record<AppLang, Dictionary>>> = resources;
+
 /**
  * Writes the page and the manifest of every language but the first into its folder (`bg/index.html`,
  * `bg/manifest.json`) from the built ones (build/language-pages.ts). Listed after the plugins that
@@ -173,7 +176,8 @@ function languagePages(): Plugin {
       const html = readFileSync(page, "utf8");
       const manifest = join(outDirectory, MANIFEST_FILE);
       for (const lang of app.languages.slice(1)) {
-        const dictionary: Dictionary = resources[lang];
+        const dictionary = dictionaries[lang];
+        if (dictionary === undefined) throw new Error(`language pages: app/src/i18n/${lang}.ts is not in src/generated/locales.ts — run pnpm generate`);
         const folder = join(outDirectory, lang);
         mkdirSync(folder, { recursive: true });
         writeFileSync(join(folder, "index.html"), languagePage(html, app, lang, dictionary));

@@ -1,4 +1,4 @@
-// Fills the heroes' texts (words/en.ts, bg.ts): `{{x}}` values, team names, ordinals, lists, and a scene's
+// Fills the heroes' texts (words/en.ts, bg.ts, de.ts): `{{x}}` values, team names, ordinals, lists, and a scene's
 // caption from its key and the teams it names (director/captions.ts). A filled text is a list of parts —
 // plain text and team names — so the stage can set names in bold with text nodes only (no markup is ever
 // parsed) and the status line can read the same text plain. A small copy of the player's own filler: the
@@ -7,15 +7,16 @@ import type { HeroFamily, HeroId, Lang } from "../../hero-types.ts";
 import { mascotOf } from "../../mascots.ts";
 import type { Caption } from "../director/captions.ts";
 import { bg } from "./bg.ts";
+import { de } from "./de.ts";
 import { en, type HeroWords } from "./en.ts";
 
-/** A piece of a filled text: plain text, or a team's name (bold in a caption; quoted in Bulgarian). */
+/** A piece of a filled text: plain text, or a team's name (bold in a caption; quoted in Bulgarian and German). */
 export type Part = string | { readonly name: string };
 
 /** A value for a `{{x}}`: text, a number, or parts already filled. */
 export type Value = string | number | readonly Part[];
 
-const WORDS: Readonly<Record<Lang, HeroWords>> = { en, bg };
+const WORDS: Readonly<Record<Lang, HeroWords>> = { en, bg, de };
 
 /**
  * Returns the heroes' texts in a language.
@@ -76,14 +77,14 @@ function englishSuffix(n: number): string {
   return suffixes[n % 10] ?? "th";
 }
 
-/** How each language writes a team's name in a caption: bare in English, in Bulgarian quotes („…“) in Bulgarian. */
-const NAMES: Readonly<Record<Lang, (name: string) => string>> = { en: (name) => name, bg: (name) => `„${name}“` };
+/** How each language writes a team's name in a caption: bare in English, in low-high quotes („…“) in Bulgarian and German. */
+const NAMES: Readonly<Record<Lang, (name: string) => string>> = { en: (name) => name, bg: (name) => `„${name}“`, de: (name) => `„${name}“` };
 
-/** What each language writes after the number of a place. */
-const ORDINAL_ENDINGS: Readonly<Record<Lang, (n: number) => string>> = { en: englishSuffix, bg: bulgarianEnding };
+/** What each language writes after the number of a place: German an ordinal dot for every number ("1.", "21."). */
+const ORDINAL_ENDINGS: Readonly<Record<Lang, (n: number) => string>> = { en: englishSuffix, bg: bulgarianEnding, de: () => "." };
 
 /**
- * Returns a team's name as a part: bare in English, in Bulgarian quotes („…“) in Bulgarian.
+ * Returns a team's name as a part: bare in English, in quotes („…“) in Bulgarian and German.
  * @param lang - the quiz's language
  * @param name - the team's name as typed
  */
@@ -92,7 +93,7 @@ export function teamName(lang: Lang, name: string): Part[] {
 }
 
 /**
- * Returns the ordinal of a place: "1st", "2nd" … in English, "1-во", "2-ро" … in Bulgarian (as "място" needs).
+ * Returns the ordinal of a place: "1st", "2nd" … in English, "1-во", "2-ро" … in Bulgarian (as "място" needs), "1." in German.
  * @param lang - the quiz's language
  * @param n - a place, a whole number ≥ 1
  */
@@ -101,7 +102,7 @@ export function ordinal(lang: Lang, n: number): string {
 }
 
 /**
- * Returns a place's name: "1st place", "1-во място".
+ * Returns a place's name: "1st place", "1-во място", "1. Platz".
  * @param lang - the quiz's language
  * @param place - a place, a whole number ≥ 1
  */
@@ -110,7 +111,7 @@ export function placeName(lang: Lang, place: number): Part[] {
 }
 
 /**
- * Joins filled items as a list: "A", "A and B", "A, B and C" ("и" in Bulgarian).
+ * Joins filled items as a list: "A", "A and B", "A, B and C" ("и" in Bulgarian, "und" in German).
  * @param lang - the quiz's language
  * @param items - each item's parts
  */

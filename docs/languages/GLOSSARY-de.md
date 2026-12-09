@@ -139,6 +139,14 @@ commit. German is marked "beta" until a person has read it (SPEC D3).
 | OK (closing a note) | Fertig | OK |
 | save the quiz file | Quizdatei speichern | |
 | open the audience window | Fenster fürs Publikum öffnen | |
+| podium (the heroes' stage, the final) | das Treppchen; „Siegertreppchen“ once in running text | Podest, Podium |
+| award ceremony | die Siegerehrung | Preisverleihung |
+| cup (trophy) | der Pokal | Trophäe |
+| score entry (after a round) | die Punkteeingabe | |
+| score screen | der Punktebildschirm | |
+| the Safe's dial | das Zahlenschloss | |
+| topic ideas (AI form) | die Themenideen | |
+| heroes' captions: a team | the name in „…“ with a verb in the singular („Eulen“ schubst „Füchse“ vom 1. Platz) | plural verbs |
 
 ## The "beta" mark
 

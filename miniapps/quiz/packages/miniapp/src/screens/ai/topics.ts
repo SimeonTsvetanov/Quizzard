@@ -1,5 +1,5 @@
 // Topic ideas under Topic in "Make a quiz with AI" (door.ts): broad, quiz-friendly topics written in each language
-// (not translated word for word — the Bulgarian list has Bulgaria's own), of which a few are drawn at random each time
+// (not translated word for word — the Bulgarian list has Bulgaria's own, the German one Germany's), of which a few are drawn at random each time
 // the window opens. A tap fills Topic; nothing is sent. Loaded with the AI window, never with Home.
 import type { Lang } from "../../contract.ts";
 
@@ -10,6 +10,7 @@ import type { Lang } from "../../contract.ts";
 export const TOPIC_IDEAS: Readonly<Record<Lang, readonly string[]>> = {
   en: ["Movies", "Football", "90s music", "Geography", "Space", "Animals", "History", "Science", "Inventions", "Olympic Games", "Capital cities", "Food and drink", "TV series", "Famous paintings", "Mythology", "Books"],
   bg: ["България", "Българска история", "Българска музика", "Кино", "Футбол", "География", "Космос", "Животни", "Наука", "Открития", "Олимпиади", "Столици", "Храна и напитки", "Сериали", "Митология", "Книги"],
+  de: ["Bundesliga", "Deutsche Geschichte", "Schlager", "Kino", "Fußball", "Geografie", "Weltraum", "Tiere", "Forschung", "Technik", "Olympia", "Städte der Welt", "Essen und Trinken", "Serien", "Mythologie", "Bücher"],
 };
 
 /** How many ideas a window shows: two rows of three on a phone, one row on a wide window. */

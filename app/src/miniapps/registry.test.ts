@@ -22,7 +22,7 @@ describe("mini-app registry", () => {
   });
   it("quiz is its package's own meta, loads its body and Help lazily and gets only its `audience` launch parameter", async () => {
     const quiz = miniApps.find(({ meta }) => meta.id === "quiz");
-    expect(quiz?.meta).toMatchObject({ name: { en: "Quizzes", bg: "Куизове" }, tagline: { en: "Create and play quizzes", bg: "Създавай и играй куизове" }, icon: "miniapps/quiz.svg", languages: ["en", "bg"] });
+    expect(quiz?.meta).toMatchObject({ name: { en: "Quizzes", bg: "Куизове" }, tagline: { en: "Create and play quizzes", bg: "Създавай и играй куизове" }, icon: "miniapps/quiz.svg", languages: ["en", "bg", "de"] });
     expect(quiz?.load).toBeTypeOf("function");
     const help = await quiz?.help?.();
     expect(help?.default.en.steps.length).toBeGreaterThan(0);
@@ -35,7 +35,7 @@ describe("mini-app registry", () => {
   it("teams is the vendored package's own meta (one source) and loads its body and Help lazily", async () => {
     const teams = miniApps.find(({ meta }) => meta.id === "teams");
     expect(teams?.meta).toBe(teamsMeta);
-    expect(teams?.meta).toMatchObject({ name: { en: "Teams", bg: "Отбори" }, icon: "miniapps/teams.svg", languages: ["en", "bg"] });
+    expect(teams?.meta).toMatchObject({ name: { en: "Teams", bg: "Отбори" }, icon: "miniapps/teams.svg", languages: ["en", "bg", "de"] });
     const help = await teams?.help?.();
     expect(help?.default.en.steps.length).toBeGreaterThan(0);
     expect(help?.default.bg?.steps).toHaveLength(help?.default.en.steps.length ?? -1);
@@ -43,7 +43,7 @@ describe("mini-app registry", () => {
   it("scores is the vendored package's own meta (one source) and loads its body and Help lazily", async () => {
     const scores = miniApps.find(({ meta }) => meta.id === "scores");
     expect(scores?.meta).toBe(scoresMeta);
-    expect(scores?.meta).toMatchObject({ name: { en: "Scores", bg: "Точки" }, icon: "miniapps/scores.svg", languages: ["en", "bg"] });
+    expect(scores?.meta).toMatchObject({ name: { en: "Scores", bg: "Точки" }, icon: "miniapps/scores.svg", languages: ["en", "bg", "de"] });
     const help = await scores?.help?.();
     expect(help?.default.en.steps.length).toBeGreaterThan(0);
     expect(help?.default.bg?.steps).toHaveLength(help?.default.en.steps.length ?? -1);

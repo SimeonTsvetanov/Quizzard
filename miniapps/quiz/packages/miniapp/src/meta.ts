@@ -12,9 +12,9 @@ import { LANGUAGES, type MiniAppMeta } from "./contract.ts";
 export const meta: MiniAppMeta = {
   contract: 1,
   id: "quiz",
-  name: { en: "Quizzes", bg: "Куизове" },
+  name: { en: "Quizzes", bg: "Куизове", de: "Quizze" },
   // The same line as the hero tile (app.home.heroPitch); BG in Moni's own informal words (DECISIONS 2026-12-05).
-  tagline: { en: "Create and play quizzes", bg: "Създавай и играй куизове" },
+  tagline: { en: "Create and play quizzes", bg: "Създавай и играй куизове", de: "Quizze erstellen und spielen" },
   icon: "miniapps/quiz.svg",
   languages: LANGUAGES,
   status: "ready",
