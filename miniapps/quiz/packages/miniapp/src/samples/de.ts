@@ -20,7 +20,7 @@ const ACROSS_GERMANY: Sample = {
         questions: [
           { q: "Wie heißt die Hauptstadt von Bayern?", a: "München", explanation: "Mit rund 1,5 Millionen Einwohnern ist München nach Berlin und Hamburg die drittgrößte Stadt Deutschlands." },
           { q: "Wie viele Bundesländer hat Deutschland?", options: ["13", "14", "16", "18"], correct: 3, explanation: "Drei davon sind Stadtstaaten: Berlin, Hamburg und Bremen." },
-          { q: "Der Kölner Dom ist höher als das Ulmer Münster.", a: false, explanation: "Das Ulmer Münster hat mit 161,5 Metern den höchsten Kirchturm der Welt; der Kölner Dom ist 157 Meter hoch." },
+          { q: "Der Kölner Dom ist höher als das Ulmer Münster.", a: false, explanation: "Der Turm des Ulmer Münsters ist 161,5 Meter hoch, die Türme des Kölner Doms sind 157 Meter hoch." },
           { q: "Wer schrieb „Faust“?", options: ["Friedrich Schiller", "Johann Wolfgang von Goethe", "Heinrich Heine", "Thomas Mann"], correct: 2, explanation: "Goethe arbeitete fast sein ganzes Leben daran; der zweite Teil erschien erst nach seinem Tod im Jahr 1832." },
           { q: "Welches Gas macht etwa 78 Prozent der Luft aus?", a: "Stickstoff", explanation: "Sauerstoff kommt erst an zweiter Stelle, mit etwa 21 Prozent." },
         ],
