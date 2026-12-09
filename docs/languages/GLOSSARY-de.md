@@ -8,7 +8,7 @@ commit. German is marked "beta" until a person has read it (SPEC D3).
 
 - **du**, lower case ("Tippe auf deine Antwort", "deine Quizze"). The app is for game nights; German consumer apps
   address people with "du". Never "Sie", never "ihr" for one person; a group on the stage is "ihr" only where the
-  English says "you all" ("Seid ihr bereit?").
+  English says "you all" ("Seid ihr bereit?") or speaks to a team on the stage ("Denkt euch einen Witz aus").
 - Buttons are infinitives or nouns, as German apps write them: "Speichern", "Weiter", "Quiz erstellen",
   "Team hinzufügen". Sentences that tell the person what to do use the imperative with du: "Gib die Punkte ein."
 - Neutral words before gendered ones: "Team", "Person", "Namen", "alle". Where a role must be named, the short
@@ -122,6 +122,23 @@ commit. German is marked "beta" until a person has read it (SPEC D3).
 | support (donate) | Unterstützen | |
 | privacy / terms / legal notice / AI notice / contact | Datenschutz / Nutzungsbedingungen / Rechtliche Hinweise / KI-Hinweis / Kontakt | the pages stay English until step 4; the link says so: "(auf Englisch)". "Impressum" only if step 4's legal review asks for it (PLAN T-02) |
 | beta | Beta | |
+| accepted answers | Gültige Antworten | |
+| closest answer | die nächstliegende Antwort | |
+| special round | die Spezialrunde | |
+| host note | Notiz für den Quizmaster | |
+| song | der Song | Lied |
+| press / tap (a button) | tippe auf „X“ | klicke, drücke |
+| points, short | Pkt. | |
+| pause the room | Pause für alle | |
+| black screen | Schwarzer Bildschirm | |
+| knocked out (shootout) | Raus | |
+| theme (look) | Design | Thema |
+| session (Scores) | die Sitzung | Session |
+| clear (a list, a game) | Leeren | Löschen (that deletes for good) |
+| generate teams | Teams auslosen | generieren |
+| OK (closing a note) | Fertig | OK |
+| save the quiz file | Quizdatei speichern | |
+| open the audience window | Fenster fürs Publikum öffnen | |
 
 ## The "beta" mark
 
