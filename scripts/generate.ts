@@ -19,7 +19,8 @@ import { llmsFullTxt, llmsTxt } from "./llms.ts";
 import { sitemapPages } from "./site-pages.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
-import { type ToolPagePicture, toolPageHtml, toolPagePictureFiles } from "./tool-page-html.ts";
+import { type ToolPagePicture, toolPageHtml } from "./tool-page-html.ts";
+import { TOOL_PAGE_WEBP, checkPictureFilesExist, missingPictureFiles, toolPagePictureFiles, type PictureTheme } from "./tool-page-pictures.ts";
 import { type ToolPage, checkToolPages, checkToolPagesExist, parseToolPage } from "./tool-pages.ts";
 import { TOOLS_TITLE, toolsBody, toolsDescription } from "./tools-page.ts";
 import { type PackSong, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
@@ -110,30 +111,43 @@ for (const slug of POLICY_PAGES) {
 write(join("tools", "index.html"), staticPageHtml(shell, { ...englishPage, path: "tools/", title: `${TOOLS_TITLE} · ${app.name}`, description: toolsDescription(app), body: toolsBody(app) }));
 
 // Tool pages (docs/languages/SPEC.md §2.3): content/pages/<slug>.<lang>.md → <lang folder><slug>/index.html, checked
-// as a set (scripts/tool-pages.ts). The picture comes from docs/images (light + dark PNG), made a WebP of at most
-// 1280 px once per slug. Neither the pages nor their pictures are precached (app/vite.config.ts globIgnores,
-// scripts/precache.ts): reading pages for visitors from search, not needed offline.
+// as a set (scripts/tool-pages.ts). Each page shows its own language's picture (scripts/tool-page-pictures.ts): the
+// first language's from docs/images (light + dark PNG, made a WebP of at most 1280 px), every other one's a WebP of
+// content/pages/pictures/ written with the same settings, copied as it is. Neither the pages nor their pictures are
+// precached (app/vite.config.ts globIgnores, scripts/precache.ts): reading pages for visitors from search, not needed offline.
 const pagesDir = join(root, "content", "pages");
 const toolPageFiles = existsSync(pagesDir) ? readdirSync(pagesDir).filter((name) => name.endsWith(".md")).sort() : [];
 const toolPages: readonly ToolPage[] = toolPageFiles.map((name) => parseToolPage(name, readFileSync(join(pagesDir, name), "utf8"), app));
 checkToolPagesExist(toolPages, app);
 checkToolPages(toolPages, app);
+// `pnpm docs:images` builds the app before it takes the pictures (`--skip-missing-pictures`): a language picture not
+// taken yet leaves its page out of that build alone. Every other build stops on it.
+const pictureExists = (path: string): boolean => existsSync(join(root, path));
+if (!process.argv.includes("--skip-missing-pictures")) checkPictureFilesExist(toolPages, app, pictureExists);
 {
   const pictures = new Map<string, ToolPagePicture>();
+  /** Writes one theme of a page's picture below app/public/ and returns its size. */
+  const make = async (page: ToolPage, theme: PictureTheme): Promise<{ width: number; height: number }> => {
+    const { source, output } = toolPagePictureFiles(page, app)[theme];
+    mkdirSync(dirname(join(pub, output)), { recursive: true });
+    if (source.endsWith(".webp")) {
+      copyFileSync(join(root, source), join(pub, output));
+      return sharp(join(root, source)).metadata().then(({ width, height }) => ({ width, height }));
+    }
+    return sharp(join(root, source)).resize({ width: TOOL_PAGE_WEBP.maxWidth, withoutEnlargement: true }).webp({ quality: TOOL_PAGE_WEBP.quality }).toFile(join(pub, output));
+  };
   for (const page of toolPages) {
-    let picture = pictures.get(page.slug);
+    if (missingPictureFiles(page, app, pictureExists).length > 0) {
+      console.warn(`generate: ${page.slug}.${page.lang}.md is left out of this build: its picture is not taken yet.`);
+      continue;
+    }
+    let picture = pictures.get(page.picture);
     if (picture === undefined) {
-      const out = toolPagePictureFiles(page);
-      const make = async (theme: "light" | "dark", file: string): Promise<{ width: number; height: number }> => {
-        const source = join(root, "docs", "images", `${page.picture}-${theme}.png`);
-        if (!existsSync(source)) throw new Error(`TOOL_PAGE_PICTURE: ${page.slug}: docs/images/${page.picture}-${theme}.png is missing.`);
-        mkdirSync(dirname(join(pub, file)), { recursive: true });
-        return sharp(source).resize({ width: 1280, withoutEnlargement: true }).webp({ quality: 80 }).toFile(join(pub, file));
-      };
-      const [light, dark] = [await make("light", out.light), await make("dark", out.dark)];
+      const files = toolPagePictureFiles(page, app);
+      const [light, dark] = [await make(page, "light"), await make(page, "dark")];
       if (light.width !== dark.width || light.height !== dark.height) throw new Error(`TOOL_PAGE_PICTURE: ${page.picture}: the light and dark pictures differ in size.`);
-      picture = { light: `${base}${out.light}`, dark: `${base}${out.dark}`, width: light.width, height: light.height };
-      pictures.set(page.slug, picture);
+      picture = { light: `${base}${files.light.output}`, dark: `${base}${files.dark.output}`, width: light.width, height: light.height };
+      pictures.set(page.picture, picture);
     }
     write(join(toolPagePath(app, page.slug, page.lang), "index.html"), toolPageHtml(shell, app, page, picture));
   }

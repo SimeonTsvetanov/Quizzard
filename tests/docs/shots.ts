@@ -6,6 +6,7 @@
 // reuse the helpers exported here.
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
+import { APP_LANGUAGES, type AppLang } from "../../app.config.ts";
 
 /** One docs image: where it goes, how to reach the state, and what to crop to. */
 export interface DocsShot {
@@ -42,12 +43,18 @@ async function openTool(page: Page, hash: string, ready: (page: Page) => Promise
   await ready(page);
 }
 
+/** "Ready to work offline ✓" in each language (app/src/i18n/<lang>.ts `update.offlineReady`, without the ✓). */
+const OFFLINE_READY: Readonly<Record<AppLang, string>> = { en: "Ready to work offline", bg: "Готово за работа без интернет", de: "Bereit für die Nutzung offline" };
+
 /**
  * "Ready to work offline ✓" appears a moment after the first load and goes by itself. Wait until it
  * has gone, so it never covers the top of the screen (the shots also hide toasts as a safety net).
+ * Read in the language on show (`<html lang>`): the language pictures of the tool pages wait for theirs.
  */
 async function waitOutOfflineToast(page: Page): Promise<void> {
-  const toast = page.locator("[data-toasts]").getByText("Ready to work offline");
+  const lang = await page.locator("html").getAttribute("lang");
+  const text = APP_LANGUAGES.find((one) => one === lang);
+  const toast = page.locator("[data-toasts]").getByText(OFFLINE_READY[text ?? "en"]);
   await toast.waitFor({ state: "visible", timeout: 10_000 }).catch(() => undefined); // already gone or not shown
   await toast.waitFor({ state: "hidden", timeout: 15_000 });
 }
@@ -327,19 +334,6 @@ const QUIZ_SHOTS: readonly DocsShot[] = [
     },
   },
   {
-    page: "play-a-quiz", name: "stage", device: "desktop",
-    setUp: async (page) => {
-      await seedQuiz(page);
-      await page.locator('[data-miniapp="quiz"] .quiz-card-open').first().click();
-      await page.locator('[data-miniapp="quiz"] [data-play-quiz]').click();
-      await page.locator('.qp-stage[data-stage="live"] [data-view="title"]').waitFor();
-      for (let press = 0; press < 3; press += 1) await page.keyboard.press("Space");
-      await page.locator('.qp-stage[data-stage="live"] .quiz-slide-prompt').waitFor();
-      await page.keyboard.press("KeyT"); // the timer rests: the picture is the same every time
-      await settle(page);
-    },
-  },
-  {
     page: "play-a-quiz", name: "menu", device: "desktop",
     setUp: async (page) => {
       await seedQuiz(page);
@@ -571,31 +565,96 @@ const SOLO_SHOTS: readonly DocsShot[] = [
   },
 ];
 
-/** The names of the Teams picture: nine people, three teams of three (they fit above the buttons on a phone). */
-const NAMES = ["Maria", "Liam", "Aisha", "Kenji", "Elena", "Noah", "Priya", "Carlos", "Sofia"];
+/** A name colour of Scores' palette that the sample game uses. */
+export type NameColour = "red" | "blue" | "yellow" | "green";
 
-/** The Scores game: each player's name and the amount entered, in the order they are entered (Liam last: his card is the last-scored one). */
-const SCORES: readonly (readonly [string, number])[] = [["Maria", 34], ["Aisha", 27], ["Kenji", 12], ["Elena", -3], ["Liam", 27]];
+/**
+ * What the pictures of the four tools (Teams, Scores, Answer sheet, the quiz on the stage) need in one language: the
+ * screens' words the steps press (each mini-app's i18n/<lang>.ts) and the sample data, written in that language. The
+ * English docs pictures use {@link ENGLISH_SHOTS}; the tool pages' other languages theirs (tests/docs/tool-languages.ts).
+ */
+export interface ShotLanguage {
+  readonly labels: {
+    /** Teams: `generate`, `regenerate`. */
+    readonly generateTeams: string;
+    readonly shuffleAgain: string;
+    /** Scores: `players.nameLabel`, `color.button`, the colours, `score.adjust` up to its colon (`{name}` stands for the player), `score.amount`. */
+    readonly playerName: string;
+    readonly newPlayerColour: string;
+    readonly colours: Readonly<Record<NameColour, string>>;
+    readonly adjustScore: string;
+    readonly customAdjustment: string;
+  };
+  /** Teams: nine people, three teams of three (they fit above the buttons on a phone). */
+  readonly names: readonly string[];
+  /** Scores: the players in the order they are added, each with the amount entered and the colour of the name. */
+  readonly players: readonly { readonly name: string; readonly amount: number; readonly colour?: NameColour }[];
+  /** Scores: the player whose amount is entered last (their card is the last-scored one). */
+  readonly lastScored: string;
+  /** Answer sheet: two rounds, the second a double round with a 5-point line and a bonus point (total 14). */
+  readonly sheet: object;
+  /** The stage: the sample quiz (its first question is on the picture). */
+  readonly quiz: object;
+}
 
-/** The colour of each player's name, as picked in the palette; Elena has none. */
-const NAME_COLOURS: Readonly<Record<string, string>> = { Maria: "Red", Liam: "Blue", Aisha: "Yellow", Kenji: "Green" };
+/** One answer of the sample sheet: text, mark and own points (null = the round's). */
+const answer = (text: string, mark: "none" | "right" | "wrong", points: number | null = null): { text: string; mark: string; points: number | null } => ({ text, mark, points });
+
+/**
+ * The sample sheet in one language: round names and answers; marks and points are the same in every language. Short
+ * answers: they fit the field on a phone.
+ */
+export function sampleSheet(roundNames: readonly [string, string], answers: readonly [readonly string[], readonly string[]]): object {
+  const [first, second] = answers;
+  const marks = [["right", "right", "right", "wrong", "right"], ["right", "right", "wrong", "right", "none"]] as const;
+  return {
+    version: 1,
+    rounds: [
+      { name: roundNames[0], points: 1, bonus: 0, questions: first.map((text, i) => answer(text, marks[0][i] ?? "none")) },
+      { name: roundNames[1], points: 2, bonus: 1, questions: second.map((text, i) => answer(text, marks[1][i] ?? "none", i === 3 ? 5 : null)) },
+    ],
+  };
+}
+
+/** The English words and sample data of the docs pictures. Sample data only: mixed, real-looking first names. */
+export const ENGLISH_SHOTS: ShotLanguage = {
+  labels: {
+    generateTeams: "Generate teams", shuffleAgain: "Shuffle again",
+    playerName: "Player name", newPlayerColour: "Colour of the new player's name",
+    colours: { red: "Red", blue: "Blue", yellow: "Yellow", green: "Green" },
+    adjustScore: "Adjust score for {name}", customAdjustment: "Custom score adjustment",
+  },
+  names: ["Maria", "Liam", "Aisha", "Kenji", "Elena", "Noah", "Priya", "Carlos", "Sofia"],
+  players: [
+    { name: "Maria", amount: 34, colour: "red" }, { name: "Liam", amount: 27, colour: "blue" }, { name: "Aisha", amount: 27, colour: "yellow" },
+    { name: "Kenji", amount: 12, colour: "green" }, { name: "Elena", amount: -3 },
+  ],
+  lastScored: "Liam",
+  sheet: sampleSheet(["General knowledge", "Music"], [["Canberra", "Au", "Jupiter", "Orwell", "1969"], ["Queen", "Blur", "Abba", "Prince", "Adele"]]),
+  quiz: QUIZ_FILE,
+};
+
+/** Returns a regular expression that matches `text` literally at the start of a name. */
+const startingWith = (text: string): RegExp => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
 
 /** Adds the players through the Add Player card and enters their amounts through Adjust score. */
-async function playScoresGame(page: Page): Promise<void> {
-  const nameField = page.getByRole("textbox", { name: "Player name", exact: true });
+async function playScoresGame(page: Page, language: ShotLanguage = ENGLISH_SHOTS): Promise<void> {
+  const { labels } = language;
+  const nameField = page.getByRole("textbox", { name: labels.playerName, exact: true });
   await nameField.waitFor();
-  for (const [name] of [...SCORES].sort(([a], [b]) => NAMES.indexOf(a) - NAMES.indexOf(b))) {
+  for (const { name, colour } of language.players) {
     await nameField.fill(name);
-    const colour = NAME_COLOURS[name];
     if (colour !== undefined) {
-      await page.getByRole("button", { name: "Colour of the new player's name" }).click();
-      await page.getByRole("dialog").getByRole("button", { name: colour, exact: true }).click();
+      await page.getByRole("button", { name: labels.newPlayerColour }).click();
+      await page.getByRole("dialog").getByRole("button", { name: labels.colours[colour], exact: true }).click();
     }
     await nameField.press("Enter");
   }
-  for (const [name, amount] of SCORES) {
-    await page.getByRole("button", { name: new RegExp(`^Adjust score for ${name}:`) }).click();
-    const field = page.getByRole("spinbutton", { name: "Custom score adjustment" });
+  const scored = [...language.players.filter((p) => p.name !== language.lastScored), ...language.players.filter((p) => p.name === language.lastScored)];
+  for (const { name, amount } of scored) {
+    const [before = "", after = ""] = labels.adjustScore.split("{name}");
+    await page.getByRole("button", { name: startingWith(`${before}${name}${after}:`) }).click();
+    const field = page.getByRole("spinbutton", { name: labels.customAdjustment });
     await field.fill(String(amount));
     await field.press("Enter");
     await field.waitFor({ state: "hidden" });
@@ -603,17 +662,67 @@ async function playScoresGame(page: Page): Promise<void> {
   await blurFocus(page);
 }
 
-/** One answer of the sample sheet: text, mark and own points (null = the round's). */
-const answer = (text: string, mark: "none" | "right" | "wrong", points: number | null = null): { text: string; mark: string; points: number | null } => ({ text, mark, points });
+/** One tool's picture: the viewport of its docs picture and the steps to its state in a language. */
+export interface ToolShot {
+  readonly device: DocsShot["device"];
+  readonly show: (page: Page, language: ShotLanguage) => Promise<void>;
+}
 
-/** The sample sheet: two rounds, the second a double round with a 5-point line and a bonus point (total 14). Short answers: they fit the field on a phone. */
-const SHEET = {
-  version: 1,
-  rounds: [
-    { name: "General knowledge", points: 1, bonus: 0, questions: [answer("Canberra", "right"), answer("Au", "right"), answer("Jupiter", "right"), answer("Orwell", "wrong"), answer("1969", "right")] },
-    { name: "Music", points: 2, bonus: 1, questions: [answer("Queen", "right"), answer("Blur", "right"), answer("Abba", "wrong"), answer("Prince", "right", 5), answer("Adele", "none")] },
-  ],
+/**
+ * The picture of each tool, by its route (app.config `toolPages`): the docs picture in English (teams-result,
+ * scores-game, answer-sheet, play-a-quiz/stage) and the tool pages' picture in every other language.
+ */
+export const TOOL_SHOTS: Readonly<Record<string, ToolShot>> = {
+  "#/teams": {
+    device: "phone",
+    show: async (page, { names, labels }) => {
+      await seed(page, { [`${TEAMS_KEY}names`]: names.join("\n"), [`${TEAMS_KEY}teams`]: 3 });
+      await openTool(page, "#/teams", async (p) => { await p.getByRole("button", { name: labels.generateTeams }).waitFor(); });
+      await page.getByRole("button", { name: labels.generateTeams }).click();
+      await page.getByRole("button", { name: labels.shuffleAgain }).waitFor();
+      await waitOutOfflineToast(page);
+      await blurFocus(page);
+    },
+  },
+  "#/scores": {
+    device: "phone",
+    show: async (page, language) => {
+      await openTool(page, "#/scores", async (p) => { await p.getByRole("textbox", { name: language.labels.playerName, exact: true }).waitFor(); });
+      await playScoresGame(page, language);
+      await waitOutOfflineToast(page);
+    },
+  },
+  "#/sheet": {
+    device: "phone",
+    show: async (page, { sheet }) => {
+      await seed(page, { [SHEET_KEY]: sheet });
+      await openTool(page, "#/sheet", async (p) => { await p.locator("[data-sheet]").waitFor(); });
+      await waitOutOfflineToast(page);
+      await blurFocus(page);
+    },
+  },
+  "#/quiz": {
+    // The stage on the first question, as the room sees it on the TV.
+    device: "desktop",
+    show: async (page, { quiz }) => {
+      await seedQuiz(page, quiz);
+      await page.locator('[data-miniapp="quiz"] .quiz-card-open').first().click();
+      await page.locator('[data-miniapp="quiz"] [data-play-quiz]').click();
+      await page.locator('.qp-stage[data-stage="live"] [data-view="title"]').waitFor();
+      for (let press = 0; press < 3; press += 1) await page.keyboard.press("Space");
+      await page.locator('.qp-stage[data-stage="live"] .quiz-slide-prompt').waitFor();
+      await page.keyboard.press("KeyT"); // the timer rests: the picture is the same every time
+      await settle(page);
+    },
+  },
 };
+
+/** The English docs picture of a tool (its route in {@link TOOL_SHOTS}). */
+function englishToolShot(route: string, page: string, name: string): DocsShot {
+  const shot = TOOL_SHOTS[route];
+  if (shot === undefined) throw new Error(`no tool shot for ${route}`);
+  return { page, name, device: shot.device, setUp: (p) => shot.show(p, ENGLISH_SHOTS) };
+}
 
 /**
  * Every docs image, added by the docs-writer agent with the page that embeds it (an image no page
@@ -628,25 +737,8 @@ export const DOCS_SHOTS: readonly DocsShot[] = [
       await waitOutOfflineToast(page);
     },
   },
-  {
-    page: "", name: "teams-result", device: "phone",
-    setUp: async (page: Page): Promise<void> => {
-      await seed(page, { [`${TEAMS_KEY}names`]: NAMES.join("\n"), [`${TEAMS_KEY}teams`]: 3 });
-      await openTool(page, "#/teams", async (p) => { await p.getByRole("button", { name: "Generate teams" }).waitFor(); });
-      await page.getByRole("button", { name: "Generate teams" }).click();
-      await page.getByRole("button", { name: "Shuffle again" }).waitFor();
-      await waitOutOfflineToast(page);
-      await blurFocus(page);
-    },
-  },
-  {
-    page: "", name: "scores-game", device: "phone",
-    setUp: async (page: Page): Promise<void> => {
-      await openTool(page, "#/scores", async (p) => { await p.getByRole("textbox", { name: "Player name", exact: true }).waitFor(); });
-      await playScoresGame(page);
-      await waitOutOfflineToast(page);
-    },
-  },
+  englishToolShot("#/teams", "", "teams-result"),
+  englishToolShot("#/scores", "", "scores-game"),
   {
     page: "keep-score", name: "name-colour", device: "phone",
     setUp: async (page: Page): Promise<void> => {
@@ -660,21 +752,15 @@ export const DOCS_SHOTS: readonly DocsShot[] = [
     },
     crop: (page) => page.getByRole("dialog", { name: "Name colour" }),
   },
-  {
-    page: "", name: "answer-sheet", device: "phone",
-    setUp: async (page: Page): Promise<void> => {
-      await seed(page, { [SHEET_KEY]: SHEET });
-      await openTool(page, "#/sheet", async (p) => { await p.locator("[data-sheet]").waitFor(); });
-      await waitOutOfflineToast(page);
-      await blurFocus(page);
-    },
-  },
+  englishToolShot("#/sheet", "", "answer-sheet"),
+  // Kept out of QUIZ_SHOTS: that list is built before TOOL_SHOTS exists.
+  englishToolShot("#/quiz", "play-a-quiz", "stage"),
   {
     page: "back-up-and-move-your-data", name: "settings", device: "phone",
     setUp: async (page: Page): Promise<void> => {
       // Tall viewport: the sheet shows every group without scrolling.
       await page.setViewportSize({ width: 390, height: 1120 });
-      await seed(page, { [`${TEAMS_KEY}names`]: NAMES.join("\n"), [`${TEAMS_KEY}teams`]: 3, [SHEET_KEY]: SHEET });
+      await seed(page, { [`${TEAMS_KEY}names`]: ENGLISH_SHOTS.names.join("\n"), [`${TEAMS_KEY}teams`]: 3, [SHEET_KEY]: ENGLISH_SHOTS.sheet });
       await openTool(page, "#/scores", async (p) => { await p.getByRole("textbox", { name: "Player name", exact: true }).waitFor(); });
       const nameField = page.getByRole("textbox", { name: "Player name", exact: true });
       await nameField.fill("Maria");

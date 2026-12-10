@@ -19,15 +19,6 @@ export interface ToolPagePicture {
 }
 
 /**
- * Returns where the generator writes a page's picture, below `app/public/`: in the first language's page folder,
- * shared by every language (`quiz-maker/stage-light.webp`).
- */
-export function toolPagePictureFiles(page: Pick<ToolPage, "slug" | "picture">): { readonly light: string; readonly dark: string } {
-  const name = page.picture.slice(page.picture.lastIndexOf("/") + 1);
-  return { light: `${page.slug}/${name}-light.webp`, dark: `${page.slug}/${name}-dark.webp` };
-}
-
-/**
  * Returns the head tags of a tool page: its two fonts above the fold, its versions, the agents' docs, Open Graph, the
  * social card and JSON-LD.
  */

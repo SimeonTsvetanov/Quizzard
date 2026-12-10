@@ -5,8 +5,8 @@ h1: Antwortbogen fürs Quiz
 lead: „Antwortbogen“ von Quizmage ist für die Person, die bei einem Kneipenquiz die Antworten ihres Teams aufschreibt: bis zu 60 Antworten pro Runde, jede als richtig oder falsch markiert, mit Rundenpunkten und Gesamtstand. „Antwortbogen“ ist kostenlos, braucht kein Konto und läuft offline; das Spiel bleibt auf deinem Gerät.
 button: Antwortbogen öffnen
 route: #/sheet
-picture: answer-sheet
-pictureAlt: Der Bildschirm von „Antwortbogen“ auf Englisch: die Runden 1 und 2 in der oberen Leiste, ein Gesamt von 14 und die geöffnete Runde 2 mit fünf Antworten, Häkchen- und Kreuz-Schaltflächen und Punkten.
+picture: answer-sheet-de
+pictureAlt: Der Bildschirm von „Antwortbogen“: die Runden 1 und 2 in der oberen Leiste, „Gesamt“ 14 und die geöffnete „Runde 2“, „Musik“, mit fünf Antworten, Häkchen- und Kreuz-Schaltflächen und Punkten.
 lastUpdated: 2026-12-09
 ---
 

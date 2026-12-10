@@ -15,7 +15,7 @@ const worker = (urls: readonly string[]): string => `define(["./workbox-abc"],(f
 describe("globIgnores of the tool pages", () => {
   it("leaves out every tool page in every language and its pictures", () => {
     for (const { slug } of app.toolPages) {
-      for (const file of [`${slug}/index.html`, `bg/${slug}/index.html`, `de/${slug}/index.html`, `${slug}/stage-light.webp`, `${slug}/teams-result-dark.webp`]) expect(isIgnored(file), file).toBe(true);
+      for (const file of [`${slug}/index.html`, `bg/${slug}/index.html`, `de/${slug}/index.html`, `${slug}/stage-light.webp`, `${slug}/teams-result-dark.webp`, `${slug}/stage-light-bg.webp`, `${slug}/teams-result-dark-de.webp`]) expect(isIgnored(file), file).toBe(true);
     }
   });
 

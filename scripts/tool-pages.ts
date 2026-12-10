@@ -8,6 +8,7 @@ import type { ToolPageSlug } from "./seo.ts";
 import { LANGUAGES_TOKEN, LANGUAGES_TOKEN_START, languagesTokenCount } from "./languages-phrase.ts";
 import { checkComparedNames, checkComparisonVersions, readComparison, type ToolPageComparison } from "./tool-page-comparison.ts";
 import { ToolPageError, checkFrontMatter, splitFrontMatter, type ToolPageFields } from "./tool-page-fields.ts";
+import { checkPicturesOfTool } from "./tool-page-pictures.ts";
 import { checkCount, isHeading, isList, isParagraph, isTable, requiredText } from "./tool-page-markdown.ts";
 
 export { ToolPageError, type ToolPageErrorCode } from "./tool-page-fields.ts";
@@ -121,8 +122,8 @@ export function parseToolPage(file: string, markdown: string, app: AppConfig): T
 }
 
 /**
- * Throws when `page` differs from `first`, the same slug's page in the first language, in counts, route, picture or
- * comparison.
+ * Throws when `page` differs from `first`, the same slug's page in the first language, in counts, route or comparison.
+ * The pictures differ on purpose: each language shows its own ({@link checkPicturesOfTool}).
  */
 function compareVersions(first: ToolPage, page: ToolPage): void {
   const where = `${page.slug}.${page.lang}.md`;
@@ -131,9 +132,7 @@ function compareVersions(first: ToolPage, page: ToolPage): void {
     const [count, expected] = [page[part].items.length, first[part].items.length];
     if (count !== expected) throw new ToolPageError("TOOL_PAGE_LANGUAGES", `${where}: ${part} has ${String(count)} entries, ${other} has ${String(expected)}.`);
   }
-  for (const field of ["route", "picture"] as const) {
-    if (page[field] !== first[field]) throw new ToolPageError("TOOL_PAGE_LANGUAGES", `${where}: ${field} "${page[field]}" differs from "${first[field]}" in ${other}.`);
-  }
+  if (page.route !== first.route) throw new ToolPageError("TOOL_PAGE_LANGUAGES", `${where}: route "${page.route}" differs from "${first.route}" in ${other}.`);
   // The language list is data (app.languages + betaLanguages, scripts/languages-phrase.ts): a version that writes it
   // by hand would keep a stale list or a stale "beta" while the others follow the config.
   const [tokens, expected] = [languagesTokenCount(bodyTexts(page)), languagesTokenCount(bodyTexts(first))];
@@ -160,7 +159,9 @@ export function checkToolPagesExist(pages: readonly ToolPage[], app: AppConfig):
 
 /**
  * Checks the pages as a set: every slug in every language of the app, the same number of steps, facts and
- * questions, the same route and picture and the same comparison in each; no two slugs open the same tool.
+ * questions, the same route and the same comparison in each; each language its own picture (a picture named for a
+ * language only on that language's page, no file shared by two languages unless the app has one); no two slugs open
+ * the same tool. That every picture's files exist is checked where files are read (`checkPictureFilesExist`).
  * @throws {@link ToolPageError} `TOOL_PAGE_LANGUAGES` naming the file and what differs
  */
 export function checkToolPages(pages: readonly ToolPage[], app: AppConfig): void {
@@ -173,6 +174,7 @@ export function checkToolPages(pages: readonly ToolPage[], app: AppConfig): void
     });
     const [first, ...others] = versions;
     if (first !== undefined) for (const page of others) compareVersions(first, page);
+    checkPicturesOfTool(versions, app);
   }
   const routes = slugs.map((slug) => pages.find((p) => p.slug === slug)?.route);
   if (new Set(routes).size !== routes.length) throw new ToolPageError("TOOL_PAGE_LANGUAGES", `two slugs open the same tool: ${routes.join(", ")}.`);

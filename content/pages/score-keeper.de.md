@@ -5,8 +5,8 @@ h1: Punkte zählen am Spieleabend
 lead: „Punkte“, der Punktezähler von Quizmage, zählt die Punkte von bis zu 50 Spielern mit den Tasten + und − oder um eine beliebige Zahl, ordnet sie in einer Rangliste und merkt sich den Verlauf jeder Punktzahl. „Punkte“ ist kostenlos, braucht kein Konto, funktioniert offline und speichert das Spiel auf deinem Gerät.
 button: Punktezähler öffnen
 route: #/scores
-picture: scores-game
-pictureAlt: Der Bildschirm von „Punkte“ auf Englisch: fünf Spielerkarten mit Medaillen; die Namen von Maria, Liam, Aisha und Kenji sind rot, blau, gelb und grün gefüllt, der von Elena ist ohne Farbe.
+picture: scores-game-de
+pictureAlt: Der Bildschirm von „Punkte“: fünf Spielerkarten mit Medaillen; die Namen von Anna, Lukas, Mia und Jonas sind rot, blau, gelb und grün gefüllt, der von Lena ist ohne Farbe.
 lastUpdated: 2026-12-09
 ---
 

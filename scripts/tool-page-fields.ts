@@ -42,8 +42,12 @@ const FIELD_RULES = {
   button: { max: 40 },
   /** The tool's route in the app (`#/quiz`): one of app.config `help.features[].route`. */
   route: { max: 40, format: /^#\/[a-z0-9-]+$/, hint: "a route like #/quiz" },
-  /** The picture below docs/images: `play-a-quiz/stage` means `stage-light.png` + `stage-dark.png` there. */
-  picture: { max: 80, format: /^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/, hint: "a path below docs/images without -light.png, like play-a-quiz/stage" },
+  /**
+   * The page's own picture (scripts/tool-page-pictures.ts): in the first language a path below docs/images
+   * (`play-a-quiz/stage` = `stage-light.png` + `stage-dark.png` there); in another its name with the language last
+   * (`stage-bg` = content/pages/pictures/`stage-light-bg.webp` + `stage-dark-bg.webp`).
+   */
+  picture: { max: 80, format: /^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/, hint: "a path without the theme, like play-a-quiz/stage or stage-bg" },
   /** What the picture shows, for people who cannot see it. */
   pictureAlt: { max: 200 },
   /** The day the text last changed (YYYY-MM-DD): shown on the page, later the sitemap's lastmod. */

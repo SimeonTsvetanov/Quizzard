@@ -9,7 +9,7 @@ import { app, textsOf, type AppLang } from "../app.config.ts";
 import { toolPageAlternates } from "./seo.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
-import { toolPageHtml, toolPagePictureFiles, type ToolPagePicture } from "./tool-page-html.ts";
+import { toolPageHtml, type ToolPagePicture } from "./tool-page-html.ts";
 import { ToolPageError, checkToolPages, checkToolPagesExist, parseToolPage, type ToolPage } from "./tool-pages.ts";
 
 /** The share picture's alt text per language: the sentence in the language, the tagline the picture shows. */
@@ -73,7 +73,10 @@ const SHELL = readFileSync(join(import.meta.dirname, "page-assets/page.html"), "
   .replaceAll("APP_URL", app.url)
   .replaceAll("BUILD_YEAR", "2026");
 
-const page = (lang: AppLang, text = source()): ToolPage => parseToolPage(`quiz-maker.${lang}.md`, text, app);
+/** Each language's own picture (scripts/tool-page-pictures.ts): the docs screenshot in the first, `stage-<lang>` in the others. */
+const pictureOf = (lang: AppLang): string => (lang === app.languages[0] ? FIELDS.picture : `stage-${lang}`);
+/** Parses a content file as quiz-maker's page in `lang`; a file with the default picture gets the language's own. */
+const page = (lang: AppLang, text = source()): ToolPage => parseToolPage(`quiz-maker.${lang}.md`, text.replace(`\npicture: ${FIELDS.picture}\n`, `\npicture: ${pictureOf(lang)}\n`), app);
 const SLUGS = app.toolPages.map((p) => p.slug);
 /** Every real content file, parsed. */
 const realPages = (): ToolPage[] => SLUGS.flatMap((slug) => app.languages.map((lang) => parseToolPage(`${slug}.${lang}.md`, realFile(slug, lang), app)));
@@ -127,7 +130,7 @@ describe("a tool page's content file", () => {
 });
 
 describe("the pages as a set", () => {
-  it("passes when every language has the same counts, route and picture", () => {
+  it("passes when every language has the same counts and route, each with its own picture", () => {
     expect(() => { checkToolPages([page("en"), page("bg"), page("de")], app); }).not.toThrow();
   });
 
@@ -135,7 +138,6 @@ describe("the pages as a set", () => {
     expect(() => { checkToolPages([page("en"), page("bg", source({ faq: 5 })), page("de")], app); }).toThrow(/quiz-maker\.bg\.md: faq has 5 entries, quiz-maker\.en\.md has 4/);
     expect(() => { checkToolPages([page("en"), page("bg"), page("de", source({ faq: 5 }))], app); }).toThrow(/quiz-maker\.de\.md: faq has 5 entries, quiz-maker\.en\.md has 4/);
     expect(() => { checkToolPages([page("en"), page("bg", source({ facts: 4 })), page("de")], app); }).toThrow(/facts has 4/);
-    expect(() => { checkToolPages([page("en"), page("bg"), page("de", source({ fields: { picture: "play-a-quiz/board" } }))], app); }).toThrow(/picture/);
     expect(() => { checkToolPages([page("en")], app); }).toThrow(/quiz-maker\.bg\.md is missing/);
     expect(() => { checkToolPages([page("en"), page("bg")], app); }).toThrow(/quiz-maker\.de\.md is missing/);
   });
@@ -261,7 +263,6 @@ describe("a tool page's HTML", () => {
     expect([img?.getAttribute("width"), img?.getAttribute("height")]).toEqual(["1280", "800"]);
     expect(doc.querySelector(".page-picture source")?.getAttribute("media")).toBe("(prefers-color-scheme: dark)");
     expect(documentOf(toolPageHtml(SHELL, app, page("en"), { ...PICTURE, width: 780, height: 1688 })).querySelector(".page-picture--phone")).not.toBeNull();
-    expect(toolPagePictureFiles(page("en"))).toEqual({ light: "quiz-maker/stage-light.webp", dark: "quiz-maker/stage-dark.webp" });
   });
 });
 

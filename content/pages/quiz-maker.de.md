@@ -5,8 +5,8 @@ h1: Quiz erstellen: Quiz-Maker fürs Kneipenquiz
 lead: „Quizze“, der Quiz-Maker von Quizmage, lässt dich ein Kneipenquiz mit bis zu 20 Runden erstellen: mit offenen Fragen, Multiple Choice oder Wahr / Falsch, mit Bildern, Ton und Video. „Quizze“ ist kostenlos, braucht kein Konto, funktioniert offline und speichert deine Quizze auf deinem Gerät.
 button: Quiz-Maker öffnen
 route: #/quiz
-picture: play-a-quiz/stage
-pictureAlt: Eine Frage der Runde „History“ auf einem großen Bildschirm, auf Englisch: „Which river flows through Paris?“, mit 30 Sek. auf dem Timer und 1 Punkt.
+picture: stage-de
+pictureAlt: Eine Frage der Runde „Geschichte“ auf einem großen Bildschirm: „Welcher Fluss fließt durch Paris?“, mit 30 Sek. auf dem Timer, 1 Punkt und der Schaltfläche „Weiter“.
 lastUpdated: 2026-12-09
 ---
 

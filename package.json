@@ -18,7 +18,7 @@
     "mascot:check": "node scripts/mascot-check.ts",
     "size": "node scripts/size-check.ts",
     "docs:check": "node scripts/check-docs.ts",
-    "docs:images": "pnpm build && playwright test -c playwright.docs.config.ts --pass-with-no-tests",
+    "docs:images": "node scripts/generate.ts --skip-missing-pictures && pnpm -r build && playwright test -c playwright.docs.config.ts --pass-with-no-tests",
     "preview": "pnpm -F app preview",
     "e2e": "playwright test",
     "screenshots": "pnpm build && playwright test -c playwright.screenshots.config.ts",

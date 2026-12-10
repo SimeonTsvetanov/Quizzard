@@ -5,8 +5,8 @@ h1: Teams auslosen: Team-Generator per Zufall
 lead: „Teams“, der Team-Generator von Quizmage, teilt bis zu 1.000 Namen zufällig in 2 bis 10 Teams ein, deren Größe sich um höchstens eine Person unterscheidet. „Teams“ ist kostenlos, braucht kein Konto, funktioniert offline und speichert die Namen auf deinem Gerät.
 button: Team-Generator öffnen
 route: #/teams
-picture: teams-result
-pictureAlt: Der Bildschirm von „Teams“ auf Englisch: drei Teams mit je drei Namen und die Schaltflächen Shuffle again, Share, Copy und Clear and start over.
+picture: teams-result-de
+pictureAlt: Der Bildschirm von „Teams“: drei Teams mit je drei Namen und die Schaltflächen „Neu mischen“, „Teilen“, „Kopieren“ und „Leeren und neu starten“.
 lastUpdated: 2026-12-09
 ---
 
