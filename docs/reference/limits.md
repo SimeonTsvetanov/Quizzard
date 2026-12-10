@@ -1,6 +1,6 @@
 # Limits
 
-This page lists the limits of each tool and of import. Each limit is the same in English and in Български.
+This page lists the limits of each tool and of import. Each limit is the same in English, Български and Deutsch.
 
 ## Teams
 

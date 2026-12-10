@@ -17,7 +17,7 @@ Quizzes comes with six ready-made quizzes to try a game without typing anything:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/samples-dark.png">
-  <img src="../images/play-a-quiz/samples-light.png" alt="Sample quizzes on a phone: Around the world and Pop culture 2000s–today with 3 rounds each, then Около света and България и светът, in Bulgarian." width="390">
+  <img src="../images/play-a-quiz/samples-light.png" alt="The six sample quizzes on a phone: two in English, two in Bulgarian and two in German, each with its rounds, questions and play time." width="390">
 </picture>
 
 ## Play in Quizmage

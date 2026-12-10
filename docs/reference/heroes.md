@@ -4,7 +4,7 @@ This page lists the heroes of the quiz player, the switch that turns them on, ho
 
 ## The eight heroes
 
-Every hero has a name that is the same in English and Български. The following table lists them in the order of **Choose a hero**.
+Every hero has a name that is the same in English, Български and Deutsch. The following table lists them in the order of **Choose a hero**.
 
 | Name | Looks like | Its magic |
 |---|---|---|
@@ -84,7 +84,7 @@ What plays depends on the round:
 - When teams gained points but the order is the same, every hero on the stage claps, B2 sourly, and the gold points pop up.
 - After a round in which no team scored, the heroes stand in their places.
 - When nobody has points yet, the first five teams stand in a row and wave in turn.
-- Every hero on the stage shows its team's points under its name tag, on a block and on the ground alike. Points are written as in the list, for example "2.5 points" in English and "2,5 точки" in Bulgarian. On a phone, where the name tags are too small to read, the hero shows the number only, and the marks on the ground show no place number, so the two numbers cannot be mixed up; the list shows every place.
+- Every hero on the stage shows its team's points under its name tag, on a block and on the ground alike. Points are written as in the list, for example "2.5 points" in English, "2,5 точки" in Bulgarian and "2,5 Punkte" in German. On a phone, where the name tags are too small to read, the hero shows the number only, and the marks on the ground show no place number, so the two numbers cannot be mixed up; the list shows every place.
 - Teams that are level on points share a place, as in the list, and their heroes stand side by side on that place's block, or on its mark on the ground from place 4 on. With places 1, 1 and 3, block 1 holds two heroes and there is no block 2. When teams draw level during a round, the scene first plays the changes of order, and then the level heroes hop together onto their shared block. Level teams never push each other. When more than three teams share the podium's places, the caption names three and counts the others, for example "Standings: 1. Quizmage · 1. B1 · 1. Resident · +3 more".
 - A caption under the stage says what is happening, for example "Standings: 1. Farty · 2. Resident · 3. Quizmage". A screen reader hears the standings once, for example "After Music: 1. Farty, 2. Resident, 3. Quizmage".
 

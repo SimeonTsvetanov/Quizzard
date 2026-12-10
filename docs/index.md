@@ -1,6 +1,6 @@
 # Quizmage user documentation
 
-Quizmage is a free toolkit for pub quizzes and game nights. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quizzes** creates and plays quizzes: it makes a quiz with rounds, pictures, audio and video — by hand or with your own AI assistant — and plays it on a big screen, with a hero for each team if you want one. Quizmage runs in your browser, works offline, needs no account and keeps your data on your device. Open it at [simeontsvetanov.github.io/Quizmage](https://quizmage.com/).
+Quizmage is a free toolkit for pub quizzes and game nights. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quizzes** creates and plays quizzes: it makes a quiz with rounds, pictures, audio and video — by hand or with your own AI assistant — and plays it on a big screen, with a hero for each team if you want one. Quizmage runs in your browser, works offline, needs no account and keeps your data on your device. It speaks English, Български and Deutsch (beta), each at its own address. Open it at [quizmage.com](https://quizmage.com/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/home-dark.png">
@@ -18,12 +18,12 @@ The following guides each cover one task:
 - [Play a quiz](how-to/play-a-quiz.md) — try a sample quiz, run yours in Quizmage, with heroes if you switch them on, settle a tie with a shootout, play on a TV from one file, or use a host panel with a window for the audience.
 - [Play a quiz alone](how-to/play-a-quiz-alone.md) — keep one team, tap or type your answers on the slide, mark the typed ones and read your result.
 - [Install the app](how-to/install-the-app.md) — open Quizmage like an app, with shortcuts to the tools, without internet, and as a place to share an assistant's answer to on Android.
-- [Back up and move your data](how-to/back-up-and-move-your-data.md) — save everything to one file, load it on another device or delete it.
-- [Change the language and theme](how-to/change-language-and-theme.md) — switch between English, Български and Deutsch (beta), and between light and dark.
+- [Back up and move your data](how-to/back-up-and-move-your-data.md) — save everything to one file, load it on another device, move from the old Quizzard address or delete it.
+- [Change the language and theme](how-to/change-language-and-theme.md) — switch between English, Български and Deutsch (beta), see the address of each language, and switch between light and dark.
 
 ## Reference
 
-- [Settings](reference/settings.md) — the home screen, the menu, the footer, every option in **Settings** and the switches of the quiz player.
+- [Settings](reference/settings.md) — the home screen, the menu, the footer with its links to each tool's page and language, every option in **Settings** and the switches of the quiz player.
 - [Limits](reference/limits.md) — how many names, players, rounds, answers, questions and megabytes each tool takes.
 - [Heroes](reference/heroes.md) — the eight heroes, how to switch them on, how a team gets one, and what they do on each screen of a game.
 - [Tiebreak questions](reference/tiebreak.md) — when the shootout is played, how a question is decided, who wins, and how the **Number** answer reads a number.

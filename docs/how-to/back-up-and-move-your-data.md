@@ -1,6 +1,6 @@
 # Back up and move your data
 
-This guide shows you how to save everything Quizmage keeps to one file, load that file on this or another device, delete the data of one tool, and delete all of it.
+This guide shows you how to save everything Quizmage keeps to one file, load that file on this or another device, move your data from the old Quizzard address, delete the data of one tool, and delete all of it.
 
 Quizmage saves your data only in the browser on the device you use. Each tool keeps its own data, separate from the other tools. The file is the only way to move your data to another device or browser.
 
@@ -36,6 +36,18 @@ If the file can't be used, Quizmage changes nothing and shows why:
 - "This file isn't an export from Quizmage." — the file comes from another app.
 - "Import failed — the file could not be read." — the file is damaged or is not an export.
 - "That file is too large to import (max 50 MB)." — the file, or the tools' data in it, is too big. A real export is far smaller.
+
+## Move from the old Quizzard address
+
+Until December 2026 Quizmage was called Quizzard and lived at `simeontsvetanov.github.io/Quizzard/`. Your browser keeps saved data for each address, so Quizmage at `quizmage.com` starts empty. A copy of the old app that your browser or phone still has keeps its data. To move that data, follow these steps:
+
+1. In the old copy, go to **Menu** > **Settings**. Under **Storage**, select **Export my data**.
+2. For each quiz, open **Quizzes**, open the quiz, select **Quiz file, printing and music** and then **Save quiz file**.
+3. Open Quizmage at [quizmage.com](https://quizmage.com/). Go to **Menu** > **Settings**. Under **Storage**, select **Import data**, choose the export file and select **Replace**.
+4. In **Quizzes**, select **Open a quiz file** and choose each quiz file.
+5. Optional: remove the old copy from your device, and install Quizmage from `quizmage.com`. See [Install the app](install-the-app.md).
+
+Step 3 replaces the data of Quizmage on this device. If you already use Quizmage at `quizmage.com`, skip step 3 and restore only the quiz files. See [Privacy and data](../about/privacy-and-data.md#separate-from-teamsync-and-gg-counter) for why the two addresses are apart.
 
 ## Keep your data on this device
 
