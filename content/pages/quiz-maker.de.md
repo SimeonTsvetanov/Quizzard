@@ -7,7 +7,7 @@ button: Quiz-Maker öffnen
 route: #/quiz
 picture: stage-de
 pictureAlt: Eine Frage der Runde „Geschichte“ auf einem großen Bildschirm: „Welcher Fluss fließt durch Paris?“, mit 30 Sek. auf dem Timer, 1 Punkt und der Schaltfläche „Weiter“.
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-10
 ---
 
 ## So erstellst und leitest du ein Kneipenquiz

@@ -7,7 +7,7 @@ button: Antwortbogen öffnen
 route: #/sheet
 picture: answer-sheet-de
 pictureAlt: Der Bildschirm von „Antwortbogen“: die Runden 1 und 2 in der oberen Leiste, „Gesamt“ 14 und die geöffnete „Runde 2“, „Musik“, mit fünf Antworten, Häkchen- und Kreuz-Schaltflächen und Punkten.
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-10
 ---
 
 ## So hältst du die Antworten und Punkte deines Teams fest

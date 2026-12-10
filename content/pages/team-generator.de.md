@@ -7,7 +7,7 @@ button: Team-Generator öffnen
 route: #/teams
 picture: teams-result-de
 pictureAlt: Der Bildschirm von „Teams“: drei Teams mit je drei Namen und die Schaltflächen „Neu mischen“, „Teilen“, „Kopieren“ und „Leeren und neu starten“.
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-10
 ---
 
 ## So teilst du Teams zufällig ein

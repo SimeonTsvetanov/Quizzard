@@ -7,7 +7,7 @@ button: Punktezähler öffnen
 route: #/scores
 picture: scores-game-de
 pictureAlt: Der Bildschirm von „Punkte“: fünf Spielerkarten mit Medaillen; die Namen von Anna, Lukas, Mia und Jonas sind rot, blau, gelb und grün gefüllt, der von Lena ist ohne Farbe.
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-10
 ---
 
 ## So zählst du die Punkte am Spieleabend

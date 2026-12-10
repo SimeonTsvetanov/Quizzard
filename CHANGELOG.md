@@ -4,6 +4,11 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.58.1] - 2026-12-10
+### Changed
+- The Bulgarian and German pages of the four tools show the tool in their own language: the pictures are taken from the Bulgarian and the German app.
+- The pages of the tools and the first picture of the home page load faster.
+
 ## [0.58.0] - 2026-12-10
 ### Added
 - **Quizmage in German (beta), at its own address: [quizmage.com/de/](https://quizmage.com/de/).** The whole app, the four tools and the stage speak German; choose "Deutsch (Beta)" in Settings. The German version is new: if you find a mistake, the line at the bottom of the German home page opens "Report a problem".
