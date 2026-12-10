@@ -4,6 +4,16 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.58.3] - 2026-12-10
+### Changed
+- The Bulgarian and the German pages say that the policy pages (Terms, Privacy, AI notice, Legal notice, Support) are in English.
+- Privacy now says what a game you play alone keeps on your device: the answers you gave and your own marks.
+- "Does my data leave my device?" in the questions on the home page now says that **Copy and open ChatGPT** puts the instructions in the address of the ChatGPT page it opens.
+
+### Fixed
+- Help in Quizzes was out of date: it counted four sample quizzes (there are two in each language), named two languages for the stage (there are three) and did not say that a picture can come from a Bulgarian or a German Wikipedia article by its address.
+- The home page described "Make a quiz with AI" as a short form; it asks only for a topic and who plays, the rest is under **More options**.
+
 ## [0.58.2] - 2026-12-10
 ### Changed
 - A link to Quizmage shared in a chat or on a social network shows a picture of its own page, in the page's language: the home page shows the name with the tagline, and the page of each tool shows its title. Until now every link showed the same English picture.
