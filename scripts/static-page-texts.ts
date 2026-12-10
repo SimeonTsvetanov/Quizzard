@@ -26,8 +26,10 @@ export interface StaticPageTexts {
   readonly sources: string;
   /** Word between a source's link and the day it was read: "…, read 8 December 2026". */
   readonly read: string;
-  /** Alt text of the social image (shell.ogImageAlt); `{name}` is the app's, `{tagline}` the one og-image.png shows (`app.tagline`). */
+  /** Alt text of Home's share picture (shell.ogImageAlt); `{name}` is the app's, `{tagline}` the language's, as the picture shows them. */
   readonly ogImageAlt: string;
+  /** Alt text of a tool page's share picture (scripts/share-cards.ts): `{title}` is the page's H1 in large letters, `{name}` the app's name by its logo. */
+  readonly toolCardAlt: string;
   /** Heading of a tool page's links to the other tools' pages; `{name}` is the app's name. */
   readonly otherTools: string;
 }
@@ -49,6 +51,7 @@ export const STATIC_PAGE_TEXTS: Readonly<Record<AppLang, StaticPageTexts>> = {
     sources: "Sources",
     read: "read",
     ogImageAlt: "{name} logo with the tagline: {tagline}",
+    toolCardAlt: "“{title}” in large letters, with the {name} logo and name",
     otherTools: "Other tools in {name}",
   },
   bg: {
@@ -66,6 +69,7 @@ export const STATIC_PAGE_TEXTS: Readonly<Record<AppLang, StaticPageTexts>> = {
     sources: "Източници",
     read: "прочетено на",
     ogImageAlt: "Логото на {name} с надпис: {tagline}",
+    toolCardAlt: "„{title}“ с големи букви, с логото и името на {name}",
     otherTools: "Други инструменти в {name}",
   },
   de: {
@@ -83,6 +87,7 @@ export const STATIC_PAGE_TEXTS: Readonly<Record<AppLang, StaticPageTexts>> = {
     sources: "Quellen",
     read: "gelesen am",
     ogImageAlt: "Logo von {name} mit dem Slogan: {tagline}",
+    toolCardAlt: "„{title}“ in großen Buchstaben, mit dem Logo und dem Namen von {name}",
     otherTools: "Weitere Tools in {name}",
   },
 };

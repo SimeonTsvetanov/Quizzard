@@ -54,6 +54,9 @@ const FIELD_RULES = {
   lastUpdated: { max: 10, format: /^\d{4}-\d{2}-\d{2}$/, hint: "a date like 2026-12-08" },
 } as const satisfies Readonly<Record<string, FieldRule>>;
 
+/** The title budget in characters (seo-geo §3): the longest headline a share picture is held to fit (scripts/og-cards.test.ts). */
+export const TOOL_PAGE_TITLE_MAX: number = FIELD_RULES.title.max;
+
 /** The front matter's fields, checked. */
 export type ToolPageFields = { readonly [K in keyof typeof FIELD_RULES]: string };
 

@@ -49,7 +49,12 @@ Findings from reading the code that shape this plan:
   A unit test: no English sentence of the dictionary is left in `bg/index.html`; the same element count as English.
 - **L-03** Head per language (`scripts/seo.ts`, tested): self canonical, `hreflang` set (all languages + itself +
   `x-default` → `/`), `og:locale` + `og:locale:alternate`, `og:url`, JSON-LD `inLanguage` and FAQ in that language,
-  `WebSite` item on each Home (name, url, `inLanguage`); og-image stays one (English tagline is the brand line).
+  `WebSite` item on each Home (name, url, `inLanguage`); ~~og-image stays one (English tagline is the brand line)~~ —
+  changed by SEO pass S-03 (DECISIONS 2026-12-10): every page has its own share picture in its language. Home in each
+  language: logo, name and that language's tagline (`og-image.png` stays the English Home's address, the others are
+  `og/home-<lang>.png`); each tool page: its H1 in large letters over the logo and name (`og/<slug>-<lang>.png`). All
+  drawn by `pnpm generate` (scripts/og-cards.ts) in Unbounded/Manrope as outlines, never precached; `og:image:alt` names
+  the words the picture shows, in the page's language.
 - **L-04** App: `pick()` = address → (at `/` only) saved choice or `?lang=` → move to that address
   (`location.replace`, hash kept) → English. `setLanguage()` saves and navigates. `screenUrl()`, the brand link,
   the footer/menu policy links and share links use the language address. Footer gets a language list with real

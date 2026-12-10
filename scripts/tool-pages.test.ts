@@ -12,11 +12,14 @@ import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
 import { toolPageHtml, type ToolPagePicture } from "./tool-page-html.ts";
 import { ToolPageError, checkToolPages, checkToolPagesExist, parseToolPage, type ToolPage } from "./tool-pages.ts";
 
-/** The share picture's alt text per language: the sentence in the language, the tagline the picture shows. */
-const SHARE_PICTURE_ALT: Readonly<Record<AppLang, string>> = {
-  en: `${app.name} logo with the tagline: ${app.tagline}`,
-  bg: `Логото на ${app.name} с надпис: ${app.tagline}`,
-  de: `Logo von ${app.name} mit dem Slogan: ${app.tagline}`,
+/**
+ * A tool page's share picture's alt text per language (SEO pass S-03): the sentence in the language, naming the H1 the
+ * picture shows in large letters and the logo and name of its brand line.
+ */
+const TOOL_CARD_ALT: Readonly<Record<AppLang, (title: string) => string>> = {
+  en: (title) => `“${title}” in large letters, with the ${app.name} logo and name`,
+  bg: (title) => `„${title}“ с големи букви, с логото и името на ${app.name}`,
+  de: (title) => `„${title}“ in großen Buchstaben, mit dem Logo und dem Namen von ${app.name}`,
 };
 
 const FIELDS = {
@@ -198,10 +201,26 @@ describe("a tool page's HTML", () => {
       expect(doc.querySelector('link[rel="describedby"]')?.getAttribute("href")).toBe("https://quizmage.com/llms.txt");
       expect(doc.querySelector('meta[name="twitter:image:alt"]')?.getAttribute("content")).toBe(doc.querySelector('meta[property="og:image:alt"]')?.getAttribute("content"));
       expect(doc.querySelector('meta[name="twitter:image:alt"]')?.getAttribute("content")).toContain(app.name);
-      // The picture is og-image.png, drawn once with the English tagline: the alt names it in the page's language.
-      expect(doc.querySelector('meta[property="og:image:alt"]')?.getAttribute("content")).toBe(SHARE_PICTURE_ALT[lang]);
+      // The page's own share picture (SEO pass S-03): its H1 in large letters; the alt names it in the page's language.
+      expect(doc.querySelector('meta[property="og:image"]')?.getAttribute("content")).toBe(`https://quizmage.com/og/quiz-maker-${lang}.png`);
+      expect(doc.querySelector('meta[property="og:image:alt"]')?.getAttribute("content")).toBe(TOOL_CARD_ALT[lang](FIELDS.h1));
+      expect(["width", "height", "type"].map((key) => doc.querySelector(`meta[property="og:image:${key}"]`)?.getAttribute("content"))).toEqual(["1200", "630", "image/png"]);
     }
     expect(toolPageAlternates(app, "quiz-maker")).toHaveLength(4);
+  });
+
+  it("names each real page's own share picture in its language, the alt naming its H1, never Kahoot! (D6)", () => {
+    const pictures = new Set<string>();
+    for (const real of realPages()) {
+      const doc = documentOf(toolPageHtml(SHELL, app, real, PICTURE));
+      const image = doc.querySelector('meta[property="og:image"]')?.getAttribute("content") ?? "";
+      const alt = doc.querySelector('meta[property="og:image:alt"]')?.getAttribute("content") ?? "";
+      expect(image).toBe(`${app.url}og/${real.slug}-${real.lang}.png`);
+      expect(alt).toBe(TOOL_CARD_ALT[real.lang](real.h1));
+      expect(`${image} ${alt}`).not.toMatch(/kahoot/i);
+      pictures.add(image);
+    }
+    expect(pictures.size).toBe(app.toolPages.length * app.languages.length);
   });
 
   it("links the other three tools' pages in its own language, in app.config's order, and Home", () => {

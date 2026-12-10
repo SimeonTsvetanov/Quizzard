@@ -4,8 +4,9 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type Rolldown } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { app as config, languageChoiceName, pageTitle, type AppConfig, type AppLang } from "../app.config.ts";
-import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageAlt, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
-import { toolPageGlobIgnores } from "../scripts/precache.ts";
+import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
+import { shareCardGlobIgnores, toolPageGlobIgnores } from "../scripts/precache.ts";
+import { homeCard, shareCardAlt } from "../scripts/share-cards.ts";
 import { withLanguagesFilled } from "../scripts/languages-phrase.ts";
 import { SHARE_TARGET_FILE, SHARE_TARGET_PATH, shareTargetScript } from "../scripts/share-target.ts";
 import { SW_HANDOVER_FILE, swHandoverScript } from "../scripts/sw-handover.ts";
@@ -134,11 +135,11 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
         .replaceAll("%APP_DESCRIPTION%", () => escapeHtml(app.description))
         .replaceAll("%APP_URL%", () => app.url)
         .replaceAll("%APP_REPO%", () => app.repo)
-        .replaceAll("%APP_OG_IMAGE_ALT%", () => escapeHtml(ogImageAlt(app)))
+        .replaceAll("%APP_OG_IMAGE_ALT%", () => escapeHtml(shareCardAlt(homeCard(app, first))))
         .replaceAll("%OG_IMAGE_WIDTH%", () => String(OG_IMAGE.width))
         .replaceAll("%OG_IMAGE_HEIGHT%", () => String(OG_IMAGE.height))
         .replaceAll("%OG_IMAGE_TYPE%", () => OG_IMAGE.type)
-        .replaceAll("%OG_IMAGE_URL%", () => ogImageUrl(app))
+        .replaceAll("%OG_IMAGE_URL%", () => ogImageUrl(app, first))
         .replace(/^ *%APP_SITE_VERIFICATION%\n/m, () => verification ? `    ${verification}\n` : "") // no empty line when unset
         .replace(/^ *%APP_ALTERNATES%\n/m, () => alternateTags ? `    ${alternateTags}\n` : "")
         .replace(/^ *%APP_OG_LOCALE_ALTERNATES%\n/m, () => localeAlternates ? `    ${localeAlternates}\n` : "")
@@ -344,9 +345,10 @@ export default defineConfig({
           // The tool pages of every language and their pictures (docs/languages/PLAN.md P-06): reading pages for visitors
           // from search; offline, a visit to one gets the offline 404 page. `pnpm size` fails if one is precached.
           ...toolPageGlobIgnores(app),
-          // Install-dialog screenshots and the social image are never needed offline (pwa §3).
+          // Install-dialog screenshots and the share pictures of every page are never needed offline (pwa §3); `pnpm size`
+          // fails if a share picture is precached.
           "screenshots/**",
-          "og-image.png",
+          ...shareCardGlobIgnores(),
           // Loaded by the worker itself (importScripts); the browser keeps it with the worker.
           SW_HANDOVER_FILE,
           SHARE_TARGET_FILE,

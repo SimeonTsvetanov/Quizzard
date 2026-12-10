@@ -7,7 +7,7 @@
 import i18next from "i18next";
 import { JSDOM } from "jsdom";
 import { isBetaLanguage, pageTitle, textsOf, type AppConfig, type AppLang } from "../../app.config.ts";
-import { languagePath, languageUrl, ogLocale, structuredData } from "../../scripts/seo.ts";
+import { languagePath, languageUrl, ogImageUrl, ogLocale, structuredData } from "../../scripts/seo.ts";
 import { translateStatic } from "../src/i18n/static.ts";
 import { pointFirstStepPicture } from "./first-step-picture.ts";
 
@@ -75,8 +75,8 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
   const content = (selector: string, value: string): void => { one(selector).setAttribute("content", value); };
   const title = pageTitle(app, lang);
   const url = languageUrl(app, lang);
-  // og-image.png is drawn once, with the first language's tagline: the alt names what it shows, in this language.
-  const imageAlt = t("shell.ogImageAlt", { tagline: app.tagline });
+  // This language's own share picture (scripts/share-cards.ts): the logo, the name and this language's tagline.
+  const imageAlt = t("shell.ogImageAlt", { tagline: text.tagline });
   doc.title = title;
   content('meta[name="description"]', text.description);
   one('link[rel="canonical"]').setAttribute("href", url);
@@ -84,6 +84,7 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
   content('meta[property="og:description"]', text.description);
   content('meta[property="og:url"]', url);
   content('meta[property="og:locale"]', ogLocale(lang));
+  content('meta[property="og:image"]', ogImageUrl(app, lang));
   content('meta[property="og:image:alt"]', imageAlt);
   content('meta[name="twitter:image:alt"]', imageAlt);
   // The other languages' locales, in the order of app.languages: as many tags as the first page has.

@@ -28,6 +28,7 @@
     "../app.config.bg.ts",
     "../app.config.de.ts",
     "../scripts/seo.ts",
+    "../scripts/share-cards.ts",
     "../scripts/precache.ts",
     "../scripts/sw-handover.ts",
     "../scripts/share-target.ts",

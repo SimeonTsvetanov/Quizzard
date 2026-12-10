@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { app as config, pageTitle, type AppConfig } from "../../app.config.ts";
 import { bg, bgPage } from "../src/i18n/bg.ts";
 import { de, dePage } from "../src/i18n/de.ts";
-import { ogImageAlt } from "../../scripts/seo.ts";
+import { ogImageUrl } from "../../scripts/seo.ts";
+import { homeCard, shareCardAlt } from "../../scripts/share-cards.ts";
 import { languageManifest, languagePage, withPageTexts } from "./language-pages.ts";
 
 const app: AppConfig = config;
@@ -24,6 +25,7 @@ const PAGE = `<!doctype html>
     <meta property="og:title" content="${pageTitle(app, "en")}" />
     <meta property="og:description" content="x" />
     <meta property="og:url" content="${app.url}" />
+    <meta property="og:image" content="${app.url}og-image.png" />
     <meta property="og:image:alt" content="x" />
     <meta name="twitter:image:alt" content="x" />
     <script type="application/ld+json">[]</script>
@@ -146,23 +148,29 @@ describe("languagePage in German (languages PLAN G-05, G-06)", () => {
   });
 });
 
-// Code review 2026-12-09: og-image.png is drawn once, with the English tagline; its alt text in every language must
-// name what the picture shows (the sentence stays in the page's language).
-describe("the share picture's alt text names the tagline the picture shows", () => {
-  const altOf = (html: string, attribute: string): string => new RegExp(`<meta ${attribute} content="([^"]*)">`).exec(html)?.[1] ?? "";
+// SEO pass S-03 (DECISIONS 2026-12-10; replaced the one English picture of code review 2026-12-09): each language's Home
+// names its own share picture, which shows that language's tagline, and its alt text says so in the page's language.
+describe("each Home's share picture is its language's, and its alt text names the words it shows", () => {
+  const attribute = (html: string, selector: string): string => new RegExp(`<meta ${selector} content="([^"]*)">`).exec(html)?.[1] ?? "";
   const pages = { bg: languagePage(PAGE, app, "bg", bgWords), de: languagePage(PAGE, app, "de", deWords) } as const;
 
-  it("English Home (index.html, filled by the build)", () => {
-    expect(ogImageAlt(app)).toBe(`${app.name} logo with the tagline: ${app.tagline}`);
+  it("English Home (index.html, filled by the build) keeps og-image.png and its tagline", () => {
+    expect(ogImageUrl(app, "en")).toBe(`${app.url}og-image.png`);
+    expect(shareCardAlt(homeCard(app, "en"))).toBe(`${app.name} logo with the tagline: ${app.tagline}`);
   });
 
   it.each([
-    ["bg", `Логото на ${app.name} с надпис: ${app.tagline}`],
-    ["de", `Logo von ${app.name} mit dem Slogan: ${app.tagline}`],
-  ] as const)("%s Home", (lang, alt) => {
-    expect(altOf(pages[lang], 'property="og:image:alt"')).toBe(alt);
-    expect(altOf(pages[lang], 'name="twitter:image:alt"')).toBe(alt);
-    expect(alt).not.toContain(app.l10n?.[lang]?.tagline ?? "missing");
+    ["bg", `${app.url}og/home-bg.png`, `Логото на ${app.name} с надпис: Всичко за куиз вечерта`],
+    ["de", `${app.url}og/home-de.png`, `Logo von ${app.name} mit dem Slogan: Alles für den Quizabend`],
+  ] as const)("%s Home", (lang, image, alt) => {
+    expect(attribute(pages[lang], 'property="og:image"')).toBe(image);
+    expect(attribute(pages[lang], 'property="og:image:alt"')).toBe(alt);
+    expect(attribute(pages[lang], 'name="twitter:image:alt"')).toBe(alt);
+    // The alt the page's i18n words build equals the card's own (scripts/share-cards.ts), and names the language's tagline.
+    expect(alt).toBe(shareCardAlt(homeCard(app, lang)));
+    expect(alt).toContain(app.l10n?.[lang]?.tagline ?? "missing");
+    expect(alt).not.toContain(app.tagline);
+    expect(pages[lang]).toContain(`"image":"${image}"`); // JSON-LD WebApplication
   });
 });
 

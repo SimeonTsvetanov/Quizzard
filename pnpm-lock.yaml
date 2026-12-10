@@ -203,6 +203,9 @@ importers:
       marked:
         specifier: ^18.0.0
         version: 18.2.1
+      opentype.js:
+        specifier: 2.0.0
+        version: 2.0.0
       postcss:
         specifier: 8.5.33
         version: 8.5.33
@@ -2938,6 +2941,10 @@ packages:
   obug@3.0.0:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
+
+  opentype.js@2.0.0:
+    resolution: {integrity: sha512-kCyjv6xdDY1W/jLWZ/L3QhhTlKUqDZMQ5+Jdlw12b3dXkKNpYBqqlMMj0YDQPShWFTMwgZI1hG14kN3XUDSg/A==}
+    hasBin: true
 
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
@@ -6137,6 +6144,8 @@ snapshots:
       object-keys: 1.1.1
 
   obug@3.0.0: {}
+
+  opentype.js@2.0.0: {}
 
   optionator@0.9.4:
     dependencies:

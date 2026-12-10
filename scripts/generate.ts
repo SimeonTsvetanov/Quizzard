@@ -2,8 +2,8 @@
  * Generates everything user-facing from app.config.ts (APP-STANDARD §0). Run: `pnpm generate`
  * (also runs before dev/build). Writes into app/public/: robots.txt, sitemap.xml, llms.txt,
  * 404.html + error-page assets, tokens.css, standalone policy pages from content/legal/*.md, the tool
- * pages of every language from content/pages/*.md (+ their pictures),
- * third-party-licenses.txt (full licence texts of everything shipped), and LICENSE (current
+ * pages of every language from content/pages/*.md (+ their pictures), the share pictures of every page (og-image.png,
+ * og/), third-party-licenses.txt (full licence texts of everything shipped), and LICENSE (current
  * year) at the repo root. Never hand-edit the outputs.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -26,6 +26,8 @@ import { TOOLS_TITLE, toolsBody, toolsDescription } from "./tools-page.ts";
 import { type PackSong, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
 import { POLICY_PAGES, checkPageTitles, indexNowKey, lastUpdatedDate, latestReleaseDate, perAppRobotsTxt, sitemapXml, toolPagePath } from "./seo.ts";
 import { fillPageTemplate } from "./page-fill.ts";
+import { writeShareCards } from "./og-cards.ts";
+import { shareCards } from "./share-cards.ts";
 import { pageFontFiles, pageFontsCss } from "./page-fonts.ts";
 import { withLanguagesFilled } from "./languages-phrase.ts";
 import { chunkLanguages, languagePackFile, languagePackModule, localesModule, pageTextsModule, shellConfigModule } from "./shell-config.ts";
@@ -259,19 +261,9 @@ for (const shortcut of app.shortcuts ?? []) {
   await sharp(Buffer.from(tile), { density: 300 }).resize(96, 96).png().toFile(join(pub, `shortcut-${id}-96x96.png`));
 }
 
-// og-image.png 1200×630 (logo + name + tagline on the light background).
-const esc = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const logoSvg = readFileSync(join(pub, "logo.svg"), "utf8");
-const logo = logoSvg.replace(/<svg[^>]*>/, "").replace("</svg>", "");
-// The logo box is 160 px whatever the viewBox (template placeholder 64, Quizmage's wizard 512 — PLAN T-03).
-const logoScale = 160 / Number(/viewBox="0 0 ([\d.]+)/.exec(logoSvg)?.[1] ?? "64");
-const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-<rect width="1200" height="630" fill="#F5F5F7"/>
-<g transform="translate(96 150) scale(${String(logoScale)})">${logo}</g>
-<text x="96" y="420" font-family="Inter, Helvetica, Arial, sans-serif" font-size="76" font-weight="700" fill="#1D1D1F">${esc(app.name)}</text>
-<text x="96" y="500" font-family="Inter, Helvetica, Arial, sans-serif" font-size="40" fill="#6E6E73">${esc(app.tagline)}</text>
-</svg>`;
-await sharp(Buffer.from(ogSvg)).png().toFile(join(pub, "og-image.png"));
+// Share pictures (SEO pass S-03, scripts/og-cards.ts): one 1200×630 PNG per page and language — Home's (og-image.png
+// for the first language) and each tool page's, in the app's own faces drawn as outlines.
+await writeShareCards({ root, pub, app }, shareCards(app, toolPages));
 
 // README: generated usage section between markers (no drift).
 const readmePath = join(root, "README.md");

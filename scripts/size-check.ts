@@ -15,7 +15,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { APP_LANGUAGES, app } from "../app.config.ts";
-import { checkToolPagesNotPrecached } from "./precache.ts";
+import { checkShareCardsNotPrecached, checkToolPagesNotPrecached } from "./precache.ts";
 import { type BudgetResult, type ScriptSize, budgetVerdict, heaviestLanguageLoad, miniAppChunkPrefix, toKb } from "./size-budget.ts";
 import { checkHeroesBudget, checkNoHeroesUpFront, withoutHeroes } from "./size-heroes.ts";
 
@@ -274,6 +274,7 @@ function main(): void {
     checkNoHeroesUpFront(distDir, [...home, ...quizFirstOpen]),
     checkMascotsBudget(measureMascotsPage(distDir, app.basePath)),
     checkToolPagesNotPrecached(distDir, app),
+    checkShareCardsNotPrecached(distDir),
   ];
   for (const result of results) console.log(result.report);
   if (results.some((result) => !result.isWithinBudget)) process.exitCode = 1;

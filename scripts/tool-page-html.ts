@@ -4,7 +4,8 @@
 import { languageChoiceName, type AppConfig } from "../app.config.ts";
 import { fillLanguages } from "./languages-phrase.ts";
 import { toolPageFontPreloads } from "./page-fonts.ts";
-import { OG_IMAGE, escapeHtml, languagePath, ogImageUrl, ogLocale, toolPageAlternates, toolPagePath, toolPageUrl } from "./seo.ts";
+import { OG_IMAGE, escapeHtml, languagePath, ogLocale, toolPageAlternates, toolPagePath, toolPageUrl } from "./seo.ts";
+import { shareCardAlt, toolCard } from "./share-cards.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS, type StaticPageTexts } from "./static-page-texts.ts";
 import { jsonLdText, toolPageStructuredData } from "./tool-page-data.ts";
@@ -22,10 +23,11 @@ export interface ToolPagePicture {
  * Returns the head tags of a tool page: its two fonts above the fold, its versions, the agents' docs, Open Graph, the
  * social card and JSON-LD.
  */
-function headTags(app: AppConfig, page: ToolPage, picture: ToolPagePicture, texts: StaticPageTexts): string {
+function headTags(app: AppConfig, page: ToolPage, picture: ToolPagePicture): string {
   const url = toolPageUrl(app, page.slug, page.lang);
-  // og-image.png is drawn once, with the first language's tagline: the alt names what it shows, in this language.
-  const imageAlt = texts.ogImageAlt.replace("{name}", app.name).replace("{tagline}", app.tagline);
+  // The page's own share picture (scripts/share-cards.ts): its H1 in large letters, the logo and the name.
+  const card = toolCard(app, page);
+  const imageAlt = shareCardAlt(card);
   const meta = (property: string, content: string): string => `<meta property="${property}" content="${escapeHtml(content)}" />`;
   return [
     // The headline's and the text's font start with the HTML, not after the stylesheets (SEO pass S-01: late fonts moved the page).
@@ -40,7 +42,7 @@ function headTags(app: AppConfig, page: ToolPage, picture: ToolPagePicture, text
     meta("og:title", page.title),
     meta("og:description", page.description),
     meta("og:url", url),
-    meta("og:image", ogImageUrl(app)),
+    meta("og:image", `${app.url}${card.file}`),
     meta("og:image:alt", imageAlt),
     meta("og:image:width", String(OG_IMAGE.width)),
     meta("og:image:height", String(OG_IMAGE.height)),
@@ -168,7 +170,7 @@ export function toolPageHtml(shell: string, app: AppConfig, source: ToolPage, pi
     home: `${app.basePath}${languagePath(app, page.lang)}`,
     appName: app.name,
     texts,
-    head: headTags(app, page, picture, texts),
+    head: headTags(app, page, picture),
     breadcrumb: breadcrumb(app, page, texts),
     body: body(app, page, picture, texts),
     languages: languageList(app, page, texts),

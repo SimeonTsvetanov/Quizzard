@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { app as config, pageTitle, textsOf, type AppConfig } from "../app.config.ts";
 import { llmsFullTxt, llmsTxt, privacySummary } from "./llms.ts";
-import { alternateLinks, alternates, checkPageTitles, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, ogLocale, ogLocaleAlternates, perAppRobotsTxt, siteVerificationTag, sitemapXml, structuredData, toolPageUrl } from "./seo.ts";
+import { OG_IMAGE, alternateLinks, alternates, checkPageTitles, homeCardFile, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, ogImageUrl, ogLocale, ogLocaleAlternates, perAppRobotsTxt, siteVerificationTag, sitemapXml, structuredData, toolCardFile, toolCardUrl, toolPageUrl } from "./seo.ts";
 import { sitePaths } from "./site-pages.ts";
 
 const app: AppConfig = config;
@@ -174,6 +174,14 @@ describe("structuredData", () => {
     expect(deFaq.mainEntity.map((q) => q.name)).toEqual(app.l10n?.de?.faq.map((f) => f.q));
   });
 
+  it("names each language's own Home share picture as the image (SEO pass S-03)", () => {
+    for (const lang of app.languages) {
+      const [application] = structuredData(app, lang) as [Record<string, unknown>];
+      expect(application["image"]).toBe(ogImageUrl(app, lang));
+    }
+    expect((structuredData(app, "bg") as [Record<string, unknown>])[0]["image"]).toBe(`${app.url}og/home-bg.png`);
+  });
+
   it("names the site (WebSite) only on the root page of its own host", () => {
     const types = (items: readonly object[]): unknown[] => items.map((item) => (item as Record<string, unknown>)["@type"]);
     expect(types(structuredData(app))).toEqual(["WebApplication", "FAQPage", "WebSite"]);
@@ -309,5 +317,34 @@ describe("IndexNow (seo-geo §6)", () => {
 
   it("this app's key is in the protocol's format", () => {
     expect(indexNowKey(app)).toMatch(/^[A-Za-z0-9-]{8,128}$/);
+  });
+});
+
+// SEO pass S-03 (DECISIONS 2026-12-10): a share picture per page and language; the first language's Home keeps the
+// address og-image.png has been shared at.
+describe("the share pictures' files and addresses", () => {
+  it("keeps og-image.png for the first language's Home and puts every other Home's below og/", () => {
+    expect(homeCardFile(app, "en")).toBe(OG_IMAGE.file);
+    expect(homeCardFile(app, "bg")).toBe("og/home-bg.png");
+    expect(homeCardFile(app, "de")).toBe("og/home-de.png");
+    expect(ogImageUrl(app)).toBe(`${app.url}og-image.png`);
+    expect(ogImageUrl(app, "de")).toBe(`${app.url}og/home-de.png`);
+  });
+
+  it("names each tool page's picture by its slug and language, absolute below the app's URL", () => {
+    expect(toolCardFile("quiz-maker", "de")).toBe("og/quiz-maker-de.png");
+    expect(toolCardUrl(app, "score-keeper", "en")).toBe(`${app.url}og/score-keeper-en.png`);
+  });
+
+  it("gives every page in every language a file of its own, none of them naming Kahoot! (D6)", () => {
+    const files = app.languages.flatMap((lang) => [homeCardFile(app, lang), ...app.toolPages.map(({ slug }) => toolCardFile(slug, lang))]);
+    expect(new Set(files).size).toBe(app.languages.length * (1 + app.toolPages.length));
+    for (const file of files) expect(file).toMatch(/^(?:og-image|og\/[a-z-]+-[a-z]{2})\.png$/);
+    expect(files.join(" ")).not.toMatch(/kahoot/i);
+  });
+
+  it("follows the app's address: an app below a shared host's path keeps its pictures there", () => {
+    const below: AppConfig = { ...app, url: "https://example.github.io/quizzard/", basePath: "/quizzard/" };
+    expect(ogImageUrl(below, "bg")).toBe("https://example.github.io/quizzard/og/home-bg.png");
   });
 });

@@ -4,8 +4,14 @@
  */
 import { pageTitle, textsOf, type AppConfig, type AppLang } from "../app.config.ts";
 
-/** The og-image that generate.ts renders (seo-geo §3: 1200×630 PNG, absolute URL in the head). */
+/**
+ * The share pictures that generate.ts draws (seo-geo §3: 1200×630 PNG, absolute URL in the head; scripts/og-cards.ts):
+ * `file` is the first language's Home card, at the address it has always had because it is shared in the wild.
+ */
 export const OG_IMAGE = { file: "og-image.png", width: 1200, height: 630, type: "image/png" } as const;
+
+/** The folder of every other share picture, below the app's address (SEO pass S-03): one per page and language. */
+export const SHARE_CARD_FOLDER = "og";
 
 /** Policy pages that get a standalone URL (and a sitemap entry), keyed by content/legal/<slug>.md. */
 export const POLICY_PAGES = ["terms", "privacy", "ai-notice", "legal-notice", "support"] as const;
@@ -152,14 +158,27 @@ export function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-/** Returns the absolute og-image URL. */
-export function ogImageUrl(app: AppConfig): string {
-  return `${app.url}${OG_IMAGE.file}`;
+/**
+ * Returns the file of Home's share picture in a language, below the app's address: {@link OG_IMAGE} `file` for the
+ * first language, `og/home-bg.png` for another.
+ */
+export function homeCardFile(app: AppConfig, lang: AppLang): string {
+  return lang === app.languages[0] ? OG_IMAGE.file : `${SHARE_CARD_FOLDER}/home-${lang}.png`;
 }
 
-/** Returns the alt text of the og-image — it shows the logo, the name and the tagline. */
-export function ogImageAlt(app: AppConfig): string {
-  return `${app.name} logo with the tagline: ${app.tagline}`;
+/** Returns the file of a tool page's share picture below the app's address: `og/quiz-maker-de.png`. */
+export function toolCardFile(slug: ToolPageSlug, lang: AppLang): string {
+  return `${SHARE_CARD_FOLDER}/${slug}-${lang}.png`;
+}
+
+/** Returns the absolute URL of Home's share picture in a language (the first language's when none is given). */
+export function ogImageUrl(app: AppConfig, lang: AppLang = app.languages[0] ?? "en"): string {
+  return `${app.url}${homeCardFile(app, lang)}`;
+}
+
+/** Returns the absolute URL of a tool page's share picture. */
+export function toolCardUrl(app: AppConfig, slug: ToolPageSlug, lang: AppLang): string {
+  return `${app.url}${toolCardFile(slug, lang)}`;
 }
 
 /** Returns the `google-site-verification` meta tag, or "" when no token is configured. */
@@ -182,7 +201,7 @@ export function structuredData(app: AppConfig, lang: AppLang = app.languages[0] 
   const features = text.help.features.map((f) => f.name);
   const webApplication = {
     "@context": "https://schema.org", "@type": "WebApplication", name: app.name, url,
-    description: text.description, image: ogImageUrl(app), applicationCategory: "UtilitiesApplication",
+    description: text.description, image: ogImageUrl(app, lang), applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any — runs in the browser", browserRequirements: "Requires JavaScript and a current browser (Chrome, Edge, Firefox or Safari).",
     offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" }, isAccessibleForFree: true, inLanguage: lang,
     softwareVersion: app.version, author, sameAs: [app.repo],

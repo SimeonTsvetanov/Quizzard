@@ -33,7 +33,7 @@ commit. German is marked "beta" until a person has read it (SPEC D3).
 | English | German | Note |
 |---|---|---|
 | Quizmage | Quizmage | never translated, never declined |
-| The Quiz Toolkit (tagline) | Alles für den Quizabend | the og-image keeps the English line |
+| The Quiz Toolkit (tagline) | Alles für den Quizabend | also on `/de/`'s share picture (SEO pass S-03) |
 | Quizzes (tool) | Quizze | |
 | Teams (tool) | Teams | |
 | Scores (tool) | Punkte | |
