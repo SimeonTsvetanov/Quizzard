@@ -30,6 +30,7 @@ import { writeShareCards } from "./og-cards.ts";
 import { shareCards } from "./share-cards.ts";
 import { pageFontFiles, pageFontsCss } from "./page-fonts.ts";
 import { withLanguagesFilled } from "./languages-phrase.ts";
+import { changelogWindow } from "./changelog-window.ts";
 import { chunkLanguages, languagePackFile, languagePackModule, localesModule, pageTextsModule, shellConfigModule } from "./shell-config.ts";
 
 // Widen the `as const` literal types so optional modes (null today) type-check when enabled; the language lists of the
@@ -174,7 +175,7 @@ write("llms-full.txt", llmsFullTxt(app));
 // What's new + Credits data for the app (generated, never hand-edited).
 const gen = join(root, "app", "src", "generated");
 mkdirSync(gen, { recursive: true });
-const changelog = changelogText
+const changelog = changelogWindow(changelogText
   .split(/^## /m).slice(1)
   .map((block) => {
     const [head = "", ...lines] = block.split("\n");
@@ -182,8 +183,7 @@ const changelog = changelogText
     const date = /(\d{4}-\d{2}-\d{2})/.exec(head)?.[1] ?? "";
     return { version, date, items: lines.filter((l) => l.startsWith("- ")).map((l) => l.slice(2).trim()) };
   })
-  .filter((v) => v.items.length)
-  .slice(0, 3);
+  .filter((v) => v.items.length));
 writeFileSync(join(gen, "changelog.json"), `${JSON.stringify(changelog, null, 2)}\n`);
 const depNames = new Set<string>();
 // The shell's packages and the vendored mini-apps' (their libraries ship in this app too). The

@@ -13,9 +13,15 @@ test.use({ serviceWorkers: "block" });
 
 const GERMAN = `./${languagePath(app, "de")}`;
 
-/** The items of the 0.58.0 changelog entry, as the generator wrote them for the dialog. */
+/** The releases What's new shows, as the generator wrote them for the dialog (scripts/changelog-window.ts). */
 const CHANGELOG = JSON.parse(readFileSync(new URL("../../app/src/generated/changelog.json", import.meta.url), "utf8")) as readonly { version: string; items: readonly string[] }[];
-const RELEASE = CHANGELOG.find((entry) => entry.version === "0.58.0");
+/**
+ * The newest release on show whose lines carry links — 0.58.0 while the 0.58 line is the newest. Read from the data, not
+ * named: the dialog drops a release in time (0.58.3 dropped 0.58.0 under the old "latest three" rule and failed a test
+ * that named it; DECISIONS 2026-12-10). With no such release on show, the link checks have nothing to read — the
+ * drawing itself is covered by app/src/ui/changelog-line.test.ts — and the Markdown and sideways checks still run.
+ */
+const RELEASE = CHANGELOG.find((entry) => entry.items.some((item) => item.includes("](https:")));
 /** Every `[text](https://…)` of that entry: what its links must be. */
 const LINKS = (RELEASE?.items ?? []).flatMap((item) => [...item.matchAll(/\[([^\]]+)\]\((https:[^)]+)\)/g)].map(([, text, href]) => ({ text, href })));
 
@@ -36,12 +42,13 @@ test.describe("What's new after an update, on a 320 px phone", () => {
   });
 
   for (const lang of app.languages) {
-    test(`${lang}: the 0.58.0 lines show their links, never the Markdown, and nothing scrolls sideways`, async ({ page }) => {
-      expect(LINKS.length).toBeGreaterThan(1);
+    test(`${lang}: the lines show their links, never the Markdown, and nothing scrolls sideways`, async ({ page }) => {
+      if (!RELEASE) test.info().annotations.push({ type: "note", description: "no release on show has a link: only the Markdown and sideways checks ran" });
       await page.goto(`./${languagePath(app, lang)}`);
       const dialog = page.locator('dialog[data-dialog="whats-new"][open]');
       await expect(dialog).toBeVisible();
-      const release = dialog.locator("section", { hasText: "0.58.0" });
+      await expect(dialog.locator("section")).toHaveCount(CHANGELOG.length);
+      const release = dialog.locator("section").filter({ has: page.locator("h3", { hasText: RELEASE?.version ?? CHANGELOG[0]?.version ?? "" }) });
       await expect(release.locator("a")).toHaveCount(LINKS.length);
       for (const [index, link] of LINKS.entries()) {
         const anchor = release.locator("a").nth(index);
