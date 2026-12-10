@@ -6,7 +6,7 @@
  */
 import i18next from "i18next";
 import { JSDOM } from "jsdom";
-import { isBetaLanguage, pageTitle, textsOf, type AppConfig, type AppLang } from "../../app.config.ts";
+import { isBetaLanguage, pageTitle, policyPageLanguage, textsOf, type AppConfig, type AppLang } from "../../app.config.ts";
 import { languagePath, languageUrl, ogImageUrl, ogLocale, structuredData } from "../../scripts/seo.ts";
 import { translateStatic } from "../src/i18n/static.ts";
 import { pointFirstStepPicture } from "./first-step-picture.ts";
@@ -62,8 +62,9 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
   const doc = dom.window.document;
   const t = translator(app, lang, dictionary);
   const text = textsOf(app, lang);
-  // Also the header's name and the tool links: this language's Home and tool pages.
-  translateStatic(doc, doc, { lang, text, t, home: `${app.basePath}${languagePath(app, lang)}`, toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang) });
+  // Also the header's name and the tool links: this language's Home and tool pages; and the policy links' language.
+  const policyLang = policyPageLanguage(app, lang);
+  translateStatic(doc, doc, { lang, text, t, home: `${app.basePath}${languagePath(app, lang)}`, toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang), policyLang });
   // Home's eager picture in this language: the build's job, so Home gets no script for it.
   pointFirstStepPicture(doc, lang, app.languages[0] ?? "en");
 

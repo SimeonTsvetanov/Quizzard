@@ -2,7 +2,7 @@
 <!-- The one static page shell: the policy pages (terms/, privacy/, ai-notice/, legal-notice/, support/), the tools
      page (tools/) and the tool pages of every language (quiz-maker/, bg/quiz-maker/ …). scripts/generate.ts fills
      the APP_* values, then scripts/static-page.ts the page's own PAGE_* and TEXT_* values (a line holding only
-     PAGE_HEAD, PAGE_BREADCRUMB or PAGE_LANGUAGES is dropped when the page has none), and writes
+     PAGE_HEAD, PAGE_BREADCRUMB, PAGE_POLICY_NOTE or PAGE_LANGUAGES is dropped when the page has none), and writes
      public/<path>/index.html → pretty URL {base}<path>. Real HTML: readable without JS, indexable.
      Template: app-shell 0.2.0 (2026-11-05). -->
 <html lang="PAGE_LANG">
@@ -36,6 +36,7 @@
       <!-- Same help/contact links in the same order as the app footer (WCAG 3.2.6 Consistent Help). -->
       <footer class="page-footer">
         <nav class="page-nav" aria-label="TEXT_POLICIES">
+          PAGE_POLICY_NOTE
           <a href="/APP_BASE/terms/"PAGE_POLICY_HREFLANG>TEXT_TERMS</a> · <a href="/APP_BASE/privacy/"PAGE_POLICY_HREFLANG>TEXT_PRIVACY</a> · <a href="/APP_BASE/ai-notice/"PAGE_POLICY_HREFLANG>TEXT_AI_NOTICE</a> ·
           <a href="/APP_BASE/legal-notice/"PAGE_POLICY_HREFLANG>TEXT_LEGAL_NOTICE</a> · <a href="/APP_BASE/support/"PAGE_POLICY_HREFLANG>TEXT_CONTACT</a> ·
           <a href="https://buymeacoffee.com/simeontsvetanov" target="_blank" rel="noopener">TEXT_SUPPORT_ME</a>

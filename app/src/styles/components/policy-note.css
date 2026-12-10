@@ -1,0 +1,21 @@
+/* The line beside the policy links on a page whose language they are not written in (app.config `policyLanguages`):
+   "Правните страници са на английски." Quiet like the links' own line — a caption of the group, never a banner. The
+   `hidden` attribute decides whether it shows (src/i18n/static.ts), so no display here. */
+@layer components {
+  /* || Components: policy note */
+  .policy-note {
+    /* Footer: closer to the links below than to the copyright line above, so it reads as theirs. */
+    margin: var(--space-4) 0 var(--space-1);
+    color: var(--color-text-secondary);
+    font-size: var(--text-sm);
+    text-wrap: balance;
+
+    /* In the menu: under About, lined up with the rows' icons, as the caption of the links below it. */
+    .menu & {
+      margin: var(--space-2) var(--space-2) var(--space-1);
+      font-size: var(--text-xs);
+      -webkit-user-select: text;
+      user-select: text;
+    }
+  }
+}

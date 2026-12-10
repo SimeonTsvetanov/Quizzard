@@ -10,8 +10,8 @@ describe("the static pages' words", () => {
   it.each([["en", en, enPage], ["bg", bg, bgPage], ["de", de, dePage]] as const)("in %s equal the app's labels", (lang, dictionary, page) => {
     const texts = STATIC_PAGE_TEXTS[lang];
     const { menu } = dictionary.shell;
-    expect([texts.policies, texts.language, texts.terms, texts.privacy, texts.aiNotice, texts.legalNotice, texts.contact, texts.supportMe])
-      .toEqual([dictionary.shell.policies, dictionary.shell.language.label, menu.terms, menu.privacy, menu.aiNotice, menu.legalNotice, menu.contact, menu.supportMe]);
+    expect([texts.policies, texts.language, texts.terms, texts.privacy, texts.aiNotice, texts.legalNotice, texts.contact, texts.supportMe, texts.policyNote])
+      .toEqual([dictionary.shell.policies, dictionary.shell.language.label, menu.terms, menu.privacy, menu.aiNotice, menu.legalNotice, menu.contact, menu.supportMe, dictionary.shell.policyNote]);
     expect(texts.ogImageAlt).toBe(page.shell.ogImageAlt.replaceAll("{{", "{").replaceAll("}}", "}"));
   });
 });

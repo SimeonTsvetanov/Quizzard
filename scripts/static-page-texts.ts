@@ -14,6 +14,8 @@ export interface StaticPageTexts {
   readonly legalNotice: string;
   readonly contact: string;
   readonly supportMe: string;
+  /** The line before the policy links on a page whose language they are not written in (shell.policyNote). */
+  readonly policyNote: string;
   /** Label of the language list (shell.language.label). */
   readonly language: string;
   /** The footer's link to the app's Home; `{name}` is the app's name. */
@@ -44,6 +46,7 @@ export const STATIC_PAGE_TEXTS: Readonly<Record<AppLang, StaticPageTexts>> = {
     legalNotice: "Legal notice",
     contact: "Contact",
     supportMe: "Support ☕",
+    policyNote: "The legal pages are in English.",
     language: "Language",
     back: "Back to {name}",
     breadcrumb: "Breadcrumb",
@@ -62,6 +65,7 @@ export const STATIC_PAGE_TEXTS: Readonly<Record<AppLang, StaticPageTexts>> = {
     legalNotice: "Правна информация",
     contact: "Контакт",
     supportMe: "Подкрепете ме ☕",
+    policyNote: "Правните страници са на английски.",
     language: "Език",
     back: "Обратно към {name}",
     breadcrumb: "Къде сте",
@@ -80,6 +84,7 @@ export const STATIC_PAGE_TEXTS: Readonly<Record<AppLang, StaticPageTexts>> = {
     legalNotice: "Rechtliche Hinweise",
     contact: "Kontakt",
     supportMe: "Unterstützen ☕",
+    policyNote: "Die Rechtstexte sind auf Englisch.",
     language: "Sprache",
     back: "Zurück zu {name}",
     breadcrumb: "Navigationspfad",

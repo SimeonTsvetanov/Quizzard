@@ -21,6 +21,8 @@ export interface StaticLanguage {
   readonly toolPages: readonly ToolPageLink[];
   /** Whether the language is still marked beta (app.config `betaLanguages`): Home then shows its line that asks for mistakes. */
   readonly isBeta: boolean;
+  /** The language the policy pages open in for this one (app.config `policyPageLanguage`). */
+  readonly policyLang: AppLang;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface StaticLanguage {
  * @param root - where to look; the whole document for a full pass
  * @param language - the language, its dictionary and its app texts
  */
-export function translateStatic(doc: Document, root: ParentNode, { lang, t, text, home, toolPages, isBeta }: StaticLanguage): void {
+export function translateStatic(doc: Document, root: ParentNode, { lang, t, text, home, toolPages, isBeta, policyLang }: StaticLanguage): void {
   doc.documentElement.lang = lang;
   root.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
     el.textContent = t(el.dataset["i18n"] ?? "");
@@ -44,6 +46,14 @@ export function translateStatic(doc: Document, root: ParentNode, { lang, t, text
     else el.removeAttribute("aria-current");
   });
   root.querySelectorAll<HTMLElement>("[data-beta-note]").forEach((el) => { el.hidden = !isBeta; });
+  // Policy pages not written in this language: the line beside their links says so before one is followed (a screen
+  // reader reads it first), and each link names the language it opens in.
+  const isPolicyElsewhere = policyLang !== lang;
+  root.querySelectorAll<HTMLElement>("[data-policy-note]").forEach((el) => { el.hidden = !isPolicyElsewhere; });
+  root.querySelectorAll<HTMLElement>("a[data-policy]").forEach((el) => {
+    if (isPolicyElsewhere) el.setAttribute("hreflang", policyLang);
+    else el.removeAttribute("hreflang");
+  });
   // The brand link opens Home in the language on show, also in a new tab.
   root.querySelectorAll<HTMLElement>("a[data-home-link]").forEach((el) => { el.setAttribute("href", home); });
   // Each tool's page in this language: same slug, this language's folder and label (ordinary links, no router).

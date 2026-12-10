@@ -1,7 +1,7 @@
 // A tool page in one language as HTML (docs/languages/SPEC.md §2.3): the static page shell (scripts/static-page.ts)
 // with the page's head block, breadcrumb, content and language list. Pure: scripts/generate.ts reads the files,
 // makes the pictures and writes the result.
-import { languageChoiceName, type AppConfig } from "../app.config.ts";
+import { languageChoiceName, policyPageLanguage, type AppConfig } from "../app.config.ts";
 import { fillLanguages } from "./languages-phrase.ts";
 import { toolPageFontPreloads } from "./page-fonts.ts";
 import { OG_IMAGE, escapeHtml, languagePath, ogLocale, toolPageAlternates, toolPagePath, toolPageUrl } from "./seo.ts";
@@ -163,7 +163,7 @@ export function toolPageHtml(shell: string, app: AppConfig, source: ToolPage, pi
   const texts = STATIC_PAGE_TEXTS[page.lang];
   return staticPageHtml(shell, {
     lang: page.lang,
-    policyLang: app.languages[0] ?? "en",
+    policyLang: policyPageLanguage(app, page.lang),
     path: toolPagePath(app, page.slug, page.lang),
     title: page.title,
     description: page.description,

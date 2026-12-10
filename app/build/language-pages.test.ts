@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { app as config, pageTitle, type AppConfig } from "../../app.config.ts";
+import { app as config, pageTitle, policyPageLanguage, type AppConfig } from "../../app.config.ts";
 import { bg, bgPage } from "../src/i18n/bg.ts";
 import { de, dePage } from "../src/i18n/de.ts";
 import { ogImageUrl } from "../../scripts/seo.ts";
@@ -41,6 +41,7 @@ const PAGE = `<!doctype html>
     <div data-text="faq"><details><summary>English question</summary><p>English answer</p></details></div>
     <p class="beta-note" data-beta-note hidden><span data-i18n="shell.language.beta">This version is new. Found a mistake?</span> <a href="#report" data-action="report" data-i18n="shell.menu.report">Report a problem</a></p>
     <noscript><h2 data-i18n="shell.noJs.title">What you can do</h2><ul data-text="tools"><li><strong>Teams</strong>: English</li></ul></noscript>
+    <nav aria-label="Policies" data-i18n-aria-label="shell.policies"><p class="policy-note" data-policy-note data-i18n="shell.policyNote" hidden></p><a href="/terms/" data-policy data-i18n="shell.menu.terms">Terms</a> · <a href="/privacy/" data-policy data-i18n="shell.menu.privacy">Privacy</a> · <a href="https://buymeacoffee.com/x" data-i18n="shell.menu.supportMe">Support ☕</a></nav>
     <nav><a href="/" data-lang="en" aria-current="true">English</a> · <a href="/bg/" data-lang="bg">Български</a> · <a href="/de/" data-lang="de">Deutsch (Beta)</a></nav>
   </body>
 </html>`;
@@ -145,6 +146,44 @@ describe("languagePage in German (languages PLAN G-05, G-06)", () => {
   it("shows the beta line in German, with Report a problem as its action (G-06)", () => {
     expect(html).toContain(`<p class="beta-note" data-beta-note=""><span data-i18n="shell.language.beta">${de.shell.language.beta}</span> <a href="#report" data-action="report" data-i18n="shell.menu.report">${de.shell.menu.report}</a></p>`);
     expect(`${de.shell.language.beta} ${de.shell.menu.report}`).toBe("Die deutsche Fassung ist neu. Fehler gefunden? Problem melden");
+  });
+});
+
+// The policy pages exist in English only (app.config `policyLanguages`; Bulgarian and German in 0.59.0): every other
+// language's page says so before their links, in real text, and each link carries hreflang (DECISIONS 2026-12-10).
+describe("the policy links of a language the policy pages are not written in", () => {
+  const note = (html: string): string | undefined => /<p class="policy-note"[^>]*data-policy-note=""[^>]*>([^<]*)<\/p>/.exec(html)?.[1];
+  const isHidden = (html: string): boolean => /<p class="policy-note"[^>]*hidden=""/.test(html);
+  const policyLinks = (html: string): string[] => [...html.matchAll(/<a [^>]*data-policy=""[^>]*>/g)].map((m) => m[0]);
+
+  it("comes from one list: the policy pages are English, so every other language reads them in English", () => {
+    expect(app.policyLanguages).toEqual(["en"]);
+    expect(app.languages.map((lang) => policyPageLanguage(app, lang))).toEqual(["en", "en", "en"]);
+    const later: AppConfig = { ...app, policyLanguages: ["en", "bg"] };
+    expect(app.languages.map((lang) => policyPageLanguage(later, lang))).toEqual(["en", "bg", "en"]);
+    expect(policyPageLanguage({ ...app, policyLanguages: [] }, "de")).toBe("en");
+  });
+
+  it.each([["bg", bgWords, bg.shell.policyNote], ["de", deWords, de.shell.policyNote]] as const)("%s: shows the note before the links and marks each link hreflang=\"en\"", (lang, words, text) => {
+    const html = languagePage(PAGE, app, lang, words);
+    expect(note(html)).toBe(text);
+    expect(isHidden(html)).toBe(false);
+    expect(html.indexOf("data-policy-note")).toBeLessThan(html.indexOf("data-policy=\"\""));
+    expect(policyLinks(html)).toHaveLength(2);
+    for (const link of policyLinks(html)) expect(link).toContain('hreflang="en"');
+    expect(html).not.toMatch(/buymeacoffee[^>]*hreflang/); // not a policy page
+  });
+
+  it("drops the note and the hreflang by data alone once a language's own policy pages are listed", () => {
+    const later: AppConfig = { ...app, policyLanguages: ["en", "bg"] };
+    const html = languagePage(PAGE, later, "bg", bgWords);
+    expect(isHidden(html)).toBe(true);
+    for (const link of policyLinks(html)) expect(link).not.toContain("hreflang");
+    expect(note(languagePage(PAGE, later, "de", deWords))).toBe(de.shell.policyNote);
+  });
+
+  it("says it in plain words: Bulgarian and German", () => {
+    expect([bg.shell.policyNote, de.shell.policyNote]).toEqual(["Правните страници са на английски.", "Die Rechtstexte sind auf Englisch."]);
   });
 });
 

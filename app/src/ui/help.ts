@@ -1,5 +1,5 @@
 import type { HelpSection, MiniAppEntry } from "@simeonts/quizzard-core";
-import { app } from "../config.ts";
+import { app, policyPageLanguage } from "../config.ts";
 import { pathOfLang } from "../i18n/address.ts";
 import { getLanguage, t, text } from "../i18n/index.ts";
 import { TIPS_KEYS, miniAppName, miniApps } from "../miniapps/registry.ts";
@@ -36,6 +36,14 @@ function featureLine(feature: { readonly name: string; readonly text: string }, 
 }
 
 /** "Show the tips again" for a tool that gives tips: forgets the ones it has shown, so each shows once more. */
+/** The privacy link's attributes: in a language the policy pages are not written in, its `hreflang` names theirs (its text says so too). */
+function privacyLinkProps(): Record<string, string> {
+  const href = `${import.meta.env.BASE_URL}privacy/`;
+  const lang = getLanguage();
+  const policyLang = policyPageLanguage(app, lang);
+  return policyLang === lang ? { href } : { href, hreflang: policyLang };
+}
+
 function tipsAgain(entry: MiniAppEntry, key: string): HTMLButtonElement {
   const button = h("button", { type: "button", class: "button", "data-tips-again": entry.meta.id }, t("app.help.tipsAgain"));
   button.addEventListener("click", () => {
@@ -116,7 +124,7 @@ export function openHelp(): void {
     ...(at.help.features.length ? [section(t("shell.help.features"), ...at.help.features.map((f, i) => featureLine(f, app.help.features[i]?.route)))] : []),
     section(t("shell.help.install"), list([t("shell.help.installAndroid"), t("shell.help.installIOS"), t("shell.help.installDesktop")])),
     section(t("shell.help.service"), ...service),
-    section(t("shell.help.privacy"), p(t("shell.help.privacyText")), h("p", {}, h("a", { href: `${import.meta.env.BASE_URL}privacy/` }, t("shell.help.privacyLink")))),
+    section(t("shell.help.privacy"), p(t("shell.help.privacyText")), h("p", {}, h("a", privacyLinkProps(), t("shell.help.privacyLink")))),
     section(t("shell.help.limits"), list([
       ...(app.limits.maxFileMB ? [t("shell.help.maxFile", { mb: app.limits.maxFileMB })] : []),
       ...(app.limits.maxItems ? [t("shell.help.maxItems", { n: app.limits.maxItems })] : []),

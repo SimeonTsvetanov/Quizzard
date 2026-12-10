@@ -6,6 +6,8 @@ import { answerUis } from "../src/answers-ui/index.ts";
 import { returnFocus, settle } from "../src/app/mount.ts";
 import { LIBRARY, ROUTE_KEY, SUB_KEY, entryState, readDepth, readRoute, type Route } from "../src/app/routes.ts";
 import { bytesText, changedText, dateTimeText, numberText, parseNumber, slideLabels, wholeMinutes } from "../src/format.ts";
+import { menuLanguageChoices } from "@simeonts/quizzard-quiz-player/menu-languages";
+import { PICTURE_WIKIS } from "@simeonts/quizzard-quiz-core/draft";
 import { help } from "../src/help.ts";
 import { bg } from "../src/i18n/bg.ts";
 import { de } from "../src/i18n/de.ts";
@@ -224,6 +226,21 @@ describe("texts and meta", () => {
     for (const label of [en.library.new, en.round.add, en.question.add, en.answer.open, en.answer.choice, en.answer.trueFalse, en.done, en.quiz.preview, en.preview.showAnswer, en.round.settings, en.timing.fromRound, en.quiz.play, en.quiz.export, en.library.newName, en.editor.another, en.round.view.cards, en.round.view.list, en.print.button, en.quiz.more, en.menu.playFrom, en.menu.toRound, en.editor.round, en.unfinished.go.play, en.unfinished.go.export, en.question.unfinished, en.quiz.exportShort]) expect(JSON.stringify(help.en)).toContain(`“${label}”`);
     for (const label of [bg.library.new, bg.round.add, bg.question.add, bg.answer.open, bg.answer.choice, bg.answer.trueFalse, bg.done, bg.quiz.preview, bg.preview.showAnswer, bg.round.settings, bg.timing.fromRound, bg.quiz.play, bg.quiz.export, bg.library.newName, bg.editor.another, bg.round.view.cards, bg.round.view.list, bg.print.button, bg.quiz.more, bg.menu.playFrom, bg.menu.toRound, bg.editor.round, bg.unfinished.go.play, bg.unfinished.go.export, bg.question.unfinished, bg.quiz.exportShort]) expect(JSON.stringify(help.bg)).toContain(`„${label}“`);
     for (const label of [de.library.new, de.round.add, de.question.add, de.answer.open, de.answer.choice, de.answer.trueFalse, de.done, de.quiz.preview, de.preview.showAnswer, de.round.settings, de.timing.fromRound, de.quiz.play, de.quiz.export, de.library.newName, de.editor.another, de.round.view.cards, de.round.view.list, de.print.button, de.quiz.more, de.menu.playFrom, de.menu.toRound, de.editor.round, de.unfinished.go.play, de.unfinished.go.export, de.question.unfinished, de.quiz.exportShort]) expect(JSON.stringify(help.de)).toContain(`„${label}“`);
+  });
+  // Docs review 2026-12-10: "Language while playing" named two languages after the menu had three.
+  it("Help names the stage's languages as the player's menu does, from its one list", () => {
+    const line = (lang: "en" | "bg" | "de", name: string): string => help[lang].features.find((feature) => feature.name === name)?.text ?? "";
+    expect(line("en", "Language while playing")).toContain("in English, Български or Deutsch (Beta), whatever");
+    expect(line("bg", "Език по време на игра")).toContain("на English, Български или Deutsch (Beta), независимо");
+    expect(line("de", "Sprache beim Spielen")).toContain("auf English, Български oder Deutsch (Beta), egal");
+    expect(menuLanguageChoices("en")).toBe("English, Български or Deutsch (Beta)");
+  });
+  it("Help says which Wikipedias a picture's article may come from (core draft/pictures.ts)", () => {
+    // A new Wikipedia here changes what an assistant may name: the three "Pictures from free sources" lines follow.
+    expect(PICTURE_WIKIS).toEqual(["en", "bg", "de"]);
+    expect(JSON.stringify(help.en)).toContain("the title of an English Wikipedia article (“Eiffel Tower”) or the address of a Bulgarian or German one");
+    expect(JSON.stringify(help.bg)).toContain("заглавие на статия от английската Уикипедия („Eiffel Tower“) или адресът на статия от българската или немската");
+    expect(JSON.stringify(help.de)).toContain("der Titel eines Artikels der englischen Wikipedia („Eiffel Tower“) oder die Adresse eines Artikels der bulgarischen oder deutschen");
   });
   it("meta declares the database the storage module opens, so Settings can measure and clear it", () => {
     expect(meta).toMatchObject({ id: "quiz", status: "ready", contract: 1, languages: ["en", "bg", "de"] });

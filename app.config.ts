@@ -57,6 +57,14 @@ export interface AppConfig {
    * and the user docs in docs/.
    */
   readonly betaLanguages?: readonly AppLang[];
+  /**
+   * The languages the policy pages (Terms, Privacy, AI notice, Legal notice, Support: content/legal) are written in, the
+   * first one first. A language of `languages` not listed here reads them in the first one: its Home footer, menu,
+   * page without JavaScript and tool pages say so in one line beside the links, and the links carry that language's
+   * `hreflang` ({@link policyPageLanguage}). Listing a language once its pages exist (languages PLAN step 4) removes
+   * both at the next build — nothing else names them.
+   */
+  readonly policyLanguages: readonly AppLang[];
   /** One entry per extra language in `languages`, same number of steps/features/FAQ (generate.ts checks). */
   readonly l10n?: Partial<Readonly<Record<Exclude<AppLang, "en">, AppText>>>;
   /**
@@ -115,6 +123,16 @@ export interface AppConfig {
 }
 
 /**
+ * The fields only the generator and the build read — manifest, CSP, search tags, the tools page, the policy texts' facts.
+ * The browser's copy of the config leaves them out (scripts/shell-config.ts), so Home's first load carries only what the
+ * running app reads (it made room for the policy note of 2026-12-10, DECISIONS).
+ */
+export const BUILD_ONLY_FIELDS = ["categories", "shortcuts", "seo", "csp", "otherTools", "moreTools", "storage", "ai", "ads", "analytics"] as const;
+
+/** The config as the running app has it (app/src/generated/app.ts): every field but {@link BUILD_ONLY_FIELDS}. */
+export type ShellConfig = Omit<AppConfig, (typeof BUILD_ONLY_FIELDS)[number]>;
+
+/**
  * Every language the app has words for, English first (docs/languages/PLAN.md G-01). Each `Record<AppLang, …>` needs
  * an entry per code here, so one more code makes the compiler name every place that needs its words; it goes on show
  * only once `app.languages` lists it. `scripts/languages.test.ts` keeps the packages' own lists equal to this one.
@@ -145,8 +163,19 @@ export const BETA_WORDS: Readonly<Record<AppLang, string>> = { en: "beta", bg: "
  * @param config - the app
  * @param lang - the language
  */
-export function isBetaLanguage(config: AppConfig, lang: AppLang): boolean {
+export function isBetaLanguage(config: ShellConfig, lang: AppLang): boolean {
   return config.betaLanguages?.includes(lang) === true;
+}
+
+/**
+ * Returns the language a reader of `lang` gets the policy pages in: `lang` itself when they are written in it
+ * (`policyLanguages`), else the first language they are written in. Where it is not `lang`, the policy links carry its
+ * `hreflang` and a line beside them says that they open in it (app/src/i18n/static.ts, scripts/static-page.ts).
+ * @param config - the app
+ * @param lang - the language of the page that links them
+ */
+export function policyPageLanguage(config: ShellConfig, lang: AppLang): AppLang {
+  return config.policyLanguages.includes(lang) ? lang : (config.policyLanguages[0] ?? "en");
 }
 
 /**
@@ -155,7 +184,7 @@ export function isBetaLanguage(config: AppConfig, lang: AppLang): boolean {
  * @param config - the app
  * @param lang - the language
  */
-export function languageChoiceName(config: AppConfig, lang: AppLang): string {
+export function languageChoiceName(config: ShellConfig, lang: AppLang): string {
   const name = LANGUAGE_NAMES[lang];
   return isBetaLanguage(config, lang) ? `${name} (${BETA_WORDS[lang]})` : name;
 }
@@ -165,7 +194,7 @@ export function languageChoiceName(config: AppConfig, lang: AppLang): string {
  * @param config - the app
  * @param lang - one of `config.languages`; a language without `l10n` texts reads the first language's
  */
-export function textsOf(config: AppConfig, lang: AppLang): AppText {
+export function textsOf(config: ShellConfig, lang: AppLang): AppText {
   const base: AppText = { tagline: config.tagline, titleTail: config.titleTail, description: config.description, help: config.help, faq: config.faq };
   return lang === "en" ? base : (config.l10n?.[lang] ?? base); // English is always first (generate.ts checks)
 }
@@ -176,7 +205,7 @@ export function textsOf(config: AppConfig, lang: AppLang): AppText {
  * @param config - the app
  * @param lang - one of `config.languages`
  */
-export function pageTitle(config: AppConfig, lang: AppLang): string {
+export function pageTitle(config: ShellConfig, lang: AppLang): string {
   return tabTitle(config.name, textsOf(config, lang));
 }
 
@@ -203,6 +232,9 @@ export const app = {
   languages: ["en", "bg", "de"],
   // German is Claude's text, not yet read by a native speaker (SPEC D3): marked until a person has (PLAN G-06).
   betaLanguages: ["de"],
+  // Terms, Privacy, AI notice, Legal notice and Support exist in English only; Bulgarian and German come with step 4
+  // (0.59.0): add each here when its pages are in, and its note "these pages are in English" goes (DECISIONS 2026-12-10).
+  policyLanguages: ["en"],
   // Palette C · Emerald (DECISIONS 2026-11-22): white text on the light one (5.00:1), dark text on the dark one.
   accent: { light: "#00804F", dark: "#34D399" },
   // Bold identity per tool (Moni 2026-11-23): Teams keeps the emerald, Scores is the gold of the wizard's
@@ -251,7 +283,7 @@ export const app = {
       { name: "Teams", route: "#/teams", text: "A random team generator: paste or type the names, choose 2 to 10 teams and get fair teams whose sizes differ by at most one, ready to copy or share." },
       { name: "Scores", route: "#/scores", text: "A score keeper for game night: add up to 50 players, change a score with + and − or by any amount, give each name a colour (the meeple colours of board games, or your own), follow the ranked leaderboard and each score's history, and share the leaderboard as text." },
       { name: "Answer sheet", route: "#/sheet", text: "A team's own answer sheet for a pub quiz: write the answers round by round, mark each ✓ or ✗ and see the points per question and per round, bonus points and the running total." },
-      { name: "Quizzes", route: "#/quiz", text: "Create and play quizzes — a quiz maker for your own pub quiz or quiz night: questions with open, multiple-choice or true/false answers, pictures, audio and video, and time and points per round or per question. Cut and shrink a clip while you add it (in most current browsers) and show a picture, a sound or a video with the answer. Add music that plays while a question's time runs — a song per question, a folder of songs for the whole quiz, or Quizmage's own free music (CC0, downloaded only when you choose it). Five round kinds: Standard, Golden pyramid, Safe, Make the quizmaster laugh and Free game. Or let your own AI assistant (ChatGPT, Gemini, Claude or another) write it: Make a quiz with AI asks for the topic, who plays, the difficulty, the language, the rounds, the questions and the kinds of answer in a short form, with pictures from Wikimedia Commons ticked from the start — the assistant only names what a picture shows, and Quizmage downloads the free picture itself from Wikimedia, FlagCDN (country flags) or the Art Institute of Chicago (paintings); you copy the instructions to the assistant and paste its answer back, and Quizmage checks it and makes the quiz in the language you chose. Write rounds with AI and Write questions with AI add to a quiz you have, with Undo, and Check the answers with AI lists the answers your assistant doubts. Quizmage sends nothing to any AI service. Play it on a TV or projector, in a dark or a light look that follows your theme, with a timer, points, a leaderboard and breaks, from a host panel with a separate audience window, in English, Bulgarian or German. Switch on the heroes and every team gets one that acts out the standings and the award ceremony. Or export it as one HTML file that plays offline in any browser. Quizzes stay on your device; a quiz file moves one to another device." },
+      { name: "Quizzes", route: "#/quiz", text: "Create and play quizzes — a quiz maker for your own pub quiz or quiz night: questions with open, multiple-choice or true/false answers, pictures, audio and video, and time and points per round or per question. Cut and shrink a clip while you add it (in most current browsers) and show a picture, a sound or a video with the answer. Add music that plays while a question's time runs — a song per question, a folder of songs for the whole quiz, or Quizmage's own free music (CC0, downloaded only when you choose it). Five round kinds: Standard, Golden pyramid, Safe, Make the quizmaster laugh and Free game. Or let your own AI assistant (ChatGPT, Gemini, Claude or another) write it: Make a quiz with AI asks only for a topic (or one of six topic ideas) and who plays; the difficulty, the language, the rounds, the questions, the kinds of answer and more wait under More options, with Pictures from free sources ticked from the start — the assistant only names what a picture shows, and Quizmage downloads the free picture itself from Wikimedia, FlagCDN (country flags) or the Art Institute of Chicago (paintings); you copy the instructions to the assistant and paste its answer back, and Quizmage checks it and makes the quiz in the language you chose. Write rounds with AI and Write questions with AI add to a quiz you have, with Undo, and Check the answers with AI lists the answers your assistant doubts. Quizmage sends nothing to any AI service. Play it on a TV or projector, in a dark or a light look that follows your theme, with a timer, points, a leaderboard and breaks, from a host panel with a separate audience window, in English, Bulgarian or German. Switch on the heroes and every team gets one that acts out the standings and the award ceremony. Or export it as one HTML file that plays offline in any browser. Quizzes stay on your device; a quiz file moves one to another device." },
     ],
   },
   // Home's line under the name and the tool pages' "Other tools" (languages PLAN P-03, P-04; DECISIONS 2026-12-08).
@@ -275,11 +307,11 @@ export const app = {
     { q: "How do I keep score on game night?", a: "Open Scores, add each player by name and tap + or − on a card to change that score by one point, or tap the score to add or subtract any amount. The leaderboard ranks everyone, each score keeps its history and Share sends the leaderboard as text." },
     { q: "Can I use Quizmage as a pub quiz answer and score sheet?", a: "Yes. Answer sheet is made for your team's scribe: write the answers round by round, mark each one ✓ or ✗ and it counts the points per question and per round, with bonus points and a running total. It replaces pen and paper for your own team's answers." },
     { q: "Is Quizmage free?", a: "Yes. It is free and open source (MIT), needs no account or sign-in and runs in your browser." },
-    { q: "Does my data leave my device?", a: "No. Teams, scores, answers and quizzes stay in this browser on your device and are never uploaded. They leave it only when you share a result, save, share or export a quiz file, or send a problem report yourself. Make a quiz with AI sends nothing to any AI service: you copy the text to your assistant yourself, and only the pictures its answer names are downloaded, from free sources: Wikimedia (Wikipedia, Wikidata, Wikimedia Commons), FlagCDN and the Art Institute of Chicago." },
+    { q: "Does my data leave my device?", a: "No. Teams, scores, answers and quizzes stay in this browser on your device and are never uploaded. They leave it only when you share a result, save, share or export a quiz file, or send a problem report yourself. Make a quiz with AI sends nothing to any AI service: you copy the text to your assistant yourself, and only the pictures its answer names are downloaded, from free sources: Wikimedia (Wikipedia, Wikidata, Wikimedia Commons), FlagCDN and the Art Institute of Chicago. “Copy and open ChatGPT” puts the instructions in the address of the ChatGPT page it opens, so ChatGPT receives them when that page opens, before you send them." },
     { q: "Can my data disappear on an iPhone?", a: "In a Safari tab, yes: Safari may delete the data of a site you have not opened for 7 days. Add Quizmage to the Home Screen and it is kept. To be safe, use Settings → Export my data, and save each quiz with “Save quiz file”." },
     { q: "Does Quizmage work offline?", a: "Yes. After the first visit it works without a connection, also when installed. Only the AI windows need one: for your assistant, and to download the pictures its answer names." },
     { q: "Is Quizmage available in other languages?", a: "Yes. The app is in {languages}; choose the language in Settings." },
-    { q: "Can I make and run my own pub quiz with Quizmage?", a: "Yes. Open Quizzes, add rounds of five kinds (Standard, Golden pyramid, Safe, Make the quizmaster laugh, Free game) and write questions with open, multiple-choice or true/false answers, pictures, audio or video — or press “Make a quiz with AI”, fill in a short form, copy the instructions to your own assistant (ChatGPT, Gemini, Claude or another) and paste its answer back: Quizmage checks it and makes the quiz. Select Play to run it on a TV or projector with a timer, points per team, a leaderboard and breaks, from a host panel with an audience window. Switch on the heroes and every team gets one that acts out the standings and the award ceremony. Or select Export to play to get one HTML file that plays offline in any browser." },
+    { q: "Can I make and run my own pub quiz with Quizmage?", a: "Yes. Open Quizzes, add rounds of five kinds (Standard, Golden pyramid, Safe, Make the quizmaster laugh, Free game) and write questions with open, multiple-choice or true/false answers, pictures, audio or video — or press “Make a quiz with AI”, type a topic, choose who plays, copy the instructions to your own assistant (ChatGPT, Gemini, Claude or another) and paste its answer back: Quizmage checks it and makes the quiz. Select Play to run it on a TV or projector with a timer, points per team, a leaderboard and breaks, from a host panel with an audience window. Switch on the heroes and every team gets one that acts out the standings and the award ceremony. Or select Export to play to get one HTML file that plays offline in any browser." },
   ],
   l10n: {
     bg: bgAppText,

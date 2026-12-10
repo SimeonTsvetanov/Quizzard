@@ -128,7 +128,7 @@
           <h2 data-i18n="shell.noJs.title">What you can do</h2>
           <p data-i18n="shell.noJs.intro">The tools need JavaScript. %APP_NAME% has:</p>
           <ul data-text="tools">%APP_TOOLS_LIST%</ul>
-          <p><span data-i18n="shell.noJs.read">Without JavaScript you can still read these pages:</span> <a href="./privacy/" data-i18n="shell.menu.privacy">Privacy</a>, <a href="./terms/" data-i18n="shell.menu.terms">Terms</a>, <a href="./ai-notice/" data-i18n="shell.menu.aiNotice">AI notice</a>, <a href="./legal-notice/" data-i18n="shell.menu.legalNotice">Legal notice</a>, <a href="./support/" data-i18n="shell.menu.contact">Contact</a>.</p>
+          <p><span data-i18n="shell.noJs.read">Without JavaScript you can still read these pages:</span> <a href="./privacy/" data-policy data-i18n="shell.menu.privacy">Privacy</a>, <a href="./terms/" data-policy data-i18n="shell.menu.terms">Terms</a>, <a href="./ai-notice/" data-policy data-i18n="shell.menu.aiNotice">AI notice</a>, <a href="./legal-notice/" data-policy data-i18n="shell.menu.legalNotice">Legal notice</a>, <a href="./support/" data-policy data-i18n="shell.menu.contact">Contact</a>. <span data-policy-note data-i18n="shell.policyNote" hidden></span></p>
         </noscript>
       </div>
       <section class="outlet" data-outlet tabindex="-1" hidden></section>
@@ -137,9 +137,12 @@
       <p class="wordmark wordmark--footer" data-wordmark aria-hidden="true">%APP_WORDMARK%</p>
       <p class="tool-links tool-links--footer"><span data-i18n="app.home.toolLinks">Free tools for quiz night:</span> %APP_TOOL_LINKS%</p>
       <p>© <span data-year>%BUILD_YEAR%</span> Simeon Tsvetanov. <span data-i18n="shell.rights">All rights reserved.</span></p>
+      <!-- The policy pages are not written in every language (app.config `policyLanguages`): in one they are not, the
+           note says so before the links and each link carries `hreflang` (src/i18n/static.ts). Empty and hidden here. -->
       <nav aria-label="Policies" data-i18n-aria-label="shell.policies">
-        <a href="./terms/" data-i18n="shell.menu.terms">Terms</a> · <a href="./privacy/" data-i18n="shell.menu.privacy">Privacy</a> · <a href="./ai-notice/" data-i18n="shell.menu.aiNotice">AI notice</a> ·
-        <a href="./legal-notice/" data-i18n="shell.menu.legalNotice">Legal notice</a> · <a href="./support/" data-i18n="shell.menu.contact">Contact</a> ·
+        <p class="policy-note" data-policy-note data-i18n="shell.policyNote" hidden></p>
+        <a href="./terms/" data-policy data-i18n="shell.menu.terms">Terms</a> · <a href="./privacy/" data-policy data-i18n="shell.menu.privacy">Privacy</a> · <a href="./ai-notice/" data-policy data-i18n="shell.menu.aiNotice">AI notice</a> ·
+        <a href="./legal-notice/" data-policy data-i18n="shell.menu.legalNotice">Legal notice</a> · <a href="./support/" data-policy data-i18n="shell.menu.contact">Contact</a> ·
         <a href="https://buymeacoffee.com/simeontsvetanov" target="_blank" rel="noopener" data-i18n="shell.menu.supportMe">Support ☕</a>
       </nav>
       %APP_LANGUAGE_LINKS%
@@ -158,11 +161,12 @@
         <a href="#report" data-action="report" data-icon="bug"><span data-label data-i18n="shell.menu.report">Report a problem</span></a>
         <h2 data-i18n="shell.menu.aboutGroup">About</h2>
         <a href="#about" data-action="about" data-icon="info"><span data-label data-i18n="shell.menu.about">About</span></a>
-        <a href="./terms/" data-icon="doc"><span data-label data-i18n="shell.menu.terms">Terms</span></a>
-        <a href="./privacy/" data-icon="doc"><span data-label data-i18n="shell.menu.privacy">Privacy</span></a>
-        <a href="./ai-notice/" data-icon="doc"><span data-label data-i18n="shell.menu.aiNotice">AI notice</span></a>
-        <a href="./legal-notice/" data-icon="doc"><span data-label data-i18n="shell.menu.legalNotice">Legal notice</span></a>
-        <a href="./support/" data-icon="mail"><span data-label data-i18n="shell.menu.contact">Contact</span></a>
+        <p class="policy-note" data-policy-note data-i18n="shell.policyNote" hidden></p>
+        <a href="./terms/" data-policy data-icon="doc"><span data-label data-i18n="shell.menu.terms">Terms</span></a>
+        <a href="./privacy/" data-policy data-icon="doc"><span data-label data-i18n="shell.menu.privacy">Privacy</span></a>
+        <a href="./ai-notice/" data-policy data-icon="doc"><span data-label data-i18n="shell.menu.aiNotice">AI notice</span></a>
+        <a href="./legal-notice/" data-policy data-icon="doc"><span data-label data-i18n="shell.menu.legalNotice">Legal notice</span></a>
+        <a href="./support/" data-policy data-icon="mail"><span data-label data-i18n="shell.menu.contact">Contact</span></a>
         <h2 data-i18n="shell.menu.support">Support</h2>
         <a href="https://buymeacoffee.com/simeontsvetanov" target="_blank" rel="noopener" data-icon="coffee"><span data-label data-i18n="shell.menu.supportMe">Support ☕</span></a>
         <a href="%APP_REPO%" target="_blank" rel="noopener" data-icon="code"><span data-label data-i18n="shell.menu.github">GitHub</span></a>

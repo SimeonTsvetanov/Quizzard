@@ -20,7 +20,9 @@ export const en = {
     rights: "All rights reserved.",
     policies: "Policies",
     moreTools: "More free tools",
-    noscript: "The tool needs JavaScript. The policies and docs above work without it.",
+    // Beside the policy links on a page whose language they are not written in (app.config `policyLanguages`); hidden
+    // where they are, so English never shows it.
+    policyNote: "The legal pages are in English.",
     howItWorks: "How it works",
     faq: "FAQ",
     menu: {

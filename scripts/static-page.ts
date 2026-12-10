@@ -9,7 +9,10 @@ import type { StaticPageTexts } from "./static-page-texts.ts";
 export interface StaticPage {
   /** The page's language (`<html lang>`). */
   readonly lang: AppLang;
-  /** The language of the policy pages: their links get `hreflang` on a page in another language. */
+  /**
+   * The language the policy pages open in for this page (app.config `policyPageLanguage`): on a page in another
+   * language their links get `hreflang` and a line before them says so.
+   */
   readonly policyLang: AppLang;
   /** The page's path below the app's URL, e.g. `bg/quiz-maker/` (canonical). */
   readonly path: string;
@@ -34,11 +37,12 @@ export interface StaticPage {
 /** A place in the shell: `PAGE_*` or `TEXT_*`. */
 const PLACE = /\b(?:PAGE|TEXT)_[A-Z_]+\b/g;
 /** A line that holds only an optional HTML place, dropped whole when the page has nothing for it. */
-const OPTIONAL_LINE = /^ *(PAGE_HEAD|PAGE_BREADCRUMB|PAGE_LANGUAGES)\n/gm;
+const OPTIONAL_LINE = /^ *(PAGE_HEAD|PAGE_BREADCRUMB|PAGE_POLICY_NOTE|PAGE_LANGUAGES)\n/gm;
 
 /** Returns the value of every place of the shell for `page`. */
 function placeValues(page: StaticPage): Readonly<Record<string, string>> {
   const t = page.texts;
+  const isPolicyElsewhere = page.lang !== page.policyLang;
   return {
     PAGE_LANG: page.lang,
     PAGE_PATH: page.path,
@@ -49,7 +53,9 @@ function placeValues(page: StaticPage): Readonly<Record<string, string>> {
     PAGE_HEAD: page.head ?? "",
     PAGE_BREADCRUMB: page.breadcrumb ?? "",
     PAGE_LANGUAGES: page.languages ?? "",
-    PAGE_POLICY_HREFLANG: page.lang === page.policyLang ? "" : ` hreflang="${page.policyLang}"`,
+    PAGE_POLICY_HREFLANG: isPolicyElsewhere ? ` hreflang="${page.policyLang}"` : "",
+    // Before the links, as on Home (app/src/i18n/static.ts): a screen reader reads it before one is followed.
+    PAGE_POLICY_NOTE: isPolicyElsewhere ? `<p class="page-policy-note">${escapeHtml(t.policyNote)}</p>` : "",
     TEXT_POLICIES: escapeHtml(t.policies),
     TEXT_TERMS: escapeHtml(t.terms),
     TEXT_PRIVACY: escapeHtml(t.privacy),

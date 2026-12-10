@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { app, textsOf, type AppLang } from "../app.config.ts";
+import { app, textsOf, type AppConfig, type AppLang } from "../app.config.ts";
 import { toolPageAlternates } from "./seo.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
@@ -282,6 +282,38 @@ describe("a tool page's HTML", () => {
     expect([img?.getAttribute("width"), img?.getAttribute("height")]).toEqual(["1280", "800"]);
     expect(doc.querySelector(".page-picture source")?.getAttribute("media")).toBe("(prefers-color-scheme: dark)");
     expect(documentOf(toolPageHtml(SHELL, app, page("en"), { ...PICTURE, width: 780, height: 1688 })).querySelector(".page-picture--phone")).not.toBeNull();
+  });
+});
+
+// The policy pages are English only (app.config `policyLanguages`): a tool page in another language says so in a line
+// before the footer's policy links, and each of them carries hreflang="en"; the English pages show none of it.
+describe("a tool page's policy links", () => {
+  const policyHrefs = ["/terms/", "/privacy/", "/ai-notice/", "/legal-notice/", "/support/"];
+  const policyLinks = (doc: Document): Element[] => [...doc.querySelectorAll(".page-nav a")].filter((a) => policyHrefs.includes(a.getAttribute("href") ?? ""));
+
+  it.each(["bg", "de"] as const)("%s: a note before the links, every one marked hreflang=\"en\"", (lang) => {
+    const doc = documentOf(toolPageHtml(SHELL, app, page(lang), PICTURE));
+    const note = doc.querySelector(".page-nav > .page-policy-note");
+    expect(note?.textContent).toBe(STATIC_PAGE_TEXTS[lang].policyNote);
+    expect(doc.querySelector(".page-nav")?.firstElementChild).toBe(note);
+    expect(policyLinks(doc).map((a) => a.getAttribute("hreflang"))).toEqual(["en", "en", "en", "en", "en"]);
+    expect(doc.querySelector('.page-nav a[href^="https://buymeacoffee"]')?.hasAttribute("hreflang")).toBe(false);
+  });
+
+  it("English: no note and no hreflang, the footer as before", () => {
+    const html = toolPageHtml(SHELL, app, page("en"), PICTURE);
+    const doc = documentOf(html);
+    expect(doc.querySelector(".page-policy-note")).toBeNull();
+    expect(policyLinks(doc).map((a) => a.hasAttribute("hreflang"))).toEqual([false, false, false, false, false]);
+    expect(html).toMatch(/<nav class="page-nav" aria-label="Policies">\n {10}<a href="\/terms\/">Terms<\/a>/);
+  });
+
+  it("drops both for a language once its own policy pages are listed, by data alone", () => {
+    const later: AppConfig = { ...app, policyLanguages: ["en", "bg"] };
+    const bgDoc = documentOf(toolPageHtml(SHELL, later, page("bg"), PICTURE));
+    expect(bgDoc.querySelector(".page-policy-note")).toBeNull();
+    expect(policyLinks(bgDoc).some((a) => a.hasAttribute("hreflang"))).toBe(false);
+    expect(documentOf(toolPageHtml(SHELL, later, page("de"), PICTURE)).querySelector(".page-policy-note")).not.toBeNull();
   });
 });
 

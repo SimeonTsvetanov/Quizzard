@@ -1,13 +1,18 @@
 // The shell's generated modules (scripts/shell-config.ts): the config copy carries English only, and every other
 // language on show is a chunk of its own — its dictionary and its app.config texts (languages PLAN G-02, G-07).
 import { describe, expect, it } from "vitest";
-import { app, type AppConfig } from "../app.config.ts";
+import { BUILD_ONLY_FIELDS, app, type AppConfig } from "../app.config.ts";
 import { chunkLanguages, languagePackFile, languagePackModule, localesModule, pageTextsModule, shellConfig, shellConfigModule } from "./shell-config.ts";
 
 describe("the shell's copy of the config", () => {
-  it("keeps every value of the config but the other languages' texts", () => {
+  it("keeps every value the app reads, but not the other languages' texts nor the fields only the build reads", () => {
     const copy = shellConfig(app);
-    expect(copy).toEqual({ ...app, l10n: {} });
+    const read = Object.fromEntries(Object.entries(app).filter(([field]) => !(BUILD_ONLY_FIELDS as readonly string[]).includes(field)));
+    expect(copy).toEqual({ ...read, l10n: {} });
+    expect(Object.keys(copy).filter((field) => (BUILD_ONLY_FIELDS as readonly string[]).includes(field))).toEqual([]);
+    expect(Object.keys(copy)).toEqual(expect.arrayContaining(["name", "languages", "policyLanguages", "help", "faq", "toolPages", "author"]));
+    expect(shellConfigModule(app)).not.toContain(app.seo.indexNowKey);
+    expect(shellConfigModule(app)).not.toContain(app.otherTools[0].text);
   });
 
   it("writes a module whose value is the copy", () => {

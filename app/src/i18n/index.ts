@@ -9,7 +9,7 @@
  * attributes translate it here when the language changes.
  */
 import i18next from "i18next";
-import { LANGUAGE_NAMES, app, englishText, isBetaLanguage, type AppText } from "../config.ts";
+import { LANGUAGE_NAMES, app, englishText, isBetaLanguage, policyPageLanguage, type AppText } from "../config.ts";
 import { en, languagePacks } from "../generated/locales.ts";
 import { prefs } from "../storage/index.ts";
 import { langOfPath, pathOfLang } from "./address.ts";
@@ -157,7 +157,7 @@ async function bringWords(lang: Lang): Promise<"ready" | "failed" | "reloading">
 export function applyStatic(root: ParentNode = document): void {
   const vars = { name: app.name };
   const lang = getLanguage();
-  translateStatic(document, root, { lang, text: text(), t: (key) => t(key as never, vars), home: pathOfLang(lang, app.basePath, app.languages), toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang) });
+  translateStatic(document, root, { lang, text: text(), t: (key) => t(key as never, vars), home: pathOfLang(lang, app.basePath, app.languages), toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang), policyLang: policyPageLanguage(app, lang) });
 }
 
 /**

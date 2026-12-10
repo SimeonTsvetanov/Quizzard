@@ -14,6 +14,8 @@
 .page-body table { width: 100%; border-collapse: collapse; font-size: var(--text-md); }
 .page-body th, .page-body td { text-align: start; padding: var(--space-2); border-bottom: 1px solid var(--color-separator); }
 .page-nav { margin-top: var(--space-6); text-align: center; font-size: var(--text-sm); color: var(--color-text-secondary); }
+/* The line before the policy links on a page whose language they are not written in (app.config `policyLanguages`). */
+.page-policy-note { margin: 0 0 var(--space-1); text-wrap: balance; }
 .page-foot { text-align: center; font-size: var(--text-sm); color: var(--color-text-secondary); } /* tertiary is 3.33:1 on the light page background — not for text (design-system §2) */
 /* The language list (tool pages): the language on show reads as text, not as a link. */
 .page-footer .languages { margin-top: var(--space-3); text-align: center; font-size: var(--text-sm); color: var(--color-text-secondary); }

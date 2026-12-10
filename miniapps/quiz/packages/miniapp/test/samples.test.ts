@@ -10,6 +10,7 @@ import { SAMPLES_EN } from "../src/samples/en.ts";
 import { type Sample, sampleQuiz, samplesFor } from "../src/samples/sample.ts";
 import { LANGUAGES } from "../src/contract.ts";
 import { createTranslator, loadLanguage } from "../src/i18n/translate.ts";
+import { help } from "../src/help.ts";
 
 const ALL: readonly Sample[] = [...SAMPLES_EN, ...SAMPLES_BG, ...SAMPLES_DE];
 const NOW = "2026-12-06T10:00:00.000Z";
@@ -31,6 +32,20 @@ describe("the sample quizzes", () => {
     expect(SAMPLES_DE.map((one) => one.language)).toEqual(["de", "de"]);
     expect(new Set(ALL.map((one) => one.id)).size).toBe(ALL.length);
     for (const sample of ALL) expect(sample.id).toMatch(/^sample-[a-z]+-[a-z]+$/);
+  });
+
+  // Help says "two in each of the app's languages" instead of a number (docs review 2026-12-10: "Four … two in English,
+  // two in Bulgarian" outlived the German pair): true while each language has its two, which the test above keeps.
+  it("give Help's line its truth: two in each language of the app, and Help names no count", () => {
+    expect([...new Set(ALL.map((one) => one.language))].sort()).toEqual([...LANGUAGES].sort());
+    for (const lang of LANGUAGES) expect(ALL.filter((one) => one.language === lang), lang).toHaveLength(2);
+    const names = { en: "Sample quizzes", bg: "Примерни куизове", de: "Beispielquizze" } as const;
+    const starts = { en: "Ready-made quizzes, two in each of the app's languages", bg: "Готови куизове — по два на всеки от езиците на приложението", de: "Fertige Quizze, je zwei in jeder Sprache der App" } as const;
+    for (const lang of LANGUAGES) {
+      const line = help[lang].features.find((feature) => feature.name === names[lang])?.text ?? "";
+      expect(line.startsWith(starts[lang]), lang).toBe(true);
+      expect(line, lang).not.toMatch(/(?:^|\s)(?:Four|Six|Четири|Шест|Vier|Sechs)\s/u);
+    }
   });
 
   it.each(ALL.map((sample) => [sample.id, sample] as const))("%s is read by core without a single issue and is a valid quiz file", (_id, sample) => {

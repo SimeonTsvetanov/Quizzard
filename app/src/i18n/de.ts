@@ -22,8 +22,7 @@ export const de: Messages = {
     rights: "Alle Rechte vorbehalten.",
     policies: "Richtlinien",
     moreTools: "Weitere kostenlose Tools",
-    noscript:
-      "Das Tool braucht JavaScript. Die Richtlinien und Anleitungen oben funktionieren auch ohne.",
+    policyNote: "Die Rechtstexte sind auf Englisch.",
     howItWorks: "So funktioniert’s",
     faq: "Häufige Fragen",
     menu: {

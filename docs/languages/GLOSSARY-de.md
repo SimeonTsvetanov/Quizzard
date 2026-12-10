@@ -121,7 +121,7 @@ commit. German is marked "beta" until a person has read it (SPEC D3).
 | shuffle (teams) | Neu mischen | |
 | report a problem | Problem melden | |
 | support (donate) | Unterstützen | |
-| privacy / terms / legal notice / AI notice / contact | Datenschutz / Nutzungsbedingungen / Rechtliche Hinweise / KI-Hinweis / Kontakt | the pages stay English until step 4; the link says so: "(auf Englisch)". "Impressum" only if step 4's legal review asks for it (PLAN T-02) |
+| privacy / terms / legal notice / AI notice / contact | Datenschutz / Nutzungsbedingungen / Rechtliche Hinweise / KI-Hinweis / Kontakt | the pages stay English until step 4; Help's link says so: "(auf Englisch)"; every list of the links has one line before them: „Die Rechtstexte sind auf Englisch.“ (app.config `policyLanguages`). "Impressum" only if step 4's legal review asks for it (PLAN T-02) |
 | beta | Beta | |
 | accepted answers | Gültige Antworten | |
 | closest answer | die nächstliegende Antwort | |
