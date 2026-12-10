@@ -185,6 +185,9 @@ test.describe("offline", () => {
       await langChoice(page, lang).click();
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await page.keyboard.press("Escape");
+      // The sheet clears its #settings in its "close" event, a task after Escape: naming the same hash before that is
+      // no navigation and the next round's sheet would never open (seen 3 times in 30 under load, 2026-12-10).
+      await expect(page).not.toHaveURL(/#settings$/);
       await expect(sheetCard(page)).toContainText(sheetName(lang));
     }
     await expect(page.getByText(/^Couldn't load/)).toHaveCount(0);

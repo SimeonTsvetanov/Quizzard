@@ -89,6 +89,7 @@ test("after a switch in Settings the line links each language's pages and the ta
     await langChoice(page, lang).click();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
     await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/#settings$/); // cleared in the sheet's "close" event; the same hash again would open nothing
     await expect(page).toHaveTitle(pageTitle(app, lang));
     for (const line of await page.locator(".tool-links").all()) { // both copies, the hidden one too
       await expect(line.locator("span")).toHaveText(TOOL_LINKS_LEAD[lang]);
