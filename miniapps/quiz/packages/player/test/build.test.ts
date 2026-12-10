@@ -116,13 +116,13 @@ describe("the player template", () => {
     expect((await buildTemplate()).html).toBe(built.html);
   }, 60_000);
 
-  it("stays inside its budget: at most 96 KB gzip without the fonts and the heroes (SPEC AC11; 80 until the shootout, 84 until Stichy, DECISIONS 2026-12-01; 87 until the music's song order, DECISIONS 2026-12-02; 88 until playing alone, DECISIONS 2026-12-09)", () => {
+  it("stays inside its budget: at most 100 KB gzip without the fonts and the heroes (SPEC AC11; 80 until the shootout, 84 until Stichy, DECISIONS 2026-12-01; 87 until the music's song order, DECISIONS 2026-12-02; 88 until playing alone, DECISIONS 2026-12-09; 96 until German, DECISIONS 2026-12-10)", () => {
     const withoutFonts = built.html.replace(/url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\)/g, "url()").replace(built.heroes.js, "").replace(built.heroes.css, "");
-    expect(gzipSync(withoutFonts).length / 1024).toBeLessThanOrEqual(96);
+    expect(gzipSync(withoutFonts).length / 1024).toBeLessThanOrEqual(100);
   });
 
-  it("keeps the heroes inside their own budget: at most 51 KB gzip for their script and style (heroes PLAN §1.6, raised at H-13 and H-14)", () => {
-    expect((gzipSync(built.heroes.js).length + gzipSync(built.heroes.css).length) / 1024).toBeLessThanOrEqual(51);
+  it("keeps the heroes inside their own budget: at most 52 KB gzip for their script and style (heroes PLAN §1.6, raised at H-13 and H-14, and for German: DECISIONS 2026-12-10)", () => {
+    expect((gzipSync(built.heroes.js).length + gzipSync(built.heroes.css).length) / 1024).toBeLessThanOrEqual(52);
   });
 });
 

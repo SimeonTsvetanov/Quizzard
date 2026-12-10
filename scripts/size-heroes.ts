@@ -10,9 +10,10 @@ import { type BudgetResult, budgetVerdict, miniAppChunkPrefix } from "./size-bud
  * Budget of the heroes block of the player template in KB gzip: art, rig + pack keyframes, director,
  * scenes, picker and hero texts EN + BG — the script and the style of the heroes' bundle (heroes PLAN §1.6).
  * 45 until heroes H-13; 48 since (measured 45.07 + 2 KB headroom, rounded up; Moni allowed it, DECISIONS 2026-11-30);
- * 51 since H-14's Stichy (measured 48.72 + 2 KB headroom, rounded up; DECISIONS 2026-12-01).
+ * 51 since H-14's Stichy (measured 48.72 + 2 KB headroom, rounded up; DECISIONS 2026-12-01);
+ * 52 since the heroes' German texts (measured 51.5; DECISIONS 2026-12-10, Moni).
  */
-export const PLAYER_HEROES_BUDGET_KB = 51;
+export const PLAYER_HEROES_BUDGET_KB = 52;
 
 /**
  * The mark of the heroes' code (= `HEROES_MARK` of the player's src/heroes/mark.ts, held equal by a test;

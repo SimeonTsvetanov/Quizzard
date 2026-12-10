@@ -290,10 +290,11 @@ test("AC6: Export to play saves one HTML file that opens from disk with the netw
   // scroll cue, readable bonus words and bigger upright tie and tiebreak buttons (DECISIONS 2026-12-01: 430,026 measured); 430,500
   // until the Undo strip that covers no control and the wrapping panel cards (431,299) plus the music's song order, fades and
   // break place (431,694 alone); both together measured in DECISIONS 2026-12-02 "AC6 after merging"; 433,000 until playing
-  // alone (DECISIONS 2026-12-09, Moni: 459,147 measured).
+  // alone (DECISIONS 2026-12-09, Moni: 459,147 measured); 462,000 until the stage's German texts (DECISIONS 2026-12-10, Moni:
+  // 469,723 measured).
   const heroes = /<style id="qp-heroes-style">[\s\S]*?<\/style>|<script id="qp-heroes">[\s\S]*?<\/script>/g;
   expect(html.match(heroes)).toHaveLength(2);
-  expect(html.replace(heroes, "").length).toBeLessThan(462_000);
+  expect(html.replace(heroes, "").length).toBeLessThan(473_000);
 
   const { context, watch } = await offlineContext(browser);
   const file = await context.newPage();

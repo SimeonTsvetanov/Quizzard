@@ -205,8 +205,8 @@ describe("the quiz player's template (quiz-creator SPEC AC11)", () => {
   const noise = (bytes: number): string => Array.from({ length: Math.ceil(bytes / 8) }, (_, index) => (index * 2654435761 % 4294967296).toString(36).padStart(8, "0")).join("");
   const font = (bytes: number): string => `@font-face{src:url(data:font/woff2;base64,${"QUJD".repeat(Math.ceil(bytes / 4))}) format("woff2")}`;
 
-  it("budget is 96 KB gzip (raised from 80 for the tiebreak's shootout, from 84 for Stichy, DECISIONS 2026-12-01; from 87 for the music's song order, DECISIONS 2026-12-02; from 88 for playing alone, DECISIONS 2026-12-09)", () => {
-    expect(PLAYER_TEMPLATE_BUDGET_KB).toBe(96);
+  it("budget is 100 KB gzip (raised from 80 for the tiebreak's shootout, from 84 for Stichy, DECISIONS 2026-12-01; from 87 for the music's song order, DECISIONS 2026-12-02; from 88 for playing alone, DECISIONS 2026-12-09; from 96 for German, DECISIONS 2026-12-10)", () => {
+    expect(PLAYER_TEMPLATE_BUDGET_KB).toBe(100);
   });
 
   it("counts the page without its embedded fonts, and names the fonts and the whole page in the report", () => {
@@ -216,7 +216,7 @@ describe("the quiz player's template (quiz-creator SPEC AC11)", () => {
     const result = checkTemplateBudget(withFonts);
     expect(result.isWithinBudget).toBe(true);
     expect(result.totalKb).toBeCloseTo(checkTemplateBudget(withoutFonts).totalKb, 1);
-    expect(result.report).toMatch(/^size-check PASS: Quiz player template [\d.]+ KB gzip without fonts \(budget 96 KB\) — 2 embedded fonts 117\.2 KB/);
+    expect(result.report).toMatch(/^size-check PASS: Quiz player template [\d.]+ KB gzip without fonts \(budget 100 KB\) — 2 embedded fonts 117\.2 KB/);
   });
 
   it("fails when the code alone is over the budget", () => {

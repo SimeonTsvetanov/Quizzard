@@ -43,20 +43,22 @@ export const MINIAPP_FIRST_OPEN_BUDGETS_KB: Readonly<Record<string, number>> = {
 
 /**
  * Budget of the quiz player's template in KB gzip, the embedded fonts not counted (quiz-creator SPEC
- * AC11: "the player template ≤ 96 KB gzip without media"; the fonts are fixed files reported next to it).
+ * AC11: "the player template ≤ 100 KB gzip without media"; the fonts are fixed files reported next to it).
  * Raised from 80 for the shootout's views (DECISIONS 2026-12-01, tiebreak TB-07: 78.6 → 82.7 KB measured), and from 84
  * for Stichy (heroes H-14, DECISIONS 2026-12-01: 84.04 measured + 2 KB headroom, rounded up), and from 87 for the
  * song order and fades of the music (DECISIONS 2026-12-02: 86.7 → 87.13 KB measured), and from 88 for playing alone
- * (DECISIONS 2026-12-09, Moni: 87.4 → 95.1 KB measured).
+ * (DECISIONS 2026-12-09, Moni: 87.4 → 95.1 KB measured), and from 96 for the stage's German texts (DECISIONS 2026-12-10,
+ * Moni: 98.5 KB measured).
  */
-export const PLAYER_TEMPLATE_BUDGET_KB = 96;
+export const PLAYER_TEMPLATE_BUDGET_KB = 100;
 
 /**
  * Budget of the unlisted /mascots playground page in KB gzip (brief M-01, DECISIONS 2026-12-01): every script its
  * page loads up front — the player's stage and views, the heroes, the mascot validator and the page itself, built
  * apart by app/vite.mascots.config.ts so the app's own budgets never see it. 107.1 KB measured + headroom, rounded up.
+ * 115 until the German texts of the stage and the heroes (DECISIONS 2026-12-10, Moni: 116.7 KB measured).
  */
-export const MASCOTS_PAGE_BUDGET_KB = 115;
+export const MASCOTS_PAGE_BUDGET_KB = 118;
 
 /** The playground page's folder inside the build. */
 export const MASCOTS_PAGE_DIR = "mascots";
