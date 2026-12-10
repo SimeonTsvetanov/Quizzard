@@ -9,6 +9,7 @@ import { JSDOM } from "jsdom";
 import { isBetaLanguage, pageTitle, textsOf, type AppConfig, type AppLang } from "../../app.config.ts";
 import { languagePath, languageUrl, ogLocale, structuredData } from "../../scripts/seo.ts";
 import { translateStatic } from "../src/i18n/static.ts";
+import { pointFirstStepPicture } from "./first-step-picture.ts";
 
 /** A language's dictionary: nested keys → texts (src/i18n/<lang>.ts). */
 export interface Dictionary { readonly [key: string]: string | Dictionary }
@@ -63,6 +64,8 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
   const text = textsOf(app, lang);
   // Also the header's name and the tool links: this language's Home and tool pages.
   translateStatic(doc, doc, { lang, text, t, home: `${app.basePath}${languagePath(app, lang)}`, toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang) });
+  // Home's eager picture in this language: the build's job, so Home gets no script for it.
+  pointFirstStepPicture(doc, lang, app.languages[0] ?? "en");
 
   const one = (selector: string): Element => {
     const found = doc.head.querySelector(selector);

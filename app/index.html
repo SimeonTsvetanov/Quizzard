@@ -79,10 +79,17 @@
           <h2 class="how-title" id="how-title" data-i18n="shell.howItWorks">How it works</h2>
           <ol class="how-steps" role="list">
             <li class="how-step">
-              <img class="how-shot how-shot--light how-shot--en" src="./how-it-works/make-light.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <!-- On a phone this picture is Home's largest paint: eager and first in line, in the device's theme. Each
+                   language's page points it (and its lazy twins, for a theme chosen in Settings) at its own pictures
+                   (app/build/first-step-picture.ts); every other copy stays lazy and is fetched only when on show. -->
+              <picture>
+                <source media="(prefers-color-scheme: dark)" srcset="./how-it-works/make-dark.webp" width="800" height="500" />
+                <img class="how-shot how-shot--first how-shot--en" src="./how-it-works/make-light.webp" alt="" width="800" height="500" fetchpriority="high" decoding="async" />
+              </picture>
+              <img class="how-shot how-shot--twin-light how-shot--en" src="./how-it-works/make-light.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--light how-shot--bg" src="./how-it-works/make-light-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--light how-shot--de" src="./how-it-works/make-light-de.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
-              <img class="how-shot how-shot--dark how-shot--en" src="./how-it-works/make-dark.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
+              <img class="how-shot how-shot--twin-dark how-shot--en" src="./how-it-works/make-dark.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--dark how-shot--bg" src="./how-it-works/make-dark-bg.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <img class="how-shot how-shot--dark how-shot--de" src="./how-it-works/make-dark-de.webp" alt="" width="800" height="500" loading="lazy" decoding="async" />
               <h3 class="how-step-title" data-i18n="app.home.how.makeTitle">Make</h3>

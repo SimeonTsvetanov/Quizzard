@@ -4,13 +4,30 @@ import AxeBuilder from "@axe-core/playwright";
 // "How it works" on Home (design research 2026-12-05, Top 10 #8; Quizmage 0.53.0): a quiz night in three steps —
 // Make, Play, Score — each a picture of the real app (tests/docs/home-steps.spec.ts makes them) over one short line,
 // under the trust line and before the FAQ. Static HTML: the text is in the page for search engines, translated by
-// `data-i18n`; the pictures are lazy, sized, and follow the theme.
+// `data-i18n`; the pictures are sized and follow the theme. All are lazy but the first step's in the page's language:
+// Home's largest paint on a phone, it loads eagerly and first in line, in the device's theme (SEO pass S-01).
 test.use({ serviceWorkers: "block" });
 
 const section = (page: Page) => page.locator("section.how");
 const steps = (page: Page) => section(page).locator(".how-step");
 /** The pictures on show (one per step: the light or the dark one). */
 const shownPictures = (page: Page) => section(page).locator("img.how-shot:visible");
+/** The files of the pictures on show; the first step's eager one is a <picture>, so its file is the one it chose. */
+const shownFiles = (page: Page) =>
+  shownPictures(page).evaluateAll((pictures) =>
+    pictures.map((img) => {
+      const picture = img as HTMLImageElement;
+      return new URL(picture.currentSrc || picture.src).pathname.split("/").pop();
+    }),
+  );
+/** Starts counting the "How it works" pictures the page fetches, by file name. */
+function watchPictures(page: Page): string[] {
+  const fetched: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/how-it-works/")) fetched.push(new URL(request.url()).pathname.split("/").pop() ?? "");
+  });
+  return fetched;
+}
 
 const EN = [
   ["Make", "Write your own questions, or let your AI assistant write the quiz."],
@@ -123,7 +140,8 @@ for (const viewport of [
         await held;
         await route.continue();
       });
-      await page.goto("./");
+      // Not "load": the first step's eager picture is held too, and the load event waits for it.
+      await page.goto("./", { waitUntil: "domcontentloaded" });
       await expect(page.locator("[data-launcher] [data-card]").first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       // The steps are brought on screen before the pictures come: a shift off screen is not counted by the browser.
@@ -141,8 +159,11 @@ for (const viewport of [
             img.getAttribute("alt"),
           ]),
         );
-      expect(attributes).toHaveLength(18); // light + dark, English + Bulgarian + German
-      for (const one of attributes) expect(one).toEqual(["800", "500", "lazy", ""]);
+      // light + dark, English + Bulgarian + German, and the first step's eager picture with its two lazy twins in the
+      // page's language (shown only when the theme chosen in Settings is not the device's).
+      expect(attributes).toHaveLength(19);
+      expect(attributes[0]).toEqual(["800", "500", null, ""]);
+      for (const one of attributes.slice(1)) expect(one).toEqual(["800", "500", "lazy", ""]);
       await showPictures(page);
       for (const picture of await shownPictures(page).all()) {
         expect(
@@ -160,44 +181,70 @@ for (const viewport of [
 test("the pictures follow the theme: the system's, and the one chosen in the app", async ({
   page,
 }) => {
-  const shown = () =>
-    shownPictures(page).evaluateAll((pictures) =>
-      pictures.map((img) => new URL((img as HTMLImageElement).src).pathname.split("/").pop()),
-    );
+  const shown = () => shownFiles(page);
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("./");
   await section(page).scrollIntoViewIfNeeded();
-  expect(await shown()).toEqual(["make-light.webp", "play-light.webp", "score-light.webp"]);
+  await expect.poll(shown).toEqual(["make-light.webp", "play-light.webp", "score-light.webp"]);
   await page.emulateMedia({ colorScheme: "dark" });
-  expect(await shown()).toEqual(["make-dark.webp", "play-dark.webp", "score-dark.webp"]);
+  await expect.poll(shown).toEqual(["make-dark.webp", "play-dark.webp", "score-dark.webp"]);
   // A theme chosen in Settings wins over the system's.
   await page.evaluate(() => {
     document.documentElement.setAttribute("data-theme", "light");
   });
-  expect(await shown()).toEqual(["make-light.webp", "play-light.webp", "score-light.webp"]);
+  await expect.poll(shown).toEqual(["make-light.webp", "play-light.webp", "score-light.webp"]);
 });
 
 for (const { lang, address, heading, texts } of [
-  { lang: "bg", address: "./?lang=bg", heading: "Как работи", texts: BG },
+  { lang: "en", address: "./", heading: "How it works", texts: EN },
+  { lang: "bg", address: "./bg/", heading: "Как работи", texts: BG },
   { lang: "de", address: "./de/", heading: "So funktioniert’s", texts: DE },
 ]) {
-  test(`in ${lang} the steps and their pictures are in that language, and only the pictures on show are fetched`, async ({ page }) => {
-    const fetched: string[] = [];
-    page.on("request", (request) => {
-      if (request.url().includes("/how-it-works/")) fetched.push(new URL(request.url()).pathname.split("/").pop() ?? "");
+  const suffix = lang === "en" ? "" : `-${lang}`;
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`in ${lang} (${colorScheme}) the steps and their pictures are in that language, the first comes eagerly, and only the pictures on show are fetched`, async ({ page }) => {
+      const fetched = watchPictures(page);
+      await page.emulateMedia({ colorScheme });
+      // Home's script is held until the first step's picture is asked for: an eager picture is, a lazy one is not
+      // (the pictures stay hidden until the script has drawn Home's cards).
+      const first = `make-${colorScheme}${suffix}.webp`;
+      let release = (): void => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/assets/*.js", async (route) => {
+        await held;
+        await route.continue();
+      });
+      const firstAsked = page.waitForRequest((request) => request.url().endsWith(`/how-it-works/${first}`));
+      await page.goto(address, { waitUntil: "commit" });
+      await firstAsked;
+      release();
+      await expect(section(page).getByRole("heading", { level: 2 })).toHaveText(heading);
+      await expectTexts(page, texts);
+      await showPictures(page);
+      expect(await shownFiles(page)).toEqual([first, `play-${colorScheme}${suffix}.webp`, `score-${colorScheme}${suffix}.webp`]);
+      expect(await shownPictures(page).first().evaluate((img) => [img.getAttribute("loading"), img.getAttribute("fetchpriority")])).toEqual([null, "high"]);
+      expect(fetched.sort()).toEqual((await shownFiles(page)).sort());
     });
-    await page.emulateMedia({ colorScheme: "light" });
-    await page.goto(address);
-    await expect(section(page).getByRole("heading", { level: 2 })).toHaveText(heading);
-    await expectTexts(page, texts);
-    await showPictures(page);
-    const shown = await shownPictures(page).evaluateAll((pictures) =>
-      pictures.map((img) => new URL((img as HTMLImageElement).src).pathname.split("/").pop()),
-    );
-    expect(shown).toEqual([`make-light-${lang}.webp`, `play-light-${lang}.webp`, `score-light-${lang}.webp`]);
-    expect(fetched.sort()).toEqual([...shown].sort());
-  });
+  }
 }
+
+// The known cost (DECISIONS 2026-12-10): HTML cannot see a theme or language chosen in Settings, so a visitor whose
+// saved choice differs from the device's theme or the address's language also gets the eager picture of the device's
+// theme in the address's language — one small picture (≈ 10 KB) — while every other hidden copy stays unfetched.
+test("a saved theme against the device's, or a saved language at the app's own address: shown right, one extra picture", async ({ page }) => {
+  const fetched = watchPictures(page);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.addInitScript(() => {
+    localStorage.setItem("quizzard:v1:theme", JSON.stringify("dark"));
+  });
+  await page.goto("./?lang=bg");
+  await expect(section(page).getByRole("heading", { level: 2 })).toHaveText("Как работи");
+  await showPictures(page);
+  expect(await shownFiles(page)).toEqual(["make-dark-bg.webp", "play-dark-bg.webp", "score-dark-bg.webp"]);
+  expect(fetched.sort()).toEqual(["make-dark-bg.webp", "make-light.webp", "play-dark-bg.webp", "score-dark-bg.webp"]);
+});
 
 for (const colorScheme of ["light", "dark"] as const) {
   test(`the steps have no serious accessibility problem (${colorScheme})`, async ({ page }) => {

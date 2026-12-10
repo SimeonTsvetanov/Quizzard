@@ -3,6 +3,7 @@
 // makes the pictures and writes the result.
 import { languageChoiceName, type AppConfig } from "../app.config.ts";
 import { fillLanguages } from "./languages-phrase.ts";
+import { toolPageFontPreloads } from "./page-fonts.ts";
 import { OG_IMAGE, escapeHtml, languagePath, ogImageUrl, ogLocale, toolPageAlternates, toolPagePath, toolPageUrl } from "./seo.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS, type StaticPageTexts } from "./static-page-texts.ts";
@@ -26,13 +27,18 @@ export function toolPagePictureFiles(page: Pick<ToolPage, "slug" | "picture">): 
   return { light: `${page.slug}/${name}-light.webp`, dark: `${page.slug}/${name}-dark.webp` };
 }
 
-/** Returns the head tags of a tool page: its versions, the agents' docs, Open Graph, the social card and JSON-LD. */
+/**
+ * Returns the head tags of a tool page: its two fonts above the fold, its versions, the agents' docs, Open Graph, the
+ * social card and JSON-LD.
+ */
 function headTags(app: AppConfig, page: ToolPage, picture: ToolPagePicture, texts: StaticPageTexts): string {
   const url = toolPageUrl(app, page.slug, page.lang);
   // og-image.png is drawn once, with the first language's tagline: the alt names what it shows, in this language.
   const imageAlt = texts.ogImageAlt.replace("{name}", app.name).replace("{tagline}", app.tagline);
   const meta = (property: string, content: string): string => `<meta property="${property}" content="${escapeHtml(content)}" />`;
   return [
+    // The headline's and the text's font start with the HTML, not after the stylesheets (SEO pass S-01: late fonts moved the page).
+    ...toolPageFontPreloads(app.basePath, page.lang),
     ...toolPageAlternates(app, page.slug).map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}" />`),
     // The agents' docs of the whole app, as on Home (seo-geo §8): they are in English and link every tool's page.
     `<link rel="describedby" type="text/plain" href="${app.url}llms.txt" title="Docs for AI agents (llms.txt)" />`,

@@ -16,17 +16,27 @@ export const LANGUAGES_TOKEN_START = "{Languages}";
 const LIST_LOCALES: Readonly<Partial<Record<AppLang, string>>> = { en: "en-GB" };
 
 /**
- * Returns the languages on show, in the order of `languages`, as a list in one language: each language's name in
- * that language (the platform's names, `Intl.DisplayNames`), a beta language followed by the word for beta in it.
+ * Returns the names of the languages on show, in the order of `languages`, written in one language: each name as the
+ * platform gives it (`Intl.DisplayNames`), a beta language followed by the word for beta in it ("German (beta)").
+ * Also the names of llms.txt's "## Languages" list (scripts/llms.ts).
+ * @param config - the app
+ * @param lang - the language the names are written in
+ */
+export function languageNames(config: AppConfig, lang: AppLang): readonly { readonly lang: AppLang; readonly name: string }[] {
+  const names = new Intl.DisplayNames([lang], { type: "language" });
+  return config.languages.map((each) => {
+    const name = names.of(each) ?? each;
+    return { lang: each, name: isBetaLanguage(config, each) ? `${name} (${BETA_WORDS[lang]})` : name };
+  });
+}
+
+/**
+ * Returns the languages on show, in the order of `languages`, as a list in one language ({@link languageNames}).
  * @param config - the app
  * @param lang - the language the list is written in
  */
 export function languagesPhrase(config: AppConfig, lang: AppLang): string {
-  const names = new Intl.DisplayNames([lang], { type: "language" });
-  const items = config.languages.map((each) => {
-    const name = names.of(each) ?? each;
-    return isBetaLanguage(config, each) ? `${name} (${BETA_WORDS[lang]})` : name;
-  });
+  const items = languageNames(config, lang).map((each) => each.name);
   return new Intl.ListFormat(LIST_LOCALES[lang] ?? lang, { type: "conjunction" }).format(items);
 }
 

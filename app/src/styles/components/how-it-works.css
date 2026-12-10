@@ -1,13 +1,20 @@
 /* "How it works" on Home (design research 2026-12-05, Top 10 #8): a quiz night in three steps — Make, Play,
    Score — each a picture of the real app over a short line. Static HTML (app/index.html), no script: Home's
-   first-load JS stays as it was. The pictures are lazy and carry their size, so nothing moves when they arrive; one set
-   per theme and language (English, Bulgarian, German), and only the one on show is fetched. */
+   first-load JS stays as it was. The pictures carry their size, so nothing moves when they arrive; one set per theme and
+   language (English, Bulgarian, German), and only the one on show is fetched. All are lazy but the first step's in the
+   page's language: on a phone it is Home's largest paint (LCP), so it comes eagerly, in the device's theme (a <picture>;
+   app/build/first-step-picture.ts points each language's page at its own). SEO pass S-01, DECISIONS 2026-12-10. */
 @layer components {
   /* || Components: how it works */
   .how {
     /* Which picture of a step is shown: the light one by default, the dark one in the dark theme. */
     --how-shot-light: block;
     --how-shot-dark: none;
+    /* The first step's eager picture follows the device's theme (HTML cannot see a theme chosen in Settings); its lazy
+       twins, the same pictures, stand in only when the chosen theme is not the device's. */
+    --how-first: block;
+    --how-twin-light: none;
+    --how-twin-dark: none;
 
     margin-top: var(--space-8);
 
@@ -16,10 +23,22 @@
       --how-shot-dark: block;
     }
 
+    @media (prefers-color-scheme: light) {
+      :root[data-theme="dark"] & {
+        --how-first: none;
+        --how-twin-dark: block;
+      }
+    }
+
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) & {
         --how-shot-light: none;
         --how-shot-dark: block;
+      }
+
+      :root[data-theme="light"] & {
+        --how-first: none;
+        --how-twin-light: block;
       }
     }
 
@@ -75,6 +94,18 @@
     display: var(--how-shot-dark);
   }
 
+  .how-shot--first {
+    display: var(--how-first);
+  }
+
+  .how-shot--twin-light {
+    display: var(--how-twin-light);
+  }
+
+  .how-shot--twin-dark {
+    display: var(--how-twin-dark);
+  }
+
   /* The language picks the set: the Bulgarian or the German pictures (the app and its sample quiz in that language)
      while the page is in it (i18n sets <html lang>), the English ones otherwise. Not shown, a lazy picture is not fetched. */
   :root:is(:lang(bg), :lang(de)) .how-shot--en,
@@ -83,8 +114,9 @@
     display: none;
   }
 
-  /* The page starts as English (<html lang="en">) and i18n sets its language before Home draws its cards: until then no
-     picture is shown, so none is fetched in the wrong language (the section is unseen then anyway, home.css). Without
+  /* The page starts in its address's language and i18n may change it (a saved choice at the app's own address) before
+     Home draws its cards: until then no picture is shown, so no lazy one is fetched in the wrong language (the section
+     is unseen then anyway, home.css). Without
      scripting the English ones show; if the script fails, the steps keep their text and lose only the pictures. */
   @media (scripting: enabled) {
     :root:has(.launcher-list[aria-busy="true"]) .how-shot {

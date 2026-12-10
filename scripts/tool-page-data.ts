@@ -13,6 +13,8 @@ export function toolName(app: AppConfig, page: ToolPage): string {
 /**
  * Returns the JSON-LD items of a tool page: WebApplication (the tool, a part of the site), FAQPage (data only;
  * its text equals the page's visible questions) and BreadcrumbList (the site's Home › the page).
+ * @remarks The WebApplication's `name` is the page's H1 and `alternateName` the tool's name in the app, so the data
+ * names what the page shows first (SEO pass S-01, DECISIONS 2026-12-10).
  * @param app - the app
  * @param page - the page in its language
  * @param imageUrl - absolute URL of the page's picture
@@ -20,7 +22,7 @@ export function toolName(app: AppConfig, page: ToolPage): string {
 export function toolPageStructuredData(app: AppConfig, page: ToolPage, imageUrl: string): readonly object[] {
   const url = toolPageUrl(app, page.slug, page.lang);
   const webApplication = {
-    "@context": "https://schema.org", "@type": "WebApplication", name: toolName(app, page), alternateName: page.h1, url,
+    "@context": "https://schema.org", "@type": "WebApplication", name: page.h1, alternateName: toolName(app, page), url,
     description: page.description, image: imageUrl, applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any — runs in the browser", browserRequirements: "Requires JavaScript and a current browser (Chrome, Edge, Firefox or Safari).",
     offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" }, isAccessibleForFree: true, inLanguage: page.lang,

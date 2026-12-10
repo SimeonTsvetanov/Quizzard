@@ -1,6 +1,6 @@
-/* public/page.css — standalone policy pages. Reuses error-page.css (fonts, glow, header); tokens only.
+/* public/page.css — the static pages of page.html (policies, tools/, tool pages). Builds on error-page.css (glow,
+   header), which page.html links before this file — no @import, so nothing waits in a chain; tokens only.
    The text sits on a glass card over the app's glow (Moni 2026-11-23). */
-@import url("./error-page.css");
 .page { width: min(100% - 2 * var(--space-5), var(--measure)); margin: var(--space-10) auto calc(var(--space-12) + var(--safe-bottom)); }
 .page-body { background: var(--glass-surface-strong); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); border-radius: var(--radius-xl); box-shadow: var(--glass-edge), var(--shadow-2); padding: clamp(var(--space-5), 4vw, var(--space-10)); line-height: var(--leading-normal); overflow-wrap: anywhere; } /* long URLs/emails never overflow the card (Moni 2026-11-08) */
 .page-body h1, .page-body h2 { letter-spacing: var(--tracking-tight); text-wrap: balance; }

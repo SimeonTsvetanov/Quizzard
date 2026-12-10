@@ -1,8 +1,10 @@
 /**
  * The agent files built from app.config.ts (growth → seo-geo §8): llms.txt and llms-full.txt. Pure functions, used by
- * scripts/generate.ts. Each tool links its own page (docs/languages/PLAN.md P-06); llms.txt names English pages only.
+ * scripts/generate.ts. Each tool links its own page (docs/languages/PLAN.md P-06); llms.txt names English pages, and the
+ * other languages' addresses and pages only in its "## Languages" list.
  */
 import type { AppConfig, AppLang } from "../app.config.ts";
+import { languageNames } from "./languages-phrase.ts";
 import { languageUrl, toolPageUrl } from "./seo.ts";
 
 /** One tool of the app's Help (`help.features`). */
@@ -115,8 +117,22 @@ function toolsParagraph(app: AppConfig): string {
 }
 
 /**
+ * Returns the "## Languages" link list of llms.txt: each language on show by its English name (beta marked, as the
+ * FAQ's language list), its Home and, after the first, its tool pages. Empty for an app in one language.
+ */
+function languageLinks(app: AppConfig): string[] {
+  const [first] = app.languages;
+  const links = languageNames(app, "en").map(({ lang, name }) => {
+    if (lang === first) return `- [${name}](${languageUrl(app, lang)}): the default; its tool pages are under "Use it"`;
+    const pages = app.toolPages.map((p) => `[${p.label[lang]}](${toolPageUrl(app, p.slug, lang)})`);
+    return `- [${name}](${languageUrl(app, lang)}): the app in this language${pages.length ? `; tool pages: ${pages.join(", ")}` : ""}`;
+  });
+  return links.length > 1 ? ["## Languages", ...links, ""] : [];
+}
+
+/**
  * Returns llms.txt in the llmstxt.org format (seo-geo §8): H1 → `>` summary → plain paragraphs
- * (what it does, limits, privacy, FAQ answers) → link-only `## Use it` → `## Optional`.
+ * (what it does, limits, privacy, FAQ answers) → link-only `## Use it` → `## Languages` → `## Optional`.
  * Tables and parameter lists belong in llms-full.txt.
  */
 export function llmsTxt(app: AppConfig): string {
@@ -126,6 +142,7 @@ export function llmsTxt(app: AppConfig): string {
     ...[limitsSentence(app), `Privacy: ${privacySummary(app)}`].filter(Boolean).flatMap((p) => [p, ""]),
     ...app.faq.flatMap((f) => [`${f.q} ${f.a}`, ""]),
     "## Use it", ...useItLinks(app), "",
+    ...languageLinks(app),
     "## Optional",
     `- [Full reference](${app.url}llms-full.txt): usage, URL parameters, limits and features`,
     `- [Make a quiz for a person](${app.url}ai.md): what to ask them and the JSON format Quizzes takes ("Make a quiz with AI")`,

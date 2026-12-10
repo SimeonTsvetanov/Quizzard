@@ -237,9 +237,15 @@ describe("search texts (T-20)", () => {
     }
   });
 
-  it("names English pages only in llms.txt; llms-full.txt lists each other language's address and tool pages", () => {
-    expect(llmsTxt(app)).not.toContain(`${app.url}bg/`);
-    expect(llmsTxt(app)).not.toContain(`${app.url}de/`);
+  it("names other languages' pages in llms.txt only in its Languages list; llms-full.txt lists each language's address and tool pages", () => {
+    // Was: no bg/ or de/ address anywhere in llms.txt. Since SEO pass S-01 its "## Languages" list names them.
+    const [outside = "", languagesList = ""] = llmsTxt(app).split("## Languages\n");
+    expect(outside + (languagesList.split("\n\n## ")[1] ?? "")).not.toMatch(new RegExp(`${app.url}(bg|de)/`));
+    expect(languagesList.split("\n\n")[0]?.split("\n")).toEqual([
+      `- [English](${app.url}): the default; its tool pages are under "Use it"`,
+      `- [Bulgarian](${app.url}bg/): the app in this language; tool pages: ${app.toolPages.map((p) => `[${p.label.bg}](${toolPageUrl(app, p.slug, "bg")})`).join(", ")}`,
+      `- [German (beta)](${app.url}de/): the app in this language; tool pages: ${app.toolPages.map((p) => `[${p.label.de}](${toolPageUrl(app, p.slug, "de")})`).join(", ")}`,
+    ]);
     const languages = llmsFullTxt(app).split("## Languages\n")[1]?.split("\n\n")[0] ?? "";
     expect(languages.split("\n")).toEqual([
       `- en: ${app.url} (the default)`,
@@ -253,9 +259,18 @@ describe("llmsTxt", () => {
   const text = llmsTxt(app);
   const sections = text.split(/^## /m);
 
+  it("lists the languages on show from app.languages, beta marked, and none for an app in one language", () => {
+    const listOf = (config: AppConfig): string => llmsTxt(config).split("## Languages\n")[1]?.split("\n\n")[0] ?? "";
+    const names = (config: AppConfig): string[] => [...listOf(config).matchAll(/^- \[([^\]]+)\]/gm)].map((m) => m[1] ?? "");
+    expect(names(app)).toEqual(["English", "Bulgarian", "German (beta)"]);
+    expect(names({ ...app, betaLanguages: [] })).toEqual(["English", "Bulgarian", "German"]);
+    expect(names({ ...app, languages: ["en", "de"] })).toEqual(["English", "German (beta)"]);
+    expect(llmsTxt({ ...app, languages: ["en"] })).not.toContain("## Languages");
+  });
+
   it("follows the llmstxt.org order: H1, summary, paragraphs, then link sections", () => {
     expect(text.startsWith(`# ${app.name}\n\n> ${app.description}\n`)).toBe(true);
-    expect(sections.slice(1).map((s) => s.split("\n")[0])).toEqual(["Use it", "Optional"]);
+    expect(sections.slice(1).map((s) => s.split("\n")[0])).toEqual(["Use it", "Languages", "Optional"]);
     for (const faq of app.faq) expect(sections[0]).toContain(`${faq.q} ${faq.a}`);
   });
 

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { app, type AppLang } from "../app.config.ts";
+import { app, textsOf, type AppLang } from "../app.config.ts";
 import { toolPageAlternates } from "./seo.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS } from "./static-page-texts.ts";
@@ -219,10 +219,24 @@ describe("a tool page's HTML", () => {
     const scripts = doc.querySelectorAll('script[type="application/ld+json"]');
     expect(scripts).toHaveLength(1);
     const [webApplication, faqPage, breadcrumbs] = JSON.parse(scripts[0]?.textContent ?? "") as Record<string, unknown>[];
-    expect(webApplication).toMatchObject({ "@type": "WebApplication", name: "Куизове", inLanguage: "bg", isPartOf: { "@type": "WebSite", url: app.url }, image: "https://quizmage.com/quiz-maker/stage-light.webp" });
+    // name = the page's H1, alternateName = the tool's name in the app (SEO pass S-01; was the other way round).
+    expect(webApplication).toMatchObject({ "@type": "WebApplication", name: FIELDS.h1, alternateName: "Куизове", inLanguage: "bg", isPartOf: { "@type": "WebSite", url: app.url }, image: "https://quizmage.com/quiz-maker/stage-light.webp" });
     expect(faqPage).toMatchObject({ "@type": "FAQPage", mainEntity: parsed.faq.items.map((f) => ({ name: f.q, acceptedAnswer: { text: f.a } })) });
     expect([...doc.querySelectorAll(".page-faq summary")].map((s) => s.textContent)).toEqual(parsed.faq.items.map((f) => f.q));
     expect(breadcrumbs).toMatchObject({ "@type": "BreadcrumbList", itemListElement: [{ item: "https://quizmage.com/bg/" }, { item: "https://quizmage.com/bg/quiz-maker/" }] });
+  });
+
+  it("names every real tool page in every language by its H1, the tool's name in the app as alternateName", () => {
+    for (const parsed of realPages()) {
+      const doc = documentOf(toolPageHtml(SHELL, app, parsed, PICTURE));
+      const [webApplication] = JSON.parse(doc.querySelector('script[type="application/ld+json"]')?.textContent ?? "") as Record<string, unknown>[];
+      const route = app.toolPages.find((p) => p.slug === parsed.slug)?.route;
+      const inApp = textsOf(app, parsed.lang).help.features[app.help.features.findIndex((f) => f.route === route)]?.name;
+      expect(inApp, `${parsed.slug}.${parsed.lang}`).toBeTruthy();
+      expect({ name: webApplication?.["name"], alternateName: webApplication?.["alternateName"] }, `${parsed.slug}.${parsed.lang}`)
+        .toEqual({ name: doc.querySelector("h1")?.textContent, alternateName: inApp });
+    }
+    expect(realPages()).toHaveLength(app.toolPages.length * app.languages.length);
   });
 
   it("escapes the content in the markup and writes < as \\u003c inside the JSON-LD block", () => {
