@@ -199,7 +199,7 @@ export const app = {
   description: "Free pub quiz and game night toolkit: quiz maker, random team generator, score keeper and answer sheet. Works offline, no account, data stays with you.",
   url: "https://quizmage.com/",
   repo: "https://github.com/SimeonTsvetanov/Quizzard",
-  version: "0.58.1",
+  version: "0.58.2",
   languages: ["en", "bg", "de"],
   // German is Claude's text, not yet read by a native speaker (SPEC D3): marked until a person has (PLAN G-06).
   betaLanguages: ["de"],

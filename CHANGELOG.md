@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.58.2] - 2026-12-10
+### Changed
+- A link to Quizmage shared in a chat or on a social network shows a picture of its own page, in the page's language: the home page shows the name with the tagline, and the page of each tool shows its title. Until now every link showed the same English picture.
+
 ## [0.58.1] - 2026-12-10
 ### Changed
 - The Bulgarian and German pages of the four tools show the tool in their own language: the pictures are taken from the Bulgarian and the German app.
