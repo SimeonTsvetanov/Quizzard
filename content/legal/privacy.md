@@ -3,7 +3,7 @@ description: How {App} handles your data: what stays in your browser, what leave
 ---
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 9 December 2026
+**Privacy** — Last updated: 10 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -40,11 +40,11 @@ description: How {App} handles your data: what stays in your browser, what leave
     are kept as you added them, or — when you cut and shrink one — as the smaller file your
     browser makes on your device with the Mediabunny library that comes with the app; the clip is
     not uploaded, and only the cut file is kept. A picture, an audio clip or a video you add to an answer, and a song you add as
-    music under a question (one by one or as a playlist), are kept the same way as a question's own file. A game you are playing (team names, scores, where the
+    music under a question (one by one or as a playlist), are kept the same way as a question's own file. A game you are playing (team names, scores and the tiebreak's marks, when you play alone the answers you tapped or typed and whether you marked each one right or wrong, where the
     game is, whether questions run by themselves, whether the time-up sound is on, each team's hero and colour, whether the heroes are on and the
     language you picked while playing, and which song the breaks' music stopped at and where) is kept in local storage, and so is whether you last switched the heroes on, so the next
     new game starts the same way; a quiz exported to one file keeps both the same way in the browser that opens that file, where the browser allows it. Which of the wizard's tips this device has already shown is kept in local storage
-    too, so each tip shows only once; **Show the tips again** in Help forgets it. If you close or reload the page right after a change, that
+    too, so each tip shows only once; **Show the tips again** in Help forgets it. Whether a round's questions show as cards or as a list is kept there as well. If you close or reload the page right after a change, that
     quiz is kept for a moment in local storage and moved into the database the next time you open
     Quizzes. With the first media file you add, the app asks the browser to keep this
     site's storage persistent (`navigator.storage.persist()`), and before storing a file it asks
@@ -134,7 +134,7 @@ description: How {App} handles your data: what stays in your browser, what leave
   and untick every detail before you send). The error screen sends nothing: **Copy details** copies
   the error message, where in the app's code it happened, the last action, the app version, your
   browser's user agent, whether the app is installed and the time to your clipboard.
-- **Links to other sites:** links to GitHub, LinkedIn, WhatsApp and Buy Me a Coffee open those
+- **Links to other sites:** links to other sites, such as GitHub, LinkedIn, WhatsApp, Buy Me a Coffee and the sources named on the pages of the tools, open those
   sites, which have their own privacy policies. In a quiz exported to one file, the Quizmage logo is a link
   to the Quizmage site; it opens only when someone selects it.
 - **Hosting:** the site is hosted on GitHub Pages. GitHub logs visitor IP addresses for security
