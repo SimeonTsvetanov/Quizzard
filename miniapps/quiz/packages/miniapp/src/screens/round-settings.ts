@@ -12,7 +12,7 @@ import { pointsText } from "../render/slide.ts";
 import { answerChoices, kindChoices } from "../ui-registry.ts";
 import { copyRound, removeRound } from "./round-moves.ts";
 import { specialPoints } from "./round-special.ts";
-import { roundKindUis } from "../round-kinds-ui.ts";
+import { roundKindUis, timesInMinutes } from "../round-kinds-ui.ts";
 import { minutesField, minutesNumber, pointsFields, secondsField } from "./value-fields.ts";
 
 /** The open round as it is in the quiz right now (the strip outlives many edits). */
@@ -33,8 +33,8 @@ function gist(app: App, round: Round): string {
   if (isApart(round, app.env.registries.rounds)) return labels.seconds(round.defaults.seconds);
   // A special round's points are its whole: "60 s · 10 points".
   const points = shapeOf(round, app.env.registries) ? labels.points(roundMaxPoints(round)) : pointsText(round.defaults.points, labels);
-  // A round that is one long screen reads its time in minutes: "5 min · 3 points".
-  const time = ownsScreen(app, round) ? `${minutesNumber(round.defaults.seconds, app.lang)} ${app.t("unit.minutesShort")}` : labels.seconds(round.defaults.seconds);
+  // A round that is one screen (own task, Free game) reads its time in minutes: "5 min · 3 points".
+  const time = timesInMinutes(round, app.env.registries) ? `${minutesNumber(round.defaults.seconds, app.lang)} ${app.t("unit.minutesShort")}` : labels.seconds(round.defaults.seconds);
   return `${time} · ${points}`;
 }
 
@@ -86,13 +86,13 @@ function playSwitches(app: App, round: Round, edit: (change: (quiz: Quiz) => Qui
  * The body of the tiebreak's strip (TIEBREAK-PLAN §2): its time, why it has no points, and its rules — empty, with
  * the text the stage says in their place as the placeholder — and Remove. No defaults to apply, no way to play it.
  */
-function tiebreakBody(app: App, round: Round, time: HTMLElement, edit: (change: (quiz: Quiz) => Quiz) => void): HTMLElement[] {
+function tiebreakBody(app: App, round: Round, time: readonly HTMLElement[], edit: (change: (quiz: Quiz) => Quiz) => void): HTMLElement[] {
   const { t } = app;
   const rules = textField({ label: t("round.rules"), value: round.rules ?? "", max: RULES_MAX, rows: 2, placeholder: t("tiebreak.rules"), hint: t("tiebreak.rulesHint"), props: { "data-round-rules": "" }, onInput: (value) => { edit((quiz) => setRoundRules(quiz, round.id, value)); } });
   const remove = labelButton("trash", t("tiebreak.remove"), { class: "button button--destructive", "data-delete-round": "" });
   remove.addEventListener("click", () => { void removeRound(app, round.id); });
   return [
-    h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, t("round.time")), time),
+    h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, t("round.time")), ...time),
     h("div", { class: "quiz-group", "data-tiebreak-points": "" }, h("span", { class: "quiz-label" }, t("round.points")), h("p", { class: "quiz-fixed-line" }, t("tiebreak.points"))),
     rules,
     h("div", { class: "quiz-settings-actions" }, remove),
@@ -123,10 +123,12 @@ export function roundSettings(app: App, round: Round, onChange: () => void): HTM
     if (now && app.change(change(now.quiz))) changed();
   };
   const isOwn = ownsScreen(app, round);
-  const timeLabel = t(isOwn ? "round.timeOwn" : "round.time");
-  const time = (isOwn ? minutesField : secondsField)(app, timeLabel, round.defaults.seconds, (seconds) => { edit((quiz) => setRoundDefaults(quiz, round.id, { seconds })); });
+  // A Free game is one screen too: its one timer reads in minutes, not "per question" (audit A-10).
+  const inMinutes = timesInMinutes(round, app.env.registries);
+  const timeLabel = t(inMinutes ? "round.timeOwn" : "round.time");
+  const time = (inMinutes ? minutesField : secondsField)(app, timeLabel, round.defaults.seconds, (seconds) => { edit((quiz) => setRoundDefaults(quiz, round.id, { seconds })); });
   const summary = h("summary", { class: "quiz-settings-summary" }, icon("settings", 20), h("span", { class: "quiz-settings-head" }, h("span", { class: "quiz-settings-name" }, t("round.settings")), summaryText));
-  if (isApart(round, app.env.registries.rounds)) return strip(app, summary, tiebreakBody(app, round, time.element, edit), false);
+  if (isApart(round, app.env.registries.rounds)) return strip(app, summary, tiebreakBody(app, round, [time.element, time.note], edit), false);
   const points = pointsFields(app, t("round.points"), round.defaults.points, (value) => { edit((quiz) => setRoundDefaults(quiz, round.id, { points: value })); });
   const rules = textField({ label: t("round.rules"), value: round.rules ?? "", max: RULES_MAX, rows: 2, placeholder: t("round.rulesPlaceholder"), props: { "data-round-rules": "" }, onInput: (value) => { edit((quiz) => setRoundRules(quiz, round.id, value)); } });
   const copy = labelButton("copy", t("round.duplicate"), { class: "button", "data-duplicate-round": "" });
@@ -134,8 +136,8 @@ export function roundSettings(app: App, round: Round, onChange: () => void): HTM
   const trash = labelButton("trash", t("round.delete"), { class: "button button--destructive", "data-delete-round": "" });
   trash.addEventListener("click", () => { void removeRound(app, round.id); });
   return strip(app, summary, [
-    h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, timeLabel), time.element),
-    ...(specialPoints(app, round, changed) ?? [h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, t("round.points")), points.element, h("p", { class: "quiz-hint" }, t("points.hint")))]),
+    h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, timeLabel), time.element, time.note),
+    ...(specialPoints(app, round, changed) ?? [h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, t("round.points")), points.element, points.note, h("p", { class: "quiz-hint" }, t("points.hint")))]),
     // A round that states its own task has no questions to set up: time and prizes are all it asks (rules written earlier stay editable).
     ...(isOwn ? [] : [applyAllRow(app, round.id, () => gist(app, live(app, round.id)?.round ?? round), changed), ...defaultsPickers(app, round, changed)]),
     ...playSwitches(app, round, edit),

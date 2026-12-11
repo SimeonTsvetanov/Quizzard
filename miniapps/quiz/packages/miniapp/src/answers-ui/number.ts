@@ -56,7 +56,7 @@ function numberEditor(context: AnswerEditorContext): HTMLElement {
   box.append(readAs, problem);
   showRead();
   const unit = textField({ label: t("answer.unit"), value: answer.unit ?? "", max: NUMBER_UNIT_MAX, props: { "data-number-unit": "" }, onInput: (text) => { save(setNumberUnit(answer, text)); } });
-  return h("div", { class: "quiz-group", "data-number": "" }, box, unit);
+  return h("div", { class: "quiz-group quiz-group--fields", "data-number": "" }, box, unit);
 }
 
 /** Answer type `number`: one right number and its unit — a tiebreak's "closest wins" answer. */

@@ -4,6 +4,7 @@
 import { MAX_ROUNDS, type Quiz, type Round, deleteRound, duplicateRound, isApart, moveRound } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { drawSliding, isWide, offerUndo, up, withRound } from "./common.ts";
+import { shownRoundName } from "./round-name.ts";
 import { playQuiz } from "./launch.ts";
 import { withUndoTip } from "./tips.ts";
 
@@ -74,12 +75,12 @@ function asksFirst(round: Round, isTiebreak: boolean): boolean {
 }
 
 /** Asks whether to delete a round (or remove the tiebreak); true when the host agrees. */
-function confirmRemove(app: App, round: Round, isTiebreak: boolean): Promise<boolean> {
+function confirmRemove(app: App, quiz: Quiz, round: Round, isTiebreak: boolean): Promise<boolean> {
   const { t } = app;
   const count = round.questions.length;
   return app.context.shell.confirm(isTiebreak
     ? { title: t("tiebreak.removeTitle"), text: t("tiebreak.removeText", { count }), confirm: t("tiebreak.remove"), cancel: t("cancel"), danger: true }
-    : { title: t("round.deleteTitle", { name: round.name }), text: t("round.deleteText", { count }), confirm: t("round.deleteConfirm"), cancel: t("cancel"), danger: true });
+    : { title: t("round.deleteTitle", { name: shownRoundName(app, quiz, round) }), text: t("round.deleteText", { count }), confirm: t("round.deleteConfirm"), cancel: t("cancel"), danger: true });
 }
 
 /**
@@ -93,7 +94,7 @@ export async function removeRound(app: App, roundId: string): Promise<void> {
   if (!now) return;
   const { quiz, round, index } = now;
   const isTiebreak = isApart(round, app.env.registries.rounds);
-  if (asksFirst(round, isTiebreak) && (!(await confirmRemove(app, round, isTiebreak)) || app.signal.aborted)) return;
+  if (asksFirst(round, isTiebreak) && (!(await confirmRemove(app, quiz, round, isTiebreak)) || app.signal.aborted)) return;
   if (!app.change(deleteRound(quiz, roundId))) return;
   // The round that took its place is shown (wide) and gets the focus; with none left, "Add round". After the
   // tiebreak, its "Add tiebreak questions" (or "Add round" in a quiz that had nothing else).
@@ -105,7 +106,7 @@ export async function removeRound(app: App, roundId: string): Promise<void> {
   if (app.route.screen === "round" && app.route.round === roundId && app.nav.depth() >= 2) up(app);
   else if (app.route.screen === "round" && app.route.round !== roundId) app.draw(focus);
   else app.go({ screen: "quiz", quiz: quiz.id }, "replace", focus);
-  offerUndo(app, withUndoTip(app, isTiebreak ? t("tiebreak.removed") : t("round.deleted", { name: round.name })), (later) => withRound(later, round, index), () => { app.go({ screen: "round", quiz: quiz.id, round: roundId }, "replace"); });
+  offerUndo(app, withUndoTip(app, isTiebreak ? t("tiebreak.removed") : t("round.deleted", { name: shownRoundName(app, quiz, round) })), (later) => withRound(later, round, index), () => { app.go({ screen: "round", quiz: quiz.id, round: roundId }, "replace"); });
 }
 
 /**

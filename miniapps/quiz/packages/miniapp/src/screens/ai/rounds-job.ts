@@ -6,8 +6,10 @@ import { MAX_QUESTIONS_PER_ROUND, MAX_ROUNDS, type Quiz, insertRound, missingTie
 import { type QuizWishes, type RoundsResult, addRoundsPrompt, quizLang, roundsFromDraft } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
+import { keepAdjusted } from "../adjusted-note.ts";
 import { offerUndo } from "../common.ts";
 import { withRules } from "../round-rules.ts";
+import { adjustedText } from "./adjusted.ts";
 import { wishForm } from "./form.ts";
 import { askedFrom, draftOptions, keepFiles, newTiebreakShortfall, nothingChosen, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, withFetched, withNewTiebreak, withTiebreakBack } from "./take.ts";
 import type { StatusLine } from "./status.ts";
@@ -62,6 +64,7 @@ async function takeRounds(app: App, window: AiWindow, quizId: string, asked: Ask
   app.change(next, withFetched(latest.media, fetched, withMedia));
   rememberTaken(app, latest.quiz.language, [...added.flatMap((round) => round.questions), ...(result.tiebreak ?? [])]);
   await window.close();
+  keepAdjusted(app, quizId, adjustedText(t, result.issues));
   const ids = new Set(added.map((round) => round.id));
   const isTiebreakChanged = tiebreakOf(next, app.env.registries.rounds) !== tiebreakOf(inserted, app.env.registries.rounds);
   const restore = (quiz: Quiz): Quiz => {

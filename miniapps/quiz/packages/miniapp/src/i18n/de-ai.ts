@@ -16,9 +16,9 @@ export const deAi = {
     introQuestions:
       "Dein Assistent schreibt neue Fragen für „{{name}}“. Quizmage prüft sie und fügt sie am Ende der Runde ein.",
     introTiebreak_one:
-      "Dein Assistent schreibt die {{count}} Stichfrage, die diesem Quiz noch zu 5 fehlt. Quizmage prüft sie und fügt sie zu den Stichfragen hinzu.",
+      "Dein Assistent schreibt {{count}} weitere Stichfrage (das Quiz hat {{have}} von {{total}}). Quizmage prüft sie und fügt sie zu den Stichfragen hinzu.",
     introTiebreak_other:
-      "Dein Assistent schreibt die {{count}} Stichfragen, die diesem Quiz noch zu 5 fehlen. Quizmage prüft sie und fügt sie zu den Stichfragen hinzu.",
+      "Dein Assistent schreibt {{count}} weitere Stichfragen (das Quiz hat {{have}} von {{total}}). Quizmage prüft sie und fügt sie zu den Stichfragen hinzu.",
     introTiebreakMore:
       "Dieses Quiz hat seine 5 Stichfragen. Dein Assistent kann weitere schreiben: Quizmage prüft sie und fügt sie nach den vorhandenen ein.",
     introCheck:
@@ -123,6 +123,8 @@ export const deAi = {
     empty: "Füge zuerst die Antwort des Assistenten ein.",
     noJson:
       "In diesem Text steht keine Antwort für Quizmage. Kopiere die Antwort des Assistenten und tippe dann auf „Einfügen“.",
+    noRounds:
+      "In dieser Antwort stehen keine Runden oder Fragen. Bitte deinen Assistenten, sie zu schreiben, kopiere dann seine ganze Antwort und tippe auf „Einfügen“.",
     broken:
       "Ein Teil der Antwort ist beschädigt, sodass Quizmage ihn nicht lesen kann. Bitte deinen Assistenten, die ganze Antwort noch einmal zu schicken, dann kopiere sie und tippe auf „Einfügen“.",
     cut: "Die Antwort bricht mittendrin ab. Schreib deinem Assistenten „weiter“, kopiere dann den nächsten Teil und tippe auf „Nächsten Teil einfügen“ – er wird angehängt.",
@@ -159,8 +161,15 @@ export const deAi = {
     added: "„{{name}}“ ist in deinen Quizzen. Prüfe die Antworten, bevor du spielst.",
     adjusted_one: "{{count}} Detail wurde an die Grenzen von Quizmage angepasst: {{list}}.",
     adjusted_other: "{{count}} Details wurden an die Grenzen von Quizmage angepasst: {{list}}.",
+    adjustedClose: "Hinweis schließen",
     adjustedParts: {
       quizName: "der Name des Quiz gekürzt",
+      tiebreakLeftOut_one: "{{count}} Stichfrage weggelassen, weil ihr eine Antwort oder ein Text fehlte",
+      tiebreakLeftOut_other: "{{count}} Stichfragen weggelassen, weil ihnen eine Antwort oder ein Text fehlte",
+      times_one: "{{count}} Zeit auf {{min}} bis {{max}} Sekunden gesetzt",
+      times_other: "{{count}} Zeiten auf {{min}} bis {{max}} Sekunden gesetzt",
+      points_one: "{{count}} Punktwert auf 0 bis {{maxPoints}} gesetzt",
+      points_other: "{{count}} Punktwerte auf 0 bis {{maxPoints}} gesetzt",
       texts_one: "{{count}} Text gekürzt",
       texts_other: "{{count}} Texte gekürzt",
       numbers_one: "{{count}} Zahl in ihre Grenzen gesetzt",

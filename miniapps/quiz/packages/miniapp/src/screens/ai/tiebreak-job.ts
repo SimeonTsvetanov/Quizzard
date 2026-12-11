@@ -2,12 +2,14 @@
 // the quiz lacks to have 5 its shootout can play — or, when it has them, 1–5 more — written in the quiz's
 // language, without pictures. They fill the tiebreak's empty questions first, then follow its others; a quiz
 // without a tiebreak gets one. With Undo; a job whose window was closed, or whose quiz is gone, changes nothing.
-import { MAX_QUESTIONS_PER_ROUND, type Quiz, isBlankTiebreakQuestion, missingTiebreak, tiebreakOf } from "@simeonts/quizzard-quiz-core";
+import { MAX_QUESTIONS_PER_ROUND, type Quiz, TIEBREAK_AI, isBlankTiebreakQuestion, missingTiebreak, tiebreakOf } from "@simeonts/quizzard-quiz-core";
 import { type QuizWishes, addTiebreakPrompt, quizLang, tiebreakFromDraft } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
+import { keepAdjusted } from "../adjusted-note.ts";
 import { offerUndo } from "../common.ts";
 import { openRound } from "../round-moves.ts";
+import { adjustedText } from "./adjusted.ts";
 import { wishForm } from "./form.ts";
 import { askedFrom, newTiebreakShortfall, pasted, stillOpen, tiebreakName, withNewTiebreak, withTiebreakBack } from "./take.ts";
 import type { StatusLine } from "./status.ts";
@@ -50,6 +52,7 @@ async function takeTiebreak(app: App, window: AiWindow, quizId: string, asked: A
   if (!round || !app.change(next)) return;
   rememberTaken(app, latest.quiz.language, result.questions);
   await window.close();
+  keepAdjusted(app, quizId, adjustedText(t, result.issues));
   const first = result.questions[0]?.id ?? "";
   openRound(app, round.id, `[data-focus="question:${first}"]`);
   offerUndo(app, t("ai.tiebreakAdded", { count: result.questions.length }), (quiz) => withTiebreakBack(quiz, before, app.env.registries), () => { app.draw("[data-add-question], [data-add-tiebreak]"); });
@@ -73,7 +76,7 @@ export function tiebreakJob(app: App, quiz: Quiz, note: StatusLine, previous?: A
   const asIs = { isTaken: false };
   return {
     title: t("ai.addTiebreak"),
-    intro: missing > 0 ? t("ai.introTiebreak", { count: missing }) : t("ai.introTiebreakMore"),
+    intro: missing > 0 ? t("ai.introTiebreak", { count: missing, have: TIEBREAK_AI - missing, total: TIEBREAK_AI }) : t("ai.introTiebreakMore"),
     target: "questions",
     form,
     prompt: () => {

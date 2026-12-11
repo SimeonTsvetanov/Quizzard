@@ -11,6 +11,7 @@ import { pointsText, renderSlide } from "../render/slide.ts";
 import { canShow } from "../ui-registry.ts";
 import { type ActionLabels, actionRow, openMore } from "./card-actions.ts";
 import { questionName } from "./common.ts";
+import { missingText } from "./missing-note.ts";
 import { type CardPlace, QUESTION_ATTRIBUTE, duplicate, edit, moveTo, moveToRound, placeOf, playFrom, preview, remove } from "./question-moves.ts";
 import { roundPlace, thumbProps } from "./slide-props.ts";
 
@@ -18,7 +19,7 @@ export type { CardPlace } from "./question-moves.ts";
 
 function labels(app: App, n: number): ActionLabels {
   const { t } = app;
-  return { drag: t("question.drag", { n }), up: t("question.moveUp", { n }), down: t("question.moveDown", { n }), duplicate: t("question.duplicate", { n }), remove: t("question.delete", { n }), more: t("question.more", { n }) };
+  return { group: t("question.actions", { n }), drag: t("question.drag", { n }), up: t("question.moveUp", { n }), down: t("question.moveDown", { n }), duplicate: t("question.duplicate", { n }), remove: t("question.delete", { n }), more: t("question.more", { n }) };
 }
 
 /** Duplicates the question and shows its copy. */
@@ -63,7 +64,10 @@ function actions(app: App, { round, question, index }: CardPlace, isCompact: boo
 /** "Not finished" or "Not supported in this version", when either is true. */
 function flag(app: App, { question }: CardPlace): HTMLElement | null {
   if (!canShow(question, app.ui)) return h("span", { class: "quiz-flag" }, app.t("question.unsupported"));
-  return isComplete(question, app.env.registries) ? null : h("span", { class: "quiz-flag", "data-unfinished": "" }, app.t("question.unfinished"));
+  if (isComplete(question, app.env.registries)) return null;
+  // Why, as its tooltip and its spoken name (A-10); the pill keeps its two words.
+  const why = missingText(app, question);
+  return h("span", { class: "quiz-flag", title: why, "data-unfinished": "" }, h("span", { "aria-hidden": "true" }, app.t("question.unfinished")), h("span", { class: "visually-hidden" }, why));
 }
 
 /** Marks the whole card of an unfinished question (a red edge and light, round.css), so it is found at a glance. */

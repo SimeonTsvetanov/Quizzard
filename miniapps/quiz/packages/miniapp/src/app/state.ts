@@ -48,6 +48,8 @@ export interface ViewState {
   isMoreOpen: boolean;
   /** The field the next screen focuses is selected whole (a new round's name: typing replaces it). */
   selectNext: boolean;
+  /** What the last answer taken from an assistant had adjusted, and the quiz it went into (screens/adjusted-note.ts). */
+  adjusted: { readonly quiz: string; readonly text: string } | null;
   /** The browser was asked to keep this site's storage (once, with the first media file). */
   hasAskedToKeep: boolean;
   /** "Use Quizmage's music" is downloading (screens/quiz-pack.ts): kept here, so a redraw shows its progress and Cancel. */

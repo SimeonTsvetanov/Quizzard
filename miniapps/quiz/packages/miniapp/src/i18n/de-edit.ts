@@ -36,6 +36,7 @@ export const deEdit = {
     explanationPlaceholder: "Ein Fakt, eine Quelle, eine Geschichte…",
     note: "Notiz für den Quizmaster (optional)",
     notePlaceholder: "Welche Antworten gelten, wie man einen Namen ausspricht…",
+    notePlaceholderTask: "Was als geschafft gilt, wie du die Punkte vergibst…",
     noteHint: "Nur du siehst sie: hier und in der Steuerung beim Spielen. Nie auf der Bühne.",
     round: "In Runde",
     live: "So sieht es aus",
@@ -89,12 +90,14 @@ export const deEdit = {
     minutes: "Minuten",
     less: "{{n}} Sekunden weniger",
     more: "{{n}} Sekunden mehr",
+    limit: "Eine Zeit liegt zwischen {{min}} und {{max}} Sekunden, darum ist sie {{used}}.",
   },
   points: {
     number: "Punkte (eine Zahl)",
     note: "Hinweis zu den Punkten",
     notePlaceholder: "Hinweis, z. B. 1 für die Band",
     hint: "Eine Zahl, ein Hinweis für die Teams oder beides.",
+    limit: "Punkte sind eine Zahl von 0 bis {{max}}, darum sind es {{used}}.",
   },
   preview: {
     close: "Vorschau schließen",
@@ -185,5 +188,17 @@ export const deEdit = {
       noSpace:
         "Auf diesem Gerät ist nicht genug Speicherplatz für „{{name}}“ ({{size}}) frei. Gib Speicherplatz frei und versuch es noch einmal.",
     },
+  },
+  missing: {
+    line: "Nicht fertig: {{parts}}.",
+    and: ", und ",
+    text: "die Frage hat keinen Text",
+    file: "ihre Datei ist noch nicht gewählt",
+    answer: "die Antwort ist leer",
+    options: "jede Option braucht einen Text, 2 bis 8",
+    correct: "keine Option ist als richtig markiert",
+    accepted: "noch keine angenommene Antwort",
+    digit: "die Ziffer ist nicht gewählt",
+    number: "die richtige Zahl ist nicht eingegeben",
   },
 };

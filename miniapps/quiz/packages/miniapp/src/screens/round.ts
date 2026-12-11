@@ -18,6 +18,7 @@ import { findField } from "./question-find.ts";
 import { QUESTION_ATTRIBUTE, edit, moveTo } from "./question-moves.ts";
 import { makeSortable } from "./reorder.ts";
 import { copyRound, liveRound, moveRoundTo, playFromRound, previewRound, removeRound } from "./round-moves.ts";
+import { fallbackRoundName, shownRoundName } from "./round-name.ts";
 import { roundSettings } from "./round-settings.ts";
 import { taskPanel } from "./round-task.ts";
 import { tiebreakMore } from "./tiebreak-card.ts";
@@ -104,14 +105,15 @@ function viewToggle(app: App, mode: ListMode): HTMLElement {
  * The round's own buttons in its header: duplicate, delete and "More" (preview, play from here, to the top or bottom).
  * The tiebreak: Remove and More (preview) only.
  */
-function headActions(app: App, round: Round): HTMLElement {
+function headActions(app: App, quiz: Quiz, round: Round): HTMLElement {
   const { t } = app;
   const isTiebreak = isApart(round, app.env.registries.rounds);
-  const copy = iconButton("copy", t("round.duplicateNamed", { name: round.name }), { "data-round-action": "duplicate" });
+  const name = shownRoundName(app, quiz, round);
+  const copy = iconButton("copy", t("round.duplicateNamed", { name }), { "data-round-action": "duplicate" });
   copy.addEventListener("click", () => { copyRound(app, round.id); });
-  const trash = iconButton("trash", isTiebreak ? t("tiebreak.remove") : t("round.deleteNamed", { name: round.name }), { class: "quiz-danger", "data-round-action": "delete" });
+  const trash = iconButton("trash", isTiebreak ? t("tiebreak.remove") : t("round.deleteNamed", { name }), { class: "quiz-danger", "data-round-action": "delete" });
   trash.addEventListener("click", () => { void removeRound(app, round.id); });
-  const more = iconButton("more", isTiebreak ? t("tiebreak.more") : t("round.more", { name: round.name }), { "data-round-action": "more", "aria-haspopup": "dialog" });
+  const more = iconButton("more", isTiebreak ? t("tiebreak.more") : t("round.more", { name }), { "data-round-action": "more", "aria-haspopup": "dialog" });
   more.addEventListener("click", () => {
     if (isTiebreak) {
       tiebreakMore(app, round.id);
@@ -159,11 +161,13 @@ export function roundPane(app: App, quiz: Quiz, round: Round): HTMLElement {
   const isTiebreak = isApart(round, app.env.registries.rounds);
   const number = playedRounds(quiz, app.env.registries.rounds).indexOf(round) + 1;
   const mode = listMode(app);
+  // An empty name shows the round's number in its place, as an empty quiz name does (A-09): in the field, as its placeholder.
+  const fallback = fallbackRoundName(app, quiz, round);
   const name = nameField({
-    value: round.name, max: ROUND_NAME_MAX, label: isTiebreak ? t("tiebreak.nameLabel") : t("round.nameLabel", { n: number }), props: { "data-focus": "round-name", "data-round-name": "" },
+    value: round.name, max: ROUND_NAME_MAX, label: isTiebreak ? t("tiebreak.nameLabel") : t("round.nameLabel", { n: number }), placeholder: fallback, props: { "data-focus": "round-name", "data-round-name": "" },
     onInput: (value) => {
       const now = app.current?.quiz;
-      if (now && app.change(renameRound(now, round.id, value))) app.host.querySelector(`[data-round-card="${round.id}"] [data-round-card-name]`)?.replaceChildren(value);
+      if (now && app.change(renameRound(now, round.id, value))) app.host.querySelector(`[data-round-card="${round.id}"] [data-round-card-name]`)?.replaceChildren(value.trim() === "" ? fallback : value);
     },
   });
   const summary = h("p", { class: "quiz-sub", "data-round-summary": "" }, roundSummary(app, round));
@@ -182,7 +186,7 @@ export function roundPane(app: App, quiz: Quiz, round: Round): HTMLElement {
   const badge = unfinishedLink(app, round);
   const head = h("div", { class: "quiz-round-head" },
     h("span", { class: "quiz-round-number", "aria-hidden": "true", ...(shapeOf(round, app.env.registries) || isTiebreak ? { "data-round-kind": round.kind } : {}) }, isTiebreak ? icon("tiebreak", 22) : String(number)),
-    h("div", { class: "quiz-round-names" }, h("h2", { class: "visually-hidden", id: "quiz-round-title", tabindex: "-1", "data-screen-title": "" }, isTiebreak ? t("tiebreak.section") : t("round.title", { n: number, name: round.name })), name, h("div", { class: "quiz-round-line" }, ...[kindBadge(app, round)].filter((part) => part !== null), summary, ...(badge ? [badge] : []), headActions(app, round))));
+    h("div", { class: "quiz-round-names" }, h("h2", { class: "visually-hidden", id: "quiz-round-title", tabindex: "-1", "data-screen-title": "" }, isTiebreak ? t("tiebreak.section") : t("round.title", { n: number, name: shownRoundName(app, quiz, round) })), name, h("div", { class: "quiz-round-line" }, ...[kindBadge(app, round)].filter((part) => part !== null), summary, ...(badge ? [badge] : []), headActions(app, quiz, round))));
   const bar = h("div", { class: "quiz-round-bar" }, h("h3", { class: "quiz-section" }, t("round.questions")), ...(round.questions.length > 0 ? [viewToggle(app, mode)] : []));
   return h("section", { class: "quiz-pane quiz-pane--round", "aria-labelledby": "quiz-round-title", "data-round": round.id, ...(app.view.showsQuestions ? {} : { "data-questions-hidden": "" }) },
     backLink(quiz.name === "" ? t("quiz.unnamed") : quiz.name, () => { up(app); }, "quiz-narrow-only"),

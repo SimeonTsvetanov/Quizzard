@@ -2,6 +2,7 @@
 // when it is first needed): the unfinished questions as a list — each opens its editor — with
 // "Cancel" first and the way on ("Play anyway", "Export anyway").
 import type { Unfinished } from "@simeonts/quizzard-quiz-core";
+import { shownRoundName } from "./round-name.ts";
 import type { App } from "../app/state.ts";
 import { openSheet } from "../dom/sheet.ts";
 import type { Launch } from "./launch.ts";
@@ -21,7 +22,7 @@ export function askUnfinished(app: App, list: readonly Unfinished[], what: Launc
   const quizId = app.current?.quiz.id ?? "";
   const summary = (item: Unfinished): string => app.env.registries.kinds.get(item.question.kind)?.summary(item.question) ?? "";
   const items = list.slice(0, MAX_LISTED).map((item) => ({
-    label: t("unfinished.where", { round: item.round.name, n: item.index + 1 }),
+    label: t("unfinished.where", { round: app.current ? shownRoundName(app, app.current.quiz, item.round) : item.round.name, n: item.index + 1 }),
     detail: summary(item) === "" ? t("unfinished.empty") : summary(item),
     icon: "open" as const,
     hook: "data-unfinished-item",

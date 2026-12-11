@@ -7,6 +7,7 @@ import type { App } from "../app/state.ts";
 import { iconButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { backLink, up } from "./common.ts";
+import { shownRoundName } from "./round-name.ts";
 import { playOrder } from "./preview.ts";
 import { type CardPlace, edit, moveToRound } from "./question-moves.ts";
 
@@ -70,7 +71,7 @@ export function editorHead(app: App, place: CardPlace): HTMLElement {
   const { t } = app;
   const title = h("h1", { class: "quiz-title", id: "quiz-editor-title", tabindex: "-1", "data-screen-title": "" }, t("editor.title", { n: place.index + 1 }));
   const where = h("span", { class: "quiz-editor-where", "data-editor-where": "" }, t("editor.of", { total: place.round.questions.length }));
-  const head = h("div", { class: "quiz-head" }, backLink(place.round.name, () => { up(app); }), h("div", { class: "quiz-editor-title" }, title, where, arrows(app, place)));
+  const head = h("div", { class: "quiz-head" }, backLink(shownRoundName(app, place.quiz, place.round), () => { up(app); }), h("div", { class: "quiz-editor-title" }, title, where, arrows(app, place)));
   const picker = roundPicker(app, place);
   if (picker) head.append(picker);
   return head;

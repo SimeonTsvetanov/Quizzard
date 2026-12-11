@@ -8,6 +8,7 @@ import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
 import { offerUndo } from "./common.ts";
+import { shownRoundName } from "./round-name.ts";
 import { packControls } from "./quiz-pack.ts";
 
 /** The two ways to fill the questions without music: the songs picker and Quizmage's own music. */
@@ -129,7 +130,7 @@ function listMissing(app: App, list: readonly WithoutMusic[], fill: Fill): void 
       title: t("music.missingTitle", { count: list.length }),
       text: `${t("music.missingText")}${more}`,
       items: list.slice(0, MAX_LISTED).map((item) => ({
-        label: t("music.where", { round: item.roundIndex + 1, name: item.round.name, n: item.index + 1 }),
+        label: t("music.where", { round: item.roundIndex + 1, name: app.current ? shownRoundName(app, app.current.quiz, item.round) : item.round.name, n: item.index + 1 }),
         icon: "open" as const,
         hook: "data-music-missing-item",
         run: (): undefined => {

@@ -248,14 +248,21 @@
     text-align: center;
     cursor: pointer;
 
+    /* Chosen: the accent fill, as the round's Cards / List and a chosen chip — 4.7:1 against the track in light, 5.0:1
+       in dark; the raised pill was 1.2:1 (audit 2026-12-11, A-04; WCAG 1.4.11). */
     &:has(:checked) {
-      background: var(--color-surface-raised);
+      background: var(--color-accent);
       box-shadow: var(--shadow-1);
+      color: var(--color-on-accent);
     }
 
     &:has(:focus-visible) {
       outline: var(--focus-ring-width) solid var(--color-focus);
       outline-offset: var(--focus-ring-offset);
+    }
+
+    &:has(:checked:focus-visible) {
+      outline-color: var(--color-text);
     }
   }
 

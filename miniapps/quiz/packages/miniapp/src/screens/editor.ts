@@ -17,6 +17,7 @@ import { roundKindName } from "../round-kinds-ui.ts";
 import { backLink, emptyState, up } from "./common.ts";
 import { offerMediaUndo, questionFiles } from "./editor-files.ts";
 import { editorHead, step } from "./editor-head.ts";
+import { missingNote } from "./missing-note.ts";
 import { timingFields } from "./editor-timing.ts";
 import { type CardPlace, duplicate, edit, placeOf, remove } from "./question-moves.ts";
 import { newQuestion } from "./round.ts";
@@ -149,9 +150,12 @@ function form(app: App, place: CardPlace, live: Live, signal: AbortSignal): HTML
   const { t, env, ui } = app;
   const { question } = place;
   const id = question.id;
+  const missing = missingNote(app, id);
   const edited = (change: (quiz: Quiz) => Quiz): void => {
     const quiz = app.current?.quiz;
-    if (quiz && app.change(change(quiz))) live.refresh();
+    if (!quiz || !app.change(change(quiz))) return;
+    live.refresh();
+    missing.update();
   };
   const picker = pickers(app, place);
   const prompt = textField({ label: t("editor.prompt"), value: question.prompt, max: PROMPT_MAX, rows: 3, placeholder: t("editor.promptPlaceholder"), props: { "data-prompt": "", "data-focus": "prompt" }, onInput: (value) => { edited((quiz) => editQuestion(quiz, id, { prompt: value })); } });
@@ -163,14 +167,16 @@ function form(app: App, place: CardPlace, live: Live, signal: AbortSignal): HTML
     place: { round: place.round, index: place.index },
   }) ?? null;
   const explanation = textField({ label: t("editor.explanation"), value: question.explanation ?? "", max: EXPLANATION_MAX, rows: 2, placeholder: t("editor.explanationPlaceholder"), props: { "data-explanation": "" }, onInput: (value) => { edited((quiz) => editQuestion(quiz, id, { explanation: value })); } });
-  // The host's own note: saved with the question, shown on the host panel, never on the stage — so no preview to refresh.
-  const note = textField({ label: t("editor.note"), value: question.note ?? "", max: HOST_NOTE_MAX, rows: 2, placeholder: t("editor.notePlaceholder"), hint: t("editor.noteHint"), props: { "data-host-note": "" }, onInput: (value) => { edited((quiz) => editQuestion(quiz, id, { note: value })); } });
   // A task (answer type `none`) reveals nothing, so it has no text or picture to show with an answer.
   const hasAnswer = env.registries.answers.get(question.answer.type)?.reveals !== false;
+  // The host's own note: saved with the question, shown on the host panel, never on the stage — so no preview to refresh.
+  // A task has no answers to accept, so its example speaks of judging (audit A-10).
+  const notePlaceholder = t(hasAnswer ? "editor.notePlaceholder" : "editor.notePlaceholderTask");
+  const note = textField({ label: t("editor.note"), value: question.note ?? "", max: HOST_NOTE_MAX, rows: 2, placeholder: notePlaceholder, hint: t("editor.noteHint"), props: { "data-host-note": "" }, onInput: (value) => { edited((quiz) => editQuestion(quiz, id, { note: value })); } });
   const answerPicture = hasAnswer ? mediaPicker({ question, t, lang: app.lang, files: questionFiles(app, id, "answer"), signal }, "answer") : null;
   // Music while the time runs: for every question whose own file is not a clip (core music.ts).
   const music = canHaveMusic(question, env.registries) ? mediaPicker({ question, t, lang: app.lang, files: questionFiles(app, id, "music"), signal }, "music") : null;
-  const parts = [picker.kind, firstQuestionTip(app, place), prompt, kindPart, picker.answer, answerPart, timingFields(app, id, live.refresh), music, hasAnswer ? explanation : null, answerPicture, note, ending(app, place)];
+  const parts = [missing.element, picker.kind, firstQuestionTip(app, place), prompt, kindPart, picker.answer, answerPart, timingFields(app, id, live.refresh), music, hasAnswer ? explanation : null, answerPicture, note, ending(app, place)];
   const element = h("form", { class: "quiz-form quiz-panel", novalidate: "" }, ...parts.filter((part) => part !== null));
   element.addEventListener("submit", (event) => { event.preventDefault(); });
   return element;

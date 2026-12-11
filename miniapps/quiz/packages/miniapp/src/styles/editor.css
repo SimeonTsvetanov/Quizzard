@@ -24,6 +24,11 @@
       align-items: start;
       gap: var(--space-6);
     }
+
+    /* A big screen (the shell's wide main, A-11): the live slide grows with the room, so its words stay readable. */
+    @media (width >= 1280px) {
+      grid-template-columns: minmax(0, 1fr) minmax(24rem, 0.75fr);
+    }
   }
 
   .quiz-form {
@@ -215,7 +220,7 @@
     place-items: center;
     width: var(--tap-target);
     height: var(--tap-target);
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-md);
     cursor: pointer;
 
     /* The real checkbox lies over the whole target, transparent (as the chips' radios do): what is
@@ -241,7 +246,9 @@
     place-items: center;
     width: var(--space-8);
     height: var(--space-8);
-    border-radius: var(--radius-full);
+    /* Square with soft corners: several can be ticked, so it reads as a checkbox (HIG, Material), not a round radio
+       (audit 2026-12-11, A-13); the AI window's ticks are square too. */
+    border-radius: var(--radius-sm);
     background: var(--color-fill);
     /* The tick is drawn only when the option is correct. */
     color: transparent;

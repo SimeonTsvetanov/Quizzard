@@ -9,6 +9,7 @@ import { freeName } from "../../app/library-load.ts";
 import type { App } from "../../app/state.ts";
 import { withRules } from "../round-rules.ts";
 import { offerUndo } from "../common.ts";
+import { keepAdjusted } from "../adjusted-note.ts";
 import { adjustedText } from "./adjusted.ts";
 import { wishForm, wishParts } from "./form.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
@@ -35,7 +36,9 @@ async function storeNew(app: App, window: AiWindow, quiz: Quiz, entries: readonl
   app.context.storage.notifySaved();
   rememberTaken(app, quiz.language, quiz.rounds.flatMap((round) => round.questions));
   await window.close();
-  app.context.shell.toast([t("ai.added", { name: quiz.name }), adjustedText(t, fixed)].filter((part) => part !== "").join(" "));
+  const adjusted = adjustedText(t, fixed);
+  keepAdjusted(app, quiz.id, adjusted);
+  app.context.shell.toast([t("ai.added", { name: quiz.name }), adjusted].filter((part) => part !== "").join(" "));
   app.go({ screen: "quiz", quiz: quiz.id }, "push", "[data-play-quiz]");
 }
 
@@ -169,6 +172,7 @@ export function addQuestionsJob(app: App, quiz: Quiz, round: Round, note: Status
       app.change({ ...latest.quiz, rounds }, withFetched(latest.media, fetched, withMedia));
       rememberTaken(app, language, added);
       await window.close();
+      keepAdjusted(app, quiz.id, adjustedText(t, result.issues));
       app.draw(`[data-focus="question:${added[0]?.id ?? ""}"]`);
       const restore = (quizNow: Quiz): Quiz => ({ ...quizNow, rounds: quizNow.rounds.map((one) => ({ ...one, questions: one.questions.filter((question) => !ids.has(question.id)) })) });
       offerUndo(app, t("ai.questionsAdded", { count: added.length }), restore, () => { app.draw("[data-add-question]"); });

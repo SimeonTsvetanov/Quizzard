@@ -7,6 +7,7 @@ import { roundKindName } from "../round-kinds-ui.ts";
 import type { App } from "../app/state.ts";
 import { type SheetItem, openSheet } from "../dom/sheet.ts";
 import { questionName } from "./common.ts";
+import { shownRoundName } from "./round-name.ts";
 
 /** What a question's list can do; the card gives the moves. */
 export interface QuestionMenuOptions {
@@ -57,7 +58,7 @@ function ends(app: App, index: number, last: number, move: (to: number) => void)
 function roundItems(app: App, options: QuestionMenuOptions): SheetItem[] {
   // The tiebreak (last) has no number: it is not a round of the flow.
   return options.quiz.rounds.map((round, index) => ({
-    label: isApart(round, app.env.registries.rounds) ? round.name : `${String(index + 1)}. ${round.name}`,
+    label: isApart(round, app.env.registries.rounds) ? shownRoundName(app, options.quiz, round) : `${String(index + 1)}. ${shownRoundName(app, options.quiz, round)}`,
     hook: "data-pick-round",
     isCurrent: round === options.round,
     isOff: round === options.round || shapeOf(round, app.env.registries) !== undefined,
@@ -130,5 +131,5 @@ export function openRoundMenu(app: App, options: RoundMenuOptions): void {
     // The last played round is the bottom: the tiebreak stays after it.
     ...ends(app, index, quiz.rounds.filter((one) => !isApart(one, app.env.registries.rounds)).length - 1, options.move),
   ];
-  openSheet({ host: app.host, title: t("round.title", { n: index + 1, name: round.name }), items, closeLabel: t("menu.close") });
+  openSheet({ host: app.host, title: t("round.title", { n: index + 1, name: shownRoundName(app, quiz, round) }), items, closeLabel: t("menu.close") });
 }

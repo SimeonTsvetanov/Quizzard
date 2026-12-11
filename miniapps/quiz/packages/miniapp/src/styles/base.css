@@ -281,15 +281,22 @@
     font-weight: var(--weight-semibold);
     cursor: pointer;
 
+    /* The chosen one is filled with the accent, as a chosen chip: 4.7:1 against the track in light, 5.0:1 in dark. The
+       raised white pill was 1.2:1 in both, so the choice did not show in dark (audit 2026-12-11, A-04; WCAG 1.4.11). */
     &[aria-pressed="true"] {
-      background: var(--color-surface-raised);
-      box-shadow: var(--shadow-1), inset 0 0 0 1px var(--color-separator);
-      color: var(--color-text);
+      background: var(--color-accent);
+      box-shadow: var(--shadow-1);
+      color: var(--color-on-accent);
     }
 
     &:focus-visible {
       outline: var(--focus-ring-width) solid var(--color-focus);
       outline-offset: var(--focus-ring-offset);
+    }
+
+    /* The ring around the accent fill is not the fill's own colour (as a chosen chip's). */
+    &[aria-pressed="true"]:focus-visible {
+      outline-color: var(--color-text);
     }
   }
 
@@ -304,6 +311,11 @@
     border: 0;
   }
 
+  /* Two fields in one group (a Number answer and its unit): the first field's hint keeps clear of the next label (A-10). */
+  .quiz-group--fields {
+    gap: var(--space-4);
+  }
+
   .quiz-label {
     margin: 0;
     padding: 0;
@@ -315,6 +327,24 @@
     margin: 0;
     color: var(--color-text-secondary);
     font-size: var(--text-sm);
+  }
+
+  /* Why the question is not finished (screens/missing-note.ts, A-10): the flag's colour, at the top of the form. */
+  .quiz-missing {
+    color: var(--color-warning-text);
+    font-weight: var(--weight-semibold);
+  }
+
+  /* A field's limits, said when a typed value was put right (screens/value-fields.ts, A-12), and the missing line.
+     Empty, each takes no room but stays in the page, so a screen reader still hears it when it fills (a live region
+     that appears is not read). */
+  .quiz-limit-note:empty,
+  .quiz-missing:empty {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .quiz-input {

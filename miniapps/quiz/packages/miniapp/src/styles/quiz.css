@@ -18,6 +18,27 @@
     }
   }
 
+  /* || Components: what an assistant's answer had adjusted (screens/adjusted-note.ts, A-06) — over both panes */
+  .quiz-adjusted {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--color-accent-tint);
+    font-size: var(--text-sm);
+
+    & svg {
+      color: var(--color-accent-text);
+    }
+
+    & p {
+      margin: 0;
+    }
+  }
+
   .quiz-pane {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -27,6 +48,8 @@
 
   /* || Components: quiz header card */
   .quiz-quiz-head {
+    /* The containing block of "Skip to the questions" while it shows. */
+    position: relative;
     display: grid;
     gap: var(--space-3);
     justify-items: start;
@@ -35,6 +58,47 @@
     & > .quiz-stats,
     & > .quiz-actions-box {
       justify-self: stretch;
+    }
+  }
+
+  /* "Skip to the questions" (screens/quiz.ts, A-02): out of sight until a key brings the focus to it, then a pill on the
+     card's top edge, over its empty corner, so nothing moves. Only beside an open round, so only on a wide screen. */
+  .quiz-skip {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+    z-index: 1;
+    min-height: var(--tap-target);
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font: inherit;
+    font-weight: var(--weight-semibold);
+    box-shadow: var(--shadow-2);
+    cursor: pointer;
+
+    /* Out of sight and out of the pointer's way until the keyboard reaches it; a screen reader still finds it. */
+    &:not(:focus) {
+      opacity: 0;
+      pointer-events: none;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      min-height: 0;
+      padding: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-text);
+      outline-offset: var(--focus-ring-offset);
+    }
+
+    @media (width < 700px) {
+      display: none;
     }
   }
 

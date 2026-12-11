@@ -37,7 +37,8 @@ function roundBlock(app: App, round: Round, index: number, total: number): HTMLE
   const { t } = app;
   const labels = slideLabels(t, app.lang);
   return questionsBlock(app, round,
-    h("h2", {}, `${t("round.number", { n: index + 1 })}/${String(total)} · ${round.name}`),
+    // A round without a name is its number alone (A-09), never "Round 2/5 · ".
+    h("h2", {}, [`${t("round.number", { n: index + 1 })}/${String(total)}`, round.name.trim()].filter((part) => part !== "").join(" · ")),
     `${t("count.questions", { count: round.questions.length })} · ${labels.seconds(round.defaults.seconds)} · ${pointsText(round.defaults.points, labels)}`);
 }
 
@@ -45,7 +46,7 @@ function roundBlock(app: App, round: Round, index: number, total: number): HTMLE
 function tiebreakBlock(app: App, round: Round): HTMLElement {
   const { t } = app;
   const block = questionsBlock(app, round,
-    h("h2", {}, `${t("tiebreak.section")} · ${round.name}`),
+    h("h2", {}, [t("tiebreak.section"), round.name.trim()].filter((part) => part !== "").join(" · ")),
     `${t("count.questions", { count: round.questions.length })} · ${slideLabels(t, app.lang).seconds(round.defaults.seconds)}`);
   block.setAttribute("data-print-tiebreak", "");
   return block;

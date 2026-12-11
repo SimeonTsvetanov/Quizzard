@@ -2,13 +2,13 @@
 // the round" until it is changed here; then the question keeps its own and a button leads back to
 // the round's. The tag and the button share one line, so nothing moves when they swap.
 import { type Question, type Quiz, type Round, effectivePoints, effectiveSeconds, findQuestion, isApart, setQuestionPoints, setQuestionSeconds, shapeOf } from "@simeonts/quizzard-quiz-core";
-import { roundKindUis } from "../round-kinds-ui.ts";
+import { roundKindUis, timesInMinutes } from "../round-kinds-ui.ts";
 import type { App } from "../app/state.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
 import { slideLabels } from "../format.ts";
 import { pointsText } from "../render/slide.ts";
-import { pointsFields, secondsField } from "./value-fields.ts";
+import { minutesField, minutesNumber, pointsFields, secondsField } from "./value-fields.ts";
 
 /** The line under a value: "from the round", or the way back to the round's value. */
 interface Origin {
@@ -52,7 +52,10 @@ export function timingFields(app: App, questionId: string, onChange: () => void)
     if (now && app.change(change(now.quiz))) onChange();
     sync();
   };
-  const time = secondsField(app, t("timing.time"), effectiveSeconds(start.round, start.question), (seconds) => { edit((quiz) => setQuestionSeconds(quiz, questionId, seconds)); });
+  // A Free game's one question is the whole round: its time steps in minutes, as the round's does (audit A-10).
+  const inMinutes = timesInMinutes(start.round, app.env.registries);
+  const timeText = (seconds: number): string => (inMinutes ? `${minutesNumber(seconds, app.lang)} ${t("unit.minutesShort")}` : labels.seconds(seconds));
+  const time = (inMinutes ? minutesField : secondsField)(app, t("timing.time"), effectiveSeconds(start.round, start.question), (seconds) => { edit((quiz) => setQuestionSeconds(quiz, questionId, seconds)); });
   const points = pointsFields(app, t("timing.points"), effectivePoints(start.round, start.question), (value) => { edit((quiz) => setQuestionPoints(quiz, questionId, value)); });
   const timeOrigin = origin(app, "time", () => {
     edit((quiz) => setQuestionSeconds(quiz, questionId, undefined));
@@ -67,11 +70,11 @@ export function timingFields(app: App, questionId: string, onChange: () => void)
   function sync(): void {
     const now = place();
     if (!now) return;
-    timeOrigin.show(now.question.seconds !== undefined, labels.seconds(now.round.defaults.seconds));
+    timeOrigin.show(now.question.seconds !== undefined, timeText(now.round.defaults.seconds));
     pointsOrigin.show(now.question.points !== undefined, pointsText(now.round.defaults.points, labels));
   }
   sync();
-  const timeGroup = h("div", { class: "quiz-group", "data-timing": "time" }, h("span", { class: "quiz-label" }, t("timing.time")), time.element, timeOrigin.element);
+  const timeGroup = h("div", { class: "quiz-group", "data-timing": "time" }, h("span", { class: "quiz-label" }, t("timing.time")), time.element, time.note, timeOrigin.element);
   // A tiebreak question plays for no points (TIEBREAK-PLAN §2): said, no value.
   if (isApart(start.round, app.env.registries.rounds)) {
     return h("div", { class: "quiz-timing" }, timeGroup, h("div", { class: "quiz-group", "data-timing": "points", "data-fixed": "" }, h("span", { class: "quiz-label" }, t("timing.points")), h("p", { class: "quiz-hint" }, t("tiebreak.points"))));
@@ -84,5 +87,5 @@ export function timingFields(app: App, questionId: string, onChange: () => void)
   }
   return h("div", { class: "quiz-timing" },
     timeGroup,
-    h("div", { class: "quiz-group", "data-timing": "points" }, h("span", { class: "quiz-label" }, t("timing.points")), points.element, pointsOrigin.element, h("p", { class: "quiz-hint" }, t("points.hint"))));
+    h("div", { class: "quiz-group", "data-timing": "points" }, h("span", { class: "quiz-label" }, t("timing.points")), points.element, points.note, pointsOrigin.element, h("p", { class: "quiz-hint" }, t("points.hint"))));
 }

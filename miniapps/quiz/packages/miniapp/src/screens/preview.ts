@@ -7,6 +7,7 @@ import { iconButton, labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { createLocalMedia } from "@simeonts/quizzard-quiz-player/render";
 import { emptyState, up } from "./common.ts";
+import { shownRoundName } from "./round-name.ts";
 import { roundPlace, showLive, slideProps } from "./slide-props.ts";
 
 /** A swipe shorter than this many px is a tap. */
@@ -72,7 +73,7 @@ export function previewScreen(app: App, quiz: Quiz): HTMLElement {
     screen.append(h("div", { class: "quiz-preview-head" }, close), emptyState({ icon: "alert", title: t("editor.goneTitle"), text: t("editor.goneText") }));
     return screen;
   }
-  const where = t("preview.where", { round: stop.round.name, n: stop.number, total: stop.round.questions.length });
+  const where = t("preview.where", { round: shownRoundName(app, quiz, stop.round), n: stop.number, total: stop.round.questions.length });
   const title = h("h1", { class: "quiz-preview-title", id: "quiz-preview-title", tabindex: "-1", "data-screen-title": "" }, where);
   // The preview's media is live: the picture zooms, the clip plays — and stops when the screen is left.
   const media = createLocalMedia();

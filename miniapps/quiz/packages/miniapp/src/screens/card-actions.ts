@@ -1,14 +1,18 @@
 // The row of actions every card has — a round's and a question's alike (UX review S3–S5): a handle
 // to drag it, move up, move down, duplicate, delete, and "More" for the rest. One pattern, one
 // order, the same marks; what a button does is the card's own business. The handle is a real
-// button: a press and a pull drags the card (screens/reorder.ts), its arrow keys move it one place.
+// button: a press and a pull drags the card (screens/reorder.ts), its ↑ and ↓ move it one place. The row is one Tab
+// stop, a toolbar whose ← and → go from button to button (dom/toolbar.ts, audit 2026-12-11 A-02).
 import type { App } from "../app/state.ts";
 import type * as CardMenus from "./card-menu.ts";
 import { iconButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
+import { makeToolbar } from "../dom/toolbar.ts";
 
 /** The words of a card's actions, already translated for this card. */
 export interface ActionLabels {
+  /** The row's own name, read as the focus enters it ("Actions for History"). */
+  readonly group: string;
   readonly drag: string;
   readonly up: string;
   readonly down: string;
@@ -60,7 +64,7 @@ export function actionRow(options: ActionRowOptions): HTMLElement {
   const more = iconButton("more", labels.more, { "data-more": "", "aria-haspopup": "dialog" });
   more.addEventListener("click", options.onMore);
   const canMove = options.canReorder !== false;
-  if (options.isCompact === true) return h("div", { class: "quiz-card-row", "data-card-actions": "" }, ...(canMove ? [drag] : []), more);
+  if (options.isCompact === true) return toolbar(labels.group, [...(canMove ? [drag] : []), more]);
   const up = iconButton("up", labels.up, { "data-move": "up" });
   const down = iconButton("down", labels.down, { "data-move": "down" });
   up.disabled = index === 0;
@@ -75,5 +79,12 @@ export function actionRow(options: ActionRowOptions): HTMLElement {
   trash.disabled = options.canRemove === false;
   const moves = canMove ? [drag, up, down] : [];
   const edits = options.isFixed === true ? [] : [copy, trash];
-  return h("div", { class: "quiz-card-row", "data-card-actions": "" }, ...moves, ...edits, more);
+  return toolbar(labels.group, [...moves, ...edits, more]);
+}
+
+/** The row around a card's buttons: one Tab stop. */
+function toolbar(label: string, buttons: readonly HTMLButtonElement[]): HTMLElement {
+  const row = h("div", { class: "quiz-card-row", "data-card-actions": "" }, ...buttons);
+  makeToolbar(row, label);
+  return row;
 }

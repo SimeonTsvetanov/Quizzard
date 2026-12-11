@@ -1,6 +1,7 @@
 // Reordering the cards of a list — rounds and questions alike: the handle on a card starts a drag
-// (dom/drag.ts, loaded while the list is on show so the first press already finds it) and its arrow
-// keys move the card one place, like the "Move up" and "Move down" buttons next to it.
+// (dom/drag.ts, loaded while the list is on show so the first press already finds it) and its ↑ and ↓
+// move the card one place, like the "Move up" and "Move down" buttons next to it. ← and → are the card's
+// toolbar's: they go to the next button (dom/toolbar.ts).
 import type { DragOptions } from "../dom/drag.ts";
 
 /** What a sortable list needs. */
@@ -13,8 +14,8 @@ export interface SortOptions {
   readonly onMove: (id: string, to: number) => void;
 }
 
-/** The arrow keys on a handle: one place towards the start or the end. */
-const ARROWS: Readonly<Record<string, number>> = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+/** The keys on a handle: one place towards the start or the end. */
+const ARROWS: Readonly<Record<string, number>> = { ArrowUp: -1, ArrowDown: 1 };
 
 let dragModule: Promise<{ startDrag(options: DragOptions): void }> | null = null;
 

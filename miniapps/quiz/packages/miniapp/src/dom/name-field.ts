@@ -1,7 +1,11 @@
 // A name that is edited in place (the quiz's, a round's): one line while it fits, growing to as many
 // lines as the name needs — a long name is never hidden in a one-line box (UX review S7). It is a
-// `<textarea>` that takes no line breaks: Enter leaves the field, a pasted line break becomes a space.
+// `<textarea>` that takes no line breaks: Enter ends the name (it is saved as it is typed), a pasted line break
+// becomes a space.
 import { h } from "./h.ts";
+
+/** A device with a touch screen and no mouse or touchpad: Enter there is the on-screen keyboard's "Done". */
+const TOUCH_ONLY = "(pointer: coarse) and (not (any-pointer: fine))";
 
 /** Inputs of {@link nameField}. */
 export interface NameFieldOptions {
@@ -15,7 +19,11 @@ export interface NameFieldOptions {
   onInput(value: string): void;
 }
 
-/** A name takes no line breaks: Enter leaves the field, a pasted break becomes a space; `fit` runs before the listener. */
+/**
+ * A name takes no line breaks: a pasted break becomes a space; `fit` runs before the listener. Enter keeps the focus in
+ * the field where there is a keyboard — leaving it put the focus on the page itself, and the next Tab started from the
+ * top (audit 2026-12-11, A-03) — and on a touch screen alone it closes the on-screen keyboard, as its "Done" says.
+ */
 function takeOneLine(field: HTMLTextAreaElement, onInput: (value: string) => void, fit: () => void): void {
   field.addEventListener("input", () => {
     if (/[\r\n]/.test(field.value)) field.value = field.value.replace(/\s*[\r\n]+\s*/g, " ");
@@ -23,9 +31,9 @@ function takeOneLine(field: HTMLTextAreaElement, onInput: (value: string) => voi
     onInput(field.value);
   });
   field.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter") return;
+    if (event.key !== "Enter" || event.isComposing) return;
     event.preventDefault();
-    field.blur();
+    if (matchMedia(TOUCH_ONLY).matches) field.blur();
   });
 }
 

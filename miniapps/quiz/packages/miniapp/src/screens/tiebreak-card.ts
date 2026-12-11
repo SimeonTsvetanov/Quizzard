@@ -7,11 +7,13 @@ import type { App } from "../app/state.ts";
 import { iconButton, labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
+import { makeToolbar } from "../dom/toolbar.ts";
 import { quizWords } from "../i18n/translate.ts";
 import { stackOf } from "./library.ts";
 import { openMore } from "./card-actions.ts";
 import { roundSummary } from "./common.ts";
 import { roundMarks } from "./round-marks.ts";
+import { shownRoundName } from "./round-name.ts";
 import { ROUND_ATTRIBUTE, liveRound, openRound, previewRound, removeRound } from "./round-moves.ts";
 
 /**
@@ -44,12 +46,12 @@ export function tiebreakMore(app: App, roundId: string): void {
 }
 
 /** The tiebreak's card: its mark, name, counts and marks; Remove and More beside them. */
-function tiebreakCard(app: App, round: Round, openId: string | undefined): HTMLElement {
+function tiebreakCard(app: App, quiz: Quiz, round: Round, openId: string | undefined): HTMLElement {
   const { t } = app;
   const open = h("button", { type: "button", class: "quiz-round-open", "data-focus": `round:${round.id}`, ...(round.id === openId ? { "aria-current": "true" } : {}) },
     h("span", { class: "quiz-round-tile", "aria-hidden": "true", "data-round-kind": round.kind }, icon("tiebreak", 22)),
     h("span", { class: "quiz-round-body" },
-      h("span", { class: "quiz-round-name", "data-round-card-name": "" }, round.name),
+      h("span", { class: "quiz-round-name", "data-round-card-name": "" }, shownRoundName(app, quiz, round)),
       h("span", { class: "quiz-card-meta", "data-round-card-meta": "" }, roundSummary(app, round)),
       roundMarks(app, round)));
   open.addEventListener("click", () => { openRound(app, round.id); });
@@ -57,8 +59,9 @@ function tiebreakCard(app: App, round: Round, openId: string | undefined): HTMLE
   remove.addEventListener("click", () => { void removeRound(app, round.id); });
   const more = iconButton("more", t("tiebreak.more"), { "data-more": "", "aria-haspopup": "dialog" });
   more.addEventListener("click", () => { tiebreakMore(app, round.id); });
-  return h("div", { class: "quiz-round-card", "data-tiebreak-card": "", [ROUND_ATTRIBUTE]: round.id, "data-stack": String(stackOf(round.questions.length)) },
-    open, h("div", { class: "quiz-card-row", "data-card-actions": "" }, remove, more));
+  const row = h("div", { class: "quiz-card-row", "data-card-actions": "" }, remove, more);
+  makeToolbar(row, t("round.actions", { name: shownRoundName(app, quiz, round) }));
+  return h("div", { class: "quiz-round-card", "data-tiebreak-card": "", [ROUND_ATTRIBUTE]: round.id, "data-stack": String(stackOf(round.questions.length)) }, open, row);
 }
 
 /** What a tiebreak is, and the button that adds one. */
@@ -80,5 +83,5 @@ export function tiebreakSection(app: App, quiz: Quiz, openId: string | undefined
   if (!round && playedRounds(quiz, app.env.registries.rounds).length === 0) return null;
   return h("div", { class: "quiz-tiebreak", "data-tiebreak": "" },
     h("h3", { class: "quiz-section" }, app.t("tiebreak.section")),
-    ...(round ? [tiebreakCard(app, round, openId)] : addControl(app)));
+    ...(round ? [tiebreakCard(app, quiz, round, openId)] : addControl(app)));
 }

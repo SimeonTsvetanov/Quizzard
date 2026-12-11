@@ -1,6 +1,7 @@
 // The two values a round gives its questions and a question may change for itself (SPEC F5, F6):
 // time as a stepper, points as a number and a free note. Used by the round's settings and by the
-// question editor. A field keeps what is typed while it is typed and shows the kept value on leaving.
+// question editor. A field keeps what is typed while it is typed and shows the kept value on leaving; a value
+// outside the limits is brought inside them and a line under the field says so (audit 2026-12-11, A-12).
 import { MAX_POINTS, MAX_SECONDS, MIN_SECONDS, POINTS_NOTE_MAX, type Points, clamp, makePoints } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { iconButton } from "../dom/controls.ts";
@@ -13,7 +14,24 @@ const SECONDS_STEP = 5;
 /** A time field and the way to set it from outside (back to the round's value). */
 export interface SecondsField {
   readonly element: HTMLElement;
+  /** The line that says the limits when a typed value was brought inside them: put it under `element`. */
+  readonly note: HTMLElement;
   set(seconds: number): void;
+}
+
+/** Lines made so far: each gets its own id. */
+let noteCount = 0;
+
+/**
+ * The line that says a field's limits; empty (and out of sight, still read when it fills) until a value is put right.
+ * @param input - the field it is about: it is described by the line
+ */
+function limitNote(input: HTMLElement): { readonly element: HTMLElement; say(text: string): void } {
+  noteCount += 1;
+  const id = `quiz-limit-${String(noteCount)}`;
+  const element = h("p", { class: "quiz-hint quiz-limit-note", id, role: "status", "data-limit-note": "" });
+  input.setAttribute("aria-describedby", id);
+  return { element, say: (text) => { element.textContent = text; } };
 }
 
 /**
@@ -26,34 +44,50 @@ export interface SecondsField {
 export function secondsField(app: App, label: string, value: number, onChange: (seconds: number) => void): SecondsField {
   const { t } = app;
   let current = value;
-  const field = h("input", { type: "text", inputmode: "numeric", class: "quiz-input quiz-number", maxlength: "3", autocomplete: "off", enterkeyhint: "done", "aria-label": t("time.seconds"), "data-seconds": "" });
-  const show = (): void => { field.value = String(current); };
+  // Four digits: "3600" is read whole and brought to 600 with a word, not cut to "360" while it is typed.
+  const field = h("input", { type: "text", inputmode: "numeric", class: "quiz-input quiz-number", maxlength: "4", autocomplete: "off", enterkeyhint: "done", "aria-label": t("time.seconds"), "data-seconds": "" });
+  const note = limitNote(field);
+  const less = iconButton("minus", t("time.less", { n: SECONDS_STEP }), { class: "quiz-step" });
+  const more = iconButton("plus", t("time.more", { n: SECONDS_STEP }), { class: "quiz-step" });
+  const show = (): void => {
+    field.value = String(current);
+    less.disabled = current <= MIN_SECONDS;
+    more.disabled = current >= MAX_SECONDS;
+  };
   const commit = (seconds: number): void => {
     current = clamp(Math.round(seconds), MIN_SECONDS, MAX_SECONDS);
     onChange(current);
   };
+  const sayLimits = (): void => { note.say(t("time.limit", { min: MIN_SECONDS, max: MAX_SECONDS, used: current })); };
   field.addEventListener("input", () => {
     const typed = parseNumber(field.value);
+    note.say("");
     if (typed !== null && typed >= MIN_SECONDS && typed <= MAX_SECONDS) commit(typed); // "1" on the way to "120" is not kept
+    // No digit more can bring it back: it is the most from now on, and the line says so.
+    if (typed !== null && typed > MAX_SECONDS) {
+      commit(MAX_SECONDS);
+      sayLimits();
+    }
   });
   field.addEventListener("change", () => {
     // Leaving the field with nothing new must change nothing: a redraw here would take away the
     // card the person is just tapping.
-    const typed = clamp(Math.round(parseNumber(field.value) ?? current), MIN_SECONDS, MAX_SECONDS);
+    const parsed = parseNumber(field.value);
+    const typed = clamp(Math.round(parsed ?? current), MIN_SECONDS, MAX_SECONDS);
     if (typed !== current) commit(typed);
+    if (parsed !== typed && field.value.trim() !== "") sayLimits();
     show();
   });
   const step = (by: number): void => {
     commit(current + by);
+    note.say("");
     show();
   };
-  const less = iconButton("minus", t("time.less", { n: SECONDS_STEP }), { class: "quiz-step" });
-  const more = iconButton("plus", t("time.more", { n: SECONDS_STEP }), { class: "quiz-step" });
   less.addEventListener("click", () => { step(-SECONDS_STEP); });
   more.addEventListener("click", () => { step(SECONDS_STEP); });
   show();
   const element = h("div", { class: "quiz-stepper", role: "group", "aria-label": label }, less, field, h("span", { class: "quiz-unit", "aria-hidden": "true" }, t("unit.secondsShort")), more);
-  return { element, set: (seconds) => { current = seconds; show(); } };
+  return { element, note: note.element, set: (seconds) => { current = seconds; note.say(""); show(); } };
 }
 
 /** One tap on − or + of a {@link minutesField} changes the time by this many seconds. */
@@ -98,12 +132,15 @@ export function minutesField(app: App, label: string, value: number, onChange: (
   more.addEventListener("click", () => { step(1); });
   show();
   const element = h("div", { class: "quiz-stepper", role: "group", "aria-label": label }, less, shown, h("span", { class: "quiz-unit", "aria-hidden": "true" }, t("unit.minutesShort")), more);
-  return { element, set: (seconds) => { current = seconds; show(); } };
+  // Its buttons stop at the limits, so nothing typed is ever put right: its line stays empty.
+  return { element, note: limitNote(shown).element, set: (seconds) => { current = seconds; show(); } };
 }
 
 /** The points fields and the way to set them from outside. */
 export interface PointsFields {
   readonly element: HTMLElement;
+  /** The line that says the limits when a typed number was brought inside them: put it under `element`. */
+  readonly note: HTMLElement;
   set(points: Points): void;
 }
 
@@ -118,6 +155,7 @@ export function pointsFields(app: App, label: string, value: Points, onChange: (
   const { t, lang } = app;
   const number = h("input", { type: "text", inputmode: "decimal", class: "quiz-input quiz-number", maxlength: "5", autocomplete: "off", enterkeyhint: "done", "aria-label": t("points.number"), "data-points": "" });
   const note = h("input", { type: "text", class: "quiz-input", maxlength: String(POINTS_NOTE_MAX), autocomplete: "off", enterkeyhint: "done", "aria-label": t("points.note"), placeholder: t("points.notePlaceholder"), "data-points-note": "" });
+  const limits = limitNote(number);
   let current = value.value;
   const show = (points: Points): void => {
     current = points.value;
@@ -125,15 +163,22 @@ export function pointsFields(app: App, label: string, value: Points, onChange: (
     note.value = points.note ?? "";
   };
   const report = (): void => { onChange(makePoints(current, note.value)); };
+  const sayLimits = (): void => { limits.say(t("points.limit", { max: MAX_POINTS, used: numberText(current, lang) })); };
   number.addEventListener("input", () => {
     const typed = number.value.trim() === "" ? 0 : parseNumber(number.value);
+    limits.say("");
     if (typed === null) return; // a half-typed "1," keeps the last good value
     current = clamp(typed, 0, MAX_POINTS);
+    if (current !== typed) sayLimits();
     report();
   });
-  number.addEventListener("change", () => { show(makePoints(current, note.value)); });
+  number.addEventListener("change", () => {
+    // "-1" or "1,2,3" is no number: the last good one stays, and the line says what a number may be.
+    if (number.value.trim() !== "" && parseNumber(number.value) === null) sayLimits();
+    show(makePoints(current, note.value));
+  });
   note.addEventListener("input", report);
   show(value);
   const element = h("div", { class: "quiz-points", role: "group", "aria-label": label }, number, h("span", { class: "quiz-unit", "aria-hidden": "true" }, t("unit.pointsShort")), note);
-  return { element, set: show };
+  return { element, note: limits.element, set: (points) => { limits.say(""); show(points); } };
 }

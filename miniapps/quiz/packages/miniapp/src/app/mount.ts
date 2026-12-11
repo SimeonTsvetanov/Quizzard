@@ -140,6 +140,7 @@ async function show(app: App, shows: Shows, route: Route, focus: string | null |
   await app.saver.flush(); // the list must show the last change
   if (isStale()) return;
   app.current = null;
+  app.view.adjusted = null; // said on the quiz it was for, until the person leaves it
   app.media.release();
   await loadLibrary(app, wanted);
   void loadDeck(app); // while the library is read: a quiz then opens without a wait
@@ -166,7 +167,7 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
   const app: App = {
     host: element, context, signal, store, saver, media: createMediaUrls(), env: defaultEnv, ui: createUiRegistries(), screens: null, lang, t: createTranslator(lang),
     nav: createNavigator({ hash: `#/${meta.id}`, signal, onTraverse: (route) => { shows.last = show(app, shows, route, returnFocus(app.route, route)); } }),
-    view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: "", renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, exported: null, swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false },
+    view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: "", renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, exported: null, swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: null, adjusted: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false },
     route: LIBRARY, library: null, current: null,
     draw: (focus) => { draw(app, focus); },
     go(route, mode = "push", focus = null) {
