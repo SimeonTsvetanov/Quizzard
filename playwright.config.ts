@@ -58,15 +58,21 @@ const SCORES_METADATA = { host: "quizzard", miniappHash: "#/scores" } as const;
 process.env["E2E_MINIAPP_HASH"] ??= "#/teams";
 process.env["E2E_HOST"] ??= "quizzard";
 
+/**
+ * The preview server's port. `E2E_PORT=<port>` moves it, so that a second checkout of this repo can
+ * run its own build next to this one instead of reusing the server that is already on 4173.
+ */
+const PORT = process.env["E2E_PORT"] ?? "4173";
+
 export default defineConfig({
   testDir: "tests/e2e",
   // CI: no stray test.only, 2 retries + a trace of the first retry; `--fail-on-flaky-tests` turns a pass-on-retry red (testing §4).
   forbidOnly: !!process.env["CI"],
   retries: process.env["CI"] ? 2 : 0,
-  use: { trace: "on-first-retry", baseURL: `http://localhost:4173${app.basePath}` },
+  use: { trace: "on-first-retry", baseURL: `http://localhost:${PORT}${app.basePath}` },
   // QUIZZARD_E2E=1: preview serves app/test/dist — the same app plus the routing probe mini-app
   // (app/vite.config.ts); `pnpm build` writes both, app/dist stays production-only.
-  webServer: { command: "pnpm -F app preview --port 4173 --strictPort", port: 4173, reuseExistingServer: !process.env["CI"], env: { QUIZZARD_E2E: "1" } },
+  webServer: { command: `pnpm -F app preview --port ${PORT} --strictPort`, port: Number(PORT), reuseExistingServer: !process.env["CI"], env: { QUIZZARD_E2E: "1" } },
   projects: [
     ...DEVICES.map(({ name, device }) => ({ name, use: { ...device } })),
     ...DEVICES.map(({ name, device }) => ({ name: TEAMS_PROJECT_NAMES[name], testDir: TEAMS_SUITE, use: { ...device } })),
