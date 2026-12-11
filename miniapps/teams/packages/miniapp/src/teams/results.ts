@@ -1,6 +1,6 @@
 // Results of the team screen: Generate (names → fair random teams), the team cards and clearing
 // them. Used by mount.ts and result-actions.ts.
-import { makeTeams, parseNames } from "@simeonts/teamsync-random-team-generator-core";
+import { MAX_NAME_LENGTH, makeTeams, parseNames, splitNames } from "@simeonts/teamsync-random-team-generator-core";
 import { h } from "../dom/h.ts";
 import { withTransition } from "../dom/transition.ts";
 import { emitTeamsEvent } from "../host-api.ts";
@@ -61,6 +61,23 @@ export function clearResults(screen: TeamsScreen): void {
   workspace.classList.remove("has-results");
 }
 
+/** Characters of a too-long name the error quotes: enough to find it, short enough for one line on a phone. */
+const QUOTED_NAME_LENGTH = 20;
+
+/**
+ * The first name over the limit, as typed. The error quotes its start and selects it: "a name is too long" alone left
+ * people searching a long list for it (audit 2026-12-11 F-17).
+ */
+function tooLongName(text: string): string {
+  return splitNames(text).find((name) => name.length > MAX_NAME_LENGTH) ?? "";
+}
+
+/** Selects `name` in the box, so it is in view and the next keys shorten or replace it. */
+function selectName(area: HTMLTextAreaElement, name: string): void {
+  const start = area.value.indexOf(name);
+  if (start >= 0) area.setSelectionRange(start, start + name.length);
+}
+
 /**
  * Splits the names into teams and shows them; a problem (no names, more teams than names) is
  * shown under the form and is not counted as a shuffle. The host hears `teams:result` or `teams:error` (the standalone site posts
@@ -69,9 +86,12 @@ export function clearResults(screen: TeamsScreen): void {
 export function generate(screen: TeamsScreen): void {
   const names = parseNames(screen.el.area.value);
   if (!names.ok) {
-    showError(screen, screen.t(`error.${names.error.code}`));
-    emitTeamsEvent(screen.host, "teams:error", { code: names.error.code });
+    const { code } = names.error;
+    const long = code === "NAME_TOO_LONG" ? tooLongName(screen.el.area.value) : null;
+    showError(screen, long === null ? screen.t(`error.${code}`) : screen.t("error.NAME_TOO_LONG", { name: `${long.slice(0, QUOTED_NAME_LENGTH)}…` }));
+    emitTeamsEvent(screen.host, "teams:error", { code });
     screen.el.area.focus();
+    if (long !== null) selectName(screen.el.area, long);
     return;
   }
   const made = makeTeams({ names: names.value, teams: screen.teams });

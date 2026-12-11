@@ -7,16 +7,18 @@
         <span class="field-meta"><span class="hint" data-names-count></span>
           <button type="button" class="link-button" data-names-clear hidden data-teams-i18n="clear">Clear</button></span>
       </div>
-      <textarea id="names" name="names" rows="8" spellcheck="false" autocomplete="off" autocapitalize="words" aria-describedby="names-hint" placeholder="One name per line…"></textarea>
-      <p id="names-hint" class="hint" data-teams-i18n="namesHint">One name per line. Blank lines are ignored.</p>
+      <textarea id="names" name="names" rows="8" spellcheck="false" autocomplete="off" autocapitalize="words" aria-describedby="names-hint names-note" placeholder="One name per line…"></textarea>
+      <p id="names-hint" class="hint" data-teams-i18n="namesHint">One name per line, or separate them with commas.</p>
+      <p id="names-note" class="hint teams-note" data-names-note hidden></p>
     </div>
     <div class="field field--row">
       <span id="teams-label" class="field-label" data-teams-i18n="teamsLabel">Teams</span>
       <div class="stepper" role="group" aria-labelledby="teams-label">
         <button type="button" class="stepper-button" data-teams-dec aria-label="Fewer teams" data-teams-i18n-aria-label="fewerTeams"></button>
-        <output class="stepper-value" data-teams-value aria-labelledby="teams-label" aria-live="polite">2</output>
+        <output class="stepper-value" data-teams-value aria-labelledby="teams-label" aria-describedby="teams-note" aria-live="polite">2</output>
         <button type="button" class="stepper-button" data-teams-inc aria-label="More teams" data-teams-i18n-aria-label="moreTeams"></button>
       </div>
+      <p id="teams-note" class="hint teams-note" data-teams-note hidden></p>
     </div>
     <p class="form-error" data-teams-error role="alert" hidden></p>
     <div class="cta-bar">

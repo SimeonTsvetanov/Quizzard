@@ -93,7 +93,7 @@ describe("the count in copied and shared teams", () => {
     node("[data-teams-inc]").click(); // 3 teams
     generate("Ana\nBoris\nVesko\nGergana");
     expect(await copiedLine()).toContain("TeamSync3 ·");
-    generate("Ana"); // fails: more teams than names — not a shuffle, teams on screen unchanged
+    generate("Ana"); // fails: one name makes no teams — not a shuffle, teams on screen unchanged
     expect(await copiedLine()).toContain("TeamSync3 ·");
     unmount();
     unmount = await mount(host); // reload / reopen

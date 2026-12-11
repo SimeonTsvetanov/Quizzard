@@ -6,9 +6,11 @@
 export const en = {
   namesLabel: "Names",
   namesPlaceholder: "One name per line…",
-  namesHint: "One name per line. Blank lines are ignored.",
+  namesHint: "One name per line, or separate them with commas.",
   namesCount_one: "{{count}} name",
   namesCount_other: "{{count}} names",
+  namesRepeated: "More than once: {{names}}. Add an initial to tell them apart.",
+  teamsNeedNames: "{{teams}} teams need at least {{teams}} names.",
   clear: "Clear",
   cleared: "Names list cleared",
   sharedIn_one: "{{count}} name added from the shared text",
@@ -40,7 +42,8 @@ export const en = {
   error: {
     NAMES_EMPTY: "Add at least two names, one per line.",
     NAMES_TOO_MANY: "That's more than 1,000 names — split the list into smaller groups.",
-    NAME_TOO_LONG: "A name can have at most 100 characters.",
+    NAME_TOO_LONG: "“{{name}}” is longer than 100 characters — shorten it.",
+    NAMES_TOO_FEW: "One name is not enough — add at least one more.",
     NAMES_INVALID: "Names can have at most 100 characters each.",
     TEAMS_OUT_OF_RANGE: "Choose between 2 and 10 teams.",
     TEAMS_MORE_THAN_NAMES: "You have {{names}} names — add more names or choose fewer than {{teams}} teams.",

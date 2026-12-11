@@ -206,9 +206,11 @@
       grid-column: 1 / -1;
     }
 
-    /* "Clear and start over": always the last row, full width, quiet (red text, no fill). */
+    /* "Clear and start over": always the last row, full width, quiet (red text, no fill). It may wrap: with large
+       text or wider letter spacing the Bulgarian words ran past a 320 px screen (audit 2026-12-11 F-04). */
     & > .results-clear {
       grid-column: 1 / -1;
+      white-space: normal;
     }
   }
 }

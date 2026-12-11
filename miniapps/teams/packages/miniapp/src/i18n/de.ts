@@ -7,9 +7,11 @@ import type { Messages } from "./en.ts";
 export const de: Messages = {
   namesLabel: "Namen",
   namesPlaceholder: "Ein Name pro Zeile…",
-  namesHint: "Ein Name pro Zeile. Leere Zeilen werden ignoriert.",
+  namesHint: "Ein Name pro Zeile oder durch Kommas getrennt.",
   namesCount_one: "{{count}} Name",
   namesCount_other: "{{count}} Namen",
+  namesRepeated: "Mehrfach: {{names}}. Füge eine Initiale hinzu, um sie zu unterscheiden.",
+  teamsNeedNames: "{{teams}} Teams brauchen mindestens {{teams}} Namen.",
   clear: "Leeren",
   cleared: "Namensliste geleert",
   sharedIn_one: "{{count}} Name aus dem geteilten Text hinzugefügt",
@@ -41,7 +43,8 @@ export const de: Messages = {
   error: {
     NAMES_EMPTY: "Füge mindestens zwei Namen hinzu, einen pro Zeile.",
     NAMES_TOO_MANY: "Das sind mehr als 1.000 Namen – teile die Liste in kleinere Gruppen auf.",
-    NAME_TOO_LONG: "Ein Name darf höchstens 100 Zeichen haben.",
+    NAME_TOO_LONG: "„{{name}}“ ist länger als 100 Zeichen – kürze den Namen.",
+    NAMES_TOO_FEW: "Ein Name reicht nicht – füge mindestens einen weiteren hinzu.",
     NAMES_INVALID: "Jeder Name darf höchstens 100 Zeichen haben.",
     TEAMS_OUT_OF_RANGE: "Wähle zwischen 2 und 10 Teams.",
     TEAMS_MORE_THAN_NAMES: "Du hast {{names}} Namen – füge mehr Namen hinzu oder wähle weniger als {{teams}} Teams.",

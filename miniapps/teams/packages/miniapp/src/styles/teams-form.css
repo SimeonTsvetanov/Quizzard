@@ -57,16 +57,27 @@
     }
   }
 
+  /* "Teams" and the stepper on one line; with large text the stepper moves under the label instead of past the
+     screen's edge (audit 2026-12-11 F-04). The note under them takes the whole width. */
   .field--row {
-    grid-template-columns: 1fr auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+
+    & .teams-note {
+      flex-basis: 100%;
+    }
   }
 
+  /* The label, the count and Clear: they wrap under one another with large text (F-04). */
   .field-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--space-3);
+    gap: 0 var(--space-3);
 
     & label {
       font-family: var(--font-display);
@@ -83,12 +94,21 @@
 
   .field-meta {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-3);
+    gap: 0 var(--space-3);
 
     & .hint {
       margin: 0;
       font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* || Components: notes (names typed twice, more teams than names) */
+  /* Plain secondary text like the hint: they inform, nothing is refused (F-17). */
+  .teams-note {
+    &[hidden] {
+      display: none;
     }
   }
 

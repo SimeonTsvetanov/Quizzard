@@ -49,11 +49,18 @@
     }
   }
 
-  /* Phones: the main action sits in the thumb zone while the form is on screen. */
+  /* Phones: the main action sits in the thumb zone while the form is on screen. While the names box has the focus it
+     stays in its place under the form instead: with the keyboard up the screen is short, the box runs under the
+     floating button and the line being typed was hidden behind it (audit 2026-12-11 F-03). Scrolling down or closing
+     the keyboard brings it back; on a tall screen its place is the bottom of the screen anyway (the card fills it). */
   .cta-bar {
     position: sticky;
     bottom: calc(var(--space-3) + var(--safe-bottom));
     z-index: 1;
+
+    .tool-form:has(textarea:focus) & {
+      position: static;
+    }
 
     @media (width > 600px) {
       position: static;

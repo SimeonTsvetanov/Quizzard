@@ -17,6 +17,9 @@ describe("makeTeams (AC1)", () => {
   it("TEAMS_MORE_THAN_NAMES when teams > names (AC4)", () => {
     expect(makeTeams({ names: names(3), teams: 4 })).toMatchObject({ ok: false, error: { code: "TEAMS_MORE_THAN_NAMES" } });
   });
+  it("NAMES_TOO_FEW for one name: no count of teams can split it (audit F-17)", () => {
+    expect(makeTeams({ names: ["Ana"], teams: 2 })).toMatchObject({ ok: false, error: { code: "NAMES_TOO_FEW" } });
+  });
   it.each([1, 11, 2.5, Number.NaN])("TEAMS_OUT_OF_RANGE for %s", (teams) => {
     expect(makeTeams({ names: names(20), teams })).toMatchObject({ ok: false, error: { code: "TEAMS_OUT_OF_RANGE" } });
   });

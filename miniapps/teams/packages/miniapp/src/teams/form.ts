@@ -1,14 +1,38 @@
-// Form helpers of the team screen: names count, Clear link, teams stepper and the error line.
-// Used by mount.ts, names-input.ts, results.ts and result-actions.ts.
-import { MAX_TEAMS, MIN_TEAMS, parseNames } from "@simeonts/teamsync-random-team-generator-core";
+// Form helpers of the team screen: names count, Clear link, the notes under the box and the stepper, teams
+// stepper and the error line. Used by mount.ts, names-input.ts, results.ts and result-actions.ts.
+import { MAX_TEAMS, MIN_TEAMS, repeatedNames, splitNames } from "@simeonts/teamsync-random-team-generator-core";
 import { emitTeamsEvent } from "../host-api.ts";
 import type { TeamsScreen } from "./screen.ts";
 import { clampTeams } from "./state.ts";
 
-/** Returns how many names the text holds after parsing (0 when it has none or is invalid). */
+/** Most repeated names a note lists; more end in "…" (a pasted list of a thousand must not fill the screen). */
+const MAX_LISTED_REPEATS = 3;
+
+/**
+ * Returns how many names the text holds — also while a limit is broken, so the count stays on screen next to the
+ * error that names the problem (audit 2026-12-11 F-17).
+ */
 export function countNames(text: string): number {
-  const names = parseNames(text);
-  return names.ok ? names.value.length : 0;
+  return splitNames(text).length;
+}
+
+/** Shows `text` in a note, or hides it (and empties it, so a description that points at it says nothing). */
+function showNote(note: HTMLElement, text: string | null): void {
+  note.hidden = text === null;
+  note.textContent = text ?? "";
+}
+
+/**
+ * Points out what Generate would refuse or what may surprise, while it is typed (F-17): names written more than once
+ * (still allowed — two people can share a name) and more teams than names. Neither blocks anything.
+ */
+export function renderNotes(screen: TeamsScreen): void {
+  const names = splitNames(screen.el.area.value);
+  const repeated = repeatedNames(names);
+  const listed = repeated.slice(0, MAX_LISTED_REPEATS).join(", ") + (repeated.length > MAX_LISTED_REPEATS ? ", …" : "");
+  showNote(screen.el.namesNote, repeated.length > 0 ? screen.t("namesRepeated", { names: listed }) : null);
+  const isShort = names.length > 0 && names.length < screen.teams;
+  showNote(screen.el.teamsNote, isShort ? screen.t("teamsNeedNames", { teams: screen.teams }) : null);
 }
 
 /** Shows the error line under the form (null hides it) and marks the names box invalid. */
@@ -25,6 +49,7 @@ export function renderCount(screen: TeamsScreen): void {
   const names = countNames(area.value);
   count.textContent = names ? screen.t("namesCount", { count: names }) : "";
   clear.hidden = !area.value.trim();
+  renderNotes(screen);
 }
 
 /**
@@ -47,6 +72,7 @@ export function setTeams(screen: TeamsScreen, teams: number): void {
   screen.saved.setTeams(screen.teams);
   emitTeamsEvent(screen.host, "teams:count", { teams: screen.teams });
   renderStepper(screen);
+  renderNotes(screen);
   showError(screen, null);
 }
 

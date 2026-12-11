@@ -11,6 +11,10 @@ export interface TeamsElements {
   readonly form: HTMLFormElement;
   readonly area: HTMLTextAreaElement;
   readonly count: HTMLElement;
+  /** Under the names box: names typed more than once (F-17). */
+  readonly namesNote: HTMLElement;
+  /** Under the stepper: more teams than names (F-17). */
+  readonly teamsNote: HTMLElement;
   readonly clear: HTMLButtonElement;
   readonly decrease: HTMLButtonElement;
   readonly increase: HTMLButtonElement;
@@ -66,6 +70,8 @@ export function findTeamsElements(root: ParentNode): TeamsElements | null {
     form: root.querySelector<HTMLFormElement>("[data-teams-form]"),
     area: root.querySelector<HTMLTextAreaElement>("#names"),
     count: root.querySelector<HTMLElement>("[data-names-count]"),
+    namesNote: root.querySelector<HTMLElement>("[data-names-note]"),
+    teamsNote: root.querySelector<HTMLElement>("[data-teams-note]"),
     clear: root.querySelector<HTMLButtonElement>("[data-names-clear]"),
     decrease: root.querySelector<HTMLButtonElement>("[data-teams-dec]"),
     increase: root.querySelector<HTMLButtonElement>("[data-teams-inc]"),

@@ -6,9 +6,11 @@ import type { Messages } from "./en.ts";
 export const bg: Messages = {
   namesLabel: "Имена",
   namesPlaceholder: "По едно име на ред…",
-  namesHint: "По едно име на ред.",
+  namesHint: "По едно име на ред или разделени със запетаи.",
   namesCount_one: "{{count}} име",
   namesCount_other: "{{count}} имена",
+  namesRepeated: "Повече от веднъж: {{names}}. Добавете инициал, за да ги различите.",
+  teamsNeedNames: "{{teams}} отбора искат поне {{teams}} имена.",
   clear: "Изчисти",
   cleared: "Списъкът с имена е изчистен",
   sharedIn_one: "Добавено е {{count}} име от споделения текст",
@@ -40,7 +42,8 @@ export const bg: Messages = {
   error: {
     NAMES_EMPTY: "Добавете поне две имена, по едно на ред.",
     NAMES_TOO_MANY: "Това са повече от 1000 имена — разделете списъка на по-малки групи.",
-    NAME_TOO_LONG: "Едно име може да е най-много 100 знака.",
+    NAME_TOO_LONG: "„{{name}}“ е по-дълго от 100 знака — съкратете го.",
+    NAMES_TOO_FEW: "Едно име не стига — добавете поне още едно.",
     NAMES_INVALID: "Всяко име може да е най-много 100 знака.",
     TEAMS_OUT_OF_RANGE: "Изберете между 2 и 10 отбора.",
     TEAMS_MORE_THAN_NAMES: "Имате {{names}} имена — добавете още имена или изберете по-малко от {{teams}} отбора.",

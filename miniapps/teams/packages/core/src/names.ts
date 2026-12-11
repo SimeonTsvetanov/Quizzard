@@ -1,6 +1,7 @@
 // Names handling: the "the followers" cheat, parsing the list and cleaning text shared from chats.
 // Used by the app (names box, Generate) and the MCP tool.
 import { fail, ok, type Result } from "./result.js";
+import { normalizeRosterName } from "./shuffle-count.js";
 
 /** Most names in one list — shared by the app, URL handling and MCP (SPEC §7). */
 export const MAX_NAMES = 1000;
@@ -34,20 +35,51 @@ export function expandFollowers(text: string): string {
   return lines.flatMap((line) => (isFollowersLine(line) ? FOLLOWERS : [line])).join("\n");
 }
 
+/** Splits a line into names: a comma or a semicolon separates names typed on one line ("Ana, Boris; Vesko"). */
+const NAME_SEPARATOR = /[,;]/;
+
 /**
- * Turns the textarea content into a clean list: one name per line, spaces around a name
- * trimmed, blank lines ignored, duplicates kept (two people can share a name), the cheat expanded.
+ * Returns the names in the textarea content without checking any limit: one name per line or per comma/semicolon
+ * (audit 2026-12-11 F-17: a typed "Ana, Boris" was one name, a pasted one two), spaces around a name trimmed, blank
+ * entries ignored, duplicates kept (two people can share a name), the cheat expanded. The names count and the notes
+ * under the box read this list, so they stay on screen while a limit is broken.
+ */
+export function splitNames(text: string): string[] {
+  return expandFollowers(text)
+    .split(/\r?\n/)
+    .flatMap((line) => line.split(NAME_SEPARATOR))
+    .map((name) => name.trim())
+    .filter((name) => name.length > 0);
+}
+
+/**
+ * Turns the textarea content into a clean list ({@link splitNames}) and checks the limits: at least one name, at most
+ * {@link MAX_NAMES}, none longer than {@link MAX_NAME_LENGTH} characters.
  */
 export function parseNames(text: string): Result<string[], NamesErrorCode> {
-  const names = expandFollowers(text)
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+  const names = splitNames(text);
   if (names.length === 0) return fail("NAMES_EMPTY", "Add at least one name, one per line.");
   if (names.length > MAX_NAMES) return fail("NAMES_TOO_MANY", `Use at most ${String(MAX_NAMES)} names.`);
   const long = names.find((name) => name.length > MAX_NAME_LENGTH);
   if (long !== undefined) return fail("NAME_TOO_LONG", `A name can have at most ${String(MAX_NAME_LENGTH)} characters.`);
   return ok(names);
+}
+
+/**
+ * Returns the names that are in the list more than once, each once, in the order they first repeat. Names are compared
+ * as the shuffle count compares them (case, Unicode form and inner spaces ignored), so "ana" repeats "Ana"; the first
+ * spelling is returned. Duplicates stay allowed — the screen only points them out (audit 2026-12-11 F-17).
+ */
+export function repeatedNames(names: readonly string[]): string[] {
+  const seen = new Map<string, string>();
+  const repeated = new Map<string, string>();
+  for (const name of names) {
+    const key = normalizeRosterName(name);
+    const first = seen.get(key);
+    if (first === undefined) seen.set(key, name);
+    else if (!repeated.has(key)) repeated.set(key, first);
+  }
+  return [...repeated.values()];
 }
 
 /**

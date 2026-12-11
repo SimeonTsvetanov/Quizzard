@@ -17,7 +17,7 @@ export const TeamsInput = z.object({
 export type TeamsInput = z.input<typeof TeamsInput>;
 
 /** Why {@link makeTeams} refused to split. */
-export type TeamsErrorCode = "TEAMS_OUT_OF_RANGE" | "TEAMS_MORE_THAN_NAMES" | "NAMES_INVALID";
+export type TeamsErrorCode = "TEAMS_OUT_OF_RANGE" | "NAMES_TOO_FEW" | "TEAMS_MORE_THAN_NAMES" | "NAMES_INVALID";
 
 /** Web Crypto, present in browsers and Node ≥ 19. */
 // because core is built without DOM/Node types, the global is typed here by hand.
@@ -68,6 +68,8 @@ export function makeTeams(input: TeamsInput, randomInt: RandomInt = cryptoRandom
   const parsed = TeamsInput.safeParse(input);
   if (!parsed.success) return fail("NAMES_INVALID", "Names must be 1–100 characters each, at most 1,000 names.");
   const { names, teams } = parsed.data;
+  // One name makes no teams whatever the count; "choose fewer teams" would ask for less than the minimum (F-17).
+  if (names.length < MIN_TEAMS) return fail("NAMES_TOO_FEW", `Add at least ${String(MIN_TEAMS)} names.`);
   if (teams > names.length) return fail("TEAMS_MORE_THAN_NAMES", `You need at least ${String(teams)} names for ${String(teams)} teams.`);
   const result: string[][] = Array.from({ length: teams }, () => []);
   shuffle(names, randomInt).forEach((name, i) => { result[i % teams]?.push(name); });
