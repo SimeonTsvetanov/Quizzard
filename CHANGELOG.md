@@ -4,7 +4,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
-## [0.58.3] - 2026-12-10
+## [0.58.3] - 2026-12-11
 ### Changed
 - The Bulgarian and the German pages say that the policy pages (Terms, Privacy, AI notice, Legal notice, Support) are in English.
 - Privacy now says what a game you play alone keeps on your device: the answers you gave and your own marks.
