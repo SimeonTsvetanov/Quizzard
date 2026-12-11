@@ -39,8 +39,19 @@
 .page-steps { padding-inline-start: var(--space-6); }
 .page-steps li + li { margin-top: var(--space-3); }
 .page-facts th[scope="row"] { font-weight: var(--weight-semibold); }
-/* Two columns fit whole words even at 320 px: no break inside a word (the card's "anywhere" split labels on phones). */
+/* No break inside a word (the card's "anywhere" split labels on phones); a word longer than its whole line still breaks. */
 .page-facts th, .page-facts td, .page-compare th, .page-compare td { overflow-wrap: break-word; }
+/* Phones: each fact stacks, its label over its value, so both have the card's whole width. Two columns made the table
+   wider than a 320 px screen in German with WCAG text spacing ("Teamgrößen", "Zeichen in einem Namen": the one reflow
+   FAIL of the forge a11y-check, audit 2026-12-11) — a table never wraps a word its column needs. The header row stays
+   for screen readers, the roles keep the table a table when its boxes no longer are. */
+@media (width <= 600px) {
+  .page-facts, .page-facts tbody, .page-facts tr, .page-facts th[scope="row"], .page-facts td { display: block; }
+  .page-facts thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .page-facts tr { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-separator); }
+  .page-facts th[scope="row"], .page-facts td { padding: 0; border-bottom: 0; }
+  .page-facts td { margin-top: var(--space-1); }
+}
 /* The comparison (quiz-maker/): the caption carries the date of the facts, so it reads before the table; the cells
    start at the top, because the product columns wrap to different heights on a phone. */
 .page-compare caption { caption-side: top; text-align: start; padding-bottom: var(--space-2); font-size: var(--text-sm); color: var(--color-text-secondary); }

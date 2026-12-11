@@ -39,7 +39,7 @@ function outputs(raw: AppConfig): Map<string, string> {
     const html = toolPageHtml(SHELL, cfg, page, PICTURE);
     // The facts table (its JSON-LD holds no language list; the language links at the page's foot carry their own
     // mark, languageChoiceName, tested in tool-pages.test.ts).
-    written.set(`${page.slug}.${page.lang} facts`, /<table class="page-facts">[\s\S]*?<\/table>/.exec(html)?.[0] ?? "");
+    written.set(`${page.slug}.${page.lang} facts`, /<table class="page-facts"[^>]*>[\s\S]*?<\/table>/.exec(html)?.[0] ?? "");
   }
   return written;
 }

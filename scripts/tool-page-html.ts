@@ -105,6 +105,16 @@ function comparisonHtml(comparison: ToolPageComparison, lang: string, texts: Sta
   ].join("\n");
 }
 
+/**
+ * Returns the facts table. On a phone page.css stacks each fact (its label over its value); the roles keep it a table
+ * for a screen reader when its boxes are no longer one, as for the comparison.
+ */
+function factsHtml({ columns: [labelColumn, valueColumn], items }: ToolPage["facts"]): string {
+  const rows = items.map((fact) => `<tr role="row"><th scope="row" role="rowheader">${escapeHtml(fact.label)}</th><td role="cell">${escapeHtml(fact.value)}</td></tr>`);
+  const head = `<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">${escapeHtml(labelColumn)}</th><th scope="col" role="columnheader">${escapeHtml(valueColumn)}</th></tr></thead>`;
+  return `<table class="page-facts" role="table">${head}<tbody role="rowgroup">${rows.join("")}</tbody></table>`;
+}
+
 /** Returns the links to the other tools' pages in the page's language (app.config `toolPages`, in its order). */
 function otherToolsHtml(app: AppConfig, page: ToolPage, texts: StaticPageTexts): string {
   const links = app.toolPages
@@ -119,7 +129,6 @@ function otherToolsHtml(app: AppConfig, page: ToolPage, texts: StaticPageTexts):
  */
 function body(app: AppConfig, page: ToolPage, picture: ToolPagePicture, texts: StaticPageTexts): string {
   const open = `${app.basePath}${languagePath(app, page.lang)}${page.route}`;
-  const [labelColumn, valueColumn] = page.facts.columns;
   return [
     `<h1>${escapeHtml(page.h1)}</h1>`,
     `<p class="page-lead">${escapeHtml(page.lead)}</p>`,
@@ -128,9 +137,7 @@ function body(app: AppConfig, page: ToolPage, picture: ToolPagePicture, texts: S
     `<h2>${escapeHtml(page.steps.heading)}</h2>`,
     `<ol class="page-steps">${page.steps.items.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>`,
     `<h2>${escapeHtml(page.facts.heading)}</h2>`,
-    `<table class="page-facts"><thead><tr><th scope="col">${escapeHtml(labelColumn)}</th><th scope="col">${escapeHtml(valueColumn)}</th></tr></thead><tbody>${page.facts.items
-      .map((fact) => `<tr><th scope="row">${escapeHtml(fact.label)}</th><td>${escapeHtml(fact.value)}</td></tr>`)
-      .join("")}</tbody></table>`,
+    factsHtml(page.facts),
     ...(page.comparison === undefined ? [] : [comparisonHtml(page.comparison, page.lang, texts)]),
     `<h2>${escapeHtml(page.faq.heading)}</h2>`,
     `<div class="page-faq">${page.faq.items.map((f) => `<details><summary>${escapeHtml(f.q)}</summary><p>${escapeHtml(f.a)}</p></details>`).join("")}</div>`,
