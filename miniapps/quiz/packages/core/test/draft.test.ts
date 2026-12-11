@@ -179,6 +179,21 @@ describe("readPasted: the JSON inside what a person pastes", () => {
     expect(readPasted("  \n ")).toEqual({ ok: false, reason: "empty" });
     expect(readPasted("I could not make the quiz, sorry.")).toEqual({ ok: false, reason: "no-json" });
   });
+
+  it("says when the JSON it found has no rounds or questions, apart from finding none (audit 2026-12-11, A-05)", () => {
+    for (const text of ['{"name":"Only a name"}', '{"rounds":[]}', "[1,2,3]", 'Here:\n```json\n{ "title": "Pub", "language": "en" }\n```']) {
+      expect(readPasted(text)).toEqual({ ok: false, reason: "no-rounds" });
+    }
+    // With a name, an empty list of rounds is a quiz: the reader says "The quiz has no rounds" with its place.
+    expect(readPasted('{"name":"Q","rounds":[]}')).toEqual({ ok: true, draft: { name: "Q", rounds: [] } });
+  });
+
+  it("a text without any JSON value is never said to have JSON without rounds", () => {
+    fc.assert(fc.property(fc.string().filter((text) => !/[[{]/.test(text)), (text) => {
+      const read = readPasted(text);
+      expect(read.ok || read.reason !== "no-rounds").toBe(true);
+    }));
+  });
 });
 
 describe("the guide and the message back", () => {

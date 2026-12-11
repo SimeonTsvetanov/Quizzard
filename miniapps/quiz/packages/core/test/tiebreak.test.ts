@@ -209,6 +209,18 @@ describe("the shootout's questions and screens", () => {
       answer: fc.constantFrom(...answers),
     }).map(({ hasMedia, ...rest }): core.Question => ({ id: "q", ...rest, ...(hasMedia ? { media: { id: "m" } } : {}) }));
     fc.assert(fc.property(anyQuestion, (one) => core.isQuestionReady(one) === core.isComplete(one)));
+    // What is missing is said exactly when a question is not ready (audit 2026-12-11, A-10).
+    fc.assert(fc.property(anyQuestion, (one) => (core.missingParts(one).length === 0) === core.isQuestionReady(one)));
+  });
+
+  it("says what an unfinished question lacks, its text or file first (audit 2026-12-11, A-10)", () => {
+    const choice = (correct: readonly string[], second = "B"): core.Answer => ({ type: "choice", options: [{ id: "a", text: "A" }, { id: "b", text: second }], correct });
+    expect(core.missingParts(question("q", "Which?", choice([])))).toEqual(["correct"]);
+    expect(core.missingParts(question("q", "Which?", choice([], "")))).toEqual(["options", "correct"]);
+    expect(core.missingParts(question("q", "", { type: "open", text: "" }))).toEqual(["text", "answer"]);
+    expect(core.missingParts({ id: "p", kind: "picture", prompt: "What?", answer: { type: "number" } })).toEqual(["file", "number"]);
+    expect(core.missingParts(question("q", "Why?", { type: "open", text: "Because" }))).toEqual([]);
+    expect(core.missingParts({ id: "s", kind: "smell", prompt: "", answer: { type: "open", text: "" } })).toEqual([]);
   });
 
   it("the intro, then each played question and its answer", () => {

@@ -16,11 +16,13 @@ export const PASTE_MAX_CHARS = 1_000_000;
 /**
  * What a pasted text holds. `cut`: the answer stops in the middle and no later part completes it (`parts`: how
  * many were joined so far). `broken`: a part that looks like a quiz is not valid JSON, even after the safe repairs.
+ * `no-rounds`: it has JSON, but no rounds, questions or tiebreak questions in it (`{ "name": "…" }`, `{ "rounds": [] }`)
+ * — said apart from `no-json`, which tells the person to copy the answer again (audit 2026-12-11, A-05).
  */
 export type PastedDraft =
   | { readonly ok: true; readonly draft: Raw }
   | { readonly ok: false; readonly reason: "cut"; readonly parts: number }
-  | { readonly ok: false; readonly reason: "empty" | "no-json" | "broken" | "too-long" };
+  | { readonly ok: false; readonly reason: "empty" | "no-json" | "no-rounds" | "broken" | "too-long" };
 
 /** Whether a walk found an answer to read: a quiz, rounds, tiebreak questions or a check — not only stray values. */
 const isRead = (walk: Collected): boolean => !walk.isBroken && walk.cutParts === 0 && (walk.found.some(isWhole) || merge(walk.found) !== undefined);
@@ -57,5 +59,6 @@ export function readPasted(pasted: string): PastedDraft {
   if (isBroken) return { ok: false, reason: "broken" };
   if (cutParts > 0) return { ok: false, reason: "cut", parts: cutParts };
   const draft = merge(found);
-  return draft ? { ok: true, draft } : { ok: false, reason: "no-json" };
+  if (draft) return { ok: true, draft };
+  return { ok: false, reason: found.length > 0 ? "no-rounds" : "no-json" };
 }

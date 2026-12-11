@@ -83,3 +83,38 @@ export function isQuestionReady(question: Question): boolean {
   if (mediaType === undefined || answerReady === undefined) return true;
   return contentReady(question, mediaType) && answerReady(question.answer);
 }
+
+/** What a question still lacks to be played: its text or its file, then what its answer needs. */
+export type MissingPart = "text" | "file" | "answer" | "options" | "correct" | "accepted" | "digit" | "number";
+
+/** What a `choice` answer lacks: options (fewer than 2, more than 8, or one without text), then a right one. */
+function choiceMissing(answer: Answer): MissingPart[] {
+  if (!isChoiceAnswer(answer)) return [];
+  const count = answer.options.length;
+  const hasOptions = count >= MIN_OPTIONS && count <= MAX_OPTIONS && answer.options.every((option) => option.text.trim() !== "");
+  return [...(hasOptions ? [] : ["options" as const]), ...(answer.correct.length > 0 ? [] : ["correct" as const])];
+}
+
+/** What each built-in answer type lacks, by id: the same checks as {@link ANSWER_READY}, named. */
+const ANSWER_MISSING: Readonly<Record<string, (answer: Answer) => MissingPart[]>> = {
+  open: (answer) => (openReady(answer) ? [] : ["answer"]),
+  choice: choiceMissing,
+  trueFalse: (answer) => (isTrueFalseAnswer(answer) ? [] : ["answer"]),
+  list: (answer) => (listReady(answer) ? [] : ["accepted"]),
+  digit: (answer) => (digitReady(answer) ? [] : ["digit"]),
+  number: (answer) => (numberReady(answer) ? [] : ["number"]),
+  none: () => [],
+};
+
+/**
+ * Says why a question is not finished, in the order a person fixes it: its text or file first, then its answer
+ * (audit 2026-12-11, A-10: "Not finished" never said why). Empty exactly when {@link isQuestionReady} is true.
+ * @param question - any question
+ */
+export function missingParts(question: Question): readonly MissingPart[] {
+  const mediaType = KIND_MEDIA[question.kind];
+  const answerMissing = ANSWER_MISSING[question.answer.type];
+  if (mediaType === undefined || answerMissing === undefined) return [];
+  const content: MissingPart[] = contentReady(question, mediaType) ? [] : [mediaType === null ? "text" : "file"];
+  return [...content, ...answerMissing(question.answer)];
+}
