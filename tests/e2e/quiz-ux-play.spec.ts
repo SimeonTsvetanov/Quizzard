@@ -322,6 +322,7 @@ test("a game that is opened again says it continues and offers Start again; the 
   await expect(strip).toBeHidden(); // a first game: nothing to continue
   await next(page, 3);
   await control(page, "exit").click();
+  await page.locator('[data-dialog="confirm"] [data-confirm="ok"]').click(); // in the middle of a game ✕ asks first (D-10)
   await root(page).locator("[data-play-quiz]").click();
   await expect(strip).toContainText("Continuing your last game");
   await strip.getByRole("button", { name: "Start again" }).click();

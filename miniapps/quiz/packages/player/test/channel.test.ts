@@ -164,4 +164,32 @@ describe("the window transport", () => {
     self.emit({ source: stranger.window, origin: "null", data: "stranger" });
     expect(fromFile).toEqual(["file"]);
   });
+
+  it("an audience window hears the goodbye of a host page that is leaving (no source any more), and nothing else from no window (C-02)", () => {
+    const self = fakeWindow();
+    const peer = fakeWindow();
+    const bye = { mark: CHANNEL_MARK, v: CHANNEL_VERSION, body: { kind: "bye" } };
+    const state = { mark: CHANNEL_MARK, v: CHANNEL_VERSION, body: { kind: "action", action: { type: "next" } } };
+    const audience: unknown[] = [];
+    const host: unknown[] = [];
+    windowTransport(self.window, () => peer.window, "https://example.org", true).subscribe((message) => audience.push(message));
+    windowTransport(self.window, () => peer.window, "https://example.org").subscribe((message) => host.push(message));
+    self.emit({ source: null, origin: "https://example.org", data: bye });
+    self.emit({ source: null, origin: "https://example.org", data: state });
+    self.emit({ source: null, origin: "https://evil.example", data: bye });
+    expect(audience).toEqual([bye]);
+    // The host's side keeps its window when the audience page reloads: that window asks again at once.
+    expect(host).toEqual([]);
+  });
+
+  it("knows when its peer's window is gone for good", () => {
+    const peer = fakeWindow();
+    let target: Window | null = peer.window;
+    const transport = windowTransport(fakeWindow().window, () => target, "*");
+    expect(transport.isGone?.()).toBe(false);
+    Object.assign(peer.window, { closed: true });
+    expect(transport.isGone?.()).toBe(true);
+    target = null;
+    expect(transport.isGone?.()).toBe(true);
+  });
 });

@@ -1,5 +1,5 @@
 import type { Standing } from "../game/scores.ts";
-import { finalStandingsOf } from "../game/shootout.ts";
+import { finalStandingsOf, shootoutOutcome } from "../game/shootout.ts";
 import { gameMaxPoints, soloQuiz } from "../game/solo.ts";
 import { type GameState, isSolo } from "../game/state.ts";
 import { brand } from "../ui/brand.ts";
@@ -70,6 +70,17 @@ function finalTitle(env: PlayEnv, state: GameState, lines: readonly Standing[]):
   return env.t(lines.filter((line) => line.rank === 1).length > 1 ? "final.winners" : "final.winner");
 }
 
+/**
+ * C-13: who took first place out of a tie, under the title: the shootout's winner, or the team the host named on
+ * the tie screen. Nothing when first place was won on points.
+ */
+function tieLine(env: PlayEnv, state: GameState, lines: readonly Standing[]): HTMLElement[] {
+  const [first, second] = lines;
+  if (first?.total !== second?.total || first === undefined || second?.rank === 1) return [];
+  const isShot = shootoutOutcome(state).winner === first.team.id;
+  return [h("p", { class: "qp-sub", "data-final-tie": "" }, env.t(isShot ? "shootout.wins" : "final.named", { team: first.team.name }))];
+}
+
 /** The podium: places 1–3 on their steps (teams level on points together on one), the others listed beside it. */
 export const finalView: ViewEntry = {
   id: "final",
@@ -84,7 +95,7 @@ export const finalView: ViewEntry = {
     const others = h("ol", { class: "qp-rest" }, ...rest.map((line) => restLine(env, line)));
     shareRows(others, rest.length, rest.length);
     const root = viewRoot("final",
-      h("header", { class: "qp-view-head" }, kicker(env.t("final.title")), heading(finalTitle(env, state, lines))),
+      h("header", { class: "qp-view-head" }, kicker(env.t("final.title")), heading(finalTitle(env, state, lines)), ...tieLine(env, state, lines)),
       h("div", { class: "qp-final-body", ...(rest.length > 0 ? { "data-rest": "" } : {}) },
         // Document order is 1st, 2nd, 3rd (for reading); the stylesheet puts the first in the middle.
         h("ol", { class: "qp-podium", "data-count": String(steps.length), ...(hasPoints ? {} : { "data-empty": "" }) }, ...steps.map((step) => podiumStep(env, step))),

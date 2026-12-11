@@ -1,6 +1,6 @@
 import { leaders, roundsTotal } from "../game/scores.ts";
 import { shootoutAnswers, shootoutOutcome } from "../game/shootout.ts";
-import type { GameState, Team } from "../game/state.ts";
+import { type GameState, type Team, isSolo } from "../game/state.ts";
 import { childrenSpill, partsOverlap } from "../render/fit.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
@@ -97,7 +97,8 @@ function replayRow({ env, state }: ViewContext): HTMLElement[] {
 /** First place is shared (after the tiebreak questions, if any): the host names the winner or adds points. */
 export const tieView: ViewEntry = {
   id: "tie",
-  tile: ({ env }) => ({ mark: env.t("tile.tie"), name: env.t("tile.tie") }),
+  // E-11: a game played alone has nobody to be level with; its tie screen is never shown, so no tile leads there.
+  tile: ({ env, state }) => (isSolo(state) ? null : { mark: env.t("tile.tie"), name: env.t("tile.tie") }),
   structure: scoreDigest,
   stage: (context) => {
     const { env, state, canEdit } = context;

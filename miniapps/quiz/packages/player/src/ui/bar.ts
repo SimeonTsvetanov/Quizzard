@@ -30,7 +30,8 @@ export function barButton(name: StageIcon, label: string, run: () => void, props
   const button = h("button", { type: "button", class: "qp-bar-button", "aria-label": label, title: label, ...props }, icon(name, 22), h("span", { class: "qp-bar-words", "aria-hidden": "true" }, label));
   // Before the command runs: a dialog it opens gives the focus back to where it was when it closes.
   releaseAfterPointer(button);
-  button.addEventListener("click", () => { if (!isOff(button)) run(); });
+  // The second tap of a double tap is not a second press (D-10: a double tap on Start went past the Teams screen).
+  button.addEventListener("click", (event) => { if (!isOff(button) && event.detail < 2) run(); });
   if (button.hasAttribute("data-words")) keepWordsFitted(button);
   return button;
 }

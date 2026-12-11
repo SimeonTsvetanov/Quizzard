@@ -281,6 +281,7 @@ test("a game opened again: the strip covers neither the slide's top line nor a c
   await playSaved(page, { count: 4 });
   await jumpTo(page, /^question/);
   await page.locator('.qp-bar [data-control="exit"]').click();
+  await page.locator('[data-dialog="confirm"] [data-confirm="ok"]').click(); // in the middle of a game ✕ asks first (D-10)
   await root(page).locator("[data-play-quiz]").click();
   const strip = page.locator("[data-undo-strip]");
   await expect(strip).toContainText("Continuing your last game");

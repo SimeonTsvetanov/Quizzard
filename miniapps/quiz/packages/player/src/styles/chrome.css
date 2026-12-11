@@ -100,8 +100,16 @@
   }
 }
 
-.qp-player[data-no-audience] :is([data-control="audience"], [data-menu="audience"]) {
+.qp-player[data-no-audience] :is([data-control="audience"], [data-menu="audience"], [data-audience-note]) {
   display: none;
+}
+
+/* A touch screen with no mouse (a phone, a tablet): the audience window would only be a second tab on the same
+   screen (D-13). The bar leaves it out; the menu keeps it, with a line that says what it is for. */
+@media not (any-pointer: fine) {
+  .qp-bar [data-control="audience"][aria-pressed="false"] {
+    display: none;
+  }
 }
 
 /* A phone: the tools that are also in the menu leave the bar, and the primary button takes the room

@@ -489,6 +489,7 @@ test("T11: “Play from here” starts the game at that question; a reload of Pl
   await page.reload();
   await expect(live.locator('[data-view="answers"]')).toBeVisible(); // not thrown back to question 3
   await page.locator('.qp-bar [data-control="exit"]').click();
+  await page.locator('[data-dialog="confirm"] [data-confirm="ok"]').click(); // in the middle of a game ✕ asks first (D-10)
   if ((page.viewportSize()?.width ?? 0) < 700) await root(page).locator("[data-up]:visible").first().click(); // a phone is back on the round's own page
   await root(page).locator('[data-round-card="r2"] [data-more]').click();
   await root(page).locator("[data-sheet] [data-play-from]").click();

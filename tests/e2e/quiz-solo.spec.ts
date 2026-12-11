@@ -487,6 +487,7 @@ test("a whole game alone: Play alone from four teams, every answer on the slide,
 
   // Left for the creator and opened again: the game goes on where it was, every answer kept.
   await control(page, "exit").click();
+  await page.locator('[data-dialog="confirm"] [data-confirm="ok"]').click(); // in the middle of a game ✕ asks first (D-10)
   await expect(root(page).locator("[data-play-quiz]")).toBeFocused();
   await root(page).locator("[data-play-quiz]").click();
   await expect(prompt(page)).toHaveText("How many moons has Jupiter?");

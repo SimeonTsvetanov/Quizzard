@@ -29,8 +29,15 @@ export interface PlayerOptions {
   readonly mediaUrl?: (id: string) => string | null;
   /** Opens the audience window; `null` when the browser refused. Left out = no presenter mode here. */
   readonly openAudience?: () => AudienceLink | null;
-  /** Leaves the player (in the app: back to the quiz). */
+  /**
+   * Listens for an audience window this page opened before it was reloaded (windows.ts `findAudienceWindow`): the
+   * player takes it over. Left out = a reloaded host starts on its own stage.
+   */
+  readonly findAudience?: (found: (link: AudienceLink) => void, signal: AbortSignal) => void;
+  /** Leaves the player (in the app: back to the quiz); in the middle of a game ✕ asks first. */
   readonly onExit?: () => void;
+  /** The game is not kept once the player is left (a sample quiz: Play starts it afresh); ✕'s question says so. */
+  readonly losesGameOnExit?: boolean;
   /** The id of the round or question the game jumps to as it opens ("Play from here"); left out = where the game is. */
   readonly startAt?: string;
   /** Shows a short message to the host (the app's toast); the exported page uses its own line. */
