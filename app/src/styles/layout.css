@@ -100,6 +100,14 @@
     @media (width > 600px) and (not (display-mode: standalone)) {
       padding-block: var(--space-10);
     }
+
+    /* The quiz creator lays its rounds, question cards and the live slide side by side: on a big screen it takes
+       the room instead of 960 px in the middle (audit 2026-12-11 A-11). Below 1280 px nothing changes. */
+    :root[data-tool="quiz"] & {
+      @media (width >= 1280px) {
+        width: min(100% - 2 * var(--space-8), var(--content-max) * 1.75);
+      }
+    }
   }
 
   .scroll-sentinel {
