@@ -55,12 +55,6 @@
     cursor: default;
   }
 
-  /* The timer's buttons on a screen without one keep their places but are not drawn unless they have the focus: a
-     grey ▷ beside "Start" read as a second "play" (D-12 of the 2026-12-11 audit). */
-  &:is([data-control="timer"], [data-control="reset"])[aria-disabled="true"]:not(:focus) {
-    visibility: hidden;
-  }
-
   &:focus-visible {
     outline: 3px solid var(--qp-gold);
     outline-offset: 2px;

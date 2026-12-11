@@ -206,7 +206,7 @@ The same bar is under the stage and, when the audience window is open, under the
 | **Full screen** | F | Fills the screen with the stage. |
 | **Menu** | M | Every screen to jump to, the switches, a break, the language and the keys. |
 
-Two keys have no button in the bar: P plays or pauses the clip, and Z enlarges the picture or video. On a phone the bar keeps **Back to the quiz**, **Back**, the timer, the main button and **Menu**; the other tools are in the menu. On a screen without a timer the timer's buttons are not shown; their places stay empty, so the main button does not move. Where a button's words do not fit, on a narrow phone, it shows only its arrow; its name stays the same for a screen reader and when you point at it. A presentation clicker works: it sends the Page keys.
+Two keys have no button in the bar: P plays or pauses the clip, and Z enlarges the picture or video. On a phone the bar keeps **Back to the quiz**, **Back**, the timer, the main button and **Menu**; the other tools are in the menu. Where a button's words do not fit, on a narrow phone, it shows only its arrow; its name stays the same for a screen reader and when you point at it. A presentation clicker works: it sends the Page keys.
 
 ## The menu
 

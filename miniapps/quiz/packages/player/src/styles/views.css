@@ -640,12 +640,13 @@
 
 /* || A team's name in a list's row that is too long for one line (views/name-fit.ts `fitTogether`): two lines beside
    the hero's head; still too long, the list's names are drawn smaller together, one size for the whole list (C-01,
-   2026-12-11). */
+   2026-12-11). Not clipped: two close lines' letters reach a hair past the box. */
 .qp-player [data-wrap] {
   display: flex;
   align-items: center;
   max-height: 2.2em;
   line-height: 1.05;
+  overflow: visible;
   overflow-wrap: anywhere;
   white-space: normal;
 }

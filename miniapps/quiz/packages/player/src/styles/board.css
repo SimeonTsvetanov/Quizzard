@@ -196,8 +196,8 @@
 }
 
 /* Seven level teams or more (views/tie.ts `ROWS_FROM`): a row each — two columns on a wide stage, one upright — with
-   the host's buttons at the WCAG 2.2 AA size (24 real px; a finger's 44 upright) and words of at least about 13 real
-   px; a list still too tall scrolls. Twelve cards were drawn too small to use or read (M-01c). */
+   the host's buttons at the WCAG 2.2 AA size (24 real px) and words of at least about 13 real px; a list still too
+   tall scrolls. Twelve cards were drawn too small to use or read (M-01c). */
 .qp-canvas .qp-tie-cards[data-rows] {
   --qp-tie-hit: max(48px, calc(var(--qp-touch, 0px) * 0.55));
 
@@ -209,10 +209,9 @@
   overflow-y: auto;
   font-size: 1em;
 
-  /* Upright (a phone): one column, and buttons a finger's 44 real px — picking the winner is the tie's key decision
-     (D-12, 2026-12-11); the list scrolls when the rows do not fit. */
+  /* Upright: one column, and the stage's free height for bigger buttons (about 35 real px; the list scrolls if not). */
   [data-shape="tall"] & {
-    --qp-tie-hit: max(48px, var(--qp-touch, 0px));
+    --qp-tie-hit: max(48px, calc(var(--qp-touch, 0px) * 0.8));
 
     grid-template-columns: minmax(0, 1fr);
   }

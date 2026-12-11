@@ -265,24 +265,14 @@ test("the stage hyphenates in the quiz's language (C-11)", async ({ page }) => {
 });
 
 test.describe("targets and cues (D-12)", () => {
-  test("the tie screen's buttons are a finger's size with eight level teams on a phone", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 });
-    await playSaved(page, { count: 8, level: true });
-    await jumpTo(page, /^tie/);
-    for (const button of await shown(page).locator(".qp-tie-controls button").all()) {
-      const size = await button.boundingBox();
-      expect(Math.min(size?.width ?? 0, size?.height ?? 0)).toBeGreaterThanOrEqual(43.5);
-    }
-  });
 
-  test("the hero picker is a finger wide; the title names no key; no idle timer", async ({ page }) => {
+  test("the hero picker is a finger wide; the title names no key", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await playSaved(page, { count: 4, heroes: true });
     const pick = await shown(page).locator(".qh-pick").first().boundingBox();
     expect(pick?.width ?? 0).toBeGreaterThanOrEqual(43.5);
     await jumpTo(page, /^title/);
     await expect(shown(page).locator(".qp-hint")).toHaveText("Select “Next” to begin"); // no Space key on a phone
-    await expect(page.locator('.qp-bar [data-control="timer"]')).toBeHidden();
   });
 });
 

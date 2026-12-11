@@ -15,8 +15,12 @@ const GRACE_MS = 400;
 /** What a person presses or types in. */
 const CONTROLS = "button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])";
 
-/** What a person reads at the top of a screen: the slide's top line, a view's heading. */
-const HEADS = `${CONTROLS}, .quiz-slide-top, .qp-view-head`;
+/**
+ * What must stay readable at the top of a question: the slide's top line (the counter, the timer, the points). A view's
+ * heading may stand under the strip for its seconds: stepping the stage down there draws the whole view smaller and
+ * fits it again (a tie screen of twelve teams on a phone on its side) — more lost than the heading's five seconds.
+ */
+const HEADS = `${CONTROLS}, .quiz-slide-top`;
 
 /** `true` when `strip` covers one of `what` in the player it stands in (one that is drawn and enabled). */
 function covers(strip: HTMLElement, what: string): boolean {
@@ -31,7 +35,7 @@ function covers(strip: HTMLElement, what: string): boolean {
 
 /**
  * Stands the strip over the control bar; at the top where it would cover a control there; and where it would cover a
- * control or a heading at the top too, at the top with the stage stepped down below it (`data-at="push"`,
+ * control or the slide's top line at the top too, at the top with the stage stepped down below it (`data-at="push"`,
  * styles/confirm.css). Each check measures the stage as it is without the step: placed again, it steps down again.
  */
 function place(strip: HTMLElement): void {
