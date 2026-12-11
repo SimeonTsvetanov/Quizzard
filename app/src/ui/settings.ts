@@ -1,7 +1,9 @@
+// The Settings sheet (menu → Settings, #settings; loaded on first use by main.ts): theme, backdrop, language, saved data
+// per tool, storage and its backup (settings-backup.ts), and delete all.
 import { LANGUAGE_NAMES, app, languageChoiceName } from "../config.ts";
 import { dataAreas, miniAppName, type DataArea } from "../miniapps/registry.ts";
-import { areaSize, clearArea, clearDatabases, databasesSize, planArea, readArea, type AreaImport } from "../storage/areas.ts";
-import { clearAll, estimate, exportAll, isPersisted, readImport, requestPersist, type ImportPlan } from "../storage/index.ts";
+import { areaSize, clearArea, clearDatabases, databasesSize } from "../storage/areas.ts";
+import { clearAll, estimate, isPersisted, requestPersist } from "../storage/index.ts";
 import { getLanguage, setLanguage, t } from "../i18n/index.ts";
 import { formatBytes, h } from "./dom.ts";
 import { openDialog, redrawDialog } from "./dialog.ts";
@@ -9,6 +11,7 @@ import { confirmAction } from "./confirm.ts";
 import { applyTheme, getTheme, type Theme } from "./theme.ts";
 import { applyBackdrop, getBackdrop, type Backdrop } from "./scene.ts";
 import { showToast } from "./toast.ts";
+import { exportData, importButton } from "./settings-backup.ts";
 
 /** iOS-style grouped section: small title above a card (design → ui-patterns §12). */
 const group = (title: string, ...content: Node[]): HTMLElement =>
@@ -28,68 +31,6 @@ function segmented(name: string, legend: string, options: readonly SegmentOption
     set.append(h("label", { for: `${name}-${o.value}`, ...(o.lang ? { lang: o.lang } : {}) }, input, o.label, ...(o.note ? [h("span", { class: "segmented-note" }, o.note)] : [])));
   }
   return set;
-}
-
-/** Import error code → message (codes come from storage `readImport`). */
-function importErrorMessage(code: string): string {
-  switch (code) {
-    case "NOT_THIS_APP": return t("shell.settings.importWrongApp", { name: app.name });
-    case "IMPORT_TOO_BIG": return t("shell.settings.importTooBig");
-    default: return t("shell.settings.importFailed");
-  }
-}
-
-/** Checks the picked file against the registry's areas; rejects with an import error code (storage `readImport`). */
-function checkImport(picked: File): Promise<ImportPlan> {
-  const areas = dataAreas();
-  const planTool = (id: string, data: unknown): AreaImport | null => {
-    const target = areas.find((candidate) => candidate.id === id && candidate.entry !== undefined);
-    return target === undefined ? null : planArea(target.area, data);
-  };
-  return readImport(picked, planTool);
-}
-
-/**
- * Import button + its hidden file input. The file is read and checked first; only a file that can be imported asks
- * before it replaces the data (audit 2026-12-11 F-11) — a wrong or broken file is answered at once, nothing asked.
- */
-function importButton(): [HTMLButtonElement, HTMLInputElement] {
-  const file = h("input", { type: "file", accept: "application/json,.json", hidden: "" });
-  const button = h("button", { class: "button", type: "button" }, t("shell.settings.import"));
-  button.addEventListener("click", () => { file.click(); });
-  file.addEventListener("change", () => {
-    const picked = file.files?.[0];
-    file.value = "";
-    if (!picked) return;
-    checkImport(picked).then(async (plan) => {
-      const confirmed = await confirmAction({
-        title: t("shell.settings.importTitle"), message: t("app.data.importMessage", { name: app.name, file: picked.name }),
-        confirm: t("shell.settings.importConfirm"),
-      });
-      if (!confirmed) return;
-      // The open mini-app leaves first (it saves on its way out) and comes back with the imported data.
-      document.dispatchEvent(new Event("app:data-clearing"));
-      try {
-        showToast({ message: t("shell.settings.imported", { count: plan.write() }) });
-      } finally {
-        document.dispatchEvent(new Event("app:data-cleared"));
-      }
-    }, (e: unknown) => {
-      showToast({ message: importErrorMessage(e instanceof Error ? e.message : ""), tone: "error" });
-    });
-  });
-  return [button, file];
-}
-
-/** Saves the export file and says so: its name and size (audit 2026-12-11 F-10). */
-function exportData(): void {
-  const tools = Object.fromEntries(dataAreas().filter((item) => item.entry !== undefined).map((item) => [item.id, readArea(item.area)]));
-  const blob = exportAll(tools);
-  const name = `${app.id}-data-${new Date().toISOString().slice(0, 10)}.json`;
-  const a = h("a", { href: URL.createObjectURL(blob), download: name });
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); }, 1000);
-  showToast({ message: t("app.data.exported", { file: name, size: formatBytes(blob.size) }) });
 }
 
 /** The row's name: the mini-app's, or "Quizmage settings" for the shell's own area. */
