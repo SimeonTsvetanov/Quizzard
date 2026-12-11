@@ -76,24 +76,20 @@ function standOnBlocks(trophy: Trophy, root: HTMLElement): void {
   trophy.element.style.setProperty("top", `${String(blocks[0]?.offsetTop ?? 0)}px`);
 }
 
-/**
- * Whether anything of the final is lost: a podium step taller than the podium, the view's texts past their box. The
- * places below the podium scroll when they do not fit their part (views/more-cue.ts): a long list is not a loss.
- */
+/** Whether anything of the final is lost: a podium step taller than the podium, the list's lines or the view's texts past their box. */
 function isCut(root: HTMLElement): boolean {
   const podium = root.querySelector<HTMLElement>(".qp-podium");
   const steps = [...root.querySelectorAll<HTMLElement>(".qp-podium-step")];
   if (podium !== null && steps.some((step) => step.offsetHeight > podium.clientHeight + SLACK)) return true;
-  return overflows(root);
+  return overflows(root) || overflows(root.querySelector<HTMLElement>(".qp-rest"));
 }
 
 /**
  * Draws the final's parts smaller together (`--qh-fit`, 1 down to {@link FIT_MIN}; styles/final.css zooms every part
- * but the confetti) while anything of it is lost: a hero on the podium is taller than the mark it replaces. Its names
- * and points keep the stage's least size (`--qp-least`, heroes/styles/final.css).
+ * but the confetti) while anything of it is lost: a hero on the podium is taller than the mark it replaces.
  */
 function fitCeremony(root: HTMLElement): void {
-  fitDown(root, () => isCut(root), { min: FIT_MIN, step: FIT_STEP });
+  fitDown(root, () => isCut(root), FIT_MIN, FIT_STEP);
 }
 
 /** The ceremony of a final with points: its trophy, its confetti and its timers. */

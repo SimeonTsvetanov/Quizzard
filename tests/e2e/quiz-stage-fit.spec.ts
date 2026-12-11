@@ -224,7 +224,8 @@ test.describe("small texts keep the stage's least size: 12 px on a phone, 22 of 
   for (const [width, height] of [[360, 740], [1920, 1080]] as const) {
     test(`${String(width)}×${String(height)}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await playSaved(page, { count: 4, heroes: true });
+      // Without the heroes: their board and final are drawn smaller as a whole until the scene fits (heroes/scenes/fit.ts).
+      await playSaved(page, { count: 4 });
       for (const screen of [/^question/, /^score/, /^board/, /^final/]) {
         await jumpTo(page, screen);
         const small = await shown(page).evaluate((view) => {

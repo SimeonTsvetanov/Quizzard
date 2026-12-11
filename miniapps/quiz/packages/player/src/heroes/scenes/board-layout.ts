@@ -72,5 +72,5 @@ function isCut({ root, list, grid, pane, caption }: BoardParts): boolean {
  * @param parts - from placeBoard(), in the page
  */
 export function fitBoard(parts: BoardParts): void {
-  fitDown(parts.root, () => isCut(parts), { min: FIT_MIN, step: FIT_STEP, readable: ".qp-board-name" });
+  fitDown(parts.root, () => isCut(parts), FIT_MIN, FIT_STEP);
 }

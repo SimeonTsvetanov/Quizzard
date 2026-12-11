@@ -44,9 +44,6 @@
   /* || Components: final with heroes — heroes on the podium and before the names below it, the caption, the props. */
   .qp-final[data-heroes] {
     --qh-fit: 1;
-    /* The stage's least text size (styles/stage.css) against the fit: the names and points under the zoom keep it
-       while podium and heroes are drawn smaller (2026-12-11 audit D-08). */
-    --qp-least: calc(max(22px, var(--qp-touch) * 0.3) / var(--qh-fit));
 
     /* The confetti (z-index -1) is painted under every part of the view; between letters and through the dark
        theme's see-through surfaces it still shows, which is why it falls only a few times (scenes/ceremony-fx.ts). */

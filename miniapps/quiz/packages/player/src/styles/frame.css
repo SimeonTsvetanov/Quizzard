@@ -44,6 +44,8 @@
   --qp-danger-fill: var(--color-danger, light-dark(oklch(52% 0.215 27.3), oklch(54% 0.21 27.5)));
   --qp-display: var(--font-display, "Unbounded", sans-serif);
   --qp-sans: var(--font-sans, "Manrope", system-ui, sans-serif);
+  /* The least size of a small text: none on the host's page; the stage sets its own (styles/stage.css). */
+  --qp-least: 0px;
   --qp-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   position: relative;
