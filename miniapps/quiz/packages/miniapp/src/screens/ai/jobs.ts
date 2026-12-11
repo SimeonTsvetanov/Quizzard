@@ -4,11 +4,12 @@
 // fetched (ai/pictures.ts) — then the quiz is made or changed, with Undo, or what must be fixed is listed.
 // A job whose window was closed, or whose quiz or round is gone meanwhile, changes nothing.
 import { MAX_QUESTIONS_PER_ROUND, type MediaEntry, type Question, type Quiz, type Round, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
-import { type QuizWishes, addQuestionsPrompt, fromDraft, newQuizPrompt, questionsFromDraft, quizLang } from "@simeonts/quizzard-quiz-core/draft";
+import { type DraftIssue, type QuizWishes, addQuestionsPrompt, fromDraft, newQuizPrompt, questionsFromDraft, quizLang } from "@simeonts/quizzard-quiz-core/draft";
 import { freeName } from "../../app/library-load.ts";
 import type { App } from "../../app/state.ts";
 import { withRules } from "../round-rules.ts";
 import { offerUndo } from "../common.ts";
+import { adjustedText } from "./adjusted.ts";
 import { wishForm, wishParts } from "./form.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import { askedFrom, draftOptions, keepFiles, nothingChosen, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, tiebreakShortfall, withFetched, withTiebreakName, withTiebreakTopUp } from "./take.ts";
@@ -20,7 +21,7 @@ import type { AiJob, AiWindow } from "./window.ts";
 const MAX_QUESTIONS = MAX_QUESTIONS_PER_ROUND;
 
 /** Stores a new quiz with its pictures and opens it. */
-async function storeNew(app: App, window: AiWindow, quiz: Quiz, entries: readonly MediaEntry[], files: ReadonlyMap<string, Blob>, fixed: number): Promise<void> {
+async function storeNew(app: App, window: AiWindow, quiz: Quiz, entries: readonly MediaEntry[], files: ReadonlyMap<string, Blob>, fixed: readonly DraftIssue[]): Promise<void> {
   const { t } = app;
   if (window.signal.aborted) return;
   try {
@@ -34,7 +35,7 @@ async function storeNew(app: App, window: AiWindow, quiz: Quiz, entries: readonl
   app.context.storage.notifySaved();
   rememberTaken(app, quiz.language, quiz.rounds.flatMap((round) => round.questions));
   await window.close();
-  app.context.shell.toast(`${t("ai.added", { name: quiz.name })}${fixed > 0 ? ` ${t("ai.adjusted", { count: fixed })}` : ""}`);
+  app.context.shell.toast([t("ai.added", { name: quiz.name }), adjustedText(t, fixed)].filter((part) => part !== "").join(" "));
   app.go({ screen: "quiz", quiz: quiz.id }, "push", "[data-play-quiz]");
 }
 
@@ -105,7 +106,7 @@ export function newQuizJob(app: App, note: StatusLine, start: { readonly asked?:
       // them (shared, or from elsewhere) keeps its own.
       const language = asked?.language ?? result.quiz.language;
       const rounds = await quizRounds(app, result.quiz, language, isTiebreakAsIs);
-      await storeNew(app, window, { ...result.quiz, language, rounds, name: freeName(app, result.quiz.name) }, fetched.entries, fetched.files, result.issues.length);
+      await storeNew(app, window, { ...result.quiz, language, rounds, name: freeName(app, result.quiz.name) }, fetched.entries, fetched.files, result.issues);
     },
   };
 }

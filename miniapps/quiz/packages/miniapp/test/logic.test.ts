@@ -191,6 +191,15 @@ describe("UX review helpers", () => {
     values.set(LIST_MODE_KEY, 42);
     expect(readListMode(prefs)).toBe("cards");
   });
+  it("before any choice the list mode is the one given (the list on a phone); a choice wins over it", () => {
+    const values = new Map<string, unknown>();
+    const prefs = { get: <T>(key: string, fallback: T): T => (values.has(key) ? (values.get(key) as T) : fallback), set: (key: string, value: unknown): boolean => { values.set(key, value); return true; }, remove: (key: string): void => { values.delete(key); } };
+    expect(readListMode(prefs, "list")).toBe("list");
+    writeListMode(prefs, "cards");
+    expect(readListMode(prefs, "list")).toBe("cards");
+    values.set(LIST_MODE_KEY, "grid");
+    expect(readListMode(prefs, "list")).toBe("list");
+  });
   it("a Play route keeps where it starts from, and reads without it as before", () => {
     const from: Route = { screen: "play", quiz: "q", from: "round-2" };
     expect(readRoute(entryState(null, from, 1))).toEqual(from);

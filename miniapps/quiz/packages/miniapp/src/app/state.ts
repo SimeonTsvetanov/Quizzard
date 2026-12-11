@@ -38,6 +38,12 @@ export interface ViewState {
   readonly swept: Set<string>;
   /** The question whose kind or answer type was just changed: its editor says that new questions of the round now start like it. */
   stickyFor: string | null;
+  /** Which of the two was changed: the line stands under that picker. */
+  stickyPart: "kind" | "answer";
+  /** A new question that started as another kind or answer type than text and open answer: its editor says so (audit 2026-12-11, B-08). */
+  startedLike: string | null;
+  /** What is typed in "Find a question" and the round it is for (screens/question-find.ts). */
+  found: { readonly round: string; readonly text: string } | null;
   /** The quiz's "Quiz file and more" is open. */
   isMoreOpen: boolean;
   /** The field the next screen focuses is selected whole (a new round's name: typing replaces it). */

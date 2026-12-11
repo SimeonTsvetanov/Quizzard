@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { axe, focused, openQuiz, root, screen, stage } from "./support/quiz-ux.ts";
+import { axe, chooseCards, focused, openQuiz, root, screen, stage } from "./support/quiz-ux.ts";
 import { seenTips, showTips, tip } from "./support/tips.ts";
 
 // The wizard's tips (DESIGN-2026-12-05 §5 #7, #9; quiz creator screens/tips.ts): three bubbles at first-run moments
@@ -8,6 +8,7 @@ import { seenTips, showTips, tip } from "./support/tips.ts";
 // "Show the tips again". The e2e build hides them; this spec turns them on (support/tips.ts).
 
 test.beforeEach(async ({ context }) => {
+  await chooseCards(context);
   await showTips(context);
 });
 

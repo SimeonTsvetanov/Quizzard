@@ -149,6 +149,10 @@ export const en = {
     unfinished_one: "{{count}} not finished",
     unfinished_other: "{{count}} not finished",
     questions: "Questions",
+    hiddenNote: "Questions are hidden — tap the eye to show",
+    find: "Find a question",
+    findPlaceholder: "Its number or a word from it",
+    findNone: "No question matches. Try its number or another word.",
   },
   question: {
     add: "Add question",

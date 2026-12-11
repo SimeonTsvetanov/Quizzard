@@ -13,11 +13,13 @@ export type ListMode = "cards" | "list";
 export const LIST_MODE_KEY = "view.questions";
 
 /**
- * How this device shows a round's questions; cards unless the person chose the list.
+ * How this device shows a round's questions: what the person chose, else `fallback`.
  * @param prefs - the area's preferences
+ * @param fallback - the view before any choice (the creator: cards on a wide screen, the list on a phone)
  */
-export function readListMode(prefs: Prefs): ListMode {
-  return prefs.get<unknown>(LIST_MODE_KEY, "cards") === "list" ? "list" : "cards";
+export function readListMode(prefs: Prefs, fallback: ListMode = "cards"): ListMode {
+  const chosen = prefs.get<unknown>(LIST_MODE_KEY, fallback);
+  return chosen === "list" || chosen === "cards" ? chosen : fallback;
 }
 
 /**

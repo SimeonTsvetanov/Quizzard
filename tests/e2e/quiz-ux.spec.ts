@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { LONG_NOTE, PICTURES, axe, focused, hiddenLines, longRound, openQuiz, openQuizAgain, pubNight, root, screen, seed, stored, toastWith, undoToast, unfinishedNight, view } from "./support/quiz-ux.ts";
+import { LONG_NOTE, PICTURES, axe, chooseCards, focused, hiddenLines, longRound, openQuiz, openQuizAgain, pubNight, root, screen, seed, stored, toastWith, undoToast, unfinishedNight, view } from "./support/quiz-ux.ts";
+
+// A phone opens a round as the list since the audit of 0.58.4 (B-06); these flows were written for the cards.
+test.beforeEach(async ({ context }) => { await chooseCards(context); });
 
 // Quiz creator — the creator's side of the UX review of 2026-11-24 (docs/quiz-creator/UX-REVIEW-2026-11-24.md):
 // one test per Must item and per new flow. The player's side is quiz-ux-play.spec.ts.
@@ -383,7 +386,9 @@ test("S5 + T1–T4: the editor adds another question that starts like the last o
   await root(page).locator('[data-focus="question:q4"]').click();
   await expect(root(page).locator("[data-editor-where]")).toHaveText("of 1");
   await root(page).locator(".quiz-form .quiz-chip", { hasText: "Multiple choice" }).click();
-  await expect(root(page).locator("[data-sticky-note]")).toHaveText("New questions in this round start like this.");
+  // Said plainly, under the picker that was changed (audit 2026-12-11, A-08/B-08).
+  await expect(root(page).locator("[data-sticky-note]")).toHaveText("New questions in this round now start as Text · Multiple choice.");
+  await expect(root(page).locator("fieldset", { has: page.locator('input[name="quiz-answer-type"]') }).locator("[data-sticky-note]")).toBeVisible();
   await expect(root(page).locator("[data-correct-caption]")).toHaveText("Correct");
   // Enter walks the options and adds one after the last.
   const options = root(page).locator('.quiz-options input[type="text"]');
@@ -404,6 +409,8 @@ test("S5 + T1–T4: the editor adds another question that starts like the last o
   await page.keyboard.press("Control+Enter");
   await expect(root(page).locator("#quiz-editor-title")).toHaveText("Question 2");
   await expect(root(page).locator('input[name="quiz-answer-type"]:checked')).toHaveValue("choice");
+  // The new question says what it started as, under its kind (audit 2026-12-11, A-08/B-08).
+  await expect(root(page).locator("[data-started-like]")).toHaveText("Starts as Text · Multiple choice, like the last question you changed in this round.");
   await expect(root(page).locator("[data-prompt]")).toBeFocused();
   await root(page).locator("[data-prompt]").fill("Second");
   await root(page).locator("[data-add-another]").click();

@@ -163,6 +163,10 @@ export const de: Messages = {
     unfinished_one: "{{count}} nicht fertig",
     unfinished_other: "{{count}} nicht fertig",
     questions: "Fragen",
+    hiddenNote: "Die Fragen sind verborgen – tippe auf das Auge, um sie zu sehen",
+    find: "Frage finden",
+    findPlaceholder: "Ihre Nummer oder ein Wort daraus",
+    findNone: "Keine Frage passt. Versuch es mit ihrer Nummer oder einem anderen Wort.",
   },
   question: {
     add: "Frage hinzufügen",

@@ -12,8 +12,9 @@ import { aiButton } from "./ai-door.ts";
 import { nameField } from "../dom/name-field.ts";
 import { type ListMode, readListMode, writeListMode } from "../storage/view-prefs.ts";
 import { openMore } from "./card-actions.ts";
-import { addButton, backLink, emptyState, roundSummary, syncCounts, up } from "./common.ts";
+import { addButton, backLink, emptyState, isWide, roundSummary, syncCounts, up } from "./common.ts";
 import { questionCard, questionRow } from "./question-card.ts";
+import { findField } from "./question-find.ts";
 import { QUESTION_ATTRIBUTE, edit, moveTo } from "./question-moves.ts";
 import { makeSortable } from "./reorder.ts";
 import { copyRound, liveRound, moveRoundTo, playFromRound, previewRound, removeRound } from "./round-moves.ts";
@@ -26,9 +27,20 @@ export function newQuestion(app: App, roundId: string, mode: "push" | "replace" 
   const quiz = app.current?.quiz;
   if (!quiz) return;
   const next = addQuestion(quiz, roundId, {}, app.env);
-  const added = next.rounds.find((round) => round.id === roundId)?.questions.at(-1);
-  if (!app.change(next) || !added) return;
+  const round = next.rounds.find((one) => one.id === roundId);
+  const added = round?.questions.at(-1);
+  if (!app.change(next) || !round || !added) return;
+  // Started like the round's last change rather than as text with an open answer: the editor says so (B-08). A round
+  // whose kind gives its questions their answer type (the tiebreak's number) has nothing to say.
+  const isPlain = added.kind === app.env.registries.kinds.list()[0]?.id && added.answer.type === "open";
+  const isRoundsOwn = app.env.registries.rounds.get(round.kind)?.newAnswerType !== undefined;
+  app.view.startedLike = isPlain || isRoundsOwn ? null : added.id;
   edit(app, added.id, mode, '[data-focus="prompt"]');
+}
+
+/** How this device shows a round's questions: the person's choice, else the cards on a wide screen and the list on a phone (B-06). */
+function listMode(app: App): ListMode {
+  return readListMode(app.context.storage.prefs, isWide() ? "cards" : "list");
 }
 
 /** The questions of the round as cards or rows, sortable by their handles — or the round's empty state. */
@@ -37,8 +49,15 @@ function questionList(app: App, quiz: Quiz, round: Round, mode: ListMode): HTMLE
   if (round.questions.length === 0) return emptyState({ icon: null, title: t("round.emptyTitle"), text: t("round.emptyText") });
   const draw = mode === "list" ? questionRow : questionCard;
   const list = h("ol", { class: mode === "list" ? "quiz-qrows" : "quiz-questions", "data-question-list": mode }, ...round.questions.map((question, index) => draw(app, { quiz, round, question, index })));
-  if (canReorder(round, app.env.registries)) makeSortable({ list, attribute: QUESTION_ATTRIBUTE, onMove: (id, to) => { moveTo(app, id, to); } });
-  return list;
+  // A filtered list is not reordered (question-find.ts): a drag over hidden questions lands where nobody sees.
+  if (canReorder(round, app.env.registries)) makeSortable({ list, attribute: QUESTION_ATTRIBUTE, onMove: (id, to) => { if (!list.hasAttribute("data-filtered")) moveTo(app, id, to); } });
+  const find = findField(app, round, list);
+  return find ? h("div", { class: "quiz-questions-found" }, find, list) : list;
+}
+
+/** "Questions are hidden — tap the eye to show": on show only while they are blurred (round.css), A-01, B-07. */
+function hiddenNote(app: App): HTMLElement {
+  return h("p", { class: "quiz-hint quiz-hidden-note", "data-hidden-note": "" }, icon("eye", 18), h("span", {}, app.t("round.hiddenNote")));
 }
 
 /**
@@ -72,7 +91,7 @@ function viewToggle(app: App, mode: ListMode): HTMLElement {
   const button = (value: ListMode, mark: "cards" | "list"): HTMLButtonElement => {
     const one = labelButton(mark, t(`round.view.${value}`), { class: "quiz-segment", "aria-pressed": String(mode === value), "data-view-mode": value });
     one.addEventListener("click", () => {
-      if (readListMode(app.context.storage.prefs) === value) return;
+      if (listMode(app) === value) return;
       writeListMode(app.context.storage.prefs, value);
       app.draw(`[data-view-mode="${value}"]`);
     });
@@ -139,7 +158,7 @@ export function roundPane(app: App, quiz: Quiz, round: Round): HTMLElement {
   // Numbered among the played rounds; the tiebreak has its mark and its own title instead (TIEBREAK-PLAN §2).
   const isTiebreak = isApart(round, app.env.registries.rounds);
   const number = playedRounds(quiz, app.env.registries.rounds).indexOf(round) + 1;
-  const mode = readListMode(app.context.storage.prefs);
+  const mode = listMode(app);
   const name = nameField({
     value: round.name, max: ROUND_NAME_MAX, label: isTiebreak ? t("tiebreak.nameLabel") : t("round.nameLabel", { n: number }), props: { "data-focus": "round-name", "data-round-name": "" },
     onInput: (value) => {
@@ -170,5 +189,5 @@ export function roundPane(app: App, quiz: Quiz, round: Round): HTMLElement {
     head,
     roundSettings(app, round, refresh),
     // "Write questions with AI" before "Add question": on a phone that bar is sticky and must be the last thing, so it rests under the list at the page's end.
-    ...(own ? [list] : [bar, list, ...aiQuestions(app, round), ...addControl(app, round)]));
+    ...(own ? [list] : [bar, ...(round.questions.length > 0 ? [hiddenNote(app)] : []), list, ...aiQuestions(app, round), ...addControl(app, round)]));
 }

@@ -1,5 +1,5 @@
 // "Make a quiz with AI" as a one-step door (design research 2026-12-05, Top 10 #3 and #6): Topic with a few topic ideas
-// under it, who plays as one segmented row, then "More options", closed, which says in one line what it holds (every
+// under it, who plays as one group of tiles, then "More options", closed, which says in one line what it holds (every
 // other choice of the form, form.ts, and of the hand-off, send.ts), and last the window's one filled button, "Copy and
 // open …": the choices come before the button that copies them (Moni 2026-12-07). The paste step (paste.ts) follows as
 // before. Only the whole-quiz job opens this way (window.ts).
@@ -8,7 +8,7 @@ import { QUIZ_LANGUAGE_OWN_NAMES, type QuizWishes } from "@simeonts/quizzard-qui
 import type { App } from "../../app/state.ts";
 import { h } from "../../dom/h.ts";
 import { icon } from "../../dom/icons.ts";
-import { type Assistant, readAssistant } from "../../storage/ai-prefs.ts";
+import { AUDIENCES, type Assistant, readAssistant } from "../../storage/ai-prefs.ts";
 import { forgetButton } from "./forget.ts";
 import type { WishParts } from "./form.ts";
 import { segments } from "./segments.ts";
@@ -16,8 +16,6 @@ import { type SendStep, sendParts } from "./send.ts";
 import type { StatusLine } from "./status.ts";
 import { IDEAS_SHOWN, TOPIC_IDEAS, drawIdeas } from "./topics.ts";
 
-/** Who plays, as the door offers it: the four most asked of the six (form.ts's list under More options has them all). */
-const WHO = ["children", "family", "friends", "experts"] as const;
 
 /** What the door is made of. */
 export interface DoorSpec {
@@ -45,12 +43,14 @@ function ideas(app: App, topic: HTMLInputElement): HTMLElement {
   return h("div", { class: "quiz-ai-ideas", role: "group", "aria-label": app.t("ai.ideas") }, ...buttons);
 }
 
-/** Who plays as a segmented row; it sets the full list under More options, and follows it when that changes. */
+/**
+ * Who plays as tiles: every choice of the form's list, in its words — the one "Who plays" of the door (audit
+ * 2026-12-11, B-09: a row of four and a list of six, with other words, both named "Who plays"). The list stays out of
+ * the door and holds the value the prompt reads.
+ */
 function whoPlays(app: App, audience: HTMLSelectElement): HTMLElement {
-  const options = WHO.map((value) => ({ value, label: app.t(`ai.who.${value}`) }));
-  const row = segments({ legend: app.t("ai.audience"), name: "quiz-ai-who", hook: "data-ai-who", options, value: audience.value, onPick: (value) => { audience.value = value; } });
-  audience.addEventListener("change", () => { row.show(audience.value); });
-  return row.element;
+  const options = AUDIENCES.map((value) => ({ value, label: app.t(`ai.audiences.${value}`) }));
+  return segments({ legend: app.t("ai.audience"), name: "quiz-ai-who", hook: "data-ai-who", options, value: audience.value, onPick: (value) => { audience.value = value; } }).element;
 }
 
 /** The one line that says what More options holds now: "3 rounds × 6 questions · Medium · English · ChatGPT". */

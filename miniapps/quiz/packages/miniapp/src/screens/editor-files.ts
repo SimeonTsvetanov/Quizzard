@@ -5,8 +5,8 @@
 import { MEDIA_RULES, type MediaEntry, type MediaType, type Question, type Quiz, answerMediaOf, changeQuestion, editQuestion, findQuestion, mediaOf, mediaUses, mimeOf, musicOf, usedMediaBytes, withMedia, without } from "@simeonts/quizzard-quiz-core";
 import { stillOf } from "@simeonts/quizzard-quiz-player/render";
 import type { App } from "../app/state.ts";
-import { canCut, mustCut } from "../media/cut/can-cut.ts";
-import { refusalText } from "../media/refusal-text.ts";
+import { canCut, cutFormat, cutReason, mustCut } from "../media/cut/can-cut.ts";
+import { formatName, refusalText } from "../media/refusal-text.ts";
 import { hasRoomFor, keepOnDevice } from "../storage/space.ts";
 import { bytesText } from "../format.ts";
 import type { QuestionFiles } from "../ui-registry.ts";
@@ -84,6 +84,13 @@ async function attach(app: App, questionId: string, entry: MediaEntry, blob: Blo
   return app.change(editQuestion(now.quiz, questionId, edit), withMedia(now.media, entry));
 }
 
+/** Why a picked clip that was not cut is not in: its size or its format, never "one or the other" (audit 2026-12-11, B-04). */
+function mustCutText(app: App, file: File, type: "audio" | "video", maxBytes: number): string {
+  const { t, lang } = app;
+  if (cutReason(type, file) === "too-big") return t("media.mustCutBig", { name: file.name, size: bytesText(file.size, lang), limit: bytesText(maxBytes, lang) });
+  return t("media.mustCutFormat", { name: file.name, format: formatName(file.name, file.type) || file.type, to: cutFormat(type) });
+}
+
 /** Opens the cut window for a picked file — or, with `null`, for the file the slot has — and takes what it makes like a picked file. */
 async function cutFor(app: App, files: QuestionFiles, type: MediaType | null, entry: MediaEntry | undefined, source: File | null, signal: AbortSignal): Promise<string | null> {
   const { t } = app;
@@ -97,7 +104,7 @@ async function cutFor(app: App, files: QuestionFiles, type: MediaType | null, en
   // No clip this browser can read: the usual check says what is wrong with it (its format, its size).
   if (made === "unreadable") return files.pick(file);
   // Closed without a new file: the question's own stays as it is; a picked one that had to be cut is still not in.
-  if (made === null) return source === null ? null : t("media.mustCut", { name: file.name, size: bytesText(file.size, app.lang) });
+  if (made === null) return source === null ? null : mustCutText(app, file, type, maxBytes);
   return files.pick(made);
 }
 

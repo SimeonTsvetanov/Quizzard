@@ -36,7 +36,7 @@ test.describe("the AI door", () => {
     const view = firstView(page);
     await expect(view.topic).toBeFocused();
     await expect(view.ideas).toHaveCount(6);
-    await expect(view.who.getByRole("radio")).toHaveCount(4);
+    await expect(view.who.getByRole("radio")).toHaveCount(6);
     await expect(view.who.getByRole("radio", { name: "Friends" })).toBeChecked();
     await expect(view.go).toHaveText("Copy and open ChatGPT");
     // One filled button in the door; the paste step after it keeps its own ("Make the quiz").
@@ -87,23 +87,23 @@ test.describe("the AI door", () => {
     }
   });
 
-  test("who plays is a radio group: a press or the arrow keys choose, the full list under More options follows, the prompt says it", async ({ page }) => {
+  test("who plays is one radio group with every choice in the list's words — More options has no second one (B-09); the arrow keys choose, the prompt says it", async ({ page }) => {
     await openDoor(page);
     const { who } = firstView(page);
-    await who.getByRole("radio", { name: "Kids" }).check();
+    // One "Who plays" in the door: the six choices of the form, in its words (audit 2026-12-11: four tiles and a list
+    // of six, with other words, both named "Who plays").
+    const names = ["Friends", "Colleagues", "Family, with children", "Children, 8–12", "Teenagers", "Quiz fans"];
+    for (const name of names) await expect(who.getByRole("radio", { name })).toHaveCount(1);
     await moreOptions(page);
-    await expect(dialog(page).locator("[data-ai-audience]")).toHaveValue("children");
+    await expect(dialog(page).getByText("Who plays", { exact: true })).toHaveCount(1);
+    await expect(dialog(page).locator("[data-ai-audience]")).toHaveCount(0);
     // Keys: one Tab stop, the arrows move the choice (native radios).
-    await who.getByRole("radio", { name: "Kids" }).focus();
+    await who.getByRole("radio", { name: "Children, 8–12" }).check();
+    await who.getByRole("radio", { name: "Children, 8–12" }).focus();
     await page.keyboard.press("ArrowRight");
-    await expect(who.getByRole("radio", { name: "Family" })).toBeChecked();
-    await expect(who.getByRole("radio", { name: "Family" })).toBeFocused();
-    await expect(dialog(page).locator("[data-ai-audience]")).toHaveValue("family");
-    // A choice the row does not show (teenagers) leaves no tile chosen.
-    await dialog(page).locator("[data-ai-audience]").selectOption("teens");
-    await expect(who.getByRole("radio", { checked: true })).toHaveCount(0);
-    await dialog(page).locator("[data-ai-audience]").selectOption("experts");
-    await expect(who.getByRole("radio", { name: "Quiz fans" })).toBeChecked();
+    await expect(who.getByRole("radio", { name: "Teenagers" })).toBeChecked();
+    await expect(who.getByRole("radio", { name: "Teenagers" })).toBeFocused();
+    await who.getByRole("radio", { name: "Quiz fans" }).check();
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
     await expect(status(page)).toHaveText("Copied. Paste them into your assistant and send them.");

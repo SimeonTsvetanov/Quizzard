@@ -36,3 +36,24 @@ export function mustCut(type: MediaType, file: { readonly name: string; readonly
   const rule = MEDIA_RULES[type];
   return file.size > rule.maxBytes || !rule.mimes.includes(mime.toLowerCase());
 }
+
+/** Why a clip has to be cut: it is over its type's limit, or it fits but is in a format a quiz does not carry. */
+export type CutReason = "too-big" | "format";
+
+/**
+ * Says why a clip has to be cut, so the message names the real cause (audit 2026-12-11, B-04: a 129 kB WAV was told it
+ * was "too big or in another format"). A clip that is both is too big: that is what the cut must fix first.
+ * @param type - the media type the question takes
+ * @param file - the clip
+ */
+export function cutReason(type: "audio" | "video", file: { readonly size: number }): CutReason {
+  return file.size > MEDIA_RULES[type].maxBytes ? "too-big" : "format";
+}
+
+/**
+ * The format a clip becomes when it is cut, as people call it.
+ * @param type - audio or video
+ */
+export function cutFormat(type: "audio" | "video"): string {
+  return type === "video" ? "MP4" : "M4A";
+}

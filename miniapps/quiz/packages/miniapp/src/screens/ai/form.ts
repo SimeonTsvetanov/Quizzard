@@ -83,8 +83,8 @@ function answerTicks(app: App, chosen: readonly AnswerChoice[], note: StatusLine
   return { element: h("div", { class: "quiz-ai-ticks-row" }, note.under(group(app.t("ai.answers"), ...ticks.map((one) => one.row)))), value: () => ticks.filter((one) => one.box.checked).map((one) => one.answer) };
 }
 
-/** The lists every form has: what about (the door shows Topic apart, first), for whom, how hard. */
-function aboutFields(app: App, start: KeptWishes): { readonly topic: HTMLElement; readonly topicInput: HTMLInputElement; readonly audience: HTMLSelectElement; readonly fields: HTMLElement[]; readonly read: () => Pick<QuizWishes, "topic" | "audience" | "difficulty"> } {
+/** The lists every form has: what about and for whom (the door shows both its own way, first), how hard. */
+function aboutFields(app: App, start: KeptWishes): { readonly topic: HTMLElement; readonly topicInput: HTMLInputElement; readonly audience: HTMLSelectElement; readonly audienceField: HTMLElement; readonly fields: HTMLElement[]; readonly read: () => Pick<QuizWishes, "topic" | "audience" | "difficulty"> } {
   const { t } = app;
   const topicInput = h("input", { type: "text", class: "quiz-input", maxlength: "200", autocomplete: "off", enterkeyhint: "done", placeholder: t("ai.topicPlaceholder"), "data-ai-topic": "" });
   topicInput.value = start.topic;
@@ -94,7 +94,8 @@ function aboutFields(app: App, start: KeptWishes): { readonly topic: HTMLElement
     topic: field(t("ai.topic"), topicInput, true),
     topicInput,
     audience,
-    fields: [field(t("ai.audience"), audience), field(t("ai.difficulty"), difficulty)],
+    audienceField: field(t("ai.audience"), audience),
+    fields: [field(t("ai.difficulty"), difficulty)],
     read: () => ({ topic: topicInput.value, audience: audience.value as AudienceChoice, difficulty: difficulty.value as DifficultyChoice }),
   };
 }
@@ -180,9 +181,11 @@ export interface WishParts {
   readonly topic: HTMLElement;
   /** Topic's own field. */
   readonly topicInput: HTMLInputElement;
-  /** Who plays: the list of every choice (the door's chips set it too). */
+  /** Who plays: the list of every choice — the value the prompt reads (the door's tiles set it, with the same words). */
   readonly audience: HTMLSelectElement;
-  /** Labelled lists in small groups, two a row: for whom and how hard, the quiz's own name and language, its size. */
+  /** That list with its label "Who plays": a step of its own shows it; the door shows its tiles instead, never both (B-09). */
+  readonly audienceField: HTMLElement;
+  /** Labelled lists in small groups, two a row: how hard, the quiz's own name and language, its size. */
   readonly grids: readonly (readonly HTMLElement[])[];
   /** The groups of ticks: kinds of answer, special rounds, pictures. */
   readonly ticks: readonly HTMLElement[];
@@ -219,6 +222,7 @@ export function wishParts(app: App, spec: FormSpec): WishParts {
     topic: about.topic,
     topicInput: about.topicInput,
     audience: about.audience,
+    audienceField: about.audienceField,
     grids: [about.fields, own.fields, size.fields].filter((fields) => fields.length > 0),
     ticks,
     extra: field(t("ai.extra"), extra, true),
@@ -234,9 +238,9 @@ export function wishParts(app: App, spec: FormSpec): WishParts {
  */
 export function wishForm(app: App, spec: FormSpec): WishForm {
   const parts = wishParts(app, spec);
-  // Three small groups, two lists a row: what about and for whom, the quiz's own name and language, its size.
+  // Three small groups, two lists a row: what about, for whom and how hard, the quiz's own name and language, its size.
   const [first = [], ...rest] = parts.grids;
-  const grids = [[parts.topic, ...first], ...rest].map((fields) => h("div", { class: "quiz-ai-grid" }, ...fields));
+  const grids = [[parts.topic, parts.audienceField, ...first], ...rest].map((fields) => h("div", { class: "quiz-ai-grid" }, ...fields));
   const element = h("div", { class: "quiz-ai-form" }, ...grids, ...parts.ticks, parts.extra);
   parts.keepOn(element);
   return { element, wishes: () => parts.wishes() };

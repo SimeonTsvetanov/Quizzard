@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { chooseCards } from "./support/quiz-ux.ts";
 
 // Quiz creator, slice 1 (docs/quiz-creator SPEC F1–F6, F8; AC1 for text, AC2, AC3): what a person does
 // on its screens. Storage, routes and formats are unit tested (miniapps/quiz/packages/miniapp/test).
@@ -206,6 +207,7 @@ test.describe("on a 390 px phone", () => {
 });
 
 test("AC2: a question shows the round's time until changed, then keeps its own when the round changes", async ({ page }) => {
+  await chooseCards(page.context()); // written for the cards, which a phone shows once chosen (B-06)
   await seed(page);
   await addQuestion(page, "Second question");
   await done(page);
@@ -236,6 +238,7 @@ test("AC2: a question shows the round's time until changed, then keeps its own w
 });
 
 test("AC3: points are a number, a note, or both — each is on the slide", async ({ page }) => {
+  await chooseCards(page.context()); // written for the cards, which a phone shows once chosen (B-06)
   await seed(page);
   const points = (n: number) => questions(page).nth(n).locator("[data-slide-points]");
   await expect(points(0)).toHaveText("1 point"); // from the round
@@ -303,6 +306,7 @@ test("pictures, audio and video are in the kind picker and can be chosen: each b
 });
 
 test("deletes: a question goes at once with Undo; a round and a quiz with something in them ask first, then offer Undo", async ({ page }) => {
+  await chooseCards(page.context()); // written for the cards, which a phone shows once chosen (B-06)
   test.setTimeout(LONG_FLOW_MS);
   await seed(page);
   await addQuestion(page, "Second question");

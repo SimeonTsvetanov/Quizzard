@@ -1,7 +1,7 @@
 // The cut window (lazy: loaded when a clip is to be cut — Mediabunny comes with it): the clip, the
 // trim bar, how small to make it, and "Cut and shrink" as the one accented button. It answers with
-// the new file, or `null` when it was closed. A clip that is too big for a quiz says so at the top;
-// one that still is after the cut says so and stays open (Moni 2026-11-25).
+// the new file, or `null` when it was closed. A clip that is too big for a quiz, or in a format it does not carry,
+// says which at the top; one that still is too big after the cut says so and stays open (Moni 2026-11-25).
 import "../../styles/sheet.css";
 import "../../styles/cut.css";
 import type { Lang } from "../../contract.ts";
@@ -9,6 +9,8 @@ import { h } from "../../dom/h.ts";
 import { icon } from "../../dom/icons.ts";
 import { bytesText } from "../../format.ts";
 import type { Translate } from "../../i18n/translate.ts";
+import { formatName } from "../refusal-text.ts";
+import { cutFormat, cutReason } from "./can-cut.ts";
 import { canRead, canWriteMp4, clipSeconds, cutClip, type CutLevel } from "./convert.ts";
 import { createTrim, type Trim } from "./trim.ts";
 
@@ -81,6 +83,17 @@ async function run(parts: Parts, signal: AbortSignal): Promise<File | null> {
   }
 }
 
+/** What the window says first: the clip fits as it is, or why it has to be cut — its size or its format (B-04). */
+function cutNote(options: CutDialogOptions): HTMLElement {
+  const { t, file, type, lang } = options;
+  const size = bytesText(file.size, lang);
+  const limit = bytesText(options.maxBytes, lang);
+  if (options.fits) return h("p", { class: "quiz-cut-note", "data-cut-note": "fits" }, t("cut.fits", { size, limit }));
+  const reason = cutReason(type, file);
+  const text = reason === "too-big" ? t("cut.mustBig", { size, limit }) : t("cut.mustFormat", { size, format: formatName(file.name, file.type) || file.type, to: cutFormat(type) });
+  return h("p", { class: "quiz-cut-note", "data-cut-note": reason }, text);
+}
+
 function player(type: "audio" | "video", url: string): HTMLMediaElement {
   const media = type === "video" ? h("video", { class: "quiz-cut-media", playsinline: "", preload: "metadata" }) : h("audio", { preload: "metadata" });
   media.src = url;
@@ -101,15 +114,14 @@ export async function openCutDialog(options: CutDialogOptions): Promise<File | n
 }
 
 function show(options: CutDialogOptions): Promise<File | null> {
-  const { t, file, type, lang, host } = options;
+  const { t, file, type, host } = options;
   const url = URL.createObjectURL(file);
   const media = player(type, url);
   const trim = createTrim(media, file, type === "video", t, clipSeconds(file));
   const size = choice(t("cut.size"), [["original", t("cut.asItIs")], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]], "720", "data-cut-size");
   const level = choice(t("cut.quality"), [["high", t("cut.high")], ["medium", t("cut.medium")], ["low", t("cut.low")]], "medium", "data-cut-quality");
   size.field.hidden = type !== "video";
-  const limit = bytesText(options.maxBytes, lang);
-  const note = h("p", { class: "quiz-cut-note", "data-cut-note": options.fits ? "fits" : "must" }, t(options.fits ? "cut.fits" : "cut.must", { size: bytesText(file.size, lang), limit }));
+  const note = cutNote(options);
   const problem = h("p", { class: "quiz-field-error", role: "alert", "data-cut-error": "" });
   problem.hidden = true;
   const bar = h("progress", { class: "quiz-cut-progress", max: "1", value: "0", "aria-label": t("cut.working") });

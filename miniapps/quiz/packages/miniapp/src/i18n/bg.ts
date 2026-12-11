@@ -151,6 +151,10 @@ export const bg: Messages = {
     unfinished_one: "{{count}} недовършен",
     unfinished_other: "{{count}} недовършени",
     questions: "Въпроси",
+    hiddenNote: "Въпросите са скрити — докоснете окото, за да ги видите",
+    find: "Намери въпрос",
+    findPlaceholder: "Номерът му или дума от него",
+    findNone: "Няма такъв въпрос. Опитайте с номера му или с друга дума.",
   },
   question: {
     add: "Добави въпрос",

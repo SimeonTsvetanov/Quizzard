@@ -21,6 +21,19 @@ export async function fixedCast(context: BrowserContext): Promise<void> {
 }
 
 /**
+ * Opens rounds as cards on every screen, as for a person who chose them (a choice already made in the test wins).
+ * Since the audit of 0.58.4 (B-06) a phone opens a round as the list until a view is chosen; the flows that use this
+ * were written for the cards and test them on a phone too. The list's own default: `quiz-phone-make.spec.ts`.
+ * @param context - the browser context, before its pages open
+ */
+export async function chooseCards(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    const key = "quizzard-quiz:v1:view.questions";
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify("cards"));
+  });
+}
+
+/**
  * The names of a new game's teams under {@link fixedCast} once {@link switchHeroesOn} switched the heroes on, in order
  * (12 = the most a game has): today team 1 "Quizmage" (the wizard) … team 12 "B1 (2)". Drawn by the player's own code,
  * so a new mascot (mascots.ts) changes them here too. With the heroes off (a new game's default) they are "Team 1" ….

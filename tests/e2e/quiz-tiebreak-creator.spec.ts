@@ -2,7 +2,10 @@
 // Number questions), they stay apart — never in the chooser, never dragged, never counted or numbered — their pane
 // keeps at least one question, the Number editor reads numbers in the UI language, and they are removed with Undo.
 import { expect, test, type Page } from "@playwright/test";
-import { type SeedFile, axe, openQuiz, pubNight, root, stored, toastWith, undoToast } from "./support/quiz-ux.ts";
+import { type SeedFile, axe, chooseCards, openQuiz, pubNight, root, stored, toastWith, undoToast } from "./support/quiz-ux.ts";
+
+// A phone opens a round as the list since the audit of 0.58.4 (B-06); these flows were written for the cards.
+test.beforeEach(async ({ context }) => { await chooseCards(context); });
 
 const section = (page: Page) => root(page).locator("[data-tiebreak]");
 const card = (page: Page) => root(page).locator("[data-tiebreak-card]");

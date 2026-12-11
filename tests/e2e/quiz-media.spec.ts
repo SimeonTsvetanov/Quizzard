@@ -4,7 +4,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { putInLibrary, storedMediaSizes } from "./support/quiz-db.ts";
-import { stored } from "./support/quiz-ux.ts";
+import { chooseCards, stored } from "./support/quiz-ux.ts";
+
+// A phone opens a round as the list since the audit of 0.58.4 (B-06); these flows were written for the cards.
+test.beforeEach(async ({ context }) => { await chooseCards(context); });
 
 // Quiz creator, slices 3–5 (docs/quiz-creator SPEC F7, F10, §3.5, §5; AC4–AC7): pictures, audio and
 // video from the device — picked, checked, shown whole in every place a slide is drawn, played by
@@ -162,9 +165,18 @@ async function exportFile(page: Page, testInfo: TestInfo): Promise<string> {
   return path;
 }
 
+/**
+ * Runs axe on the creator in a window as tall as the page, as S8 in quiz-ux.spec.ts does: on a phone the editor's
+ * floating bar lies over whichever field is passing under it, and which one that is depends on where an earlier run
+ * left the scroll — luck, not the screen (audit 2026-12-11, L-02; a field reached by Tab comes out from under the bar:
+ * quiz-phone-make.spec.ts).
+ */
 async function axe(page: Page, name: string): Promise<void> {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined))));
+  const size = page.viewportSize();
+  if (size) await page.setViewportSize({ width: size.width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
   const result = await new AxeBuilder({ page }).include('[data-miniapp="quiz"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  if (size) await page.setViewportSize(size);
   expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => `${name}: ${violation.id} ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 
@@ -423,7 +435,7 @@ test("a video in a format a quiz does not carry opens the cut window: the kept p
   await expect(picker.locator("[data-media-fix]")).toBeHidden();
   await pick(page, file("clip.webm"));
   const cut = root(page).locator("dialog[data-cut]");
-  await expect(cut.locator("[data-cut-note]")).toHaveAttribute("data-cut-note", "must");
+  await expect(cut.locator("[data-cut-note]")).toHaveAttribute("data-cut-note", "format");
   await expect(cut.locator('[data-cut-handle="to"]')).toHaveAttribute("aria-valuemax", /^6\.\d$/);
   // Closed without cutting: nothing is stored, the message says why and the button to cut is the accented one.
   await cut.locator("[data-cut-cancel]").click();
@@ -639,6 +651,7 @@ test("AC7: a quiz file saved in one browser opens in another with the same quiz 
 
   // Another browser with nothing in it.
   const context = await browser.newContext();
+  await chooseCards(context);
   const other = await context.newPage();
   await other.goto("./#/quiz");
   await expect(root(other).locator("[data-open-file]")).toBeVisible();

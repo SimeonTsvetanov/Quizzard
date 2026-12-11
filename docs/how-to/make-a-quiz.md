@@ -34,10 +34,10 @@ The buttons on a quiz's card rename it, make a copy or delete it. A deleted quiz
 Your own assistant — ChatGPT, Gemini, Claude or another — can write the questions. Quizmage does not talk to it: you carry a text to the assistant and its answer back.
 
 1. In **Your quizzes**, select **Make a quiz with AI**.
-2. Under **What is the quiz about?**, type a topic or select one of the six topic ideas under **Topic** (a new set each time the window opens), and choose who plays: **Kids**, **Family**, **Friends** or **Quiz fans**.
+2. Under **What is the quiz about?**, type a topic or select one of the six topic ideas under **Topic** (a new set each time the window opens), and choose who plays: **Friends**, **Colleagues**, **Family, with children**, **Children, 8–12**, **Teenagers** or **Quiz fans**.
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/ai-dark.png">
-     <img src="../images/make-a-quiz/ai-light.png" alt="Make a quiz with AI on a phone: the topic Rivers of Europe, six topic ideas, Family chosen, More options, closed, and Copy and open ChatGPT under it." width="390">
+     <img src="../images/make-a-quiz/ai-light.png" alt="Make a quiz with AI on a phone: the topic Rivers of Europe, six topic ideas, who plays, More options, closed, and Copy and open ChatGPT under it." width="390">
    </picture>
 
    Everything else is under **More options**, closed to start with. Closed, it says in one line what is chosen now, such as "3 rounds × 6 questions · Medium · English · ChatGPT". Open, it has your assistant, who plays with all six choices (also colleagues and teenagers), the difficulty, the name and the language of the quiz, the number of rounds and questions, the time and points, the kinds of answer, the special rounds, **Pictures from free sources** and **Anything else?**. The **ⓘ** beside a special round says what it is. **Language of the questions** starts as the language of the app, and **Pictures from free sources** is ticked to start with. Your choices are kept for the next time, except the name and the language of the quiz.
@@ -193,20 +193,20 @@ To take them out, select **Remove tiebreak questions** (the bin) on the card. A 
 1. In the round, select **Add question**. The editor opens.
 2. Under **Kind of question**, select **Text**, **Picture**, **Audio** or **Video**.
 3. Enter the question in **Question**.
-4. For a picture, audio or video question, select **Choose a picture**, **Choose an audio file** or **Choose a video**. On a computer you can also drop a file on the area or paste one. If an audio or video file is too big or in another format, the cut window opens; see [Cut and shrink a clip](#cut-and-shrink-a-clip).
+4. For a picture, audio or video question, select **Choose a picture**, **Choose an audio file** or **Choose a video**. On a computer you can also drop a file on the area or paste one. If an audio or video file is too big, or in a format a quiz doesn't take, the cut window opens and says which; see [Cut and shrink a clip](#cut-and-shrink-a-clip).
 5. Under **How it is answered**, select **Open answer**, **Multiple choice**, **True / false** or **Number**, and enter the answer. For **Multiple choice**, enter 2 to 8 options and tick every correct one in the **Correct** column. For **Number**, enter **The right number** and, if you like, a unit; see [Add tiebreak questions](#add-tiebreak-questions).
 6. Optional: change **Time** and **Points** for this question.
 7. Optional: enter an **Explanation shown with the answer (optional)**. It can be up to 700 characters, and the stage shows all of it with the answer.
 8. Optional: under **Picture, audio or video with the answer (optional)**, select **File for the answer** and choose a picture, an audio clip or a video. It is shown or played when the answer is revealed, in place of the question's own picture or clip. A clip that is too long or too big opens the cut window, as in a question.
 9. Optional: enter a **Host note (optional)**. The host note is for you alone: it shows in the editor and on the host panel, never on the stage.
-10. Select **Add another** to go straight to the next question, or **Done** to go back to the round.
+10. Select **Add another** to go straight to the next question, or **Done** to go back to the round. The two stay at the bottom of the screen while you scroll, also on a phone turned on its side. On a narrow screen a button whose words don't fit shows only its mark; its name stays the same for a screen reader.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/editor-dark.png">
   <img src="../images/make-a-quiz/editor-light.png" alt="The editor of question 1 of 3: arrows to its neighbours, its round, the kinds Text, Picture, Audio and Video, and the question text." width="390">
 </picture>
 
-A question you add starts as the kind and answer type you used last in that round. The arrows next to the title go to the previous and the next question. **In round** moves the question to another round. At the end of the form, **Duplicate question** makes a copy and **Delete question** removes the question; **Undo** brings it back.
+A question you add starts as the kind and answer type you used last in that round. When that is not **Text** with an **Open answer**, a line under **Kind of question** says so, for example *Starts as Picture · Number, like the last question you changed in this round.* When you change the kind or the answer type, a line under it says what the round's new questions start as from now on. The arrows next to the title go to the previous and the next question. **In round** moves the question to another round. At the end of the form, **Duplicate question** makes a copy and **Delete question** removes the question; **Undo** brings it back.
 
 With a keyboard, Ctrl + Enter (⌘ + Enter on a Mac) is **Add another**, Alt + ↑ and Alt + ↓ go to the previous and next question, and in **Multiple choice** the Enter key goes to the next option and adds one after the last.
 
@@ -214,7 +214,7 @@ A picture wider or taller than 1,920 pixels is scaled down when you add it, so a
 
 ## Cut and shrink a clip
 
-When an audio or video file is too big for a quiz, or in a format a quiz doesn't take (such as a phone's MOV or a WAV), the cut window opens when you pick it. For a file that already fits, select **Cut** next to **Replace** to open the same window.
+When an audio or video file is too big for a quiz, or in a format a quiz doesn't take (such as a phone's MOV or a WAV), the cut window opens when you pick it. Its first line says which: a file that is too big is made smaller; a file in another format is turned into M4A (sound) or MP4 (video), whole or in part. For a file that already fits, select **Cut** next to **Replace** to open the same window.
 
 1. Move the two handles on the bar to the start and the end of the part you want to keep. For a video the bar shows its frames; for a sound, its loudness.
 2. Optional: select **Play the chosen part** to check it.
@@ -238,7 +238,9 @@ A round's card and a question's card have the same row of buttons:
 | Bin | Delete the card. A round with questions asks first. **Undo** brings a deleted card back. |
 | Three dots (**More**) | For a round: **Preview this round**, **Play from this round**, **Move to the top** and **Move to the bottom**. For a question: **Preview**, **Play from here**, **Move to the top**, **Move to the bottom** and **Move to round…**. |
 
-For a long round, select **List** over the questions. Each question is then one short row. **Cards** shows the small slides again. Quizmage remembers the choice on this device.
+On a phone a round shows its questions as a **List**: one row per question with up to two lines of its text, and **Not finished** under the text. On a larger screen it shows **Cards**, the small slides. Select **List** or **Cards** over the questions to change it; Quizmage remembers the choice on this device.
+
+A round with 13 questions or more has **Find a question** over them. Type a question's number to go to it, or words from its text to keep only the questions that have them; Enter opens the first one. While the list is filtered, the handles to drag questions are hidden.
 
 ## Check the quiz
 
@@ -250,7 +252,7 @@ For a long round, select **List** over the questions. Each question is then one 
 
 ## Keep the questions out of sight
 
-The questions of a round are blurred when you open the quiz, in case the players can see your screen. To read them, select the eye button (**Show the questions**) in the round's header, beside copy and delete. Select it again to blur them. A question you open is always readable in its editor.
+The questions of a round are blurred when you open the quiz, in case the players can see your screen. A line over them says *Questions are hidden — tap the eye to show*. To read them, select the eye button (**Show the questions**) in the round's header, beside copy and delete; the line goes away. Select it again to blur them. A question you open is always readable in its editor.
 
 ## Add music
 

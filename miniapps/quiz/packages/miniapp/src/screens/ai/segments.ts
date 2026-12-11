@@ -48,6 +48,6 @@ export function segments(spec: SegmentSpec): Segments {
   // A radio group by role too (not only a group of radios), named by its legend.
   const legendId = `${spec.name}-legend`;
   const legend = h("legend", { class: "quiz-ai-label", id: legendId }, spec.legend);
-  const element = h("fieldset", { class: "quiz-ai-group", role: "radiogroup", "aria-labelledby": legendId }, legend, h("div", { class: "quiz-ai-segments" }, ...radios.map(({ tile }) => tile)));
+  const element = h("fieldset", { class: "quiz-ai-group", role: "radiogroup", "aria-labelledby": legendId }, legend, h("div", { class: "quiz-ai-segments", "data-count": String(radios.length) }, ...radios.map(({ tile }) => tile)));
   return { element, show };
 }
