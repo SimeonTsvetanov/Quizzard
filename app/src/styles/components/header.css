@@ -76,6 +76,13 @@
         display: inline-grid;
       }
     }
+
+    /* Inside a tool Share app stays in the menu at every width: a tool's result has its own Share, and two Share
+       buttons on one screen (Teams' result on a desktop) left people guessing which one sends the teams (audit
+       2026-12-11 F-17). */
+    :root[data-tool] & [data-action="share"] {
+      display: none;
+    }
   }
 
   /* || Components: header slot (context.slots.headerActions, only while a mini-app is mounted) */
