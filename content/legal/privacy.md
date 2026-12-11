@@ -127,11 +127,12 @@ description: How {App} handles your data: what stays in your browser, what leave
 - **Problem reports:** **Report a problem** never sends anything by itself. **Open on GitHub**
   opens GitHub's "new issue" page with your text filled in; the text is part of that page's
   address, so GitHub receives it when the page opens, and it becomes a **public** issue only when
-  you submit it there (you need a free GitHub account; the GitHub Privacy Statement applies). If
-  you leave the technical details ticked, the report also contains the app version, your browser's
-  user agent (browser, version and operating system), the screen size, whether the app is
-  installed, your browser's language and the time — not your names, players or scores (you can see
-  and untick every detail before you send). The error screen sends nothing: **Copy details** copies
+  you submit it there (you need a free GitHub account; the GitHub Privacy Statement applies; without
+  one you can write to us by email instead, see below). Technical details are added only if you tick
+  them — only the app version is ticked at the start: the others are your browser's user agent
+  (browser, version and operating system), the screen size, whether the app is installed, your
+  browser's language and the time. Never your names, players or scores; you see every detail before
+  you send. The error screen sends nothing: **Copy details** copies
   the error message, where in the app's code it happened, the last action, the app version, your
   browser's user agent, whether the app is installed and the time to your clipboard.
 - **Links to other sites:** links to other sites, such as GitHub, LinkedIn, WhatsApp, Buy Me a Coffee and the sources named on the pages of the tools, open those

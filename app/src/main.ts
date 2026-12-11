@@ -17,10 +17,8 @@ import { shareApp } from "./ui/share.ts";
 import { installErrorScreen, show as showErrorScreen } from "./ui/error-screen.ts";
 import { initOfflineIndicator } from "./ui/offline.ts";
 import { initTitle } from "./ui/title.ts";
-import { openSettings } from "./ui/settings.ts";
-import { openAbout } from "./ui/about.ts";
 import { maybeShowWhatsNew, openWhatsNew } from "./ui/whats-new.ts";
-import { flushReportQueue, openReport } from "./ui/report.ts";
+import { flushReportQueue } from "./ui/report-queue.ts";
 import { initInstall, openInstall, updateMenuLabel } from "./ui/install.ts";
 import { checkNow, initPwa } from "./pwa.ts";
 import { relocateToasts, showToast } from "./ui/toast.ts";
@@ -78,36 +76,52 @@ function drawShell(): void {
 // Actions: menu items, header buttons and deep links (#help, #settings, …) share one table.
 const menu = document.querySelector<HTMLDialogElement>("[data-menu]");
 // An action may open its sheet a moment later (What's new loads its lines first): it returns when the sheet is open.
-// Help loads on first use, like What's new, to keep Home's first load in its 60 KB (DECISIONS 2026-12-08); its chunk is
-// precached, so it opens offline too. Each run counts as a request: a sheet that arrives late opens only when nothing
-// was asked for meanwhile (a deep link changed from #help to #settings must end on Settings).
+// Help, Settings, About and Report load on first use, to keep Home's first load in its 60 KB (DECISIONS 2026-12-08,
+// 2026-12-11); their chunks are precached, so they open offline too. Each run counts as a request: a sheet that arrives
+// late opens only when nothing was asked for meanwhile (a deep link changed from #help to #settings must end on Settings).
 let requests = 0;
-// On its own, not chained: the build then wraps exactly this import, so a chunk that fails goes through
+// Each on its own, not chained: the build then wraps exactly this import, so a chunk that fails goes through
 // `vite:preloadError` like every other lazy part (pwa.ts reloads the page once for a chunk a deploy replaced). Chained
 // with `.then`, the handlers below would catch the failure first and a stale chunk would never heal.
 const loadHelp = (): Promise<{ readonly openHelp: () => void } | undefined> => import("./ui/help.ts");
-const actions: Record<string, () => void | Promise<void>> = {
-  help: () => {
+const loadSettings = (): Promise<{ readonly openSettings: () => void } | undefined> => import("./ui/settings.ts");
+const loadAbout = (): Promise<{ readonly openAbout: () => void } | undefined> => import("./ui/about.ts");
+const loadReport = (): Promise<{ readonly openReport: () => void } | undefined> => import("./ui/report.ts");
+
+/** The menu entry of a sheet that loads on first use. */
+type SheetLabel = "shell.menu.help" | "shell.menu.settings" | "shell.menu.about" | "shell.menu.report";
+
+/**
+ * Returns the action that loads a sheet's code and opens it, unless a newer request came meanwhile.
+ * @param name - the action's name (its deep link, `#<name>`); `label` is its menu entry, for the note when it cannot load
+ */
+function lazySheet<M>(name: string, label: SheetLabel, load: () => Promise<M | undefined>, open: (module: M) => void): () => Promise<void> {
+  return () => {
     const request = requests;
     const asked = location.hash;
-    return loadHelp().then((help) => {
+    return load().then((module) => {
       // No module: the chunk failed and pwa.ts is reloading the page for it (Vite then resolves the import with
       // `undefined`, as for a mini-app in miniapps/outlet.ts).
-      if (help === undefined) return;
-      // The address may have moved on to another sheet whose hashchange has not fired yet: opening Help now would write
-      // #help back over it, and Settings would never open. An address that only stayed (#share never clears) is no such move.
+      if (module === undefined) return;
+      // The address may have moved on to another sheet whose hashchange has not fired yet: opening this one now would
+      // write its address back over it. An address that only stayed (#share never clears) is no such move.
       const named = location.hash.slice(1);
-      const movedOn = location.hash !== asked && named !== "help" && Object.hasOwn(actions, named);
-      if (request === requests && !movedOn) help.openHelp();
+      const movedOn = location.hash !== asked && named !== name && Object.hasOwn(actions, named);
+      if (request === requests && !movedOn) open(module);
     }, () => {
       // The chunk did not arrive a second time within a minute (the first failure reloads the page, pwa.ts): a first
       // visit that lost its connection before the app was saved for offline use. A note, not the error screen:
       // nothing is broken, and the next tap tries again.
-      showToast({ message: t("app.help.offline") });
+      showToast({ message: t("app.sheetOffline", { sheet: t(label) }) });
     });
-  },
-  settings: openSettings, about: openAbout, "whats-new": openWhatsNew, report: openReport,
-  install: openInstall, share: () => { void shareApp(); }, update: () => { void checkNow(); },
+  };
+}
+const actions: Record<string, () => void | Promise<void>> = {
+  help: lazySheet("help", "shell.menu.help", loadHelp, (module) => { module.openHelp(); }),
+  settings: lazySheet("settings", "shell.menu.settings", loadSettings, (module) => { module.openSettings(); }),
+  about: lazySheet("about", "shell.menu.about", loadAbout, (module) => { module.openAbout(); }),
+  report: lazySheet("report", "shell.menu.report", loadReport, (module) => { module.openReport(); }),
+  "whats-new": openWhatsNew, install: openInstall, share: () => { void shareApp(); }, update: () => { void checkNow(); },
 };
 /** Runs an action by its name and counts it as the newest request. */
 function runAction(name: string): void | Promise<void> {

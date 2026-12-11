@@ -18,7 +18,7 @@ The following image shows **Settings** with **Your data**, **Storage**, **Export
 1. Go to **Menu** > **Settings**.
 2. Under **Storage**, select **Export my data**.
 
-Your browser saves a file named `quizzard-data-` followed by the date and `.json`, for example `quizzard-data-2026-11-23.json`. The file holds the settings of Quizmage (theme, background and language) and the data of every tool: your list of names and number of teams, the Scores game and its history, the Answer sheet game, and from Quizzes the games in progress, choice of cards or list, and your last choices in the AI windows with the assistant you picked. The quizzes themselves are not in it.
+Your browser saves a file named `quizzard-data-` followed by the date and `.json`, for example `quizzard-data-2026-11-23.json`, and Quizmage shows a message with the file's name and size, such as "Saved “quizzard-data-2026-11-23.json” (4 KB) ✓". The file holds the settings of Quizmage (theme, background and language) and the data of every tool: your list of names and number of teams, the Scores game and its history, the Answer sheet game, and from Quizzes the games in progress, choice of cards or list, and your last choices in the AI windows with the assistant you picked. The quizzes themselves are not in it.
 
 ## Restore your data
 
@@ -26,12 +26,12 @@ You can restore a file on the same device or on another one. To move your data, 
 
 1. Go to **Menu** > **Settings**.
 2. Under **Storage**, select **Import data**.
-3. Choose the file you exported.
+3. Choose the file you exported. Quizmage checks it first.
 4. In the **Replace your data?** window, select **Replace**.
 
 Quizmage shows a message such as "Imported 6 items ✓". The data in the file replaces the data on this device. The quizzes on this device stay as they are. You can't undo this, so export first if you want a copy of what is there. To keep your data, select **Cancel**.
 
-If the file can't be used, Quizmage changes nothing and shows why:
+If the file can't be used, Quizmage doesn't ask to replace anything: it changes nothing and shows why:
 
 - "This file isn't an export from Quizmage." — the file comes from another app.
 - "Import failed — the file could not be read." — the file is damaged or is not an export.

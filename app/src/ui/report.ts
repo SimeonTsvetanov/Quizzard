@@ -5,6 +5,7 @@ import { openDialog } from "./dialog.ts";
 import { confirmAction } from "./confirm.ts";
 import { keepDraft, savedOnDeviceHint } from "./draft.ts";
 import { t } from "../i18n/index.ts";
+import { REPORT_QUEUE_KEY } from "./report-queue.ts";
 
 /** How the app is running: installed, inside an iframe embed, or a normal tab. */
 function displayMode(): "standalone" | "embed" | "browser" {
@@ -27,7 +28,7 @@ const diagnostics = (): Record<string, string> => ({
  */
 function sendReport(webhook: string, payload: Record<string, unknown>, status: HTMLElement, onDone: () => void): void {
   if (!navigator.onLine) {
-    prefs.set("report-queue", [...prefs.get<unknown[]>("report-queue", []), payload]);
+    prefs.set(REPORT_QUEUE_KEY, [...prefs.get<unknown[]>(REPORT_QUEUE_KEY, []), payload]);
     status.textContent = t("shell.report.offline");
     onDone();
     return;
@@ -44,6 +45,50 @@ function sendReport(webhook: string, payload: Record<string, unknown>, status: H
     .catch(() => { status.textContent = t("shell.report.failed"); });
 }
 
+/** One technical detail the person may add: its name, its value and its checkbox. */
+interface Detail {
+  readonly key: string;
+  readonly value: string;
+  readonly box: HTMLInputElement;
+}
+
+/**
+ * The technical details as a visible list of checkboxes. Opt-in (audit 2026-12-11 F-12): they go into a public issue,
+ * so only the app version — nothing about the person's device — starts ticked.
+ */
+function detailBoxes(): { readonly details: readonly Detail[]; readonly fieldset: HTMLFieldSetElement } {
+  const details = Object.entries(diagnostics()).map(([key, value]) => {
+    const box = h("input", { type: "checkbox", name: `d-${key}` });
+    box.checked = key === "app";
+    return { key, value, box };
+  });
+  const fieldset = h("fieldset", { class: "diag" }, h("legend", {}, t("shell.error.details")),
+    h("p", { class: "hint" }, t("shell.report.diagnostics")),
+    ...details.map(({ key, value, box }) => h("label", { class: "check" }, box, `${key}: ${value}`)));
+  return { details, fieldset };
+}
+
+/** The address of GitHub's new-issue page with the report filled in (feedback-reporting §3). */
+function issueUrl(type: string, title: string, body: string): string {
+  const template = type === "Idea" ? "feature_request" : "bug_report";
+  return `${app.repo}/issues/new?template=${template}.yml&title=${encodeURIComponent(`[${type}] ${title}`)}&body=${encodeURIComponent(body.slice(0, 6000))}`;
+}
+
+/**
+ * The lines above the fields: what sending does, said first (feedback-reporting §1). Without a webhook the report is a
+ * public GitHub issue, so it says that anyone can read it, that it needs an account, and where to write without one.
+ */
+function intro(): HTMLElement[] {
+  if (app.feedback.webhook) return [h("p", { class: "report-intro" }, t("shell.report.public"))];
+  const address = app.contact.support ?? app.contact.email;
+  // The address is a link inside the translated sentence, wherever the language puts it: split the sentence around a mark.
+  const [before = "", after = ""] = t("app.report.email", { email: "\u0000" }).split("\u0000");
+  return [
+    h("p", { class: "report-intro" }, t("app.report.public"), " ", t("shell.report.githubOnly")),
+    h("p", { class: "hint" }, before, h("a", { href: `mailto:${address}` }, address), after),
+  ];
+}
+
 /** Report a problem (APP-STANDARD §7.1): send via the shared webhook, or open a pre-filled GitHub issue. */
 export function openReport(): void {
   const type = h("select", { name: "type" }, ...(["Problem", "Idea", "Question"] as const).map((v) => h("option", { value: v }, t(`shell.report.type${v}`))));
@@ -53,30 +98,26 @@ export function openReport(): void {
   const honeypot = h("input", { name: "website", tabindex: "-1", autocomplete: "off" });
   const trap = h("div", { class: "honeypot", "aria-hidden": "true" }, honeypot); // bots fill it, people never see it
   const draft = keepDraft("report", [type, title, text, email]); // survives reload / accidental close
-  const diag = diagnostics();
-  const checks = Object.entries(diag).map(([k, v]) => {
-    const box = h("input", { type: "checkbox", name: `d-${k}` });
-    box.checked = true;
-    return { k, v, box, row: h("label", { class: "check" }, box, `${k}: ${v}`) };
-  });
+  const { details, fieldset } = detailBoxes();
   const status = h("p", { class: "status", "aria-live": "polite" });
-  const chosen = (): Record<string, string> => Object.fromEntries(checks.filter((c) => c.box.checked).map((c) => [c.k, c.v]));
-  const body = (): string => `${text.value}\n\n---\n${Object.entries(chosen()).map(([k, v]) => `${k}: ${v}`).join("\n")}`;
-  const github = h("a", { class: "button", target: "_blank", rel: "noopener", href: "#" }, t("shell.report.github"));
-  github.addEventListener("click", () => {
-    github.href = `${app.repo}/issues/new?template=${type.value === "Idea" ? "feature_request" : "bug_report"}.yml&title=${encodeURIComponent(`[${type.value}] ${title.value}`)}&body=${encodeURIComponent(body().slice(0, 6000))}`;
-  });
+  const chosen = (): Record<string, string> => Object.fromEntries(details.filter((d) => d.box.checked).map((d) => [d.key, d.value]));
+  const body = (): string => [text.value, ...(Object.keys(chosen()).length > 0 ? ["", "---", ...Object.entries(chosen()).map(([k, v]) => `${k}: ${v}`)] : [])].join("\n");
+  // Without a webhook this is the one action, so it looks like one (feedback-reporting §1: the main path is primary).
+  const github = h("a", { class: app.feedback.webhook ? "button" : "button button--primary", target: "_blank", rel: "noopener", href: issueUrl(type.value, "", "") });
+  github.textContent = t("shell.report.github");
   const send = h("button", { class: "button button--primary", type: "submit" }, t("shell.report.send"));
-  if (!app.feedback.webhook) send.hidden = true;
   const form = h("form", { class: "form" },
-    // No webhook = no email field, so the hint must not talk about an email.
-    h("p", { class: "hint" }, ...(app.feedback.webhook ? [t("shell.report.public")] : [t("app.report.public"), " ", t("shell.report.githubOnly")])),
+    ...intro(),
     savedOnDeviceHint([type, title, text, email]), // before the fields it describes
     h("label", {}, t("shell.report.type"), type), h("label", {}, t("shell.report.shortTitle"), title), h("label", {}, t("shell.report.text"), text),
     ...(app.feedback.webhook ? [h("label", {}, t("shell.report.email"), email)] : []), trap, // email only when it can really be sent
-    h("details", { class: "diag" }, h("summary", {}, t("shell.report.diagnosticsSummary", { count: checks.length })),
-      h("fieldset", {}, h("legend", { class: "hint" }, t("shell.report.diagnostics")), ...checks.map((c) => c.row))),
+    fieldset,
     h("div", { class: "button-stack" }, ...(app.feedback.webhook ? [send] : []), github), status); // equal-width group
+  // The link is a real address at every moment (a copied or long-pressed link opens the same report), not one made on click.
+  const updateLink = (): void => { github.href = issueUrl(type.value, title.value, body()); };
+  form.addEventListener("input", updateLink);
+  form.addEventListener("change", updateLink);
+  updateLink(); // the restored draft
   let sent = false; // queued or delivered → closing needs no confirmation
   form.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -97,13 +138,4 @@ export function openReport(): void {
       return discard;
     },
   });
-}
-
-/** Sends queued offline reports on start / when back online. */
-export function flushReportQueue(): void {
-  const webhook = app.feedback.webhook;
-  const queue = prefs.get<unknown[]>("report-queue", []);
-  if (!webhook || !queue.length || !navigator.onLine) return;
-  prefs.remove("report-queue");
-  for (const item of queue) void fetch(webhook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
 }

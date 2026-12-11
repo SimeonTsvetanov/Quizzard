@@ -110,18 +110,26 @@ export function registerPrefCheck(key: string, check: (v: unknown) => boolean): 
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
+/** A checked export file: nothing of it is written until {@link ImportPlan.write} runs. */
+export interface ImportPlan {
+  /** Writes its preferences and mini-app entries; returns how many the browser kept. */
+  write(): number;
+}
+
 /**
- * Import a JSON file made by exportAll().
+ * Reads and checks a JSON file made by exportAll() without writing anything, so the person is asked to replace their data
+ * only for a file that can be imported (audit 2026-12-11 F-11).
  * @param file - the picked file
  * @param planTool - checks one mini-app's exported entries without writing (storage/areas.ts
  * `planArea` behind the registry's areas); null for an unknown id
- * @returns how many preferences and mini-app entries were restored
+ * @returns the write of what the file restores
  * @remarks All or nothing: every tool's entries are checked and added up first, and a file whose
  * tools would take more than {@link MAX_TOOLS_IMPORT_LENGTH} is refused before anything is written —
- * the origin's localStorage is shared with the author's other apps (security review 2026-11-23).
+ * the origin's localStorage is shared with the author's other apps (security review 2026-11-23). A preference that fails
+ * its check is left out, never written: a hand-edited file cannot break the app.
  * @throws {@link Error} with the code `IMPORT_TOO_BIG`, `IMPORT_INVALID` or `NOT_THIS_APP` (translated by the UI)
  */
-export async function importAll(file: File, planTool: (id: string, data: unknown) => { readonly size: number; write(): number } | null = () => null): Promise<number> {
+export async function readImport(file: File, planTool: (id: string, data: unknown) => { readonly size: number; write(): number } | null = () => null): Promise<ImportPlan> {
   if (file.size > MAX_IMPORT_BYTES) throw new Error("IMPORT_TOO_BIG");
   let raw: unknown;
   try {
@@ -136,14 +144,16 @@ export async function importAll(file: File, planTool: (id: string, data: unknown
   const toolsIn = raw["tools"] ?? {};
   const plans = isRecord(toolsIn) ? Object.entries(toolsIn).flatMap(([id, data]) => planTool(id, data) ?? []) : [];
   if (plans.reduce((sum, plan) => sum + plan.size, 0) > MAX_TOOLS_IMPORT_LENGTH) throw new Error("IMPORT_TOO_BIG");
-  let n = 0;
-  for (const [k, v] of Object.entries(prefsIn)) {
+  const prefsOk = Object.entries(prefsIn).filter(([k, v]) => {
     const check = prefChecks.get(k) ?? (k.startsWith("draft:") ? isRecord : undefined);
-    if (k.length > 100 || JSON.stringify(v).length > MAX_PREF_BYTES || (check && !check(v))) continue; // skip, never break the app
-    prefs.set(k, v); n++;
-  }
-  for (const plan of plans) n += plan.write();
-  return n;
+    return k.length <= 100 && JSON.stringify(v).length <= MAX_PREF_BYTES && (check === undefined || check(v));
+  });
+  return {
+    write: () => {
+      for (const [k, v] of prefsOk) prefs.set(k, v);
+      return plans.reduce((sum, plan) => sum + plan.write(), prefsOk.length);
+    },
+  };
 }
 
 /** Clear my data — only this app's namespace (prefs and its service-worker caches). */

@@ -35,7 +35,6 @@ function featureLine(feature: { readonly name: string; readonly text: string }, 
   return h("p", {}, h("strong", {}, `${feature.name}: `), feature.text, ...(about ? [" ", about] : []));
 }
 
-/** "Show the tips again" for a tool that gives tips: forgets the ones it has shown, so each shows once more. */
 /** The privacy link's attributes: in a language the policy pages are not written in, its `hreflang` names theirs (its text says so too). */
 function privacyLinkProps(): Record<string, string> {
   const href = `${import.meta.env.BASE_URL}privacy/`;
@@ -44,6 +43,7 @@ function privacyLinkProps(): Record<string, string> {
   return policyLang === lang ? { href } : { href, hreflang: policyLang };
 }
 
+/** "Show the tips again" for a tool that gives tips: forgets the ones it has shown, so each shows once more. */
 function tipsAgain(entry: MiniAppEntry, key: string): HTMLButtonElement {
   const button = h("button", { type: "button", class: "button", "data-tips-again": entry.meta.id }, t("app.help.tipsAgain"));
   button.addEventListener("click", () => {
@@ -69,10 +69,10 @@ function toolSection(entry: MiniAppEntry, help: HelpSection): HTMLDetailsElement
 
 /**
  * Adds a section per mini-app after `anchor` once its Help chunk has loaded (precached, so also
- * offline); the section of the mini-app on screen goes first and opens. A chunk that fails to load
+ * offline); the section of the mini-app on screen goes first and is the one open. A chunk that fails to load
  * leaves its section out.
  */
-function addToolSections(dialog: HTMLDialogElement, anchor: HTMLElement, isWide: boolean): void {
+function addToolSections(dialog: HTMLDialogElement, anchor: HTMLElement): void {
   // The mini-app on screen (the address may already be the dialog link #help).
   const onScreen = document.querySelector<HTMLElement>("[data-outlet]:not([hidden]) [data-miniapp]")?.dataset["miniapp"];
   const entries = miniApps.filter((entry) => entry.meta.status === "ready" && entry.help !== undefined);
@@ -91,10 +91,9 @@ function addToolSections(dialog: HTMLDialogElement, anchor: HTMLElement, isWide:
       const help = loaded[index];
       if (help === undefined) return;
       const part = toolSection(entry, help[language] ?? help.en);
-      if (isWide) part.open = true;
       if (entry.meta.id === onScreen) {
         part.open = true;
-        if (!isWide) dialog.querySelectorAll<HTMLDetailsElement>("details.help-section[open]").forEach((other) => { other.open = false; });
+        dialog.querySelectorAll<HTMLDetailsElement>("details.help-section[open]").forEach((other) => { other.open = false; });
         dialog.querySelector(".help-section")?.before(part);
       } else {
         last.after(part);
@@ -134,10 +133,10 @@ export function openHelp(): void {
     section(t("shell.help.faq"), ...at.faq.map((f) => h("div", { class: "faq" }, h("strong", {}, f.q), p(f.a)))),
     section(t("shell.help.contact"), h("p", {}, h("a", { href: "#report" }, t("shell.menu.report")), " · ", h("a", { href: app.support.buyMeACoffee, target: "_blank", rel: "noopener" }, t("shell.help.coffee")))),
   ];
+  // One section open on every screen, the rest a list of their titles: all thirteen open made a desktop Help 18,000 px
+  // long with no way to see what is in it (audit 2026-12-11 F-07); the closed titles are its index.
   sections[0]?.setAttribute("open", "");
-  const wide = matchMedia("(min-width: 900px)").matches;
-  if (wide) sections.forEach((s) => { s.open = true; });
   const dialog = openDialog("help", t("shell.help.title"), sections);
   const quickStart = sections[1];
-  if (quickStart) addToolSections(dialog, quickStart, wide);
+  if (quickStart) addToolSections(dialog, quickStart);
 }

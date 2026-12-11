@@ -4,7 +4,9 @@
 // loses an Undo to a message they did not ask for. While a modal is open the toast
 // lives inside the topmost open dialog — outside it would be inert and hidden (accessibility §5);
 // it moves back to the page when that dialog closes. A mini-app's own dialog counts too
-// (toast-island.ts).
+// (toast-island.ts). A `background` note ("Ready to work offline") waits while a tool is open and shows on Home: on a
+// phone the toasts drop in under the header, over the tool's title, its first lines and its own first-visit tip (audit
+// 2026-12-11 D-05). The pinned update offer is the exception: it has an action the person may want in the tool.
 import { t } from "../i18n/index.ts";
 import { h } from "./dom.ts";
 import { icon } from "./icons.ts";
@@ -37,6 +39,8 @@ interface LiveToast {
   readonly holdsAction: boolean;
   /** A pinned toast (the update offer): it moves into an opening dialog, it is not dismissed by it. */
   readonly isPinned: boolean;
+  /** A `background` note that is not pinned: it gives way when a tool opens and comes back on Home. */
+  readonly waitsForHome: boolean;
   /** When it appeared (ms, `performance.now()`), for the tap grace. */
   readonly shownAt: number;
 }
@@ -56,6 +60,25 @@ let pinnedToast: ToastOptions | null = null;
 let waitingToast: ToastOptions | null = null;
 let live: LiveToast | null = null;
 let isWatchingDialogs = false;
+let isWatchingTools = false;
+
+/** Whether a tool is on screen (router/screen.ts sets `data-tool` on the root while one is). */
+function isToolOpen(): boolean {
+  return document.documentElement.hasAttribute("data-tool");
+}
+
+/**
+ * Follows the screen once a background note is waiting or shown: a tool that opens sends it away, and Home shows the
+ * one that waited. Set up once.
+ */
+function watchTools(): void {
+  if (isWatchingTools) return;
+  isWatchingTools = true;
+  new MutationObserver(() => {
+    if (!isToolOpen()) showNext();
+    else if (live?.waitsForHome === true) dismissLive();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-tool"] });
+}
 
 /** Whether the page still waits for a font (never true where the browser has no font loading API). */
 function isLoadingFonts(): boolean {
@@ -167,7 +190,7 @@ function render(region: HTMLElement, options: ToastOptions): void {
   region.append(toast);
   syncIslandFocus(region);
   const timer = persistent || pinned ? null : pausableTimer(duration, () => { dismissLive(); showNext(); });
-  live = { toast, trigger, timer, holdsAction: action !== undefined && !pinned, isPinned: pinned, shownAt: performance.now() };
+  live = { toast, trigger, timer, holdsAction: action !== undefined && !pinned, isPinned: pinned, waitsForHome: options.background === true && !pinned, shownAt: performance.now() };
   if (!timer) return;
   // Time-boxed content waits while the person is on it (WCAG 2.2.1, HIG): hover or focus pauses.
   let isHovered = false;
@@ -185,8 +208,10 @@ function render(region: HTMLElement, options: ToastOptions): void {
 function showNext(): void {
   const region = currentRegion();
   if (!region || live) return;
-  const next = waitingToast ?? pinnedToast;
-  waitingToast = null;
+  // The note that waited keeps waiting while a tool is open (watchTools); the pinned offer does not.
+  const isNoteDue = waitingToast !== null && !isToolOpen();
+  const next = isNoteDue ? waitingToast : pinnedToast;
+  if (isNoteDue) waitingToast = null;
   if (next) render(region, next);
 }
 
@@ -230,9 +255,12 @@ export function showToast(options: ToastOptions): void {
   const region = currentRegion();
   if (!region) return;
   if (options.pinned) pinnedToast = options;
+  const waitsForHome = options.background === true && options.pinned !== true;
+  if (waitsForHome) watchTools();
   // A background note never cuts another note short: it waits for any note that is on its timer
-  // ("Leaderboard copied ✓" was sometimes replaced the moment the app finished saving itself for offline use).
-  if (options.background && live?.timer) {
+  // ("Leaderboard copied ✓" was sometimes replaced the moment the app finished saving itself for offline use), and a
+  // note that is not pinned waits for Home while a tool is open.
+  if (options.background && (live?.timer || (waitsForHome && isToolOpen()))) {
     if (!options.pinned) waitingToast = options; // a pinned one is shown by showNext() anyway
     return;
   }

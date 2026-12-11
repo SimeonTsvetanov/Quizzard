@@ -19,14 +19,14 @@ In a browser (not in the installed app), a line **Free tools for quiz night:** l
 
 ## Header
 
-Inside a tool, the header has the following buttons from left to right. Each has a name that screen readers read out.
+Inside a tool, the header has the following buttons from left to right. Each is an icon whose name screen readers read out and a mouse shows as a tooltip. Next to the Quizmage logo the header shows the name of the tool, when there is room for all of it.
 
 | Button | What it does |
 |---|---|
 | **Back** (arrow) | Goes one step back: in Quizzes from a question to its round, then the quiz, then your quizzes; from a tool's first screen to the home screen. The Quizmage logo goes straight to the home screen. |
 | The tool's own buttons | **Scores**: **Open leaderboard** and **Clear session**. **Answer sheet**: **Clear game**. **Teams** and **Quizzes** have none. |
 | **Share app** | Shares the name and address of Quizmage. Shown only when the window is wider than 600 pixels; on a phone it is in the menu. |
-| **Theme** | Goes through **System**, **Light** and **Dark**. Shown only when the window is wider than 600 pixels. |
+| **Theme** | Goes through **System**, **Light** and **Dark**, and screen readers say the one chosen. Shown only when the window is wider than 600 pixels. |
 | **Open menu** (three lines) | Opens the menu. |
 
 ## Settings
@@ -42,8 +42,8 @@ The following options are in **Settings**, in the order of the window.
 | **Space used** | The space the browser reports for this website, including the offline copy. It is not the size of your data. | — | — |
 | **Kept permanently** | Whether the browser promises not to clear Quizmage's data when space runs low. | **Yes ✓**, **Not yet** | **Not yet** |
 | **Keep data on this device** | Asks the browser to keep the data permanently. | — | — |
-| **Export my data** | Saves the settings and the data of every tool in one file, except your quizzes. Save those with **Save quiz file**. | `quizzard-data-YYYY-MM-DD.json` | — |
-| **Import data** | Replaces the data on this device with the content of an export file, after you confirm. The quizzes on this device stay. Files from other apps are refused. | An export file of up to 50 MB | — |
+| **Export my data** | Saves the settings and the data of every tool in one file, except your quizzes. Save those with **Save quiz file**. A message names the file and its size. | `quizzard-data-YYYY-MM-DD.json` | — |
+| **Import data** | Checks the file you choose, then replaces the data on this device with its content, after you confirm. A file that can't be used is refused at once, with the reason. The quizzes on this device stay. Files from other apps are refused. | An export file of up to 50 MB | — |
 | **Clear my data** | Deletes everything Quizmage and its tools saved on this device, quizzes included, after you confirm. Other apps aren't affected. | — | — |
 
 **Quizmage settings** in **Your data** has no **Clear**. **Clear my data** deletes it with everything else.
@@ -56,9 +56,9 @@ The menu has four groups. The following table lists the entries in the order of 
 
 | Group | Entry | What it does |
 |---|---|---|
-| Use | **Help** | Opens the help. Inside a tool, the section of that tool comes first. In the browser, **About this tool** next to each tool opens its page on quizmage.com (that page needs a connection; the installed app does not show the link). Works offline. |
-| Use | **Settings** | Opens [Settings](#settings). |
-| Use | **What's new** | Lists the changes of recent versions. |
+| Help & settings | **Help** | Opens the help with one section open and the titles of the others; select a title to open it. Inside a tool, the section of that tool comes first and is the open one. In the browser, **About this tool** next to each tool opens its page on quizmage.com (that page needs a connection; the installed app does not show the link). Works offline. |
+| Help & settings | **Settings** | Opens [Settings](#settings). |
+| Help & settings | **What's new** | Lists the changes of recent versions. The list is in English; in another language its first line says so. |
 | App | **Share app** | Shares the name and address of Quizmage with the share sheet, or opens a window with **WhatsApp** and **Copy**. |
 | App | **Install app** | Installs Quizmage, or shows the steps. Reads **Installed ✓** when installed. |
 | App | **Check for updates** | Asks for a newer version right away. If there is one, Quizmage loads it and reloads; if not, it says **You have the latest version** with the version number. Needs internet. |
@@ -69,7 +69,7 @@ The menu has four groups. The following table lists the entries in the order of 
 
 ### Report a problem
 
-The **Report a problem** form has a **Type** (**Problem**, **Idea** or **Question**), a **Short title** and a **What happened / your idea** field. A list of technical details is attached, and you can untick each one: the app version, your browser, the screen size, whether Quizmage is installed, your browser's language and the time. They never contain names, players, scores or answers. Quizmage sends nothing by itself. **Open on GitHub** opens GitHub with your text filled in. The issue is public and needs a free GitHub account.
+The **Report a problem** form has a **Type** (**Problem**, **Idea** or **Question**), a **Short title** and a **What happened / your idea** field. The form first says that a report becomes a public issue on GitHub that anyone can read, and that sending needs a free GitHub account. Under **Technical details** you choose what is added: only the app version is ticked at the start; your browser, the screen size, whether Quizmage is installed, your browser's language and the time are added only if you tick them. They never contain names, players, scores or answers. Quizmage sends nothing by itself. **Open on GitHub** opens GitHub with your text and the ticked details filled in. Without a GitHub account, write to the email address under the first line instead.
 
 ## Quiz player menu
 

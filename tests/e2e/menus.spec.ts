@@ -166,6 +166,66 @@ test("Export holds the tools' data and Import brings it back", async ({ page }) 
   await expect(namesBox(page)).toHaveValue("Ana\nBoris\nChen\nDana");
 });
 
+// Audit 2026-12-11 F-06, F-10, F-11: the backup says what it leaves out, Export says what it saved, a file that cannot
+// be imported is answered at once (nothing asked), and Clear my data says the quizzes go too.
+test("Export names its file and size, says quizzes are not in it; a wrong file is refused without asking", async ({ page }) => {
+  await page.goto("./#settings");
+  await expect(settings(page)).toContainText("Your quizzes are not in it");
+  await expect(settings(page)).toContainText("Save quiz file");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    settings(page).getByRole("button", { name: "Export my data" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(new RegExp(`^${app.id}-data-\\d{4}-\\d{2}-\\d{2}\\.json$`));
+  await expect(page.locator("[data-toasts]").getByText(`Saved “${download.suggestedFilename()}”`)).toBeVisible();
+
+  for (const [contents, message] of [
+    ["not json", "Import failed — the file could not be read."],
+    [JSON.stringify({ app: "someone-else", prefs: {}, tools: {} }), `This file isn't an export from ${app.name}.`],
+  ] as const) {
+    await settings(page)
+      .locator('input[type="file"]')
+      .setInputFiles({ name: "data.json", mimeType: "application/json", buffer: Buffer.from(contents) });
+    await expect(page.locator("[data-toasts]").getByText(message)).toBeVisible();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  }
+
+  await settings(page).getByRole("button", { name: "Clear my data" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("and the quizzes, which an export does not keep");
+});
+
+// Audit 2026-12-11 F-07: all sections open made a desktop Help 18,000 px tall with no way to see what is in it.
+test("Help on a wide screen opens one section; the rest is a list of titles", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./#help");
+  const help = page.locator('dialog[data-dialog="help"][open]');
+  await expect(help.locator("details.help-section").nth(3)).toBeAttached();
+  await expect(help.locator("details.help-section[open]")).toHaveCount(1);
+  const body = help.locator(".sheet-body");
+  expect(await body.evaluate((element) => element.scrollHeight)).toBeLessThan(4 * 900);
+
+  // Inside a tool its own section is the open one.
+  await page.goto("about:blank");
+  await page.goto("./#/scores");
+  await page.locator("[data-menu-open]").click();
+  await page.locator('[data-menu] [data-action="help"]').click();
+  await expect(help.locator('[data-help-tool="scores"]')).toHaveAttribute("open", "");
+  await expect(help.locator("details.help-section[open]")).toHaveCount(1);
+});
+
+// Audit 2026-12-11 F-05: the changelog is written in English only; a page in another language says so and marks it.
+test("What's new on the Bulgarian page says its lines are in English and marks them so", async ({ page }) => {
+  await page.goto("./bg/#whats-new");
+  const sheet = page.locator('dialog[data-dialog="whats-new"][open]');
+  await expect(sheet.locator(".policy-note")).toHaveText("„Какво ново“ е на английски.");
+  const versions = sheet.locator('section[lang="en"]');
+  expect(await versions.count()).toBeGreaterThan(0);
+  await expect(sheet.locator("section:not([lang])")).toHaveCount(0);
+
+  await page.goto("./#whats-new");
+  await expect(sheet.locator(".policy-note")).toHaveCount(0);
+});
+
 test("Share app says Quizmage and gives the Quizmage link", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "share", {
@@ -184,12 +244,39 @@ test("Share app says Quizmage and gives the Quizmage link", async ({ page }) => 
     .toEqual({ title: app.name, text: `${app.name} — ${app.tagline}`, url: app.url });
 });
 
-test("Report a problem does not mention an email it never asks for", async ({ page }) => {
+// Audit 2026-12-11 F-12: what sending does is said first, the technical details are opt-in and shown, the one way to
+// send looks like the main action, and an email address is offered to people without a GitHub account.
+test("Report a problem says up front it becomes a public GitHub issue and adds only the details ticked", async ({ page }) => {
   await page.goto("./#report");
   const report = page.locator('dialog[data-dialog="report"][open]');
-  await expect(report).toContainText("Reports become public GitHub issues.");
-  await expect(report).not.toContainText(/email/i);
+  await expect(report.locator(".report-intro")).toHaveText(
+    "Your report becomes a public issue on GitHub that anyone can read. Sending opens GitHub — a free GitHub account is needed.",
+  );
+  // No email field: without a webhook nothing could be sent to it.
   await expect(report.locator('input[type="email"]')).toHaveCount(0);
+  const support = app.contact.support;
+  await expect(report.getByRole("link", { name: support })).toHaveAttribute("href", `mailto:${support}`);
+
+  const details = report.locator("fieldset.diag");
+  await expect(details.locator("legend")).toBeVisible();
+  const boxes = details.locator('input[type="checkbox"]');
+  expect(await boxes.count()).toBeGreaterThan(1);
+  await expect(details.locator('input[name="d-app"]')).toBeChecked();
+  await expect(details.locator('input:checked')).toHaveCount(1);
+
+  const github = report.locator("a.button");
+  await expect(github).toHaveClass(/button--primary/);
+  await report.locator('input[name="title"]').fill("Tiles overlap");
+  await report.locator('textarea[name="text"]').fill("On my phone");
+  const issue = new URL((await github.getAttribute("href")) ?? "");
+  expect(issue.searchParams.get("title")).toBe("[Problem] Tiles overlap");
+  const body = issue.searchParams.get("body") ?? "";
+  expect(body).toContain("On my phone");
+  expect(body).toContain(`app: ${app.name}`);
+  expect(body).not.toContain("browser:");
+  await details.locator('input[type="checkbox"]').nth(1).check();
+  const ticked = await details.locator('input[type="checkbox"]').nth(1).evaluate((box) => (box.parentElement?.textContent ?? "").split(":")[0] ?? "");
+  expect(new URL((await github.getAttribute("href")) ?? "").searchParams.get("body")).toContain(`${ticked}:`);
 });
 
 // Moni 2026-11-23: a dialog opened from the menu needs a way back to the menu, and closing it

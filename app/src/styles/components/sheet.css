@@ -125,6 +125,11 @@
   .sheet-body {
     padding: 0 var(--space-5) var(--space-6);
 
+    /* Buttons that open a sheet (Share) keep clear of the head's line (audit 2026-12-11 F-20: they touched it). */
+    & > .button-stack:first-child {
+      margin-block-start: var(--space-3);
+    }
+
     & h3 {
       font-family: var(--font-display);
       font-size: var(--text-md);

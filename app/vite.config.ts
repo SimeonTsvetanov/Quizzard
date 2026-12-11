@@ -286,7 +286,15 @@ const outDir = process.env["QUIZZARD_E2E"] === "1" ? "test/dist" : "dist";
 export default defineConfig({
   base: BASE,
   // Fonts are never inlined: a small subset file as a `data:` URL is blocked by `font-src 'self'` (CSP).
-  build: { target: "es2024", outDir, assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
+  build: {
+    target: "es2024",
+    outDir,
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+    // Every module Home's entry imports stays in one chunk: with Settings, About and Report loaded on first use, the
+    // chunker cut that code into six files (one named for Scores, whose `meta` Home reads), so Home paid five more
+    // requests and size-check saw "mini-app code" in Home's first load (audit 2026-12-11, DECISIONS).
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "home", tags: ["$initial"] }] } } },
+  },
   resolve: { alias: miniApps.alias },
   plugins: [
     ...miniApps.plugins,

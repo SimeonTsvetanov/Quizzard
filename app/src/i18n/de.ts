@@ -29,7 +29,7 @@ export const de: Messages = {
       open: "Menü öffnen",
       backToMenu: "Zurück zum Menü",
       title: "Menü",
-      use: "Nutzung",
+      use: "Hilfe & Einstellungen",
       app: "App",
       aboutGroup: "Info",
       support: "Unterstützen",
@@ -73,8 +73,6 @@ export const de: Messages = {
       export: "Meine Daten exportieren",
       import: "Daten importieren",
       importTitle: "Deine Daten ersetzen?",
-      importMessage:
-        "Die Daten, die {{name}} auf diesem Gerät gespeichert hat, werden mit dem Inhalt von „{{file}}“ überschrieben. Exportiere vorher, wenn du eine Sicherung willst.",
       importConfirm: "Ersetzen",
       importWrongApp: "Diese Datei ist kein Export von {{name}}.",
       imported_one: "{{count}} Eintrag importiert ✓",
@@ -84,13 +82,10 @@ export const de: Messages = {
       danger: "Löschen",
       clear: "Meine Daten löschen",
       clearTitle: "Alle deine Daten löschen?",
-      clearMessage:
-        "Alles, was {{name}} auf diesem Gerät gespeichert hat, wird gelöscht. Andere Apps sind nicht betroffen. Das lässt sich nicht rückgängig machen.",
       clearConfirm: "Löschen",
       cleared: "Deine Daten wurden gelöscht ✓",
       clearFailed:
         "Deine Daten konnten nicht gelöscht werden. Schließe andere Tabs dieser App und versuche es noch einmal.",
-      hint: "Alles bleibt nur in diesem Browser auf diesem Gerät. Der Export ist deine Sicherung.",
     },
     help: {
       title: "Hilfe",
@@ -113,7 +108,7 @@ export const de: Messages = {
       agentsText: "Doku für Agenten: {{a}} und {{b}}",
       privacy: "Datenschutz & deine Daten",
       privacyText:
-        "Alles, was du eingibst, bleibt in diesem Browser auf deinem Gerät. Unter Einstellungen → Deine Daten kannst du es exportieren oder löschen.",
+        "Alles, was du eingibst, bleibt in diesem Browser auf deinem Gerät. Unter Einstellungen → Deine Daten kannst du es exportieren oder löschen. Ein Export enthält deine Quizze nicht: sichere jedes mit „Quizdatei speichern“.",
       privacyLink: "Ganze Datenschutzerklärung lesen (auf Englisch)",
       limits: "Grenzen & Probleme",
       maxFile: "Maximale Dateigröße: {{mb}} MB.",
@@ -134,7 +129,7 @@ export const de: Messages = {
       notice: "Lizenzhinweis von {{name}}",
       licenses: "Vollständige Lizenztexte",
     },
-    whatsNew: { title: "Neu in Quizmage" },
+    whatsNew: { inEnglish: "„Neu in Quizmage“ ist auf Englisch.", title: "Neu in Quizmage" },
     draft: { saved: "Nur auf diesem Gerät gespeichert." },
     credit: {
       font: "die Schrift",
@@ -155,9 +150,7 @@ export const de: Messages = {
       shortTitle: "Kurzer Titel",
       text: "Was ist passiert / deine Idee",
       email: "E-Mail für eine Antwort (optional)",
-      diagnosticsSummary_one: "{{count}} technisches Detail ist angehängt – ansehen",
-      diagnosticsSummary_other: "{{count}} technische Details sind angehängt – ansehen",
-      diagnostics: "Entferne das Häkchen bei allem, was du nicht senden willst.",
+      diagnostics: "Nichts davon wird angehängt, solange du es nicht ankreuzt. Angekreuzte Details werden Teil des öffentlichen Issues.",
       send: "Meldung senden",
       github: "Auf GitHub öffnen",
       offline: "Du bist offline – die Meldung wird gesendet, sobald du online bist.",
@@ -182,7 +175,6 @@ export const de: Messages = {
         "Öffne das Menü deines Browsers oder das Installieren-Symbol in der Adressleiste und wähle „Installieren“.",
     },
     offline: "Offline – funktioniert trotzdem",
-    linkCopied: "Link kopiert ✓",
     update: {
       available: "Neue Version verfügbar",
       reload: "Neu laden",
@@ -230,6 +222,7 @@ export const de: Messages = {
     },
   },
   app: {
+    sheetOffline: "„{{sheet}}“ braucht beim ersten Mal Internet. Versuche es noch einmal, wenn du online bist.",
     home: {
       title: "Bereit für den Quizabend?",
       sub: "Wähl ein Tool und leg los.",
@@ -260,22 +253,22 @@ export const de: Messages = {
       clearOneMessage:
         "Alles, was {{tool}} auf diesem Gerät gespeichert hat, wird gelöscht. Das lässt sich nicht rückgängig machen. Du willst eine Sicherung? Exportiere zuerst deine Daten – und Quizze speicherst du einzeln mit „Quizdatei speichern“.",
       clearedOne: "Daten von {{tool}} gelöscht ✓",
-      clearAllMessage:
-        "Alles, was {{name}} und seine Tools auf diesem Gerät gespeichert haben, wird gelöscht – Einstellungen, Teamlisten, Spiele und Quizze. Das lässt sich nicht rückgängig machen.",
+      clearAllMessage: "Alles, was {{name}} und seine Tools auf diesem Gerät gespeichert haben, wird gelöscht: Einstellungen, Teamlisten, Spiele – und die Quizze, die ein Export nicht enthält (sichere jedes vorher mit „Quizdatei speichern“). Das lässt sich nicht rückgängig machen.",
       importMessage:
         "Die Daten, die {{name}} und seine Tools auf diesem Gerät gespeichert haben, werden mit dem Inhalt von „{{file}}“ überschrieben. Exportiere vorher, wenn du eine Sicherung willst.",
-      note: "Jedes Tool speichert seine eigenen Daten in diesem Browser. Der Export sichert alles in einer Datei, außer deinen Quizzen.",
+      note: "Jedes Tool speichert seine eigenen Daten in diesem Browser auf diesem Gerät.",
+      exportNote: "Der Export ist deine Sicherung: eine Datei mit deinen Einstellungen, Teamlisten und Spielen. Deine Quizze sind nicht darin – sichere jedes Quiz mit „Quizdatei speichern“ in „Quizze“.",
+      exported: "Gespeichert: „{{file}}“ ({{size}}) ✓",
     },
     help: {
       tool: "{{tool}} – so funktioniert’s",
       aboutTool: "Über dieses Tool",
-      offline:
-        "Die Hilfe braucht beim ersten Mal Internet. Versuche es noch einmal, wenn du online bist.",
       tipsAgain: "Tipps wieder anzeigen",
       tipsReset: "Die Tipps erscheinen wieder, jeder an seiner Stelle ✓",
     },
     report: {
-      public: "Meldungen werden zu öffentlichen GitHub-Issues.",
+      public: "Deine Meldung wird ein öffentliches Issue auf GitHub, das jeder lesen kann.",
+      email: "Kein GitHub-Konto? Schreib an {{email}}.",
     },
   },
 };

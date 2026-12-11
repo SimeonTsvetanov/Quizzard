@@ -185,6 +185,24 @@ test('"Ready to work offline" waits for a toast with an action instead of replac
   await expect(page.locator(".toast")).toHaveCount(1);
   await probeToast(page).getByRole("button", { name: "Act" }).click();
   await expect(page.locator("[data-probe-action]")).toHaveText("acted");
+  // A note with nothing to do waits until Home: over a tool it landed on the stage's tip, title or first label
+  // (audit 2026-12-11 D-05, B L-01).
+  const offlineNote = page.locator(".toast").filter({ hasText: "Ready to work offline" });
+  await expect(page.locator(".toast")).toHaveCount(0);
+  await page.locator("[data-back]").click();
+  await expect(offlineNote).toBeVisible();
+});
+
+test('"Ready to work offline" never shows over a tool: it waits for Home', async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Service workers are Chromium-only in Playwright");
+  await page.goto("./#/sheet");
+  await expect(page.locator('[data-miniapp="sheet"]')).toBeVisible();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    await new Promise((resolve) => { setTimeout(resolve, 500); });
+  });
+  await expect(page.locator(".toast")).toHaveCount(0);
+  await page.locator("[data-back]").click();
   await expect(page.locator(".toast").filter({ hasText: "Ready to work offline" })).toBeVisible();
 });
 
