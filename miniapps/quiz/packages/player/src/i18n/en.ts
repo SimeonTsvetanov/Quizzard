@@ -199,6 +199,8 @@ export const en = {
     close: "Close",
     black: "Black screen",
     begin: "Start",
+    again: "Play again",
+    mute: "Mute",
   },
   menu: {
     title: "Menu",
@@ -229,6 +231,7 @@ export const en = {
     restartHint: "Clears every team's points and goes back to the first screen. It asks first, and “Undo” brings the game back for a few seconds.",
     sound: "Sound when time is up",
     soundHint: "A soft sound when a question's time runs out. It plays in this window.",
+    muteHint: "No music, no clips, no time-up sound — in every window.",
     heroes: "Heroes on stage",
     heroesHint: "Each team has a hero that acts out the standings and the award ceremony.",
     heroesFailed: "Heroes did not load. Reload the page when online.",

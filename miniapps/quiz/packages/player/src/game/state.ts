@@ -147,6 +147,8 @@ export interface GameState {
   readonly auto: boolean;
   /** A soft sound is played when a question's time is up; left out = off (it is off unless the host switches it on). */
   readonly sound?: boolean;
+  /** Every sound of the stage is off — the music, the clips, the time-up sound (C-14); left out = sound on. */
+  readonly mute?: true;
   /** The language the host picked for this game (a code of `PLAYER_LANGUAGES`); left out = the quiz's own. */
   readonly lang?: string;
   /**
@@ -205,6 +207,7 @@ export type GameAction =
   | { readonly type: "pickWinner"; readonly teamId: string | null }
   | { readonly type: "setAuto"; readonly value: boolean }
   | { readonly type: "setSound"; readonly value: boolean }
+  | { readonly type: "setMute"; readonly value: boolean }
   /** The host picks a team's hero; an id that is not a hero changes nothing. */
   | { readonly type: "setHero"; readonly teamId: string; readonly hero: string }
   /**

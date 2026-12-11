@@ -201,6 +201,8 @@ export const de: Messages = {
     close: "Schließen",
     black: "Schwarzer Bildschirm",
     begin: "Start",
+    again: "Nochmal spielen",
+    mute: "Stumm",
   },
   menu: {
     title: "Menü",
@@ -234,6 +236,7 @@ export const de: Messages = {
       "Löscht die Punkte aller Teams und springt zum ersten Bildschirm. Es fragt vorher, und „Rückgängig“ holt das Spiel ein paar Sekunden lang zurück.",
     sound: "Ton bei Zeitablauf",
     soundHint: "Ein leiser Ton, wenn die Zeit einer Frage abläuft. Er spielt in diesem Fenster.",
+    muteHint: "Keine Musik, keine Clips, kein Ton bei Zeitablauf – in jedem Fenster.",
     heroes: "Helden auf der Bühne",
     heroesHint: "Jedes Team hat einen Helden, der die Rangliste und die Siegerehrung nachspielt.",
     heroesFailed: "Die Helden wurden nicht geladen. Lade die Seite neu, wenn du online bist.",

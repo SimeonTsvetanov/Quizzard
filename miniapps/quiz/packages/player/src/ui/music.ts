@@ -89,28 +89,35 @@ export function createMusic(urlOf: ((id: string) => string | null) | undefined, 
       now.from = 0;
     }
   };
+  /** Follows the game's screen, its timer and its break. */
+  const follow = (state: GameState): void => {
+    const pause = songs.length > 0 ? breakOf(state) : null;
+    if (pause) {
+      playBreak(pause.isPaused);
+      return;
+    }
+    const id = state.screens[state.index]?.music;
+    const screenKey = id === undefined ? "" : `${String(state.index)}:${id}`;
+    if (screenKey !== key) {
+      deck.stop();
+      key = screenKey;
+      if (id !== undefined) deck.start(id, 0);
+    }
+    const now = deck.playing();
+    if (now === null || id === undefined) return;
+    const cue = musicCue(state);
+    if (cue === "play") deck.resume();
+    else {
+      if (!now.audio.paused) now.audio.pause();
+      if (cue === "rewind") rewind(id);
+    }
+  };
   return {
     update(state) {
-      const pause = songs.length > 0 ? breakOf(state) : null;
-      if (pause) {
-        playBreak(pause.isPaused);
-        return;
-      }
-      const id = state.screens[state.index]?.music;
-      const screenKey = id === undefined ? "" : `${String(state.index)}:${id}`;
-      if (screenKey !== key) {
-        deck.stop();
-        key = screenKey;
-        if (id !== undefined) deck.start(id, 0);
-      }
+      follow(state);
+      // Muted, the music goes on without a sound (C-14): sound on again, it is where the time is.
       const now = deck.playing();
-      if (now === null || id === undefined) return;
-      const cue = musicCue(state);
-      if (cue === "play") deck.resume();
-      else {
-        if (!now.audio.paused) now.audio.pause();
-        if (cue === "rewind") rewind(id);
-      }
+      if (now) now.audio.muted = state.mute === true;
     },
     breakPlace: () => (key === BREAK_KEY ? (deck.here() ?? place) : place),
     destroy() {

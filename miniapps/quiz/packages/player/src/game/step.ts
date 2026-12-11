@@ -218,6 +218,19 @@ const pickWinner: Handler<"pickWinner"> = (state, { teamId }) => {
 };
 
 /** A new game with the same teams: back to the title, every score and tiebreak mark cleared. */
+/**
+ * All sound off or on (C-14): on is saved as `true`, off leaves `mute` out. The audience's window sends moves too and the
+ * channel checks only their type: anything but a boolean changes nothing.
+ */
+function setMute(state: GameState, action: { readonly value: unknown }): GameState {
+  const { value } = action;
+  if (typeof value !== "boolean" || (state.mute === true) === value) return state;
+  if (value) return { ...state, mute: true };
+  const on: { -readonly [K in keyof GameState]: GameState[K] } = { ...state };
+  delete on.mute;
+  return on;
+}
+
 function restart(state: GameState): GameState {
   return { ...withShootout(state, undefined), index: 0, step: 0, scores: {}, bonus: {}, winner: null, timer: freshTimer(0), media: RESTING_PLAYBACK, curtain: null };
 }
@@ -242,6 +255,7 @@ const HANDLERS: { readonly [T in GameAction["type"]]: Handler<T> } = {
   setHero,
   setHeroes,
   setSound: (state, action) => ((state.sound === true) === action.value ? state : { ...state, sound: action.value }),
+  setMute,
   setLang: (state, action) => (state.lang === action.lang ? state : { ...state, lang: action.lang }),
   media: (state, action) => media(state, action.command),
   black: (state) => (state.curtain?.kind === "black" ? { ...state, curtain: null } : cover(state, { kind: "black" })),

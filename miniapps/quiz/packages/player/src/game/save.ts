@@ -27,6 +27,8 @@ export interface SavedGame {
   readonly auto: boolean;
   /** The time-up sound is on; left out by games saved before it existed (= off). */
   readonly sound?: boolean;
+  /** Every sound is off (C-14); left out = on. */
+  readonly mute?: true;
   /** The language the host picked; left out = the quiz's own. */
   readonly lang?: string;
   /**
@@ -58,7 +60,7 @@ export function restingTimer(timer: Timer): Timer {
  */
 export function toSaved(state: GameState): SavedGame {
   const { index, step, teams, nextTeam, scores, bonus, winner, auto } = state;
-  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), ...(state.heroes === true ? { heroes: true } : {}), ...(state.shootout === undefined ? {} : { shootout: state.shootout }), ...savedSolo(state), timer: restingTimer(state.timer) };
+  return { v: SAVE_VERSION, index, step, teams, nextTeam, scores, bonus, winner, auto, ...(state.sound === true ? { sound: true } : {}), ...(state.mute === true ? { mute: true } : {}), ...(state.lang === undefined ? {} : { lang: state.lang }), ...(state.heroes === true ? { heroes: true } : {}), ...(state.shootout === undefined ? {} : { shootout: state.shootout }), ...savedSolo(state), timer: restingTimer(state.timer) };
 }
 
 function whole(value: unknown, min: number, max: number, fallback: number): number {
@@ -162,6 +164,7 @@ export function restore(fresh: GameState, saved: unknown, quiz?: SoloQuiz): Game
     winner: typeof winner === "string" && teamIds.has(winner) ? winner : null,
     auto: saved["auto"] !== false,
     ...(saved["sound"] === true ? { sound: true } : {}),
+    ...(saved["mute"] === true ? { mute: true as const } : {}),
     ...(typeof saved["lang"] === "string" ? { lang: saved["lang"] } : {}),
     ...(saved["heroes"] === true ? { heroes: true } : {}),
     ...readShootout(saved["shootout"], fresh, teamIds),

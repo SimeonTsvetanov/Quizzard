@@ -63,13 +63,15 @@ function menuSwitch({ mark, isOn, label, note, onChange }: MenuSwitch): HTMLElem
 }
 
 /**
- * The switches "Questions run by themselves", "Sound when time is up" (off unless the host turns it on) and
+ * The switches "Mute", "Questions run by themselves", "Sound when time is up" (off unless the host turns it on) and
  * "Heroes on stage" (the Teams screen's "Heroes" too, H-15: one setting; the move loads the heroes once they are on,
  * player.ts). When the heroes could not be loaded, their switch says so and what to do instead of its hint: it may be
  * on with nothing behind it.
  */
 function switches({ env: { t, cast }, state, commands: { dispatch } }: MenuOptions): HTMLElement[] {
   return [
+    // C-14: mute first, on every device: the quick way to silence a room.
+    menuSwitch({ mark: "data-mute", isOn: state.mute === true, label: t("control.mute"), note: t("menu.muteHint"), onChange: (value) => { dispatch({ type: "setMute", value }); } }),
     menuSwitch({ mark: "data-auto", isOn: state.auto, label: t("menu.auto"), note: t("menu.autoHint"), onChange: (value) => { dispatch({ type: "setAuto", value }); } }),
     menuSwitch({ mark: "data-sound", isOn: state.sound === true, label: t("menu.sound"), note: t("menu.soundHint"), onChange: (value) => { dispatch({ type: "setSound", value }); } }),
     menuSwitch({

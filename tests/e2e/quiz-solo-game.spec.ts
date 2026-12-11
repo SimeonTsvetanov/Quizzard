@@ -121,7 +121,9 @@ test("one team never sees the tie or the tiebreak: the last board leads to the f
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "final");
   await expect(view(page, "final").locator(".qp-heading")).toHaveText("3 of 3 points");
-  await expect(control(page, "next")).toBeDisabled();
+  // E-05 (2026-12-11): the main button plays again; nothing is left to go forward to.
+  await expect(control(page, "next")).toHaveAccessibleName("Play again");
+  await expect(control(page, "forward")).toHaveAttribute("aria-disabled", "true");
 });
 
 test("a team added in the middle makes a normal game that keeps the points; removed again, the game is solo without answers", async ({

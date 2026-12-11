@@ -36,7 +36,7 @@ test("M1: the host panel's Next keeps its label under the pointer", async ({ pag
   await audience.close();
 });
 
-test("M2: Back at the start, Next at the end and the timer's buttons are switched off without losing the focus", async ({ page }) => {
+test("M2: Back at the start, Forward at the end and the timer's buttons are switched off without losing the focus; the main button at the end is \"Play again\" (E-05)", async ({ page }) => {
   await play(page);
   await expect(control(page, "back")).toHaveAttribute("aria-disabled", "true");
   await expect(control(page, "timer")).toHaveAttribute("aria-disabled", "true");
@@ -45,11 +45,14 @@ test("M2: Back at the start, Next at the end and the timer's buttons are switche
   await control(page, "back").focus();
   await page.keyboard.press("Enter");
   await control(page, "next").focus();
-  await page.keyboard.press("Enter"); // the last screen: Next becomes switched off under the focus
-  await expect(control(page, "next")).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Enter"); // the last screen: Next becomes "Play again" under the focus, Forward is off
+  await expect(control(page, "next")).toHaveAccessibleName("Play again");
+  await expect(control(page, "next")).not.toHaveAttribute("aria-disabled", "true");
+  await expect(control(page, "forward")).toHaveAttribute("aria-disabled", "true");
   await expect(control(page, "next")).toBeFocused();
-  await page.keyboard.press("Enter"); // a press does nothing, and the focus stays
-  await expect(view(page, "final")).toBeVisible();
+  await page.keyboard.press("Space"); // Space on the focused button is the button's: the game starts again (no points: no question)
+  await expect(view(page, "title")).toBeVisible();
+  await expect(page.locator("[data-undo-strip]")).toContainText("The game starts again");
   expect(await focused(page)).not.toBe("BODY");
 });
 
@@ -198,22 +201,23 @@ test("B (owner): one control bar for the stage and the host panel — same butto
   await page.setViewportSize({ width: 1280, height: 860 });
   await play(page);
   const onTitle = await barButtons(page);
-  expect(onTitle.map((button) => button.id)).toEqual(["exit", "back", "forward", "timer", "reset", "next", "black", "scores", "audience", "fullscreen", "menu"]);
+  // C-14 (2026-12-11): mute leads the tools on a bar this wide.
+  expect(onTitle.map((button) => button.id)).toEqual(["exit", "back", "forward", "timer", "reset", "next", "mute", "black", "scores", "audience", "fullscreen", "menu"]);
   expect(onTitle.find((button) => button.id === "next")?.label).toBe("Start");
   // Every button 44 px high on one line; the icon buttons 44 px wide; 8 px between neighbours in a group.
   expect(new Set(onTitle.map((button) => `${String(button.y)}/${String(button.h)}`)).size).toBe(1);
   expect(onTitle[0]?.h).toBe(44);
-  expect(onTitle.filter((button) => button.id !== "next").map((button) => button.w)).toEqual(Array.from({ length: 10 }, () => 44));
+  expect(onTitle.filter((button) => button.id !== "next").map((button) => button.w)).toEqual(Array.from({ length: 11 }, () => 44));
   const gaps = (list: typeof onTitle, ids: string[]): number[] => ids.slice(1).map((id, index) => { const a = list.find((button) => button.id === ids[index]); const b = list.find((button) => button.id === id); return (b?.x ?? 0) - ((a?.x ?? 0) + (a?.w ?? 0)); });
   expect(gaps(onTitle, ["exit", "back", "forward", "timer", "reset"])).toEqual([8, 8, 8, 8]);
-  expect(gaps(onTitle, ["black", "scores", "audience", "fullscreen", "menu"])).toEqual([8, 8, 8, 8]);
+  expect(gaps(onTitle, ["mute", "black", "scores", "audience", "fullscreen", "menu"])).toEqual([8, 8, 8, 8, 8]);
   // The primary button: in the middle of the bar, one width whatever it says.
   const primary = onTitle.find((button) => button.id === "next");
   expect(Math.abs((primary?.x ?? 0) + (primary?.w ?? 0) / 2 - 640)).toBeLessThanOrEqual(1);
   // Equal page margins: the first button is as far from the left edge as the last from the right.
   expect(onTitle[0]?.x).toBe(1280 - ((onTitle.at(-1)?.x ?? 0) + (onTitle.at(-1)?.w ?? 0)));
   // Every button says what it does, with its key.
-  expect(Object.fromEntries(onTitle.map((button) => [button.id, button.title]))).toMatchObject({ back: "Back (←)", next: "Start (Space)", timer: "Start timer (T)", reset: "Restart timer (R)", black: "Black screen (B)", scores: "Scores (S)", fullscreen: "Full screen (F)", menu: "Menu (M)", audience: "Open audience window", exit: "Back to the quiz" });
+  expect(Object.fromEntries(onTitle.map((button) => [button.id, button.title]))).toMatchObject({ back: "Back (←)", next: "Start (Space)", timer: "Start timer (T)", reset: "Restart timer (R)", black: "Black screen (B)", scores: "Scores (S)", fullscreen: "Full screen (F)", menu: "Menu (M)", audience: "Open audience window", exit: "Back to the quiz", mute: "Mute" });
   await next(page, 3); // a question: "Next"
   const onQuestion = await barButtons(page);
   await next(page, 4); // an answer's slide: "Next" again

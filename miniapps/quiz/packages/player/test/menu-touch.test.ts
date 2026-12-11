@@ -21,10 +21,10 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("the menu's order", () => {
   it("with a mouse: the grid first, the keys before starting again", () => {
-    expect(partsWith(true)).toEqual(["Go to", "qp-switch-box", "qp-switch-box", "qp-switch-box", "Pause the room", "qp-menu-tools", "Language", "Keys", "qp-menu-section qp-menu-end"]);
+    expect(partsWith(true)).toEqual(["Go to", "qp-switch-box", "qp-switch-box", "qp-switch-box", "qp-switch-box", "Pause the room", "qp-menu-tools", "Language", "Keys", "qp-menu-section qp-menu-end"]);
   });
 
   it("on a touch screen: the switches and the language first, the audience window's line, the grid, no keys", () => {
-    expect(partsWith(false)).toEqual(["qp-switch-box", "qp-switch-box", "qp-switch-box", "Language", "Pause the room", "qp-menu-tools", "data-audience-note", "Go to", "qp-menu-section qp-menu-end"]);
+    expect(partsWith(false)).toEqual(["qp-switch-box", "qp-switch-box", "qp-switch-box", "qp-switch-box", "Language", "Pause the room", "qp-menu-tools", "data-audience-note", "Go to", "qp-menu-section qp-menu-end"]);
   });
 });

@@ -6,6 +6,7 @@
 // cue between questions.
 import { CUE_MS, type GameState } from "../game/state.ts";
 import { h } from "../render/h.ts";
+import { icon } from "../render/icons.ts";
 import type { DrawnMedia, SlideMedia } from "../render/registry.ts";
 import type { PlayEnv } from "../views/context.ts";
 import { createCurtain } from "./curtain.ts";
@@ -77,6 +78,16 @@ function showCue(cue: HTMLElement, env: PlayEnv, state: GameState): void {
   cue.setAttribute("data-status", status);
 }
 
+/**
+ * The stage's sound (C-14): muted, the clip of the screen plays without a sound and a small mark says so — in the room's
+ * window too, where the clips play.
+ */
+function showMute(mark: HTMLElement, canvas: HTMLElement, state: GameState): void {
+  const isMuted = state.mute === true;
+  mark.hidden = !isMuted;
+  for (const media of canvas.querySelectorAll<HTMLMediaElement>("audio, video")) media.muted = isMuted;
+}
+
 /** Below this scale a 44 px control takes so much of the canvas that the views switch to their compact layouts. */
 const COMPACT_BELOW = 0.46;
 
@@ -130,7 +141,9 @@ export function createStage(env: PlayEnv, options: StageOptions): Stage {
   const cue = createCue();
   const curtain = createCurtain(env, canEdit && isLive);
   const canvas = h("div", { class: "qp-canvas" });
-  const element = h("div", { class: "qp-stage", role: "region", "aria-label": env.t("stage.label"), "data-stage": isLive ? "live" : "preview" }, canvas);
+  const mute = h("span", { class: "qp-muted", role: "img", "aria-label": env.t("control.mute"), title: env.t("control.mute"), "data-muted": "" }, icon("mute", 14));
+  mute.hidden = true;
+  const element = h("div", { class: "qp-stage", role: "region", "aria-label": env.t("stage.label"), "data-stage": isLive ? "live" : "preview" }, canvas, mute);
   if (!isLive) element.inert = true;
   const dial = isLive ? createDial(env.t) : null;
   // Only the live stage plays: its slide's picture and clip follow the game through this link.
@@ -163,6 +176,7 @@ export function createStage(env: PlayEnv, options: StageOptions): Stage {
     slot.show(state);
     clip?.sync(state.media);
     curtain.show(state);
+    showMute(mute, canvas, state);
     if (isLive) showCue(cue, env, state);
   };
   return {
@@ -171,7 +185,9 @@ export function createStage(env: PlayEnv, options: StageOptions): Stage {
     redraw() {
       // The new view may have mounted a clip of its own: it follows the game's playback at once.
       const state = slot.redraw();
-      if (state) clip?.sync(state.media);
+      if (!state) return;
+      clip?.sync(state.media);
+      showMute(mute, canvas, state);
     },
     rest: () => { slot.rest(); },
     destroy() {

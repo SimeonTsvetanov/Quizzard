@@ -415,3 +415,26 @@
     animation: qp-fade 260ms ease-out both;
   }
 }
+
+/* || Muted (C-14, ui/stage.ts): a small mark in real px in the stage's top end corner, inside the views' own top margin
+   (64 canvas px: at least 29 real px on a wide stage that is not compact) — over no text and no control — while every
+   sound is off. An upright or a compact stage (a phone) uses every edge for its content: the bar's menu button carries
+   the mark there instead (styles/chrome.css, tests/e2e/quiz-stage-sound.spec.ts). */
+.qp-muted {
+  position: absolute;
+  inset: 4px 4px auto auto;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--qp-chip);
+  box-shadow: 0 2px 8px var(--quiz-stage-shade);
+  color: var(--qp-dim);
+  pointer-events: none;
+
+  :is([data-shape="tall"], [data-compact]) > & {
+    display: none;
+  }
+}

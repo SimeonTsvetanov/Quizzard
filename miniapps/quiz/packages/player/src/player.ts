@@ -112,7 +112,7 @@ function move(session: Session, action: GameAction): void {
   const before = session.state;
   const next = step(before, action, screenKinds, session.solo);
   if (next === before) return;
-  if (next.sound === true && ranOut(before, next)) playTimeUp();
+  if (next.sound === true && next.mute !== true && ranOut(before, next)) playTimeUp();
   adopt(session, next, isSavedAtOnce(before, next, action) || performance.now() - session.lastSave >= SAVE_EVERY_MS);
   if (next.lang !== before.lang && next.lang !== undefined) session.options.onLang?.(next.lang);
 }

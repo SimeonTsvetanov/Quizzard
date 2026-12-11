@@ -41,7 +41,7 @@ const fresh = (): GameState => gameOf(musicFile());
 const urlOf = (id: string): string => `blob:${id}`;
 
 /** What a stand-in audio element shows of itself. */
-interface FakeElement { paused: boolean; currentTime: number; loop: boolean; volume: number }
+interface FakeElement { paused: boolean; currentTime: number; loop: boolean; volume: number; muted?: boolean }
 
 /** A stand-in for the audio element that records what was asked of it; `end()` ends the newest song. */
 function fakeAudio(): { readonly made: string[]; readonly create: (url: string) => HTMLAudioElement; readonly last: () => FakeElement; readonly end: () => void } {
@@ -90,6 +90,18 @@ describe("music under a question", () => {
     expect(audio.last().paused).toBe(true);
     music.update(run(question, next));
     expect(audio.last().paused).toBe(true);
+    music.destroy();
+  });
+
+  it("C-14: muted, the music goes on without a sound — and sounds again where the time is", () => {
+    const audio = fakeAudio();
+    const music = createMusic(urlOf, [], { create: audio.create });
+    const question = run(fresh(), next, next, next);
+    music.update(run(question, { type: "setMute", value: true }));
+    expect(audio.last()).toMatchObject({ paused: false, muted: true });
+    music.update(run(question, { type: "setMute", value: true }, { type: "setMute", value: false }));
+    expect(audio.last()).toMatchObject({ paused: false, muted: false });
+    expect(audio.made).toHaveLength(1);
     music.destroy();
   });
 

@@ -346,7 +346,7 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
 | TB7 | The heroes march to the line once, react at the reveal and crown the winner; no hero element with the heroes off; reduced motion shows the end (`quiz-heroes-shootout.spec.ts`). |
 | TB8 | The exported file plays a shootout offline with the heroes on, with no request and no policy violation (`quiz-tiebreak-export.spec.ts`); axe finds no serious problem on the shootout's screens in both themes; the walk visits every shootout screen at five sizes. |
 | TB9 | Every default team name (longest "Resident (12)") and an old save's "Big Quizzard (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
-| TB10 | The player template stays within 100 KB gzip and the text-only exported page within 473,000 characters (DECISIONS 2026-12-10, German; 96 KB and 462,000 until then, DECISIONS 2026-12-09, playing alone; 88 KB and 433,000 until then, DECISIONS 2026-12-02; 87 KB and 430,500 until the music's song order; 420,000 until H-14). |
+| TB10 | The player template stays within 100 KB gzip and the text-only exported page within 477,000 characters (DECISIONS 2026-12-11, playing alone and the quick mute; 473,000 until then, DECISIONS 2026-12-10, German; 96 KB and 462,000 until then, DECISIONS 2026-12-09, playing alone; 88 KB and 433,000 until then, DECISIONS 2026-12-02; 87 KB and 430,500 until the music's song order; 420,000 until H-14). |
 
 ## 13. Quizmage's music (0.46.0, 2026-12-02)
 

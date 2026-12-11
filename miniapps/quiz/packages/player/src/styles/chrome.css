@@ -112,6 +112,38 @@
   }
 }
 
+/* Mute (C-14) only where the tools have room for a sixth button: the bar below 900 px keeps its places, and the phone's
+   five buttons are the same on every screen (owner decision B). The menu's first switch is mute on every device. */
+@media (width < 900px) {
+  .qp-bar [data-control="mute"] {
+    display: none;
+  }
+}
+
+/* There, the menu button carries a small mark while every sound is off (ui/bar.ts): on its corner, over no other button. */
+.qp-bar [data-control="menu"] {
+  position: relative;
+}
+
+.qp-bar-muted {
+  position: absolute;
+  inset: -5px -5px auto auto;
+  display: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--qp-fill);
+  color: var(--qp-on-fill);
+  pointer-events: none;
+
+  @media (width < 900px) {
+    &:not([hidden]) {
+      display: grid;
+    }
+  }
+}
+
 /* A phone: the tools that are also in the menu leave the bar, and the primary button takes the room
    between the two ends — whose widths never change, so it does not move either. */
 @media (width < 600px) {
