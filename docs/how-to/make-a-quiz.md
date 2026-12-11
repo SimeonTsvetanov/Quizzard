@@ -54,6 +54,8 @@ The quiz opens, ready to edit and play. The assistant writes text questions (ope
 
 The quiz is in the language you chose in the form, even if the assistant's answer names another. This holds once you copied, shared or opened the instructions in that window, and also for the answer you share back to Quizmage from the assistant's app. An answer pasted into a window that gave out no instructions keeps its own language.
 
+Small things are put right while the answer is read, for example a time over 600 seconds or a tiebreak question without a number. A line over the quiz says what was changed, such as *1 time set within 5 to 600 seconds*, until you close it. An answer that holds no rounds or questions at all is said as such, not taken as an empty quiz.
+
 If something in the answer does not fit, Quizmage lists what must be fixed, in the language of the app. Select **Copy for the assistant**, paste the list into the chat, and paste the corrected answer back: **Paste** puts it in place of the old one.
 
 Make a quiz on the same topic again and you get different questions: each time, Quizmage picks at random a way into the topic for every round (such as records, where names come from, or the last few years) and how many web searches the assistant should run, if it can. The instructions also list the answers of your last quizzes made with AI, up to 60 per language, so the assistant does not use them again. They ask for surprising facts you can check on Wikipedia or another reliable source, leaning to recent years, with a line on why each is interesting. Quizmage keeps those answers on this device only. To start afresh, select **Forget answers from earlier AI quizzes** at the end of **More options** (under the form in the other AI windows). It shows how many answers are kept, and only while there are some. Your quizzes stay, and **Undo** brings the answers back for a few seconds. **Clear** next to Quizzes in **Settings → Your data** deletes these answers too, but also every quiz on this device.
@@ -105,7 +107,7 @@ A new quiz starts with **Round 1**. To add another round:
 
 1. Select **Add round**. The **Add a round** window opens.
 2. Select the kind of round: **Standard**, **Golden pyramid**, **Safe**, **Make the quizmaster laugh** or **Free game**. A standard round opens with its name selected; any other kind opens on its questions, and **Make the quizmaster laugh** on its one screen.
-3. Enter the name of the round, for example "History".
+3. Enter the name of the round, for example "History". A round you leave without a name is called by its place, such as **Round 2**, and the empty field shows that name.
 4. Optional: open **Round settings** to set **Time per question** and **Points per question**, whether to **Show the answers one by one** (off: all answers at once with the score entry) and whether **Questions follow by themselves** (off: you move on with **Next**), what **New questions are** and what **New questions are answered with**, and the **Rules shown before the round (optional)**.
 
 If some questions of the round have their own time or points, **Apply time and points to all questions** in **Round settings** gives all of them the round's values. It says how many questions change first, and **Undo** brings their own values back.
@@ -143,7 +145,7 @@ A special round always has its number of questions: there is no **Add question**
 3. In **Question**, enter what the teams see, for example "Draw the quizmaster". Until it has a text, the screen is **Not finished**.
 4. Optional: under **Kind of question**, select **Picture**, **Audio** or **Video** and add a file that helps with the task.
 5. Select **Done**.
-6. Optional: in **Round settings**, change **Time per question** and the points.
+6. Optional: in **Round settings**, change **Time** (in minutes, as for **Make the quizmaster laugh**; **−** and **+** change it by half a minute) and the points.
 
 The two rounds differ in their points:
 
@@ -232,11 +234,13 @@ A round's card and a question's card have the same row of buttons:
 
 | Button | What it does |
 |---|---|
-| Handle (six dots) | Drag the card to another place. With a keyboard, the arrow keys on the handle move the card one place. |
+| Handle (six dots) | Drag the card to another place. With a keyboard, the up and down arrow keys on the handle move the card one place. |
 | Arrow up, arrow down | Move the card one place. |
 | Two squares | Duplicate the card. |
 | Bin | Delete the card. A round with questions asks first. **Undo** brings a deleted card back. |
 | Three dots (**More**) | For a round: **Preview this round**, **Play from this round**, **Move to the top** and **Move to the bottom**. For a question: **Preview**, **Play from here**, **Move to the top**, **Move to the bottom** and **Move to round…**. |
+
+With a keyboard, a card's row of buttons is one stop of the Tab key: the left and right arrow keys move along the row, Home and End go to its first and last button, and Tab goes on to the next card. On a computer, the first Tab after the quiz's title shows **Skip to the questions**; Enter takes you to the first question of the open round, past the list of rounds. Enter in the name of the quiz or of a round keeps you in the field.
 
 On a phone a round shows its questions as a **List**: one row per question with up to two lines of its text, and **Not finished** under the text. On a larger screen it shows **Cards**, the small slides. Select **List** or **Cards** over the questions to change it; Quizmage remembers the choice on this device.
 
@@ -244,7 +248,8 @@ A round with 13 questions or more has **Find a question** over them. Type a ques
 
 ## Check the quiz
 
-- A question without a text, a file or an answer is marked **Not finished**, and its card has a red edge and a red light. The round and the quiz show how many there are; select the message to open the first one.
+- A question without a text, a file or an answer is marked **Not finished**, and its card has a red edge and a red light. The round and the quiz show how many there are; select the message to open the first one. Point at **Not finished** to read what is missing, for example *Not finished: no option is marked correct.* The editor says the same at the top of the question until it is done.
+- **Time** takes 5 to 600 seconds and **Points** 0 to 100. A number outside that is set to the nearest limit, and a line under the field says so, for example *A time is 5 to 600 seconds, so it is 600.*
 - A long question, answer or explanation is never cut: the slide draws the texts smaller until all of them fit. The preview beside the editor shows the result.
 - Select **Preview** to see the questions as they will be played. **Show answer** shows the reveal.
 - Tiebreak questions that are not finished are counted too. The game plays only the finished ones.
