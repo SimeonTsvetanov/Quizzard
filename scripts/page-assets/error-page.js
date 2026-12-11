@@ -22,6 +22,10 @@
     document.querySelectorAll(`[data-${own}]`).forEach(function (el) { el.textContent = el.getAttribute(`data-${own}`); });
     document.title = document.title.replace(/^[^·]*/, TITLES[own].missing);
     homes.forEach(function (el) { el.setAttribute("href", `${base}${own}/`); });
+    document.querySelectorAll(`[data-${own}-label]`).forEach(function (el) { el.setAttribute("aria-label", el.getAttribute(`data-${own}-label`)); });
+    // The policy pages are English only: their links say so, in words and with hreflang, as in the app's footer.
+    document.querySelectorAll("[data-ep-policy-note]").forEach(function (el) { el.hidden = false; });
+    document.querySelectorAll('.ep-footer a[href*="/"]:not([target])').forEach(function (el) { el.setAttribute("hreflang", "en"); });
   }
   if (!navigator.onLine) {
     document.querySelectorAll("[data-ep-offline-text]").forEach(function (el) { el.textContent = el.getAttribute(own ? `data-${own}-offline` : "data-ep-offline-text"); });

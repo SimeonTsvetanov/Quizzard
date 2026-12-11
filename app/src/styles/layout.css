@@ -83,10 +83,19 @@
     gap: var(--space-2);
     /* The home link is a main control: 44 px like the header buttons, though the wizard is 36 px. */
     min-block-size: var(--tap-target);
+    /* …and as wide inside a tool, where the wizard alone is the link (audit 2026-12-11 F-01). */
+    min-inline-size: var(--tap-target);
+    justify-content: center;
     color: var(--color-text);
     text-decoration: none;
     font-family: var(--font-display);
     font-weight: var(--weight-semibold);
+    white-space: nowrap;
+
+    /* Inside a tool the logo alone leads Home: the tool's name stands beside it (.header-tool). */
+    :root[data-tool] & span {
+      display: none;
+    }
   }
 
   /* || Layout: main */
@@ -122,10 +131,20 @@
     padding: var(--space-8) var(--space-5) calc(var(--space-8) + var(--safe-bottom));
     text-align: center;
     font-size: var(--text-sm);
-    color: var(--color-text-secondary);
+    /* The footer stands on the scene's hills (light) or the night (dark), not on a surface: the secondary grey and the
+       accent fell to 3.4–3.7:1 on the deepest green (audit 2026-12-11 F-02). Both are taken halfway and a third of the
+       way to the text colour — ≥ 5:1 on the hills, and lighter still on the night (tests/e2e/footer-contrast.spec.ts). */
+    --footer-text: color-mix(in oklch, var(--color-text-secondary), var(--color-text) 50%);
+    --footer-link: color-mix(in oklch, var(--color-accent-text), var(--color-text) 35%);
+
+    color: var(--footer-text);
 
     & p {
       margin: var(--space-1) 0;
+    }
+
+    & a {
+      color: var(--footer-link);
     }
 
     /* The languages, each a link to its own address; the one on show reads as text, not as a link. */

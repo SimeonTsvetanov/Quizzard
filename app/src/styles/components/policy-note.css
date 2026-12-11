@@ -6,7 +6,8 @@
   .policy-note {
     /* Footer: closer to the links below than to the copyright line above, so it reads as theirs. */
     margin: var(--space-4) 0 var(--space-1);
-    color: var(--color-text-secondary);
+    /* The footer's darker grey where it stands on the scene (layout.css, audit F-02); the menu's own grey elsewhere. */
+    color: var(--footer-text, var(--color-text-secondary));
     font-size: var(--text-sm);
     text-wrap: balance;
 

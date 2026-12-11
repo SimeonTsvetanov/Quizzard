@@ -107,3 +107,50 @@ describe("the 404 page picks the language of the address, then the saved choice,
     expect(result.back).toEqual(["/de/", "/de/"]);
   });
 });
+
+describe("the 404 page's footer and its offline variant (audit 2026-12-11 F-13, F-14)", () => {
+  afterEach(() => {
+    localStorage.clear();
+    history.replaceState(null, "", "/");
+  });
+
+  /** The footer's links and its policy note, as shown. */
+  const footer = (doc: Document): { links: string[]; note: string | null; label: string | null; hreflang: (string | null)[] } => ({
+    links: [...doc.querySelectorAll(".ep-footer a")].map((link) => link.textContent.trim()),
+    note: doc.querySelector<HTMLElement>("[data-ep-policy-note]:not([hidden])")?.textContent ?? null,
+    label: doc.querySelector(".ep-footer nav")?.getAttribute("aria-label") ?? null,
+    hreflang: [...doc.querySelectorAll(".ep-footer a:not([target])")].map((link) => link.getAttribute("hreflang")),
+  });
+
+  it.each(others)("%s: the footer speaks the app's words and says the policy pages are in English", async (lang) => {
+    const { [lang]: words } = await import(`../app/src/i18n/${lang}.ts`) as Record<string, { shell: { policies: string; policyNote: string; menu: Record<string, string> } }>;
+    if (words === undefined) throw new Error(`no dictionary for ${lang}`);
+    const { menu } = words.shell;
+    const result = footer(visit({ path: `/${lang}/no-such-page` }));
+    expect(result.links).toEqual([menu["terms"], menu["privacy"], menu["aiNotice"], menu["legalNotice"], menu["contact"], menu["supportMe"]]);
+    expect(result.note).toBe(words.shell.policyNote);
+    expect(result.label).toBe(words.shell.policies);
+    expect(result.hreflang).toEqual(["en", "en", "en", "en", "en"]);
+  });
+
+  it("in English the footer has no note and no hreflang", () => {
+    const result = footer(visit({ path: "/no-such-page" }));
+    expect(result.links).toEqual(["Terms", "Privacy", "AI notice", "Legal notice", "Contact", "Support ☕"]);
+    expect(result.note).toBeNull();
+    expect(result.hreflang).toEqual([null, null, null, null, null]);
+  });
+
+  it.each(["/x", "/bg/x"])("offline at %s: no 404 line and no donate line, only what works without a connection", (path) => {
+    const doc = visit({ path, offline: true });
+    const shownTexts = [...doc.querySelectorAll<HTMLElement>(".ep > *")].filter((element) => element.closest("[hidden]") === null).map((element) => element.textContent);
+    expect(shownTexts.join(" ")).not.toMatch(/404|coffee|кафе|Kaffee/i);
+    expect(doc.querySelector(".ep-support")?.hasAttribute("hidden")).toBe(true);
+    expect(doc.querySelector(".ep-meta")?.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("online, the dead link keeps its 404 line and the donate line", () => {
+    const doc = visit({ path: "/x" });
+    expect(doc.querySelector(".ep-meta")?.hasAttribute("hidden")).toBe(false);
+    expect(doc.querySelector(".ep-support")?.hasAttribute("hidden")).toBe(false);
+  });
+});

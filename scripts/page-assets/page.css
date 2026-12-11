@@ -13,13 +13,17 @@
 .page-body a:not(.ep-button), .page-nav a, .page-foot a { color: var(--color-accent-text); font-weight: var(--weight-semibold); text-decoration: none; } /* no underlines (Moni 2026-11-06); the weight is the non-colour cue of WCAG 1.4.1 (G182) — keep it */
 .page-body table { width: 100%; border-collapse: collapse; font-size: var(--text-md); }
 .page-body th, .page-body td { text-align: start; padding: var(--space-2); border-bottom: 1px solid var(--color-separator); }
-.page-nav { margin-top: var(--space-6); text-align: center; font-size: var(--text-sm); color: var(--color-text-secondary); }
+/* The footer stands on the scene's hills, not on the page's card: its grey and accent go halfway and a third of the way to
+   the text colour, as in the app's footer (app/src/styles/layout.css; audit 2026-12-11 F-02, ≥ 4.5:1 over the hills). */
+.page-footer { --footer-text: color-mix(in oklch, var(--color-text-secondary), var(--color-text) 50%); --footer-link: color-mix(in oklch, var(--color-accent-text), var(--color-text) 35%); }
+.page-footer .page-nav a, .page-footer .page-foot a { color: var(--footer-link); }
+.page-nav { margin-top: var(--space-6); text-align: center; font-size: var(--text-sm); color: var(--footer-text, var(--color-text-secondary)); }
 /* The line before the policy links on a page whose language they are not written in (app.config `policyLanguages`). */
 .page-policy-note { margin: 0 0 var(--space-1); text-wrap: balance; }
-.page-foot { text-align: center; font-size: var(--text-sm); color: var(--color-text-secondary); } /* tertiary is 3.33:1 on the light page background — not for text (design-system §2) */
+.page-foot { text-align: center; font-size: var(--text-sm); color: var(--footer-text, var(--color-text-secondary)); } /* tertiary is 3.33:1 on the light page background — not for text (design-system §2) */
 /* The language list (tool pages): the language on show reads as text, not as a link. */
-.page-footer .languages { margin-top: var(--space-3); text-align: center; font-size: var(--text-sm); color: var(--color-text-secondary); }
-.page-footer .languages a { color: var(--color-accent-text); font-weight: var(--weight-semibold); text-decoration: none; }
+.page-footer .languages { margin-top: var(--space-3); text-align: center; font-size: var(--text-sm); color: var(--footer-text, var(--color-text-secondary)); }
+.page-footer .languages a { color: var(--footer-link, var(--color-accent-text)); font-weight: var(--weight-semibold); text-decoration: none; }
 .page-footer .languages [aria-current="true"] { color: var(--color-text); }
 
 /* || Components: tool page (quiz-maker/, bg/quiz-maker/ …: scripts/tool-page-html.ts) */

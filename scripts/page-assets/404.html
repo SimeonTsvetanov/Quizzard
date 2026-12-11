@@ -49,16 +49,21 @@
           <a class="ep-button" data-ep-report data-ep-online href="https://github.com/SimeonTsvetanov/APP_REPO/issues/new?template=bug_report.yml&title=%5BProblem%5D%20Broken%20link" data-bg="Съобщи за счупена връзка" data-de="Kaputten Link melden">Report a broken link</a>
         </div>
       </div>
-      <p class="ep-support"><span data-bg="Докато сте тук, може да подкрепите работата ми —" data-de="Wenn du schon hier bist, kannst du meine Arbeit unterstützen –">While you’re here, you can support my work —</span>
+      <!-- The donate line and the 404 line are for a dead link online: offline the page says only that it is not saved yet
+           (audit 2026-12-11 F-13). -->
+      <p class="ep-support" data-ep-online><span data-bg="Докато сте тук, може да подкрепите работата ми —" data-de="Wenn du schon hier bist, kannst du meine Arbeit unterstützen –">While you’re here, you can support my work —</span>
         <a href="https://buymeacoffee.com/simeontsvetanov" target="_blank" rel="noopener" data-bg="Купи ми кафе ☕" data-de="Spendier mir einen Kaffee ☕">Buy me a coffee ☕</a></p>
-      <p class="ep-meta"><span data-bg="Грешка 404" data-de="Fehler 404">Error 404</span> · <a href="APP_MORE_TOOLS" data-bg="Още безплатни инструменти" data-de="Weitere kostenlose Tools">More free tools</a></p>
+      <p class="ep-meta" data-ep-online><span data-bg="Грешка 404" data-de="Fehler 404">Error 404</span> · <a href="APP_MORE_TOOLS" data-bg="Още безплатни инструменти" data-de="Weitere kostenlose Tools">More free tools</a></p>
     </main>
     <!-- Same help/contact links in the same order as the app footer (WCAG 3.2.6 Consistent Help). -->
     <footer class="ep-footer">
-      <nav aria-label="Policies">
-        <a href="/APP_BASE/terms/">Terms</a> · <a href="/APP_BASE/privacy/">Privacy</a> · <a href="/APP_BASE/ai-notice/">AI notice</a> ·
-        <a href="/APP_BASE/legal-notice/">Legal notice</a> · <a href="/APP_BASE/support/">Contact</a> ·
-        <a href="https://buymeacoffee.com/simeontsvetanov" target="_blank" rel="noopener">Support ☕</a>
+      <!-- In the language on show like the rest (audit 2026-12-11 F-14): the words of the app's footer (scripts/error-page.test.ts
+           holds them to app/src/i18n); the policy pages themselves are English, which the note says, as in the app. -->
+      <nav aria-label="Policies" data-bg-label="Правила" data-de-label="Richtlinien">
+        <p class="ep-policy-note" data-ep-policy-note hidden data-bg="Правните страници са на английски." data-de="Die Rechtstexte sind auf Englisch.">The legal pages are in English.</p>
+        <a href="/APP_BASE/terms/" data-bg="Условия" data-de="Nutzungsbedingungen">Terms</a> · <a href="/APP_BASE/privacy/" data-bg="Поверителност" data-de="Datenschutz">Privacy</a> · <a href="/APP_BASE/ai-notice/" data-bg="Известие за AI" data-de="KI-Hinweis">AI notice</a> ·
+        <a href="/APP_BASE/legal-notice/" data-bg="Правна информация" data-de="Rechtliche Hinweise">Legal notice</a> · <a href="/APP_BASE/support/" data-bg="Контакт" data-de="Kontakt">Contact</a> ·
+        <a href="https://buymeacoffee.com/simeontsvetanov" target="_blank" rel="noopener" data-bg="Подкрепете ме ☕" data-de="Unterstützen ☕">Support ☕</a>
       </nav>
     </footer>
   </body>

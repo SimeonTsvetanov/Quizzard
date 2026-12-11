@@ -5,8 +5,12 @@
 @layer components {
   /* || Components: tool links */
   .tool-links {
+    /* On the scene, like the footer (layout.css): the darker grey and accent hold ≥ 4.5:1 over the hills (audit F-02). */
+    --tool-links-text: color-mix(in oklch, var(--color-text-secondary), var(--color-text) 50%);
+    --tool-links-link: color-mix(in oklch, var(--color-accent-text), var(--color-text) 35%);
+
     margin: 0;
-    color: var(--color-text-secondary);
+    color: var(--tool-links-text);
     font-size: var(--text-sm);
     text-align: center;
     text-wrap: balance;
@@ -18,6 +22,7 @@
        inline-block: an atomic box lets Chrome break before the no-break space, and a line then starts with "·". */
     & a {
       padding-block: var(--space-1);
+      color: var(--tool-links-link);
       white-space: nowrap;
     }
 

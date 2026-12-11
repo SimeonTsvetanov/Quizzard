@@ -79,8 +79,11 @@ h1, h2, .ep-brand, .ep-code { font-family: var(--font-display); }
 .ep-support a { color: var(--color-accent-text); font-weight: var(--weight-semibold); text-decoration: none; }
 .ep-meta { margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--color-text-secondary); } /* tertiary is 3.33:1 on the light background */
 /* Footer: the app footer's help/contact links, same order (WCAG 3.2.6). */
-.ep-footer { padding: 0 var(--space-5) calc(var(--space-6) + var(--safe-bottom)); text-align: center; font-size: var(--text-sm); color: var(--color-text-secondary); }
-.ep-footer a { color: var(--color-accent-text); font-weight: var(--weight-semibold); text-decoration: none; }
+/* Over the scene's hills the secondary grey and the accent fell to 3.4–3.7:1 (audit 2026-12-11 F-02): both are taken
+   halfway and a third of the way to the text colour, as in the app's footer (app/src/styles/layout.css). */
+.ep-footer { --footer-text: color-mix(in oklch, var(--color-text-secondary), var(--color-text) 50%); --footer-link: color-mix(in oklch, var(--color-accent-text), var(--color-text) 35%); padding: 0 var(--space-5) calc(var(--space-6) + var(--safe-bottom)); text-align: center; font-size: var(--text-sm); color: var(--footer-text); }
+.ep-policy-note { margin: 0 0 var(--space-1); text-wrap: balance; }
+.ep-footer a { color: var(--footer-link); font-weight: var(--weight-semibold); text-decoration: none; }
 .ep-meta a { color: var(--color-accent-text); font-weight: var(--weight-semibold); text-decoration: none; }
 @media (forced-colors: active) { .ep-button { border: 1px solid CanvasText; } }
 
