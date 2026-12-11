@@ -13,6 +13,7 @@ import {
   seedHomeBelow,
   stepsToHome,
 } from "./history.ts";
+import { isSteppedOver } from "./layers.ts";
 
 /** A route that is a screen of its own (dialog links are not). */
 export type ScreenRoute = HomeRoute | MiniAppRoute;
@@ -156,6 +157,9 @@ function onPopState(state: RouterState): void {
 
 /** Makes the screen on show the one the address names; nothing happens when it already is. */
 function reconcile(state: RouterState): void {
+  // The entry of a layer that is gone: the layers step over it at once, and the screen is the entry's they land on. Shown
+  // now, a tool would mount for a moment (the quiz creator opening its database) under a different screen's address.
+  if (isSteppedOver(history.state)) return;
   const route = parseRoute(location.hash, state.ids);
   if (route.kind !== "home" && route.kind !== "miniapp") return; // dialogs and unknown: hashchange path
   // A traversal has landed, also one between a mini-app's own sub-screen entries (same address, so

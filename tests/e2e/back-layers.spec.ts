@@ -100,6 +100,34 @@ test("Share from the menu takes the menu's place: Back closes the Share sheet an
   await expectBackLeaves(page);
 });
 
+test("Help from the menu overtaken by the header's Share before its code came: Help never opens, Back after Share leaves", async ({ page }) => {
+  // The menu's entry was held for Help's sheet, which never comes: it goes too (code review 2026-12-11), so the Back
+  // after Share is not spent on the closed menu's entry.
+  await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, "share", { value: undefined }); });
+  await page.setViewportSize({ width: 1280, height: 800 }); // the header's own Share is on Home at this width
+  let arrive = (): void => undefined;
+  const held = new Promise<void>((resolve) => { arrive = resolve; });
+  await page.route(/\/assets\/help-[\w-]+\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await start(page);
+  await openMenu(page);
+  const loaded = page.waitForResponse(/\/assets\/help-[\w-]+\.js$/);
+  await page.locator('[data-menu] [data-action="help"]').click();
+  await expect(menu(page)).not.toHaveAttribute("open");
+  await page.locator('[data-header] [data-action="share"]').click();
+  await expect(sheet(page, "share")).toBeVisible();
+  arrive();
+  await loaded;
+  await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 100); })); // the chunk runs: Help must not open
+  await expect(sheet(page, "help")).toHaveCount(0);
+  await sheet(page, "share").getByRole("button", { name: "Close", exact: true }).click();
+  await expect(sheet(page, "share")).toHaveCount(0);
+  await expect(menu(page)).not.toHaveAttribute("open");
+  await expectBackLeaves(page);
+});
+
 test("nested layers unwind one per Back: menu → Settings → its alert", async ({ page }) => {
   await start(page);
   await openMenu(page);

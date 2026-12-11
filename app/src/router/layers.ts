@@ -1,8 +1,9 @@
 // One history entry per open layer — the menu, a sheet, an alert — so the browser's or the phone's Back closes the
 // top-most layer and nothing else (audit 2026-12-11 F-19, DECISIONS 2026-12-11). An entry copies the state and address
 // of the entry below and adds its depth (history.ts), so the router and a mini-app read their own screen in it. A layer
-// closed another way steps back over its own entry: a later Back goes where it went before, Forward never reopens it.
+// closed another way steps back over its own entry (steps.ts): a later Back goes where it went before, Forward never reopens it.
 import { layerState, readLayerDepth, screenUrl } from "./history.ts";
+import { countArrival, isStepping, onSettle, settle, stepBack } from "./steps.ts";
 
 /** Options of {@link openLayer}. */
 export interface LayerOptions {
@@ -28,14 +29,14 @@ interface Layer {
   kept: KeptEntry | null;
 }
 
-/** A step back whose `popstate` never came (a browser that dropped it) stops being waited for after this long. */
-const STEP_TIMEOUT_MS = 1000;
-
 const layers: Layer[] = [];
 const watched = new WeakSet<HTMLDialogElement>();
-let pendingSteps = 0;
-let lastPopAt = 0;
-let waiting: (() => void)[] = [];
+
+onSettle(() => {
+  for (const layer of layers) {
+    if (layer.depth === 0) write(layer, false);
+  }
+});
 
 /**
  * Gives an open dialog its history entry, so Back closes it. Call right after `showModal()`.
@@ -43,7 +44,7 @@ let waiting: (() => void)[] = [];
  * @param options - its deep link and what Back does
  */
 export function openLayer(dialog: HTMLDialogElement, options: LayerOptions = {}): void {
-  window.addEventListener("popstate", onPopState); // the same listener again is not added twice
+  listen();
   watch(dialog);
   const known = find(dialog);
   if (known !== undefined) {
@@ -56,11 +57,11 @@ export function openLayer(dialog: HTMLDialogElement, options: LayerOptions = {})
   if (isAdopting) layers.pop();
   layers.push(layer);
   if (isAdopting && top.depth > 0) write(layer, true);
-  else if (pendingSteps === 0) write(layer, false);
+  else if (!isStepping()) write(layer, false);
 }
 
 /**
- * Keeps a layer's entry when the layer closes next; {@link dropKeptEntry} ends that.
+ * Keeps a layer's entry when the layer closes next; {@link dropKeptEntry} or {@link forgetKeptEntry} ends that.
  * @param dialog - an open layer's dialog
  * @param kept - whether the entry stays under what opens next or goes to it ({@link KeptEntry})
  */
@@ -75,28 +76,46 @@ export function keepEntry(dialog: HTMLDialogElement, kept: KeptEntry): void {
  * @param dialog - the dialog given to {@link keepEntry}
  */
 export function dropKeptEntry(dialog: HTMLDialogElement): void {
+  if (find(dialog) === layers.at(-1)) forgetKeptEntry(dialog);
+}
+
+/**
+ * Lets go of a kept entry whose request was overtaken (Help asked from the menu, Share from the header before Help's
+ * code arrived): nothing will give it back, wherever it lies. Under another layer it is stepped over when Back reaches it.
+ * @param dialog - the dialog given to {@link keepEntry}
+ */
+export function forgetKeptEntry(dialog: HTMLDialogElement): void {
   const layer = find(dialog);
-  if (layer === undefined || layer.kept === null || dialog.open || layer !== layers.at(-1)) return;
+  if (layer === undefined || layer.kept === null || dialog.open) return;
   layer.kept = null;
   release(layer);
 }
 
-/** Resolves once no step back of a closed layer is on its way: what runs next may add or leave history entries. */
-export function historySettled(): Promise<void> {
-  return pendingSteps === 0 ? Promise.resolve() : new Promise((resolve) => { waiting.push(resolve); });
+/**
+ * Tells whether a `history.state` is the entry of a layer that is gone (Forward onto a closed one, one left under others,
+ * one from before a reload): the layers step over it, so the router shows no screen for it.
+ * @param state - `history.state` as found
+ */
+export function isSteppedOver(state: unknown): boolean {
+  const depth = readLayerDepth(state);
+  return depth > 0 && !layers.some((layer) => layer.depth === depth);
 }
 
 /**
- * Leaves an entry of a layer from before a reload (opened, then the page reloaded or came back from another page
- * without the back/forward cache): nothing is open over it, so one Back would seem to do nothing. Call once after the
- * first screen is shown and its deep link asked for; a sheet that link opens gets its entry once the step has landed.
+ * Starts listening to Back and Forward, and leaves an entry of a layer from before a reload (opened, then the page
+ * reloaded or came back from another page without the back/forward cache): nothing is open over it, so one Back would
+ * seem to do nothing. Call once after the first screen is shown and its deep link asked for; a sheet that link opens
+ * gets its entry once the step has landed.
  */
 export function leaveStaleLayerEntry(): void {
+  listen();
   const depth = readLayerDepth(history.state);
-  if (depth > 0 && layers.length === 0) {
-    window.addEventListener("popstate", onPopState);
-    stepBack(depth);
-  }
+  if (depth > 0 && layers.length === 0) stepBack(depth);
+}
+
+/** The one `popstate` listener (adding the same one again adds nothing). */
+function listen(): void {
+  window.addEventListener("popstate", onPopState);
 }
 
 function find(dialog: HTMLDialogElement): Layer | undefined {
@@ -135,22 +154,10 @@ function release(layer: Layer): void {
   stepBack(1);
 }
 
-function stepBack(steps: number): void {
-  pendingSteps += 1;
-  const askedAt = performance.now();
-  history.go(-steps);
-  setTimeout(() => {
-    if (pendingSteps === 0 || lastPopAt >= askedAt) return;
-    pendingSteps = 0;
-    settle();
-  }, STEP_TIMEOUT_MS);
-}
-
 /** Back or Forward: closes every layer above the entry reached; an entry of a layer that is gone is stepped over. */
 function onPopState(): void {
-  lastPopAt = performance.now();
-  if (pendingSteps > 0) pendingSteps -= 1;
   const reached = readLayerDepth(history.state);
+  countArrival(reached);
   for (const layer of layers.toReversed()) { // top first, as one Back at a time would
     if (layer.depth > reached) closeByBack(layer);
   }
@@ -162,7 +169,7 @@ function onPopState(): void {
     stepBack(reached - topDepth);
     return;
   }
-  if (pendingSteps === 0) settle();
+  if (!isStepping()) settle();
 }
 
 function closeByBack(layer: Layer): void {
@@ -176,14 +183,4 @@ function closeByBack(layer: Layer): void {
   void Promise.resolve(options.onBack()).then(() => {
     if (dialog.open && find(dialog) === undefined) openLayer(dialog, options);
   });
-}
-
-/** History has landed: entries that waited are written, and whoever waited goes on. */
-function settle(): void {
-  for (const layer of layers) {
-    if (layer.depth === 0) write(layer, false);
-  }
-  const done = waiting;
-  waiting = [];
-  for (const resolve of done) resolve();
 }

@@ -2,7 +2,8 @@ import { t } from "../i18n/index.ts";
 import { h } from "./dom.ts";
 import { closeDelay } from "./dialog.ts";
 import { relocateToasts } from "./toast.ts";
-import { historySettled, openLayer } from "../router/layers.ts";
+import { openLayer } from "../router/layers.ts";
+import { historySettled } from "../router/steps.ts";
 
 /** Options of {@link confirmAction}; every text is rendered as text, never as HTML. */
 export interface ConfirmOptions {

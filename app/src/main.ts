@@ -24,7 +24,7 @@ import { checkNow, initPwa } from "./pwa.ts";
 import { relocateToasts, showToast } from "./ui/toast.ts";
 import { returnToMenuAfter } from "./ui/menu-return.ts";
 import { startMenuSwipeWhereUsed } from "./ui/menu-swipe-loader.ts";
-import { dropKeptEntry, keepEntry, leaveStaleLayerEntry, openLayer } from "./router/layers.ts";
+import { dropKeptEntry, forgetKeptEntry, keepEntry, leaveStaleLayerEntry, openLayer } from "./router/layers.ts";
 import { trackKeyboardInset } from "./ui/keyboard-inset.ts";
 import { miniApps, registryErrors } from "./miniapps/registry.ts";
 import { startScreens } from "./router/screen.ts";
@@ -81,6 +81,7 @@ const menu = document.querySelector<HTMLDialogElement>("[data-menu]");
 // 2026-12-11); their chunks are precached, so they open offline too. Each run counts as a request: a sheet that arrives
 // late opens only when nothing was asked for meanwhile (a deep link changed from #help to #settings must end on Settings).
 let requests = 0;
+let menuEntryFor = 0; // the request of the menu item that last kept the menu's history entry (router/layers.ts)
 // Each on its own, not chained: the build then wraps exactly this import, so a chunk that fails goes through
 // `vite:preloadError` like every other lazy part (pwa.ts reloads the page once for a chunk a deploy replaced). Chained
 // with `.then`, the handlers below would catch the failure first and a stale chunk would never heal.
@@ -158,8 +159,11 @@ function startApp(): void {
     const opened = runAction(name);
     const request = requests;
     if (menu === null || !isFromMenu) return;
+    menuEntryFor = request;
     void Promise.resolve(opened).then(() => {
-      if (isPlace && request === requests) returnToMenuAfter(target, showMenu);
+      if (menuEntryFor !== request) return; // a later item of the menu keeps the entry now
+      if (request !== requests) forgetKeptEntry(menu); // overtaken (Share from the header while Help loaded): no sheet comes
+      else if (isPlace) returnToMenuAfter(target, showMenu);
       dropKeptEntry(menu); // nothing opened (the device's own share sheet, an update check): the entry goes
     });
   });
@@ -171,7 +175,7 @@ function startApp(): void {
   if (registryProblems.length > 0) showErrorScreen(new Error(registryProblems.map(({ code, message }) => `${code}: ${message}`).join("\n")));
   else startScreens(miniApps);
   openFromHash(); // after the router: a #help launch opens over the Home it shows
-  leaveStaleLayerEntry(); // a reload with the menu open: nothing is open over its entry any more
+  leaveStaleLayerEntry(); // Back and Forward from now on; a reload with the menu open: nothing is open over its entry
 
   document.querySelector("[data-menu-open]")?.addEventListener("click", showMenu);
   document.querySelector("[data-menu-close]")?.addEventListener("click", () => { menu?.close(); });
