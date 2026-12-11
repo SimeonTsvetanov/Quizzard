@@ -689,14 +689,13 @@
   }
 }
 
-/* || A list that scrolls (views/more-cue.ts): a thin scroll bar in the stage's colours shows how much there is and where
-   the view is, and while more rows wait below, the last visible row fades out over about a row's height, so it reads
-   as "the list goes on" (D-03, D-06 of the 2026-12-11 audit). Each list says itself where it scrolls (`overflow-y`);
-   none passes its scroll on to the page. */
-:is(.qp-score-rows, .qp-shoot-rows, .qp-tie-cards, .qp-board-rows, .qp-rest, .qp-solo-rows, .qp-guide, .qp-recap-lines, .qp-rules-text, .qp-teams-box) {
+/* || A list of the stage (`data-list`, views/more-cue.ts): while more rows wait below, the last visible row fades out
+   over about a row's height, so it reads as "the list goes on" (D-03, D-06 of the 2026-12-11 audit) — the browser's
+   bar, which a phone shows only while a finger moves, is hidden. Each list says itself where it scrolls
+   (`overflow-y`); none passes its scroll on to the page. */
+[data-list] {
   overscroll-behavior: contain;
-  scrollbar-color: var(--qp-dim) transparent;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 
   &[data-more] {
     mask-image: linear-gradient(to bottom, var(--qp-ink) calc(100% - min(3em, 30%)), transparent);

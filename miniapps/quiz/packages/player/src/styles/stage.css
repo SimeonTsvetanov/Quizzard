@@ -49,18 +49,10 @@
   /* The stage's least readable size: about 13 real px (`--qp-touch` is 44), for a team's name the host reads to enter
      points or pick a winner and for the words of its buttons (M-01c). */
   --qp-read: calc(var(--qp-touch, 0px) * 0.3);
-  /* The least size of any small text on the stage — captions, labels, counters, nameplates (2026-12-11 audit C-08,
-     D-08, E-10): `--qp-read` on a phone (above the 12 px floor), and 22 of the canvas's 900 px on a wide screen — about
-     2.5 % of its height, the 10-foot rule for a room that reads a TV from its chairs. Registered (below), so the fits
-     read it in px (heroes/scenes/fit.ts). */
+  /* The least size of any small text on the stage — captions, labels, counters, names (2026-12-11 audit C-08, D-08,
+     E-10): `--qp-read` on a phone (above the 12 px floor), and 22 of the canvas's 900 px on a wide screen — about 2.4 %
+     of its height, the 10-foot rule for a room that reads a TV from its chairs. */
   --qp-least: max(22px, var(--qp-read));
-}
-
-/* A length, so `getComputedStyle` gives it in px; 0 outside the stage (the creator's slides keep their own sizes). */
-@property --qp-least {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
 }
 
 /* || View frame */
@@ -154,21 +146,6 @@
   color: var(--qp-dim);
   font-size: max(26px, var(--qp-least));
   font-weight: 600;
-
-  /* The keys' words where the main pointer is a mouse, the tap's on a touch screen (views/title.ts). */
-  & [data-tap] {
-    display: none;
-  }
-
-  @media (pointer: coarse) {
-    & [data-keys] {
-      display: none;
-    }
-
-    & [data-tap] {
-      display: revert;
-    }
-  }
 }
 
 /* What a round is made of: plain words with a small mark, no shape around them. */

@@ -52,20 +52,16 @@
       display: none;
     }
   }
+}
 
-  /* A name too long for one line takes two (views/name-fit.ts): the names take the bars' room — a bar is a picture of
-     the totals beside it, a name is who the row is (C-01, 2026-12-11). */
-  [data-shape="wide"] .qp-board-rows:has(.qp-board-name[data-wrap]) & {
-    grid-template-columns: auto minmax(0, 1fr) 3.2ch 4ch 2.6ch;
+/* A name too long for one line takes two (views/name-fit.ts) and the bars' room: a bar is a picture of the totals beside
+   it, a name is who the row is (C-01, 2026-12-11). */
+[data-shape="wide"] .qp-board-rows:has([data-wrap]) .qp-board-bar {
+  display: none;
+}
 
-    & .qp-board-bar {
-      display: none;
-    }
-  }
-
-  [data-shape="wide"] .qp-board-rows[data-split]:has(.qp-board-name[data-wrap]) & {
-    grid-template-columns: auto minmax(0, 1fr) 4ch 2.6ch;
-  }
+[data-shape="wide"] .qp-board-name[data-wrap] {
+  grid-column: span 2;
 }
 
 .qp-board-rank {

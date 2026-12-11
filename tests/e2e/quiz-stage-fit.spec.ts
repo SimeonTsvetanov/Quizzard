@@ -233,7 +233,9 @@ test.describe("small texts keep the stage's least size: 12 px on a phone, 22 of 
           const floor = Math.max(12, 22 * (canvas ? canvas.getBoundingClientRect().height / canvas.offsetHeight : 1));
           const leaves = [...view.querySelectorAll<HTMLElement>("*")].filter((element) => element.checkVisibility({ visibilityProperty: true, opacityProperty: true })
             && [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "")
-            && element.closest(".qp-brand, svg, .qp-visually-hidden, [aria-hidden='true']") === null);
+            && element.closest(".qp-brand, svg, .qp-visually-hidden, [aria-hidden='true']") === null
+            // A name the name fit drew smaller to read whole (a podium step shared by several teams): whole wins there (quiz-names).
+            && element.style.getPropertyValue("--qp-name-fit") === "");
           // The real size: the canvas is scaled as a whole (a transform), the heroes' fits by `zoom`.
           return leaves.flatMap((element) => {
             const size = parseFloat(getComputedStyle(element).fontSize) * (element.getBoundingClientRect().height / Math.max(1, element.offsetHeight));
@@ -273,13 +275,13 @@ test.describe("targets and cues (D-12)", () => {
     }
   });
 
-  test("the hero picker is a finger wide; the title says what to do with the pointer there is; no idle timer", async ({ page, isMobile }) => {
+  test("the hero picker is a finger wide; the title names no key; no idle timer", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await playSaved(page, { count: 4, heroes: true });
     const pick = await shown(page).locator(".qh-pick").first().boundingBox();
     expect(pick?.width ?? 0).toBeGreaterThanOrEqual(43.5);
     await jumpTo(page, /^title/);
-    await expect(shown(page).locator(".qp-hint")).toHaveText(isMobile ? "Tap “Next” to begin" : "Press Space or “Next” to begin", { useInnerText: true });
+    await expect(shown(page).locator(".qp-hint")).toHaveText("Select “Next” to begin"); // no Space key on a phone
     await expect(page.locator('.qp-bar [data-control="timer"]')).toBeHidden();
   });
 });

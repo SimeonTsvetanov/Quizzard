@@ -22,7 +22,7 @@
 
   /* The places after the podium: a column wide enough for a name on two lines (C-01), wider on a wide screen. */
   &[data-rest] {
-    grid-template-columns: minmax(0, 1fr) minmax(440px, 32%);
+    grid-template-columns: minmax(0, 1fr) 440px;
   }
 
   [data-shape="tall"] &[data-rest] {
@@ -155,8 +155,9 @@
     line-clamp: none;
   }
 
+  /* Upright, a step shared by six teams is narrow: its names start small so the fit can draw them whole (quiz-names). */
   [data-shape="tall"] .qp-podium-step:not([data-count="1"]) & {
-    font-size: max(20px, var(--qp-least));
+    font-size: 20px;
   }
 }
 
@@ -166,7 +167,8 @@
   font-weight: 700;
 
   [data-shape="tall"] .qp-podium-step:not([data-count="1"]) & {
-    font-size: max(18px, var(--qp-least));
+    /* The stage's least size: upright it is never below 22 px. */
+    font-size: var(--qp-least);
   }
 }
 

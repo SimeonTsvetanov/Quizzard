@@ -1,6 +1,6 @@
 // A list of teams taller than its place scrolls inside the stage and says so (0.45.0 review, WCAG 1.3.3; Moni's rule of
 // 2026-12-11: rows are never cut, drawn over a heading or hidden under the bar). While more rows wait below, its last
-// visible row fades out (`data-more`), and it shows a thin scroll bar in the stage's colours (styles/scores.css). A list
+// visible row fades out (`data-more`, styles/scores.css). A list
 // that scrolls with nothing to focus inside can be scrolled from the keyboard (WCAG 2.1.1; `data-scrolls`), and a
 // field that has the focus is kept in view when the list gets shorter (the keyboard came up). Marked after each layout
 // (views/name-fit.ts `fitNames`) and on every scroll of the list.
@@ -27,22 +27,19 @@ export function scrollCue({ scrollTop, clientHeight, scrollHeight }: Pick<Elemen
  */
 function keepFocusInView(list: HTMLElement): void {
   const focused = document.activeElement;
-  if (focused === list || !(focused instanceof HTMLElement) || !list.contains(focused)) return;
-  const inner = focused.getBoundingClientRect();
-  const outer = list.getBoundingClientRect();
-  // The list may be drawn scaled (the stage's canvas): its rects are in real px, its scrollTop in its own.
-  const scale = outer.height / (list.offsetHeight || outer.height || 1);
-  list.scrollTop += (Math.max(0, inner.bottom - outer.bottom) - Math.max(0, outer.top - inner.top)) / scale;
+  if (focused !== list && focused instanceof HTMLElement && list.contains(focused)) focused.scrollIntoView({ block: "nearest" });
 }
 
 /** Brings one list's marks up to date. */
 function markList(list: HTMLElement): void {
   const cue = scrollCue(list);
+  list.setAttribute("data-list", "");
   list.toggleAttribute("data-scrolls", cue.scrolls);
   list.toggleAttribute("data-more", cue.more);
-  // A list whose rows hold nothing to focus is a stop of its own while it scrolls, so arrow keys reach every row.
-  if (cue.scrolls && !list.querySelector("button, input, [tabindex]") && !list.closest("[inert]")) list.tabIndex = 0;
-  else if (!cue.scrolls && list.getAttribute("tabindex") === "0") list.removeAttribute("tabindex");
+  // A list whose rows hold nothing to focus is a stop of its own while it scrolls, so arrow keys reach every row (an
+  // inert one, a preview, takes no focus whatever its tabindex).
+  if (cue.scrolls && !list.querySelector("button, input, [tabindex]")) list.tabIndex = 0;
+  else list.removeAttribute("tabindex");
 }
 
 /**

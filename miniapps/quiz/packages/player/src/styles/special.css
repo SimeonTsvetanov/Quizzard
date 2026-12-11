@@ -143,10 +143,6 @@
 
   & .qp-rules-text {
     font-size: 32px;
-
-    &[data-length="l"] {
-      font-size: max(27px, var(--qp-least));
-    }
   }
 }
 

@@ -61,7 +61,7 @@ A team's name is drawn smaller when it is too long for its place:
 - A name you type yourself can be up to 40 characters long. In a list of teams (the points entry, the **Leaderboard**, the tiebreak's rows, the places under the podium, the break) a name that is too long for its line first takes a second line. If two lines are still not enough, all the names of that list are drawn smaller together, so every row has the same size. On the podium a name can take three lines.
 - If a name does not fit even then, it is shown at its normal size and shortened: in a team name field the end of the name is cut off, and elsewhere it ends in three dots. On a phone held upright, the points entry and the tiebreak's rows give such a name a line of its own, so it shows in full.
 - In the points entry, the tiebreak's rows and on **A tie for first place**, names are never drawn smaller than about 13 pixels. On a phone held upright, a name on **A tie for first place** can take two lines in its row.
-- A list of teams that is taller than the screen scrolls inside it, between its title and the control bar. A thin scroll bar shows where you are, and while more rows wait further down, the last row in view fades out.
+- A list of teams that is taller than the screen scrolls inside it, between its title and the control bar. While more rows wait further down, the last row in view fades out.
 - To read such a name in full, select its field on **Teams**, and move through it with the arrow keys. A screen reader reads names in full everywhere.
 
 ## What the heroes show

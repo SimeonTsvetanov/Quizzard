@@ -33,17 +33,13 @@ export function fitWords(button: HTMLElement): void {
 let observer: ResizeObserver | null = null;
 
 /**
- * Fits a button's words now and every time its size changes; when a late font arrives (another font is another width),
- * every bar's words are fitted again. A page without `ResizeObserver` (a test's DOM) fits them once.
+ * Fits a button's words now and every time its size changes (the fonts are in the page, `font-display: block`: none
+ * arrives late). A page without `ResizeObserver` (a test's DOM) fits them once.
  * @param button - a bar button that shows its words
  */
 export function keepWordsFitted(button: HTMLElement): void {
   fitWords(button);
   if (typeof ResizeObserver === "undefined") return;
-  if (!observer) {
-    observer = new ResizeObserver((entries) => { for (const entry of entries) if (entry.target instanceof HTMLElement) fitWords(entry.target); });
-    const fonts = "fonts" in document ? document.fonts : null;
-    fonts?.addEventListener("loadingdone", () => { for (const words of document.querySelectorAll<HTMLElement>("[data-words]")) fitWords(words); });
-  }
+  observer ??= new ResizeObserver((entries) => { for (const entry of entries) if (entry.target instanceof HTMLElement) fitWords(entry.target); });
   observer.observe(button);
 }

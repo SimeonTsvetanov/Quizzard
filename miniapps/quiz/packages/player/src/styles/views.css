@@ -276,9 +276,8 @@
   }
 }
 
-/* The round's own rules are read whole, up to their 600 characters (C-04, 2026-12-11): a longer text is set a step
-   smaller (`data-length`, views/rules.ts), and where even that does not fit the stage it scrolls with the lists' cue
-   (views/more-cue.ts) — never "…". */
+/* The round's own rules are read whole, up to their 600 characters (C-04, 2026-12-11): where they do not fit the stage
+   they scroll with the lists' cue (views/more-cue.ts) — never "…". */
 .qp-rules-text {
   flex: 0 1 auto;
   max-width: 1200px;
@@ -291,20 +290,8 @@
   overflow-wrap: anywhere;
   white-space: pre-line;
 
-  &[data-length="m"] {
-    font-size: 32px;
-  }
-
-  &[data-length="l"] {
-    font-size: max(28px, var(--qp-least));
-  }
-
   [data-shape="tall"] & {
     font-size: 30px;
-  }
-
-  [data-shape="tall"] &[data-length="l"] {
-    font-size: max(26px, var(--qp-least));
   }
 }
 
@@ -358,14 +345,6 @@
 
   & .quiz-slide-answer {
     margin-top: 0;
-  }
-
-  /* The points note is read whole on the stage, in as many lines as it takes: at the stage's least size an 80-character
-     note takes more than two lines on a phone (2026-12-11). A crowded slide is drawn smaller by its fit instead. */
-  & .quiz-slide-chip--points span {
-    overflow: visible;
-    -webkit-line-clamp: none;
-    line-clamp: none;
   }
 
   /* At the reveal the answer is what the room looks at: the question steps back to the top, smaller
@@ -662,11 +641,10 @@
 /* || A team's name in a list's row that is too long for one line (views/name-fit.ts `fitTogether`): two lines beside
    the hero's head; still too long, the list's names are drawn smaller together, one size for the whole list (C-01,
    2026-12-11). */
-:is(.qp-score-name, .qp-board-name, .qp-break-name, .qp-rest-name, .qp-tie-name, .qp-shoot-name, .qp-shoot-track-name)[data-wrap] {
+.qp-player [data-wrap] {
   display: flex;
   align-items: center;
   max-height: 2.2em;
-  overflow: hidden;
   line-height: 1.05;
   overflow-wrap: anywhere;
   white-space: normal;

@@ -10,13 +10,10 @@
 // a name never makes anything taller than its row allows; a name is fitted again when it changes.
 import { markMore } from "./more-cue.ts";
 
-/** Every place where a team's name stands on one line and ends in "…" (or a field cut at its end) when too long. */
-const ONE_LINE_NAMES = [
-  ".qp-team-field", ".qp-team-name", ".qp-score-name", ".qp-board-name", ".qp-break-name", ".qp-podium-name",
-  ".qp-rest-name", ".qp-tie-name", ".qp-shoot-name", ".qp-shoot-track-name", ".qh-tag",
-].join(", ");
 /** The names of a list's rows: a name too long takes a second line there (`data-wrap`, styles/views.css). */
-const ROW_NAMES = ".qp-score-name, .qp-board-name, .qp-break-name, .qp-rest-name, .qp-tie-name, .qp-shoot-name, .qp-shoot-track-name";
+const ROW_NAMES = ".qp-score-name, .qp-board-name, .qp-break-name, .qp-rest-name, .qp-tie-name, .qp-shoot-name";
+/** Every place where a team's name stands on one line and ends in "…" (or a field cut at its end) when too long. */
+const ONE_LINE_NAMES = `${ROW_NAMES}, .qp-team-field, .qp-team-name, .qp-podium-name, .qp-shoot-track-name, .qh-tag`;
 
 /** The smallest a name is drawn at, against its normal size: smaller than its neighbours, still read from the room. */
 const NAME_FIT_MIN = 0.55;
@@ -26,7 +23,8 @@ const FIELD_MIN_PX = 16;
 /**
  * Names the host must read to enter points or pick a winner (score entry, the tiebreak's rows, the tie screen) are never
  * drawn below the stage's least readable size, about 13 real px (`--qp-touch` is 44 real px in the stage's own px;
- * the host panel is in real px). A name too long even then ends in "…" (M-01c, DECISIONS 2026-12-01).
+ * the host panel is in real px). A name too long even then ends in "…" (M-01c, DECISIONS 2026-12-01). A podium's name
+ * starts at the stage's least size (styles/final.css) and, shared by several teams, is drawn smaller to read whole.
  */
 const READ_NAMES = ".qp-score-name, .qp-shoot-name, .qp-tie-name";
 const NAME_READ_PX = 13;
@@ -64,16 +62,11 @@ function reset(name: HTMLElement): void {
   showWhole(name, true);
 }
 
-/** The smallest fit of a name drawn at `size` px: {@link NAME_FIT_MIN}, a field's 16 px, the stage's least size, a read name's 13 real px. */
+/** The smallest fit of a name drawn at `size` px: {@link NAME_FIT_MIN}, a field's 16 px, a read name's 13 real px. */
 function smallestFit(name: HTMLElement, size: number): number {
   if (name instanceof HTMLInputElement) return Math.max(NAME_FIT_MIN, FIELD_MIN_PX / size);
-  const style = getComputedStyle(name);
-  // A name on its own (a podium's, a hero's tag) is never drawn below the stage's least size (`--qp-least`,
-  // styles/stage.css; D-08); a list's names may be, to the host's least readable size, so long names read whole (C-01).
-  const stage = name.matches(ROW_NAMES) ? 0 : parseFloat(style.getPropertyValue("--qp-least"));
-  if (stage > 0) return Math.max(NAME_FIT_MIN, stage / size);
   if (!name.matches(READ_NAMES)) return NAME_FIT_MIN;
-  const touch = parseFloat(style.getPropertyValue("--qp-touch"));
+  const touch = parseFloat(getComputedStyle(name).getPropertyValue("--qp-touch"));
   const least = touch > 0 ? touch * READ_OF_TOUCH : NAME_READ_PX;
   return Math.max(NAME_FIT_MIN, least / size);
 }
