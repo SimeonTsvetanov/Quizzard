@@ -136,6 +136,12 @@ test.describe("on a 360 px phone", () => {
     expect(fit).toEqual({ whole: true, lines: true, besideMarks: true });
     await answer.fill("Paris\nLondon");
     await expect(answer).toHaveValue("Paris London");
+    // Pasted in the middle of an answer, the caret stays after the pasted words (code review 2026-12-11).
+    await answer.fill("Paris");
+    await answer.evaluate((box: HTMLTextAreaElement) => { box.setSelectionRange(2, 2); });
+    await page.keyboard.insertText("x\ny");
+    await expect(answer).toHaveValue("Pax yris");
+    expect(await answer.evaluate((box: HTMLTextAreaElement) => [box.selectionStart, box.selectionEnd])).toEqual([5, 5]);
   });
 });
 

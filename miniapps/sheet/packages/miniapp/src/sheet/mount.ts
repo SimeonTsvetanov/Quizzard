@@ -2,22 +2,22 @@
 // what a round or one question gives, bonus points, moving between rounds, a new round, "Delete round"
 // and "Clear game" (in the host's header). Level 1: one delegated listener per event type; typing
 // never rebuilds the screen, so the caret and the keyboard stay where they are.
-// Parts: state.ts (model + saving), view.ts (drawing), answer-field.ts (the answer box).
+// Parts: state.ts (model + saving), view.ts (drawing), answer-field.ts (the answer box), rounds.ts (whole rounds and games).
 import type { MiniAppContext, Unmount } from "../contract.ts";
-import { LIMITS, addLine, blankGame, blankRound, isBlankGame, isBlankRound, parseGame, parsePoints, typePoints, type Game, type Question, type Round } from "../core/game.ts";
+import { LIMITS, addLine, isBlankGame, parseGame, parsePoints, typePoints, type Question, type Round } from "../core/game.ts";
 import { icon } from "../dom/icons.ts";
 import { h } from "../dom/h.ts";
 import { createTranslator, loadLanguage } from "../i18n/translate.ts";
 import { fitAnswers, isLineBreak, oneLine } from "./answer-field.ts";
 import { announceMissing, followLanguage } from "./language.ts";
+import { clearGame, deleteRound, newRound, openRound, undoable } from "./rounds.ts";
 import { SAVE_KEY, saveNow, saveSoon, type Sheet } from "./state.ts";
-import { currentRound, labelRow, points, refresh, render, rowElement, showMark, showTabArrows, showWorth } from "./view.ts";
+import { answerOf, currentRound, labelRow, points, refresh, render, rowElement, showMark, showTabArrows, showWorth } from "./view.ts";
 
 /** A question an event is about. */
 interface QuestionTarget {
   readonly round: Round;
   readonly row: HTMLElement;
-  readonly list: HTMLElement;
   readonly question: Question;
   readonly index: number;
 }
@@ -26,13 +26,11 @@ function questionOf(sheet: Sheet, element: Element): QuestionTarget | null {
   const row = element.closest<HTMLElement>(".sheet-row");
   const round = currentRound(sheet);
   const list = row?.parentElement;
-  if (row === null || round === undefined || !(list instanceof HTMLElement)) return null;
+  if (row === null || round === undefined || list == null) return null;
   const index = [...list.children].indexOf(row);
   const question = round.questions[index];
-  return question === undefined ? null : { round, row, list, question, index };
+  return question === undefined ? null : { round, row, question, index };
 }
-
-const answerOf = (row: Element | null | undefined): HTMLTextAreaElement | null => row?.querySelector<HTMLTextAreaElement>(".sheet-answer") ?? null;
 
 /** After a change to the round: every row's number, labels and points follow the model. */
 function syncRows(sheet: Sheet, round: Round): void {
@@ -71,7 +69,13 @@ function onInput(sheet: Sheet, field: HTMLInputElement | HTMLTextAreaElement): v
     const target = questionOf(sheet, field);
     if (target === null) return;
     const line = oneLine(field.value); // a pasted list stays one answer
-    if (line !== field.value) field.value = line; // only then: setting the value moves the caret to the end
+    if (line !== field.value) {
+      // Only then: setting the value moves the caret to the end. It goes back after what was pasted: every line break
+      // came with this input, which ends at the caret, so the text after it keeps its length.
+      const caret = field.selectionEnd - field.value.length + line.length;
+      field.value = line;
+      field.setSelectionRange(caret, caret);
+    }
     fitAnswers(target.row);
     target.question.text = field.value.slice(0, LIMITS.answer);
     changed(sheet); // typing an answer changes no other row: nothing to relabel (performance audit 2026-11-23)
@@ -116,7 +120,7 @@ function onMark(sheet: Sheet, button: HTMLElement): void {
 /** Enter in an answer: the caret goes to the next line's answer; on the last line a new line is added ("+"). */
 function nextAnswer(sheet: Sheet, target: QuestionTarget): void {
   const next = answerOf(target.row.nextElementSibling);
-  if (next === null) {
+  if (next == null) {
     appendLine(sheet, target.round);
     return;
   }
@@ -137,69 +141,6 @@ function onAnswerKey(sheet: Sheet, field: HTMLTextAreaElement, event: KeyboardEv
   syncRows(sheet, target.round);
   answerOf(neighbour)?.focus();
   changed(sheet);
-}
-
-/** Puts the focus on the open round's tab (after a redraw took the focused element away). */
-function focusTab(sheet: Sheet): void {
-  sheet.host.querySelector<HTMLElement>('[data-tab][aria-current="true"]')?.focus({ preventScroll: true });
-}
-
-/** Shows another round. */
-function openRound(sheet: Sheet, index: number, focusAnswer: boolean): void {
-  if (sheet.saveTimer !== undefined) saveNow(sheet);
-  sheet.isRemoving = false; // removing is a short errand in one round, not a mode that follows you
-  sheet.open = Math.max(0, Math.min(index, sheet.game.rounds.length - 1));
-  render(sheet);
-  if (focusAnswer) answerOf(sheet.host.querySelector(".sheet-row"))?.focus({ preventScroll: true });
-  else focusTab(sheet); // the screen was redrawn: focus stays on the round's tab, not on <body>
-}
-
-function newRound(sheet: Sheet): void {
-  if (sheet.game.rounds.length >= LIMITS.rounds) {
-    sheet.context.shell.toast(sheet.t("roundsFull", { max: LIMITS.rounds }));
-    return;
-  }
-  sheet.game.rounds.push(blankRound()); // every round starts at 1 point per right answer
-  openRound(sheet, sheet.game.rounds.length - 1, true);
-  saveSoon(sheet);
-}
-
-/** Replaces the whole game (clear, delete, undo) and shows it. */
-function replaceGame(sheet: Sheet, game: Game, open: number): void {
-  sheet.game = game;
-  sheet.open = Math.max(0, Math.min(open, game.rounds.length - 1));
-  render(sheet);
-  focusTab(sheet);
-  saveNow(sheet);
-}
-
-function undoable(sheet: Sheet, message: string, before: Game, openBefore: number): void {
-  sheet.context.shell.toast(message, { action: { label: sheet.t("undo"), run: () => { replaceGame(sheet, before, openBefore); } } });
-}
-
-/** Deletes the open round. A round with something in it asks first (Moni, 2026-11-23); Undo follows either way. */
-async function deleteRound(sheet: Sheet): Promise<void> {
-  const index = sheet.open;
-  const round = currentRound(sheet);
-  if (round && !isBlankRound(round)) {
-    const isConfirmed = await sheet.context.shell.confirm({ title: sheet.t("deleteRoundTitle", { n: index + 1 }), text: sheet.t("deleteRoundText"), confirm: sheet.t("deleteRound"), cancel: sheet.t("cancel"), danger: true });
-    if (!isConfirmed || sheet.signal.aborted) return;
-  }
-  const before = structuredClone(sheet.game);
-  const after = structuredClone(sheet.game);
-  after.rounds.splice(index, 1);
-  if (after.rounds.length === 0) after.rounds.push(blankRound()); // the only round: it starts again empty
-  replaceGame(sheet, after, index);
-  undoable(sheet, sheet.t("roundDeleted", { n: index + 1 }), before, index);
-}
-
-async function clearGame(sheet: Sheet): Promise<void> {
-  const isConfirmed = await sheet.context.shell.confirm({ title: sheet.t("clearTitle"), text: sheet.t("clearText"), confirm: sheet.t("clearConfirm"), cancel: sheet.t("cancel"), danger: true });
-  if (!isConfirmed || sheet.signal.aborted) return;
-  const before = structuredClone(sheet.game);
-  const openBefore = sheet.open;
-  replaceGame(sheet, blankGame(), 0);
-  undoable(sheet, sheet.t("cleared"), before, openBefore);
 }
 
 /** Removes one line ("Remove answers" is on); the last line of a round is emptied instead. Undo brings it back. */
@@ -247,9 +188,10 @@ function onClick(sheet: Sheet, element: Element): void {
 
 function wire(sheet: Sheet): void {
   const { host, signal } = sheet;
+  const listening = { signal }; // one options object for every listener below: they all end with the mount
   host.addEventListener("input", (event) => {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) onInput(sheet, event.target);
-  }, { signal });
+  }, listening);
   // Enter in an answer — a key, or an on-screen keyboard's line break that comes with no key event — takes no line
   // break: it moves to the next answer.
   host.addEventListener("beforeinput", (event) => {
@@ -257,22 +199,22 @@ function wire(sheet: Sheet): void {
     if (target === null) return;
     event.preventDefault();
     nextAnswer(sheet, target);
-  }, { signal });
-  host.addEventListener("click", (event) => { if (event.target instanceof Element) onClick(sheet, event.target); }, { signal });
+  }, listening);
+  host.addEventListener("click", (event) => { if (event.target instanceof Element) onClick(sheet, event.target); }, listening);
   host.addEventListener("keydown", (event) => {
     const field = event.target;
     if (field instanceof HTMLTextAreaElement) onAnswerKey(sheet, field, event);
     else if (field instanceof HTMLInputElement && event.key === "Enter") field.blur(); // points, bonus, name: Enter = done
-  }, { signal });
+  }, listening);
   host.addEventListener("focusin", (event) => {
     const field = event.target;
     if (field instanceof HTMLInputElement && field.matches(".sheet-points")) field.select(); // typing replaces the number
-  }, { signal });
+  }, listening);
   host.addEventListener("focusout", (event) => {
     const field = event.target;
     if (field instanceof HTMLInputElement && field.matches(".sheet-points")) onPointsDone(sheet, field);
-  }, { signal });
-  sheet.clearButton?.addEventListener("click", () => { void clearGame(sheet); }, { signal });
+  }, listening);
+  sheet.clearButton?.addEventListener("click", () => { void clearGame(sheet); }, listening);
   // The tab strip is redrawn with the screen, so its scrolling is caught here (scroll does not bubble).
   host.addEventListener("scroll", (event) => {
     if (event.target instanceof Element && event.target.matches("[data-tabs]")) showTabArrows(sheet);
@@ -280,11 +222,11 @@ function wire(sheet: Sheet): void {
   window.addEventListener("resize", () => {
     showTabArrows(sheet);
     fitAnswers(sheet.host); // another width wraps the answers onto other lines
-  }, { signal });
+  }, listening);
   // The last typing survives closing the tab or switching apps.
   const flush = (): void => { if (sheet.saveTimer !== undefined) saveNow(sheet); };
-  window.addEventListener("pagehide", flush, { signal });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); }, { signal });
+  window.addEventListener("pagehide", flush, listening);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); }, listening);
 }
 
 /**

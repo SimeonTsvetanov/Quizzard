@@ -11,6 +11,12 @@ import type { Sheet } from "./state.ts";
 /** Writes points in the screen's language. */
 export const points = (sheet: Sheet, value: number): string => formatPoints(value, sheet.lang);
 
+/**
+ * Returns a row's answer box.
+ * @param row - a line of the round, or nothing
+ */
+export const answerOf = (row: Element | null | undefined): HTMLTextAreaElement | null | undefined => row?.querySelector<HTMLTextAreaElement>(".sheet-answer");
+
 /** The round on screen. */
 export function currentRound(sheet: Sheet): Round | undefined {
   return sheet.game.rounds[sheet.open];
@@ -47,7 +53,8 @@ export function showWorth(sheet: Sheet, row: HTMLElement, round: Round, question
 }
 
 function markButton(sheet: Sheet, mark: "right" | "wrong"): HTMLButtonElement {
-  const button = h("button", { type: "button", class: `sheet-mark sheet-mark--${mark}`, "data-mark-button": mark, "aria-pressed": "false", "aria-label": sheet.t(mark), title: sheet.t(mark) });
+  const name = sheet.t(mark);
+  const button = h("button", { type: "button", class: `sheet-mark sheet-mark--${mark}`, "data-mark-button": mark, "aria-pressed": "false", "aria-label": name, title: name });
   button.append(icon(mark === "right" ? "check" : "x"));
   return button;
 }
@@ -188,8 +195,9 @@ export function refresh(sheet: Sheet): void {
   const editing = host.querySelector<HTMLButtonElement>("[data-remove-toggle]");
   if (editing) {
     editing.setAttribute("aria-pressed", String(sheet.isRemoving));
-    editing.replaceChildren(...(sheet.isRemoving ? [t("removeDone")] : [icon("trash"), h("span", { class: "visually-hidden" }, t("removeLines"))]));
-    editing.title = sheet.isRemoving ? t("removeDone") : t("removeLines");
+    const label = t(sheet.isRemoving ? "removeDone" : "removeLines");
+    editing.replaceChildren(...(sheet.isRemoving ? [label] : [icon("trash"), h("span", { class: "visually-hidden" }, label)]));
+    editing.title = label;
   }
   if (sheet.clearButton) sheet.clearButton.hidden = isBlankGame(game);
 }
