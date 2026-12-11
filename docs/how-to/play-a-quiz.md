@@ -28,7 +28,7 @@ Quizzes comes with six ready-made quizzes to try a game without typing anything:
 4. Select **Next** to go on. Each round shows its rules, its questions with their timer, the **Answers** one by one, the **Scores** and the **Leaderboard**. The game ends with the **Final result**, after a tiebreak when first place is shared.
 5. To leave, select the cross (**Back to the quiz**). The game is saved, and **Play** continues where you left it.
 
-When you open a game you left, a message says "Continuing your last game". To play from the beginning, select **Start again** on that message: it clears the points and goes back to the first screen.
+When you open a game you left, a message says "Continuing your last game". To play from the beginning, select **Start again** on that message: it clears the points and goes back to the first screen. On a phone the stage moves down while the message shows, so the message never covers the question's number, the timer or the points.
 
 If first place is shared at the end and the quiz has tiebreak questions, they are played first; see [Play a tiebreak](#play-a-tiebreak). Without them, or after you skip them or use them up, **A tie for first place** shows the teams that are level. Select **Winner** on one team or give it a point with the plus button.
 
@@ -206,7 +206,7 @@ The same bar is under the stage and, when the audience window is open, under the
 | **Full screen** | F | Fills the screen with the stage. |
 | **Menu** | M | Every screen to jump to, the switches, a break, the language and the keys. |
 
-Two keys have no button in the bar: P plays or pauses the clip, and Z enlarges the picture or video. On a phone the bar keeps **Back to the quiz**, **Back**, the timer, the main button and **Menu**; the other tools are in the menu. A presentation clicker works: it sends the Page keys.
+Two keys have no button in the bar: P plays or pauses the clip, and Z enlarges the picture or video. On a phone the bar keeps **Back to the quiz**, **Back**, the timer, the main button and **Menu**; the other tools are in the menu. On a screen without a timer the timer's buttons are not shown; their places stay empty, so the main button does not move. Where a button's words do not fit, on a narrow phone, it shows only its arrow; its name stays the same for a screen reader and when you point at it. A presentation clicker works: it sends the Page keys.
 
 ## The menu
 
