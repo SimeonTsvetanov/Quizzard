@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { pageFontFiles, pageFontsCss, toolPageFontPreloads } from "./page-fonts.ts";
+import { pageFontFiles, pageFontsCss, subsetsOfText, toolPageFontPreloads } from "./page-fonts.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const ASSETS = join(import.meta.dirname, "page-assets");
@@ -41,14 +41,28 @@ describe("the static pages' fonts", () => {
     expect([...pageFontsCss().matchAll(/url\("\.\/fonts\/([^"]+)"\)/g)].map((match) => match[1])).toEqual(files);
   });
 
-  it("preload on a tool page the headline's and the text's font in the page's alphabet, files that fonts.css names", () => {
-    const hrefs = (lang: "en" | "bg" | "de"): string[] => toolPageFontPreloads("/", lang).map((tag) => /href="([^"]+)"/.exec(tag)?.[1] ?? "");
-    expect(hrefs("en")).toEqual(["/fonts/manrope-latin-400-normal.woff2", "/fonts/unbounded-latin-700-normal.woff2"]);
-    expect(hrefs("de")).toEqual(hrefs("en"));
-    expect(hrefs("bg")).toEqual(["/fonts/manrope-cyrillic-400-normal.woff2", "/fonts/unbounded-cyrillic-700-normal.woff2"]);
-    for (const tag of toolPageFontPreloads("/app/", "bg")) {
+  it("preload on a tool page the headline's and the text's font in every subset their words above the fold use", () => {
+    const hrefs = (display: string, text: string): string[] => toolPageFontPreloads("/", { display, text }).map((tag) => /href="([^"]+)"/.exec(tag)?.[1] ?? "");
+    expect(hrefs("Quizmage Pub quiz maker", "Make a quiz.")).toEqual(["/fonts/manrope-latin-400-normal.woff2", "/fonts/unbounded-latin-700-normal.woff2"]);
+    expect(hrefs("Quizmage Quiz erstellen: Quiz-Maker fürs Kneipenquiz", "Erstelle dein Quiz.")).toEqual(hrefs("Quizmage Pub quiz maker", "Make a quiz."));
+    // G-02: a Bulgarian page's spaces, digits and "Quizmage" are Latin, so both subsets of both faces draw its first view.
+    expect(hrefs("Quizmage Създател на куизове", "Направете куиз за 5 минути.")).toEqual([
+      "/fonts/manrope-latin-400-normal.woff2",
+      "/fonts/manrope-cyrillic-400-normal.woff2",
+      "/fonts/unbounded-latin-700-normal.woff2",
+      "/fonts/unbounded-cyrillic-700-normal.woff2",
+    ]);
+    for (const tag of toolPageFontPreloads("/app/", { display: "Създател", text: "Куиз" })) {
       expect(tag).toMatch(/^<link rel="preload" href="\/app\/fonts\/[^"]+" as="font" type="font\/woff2" crossorigin \/>$/);
       expect(pageFontsCss()).toContain(`./fonts/${tag.split("/fonts/")[1]?.split('"')[0] ?? "missing"}`);
     }
+  });
+
+  it("pick a text's subsets by the fonts' own unicode-range, as the browser does", () => {
+    expect(subsetsOfText("Quiz")).toEqual(["latin"]);
+    expect(subsetsOfText("Куиз")).toEqual(["cyrillic"]);
+    expect(subsetsOfText("Куиз вечер")).toEqual(["latin", "cyrillic"]); // the space
+    expect(subsetsOfText("№")).toEqual(["cyrillic"]); // U+2116, in the Cyrillic file only
+    expect(subsetsOfText("")).toEqual([]);
   });
 });

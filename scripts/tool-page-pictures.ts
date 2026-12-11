@@ -60,7 +60,7 @@ export function toolPagePictureFiles(page: Pick<PicturePage, "slug" | "picture">
 
 /**
  * Checks the pictures of one tool's pages (one per language): a picture named for a language is on that language's
- * page, and no two languages share a file — unless the app has one language.
+ * page, and no two languages share a source or an output file — unless the app has one language.
  * @throws {@link ToolPageError} `TOOL_PAGE_LANGUAGES` naming the file and the picture
  */
 export function checkPicturesOfTool(versions: readonly PicturePage[], app: AppConfig): void {
@@ -70,8 +70,12 @@ export function checkPicturesOfTool(versions: readonly PicturePage[], app: AppCo
   }
   if (app.languages.length < 2) return;
   for (const [index, page] of versions.entries()) {
-    const twin = versions.slice(index + 1).find((other) => toolPagePictureFiles(other, app).light.source === toolPagePictureFiles(page, app).light.source);
+    const files = toolPagePictureFiles(page, app).light;
+    const twin = versions.slice(index + 1).find((other) => toolPagePictureFiles(other, app).light.source === files.source);
     if (twin !== undefined) throw new ToolPageError("TOOL_PAGE_LANGUAGES", `${page.slug}.${twin.lang}.md: picture "${twin.picture}" is the picture of ${page.slug}.${page.lang}.md; each language shows its own (name it ${page.picture}-${twin.lang}, made by pnpm docs:images).`);
+    // Two sources can still write one file (the output keeps only the last part of the path): one would hide the other.
+    const clash = versions.slice(index + 1).find((other) => toolPagePictureFiles(other, app).light.output === files.output);
+    if (clash !== undefined) throw new ToolPageError("TOOL_PAGE_LANGUAGES", `${page.slug}.${clash.lang}.md: picture "${clash.picture}" would be written to ${files.output}, as the picture of ${page.slug}.${page.lang}.md; each language shows its own (name it ${page.picture}-${clash.lang}).`);
   }
 }
 

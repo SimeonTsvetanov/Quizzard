@@ -4,7 +4,7 @@
 import { languageChoiceName, policyPageLanguage, type AppConfig } from "../app.config.ts";
 import { fillLanguages } from "./languages-phrase.ts";
 import { toolPageFontPreloads } from "./page-fonts.ts";
-import { OG_IMAGE, escapeHtml, languagePath, ogLocale, toolPageAlternates, toolPagePath, toolPageUrl } from "./seo.ts";
+import { OG_IMAGE, escapeHtml, languagePath, ogLocale, toolCardUrl, toolPageAlternates, toolPagePath, toolPageUrl } from "./seo.ts";
 import { shareCardAlt, toolCard } from "./share-cards.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS, type StaticPageTexts } from "./static-page-texts.ts";
@@ -30,8 +30,9 @@ function headTags(app: AppConfig, page: ToolPage, picture: ToolPagePicture): str
   const imageAlt = shareCardAlt(card);
   const meta = (property: string, content: string): string => `<meta property="${property}" content="${escapeHtml(content)}" />`;
   return [
-    // The headline's and the text's font start with the HTML, not after the stylesheets (SEO pass S-01: late fonts moved the page).
-    ...toolPageFontPreloads(app.basePath, page.lang),
+    // The headline's and the text's font start with the HTML, not after the stylesheets (SEO pass S-01: late fonts moved
+    // the page), in every subset their words use: a Bulgarian page's spaces and digits are Latin (DECISIONS 2026-12-11).
+    ...toolPageFontPreloads(app.basePath, { display: `${app.name} ${page.h1}`, text: page.lead }),
     ...toolPageAlternates(app, page.slug).map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}" />`),
     // The agents' docs of the whole app, as on Home (seo-geo §8): they are in English and link every tool's page.
     `<link rel="describedby" type="text/plain" href="${app.url}llms.txt" title="Docs for AI agents (llms.txt)" />`,
@@ -42,7 +43,7 @@ function headTags(app: AppConfig, page: ToolPage, picture: ToolPagePicture): str
     meta("og:title", page.title),
     meta("og:description", page.description),
     meta("og:url", url),
-    meta("og:image", `${app.url}${card.file}`),
+    meta("og:image", toolCardUrl(app, page.slug, page.lang)),
     meta("og:image:alt", imageAlt),
     meta("og:image:width", String(OG_IMAGE.width)),
     meta("og:image:height", String(OG_IMAGE.height)),

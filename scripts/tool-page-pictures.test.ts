@@ -70,6 +70,14 @@ describe("the pictures of one tool across languages", () => {
     expect(() => { checkPicturesOfTool(twoShare, app); }).toThrow(new RegExp(`quiz-maker\\.${SECOND}\\.md: picture "home" is the picture of quiz-maker\\.${FIRST}\\.md`));
   });
 
+  it("refuse two pictures that would be written to one file (G-10): a/stage and b/stage are both stage-light.webp", () => {
+    const paths: Partial<Record<string, string>> = { [FIRST]: "a/stage", [SECOND]: "b/stage" };
+    const clash = ownPictures().map((p) => pageOf(p.lang, paths[p.lang] ?? p.picture));
+    expect(toolPagePictureFiles(pageOf(FIRST, "a/stage"), app).light.output).toBe(toolPagePictureFiles(pageOf(SECOND, "b/stage"), app).light.output);
+    expect(codeOf(() => { checkPicturesOfTool(clash, app); })).toBe("TOOL_PAGE_LANGUAGES");
+    expect(() => { checkPicturesOfTool(clash, app); }).toThrow(new RegExp(`quiz-maker\\.${SECOND}\\.md: picture "b/stage" would be written to quiz-maker/stage-light\\.webp, as the picture of quiz-maker\\.${FIRST}\\.md`));
+  });
+
   it("refuse another language's picture on a page", () => {
     const swapped = ownPictures().map((p) => (p.lang === "de" ? pageOf("de", "stage-bg") : p));
     expect(() => { checkPicturesOfTool(swapped, app); }).toThrow(/quiz-maker\.de\.md: picture "stage-bg" is the bg picture/);
