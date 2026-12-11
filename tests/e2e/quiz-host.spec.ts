@@ -346,6 +346,92 @@ test("deletes: a question goes at once with Undo; a round and a quiz with someth
   await expect(cards(page).first()).toContainText("1 round · 2 questions");
 });
 
+// A phone opens a round as the list until a view is chosen (audit 2026-12-11, B-06): AC2, AC3 and the delete with Undo
+// once more in it, as a new phone user meets them — a row opens the question, its More holds Delete (code review
+// 2026-12-11). The tests above run the cards on every screen.
+test.describe("on a phone, in the list a round opens with", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  const rows = (page: Page): Locator => root(page).locator(".quiz-qrow");
+  const openRow = (page: Page, index: number): Promise<void> => rows(page).nth(index).locator(".quiz-qrow-open").click();
+  const isList = async (page: Page): Promise<void> => {
+    await expect(root(page).locator('[data-view-mode="list"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(root(page).locator(".quiz-qcard")).toHaveCount(0);
+  };
+
+  test("AC2: a question shows the round's time until changed, then keeps its own when the round changes", async ({ page }) => {
+    await seed(page);
+    await isList(page);
+    await addQuestion(page, "Second question");
+    await done(page);
+    await expect(rows(page)).toHaveCount(2);
+    await openRow(page, 0);
+    const time = root(page).locator('[data-timing="time"]');
+    await expect(time.getByLabel("Seconds", { exact: true })).toHaveValue("30");
+    await expect(time.getByText("From the round")).toBeVisible();
+    await time.getByLabel("Seconds", { exact: true }).fill("45");
+    await expect(time.getByText("From the round")).toBeHidden();
+    await expect(liveSlide(page).locator("[data-slide-time]")).toHaveText("45 s");
+    await done(page);
+    await isList(page);
+    await root(page).locator("[data-round-settings] summary").click();
+    await root(page).locator("[data-round-settings]").getByLabel("Seconds", { exact: true }).fill("60");
+    await expect.poll(async () => (await stored(page))[0]?.quiz.rounds[0]?.defaults.seconds).toBe(60);
+    expect((await stored(page))[0]?.quiz.rounds[0]?.questions.map((question) => question.seconds)).toEqual([45, undefined]);
+    // Each row opens its question: the first keeps its own time, the second follows the round's new one.
+    await openRow(page, 0);
+    await expect(time.getByLabel("Seconds", { exact: true })).toHaveValue("45");
+    await expect(time.getByRole("button", { name: "Back to the round's: 1 min" })).toBeVisible();
+    await done(page);
+    await openRow(page, 1);
+    await expect(time.getByLabel("Seconds", { exact: true })).toHaveValue("60");
+    await expect(time.getByText("From the round")).toBeVisible();
+    await expect(liveSlide(page).locator("[data-slide-time]")).toHaveText("1 min");
+  });
+
+  test("AC3: points are a number, a note, or both — each is on the slide", async ({ page }) => {
+    await seed(page);
+    await isList(page);
+    await openRow(page, 0);
+    const fields = root(page).locator('[data-timing="points"]');
+    await expect(fields.getByText("From the round")).toBeVisible();
+    await expect(liveSlide(page).locator("[data-slide-points]")).toHaveText("1 point");
+    await fields.getByLabel("Points (a number)").fill("3");
+    await expect(liveSlide(page).locator("[data-slide-points]")).toHaveText("3 points");
+    await fields.getByLabel("Points note").fill("1 for the band, 2 with the song");
+    await expect(liveSlide(page).locator("[data-slide-points]")).toHaveText("3 points · 1 for the band, 2 with the song");
+    await fields.getByLabel("Points (a number)").fill("");
+    await expect(liveSlide(page).locator("[data-slide-points]")).toHaveText("1 for the band, 2 with the song");
+    await done(page);
+    await expect.poll(async () => (await stored(page))[0]?.quiz.rounds[0]?.questions[0]?.points).toEqual({ value: 0, note: "1 for the band, 2 with the song" });
+    await root(page).locator("[data-round-settings] summary").click();
+    await root(page).locator("[data-round-settings]").getByLabel("Points (a number)").fill("2");
+    await root(page).locator("[data-round-settings]").getByLabel("Points note").fill("half for the year");
+    await addQuestion(page, "When was the Battle of Hastings?");
+    await expect(liveSlide(page).locator("[data-slide-points]")).toHaveText("2 points · half for the year");
+    await done(page);
+    await openRow(page, 0); // the first keeps its own
+    await expect(liveSlide(page).locator("[data-slide-points]")).toHaveText("1 for the band, 2 with the song");
+  });
+
+  test("a question deleted from its row goes at once with Undo; the focus stays in the list", async ({ page }) => {
+    await seed(page);
+    await addQuestion(page, "Second question");
+    await done(page);
+    await isList(page);
+    await rows(page).nth(0).locator("[data-more]").click();
+    await root(page).locator("[data-sheet] [data-delete]").click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0); // one small item: no question asked
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).nth(0)).toContainText("Second question");
+    expect(await page.evaluate(() => document.activeElement?.closest(".quiz-qrows") !== null)).toBe(true);
+    await expect.poll(async () => (await stored(page))[0]?.quiz.rounds[0]?.questions.map((question) => question.prompt)).toEqual(["Second question"]);
+    await toast(page).getByRole("button", { name: "Undo" }).click();
+    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page).nth(0)).toContainText("Which river flows through Paris?");
+    await expect.poll(async () => (await stored(page))[0]?.quiz.rounds[0]?.questions.length).toBe(2);
+  });
+});
+
 test("library: rename in place, duplicate, and an empty quiz is deleted without a question", async ({ page }) => {
   await seed(page);
   await toQuiz(page);
