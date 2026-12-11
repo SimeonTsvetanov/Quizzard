@@ -38,15 +38,17 @@
     }
   }
 
-  /* Three tiles side by side; with very large text each takes a row of its own, so no word is broken. */
+  /* Three equal tiles side by side; a tile is never narrower than its longest word, so with larger text the tiles
+     that do not fit go to the next row instead of running into each other (audit 2026-12-11, B-05). */
   .quiz-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
 
   .quiz-stat {
     display: grid;
+    flex: 1 1 5.5rem;
     gap: var(--space-1);
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-lg);
@@ -83,7 +85,7 @@
       grid-column: 1 / -1;
     }
 
-    /* Equal buttons: one height, one line each (UX review S2). */
+    /* Equal buttons: one height, one line each (UX review S2); words that do not fit leave the mark alone (dom/fit-label.ts). */
     & .quiz-button {
       min-width: 0;
       min-height: var(--tap-target);
@@ -139,6 +141,19 @@
       display: grid;
       gap: var(--space-2);
       padding: 0 var(--space-3) var(--space-3);
+    }
+
+    /* Its buttons stand on a raised surface: with the panel's own fill (the shell's `.button` has the same) they read as
+       plain text (audit 2026-12-11, B-01). Light: white on the grey panel; dark: a lighter grey, as a dark theme raises. */
+    & .button:not(.button--primary, :disabled, [aria-disabled="true"]) {
+      background: light-dark(var(--color-surface-raised), var(--color-fill-hover));
+      box-shadow: var(--glass-edge), var(--shadow-1);
+
+      @media (hover: hover) {
+        &:hover {
+          box-shadow: var(--glass-edge), var(--shadow-2);
+        }
+      }
     }
 
     /* On the panel's fill the secondary text is under 4.5:1 (4.15 light, 4.21 dark): a third of the way to the text colour. */

@@ -219,6 +219,18 @@
     @container (width < 26rem) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    /* Who plays: six tiles, three a row — two on a phone, where "Family, with children" takes two lines. There the
+       three rows touch (the chosen tile's own surface marks it), so Topic, its ideas and all six still fit the first
+       screen of a 360 × 640 phone in Bulgarian, as they did with four (Moni 2026-12-07; B-09). */
+    &[data-count="6"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+
+      @container (width < 26rem) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 0;
+      }
+    }
   }
 
   .quiz-ai-segment {
@@ -230,6 +242,9 @@
     border-radius: var(--radius-md);
     color: var(--color-text);
     font-weight: var(--weight-semibold);
+    /* A label of two lines ("Family, with children") stays inside the 44 px of a one-line tile, so the six of who plays
+       keep the door's first screen on a 360 × 640 phone (B-09). */
+    line-height: var(--leading-tight);
     text-align: center;
     cursor: pointer;
 

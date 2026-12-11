@@ -4,8 +4,8 @@
    390 × 844. Built on the AI window's parts (styles/ai.css); no outlines, tints and the lift. */
 @layer components {
   /* || Components: AI door */
-  /* Topic ideas: two rows of three equal pills on a phone, one row of six where the window is wide. Smaller than a
-     main control (they only fill Topic): a target of 36 px, over the 24 px of WCAG 2.5.8. */
+  /* Topic ideas: two rows of three equal pills on a phone, one row of six where the window is wide. Quieter than a
+     main control (they only fill Topic), but as tall: 44 px, the creator's touch target (audit 2026-12-11, L-02). */
   .quiz-ai-ideas {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -21,7 +21,7 @@
   /* The shell's `.button`, made small and quiet: its lift, press and focus ring stay. A longer topic wraps
      („Българска история“) and its row grows with it, the other rows stay alike. */
   .quiz-ai-idea {
-    min-block-size: calc(var(--tap-target) - var(--space-2));
+    min-block-size: var(--tap-target);
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-full);
     background: var(--color-surface);

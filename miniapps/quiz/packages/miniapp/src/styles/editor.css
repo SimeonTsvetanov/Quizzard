@@ -35,16 +35,27 @@
   /* The side of the form. Phone: no box of its own — the live slide goes on top of the form and the
      bar stays at the bottom of the screen. Wide: one column that stays in view while the form
      scrolls: how the question will look, and right under it the two ways to finish (Moni 2026-11-24:
-     the bar hung alone under the empty half of the screen). */
+     the bar hung alone under the empty half of the screen). Wide but short (a phone on its side): the
+     column is taller than the screen, so it would leave the bar below it — there the column runs the
+     form's length and the bar floats at the bottom of the screen as on a phone (audit 2026-12-11, B-02). */
   .quiz-editor-side {
     display: contents;
 
     @media (width >= 700px) {
-      position: sticky;
-      top: calc(var(--quiz-sticky-top) + var(--space-4));
       display: grid;
+      align-content: start;
       gap: var(--space-4);
       min-width: 0;
+    }
+
+    @media (width >= 700px) and (height >= 520px) {
+      position: sticky;
+      top: calc(var(--quiz-sticky-top) + var(--space-4));
+    }
+
+    @media (width >= 700px) and (height < 520px) {
+      grid-template-rows: auto 1fr;
+      align-self: stretch;
     }
   }
 
@@ -298,7 +309,7 @@
   .quiz-editor {
     --quiz-bar-room: calc(var(--tap-target) + 2 * var(--space-2) + 2 * var(--space-3) + var(--safe-bottom));
 
-    @media (width >= 700px) {
+    @media (width >= 700px) and (height >= 520px) {
       --quiz-bar-room: 0;
     }
   }
@@ -321,7 +332,8 @@
       padding-inline: var(--space-3);
       white-space: nowrap;
 
-      /* Words that do not fit are cut inside their own button, never over its neighbour. */
+      /* Words stay inside their own button, never over its neighbour; when they do not fit there the button shows its
+         mark alone (dom/fit-label.ts measures this box). */
       & span {
         min-width: 0;
         overflow: hidden;
@@ -329,14 +341,20 @@
       }
     }
 
-    /* "Done" is as wide as its word; "Add another" takes the room that is left. */
+    /* "Done" is as wide as its word; "Add another" takes the room that is left — and where there is none (a special
+       round's fixed questions) "Done" does, so it does not stand alone at one end (audit 2026-12-11, L-05). */
     & [data-done] {
       flex: 0 0 auto;
     }
 
-    /* The narrowest phones: "Add another" is its words alone, so they are whole in every language. */
+    &:not(:has([data-add-another])) [data-done] {
+      flex: 1 1 auto;
+    }
+
+    /* The narrowest phones: "Add another" is its words alone, so they have the room; where even that is too little
+       (320 px, larger text) it is its mark alone (dom/fit-label.ts), never cut words. */
     @media (width < 400px) {
-      & [data-add-another] svg {
+      & [data-add-another]:not([data-icon-only]) svg {
         display: none;
       }
     }
@@ -358,8 +376,18 @@
       }
     }
 
+    /* Short and wide: the floating bar, at the end of the side column, which runs the form's length. */
+    @media (width >= 700px) and (height < 520px) {
+      align-self: end;
+
+      & .quiz-button,
+      & [data-done] {
+        flex: 1 1 0;
+      }
+    }
+
     /* Wide: no floating bar — two buttons as wide as the live slide above them, in the side column. */
-    @media (width >= 700px) {
+    @media (width >= 700px) and (height >= 520px) {
       position: static;
       padding: 0;
       border-radius: 0;

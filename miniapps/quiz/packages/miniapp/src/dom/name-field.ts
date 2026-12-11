@@ -15,6 +15,20 @@ export interface NameFieldOptions {
   onInput(value: string): void;
 }
 
+/** A name takes no line breaks: Enter leaves the field, a pasted break becomes a space; `fit` runs before the listener. */
+function takeOneLine(field: HTMLTextAreaElement, onInput: (value: string) => void, fit: () => void): void {
+  field.addEventListener("input", () => {
+    if (/[\r\n]/.test(field.value)) field.value = field.value.replace(/\s*[\r\n]+\s*/g, " ");
+    fit();
+    onInput(field.value);
+  });
+  field.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    field.blur();
+  });
+}
+
 /**
  * Draws a name field that grows with its text.
  * @param options - the name, its limit, its label and the listener
@@ -22,21 +36,18 @@ export interface NameFieldOptions {
 export function nameField(options: NameFieldOptions): HTMLTextAreaElement {
   const field = h("textarea", { class: "quiz-title-input", rows: "1", maxlength: String(options.max), autocomplete: "off", enterkeyhint: "done", "aria-label": options.label, ...(options.placeholder === undefined ? {} : { placeholder: options.placeholder }), ...options.props });
   field.value = options.value;
+  const onInput = (value: string): void => { options.onInput(value); };
+  // The browser sizes the field to its text by itself (base.css `field-sizing`), also when the text's size changes.
+  if (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content")) {
+    takeOneLine(field, onInput, () => undefined);
+    return field;
+  }
   const fit = (): void => {
     if (!field.isConnected) return;
     field.style.height = "auto";
     field.style.height = `${String(field.scrollHeight)}px`;
   };
-  field.addEventListener("input", () => {
-    if (/[\r\n]/.test(field.value)) field.value = field.value.replace(/\s*[\r\n]+\s*/g, " ");
-    fit();
-    options.onInput(field.value);
-  });
-  field.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    field.blur();
-  });
+  takeOneLine(field, onInput, fit);
   // Its height follows its width too (a turn of the phone, the pane next to it): measured once it is
   // on the page and again only when the width changed — never in answer to its own new height.
   let width = -1;

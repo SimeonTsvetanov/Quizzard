@@ -60,6 +60,9 @@
     color: var(--color-text-secondary);
   }
 
+  /* A list that scrolls shows it: a soft shade at the edge with more beyond it, gone at the end (audit 2026-12-11, L-04:
+     on a phone on its side "Add round" showed two of five kinds and nothing said there were more). The covers move
+     with the content (`local`) and hide the shades (`scroll`) when there is nothing more on that side. */
   .quiz-sheet-list {
     display: grid;
     gap: var(--space-1);
@@ -68,6 +71,11 @@
     padding: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    background:
+      linear-gradient(var(--color-surface-raised) 40%, transparent) top / 100% var(--space-8) no-repeat local,
+      linear-gradient(transparent, var(--color-surface-raised) 60%) bottom / 100% var(--space-8) no-repeat local,
+      radial-gradient(farthest-side at 50% 0, var(--shadow-color), transparent) top / 100% var(--space-4) no-repeat scroll,
+      radial-gradient(farthest-side at 50% 100%, var(--shadow-color), transparent) bottom / 100% var(--space-4) no-repeat scroll;
     list-style: none;
   }
 

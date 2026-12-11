@@ -99,7 +99,7 @@ export function quizFileRow(app: App, quiz: Quiz): HTMLElement {
   const { t } = app;
   const save = labelButton("file", t("file.save"), { class: "button", "data-save-file": "", "data-focus": "save-file" });
   save.addEventListener("click", () => { void runSave(app, quiz, save, false); });
-  const row = h("div", { class: "quiz-actions" }, save);
+  const row = h("div", { class: "quiz-actions quiz-actions--stack" }, save);
   if (canShareFile(new File([], `quiz${QUIZ_FILE_EXTENSION}`, { type: QUIZ_FILE_MIME }))) {
     const share = labelButton("share", t("file.share"), { class: "button", "data-share-file": "" });
     share.addEventListener("click", () => { void runSave(app, quiz, share, true); });

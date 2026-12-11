@@ -1,7 +1,7 @@
 // One question in its round, in one of two looks (UX review S8). A card: a 16:9 mini slide drawn by
 // the shared renderer (the card IS the question as it will be played), under it its kind, time and
 // points — in the accent when they are the question's own — and the row of actions every card has.
-// A compact row for long rounds: handle, number, kind, first line, "More".
+// A compact row for long rounds: handle, number, kind, the text in up to two lines, "More".
 import { canRemoveQuestion, canReorder, effectivePoints, effectiveSeconds, isApart, isComplete, shapeOf } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { h } from "../dom/h.ts";
@@ -113,13 +113,15 @@ export function questionRow(app: App, place: CardPlace): HTMLElement {
   const { question, index } = place;
   const kind = app.ui.kinds.get(question.kind);
   const summary = app.env.registries.kinds.get(question.kind)?.summary(question) ?? "";
+  // The text and, under it, "Not finished": the text keeps the row's whole width, up to two lines (audit 2026-12-11, B-06).
+  const body = h("span", { class: "quiz-qrow-body" }, h("span", { class: "quiz-qrow-text", ...(summary === "" ? { "data-empty": "" } : {}) }, summary === "" ? app.t("question.empty") : summary));
   const open = h("button", { type: "button", class: "quiz-qrow-open", "data-focus": `question:${question.id}` },
     h("span", { class: "quiz-qrow-number", "aria-hidden": "true" }, String(index + 1)),
     h("span", { class: "quiz-qrow-kind", "aria-hidden": "true" }, icon(kind?.icon ?? "unknown", 18)),
     h("span", { class: "visually-hidden" }, `${app.t("editor.title", { n: index + 1 })}: `),
-    h("span", { class: "quiz-qrow-text", ...(summary === "" ? { "data-empty": "" } : {}) }, summary === "" ? app.t("question.empty") : summary));
+    body);
   const mark = flag(app, place);
-  if (mark) open.append(mark);
+  if (mark) body.append(mark);
   open.addEventListener("click", () => { edit(app, question.id); });
   const row = actions(app, place, true);
   const drag = row.querySelector("[data-drag]");

@@ -35,7 +35,7 @@ function printRow(app: App, quiz: Quiz): HTMLElement {
       if (!app.signal.aborted) app.context.shell.toast(t("menu.failed"), { tone: "error" });
     });
   });
-  return h("div", { class: "quiz-file-row", "data-print-row": "" }, h("p", { class: "quiz-hint" }, t("print.hint")), h("div", { class: "quiz-actions" }, print));
+  return h("div", { class: "quiz-file-row", "data-print-row": "" }, h("p", { class: "quiz-hint" }, t("print.hint")), h("div", { class: "quiz-actions quiz-actions--stack" }, print));
 }
 
 /** The quiz file, folded away under the main actions: what it is for, "Save quiz file", "Share" — and more tools next to them. */

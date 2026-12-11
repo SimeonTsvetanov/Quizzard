@@ -4,13 +4,18 @@
    transparent (the app's background shows behind the tool) and gets no transform, filter, contain or
    clipping. Nothing changes size on :focus. Every control is at least --tap-target. Motion is finite
    and only inside `prefers-reduced-motion: no-preference`. */
-@layer components {
-  /* What is hidden is hidden: the attribute alone loses to any component that sets its own `display`
-     (`.button`, a grid field), which twice left a control on show that should not have been there. */
+/* What is hidden is hidden: in the components layer the attribute lost to any component declared after it that sets
+   its own `display` (`.button`, a grid field) — it left a control on show three times, last "Picture size" in the cut
+   window of a sound file (audit 2026-12-11, B-03). A later layer wins whatever the source order. */
+@layer components, utilities;
+
+@layer utilities {
   [hidden] {
     display: none;
   }
+}
 
+@layer components {
   /* || Components: screen */
   .quiz-screen {
     display: grid;
@@ -165,6 +170,20 @@
 
     & svg {
       flex: none;
+    }
+
+    /* Words that do not fit are never shown cut (dom/fit-label.ts): the mark alone, the words kept for screen readers. */
+    &[data-icon-only] {
+      min-width: var(--tap-target);
+
+      & > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
     }
   }
 
@@ -355,12 +374,15 @@
     font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-tight);
 
-    /* A name grows to the lines it needs (dom/name-field.ts sets the height): no handle, no inner scroll. */
+    /* A name grows to the lines it needs: no handle, no inner scroll. Where the browser sizes a field to its text
+       (`field-sizing`), it follows any change of the text's size too — larger text set while the page is open (audit
+       2026-12-11, B-05); elsewhere dom/name-field.ts sets the height. */
     textarea& {
       display: block;
       box-sizing: border-box;
       padding-block: var(--space-2);
       overflow: hidden;
+      field-sizing: content;
       line-height: var(--leading-tight);
       overflow-wrap: break-word;
       resize: none;
@@ -534,8 +556,10 @@
       flex: none;
     }
 
+    /* The fact's own line height: at 1 the box clipped the letters' tails ("p" of "1 point"). */
     & span {
       overflow: hidden;
+      line-height: var(--leading-tight);
       text-overflow: ellipsis;
       white-space: nowrap;
     }

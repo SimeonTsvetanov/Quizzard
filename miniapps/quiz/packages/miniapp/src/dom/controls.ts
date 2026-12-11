@@ -1,6 +1,7 @@
 // Small form controls shared by the screens and the editor parts: icon buttons, labelled fields and
 // chip pickers (native radios, so arrows, disabled and names work without script). Plain DOM, text
 // in as text; nothing here knows a screen.
+import { fitLabel } from "./fit-label.ts";
 import { h } from "./h.ts";
 import { icon, type IconName } from "./icons.ts";
 
@@ -18,7 +19,8 @@ export function iconButton(name: IconName, label: string, props: Readonly<Record
 }
 
 /**
- * A button with a mark and words.
+ * A button with a mark and words. With a mark, the words are never shown cut: where they do not fit, the mark
+ * stands alone and the words stay its accessible name (dom/fit-label.ts).
  * @param name - the mark, or `null` for words only
  * @param label - the visible words
  * @param props - attributes; `class` replaces the shell's default `button` look (`quiz-button` is always added)
@@ -28,6 +30,7 @@ export function labelButton(name: IconName | null, label: string, props: Readonl
   const button = h("button", { type: "button", class: `${look} quiz-button`, ...rest });
   if (name !== null) button.append(icon(name));
   button.append(h("span", {}, label));
+  fitLabel(button);
   return button;
 }
 

@@ -85,8 +85,12 @@
     }
   }
 
+  /* A name that does not fit wraps inside the strip: it never pushes the chevron off its edge (larger text, wider
+     text spacing — audit 2026-12-11, B-05, B-10). In a strip that wraps (its head) the gist moves under it first. */
   .quiz-settings-name {
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-wrap: break-word;
   }
 
   /* A round's name and its gist (round-settings.ts): side by side when both fit on one line, else the gist on a line
@@ -234,6 +238,26 @@
     line-height: var(--leading-normal);
   }
 
+  /* || Components: "Find a question" over a long round (screens/question-find.ts) */
+  .quiz-questions-found {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .quiz-find {
+    display: grid;
+    gap: var(--space-1);
+
+    & .quiz-hint {
+      margin: 0;
+    }
+  }
+
+  /* A filtered list is not reordered: the handles wait (the arrow keys in "More" still move a question). */
+  [data-filtered] [data-drag] {
+    visibility: hidden;
+  }
+
   /* || Components: compact rows — a long round as a list (UX review S8) */
   .quiz-qrows {
     display: grid;
@@ -290,22 +314,32 @@
     color: var(--quiz-tone);
   }
 
-  .quiz-qrow-text {
+  /* The text, and under it "Not finished": the text keeps the row's width in every language (audit 2026-12-11, B-06). */
+  .quiz-qrow-body {
+    display: grid;
     flex: 1;
+    gap: var(--space-1);
+    justify-items: start;
     min-width: 0;
+    padding-block: var(--space-1);
+  }
+
+  /* Two lines of the question, so it reads ("Question 1: Whic…" at one line on a phone); a longer one ends in "…". */
+  .quiz-qrow-text {
+    display: -webkit-box;
+    max-width: 100%;
     overflow: hidden;
     font-weight: var(--weight-semibold);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: var(--leading-tight);
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
 
     &[data-empty] {
       color: var(--color-text-secondary);
       font-weight: var(--weight-regular);
     }
-  }
-
-  .quiz-qrow .quiz-flag {
-    flex: none;
   }
 
   /* || Components: "Add question" */
@@ -348,6 +382,23 @@
     color: transparent;
     text-shadow: 0 0 var(--space-3) var(--color-text);
     user-select: none;
+  }
+
+  /* The line that says so, and that the eye shows them (Moni 2026-12-11, A-01, B-07): only while they are hidden. */
+  .quiz-hidden-note {
+    display: none;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+
+    & svg {
+      flex: none;
+      color: var(--color-accent-text);
+    }
+
+    [data-questions-hidden] & {
+      display: flex;
+    }
   }
 
   .quiz-round-tools [aria-pressed="true"] {
