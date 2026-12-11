@@ -78,14 +78,22 @@ export function readDepth(state: unknown): number {
 }
 
 /**
- * The `history.state` of a screen: whatever the entry held (the shell's mark) plus the screen and its depth.
+ * The shell's key of a layer's entry (its menu, a sheet, an alert: app/src/router/history.ts). A screen's entry never
+ * carries it: one that did would be taken for a closed layer's and stepped over, skipping the screen.
+ */
+export const SHELL_LAYER_KEY = "quizzardLayer";
+
+/**
+ * The `history.state` of a screen: whatever the entry held (the shell's mark) plus the screen and its depth — never the
+ * depth of a shell layer, also when a layer's entry is on show while the screen is written (code review 2026-12-11).
  * @param current - `history.state` of the entry the move starts from
  * @param route - the screen
  * @param depth - how many of the tool's entries lie below it
  */
 export function entryState(current: unknown, route: Route, depth: number): Record<string, unknown> {
   const kept = typeof current === "object" && current !== null ? current : {};
-  return { ...kept, [ROUTE_KEY]: route, [SUB_KEY]: depth };
+  const screen = Object.fromEntries(Object.entries(kept).filter(([key]) => key !== SHELL_LAYER_KEY));
+  return { ...screen, [ROUTE_KEY]: route, [SUB_KEY]: depth };
 }
 
 /** The screen's moves through the history. */

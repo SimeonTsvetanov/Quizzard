@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { PICTURE_MAX_BYTES, QUIZ_MEDIA_MAX_BYTES, VIDEO_MAX_BYTES, addQuestion, addRound, createQuiz, createRegistries, defineBasicKind, deleteQuestion, freeAnswerTypes, deleteRound, sequentialIds, type Env, type Quiz } from "@simeonts/quizzard-quiz-core";
 import { answerUis } from "../src/answers-ui/index.ts";
 import { returnFocus, settle } from "../src/app/mount.ts";
-import { LIBRARY, ROUTE_KEY, SUB_KEY, entryKey, entryState, readDepth, readRoute, type Route } from "../src/app/routes.ts";
+import { LIBRARY, ROUTE_KEY, SHELL_LAYER_KEY, SUB_KEY, entryKey, entryState, readDepth, readRoute, type Route } from "../src/app/routes.ts";
 import { bytesText, changedText, dateTimeText, numberText, parseNumber, slideLabels, wholeMinutes } from "../src/format.ts";
 import { menuLanguageChoices } from "@simeonts/quizzard-quiz-player/menu-languages";
 import { PICTURE_WIKIS } from "@simeonts/quizzard-quiz-core/draft";
@@ -55,6 +55,13 @@ describe("routes in history.state", () => {
   it("passes on what the entry held: the shell's mark stays", () => {
     const state = entryState({ quizzardScreen: { homeBelow: true } }, { screen: "quiz", quiz: "a" }, 1);
     expect(state).toEqual({ quizzardScreen: { homeBelow: true }, [ROUTE_KEY]: { screen: "quiz", quiz: "a" }, [SUB_KEY]: 1 });
+  });
+  it("never passes on a shell layer's depth: a screen written while the menu or a sheet is on show is a screen's entry", () => {
+    const overLayer = { quizzardScreen: { homeBelow: true }, [ROUTE_KEY]: { screen: "quiz", quiz: "a" }, [SUB_KEY]: 1, [SHELL_LAYER_KEY]: 2 };
+    const pushed = entryState(overLayer, { screen: "round", quiz: "a", round: "r" }, 2);
+    expect(pushed).toEqual({ quizzardScreen: { homeBelow: true }, [ROUTE_KEY]: { screen: "round", quiz: "a", round: "r" }, [SUB_KEY]: 2 });
+    expect(overLayer[SHELL_LAYER_KEY]).toBe(2); // the entry read is not changed
+    expect(SHELL_LAYER_KEY).toBe("quizzardLayer"); // the shell's own key (app/src/router/history.ts), read by its layers
   });
   it("the tool's first entry and anything unreadable is the library at depth 0", () => {
     for (const state of [null, undefined, "x", {}, { quizzardScreen: { homeBelow: true } }, { [ROUTE_KEY]: { screen: "round", quiz: "a" } }, { [ROUTE_KEY]: { screen: "editor", quiz: "" } }, { [ROUTE_KEY]: { screen: "nope", quiz: "a" } }]) {
