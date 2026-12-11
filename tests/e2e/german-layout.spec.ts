@@ -16,14 +16,21 @@ const GERMAN = `./${languagePath(app, "de")}`;
 /** The releases What's new shows, as the generator wrote them for the dialog (scripts/changelog-window.ts). */
 const CHANGELOG = JSON.parse(readFileSync(new URL("../../app/src/generated/changelog.json", import.meta.url), "utf8")) as readonly { version: string; items: readonly string[] }[];
 /**
- * The newest release on show whose lines carry links — 0.58.0 while the 0.58 line is the newest. Read from the data, not
- * named: the dialog drops a release in time (0.58.3 dropped 0.58.0 under the old "latest three" rule and failed a test
- * that named it; DECISIONS 2026-12-10). With no such release on show, the link checks have nothing to read — the
- * drawing itself is covered by app/src/ui/changelog-line.test.ts — and the Markdown and sideways checks still run.
+ * A release whose lines carry links, put in front of the real ones (the What's new chunk is answered with both): the
+ * link checks always have links to read, whatever the window of releases shows. Read from the data before, they
+ * passed with nothing checked once no release on show had a link (audit 2026-12-11 G-13).
  */
-const RELEASE = CHANGELOG.find((entry) => entry.items.some((item) => item.includes("](https:")));
-/** Every `[text](https://…)` of that entry: what its links must be. */
-const LINKS = (RELEASE?.items ?? []).flatMap((item) => [...item.matchAll(/\[([^\]]+)\]\((https:[^)]+)\)/g)].map(([, text, href]) => ({ text, href })));
+const LINKED_RELEASE = {
+  version: "9.9.9",
+  date: "2026-12-11",
+  items: ["**Links in a line:** read the [page of the quiz maker](https://quizmage.com/quiz-maker/) or every [release on GitHub](https://github.com/SimeonTsvetanov/Quizzard/releases)."],
+};
+/** What the dialog shows in these tests: the linked release, then the real ones. */
+const SHOWN = [LINKED_RELEASE, ...CHANGELOG];
+/** Every `[text](https://…)` of the linked release: what its links must be. */
+const LINKS = LINKED_RELEASE.items.flatMap((item) => [...item.matchAll(/\[([^\]]+)\]\((https:[^)]+)\)/g)].map(([, text, href]) => ({ text, href })));
+/** The What's new chunk (`changelog-<hash>.js`), not the code that draws its lines (`changelog-line-<hash>.js`). */
+const CHANGELOG_CHUNK = /\/assets\/changelog-(?!line-)[^/]+\.js$/;
 
 /** WCAG 1.4.12 text spacing, put in through the CSSOM (the page's Content Security Policy refuses a <style> element). */
 async function spaceText(page: Page): Promise<void> {
@@ -39,16 +46,17 @@ test.describe("What's new after an update, on a 320 px phone", () => {
   test.beforeEach(async ({ context }) => {
     // Seen an older version: the dialog opens by itself.
     await context.addInitScript(() => { localStorage.setItem("quizzard:v1:last-seen-version", JSON.stringify("0.57.0")); });
+    await context.route(CHANGELOG_CHUNK, (route) => route.fulfill({ contentType: "text/javascript", body: `export default ${JSON.stringify(SHOWN)};` }));
   });
 
   for (const lang of app.languages) {
     test(`${lang}: the lines show their links, never the Markdown, and nothing scrolls sideways`, async ({ page }) => {
-      if (!RELEASE) test.info().annotations.push({ type: "note", description: "no release on show has a link: only the Markdown and sideways checks ran" });
+      expect(LINKS).toHaveLength(2);
       await page.goto(`./${languagePath(app, lang)}`);
       const dialog = page.locator('dialog[data-dialog="whats-new"][open]');
       await expect(dialog).toBeVisible();
-      await expect(dialog.locator("section")).toHaveCount(CHANGELOG.length);
-      const release = dialog.locator("section").filter({ has: page.locator("h3", { hasText: RELEASE?.version ?? CHANGELOG[0]?.version ?? "" }) });
+      await expect(dialog.locator("section")).toHaveCount(SHOWN.length);
+      const release = dialog.locator("section").filter({ has: page.locator("h3", { hasText: LINKED_RELEASE.version }) });
       await expect(release.locator("a")).toHaveCount(LINKS.length);
       for (const [index, link] of LINKS.entries()) {
         const anchor = release.locator("a").nth(index);
