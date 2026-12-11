@@ -38,7 +38,7 @@ The stage follows the theme you chose in **Settings**: a calm night sky in the d
 
 - **Where you are:** the question as "3/10" and the round as "Round 1/3", with the total dimmer.
 - **The timer:** seconds, or a clock such as "5:00" for a time over 99 seconds. A round's rules give whole minutes as minutes, for example "5 min per question".
-- **The answer:** each answer is one slide and one press of **Next**. The question stands at the top, smaller, and about a second later the answer comes in as the large text in the middle. The explanation shows in full under it; a long one is set smaller. If the question has a file with its answer (**Picture, audio or video with the answer (optional)**), that picture or clip takes the place of the question's own picture or clip.
+- **The answer:** each answer is one slide and one press of **Next**. The question stands at the top, smaller, and about a second later the answer comes in as the large text in the middle (in a game alone, at once). The explanation shows in full under it; a long one is set smaller. If the question has a file with its answer (**Picture, audio or video with the answer (optional)**), that picture or clip takes the place of the question's own picture or clip.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/answer-dark.png">
@@ -200,13 +200,15 @@ The same bar is under the stage and, when the audience window is open, under the
 | **Start timer** / **Pause timer** | T | Starts or pauses the question's timer. |
 | **Restart timer** | R | Sets the timer back to the full time. |
 | **Start**, **Next** or **Play the clip** | Space, → or Page Down | Goes on. The button stays in the same place whatever it says. |
+| **Play again** | | On the **Final result**, in the main button's place: starts the game again from the title, as **Start the game again** in the menu does, and asks first. |
+| **Mute** | | Turns every sound of the game off or on: the music, the clips and the sound when time is up. Pressed while the sound is off. Only on a bar 900 pixels wide or more; everywhere it is the menu's first switch. |
 | **Black screen** | B | Covers the stage until you select it again or go on. |
 | **Scores** | S | Shows and corrects every round's points. |
 | **Open audience window** / **Close audience window** | | Shows the stage alone in a second window, or closes it. Not in the bar of a phone; it is in the menu there. |
 | **Full screen** | F | Fills the screen with the stage. |
 | **Menu** | M | Every screen to jump to, the switches, a break, the language and the keys. |
 
-Two keys have no button in the bar: P plays or pauses the clip, and Z enlarges the picture or video. A quick second tap on a button counts once, so a double tap on **Start** does not skip **Teams**. On a phone the bar keeps **Back to the quiz**, **Back**, the timer, the main button and **Menu**; the other tools are in the menu. Where a button's words do not fit, on a narrow phone, it shows only its arrow; its name stays the same for a screen reader and when you point at it. A presentation clicker works: it sends the Page keys.
+Two keys have no button in the bar: P plays or pauses the clip, and Z enlarges the picture or video. A quick second tap on a button counts once, so a double tap on **Start** does not skip **Teams**. On a phone the bar keeps **Back to the quiz**, **Back**, the timer, the main button and **Menu**; the other tools are in the menu. While the sound is off, a small crossed-out speaker shows in the stage's top right corner (not on an upright or small stage, such as a phone's, where every edge holds the screen's content), and where the bar has no **Mute** button it shows on the corner of **Menu**. Where a button's words do not fit, on a narrow phone, it shows only its arrow; its name stays the same for a screen reader and when you point at it. A presentation clicker works: it sends the Page keys.
 
 ## The menu
 
@@ -220,6 +222,7 @@ The menu, the scores, the break and every question that asks you to confirm open
 The menu has the following parts, from top to bottom. On a phone or tablet without a mouse the switches and **Language** come first, then **Pause the room** and the tools, **Go to** after them, and there is no **Keys**.
 
 - **Go to** jumps to any screen. In a long quiz only the round you are in shows its screens; select the number after a round's name to see the others. After a jump, **Back to where I was** on the message "You went to another screen" takes you back for a few seconds, until you go on from that screen. Jumping past a round played alone counts its points; going back this way puts them back as they were.
+- **Mute** turns off the music, the clips and the sound when time is up, in this window and in the audience window. It is the first switch on every device.
 - **Questions run by themselves** starts the timer with each question and goes on to the next one when time is up. Turn it off to do both yourself.
 - **Sound when time is up** plays a soft sound when a question's time runs out. It is off until you turn it on.
 - **Heroes on stage** turns the heroes on or off. It is off to start with, and is the same setting as **Heroes** on **Teams**.

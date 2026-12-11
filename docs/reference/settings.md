@@ -73,10 +73,11 @@ The **Report a problem** form has a **Type** (**Problem**, **Idea** or **Questio
 
 ## Quiz player menu
 
-The menu of the quiz player (select **Menu** or press M while you play a quiz) has three switches. They belong to the game you play, not to **Settings**, and Quizmage remembers them for that game. Quizmage also remembers the last choice of **Heroes on stage** on this device, for the next game you start.
+The menu of the quiz player (select **Menu** or press M while you play a quiz) has four switches. They belong to the game you play, not to **Settings**, and Quizmage remembers them for that game. Quizmage also remembers the last choice of **Heroes on stage** on this device, for the next game you start.
 
 | Switch | What it does | Default |
 |---|---|---|
+| **Mute** | Turns off every sound of the game: the music, the clips and the sound when time is up, in this window and in the audience window. A small crossed-out speaker shows while it is on. On a bar 900 pixels wide or more, the **Mute** button does the same. | Off |
 | **Questions run by themselves** | Starts the timer with each question and goes on to the next one when time is up. | On |
 | **Sound when time is up** | Plays a soft sound in this window when a question's time runs out. | Off |
 | **Heroes on stage** | Gives each team a hero that acts out the standings, the tie, the tiebreak and the award ceremony. Off, every screen is drawn without heroes and a team you add is called "Team 5", and so on. It is the same setting as **Heroes** on **Teams**. See [Heroes](heroes.md#the-heroes-switch). | Off |
