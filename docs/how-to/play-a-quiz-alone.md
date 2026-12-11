@@ -62,7 +62,7 @@ A typed answer that you left empty is wrong, and it needs no mark. Quizmage adds
 
 ## Finish the game
 
-After the last round, **Final result** shows your points out of all the points the quiz could give, for example "13 of 16 points". A game alone has no tie and no tiebreak, and the podium has one place.
+After the last round, **Final result** shows your points out of all the points the quiz could give, for example "13 of 16 points". A game alone has no tie and no tiebreak, and the podium has one place; the menu's **Go to** has no **Tie**. A jump from the menu past a round's score screen counts that round with the answers you gave so far; **Back to where I was** takes the jump back for a few seconds.
 
 If you leave the game, it is saved with your answers and marks. **Play** continues where you left it, and **Start again** clears them.
 
@@ -72,7 +72,7 @@ Some rounds have no answer on the slide to give. In a **Golden pyramid**, a **Ma
 
 ## Add a second team
 
-To play with others, select **Add team** on **Teams**. The game becomes an ordinary one with the points so far, and the answers and marks you gave are dropped. From then on the host enters the points of each team, as in [Play a quiz](play-a-quiz.md#enter-the-scores).
+To play with others, select **Add team** on **Teams**. The game becomes an ordinary one with the points so far, and the answers and marks you gave are dropped. When some of your answers are not scored yet, **Add a team?** asks first and says how many would be dropped. From then on the host enters the points of each team, as in [Play a quiz](play-a-quiz.md#enter-the-scores).
 
 ## Other ways to play alone
 
