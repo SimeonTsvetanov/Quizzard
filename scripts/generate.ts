@@ -32,6 +32,7 @@ import { pageFontFiles, pageFontsCss } from "./page-fonts.ts";
 import { checkPolicyLanguages } from "./policy-languages.ts";
 import { withLanguagesFilled } from "./languages-phrase.ts";
 import { changelogWindow } from "./changelog-window.ts";
+import { appCredits } from "./credits.ts";
 import { chunkLanguages, languagePackFile, languagePackModule, localesModule, pageTextsModule, shellConfigModule } from "./shell-config.ts";
 
 // Widen the `as const` literal types so optional modes (null today) type-check when enabled; the language lists of the
@@ -186,51 +187,7 @@ const changelog = changelogWindow(changelogText
   })
   .filter((v) => v.items.length));
 writeFileSync(join(gen, "changelog.json"), `${JSON.stringify(changelog, null, 2)}\n`);
-const depNames = new Set<string>();
-// The shell's packages and the vendored mini-apps' (their libraries ship in this app too). The
-// packages themselves are Moni's own code, not credits.
-const creditDirs = ["app", "packages/core", ...["teams", "scores", "sheet", "quiz"].flatMap((v) => ["core", "miniapp"].map((part) => `miniapps/${v}/packages/${part}`))]
-  .filter((dir) => existsSync(join(root, dir, "package.json")));
-const creditPackages = creditDirs.map((dir) => JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8")) as { name?: string; dependencies?: Record<string, string> });
-const ownNames = new Set(creditPackages.map((pj) => pj.name));
-for (const pj of creditPackages) {
-  for (const d of Object.keys(pj.dependencies ?? {})) if (!d.startsWith("@simeonts/") && !ownNames.has(d)) depNames.add(d);
-}
-// Credits in words people understand (About → "Made with"): a known name + what it does (i18n key
-// shell.credit.<kind>); unknown packages fall back to their own description.
-const KNOWN: Record<string, { title: string; kind: string }> = {
-  "@fontsource/manrope": { title: "Manrope", kind: "font" },
-  "@fontsource/unbounded": { title: "Unbounded", kind: "font" },
-  lucide: { title: "Lucide", kind: "icons" },
-  i18next: { title: "i18next", kind: "translations" },
-  zod: { title: "Zod", kind: "validation" },
-  // Scores (GG Counter) is built with these.
-  react: { title: "React", kind: "ui" },
-  "react-dom": { title: "React DOM", kind: "ui" },
-  "@radix-ui/react-alert-dialog": { title: "Radix Alert Dialog", kind: "ui" },
-  "@radix-ui/react-dialog": { title: "Radix Dialog", kind: "ui" },
-  "@radix-ui/react-slot": { title: "Radix Slot", kind: "ui" },
-  "class-variance-authority": { title: "Class Variance Authority", kind: "ui" },
-  clsx: { title: "clsx", kind: "ui" },
-  "tailwind-merge": { title: "tailwind-merge", kind: "ui" },
-  "lucide-react": { title: "Lucide for React", kind: "icons" },
-};
-const credits = [...depNames].sort().map((name) => {
-  for (const pkg of [...creditDirs, "."]) {
-    const f = join(root, pkg, "node_modules", name, "package.json");
-    if (existsSync(f)) {
-      const license = (JSON.parse(readFileSync(f, "utf8")) as { license?: string }).license ?? "see package";
-      // Apache-2.0 §4(d): a NOTICE file shipped by the dependency must be reproduced (About → Credits).
-      const noticeFile = ["NOTICE", "NOTICE.md", "NOTICE.txt"].map((n) => join(dirname(f), n)).find((n) => existsSync(n));
-      const pkg = JSON.parse(readFileSync(f, "utf8")) as { description?: string; homepage?: string };
-      const known = KNOWN[name];
-      const base = { name, title: known?.title ?? name, kind: known?.kind ?? "", what: pkg.description ?? "", url: pkg.homepage ?? `https://www.npmjs.com/package/${name}`, license };
-      return noticeFile ? { ...base, notice: readFileSync(noticeFile, "utf8").trim().slice(0, 2000) } : base;
-    }
-  }
-  return { name, title: KNOWN[name]?.title ?? name, kind: KNOWN[name]?.kind ?? "", what: "", url: `https://www.npmjs.com/package/${name}`, license: "see package" };
-});
-writeFileSync(join(gen, "credits.json"), `${JSON.stringify(credits, null, 2)}\n`);
+writeFileSync(join(gen, "credits.json"), `${JSON.stringify(appCredits(root), null, 2)}\n`);
 
 // third-party-licenses.txt — full licence (+ NOTICE) of every package and font the web app ships
 // (legal-pages §5: MIT/Apache-2.0/OFL need the text, not just the name); linked from About → Credits.
