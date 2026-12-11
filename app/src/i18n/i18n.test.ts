@@ -36,4 +36,8 @@ describe("i18n dictionaries", () => {
       expect(vars(tr), `${lang}:${k} placeholders`).toEqual(vars(v));
     }
   });
+  it("Bulgarian writes the adverbs of place as one word (отдолу, отгоре, отпред, отзад: code review 2026-12-11)", async () => {
+    const { bg, bgPage } = (await import("./bg.ts")) as Record<string, Tree>;
+    for (const [k, v] of words(bg, bgPage)) expect(v, `bg:${k}`).not.toMatch(/(?:^|[^\p{L}])от (?:долу|горе|пред|зад)(?![\p{L}])/iu);
+  });
 });
