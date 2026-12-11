@@ -64,17 +64,22 @@ test.describe("forgetting the answers of earlier AI quizzes", () => {
     await expect(nextStep).toBeFocused();
     await expect(nextStep).toBeInViewport();
     await expect(dialog(page).locator("[data-toasts]")).toContainText("2 answers from earlier AI quizzes forgotten. Your quizzes are kept.");
-    expect(await bulgarianPrompt(page)).not.toContain(AVOID_LINE);
     expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Rivers"]);
 
+    // Undo straight from the note, as a person reaches for it: a tap anywhere else more than 500 ms after the note
+    // appeared sends it away (app/src/ui/toast.ts, Moni 2026-11-23), and reading the prompt takes several taps. Read
+    // before Undo, the prompt passed only while those taps came within the grace (audit 2026-12-11).
     await undoToast(page).click();
     await expect(forget).toBeVisible();
     await expect(forget).toBeFocused();
     await expect(forget).toHaveText("Forget answers from earlier AI quizzes (2)");
     expect(await bulgarianPrompt(page)).toContain(`${AVOID_LINE} (earlier quizzes): Сена; Water Closet`);
 
+    // Forgotten again, the prompt has no answers to avoid, and the quizzes are still all there.
     await forget.click();
     await expect(forget).toBeHidden();
+    expect(await bulgarianPrompt(page)).not.toContain(AVOID_LINE);
+    expect((await stored(page)).map((one) => one.quiz.name)).toEqual(["Rivers"]);
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toBeHidden();
     await root(page).locator("[data-ai-open-quiz]").click();
