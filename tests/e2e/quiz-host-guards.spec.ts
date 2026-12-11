@@ -62,6 +62,8 @@ test("C-06: a typed score is counted as a half and says so; past the round's poi
   await page.keyboard.press("KeyM");
   await menu(page).locator('[data-jump-screen="score"]').first().click();
   const field = stage(page).locator(".qp-stepper-field").first();
+  await expect(view(page, "score")).toBeVisible();
+  if (!(await field.isVisible())) await next(page); // an upright phone shows the answers first, then the points
   await expect(field).toHaveAttribute("enterkeyhint", "next");
   const note = page.locator("#qp-field-note");
   await field.fill("2.3");

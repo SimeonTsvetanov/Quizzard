@@ -120,18 +120,19 @@ const addTeam: Guard = (options, action) => {
 /**
  * A jump from the menu moves at once and offers "Back to where I was" (D-10: a wrong tile lost the place). Back puts the
  * whole game back while nothing happened since (a jump past a round played alone settles its points); else it jumps back.
+ * @returns the screen the jump went to when it made the offer, else `null`
  */
-const jump: Guard = (options, action) => {
-  if (action.type !== "jump") return false;
+function jump(options: GuardOptions, index: number): number | null {
   const { env, undo, getState, move, replace } = options;
   const before = getState();
-  move(action);
+  move({ type: "jump", index });
   const after = getState();
-  if (after.index !== before.index) undo.offer(env.t("undo.jumped"), () => { if (getState() === after) replace(before); else move({ type: "jump", index: before.index }); }, env.t("undo.back"));
-  return true;
-};
+  if (after.index === before.index) return null;
+  undo.offer(env.t("undo.jumped"), () => { if (getState() === after) replace(before); else move({ type: "jump", index: before.index }); }, env.t("undo.back"));
+  return after.index;
+}
 
-const GUARDS: readonly Guard[] = [removeTeam, playAlone, addTeam, restart, shootSkip, jump];
+const GUARDS: readonly Guard[] = [removeTeam, playAlone, addTeam, restart, shootSkip];
 
 /**
  * D-10: ✕ in the middle of a game asks first (Cancel has the focus); the text says whether Play continues the game or,
@@ -156,7 +157,17 @@ export function askToLeave({ root, env, getState }: Pick<GuardOptions, "root" | 
  * @returns the dispatch the bar, the keys, the menu and the views use
  */
 export function guarded(options: GuardOptions): (action: GameAction) => void {
+  let jumpedTo: number | null = null;
   return (action) => {
-    if (!GUARDS.some((guard) => guard(options, action))) options.move(action);
+    if (action.type === "jump") {
+      jumpedTo = jump(options, action.index);
+      return;
+    }
+    const isGuarded = GUARDS.some((guard) => guard(options, action));
+    if (!isGuarded) options.move(action);
+    // "Back to where I was" goes once the game moves on from where the jump went: it would stand over another screen.
+    if (jumpedTo === null || (!isGuarded && options.getState().index === jumpedTo)) return;
+    if (!isGuarded) options.undo.clear();
+    jumpedTo = null;
   };
 }

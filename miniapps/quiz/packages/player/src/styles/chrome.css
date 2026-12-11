@@ -104,9 +104,9 @@
   display: none;
 }
 
-/* A touch screen with no mouse (a phone, a tablet): the audience window would only be a second tab on the same
-   screen (D-13). The bar leaves it out; the menu keeps it, with a line that says what it is for. */
-@media not (any-pointer: fine) {
+/* A phone on its side, with no mouse: the audience window would only be a second tab on the same small screen (D-13;
+   upright, the bar of a phone leaves it out anyway). The menu keeps it, with a line that says what it is for. */
+@media (not (any-pointer: fine)) and (height < 500px) {
   .qp-bar [data-control="audience"][aria-pressed="false"] {
     display: none;
   }

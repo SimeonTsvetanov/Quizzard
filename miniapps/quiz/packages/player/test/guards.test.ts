@@ -145,6 +145,10 @@ describe("guarded dispatch", () => {
     expect([player.state().index, player.state().scores["r1"]?.["t1"]]).toEqual([before.index, 2]);
     player.dispatch({ type: "jump", index: before.index });
     expect(player.strip.element.hidden).toBe(true); // a jump to where the game is offers nothing
+    // Moving on from where the jump went takes the offer away: it would stand over another screen.
+    player.dispatch({ type: "jump", index: 1 });
+    player.dispatch({ type: "next" });
+    expect(player.strip.element.hidden).toBe(true);
   });
 
   it("D-10: ✕ in the middle of a game asks first, Cancel focused; a sample's question says its game is not kept", async () => {
