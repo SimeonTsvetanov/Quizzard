@@ -149,9 +149,14 @@
       <p class="version"><a href="#whats-new" data-action="whats-new">v<span data-version>%APP_VERSION%</span></a> · <a href="%APP_MORE_TOOLS%" target="_blank" rel="noopener" data-i18n="shell.moreTools">More free tools</a></p>
     </footer>
     <dialog class="menu" data-menu aria-label="Menu" data-i18n-aria-label="shell.menu.title">
+      <!-- Phones: the ✕ stays at the top while the list scrolls under it (Moni 2026-12-11); the desktop dropdown hides it.
+           The focus still starts on the first entry (autofocus), as before the ✕ came first. -->
+      <div class="menu-head">
+        <button class="icon-button" type="button" data-menu-close data-icon="close" aria-label="Close" data-i18n-aria-label="shell.close"></button>
+      </div>
       <nav>
         <h2 data-i18n="shell.menu.use">Use</h2>
-        <a href="#help" data-action="help" data-icon="help"><span data-label data-i18n="shell.menu.help">Help</span></a>
+        <a href="#help" data-action="help" data-icon="help" autofocus><span data-label data-i18n="shell.menu.help">Help</span></a>
         <a href="#settings" data-action="settings" data-icon="settings"><span data-label data-i18n="shell.menu.settings">Settings</span></a>
         <a href="#whats-new" data-action="whats-new" data-icon="sparkles"><span data-label data-i18n="shell.menu.whatsNew">What's new</span></a>
         <h2 data-i18n="shell.menu.app">App</h2>
@@ -172,7 +177,6 @@
         <a href="%APP_REPO%" target="_blank" rel="noopener" data-icon="code"><span data-label data-i18n="shell.menu.github">GitHub</span></a>
         <a href="https://www.linkedin.com/in/simeon-tsvetanov-a00963159" target="_blank" rel="noopener" data-icon="user" data-author-linkedin><span data-label>LinkedIn</span></a>
       </nav>
-      <button class="close" type="button" data-menu-close data-i18n="shell.close">Close</button>
     </dialog>
     <div class="toast-region" role="status" aria-live="polite" data-toasts></div>
     <script type="module" src="./src/main.ts"></script>

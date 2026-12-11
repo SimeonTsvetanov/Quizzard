@@ -1,0 +1,172 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type CDPSession, type Page } from "@playwright/test";
+
+// The menu on phones (Moni 2026-12-11, DECISIONS): on Home a sideways flick of one finger opens the side sheet (left)
+// and closes it (right) — nowhere else, never over another dialog, never for a scroll; and a ✕ at the top of the sheet
+// that stays in view while the list scrolls. Real touch input through the Chrome DevTools Protocol
+// (`Input.dispatchTouchEvent`: the browser's own pipeline, so a vertical drag really scrolls); Playwright 1.65's
+// `touchscreen` has only `tap`, so the swipe tests run in the Chromium projects (chromium, mobile-chrome) only.
+test.use({ serviceWorkers: "block" });
+
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const menu = (page: Page) => page.locator("dialog[data-menu]");
+const closeButton = (page: Page) => page.locator("[data-menu-close]");
+
+/**
+ * Moves one finger from a point to another in six steps, then lifts it. No pauses: each step waits for the browser to
+ * handle it, which already takes a frame or more (on the phone profile about 50 ms), so the whole move stays a flick
+ * well inside the swipe's 600 ms (ui/swipe.ts).
+ */
+async function drag(cdp: CDPSession, from: readonly [number, number], to: readonly [number, number]): Promise<void> {
+  const steps = 6;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from[0], y: from[1] }] });
+  for (let step = 1; step <= steps; step += 1) {
+    const x = from[0] + ((to[0] - from[0]) * step) / steps;
+    const y = from[1] + ((to[1] - from[1]) * step) / steps;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+/** A flick to the left (opens) or right (closes) across the middle of the screen. */
+async function swipe(cdp: CDPSession, page: Page, direction: "left" | "right"): Promise<void> {
+  const width = page.viewportSize()?.width ?? 390;
+  const y = 400;
+  const [left, right] = [Math.round(width * 0.25), Math.round(width * 0.8)];
+  await drag(cdp, direction === "left" ? [right, y] : [left, y], direction === "left" ? [left, y] : [right, y]);
+}
+
+/**
+ * Opens Home and waits until the swipe is listening (it loads apart, after the first draw): the first left swipe that
+ * opens the menu proves it, then Escape closes the menu again. Every "nothing happens" below is measured after this.
+ */
+async function homeWithSwipe(page: Page): Promise<CDPSession> {
+  await page.goto("./");
+  await expect(page.locator("[data-launcher]")).not.toHaveAttribute("aria-busy", "true");
+  const cdp = await page.context().newCDPSession(page);
+  await expect(async () => {
+    await swipe(cdp, page, "left");
+    await expect(menu(page)).toHaveAttribute("open", "", { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await page.keyboard.press("Escape");
+  await expect(menu(page)).not.toHaveAttribute("open");
+  return cdp;
+}
+
+test.describe("swipe on a phone", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test.skip(({ browserName }) => browserName !== "chromium", "touch input through the Chrome DevTools Protocol");
+
+  test("on Home a left swipe opens the menu and a right swipe closes it, with the focus of the button and Escape", async ({ page }) => {
+    const cdp = await homeWithSwipe(page);
+    await swipe(cdp, page, "left");
+    await expect(menu(page)).toHaveAttribute("open", "");
+    // Where the menu button puts it: the first entry.
+    await expect(page.locator('[data-menu] [data-action="help"]')).toBeFocused();
+    await swipe(cdp, page, "right");
+    await expect(menu(page)).not.toHaveAttribute("open");
+
+    // Opened by its button, closed by a swipe: the focus goes back to the button, as with Escape.
+    await page.locator("[data-menu-open]").click();
+    await expect(menu(page)).toHaveAttribute("open", "");
+    await swipe(cdp, page, "right");
+    await expect(menu(page)).not.toHaveAttribute("open");
+    await expect(page.locator("[data-menu-open]")).toBeFocused();
+  });
+
+  test("a vertical drag scrolls Home and opens nothing; a swipe the wrong way does nothing", async ({ page }) => {
+    const cdp = await homeWithSwipe(page);
+    await drag(cdp, [200, 700], [215, 250]);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+    await swipe(cdp, page, "right"); // the menu is closed: right means nothing
+    // A mouse drag to the left is no swipe either (no touch events).
+    await page.mouse.move(300, 400);
+    await page.mouse.down();
+    await page.mouse.move(80, 400, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await expect(menu(page)).not.toHaveAttribute("open");
+  });
+
+  test("inside a tool a swipe neither opens nor closes the menu", async ({ page }) => {
+    const cdp = await homeWithSwipe(page);
+    await page.evaluate(() => { location.hash = "#/teams"; });
+    await expect(page.locator('[data-miniapp="teams"]')).toBeVisible();
+    await swipe(cdp, page, "left");
+    await page.waitForTimeout(400);
+    await expect(menu(page)).not.toHaveAttribute("open");
+
+    await page.locator("[data-menu-open]").click();
+    await expect(menu(page)).toHaveAttribute("open", "");
+    await swipe(cdp, page, "right");
+    await page.waitForTimeout(400);
+    await expect(menu(page)).toHaveAttribute("open", "");
+    await closeButton(page).click(); // the way out there
+    await expect(menu(page)).not.toHaveAttribute("open");
+  });
+
+  test("with another dialog open a swipe does nothing", async ({ page }) => {
+    const cdp = await homeWithSwipe(page);
+    await page.evaluate(() => { location.hash = "#settings"; });
+    const settings = page.locator('dialog[data-dialog="settings"][open]');
+    await expect(settings).toBeVisible();
+    await swipe(cdp, page, "left");
+    await page.waitForTimeout(400);
+    await expect(menu(page)).not.toHaveAttribute("open");
+    await expect(settings).toBeVisible();
+  });
+});
+
+test.describe("the menu's ✕ on a small phone", () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  test("is in view at the top before and after the list scrolls to its end, closes the menu and returns the focus", async ({ page }) => {
+    await page.goto("./");
+    await page.locator("[data-menu-open]").click();
+    await expect(menu(page)).toHaveAttribute("open", "");
+    // One way to close per place: the old "Close" at the end of the list is gone.
+    await expect(menu(page).getByRole("button", { name: "Close" })).toHaveCount(1);
+    await expect(closeButton(page)).toBeInViewport({ ratio: 1 });
+    const before = await closeButton(page).boundingBox();
+    expect(before?.width).toBeGreaterThanOrEqual(44);
+    expect(before?.height).toBeGreaterThanOrEqual(44);
+
+    const scrolled = await menu(page).evaluate((dialog) => {
+      dialog.scrollTop = dialog.scrollHeight;
+      return dialog.scrollTop;
+    });
+    expect(scrolled).toBeGreaterThan(0); // the list is longer than the screen
+    await expect(page.locator('[data-menu] [data-author-linkedin], [data-menu] a[href*="github.com"]').last()).toBeInViewport();
+    await expect(closeButton(page)).toBeInViewport({ ratio: 1 });
+    expect((await closeButton(page).boundingBox())?.y).toBe(before?.y);
+
+    await closeButton(page).click();
+    await expect(menu(page)).not.toHaveAttribute("open");
+    await expect(page.locator("[data-menu-open]")).toBeFocused();
+  });
+
+  test("the open menu passes axe", async ({ page }) => {
+    await page.goto("./");
+    await page.locator("[data-menu-open]").click();
+    await expect(menu(page)).toHaveAttribute("open", "");
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((one) => one.finished.catch(() => undefined))),
+    );
+    const results = await new AxeBuilder({ page }).include("dialog[data-menu]").withTags(AXE_TAGS).analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+});
+
+test.describe("the desktop dropdown", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("has no ✕: a click outside or Escape closes it", async ({ page }) => {
+    await page.goto("./");
+    await page.locator("[data-menu-open]").click();
+    await expect(menu(page)).toHaveAttribute("open", "");
+    await expect(closeButton(page)).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(menu(page)).not.toHaveAttribute("open");
+    await expect(page.locator("[data-menu-open]")).toBeFocused();
+  });
+});

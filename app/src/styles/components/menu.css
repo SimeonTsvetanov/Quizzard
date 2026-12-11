@@ -12,7 +12,8 @@
 
     border: 0;
     margin: 0 0 0 auto;
-    padding: calc(var(--space-5) + var(--safe-top)) var(--space-5) calc(var(--space-5) + var(--safe-bottom));
+    /* No top padding: the head below carries it, so no row ever scrolls above the ✕. */
+    padding: 0 var(--space-5) calc(var(--space-5) + var(--safe-bottom));
     border-radius: var(--radius-xl) 0 0 var(--radius-xl);
     /* Solid: on phones it covers almost the whole screen (a see-through one put the blurred page behind every pixel:
        one frame a second without a GPU, measured on CI), and the desktop dropdown has no blurred page behind it. */
@@ -36,6 +37,21 @@
         opacity: var(--menu-enter-opacity);
         transform: var(--menu-enter-transform);
       }
+    }
+
+    /* The ✕ stays in view while the rows scroll under it (Moni 2026-12-11: on a small phone the strip of page left
+       beside the sheet is too narrow to tap). Top right, where every sheet's ✕ sits: out into the sheet's padding by
+       the difference to a sheet head's, so the two line up. */
+    & .menu-head {
+      position: sticky;
+      top: 0;
+      /* Above the rows, which fade in (a fading row is painted in its own layer, after the head). */
+      z-index: 1;
+      display: flex;
+      justify-content: flex-end;
+      margin-inline-end: calc(var(--space-3) - var(--space-5));
+      padding-top: calc(var(--space-3) + var(--safe-top));
+      background: var(--color-surface-raised);
     }
 
     & nav {
@@ -119,13 +135,6 @@
       }
     }
 
-    & .close {
-      margin-top: var(--space-4);
-      margin-bottom: max(var(--space-2), var(--safe-bottom));
-      width: 100%;
-      background: var(--color-fill);
-    }
-
     /* Desktop: dropdown under the menu button, no dimmed page, compact rows.
        revert-layer = the browser's own <dialog> value. */
     @media (width > 600px) {
@@ -153,7 +162,8 @@
         min-height: var(--menu-desktop-row-height);
       }
 
-      & .close {
+      /* Closed by a click outside or Escape, as a dropdown is. */
+      & .menu-head {
         display: none;
       }
     }

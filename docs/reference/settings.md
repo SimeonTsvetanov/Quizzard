@@ -1,6 +1,6 @@
 # Settings
 
-This page lists the home screen, the header, every option in **Settings**, every entry of the menu, the switches of the quiz player's menu and the footer. To open the menu, select the button with three lines at the right end of the header. To open **Settings**, go to **Menu** > **Settings**.
+This page lists the home screen, the header, every option in **Settings**, every entry of the menu, the switches of the quiz player's menu and the footer. To open the menu, select the button with three lines at the right end of the header; on a phone you can also swipe left on the home screen. To open **Settings**, go to **Menu** > **Settings**.
 
 ## Home screen
 
@@ -49,6 +49,8 @@ The following options are in **Settings**, in the order of the window.
 **Quizmage settings** in **Your data** has no **Clear**. **Clear my data** deletes it with everything else.
 
 ## Menu
+
+On a phone the menu slides in from the right edge. **Close** (✕) at its top right closes it and stays in view while you scroll the list. You can also tap beside the menu or press Esc. On the home screen a swipe opens and closes the menu: swipe left with one finger anywhere on the screen to open it, and swipe right to close it. A swipe does nothing inside a tool or while another window is open; use the buttons there. On a wider screen the menu opens under its button and closes when you click elsewhere or press Esc.
 
 The menu has four groups. The following table lists the entries in the order of the menu.
 
