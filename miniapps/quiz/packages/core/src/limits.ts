@@ -178,3 +178,22 @@ export function cut(text: string, max: number): string {
   const characters = Array.from(new Intl.Segmenter().segment(text), (part) => part.segment);
   return characters.slice(0, max).join("");
 }
+
+/**
+ * Cuts a text that came from outside (an AI draft) to its longest allowed length the way a person would: at the end of
+ * a word, with "…" — never mid-word ("…title beh", audit 2026-12-11, B-11). A text with no space in its second half is
+ * cut at the limit, still with "…". Counted in characters as people see them, "…" included.
+ * @param text - the text
+ * @param max - longest allowed, in characters (at least 1)
+ */
+export function cutAtWord(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const characters = Array.from(new Intl.Segmenter().segment(text), (part) => part.segment);
+  if (characters.length <= max) return text;
+  if (max <= 1) return characters.slice(0, max).join("");
+  const kept = characters.slice(0, max - 1).join("");
+  // The last space, when it leaves at least half of the room: a long single word is cut where it must be.
+  const space = kept.search(/\s\S*$/u);
+  const head = space >= kept.length / 2 ? kept.slice(0, space) : kept;
+  return `${head.replace(/[\s,;:.\-–—]+$/u, "")}…`;
+}

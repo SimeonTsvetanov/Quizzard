@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
 
@@ -60,6 +61,25 @@ describe("clamp and cut", () => {
     expect(core.cut("Здравей", 3)).toBe("Здр");
     expect(core.cut("🎵🎵🎵", 2)).toBe("🎵🎵");
     expect(core.cut("👨‍👩‍👧‍👦👨‍👩‍👧‍👦", 1)).toBe("👨‍👩‍👧‍👦");
+  });
+
+  it("cutAtWord ends a long text at a word with “…”, never mid-word (audit 2026-12-11, B-11)", () => {
+    expect(core.cutAtWord("A short name", 80)).toBe("A short name");
+    expect(core.cutAtWord("The very long quiz title behind the curtain", 30)).toBe("The very long quiz title…");
+    expect(core.cutAtWord("Една много дълга, наистина дълга тема", 20)).toBe("Една много дълга…");
+    // No space in the second half: cut at the limit, still marked.
+    expect(core.cutAtWord("Donaudampfschifffahrtsgesellschaft", 10)).toBe("Donaudamp…");
+    expect(core.cutAtWord("🎵🎵🎵🎵", 3)).toBe("🎵🎵…");
+  });
+
+  it("cutAtWord never passes the limit, keeps a text that fits and keeps what it keeps from the start", () => {
+    const length = (text: string): number => [...new Intl.Segmenter().segment(text)].length;
+    fc.assert(fc.property(fc.string({ unit: "grapheme", maxLength: 120 }), fc.integer({ min: 1, max: 100 }), (text, max) => {
+      const short = core.cutAtWord(text, max);
+      expect(length(short)).toBeLessThanOrEqual(Math.max(max, 0));
+      if (length(text) <= max) expect(short).toBe(text);
+      else expect(text.startsWith(short.replace(/…$/u, ""))).toBe(true);
+    }));
   });
 });
 

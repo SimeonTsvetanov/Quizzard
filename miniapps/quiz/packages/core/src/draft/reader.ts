@@ -1,6 +1,6 @@
 // Reading a draft's values: every helper takes what the assistant wrote — which may be anything — and
 // gives back a value the quiz can hold, noting what it had to put right or could not use.
-import { clamp, cut } from "../limits.ts";
+import { clamp, cutAtWord } from "../limits.ts";
 import type { DraftCode, DraftIssue, IssueValues } from "./issue.ts";
 
 /** A JSON object as read. */
@@ -38,7 +38,7 @@ export function note(reader: Reader, level: DraftIssue["level"], path: string, c
 }
 
 /**
- * A text of the draft, trimmed and cut to its longest length; `""` when there is none. Numbers are
+ * A text of the draft, trimmed and cut to its longest length at the end of a word, with "…"; `""` when there is none. Numbers are
  * taken as their digits (an answer "1969" is often written as a number).
  * @param reader - the reading
  * @param value - what the draft holds
@@ -52,7 +52,7 @@ export function textOf(reader: Reader, value: unknown, path: string, max: number
     return "";
   }
   const text = String(value).trim();
-  const short = cut(text, max);
+  const short = cutAtWord(text, max);
   if (short !== text) note(reader, "fixed", path, "text-too-long", { max });
   return short;
 }
