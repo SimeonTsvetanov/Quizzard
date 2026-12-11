@@ -39,6 +39,11 @@ export function translateStatic(doc: Document, root: ParentNode, { lang, t, text
   root.querySelectorAll<HTMLElement>("[data-i18n-aria-label]").forEach((el) => {
     el.setAttribute("aria-label", t(el.dataset["i18nAriaLabel"] ?? ""));
   });
+  // A button that is only its icon shows its name as a tooltip too, for a mouse (audit 2026-12-11, A-13: the header's
+  // Back, Share and Open menu had none, while the tools' icon buttons had).
+  root.querySelectorAll<HTMLElement>(".icon-button[data-i18n-aria-label]").forEach((el) => {
+    el.title = el.getAttribute("aria-label") ?? "";
+  });
   // The language list (footer): the language on show is marked for assistive technology. Links only —
   // a mini-app may mark its own controls with `data-lang`.
   root.querySelectorAll<HTMLElement>("a[data-lang]").forEach((el) => {

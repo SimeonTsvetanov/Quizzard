@@ -27,7 +27,7 @@ export function openDialog(id: string, title: string, body: Node[], options: Dia
   document.querySelectorAll<HTMLDialogElement>("dialog.sheet[open]").forEach((d) => { d.close(); });
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   // data-i18n-aria-label: a language switch relabels an open sheet's ✕ with the rest of the page (i18n/static.ts).
-  const close = h("button", { class: "icon-button", type: "button", "aria-label": t("shell.close"), "data-i18n-aria-label": "shell.close" });
+  const close = h("button", { class: "icon-button", type: "button", "aria-label": t("shell.close"), title: t("shell.close"), "data-i18n-aria-label": "shell.close" });
   close.append(icon("close"));
   const heading = h("h2", { id: `dlg-${id}`, tabindex: "-1", autofocus: "" }, title);
   const dialog = h("dialog", { class: options.compact ? "sheet sheet--compact" : "sheet", "data-dialog": id, "aria-labelledby": `dlg-${id}` },

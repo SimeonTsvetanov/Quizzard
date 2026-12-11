@@ -40,7 +40,9 @@ export function applyTheme(theme: Theme, save = false): void {
   const button = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
   if (button) {
     button.replaceChildren(icon(THEME_ICONS[theme]));
-    button.setAttribute("aria-label", t("shell.theme.toggle", { theme: t(`shell.theme.${theme}`) }));
+    const label = t("shell.theme.toggle", { theme: t(`shell.theme.${theme}`) });
+    button.setAttribute("aria-label", label);
+    button.title = label; // a tooltip, as the header's other icon buttons have (A-13)
   }
   document.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
