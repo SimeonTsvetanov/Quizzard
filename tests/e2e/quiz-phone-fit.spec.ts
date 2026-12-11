@@ -74,12 +74,27 @@ test("a label that does not fit shows its mark alone and keeps its words as its 
   const another = screen(page, "editor").locator("[data-add-another]");
   await expect(another).toHaveAttribute("data-icon-only", "");
   await expect(another).toHaveAccessibleName("Noch eine");
-  await expect(another).toHaveAttribute("title", "Noch eine"); // a mouse sees the name of the icon alone (A-13)
   await expect(another.locator("svg")).toBeVisible();
+  // A mouse sees the name of an icon shown alone (A-13): its words as its tooltip, or the tooltip it has of its own.
+  const preview = screen(page, "editor").locator("[data-live-toggle]");
+  await expect(preview).toHaveAttribute("data-icon-only", "");
+  await expect(preview).toHaveAttribute("title", "Vorschau");
+  const ownTooltip = "Fertig, und eine neue Frage in dieser Runde (Strg + Enter)";
+  await expect(another).toHaveAttribute("title", ownTooltip);
+  // Less room (a stylesheet added to the head is measured again): "Frage löschen" goes to its mark, named by a tooltip;
+  // with its room back its words show again and the tooltip goes.
+  const remove = screen(page, "editor").locator("[data-editor-delete]");
+  await expect(remove).not.toHaveAttribute("title");
+  await page.evaluate(() => { document.head.append(Object.assign(document.createElement("style"), { id: "larger", textContent: "[data-editor-delete] { max-width: 5em }" })); });
+  await expect(remove).toHaveAttribute("data-icon-only", "");
+  await expect(remove).toHaveAttribute("title", "Frage löschen");
+  await page.evaluate(() => { document.getElementById("larger")?.remove(); });
+  await expect(remove).not.toHaveAttribute("data-icon-only");
+  await expect(remove).not.toHaveAttribute("title");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(another).not.toHaveAttribute("data-icon-only");
   await expect(another.locator("span")).toHaveText("Noch eine");
-  await expect(another).not.toHaveAttribute("title"); // the words say it again
+  await expect(another).toHaveAttribute("title", ownTooltip);
 });
 
 for (const scheme of ["light", "dark"] as const) {
