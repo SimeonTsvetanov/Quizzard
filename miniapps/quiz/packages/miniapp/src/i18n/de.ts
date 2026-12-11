@@ -82,7 +82,7 @@ export const de: Messages = {
     meta: "{{rounds}} · {{questions}} · {{minutes}}",
     inLanguage: { en: "Auf Englisch", bg: "Auf Bulgarisch", de: "Auf Deutsch" },
     pickText:
-      "{{meta}} – beim Spielen wird nichts gespeichert; deine eigene Kopie landet in deinen Quizzen, bereit zum Ändern.",
+      "{{meta}} – spiel mit Teams oder allein; jedes „Spielen“ startet es von vorn. Deine eigene Kopie landet in deinen Quizzen, bereit zum Ändern.",
     play: "Spielen",
     copy: "Eigene Kopie anlegen",
     copied: "„{{name}}“ ist jetzt in deinen Quizzen",

@@ -72,7 +72,7 @@ export const en = {
     text: "Ready-made quizzes to try Quizmage with. Pick one.",
     meta: "{{rounds}} · {{questions}} · {{minutes}}",
     inLanguage: { en: "In English", bg: "In Bulgarian", de: "In German" },
-    pickText: "{{meta}}. Playing saves nothing; your own copy goes to your quizzes, ready to change.",
+    pickText: "{{meta}}. Play it with teams or alone; each “Play” starts it from the beginning. Your own copy goes to your quizzes, ready to change.",
     play: "Play",
     copy: "Make my own copy",
     copied: "“{{name}}” is now in your quizzes",

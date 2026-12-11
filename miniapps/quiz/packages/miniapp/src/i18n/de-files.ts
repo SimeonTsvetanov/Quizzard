@@ -40,7 +40,7 @@ export const deFiles = {
     fallbackName: "quiz",
     done: "„{{name}}“ gespeichert · {{size}}",
     saved:
-      "Exportiert: {{name}} · {{size}}. Öffne die Datei auf dem Computer, an dem der Bildschirm hängt – sie braucht kein Internet.",
+      "Exportiert: {{name}} · {{size}}. Öffne die Datei auf dem Computer, an dem der Bildschirm hängt, oder auf einem Handy, um allein zu spielen – sie braucht kein Internet.",
     failed:
       "Das Quiz konnte nicht exportiert werden. Versuch es noch einmal; klappt es weiter nicht, öffne Quizmage einmal mit Internet, damit die Bühne auf diesem Gerät gespeichert wird.",
     bigTitle: "Diese Datei wird etwa {{size}} groß",
