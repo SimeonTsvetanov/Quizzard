@@ -53,6 +53,9 @@ export function pyramidScreens(round: Round): readonly PlayerScreen[] {
 export const pyramidRound: RoundKind = {
   id: "pyramid",
   screens: pyramidScreens,
+  // 1 point an accepted answer, up to the answers each question asks for (10 for four): never the questions' own points,
+  // which a hand-written file may leave out (E-14 of the 2026-12-11 audit: such a pyramid was worth 4).
+  maxPoints: (round) => round.questions.reduce((sum, _question, index) => sum + pyramidAsks(index), 0),
   shape: { count: PYRAMID_QUESTIONS, answerType: "list", canReorder: false, seconds: 60, pointsAt: pyramidAsks },
   isQuestionComplete: (question, index) => acceptedItems(question.answer).length >= pyramidAsks(index),
 };

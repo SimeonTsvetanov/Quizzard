@@ -39,6 +39,14 @@ describe("SR1: a special round is created ready-made", () => {
     expect(core.roundMaxPoints(pyramid)).toBe(10);
   });
 
+  it("E-14: a hand-written pyramid without its questions' points is still worth 1 + 2 + 3 + 4 = 10 (it was 4)", () => {
+    const pyramid = roundOf(specialQuiz(), "pyramid");
+    const bare = { ...pyramid, questions: pyramid.questions.map((question) => ({ id: question.id, kind: question.kind, prompt: question.prompt, answer: question.answer })) };
+    expect(bare.questions.map((question) => core.effectivePoints(bare, question).value)).toEqual([1, 1, 1, 1]);
+    expect(core.roundMaxPoints(bare)).toBe(10);
+    expect(core.scoreCap(bare, 999)).toBe(10);
+  });
+
   it("a Safe has 5 digit questions of 1 point, 45 s and a bonus of 3: 8 in all", () => {
     const safe = roundOf(specialQuiz(), "safe");
     expect(safe.questions.map((question) => question.answer)).toEqual(Array.from({ length: 5 }, () => ({ type: "digit" })));
