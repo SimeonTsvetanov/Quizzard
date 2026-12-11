@@ -424,14 +424,9 @@
   min-height: var(--qp-row);
   padding-block: 12px;
 
-  /* A second line starts under the first one's text, not under the hero's head (flex: the text is its own box). */
+  /* The name on more lines beside the hero's head: views/name-fit.ts (`data-wrap`, styles/views.css). */
   & > .qp-score-name {
-    display: flex;
     grid-area: 1 / 1 / auto / -1;
-    align-items: center;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    white-space: normal;
   }
 
   & > .qp-score-value,
@@ -509,11 +504,8 @@
 }
 
 .qp-score-name {
-  overflow: hidden;
   font-size: max(1em, var(--qp-read, 0px));
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .qp-score-value,

@@ -105,18 +105,16 @@ function hideSmallGives(table: HTMLElement): void {
 }
 
 /**
- * On an upright stage a name that cannot be read whole beside its controls even on two lines and drawn smaller with
- * the others (a 40-character name on a phone, M-01c; views/name-fit.ts `fitTogether`) gives every row a line of its own
- * for the name, over the stepper and the total (`data-stacked`, styles/scores.css). A wide stage keeps a row a team.
+ * On an upright stage a name with a word that cannot be read whole beside its controls even drawn smaller with the
+ * others ("Quizmage" in a phone's 75 px, the 2026-12-11 audit; M-01c) gives every row a line of its own for the name,
+ * over the stepper and the total (`data-stacked`, styles/scores.css; views/name-fit.ts `fitTogether`). A wide stage
+ * keeps a row a team.
  * @param table - the score table, in the page
  */
 function stackNames(table: HTMLElement): void {
   hideSmallGives(table);
-  table.removeAttribute("data-stacked");
-  if (table.closest('[data-shape="tall"]') === null) return;
-  const names = [...table.querySelectorAll<HTMLElement>(".qp-score-name")];
-  fitTogether(names);
-  table.toggleAttribute("data-stacked", names.some((name) => name.hasAttribute("title")));
+  const isTall = table.closest('[data-shape="tall"]') !== null;
+  fitTogether([...table.querySelectorAll<HTMLElement>(".qp-score-name")], (isOn) => { table.toggleAttribute("data-stacked", isOn && isTall); });
 }
 
 /**

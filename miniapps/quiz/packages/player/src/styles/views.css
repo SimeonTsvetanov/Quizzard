@@ -147,12 +147,6 @@
   font-weight: 700;
 }
 
-.qp-team-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .qp-team-field {
   min-height: max(1.5em, var(--qp-touch, 0px));
   padding: 0 0.45em;
@@ -638,15 +632,50 @@
   }
 }
 
+/* || A team's name: on one line, ending in "…" until the name fit (views/name-fit.ts) has made it whole. */
+:is(.qp-team-name, .qp-score-name, .qp-board-name, .qp-break-name, .qp-rest-name, .qp-tie-name, .qp-shoot-name, .qp-shoot-track-name) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* || A team's name in a list's row that is too long for one line (views/name-fit.ts `fitTogether`): two lines beside
    the hero's head; still too long, the list's names are drawn smaller together, one size for the whole list (C-01,
-   2026-12-11). Not clipped: two close lines' letters reach a hair past the box. */
+   2026-12-11). Not clipped: two close lines' letters reach a hair past the box. Its height is two lines at the name's
+   normal size, so a name drawn smaller has room for more. It breaks at spaces — inside a word only at a soft hyphen,
+   never where an automatic one would split a word that fits the next line ("re-ally"). */
 .qp-player [data-wrap] {
   display: flex;
   align-items: center;
-  max-height: 2.2em;
+  max-height: calc(2.2em / var(--qp-name-fit, 1));
   line-height: 1.05;
   overflow: visible;
-  overflow-wrap: anywhere;
   white-space: normal;
+  hyphens: manual;
+}
+
+/* A word too wide beside a row's controls even drawn small (the tiebreak's rows, the tie screen; views/name-fit.ts):
+   every name of the list has a line of its own above its row's controls. */
+:is(.qp-shoot-rows, .qp-tie-cards)[data-stack] > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  & > [data-wrap] {
+    flex-basis: 100%;
+    order: -1;
+  }
+}
+
+/* The last resort (views/name-fit.ts): a name takes every line it needs and its row grows with it; the list scrolls. */
+.qp-player [data-wrap="grow"] {
+  max-height: none;
+}
+
+[data-list]:has([data-wrap="grow"]) {
+  grid-auto-rows: max-content;
+
+  & > * {
+    height: auto;
+  }
 }

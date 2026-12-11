@@ -220,15 +220,12 @@
 .qp-shoot-name {
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
   font-size: max(1em, var(--qp-read, 0px));
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 
-  /* Upright, the name has the row's first line: a long one takes a second rather than end in "…". */
+  /* Upright, the name has the row's first line: a long one takes a second rather than end in "…", breaking at a space
+     (views/name-fit.ts). */
   [data-shape="tall"] .qp-shoot-row & {
-    overflow-wrap: anywhere;
     white-space: normal;
   }
 }
@@ -368,11 +365,8 @@
 .qp-shoot-track-name {
   flex: 0 1 12em;
   min-width: 0;
-  overflow: hidden;
   font-weight: 700;
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .qp-shoot-track {

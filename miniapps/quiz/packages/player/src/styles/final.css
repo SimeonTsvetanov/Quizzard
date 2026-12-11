@@ -227,17 +227,6 @@
   font-family: var(--qp-display);
 }
 
-.qp-rest-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qp-rest-points {
-  font-family: var(--qp-display);
-  font-variant-numeric: tabular-nums;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   /* The steps rise third, second, first; each team appears once its step stands. */
   .qp-view[data-enter] .qp-podium-block {

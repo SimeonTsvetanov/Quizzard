@@ -403,13 +403,9 @@
   }
 }
 
-.qp-break-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.qp-break-points {
+/* The points of a break's standings and of the places under the podium (styles/final.css). */
+.qp-break-points,
+.qp-rest-points {
   font-family: var(--qp-display);
   font-variant-numeric: tabular-nums;
 }
