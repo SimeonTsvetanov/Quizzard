@@ -3,10 +3,10 @@
 // visible row fades out (`data-more`, styles/scores.css). A list
 // that scrolls with nothing to focus inside can be scrolled from the keyboard (WCAG 2.1.1; `data-scrolls`), and a
 // field that has the focus is kept in view when the list gets shorter (the keyboard came up). Marked after each layout
-// (views/name-fit.ts `fitNames`) and on every scroll of the list.
+// (views/name-fit.ts `fitNames`), on every scroll of the list and when its rows' entrance ends.
 
 /** The lists of teams that scroll inside a view when they are taller than their place. */
-export const SCROLL_LISTS = ".qp-score-rows, .qp-shoot-rows, .qp-tie-cards, .qp-board-rows, .qp-rest, .qp-solo-rows, .qp-guide, .qp-recap-lines, .qp-rules-text, .qp-teams-box";
+export const SCROLL_LISTS = ".qp-score-rows,.qp-shoot-rows,.qp-tie-cards,.qp-board-rows,.qp-rest,.qp-solo-rows,.qp-guide,.qp-recap-lines,.qp-rules-text,.qp-teams-box";
 const watched = new WeakSet<HTMLElement>();
 /** Half a row of room past a list's end: rounding, not a row. */
 const SLACK_PX = 2;
@@ -27,7 +27,7 @@ export function scrollCue({ scrollTop, clientHeight, scrollHeight }: Pick<Elemen
  */
 function keepFocusInView(list: HTMLElement): void {
   const focused = document.activeElement;
-  if (focused !== list && focused instanceof HTMLElement && list.contains(focused)) focused.scrollIntoView({ block: "nearest" });
+  if (focused !== list && list.contains(focused)) focused?.scrollIntoView({ block: "nearest" });
 }
 
 /** Brings one list's marks up to date. */
@@ -53,6 +53,7 @@ export function markMore(root: ParentNode): void {
     markList(list);
     if (watched.has(list)) continue;
     watched.add(list);
-    list.addEventListener("scroll", () => { markList(list); }, { passive: true });
+    // Rows that rise in (styles/board.css) reach past the list's end until they stand: marked again when they do.
+    for (const type of ["scroll", "animationend"]) list.addEventListener(type, () => { markList(list); }, { passive: true });
   }
 }
