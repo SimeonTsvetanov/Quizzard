@@ -23,7 +23,7 @@ import { initInstall, openInstall, updateMenuLabel } from "./ui/install.ts";
 import { checkNow, initPwa } from "./pwa.ts";
 import { relocateToasts, showToast } from "./ui/toast.ts";
 import { returnToMenuAfter } from "./ui/menu-return.ts";
-import type { MenuSwipeOptions } from "./ui/menu-swipe.ts";
+import { startMenuSwipeWhereUsed } from "./ui/menu-swipe-loader.ts";
 import { trackKeyboardInset } from "./ui/keyboard-inset.ts";
 import { miniApps, registryErrors } from "./miniapps/registry.ts";
 import { startScreens } from "./router/screen.ts";
@@ -134,21 +134,6 @@ function showMenu(): void {
   menu.showModal();
   relocateToasts(); // a visible toast (e.g. the update offer) moves into the menu, not under it
 }
-// The menu swipe on Home (ui/menu-swipe.ts) loads apart, after the first frame: Home's first load has no room for it
-// (DECISIONS 2026-12-11). On its own, not chained, like loadHelp, so a stale chunk goes through `vite:preloadError`.
-const loadMenuSwipe = (): Promise<{ readonly startMenuSwipe: (options: MenuSwipeOptions) => void } | undefined> => import("./ui/menu-swipe.ts");
-/** Starts the menu swipe once Home has been drawn. */
-function startMenuSwipeLater(): void {
-  const homeView = document.querySelector<HTMLElement>("[data-view=home]");
-  if (menu === null || homeView === null) return;
-  requestAnimationFrame(() => {
-    setTimeout(() => {
-      void loadMenuSwipe().then((swipe) => { swipe?.startMenuSwipe({ menu, homeView, openMenu: showMenu }); }, () => {
-        // because: the swipe is an extra — the menu button, its ✕ and Escape work without it
-      });
-    });
-  });
-}
 const openFromHash = (): void => {
   const name = location.hash.slice(1);
   if (name !== "share" && name !== "update" && Object.hasOwn(actions, name)) void runAction(name);
@@ -191,7 +176,8 @@ function startApp(): void {
   maybeShowWhatsNew();
   initPwa();
   startSplash();
-  startMenuSwipeLater();
+  const homeView = document.querySelector<HTMLElement>("[data-view=home]");
+  if (menu !== null && homeView !== null) startMenuSwipeWhereUsed({ menu, homeView, openMenu: showMenu });
 }
 
 void languageShown.then(() => {

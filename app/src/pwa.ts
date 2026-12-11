@@ -1,11 +1,12 @@
 // src/pwa.ts — service worker registration and update handling (APP-STANDARD §1, pwa → pwa §5).
 // Never reloads for an update by itself (only after the user taps Reload) and never offers it during
-// a running task. One exception: a stale-chunk `vite:preloadError` after a deploy reloads once.
+// a running task. One exception: a stale-chunk `vite:preloadError` after a deploy reloads once (not for an optional chunk).
 import { registerSW } from "virtual:pwa-register";
 import { app } from "./config.ts";
 import { showToast } from "./ui/toast.ts";
 import { IDLE_EVENT, isBusy } from "./state.ts";
 import { hasLegacyCaches } from "./legacy-caches.ts";
+import { isOptionalChunkFailure } from "./optional-chunk.ts";
 import { t } from "./i18n/index.ts";
 import { type UpdatableRegistration, checkForUpdate } from "./pwa-check.ts";
 import { type ManualRegistration, findUpdate } from "./pwa-manual.ts";
@@ -96,6 +97,8 @@ function readLastPreloadReload(): number | null {
  */
 function handlePreloadErrors(): void {
   window.addEventListener("vite:preloadError", (event) => {
+    // An optional chunk's failure goes to its caller, which goes on without it (optional-chunk.ts).
+    if (isOptionalChunkFailure(event.payload)) return;
     if (!shouldReloadAfterPreloadError(readLastPreloadReload(), Date.now())) return;
     try {
       sessionStorage.setItem(PRELOAD_RELOAD_KEY, String(Date.now()));

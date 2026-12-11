@@ -107,6 +107,23 @@ test.describe("swipe on a phone", () => {
     await expect(menu(page)).not.toHaveAttribute("open");
   });
 
+  test("a finger lifted on an element that left the page does not swallow the next swipe (G-04)", async ({ page }) => {
+    const cdp = await homeWithSwipe(page);
+    // A layer under the finger that goes away as the touch starts (a toast, a re-drawn card): the lift then goes to an
+    // element outside the page and never reaches the document's listeners.
+    await page.evaluate(() => {
+      const layer = document.createElement("div");
+      Object.assign(layer.style, { position: "fixed", inset: "0", zIndex: "9" });
+      layer.addEventListener("touchstart", () => { layer.remove(); }, { once: true });
+      document.body.append(layer);
+    });
+    // A short drag, not a tap: a tap would click the tile the layer uncovered and open a tool.
+    await drag(cdp, [200, 400], [200, 360]);
+    await page.waitForTimeout(700); // longer than a swipe may take: a stale start would make the next one too slow
+    await swipe(cdp, page, "left");
+    await expect(menu(page)).toHaveAttribute("open", "");
+  });
+
   test("with another dialog open a swipe does nothing", async ({ page }) => {
     const cdp = await homeWithSwipe(page);
     await page.evaluate(() => { location.hash = "#settings"; });
@@ -116,6 +133,56 @@ test.describe("swipe on a phone", () => {
     await page.waitForTimeout(400);
     await expect(menu(page)).not.toHaveAttribute("open");
     await expect(settings).toBeVisible();
+  });
+});
+
+// G-05: the swipe's chunk loads only where it can act, and a failed load of this extra never reloads the page.
+test.describe("where the swipe loads", () => {
+  /** Opens Home and returns the requests for the swipe's chunk made within a second of its first draw. */
+  async function swipeChunkRequests(page: Page): Promise<string[]> {
+    const requests: string[] = [];
+    page.on("request", (request) => { if (/\/menu-swipe-[^/]*\.js$/.test(request.url())) requests.push(request.url()); });
+    await page.goto("./");
+    await expect(page.locator("[data-launcher]")).not.toHaveAttribute("aria-busy", "true");
+    await page.waitForTimeout(1000);
+    return requests;
+  }
+
+  test.describe("without a touch screen", () => {
+    test.use({ hasTouch: false, viewport: { width: 1280, height: 800 } });
+
+    test("a desktop never loads it", async ({ page }) => {
+      expect(await swipeChunkRequests(page)).toEqual([]);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(400);
+      expect(await swipeChunkRequests(page)).toEqual([]);
+    });
+  });
+
+  test.describe("on a touch phone", () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+    test("Home loads it after its first draw", async ({ page }) => {
+      expect(await swipeChunkRequests(page)).toHaveLength(1);
+    });
+
+    test("a chunk that does not arrive leaves the page as it is: no reload, and the menu button still works", async ({ page }) => {
+      let aborted = 0;
+      await page.route(/\/menu-swipe-[^/]*\.js$/, async (route) => {
+        aborted += 1;
+        await route.abort("internetdisconnected");
+      });
+      let loads = 0;
+      page.on("load", () => { loads += 1; });
+      await page.goto("./");
+      await expect(page.locator("[data-launcher]")).not.toHaveAttribute("aria-busy", "true");
+      await expect.poll(() => aborted).toBe(1);
+      await page.waitForTimeout(1000);
+      expect(loads).toBe(1);
+      expect(await page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.endsWith("preload-reload")))).toEqual([]);
+      await page.locator("[data-menu-open]").click();
+      await expect(menu(page)).toHaveAttribute("open", "");
+    });
   });
 });
 

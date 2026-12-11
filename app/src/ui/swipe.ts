@@ -22,6 +22,9 @@ export interface SwipeGesture {
   readonly samples: readonly SwipeSample[];
 }
 
+/** Above this width the menu is a dropdown under its button, not a side sheet (menu.css): no swipe there. */
+export const MENU_DROPDOWN = "(width > 600px)";
+
 /** Which way the finger went. */
 export type SwipeDirection = "left" | "right";
 

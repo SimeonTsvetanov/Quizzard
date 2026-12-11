@@ -1,7 +1,8 @@
 // The menu's swipe on Home (Moni 2026-12-11, DECISIONS): a sideways flick of one finger opens the side sheet (to the
-// left) or closes it (to the right). Home only, phones only, never over another dialog. Loaded apart after the first
-// draw (main.ts), so Home's first load does not grow; until then, and everywhere else, the menu button does the same.
-import { menuSwipeAction, recogniseSwipe, type SwipeGesture, type SwipeSample } from "./swipe.ts";
+// left) or closes it (to the right). Home only, phones only, never over another dialog. Loaded apart, only on a touch
+// phone (menu-swipe-loader.ts), so Home's first load does not grow; until then, and everywhere else, the menu button
+// does the same.
+import { MENU_DROPDOWN, menuSwipeAction, recogniseSwipe, type SwipeGesture, type SwipeSample } from "./swipe.ts";
 
 /** What the swipe works on. */
 export interface MenuSwipeOptions {
@@ -19,9 +20,6 @@ interface Tracking {
   readonly startsInScroller: boolean;
   readonly samples: [SwipeSample, ...SwipeSample[]];
 }
-
-// Above this width the menu is a dropdown under its button, not a side sheet (menu.css): no swipe there.
-const DROPDOWN = "(width > 600px)";
 
 /**
  * Starts listening for the menu swipe on the whole page.
@@ -48,8 +46,10 @@ export function startMenuSwipe(options: MenuSwipeOptions): void {
   listen("pointerdown", (event) => { pointerType = event.pointerType; });
   listen("touchstart", (event) => {
     const touch = event.changedTouches[0];
-    if (tracking !== null) tracking.samples.push(sampleOf(event, tracking.id) ?? lastOf(tracking, event));
-    else if (touch !== undefined && event.touches.length === 1) tracking = { id: touch.identifier, pointerType, startsInScroller: isInSidewaysScroller(event.target), samples: [toSample(touch, event)] };
+    // One finger down is always a new gesture: a lift on an element that had left the page never reached the document,
+    // and its stale gesture would swallow this one (audit 2026-12-11 G-04).
+    if (touch !== undefined && event.touches.length === 1) tracking = { id: touch.identifier, pointerType, startsInScroller: isInSidewaysScroller(event.target), samples: [toSample(touch, event)] };
+    else if (tracking !== null) tracking.samples.push(sampleOf(event, tracking.id) ?? lastOf(tracking, event));
   });
   listen("touchmove", (event) => {
     if (tracking !== null) tracking.samples.push(sampleOf(event, tracking.id) ?? lastOf(tracking, event));
@@ -61,6 +61,8 @@ export function startMenuSwipe(options: MenuSwipeOptions): void {
     if (event.touches.length === 0) finish(false);
   });
   listen("touchcancel", () => { finish(true); });
+  // A page put in the back/forward cache mid-touch gets no lift: it comes back with nothing tracked.
+  window.addEventListener("pagehide", () => { tracking = null; });
 }
 
 /** Opens or closes the menu for a finished gesture, where the swipe is allowed. */
@@ -84,7 +86,7 @@ function closeMenu(menu: HTMLDialogElement): void {
 
 /** Home on a phone, nothing but the menu open, the page not zoomed in and no text being selected. */
 function isSwipePlace(menu: HTMLDialogElement, homeView: HTMLElement): boolean {
-  if (homeView.hidden || matchMedia(DROPDOWN).matches) return false;
+  if (homeView.hidden || matchMedia(MENU_DROPDOWN).matches) return false;
   const otherDialog = [...document.querySelectorAll("dialog[open]")].some((dialog) => dialog !== menu);
   // Zoomed in, a sideways move pans the page; a selection's handles are dragged sideways too.
   const isZoomed = (window.visualViewport?.scale ?? 1) > 1.01;
