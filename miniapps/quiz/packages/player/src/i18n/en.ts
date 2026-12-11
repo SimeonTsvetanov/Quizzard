@@ -61,6 +61,7 @@ export const en = {
     questions_one: "{{count}} question",
     questions_other: "{{count}} questions",
     start: "Press Space or “Next” to begin",
+    startTap: "Tap “Next” to begin",
     empty: "This quiz has no questions yet",
   },
   teams: enTeams,

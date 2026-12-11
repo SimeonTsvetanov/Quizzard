@@ -159,3 +159,65 @@ describe("fitNames", () => {
     expect(other.style.getPropertyValue("font-size")).toBe("");
   });
 });
+
+// C-01 (audit 2026-12-11): at 1920 × 1080 with twelve 40-character names, the stage cut names to "Donauda…" although the
+// rows had room, and drew some smaller than others. A row's name now takes a second line first, then the list's names
+// are drawn smaller together. jsdom has no layout: a name marked `data-wrap` wraps in its box (`data-room` px wide), two
+// lines high, a line 1.05 × its size.
+describe("fitTogether", () => {
+  /** Lets a name marked `data-wrap` wrap in two lines: its width fits, its height is as many lines as its text asks for. */
+  function wrapping(): void {
+    const size = (element: HTMLElement): number => parseFloat(element.style.getPropertyValue("font-size")) || NORMAL;
+    const lines = (element: HTMLElement): number => Math.ceil(Number(element.dataset["text"] ?? 0) * size(element) / NORMAL / Number(element.dataset["room"] ?? 1));
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
+      configurable: true,
+      get(this: HTMLElement) {
+        const room = Number(this.dataset["room"] ?? 0);
+        return this.hasAttribute("data-wrap") ? room : Math.max(room, Math.ceil(Number(this.dataset["text"] ?? 0) * size(this) / NORMAL));
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get(this: HTMLElement) { return (this.hasAttribute("data-wrap") ? lines(this) : 1) * 1.05 * size(this); } });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get(this: HTMLElement) { return (this.hasAttribute("data-wrap") ? Math.min(lines(this), 2) : 1) * 1.05 * size(this); } });
+  }
+
+  /** A list of board rows, one name per width of text. */
+  function list(room: number, ...texts: number[]): HTMLElement[] {
+    const rows = document.createElement("ol");
+    const names = texts.map((text) => {
+      const element = name(room, text);
+      rows.append(element);
+      return element;
+    });
+    document.body.append(rows);
+    return names;
+  }
+
+  it("a name too long for its line takes a second one at its normal size; the others stay on one line", () => {
+    wrapping();
+    const [short, long] = list(200, 150, 380);
+    fitNames(document.body);
+    expect(long?.hasAttribute("data-wrap")).toBe(true);
+    expect(long?.style.getPropertyValue("font-size")).toBe("");
+    expect(short?.hasAttribute("data-wrap")).toBe(false);
+    expect(short?.style.getPropertyValue("font-size")).toBe("");
+  });
+
+  it("when two lines are not enough, every name of the list is drawn at one smaller size", () => {
+    wrapping();
+    const names = list(200, 150, 470, 90); // 470 needs 2.35 lines: at 0.85 it takes two
+    fitNames(document.body);
+    expect(names.map((one) => one.style.getPropertyValue("font-size"))).toEqual(["17px", "17px", "17px"]);
+    expect(names.every((one) => !one.hasAttribute("title"))).toBe(true);
+  });
+
+  it("a name too long even at the list's smallest size: the list keeps its normal size, that name its title", () => {
+    wrapping();
+    const [short, longest] = list(200, 150, 1000);
+    if (longest) longest.textContent = "Extraordinarily Long Team Name Number 01";
+    fitNames(document.body);
+    expect(short?.style.getPropertyValue("font-size")).toBe("");
+    expect(longest?.style.getPropertyValue("font-size")).toBe("");
+    expect(longest?.title).toBe("Extraordinarily Long Team Name Number 01");
+    expect(short?.hasAttribute("title")).toBe(false);
+  });
+});

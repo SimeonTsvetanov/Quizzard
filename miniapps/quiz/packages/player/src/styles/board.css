@@ -3,16 +3,20 @@
 
 /* || Leaderboard */
 .qp-board-rows {
-  --qp-row: min(124px, calc(610px / var(--qp-rows, 4)));
+  /* Rows share the stage's height, never lower than a line at the stage's least size (D-08: the list scrolls then). */
+  --qp-row: max(min(124px, calc(610px / var(--qp-rows, 4))), calc(var(--qp-least) / 0.4));
 
   display: grid;
   flex: 1;
-  align-content: center;
+  /* More rows than the stage's height (twelve teams on a small phone): the list scrolls between the heading and the
+     bar (views/more-cue.ts), from its first row — never centred past its top over the heading (D-02, 2026-12-11). */
+  align-content: safe center;
   gap: calc(var(--qp-row) * 0.14);
   min-height: 0;
+  overflow-y: auto;
 
   [data-shape="tall"] & {
-    --qp-row: min(120px, calc(1250px / var(--qp-rows-all, 4)));
+    --qp-row: max(min(120px, calc(1250px / var(--qp-rows-all, 4))), calc(var(--qp-least) / 0.4));
   }
 
   /* Eight teams and more on a wide stage: two columns, first to last down the left one first. */
@@ -47,6 +51,20 @@
     & :is(.qp-board-bar, .qp-board-gain) {
       display: none;
     }
+  }
+
+  /* A name too long for one line takes two (views/name-fit.ts): the names take the bars' room — a bar is a picture of
+     the totals beside it, a name is who the row is (C-01, 2026-12-11). */
+  [data-shape="wide"] .qp-board-rows:has(.qp-board-name[data-wrap]) & {
+    grid-template-columns: auto minmax(0, 1fr) 3.2ch 4ch 2.6ch;
+
+    & .qp-board-bar {
+      display: none;
+    }
+  }
+
+  [data-shape="wide"] .qp-board-rows[data-split]:has(.qp-board-name[data-wrap]) & {
+    grid-template-columns: auto minmax(0, 1fr) 4ch 2.6ch;
   }
 }
 
@@ -97,7 +115,7 @@
 
 .qp-board-gain {
   color: var(--qp-dim);
-  font-size: 0.72em;
+  font-size: max(0.72em, var(--qp-least));
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -114,7 +132,7 @@
   align-items: center;
   gap: 0.1em;
   color: var(--qp-dim);
-  font-size: 0.72em;
+  font-size: max(0.72em, var(--qp-least));
   font-variant-numeric: tabular-nums;
 
   & svg {
@@ -182,10 +200,10 @@
 }
 
 /* Seven level teams or more (views/tie.ts `ROWS_FROM`): a row each — two columns on a wide stage, one upright — with
-   the host's buttons at the WCAG 2.2 AA size (24 real px) and words of at least about 13 real px; a list still too
-   tall scrolls. Twelve cards were drawn too small to use or read (M-01c). */
+   the host's buttons a finger's size and words of at least about 13 real px; a list still too tall scrolls. Twelve cards were drawn too small to use or read (M-01c). */
 .qp-canvas .qp-tie-cards[data-rows] {
-  --qp-tie-hit: max(48px, calc(var(--qp-touch, 0px) * 0.55));
+  /* A finger's 44 real px (`--qp-touch`): picking the winner is the tie's key decision (D-12, 2026-12-11). */
+  --qp-tie-hit: max(48px, var(--qp-touch, 0px));
 
   grid-template-columns: repeat(2, minmax(0, 1fr));
   position: relative;
@@ -193,14 +211,10 @@
   align-content: safe center;
   gap: 8px 28px;
   overflow-y: auto;
-  overscroll-behavior: contain;
   font-size: 1em;
-  scrollbar-width: none;
 
-  /* Upright: one column, and the stage's free height for bigger buttons (about 35 real px; the list scrolls if not). */
+  /* Upright: one column (the list scrolls when the rows do not fit). */
   [data-shape="tall"] & {
-    --qp-tie-hit: max(48px, calc(var(--qp-touch, 0px) * 0.8));
-
     grid-template-columns: minmax(0, 1fr);
   }
 

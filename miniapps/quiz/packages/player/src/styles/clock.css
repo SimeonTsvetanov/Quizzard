@@ -1,16 +1,29 @@
 /* What moves on the stage: the timer dial, the cue between questions, and every entrance — finite,
    and none for people who asked for less. */
 
-/* || Timer dial (sits in the slide's top line, sized by the slide) */
+/* || Timer dial (sits in the slide's top line, sized by the slide; never smaller than its number at the stage's least
+   size, `--qp-least`) */
 .qp-dial {
+  --qp-dial-size: max(7.4cqi, calc(var(--qp-least) * 3.2));
+
   position: relative;
   display: grid;
   flex: none;
   place-items: center;
-  width: 7.4cqi;
-  height: 7.4cqi;
+  width: var(--qp-dial-size);
+  height: var(--qp-dial-size);
   margin-block: -0.5cqi;
   color: var(--qp-ink);
+
+  /* In a question's top line the dial stands at the line's end on every question, out of the line's flow: a long
+     points note that takes a line of its own no longer moves it to the start of that second line (C-12, 2026-12-11).
+     Centred on the number's height (6.4cqi, render/slide.css); the line keeps its room. */
+  .quiz-slide-top & {
+    position: absolute;
+    inset-block-start: calc((6.4cqi - var(--qp-dial-size)) / 2);
+    inset-inline-end: 0;
+    margin-block: 0;
+  }
 
   /* The slide sizes its marks in em; the dial's ring fills the dial. */
   .quiz-slide-canvas & svg {
@@ -28,6 +41,12 @@
   &[data-status="paused"] .qp-dial-number {
     opacity: 0.55;
   }
+}
+
+/* The top line that holds the dial keeps its room at the line's end. */
+.quiz-slide-top:has(.qp-dial) {
+  position: relative;
+  padding-inline-end: calc(max(7.4cqi, calc(var(--qp-least) * 3.2)) + 1.8cqi);
 }
 
 .qp-dial-track,
@@ -53,13 +72,13 @@
 .qp-dial-number {
   position: relative;
   font-family: var(--qp-display);
-  font-size: 2.7cqi;
+  font-size: max(2.7cqi, var(--qp-least));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 
   &[data-long] {
-    font-size: 2cqi;
+    font-size: max(2cqi, var(--qp-least));
   }
 }
 

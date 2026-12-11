@@ -5,7 +5,7 @@ import { h } from "../render/h.ts";
 import { pointsText } from "../render/slide.ts";
 import type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "./context.ts";
 import { heroHead, hopHead } from "./heroes.ts";
-import { fitName } from "./name-fit.ts";
+import { fitName, fitTogether } from "./name-fit.ts";
 import { scoreHeads } from "./score-heads.ts";
 import { heading, kicker, roundLine, shareRows, stepper, teamDigest, viewRoot, type Stepper } from "./parts.ts";
 import { answerList, breakRow, fitRecap } from "./recap.ts";
@@ -105,9 +105,9 @@ function hideSmallGives(table: HTMLElement): void {
 }
 
 /**
- * On an upright stage a name that cannot be read whole beside its controls (a 40-character name on a phone, M-01c)
- * gives every row a line of its own for the name, over the stepper and the total, where it may take two lines
- * (`data-stacked`, styles/scores.css). A wide stage keeps a line a row (TB-11: "…", the name whole in its `title`).
+ * On an upright stage a name that cannot be read whole beside its controls even on two lines and drawn smaller with
+ * the others (a 40-character name on a phone, M-01c; views/name-fit.ts `fitTogether`) gives every row a line of its own
+ * for the name, over the stepper and the total (`data-stacked`, styles/scores.css). A wide stage keeps a row a team.
  * @param table - the score table, in the page
  */
 function stackNames(table: HTMLElement): void {
@@ -115,7 +115,7 @@ function stackNames(table: HTMLElement): void {
   table.removeAttribute("data-stacked");
   if (table.closest('[data-shape="tall"]') === null) return;
   const names = [...table.querySelectorAll<HTMLElement>(".qp-score-name")];
-  for (const name of names) fitName(name);
+  fitTogether(names);
   table.toggleAttribute("data-stacked", names.some((name) => name.hasAttribute("title")));
 }
 

@@ -71,9 +71,14 @@
   font-weight: 600;
 
   /* Where it would cover a control (ui/undo.ts). */
-  &[data-at="top"] {
+  &:is([data-at="top"], [data-at="push"]) {
     inset-block: calc(12px + env(safe-area-inset-top)) auto;
   }
+}
+
+/* Where it would cover something at the top too, the stage steps down below it while it stands (E-07, 2026-12-11). */
+.qp-player:has(> .qp-undo[data-at="push"]:not([hidden])) {
+  padding-block-start: calc(76px + env(safe-area-inset-top));
 }
 
 .qp-undo-button {

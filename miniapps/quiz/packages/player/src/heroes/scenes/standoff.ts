@@ -124,7 +124,7 @@ export function createStandoff(options: StandoffOptions): SceneHeroes {
   if (mode !== "still" && !isArrival) settle();
   return {
     layout() {
-      fitDown(root, () => isCut(root), FIT_MIN, FIT_STEP);
+      fitDown(root, () => isCut(root), { min: FIT_MIN, step: FIT_STEP });
       face(contenders);
       start.layout();
     },

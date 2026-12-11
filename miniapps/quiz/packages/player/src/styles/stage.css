@@ -42,10 +42,25 @@
   transform-origin: 0 0;
   font-size: 32px;
   line-height: 1.25;
+  /* A long word that must break does so at a syllable, with a hyphen, in the quiz's language (the player's `lang`):
+     German compounds were broken anywhere ("kapitä/nsmütze", C-11 of the 2026-12-11 audit). */
+  hyphens: auto;
 
   /* The stage's least readable size: about 13 real px (`--qp-touch` is 44), for a team's name the host reads to enter
      points or pick a winner and for the words of its buttons (M-01c). */
   --qp-read: calc(var(--qp-touch, 0px) * 0.3);
+  /* The least size of any small text on the stage — captions, labels, counters, nameplates (2026-12-11 audit C-08,
+     D-08, E-10): `--qp-read` on a phone (above the 12 px floor), and 22 of the canvas's 900 px on a wide screen — about
+     2.5 % of its height, the 10-foot rule for a room that reads a TV from its chairs. Registered (below), so the fits
+     read it in px (heroes/scenes/fit.ts). */
+  --qp-least: max(22px, var(--qp-read));
+}
+
+/* A length, so `getComputedStyle` gives it in px; 0 outside the stage (the creator's slides keep their own sizes). */
+@property --qp-least {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
 }
 
 /* || View frame */
@@ -71,7 +86,7 @@
 
 .qp-kicker {
   color: var(--qp-gold);
-  font-size: 30px;
+  font-size: max(30px, var(--qp-least));
   font-weight: 700;
   letter-spacing: 0.14em;
   overflow-wrap: anywhere;
@@ -130,15 +145,30 @@
   text-wrap: balance;
 
   [data-shape="tall"] & {
-    font-size: 32px;
+    font-size: max(32px, var(--qp-least));
   }
 }
 
 .qp-hint {
   margin-top: auto;
   color: var(--qp-dim);
-  font-size: 26px;
+  font-size: max(26px, var(--qp-least));
   font-weight: 600;
+
+  /* The keys' words where the main pointer is a mouse, the tap's on a touch screen (views/title.ts). */
+  & [data-tap] {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    & [data-keys] {
+      display: none;
+    }
+
+    & [data-tap] {
+      display: revert;
+    }
+  }
 }
 
 /* What a round is made of: plain words with a small mark, no shape around them. */
@@ -225,7 +255,8 @@
   }
 }
 
-.qp-stage :is(.qp-round-button, .qp-button, input):focus-visible {
+/* A list that scrolls is a stop of its own when nothing in it takes the focus (views/more-cue.ts). */
+.qp-stage :is(.qp-round-button, .qp-button, input, [data-scrolls]):focus-visible {
   outline: 4px solid var(--qp-gold);
   outline-offset: 4px;
 }

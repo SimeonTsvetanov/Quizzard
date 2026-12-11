@@ -55,6 +55,12 @@
     cursor: default;
   }
 
+  /* The timer's buttons on a screen without one keep their places but are not drawn unless they have the focus: a
+     grey ▷ beside "Start" read as a second "play" (D-12 of the 2026-12-11 audit). */
+  &:is([data-control="timer"], [data-control="reset"])[aria-disabled="true"]:not(:focus) {
+    visibility: hidden;
+  }
+
   &:focus-visible {
     outline: 3px solid var(--qp-gold);
     outline-offset: 2px;
@@ -72,10 +78,10 @@
     color: var(--qp-on-fill);
     white-space: nowrap;
 
+    /* Never "N…": words that do not fit are not drawn at all — the button shows its mark alone (ui/bar-words.ts). */
     & .qp-bar-words {
       min-width: 0;
       overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     @media (hover: hover) {
@@ -92,6 +98,11 @@
 
   [data-words] > & {
     display: inline;
+  }
+
+  /* The words do not fit this button at this size, in this language: its mark alone, the words stay its name. */
+  [data-words][data-mark-only] > & {
+    display: none;
   }
 }
 

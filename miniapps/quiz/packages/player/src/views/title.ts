@@ -22,7 +22,8 @@ export const titleView: ViewEntry = {
       kicker(env.t("title.kicker")),
       heading(quiz.name.trim() === "" ? env.t("title.unnamed") : quiz.name, "qp-title-name"),
       h("p", { class: "qp-title-summary" }, summary));
-    if (canEdit) root.append(h("p", { class: "qp-hint" }, env.t("title.start")));
+    // A phone has no Space key: a touch screen reads the tap instead (D-12 of the 2026-12-11 audit; styles/stage.css).
+    if (canEdit) root.append(h("p", { class: "qp-hint" }, h("span", { "data-keys": "" }, env.t("title.start")), h("span", { "data-tap": "" }, env.t("title.startTap"))));
     return { element: root };
   },
 };

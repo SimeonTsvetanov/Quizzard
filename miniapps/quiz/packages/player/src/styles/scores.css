@@ -114,7 +114,7 @@
 .qp-recap-title {
   overflow: hidden;
   color: var(--qp-gold);
-  font-size: 22px;
+  font-size: max(22px, var(--qp-least));
   font-weight: 700;
   letter-spacing: 0.1em;
   text-overflow: ellipsis;
@@ -137,14 +137,18 @@
   font-weight: 700;
   line-height: 1.2;
 
+  /* Still too long at the fit's smallest (views/recap.ts `fitRecap`): the list scrolls, with the lists' cue
+     (views/more-cue.ts) — the host scores from these answers, none is cut (C-05, 2026-12-11). */
+  &[data-scrolls] {
+    overflow-y: auto;
+  }
+
   [data-shape="tall"] & {
     grid-template-rows: none;
     grid-template-columns: minmax(0, 1fr);
     grid-auto-flow: row;
     gap: 18px;
     overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
     font-size: 38px;
   }
 }
@@ -156,8 +160,6 @@
   grid-auto-flow: row;
   gap: 14px 28px;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
   font-size: 34px;
 }
 
@@ -189,18 +191,10 @@
   white-space: nowrap;
 }
 
+/* An answer is read whole, in as many lines as it takes (C-05, 2026-12-11): a long list is drawn smaller, then scrolls. */
 .qp-recap-text {
-  display: -webkit-box;
   min-width: 0;
-  overflow: hidden;
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-
-  [data-shape="tall"] & {
-    display: block;
-  }
 }
 
 /* || "Break · 5 min · 10 min · 15 min": the host starts a break from the score entry. */
@@ -263,9 +257,21 @@
 }
 
 /* A low screen (a phone on its side): a row is as high as a finger needs plus a line for the name —
-   the name and the total on top, the stepper under them. */
+   the name and the total on top, the stepper under them. Two columns of teams at most, and a list longer than the
+   screen scrolls (views/more-cue.ts): four columns of twelve teams left each name a quarter of the width and ran the
+   heads' words together (D-07, C-15 of the 2026-12-11 audit). */
 [data-compact][data-shape="wide"] .qp-score-table[data-editable] {
   --qp-need: calc(var(--qp-touch, 0px) + 64px);
+
+  & .qp-score-rows {
+    grid-template-rows: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: var(--qp-row);
+    grid-auto-flow: row;
+    align-content: start;
+    gap: 12px 20px;
+    overflow-y: auto;
+  }
 
   & .qp-score-row {
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -291,8 +297,8 @@
     }
   }
 
-  /* The stepper's line has no room beside it (four columns of teams): what a Safe's digits give stands on the name's
-     line, before the total, in two short lines. */
+  /* The stepper's line has no room beside it: what a Safe's digits give stands on the name's line, before the total,
+     in two short lines. */
   & .qp-score-gives {
     grid-area: 1 / 2;
     max-width: 4em;
@@ -350,7 +356,7 @@
   position: relative;
   min-height: 1.3em;
   color: var(--qp-dim);
-  font-size: max(24px, var(--qp-read, 0px));
+  font-size: max(24px, var(--qp-least));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -374,7 +380,7 @@
 
   /* Two columns of teams: narrower rows, smaller words (never below the stage's least readable size). */
   [data-split] & {
-    font-size: max(20px, var(--qp-read, 0px));
+    font-size: max(20px, var(--qp-least));
   }
 }
 
@@ -398,8 +404,6 @@
     container-type: size;
     align-content: start;
     overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
 
     & .qp-score-row {
       --qp-row: max(var(--qp-need), min(120px, calc(1050px / var(--qp-rows-all, 4)), calc((100cqh - (var(--qp-rows-all, 4) - 1) * 15px) / var(--qp-rows-all, 4))));
@@ -556,20 +560,21 @@
   text-align: center;
 }
 
-/* What each question is worth, with its note. */
+/* What each question is worth, with its note. Notes are read whole: a guide taller than its room scrolls, with the
+   lists' cue (views/more-cue.ts) — never a note cut at the guide's edge (2026-12-11). */
 .qp-guide {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
   align-content: start;
   gap: 14px;
   min-height: 0;
+  max-height: 300px;
   padding: 26px 28px;
+  overflow-y: auto;
   border-radius: 30px;
   background: var(--qp-chip);
   box-shadow: var(--qp-lift);
 
   [data-shape="tall"] & {
-    max-height: 300px;
     padding: 20px 24px;
   }
 }
@@ -581,9 +586,7 @@
   flex-wrap: wrap;
   gap: 6px 30px;
   align-items: baseline;
-  max-height: 124px;
   padding: 16px 30px;
-  overflow: hidden;
   border-radius: 24px;
 
   & .qp-guide-lines {
@@ -591,7 +594,7 @@
     flex-wrap: wrap;
     gap: 6px 30px;
     overflow: visible;
-    font-size: 24px;
+    font-size: max(24px, var(--qp-least));
   }
 
   & .qp-guide-line {
@@ -601,20 +604,20 @@
   }
 
   & .qp-guide-label {
-    font-size: 0.86em;
+    font-size: max(0.86em, var(--qp-least));
   }
 
   & .qp-guide-max {
     margin-inline-start: auto;
     padding-top: 0;
     border-top: 0;
-    font-size: 24px;
+    font-size: max(24px, var(--qp-least));
   }
 }
 
 .qp-guide-title {
   color: var(--qp-gold);
-  font-size: 22px;
+  font-size: max(22px, var(--qp-least));
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -624,9 +627,7 @@
   display: grid;
   align-content: start;
   gap: 10px;
-  min-height: 0;
-  overflow: hidden;
-  font-size: 26px;
+  font-size: max(26px, var(--qp-least));
   font-weight: 600;
 }
 
@@ -637,7 +638,7 @@
 
 .qp-guide-label {
   color: var(--qp-dim);
-  font-size: 0.78em;
+  font-size: max(0.78em, var(--qp-least));
 }
 
 .qp-guide-points {
@@ -647,7 +648,7 @@
 .qp-guide-max {
   padding-top: 10px;
   color: var(--qp-dim);
-  font-size: 26px;
+  font-size: max(26px, var(--qp-least));
   font-weight: 700;
 }
 
@@ -688,7 +689,16 @@
   }
 }
 
-/* || A list with more rows below it (views/more-cue.ts): its last visible row fades out. */
-:is(.qp-score-rows, .qp-shoot-rows, .qp-tie-cards)[data-more] {
-  mask-image: linear-gradient(to bottom, var(--qp-ink) calc(100% - 1.4em), transparent);
+/* || A list that scrolls (views/more-cue.ts): a thin scroll bar in the stage's colours shows how much there is and where
+   the view is, and while more rows wait below, the last visible row fades out over about a row's height, so it reads
+   as "the list goes on" (D-03, D-06 of the 2026-12-11 audit). Each list says itself where it scrolls (`overflow-y`);
+   none passes its scroll on to the page. */
+:is(.qp-score-rows, .qp-shoot-rows, .qp-tie-cards, .qp-board-rows, .qp-rest, .qp-solo-rows, .qp-guide, .qp-recap-lines, .qp-rules-text, .qp-teams-box) {
+  overscroll-behavior: contain;
+  scrollbar-color: var(--qp-dim) transparent;
+  scrollbar-width: thin;
+
+  &[data-more] {
+    mask-image: linear-gradient(to bottom, var(--qp-ink) calc(100% - min(3em, 30%)), transparent);
+  }
 }

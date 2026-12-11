@@ -72,7 +72,7 @@
     & b {
       margin-block-end: 3px;
       color: var(--qh-block-ink);
-      font-size: max(13px, calc(var(--h) * 0.16));
+      font-size: max(13px, calc(var(--h) * 0.16), var(--qp-least));
       font-weight: 800;
       line-height: 1;
     }
@@ -101,7 +101,7 @@
     & b {
       margin-block-end: 2px;
       color: var(--qp-dim);
-      font-size: max(11px, calc(var(--h) * 0.11));
+      font-size: max(11px, calc(var(--h) * 0.11), var(--qp-least));
       font-weight: 800;
       line-height: 1;
 
@@ -157,7 +157,7 @@
     background: var(--quiz-stage-sheet);
     box-shadow: var(--quiz-stage-lift);
     color: var(--qp-ink);
-    font-size: max(9px, calc(var(--h) * 0.095));
+    font-size: max(9px, calc(var(--h) * 0.095), var(--qp-least));
     font-weight: 700;
     line-height: 1.25;
     text-overflow: ellipsis;
@@ -193,7 +193,7 @@
      its tag (a phone) the number alone, larger, takes the tag's spot. Hidden while it flies or fights, like the tag. */
   .qh-points {
     position: absolute;
-    inset-block-start: calc(100% - var(--h) * 0.05 + 2px + max(9px, calc(var(--h) * 0.095)) * 1.25 + 4px);
+    inset-block-start: calc(100% - var(--h) * 0.05 + 2px + max(9px, calc(var(--h) * 0.095), var(--qp-least)) * 1.25 + 4px);
     inset-inline-start: 50%;
     max-inline-size: calc(var(--qh-slot) - 4px);
     overflow: hidden;
@@ -202,7 +202,7 @@
     background: var(--quiz-stage-sheet);
     box-shadow: var(--quiz-stage-lift);
     color: var(--qp-dim);
-    font-size: max(9px, calc(var(--h) * 0.095));
+    font-size: max(9px, calc(var(--h) * 0.095), var(--qp-least));
     font-variant-numeric: tabular-nums;
     font-weight: 700;
     line-height: 1.25;
@@ -221,7 +221,7 @@
 
     [data-small] & {
       inset-block-start: calc(100% - var(--h) * 0.05 + 2px);
-      font-size: max(11px, calc(var(--h) * 0.2));
+      font-size: max(11px, calc(var(--h) * 0.2), var(--qp-least));
 
       & > span {
         display: none;

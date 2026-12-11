@@ -62,6 +62,7 @@ export const bg: Messages = {
     questions_one: "{{count}} въпрос",
     questions_other: "{{count}} въпроса",
     start: "Натиснете интервал или „Напред“, за да започнете",
+    startTap: "Докоснете „Напред“, за да започнете",
     empty: "В този куиз още няма въпроси",
   },
   teams: bgTeams,

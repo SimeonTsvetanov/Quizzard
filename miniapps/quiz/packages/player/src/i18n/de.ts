@@ -62,6 +62,7 @@ export const de: Messages = {
     questions_one: "{{count}} Frage",
     questions_other: "{{count}} Fragen",
     start: "Starte mit der Leertaste oder „Weiter“",
+    startTap: "Tippe auf „Weiter“, um zu starten",
     empty: "Dieses Quiz hat noch keine Fragen",
   },
   teams: deTeams,

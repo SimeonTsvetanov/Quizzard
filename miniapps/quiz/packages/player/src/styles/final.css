@@ -8,7 +8,7 @@
 
   & .qp-sub {
     flex: none;
-    font-size: 30px;
+    font-size: max(30px, var(--qp-least));
     text-align: center;
   }
 }
@@ -20,8 +20,9 @@
   gap: 48px;
   min-height: 0;
 
+  /* The places after the podium: a column wide enough for a name on two lines (C-01), wider on a wide screen. */
   &[data-rest] {
-    grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-columns: minmax(0, 1fr) minmax(440px, 32%);
   }
 
   [data-shape="tall"] &[data-rest] {
@@ -119,32 +120,34 @@
   display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  font-size: 38px;
+  font-size: max(38px, var(--qp-least));
   font-weight: 700;
   line-height: 1.15;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  /* Up to three lines: the steps are narrow, and the winners of the whole game are read here (C-01, D-08, 2026-12-11). */
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 
   [data-rank="1"] & {
     font-family: var(--qp-display);
-    font-size: 46px;
+    font-size: max(46px, var(--qp-least));
   }
 
+  /* Upright: never below the stage's least size (D-08, 2026-12-11). */
   [data-shape="tall"] & {
-    font-size: 26px;
+    font-size: max(26px, var(--qp-least));
   }
 
   [data-shape="tall"] [data-rank="1"] & {
-    font-size: 28px;
+    font-size: max(28px, var(--qp-least));
   }
 
   /* Shared: smaller, so a name fits beside the others; on one line, never broken inside a word — the name fit
      (views/name-fit.ts) draws a long one smaller, and only a name too long even then ends in "…". */
   .qp-podium-step:not([data-count="1"]) & {
     display: block;
-    font-size: 30px;
+    font-size: max(30px, var(--qp-least));
     overflow-wrap: normal;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -153,17 +156,17 @@
   }
 
   [data-shape="tall"] .qp-podium-step:not([data-count="1"]) & {
-    font-size: 20px;
+    font-size: max(20px, var(--qp-least));
   }
 }
 
 .qp-podium-points {
   color: var(--qp-dim);
-  font-size: 26px;
+  font-size: max(26px, var(--qp-least));
   font-weight: 700;
 
   [data-shape="tall"] .qp-podium-step:not([data-count="1"]) & {
-    font-size: 18px;
+    font-size: max(18px, var(--qp-least));
   }
 }
 
@@ -192,12 +195,16 @@
 }
 
 .qp-rest {
-  --qp-row: min(72px, calc(520px / var(--qp-rows, 4)));
+  /* Rows share the part's height, never lower than a line at the stage's least size (the list scrolls then). */
+  --qp-row: max(min(72px, calc(520px / var(--qp-rows, 4))), calc(var(--qp-least) / 0.42));
 
   display: grid;
-  align-content: center;
+  /* The places after the podium scroll in their own part when they do not fit it (twelve teams on a small phone):
+     never over the thanks below them (D-02, 2026-12-11; views/more-cue.ts). */
+  align-content: safe center;
   gap: calc(var(--qp-row) * 0.14);
   min-height: 0;
+  overflow-y: auto;
 }
 
 .qp-rest-line {
