@@ -32,7 +32,21 @@ function fit(button: HTMLElement): void {
   // Not laid out (inside a closed `<details>`, a hidden part): measured when it shows, which resizes it.
   if (label === null || button.clientWidth === 0) return;
   button.removeAttribute("data-icon-only");
-  if (isCut(button, label)) button.setAttribute("data-icon-only", "");
+  const isIconOnly = isCut(button, label);
+  button.toggleAttribute("data-icon-only", isIconOnly);
+  showName(button, label, isIconOnly);
+}
+
+/**
+ * An icon shown alone names itself on hover, as every icon button does (A-13): its words become its `title` while they
+ * are hidden. A title of the button's own is never touched; one set here goes when the words show again.
+ */
+function showName(button: HTMLElement, label: HTMLElement, isIconOnly: boolean): void {
+  const isOwnTitle = button.hasAttribute("title") && !button.hasAttribute("data-fit-title");
+  if (isOwnTitle) return;
+  button.toggleAttribute("data-fit-title", isIconOnly);
+  if (isIconOnly) button.title = label.textContent.trim();
+  else button.removeAttribute("title");
 }
 
 function flush(): void {

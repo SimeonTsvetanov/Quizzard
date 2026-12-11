@@ -74,10 +74,12 @@ test("a label that does not fit shows its mark alone and keeps its words as its 
   const another = screen(page, "editor").locator("[data-add-another]");
   await expect(another).toHaveAttribute("data-icon-only", "");
   await expect(another).toHaveAccessibleName("Noch eine");
+  await expect(another).toHaveAttribute("title", "Noch eine"); // a mouse sees the name of the icon alone (A-13)
   await expect(another.locator("svg")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(another).not.toHaveAttribute("data-icon-only");
   await expect(another.locator("span")).toHaveText("Noch eine");
+  await expect(another).not.toHaveAttribute("title"); // the words say it again
 });
 
 for (const scheme of ["light", "dark"] as const) {
