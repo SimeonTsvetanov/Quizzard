@@ -22,6 +22,7 @@ export const titleView: ViewEntry = {
       kicker(env.t("title.kicker")),
       heading(quiz.name.trim() === "" ? env.t("title.unnamed") : quiz.name, "qp-title-name"),
       h("p", { class: "qp-title-summary" }, summary));
+    // Words for a mouse, a finger and a clicker alike: a phone has no Space key (D-12 of the 2026-12-11 audit).
     if (canEdit) root.append(h("p", { class: "qp-hint" }, env.t("title.start")));
     return { element: root };
   },

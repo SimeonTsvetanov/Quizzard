@@ -3,7 +3,9 @@
 // it — and goes at once when the host taps anywhere else, like the app's own notes
 // (Moni 2026-11-25: the notes stood far too long). Announced politely. One offer at a time. It never stands
 // over a control: where it would (after a skip, "Play the tiebreak questions" on an upright phone, check of
-// 0.45.1), it goes to the top of the window instead.
+// 0.45.1), it goes to the top of the window instead — and where it would cover a control or the slide's top line there
+// too (a phone: the counter, the timer and the points; E-07 of the 2026-12-11 audit), the stage steps down below it
+// while it stands.
 import { h } from "../render/h.ts";
 
 /** How long an offer stays. */
@@ -13,10 +15,17 @@ const GRACE_MS = 400;
 /** What a person presses or types in. */
 const CONTROLS = "button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])";
 
-/** `true` when `strip` covers a control of the player it stands in (one that is drawn and enabled). */
-function coversControl(strip: HTMLElement): boolean {
+/**
+ * What must stay readable at the top of a question: the slide's top line (the counter, the timer, the points). A view's
+ * heading may stand under the strip for its seconds: stepping the stage down there draws the whole view smaller and
+ * fits it again (a tie screen of twelve teams on a phone on its side) — more lost than the heading's five seconds.
+ */
+const HEADS = `${CONTROLS}, .quiz-slide-top`;
+
+/** `true` when `strip` covers one of `what` in the player it stands in (one that is drawn and enabled). */
+function covers(strip: HTMLElement, what: string): boolean {
   const box = strip.getBoundingClientRect();
-  const controls = strip.parentElement?.querySelectorAll<HTMLElement>(CONTROLS) ?? [];
+  const controls = strip.parentElement?.querySelectorAll<HTMLElement>(what) ?? [];
   return [...controls].some((control) => {
     if (strip.contains(control) || control.matches(":disabled") || !control.checkVisibility({ visibilityProperty: true })) return false;
     const other = control.getBoundingClientRect();
@@ -24,13 +33,17 @@ function coversControl(strip: HTMLElement): boolean {
   });
 }
 
-/** Stands the strip over the control bar, or at the top when it would cover a control there (and covers none at the top). */
+/**
+ * Stands the strip over the control bar; at the top where it would cover a control there; and where it would cover a
+ * control or the slide's top line at the top too, at the top with the stage stepped down below it (`data-at="push"`,
+ * styles/confirm.css). Each check measures the stage as it is without the step: placed again, it steps down again.
+ */
 function place(strip: HTMLElement): void {
   if (strip.hidden) return;
   strip.removeAttribute("data-at");
-  if (!coversControl(strip)) return;
+  if (!covers(strip, CONTROLS)) return;
   strip.setAttribute("data-at", "top");
-  if (coversControl(strip)) strip.removeAttribute("data-at");
+  if (covers(strip, HEADS)) strip.setAttribute("data-at", "push");
 }
 
 /** The strip and how to use it. */

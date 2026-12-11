@@ -1,3 +1,4 @@
+import { enConfirm } from "./en-confirm.ts";
 import { enShootout } from "./en-shootout.ts";
 import { enSolo } from "./en-solo.ts";
 import { enTeams } from "./en-teams.ts";
@@ -10,7 +11,6 @@ export const en = {
     minutes: "{{n}} min",
     points_one: "{{n}} point",
     points_other: "{{n}} points",
-    pts: "pts",
   },
   slide: {
     true: "True",
@@ -60,7 +60,7 @@ export const en = {
     rounds_other: "{{count}} rounds",
     questions_one: "{{count}} question",
     questions_other: "{{count}} questions",
-    start: "Press Space or “Next” to begin",
+    start: "Select “Next” to begin",
     empty: "This quiz has no questions yet",
   },
   teams: enTeams,
@@ -90,6 +90,10 @@ export const en = {
     round: "This round",
     guide: "Points in this round",
     max: "Up to {{points}}",
+    all: "All questions: {{points}}",
+    counted: "Counted as {{n}}",
+    bad: "Type a number from 0 to {{n}}",
+    over: "More than the round's {{points}}",
     question: "Question {{n}}",
     each: "Each question",
     breakMinutes: "{{n}} min",
@@ -175,6 +179,7 @@ export const en = {
     thanks: "Thank you for playing!",
     place: "Place {{n}}",
     none: "Nobody scored this time",
+    named: "Named the winner after a tie: {{team}}",
   },
   control: {
     back: "Back",
@@ -204,6 +209,7 @@ export const en = {
     auto: "Questions run by themselves",
     autoHint: "The timer starts with each question and the next one follows when time is up.",
     restart: "Start the game again",
+    audienceHint: "The audience window shows the stage on a second screen, such as a TV or a projector.",
     pause: "Pause the room",
     pauseHint: "A black screen takes the eyes off the stage; a break counts down on it. The timer and the clip wait. Next, Back or B brings the quiz back.",
     breakMinutes: "Break · {{n}} min",
@@ -233,7 +239,6 @@ export const en = {
     title: "Scores",
     team: "Team",
     cell: "{{team}}, {{round}}",
-    tiebreak: "Tiebreak",
   },
   host: {
     title: "Host panel",
@@ -242,9 +247,8 @@ export const en = {
     last: "The end",
     answer: "Answer",
     noAnswer: "No answer on this screen",
-    position: "{{n}} / {{total}}",
     connected: "Audience window is open",
-    waiting: "Waiting for the audience window…",
+    lost: "The audience window was closed",
     timer: "Timer",
     noTimer: "No timer here",
     note: "Host note",
@@ -264,22 +268,8 @@ export const en = {
     title: "This file cannot be played",
     text: "The quiz inside it is missing or damaged. Export it again from Quizmage.",
   },
-  confirm: {
-    removeTeamTitle: "Remove {{team}}?",
-    removeTeamText_one: "Its {{points}} in {{count}} round will be lost.",
-    removeTeamText_other: "Its {{points}} in {{count}} rounds will be lost.",
-    remove: "Remove",
-    cancel: "Cancel",
-    restartTitle: "Start the game again?",
-    restartText_one: "This clears {{points}} of {{count}} team and goes back to the start.",
-    restartText_other: "This clears {{points}} of {{count}} teams and goes back to the start.",
-    restart: "Start again",
-  },
-  undo: {
-    action: "Undo",
-    cleared: "Scores cleared",
-    restarted: "The game starts again",
-  },
+  confirm: enConfirm.confirm,
+  undo: enConfirm.undo,
   resume: {
     note: "Continuing your last game",
     restart: "Start again",

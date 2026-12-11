@@ -78,11 +78,13 @@
 }
 
 /* Not where the screen has its own, large one; not over a zoomed picture or a black screen; not on an
-   upright stage's slides and scores, whose content reaches its bottom edge. */
-.qp-canvas:has(> :is(.qp-title, .qp-final)) > .qp-brand[data-brand="corner"],
-.qp-canvas:has([data-zoom]) > .qp-brand[data-brand="corner"],
-.qp-canvas:has(> .qp-curtain:not([hidden])) > .qp-brand[data-brand="corner"],
-[data-shape="tall"] .qp-canvas:has(> :is(.qp-slide-view, .qp-score, .qp-teams-view)) > .qp-brand[data-brand="corner"] {
+   upright stage's slides, scores, teams and board, nor on a low stage (a phone) — their content reaches the bottom
+   edge and scrolls there (D-02, D-04 of the 2026-12-11 audit: the mark lay over "Play alone"). */
+:is(
+  .qp-canvas:has(> :is(.qp-title, .qp-final), [data-zoom], > .qp-curtain:not([hidden])),
+  [data-shape="tall"] .qp-canvas:has(> :is(.qp-slide-view, .qp-score, .qp-teams-view, .qp-board)),
+  [data-compact] .qp-canvas
+) > .qp-brand[data-brand="corner"] {
   display: none;
 }
 

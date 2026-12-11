@@ -5,9 +5,10 @@ import { h } from "../render/h.ts";
 import { pointsText } from "../render/slide.ts";
 import type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "./context.ts";
 import { heroHead, hopHead } from "./heroes.ts";
-import { fitName } from "./name-fit.ts";
+import { fitName, fitTogether } from "./name-fit.ts";
 import { scoreHeads } from "./score-heads.ts";
-import { heading, kicker, roundLine, shareRows, stepper, teamDigest, viewRoot, type Stepper } from "./parts.ts";
+import { heading, kicker, roundLine, shareRows, teamDigest, viewRoot } from "./parts.ts";
+import { type Stepper, type StepperWords, stepper } from "./stepper.ts";
 import { answerList, breakRow, fitRecap } from "./recap.ts";
 import { soloRound, soloScore, soloScoreStage } from "./solo-score.ts";
 import { type EntryWords, roundStages } from "./special.ts";
@@ -24,6 +25,16 @@ interface ScoreRow {
 /** The stepper's words: points, or the round kind's own ("Digits right for Team 1"). */
 function entryWords(env: PlayEnv, round: Round, team: string): EntryWords {
   return roundStages.get(round.kind)?.entry?.(env, team) ?? { label: env.t("score.points", { team }), less: env.t("score.less", { team }), more: env.t("score.more", { team }) };
+}
+
+/**
+ * What the field says next to itself (C-06): what it counted, what to type instead, and — in a round whose questions
+ * add up to a total the host may go past (a standard round: "All questions" in the guide) — that it is past it.
+ */
+function fieldWords(env: PlayEnv, round: Round, max: number): StepperWords {
+  const all = roundMaxPoints(round);
+  const over = roundStages.has(round.kind) ? {} : { over: { from: all, text: env.t("score.over", { points: env.labels.points(all) }) } };
+  return { counted: (value) => env.t("score.counted", { n: env.number(value) }), bad: env.t("score.bad", { n: env.number(max) }), ...over };
 }
 
 /**
@@ -44,11 +55,13 @@ function scoreRow({ env, state, isLive }: ViewContext, round: Round, team: Team,
   const gives = h("span", { class: "qp-score-gives", "data-score-gives": team.id });
   let field: Stepper | null = null;
   if (isEditable) {
-    const words = entryWords(env, round, team.name);
+    const max = entry ? entry.max(round) : scoreCap(round, MAX_SCORE);
     field = stepper({
-      ...words,
+      ...entryWords(env, round, team.name),
       value: toShown(roundScore(state, round.id, team.id)),
-      max: entry ? entry.max(round) : scoreCap(round, MAX_SCORE),
+      max,
+      ...(entry ? { isWhole: true } : {}),
+      words: fieldWords(env, round, max),
       focusKey: `score:${team.id}`,
       onChange: (value) => { env.dispatch({ type: "setScore", roundId: round.id, teamId: team.id, value: entry ? entry.toPoints(round, value) : value }); },
     });
@@ -105,18 +118,16 @@ function hideSmallGives(table: HTMLElement): void {
 }
 
 /**
- * On an upright stage a name that cannot be read whole beside its controls (a 40-character name on a phone, M-01c)
- * gives every row a line of its own for the name, over the stepper and the total, where it may take two lines
- * (`data-stacked`, styles/scores.css). A wide stage keeps a line a row (TB-11: "…", the name whole in its `title`).
+ * On an upright stage a name with a word that cannot be read whole beside its controls even drawn smaller with the
+ * others ("Quizmage" in a phone's 75 px, the 2026-12-11 audit; M-01c) gives every row a line of its own for the name,
+ * over the stepper and the total (`data-stacked`, styles/scores.css; views/name-fit.ts `fitTogether`). A wide stage
+ * keeps a row a team.
  * @param table - the score table, in the page
  */
 function stackNames(table: HTMLElement): void {
   hideSmallGives(table);
-  table.removeAttribute("data-stacked");
-  if (table.closest('[data-shape="tall"]') === null) return;
-  const names = [...table.querySelectorAll<HTMLElement>(".qp-score-name")];
-  for (const name of names) fitName(name);
-  table.toggleAttribute("data-stacked", names.some((name) => name.hasAttribute("title")));
+  const isTall = table.closest('[data-shape="tall"]') !== null;
+  fitTogether([...table.querySelectorAll<HTMLElement>(".qp-score-name")], (isOn) => { table.toggleAttribute("data-stacked", isOn && isTall); });
 }
 
 /**
@@ -132,7 +143,8 @@ function pointsGuide({ env, state, round }: ViewContext): HTMLElement {
   return h("aside", { class: "qp-guide", ...(special ? { "data-guide": round.kind } : {}) },
     h("p", { class: "qp-guide-title" }, env.t("score.guide")),
     h("ol", { class: "qp-guide-lines" }, ...lines),
-    h("p", { class: "qp-guide-max" }, env.t("score.max", { points: env.labels.points(roundMaxPoints(round)) })));
+    // A special round's most is a limit ("Up to 8 points"); a standard round's questions add up to a total the host may go past.
+    h("p", { class: "qp-guide-max" }, env.t(special ? "score.max" : "score.all", { points: env.labels.points(roundMaxPoints(round)) })));
 }
 
 /**

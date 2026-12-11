@@ -1,3 +1,4 @@
+import { deConfirm } from "./de-confirm.ts";
 import { deShootout } from "./de-shootout.ts";
 import { deSolo } from "./de-solo.ts";
 import { deTeams } from "./de-teams.ts";
@@ -11,7 +12,6 @@ export const de: Messages = {
     minutes: "{{n}} Min.",
     points_one: "{{n}} Punkt",
     points_other: "{{n}} Punkte",
-    pts: "Pkt.",
   },
   slide: {
     true: "Wahr",
@@ -61,7 +61,7 @@ export const de: Messages = {
     rounds_other: "{{count}} Runden",
     questions_one: "{{count}} Frage",
     questions_other: "{{count}} Fragen",
-    start: "Starte mit der Leertaste oder „Weiter“",
+    start: "Wähle „Weiter“, um zu starten",
     empty: "Dieses Quiz hat noch keine Fragen",
   },
   teams: deTeams,
@@ -91,6 +91,10 @@ export const de: Messages = {
     round: "Diese Runde",
     guide: "Punkte in dieser Runde",
     max: "Bis zu {{points}}",
+    all: "Alle Fragen: {{points}}",
+    counted: "Gezählt als {{n}}",
+    bad: "Gib eine Zahl von 0 bis {{n}} ein",
+    over: "Mehr als die {{points}} der Runde",
     question: "Frage {{n}}",
     each: "Jede Frage",
     breakMinutes: "{{n}} Min.",
@@ -177,6 +181,7 @@ export const de: Messages = {
     thanks: "Danke fürs Spielen!",
     place: "Platz {{n}}",
     none: "Diesmal hat niemand gepunktet",
+    named: "Nach Gleichstand zum Sieger erklärt: {{team}}",
   },
   control: {
     back: "Zurück",
@@ -206,6 +211,7 @@ export const de: Messages = {
     auto: "Fragen laufen von selbst",
     autoHint: "Der Timer startet mit jeder Frage. Ist die Zeit um, kommt die nächste.",
     restart: "Spiel neu starten",
+    audienceHint: "Das Fenster fürs Publikum zeigt die Bühne auf einem zweiten Bildschirm, etwa einem Fernseher oder Beamer.",
     pause: "Pause für alle",
     pauseHint:
       "Ein schwarzer Bildschirm lenkt die Blicke von der Bühne ab; eine Pause zählt darauf herunter. Timer und Clip warten. „Weiter“, „Zurück“ oder B holt das Quiz zurück.",
@@ -238,7 +244,6 @@ export const de: Messages = {
     title: "Punkte",
     team: "Team",
     cell: "{{team}}, {{round}}",
-    tiebreak: "Stechen",
   },
   host: {
     title: "Steuerung",
@@ -247,9 +252,8 @@ export const de: Messages = {
     last: "Ende",
     answer: "Antwort",
     noAnswer: "Keine Antwort auf diesem Bildschirm",
-    position: "{{n}} / {{total}}",
     connected: "Fenster fürs Publikum ist offen",
-    waiting: "Warte auf das Fenster fürs Publikum …",
+    lost: "Das Fenster fürs Publikum wurde geschlossen",
     timer: "Timer",
     noTimer: "Hier kein Timer",
     note: "Notiz für den Quizmaster",
@@ -270,22 +274,8 @@ export const de: Messages = {
     title: "Diese Datei lässt sich nicht abspielen",
     text: "Das Quiz darin fehlt oder ist beschädigt. Exportiere es erneut aus Quizmage.",
   },
-  confirm: {
-    removeTeamTitle: "{{team}} entfernen?",
-    removeTeamText_one: "Das löscht {{points}} aus {{count}} Runde.",
-    removeTeamText_other: "Das löscht {{points}} aus {{count}} Runden.",
-    remove: "Entfernen",
-    cancel: "Abbrechen",
-    restartTitle: "Spiel neu starten?",
-    restartText_one: "Das löscht {{points}} von {{count}} Team und geht zurück zum Start.",
-    restartText_other: "Das löscht {{points}} von {{count}} Teams und geht zurück zum Start.",
-    restart: "Neu starten",
-  },
-  undo: {
-    action: "Rückgängig",
-    cleared: "Punkte gelöscht",
-    restarted: "Das Spiel startet neu",
-  },
+  confirm: deConfirm.confirm,
+  undo: deConfirm.undo,
   resume: {
     note: "Dein letztes Spiel geht weiter",
     restart: "Neu starten",

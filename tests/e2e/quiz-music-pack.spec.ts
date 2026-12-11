@@ -204,6 +204,7 @@ test("Quizmage's music fills every question without music with its own song, cut
   await expect(stage(page).locator(".quiz-slide-prompt")).toHaveText("One?");
   await expect.poll(() => page.evaluate(() => (window as unknown as { quizMusicPlayed: string[] }).quizMusicPlayed)).toEqual(["once"]);
   await control(page, "exit").click();
+  await page.locator('[data-dialog="confirm"] [data-confirm="ok"]').click(); // in the middle of a game ✕ asks first (D-10)
 
   // "Remove the music" takes the pack's songs off too.
   await expect(root(page).locator("[data-play-quiz]")).toBeVisible();

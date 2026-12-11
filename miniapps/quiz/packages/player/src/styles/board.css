@@ -3,16 +3,20 @@
 
 /* || Leaderboard */
 .qp-board-rows {
-  --qp-row: min(124px, calc(610px / var(--qp-rows, 4)));
+  /* Rows share the stage's height, never lower than a line at the stage's least size (D-08: the list scrolls then). */
+  --qp-row: max(min(124px, calc(610px / var(--qp-rows, 4))), calc(var(--qp-least) / 0.4));
 
   display: grid;
   flex: 1;
-  align-content: center;
+  /* More rows than the stage's height (twelve teams on a small phone): the list scrolls between the heading and the
+     bar (views/more-cue.ts), from its first row — never centred past its top over the heading (D-02, 2026-12-11). */
+  align-content: safe center;
   gap: calc(var(--qp-row) * 0.14);
   min-height: 0;
+  overflow-y: auto;
 
   [data-shape="tall"] & {
-    --qp-row: min(120px, calc(1250px / var(--qp-rows-all, 4)));
+    --qp-row: max(min(120px, calc(1250px / var(--qp-rows-all, 4))), calc(var(--qp-least) / 0.4));
   }
 
   /* Eight teams and more on a wide stage: two columns, first to last down the left one first. */
@@ -50,6 +54,18 @@
   }
 }
 
+/* Names too long for one line take more (views/name-fit.ts) and the bars' room, in every row of the list, so the points
+   stand in one column: a bar is a picture of the totals beside it, a name is who the row is (C-01, 2026-12-11). */
+[data-shape="wide"] .qp-board-rows:has([data-wrap]) {
+  & .qp-board-bar {
+    display: none;
+  }
+
+  & .qp-board-name {
+    grid-column: span 2;
+  }
+}
+
 .qp-board-rank {
   display: grid;
   place-items: center;
@@ -66,12 +82,6 @@
     box-shadow: none;
     color: var(--qp-on-fill);
   }
-}
-
-.qp-board-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .qp-board-bar {
@@ -97,7 +107,7 @@
 
 .qp-board-gain {
   color: var(--qp-dim);
-  font-size: 0.72em;
+  font-size: max(0.72em, var(--qp-least));
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -114,7 +124,7 @@
   align-items: center;
   gap: 0.1em;
   color: var(--qp-dim);
-  font-size: 0.72em;
+  font-size: max(0.72em, var(--qp-least));
   font-variant-numeric: tabular-nums;
 
   & svg {
@@ -193,9 +203,7 @@
   align-content: safe center;
   gap: 8px 28px;
   overflow-y: auto;
-  overscroll-behavior: contain;
   font-size: 1em;
-  scrollbar-width: none;
 
   /* Upright: one column, and the stage's free height for bigger buttons (about 35 real px; the list scrolls if not). */
   [data-shape="tall"] & {
@@ -230,18 +238,9 @@
 
   & .qp-tie-name {
     grid-area: 1 / 2;
+    /* A name too long for its place beside the points and buttons takes more lines, as in every list
+       (views/name-fit.ts, `data-wrap`; "Big Quizzard (10)" on a phone, 0.45.0). */
     font-size: max(1.1em, var(--qp-read));
-
-    /* Upright, a name too long for its place beside the points and buttons takes a second line ("Big Quizzard (10)"
-       on a phone, 0.45.0). A word too wide for the place or a name longer than two lines is drawn smaller
-       (views/name-fit.ts), down to `--qp-read`; longer still, it ends in "…" with the whole name as its title. */
-    [data-shape="tall"] & {
-      display: -webkit-box;
-      white-space: normal;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      line-clamp: 2;
-    }
   }
 
   & .qp-tie-bonus {
@@ -288,11 +287,8 @@
 
 .qp-tie-name {
   max-width: 100%;
-  overflow: hidden;
   font-size: 1.2em;
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .qp-tie-points {

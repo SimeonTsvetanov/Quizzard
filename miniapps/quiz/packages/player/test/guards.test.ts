@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEnv } from "../src/env.ts";
 import type { GameAction, GameState } from "../src/game/state.ts";
 import { step } from "../src/game/step.ts";
-import { guarded, pointsAtStake } from "../src/ui/guards.ts";
+import { askToLeave, guarded, pointsAtStake } from "../src/ui/guards.ts";
 import { UNDO_MS, createUndoStrip } from "../src/ui/undo.ts";
 import { at, newGame, quizFile, screenNames, tiebreakGame, tiebreakQuestion } from "./helpers.ts";
 
@@ -129,6 +129,73 @@ describe("guarded dispatch", () => {
     expect(player.strip.element.textContent).toContain("Tiebreak questions skipped");
     player.strip.element.querySelector<HTMLElement>("[data-undo]")?.click();
     expect(player.state()).toBe(answer);
+  });
+
+  it("D-10: a jump from the menu moves at once and offers “Back to where I was”: the game as it was, or a jump back once it changed", () => {
+    const before = step(step(newGame(), { type: "next" }), { type: "next" });
+    const player = setup(before);
+    player.dispatch({ type: "jump", index: screenNames(before).indexOf("final") });
+    expect(at(player.state())).toBe("final");
+    expect(player.strip.element.textContent).toBe("You went to another screenBack to where I was");
+    player.strip.element.querySelector<HTMLElement>("[data-undo]")?.click();
+    expect(player.state()).toBe(before);
+    player.dispatch({ type: "jump", index: 1 });
+    player.dispatch({ type: "setScore", roundId: "r1", teamId: "t1", value: 2 });
+    player.strip.element.querySelector<HTMLElement>("[data-undo]")?.click();
+    expect([player.state().index, player.state().scores["r1"]?.["t1"]]).toEqual([before.index, 2]);
+    player.dispatch({ type: "jump", index: before.index });
+    expect(player.strip.element.hidden).toBe(true); // a jump to where the game is offers nothing
+    // Moving on from where the jump went takes the offer away: it would stand over another screen.
+    player.dispatch({ type: "jump", index: 1 });
+    player.dispatch({ type: "next" });
+    expect(player.strip.element.hidden).toBe(true);
+  });
+
+  it("D-10: ✕ in the middle of a game asks first, Cancel focused; a sample's question says its game is not kept", async () => {
+    const env = createEnv({ file: quizFile([2, 1]), dispatch: () => undefined });
+    const root = document.createElement("div");
+    document.body.replaceChildren(root);
+    const leave = vi.fn();
+    const ask = (state: GameState, isLost = false): void => { askToLeave({ root, env, getState: () => state }, leave, isLost); };
+    ask(newGame());
+    expect([leave.mock.calls.length, root.querySelector("dialog")]).toEqual([1, null]);
+    const playing = step(step(newGame(), { type: "next" }), { type: "next" });
+    ask(playing);
+    expect(root.querySelector("dialog h2")?.textContent).toBe("Leave the game?");
+    expect(root.querySelector("dialog p")?.textContent).toBe("The game is kept: Play continues it where you left it.");
+    expect([document.activeElement?.getAttribute("data-confirm"), root.querySelector('[data-confirm="ok"]')?.hasAttribute("data-danger")]).toEqual(["cancel", false]);
+    root.querySelector<HTMLElement>('[data-confirm="cancel"]')?.click();
+    await settle();
+    expect(leave).toHaveBeenCalledTimes(1);
+    ask(playing, true);
+    expect(root.querySelector("dialog p")?.textContent).toBe("A sample's game is not kept: Play starts it again from the beginning.");
+    expect(root.querySelector('[data-confirm="ok"]')?.hasAttribute("data-danger")).toBe(true);
+    root.querySelector<HTMLElement>('[data-confirm="ok"]')?.click();
+    await settle();
+    expect(leave).toHaveBeenCalledTimes(2);
+    ask(step(playing, { type: "jump", index: playing.screens.length - 1 }));
+    expect(leave).toHaveBeenCalledTimes(3); // the final result: nothing in progress
+  });
+
+  it("E-12: a team added to a game played alone asks first while answers are not scored yet; Cancel keeps it solo", async () => {
+    const alone = step(newGame([2, 1], 1), { type: "next" });
+    const answered: GameState = { ...alone, solo: { answers: { "q1.1": { type: "open", text: "Mars" }, "q1.2": { type: "open", text: "Venus" } }, marks: {} } };
+    const player = setup(answered);
+    player.dispatch({ type: "addTeam", name: "Team 2" });
+    const dialog = player.root.querySelector("dialog");
+    expect(dialog?.querySelector("h2")?.textContent).toBe("Add a team?");
+    expect(dialog?.textContent).toContain("your 2 answers not scored yet are dropped. The points so far stay.");
+    player.root.querySelector<HTMLElement>('[data-confirm="cancel"]')?.click();
+    await settle();
+    expect(player.state().teams).toHaveLength(1);
+    player.dispatch({ type: "addTeam", name: "Team 2" });
+    player.root.querySelector<HTMLElement>('[data-confirm="ok"]')?.click();
+    await settle();
+    expect(player.state().teams).toHaveLength(2);
+    // A round already scored keeps its points: its answers are nothing to ask about.
+    const counted = setup({ ...answered, scores: { r1: { [answered.teams[0]?.id ?? ""]: 1 } } });
+    counted.dispatch({ type: "addTeam", name: "Team 2" });
+    expect([counted.root.querySelector("dialog"), counted.state().teams.length]).toEqual([null, 2]);
   });
 
   it("starting again without points does not ask, and a game already at its start offers nothing", () => {

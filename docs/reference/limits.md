@@ -85,7 +85,7 @@ Other rules:
 | Heroes | 8, in 6 families; a team has one when the heroes are on (off to start with), and teams can share a hero |
 | Team colours | 12, one for each team of a game |
 | Places on the hero stage | 5, and more when the team on place 5 shares a place of the podium: every team level with it stands on that block; the list beside it shows every team |
-| Points of a team in one round | 0 to 999; a Golden pyramid 0 to 10, a Safe 0 to 5 digits plus the bonus, a round without answers up to its prize or most points |
+| Points of a team in one round | 0 to 999 in halves (2.3 is counted as 2.5, and a line over the field says so); a Golden pyramid 0 to 10, a Safe 0 to 5 digits plus the bonus, a round without answers up to its prize or most points |
 | Golden pyramid | 4 questions; question n asks for n answers; up to 60 accepted answers each; 10 points; 60 seconds per question to start with. While playing, the four questions share one screen and one timer of their times added up. |
 | Safe | 5 questions with one digit 0–9 each; bonus 0 to 20 (3 to start with); 45 seconds per question to start with |
 | Make the quizmaster laugh | 1 screen, no question to write; 0.5 to 10 minutes in steps of half a minute (5 to start with); optional text of up to 500 characters; first-place prize 0 to 20 (3 to start with), second-place prize 0 to 20 (1 to start with) |

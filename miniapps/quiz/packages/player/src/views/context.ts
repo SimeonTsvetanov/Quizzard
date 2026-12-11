@@ -130,8 +130,8 @@ export interface ViewEntry extends RegistryEntry {
    * the card's place), `null` = no answer on this screen.
    */
   answer?(context: ViewContext): HostAnswer | string | null;
-  /** The screen's tile in the menu's grid; a view without one is not listed there. */
-  tile?(context: ViewContext): JumpTile;
+  /** The screen's tile in the menu's grid; a view without one (or `null` for this game) is not listed there. */
+  tile?(context: ViewContext): JumpTile | null;
 }
 
 /**

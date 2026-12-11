@@ -6,7 +6,7 @@
 // chunk of their own (heroes.ts), loaded by the player once a game has them on.
 import "../styles/play.css";
 import { type MediaEntry, type Quiz, toFile, usedMedia } from "@simeonts/quizzard-quiz-core";
-import { createPlayer, openAudienceWindow } from "@simeonts/quizzard-quiz-player";
+import { createPlayer, findAudienceWindow, openAudienceWindow } from "@simeonts/quizzard-quiz-player";
 import { AUDIENCE_PARAM } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
 import { gameStorage, heroesChoice } from "../storage/game.ts";
@@ -31,7 +31,11 @@ export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], ro
     heroesChoice: heroesChoice(storage.prefs),
     mediaUrl: app.media.url,
     openAudience: () => openAudienceWindow(`${location.href.split("#")[0] ?? ""}#/quiz?${AUDIENCE_PARAM}=1`),
+    // The audience window left open over a reload of this page is taken over again (player C-02).
+    findAudience: findAudienceWindow,
     onExit: exit,
+    // A sample's game starts afresh with each Play (screens/samples.ts): ✕ says so before it leaves (player D-10).
+    losesGameOnExit: app.route.screen === "sample",
     ...(from === undefined ? {} : { startAt: from }),
     notify: (message) => { shell.toast(message, { tone: "error" }); },
     // Their own chunk (heroes.ts), loaded only when a game has the heroes on.

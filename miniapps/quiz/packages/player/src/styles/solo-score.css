@@ -22,7 +22,6 @@
   margin-inline: -10px;
   padding: 6px 10px;
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .qp-solo-row {

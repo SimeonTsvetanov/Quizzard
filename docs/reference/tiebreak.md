@@ -13,7 +13,7 @@ Tiebreak questions settle a shared first place. They are played one at a time, o
 | The game has one team (see [Play a quiz alone](../how-to/play-a-quiz-alone.md)) | There is no shared place, so the game goes to the **Final result**. No tiebreak question is shown. |
 | Second place, third place or a lower place is shared | The game goes to the **Final result**. Only a shared first place starts a tiebreak. |
 | The quiz has no tiebreak questions, or none of them is finished | **A tie for first place** opens, where you name the winner or add points. |
-| You select **Skip to the tie screen** | **A tie for first place** opens, with **Undo** for a few seconds. |
+| You select **Skip to the tie screen** | **A tie for first place** opens, with **Undo** for a few seconds. Once a team has won, the button is gone. |
 | The questions are used up and the teams are still level | **A tie for first place** opens, for the teams still in. |
 
 If you correct a score so that first place is no longer shared, the tiebreak screens are passed over. If you correct one so that teams are level again, they come back.
@@ -28,7 +28,7 @@ The following table lists the screens of a tiebreak in order. They come after th
 | **Tiebreak · Question 1** | The question as on any slide, with its picture, audio, video or music, and the timer. It shows no points. The number is the question's place among the questions that are played. |
 | The answer screen | The question, a row for each team that was level, with its number or mark, and the answer with its explanation once you show it. A team that is already out stays in its row, dimmed. |
 | **A tie for first place** | Only after a shootout that ended level or was skipped. |
-| **Final result** | The winner of the shootout is first. |
+| **Final result** | The winner of the shootout is first, and a line under the title names it, for example "Owls win the tiebreak!". A team named **Winner** on the tie screen: "Named the winner after a tie: Owls". |
 
 The room sees each team's number as you enter it. Who scored, who is out and the dots for the question appear only when you show the answer, so the result does not give itself away. The answer screen has no picture, audio or video of the question. The menu's **Go to** list has no tile for these screens.
 

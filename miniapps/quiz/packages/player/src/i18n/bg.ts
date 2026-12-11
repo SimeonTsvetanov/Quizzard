@@ -1,3 +1,4 @@
+import { bgConfirm } from "./bg-confirm.ts";
 import { bgShootout } from "./bg-shootout.ts";
 import { bgSolo } from "./bg-solo.ts";
 import { bgTeams } from "./bg-teams.ts";
@@ -11,7 +12,6 @@ export const bg: Messages = {
     minutes: "{{n}} мин",
     points_one: "{{n}} точка",
     points_other: "{{n}} точки",
-    pts: "т.",
   },
   slide: {
     true: "Вярно",
@@ -61,7 +61,7 @@ export const bg: Messages = {
     rounds_other: "{{count}} рунда",
     questions_one: "{{count}} въпрос",
     questions_other: "{{count}} въпроса",
-    start: "Натиснете интервал или „Напред“, за да започнете",
+    start: "Изберете „Напред“, за да започнете",
     empty: "В този куиз още няма въпроси",
   },
   teams: bgTeams,
@@ -91,6 +91,10 @@ export const bg: Messages = {
     round: "Този рунд",
     guide: "Точки в този рунд",
     max: "До {{points}}",
+    all: "Всички въпроси: {{points}}",
+    counted: "Записано: {{n}}",
+    bad: "Въведете число от 0 до {{n}}",
+    over: "Повече от {{points}} за рунда",
     question: "Въпрос {{n}}",
     each: "Всеки въпрос",
     breakMinutes: "{{n}} мин",
@@ -176,6 +180,7 @@ export const bg: Messages = {
     thanks: "Благодарим Ви за играта!",
     place: "Място {{n}}",
     none: "Този път никой не взе точки",
+    named: "Обявен за победител след равенство: {{team}}",
   },
   control: {
     back: "Назад",
@@ -205,6 +210,7 @@ export const bg: Messages = {
     auto: "Въпросите вървят сами",
     autoHint: "Таймерът тръгва с всеки въпрос, а следващият идва, щом времето изтече.",
     restart: "Започни играта отначало",
+    audienceHint: "Прозорецът за публиката показва сцената на втори екран, например телевизор или проектор.",
     pause: "Пауза за залата",
     pauseHint: "Черният екран отклонява погледите от сцената; почивката отброява времето върху нея. Таймерът и клипът изчакват. „Напред“, „Назад“ или B връщат куиза.",
     breakMinutes: "Почивка · {{n}} мин",
@@ -234,7 +240,6 @@ export const bg: Messages = {
     title: "Точки",
     team: "Отбор",
     cell: "{{team}}, {{round}}",
-    tiebreak: "Допълнителен въпрос",
   },
   host: {
     title: "Панел на водещия",
@@ -243,9 +248,8 @@ export const bg: Messages = {
     last: "Край",
     answer: "Отговор",
     noAnswer: "На този екран няма отговор",
-    position: "{{n}} / {{total}}",
     connected: "Прозорецът за публиката е отворен",
-    waiting: "Изчаква се прозорецът за публиката…",
+    lost: "Прозорецът за публиката беше затворен",
     timer: "Таймер",
     noTimer: "Тук няма таймер",
     note: "Бележка за водещия",
@@ -265,22 +269,8 @@ export const bg: Messages = {
     title: "Този файл не може да се играе",
     text: "Куизът в него липсва или е повреден. Експортирайте го отново от Quizmage.",
   },
-  confirm: {
-    removeTeamTitle: "Да се премахне ли {{team}}?",
-    removeTeamText_one: "Неговите {{points}} от {{count}} рунд ще се загубят.",
-    removeTeamText_other: "Неговите {{points}} от {{count}} рунда ще се загубят.",
-    remove: "Премахни",
-    cancel: "Отказ",
-    restartTitle: "Да започне ли играта отначало?",
-    restartText_one: "Това изчиства {{points}} на {{count}} отбор и връща играта в началото.",
-    restartText_other: "Това изчиства {{points}} на {{count}} отбора и връща играта в началото.",
-    restart: "Започни отначало",
-  },
-  undo: {
-    action: "Отмени",
-    cleared: "Точките са изчистени",
-    restarted: "Играта започва отначало",
-  },
+  confirm: bgConfirm.confirm,
+  undo: bgConfirm.undo,
   resume: {
     note: "Продължаваш последната игра",
     restart: "Започни отначало",

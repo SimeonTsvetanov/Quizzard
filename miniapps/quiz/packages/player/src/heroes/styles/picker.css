@@ -40,10 +40,10 @@
     line-height: 1;
   }
 
-  /* || Components: the host's hero button: a finger high, and only as wide as the hero standing in it (three
-     quarters of that, well over the 24 px minimum), so the name field beside it loses as little as it can. */
+  /* || Components: the host's hero button: a finger high and a finger wide (44 real px, D-12 of the 2026-12-11
+     audit: three quarters of that were too narrow a target on a phone). */
   .qh-pick {
-    inline-size: max(1.24em, calc(var(--qp-touch) * 0.75));
+    inline-size: max(1.24em, var(--qp-touch));
     block-size: max(1.24em, var(--qp-touch));
     /* The player's own short ease (brand.css): the exported page has no other duration tokens. */
     transition: scale 160ms var(--qp-ease);

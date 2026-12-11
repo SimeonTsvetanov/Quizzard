@@ -305,14 +305,22 @@ test("the host panel: numbers typed there reach the room's window as they come i
 /** A name of 40 characters: the longest a team can have. */
 const longName = (index: number): string => `Team ${String(index + 1)} of the very long names, 2026!!!`.padEnd(40, "!").slice(0, 40);
 
-/** What lies outside the canvas, and whether the view's body is cut (too tall for its box even at its smallest). */
+/**
+ * What lies outside the canvas, and whether the view's body is cut (too tall for its box even at its smallest). A part in
+ * a list that scrolls (`data-scrolls`: whole names at the least readable size, M-01c, DECISIONS 2026-12-11) counts as
+ * far as the list shows it, and the list must say that more waits below (`data-more`).
+ */
 const outside = (page: Page): Promise<string[]> => shown(page).evaluate((view) => {
   const frame = view.closest(".qp-canvas")?.getBoundingClientRect();
   const parts = [...view.querySelectorAll(".qp-view-head, .qp-shoot-row, .qp-shoot-track, .qp-shoot-host, .qp-shoot-field, .qp-shoot-prompt")];
   const body = view.querySelector(".qp-shoot-body");
   const isCut = body !== null && body.scrollHeight > body.clientHeight + 1;
-  return [...(isCut ? ["the body is cut"] : []), ...parts.flatMap((part) => {
-    const rect = part.getBoundingClientRect();
+  const hides = [...view.querySelectorAll<HTMLElement>("[data-scrolls]")].filter((list) => list.scrollTop + list.clientHeight < list.scrollHeight - 2 && !list.hasAttribute("data-more"));
+  return [...(isCut ? ["the body is cut"] : []), ...hides.map((list) => `${list.className} hides rows without saying so`), ...parts.flatMap((part) => {
+    const whole = part.getBoundingClientRect();
+    const list = part.parentElement?.closest("[data-scrolls]")?.getBoundingClientRect();
+    const rect = list ? new DOMRect(whole.left, Math.max(whole.top, list.top), whole.width, Math.max(0, Math.min(whole.bottom, list.bottom) - Math.max(whole.top, list.top))) : whole;
+    if (rect.height <= 2) return [];
     return frame && (rect.left < frame.left - 1 || rect.right > frame.right + 1 || rect.top < frame.top - 1 || rect.bottom > frame.bottom + 1) ? [`${part.className} is outside the canvas`] : [];
   })];
 });
@@ -333,8 +341,9 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await expect(answerView(page).locator("[data-shoot-field]")).toHaveCount(count);
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/shootout-${String(count)}-${String(width)}x${String(height)}.png` });
         expect(await outside(page)).toEqual([]);
-        // Twelve rows on an upright phone scroll rather than shrink below the stage's least readable size (M-01c, DECISIONS
-        // 2026-12-01): every field is on the stage, reached by scrolling the list as the host does.
+        // Rows that do not fit (twelve on an upright phone; whole long names on a phone on its side) scroll rather than
+        // shrink below the stage's least readable size or cut a name (M-01c, DECISIONS 2026-12-01 and 2026-12-11): every
+        // field is on the stage, reached by scrolling the list as the host does.
         for (const field of await answerView(page).locator("[data-shoot-field]").all()) {
           await field.scrollIntoViewIfNeeded();
           await expect(field).toBeInViewport();

@@ -12,6 +12,8 @@
 
   position: relative;
   display: inline-block;
+  /* In a name of several lines (a flex box, `data-wrap`) the text gives way, never the head. */
+  flex: none;
   width: calc(var(--qp-head-em) * 1.2);
   height: calc(var(--qp-head-em) * 1.2);
   margin-block: calc(var(--qp-head-em) * 0.1);

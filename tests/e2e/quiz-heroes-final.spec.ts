@@ -177,11 +177,29 @@ test.describe("the award ceremony", () => {
 /** A name of 40 characters: the longest a team can have. */
 const longName = (index: number): string => `Team ${String(index + 1)} of the very long names, 2026!!!`.padEnd(40, "!").slice(0, 40);
 
-/** What is wrong with a view's layout: its parts over each other, past the canvas, or past the box that holds them. */
+/**
+ * What is wrong with a view's layout: its parts over each other, past the canvas, or past the box that holds them. A part
+ * in a list that scrolls (`data-scrolls`: whole names at the least readable size need more rows than a phone has, M-01c,
+ * DECISIONS 2026-12-11) counts as far as the list shows it; the list must then say that more waits below (`data-more`).
+ */
 const layoutProblems = (page: Page, partsSelector: string, innerSelector: string, boxSelector: string): Promise<string[]> => shown(page).evaluate((view, [parts, inner, holder]) => {
   const problems: string[] = [];
   const frame = view.closest(".qp-canvas")?.getBoundingClientRect();
-  const boxes = [...view.querySelectorAll(parts)].map((part) => ({ name: part.className, rect: part.getBoundingClientRect() }));
+  const shownPart = (part: Element): DOMRect | null => {
+    const rect = part.getBoundingClientRect();
+    const list = part.parentElement?.closest("[data-scrolls]")?.getBoundingClientRect();
+    if (!list) return rect;
+    const top = Math.max(rect.top, list.top);
+    const bottom = Math.min(rect.bottom, list.bottom);
+    return bottom - top > 2 ? new DOMRect(rect.left, top, rect.width, bottom - top) : null;
+  };
+  for (const list of view.querySelectorAll<HTMLElement>("[data-scrolls]")) {
+    if (list.scrollTop + list.clientHeight < list.scrollHeight - 2 && !list.hasAttribute("data-more")) problems.push(`${list.className} hides rows without saying so`);
+  }
+  const boxes = [...view.querySelectorAll(parts)].flatMap((part) => {
+    const rect = shownPart(part);
+    return rect ? [{ name: part.className, rect }] : [];
+  });
   for (const { name, rect } of boxes) {
     if (frame && (rect.left < frame.left - 1 || rect.right > frame.right + 1 || rect.top < frame.top - 1 || rect.bottom > frame.bottom + 1)) problems.push(`${name} is outside the canvas`);
   }
@@ -193,11 +211,19 @@ const layoutProblems = (page: Page, partsSelector: string, innerSelector: string
   });
   const holderBox = view.querySelector(holder)?.getBoundingClientRect();
   for (const part of view.querySelectorAll(inner)) {
-    const rect = part.getBoundingClientRect();
-    if (holderBox && (rect.top < holderBox.top - 2 || rect.bottom > holderBox.bottom + 2)) problems.push(`${part.className} "${part.textContent}" is outside its box`);
+    const rect = shownPart(part);
+    if (rect && holderBox && (rect.top < holderBox.top - 2 || rect.bottom > holderBox.bottom + 2)) problems.push(`${part.className} "${part.textContent}" is outside its box`);
   }
   return problems;
 }, [partsSelector, innerSelector, boxSelector] as const);
+
+/** Every row of a list that scrolls is brought into the stage's view by scrolling the list, as the host does. */
+const everyRowReached = async (page: Page, rows: string): Promise<void> => {
+  for (const row of await shown(page).locator(rows).all()) {
+    await row.scrollIntoViewIfNeeded();
+    await expect(row).toBeInViewport();
+  }
+};
 
 for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]] as const) {
   test.describe(`${String(width)} × ${String(height)}`, () => {
@@ -214,6 +240,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await expect(shown(page).locator(".qp-tie-card")).toHaveCount(level);
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/tie-${String(width)}x${String(height)}-${String(level)}.png` });
         expect(await layoutProblems(page, ":scope > .qp-view-head, :scope > .qp-hint, .qp-tie-card", ".qp-tie-card", ".qp-tie-cards")).toEqual([]);
+        await everyRowReached(page, ".qp-tie-card");
       });
     }
 
@@ -239,6 +266,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await expect(shown(page)).toHaveAttribute("data-scene", "done");
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/final-${String(width)}x${String(height)}-${String(count)}.png` });
         expect(await layoutProblems(page, ":scope > .qp-view-head, .qp-podium-team, .qp-podium-block, .qp-rest-line, :scope > .qh-caption, :scope > .qp-final-foot", ".qp-podium-step", ".qp-podium")).toEqual([]);
+        await everyRowReached(page, ".qp-rest-line");
       });
     }
   });

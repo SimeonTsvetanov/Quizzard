@@ -125,7 +125,9 @@ export function createPanel(env: PlayEnv, commands: Commands): Panel {
   const cover = createCover(env);
   const body = h("div", { class: "qp-panel-body" },
     h("header", { class: "qp-panel-head" },
-      h("div", { class: "qp-panel-titles" }, h("h2", { class: "qp-panel-title" }, env.file.quiz.name.trim() === "" ? t("title.unnamed") : env.file.quiz.name), where)),
+      h("div", { class: "qp-panel-titles" }, h("h2", { class: "qp-panel-title" }, env.file.quiz.name.trim() === "" ? t("title.unnamed") : env.file.quiz.name), where,
+        // That the room's window is there (C-02): the panel stands only while it is; a window closed brings the stage back with a note.
+        h("p", { class: "qp-host-where", role: "status", "data-host-link": "" }, t("host.connected")))),
     h("div", { class: "qp-panel-screens" }, card(t("host.now"), "now", now.element), card(t("host.next"), "next", next.element)),
     h("div", { class: "qp-panel-side" }, cover.element, timer.element, pause.element, media.element, answer),
     controls.element, scores.element);

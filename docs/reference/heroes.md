@@ -58,8 +58,11 @@ The heroes are optional. The following table lists where the switch is.
 A team's name is drawn smaller when it is too long for its place:
 
 - Every hero's name shows in full on every screen, also a numbered one such as "Resident (12)", with 2 to 12 teams, on a computer, a TV and a phone. This covers the team name fields on **Teams**, the points entry, the break, the **Leaderboard** list and the heroes' name tags, the tiebreak screens, **A tie for first place** and the final screen.
-- A name you type yourself can be up to 40 characters long. If it does not fit even when drawn smaller, it is shown at its normal size and shortened: in a team name field the end of the name is cut off, and elsewhere it ends in three dots. On a phone held upright, the points entry and the tiebreak's rows give such a name a line of its own, so it shows in full.
-- In the points entry, the tiebreak's rows and on **A tie for first place**, names are never drawn smaller than about 13 pixels. On a phone held upright, a name on **A tie for first place** can take two lines in its row. If the rows do not fit then, the list scrolls.
+- A name you type yourself can be up to 40 characters long. A list of teams (the points entry, the **Leaderboard**, the tiebreak's rows, **A tie for first place**, the places under the podium, the break) shows all its names the same way. When a name is too long for its line, every name in the list can take more lines, and a line only breaks between words. If that is not enough, all the names in the list are drawn smaller together, so every row looks the same. On the **Leaderboard** the bars then make room for the names, and the points stay in one column.
+- If a single word still does not fit, the points entry on a phone held upright, the tiebreak's rows and **A tie for first place** give each name a line of its own above its buttons. Only after that is a word too long for any line split, with a hyphen where it breaks. As a last step a row grows as tall as its name needs.
+- Names in a list are never drawn smaller than about 13 pixels. On the podium a name can take three lines.
+- If a name still does not fit after all that, it ends in three dots. In a team name field on **Teams**, the end of a long name is cut off.
+- A list of teams that is taller than the screen scrolls inside it, between its title and the control bar. While more rows wait further down, the last row in view fades out.
 - To read such a name in full, select its field on **Teams**, and move through it with the arrow keys. A screen reader reads names in full everywhere.
 
 ## What the heroes show
@@ -86,7 +89,7 @@ What plays depends on the round:
 - When nobody has points yet, the first five teams stand in a row and wave in turn.
 - Every hero on the stage shows its team's points under its name tag, on a block and on the ground alike. Points are written as in the list, for example "2.5 points" in English, "2,5 точки" in Bulgarian and "2,5 Punkte" in German. On a phone, where the name tags are too small to read, the hero shows the number only, and the marks on the ground show no place number, so the two numbers cannot be mixed up; the list shows every place.
 - Teams that are level on points share a place, as in the list, and their heroes stand side by side on that place's block, or on its mark on the ground from place 4 on. With places 1, 1 and 3, block 1 holds two heroes and there is no block 2. When teams draw level during a round, the scene first plays the changes of order, and then the level heroes hop together onto their shared block. Level teams never push each other. When more than three teams share the podium's places, the caption names three and counts the others, for example "Standings: 1. Quizmage · 1. B1 · 1. Resident · +3 more".
-- A caption under the stage says what is happening, for example "Standings: 1. Farty · 2. Resident · 3. Quizmage". A screen reader hears the standings once, for example "After Music: 1. Farty, 2. Resident, 3. Quizmage".
+- A caption under the stage says what is happening, for example "Standings: 1. Farty · 2. Resident · 3. Quizmage". A place it names is the place the list shows: a hero that takes a shared third place "takes 3rd place", never 4th. A screen reader hears the standings once, for example "After Music: 1. Farty, 2. Resident, 3. Quizmage".
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/board-dark.png">

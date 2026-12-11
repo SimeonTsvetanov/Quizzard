@@ -17,6 +17,9 @@ export const enSolo = {
   aloneTitle: "Keep only one team?",
   aloneText_one: "The other team and its {{points}} will be removed.",
   aloneText_other: "The other {{count}} teams and their {{points}} will be removed.",
+  joinTitle: "Add a team?",
+  joinText_one: "The game is no longer played alone: your {{count}} answer not scored yet is dropped. The points so far stay.",
+  joinText_other: "The game is no longer played alone: your {{count}} answers not scored yet are dropped. The points so far stay.",
   /** The score screen (S5, S6). */
   right: "Right",
   wrong: "Wrong",

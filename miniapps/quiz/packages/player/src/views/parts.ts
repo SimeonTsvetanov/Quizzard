@@ -1,5 +1,5 @@
-// Small builders the views share: the view's root, headings, chips, the number stepper and the
-// text that says what a view's structure hangs on.
+// Small builders the views share: the view's root, headings, chips, round buttons and the text that says what a
+// view's structure hangs on (the score entry's stepper: views/stepper.ts).
 import { type Round, isApart, playedRounds } from "@simeonts/quizzard-quiz-core/play";
 import type { GameState } from "../game/state.ts";
 import { countMark } from "../render/count.ts";
@@ -90,61 +90,6 @@ export function roundButton(name: StageIcon, label: string, props: Readonly<Reco
   button.append(icon(name, 24));
   releaseAfterPointer(button);
   return button;
-}
-
-/** Inputs of {@link stepper}. */
-export interface StepperOptions {
-  /** The field's accessible name. */
-  readonly label: string;
-  readonly less: string;
-  readonly more: string;
-  readonly value: number;
-  readonly max: number;
-  /** Marks the field so focus returns to it after a redraw. */
-  readonly focusKey: string;
-  onChange(value: number): void;
-}
-
-/** A stepper and how to show another value in it. */
-export interface Stepper {
-  readonly element: HTMLElement;
-  /** Shows a value; a field being typed in is left alone. */
-  set(value: number): void;
-}
-
-/**
- * A number field with − and + (score entry). Typing accepts a dot or a comma.
- * @param options - names, the value and the listener
- */
-export function stepper(options: StepperOptions): Stepper {
-  const field = h("input", { type: "text", inputmode: "decimal", class: "qp-stepper-field", "aria-label": options.label, autocomplete: "off", "data-focus": options.focusKey });
-  let value = options.value;
-  field.value = String(value);
-  const change = (next: number): void => {
-    value = Math.min(options.max, Math.max(0, next));
-    options.onChange(value);
-  };
-  field.addEventListener("input", () => {
-    const typed = Number(field.value.trim().replace(",", "."));
-    if (field.value.trim() !== "" && Number.isFinite(typed)) change(typed);
-  });
-  field.addEventListener("focus", () => { field.select(); });
-  field.addEventListener("blur", () => { field.value = String(value); });
-  const less = roundButton("minus", options.less, { "data-focus": `${options.focusKey}:less` });
-  const more = roundButton("plus", options.more, { "data-focus": `${options.focusKey}:more` });
-  const by = (amount: number): void => {
-    change(value + amount);
-    field.value = String(value);
-  };
-  less.addEventListener("click", () => { by(-1); });
-  more.addEventListener("click", () => { by(1); });
-  return {
-    element: h("span", { class: "qp-stepper" }, less, field, more),
-    set(next) {
-      value = next;
-      if (document.activeElement !== field) field.value = String(next);
-    },
-  };
 }
 
 /**

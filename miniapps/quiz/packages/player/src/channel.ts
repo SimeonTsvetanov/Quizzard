@@ -12,6 +12,8 @@ export interface Transport {
   post(message: unknown): void;
   /** Calls `listener` for every message of the peer; returns how to stop. */
   subscribe(listener: (message: unknown) => void): () => void;
+  /** Whether the peer is gone for good (its window closed); left out = never known. */
+  isGone?(): boolean;
 }
 
 /** What the two windows say to each other. */
@@ -126,16 +128,21 @@ export function peerOrigin(location: Pick<Location, "origin" | "protocol">): str
  * @param self - this window
  * @param peer - gives the other window; `null` once it is gone
  * @param origin - {@link peerOrigin}: the only origin written to and listened to, or `"*"`
+ * @param hearsLeaving - also hear the goodbye of a page that is leaving: its message comes from no window
+ *   (`source` is `null` once its document is gone — a reload, a closed tab), so the peer's identity cannot be checked;
+ *   the audience's window takes it, as a goodbye costs it nothing but a "Waiting for the host…" (C-02, 2026-12-11)
  */
-export function windowTransport(self: Window, peer: () => Window | null, origin: string): Transport {
+export function windowTransport(self: Window, peer: () => Window | null, origin: string, hearsLeaving = false): Transport {
   return {
     post(message) {
       const target = peer();
       if (target !== null && !target.closed) target.postMessage(message, origin);
     },
+    isGone: () => peer()?.closed !== false,
     subscribe(listener) {
       const onMessage = (event: MessageEvent): void => {
-        if (event.source !== peer() || (origin !== "*" && event.origin !== origin)) return;
+        const isLeaving = hearsLeaving && event.source === null && readMessage(event.data)?.kind === "bye";
+        if ((event.source !== peer() && !isLeaving) || (origin !== "*" && event.origin !== origin)) return;
         listener(event.data);
       };
       self.addEventListener("message", onMessage);

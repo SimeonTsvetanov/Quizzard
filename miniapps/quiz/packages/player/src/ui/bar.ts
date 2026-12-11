@@ -7,6 +7,7 @@ import { startsClip } from "../game/step.ts";
 import type { Translate } from "../i18n/translate.ts";
 import { h, releaseAfterPointer } from "../render/h.ts";
 import { icon, type StageIcon } from "../render/icons.ts";
+import { fitWords, keepWordsFitted } from "./bar-words.ts";
 import type { Commands } from "./commands.ts";
 
 /** A bar and how to bring it up to date. */
@@ -22,13 +23,16 @@ export interface Bar {
  * @param name - the mark
  * @param label - what it does
  * @param run - the command
- * @param props - more attributes; `data-words` shows the label next to the mark
+ * @param props - more attributes; `data-words` shows the label next to the mark — or the mark alone where the label
+ *   does not fit (ui/bar-words.ts)
  */
 export function barButton(name: StageIcon, label: string, run: () => void, props: Readonly<Record<string, string>> = {}): HTMLButtonElement {
   const button = h("button", { type: "button", class: "qp-bar-button", "aria-label": label, title: label, ...props }, icon(name, 22), h("span", { class: "qp-bar-words", "aria-hidden": "true" }, label));
   // Before the command runs: a dialog it opens gives the focus back to where it was when it closes.
   releaseAfterPointer(button);
-  button.addEventListener("click", () => { if (!isOff(button)) run(); });
+  // The second tap of a double tap is not a second press (D-10: a double tap on Start went past the Teams screen).
+  button.addEventListener("click", (event) => { if (!isOff(button) && event.detail < 2) run(); });
+  if (button.hasAttribute("data-words")) keepWordsFitted(button);
   return button;
 }
 
@@ -58,6 +62,7 @@ export function setFace(button: HTMLButtonElement, name: StageIcon, label: strin
   button.setAttribute("aria-label", label);
   button.title = label;
   button.replaceChildren(icon(name, 22), h("span", { class: "qp-bar-words", "aria-hidden": "true" }, label));
+  fitWords(button);
 }
 
 /** The key of each control, shown in its tooltip — the same on the stage's bar and under the host panel. */

@@ -141,9 +141,13 @@ export function op(context: SceneContext, t: number, body: OpBody): void {
   context.ops.push({ ...body, t: Math.max(0, Math.round(t)), n: context.ops.length });
 }
 
-/** Adds a caption at plan time `t`. */
+/**
+ * Adds a caption at plan time `t`. A place it names is the rank the list shows for that place, not its slot
+ * (C-07: two teams level on 3rd read "3rd place", never "4th").
+ */
 export function say(context: SceneContext, t: number, caption: Caption): void {
-  op(context, t, { op: "say", parts: [caption] });
+  const named = "place" in caption ? { ...caption, place: context.plan.ranks.next[caption.place - 1] ?? caption.place } : caption;
+  op(context, t, { op: "say", parts: [named] });
 }
 
 /** Where a team stands now (a broken invariant when it is off the stage). */

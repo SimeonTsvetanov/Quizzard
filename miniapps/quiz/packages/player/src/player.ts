@@ -15,7 +15,7 @@ import { h } from "./render/h.ts";
 import { type Bar, createBar } from "./ui/bar.ts";
 import { type Commands, listenKeys, shaped, toggleFullscreen } from "./ui/commands.ts";
 import { type Overlay, openDialog } from "./ui/dialog.ts";
-import { guarded } from "./ui/guards.ts";
+import { askToLeave, guarded } from "./ui/guards.ts";
 import { menuContent } from "./ui/menu.ts";
 import { type Panel, createPanel } from "./ui/panel.ts";
 import { createScoreboard } from "./ui/scoreboard.ts";
@@ -150,39 +150,52 @@ function stopPresenting(session: Session): void {
   draw(session);
 }
 
-function startPresenting(session: Session): void {
+/** The audience window went away by itself (closed, or left the stage): the stage comes back and the host is told. */
+function lose(session: Session): void {
+  stopPresenting(session);
+  session.options.notify?.(session.t("host.lost"));
+}
+
+/**
+ * Presents in an audience window: one just opened, or one this page opened before a reload, which asked for the game
+ * (`found`: it is told the game at once, windows.ts).
+ */
+function startPresenting(session: Session, found?: AudienceLink): void {
   const { options } = session;
-  const link = options.openAudience?.() ?? null;
+  const link = found ?? options.openAudience?.() ?? null;
   if (link === null) {
     options.notify?.(session.t("menu.popupBlocked"));
     return;
   }
   // From here on the audience's window is the one that plays: a clip playing in this window stops.
   move(session, { type: "media", command: "pause" });
-  attach(session, link, createChannel(link.transport));
+  attach(session, link, createChannel(link.transport), found !== undefined);
 }
 
-/** Makes an open audience window this player's: the host panel takes the stage's place and the window gets the game. */
-function attach(session: Session, link: AudienceLink, channel: Channel): void {
+/**
+ * Makes an open audience window this player's: the host panel takes the stage's place and the window gets the game.
+ * @param tells - tell the window the game now (it asked already); else it is told when it says "hello"
+ */
+function attach(session: Session, link: AudienceLink, channel: Channel, tells = false): void {
   const { options, env, commands } = session;
   const panel = createPanel(env, commands);
   const file = forAudience(options.file);
   const off = channel.on((message) => {
     if (message.kind === "hello") channel.send({ kind: "init", file, state: session.state });
     if (message.kind === "action") move(session, message.action);
-    if (message.kind === "bye") stopPresenting(session);
+    if (message.kind === "bye") lose(session);
   });
   options.root.append(panel.element);
   session.stage.rest(); // hidden behind the panel: its scene ends now, its end state shows when presenting ends
   session.presenter = { link, channel, panel, off };
   moveBar(session, panel.element, null); // the same bar, now under the host panel
   // A window handed on from the player before (a language change) is told the quiz again, in the new language.
-  if (options.resume) channel.send({ kind: "init", file, state: session.state });
+  if (options.resume || tells) channel.send({ kind: "init", file, state: session.state });
 }
 
 /** Builds a session: the game (a saved one continued), the stage, the bar and the commands they share. */
 function createSession(options: InnerOptions): Session {
-  const { root, file } = options;
+  const { root, file, onExit } = options;
   const t = createTranslator(playerLang(file.quiz.language));
   const undo = createUndoStrip(t("undo.action"));
   const commands: Commands = {
@@ -200,7 +213,7 @@ function createSession(options: InnerOptions): Session {
     },
     toggleFullscreen: () => { toggleFullscreen(root); },
     toggleAudience: () => { if (session.presenter) stopPresenting(session); else startPresenting(session); },
-    exit: options.onExit ?? null,
+    exit: onExit ? () => { askToLeave({ root, env, getState: () => session.state }, onExit, options.losesGameOnExit === true); } : null,
   };
   const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, shown: () => session.presenter?.panel ?? session.stage, choice: options.heroesChoice });
   const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, random: options.random, openDialog: (...dialog) => { toggleDialog(session, ...dialog); } });
@@ -249,7 +262,7 @@ export function startPlayer(options: InnerOptions): InnerPlayer {
     const now = performance.now();
     const ms = now - lastTick;
     lastTick = now;
-    if (session.presenter?.link.isClosed() === true) stopPresenting(session);
+    if (session.presenter?.link.isClosed() === true) lose(session);
     if (needsTicks(session.state)) move(session, { type: "tick", ms });
   }, TICK_MS);
   window.addEventListener("pagehide", () => {
@@ -258,6 +271,8 @@ export function startPlayer(options: InnerOptions): InnerPlayer {
   }, { signal: controller.signal });
   draw(session);
   if (options.resume?.presenter) attach(session, options.resume.presenter.link, options.resume.presenter.channel);
+  // The audience window of this page before a reload asks for the game: this player takes it over.
+  options.findAudience?.((link) => { if (!session.presenter) startPresenting(session, link); }, controller.signal);
   if (options.resume) session.bar.element.querySelector<HTMLElement>('[data-control="menu"]')?.focus(); // the menu the language was picked in is gone
   else offerRestart({ state: session.state, saved: readSaved(options.storage), undo: session.undo, t: session.t, dispatch: session.commands.dispatch });
   /** Stops everything the player runs; what is on the page is left to the caller. */

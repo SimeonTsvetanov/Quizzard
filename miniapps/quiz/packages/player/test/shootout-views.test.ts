@@ -69,15 +69,20 @@ describe("the answer screen", () => {
     expect(draw(levelAt("shootout-answer tb4"), true).querySelectorAll("[data-shoot-right], [data-shoot-wrong]")).toHaveLength(4);
   });
 
-  it("the host's hint tells what to do until the question counts, then it is gone (the skip stays)", () => {
+  it("the host's hint tells what to do until the question counts, then it is gone (the skip stays while nobody won)", () => {
     const before = levelAt("shootout-answer tb1");
     expect(draw(before, true).querySelector(".qp-hint")?.textContent).toBe("Type each team's number, then show the answer: the closest wins.");
     expect(draw(levelAt("shootout-answer tb4"), true).querySelector(".qp-hint")?.textContent).toBe("Show the answer, then mark who got it right.");
-    const shown = step(marks(before, "tb1", { t1: 1990, t2: 2000 }), { type: "reveal" });
-    const view = draw(shown, true);
-    expect(view.querySelector(".qp-hint")).toBeNull();
-    expect(view.querySelector("[data-shoot-skip]")).not.toBeNull();
+    const level = draw(step(marks(before, "tb1", { t1: 1990, t2: 1988 }), { type: "reveal" }), true);
+    expect([level.querySelector(".qp-hint"), level.querySelector("[data-shoot-skip]") !== null]).toEqual([null, true]);
     expect(draw(step(marks(before, "tb1", { t1: 1990 }), { type: "reveal" }), true).querySelector(".qp-hint")).not.toBeNull();
+  });
+
+  it("C-03: once the tiebreak has a winner, “Skip to the tie screen” is gone on the stage and in the panel", () => {
+    const won = step(marks(levelAt("shootout-answer tb1"), "tb1", { t1: 1990, t2: 2000 }), { type: "reveal" });
+    expect(draw(won, true).querySelector("[data-shoot-skip]")).toBeNull();
+    const panel = env.views.get("shootout-answer")?.panel?.(contextOf(env, won, { canEdit: true, clock: null, isLive: true }));
+    expect(panel?.element.querySelector("[data-shoot-skip]")).toBeNull();
   });
 
   it("the host's field: at most 32 characters, described by its “read as” line, and “true” invalid when it is no number", () => {
@@ -184,6 +189,26 @@ describe("the tie screen after the tiebreak questions", () => {
     expect(drawWith(skipped, false).querySelector("[data-shoot-replay]")).toBeNull();
     const used = draw(step(levelAt("shootout tb"), { type: "jump", index: screenNames(skipped).indexOf("tie") }), true);
     expect(used.querySelector("[data-shoot-replay]")).toBeNull();
+  });
+});
+
+describe("C-13: the final result says how a tie for first place was settled", () => {
+  const line = (state: GameState): string | null | undefined => draw(step(state, { type: "jump", index: screenNames(state).indexOf("final") })).querySelector("[data-final-tie]")?.textContent;
+
+  it("the shootout's winner, the team the host named, and nothing when first place was won on points", () => {
+    const won = step(marks(levelAt("shootout-answer tb1"), "tb1", { t1: 2000, t2: 1990 }), { type: "reveal" });
+    expect(line(won)).toBe("Team 2 win the tiebreak!");
+    expect(line(play(levelAt("shootout tb"), { type: "shootSkip", value: true }, { type: "pickWinner", teamId: "t1" }))).toBe("Named the winner after a tie: Team 1");
+    expect(line(levelAt("title", [6, 5, 2]))).toBeUndefined();
+    expect(line(levelAt("title"))).toBeUndefined();
+  });
+});
+
+describe("E-11: the menu's Tie tile", () => {
+  it("is listed for teams and left out for a game played alone (its tie screen never shows)", () => {
+    const tileOf = (state: GameState) => env.views.get("tie")?.tile?.(contextOf(env, state, { canEdit: false, clock: null }));
+    expect(tileOf(levelAt("title"))?.name).toBe("Tie");
+    expect(tileOf(tiebreakGame([1], TIEBREAK, 1))).toBeNull();
   });
 });
 

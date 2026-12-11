@@ -13,6 +13,8 @@ export interface ConfirmOptions {
   /** The verb again: "Remove". */
   readonly confirm: string;
   readonly cancel: string;
+  /** Nothing is lost by the action (leaving a game that is kept): its button is not red. */
+  readonly isMild?: boolean;
 }
 
 /**
@@ -20,12 +22,12 @@ export interface ConfirmOptions {
  * @param options - where, the words and the two buttons
  * @returns `true` only when the red button was pressed
  */
-export function confirmDialog({ root, title, text, confirm, cancel }: ConfirmOptions): Promise<boolean> {
+export function confirmDialog({ root, title, text, confirm, cancel, isMild = false }: ConfirmOptions): Promise<boolean> {
   return new Promise((resolve) => {
     let isConfirmed = false;
     const opener = document.activeElement;
     const no = h("button", { type: "button", class: "qp-confirm-button", "data-confirm": "cancel" }, cancel);
-    const yes = h("button", { type: "button", class: "qp-confirm-button", "data-confirm": "ok", "data-danger": "" }, confirm);
+    const yes = h("button", { type: "button", class: "qp-confirm-button", "data-confirm": "ok", ...(isMild ? {} : { "data-danger": "" }) }, confirm);
     const dialog = h("dialog", { class: "qp-dialog qp-confirm", role: "alertdialog", "aria-labelledby": "qp-confirm-title", "aria-describedby": "qp-confirm-text", "data-dialog": "confirm" },
       h("h2", { class: "qp-dialog-title", id: "qp-confirm-title" }, title),
       h("p", { class: "qp-confirm-text", id: "qp-confirm-text" }, text),

@@ -57,7 +57,7 @@
     & > .qh-caption {
       flex: none;
       min-block-size: 0;
-      font-size: 26px;
+      font-size: max(26px, var(--qp-least));
       text-align: center;
     }
 

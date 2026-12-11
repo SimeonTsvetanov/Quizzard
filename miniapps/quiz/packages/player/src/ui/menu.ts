@@ -1,5 +1,6 @@
 // The menu (M): every screen as a grid to jump to; whether questions run by themselves, the sound and
-// the heroes; the black screen and a break; the tools; the keys; and, apart at the end, starting again.
+// the heroes; the black screen and a break; the tools; the keys; and, apart at the end, starting again. On a touch
+// screen (a phone, a tablet) the switches and the language come first, the grid after them and no keys (D-09).
 import { BREAK_MINUTES, type GameState } from "../game/state.ts";
 import { MENU_LANGUAGES, type Lang } from "../hero-types.ts";
 import { menuLanguageName } from "../menu-languages.ts";
@@ -101,6 +102,11 @@ const KEY_LINES: readonly (readonly [string, "menu.keyNext" | "menu.keyBack" | "
   ["M", "menu.keyMenu"], ["S", "menu.keyScores"], ["F", "menu.keyFull"],
 ];
 
+/** A screen with no mouse or trackpad: no keys to list, and the grid of screens would push the settings far down. */
+function isTouch(): boolean {
+  return typeof window.matchMedia === "function" && !window.matchMedia("(any-pointer: fine)").matches;
+}
+
 /**
  * The content of the menu dialog.
  * @param options - the game, the commands and how to close the menu
@@ -116,6 +122,11 @@ export function menuContent(options: MenuOptions): readonly HTMLElement[] {
     menuButton("audience", env.t(isPresenting ? "control.closeAudience" : "control.audience"), then(commands.toggleAudience), { "data-menu": "audience" }),
     menuButton("fullscreen", env.t("control.fullscreen"), then(commands.toggleFullscreen), { "data-menu": "fullscreen" }));
   if (commands.exit) tools.append(menuButton("x", env.t("control.exit"), then(commands.exit), { "data-menu": "exit" }));
+  const jump = section(env.t("menu.jump"), jumpGrid(options));
+  if (isTouch()) {
+    const note = h("p", { class: "qp-menu-note", "data-audience-note": "" }, env.t("menu.audienceHint"));
+    return [...switches(options), languageSection(options), pauses(options), tools, note, jump, restartSection(options)];
+  }
   const keys = h("dl", { class: "qp-keys" }, ...KEY_LINES.flatMap(([key, label]) => [h("dt", {}, h("kbd", {}, key)), h("dd", {}, env.t(label))]));
-  return [section(env.t("menu.jump"), jumpGrid(options)), ...switches(options), pauses(options), tools, languageSection(options), section(env.t("menu.keys"), keys), restartSection(options)];
+  return [jump, ...switches(options), pauses(options), tools, languageSection(options), section(env.t("menu.keys"), keys), restartSection(options)];
 }

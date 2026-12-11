@@ -63,13 +63,16 @@ const FIT_STEPS = 20;
 
 /**
  * Makes a list of long answers fit the room it has on a wide stage: drawn a little smaller, step by
- * step, until nothing is cut off. An upright screen scrolls instead (the stylesheet), and is left alone.
+ * step, until nothing is cut off; still too long at the smallest, it scrolls (views/more-cue.ts). An upright
+ * screen scrolls instead (the stylesheet), and is left alone.
  * @param root - an element with an answer list in it
  */
 export function fitRecap(root: HTMLElement): void {
   const list = root.querySelector<HTMLElement>(".qp-recap-lines");
   if (!list) return;
   list.style.removeProperty("--qp-recap-fit");
+  // Measured as the stylesheet lays it out: a list that scrolled after the last fit (views/more-cue.ts) is fitted anew.
+  list.removeAttribute("data-scrolls");
   if (getComputedStyle(list).overflowY !== "hidden") return;
   for (let step = FIT_STEPS; step >= FIT_MIN_STEPS && list.scrollHeight > list.clientHeight + 1; step -= 1) list.style.setProperty("--qp-recap-fit", (step / FIT_STEPS).toFixed(2));
 }

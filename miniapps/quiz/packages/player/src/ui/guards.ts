@@ -1,10 +1,11 @@
 // The moves that lose something pass through here before they are made: removing a team that has
-// points asks first, with the numbers (and so does "Play alone" for the teams it removes); starting
+// points asks first, with the numbers (and so does "Play alone" for the teams it removes, and a team added to a game
+// played alone for the answers not scored yet); starting
 // the game again asks when there are points to clear and can be undone for a few seconds either way;
-// skipping the tiebreak questions can be undone.
+// skipping the tiebreak questions and a jump from the menu can be undone; ✕ asks before it leaves a game in progress.
 // Every other move goes straight on.
 import { roundIds, roundScore, total } from "../game/scores.ts";
-import type { GameAction, GameState } from "../game/state.ts";
+import { type GameAction, type GameState, isSolo } from "../game/state.ts";
 import type { PlayEnv } from "../views/context.ts";
 import { confirmDialog } from "./confirm.ts";
 import type { UndoStrip } from "./undo.ts";
@@ -99,7 +100,56 @@ const shootSkip: Guard = (options, action) => {
   return true;
 };
 
-const GUARDS: readonly Guard[] = [removeTeam, playAlone, restart, shootSkip];
+/**
+ * E-12: a team added to a game played alone makes it a game of teams, and the answers of the rounds not scored yet are
+ * dropped (SOLO-SPEC S1: the points so far stay) — asked first when there are any; else the team is added at once.
+ */
+const addTeam: Guard = (options, action) => {
+  if (action.type !== "addTeam") return false;
+  const { env, root, getState, move } = options;
+  const state = getState();
+  const answers = state.solo?.answers ?? {};
+  const teamId = state.teams[0]?.id ?? "";
+  const open = env.file.quiz.rounds.filter((round) => state.scores[round.id]?.[teamId] === undefined).flatMap((round) => round.questions).filter((question) => Object.hasOwn(answers, question.id)).length;
+  if (!isSolo(state) || open === 0) return false;
+  void confirmDialog({ root, title: env.t("solo.joinTitle"), text: env.t("solo.joinText", { count: open }), confirm: env.t("teams.add"), cancel: env.t("confirm.cancel") })
+    .then((isConfirmed) => { if (isConfirmed) move(action); });
+  return true;
+};
+
+/**
+ * A jump from the menu moves at once and offers "Back to where I was" (D-10: a wrong tile lost the place). Back puts the
+ * whole game back while nothing happened since (a jump past a round played alone settles its points); else it jumps back.
+ * @returns the screen the jump went to when it made the offer, else `null`
+ */
+function jump(options: GuardOptions, index: number): number | null {
+  const { env, undo, getState, move, replace } = options;
+  const before = getState();
+  move({ type: "jump", index });
+  const after = getState();
+  if (after.index === before.index) return null;
+  undo.offer(env.t("undo.jumped"), () => { if (getState() === after) replace(before); else move({ type: "jump", index: before.index }); }, env.t("undo.back"));
+  return after.index;
+}
+
+const GUARDS: readonly Guard[] = [removeTeam, playAlone, addTeam, restart, shootSkip];
+
+/**
+ * D-10: ✕ in the middle of a game asks first (Cancel has the focus); the text says whether Play continues the game or,
+ * for a sample quiz, starts it again. On the first screen and on the final result it leaves at once.
+ * @param options - where, the words and the game
+ * @param leave - leaves the player
+ * @param isLost - the game is not kept once left (a sample quiz)
+ */
+export function askToLeave({ root, env, getState }: Pick<GuardOptions, "root" | "env" | "getState">, leave: () => void, isLost: boolean): void {
+  const { index, screens } = getState();
+  if (index === 0 || index >= screens.length - 1) {
+    leave();
+    return;
+  }
+  void confirmDialog({ root, title: env.t("confirm.exitTitle"), text: env.t(isLost ? "confirm.exitLost" : "confirm.exitKept"), confirm: env.t("confirm.exit"), cancel: env.t("confirm.cancel"), isMild: !isLost })
+    .then((isConfirmed) => { if (isConfirmed) leave(); });
+}
 
 /**
  * Wraps the player's `dispatch`: a move that loses something asks first or offers Undo.
@@ -107,7 +157,17 @@ const GUARDS: readonly Guard[] = [removeTeam, playAlone, restart, shootSkip];
  * @returns the dispatch the bar, the keys, the menu and the views use
  */
 export function guarded(options: GuardOptions): (action: GameAction) => void {
+  let jumpedTo: number | null = null;
   return (action) => {
-    if (!GUARDS.some((guard) => guard(options, action))) options.move(action);
+    if (action.type === "jump") {
+      jumpedTo = jump(options, action.index);
+      return;
+    }
+    const isGuarded = GUARDS.some((guard) => guard(options, action));
+    if (!isGuarded) options.move(action);
+    // "Back to where I was" goes once the game moves on from where the jump went: it would stand over another screen.
+    if (jumpedTo === null || (!isGuarded && options.getState().index === jumpedTo)) return;
+    if (!isGuarded) options.undo.clear();
+    jumpedTo = null;
   };
 }

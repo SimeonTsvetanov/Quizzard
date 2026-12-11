@@ -72,10 +72,10 @@
     color: var(--qp-on-fill);
     white-space: nowrap;
 
+    /* Never "N…": words that do not fit are not drawn at all — the button shows its mark alone (ui/bar-words.ts). */
     & .qp-bar-words {
       min-width: 0;
       overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     @media (hover: hover) {
@@ -93,10 +93,23 @@
   [data-words] > & {
     display: inline;
   }
+
+  /* The words do not fit this button at this size, in this language: its mark alone, the words stay its name. */
+  [data-words][data-mark-only] > & {
+    display: none;
+  }
 }
 
-.qp-player[data-no-audience] :is([data-control="audience"], [data-menu="audience"]) {
+.qp-player[data-no-audience] :is([data-control="audience"], [data-menu="audience"], [data-audience-note]) {
   display: none;
+}
+
+/* A phone on its side, with no mouse: the audience window would only be a second tab on the same small screen (D-13;
+   upright, the bar of a phone leaves it out anyway). The menu keeps it, with a line that says what it is for. */
+@media (not (any-pointer: fine)) and (height < 500px) {
+  .qp-bar [data-control="audience"][aria-pressed="false"] {
+    display: none;
+  }
 }
 
 /* A phone: the tools that are also in the menu leave the bar, and the primary button takes the room

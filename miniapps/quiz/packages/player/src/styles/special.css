@@ -143,8 +143,6 @@
 
   & .qp-rules-text {
     font-size: 32px;
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
   }
 }
 
@@ -190,7 +188,7 @@
 
 .qp-code-label {
   color: var(--qp-gold);
-  font-size: 26px;
+  font-size: max(26px, var(--qp-least));
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;

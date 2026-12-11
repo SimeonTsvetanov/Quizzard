@@ -15,7 +15,7 @@ import { embeddedMedia } from "./media.ts";
 import { createPlayer } from "./play.ts";
 import type { GameStorage } from "./player.ts";
 import { h } from "./render/h.ts";
-import { openAudienceWindow, openerTransport } from "./windows.ts";
+import { findAudienceWindow, openAudienceWindow, openerTransport } from "./windows.ts";
 
 /** The `#…` of the page in the audience window. */
 const AUDIENCE_HASH = "#audience";
@@ -89,6 +89,7 @@ function start(): void {
     homeUrl: QUIZZARD_URL,
     ...withHeroes,
     openAudience: () => openAudienceWindow(`${location.href.split("#")[0] ?? ""}${AUDIENCE_HASH}`),
+    findAudience: findAudienceWindow,
     notify: (message) => {
       line.textContent = message;
       line.hidden = false;

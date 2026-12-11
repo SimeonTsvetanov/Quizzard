@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { standings } from "../../src/game/scores.ts";
 import type { GameState } from "../../src/game/state.ts";
 import type { HeroStanding, HeroTeam } from "../../src/hero-types.ts";
+import { schedule } from "../../src/heroes/director/schedule.ts";
 import { simulate } from "./simulate.ts";
 import { BOARD_PLACES, boardAnnouncement, boardPlaces, boardScene, orderBefore, ranksOfPoints } from "../../src/heroes/scenes/board-plan.ts";
 import { newGame } from "../helpers.ts";
@@ -119,6 +120,25 @@ describe("shared places (H-14)", () => {
     const entrance = boardScene(TEAMS, lines([], [2, 2, 2, 0, 0, 0]), "r1");
     expect(entrance.kind).toBe("entrance");
     if (entrance.kind === "entrance") expect(entrance.plan.ranks.next).toEqual([1, 1, 1, 4, 4, 4]);
+  });
+});
+
+describe("the captions name the places the list shows (C-07)", () => {
+  it("level teams: the example of the audit (two level on 1st, no caption says 2nd) and any standings", () => {
+    const named = (teams: readonly HeroTeam[], list: readonly HeroStanding[]): [string, string, number][] => {
+      const scene = boardScene(teams, list, "r1");
+      if (!("plan" in scene)) return [];
+      return schedule(scene.plan).ops.flatMap((op) => (op.op === "say" ? op.parts.flatMap((caption) => ("place" in caption ? [[caption.key, caption.a, caption.place] as [string, string, number]] : [])) : []));
+    };
+    const rankOf = (list: readonly HeroStanding[], id: string): number => list.find((line) => line.team.id === id)?.rank ?? 0;
+    const example = lines([0, 1, 0], [0, 0, 1], TEAMS.slice(0, 3));
+    expect(named(TEAMS.slice(0, 3), example).length).toBeGreaterThan(0);
+    const points = fc.array(fc.integer({ min: 0, max: 3 }), { minLength: 6, maxLength: 6 });
+    fc.assert(fc.property(fc.integer({ min: 2, max: 6 }), points, points, (count, before, gained) => {
+      const teams = TEAMS.slice(0, count);
+      const list = lines(before, gained, teams);
+      for (const [key, team, place] of named(teams, list)) expect([key, team, place]).toEqual([key, team, rankOf(list, team)]);
+    }), { numRuns: 300 });
   });
 });
 

@@ -71,9 +71,38 @@
   font-weight: 600;
 
   /* Where it would cover a control (ui/undo.ts). */
-  &[data-at="top"] {
+  &:is([data-at="top"], [data-at="push"]) {
     inset-block: calc(12px + env(safe-area-inset-top)) auto;
   }
+}
+
+/* || A note next to a field (ui/field-note.ts): the undo strip's look, over the stage just above the field — under it
+   where there is no room above. It takes no press: the field and its buttons under it stay the host's. */
+.qp-field-note {
+  position: absolute;
+  z-index: 3;
+  max-width: min(22rem, calc(100% - 24px));
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--qp-raised);
+  box-shadow: var(--qp-lift-strong);
+  color: var(--qp-text);
+  font-family: var(--qp-sans);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  translate: -50% calc(-100% - 6px);
+  pointer-events: none;
+
+  &[data-below] {
+    translate: -50% 6px;
+  }
+}
+
+/* Where it would cover a control or a question's top line there too, the stage steps down below it while it stands
+   (E-07, 2026-12-11; ui/undo.ts `place`). */
+.qp-player:has(> .qp-undo[data-at="push"]:not([hidden])) {
+  padding-block-start: calc(76px + env(safe-area-inset-top));
 }
 
 .qp-undo-button {
