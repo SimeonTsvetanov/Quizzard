@@ -5,8 +5,9 @@
      uncached address while OFFLINE (navigateFallback) — error-page.js then shows the offline variant
      (web.dev PWA checklist: never the browser's own offline page). Template: app-shell 0.5.0 (2026-11-06).
      data-ep-languages = the languages on show, default first; data-ep-home = the links that go to Home in the
-     language the page shows (error-page.js: the address's language folder, then the saved choice, then English). -->
-<html lang="en" data-ep-languages="APP_SHOWN_LANGUAGES">
+     language the page shows (error-page.js: the address's language folder, then the saved choice, then English);
+     data-ep-policy-languages = the languages the policy pages are written in (app.config policyLanguages, English first). -->
+<html lang="en" data-ep-languages="APP_SHOWN_LANGUAGES" data-ep-policy-languages="APP_POLICY_LANGUAGES">
   <head>
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'self'; object-src 'none'; form-action 'self'" />
     <meta charset="utf-8" />
@@ -58,7 +59,8 @@
     <!-- Same help/contact links in the same order as the app footer (WCAG 3.2.6 Consistent Help). -->
     <footer class="ep-footer">
       <!-- In the language on show like the rest (audit 2026-12-11 F-14): the words of the app's footer (scripts/error-page.test.ts
-           holds them to app/src/i18n); the policy pages themselves are English, which the note says, as in the app. -->
+           holds them to app/src/i18n); in a language the policy pages are not written in, the note says they are in
+           English, as in the app (error-page.js reads data-ep-policy-languages). -->
       <nav aria-label="Policies" data-bg-label="Правила" data-de-label="Richtlinien">
         <p class="ep-policy-note" data-ep-policy-note hidden data-bg="Правните страници са на английски." data-de="Die Rechtstexte sind auf Englisch.">The legal pages are in English.</p>
         <a href="/APP_BASE/terms/" data-bg="Условия" data-de="Nutzungsbedingungen">Terms</a> · <a href="/APP_BASE/privacy/" data-bg="Поверителност" data-de="Datenschutz">Privacy</a> · <a href="/APP_BASE/ai-notice/" data-bg="Известие за AI" data-de="KI-Hinweis">AI notice</a> ·

@@ -8,6 +8,7 @@
   // 404.html, its two tab titles here; data-ep-languages (generated) lists the languages on show, default first.
   var TITLES = { bg: { missing: "Страницата не е намерена ", offline: "Няма връзка " }, de: { missing: "Seite nicht gefunden ", offline: "Keine Verbindung " } };
   var shown = (document.documentElement.getAttribute("data-ep-languages") || "").split(" ").slice(1);
+  var policyLanguages = (document.documentElement.getAttribute("data-ep-policy-languages") || "en").split(" ");
   var homes = document.querySelectorAll("[data-ep-home]");
   var base = homes.length > 0 ? homes[0].getAttribute("href") : "/";
   var isOwn = function (code) { return typeof code === "string" && shown.indexOf(code) !== -1 && Object.prototype.hasOwnProperty.call(TITLES, code); };
@@ -23,9 +24,11 @@
     document.title = document.title.replace(/^[^·]*/, TITLES[own].missing);
     homes.forEach(function (el) { el.setAttribute("href", `${base}${own}/`); });
     document.querySelectorAll(`[data-${own}-label]`).forEach(function (el) { el.setAttribute("aria-label", el.getAttribute(`data-${own}-label`)); });
-    // The policy pages are English only: their links say so, in words and with hreflang, as in the app's footer.
-    document.querySelectorAll("[data-ep-policy-note]").forEach(function (el) { el.hidden = false; });
-    document.querySelectorAll('.ep-footer a[href*="/"]:not([target])').forEach(function (el) { el.setAttribute("hreflang", "en"); });
+    // Policy pages not written in this language: their links say so, in words and with hreflang, as in the app's footer.
+    if (policyLanguages.indexOf(own) === -1) {
+      document.querySelectorAll("[data-ep-policy-note]").forEach(function (el) { el.hidden = false; });
+      document.querySelectorAll('.ep-footer a[href*="/"]:not([target])').forEach(function (el) { el.setAttribute("hreflang", policyLanguages[0]); });
+    }
   }
   if (!navigator.onLine) {
     document.querySelectorAll("[data-ep-offline-text]").forEach(function (el) { el.textContent = el.getAttribute(own ? `data-${own}-offline` : "data-ep-offline-text"); });

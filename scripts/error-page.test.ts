@@ -33,7 +33,7 @@ describe("the 404 page's languages", () => {
 interface Visit {
   readonly path: string;
   readonly saved?: AppLang;
-  readonly config?: Partial<Pick<AppConfig, "basePath" | "languages">>;
+  readonly config?: Partial<Pick<AppConfig, "basePath" | "languages" | "policyLanguages">>;
   readonly offline?: boolean;
 }
 
@@ -131,6 +131,16 @@ describe("the 404 page's footer and its offline variant (audit 2026-12-11 F-13, 
     expect(result.note).toBe(words.shell.policyNote);
     expect(result.label).toBe(words.shell.policies);
     expect(result.hreflang).toEqual(["en", "en", "en", "en", "en"]);
+  });
+
+  it("follows app.config policyLanguages: a language the pages are written in gets no note and no hreflang, the others do", () => {
+    const config = { policyLanguages: ["en", "bg"] } as const;
+    const bg = footer(visit({ path: "/bg/no-such-page", config }));
+    expect(bg.note).toBeNull();
+    expect(bg.hreflang).toEqual([null, null, null, null, null]);
+    const de = footer(visit({ path: "/de/no-such-page", config }));
+    expect(de.note).toBe("Die Rechtstexte sind auf Englisch.");
+    expect(de.hreflang).toEqual(["en", "en", "en", "en", "en"]);
   });
 
   it("in English the footer has no note and no hreflang", () => {
