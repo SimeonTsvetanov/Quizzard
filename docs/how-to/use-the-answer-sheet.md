@@ -13,12 +13,12 @@ The top bar shows one tab for each round, with its number and its points, and th
 
 1. On the home screen, select **Answer sheet**.
 2. Optional: in the name field at the top of the round, enter a name such as "History". Without a name, the round is "Round 1".
-3. Enter your team's answer on the first line.
+3. Enter your team's answer on the first line. A long answer wraps onto more lines in its box, so you can read all of it.
 4. To add a line for the next question, select **Add an answer**. With a keyboard, you can use the Enter key on the last line instead.
 
 To remove a line you added by mistake:
 
-1. Select the red minus button next to **Add an answer** (**Remove answers**). Every line shows a red minus button.
+1. Select the bin button next to **Add an answer** (**Remove answers**). Every line shows a red minus button.
 2. Select the red minus button on the line. A message with **Undo** shows for a few seconds.
 3. Select **Done**.
 

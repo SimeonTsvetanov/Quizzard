@@ -2,12 +2,13 @@
 // what a round or one question gives, bonus points, moving between rounds, a new round, "Delete round"
 // and "Clear game" (in the host's header). Level 1: one delegated listener per event type; typing
 // never rebuilds the screen, so the caret and the keyboard stay where they are.
-// Parts: state.ts (model + saving), view.ts (drawing).
+// Parts: state.ts (model + saving), view.ts (drawing), answer-field.ts (the answer box).
 import type { MiniAppContext, Unmount } from "../contract.ts";
 import { LIMITS, addLine, blankGame, blankRound, isBlankGame, isBlankRound, parseGame, parsePoints, typePoints, type Game, type Question, type Round } from "../core/game.ts";
 import { icon } from "../dom/icons.ts";
 import { h } from "../dom/h.ts";
 import { createTranslator, loadLanguage } from "../i18n/translate.ts";
+import { fitAnswers, isLineBreak, oneLine } from "./answer-field.ts";
 import { announceMissing, followLanguage } from "./language.ts";
 import { SAVE_KEY, saveNow, saveSoon, type Sheet } from "./state.ts";
 import { currentRound, labelRow, points, refresh, render, rowElement, showMark, showTabArrows, showWorth } from "./view.ts";
@@ -31,7 +32,7 @@ function questionOf(sheet: Sheet, element: Element): QuestionTarget | null {
   return question === undefined ? null : { round, row, list, question, index };
 }
 
-const answerOf = (row: Element | null | undefined): HTMLInputElement | null => row?.querySelector<HTMLInputElement>(".sheet-answer") ?? null;
+const answerOf = (row: Element | null | undefined): HTMLTextAreaElement | null => row?.querySelector<HTMLTextAreaElement>(".sheet-answer") ?? null;
 
 /** After a change to the round: every row's number, labels and points follow the model. */
 function syncRows(sheet: Sheet, round: Round): void {
@@ -63,12 +64,15 @@ function changed(sheet: Sheet): void {
   saveSoon(sheet);
 }
 
-function onInput(sheet: Sheet, field: HTMLInputElement): void {
+function onInput(sheet: Sheet, field: HTMLInputElement | HTMLTextAreaElement): void {
   const round = currentRound(sheet);
   if (round === undefined) return;
-  if (field.matches(".sheet-answer")) {
+  if (field instanceof HTMLTextAreaElement) {
     const target = questionOf(sheet, field);
     if (target === null) return;
+    const line = oneLine(field.value); // a pasted list stays one answer
+    if (line !== field.value) field.value = line; // only then: setting the value moves the caret to the end
+    fitAnswers(target.row);
     target.question.text = field.value.slice(0, LIMITS.answer);
     changed(sheet); // typing an answer changes no other row: nothing to relabel (performance audit 2026-11-23)
     return;
@@ -109,20 +113,20 @@ function onMark(sheet: Sheet, button: HTMLElement): void {
   changed(sheet);
 }
 
-function onAnswerKey(sheet: Sheet, field: HTMLInputElement, event: KeyboardEvent): void {
-  const target = questionOf(sheet, field);
-  if (target === null || event.isComposing) return;
-  if (event.key === "Enter") {
-    event.preventDefault();
-    const next = answerOf(target.row.nextElementSibling);
-    if (next === null) {
-      appendLine(sheet, target.round); // Enter on the last line = "+"
-      return;
-    }
-    next.focus();
-    next.scrollIntoView({ block: "nearest" });
+/** Enter in an answer: the caret goes to the next line's answer; on the last line a new line is added ("+"). */
+function nextAnswer(sheet: Sheet, target: QuestionTarget): void {
+  const next = answerOf(target.row.nextElementSibling);
+  if (next === null) {
+    appendLine(sheet, target.round);
     return;
   }
+  next.focus();
+  next.scrollIntoView({ block: "nearest" });
+}
+
+function onAnswerKey(sheet: Sheet, field: HTMLTextAreaElement, event: KeyboardEvent): void {
+  const target = questionOf(sheet, field);
+  if (target === null || event.isComposing) return;
   // Backspace on an untouched line removes it, like in a text editor; one line always stays.
   const isUntouched = field.value === "" && target.question.mark === "none";
   if (event.key !== "Backspace" || !isUntouched || target.round.questions.length < 2) return;
@@ -243,13 +247,22 @@ function onClick(sheet: Sheet, element: Element): void {
 
 function wire(sheet: Sheet): void {
   const { host, signal } = sheet;
-  host.addEventListener("input", (event) => { if (event.target instanceof HTMLInputElement) onInput(sheet, event.target); }, { signal });
+  host.addEventListener("input", (event) => {
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) onInput(sheet, event.target);
+  }, { signal });
+  // Enter in an answer — a key, or an on-screen keyboard's line break that comes with no key event — takes no line
+  // break: it moves to the next answer.
+  host.addEventListener("beforeinput", (event) => {
+    const target = event.target instanceof HTMLTextAreaElement && isLineBreak(event) && !event.isComposing ? questionOf(sheet, event.target) : null;
+    if (target === null) return;
+    event.preventDefault();
+    nextAnswer(sheet, target);
+  }, { signal });
   host.addEventListener("click", (event) => { if (event.target instanceof Element) onClick(sheet, event.target); }, { signal });
   host.addEventListener("keydown", (event) => {
     const field = event.target;
-    if (!(field instanceof HTMLInputElement)) return;
-    if (field.matches(".sheet-answer")) onAnswerKey(sheet, field, event);
-    else if (event.key === "Enter") field.blur(); // points, bonus, name: Enter = done
+    if (field instanceof HTMLTextAreaElement) onAnswerKey(sheet, field, event);
+    else if (field instanceof HTMLInputElement && event.key === "Enter") field.blur(); // points, bonus, name: Enter = done
   }, { signal });
   host.addEventListener("focusin", (event) => {
     const field = event.target;
@@ -264,7 +277,10 @@ function wire(sheet: Sheet): void {
   host.addEventListener("scroll", (event) => {
     if (event.target instanceof Element && event.target.matches("[data-tabs]")) showTabArrows(sheet);
   }, { signal, capture: true, passive: true });
-  window.addEventListener("resize", () => { showTabArrows(sheet); }, { signal });
+  window.addEventListener("resize", () => {
+    showTabArrows(sheet);
+    fitAnswers(sheet.host); // another width wraps the answers onto other lines
+  }, { signal });
   // The last typing survives closing the tab or switching apps.
   const flush = (): void => { if (sheet.saveTimer !== undefined) saveNow(sheet); };
   window.addEventListener("pagehide", flush, { signal });

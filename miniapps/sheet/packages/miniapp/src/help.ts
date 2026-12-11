@@ -26,7 +26,7 @@ const HELP_EN: HelpSection = {
     { name: "Saved on this device", text: "The game stays in this browser until you clear it, also when you close the app or lose the connection." },
   ],
   faq: [
-    { q: "How do I remove a line I added by mistake?", a: "Tap the red − next to “Add an answer”, then the red − on the line, then “Done”. “Undo” brings a removed line back for a few seconds. On a keyboard, Backspace on an empty line removes it too." },
+    { q: "How do I remove a line I added by mistake?", a: "Tap the bin next to “Add an answer” (“Remove answers”), then the red − on the line, then “Done”. “Undo” brings a removed line back for a few seconds. On a keyboard, Backspace on an empty line removes it too." },
     { q: "I have more rounds than fit at the top. How do I reach them?", a: "Swipe the row of round numbers sideways, or tap the arrow at its end. The + for a new round is always there. A game can have up to 1,000 rounds." },
     { q: "How do I delete a round?", a: "Open the round and tap “Delete round” at the bottom, then confirm. “Undo” brings it back for a few seconds." },
     { q: "How do I start a new game?", a: "Tap the eraser at the top (“Clear game”) and confirm. “Undo” brings the game back for a few seconds." },

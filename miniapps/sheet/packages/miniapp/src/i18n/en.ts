@@ -6,7 +6,7 @@ export const en = {
   roundRight: "{{right}} of {{judged}} right",
   roundPointsLabel: "{{points}} points",
   roundNameLabel: "Name of round {{n}} (optional)",
-  roundNamePlaceholder: "Name (optional)…",
+  roundNamePlaceholder: "Name…",
   answerLabel: "Answer {{n}}",
   answerPlaceholder: "Answer…",
   right: "Right",

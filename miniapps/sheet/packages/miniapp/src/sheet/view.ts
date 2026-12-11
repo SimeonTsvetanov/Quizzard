@@ -5,6 +5,7 @@
 import { LIMITS, formatPoints, gameTotal, isBlankGame, roundCounts, roundPoints, shownPoints, type Mark, type Question, type Round } from "../core/game.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
+import { fitAnswers } from "./answer-field.ts";
 import type { Sheet } from "./state.ts";
 
 /** Writes points in the screen's language. */
@@ -60,8 +61,10 @@ function removeButton(): HTMLButtonElement {
 
 /** Builds the row of one question. */
 export function rowElement(sheet: Sheet, round: Round, question: Question, index: number): HTMLLIElement {
-  const answer = h("input", {
-    class: "sheet-answer", type: "text", maxlength: String(LIMITS.answer), enterkeyhint: "next", autocomplete: "off",
+  // A text box that takes no line breaks and grows a line at a time (sheet.css, answer-field.ts): a one-line field on
+  // a 360 px phone showed about 14 letters of an answer (audit 2026-12-11 F-15).
+  const answer = h("textarea", {
+    class: "sheet-answer", rows: "1", maxlength: String(LIMITS.answer), enterkeyhint: "next", autocomplete: "off",
     autocapitalize: "sentences", spellcheck: "false", placeholder: sheet.t("answerPlaceholder"),
   });
   answer.value = question.text;
@@ -211,6 +214,7 @@ export function render(sheet: Sheet): void {
     sheet.clearButton.title = t("clearGame");
   }
   refresh(sheet);
+  fitAnswers(sheet.host);
   sheet.host.querySelector('[data-tab][aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
   showTabArrows(sheet);
 }

@@ -296,9 +296,23 @@
 
   .sheet-name {
     /* Never narrower than a short word, so it wraps under the title at large text sizes. */
-    --sheet-name-min: 6rem;
+    --sheet-name-min: 6em;
 
     flex: 1 1 var(--sheet-name-min);
+  }
+
+  /* An answer wraps instead of scrolling out of its box: a 116 px box on a 360 px phone showed about 14 letters
+     (audit 2026-12-11 F-15). One line tall while it fits, a line more for each line of text — the browser sizes it
+     (`field-sizing`), elsewhere answer-field.ts does; no handle, no inner scroll. The padding centres one line in
+     the 44 px of the other fields. */
+  .sheet-answer {
+    display: block;
+    box-sizing: border-box;
+    padding-block: max(var(--space-1), calc((var(--tap-target) - 1lh) / 2));
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    resize: none;
+    field-sizing: content;
   }
 
   .sheet-points {
@@ -349,7 +363,9 @@
     scroll-padding-block: var(--space-4);
   }
 
+  /* A size container: a line lays itself out by the room it has, measured in letters (below). */
   .sheet-questions {
+    container: sheet-lines / inline-size;
     display: grid;
     gap: var(--sheet-gap);
     margin: 0;
@@ -400,8 +416,10 @@
 
     /* The narrowest phones (320 px): the answer gets its own line, marks and points go under it —
        beside them it has room for only a few letters. Wider phones keep one line per answer, so more
-       answers fit on the screen. */
-    @media (width < 340px) {
+       answers fit on the screen (UX review 2026-11-23). In letters, not pixels, so 200 % text on any phone
+       gets the same (audit 2026-12-11 F-04): 17 em is 289 px at the screen's 17 px text — a 320 px phone's
+       lines are 256 px wide, a 360 px phone's 296 px. */
+    @container sheet-lines (width < 17em) {
       row-gap: var(--space-1);
 
       & .sheet-answer { grid-column: 2 / 5; }
@@ -501,6 +519,7 @@
   /* Under the lines: "Add an answer" as wide as the answers, and the switch for removing them. */
   .sheet-line-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--sheet-gap);
     /* In step with the answer column: the same inset as a line's number. */
     padding-inline-start: calc(var(--sheet-number-width) + var(--sheet-gap));

@@ -11,7 +11,7 @@ export const de: Messages = {
   roundRight: "{{right}} von {{judged}} richtig",
   roundPointsLabel: "{{points}} Punkte",
   roundNameLabel: "Name von Runde {{n}} (optional)",
-  roundNamePlaceholder: "Name (optional)…",
+  roundNamePlaceholder: "Name…",
   answerLabel: "Antwort {{n}}",
   answerPlaceholder: "Antwort…",
   right: "Richtig",

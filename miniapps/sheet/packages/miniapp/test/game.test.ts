@@ -220,8 +220,15 @@ describe("texts", () => {
   it.each([["en", "“", "”"], ["bg", "„", "“"], ["de", "„", "“"]] as const)("%s Help quotes the buttons exactly", async (lang, open, close) => {
     const words = dictionaries[lang];
     const all = JSON.stringify(await helpOf(lang));
-    for (const label of [words.addLine, words.eachRight, words.bonus, words.deleteRound, words.clearGame, words.removeDone, words.undo]) {
+    for (const label of [words.addLine, words.eachRight, words.bonus, words.deleteRound, words.clearGame, words.removeDone, words.removeLines, words.undo]) {
       expect(all).toContain(`${open}${label}${close}`);
     }
+  });
+
+  // The switch that turns on removing is a bin (view.ts), not the red − of each line (audit 2026-12-11 F-15).
+  it.each([["en", "the bin next to"], ["bg", "кошчето до"], ["de", "den Papierkorb neben"]] as const)("%s Help calls the remove switch a bin", async (lang, words) => {
+    const all = JSON.stringify(await helpOf(lang));
+    expect(all).toContain(words);
+    expect(all).not.toMatch(/red − next to|червеното − до|rote − neben/);
   });
 });

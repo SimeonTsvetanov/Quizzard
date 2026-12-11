@@ -19,7 +19,7 @@ export const helpDe: HelpSection = {
     { name: "Auf diesem Gerät gespeichert", text: "Das Spiel bleibt in diesem Browser, bis du es leerst – auch wenn du die App schließt oder keine Verbindung hast." },
   ],
   faq: [
-    { q: "Wie entferne ich eine Zeile, die ich aus Versehen hinzugefügt habe?", a: "Tippe auf das rote − neben „Antwort hinzufügen“, dann auf das rote − in der Zeile, dann auf „Fertig“. „Rückgängig“ holt eine entfernte Zeile für ein paar Sekunden zurück. Auf einer Tastatur entfernt Backspace in einer leeren Zeile sie auch." },
+    { q: "Wie entferne ich eine Zeile, die ich aus Versehen hinzugefügt habe?", a: "Tippe auf den Papierkorb neben „Antwort hinzufügen“ („Antworten entfernen“), dann auf das rote − in der Zeile, dann auf „Fertig“. „Rückgängig“ holt eine entfernte Zeile für ein paar Sekunden zurück. Auf einer Tastatur entfernt Backspace in einer leeren Zeile sie auch." },
     { q: "Ich habe mehr Runden, als oben Platz haben. Wie komme ich zu ihnen?", a: "Wische die Reihe der Rundennummern zur Seite oder tippe auf den Pfeil an ihrem Ende. Das + für eine neue Runde ist immer da. Ein Spiel kann bis zu 1.000 Runden haben." },
     { q: "Wie lösche ich eine Runde?", a: "Öffne die Runde, tippe ganz unten auf „Runde löschen“ und bestätige. „Rückgängig“ holt sie für ein paar Sekunden zurück." },
     { q: "Wie starte ich ein neues Spiel?", a: "Tippe oben auf den Radiergummi („Spiel leeren“) und bestätige. „Rückgängig“ holt das Spiel für ein paar Sekunden zurück." },

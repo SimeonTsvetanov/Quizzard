@@ -8,7 +8,7 @@ export const bg: Messages = {
   roundRight: "{{right}} от {{judged}} верни",
   roundPointsLabel: "{{points}} точки",
   roundNameLabel: "Име на рунд {{n}} (по желание)",
-  roundNamePlaceholder: "Име (по желание)…",
+  roundNamePlaceholder: "Име…",
   answerLabel: "Отговор {{n}}",
   answerPlaceholder: "Отговор…",
   right: "Верен",
