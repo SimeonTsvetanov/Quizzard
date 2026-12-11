@@ -202,7 +202,7 @@ The same bar is under the stage and, when the audience window is open, under the
 | **Start**, **Next** or **Play the clip** | Space, → or Page Down | Goes on. The button stays in the same place whatever it says. |
 | **Black screen** | B | Covers the stage until you select it again or go on. |
 | **Scores** | S | Shows and corrects every round's points. |
-| **Open audience window** / **Close audience window** | | Shows the stage alone in a second window, or closes it. Not in the bar on a phone or tablet without a mouse; it is in the menu there. |
+| **Open audience window** / **Close audience window** | | Shows the stage alone in a second window, or closes it. Not in the bar of a phone; it is in the menu there. |
 | **Full screen** | F | Fills the screen with the stage. |
 | **Menu** | M | Every screen to jump to, the switches, a break, the language and the keys. |
 
@@ -219,7 +219,7 @@ The menu, the scores, the break and every question that asks you to confirm open
 
 The menu has the following parts, from top to bottom. On a phone or tablet without a mouse the switches and **Language** come first, then **Pause the room** and the tools, **Go to** after them, and there is no **Keys**.
 
-- **Go to** jumps to any screen. In a long quiz only the round you are in shows its screens; select the number after a round's name to see the others. After a jump, **Back to where I was** on the message "You went to another screen" takes you back for a few seconds. Jumping past a round played alone counts its points; going back this way puts them back as they were.
+- **Go to** jumps to any screen. In a long quiz only the round you are in shows its screens; select the number after a round's name to see the others. After a jump, **Back to where I was** on the message "You went to another screen" takes you back for a few seconds, until you go on from that screen. Jumping past a round played alone counts its points; going back this way puts them back as they were.
 - **Questions run by themselves** starts the timer with each question and goes on to the next one when time is up. Turn it off to do both yourself.
 - **Sound when time is up** plays a soft sound when a question's time runs out. It is off until you turn it on.
 - **Heroes on stage** turns the heroes on or off. It is off to start with, and is the same setting as **Heroes** on **Teams**.
