@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { axeInView } from "./support/axe-in-view.ts";
 import { putInLibrary, storedMediaSizes } from "./support/quiz-db.ts";
 import { chooseCards, stored } from "./support/quiz-ux.ts";
 
@@ -165,20 +165,8 @@ async function exportFile(page: Page, testInfo: TestInfo): Promise<string> {
   return path;
 }
 
-/**
- * Runs axe on the creator in a window as tall as the page, as S8 in quiz-ux.spec.ts does: on a phone the editor's
- * floating bar lies over whichever field is passing under it, and which one that is depends on where an earlier run
- * left the scroll — luck, not the screen (audit 2026-12-11, L-02; a field reached by Tab comes out from under the bar:
- * quiz-phone-make.spec.ts).
- */
-async function axe(page: Page, name: string): Promise<void> {
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined))));
-  const size = page.viewportSize();
-  if (size) await page.setViewportSize({ width: size.width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
-  const result = await new AxeBuilder({ page }).include('[data-miniapp="quiz"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  if (size) await page.setViewportSize(size);
-  expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => `${name}: ${violation.id} ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
-}
+/** No serious or critical axe violation in the creator, each part checked where the floating bar is not over it. */
+const axe = (page: Page, name: string): Promise<void> => axeInView(page, name);
 
 test("AC4 + AC5: a picture is picked, scaled, stored and shown whole in the editor, the thumbnail and the preview; a wrong or too big file is refused by name and nothing is stored", async ({ page }) => {
   await newQuizWithRound(page);

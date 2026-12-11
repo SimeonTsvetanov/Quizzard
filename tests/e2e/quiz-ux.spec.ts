@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { axeInView } from "./support/axe-in-view.ts";
 import { LONG_NOTE, PICTURES, axe, chooseCards, focused, hiddenLines, longRound, openQuiz, openQuizAgain, pubNight, root, screen, seed, stored, toastWith, undoToast, unfinishedNight, view } from "./support/quiz-ux.ts";
 
 // A phone opens a round as the list since the audit of 0.58.4 (B-06); these flows were written for the cards.
@@ -336,14 +337,9 @@ test("S8: a long round as a compact list — 56 px rows, remembered on this devi
   await expect(page.locator(".toast")).toHaveCount(0, { timeout: 8000 }); // on a phone the note lies over the first rows for a moment
   await drag(page, '[data-question="lq1"]', '[data-question="lq3"]');
   expect((await order(page, "data-question")).slice(0, 3)).toEqual(["lq2", "lq3", "lq1"]);
-  // Every row is measured where nothing sticky lies over it: in a window as tall as the page, the header stays
-  // above the first row and "Add question" rests under the list. In a shorter window the header and the button
-  // lie over whichever row is passing under them, and which one that is depends on the page's length — luck, not the list.
-  const size = page.viewportSize();
-  const full = await page.evaluate(() => document.documentElement.scrollHeight);
-  if (size) await page.setViewportSize({ width: size.width, height: full });
-  await axe(page, "round as a list");
-  if (size) await page.setViewportSize(size);
+  // Every row is checked where nothing sticky lies over it, at the screen's own size: the header and "Add question" lie
+  // over whichever row is passing under them, so each covered row is scrolled clear of them and checked there.
+  await axeInView(page, "round as a list");
   await page.reload();
   await expect(root(page).locator(".quiz-qrow")).toHaveCount(14);
   await root(page).locator('[data-view-mode="cards"]').click();
