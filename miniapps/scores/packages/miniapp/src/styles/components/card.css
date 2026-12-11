@@ -40,11 +40,14 @@
     }
   }
 
+  /* Title and its meta (the leader, "3 players") on one line; with large text the meta moves under the title instead
+     of past the screen's edge (audit 2026-12-11 F-04). */
   .card-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
+    gap: var(--space-2) var(--space-3);
     padding: var(--space-5) var(--space-5) var(--space-3);
 
     @media (width > 600px) {

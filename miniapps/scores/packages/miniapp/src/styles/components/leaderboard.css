@@ -99,7 +99,13 @@
   /* The current leader's name in the card header, as a pill in the accent: one line, cut with "…" — the
      list below shows it in full (ui-patterns §7). */
   .leader-name {
+    /* It takes the room the title leaves, up to its whole name (then "…"); when that room is under five letters (large
+       text, audit 2026-12-11 F-04) it moves under the title, where a short name is whole again. */
+    --leader-name-min: 5em;
+
+    flex: 1 1 var(--leader-name-min);
     min-width: 0;
+    max-width: max-content;
     overflow: hidden;
     padding: var(--space-1) var(--space-3);
     border-radius: var(--radius-full);

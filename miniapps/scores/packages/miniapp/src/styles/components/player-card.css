@@ -42,6 +42,13 @@
         --player-grid-columns: 5;
       }
     }
+
+    /* Very large text on a phone (200 %: the screen is under 16 of its letters wide): one card per row, so a name, the
+       score and − / + keep their size instead of being cut (audit 2026-12-11 F-04). In `em`, so it follows the text
+       size; a 320 px phone at normal size is 18 em wide. */
+    @container main (width < 16em) {
+      --player-grid-columns: 1;
+    }
   }
 
   /* || Components: player card */
