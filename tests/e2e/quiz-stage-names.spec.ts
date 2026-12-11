@@ -162,3 +162,45 @@ test.describe("every list of names at every size", () => {
     expect(await shown(page).locator(".qp-score-name").evaluateAll((names) => names.map((name) => name.textContent.trim()))).toEqual(["Quizmage", "B1", "Resident", "Farty"]);
   });
 });
+
+test.describe("the skip's Undo strip on the tie screen (left open by P1 and P2; P3 of the 2026-12-11 audit)", () => {
+  test.use({ reducedMotion: "reduce" });
+  test.skip(({ isMobile }) => isMobile, "the check sets its own window sizes: the desktop project runs it");
+
+  for (const [width, height] of [[844, 390], [320, 568]] as const) {
+    test(`${String(width)} × ${String(height)}, twelve of the audit's names: the strip covers neither the heading nor a row, and the names keep their size`, async ({ page }) => {
+      test.slow();
+      await page.setViewportSize({ width, height });
+      await play(page, AUDIT_NAMES, { level: true });
+      await jumpTo(page, "board");
+      await nextTo(page, "shootout-answer");
+      await shown(page).locator("[data-shoot-skip]").click();
+      await expect(shown(page)).toHaveAttribute("data-view", "tie");
+      const strip = page.locator("[data-undo-strip]");
+      await expect(strip).toBeVisible();
+      await settle(page);
+      const covered = await page.evaluate(() => {
+        const box = document.querySelector("[data-undo-strip]")?.getBoundingClientRect();
+        if (!box) return ["no strip"];
+        const view = document.querySelector('.qp-stage[data-stage="live"] .qp-view');
+        const list = view?.querySelector(".qp-tie-cards")?.getBoundingClientRect();
+        const parts = [...(view?.querySelectorAll<HTMLElement>(".qp-kicker, .qp-heading, .qp-tie-card") ?? [])];
+        return parts.filter((part) => {
+          const rect = part.getBoundingClientRect();
+          // A row counts as far as its scrolling list shows it.
+          const top = part.matches(".qp-tie-card") && list ? Math.max(rect.top, list.top) : rect.top;
+          const bottom = part.matches(".qp-tie-card") && list ? Math.min(rect.bottom, list.bottom) : rect.bottom;
+          return bottom > top && box.left < rect.right && rect.left < box.right && box.top < bottom && top < box.bottom;
+        }).map((part) => `${part.className}: ${part.textContent.trim().slice(0, 16)}`);
+      });
+      expect(covered).toEqual([]);
+      const sizes = (): Promise<string[]> => shown(page).locator(".qp-tie-name").evaluateAll((names) => names.map((name) => getComputedStyle(name).fontSize));
+      const during = await sizes();
+      expect(await problems(shown(page))).toEqual([]);
+      await expect(strip).toBeHidden({ timeout: 8_000 });
+      await settle(page);
+      expect(await sizes()).toEqual(during);
+      expect(await problems(shown(page))).toEqual([]);
+    });
+  }
+});

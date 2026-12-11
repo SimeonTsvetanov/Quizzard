@@ -5,8 +5,10 @@
 // over a control: where it would (after a skip, "Play the tiebreak questions" on an upright phone, check of
 // 0.45.1), it goes to the top of the window instead — and where it would cover a control or the slide's top line there
 // too (a phone: the counter, the timer and the points; E-07 of the 2026-12-11 audit), the stage steps down below it
-// while it stands.
+// while it stands. On the tie and tiebreak screens it has a place of its own at the top: their heading steps down below
+// it (styles/confirm.css) and their list, which scrolls, gives the room — the names keep their size.
 import { h } from "../render/h.ts";
+import { markMore } from "../views/more-cue.ts";
 
 /** How long an offer stays. */
 export const UNDO_MS = 5000;
@@ -41,9 +43,16 @@ function covers(strip: HTMLElement, what: string): boolean {
 function place(strip: HTMLElement): void {
   if (strip.hidden) return;
   strip.removeAttribute("data-at");
-  if (!covers(strip, CONTROLS)) return;
-  strip.setAttribute("data-at", "top");
-  if (covers(strip, HEADS)) strip.setAttribute("data-at", "push");
+  if (covers(strip, CONTROLS)) {
+    strip.setAttribute("data-at", "top");
+    if (covers(strip, HEADS)) strip.setAttribute("data-at", "push");
+  }
+  relist(strip);
+}
+
+/** A heading that stepped down (or back) made a list shorter (or longer): its "more below" fade follows. */
+function relist(strip: HTMLElement): void {
+  if (strip.parentElement) markMore(strip.parentElement);
 }
 
 /** The strip and how to use it. */
@@ -74,6 +83,7 @@ export function createUndoStrip(undoLabel: string): UndoStrip {
     outside.abort();
     pending = null;
     element.hidden = true;
+    relist(element);
   };
   /** A tap anywhere but on the strip takes the offer away (a key does not: S to look at the scores, then Undo, still works). */
   const listenOutside = (): void => {

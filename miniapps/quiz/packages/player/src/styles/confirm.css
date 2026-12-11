@@ -105,6 +105,13 @@
   padding-block-start: calc(76px + env(safe-area-inset-top));
 }
 
+/* On the tie and tiebreak screens the strip at the top has a place of its own: their heading steps down below it (its
+   64 real px are about 1.5 of the 44 px `--qp-touch`, in canvas px) and their list, which scrolls, gives the room. Not
+   the step down above: that draws the whole view smaller, and twelve long names lost their room (P1, 2026-12-11). */
+.qp-player:has(> .qp-undo[data-at="top"]:not([hidden])) :is(.qp-tie, .qp-shootout, .qp-shootout-answer) > .qp-view-head {
+  padding-block-start: calc(var(--qp-touch, 44px) * 1.5);
+}
+
 .qp-undo-button {
   flex: none;
   min-width: 44px;
