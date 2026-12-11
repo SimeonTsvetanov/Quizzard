@@ -4,6 +4,11 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.58.4] - 2026-12-11
+### Added
+- **The menu on a phone has a close button (✕) at the top**, always in view while the list scrolls. Before, the only way out on a narrow phone was the thin strip of page beside the menu.
+- **Swipe to open and close the menu on the home screen:** swipe left with one finger to open it, swipe right to close it. Inside a tool the swipe does nothing.
+
 ## [0.58.3] - 2026-12-11
 ### Changed
 - The Bulgarian and the German pages say that the policy pages (Terms, Privacy, AI notice, Legal notice, Support) are in English.

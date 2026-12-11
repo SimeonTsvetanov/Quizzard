@@ -136,8 +136,14 @@ for (const lang of ELSEWHERE) {
         const note = page.locator("[data-menu] [data-policy-note]");
         await expect(note).toBeVisible();
         // Whole inside the menu: neither cut at its edge nor wider than the rows.
-        const [menuBox, noteBox] = await Promise.all([page.locator("[data-menu]").boundingBox(), note.boundingBox()]);
-        expect(noteBox && menuBox && noteBox.x >= menuBox.x && noteBox.x + noteBox.width <= menuBox.x + menuBox.width).toBe(true);
+        // Both boxes are read in one frame: the menu slides in, and two separate readings caught it at two places
+        // (1 failure in 4 runs on 2026-12-11).
+        const inside = await note.evaluate((el) => {
+          const menuBox = el.closest("[data-menu]")?.getBoundingClientRect();
+          const noteBox = el.getBoundingClientRect();
+          return menuBox !== undefined && noteBox.width > 0 && noteBox.left >= menuBox.left && noteBox.right <= menuBox.right;
+        });
+        expect(inside).toBe(true);
         expect(await note.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
         expect(await sideways(page)).toBe(0);
       });
