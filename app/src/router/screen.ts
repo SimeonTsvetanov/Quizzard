@@ -20,6 +20,8 @@ interface ScreenElements {
   readonly outlet: HTMLElement;
   readonly back: HTMLButtonElement;
   readonly brand: HTMLAnchorElement;
+  /** The tool's name beside the logo in the header. */
+  readonly toolName: HTMLElement;
   /** The header's button group; a mounted mini-app's header slot goes first in it. */
   readonly headerActions: HTMLElement;
 }
@@ -89,7 +91,7 @@ export function startScreens(entries: readonly MiniAppEntry[]): void {
   });
   document.addEventListener("i18n:change", () => {
     home.render();
-    labelOutlet(elements.outlet, active?.entry);
+    labelScreen(elements, active?.entry);
     showTitle();
   });
   // Before the first screen, whatever it is: the footer and the Home text stay invisible until the
@@ -128,7 +130,7 @@ function changeScreen({ elements, home, outlet, next, isFirst }: ScreenChange): 
   elements.homeView.hidden = next !== null;
   elements.outlet.hidden = next === null;
   elements.back.hidden = next === null;
-  labelOutlet(elements.outlet, next?.entry);
+  labelScreen(elements, next?.entry);
   if (isFirst) return mounted;
   window.scrollTo({ top: 0 });
   const target = next === null ? (home.takeReturnFocus() ?? elements.homeHeading) : elements.outlet;
@@ -142,8 +144,10 @@ function backOnHome(home: { render(): void }): void {
   offerInstallAtHome(); // the quiet moment to offer install, never on top of a tool
 }
 
-/** Names the outlet region after the mini-app (read when focus moves there). */
-function labelOutlet(outlet: HTMLElement, entry: MiniAppEntry | undefined): void {
+/** Names the outlet region after the mini-app (read when focus moves there) and shows its name in the header. */
+function labelScreen({ outlet, toolName }: ScreenElements, entry: MiniAppEntry | undefined): void {
+  toolName.hidden = entry === undefined;
+  toolName.textContent = entry === undefined ? "" : miniAppName(entry);
   if (entry === undefined) outlet.removeAttribute("aria-label");
   else outlet.setAttribute("aria-label", miniAppName(entry));
 }
@@ -156,6 +160,7 @@ function findElements(): ScreenElements {
     outlet: required(HTMLElement, "[data-outlet]"),
     back: required(HTMLButtonElement, "[data-back]"),
     brand: required(HTMLAnchorElement, "[data-home-link]"),
+    toolName: required(HTMLElement, "[data-header-tool]"),
     headerActions: required(HTMLElement, "[data-header-actions]"),
   };
 }

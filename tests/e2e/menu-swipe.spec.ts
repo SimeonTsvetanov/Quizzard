@@ -65,6 +65,8 @@ test.describe("swipe on a phone", () => {
     await expect(page.locator('[data-menu] [data-action="help"]')).toBeFocused();
     await swipe(cdp, page, "right");
     await expect(menu(page)).not.toHaveAttribute("open");
+    // Nothing had the focus before the swipe opened it: the menu button gets it, not the page (audit 2026-12-11 F-20).
+    await expect(page.locator("[data-menu-open]")).toBeFocused();
 
     // Opened by its button, closed by a swipe: the focus goes back to the button, as with Escape.
     await page.locator("[data-menu-open]").click();

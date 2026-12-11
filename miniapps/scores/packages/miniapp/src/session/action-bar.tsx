@@ -1,11 +1,10 @@
 // The session's header buttons (Leaderboard, Clear session) — part of the game screen. "Add player" was
 // one of them until 2026-11-25: on a phone the three did not fit beside the menu button, and the Add
-// player card is on the screen anyway (Moni). They
-// render through a portal into the host's header slot (`Host.headerActions`, host.ts), so the host owns
-// the header and the screen only fills its slot; the standalone header places the slot between its
+// player card is on the screen anyway (Moni). They show their names as tooltips too, and render through a portal
+// into the host's header slot (`Host.headerActions`, host.ts), so the host owns the header and the screen only fills its slot; the standalone header places the slot between its
 // logo button and its Theme and Menu buttons (app-header.tsx), the same order as before the seam.
 import type { Player } from "gg-counter-core";
-import { RefreshCw, Trophy } from "lucide-react";
+import { Eraser, Trophy } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Button } from "../components/ui/button";
 import { t } from "../i18n";
@@ -40,7 +39,7 @@ export function ActionBar({ variant, leaderboard, actions }: ActionBarProps): Re
         onShare={actions.onShare}
         onRequestReset={actions.onRequestReset}
       >
-        <Button variant={variant} size="icon" aria-label={t("app.header.leaderboard")}>
+        <Button variant={variant} size="icon" aria-label={t("app.header.leaderboard")} title={t("app.header.leaderboard")}>
           <Trophy aria-hidden />
         </Button>
       </LeaderboardDialog>
@@ -50,9 +49,11 @@ export function ActionBar({ variant, leaderboard, actions }: ActionBarProps): Re
         size="icon"
         onClick={actions.onRequestClear}
         aria-label={t("app.header.clear")}
+        title={t("app.header.clear")}
         data-action="clear-session"
       >
-        <RefreshCw aria-hidden />
+        {/* The eraser, as the Answer sheet's "Clear game": ↻ is "Reset scores", which keeps the players (audit 2026-12-11 F-09). */}
+        <Eraser aria-hidden />
       </Button>
     </>,
     headerActions,

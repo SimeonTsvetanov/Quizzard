@@ -105,6 +105,11 @@
   }
 
   /* || Components: launcher hero — the wizard and the greeting */
+  /* The tools' section measures its width in its own text size: the tile rows below follow larger text (F-04). */
+  .launcher {
+    container: launcher / inline-size;
+  }
+
   .launcher-hero {
     display: flex;
     align-items: center;
@@ -201,6 +206,12 @@
       --launcher-per-row: 3;
     }
 
+    /* Larger text (200 % on a phone): a third of the width no longer holds a whole name, so one tile to a row again
+       (audit 2026-12-11 F-04; 20 em at 360px with the usual text). */
+    @container launcher (width < 16em) {
+      --launcher-per-row: 1;
+    }
+
     @media (width > 600px) {
       --launcher-gap: var(--space-4);
     }
@@ -283,8 +294,16 @@
     -webkit-user-select: none;
     user-select: none;
 
-    /* The narrowest phones, one small tile to a row (the list): mark beside the name. */
+    /* The narrowest phones and larger text, one small tile to a row (the list): mark beside the name. */
     @media (width < 340px) {
+      .launcher-item:not(.launcher-item--hero) & {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: none;
+        align-items: center;
+      }
+    }
+
+    @container launcher (width < 16em) {
       .launcher-item:not(.launcher-item--hero) & {
         grid-template-columns: auto minmax(0, 1fr);
         grid-template-rows: none;
@@ -468,6 +487,12 @@
 
       @media (width > 600px) {
         font-size: var(--text-3xl);
+      }
+
+      /* Larger text: the narrower text face keeps "Куизове" whole (the display face split it, F-04). */
+      @container launcher (width < 16em) {
+        font-family: var(--font-sans);
+        font-weight: var(--weight-bold);
       }
     }
   }

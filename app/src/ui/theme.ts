@@ -51,6 +51,10 @@ export function applyTheme(theme: Theme, save = false): void {
 export function initTheme(): void {
   applyTheme(getTheme());
   document.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
-    applyTheme(ORDER[(ORDER.indexOf(getTheme()) + 1) % ORDER.length] ?? "system", true);
+    const theme = ORDER[(ORDER.indexOf(getTheme()) + 1) % ORDER.length] ?? "system";
+    applyTheme(theme, true);
+    // because: screen readers do not read a focused button's new name again (audit 2026-12-11 F-20)
+    const status = document.querySelector("[data-theme-status]");
+    if (status !== null) status.textContent = t(`shell.theme.${theme}`);
   });
 }

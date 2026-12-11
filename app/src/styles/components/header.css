@@ -1,19 +1,48 @@
 /* Header contents: Back + logo on the left, the action buttons on the right and the offline pill
    (APP-STANDARD §1). */
 @layer components {
-  /* || Components: header start (Back + logo) */
+  /* || Components: header start (Back + logo + the tool's name) */
+  /* Takes the room the buttons leave, never theirs: every header button stays whole and tappable at 320 px (audit
+     2026-12-11 F-01). What does not fit on its one line wraps onto a second line that is clipped away — the tool's name
+     first, then the word beside the logo — so a name is shown whole or not at all, never cut, at any text size (F-04). The
+     padding keeps the focus rings inside the clip; the negative margin keeps the size. */
   .header-start {
+    --header-start-ring: calc(var(--focus-ring-width) + var(--focus-ring-offset));
+
     display: flex;
-    flex: none;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
-    /* Never shrinks: a mini-app's header slot gives way first, so Back and the logo stay on screen. */
+    align-content: flex-start;
+    column-gap: var(--space-1);
+    /* The second line starts below the clip, whatever its own height. */
+    row-gap: var(--tap-target);
+    min-width: 0;
+    block-size: calc(var(--tap-target) + 2 * var(--header-start-ring));
+    margin: calc(-1 * var(--header-start-ring));
+    padding: var(--header-start-ring);
+    overflow: hidden;
   }
 
   /* Only inside a mini-app (router/screen.ts): standalone mode has no browser Back (pwa-ios §6). */
   .header-back {
+    flex: none;
     /* The chevron sits at the header's edge like iOS Back, the logo keeps its own spacing. */
     margin-inline-start: calc(-1 * var(--space-2));
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  /* The tool on screen (F-09: the header said only "Quizmage"); the logo beside it still leads Home. */
+  .header-tool {
+    font-family: var(--font-display);
+    /* A step under the body size, like a phone's bar title: "Лист за отговори" fits a 360 px phone beside Back and the menu. */
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+    line-height: var(--tap-target);
+    white-space: nowrap;
 
     &[hidden] {
       display: none;
@@ -23,7 +52,7 @@
   /* || Components: header actions */
   .header-actions {
     display: flex;
-    min-width: 0;
+    flex: none;
     gap: var(--space-1);
 
     /* Phones: the header is logo + name + menu only — Share app and the theme live in the
@@ -40,22 +69,11 @@
   }
 
   /* || Components: header slot (context.slots.headerActions, only while a mini-app is mounted) */
-  /* Too many buttons for the width (320 px): the slot scrolls sideways inside the header instead of
-     growing it or pushing the logo out; the mini-app is told nothing. No visible scrollbar — a
-     classic one would make the header taller; Tab scrolls a focused button into view. */
+  /* The tool's own buttons, before the menu button; they keep their size and the header's start gives way. */
   .header-slot {
-    --header-slot-ring: calc(var(--focus-ring-width) + var(--focus-ring-offset));
-
     display: flex;
-    min-width: 0;
     gap: var(--space-1);
     align-items: center;
-    /* Room for the focus ring, which the scroll box would clip; the negative margin keeps the size. */
-    margin: calc(-1 * var(--header-slot-ring));
-    padding: var(--header-slot-ring);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
 
     & > * {
       flex: none;

@@ -68,7 +68,18 @@ function act({ menu, homeView, openMenu }: MenuSwipeOptions, gesture: SwipeGestu
   const action = menuSwipeAction(recogniseSwipe(gesture), menu.open);
   if (action === null || !isSwipePlace(menu, homeView)) return;
   if (action === "open") openMenu();
-  else menu.close(); // as Escape: the focus goes back to where it was before the menu opened
+  else closeMenu(menu);
+}
+
+/**
+ * Closes the menu as Escape does: the focus goes back to where it was before it opened. A menu the swipe opened had
+ * nothing focused before it, so the focus goes to the menu button instead of the page (audit 2026-12-11 F-20).
+ */
+function closeMenu(menu: HTMLDialogElement): void {
+  menu.close();
+  if (document.activeElement === null || document.activeElement === document.body) {
+    document.querySelector<HTMLElement>("[data-menu-open]")?.focus({ preventScroll: true });
+  }
 }
 
 /** Home on a phone, nothing but the menu open, the page not zoomed in and no text being selected. */

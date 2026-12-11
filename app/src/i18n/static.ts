@@ -40,8 +40,8 @@ export function translateStatic(doc: Document, root: ParentNode, { lang, t, text
     el.setAttribute("aria-label", t(el.dataset["i18nAriaLabel"] ?? ""));
   });
   // A button that is only its icon shows its name as a tooltip too, for a mouse (audit 2026-12-11, A-13: the header's
-  // Back, Share and Open menu had none, while the tools' icon buttons had).
-  root.querySelectorAll<HTMLElement>(".icon-button[data-i18n-aria-label]").forEach((el) => {
+  // Back, Share and Open menu had none, while the tools' icon buttons had). The brand link is its logo alone in a tool.
+  root.querySelectorAll<HTMLElement>(".icon-button[data-i18n-aria-label], .brand[data-i18n-aria-label]").forEach((el) => {
     el.title = el.getAttribute("aria-label") ?? "";
   });
   // The language list (footer): the language on show is marked for assistive technology. Links only —
