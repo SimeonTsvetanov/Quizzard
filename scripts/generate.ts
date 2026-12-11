@@ -29,6 +29,7 @@ import { fillPageTemplate } from "./page-fill.ts";
 import { writeShareCards } from "./og-cards.ts";
 import { shareCards } from "./share-cards.ts";
 import { pageFontFiles, pageFontsCss } from "./page-fonts.ts";
+import { checkPolicyLanguages } from "./policy-languages.ts";
 import { withLanguagesFilled } from "./languages-phrase.ts";
 import { changelogWindow } from "./changelog-window.ts";
 import { chunkLanguages, languagePackFile, languagePackModule, localesModule, pageTextsModule, shellConfigModule } from "./shell-config.ts";
@@ -316,6 +317,7 @@ if (readme.includes("<!-- forge:usage:start -->")) {
     same(app.faq, t.faq, "faq");
   }
   checkPageTitles(app);
+  checkPolicyLanguages(app, (file) => existsSync(join(root, file)));
   // English in Home's bundle, every other language in a chunk of its own (languages PLAN G-07); a language taken off
   // show leaves no stale chunk module behind.
   for (const file of readdirSync(gen)) if (/^language-[a-z]{2}\.ts$/.test(file)) rmSync(join(gen, file));

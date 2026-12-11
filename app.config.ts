@@ -58,11 +58,13 @@ export interface AppConfig {
    */
   readonly betaLanguages?: readonly AppLang[];
   /**
-   * The languages the policy pages (Terms, Privacy, AI notice, Legal notice, Support: content/legal) are written in, the
-   * first one first. A language of `languages` not listed here reads them in the first one: its Home footer, menu,
-   * page without JavaScript and tool pages say so in one line beside the links, and the links carry that language's
-   * `hreflang` ({@link policyPageLanguage}). Listing a language once its pages exist (languages PLAN step 4) removes
-   * both at the next build — nothing else names them.
+   * The languages the policy pages (Terms, Privacy, AI notice, Legal notice, Support: content/legal) are written in,
+   * English first. A language of `languages` not listed here reads them in English: its Home footer, menu, page without
+   * JavaScript and tool pages say so in one line before the links, Help's privacy link says "(in English)" in that
+   * language, and the links carry `hreflang="en"` ({@link policyPageLanguage}). Listing a language takes all three
+   * away at the next build. `pnpm generate` refuses the list unless it is a subset of `languages`, starts with "en" and
+   * each listed language has every `content/legal/<slug>.<lang>.md` (scripts/policy-languages.ts). The links still open
+   * the English pages until the build serves each language's own (languages PLAN step 4, T-02).
    */
   readonly policyLanguages: readonly AppLang[];
   /** One entry per extra language in `languages`, same number of steps/features/FAQ (generate.ts checks). */

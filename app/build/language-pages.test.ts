@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { app as config, pageTitle, policyPageLanguage, type AppConfig } from "../../app.config.ts";
 import { bg, bgPage } from "../src/i18n/bg.ts";
@@ -184,6 +186,17 @@ describe("the policy links of a language the policy pages are not written in", (
 
   it("says it in plain words: Bulgarian and German", () => {
     expect([bg.shell.policyNote, de.shell.policyNote]).toEqual(["Правните страници са на английски.", "Die Rechtstexte sind auf Englisch."]);
+    // Help's privacy link: the plain text where the pages are in the reader's language, "(in English)" where not (G-03).
+    expect([bg.shell.help.privacyLink, bg.shell.help.privacyLinkInEnglish]).toEqual(["Прочетете пълното известие за поверителност", "Прочетете пълното известие за поверителност (на английски)"]);
+    expect([de.shell.help.privacyLink, de.shell.help.privacyLinkInEnglish]).toEqual(["Ganze Datenschutzerklärung lesen", "Ganze Datenschutzerklärung lesen (auf Englisch)"]);
+  });
+
+  it("puts the note before the links in the copy without JavaScript too, as in the footer and the menu (G-08)", () => {
+    const template = readFileSync(join(import.meta.dirname, "..", "index.html"), "utf8");
+    const noscript = /<noscript>[\s\S]*?<\/noscript>/.exec(template)?.[0] ?? "";
+    const noJs = /<p>(?:(?!<\/p>)[\s\S])*?data-policy\b[\s\S]*?<\/p>/.exec(noscript)?.[0] ?? "";
+    expect(noJs).toContain("data-policy-note");
+    expect(noJs.indexOf("data-policy-note")).toBeLessThan(noJs.indexOf("<a "));
   });
 });
 

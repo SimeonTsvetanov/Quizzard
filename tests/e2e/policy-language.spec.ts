@@ -16,6 +16,8 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const ELSEWHERE = app.languages.filter((lang) => policyPageLanguage(app, lang) !== lang);
 const POLICY_HREFS = ["terms/", "privacy/", "ai-notice/", "legal-notice/", "support/"].map((slug) => `${app.basePath}${slug}`);
 const DESKTOP = { width: 1280, height: 800 };
+/** How Help's privacy link says, in each language, that the notice opens in English (app/src/i18n). */
+const IN_ENGLISH: Readonly<Record<AppLang, string>> = { en: "(in English)", bg: "(на английски)", de: "(auf Englisch)" };
 
 /** Waits until Home has drawn its cards (the footer is invisible until then) and its language is on show. */
 async function openHome(page: Page, lang: AppLang): Promise<void> {
@@ -46,6 +48,10 @@ test("the served pages carry the note and hreflang without JavaScript; the Engli
     const links = [...html.matchAll(/<a [^>]*data-policy=""[^>]*>/g)].map((m) => m[0]);
     expect(links, lang).toHaveLength(15);
     for (const link of links) expect(link, lang).toContain('hreflang="en"');
+    // The copy without JavaScript says it before its links too, so a screen reader hears it first (G-08).
+    const noJs = /<noscript>[\s\S]*?<\/noscript>/.exec(html)?.[0] ?? "";
+    expect(noJs.indexOf("data-policy-note"), lang).toBeGreaterThan(-1);
+    expect(noJs.indexOf("data-policy-note"), lang).toBeLessThan(noJs.indexOf('data-policy=""'));
   }
   const english = await (await request.get("./")).text();
   expect([...english.matchAll(/data-policy-note[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(["", "", ""]);
@@ -80,7 +86,9 @@ for (const lang of ELSEWHERE) {
     expect(await note.evaluate((el) => [el.previousElementSibling?.getAttribute("data-action"), el.nextElementSibling?.getAttribute("href")])).toEqual(["about", POLICY_HREFS[0]]);
     expect(await hreflangs(page, "[data-menu]")).toEqual(["en", "en", "en", "en", "en"]);
     await page.locator('[data-menu] [data-action="help"]').click();
-    await expect(page.locator(`dialog[data-dialog="help"][open] a[href="${app.basePath}privacy/"]`)).toHaveAttribute("hreflang", "en");
+    const privacy = page.locator(`dialog[data-dialog="help"][open] a[href="${app.basePath}privacy/"]`);
+    await expect(privacy).toHaveAttribute("hreflang", "en");
+    await expect(privacy).toContainText(IN_ENGLISH[lang]);
   });
 
   test(`${lang}: a tool page's footer says it before the links`, async ({ page }) => {
@@ -118,6 +126,12 @@ test("English Home and its tool page show no note", async ({ page }) => {
   await openHome(page, "en");
   await expect(page.locator("[data-policy-note]")).toHaveCount(2); // footer and menu; the no-JS copy is not parsed with JavaScript on
   for (const note of await page.locator("[data-policy-note]").all()) await expect(note).toBeHidden();
+  // Help's privacy link: no hreflang and no "(in English)" where the pages are in the page's own language (G-03).
+  await page.locator("[data-menu-open]").click();
+  await page.locator('[data-menu] [data-action="help"]').click();
+  const privacy = page.locator(`dialog[data-dialog="help"][open] a[href="${app.basePath}privacy/"]`);
+  await expect(privacy).toHaveText("Read the full privacy notice");
+  await expect(privacy).not.toHaveAttribute("hreflang");
   await page.goto("./quiz-maker/");
   await expect(page.locator(".page-policy-note")).toHaveCount(0);
 });

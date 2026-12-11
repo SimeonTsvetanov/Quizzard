@@ -109,7 +109,8 @@ export const de: Messages = {
       privacy: "Datenschutz & deine Daten",
       privacyText:
         "Alles, was du eingibst, bleibt in diesem Browser auf deinem Gerät. Unter Einstellungen → Deine Daten kannst du es exportieren oder löschen. Ein Export enthält deine Quizze nicht: sichere jedes mit „Quizdatei speichern“.",
-      privacyLink: "Ganze Datenschutzerklärung lesen (auf Englisch)",
+      privacyLink: "Ganze Datenschutzerklärung lesen",
+      privacyLinkInEnglish: "Ganze Datenschutzerklärung lesen (auf Englisch)",
       limits: "Grenzen & Probleme",
       maxFile: "Maximale Dateigröße: {{mb}} MB.",
       maxItems: "Maximale Anzahl Einträge: {{n}}.",

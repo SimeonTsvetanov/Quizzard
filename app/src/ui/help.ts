@@ -35,12 +35,16 @@ function featureLine(feature: { readonly name: string; readonly text: string }, 
   return h("p", {}, h("strong", {}, `${feature.name}: `), feature.text, ...(about ? [" ", about] : []));
 }
 
-/** The privacy link's attributes: in a language the policy pages are not written in, its `hreflang` names theirs (its text says so too). */
-function privacyLinkProps(): Record<string, string> {
+/**
+ * The link to the privacy notice. In a language the policy pages are not written in (app.config `policyLanguages`), its
+ * `hreflang` names theirs and its text says they are in English (generate checks that English is their first language).
+ */
+function privacyLink(): HTMLAnchorElement {
   const href = `${import.meta.env.BASE_URL}privacy/`;
   const lang = getLanguage();
   const policyLang = policyPageLanguage(app, lang);
-  return policyLang === lang ? { href } : { href, hreflang: policyLang };
+  if (policyLang === lang) return h("a", { href }, t("shell.help.privacyLink"));
+  return h("a", { href, hreflang: policyLang }, t("shell.help.privacyLinkInEnglish"));
 }
 
 /** "Show the tips again" for a tool that gives tips: forgets the ones it has shown, so each shows once more. */
@@ -123,7 +127,7 @@ export function openHelp(): void {
     ...(at.help.features.length ? [section(t("shell.help.features"), ...at.help.features.map((f, i) => featureLine(f, app.help.features[i]?.route)))] : []),
     section(t("shell.help.install"), list([t("shell.help.installAndroid"), t("shell.help.installIOS"), t("shell.help.installDesktop")])),
     section(t("shell.help.service"), ...service),
-    section(t("shell.help.privacy"), p(t("shell.help.privacyText")), h("p", {}, h("a", privacyLinkProps(), t("shell.help.privacyLink")))),
+    section(t("shell.help.privacy"), p(t("shell.help.privacyText")), h("p", {}, privacyLink())),
     section(t("shell.help.limits"), list([
       ...(app.limits.maxFileMB ? [t("shell.help.maxFile", { mb: app.limits.maxFileMB })] : []),
       ...(app.limits.maxItems ? [t("shell.help.maxItems", { n: app.limits.maxItems })] : []),

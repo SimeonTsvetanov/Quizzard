@@ -21,6 +21,10 @@ describe("the shell's copy of the config", () => {
     const json = module.slice(module.indexOf("= ") + 2, module.lastIndexOf(" as const;"));
     expect(JSON.parse(json)).toEqual(JSON.parse(JSON.stringify(shellConfig(app))));
     expect(module).not.toContain(app.l10n.de.tagline); // German texts travel in German's chunk
+    // Its header names the type the app reads it as: a ShellConfig, without the fields only the build reads (G-07).
+    const header = module.slice(0, module.indexOf("export const"));
+    expect(header).toContain("as the ShellConfig it is");
+    expect(header).not.toContain("AppConfig");
   });
 });
 

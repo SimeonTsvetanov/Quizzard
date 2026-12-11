@@ -109,6 +109,8 @@ export const en = {
       privacy: "Privacy & your data",
       privacyText: "Everything you enter stays in this browser on your device. See Settings → Your data to export or clear it. An export does not keep your quizzes: save each one with “Save quiz file”.",
       privacyLink: "Read the full privacy notice",
+      // In a language the policy pages are not written in (app.config `policyLanguages`): English is their first one.
+      privacyLinkInEnglish: "Read the full privacy notice (in English)",
       limits: "Limits & troubleshooting",
       maxFile: "Maximum file size: {{mb}} MB.",
       maxItems: "Maximum items: {{n}}.",

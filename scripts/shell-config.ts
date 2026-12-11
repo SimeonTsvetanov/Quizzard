@@ -27,8 +27,8 @@ export function shellConfig(config: AppConfig): ShellConfig {
 export function shellConfigModule(config: AppConfig): string {
   return [
     HEADER,
-    "// English texts only (app.config `l10n` is in each language's chunk, language-<lang>.ts); app/src/config.ts types it",
-    "// as the AppConfig it is.",
+    "// English texts only (app.config `l10n` is in each language's chunk, language-<lang>.ts) and none of the fields only",
+    "// the build reads; app/src/config.ts types it as the ShellConfig it is.",
     `export const shellApp = ${JSON.stringify(shellConfig(config))} as const;`,
     "",
   ].join("\n");
