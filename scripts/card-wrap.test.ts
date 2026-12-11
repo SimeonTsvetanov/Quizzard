@@ -4,7 +4,7 @@ import { join } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { loadCardFace, textWidth } from "./card-text.ts";
-import { CardFitError, blockHeight, fitText, type FitRequest } from "./card-wrap.ts";
+import { CardFitError, blockHeight, cardText, fitText, type FitRequest } from "./card-wrap.ts";
 
 const display = loadCardFace({ fontsDir: join(import.meta.dirname, "..", "app", "node_modules", "@fontsource"), name: "display", tracking: -0.022 });
 
@@ -45,6 +45,22 @@ describe("fitText", () => {
     expect(fitText(box("Quiz-Maker", { maxSize: 70 }))).toEqual({ size: 70, lines: ["Quiz-Maker"], joins: [] });
   });
 
+  it("never breaks at a no-break space (U+00A0): \"10\u00A0Teams\" stays on one line", () => {
+    const headline = "Ein Quiz für 10\u00A0Teams und mehr";
+    const narrow = { width: textWidth(display, "Ein Quiz für 10") * 56 + 4, maxSize: 56 };
+    const fitted = fitText(box(headline, narrow));
+    expect(fitted.lines.length).toBeGreaterThan(1);
+    expect(fitted.lines.some((line) => line.includes("10\u00A0Teams"))).toBe(true);
+    expect(fitted.lines.reduce((text, line, i) => `${text}${fitted.joins[i - 1] ?? ""}${line}`)).toBe(headline);
+  });
+
+  it("never draws a soft hyphen (U+00AD): it is left out, and a compound breaks after its own hyphen", () => {
+    expect(cardText("Kneipen\u00ADquiz-Maker")).toBe("Kneipenquiz-Maker");
+    expect(fitText(box("Kneipen\u00ADquiz-Maker", { maxSize: 70 })).lines).toEqual(["Kneipenquiz-Maker"]);
+    const narrow = { width: textWidth(display, "Kneipenquiz-") * 56 + 4, maxSize: 56 };
+    expect(fitText(box("Kneipen\u00ADquiz-Maker", narrow)).lines).toEqual(["Kneipenquiz-", "Maker"]);
+  });
+
   it("keeps a text that fits on one line whole, its colon too", () => {
     expect(fitText(box("Quiz: go", { maxSize: 60 })).lines).toEqual(["Quiz: go"]);
   });
@@ -62,13 +78,13 @@ describe("fitText", () => {
   });
 });
 
-/** Letters of the languages on show, with the punctuation a headline uses. */
-const LETTERS = Array.from("abcdefghijklmnopqrstuvwxyzäöüßABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜабвгдежзийклмнопрстуфхцчшщъьюяАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЮЯ-:");
+/** Letters of the languages on show, with the punctuation a headline uses, a no-break space and a soft hyphen. */
+const LETTERS = Array.from("abcdefghijklmnopqrstuvwxyzäöüßABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜабвгдежзийклмнопрстуфхцчшщъьюяАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЮЯ-:\u00A0\u00AD");
 /** A text of words of those letters, one space apart. */
 const text = fc.array(fc.array(fc.constantFrom(...LETTERS), { minLength: 1, maxLength: 16 }).map((letters) => letters.join("")), { minLength: 1, maxLength: 10 }).map((words) => words.join(" "));
 
 describe("fitText (property)", () => {
-  it("either fits a text inside the box — at least the floor size, at most three lines, every word kept in order — or refuses it with OG_CARD_FIT", () => {
+  it("either fits a text inside the box — at least the floor size, at most three lines, every word kept in order, no soft hyphen — or refuses it with OG_CARD_FIT", () => {
     fc.assert(
       fc.property(text, (headline) => {
         const request = box(headline);
@@ -84,7 +100,8 @@ describe("fitText (property)", () => {
         expect(fitted.lines.length).toBeGreaterThanOrEqual(1);
         expect(fitted.lines.length).toBeLessThanOrEqual(request.maxLines);
         expect(fitted.joins).toHaveLength(fitted.lines.length - 1);
-        expect(fitted.lines.reduce((text, line, i) => `${text}${fitted.joins[i - 1] ?? ""}${line}`)).toBe(headline);
+        expect(fitted.lines.reduce((text, line, i) => `${text}${fitted.joins[i - 1] ?? ""}${line}`)).toBe(cardText(headline).trim().split(/[ \t\n\r\f]+/).join(" "));
+        expect(fitted.lines.join("")).not.toContain("\u00AD");
         for (const line of fitted.lines) expect(textWidth(display, line) * fitted.size).toBeLessThanOrEqual(request.width + 1e-6);
         expect(blockHeight(request, fitted.lines.length, fitted.size)).toBeLessThanOrEqual(request.height);
       }),

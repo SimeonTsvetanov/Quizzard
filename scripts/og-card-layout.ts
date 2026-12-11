@@ -3,7 +3,7 @@
 // (scripts/card-text.ts) and the boxes of what it drew, which the tests hold inside the safe area.
 import type { BoundingBox } from "opentype.js";
 import { type CardFace, textShape, textWidth } from "./card-text.ts";
-import { blockHeight, fitText } from "./card-wrap.ts";
+import { CardFitError, blockHeight, fitText } from "./card-wrap.ts";
 import { OG_IMAGE } from "./seo.ts";
 import type { HomeCard, ShareCard, ToolCard } from "./share-cards.ts";
 
@@ -122,13 +122,29 @@ function cardSvg(palette: CardPalette, parts: readonly string[]): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${String(W)}" height="${String(H)}" viewBox="0 0 ${String(W)} ${String(H)}"><rect width="${String(W)}" height="${String(H)}" fill="${palette.background}"/>${parts.join("")}</svg>`;
 }
 
+/**
+ * Fits Home's name and tagline into one column together: the name as large as it goes while the tagline still fits in
+ * the space it leaves, so a long name gives up size before the tagline fails to fit.
+ * @throws {@link CardFitError} when the tagline does not fit beside the name even at the name's floor size
+ */
+function fitNameAndTagline(card: HomeCard, assets: CardAssets, column: Omit<Place, "maxSize">): { readonly name: FittedBlock; readonly tagline: FittedBlock } {
+  for (let maxSize = NAME_MAX; ; ) {
+    const name = fitBlock(assets.display, card.name, { ...column, maxSize });
+    try {
+      return { name, tagline: fitBlock(assets.text, card.tagline, { ...column, height: column.height - name.height - TAGLINE_GAP, maxSize: TAGLINE_MAX }) };
+    } catch (error: unknown) {
+      // because a smaller name leaves the tagline more room; at the floor there is nothing left to give
+      if (!(error instanceof CardFitError) || name.size <= CARD_MIN_SIZE) throw error;
+      maxSize = name.size - 1;
+    }
+  }
+}
+
 /** Draws Home's card: the logo as tall as the safe area on the left; the name and the tagline beside it, centred. */
 function homeDrawing(card: HomeCard, assets: CardAssets): CardDrawing {
   const logo = logoSvg(assets.logo, { x: CARD_MARGIN, y: CARD_MARGIN, height: H - 2 * CARD_MARGIN });
   const x = logo.box.x2 + LOGO_GAP;
-  const column = { x, width: W - CARD_MARGIN - x, height: H - 2 * CARD_MARGIN, leading: assets.leading };
-  const name = fitBlock(assets.display, card.name, { ...column, maxSize: NAME_MAX });
-  const tagline = fitBlock(assets.text, card.tagline, { ...column, height: column.height - name.height - TAGLINE_GAP, maxSize: TAGLINE_MAX });
+  const { name, tagline } = fitNameAndTagline(card, assets, { x, width: W - CARD_MARGIN - x, height: H - 2 * CARD_MARGIN, leading: assets.leading });
   const top = (H - name.height - TAGLINE_GAP - tagline.height) / 2;
   const drawnName = drawBlock(name, { role: "name", top, fill: assets.palette.text });
   const drawnTagline = drawBlock(tagline, { role: "tagline", top: top + name.height + TAGLINE_GAP, fill: assets.palette.secondary });

@@ -34,8 +34,12 @@ const FIELD_RULES = {
   title: { max: 60 },
   /** `<meta name="description">` and og:description. */
   description: { max: 155 },
-  /** The page's one H1: the search it answers. */
-  h1: { max: 70 },
+  /**
+   * The page's one H1: the search it answers. Held to the title budget because its share picture draws it in at most
+   * three lines at 56 px or more (scripts/og-card-layout.ts), which every headline of up to 60 characters does
+   * (scripts/og-cards.test.ts) and a few of 61–70 did not (DECISIONS 2026-12-11).
+   */
+  h1: { max: 60 },
   /** The sentence under the H1: what the tool is and what is special about it. */
   lead: { max: 320 },
   /** The label of the button that opens the tool. */
@@ -54,8 +58,8 @@ const FIELD_RULES = {
   lastUpdated: { max: 10, format: /^\d{4}-\d{2}-\d{2}$/, hint: "a date like 2026-12-08" },
 } as const satisfies Readonly<Record<string, FieldRule>>;
 
-/** The title budget in characters (seo-geo §3): the longest headline a share picture is held to fit (scripts/og-cards.test.ts). */
-export const TOOL_PAGE_TITLE_MAX: number = FIELD_RULES.title.max;
+/** The longest H1 the field takes, in characters: every one of them fits its share picture (scripts/og-cards.test.ts). */
+export const TOOL_PAGE_H1_MAX: number = FIELD_RULES.h1.max;
 
 /** The front matter's fields, checked. */
 export type ToolPageFields = { readonly [K in keyof typeof FIELD_RULES]: string };

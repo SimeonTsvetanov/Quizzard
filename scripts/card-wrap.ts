@@ -160,12 +160,22 @@ function bestFit(fits: readonly FittedText[]): FittedText | undefined {
 /** A letter, then a hyphen, then a letter: where a compound may break as a last resort ("Team-|Generator"). */
 const COMPOUND_HYPHEN = /(?<=\p{L}-)(?=\p{L})/u;
 
+/** Spaces a line may break at: HTML's own, so a no-break space (U+00A0) an author typed keeps its words together. */
+const BREAKING_SPACES = /[ \t\n\r\f]+/;
+/** A soft hyphen (U+00AD): invisible unless a browser breaks there, so a card that draws it would show a stray mark. */
+const SOFT_HYPHEN = /\u00AD/g;
+
+/** Returns the text a card shows: without soft hyphens (a card breaks a compound after its own hyphen instead). */
+export function cardText(text: string): string {
+  return text.replace(SOFT_HYPHEN, "");
+}
+
 /**
  * Returns the ways to cut a text, in the order they are tried: at its words with the colon rule, at its words, then the
  * same with its compounds' hyphens too (a cut that only adds no-colon or hyphen breaks is left out).
  */
 function splits(text: string): readonly Pieces[] {
-  const words = text.trim().split(/\s+/);
+  const words = cardText(text).trim().split(BREAKING_SPACES);
   const afterColon = (pieces: readonly Piece[]): number => pieces.findIndex((piece, i) => piece.text.endsWith(":") && pieces[i + 1]?.glue === " ") + 1;
   const atWords = words.map((word): Piece => ({ text: word, glue: " " }));
   const atHyphens = words.flatMap((word) => word.split(COMPOUND_HYPHEN).map((part, i): Piece => ({ text: part, glue: i === 0 ? " " : "" })));
@@ -180,7 +190,7 @@ function splits(text: string): readonly Pieces[] {
  * Fits a text into the box: for each number of lines up to `maxLines` the largest size from `maxSize` down to `minSize`
  * at which it fits, then the one that reads best (large, few lines, no last word alone). A text with a colon that needs
  * more than one line breaks after the colon; only when that fits at no size does it break at any word, and only when
- * no word break fits does a compound break after its hyphen.
+ * no word break fits does a compound break after its hyphen. Soft hyphens are left out ({@link cardText}).
  * @throws {@link CardFitError} when it fits at no size from `maxSize` down to `minSize`
  */
 export function fitText(request: FitRequest): FittedText {

@@ -8,11 +8,12 @@ import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { app } from "../app.config.ts";
 import { CardGlyphError, textShape } from "./card-text.ts";
+import { cardText } from "./card-wrap.ts";
 import { CARD_MARGIN, CARD_MAX_LINES, CARD_MIN_SIZE, type CardAssets, type CardDrawing, drawCard } from "./og-card-layout.ts";
 import { cardAssets, cardLogo, cardPalette, cardPng, lightHex, titleLeading, titleTracking } from "./og-cards.ts";
 import { OG_IMAGE } from "./seo.ts";
-import { type ShareCard, cardWords, shareCardAlt, shareCards, toolCard } from "./share-cards.ts";
-import { TOOL_PAGE_TITLE_MAX } from "./tool-page-fields.ts";
+import { type ShareCard, cardWords, homeCard, shareCardAlt, shareCards, toolCard } from "./share-cards.ts";
+import { TOOL_PAGE_H1_MAX } from "./tool-page-fields.ts";
 import { type ToolPage, parseToolPage } from "./tool-pages.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -48,8 +49,9 @@ function expectWellLaidOut(card: ShareCard, drawing: CardDrawing): void {
     for (const other of drawing.lines.slice(i + 1)) expect(distance(line.box, other.box), `${where}"${line.text}" / "${other.text}"`).toBeGreaterThan(0);
   });
   for (const role of ["name", "tagline", "title", "brand"] as const) expect(drawing.lines.filter((line) => line.role === role).length).toBeLessThanOrEqual(CARD_MAX_LINES);
-  // Every word drawn, in order (a compound may break after its hyphen, so spaces are left out of the comparison).
-  expect(drawing.lines.map((line) => line.text).join("").replace(/\s/g, "")).toBe(cardWords(card).join("").replace(/\s/g, ""));
+  // Every word drawn, in order (a compound may break after its hyphen, so spaces are left out of the comparison), and
+  // never a soft hyphen (cardText).
+  expect(drawing.lines.map((line) => line.text).join("").replace(/\s/g, "")).toBe(cardText(cardWords(card).join("")).replace(/\s/g, ""));
 }
 
 describe("the share cards of the site", () => {
@@ -87,6 +89,25 @@ describe("the share cards of the site", () => {
     expect(linesOf("og/score-keeper-de.png")).toEqual(["Punkte zählen", "am Spieleabend"]);
   });
 
+  it("keep a no-break space's words on one line and draw no soft hyphen", () => {
+    const card = toolCard(app, { slug: "quiz-maker", lang: "de", h1: "Kneipen\u00ADquiz-Maker für 10\u00A0Teams und mehr" });
+    const drawing = drawCard(card, assets);
+    expectWellLaidOut(card, drawing);
+    const titles = drawing.lines.filter((line) => line.role === "title").map((line) => line.text);
+    expect(titles.some((line) => line.includes("10\u00A0Teams"))).toBe(true);
+    expect(titles.join("")).not.toContain("\u00AD");
+  });
+
+  it("give a longer app name less size before its tagline runs out of room (Home fits both together)", () => {
+    // At its largest, "Quiz Mage Tool Kit" took three lines and left the tagline too little height: OG_CARD_FIT.
+    for (const lang of app.languages) {
+      const card = { ...homeCard(app, lang), name: "Quiz Mage Tool Kit" };
+      const drawing = drawCard(card, assets);
+      expectWellLaidOut(card, drawing);
+      expect(drawing.lines.filter((line) => line.role === "name").map((line) => line.text)).toEqual(["Quiz Mage", "Tool Kit"]);
+    }
+  });
+
   it("draw every word as outlines, so the renderer never looks for a font", () => {
     for (const card of cards) {
       const { svg } = drawCard(card, assets);
@@ -116,23 +137,25 @@ const HEADLINE_WORDS = [
     ),
   ),
 ];
-/** A headline of those words up to the title budget (60 characters, seo-geo §3). */
-const headline = fc.array(fc.constantFrom(...HEADLINE_WORDS), { minLength: 1, maxLength: 20 }).map((words) =>
+/** A headline of those words up to the longest H1 the content file takes (most of them near that limit). */
+const headline = fc.array(fc.constantFrom(...HEADLINE_WORDS), { minLength: 1, maxLength: 24 }).map((words) =>
   words.reduce((text, word) => {
     const longer = text === "" ? word : `${text} ${word}`;
-    return longer.length <= TOOL_PAGE_TITLE_MAX ? longer : text;
+    return longer.length <= TOOL_PAGE_H1_MAX ? longer : text;
   }, ""),
 );
 
 describe("a tool page's card (property)", () => {
-  it("fits any H1 up to the title budget in three lines inside the safe area, at 56 px or more", () => {
+  it("fits any H1 the content file takes (up to its field limit) in three lines inside the safe area, at 56 px or more", () => {
     expect(HEADLINE_WORDS.length).toBeGreaterThan(100);
+    expect(TOOL_PAGE_H1_MAX).toBe(60);
     fc.assert(
       fc.property(headline, (title) => {
+        expect(title.length).toBeLessThanOrEqual(TOOL_PAGE_H1_MAX);
         const card = toolCard(app, { slug: "quiz-maker", lang: "de", h1: title });
         expectWellLaidOut(card, drawCard(card, assets));
       }),
-      { numRuns: 100 },
+      { numRuns: 300 },
     );
   });
 });
