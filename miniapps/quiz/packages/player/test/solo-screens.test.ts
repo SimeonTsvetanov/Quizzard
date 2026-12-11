@@ -110,9 +110,10 @@ describe("the score screen of a round scored from its marks (S5)", () => {
     expect([button(root, "q5", "right").getAttribute("aria-pressed"), button(root, "q5", "wrong").getAttribute("aria-pressed")]).toEqual(["false", "false"]);
     expect([button(root, "q5", "right").getAttribute("aria-label"), button(root, "q5", "wrong").getAttribute("aria-label")]).toEqual(["Mark as right", "Mark as wrong"]);
     expect(root.querySelector('[data-solo-row="q5"] .qp-solo-mark')?.getAttribute("aria-label")).toBe("Question 5");
+    // q4's right is the app's guess, still to confirm (E-08 of the 2026-12-11 audit): it says so in words.
     const waiting = [...root.querySelectorAll<HTMLElement>(".qp-solo-wait")].filter((wait) => !wait.hidden);
-    expect(waiting.map((wait) => wait.closest("[data-solo-row]")?.getAttribute("data-solo-row"))).toEqual(["q5"]);
-    expect(waiting[0]?.textContent).toBe("Mark it");
+    expect(waiting.map((wait) => wait.closest("[data-solo-row]")?.getAttribute("data-solo-row"))).toEqual(["q4", "q5"]);
+    expect(waiting.map((wait) => wait.textContent)).toEqual(["Suggested: tap ✓ to confirm", "Mark it"]);
   });
 
   it("a press is the move soloMark; the next game is synced in place: the same buttons, the focus kept, the sums changed", () => {
@@ -132,7 +133,8 @@ describe("the score screen of a round scored from its marks (S5)", () => {
     expect(button(root, "q5", "right").getAttribute("aria-pressed")).toBe("true");
     expect(texts(root, ".qp-solo-points")).toEqual(["+1", "0", "0", "+1", "+2"]);
     expect([root.querySelector("[data-solo-sum]")?.textContent, root.querySelector("[data-solo-total]")?.textContent]).toEqual(["This round: 4 points", "Total: 4"]);
-    expect([...root.querySelectorAll<HTMLElement>(".qp-solo-wait")].every((wait) => wait.hidden)).toBe(true);
+    // Only q4's guess still asks to be confirmed (E-08); q5 is marked.
+    expect([...root.querySelectorAll<HTMLElement>(".qp-solo-wait")].filter((wait) => !wait.hidden).map((wait) => wait.textContent)).toEqual(["Suggested: tap ✓ to confirm"]);
   });
 
   it("a question left unanswered reads \"No answer\" (Bulgarian: „Няма отговор“), wrong and fixed", () => {

@@ -89,7 +89,7 @@ const laughStage: RoundStage = {
     return h("div", { class: "qp-prizes" }, prize("1", env.labels.points(first), "first"), prize("2", env.labels.points(second), "second"));
   },
   rules: (env, _round, alone) => (alone
-    ? [env.t("solo.laughEvery"), env.t("task.laughTell"), env.t("solo.laughPrizes"), `${env.t("solo.laughNone")}: ${env.labels.points(0)}`]
+    ? [env.t("solo.laughEvery"), env.t("solo.laughTell"), env.t("solo.laughPrizes"), `${env.t("solo.laughNone")}: ${env.labels.points(0)}`]
     : [env.t("task.laughEvery"), env.t("task.laughTell"), env.t("task.laughTwo"), env.t("task.laughOnly")]),
   guide: (env, round, alone) => [
     { label: env.t(alone ? "solo.laughFirst" : "task.first"), text: env.labels.points(laughPrizes(round).first) },
@@ -98,11 +98,11 @@ const laughStage: RoundStage = {
   ],
 };
 
-/** The free game: what a team can win, as one star. */
+/** The free game: what a team can win, as one star. Played alone there is no quizmaster: the person scores it (E-03). */
 const taskStage: RoundStage = {
   id: "task",
   figure: (env, round) => h("div", { class: "qp-prizes" }, prize("★", env.t("special.allPoints", { points: env.labels.points(taskPoints(round)) }), "first")),
-  rules: (env) => [env.t("task.freeScreen"), env.t("task.freeHost")],
+  rules: (env, _round, alone) => (alone ? [env.t("solo.freeTask")] : [env.t("task.freeScreen"), env.t("task.freeHost")]),
   guide: (env, round) => [{ label: env.t("task.freeGuide"), text: env.t("special.allPoints", { points: env.labels.points(taskPoints(round)) }) }],
 };
 

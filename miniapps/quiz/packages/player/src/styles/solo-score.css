@@ -40,6 +40,14 @@
     box-shadow: inset 0 0 0 4px var(--qp-gold), var(--qp-lift);
   }
 
+  /* The app's guess (E-08): its ✓ is a ring, not filled, with "Suggested: tap ✓ to confirm" under it; a tap makes it a
+     mark of the person's own, filled like any other. */
+  &[data-proposed] [data-solo-mark="right"][aria-pressed="true"] {
+    background: var(--qp-chip);
+    box-shadow: inset 0 0 0 4px var(--qp-fill);
+    color: var(--qp-ink);
+  }
+
   /* Upright: the answers have the row's width, the mark and the points a line of their own under them. */
   [data-shape="tall"] & {
     grid-template-columns: auto minmax(0, 1fr) auto;

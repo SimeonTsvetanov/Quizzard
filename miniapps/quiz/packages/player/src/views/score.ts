@@ -7,10 +7,10 @@ import type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "./context.ts";
 import { heroHead, hopHead } from "./heroes.ts";
 import { fitName, fitTogether } from "./name-fit.ts";
 import { scoreHeads } from "./score-heads.ts";
-import { heading, kicker, roundLine, shareRows, teamDigest, viewRoot } from "./parts.ts";
+import { heading, shareRows, teamDigest, viewRoot } from "./parts.ts";
 import { type Stepper, type StepperWords, stepper } from "./stepper.ts";
 import { answerList, breakRow, fitRecap } from "./recap.ts";
-import { soloRound, soloScore, soloScoreStage } from "./solo-score.ts";
+import { scoreHeader, soloRound, soloScore, soloScoreStage } from "./solo-score.ts";
 import { type EntryWords, roundStages } from "./special.ts";
 
 /** From more teams than this the table has two columns on a wide stage. */
@@ -147,6 +147,11 @@ function pointsGuide({ env, state, round }: ViewContext): HTMLElement {
     h("p", { class: "qp-guide-max" }, env.t(special ? "score.max" : "score.all", { points: env.labels.points(roundMaxPoints(round)) })));
 }
 
+/** The breaks in the host panel: none when playing alone (E-09). */
+function hostBreaks({ env, state }: ViewContext): HTMLElement[] {
+  return isSolo(state) ? [] : [breakRow(env)];
+}
+
 /**
  * After a round's answers were shown one by one: all of them in one list, and the points entry — a
  * number per team, the questions' points and notes with it. A wide stage shows the list beside the
@@ -168,9 +173,8 @@ export const scoreView: ViewEntry = {
     const word = env.t(round?.answersTogether === true ? "score.withAnswers" : "score.title");
     const title = heading(word);
     title.replaceChildren(h("span", { class: "qp-score-word" }, word), h("span", { class: "qp-recap-word" }, env.t("answers.title")));
-    const titles = h("div", { class: "qp-view-titles" }, kicker(...roundLine(env, round)), title);
     const root = viewRoot("score",
-      h("header", { class: "qp-view-head" }, titles, ...(canEdit ? [breakRow(env)] : [])),
+      scoreHeader(context, title, "solo.selfCheck"),
       h("div", { class: "qp-score-body" }, ...(round ? [answerList(env, round, env.t("answers.title"))] : []), table.element, pointsGuide(context)));
     root.setAttribute("data-part", state.step >= 1 ? "points" : "answers");
     return { element: root, ...(table.sync ? { sync: table.sync } : {}), layout: () => { fitRecap(root); stackNames(table.element); } };
@@ -180,10 +184,10 @@ export const scoreView: ViewEntry = {
     const solo = soloRound(context);
     if (solo) {
       const list = soloScore(context, solo);
-      return { ...list, element: h("div", { class: "qp-panel-score" }, list.element, h("div", { class: "qp-panel-score-side" }, breakRow(env))) };
+      return { ...list, element: h("div", { class: "qp-panel-score" }, list.element) };
     }
     const table = scoreTable(context, true);
-    const side = h("div", { class: "qp-panel-score-side" }, ...(round ? [answerList(env, round, env.t("answers.title"))] : []), pointsGuide(context), breakRow(env));
+    const side = h("div", { class: "qp-panel-score-side" }, ...(round ? [answerList(env, round, env.t("answers.title"))] : []), pointsGuide(context), ...hostBreaks(context));
     return { element: h("div", { class: "qp-panel-score" }, table.element, side), ...(table.sync ? { sync: table.sync } : {}) };
   },
 };
@@ -197,16 +201,15 @@ export const tallyView: ViewEntry = {
   tile: ({ env }) => ({ mark: env.t("score.title"), name: env.t("score.title") }),
   structure: teamDigest,
   stage: (context) => {
-    const { env, round, canEdit } = context;
+    const { env, canEdit } = context;
     const table = scoreTable(context, canEdit);
-    const titles = h("div", { class: "qp-view-titles" }, kicker(...roundLine(env, round)), heading(env.t("score.title")));
-    const root = viewRoot("score", h("header", { class: "qp-view-head" }, titles, ...(canEdit ? [breakRow(env)] : [])), h("div", { class: "qp-score-body" }, table.element, pointsGuide(context)));
+    const root = viewRoot("score", scoreHeader(context, heading(env.t("score.title")), "solo.selfScore"), h("div", { class: "qp-score-body" }, table.element, pointsGuide(context)));
     root.setAttribute("data-part", "points");
     root.setAttribute("data-tally", "");
     return { element: root, ...(table.sync ? { sync: table.sync } : {}), layout: () => { stackNames(table.element); } };
   },
   panel: (context) => {
     const table = scoreTable(context, true);
-    return { element: h("div", { class: "qp-panel-score" }, table.element, h("div", { class: "qp-panel-score-side" }, pointsGuide(context), breakRow(context.env))), ...(table.sync ? { sync: table.sync } : {}) };
+    return { element: h("div", { class: "qp-panel-score" }, table.element, h("div", { class: "qp-panel-score-side" }, pointsGuide(context), ...hostBreaks(context))), ...(table.sync ? { sync: table.sync } : {}) };
   },
 };

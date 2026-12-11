@@ -3,6 +3,7 @@ import { isSolo } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
 import type { PlayEnv, ViewEntry } from "./context.ts";
+import { soloResult } from "./final.ts";
 import { heroHead } from "./heroes.ts";
 import { heading, kicker, scoreDigest, shareRows, viewRoot } from "./parts.ts";
 
@@ -53,7 +54,9 @@ export const boardView: ViewEntry = {
     // Before anyone has a point there is no order to show: no places, no bars — the teams and one line that says so.
     const isEmpty = most <= 0;
     list.toggleAttribute("data-empty", isEmpty);
-    const root = isEmpty ? viewRoot("board", head, h("p", { class: "qp-sub", "data-board-empty": "" }, env.t("board.empty")), list) : viewRoot("board", head, list);
+    // Played alone the board's one bar is always full: the line says what it is out of (E-14).
+    const alone = isSolo(state) && !isEmpty ? [h("p", { class: "qp-sub", "data-board-solo": "" }, soloResult(env, state, lines[0]?.total ?? 0, round?.id))] : [];
+    const root = isEmpty ? viewRoot("board", head, h("p", { class: "qp-sub", "data-board-empty": "" }, env.t("board.empty")), list) : viewRoot("board", head, ...alone, list);
     // With the heroes, a hero stage beside the list plays the round's change (heroes PLAN §3.4).
     return { element: root, heroes: { lines, list } };
   },

@@ -6,8 +6,9 @@
 import { type Given, type Question, type Round, effectivePoints, finalMark, judge, scoreEntryOf, unmarked } from "@simeonts/quizzard-quiz-core/play";
 import { roundScore, roundsTotal } from "../game/scores.ts";
 import { type SoloQuiz, answerOf, isClosed, isScoredFromMarks, markOf, soloQuiz } from "../game/solo.ts";
-import type { GameState } from "../game/state.ts";
+import { type GameState, isSolo } from "../game/state.ts";
 import { h } from "../render/h.ts";
+import type { TextKey } from "../i18n/translate.ts";
 import { icon } from "../render/icons.ts";
 import { bubble } from "./bubble.ts";
 import type { DrawnView, PlayEnv, ViewContext } from "./context.ts";
@@ -98,10 +99,15 @@ function row({ env, state, canEdit }: ViewContext, solo: SoloRound, question: Qu
     h("div", { class: "qp-solo-texts" }, h("span", { class: "qp-visually-hidden" }, name), line(env.t("solo.yourAnswer"), givenText(env, question, answerOf(state, question.id))), line(env.t("solo.rightAnswer"), answerLine(env, question))),
     mark, points);
   const sync = (next: GameState): void => {
-    const final = finalMark(question, answerOf(next, question.id), markOf(next, question.id), quiz.rules);
+    const own = markOf(next, question.id);
+    const final = finalMark(question, answerOf(next, question.id), own, quiz.rules);
+    // E-08: the app's guess counts, but it is the person's to confirm — drawn apart from a mark they made, in words too.
+    const isProposed = right !== null && own === undefined && final !== undefined;
     element.setAttribute("data-mark", final ?? "none");
+    element.toggleAttribute("data-proposed", isProposed);
     points.textContent = final === "right" ? `+${env.number(worth)}` : "0";
-    wait.hidden = final !== undefined;
+    wait.hidden = final !== undefined && !isProposed;
+    wait.textContent = env.t(isProposed ? "solo.suggested" : "solo.markIt");
     // The toggles stay where they are (a moved button would lose the focus); a fixed mark is drawn anew.
     if (right && wrong) {
       right.setAttribute("aria-pressed", String(final === "right"));
@@ -146,16 +152,31 @@ export function soloScore(context: ViewContext, solo: SoloRound): DrawnView {
 }
 
 /**
+ * A score screen's head: the round and the title, and the breaks for the host. Played alone there is no room to pause
+ * (E-09: the breaks stay in the menu); a line says what to do instead (E-04, E-08), when there is something to do.
+ * @param context - the round's score screen
+ * @param title - its heading
+ * @param hint - the line played alone; `null` = none
+ */
+export function scoreHeader({ env, state, round, canEdit }: ViewContext, title: HTMLElement, hint: TextKey | null): HTMLElement {
+  const titles = h("div", { class: "qp-view-titles" }, kicker(...roundLine(env, round)), title);
+  if (!isSolo(state)) return h("header", { class: "qp-view-head" }, titles, ...(canEdit ? [breakRow(env)] : []));
+  if (hint !== null) titles.append(h("p", { class: "qp-sub", "data-solo-hint": "" }, env.t(hint)));
+  return h("header", { class: "qp-view-head" }, titles);
+}
+
+/**
  * The score screen of a round played alone and scored from its marks (views/solo-score.ts): the list of its questions
  * with the answers given, in one part on every stage — the game passes over the upright reveal step there (player.ts).
  * @param context - the round's score screen
  * @param solo - the round and the quiz (see {@link soloRound})
  */
 export function soloScoreStage(context: ViewContext, solo: SoloRound): DrawnView {
-  const { env, round, canEdit } = context;
-  const titles = h("div", { class: "qp-view-titles" }, kicker(...roundLine(env, round)), heading(env.t("score.withAnswers")));
+  const { env } = context;
   const list = soloScore(context, solo);
-  const root = viewRoot("score", h("header", { class: "qp-view-head" }, titles, ...(canEdit ? [breakRow(env)] : [])), list.element);
+  // E-08: what the ✓ / ✗ are for, while a typed answer of the round can still be marked.
+  const hint = list.element.querySelector("[data-solo-mark]") ? "solo.markHint" : null;
+  const root = viewRoot("score", scoreHeader(context, heading(env.t("score.withAnswers")), hint), list.element);
   root.setAttribute("data-solo", "");
   return { ...list, element: root };
 }

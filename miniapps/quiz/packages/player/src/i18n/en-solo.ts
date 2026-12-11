@@ -39,4 +39,17 @@ export const enSolo = {
   laughFirst: "Very funny",
   laughSecond: "Funny",
   laughNone: "Not funny",
+  /** E-03: the laugh round's task on its slide, its "who tells it" line and the free game's rules, with no host. */
+  laughTask: "Think up a joke that would make anyone laugh!",
+  laughTell: "Tell it out loud or write it down",
+  freeTask: "Do what the screen says, then give yourself the points",
+  /** E-04: under the Golden pyramid's questions; on the score screen of a round scored by hand (with answers, without). */
+  onPaper: "Playing alone: write your answers on paper. After the answers, give yourself the points.",
+  selfCheck: "Check your answers, then give yourself the points.",
+  selfScore: "Give yourself the points for this round.",
+  /** E-08: under the title of a score screen with typed answers; beside the app's guess until the person confirms it. */
+  markHint: "Mark each typed answer: ✓ right or ✗ wrong.",
+  suggested: "Suggested: tap ✓ to confirm",
+  /** E-14: a question whose answer can no longer change (Back to it). */
+  locked: "Your answer is final",
 };

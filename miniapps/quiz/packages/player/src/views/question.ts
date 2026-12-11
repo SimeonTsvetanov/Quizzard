@@ -39,6 +39,8 @@ function roundPlace(env: ViewContext["env"], round: Round): { n: number; total: 
  */
 export function slideOf({ env, state, screen, round, question, media }: ViewContext, isRevealed: boolean, clock: HTMLElement | null | undefined, phase: SlidePhase = "question"): HTMLElement | null {
   if (!round || !question) return null;
+  // Played alone nobody is there to make laugh or to tell the joke to: the laugh round's task in one person's words (E-03).
+  const labels = isSolo(state) ? { ...env.labels, roundTask: (kind: string) => (kind === "laugh" ? env.t("solo.laughTask") : undefined) } : env.labels;
   // A shootout question: no points, and "Tiebreak · Question 2" (its place among the questions played) on top.
   const shootout = screen.shootout === true ? { apart: true as const, title: env.t("shootout.kicker", { n: shootPlace(state, screen) }) } : {};
   return renderSlide({
@@ -51,7 +53,7 @@ export function slideOf({ env, state, screen, round, question, media }: ViewCont
     reveal: isRevealed,
     phase,
     ui: env.parts,
-    labels: env.labels,
+    labels,
     ...(clock === undefined ? {} : { clock }),
     ...(env.mediaUrl ? { mediaUrl: env.mediaUrl } : {}),
     entryOf: env.entryOf,
@@ -102,9 +104,11 @@ export function fitSlide(root: HTMLElement): void {
  * @param context - a question or answer screen
  * @param slide - the slide, from {@link slideOf}
  */
-export function slideView({ env, question }: ViewContext, slide: HTMLElement | null): DrawnView {
+export function slideView({ env, state, question }: ViewContext, slide: HTMLElement | null): DrawnView {
   const root = viewRoot("slide-view", slide ?? "");
   root.setAttribute("data-tone", env.parts.kinds.get(question?.kind ?? "")?.tone ?? "none");
+  // Played alone nobody reads the question out first: the answer comes in at once (E-13, styles/clock.css).
+  root.toggleAttribute("data-solo", isSolo(state));
   return { element: root, layout: () => { fitSlide(root); } };
 }
 

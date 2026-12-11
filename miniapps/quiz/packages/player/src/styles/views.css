@@ -521,9 +521,14 @@
     min-height: 16cqi;
   }
 
-  /* An upright screen has the height: the options go under the media again. */
+  /* An upright screen has the height: the options go under the media again — across the slide's width, not centred
+     at their words' width as beside a wide picture (E-14 of the 2026-12-11 audit: 114 px wide under a video at 360 px). */
   [data-shape="tall"] & .quiz-slide[data-media] .quiz-slide-canvas {
     display: flex;
+
+    & > .quiz-slide-answer {
+      align-self: stretch;
+    }
   }
 
   [data-shape="tall"] & .quiz-slide[data-media] .quiz-slide-options {

@@ -33,4 +33,13 @@ export const deSolo: Messages["solo"] = {
   laughFirst: "Sehr lustig",
   laughSecond: "Lustig",
   laughNone: "Nicht lustig",
+  laughTask: "Denk dir einen Witz aus, der alle zum Lachen bringt!",
+  laughTell: "Erzähl ihn laut oder schreib ihn auf",
+  freeTask: "Mach, was auf dem Bildschirm steht, und gib dir dann selbst die Punkte",
+  onPaper: "Allein spielen: Schreib deine Antworten auf Papier. Nach den Antworten gibst du dir selbst die Punkte.",
+  selfCheck: "Prüfe deine Antworten und gib dir dann selbst die Punkte.",
+  selfScore: "Gib dir selbst die Punkte für diese Runde.",
+  markHint: "Markiere jede eingegebene Antwort: ✓ richtig oder ✗ falsch.",
+  suggested: "Vorschlag: tippe ✓ zum Bestätigen",
+  locked: "Deine Antwort steht fest",
 };

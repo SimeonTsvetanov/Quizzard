@@ -160,12 +160,13 @@
   }
 
   /* The answer's slide comes with one press (Moni 2026-11-26): the question is read first, then — a second
-     later — the answer comes in, and the text with it after that. */
-  .qp-slide-view[data-enter] .quiz-slide[data-reveal] :is(.quiz-slide-right, .quiz-slide-kicker) {
+     later — the answer comes in, and the text with it after that. Not played alone: one person checks their own answers
+     one after the other and waited a second for each (E-13). */
+  .qp-slide-view[data-enter]:not([data-solo]) .quiz-slide[data-reveal] :is(.quiz-slide-right, .quiz-slide-kicker) {
     animation-delay: 1000ms;
   }
 
-  .qp-slide-view[data-enter] .quiz-slide[data-reveal] .quiz-slide-explanation {
+  .qp-slide-view[data-enter]:not([data-solo]) .quiz-slide[data-reveal] .quiz-slide-explanation {
     animation-delay: 1260ms;
   }
 }

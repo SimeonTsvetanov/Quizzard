@@ -166,8 +166,16 @@ export function soloSlide(context: ViewContext, slide: HTMLElement | null): Show
   const parts: Parts = { question, area, context, quiz, give };
   const type = question.answer.type;
   const show = type === "choice" || type === "trueFalse" ? options(parts) : field(parts);
-  show?.(state);
-  return show;
+  if (!show) return null;
+  // E-14: a dimmed pick or a field that takes nothing says why — where the answer is given.
+  const locked = context.canEdit ? h("p", { class: "qp-solo-given", "data-solo-locked": "" }, env.t("solo.locked")) : null;
+  if (locked) area.append(locked);
+  const sync: Show = (next) => {
+    show(next);
+    if (locked) locked.hidden = takesAnswer(next, question.id, quiz);
+  };
+  sync(state);
+  return sync;
 }
 
 /**

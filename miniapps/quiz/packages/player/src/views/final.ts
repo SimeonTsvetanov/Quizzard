@@ -51,14 +51,16 @@ function restLine(env: PlayEnv, line: Standing): HTMLElement {
 }
 
 /**
- * A game played alone ends with its points out of all its rounds could give: "12 of 30 points". Points past that
- * total (a round typed by hand before the game became solo) read as the points alone.
+ * A game played alone ends with its points out of all its rounds could give: "12 of 30 points" — and its leaderboard
+ * says the same of the rounds so far (E-14: one full bar alone said nothing). Points past that total (a round typed by
+ * hand before the game became solo) read as the points alone.
  * @param env - the words and the quiz
  * @param state - the game
- * @param points - the one team's final points
+ * @param points - the one team's points
+ * @param upTo - the last round counted; left out = all of them
  */
-function soloResult(env: PlayEnv, state: GameState, points: number): string {
-  const most = gameMaxPoints(state, soloQuiz(env.file.quiz, env.lang));
+export function soloResult(env: PlayEnv, state: GameState, points: number, upTo?: string): string {
+  const most = gameMaxPoints(state, soloQuiz(env.file.quiz, env.lang), upTo);
   return points > most ? env.labels.points(points) : env.t("solo.outOf", { n: env.number(points), total: env.number(most), count: most });
 }
 

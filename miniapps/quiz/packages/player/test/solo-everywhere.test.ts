@@ -46,8 +46,11 @@ function shown(...args: Parameters<typeof draw>): HTMLElement {
 const texts = (root: ParentNode, selector: string): (string | null)[] =>
   [...root.querySelectorAll(selector)].map((element) => element.textContent);
 
-/** The game's rounds as soloFile() has them: r1 six points (q5 worth 2), the Safe five digits and a bonus of 3, the pyramid its four questions. */
-const MOST = 6 + 8 + 4;
+/**
+ * The game's rounds as soloFile() has them: r1 six points (q5 worth 2), the Safe five digits and a bonus of 3, the
+ * pyramid 1 + 2 + 3 + 4 accepted answers — its questions have no points of their own, which made it 4 before E-14.
+ */
+const MOST = 6 + 8 + 10;
 
 describe("the most points of a game (S10's Y)", () => {
   it("adds every round's maximum as its kind defines it; the tiebreak gives none", () => {
@@ -133,13 +136,13 @@ describe('"Make the quizmaster laugh" with one team (S9)', () => {
     const { file, game } = laughGame(1, "rules");
     expect(texts(shown(rulesView, game, { file }), ".qp-intro-rule")).toEqual([
       "Think up one joke while the timer runs",
-      "One of the team tells it to everyone",
+      "Tell it out loud or write it down",
       "Give yourself the points: first prize for a very funny joke, second for a funny one",
       "Not funny: 0 points",
     ]);
     expect(texts(shown(rulesView, game, { file, lang: "bg" }), ".qp-intro-rule")).toEqual([
       "Измислете един виц, докато тече таймерът",
-      "Един от отбора го разказва пред всички",
+      "Разкажете го на глас или го запишете",
       "Точките си давате сами: първата награда за много смешен виц, втората за смешен",
       "Не е смешен: 0 точки",
     ]);

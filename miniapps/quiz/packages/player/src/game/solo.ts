@@ -181,9 +181,12 @@ export function isScoredFromMarks(state: GameState, roundId: string, quiz: SoloQ
  * The tiebreak gives none.
  * @param state - the game
  * @param quiz - the quiz
+ * @param upTo - the last round to count (the leaderboard after it); left out = every round
  */
-export function gameMaxPoints(state: GameState, quiz: SoloQuiz): number {
-  return roundIds(state).reduce((sum, roundId) => {
+export function gameMaxPoints(state: GameState, quiz: SoloQuiz, upTo?: string): number {
+  const ids = roundIds(state);
+  const end = upTo === undefined ? ids.length : ids.indexOf(upTo) + 1;
+  return ids.slice(0, end).reduce((sum, roundId) => {
     const round = quiz.rounds.get(roundId);
     return sum + (round ? roundMaxPoints(round, quiz.rules.rounds) : 0);
   }, 0);
