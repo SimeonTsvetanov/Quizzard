@@ -18,7 +18,8 @@
   "include": [
     "src",
     "test",
-    "build.ts"
+    "build.ts",
+    "stage-logo.ts"
   ],
   "references": [
     {
