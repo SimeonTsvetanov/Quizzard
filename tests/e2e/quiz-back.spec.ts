@@ -90,6 +90,9 @@ for (const [width, height] of SIZES) {
       await page.keyboard.press("Escape");
       await expect(page.locator("dialog[data-menu][open]")).toHaveCount(0);
       await expect(page.locator("[data-menu-open]")).toBeFocused();
+      // The closed menu steps back over its history entry (DECISIONS 2026-12-11, F-19): a Back pressed within those few ms
+      // would meet that step in Chromium and be lost — no hand is that fast, Playwright is.
+      await expect.poll(() => page.evaluate(() => (history.state as { quizzardLayer?: number } | null)?.quizzardLayer ?? 0)).toBe(0);
       // One browser Back from the library is Home; Forward and deep in, the header's arrow walks one screen at a time.
       await page.goBack();
       await expect(page.locator("[data-view=home]")).toBeVisible();

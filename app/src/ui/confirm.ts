@@ -2,6 +2,7 @@ import { t } from "../i18n/index.ts";
 import { h } from "./dom.ts";
 import { closeDelay } from "./dialog.ts";
 import { relocateToasts } from "./toast.ts";
+import { historySettled, openLayer } from "../router/layers.ts";
 
 /** Options of {@link confirmAction}; every text is rendered as text, never as HTML. */
 export interface ConfirmOptions {
@@ -15,7 +16,8 @@ export interface ConfirmOptions {
 /**
  * Modal confirmation for every action that deletes, replaces or discards something
  * (design → ui-patterns §4). Centered alert over a blurred backdrop; Cancel has the
- * focus (safe default); Esc and a click outside = Cancel. Resolves true only on confirm.
+ * focus (safe default); Esc, Back and a click outside = Cancel. Resolves true only on confirm, once the alert's
+ * history entry is gone.
  */
 export function confirmAction(o: ConfirmOptions): Promise<boolean> {
   return new Promise((resolve) => {
@@ -32,9 +34,15 @@ export function confirmAction(o: ConfirmOptions): Promise<boolean> {
     cancel.addEventListener("click", () => { dialog.close(); });
     ok.addEventListener("click", () => { result = true; dialog.close(); });
     dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); }); // backdrop
-    dialog.addEventListener("close", () => { resolve(result); setTimeout(() => { dialog.remove(); }, closeDelay()); });
     document.body.append(dialog);
     dialog.showModal();
+    openLayer(dialog); // Back = Cancel
+    // After the layer's own close listener: the answer waits until its history entry is gone, so what the caller does
+    // next (a tool's next screen is a new entry) never meets the step back on its way.
+    dialog.addEventListener("close", () => {
+      void historySettled().then(() => { resolve(result); });
+      setTimeout(() => { dialog.remove(); }, closeDelay());
+    });
     relocateToasts(); // a visible toast stays perceivable above the alert
     cancel.focus();
   });

@@ -17,7 +17,8 @@ export function openAbout(): void {
   openDialog("about", t("shell.about.title", { name: app.name }), [
     h("p", {}, text().description),
     h("p", {}, t("shell.about.builtBy", { author: app.author.name }), ...people.flatMap((a, i) => (i ? [dot(), a] : [a]))),
-    h("p", { class: "hint" }, t("shell.about.version", { version: app.version }), link(app.repo, t("shell.about.source")), " · ", h("a", { href: "#whats-new" }, t("shell.menu.whatsNew"))),
+    // data-action: What's new takes this sheet's place and history entry (main.ts), no second entry at #whats-new.
+    h("p", { class: "hint" }, t("shell.about.version", { version: app.version }), link(app.repo, t("shell.about.source")), " · ", h("a", { href: "#whats-new", "data-action": "whats-new" }, t("shell.menu.whatsNew"))),
     h("h3", {}, t("shell.about.credits")),
     // Full licence texts (MIT/Apache-2.0/OFL require them with every copy — legal-pages §5).
     h("p", { class: "hint" }, h("a", { href: `${import.meta.env.BASE_URL}third-party-licenses.txt`, target: "_blank", rel: "noopener" }, t("shell.about.licenses"))),

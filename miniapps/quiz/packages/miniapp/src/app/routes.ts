@@ -116,20 +116,41 @@ export interface NavigatorOptions {
  * @param options - the tool's hash, the mount's abort signal and the traversal listener
  */
 export function createNavigator({ hash, signal, onTraverse }: NavigatorOptions): Navigator {
+  let shown = entryKey(history.state);
   // A traversal that stays in the tool shows the entry's screen. It is looked at one task later:
   // when the traversal left the tool, the shell has unmounted it by then (the signal has ended) —
   // also in an engine that fires `popstate` before the address is the new entry's, where the tool
   // would otherwise take Home's entry for its own library and draw it over Home.
   window.addEventListener("popstate", () => {
     setTimeout(() => {
-      if (!signal.aborted && location.hash.split("?")[0] === hash) onTraverse(readRoute(history.state));
+      if (signal.aborted || location.hash.split("?")[0] !== hash) return;
+      // The same screen at the same depth: the shell's menu or a sheet closed by Back (its entry copies this one's
+      // state, app/src/router/layers.ts). Drawing it again would lose the scroll, the focus and a game on the stage.
+      const key = entryKey(history.state);
+      if (key === shown) return;
+      shown = key;
+      onTraverse(readRoute(history.state));
     }, 0);
   }, { signal });
+  const write = (state: Record<string, unknown>, isNew: boolean): void => {
+    if (isNew) history.pushState(state, "", location.href);
+    else history.replaceState(state, "", location.href);
+    shown = entryKey(history.state);
+  };
   return {
     route: () => readRoute(history.state),
     depth: () => readDepth(history.state),
-    push(route) { history.pushState(entryState(history.state, route, readDepth(history.state) + 1), "", location.href); },
-    replace(route) { history.replaceState(entryState(history.state, route, readDepth(history.state)), "", location.href); },
+    push(route) { write(entryState(history.state, route, readDepth(history.state) + 1), true); },
+    replace(route) { write(entryState(history.state, route, readDepth(history.state)), false); },
     back(steps = 1) { history.go(-steps); },
   };
+}
+
+/**
+ * Names the tool's screen of a history entry — the screen and its depth — so two entries of the tool's own always differ
+ * (each push is one deeper) and an entry that only copies another (a shell layer over it) does not.
+ * @param state - `history.state` as found
+ */
+export function entryKey(state: unknown): string {
+  return JSON.stringify([readRoute(state), readDepth(state)]);
 }

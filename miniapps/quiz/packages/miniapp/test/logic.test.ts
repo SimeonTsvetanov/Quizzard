@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { PICTURE_MAX_BYTES, QUIZ_MEDIA_MAX_BYTES, VIDEO_MAX_BYTES, addQuestion, addRound, createQuiz, createRegistries, defineBasicKind, deleteQuestion, freeAnswerTypes, deleteRound, sequentialIds, type Env, type Quiz } from "@simeonts/quizzard-quiz-core";
 import { answerUis } from "../src/answers-ui/index.ts";
 import { returnFocus, settle } from "../src/app/mount.ts";
-import { LIBRARY, ROUTE_KEY, SUB_KEY, entryState, readDepth, readRoute, type Route } from "../src/app/routes.ts";
+import { LIBRARY, ROUTE_KEY, SUB_KEY, entryKey, entryState, readDepth, readRoute, type Route } from "../src/app/routes.ts";
 import { bytesText, changedText, dateTimeText, numberText, parseNumber, slideLabels, wholeMinutes } from "../src/format.ts";
 import { menuLanguageChoices } from "@simeonts/quizzard-quiz-player/menu-languages";
 import { PICTURE_WIKIS } from "@simeonts/quizzard-quiz-core/draft";
@@ -61,6 +61,19 @@ describe("routes in history.state", () => {
       expect(readRoute(state)).toEqual(LIBRARY);
     }
     for (const state of [null, {}, { [SUB_KEY]: -1 }, { [SUB_KEY]: 1.5 }, { [SUB_KEY]: "2" }]) expect(readDepth(state)).toBe(0);
+  });
+});
+
+describe("which traversal shows a screen (entryKey)", () => {
+  const editor: Route = { screen: "editor", quiz: "a", question: "q" };
+  it("an entry that copies the tool's (a shell layer, with its own keys) names the same screen: Back over it draws nothing", () => {
+    const below = entryState({ quizzardScreen: { homeBelow: true } }, editor, 2);
+    expect(entryKey({ ...below, quizzardLayer: 1 })).toBe(entryKey(below));
+  });
+  it("the tool's own entries always differ: a push is one deeper, also to the same screen", () => {
+    const first = entryState(null, editor, 2);
+    expect(entryKey(entryState(first, editor, readDepth(first) + 1))).not.toBe(entryKey(first));
+    expect(entryKey(entryState(null, { screen: "round", quiz: "a", round: "r" }, 2))).not.toBe(entryKey(first));
   });
 });
 

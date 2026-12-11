@@ -2,7 +2,7 @@ import { h } from "./dom.ts";
 import { icon } from "./icons.ts";
 import { t } from "../i18n/index.ts";
 import { createToastRegion, relocateToasts } from "./toast.ts";
-import { screenUrl } from "../router/history.ts";
+import { keepEntry, openLayer } from "../router/layers.ts";
 
 /** ms to keep a closed dialog for its exit animation (the short fade with reduced motion). */
 export const closeDelay = (): number => {
@@ -20,11 +20,12 @@ export interface DialogOptions {
 
 /**
  * Opens a native modal <dialog> (Esc closes, focus trapped and restored) with a title and body.
- * Phones get a full-height sheet via CSS. Each dialog has a deep link (#help, #settings, …).
+ * Phones get a full-height sheet via CSS. Each dialog has a deep link (#help, #settings, …) and a history entry of its
+ * own, so Back closes it (router/layers.ts).
  */
 export function openDialog(id: string, title: string, body: Node[], options: DialogOptions = {}): HTMLDialogElement {
-  // Only one sheet at a time (deep links can change while one is open).
-  document.querySelectorAll<HTMLDialogElement>("dialog.sheet[open]").forEach((d) => { d.close(); });
+  // Only one sheet at a time (deep links can change while one is open): the new one takes its history entry.
+  document.querySelectorAll<HTMLDialogElement>("dialog.sheet[open]").forEach((d) => { keepEntry(d, "pass"); d.close(); });
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   // data-i18n-aria-label: a language switch relabels an open sheet's ✕ with the rest of the page (i18n/static.ts).
   const close = h("button", { class: "icon-button", type: "button", "aria-label": t("shell.close"), title: t("shell.close"), "data-i18n-aria-label": "shell.close" });
@@ -37,6 +38,7 @@ export function openDialog(id: string, title: string, body: Node[], options: Dia
   let isForced = false; // the browser closed it past the guard (non-cancelable cancel)
   let isAsking = false; // beforeClose is running (e.g. its confirm alert is open)
   const tryClose = async (): Promise<void> => {
+    // Back (router/layers.ts) asks through here too: the guard decides, and a sheet it keeps gets its entry again.
     if (!options.beforeClose) {
       dialog.close();
       return;
@@ -83,14 +85,13 @@ export function openDialog(id: string, title: string, body: Node[], options: Dia
     }
     // Keep it in the DOM until the closing animation ends (CSS overlay/display allow-discrete).
     setTimeout(() => { dialog.remove(); }, closeDelay());
-    // Back to the screen's address (a mini-app keeps its #/<id>); the router's mark stays.
-    if (location.hash === `#${id}`) history.replaceState(history.state, "", screenUrl());
     opener?.focus();
   });
   document.body.append(dialog);
   dialog.showModal();
   relocateToasts(); // a toast shown before the sheet opened moves into it (accessibility §5)
-  if (location.hash !== `#${id}`) history.replaceState(history.state, "", `#${id}`);
+  // Its own history entry at its deep link: Back closes it, and closing it leaves the screen's address (a mini-app keeps its #/<id>).
+  openLayer(dialog, { hash: `#${id}`, ...(options.beforeClose ? { onBack: tryClose } : {}) });
   return dialog;
 }
 

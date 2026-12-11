@@ -24,6 +24,7 @@ import { checkNow, initPwa } from "./pwa.ts";
 import { relocateToasts, showToast } from "./ui/toast.ts";
 import { returnToMenuAfter } from "./ui/menu-return.ts";
 import { startMenuSwipeWhereUsed } from "./ui/menu-swipe-loader.ts";
+import { dropKeptEntry, keepEntry, leaveStaleLayerEntry, openLayer } from "./router/layers.ts";
 import { trackKeyboardInset } from "./ui/keyboard-inset.ts";
 import { miniApps, registryErrors } from "./miniapps/registry.ts";
 import { startScreens } from "./router/screen.ts";
@@ -132,6 +133,7 @@ function runAction(name: string): void | Promise<void> {
 function showMenu(): void {
   if (menu === null || menu.open) return;
   menu.showModal();
+  openLayer(menu); // Back closes it; shown again under its item's sheet, it is back on its own entry
   relocateToasts(); // a visible toast (e.g. the update offer) moves into the menu, not under it
 }
 const openFromHash = (): void => {
@@ -147,12 +149,19 @@ function startApp(): void {
     if (!name || !Object.hasOwn(actions, name)) return;
     e.preventDefault();
     const isFromMenu = menu?.contains(target) ?? false;
+    // Opened from the menu → closing it leads back to the menu, not two steps back to the screen. Share and the update
+    // check are actions, not places; a sheet that arrived after a newer request is not this item's sheet.
+    const isPlace = isFromMenu && name !== "share" && name !== "update";
+    // The menu's history entry stays under the sheet that leads back to it, or becomes the Share sheet's (router/layers.ts).
+    if (menu !== null && isFromMenu) keepEntry(menu, isPlace ? "hold" : "pass");
     menu?.close();
     const opened = runAction(name);
     const request = requests;
-    // Opened from the menu → closing it leads back to the menu, not two steps back to the screen. Share and the update
-    // check are actions, not places; a sheet that arrived after a newer request is not this item's sheet.
-    if (isFromMenu && name !== "share" && name !== "update") void Promise.resolve(opened).then(() => { if (request === requests) returnToMenuAfter(target, showMenu); });
+    if (menu === null || !isFromMenu) return;
+    void Promise.resolve(opened).then(() => {
+      if (isPlace && request === requests) returnToMenuAfter(target, showMenu);
+      dropKeptEntry(menu); // nothing opened (the device's own share sheet, an update check): the entry goes
+    });
   });
   window.addEventListener("hashchange", openFromHash);
 
@@ -162,6 +171,7 @@ function startApp(): void {
   if (registryProblems.length > 0) showErrorScreen(new Error(registryProblems.map(({ code, message }) => `${code}: ${message}`).join("\n")));
   else startScreens(miniApps);
   openFromHash(); // after the router: a #help launch opens over the Home it shows
+  leaveStaleLayerEntry(); // a reload with the menu open: nothing is open over its entry any more
 
   document.querySelector("[data-menu-open]")?.addEventListener("click", showMenu);
   document.querySelector("[data-menu-close]")?.addEventListener("click", () => { menu?.close(); });

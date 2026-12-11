@@ -97,6 +97,32 @@ export function replaceScreen(hash: string, homeBelow: boolean): void {
   history.replaceState(screenState(homeBelow), "", hash);
 }
 
+/**
+ * Key of an open layer's entry (the menu, a sheet, an alert: router/layers.ts): how many layers' entries lie at and
+ * under it, so 1 for the first layer over a screen. A screen's own entries never carry it.
+ */
+const LAYER_KEY = "quizzardLayer";
+
+/**
+ * Reads the layer depth of a `history.state` value: 0 for a screen's entry or any state not written by the layers.
+ * @param state - `history.state` as found
+ */
+export function readLayerDepth(state: unknown): number {
+  const value: unknown = typeof state === "object" && state !== null ? Reflect.get(state, LAYER_KEY) : undefined;
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+/**
+ * Builds the `history.state` of a layer's entry: everything the entry below holds (the router's mark, a mini-app's
+ * screen) plus the layer depth, so anything that reads the state while a layer is open reads its screen's.
+ * @param below - `history.state` of the entry the layer opens over
+ * @param depth - the layer's depth, ≥ 1
+ */
+export function layerState(below: unknown, depth: number): Record<string, unknown> {
+  const kept = typeof below === "object" && below !== null ? below : {};
+  return { ...kept, [LAYER_KEY]: depth };
+}
+
 /** Hash of the screen on show; `""` = Home, whose dialogs close back to the bare address. */
 let screenHash = "";
 

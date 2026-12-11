@@ -37,12 +37,23 @@ async function swipe(cdp: CDPSession, page: Page, direction: "left" | "right"): 
 }
 
 /**
+ * Turns off Chromium's own swipe-back for the page, also inside a tool (Home has it off already: layout.css): with touch
+ * input a sideways flick that the page does not scroll is the browser's Back (overscroll history navigation), which
+ * closes an open menu like any Back (back-layers.spec). Only the app's own swipe is measured here. Set through the
+ * CSSOM: the page's CSP refuses a <style>.
+ */
+async function withoutBrowserSwipeBack(page: Page): Promise<void> {
+  await page.evaluate(() => { document.documentElement.style.overscrollBehaviorX = "none"; });
+}
+
+/**
  * Opens Home and waits until the swipe is listening (it loads apart, after the first draw): the first left swipe that
  * opens the menu proves it, then Escape closes the menu again. Every "nothing happens" below is measured after this.
  */
 async function homeWithSwipe(page: Page): Promise<CDPSession> {
   await page.goto("./");
   await expect(page.locator("[data-launcher]")).not.toHaveAttribute("aria-busy", "true");
+  await withoutBrowserSwipeBack(page);
   const cdp = await page.context().newCDPSession(page);
   await expect(async () => {
     await swipe(cdp, page, "left");
@@ -50,6 +61,9 @@ async function homeWithSwipe(page: Page): Promise<CDPSession> {
   }).toPass({ timeout: 10_000 });
   await page.keyboard.press("Escape");
   await expect(menu(page)).not.toHaveAttribute("open");
+  // The closed menu steps back over its history entry (DECISIONS 2026-12-11, F-19): what a test does next to the address
+  // waits for that step, which no hand is fast enough to meet.
+  await expect.poll(() => page.evaluate(() => (history.state as { quizzardLayer?: number } | null)?.quizzardLayer ?? 0)).toBe(0);
   return cdp;
 }
 

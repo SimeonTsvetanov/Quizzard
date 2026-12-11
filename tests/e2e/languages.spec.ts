@@ -114,7 +114,8 @@ for (const lang of others) {
       expect(new URL(page.url()).pathname).toBe(pathOf(lang));
       await page.keyboard.press("Escape");
       await expect.poll(() => new URL(page.url()).hash).toBe("#/teams");
-      expect(new URL(page.url()).pathname).toBe(pathOf(lang));
+      // Closing steps back to the tool's entry, written at the old address; the language's own is put back at once.
+      await expect.poll(() => new URL(page.url()).pathname).toBe(pathOf(lang));
       expect(await page.evaluate(() => (window as unknown as { marker?: string }).marker)).toBe("same page");
       // And back: English lives at the app's own address.
       await page.evaluate(() => { location.hash = "#settings"; });
@@ -127,12 +128,15 @@ for (const lang of others) {
       await page.goto("./");
       await page.locator('[data-card="teams"]').click(); // the entry below, Home, was written at the app's own address
       await expect.poll(() => new URL(page.url()).hash).toBe("#/teams");
-      await page.locator("[data-menu-open]").click(); // Settings from the menu adds no entry of its own
+      await page.locator("[data-menu-open]").click();
       await page.locator('[data-menu] [data-action="settings"]').click();
       await langChoice(page, lang).click();
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape"); // Settings closes onto the menu it came from
+      await expect(page.locator("dialog[data-menu]")).toHaveAttribute("open", "");
+      await page.keyboard.press("Escape"); // and the menu onto the tool: neither leaves a history entry (back-layers.spec)
       await expect.poll(() => new URL(page.url()).hash).toBe("#/teams");
+      await expect.poll(() => page.evaluate(() => (history.state as { quizzardLayer?: number } | null)?.quizzardLayer ?? 0)).toBe(0);
       await page.goBack();
       await expect(page.locator("[data-launcher]")).toBeVisible();
       await expect.poll(() => new URL(page.url()).pathname).toBe(pathOf(lang));

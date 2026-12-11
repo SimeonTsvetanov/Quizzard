@@ -135,7 +135,8 @@ export function openHelp(): void {
       t("shell.help.problem"),
     ])),
     section(t("shell.help.faq"), ...at.faq.map((f) => h("div", { class: "faq" }, h("strong", {}, f.q), p(f.a)))),
-    section(t("shell.help.contact"), h("p", {}, h("a", { href: "#report" }, t("shell.menu.report")), " · ", h("a", { href: app.support.buyMeACoffee, target: "_blank", rel: "noopener" }, t("shell.help.coffee")))),
+    // data-action: the Report sheet takes this sheet's place and history entry (main.ts), no second entry at #report.
+    section(t("shell.help.contact"), h("p", {}, h("a", { href: "#report", "data-action": "report" }, t("shell.menu.report")), " · ", h("a", { href: app.support.buyMeACoffee, target: "_blank", rel: "noopener" }, t("shell.help.coffee")))),
   ];
   // One section open on every screen, the rest a list of their titles: all thirteen open made a desktop Help 18,000 px
   // long with no way to see what is in it (audit 2026-12-11 F-07); the closed titles are its index.
