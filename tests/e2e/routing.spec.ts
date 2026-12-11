@@ -155,7 +155,7 @@ test("dialog links (#help) open over a mini-app, never unmount it and give its a
   await page.keyboard.press("Escape");
   await expect.poll(() => hashOf(page)).toBe("#/probe");
   await page.click("[data-menu-open]");
-  await page.locator("dialog[data-menu]").getByText("Settings").click();
+  await page.locator("dialog[data-menu]").getByText("Settings", { exact: true }).click();
   await expect(page.locator('dialog[data-dialog="settings"][open]')).toBeVisible();
   expect(hashOf(page)).toBe("#settings");
   await page.keyboard.press("Escape");

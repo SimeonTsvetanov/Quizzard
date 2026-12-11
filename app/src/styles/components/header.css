@@ -2,15 +2,16 @@
    (APP-STANDARD §1). */
 @layer components {
   /* || Components: header start (Back + logo + the tool's name) */
-  /* Takes the room the buttons leave, never theirs: every header button stays whole and tappable at 320 px (audit
-     2026-12-11 F-01). What does not fit on its one line wraps onto a second line that is clipped away — the tool's name
-     first, then the word beside the logo — so a name is shown whole or not at all, never cut, at any text size (F-04). The
-     padding keeps the focus rings inside the clip; the negative margin keeps the size. */
+  /* Takes the room the buttons leave (a zero basis), never theirs: every header button stays whole and tappable at
+     320 px (audit 2026-12-11 F-01). What does not fit on its one line wraps onto a second line that is clipped away — the
+     tool's name first, then the word beside the logo — so a name is shown whole or not at all, never cut, at any text
+     size (F-04). Inside a tool it keeps Back and the logo whatever comes; the header slot scrolls first. The padding
+     keeps the focus rings inside the clip; the negative margin keeps the size. */
   .header-start {
     --header-start-ring: calc(var(--focus-ring-width) + var(--focus-ring-offset));
 
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     flex-wrap: wrap;
     align-items: center;
     align-content: flex-start;
@@ -22,6 +23,10 @@
     margin: calc(-1 * var(--header-start-ring));
     padding: var(--header-start-ring);
     overflow: hidden;
+
+    :root[data-tool] & {
+      min-width: calc(2 * var(--tap-target) + var(--space-1) + 2 * var(--header-start-ring));
+    }
   }
 
   /* Only inside a mini-app (router/screen.ts): standalone mode has no browser Back (pwa-ios §6). */
@@ -52,8 +57,13 @@
   /* || Components: header actions */
   .header-actions {
     display: flex;
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     gap: var(--space-1);
+
+    & > :not(.header-slot) {
+      flex: none;
+    }
 
     /* Phones: the header is logo + name + menu only — Share app and the theme live in the
        menu/Settings, so a result screen never shows two different Share buttons. */
@@ -69,11 +79,23 @@
   }
 
   /* || Components: header slot (context.slots.headerActions, only while a mini-app is mounted) */
-  /* The tool's own buttons, before the menu button; they keep their size and the header's start gives way. */
+  /* The tool's own buttons, before the menu button; the tool's name gives way first (.header-start). More buttons than
+     fit beside Back and the logo (320 px) scroll sideways inside the slot instead of growing the header; the mini-app
+     is told nothing. No visible scrollbar — a classic one would make the header taller; Tab scrolls a focused button
+     into view. */
   .header-slot {
+    --header-slot-ring: calc(var(--focus-ring-width) + var(--focus-ring-offset));
+
     display: flex;
+    min-width: 0;
     gap: var(--space-1);
     align-items: center;
+    /* Room for the focus ring, which the scroll box would clip; the negative margin keeps the size. */
+    margin: calc(-1 * var(--header-slot-ring));
+    padding: var(--header-slot-ring);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
 
     & > * {
       flex: none;

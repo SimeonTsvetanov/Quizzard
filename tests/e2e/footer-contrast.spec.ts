@@ -6,7 +6,9 @@ import { app } from "../../app.config.ts";
 // transparent, the background behind each line is photographed, and every pixel of it is compared with the words'
 // colour. Light and dark, animated and simple background, Home in English and Bulgarian, a phone and a tool.
 
-test.use({ bypassCSP: true, reducedMotion: "reduce" }); // a still scene, and the photo is read through a data: picture
+// A still scene; the photo is read through a data: picture; no worker, whose "Ready to work offline" note would lie
+// over the footer's last line.
+test.use({ bypassCSP: true, reducedMotion: "reduce", serviceWorkers: "block" });
 test.skip(({ browserName, isMobile }) => browserName !== "chromium" || isMobile, "one engine measures the colours; the cases set their own sizes");
 
 /** WCAG AA for normal text. */

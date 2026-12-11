@@ -47,11 +47,12 @@
       <div class="header-actions" data-header-actions>
         <button class="icon-button" type="button" data-action="share" data-icon="share" aria-label="Share app" title="Share app" data-i18n-aria-label="shell.menu.share"></button>
         <button class="icon-button" type="button" data-theme-toggle aria-label="Theme"></button>
-        <!-- Says the theme a tap chose (ui/theme.ts): a changed button name is not read out again. -->
-        <span class="visually-hidden" role="status" data-theme-status></span>
         <button class="icon-button" type="button" data-menu-open data-icon="menu" aria-haspopup="dialog" aria-label="Open menu" title="Open menu" data-i18n-aria-label="shell.menu.open"></button>
       </div>
     </header>
+    <!-- Says the theme a tap on the header's theme button chose (ui/theme.ts): a changed button name is not read out again.
+         Outside the header, whose own status belongs to the tool on screen (the quiz's "Saved"). -->
+    <span class="visually-hidden" role="status" data-theme-status></span>
     <main id="main" class="main">
       <span class="scroll-sentinel" data-sentinel aria-hidden="true"></span>
       <div class="home" data-view="home">
