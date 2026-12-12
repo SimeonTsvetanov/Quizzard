@@ -167,7 +167,7 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
   });
   const app: App = {
     host: element, context, signal, store, saver, media: createMediaUrls(), env: defaultEnv, ui: createUiRegistries(), screens: null, lang, t: createTranslator(lang),
-    nav: createNavigator({ hash: `#/${meta.id}`, signal, onTraverse: (route) => { if (app.view.holdTraverse?.() !== true) shows.last = show(app, shows, route, returnFocus(app.route, route)); } }),
+    nav: createNavigator({ hash: `#/${meta.id}`, signal, onTraverse: (route, isHistory) => { if (!isHistory || app.view.holdTraverse?.() !== true) shows.last = show(app, shows, route, returnFocus(app.route, route)); } }),
     view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: "", renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, holdTraverse: null, exported: null, swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: null, adjusted: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false },
     route: LIBRARY, library: null, current: null,
     draw: (focus) => { draw(app, focus); },

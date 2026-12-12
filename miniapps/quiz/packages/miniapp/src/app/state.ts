@@ -32,7 +32,8 @@ export interface ViewState {
   isEntering: boolean;
   /** Stops what the screen on show started (the player of the Play screen); run before the next screen is drawn. */
   cleanup: (() => void) | null;
-  /** Takes a Back or Forward that would leave the screen on show (a game asks first, screens/play.ts): `true` = it stays. */
+  /** Takes a Back or Forward that would leave the screen on show (a game asks first, screens/play.ts): `true` = it stays. A
+   *  link or a typed address is not held. */
   holdTraverse: (() => boolean) | null;
   /** The last export of this visit: shown under the quiz's actions. */
   exported: { readonly quiz: string; readonly name: string; readonly bytes: number } | null;

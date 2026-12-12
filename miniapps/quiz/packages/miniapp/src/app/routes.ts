@@ -115,8 +115,11 @@ export interface NavigatorOptions {
   /** The hash the shell gives the tool (`#/quiz`): a traversal to another address is the shell's business. */
   readonly hash: string;
   readonly signal: AbortSignal;
-  /** Called after a Back/Forward that stays in the tool; not after `push` and `replace`. */
-  readonly onTraverse: (route: Route) => void;
+  /**
+   * Called after a Back/Forward that stays in the tool; not after `push` and `replace`. `isHistory` = it reached an entry
+   * the history held (Back, Forward), not a new one that a link or a typed address added (its `popstate` has no state).
+   */
+  readonly onTraverse: (route: Route, isHistory: boolean) => void;
 }
 
 /**
@@ -129,7 +132,8 @@ export function createNavigator({ hash, signal, onTraverse }: NavigatorOptions):
   // when the traversal left the tool, the shell has unmounted it by then (the signal has ended) —
   // also in an engine that fires `popstate` before the address is the new entry's, where the tool
   // would otherwise take Home's entry for its own library and draw it over Home.
-  window.addEventListener("popstate", () => {
+  window.addEventListener("popstate", (event) => {
+    const isHistory = event.state !== null;
     setTimeout(() => {
       if (signal.aborted || location.hash.split("?")[0] !== hash) return;
       // The same screen at the same depth: the shell's menu or a sheet closed by Back (its entry copies this one's
@@ -137,7 +141,7 @@ export function createNavigator({ hash, signal, onTraverse }: NavigatorOptions):
       const key = entryKey(history.state);
       if (key === shown) return;
       shown = key;
-      onTraverse(readRoute(history.state));
+      onTraverse(readRoute(history.state), isHistory);
     }, 0);
   }, { signal });
   const write = (state: Record<string, unknown>, isNew: boolean): void => {

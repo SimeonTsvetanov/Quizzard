@@ -73,3 +73,10 @@ test("Back closes the player's open menu first and the game stays; on the title 
   await expect(root(page).locator('[data-screen="quiz"]')).toBeVisible();
   await expect(ask(page)).toHaveCount(0);
 });
+
+test("a link or a typed address in the middle of a game is not Back: it goes without asking, the game is kept", async ({ page }) => {
+  await play(page, 3);
+  await page.goto("./#/quiz");
+  await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
+  await expect(ask(page)).toHaveCount(0);
+});
