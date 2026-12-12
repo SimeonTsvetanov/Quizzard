@@ -109,7 +109,7 @@ Findings from reading the code that shape this plan:
 - **G-06** The German review of D3 (a person reads the glossary, Home, one tool page and one played quiz), then
   release; without a reader: the "beta" mark of D3.
 
-## Step 4 — Legal texts in Bulgarian and German (release 0.59.0, if D4 = yes)
+## Step 4 — Legal texts in Bulgarian and German (release 0.60.0, if D4 = yes; 0.59.0 became the audit release)
 - **T-01** `content/legal/<slug>.<lang>.md`, the same placeholders and "Last updated"; a line at the top of each
   translation: the English text prevails. Addresses `/bg/privacy/` …, `/de/datenschutz/` is NOT used (same slugs).
 - **T-02** In-app dialogs load the page of the current language; hreflang + sitemap; `legal-reviewer` run (also:

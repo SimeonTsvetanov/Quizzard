@@ -4,6 +4,34 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-12
+### Added
+- **Share result** at the end of a quiz: the final screen has a button that shares the places with their points — or, when you played alone, "I scored 13 of 16 points". It works in the exported quiz file too.
+- **Mute** in the quiz menu: one switch turns every sound of the stage off, and a mark on the stage says "Sound off".
+- **Play again** at the end of a game played alone starts the same quiz from the beginning.
+- **Find a question** in a quiz you are making: type a few letters to see only the questions that have them.
+- "Can I play a quiz alone?" in the questions on the home page.
+
+### Changed
+- **Nothing is cut on the quiz stage any more, on a small phone or a big TV.** A button whose words do not fit shows only its icon (Next becomes an arrow). Long lists — the score entry, the leaderboard, the tiebreak — scroll when the teams do not fit. A long team name is shown whole: smaller, on two lines, or on a line of its own.
+- **The Back button of the browser or the phone closes what is open** — the menu, Settings, Help, a dialog — before it leaves the page. In the middle of a game, Back and ✕ ask "Leave the game?" first.
+- On a phone a round opens as a list, and while the questions are blurred a line says "Questions are hidden — tap the eye to show".
+- On a phone a button in the quiz creator that has no room for its words shows its icon. On a wide screen the creator uses the width (up to 1680 px).
+- Inside a tool the header shows the tool's name, and its buttons are icons with a name on hover.
+- **Teams:** names typed with commas or semicolons become separate names ("Ana, Boris; Vera" is three people).
+- **Answer sheet:** the box for an answer grows with the text.
+- Export in Settings says clearly that quizzes are not in the backup file (keep each one with "Save quiz file"), and Import checks the file before it replaces anything.
+- "Report a problem" says that a report becomes a public issue on GitHub, and only the app version is ticked at the start. Privacy says so too.
+- Help opens one section at a time.
+- Points typed with a comma or as a half show how they were read: "Counted as 2.5".
+
+### Fixed
+- The audience window finds the game again after the host's page reloads; before, it stayed frozen.
+- The grey text at the bottom of the pages was too pale in the light theme.
+- With the text of the browser at 200 %, Scores and the tools' pages no longer run off the screen.
+- After "Clear Quizzes data" in Settings, closing Settings sometimes left it in the browser's history, so Back opened it again.
+- A few Bulgarian texts were corrected („Печат на отговорите“, „отдолу“).
+
 ## [0.58.4] - 2026-12-11
 ### Added
 - **The menu on a phone has a close button (✕) at the top**, always in view while the list scrolls. Before, the only way out on a narrow phone was the thin strip of page beside the menu.
