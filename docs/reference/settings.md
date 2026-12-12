@@ -25,7 +25,7 @@ Inside a tool, the header has the following buttons from left to right. Each is 
 |---|---|
 | **Back** (arrow) | Goes one step back: in Quizzes from a question to its round, then the quiz, then your quizzes; from a tool's first screen to the home screen. The Quizmage logo goes straight to the home screen. |
 | The tool's own buttons | **Scores**: **Open leaderboard** and **Clear session**. **Answer sheet**: **Clear game**. **Teams** and **Quizzes** have none. |
-| **Share app** | Shares the name and address of Quizmage. Shown only when the window is wider than 600 pixels; on a phone it is in the menu. |
+| **Share app** | Shares the name and address of Quizmage. Shown only on the home screen, and only when the window is wider than 600 pixels. On a phone, and inside a tool, it is in the menu. |
 | **Theme** | Goes through **System**, **Light** and **Dark**, and screen readers say the one chosen. Shown only when the window is wider than 600 pixels. |
 | **Open menu** (three lines) | Opens the menu. |
 
@@ -52,6 +52,8 @@ The following options are in **Settings**, in the order of the window.
 
 On a phone the menu slides in from the right edge. **Close** (✕) at its top right closes it and stays in view while you scroll the list. You can also tap beside the menu or press Esc. On the home screen a swipe opens and closes the menu: swipe left with one finger anywhere on the screen to open it, and swipe right to close it. A swipe does nothing inside a tool or while another window is open; use the buttons there. On a wider screen the menu opens under its button and closes when you click elsewhere or press Esc.
 
+The Back of your browser or phone closes what is open on top (the menu, **Settings**, **Help**, **Report a problem** or another window) before it leaves the page.
+
 The menu has four groups. The following table lists the entries in the order of the menu.
 
 | Group | Entry | What it does |
@@ -77,7 +79,7 @@ The menu of the quiz player (select **Menu** or press M while you play a quiz) h
 
 | Switch | What it does | Default |
 |---|---|---|
-| **Mute** | Turns off every sound of the game: the music, the clips and the sound when time is up, in this window and in the audience window. A small crossed-out speaker shows while it is on. On a bar 900 pixels wide or more, the **Mute** button does the same. | Off |
+| **Mute** | Turns off every sound of the game: the music, the clips and the sound when time is up, in this window and in the audience window. A small crossed-out speaker named **Sound off** shows while it is on. On a bar 900 pixels wide or more, the **Mute** button does the same. | Off |
 | **Questions run by themselves** | Starts the timer with each question and goes on to the next one when time is up. | On |
 | **Sound when time is up** | Plays a soft sound in this window when a question's time runs out. | Off |
 | **Heroes on stage** | Gives each team a hero that acts out the standings, the tie, the tiebreak and the award ceremony. Off, every screen is drawn without heroes and a team you add is called "Team 5", and so on. It is the same setting as **Heroes** on **Teams**. See [Heroes](heroes.md#the-heroes-switch). | Off |

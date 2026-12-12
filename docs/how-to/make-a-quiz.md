@@ -13,7 +13,7 @@ A quiz is a deck of cards: its rounds are the stacks and its questions are the c
 
 1. On the home screen, select **Quizzes**. **Your quizzes** opens.
 2. Select **New quiz**. The quiz opens on the first question of its first round, **Round 1**, with the cursor in **Question**. It is called **New quiz** (**New quiz 2** when that name is taken).
-3. Enter the question, then its answer under **How it is answered**. The quiz can now be played: select **Done**, and **Play** is on the quiz's page.
+3. Enter the question, then its answer under **How it is answered**. The quiz can be played: select **Done**, and **Play** is on the quiz's page.
 4. Optional: on the quiz's page, change its name in **Quiz name**.
 
 The new quiz is kept from the first thing you type or choose in it. If you leave it before that — with Back, the home screen or by closing the page — it is not kept, so no empty quiz is left in **Your quizzes**.
@@ -40,7 +40,7 @@ Your own assistant — ChatGPT, Gemini, Claude or another — can write the ques
      <img src="../images/make-a-quiz/ai-light.png" alt="Make a quiz with AI on a phone: the topic Rivers of Europe, six topic ideas, who plays, More options, closed, and Copy and open ChatGPT under it." width="390">
    </picture>
 
-   Everything else is under **More options**, closed to start with. Closed, it says in one line what is chosen now, such as "3 rounds × 6 questions · Medium · English · ChatGPT". Open, it has your assistant, who plays with all six choices (also colleagues and teenagers), the difficulty, the name and the language of the quiz, the number of rounds and questions, the time and points, the kinds of answer, the special rounds, **Pictures from free sources** and **Anything else?**. The **ⓘ** beside a special round says what it is. **Language of the questions** starts as the language of the app, and **Pictures from free sources** is ticked to start with. Your choices are kept for the next time, except the name and the language of the quiz.
+   Everything else is under **More options**, closed to start with. Closed, it says in one line what is chosen, such as "3 rounds × 6 questions · Medium · English · ChatGPT". Open, it has your assistant, who plays with all six choices (also colleagues and teenagers), the difficulty, the name and the language of the quiz, the number of rounds and questions, the time and points, the kinds of answer, the special rounds, **Pictures from free sources** and **Anything else?**. The **ⓘ** beside a special round says what it is. **Language of the questions** starts as the language of the app, and **Pictures from free sources** is ticked to start with. Your choices are kept for the next time, except the name and the language of the quiz.
 3. Select **Copy and open ChatGPT**, or the assistant you chose under **More options** (Gemini, Claude; **Copy the instructions** for another assistant). ChatGPT opens in another tab with the instructions already typed in: send them. Gemini and Claude open in another tab too: start a chat, paste the instructions and send them. The instructions are always copied as well, in case the assistant's box stays empty. On a phone, **Share to an app** under **More options** sends them straight to the assistant's app.
 4. Copy the assistant's answer with its Copy button, under the answer or on its block of code. Come back to Quizmage and select **Paste**: the quiz is made at once.
 
@@ -208,7 +208,7 @@ To take them out, select **Remove tiebreak questions** (the bin) on the card. A 
   <img src="../images/make-a-quiz/editor-light.png" alt="The editor of question 1 of 3: arrows to its neighbours, its round, the kinds Text, Picture, Audio and Video, and the question text." width="390">
 </picture>
 
-A question you add starts as the kind and answer type you used last in that round. When that is not **Text** with an **Open answer**, a line under **Kind of question** says so, for example *Starts as Picture · Number, like the last question you changed in this round.* When you change the kind or the answer type, a line under it says what the round's new questions start as from now on. The arrows next to the title go to the previous and the next question. **In round** moves the question to another round. At the end of the form, **Duplicate question** makes a copy and **Delete question** removes the question; **Undo** brings it back.
+A question you add starts as the kind and answer type you used last in that round. When that is not **Text** with an **Open answer**, a line under **Kind of question** says so, for example *Starts as Picture · Number, like the last question you changed in this round.* When you change the kind or the answer type, a line under it says what the questions you add to the round start as afterwards. The arrows next to the title go to the previous and the next question. **In round** moves the question to another round. At the end of the form, **Duplicate question** makes a copy and **Delete question** removes the question; **Undo** brings it back.
 
 With a keyboard, Ctrl + Enter (⌘ + Enter on a Mac) is **Add another**, Alt + ↑ and Alt + ↓ go to the previous and next question, and in **Multiple choice** the Enter key goes to the next option and adds one after the last.
 
@@ -243,6 +243,8 @@ A round's card and a question's card have the same row of buttons:
 With a keyboard, a card's row of buttons is one stop of the Tab key: the left and right arrow keys move along the row, Home and End go to its first and last button, and Tab goes on to the next card. On a computer, the first Tab after the quiz's title shows **Skip to the questions**; Enter takes you to the first question of the open round, past the list of rounds. Enter in the name of the quiz or of a round keeps you in the field.
 
 On a phone a round shows its questions as a **List**: one row per question with up to two lines of its text, and **Not finished** under the text. On a larger screen it shows **Cards**, the small slides. Select **List** or **Cards** over the questions to change it; Quizmage remembers the choice on this device.
+
+In a window 1280 pixels wide or more, Quizzes uses more of the width, up to 1,680 pixels: more cards fit in a row, and the live slide beside the editor is larger.
 
 A round with 13 questions or more has **Find a question** over them. Type a question's number to go to it, or words from its text to keep only the questions that have them; Enter opens the first one. While the list is filtered, the handles to drag questions are hidden.
 

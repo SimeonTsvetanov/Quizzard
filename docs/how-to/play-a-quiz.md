@@ -179,7 +179,7 @@ The heroes play a scene each time you reach its screen. **Next** ends the scene 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/ceremony-dark.png">
-  <img src="../images/play-a-quiz/ceremony-light.png" alt="The Final result: the duck holds the cup on the winner's block, the alien and the wizard on the next two, and a line tells the ceremony." width="640">
+  <img src="../images/play-a-quiz/ceremony-light.png" alt="The Final result: the duck with the cup on the winner's block, the alien and the wizard beside it, a line on the ceremony and Share result." width="640">
 </picture>
 
 Every scene, with what each hero does, is in [Heroes](../reference/heroes.md). When your device asks for reduced motion, a scene shows its end at once and no confetti falls. The heroes also play in the audience window and in an exported quiz.
@@ -212,7 +212,7 @@ The same bar is under the stage and, when the audience window is open, under the
 | **Full screen** | F | Fills the screen with the stage. |
 | **Menu** | M | Every screen to jump to, the switches, a break, the language and the keys. |
 
-Two keys have no button in the bar: P plays or pauses the clip, and Z enlarges the picture or video. A quick second tap on a button counts once, so a double tap on **Start** does not skip **Teams**. On a phone the bar keeps **Back to the quiz**, **Back**, the timer, the main button and **Menu**; the other tools are in the menu. While the sound is off, a small crossed-out speaker shows in the stage's top right corner (not on an upright or small stage, such as a phone's, where every edge holds the screen's content), and where the bar has no **Mute** button it shows on the corner of **Menu**. Where a button's words do not fit, on a narrow phone, it shows only its arrow; its name stays the same for a screen reader and when you point at it. A presentation clicker works: it sends the Page keys.
+Two keys have no button in the bar: P plays or pauses the clip, and Z enlarges the picture or video. A quick second tap on a button counts once, so a double tap on **Start** does not skip **Teams**. On a phone the bar keeps **Back to the quiz**, **Back**, the timer, the main button and **Menu**; the other tools are in the menu. While the sound is off, a small crossed-out speaker named **Sound off** shows in the stage's top right corner (not on an upright or small stage, such as a phone's, where every edge holds the screen's content), and where the bar has no **Mute** button it shows on the corner of **Menu**. Where a button's words do not fit, on a narrow phone, it shows only its arrow; its name stays the same for a screen reader and when you point at it. A presentation clicker works: it sends the Page keys.
 
 ## The menu
 
