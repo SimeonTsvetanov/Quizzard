@@ -627,7 +627,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(screen(page, "round")).toBeVisible();
     await check("round of a new quiz");
     if (!isWide(page)) await page.goBack();
-    await expect(root(page).locator("[data-play-hint]")).toBeVisible();
+    await expect(root(page).locator("[data-play-hint]")).toHaveText("Add a question with its answer to play — with teams or alone."); // E-06: both ways
     await check("quiz with nothing to play yet");
     await root(page).locator("[data-play-hint]").click(); // the line leads to the question that is not finished
     await expect(root(page).getByLabel("Question", { exact: true })).toBeFocused();

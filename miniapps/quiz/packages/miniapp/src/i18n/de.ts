@@ -95,7 +95,7 @@ export const de: Messages = {
     unnamed: "Quiz",
     rounds: "Runden",
     play: "Spielen",
-    playHint: "Füge eine Frage mit Antwort hinzu, um zu spielen.",
+    playHint: "Füge eine Frage mit Antwort hinzu, um zu spielen – mit Teams oder allein.",
     ready: "Dein Quiz ist bereit zum Spielen.",
     preview: "Vorschau",
     export: "Zum Spielen exportieren",

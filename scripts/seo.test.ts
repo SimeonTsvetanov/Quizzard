@@ -165,6 +165,18 @@ describe("structuredData", () => {
     expect(faqPage.mainEntity.map((q) => q.name)).toEqual(app.faq.map((f) => f.q));
   });
 
+  it("says on Home, in its JSON-LD and in llms.txt that a quiz plays alone too — in every language (audit E-06)", () => {
+    const asked = { en: "Can I play a quiz alone?", bg: "Мога ли да играя куиз сам?", de: "Kann ich ein Quiz allein spielen?" } as const;
+    for (const lang of ["en", "bg", "de"] as const) {
+      const faq = lang === "en" ? app.faq : app.l10n?.[lang]?.faq ?? [];
+      const entry = faq.find((item) => item.q === asked[lang]);
+      expect(entry?.a, lang).toMatch(/Play alone|Играй сам|Allein spielen/);
+      const [, page] = structuredData(app, lang) as [unknown, { mainEntity: { name: string; acceptedAnswer: { text: string } }[] }];
+      expect(page.mainEntity.find((q) => q.name === asked[lang])?.acceptedAnswer.text, lang).toBe(entry?.a);
+    }
+    expect(llmsFullTxt(app)).toContain(asked.en);
+  });
+
   it("describes another language's page in that language, at its own address", () => {
     const [bgApplication, bgFaq] = structuredData(app, "bg") as [Record<string, unknown>, { mainEntity: { name: string }[] }];
     expect(bgApplication).toMatchObject({ inLanguage: "bg", url: `${app.url}bg/`, description: app.l10n?.bg?.description, softwareVersion: app.version });

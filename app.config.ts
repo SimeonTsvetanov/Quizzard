@@ -114,7 +114,7 @@ export interface AppConfig {
    * the deploy workflow sends the sitemap's URLs with it (scripts/indexnow.ts). Omit what is unused.
    */
   readonly seo?: { readonly googleVerification?: string; readonly indexNowKey?: string };
-  readonly faq: readonly { readonly q: string; readonly a: string }[]; // 5–10, also FAQPage JSON-LD
+  readonly faq: readonly { readonly q: string; readonly a: string }[]; // 5–10 (11 by the owner's order: DECISIONS 2026-12-12), also FAQPage JSON-LD
   readonly shortcuts?: readonly { readonly name: string; readonly url: string }[];
   /**
    * Cache Storage names an older site at `basePath` left in browsers. The new service worker takes
@@ -314,6 +314,7 @@ export const app = {
     { q: "Does Quizmage work offline?", a: "Yes. After the first visit it works without a connection, also when installed. Only the AI windows need one: for your assistant, and to download the pictures its answer names." },
     { q: "Is Quizmage available in other languages?", a: "Yes. The app is in {languages}; choose the language in Settings." },
     { q: "Can I make and run my own pub quiz with Quizmage?", a: "Yes. Open Quizzes, add rounds of five kinds (Standard, Golden pyramid, Safe, Make the quizmaster laugh, Free game) and write questions with open, multiple-choice or true/false answers, pictures, audio or video — or press “Make a quiz with AI”, type a topic, choose who plays, copy the instructions to your own assistant (ChatGPT, Gemini, Claude or another) and paste its answer back: Quizmage checks it and makes the quiz. Select Play to run it on a TV or projector with a timer, points per team, a leaderboard and breaks, from a host panel with an audience window. Switch on the heroes and every team gets one that acts out the standings and the award ceremony. Or select Export to play to get one HTML file that plays offline in any browser." },
+    { q: "Can I play a quiz alone?", a: "Yes. Open a quiz in Quizzes, select Play and keep one team, or press “Play alone” on the Teams screen. Tap or type your answers on the slide: the ones you tap are scored for you, and you mark typed ones ✓ or ✗ after each round. The end shows your points out of all there were. The sample quizzes and an exported quiz file play alone too, also on a phone." },
   ],
   l10n: {
     bg: bgAppText,

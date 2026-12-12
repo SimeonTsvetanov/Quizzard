@@ -99,6 +99,14 @@ describe("which traversal shows a screen (entryKey)", () => {
   });
 });
 
+describe("the quiz's Play area before anything plays (audit E-06)", () => {
+  it("names both ways to play in every language: with teams or alone", () => {
+    expect(createTranslator("en")("quiz.playHint")).toContain("with teams or alone");
+    expect(createTranslator("bg")("quiz.playHint")).toContain("с отбори или сами");
+    expect(createTranslator("de")("quiz.playHint")).toContain("mit Teams oder allein");
+  });
+});
+
 describe("settle and returnFocus", () => {
   const quiz = sample();
   const round = quiz.rounds[0];
