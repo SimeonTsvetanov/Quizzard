@@ -60,6 +60,13 @@ describe("the most points of a game (S10's Y)", () => {
   it("is the same whatever was answered", () => {
     expect(gameMaxPoints(answer(soloGame(), "q1", pick("b")), QUIZ)).toBe(MOST);
   });
+
+  it("counts up to a scoring round; a round that gives no points (the tiebreak's) counts all, never \"0 of 0\"", () => {
+    expect(gameMaxPoints(soloGame(), QUIZ, "r1")).toBe(6);
+    expect(gameMaxPoints(soloGame(), QUIZ, "r2")).toBe(6 + 8);
+    expect(gameMaxPoints(soloGame(), QUIZ, "tb")).toBe(MOST);
+    expect(gameMaxPoints(soloGame(), QUIZ, "no-such-round")).toBe(MOST);
+  });
 });
 
 /** The solo game at its end with 4 points of round 1: q1 right, q5 typed "42" (proposed right, 2 points), q4 typed wrong. */

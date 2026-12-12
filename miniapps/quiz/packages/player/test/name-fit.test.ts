@@ -5,7 +5,7 @@
 // no layout: a name's box is `data-room` px wide, its text `data-text` px at the 20 px the stylesheet gives it, and the
 // text's width follows its font size; a word on the screen is 12 px a letter at 20 px.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { fitName, fitNames, fitTogether } from "../src/views/name-fit.ts";
+import { FITTED, fitName, fitNames, fitTogether } from "../src/views/name-fit.ts";
 
 const NORMAL = 20;
 /** A letter's width on the screen at the normal size. */
@@ -168,6 +168,17 @@ describe("fitNames", () => {
     fitNames(document.body);
     expect(long.style.getPropertyValue("--qp-name-fit")).toBe("0.65");
     expect(other.style.getPropertyValue("font-size")).toBe("");
+  });
+
+  it("leaves the names of a part its view fitted itself (FITTED: the score entry) as they are: measured once (review 2026-12-12)", () => {
+    const fitted = document.createElement("div");
+    fitted.setAttribute(FITTED, "");
+    document.body.append(fitted);
+    const long = name(200, 300);
+    fitted.append(long);
+    fitNames(document.body);
+    expect(long.style.getPropertyValue("--qp-name-fit")).toBe("");
+    expect(long.style.getPropertyValue("font-size")).toBe("");
   });
 });
 

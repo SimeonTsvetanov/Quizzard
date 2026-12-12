@@ -114,10 +114,9 @@ export function createMusic(urlOf: ((id: string) => string | null) | undefined, 
   };
   return {
     update(state) {
-      follow(state);
       // Muted, the music goes on without a sound (C-14): sound on again, it is where the time is.
-      const now = deck.playing();
-      if (now) now.audio.muted = state.mute === true;
+      deck.setMuted(state.mute === true);
+      follow(state);
     },
     breakPlace: () => (key === BREAK_KEY ? (deck.here() ?? place) : place),
     destroy() {

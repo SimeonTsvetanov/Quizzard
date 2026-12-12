@@ -5,7 +5,7 @@ import { h } from "../render/h.ts";
 import { pointsText } from "../render/slide.ts";
 import type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "./context.ts";
 import { heroHead, hopHead } from "./heroes.ts";
-import { fitName, fitTogether } from "./name-fit.ts";
+import { FITTED, fitName, fitTogether } from "./name-fit.ts";
 import { scoreHeads } from "./score-heads.ts";
 import { heading, shareRows, teamDigest, viewRoot } from "./parts.ts";
 import { type Stepper, type StepperWords, stepper } from "./stepper.ts";
@@ -128,6 +128,7 @@ function stackNames(table: HTMLElement): void {
   hideSmallGives(table);
   const isTall = table.closest('[data-shape="tall"]') !== null;
   fitTogether([...table.querySelectorAll<HTMLElement>(".qp-score-name")], (isOn) => { table.toggleAttribute("data-stacked", isOn && isTall); });
+  table.setAttribute(FITTED, ""); // fitted with its stacked layout: the slot's fitNames would do it again for nothing
 }
 
 /**

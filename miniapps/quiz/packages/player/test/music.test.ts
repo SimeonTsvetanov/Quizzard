@@ -125,6 +125,23 @@ describe("music under a question", () => {
     music.destroy();
   });
 
+  it("C-14: muted, a song that follows one that ended starts muted too, before the game's next move (code review 2026-12-12)", () => {
+    const audio = fakeAudio();
+    // A new audio element is never muted by itself: the fake's next element would copy the one before.
+    const create = (url: string): HTMLAudioElement => {
+      const made = audio.create(url);
+      Reflect.deleteProperty(made, "muted");
+      return made;
+    };
+    const music = createMusic(urlOf, songsOf(twoSongs()), { create });
+    music.update(run(gameOf(twoSongs()), next, next, next, { type: "setMute", value: true }));
+    expect(audio.last()).toMatchObject({ muted: true });
+    audio.end();
+    expect(audio.made).toEqual(["blob:song", "blob:song2"]);
+    expect(audio.last()).toMatchObject({ paused: false, muted: true });
+    music.destroy();
+  });
+
   it("a quiz with one song plays it again after it ends: there is no other", () => {
     const audio = fakeAudio();
     const music = createMusic(urlOf, songsOf(musicFile()), { create: audio.create });

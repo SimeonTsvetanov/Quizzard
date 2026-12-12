@@ -52,6 +52,14 @@ export function readPoints(text: string): number | null | undefined {
 }
 
 /**
+ * Tells whether a field holds a decimal mark alone, the first key of ".5".
+ * @param text - the field's text
+ */
+export function isMarkAlone(text: string): boolean {
+  return /^[.,]$/.test(text.trim());
+}
+
+/**
  * What a field keeps of a typed number: halves (or whole numbers), from 0 up to the most it takes.
  * @param value - a number read by {@link readPoints}
  * @param max - the most the field takes
@@ -98,6 +106,11 @@ export function stepper(options: StepperOptions): Stepper {
     showFieldNote(field, text);
   };
   field.addEventListener("input", () => {
+    // A decimal mark alone is the start of ".5": still typing, neither a value nor a mistake (code review 2026-12-12).
+    if (isMarkAlone(field.value)) {
+      say("");
+      return;
+    }
     const typed = readPoints(field.value);
     if (typed === null) say(words.bad, true);
     if (typed === null || typed === undefined) return;

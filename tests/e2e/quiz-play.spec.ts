@@ -295,10 +295,11 @@ test("AC6: Export to play saves one HTML file that opens from disk with the netw
   // break place (431,694 alone); both together measured in DECISIONS 2026-12-02 "AC6 after merging"; 433,000 until playing
   // alone (DECISIONS 2026-12-09, Moni: 459,147 measured); 462,000 until the stage's German texts (DECISIONS 2026-12-10, Moni:
   // 469,723 measured); 473,000 until playing alone's audit fixes and the quick mute (DECISIONS 2026-12-11, P3, Moni's "Вдигни
-  // размера ако тряба": 469,606 → 476,260 measured).
+  // размера ако тряба": 469,606 → 476,260 measured); 477,000 until Share result on the final screen and the stage review's
+  // fixes (DECISIONS 2026-12-12, Moni's "Вдигни размера ако тряба": 476,301 → 477,825 measured, after a smaller build).
   const heroes = /<style id="qp-heroes-style">[\s\S]*?<\/style>|<script id="qp-heroes">[\s\S]*?<\/script>/g;
   expect(html.match(heroes)).toHaveLength(2);
-  expect(html.replace(heroes, "").length).toBeLessThan(477_000);
+  expect(html.replace(heroes, "").length).toBeLessThan(478_000);
 
   const { context, watch } = await offlineContext(browser);
   const file = await context.newPage();

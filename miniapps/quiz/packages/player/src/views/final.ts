@@ -3,7 +3,8 @@ import { finalStandingsOf, shootoutOutcome } from "../game/shootout.ts";
 import { gameMaxPoints, soloQuiz } from "../game/solo.ts";
 import { type GameState, isSolo } from "../game/state.ts";
 import { brand } from "../ui/brand.ts";
-import { h } from "../render/h.ts";
+import { keepWordsFitted, releaseWords } from "../ui/bar-words.ts";
+import { h, releaseAfterPointer } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
 import type { PlayEnv, ViewEntry } from "./context.ts";
 import { heading, kicker, scoreDigest, shareRows, viewRoot } from "./parts.ts";
@@ -83,17 +84,52 @@ function tieLine(env: PlayEnv, state: GameState, lines: readonly Standing[]): HT
   return [h("p", { class: "qp-sub", "data-final-tie": "" }, env.t(isShot ? "shootout.wins" : "final.named", { team: first.team.name }))];
 }
 
+/**
+ * The result as text to share (E-05): played alone, "I scored 12 of 30 points in “Pub night”."; with teams, the quiz's
+ * name over the podium's places with their points. Only what the screen shows: the team names, no address of the quiz.
+ * @param env - the words and the quiz
+ * @param state - the game
+ */
+export function resultText(env: PlayEnv, state: GameState): string {
+  const lines = finalStandingsOf(state);
+  // A quiz with no name goes by the name its title screen showed.
+  const quiz = env.file.quiz.name.trim() || env.t("title.unnamed");
+  if (isSolo(state)) return env.t("final.shareSolo", { result: soloResult(env, state, lines[0]?.total ?? 0), quiz });
+  const head = env.t("final.shareTeams", { quiz });
+  const places = lines.filter((line) => line.rank <= PODIUM_SIZE).map((line) => `${String(line.rank)}. ${line.team.name} — ${env.labels.points(line.total)}`);
+  return [head, ...places].join("\n");
+}
+
+/**
+ * "Share result": one secondary button beside the thanks, never in the bar where "Play again" is; its mark alone where
+ * its words do not fit (ui/bar-words.ts). None where the page cannot share (`env.share` left out) or on what the room sees.
+ * @param env - the words and the page's share
+ * @param read - the game as it is when the button is pressed
+ */
+function shareButton(env: PlayEnv, read: () => GameState): HTMLButtonElement[] {
+  const { share } = env;
+  if (share === undefined) return [];
+  const label = env.t("final.share");
+  const button = h("button", { type: "button", class: "qp-button qp-final-share", "data-final-share": "", "data-words": "", "aria-label": label, title: label },
+    icon("share", 22), h("span", { class: "qp-bar-words", "aria-hidden": "true" }, label));
+  releaseAfterPointer(button);
+  button.addEventListener("click", () => { share(resultText(env, read())); });
+  keepWordsFitted(button);
+  return [button];
+}
+
 /** The podium: places 1–3 on their steps (teams level on points together on one), the others listed beside it. */
 export const finalView: ViewEntry = {
   id: "final",
   tile: ({ env }) => ({ mark: env.t("menu.end"), name: env.t("menu.end") }),
   structure: scoreDigest,
-  stage: ({ env, state }) => {
+  stage: ({ env, state, canEdit }) => {
     const lines = finalStandingsOf(state);
     const top = lines.filter((line) => line.rank <= PODIUM_SIZE);
     const rest = lines.filter((line) => line.rank > PODIUM_SIZE);
     const steps = podiumSteps(top);
     const hasPoints = lines.some((line) => line.total > 0);
+    let latest = state;
     const others = h("ol", { class: "qp-rest" }, ...rest.map((line) => restLine(env, line)));
     shareRows(others, rest.length, rest.length);
     const root = viewRoot("final",
@@ -102,8 +138,16 @@ export const finalView: ViewEntry = {
         // Document order is 1st, 2nd, 3rd (for reading); the stylesheet puts the first in the middle.
         h("ol", { class: "qp-podium", "data-count": String(steps.length), ...(hasPoints ? {} : { "data-empty": "" }) }, ...steps.map((step) => podiumStep(env, step))),
         ...(rest.length > 0 ? [others] : [])),
-      h("footer", { class: "qp-final-foot" }, h("p", { class: "qp-sub" }, env.t("final.thanks")), brand(env, "hero")));
+      h("footer", { class: "qp-final-foot" }, h("p", { class: "qp-sub" }, env.t("final.thanks")), ...(canEdit ? shareButton(env, () => latest) : []), brand(env, "hero")));
     // With the heroes, the podium's teams are their heroes and play the award ceremony (heroes PLAN §3.6).
-    return { element: root, heroes: { lines } };
+    return { element: root, heroes: { lines }, sync: (next) => { latest = next; }, destroy: () => { releaseWords(root); } };
+  },
+  // Presenting, the host shares from the panel: the room's window never has the button.
+  panel: ({ env, state }) => {
+    let latest = state;
+    const buttons = shareButton(env, () => latest);
+    if (buttons.length === 0) return null;
+    const element = h("div", { class: "qp-final-host" }, ...buttons);
+    return { element, sync: (next) => { latest = next; }, destroy: () => { releaseWords(element); } };
   },
 };

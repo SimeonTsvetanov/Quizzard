@@ -28,6 +28,8 @@ export interface Deck {
   resume(): void;
   /** Lets the song go. */
   stop(): void;
+  /** Mutes or unmutes the song in place and every song after it (C-14): a song that follows on starts muted too. */
+  setMuted(isMuted: boolean): void;
 }
 
 /** How a {@link Deck} reaches the quiz's songs. */
@@ -48,6 +50,7 @@ export interface DeckOptions {
  */
 export function createDeck({ urlOf, songs, create, onStop }: DeckOptions): Deck {
   let now: Playing | null = null;
+  let isMuted = false;
   let fader: ReturnType<typeof setInterval> | undefined;
   const fade = (): void => {
     if (now) now.audio.volume = VOLUME * fadeShare(now.audio.currentTime, now.from, now.audio.duration);
@@ -58,6 +61,10 @@ export function createDeck({ urlOf, songs, create, onStop }: DeckOptions): Deck 
     resume() {
       // A browser that refuses to start a sound leaves the screen silent: nothing else depends on it.
       if (now?.audio.paused === true) void now.audio.play().catch(() => undefined);
+    },
+    setMuted(muted) {
+      isMuted = muted;
+      if (now) now.audio.muted = muted;
     },
     stop() {
       onStop();
@@ -71,6 +78,7 @@ export function createDeck({ urlOf, songs, create, onStop }: DeckOptions): Deck 
       const url = urlOf?.(id) ?? null;
       if (url === null) return;
       const audio = create(url);
+      audio.muted = isMuted; // also the song that follows one that ended, before the next move of the game
       if (seconds > 0) audio.currentTime = seconds;
       const song: Playing = { id, audio, from: seconds };
       now = song;

@@ -29,17 +29,21 @@ export function openAudienceWindow(url: string): AudienceLink | null {
 }
 
 /**
- * Listens for an audience window this tab opened before it was reloaded: one that says "hello" and whose opener is
- * this window (`opener` may be read across origins; a window another page opened never matches).
+ * Listens for an audience window this tab opened before it was reloaded: one that says "hello", whose opener is this
+ * window (`opener` may be read across origins; a window another page opened never matches) and that shows this quiz or
+ * none yet. A window of another quiz (another exported file opened in this tab, another quiz played after a reload) is
+ * left alone: its pictures and its language are that quiz's.
  * @param found - called with the link to it, each time one asks
  * @param signal - stops listening
+ * @param quiz - the id of the quiz this page plays
  */
-export function findAudienceWindow(found: (link: AudienceLink) => void, signal: AbortSignal): void {
+export function findAudienceWindow(found: (link: AudienceLink) => void, signal: AbortSignal, quiz: string): void {
   const origin = peerOrigin(location);
   window.addEventListener("message", (event) => {
     const source = event.source as Window | null;
-    if (source === null || (origin !== "*" && event.origin !== origin) || readMessage(event.data)?.kind !== "hello") return;
-    if (source.opener === window) found(linkTo(source));
+    const message = readMessage(event.data);
+    if (source === null || (origin !== "*" && event.origin !== origin) || message?.kind !== "hello") return;
+    if (source.opener === window && (message.quiz === undefined || message.quiz === quiz)) found(linkTo(source));
   }, { signal });
 }
 

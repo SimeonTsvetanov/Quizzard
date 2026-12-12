@@ -217,6 +217,12 @@ const layoutProblems = (page: Page, partsSelector: string, innerSelector: string
   return problems;
 }, [partsSelector, innerSelector, boxSelector] as const);
 
+/**
+ * The lists of the view on show that scroll (`data-scrolls`, set by views/more-cue.ts, the code under test): each test
+ * names the ones it expects, so a list wrongly marked as scrolling cannot hide a part outside its box (review 2026-12-12).
+ */
+const scrolling = (page: Page): Promise<string[]> => shown(page).evaluate((view) => [...view.querySelectorAll("[data-scrolls]")].map((list) => list.classList[0] ?? ""));
+
 /** Every row of a list that scrolls is brought into the stage's view by scrolling the list, as the host does. */
 const everyRowReached = async (page: Page, rows: string): Promise<void> => {
   for (const row of await shown(page).locator(rows).all()) {
@@ -240,6 +246,9 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await expect(shown(page).locator(".qp-tie-card")).toHaveCount(level);
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/tie-${String(width)}x${String(height)}-${String(level)}.png` });
         expect(await layoutProblems(page, ":scope > .qp-view-head, :scope > .qp-hint, .qp-tie-card", ".qp-tie-card", ".qp-tie-cards")).toEqual([]);
+        // The cards scroll only on a phone: twelve upright, six or more on its side; a TV's or a laptop's never do.
+        const tieScrolls = (width === 390 && level === 12) || (width === 844 && level >= 6);
+        expect(await scrolling(page)).toEqual(tieScrolls ? ["qp-tie-cards"] : []);
         await everyRowReached(page, ".qp-tie-card");
       });
     }
@@ -255,6 +264,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         expect(new Set(ranks).size).toBe(ranks.length);
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/final-shared-${String(width)}x${String(height)}-${label.replaceAll(" ", "-")}.png` });
         expect(await layoutProblems(page, ":scope > .qp-view-head, .qp-podium-team, .qp-podium-block, .qp-rest-line, :scope > .qh-caption, :scope > .qp-final-foot", ".qp-podium-step", ".qp-podium")).toEqual([]);
+        expect(await scrolling(page)).toEqual([]);
       });
     }
 
@@ -266,6 +276,8 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await expect(shown(page)).toHaveAttribute("data-scene", "done");
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/final-${String(width)}x${String(height)}-${String(count)}.png` });
         expect(await layoutProblems(page, ":scope > .qp-view-head, .qp-podium-team, .qp-podium-block, .qp-rest-line, :scope > .qh-caption, :scope > .qp-final-foot", ".qp-podium-step", ".qp-podium")).toEqual([]);
+        // The rest of the places scroll only on a phone on its side with twelve teams.
+        expect(await scrolling(page)).toEqual(width === 844 && count === 12 ? ["qp-rest"] : []);
         await everyRowReached(page, ".qp-rest-line");
       });
     }

@@ -10,6 +10,7 @@ import { contextOf, type DrawnView, type PlayEnv } from "../views/context.ts";
 import { heroesKey } from "../views/heroes.ts";
 import { fallbackView } from "../views/index.ts";
 import { fitNames } from "../views/name-fit.ts";
+import { releaseWords } from "./bar-words.ts";
 import type { Commands } from "./commands.ts";
 import { createCover, createMediaCard } from "./panel-media.ts";
 import { createBreakCard, createScoresCard, createTimerCard } from "./panel-tools.ts";
@@ -162,6 +163,7 @@ export function createPanel(env: PlayEnv, commands: Commands): Panel {
       now.destroy();
       next.destroy();
       controls.destroy();
+      releaseWords(body); // its own buttons: the bar under it is the player's, which goes on
     },
   };
 }

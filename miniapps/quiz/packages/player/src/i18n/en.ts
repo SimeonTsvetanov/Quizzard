@@ -50,7 +50,6 @@ export const en = {
     timeUp: "Time is up",
     nextCue: "Next question…",
     endCue: "Pens down…",
-    paused: "Paused",
   },
   title: {
     kicker: "Quiz night",
@@ -67,7 +66,6 @@ export const en = {
   solo: enSolo,
   round: {
     each: "{{time}} per question",
-    rules: "Rules",
     word: "Round",
   },
   question: {
@@ -77,12 +75,10 @@ export const en = {
   answers: {
     title: "Answers",
     sub: "Pens down — here is what was right",
-    reveal: "Show answer",
   },
   score: {
     title: "Scores",
     withAnswers: "Answers and scores",
-    sub: "Points for {{round}}",
     points: "Points of {{team}}",
     less: "One point less for {{team}}",
     more: "One point more for {{team}}",
@@ -180,6 +176,11 @@ export const en = {
     place: "Place {{n}}",
     none: "Nobody scored this time",
     named: "Named the winner after a tie: {{team}}",
+    share: "Share result",
+    shareSolo: "I scored {{result}} in “{{quiz}}”.",
+    shareTeams: "Final result of “{{quiz}}”:",
+    copied: "Result copied",
+    copyFailed: "Could not copy the result",
   },
   control: {
     back: "Back",
@@ -201,6 +202,9 @@ export const en = {
     begin: "Start",
     again: "Play again",
     mute: "Mute",
+    /** The stage's mark while every sound is off, and what the Menu button adds to its name then (review 2026-12-12). */
+    soundOff: "Sound off",
+    menuMuted: "Menu, sound off",
   },
   menu: {
     title: "Menu",
@@ -247,7 +251,6 @@ export const en = {
     title: "Host panel",
     now: "On the big screen",
     next: "Next",
-    last: "The end",
     answer: "Answer",
     noAnswer: "No answer on this screen",
     connected: "Audience window is open",

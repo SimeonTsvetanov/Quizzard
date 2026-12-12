@@ -141,7 +141,7 @@ export function createStage(env: PlayEnv, options: StageOptions): Stage {
   const cue = createCue();
   const curtain = createCurtain(env, canEdit && isLive);
   const canvas = h("div", { class: "qp-canvas" });
-  const mute = h("span", { class: "qp-muted", role: "img", "aria-label": env.t("control.mute"), title: env.t("control.mute"), "data-muted": "" }, icon("mute", 14));
+  const mute = h("span", { class: "qp-muted", role: "img", "aria-label": env.t("control.soundOff"), title: env.t("control.soundOff"), "data-muted": "" }, icon("mute", 14));
   mute.hidden = true;
   const element = h("div", { class: "qp-stage", role: "region", "aria-label": env.t("stage.label"), "data-stage": isLive ? "live" : "preview" }, canvas, mute);
   if (!isLive) element.inert = true;

@@ -3,7 +3,7 @@ description: How {App} handles your data: what stays in your browser, what leave
 ---
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 11 December 2026
+**Privacy** — Last updated: 12 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -120,7 +120,9 @@ description: How {App} handles your data: what stays in your browser, what leave
   people each has) and a last line "— Made with {App}N" with a link to {App}, where N is how many
   times in a row teams were made from the same list of names on this device (for example
   "{App}3"); it says nothing else about you; **Share** in Scores sends the leaderboard (player names, scores, the date and time, and
-  a link to {App}); **Share app** sends the name and the link of {App}. The text goes to the app you
+  a link to {App}); **Share result** at the end of a quiz game sends the quiz's name, the places on the podium (team names
+  and points) or, played alone, your points, and a link to {App} — in an exported quiz file too, where it uses your
+  device's share menu or the clipboard; **Share app** sends the name and the link of {App}. The text goes to the app you
   choose in your device's share menu, to WhatsApp, or to the clipboard, and is then covered by that
   app's own privacy terms. Nothing is ever shared automatically.
 - **No accounts, no ads, no tracking, no cookies, no analytics.**

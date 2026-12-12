@@ -62,7 +62,7 @@ A typed answer that you left empty is wrong, and it needs no mark. Quizmage adds
 
 ## Finish the game
 
-After the last round, **Final result** shows your points out of all the points the quiz could give, for example "13 of 16 points". A Golden pyramid counts its 10 points, also in a quiz written by hand without points on its questions. A game alone has no tie and no tiebreak, and the podium has one place; the menu's **Go to** has no **Tie**. To play the quiz once more, select **Play again** in the control bar: it asks first, clears your answers and points, and starts from the title. A jump from the menu past a round's score screen counts that round with the answers you gave so far; **Back to where I was** takes the jump back for a few seconds.
+After the last round, **Final result** shows your points out of all the points the quiz could give, for example "13 of 16 points". A Golden pyramid counts its 10 points, also in a quiz written by hand without points on its questions. A game alone has no tie and no tiebreak, and the podium has one place; the menu's **Go to** has no **Tie**. To send your result to someone, select **Share result**; see [Share the result](play-a-quiz.md#share-the-result). To play the quiz once more, select **Play again** in the control bar: it asks first, clears your answers and points, and starts from the title. A jump from the menu past a round's score screen counts that round with the answers you gave so far; **Back to where I was** takes the jump back for a few seconds.
 
 If you leave the game, it is saved with your answers and marks. **Play** continues where you left it, and **Start again** clears them.
 

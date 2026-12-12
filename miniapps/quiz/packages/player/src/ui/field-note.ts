@@ -1,8 +1,9 @@
 // A short note next to a field (the score entry's stepper, views/stepper.ts): what a typed value was counted as, or why
 // it was refused (C-06 of the 2026-12-11 audit). One note in the player at a time, drawn over the stage just above the
-// field — a score row has no room of its own for a line, and a note in the row would move the rows. Read out politely
-// and tied to the field (`aria-describedby`); gone when the field says nothing more, a few seconds after the field is
-// left, at a press elsewhere, and when the list under it scrolls.
+// field — a score row has no room of its own for a line, and a note in the row would move the rows. Tied to the field
+// (`aria-describedby`) and read out politely by the player's one live region, which is there, empty, from the start
+// (a live region that comes with its text is often not read out: code review 2026-12-12); gone when the field says
+// nothing more, a few seconds after the field is left, at a press elsewhere, and when the list under it scrolls.
 import { h } from "../render/h.ts";
 
 /** How long a note stays after its field is left. */
@@ -11,10 +12,29 @@ const NOTE_ID = "qp-field-note";
 
 let note: HTMLElement | null = null;
 let timer = 0;
+let spoken = 0;
 let away = new AbortController();
+
+/**
+ * The player's live region for its notes: visually hidden, never `display: none`, empty until a note is said. The player
+ * puts it in its root as it starts (player.ts), so it is in the page before the first note.
+ */
+export function fieldNoteVoice(): HTMLElement {
+  return h("p", { class: "qp-visually-hidden", role: "status", "data-field-voice": "" });
+}
+
+/** Says a note in the player's live region one task after the region was emptied, so a screen reader reads it as new. */
+function say(player: HTMLElement, text: string): void {
+  const voice = player.querySelector<HTMLElement>("[data-field-voice]");
+  if (voice === null) return;
+  voice.textContent = "";
+  window.clearTimeout(spoken);
+  if (text !== "") spoken = window.setTimeout(() => { voice.textContent = text; }, 0);
+}
 
 function hide(): void {
   window.clearTimeout(timer);
+  window.clearTimeout(spoken);
   away.abort();
   if (note) {
     note.hidden = true;
@@ -41,9 +61,11 @@ function place(field: HTMLElement, player: HTMLElement, shown: HTMLElement): voi
 export function showFieldNote(field: HTMLElement, text: string): void {
   hide();
   const player = field.closest<HTMLElement>(".qp-player");
-  if (text === "" || player === null) return;
-  note ??= h("p", { class: "qp-field-note", id: NOTE_ID, role: "status" });
-  // In the player first, then the words: a live region that comes with its text is often not read out.
+  if (player === null) return;
+  say(player, text);
+  if (text === "") return;
+  // The bubble is for the eyes; the live region says it (a second voice would read it twice).
+  note ??= h("p", { class: "qp-field-note", id: NOTE_ID, "aria-hidden": "true" });
   if (note.parentElement !== player) player.append(note);
   note.hidden = false;
   note.textContent = text;

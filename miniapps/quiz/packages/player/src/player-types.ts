@@ -19,6 +19,13 @@ export interface AudienceLink {
   close(): void;
 }
 
+/** What the final screen's "Share result" hands the page (E-05): plain text, the quiz's name and the app's address. */
+export interface ResultShare {
+  readonly title: string;
+  readonly text: string;
+  readonly url: string;
+}
+
 /** Inputs of {@link createPlayer}. */
 export interface PlayerOptions {
   /** An empty element; the player fills it and takes it full screen on F. */
@@ -30,10 +37,10 @@ export interface PlayerOptions {
   /** Opens the audience window; `null` when the browser refused. Left out = no presenter mode here. */
   readonly openAudience?: () => AudienceLink | null;
   /**
-   * Listens for an audience window this page opened before it was reloaded (windows.ts `findAudienceWindow`): the
-   * player takes it over. Left out = a reloaded host starts on its own stage.
+   * Listens for an audience window this page opened before it was reloaded (windows.ts `findAudienceWindow`) that shows
+   * this quiz (`quiz` = its id): the player takes it over. Left out = a reloaded host starts on its own stage.
    */
-  readonly findAudience?: (found: (link: AudienceLink) => void, signal: AbortSignal) => void;
+  readonly findAudience?: (found: (link: AudienceLink) => void, signal: AbortSignal, quiz: string) => void;
   /** Leaves the player (in the app: back to the quiz); in the middle of a game ✕ asks first. */
   readonly onExit?: () => void;
   /** The game is not kept once the player is left (a sample quiz: Play starts it afresh); ✕'s question says so. */
@@ -53,6 +60,11 @@ export interface PlayerOptions {
   readonly heroesChoice?: GameStorage;
   /** Random numbers in [0, 1) for the heroes' cast (a new game, "Add team"); left out = `Math.random`. */
   readonly random?: Random;
+  /**
+   * Shares the result of a finished game (the app: the shell's share; the exported page: the device's share sheet or the
+   * clipboard), and says itself what became of it. Left out = the final screen has no "Share result".
+   */
+  readonly share?: (data: ResultShare) => void;
 }
 
 /**

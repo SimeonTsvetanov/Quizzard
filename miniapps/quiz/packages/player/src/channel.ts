@@ -18,8 +18,11 @@ export interface Transport {
 
 /** What the two windows say to each other. */
 export type ChannelMessage =
-  /** Audience → host: "I am open, send me the game". */
-  | { readonly kind: "hello" }
+  /**
+   * Audience → host: "I am open, send me the game" — with the id of the quiz it shows (the one it last got, or the
+   * exported page's own): a reloaded host takes over only a window of its own quiz (code review 2026-12-12).
+   */
+  | { readonly kind: "hello"; readonly quiz?: string }
   /** Host → audience: the quiz and the game, in answer to `hello`. */
   | { readonly kind: "init"; readonly file: QuizFile; readonly state: GameState }
   /** Host → audience: the game after a move. */
@@ -60,7 +63,7 @@ const hasGame = (value: Readonly<Record<string, unknown>>): boolean => isRecord(
 
 /** What each kind of message must carry to be passed on. */
 const SHAPES: Readonly<Record<ChannelMessage["kind"], (body: Readonly<Record<string, unknown>>) => boolean>> = {
-  hello: () => true,
+  hello: (body) => body["quiz"] === undefined || typeof body["quiz"] === "string",
   bye: () => true,
   init: (body) => isRecord(body["file"]) && hasGame(body),
   state: hasGame,

@@ -32,14 +32,33 @@ export function fitWords(button: HTMLElement): void {
 
 let observer: ResizeObserver | null = null;
 
+/** Fits each button whose size changed; one taken off the page is let go (code review 2026-12-12: the buttons held the game). */
+function onResize(entries: readonly ResizeObserverEntry[]): void {
+  for (const { target } of entries) {
+    if (!target.isConnected) observer?.unobserve(target);
+    else if (target instanceof HTMLElement) fitWords(target);
+  }
+}
+
 /**
  * Fits a button's words now and every time its size changes (the fonts are in the page, `font-display: block`: none
- * arrives late). A page without `ResizeObserver` (a test's DOM) fits them once.
+ * arrives late), until {@link releaseWords} or until it leaves the page. A page without `ResizeObserver` (a test's DOM)
+ * fits them once.
  * @param button - a bar button that shows its words
  */
 export function keepWordsFitted(button: HTMLElement): void {
   fitWords(button);
   if (typeof ResizeObserver === "undefined") return;
-  observer ??= new ResizeObserver((entries) => { for (const entry of entries) if (entry.target instanceof HTMLElement) fitWords(entry.target); });
+  observer ??= new ResizeObserver(onResize);
   observer.observe(button);
+}
+
+/**
+ * Stops fitting the words of every button inside an element: the player, its host panel or a view is taken down. The
+ * observer no longer holds them, so neither their click handlers nor the game behind those stay in memory.
+ * @param root - what is taken down
+ */
+export function releaseWords(root: ParentNode): void {
+  if (observer === null) return;
+  for (const button of root.querySelectorAll("[data-words]")) observer.unobserve(button);
 }

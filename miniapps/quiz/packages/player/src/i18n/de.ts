@@ -51,7 +51,6 @@ export const de: Messages = {
     timeUp: "Die Zeit ist um",
     nextCue: "Nächste Frage …",
     endCue: "Stifte weg …",
-    paused: "Pausiert",
   },
   title: {
     kicker: "Quizabend",
@@ -68,7 +67,6 @@ export const de: Messages = {
   solo: deSolo,
   round: {
     each: "{{time}} pro Frage",
-    rules: "Regeln",
     word: "Runde",
   },
   question: {
@@ -78,12 +76,10 @@ export const de: Messages = {
   answers: {
     title: "Antworten",
     sub: "Stifte weg – das war richtig",
-    reveal: "Antwort zeigen",
   },
   score: {
     title: "Punkte",
     withAnswers: "Auswertung",
-    sub: "Punkte für {{round}}",
     points: "Punkte von {{team}}",
     less: "Ein Punkt weniger für {{team}}",
     more: "Ein Punkt mehr für {{team}}",
@@ -182,6 +178,11 @@ export const de: Messages = {
     place: "Platz {{n}}",
     none: "Diesmal hat niemand gepunktet",
     named: "Nach Gleichstand zum Sieger erklärt: {{team}}",
+    share: "Ergebnis teilen",
+    shareSolo: "Ich habe {{result}} in „{{quiz}}“ erreicht.",
+    shareTeams: "Endergebnis von „{{quiz}}“:",
+    copied: "Ergebnis kopiert",
+    copyFailed: "Kopieren fehlgeschlagen",
   },
   control: {
     back: "Zurück",
@@ -203,6 +204,8 @@ export const de: Messages = {
     begin: "Start",
     again: "Nochmal spielen",
     mute: "Stumm",
+    soundOff: "Ton aus",
+    menuMuted: "Menü, Ton aus",
   },
   menu: {
     title: "Menü",
@@ -252,7 +255,6 @@ export const de: Messages = {
     title: "Steuerung",
     now: "Auf dem großen Bildschirm",
     next: "Als Nächstes",
-    last: "Ende",
     answer: "Antwort",
     noAnswer: "Keine Antwort auf diesem Bildschirm",
     connected: "Fenster fürs Publikum ist offen",

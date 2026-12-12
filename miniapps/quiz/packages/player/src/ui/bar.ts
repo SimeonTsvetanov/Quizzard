@@ -144,11 +144,13 @@ export function createBar(t: Translate, commands: Commands): Bar {
       black.setAttribute("aria-pressed", String(state.curtain?.kind === "black"));
       mute.setAttribute("aria-pressed", String(state.mute === true));
       mutedMark.hidden = state.mute !== true;
+      // The mark is drawn only (aria-hidden): the button's name says it to a screen reader too.
+      menu.setAttribute("aria-label", t(state.mute === true ? "control.menuMuted" : "control.menu"));
       audience.setAttribute("aria-pressed", String(isPresenting));
       setFace(timer, isRunning ? "pause" : "play", isRunning ? t("control.pause") : t("control.start"));
       setFace(next, face.icon, t(face.label));
       setFace(audience, "audience", t(isPresenting ? "control.closeAudience" : "control.audience"));
-      for (const button of [timer, next, audience]) hinted(button);
+      for (const button of [timer, next, audience, menu]) hinted(button);
       // Space is still "next", which ends nowhere here: "Play again" is the button's alone, never a key held too long.
       if (isAgain) {
         next.title = t("control.again");

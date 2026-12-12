@@ -14,6 +14,7 @@ import { createTranslator, playerLang } from "./i18n/translate.ts";
 import { embeddedMedia } from "./media.ts";
 import { createPlayer } from "./play.ts";
 import type { GameStorage } from "./player.ts";
+import { pageShare } from "./page-share.ts";
 import { h } from "./render/h.ts";
 import { findAudienceWindow, openAudienceWindow, openerTransport } from "./windows.ts";
 
@@ -74,11 +75,17 @@ function start(): void {
     // The audience's window takes the quiz from the host's (without the host's notes): its own copy,
     // answers and notes included, is taken out of the page.
     block?.remove();
-    createAudience({ root, transport, lang, mediaUrl, homeUrl: QUIZZARD_URL, ...withHeroes });
+    createAudience({ root, transport, lang, mediaUrl, homeUrl: QUIZZARD_URL, quiz: file.quiz.id, ...withHeroes });
     return;
   }
   const line = h("p", { class: "qp-toast", role: "status" });
   line.hidden = true;
+  const notify = (message: string): void => {
+    line.textContent = message;
+    line.hidden = false;
+    window.setTimeout(() => { line.hidden = true; }, 6000);
+  };
+  const share = pageShare(root, notify);
   createPlayer({
     root,
     file,
@@ -90,11 +97,8 @@ function start(): void {
     ...withHeroes,
     openAudience: () => openAudienceWindow(`${location.href.split("#")[0] ?? ""}${AUDIENCE_HASH}`),
     findAudience: findAudienceWindow,
-    notify: (message) => {
-      line.textContent = message;
-      line.hidden = false;
-      window.setTimeout(() => { line.hidden = true; }, 6000);
-    },
+    notify,
+    ...(share === undefined ? {} : { share }),
   });
   root.append(line);
 }

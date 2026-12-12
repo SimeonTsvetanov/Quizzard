@@ -66,8 +66,16 @@ test("C-06: a typed score is counted as a half and says so; past the round's poi
   if (!(await field.isVisible())) await next(page); // an upright phone shows the answers first, then the points
   await expect(field).toHaveAttribute("enterkeyhint", "next");
   const note = page.locator("#qp-field-note");
+  // One live region of the player says the notes: in the page, empty and not display:none before the first one
+  // (code review 2026-12-12: a live region that comes with its text is often not read out); the bubble is for the eyes.
+  const voice = page.locator("[data-field-voice]");
+  await expect(voice).toHaveAttribute("role", "status");
+  await expect(voice).toHaveText("");
+  expect(await voice.evaluate((element) => getComputedStyle(element).display)).not.toBe("none");
   await field.fill("2.3");
   await expect(note).toHaveText("Counted as 2.5");
+  await expect(voice).toHaveText("Counted as 2.5");
+  await expect(note).toHaveAttribute("aria-hidden", "true");
   await expect(field).toHaveAttribute("aria-describedby", "qp-field-note");
   await field.fill("7");
   await expect(note).toHaveText("More than the round's 3 points");

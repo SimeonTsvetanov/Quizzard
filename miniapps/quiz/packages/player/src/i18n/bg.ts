@@ -51,7 +51,6 @@ export const bg: Messages = {
     timeUp: "Времето изтече",
     nextCue: "Следващ въпрос…",
     endCue: "Химикалките долу…",
-    paused: "На пауза",
   },
   title: {
     kicker: "Куиз вечер",
@@ -68,7 +67,6 @@ export const bg: Messages = {
   solo: bgSolo,
   round: {
     each: "{{time}} на въпрос",
-    rules: "Правила",
     word: "Рунд",
   },
   question: {
@@ -78,12 +76,10 @@ export const bg: Messages = {
   answers: {
     title: "Отговори",
     sub: "Химикалките долу — ето кое беше вярно",
-    reveal: "Покажи отговора",
   },
   score: {
     title: "Точки",
     withAnswers: "Отговори и точки",
-    sub: "Точки за {{round}}",
     points: "Точки на {{team}}",
     less: "Една точка по-малко за {{team}}",
     more: "Една точка повече за {{team}}",
@@ -181,6 +177,11 @@ export const bg: Messages = {
     place: "Място {{n}}",
     none: "Този път никой не взе точки",
     named: "Обявен за победител след равенство: {{team}}",
+    share: "Сподели резултата",
+    shareSolo: "Събрах {{result}} в „{{quiz}}“.",
+    shareTeams: "Крайно класиране на „{{quiz}}“:",
+    copied: "Резултатът е копиран",
+    copyFailed: "Копирането не успя",
   },
   control: {
     back: "Назад",
@@ -202,6 +203,8 @@ export const bg: Messages = {
     begin: "Начало",
     again: "Играй отново",
     mute: "Без звук",
+    soundOff: "Звукът е изключен",
+    menuMuted: "Меню, звукът е изключен",
   },
   menu: {
     title: "Меню",
@@ -248,7 +251,6 @@ export const bg: Messages = {
     title: "Панел на водещия",
     now: "На големия екран",
     next: "Следва",
-    last: "Край",
     answer: "Отговор",
     noAnswer: "На този екран няма отговор",
     connected: "Прозорецът за публиката е отворен",

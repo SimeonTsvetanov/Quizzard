@@ -41,4 +41,44 @@ describe("markMore", () => {
     expect(list.hasAttribute("data-more")).toBe(false);
     expect(list.hasAttribute("data-scrolls")).toBe(false);
   });
+
+  // Review 2026-12-12: a list that is a stop of its own while it scrolls is announced by a name, not as a bare list.
+  it("names a list that became a stop of its own after its view's heading, a paragraph as a region; takes it back", () => {
+    const view = document.createElement("div");
+    view.setAttribute("data-view", "rules");
+    const title = document.createElement("h1");
+    title.textContent = "Picture round";
+    const rows = document.createElement("ol");
+    rows.className = "qp-board-rows";
+    const text = document.createElement("p");
+    text.className = "qp-rules-text";
+    let height = 900;
+    for (const list of [rows, text]) {
+      Object.defineProperty(list, "clientHeight", { configurable: true, get: () => 400 });
+      Object.defineProperty(list, "scrollHeight", { configurable: true, get: () => height });
+    }
+    view.append(title, rows, text);
+    document.body.replaceChildren(view);
+    markMore(document.body);
+    expect([rows.tabIndex, rows.getAttribute("aria-label"), rows.getAttribute("role")]).toEqual([0, "Picture round", null]);
+    expect([text.tabIndex, text.getAttribute("aria-label"), text.getAttribute("role")]).toEqual([0, "Picture round", "region"]);
+    height = 400;
+    markMore(document.body);
+    expect([text.hasAttribute("tabindex"), text.hasAttribute("aria-label"), text.hasAttribute("role")]).toEqual([false, false, false]);
+    expect(rows.hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("names the points guide after its own title", () => {
+    const guide = document.createElement("aside");
+    guide.className = "qp-guide";
+    const guideTitle = document.createElement("p");
+    guideTitle.className = "qp-guide-title";
+    guideTitle.textContent = "How points are counted";
+    guide.append(guideTitle);
+    Object.defineProperty(guide, "clientHeight", { configurable: true, get: () => 100 });
+    Object.defineProperty(guide, "scrollHeight", { configurable: true, get: () => 300 });
+    document.body.replaceChildren(guide);
+    markMore(document.body);
+    expect([guide.getAttribute("aria-label"), guide.getAttribute("role")]).toEqual(["How points are counted", null]);
+  });
 });

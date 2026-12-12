@@ -2,7 +2,8 @@
 // The score entry's field (C-06 / D-11 of the 2026-12-11 audit): what it reads, what it keeps, and that it never changes
 // a typed value without saying so next to the field.
 import fc from "fast-check";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fieldNoteVoice } from "../src/ui/field-note.ts";
 import { keptPoints, readPoints, stepper, type StepperOptions } from "../src/views/stepper.ts";
 
 describe("readPoints", () => {
@@ -113,6 +114,41 @@ describe("the stepper", () => {
     field.dispatchEvent(new Event("blur"));
     expect(sent).toEqual([0]);
     expect(field.value).toBe("0");
+  });
+
+  it("a decimal mark alone is the start of “.5”: no error, no change, and the value comes back if the field is left so", () => {
+    const { field, sent, note } = draw();
+    for (const text of [".", ","]) {
+      type(field, text);
+      expect(note(), text).toBe("");
+      expect(field.hasAttribute("aria-invalid"), text).toBe(false);
+    }
+    type(field, ".5");
+    expect(sent).toEqual([0.5]);
+    type(field, ",");
+    field.dispatchEvent(new Event("blur"));
+    expect(field.value).toBe("0.5");
+    expect(sent).toEqual([0.5]);
+  });
+
+  it("says each note in the player's one live region, there and empty from the start, one task later", () => {
+    vi.useFakeTimers();
+    try {
+      const { field } = draw();
+      const voice = fieldNoteVoice();
+      field.closest(".qp-player")?.append(voice);
+      expect(voice.textContent).toBe("");
+      type(field, "2.3");
+      expect(voice.textContent).toBe(""); // not in the same task as the field's change
+      vi.advanceTimersByTime(0);
+      expect(voice.textContent).toBe("Counted as 2.5");
+      expect(field.closest(".qp-player")?.querySelector(".qp-field-note")?.getAttribute("aria-hidden")).toBe("true");
+      type(field, "2");
+      vi.advanceTimersByTime(0);
+      expect(voice.textContent).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("asks a phone's keyboard for Next; Enter goes on to the next team's field, and leaves the last one", () => {

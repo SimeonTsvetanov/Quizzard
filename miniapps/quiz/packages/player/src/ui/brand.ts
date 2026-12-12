@@ -11,6 +11,8 @@ import type { PlayEnv } from "../views/context.ts";
 
 /** Quizmage's address — the same as `app.config.ts` `url` (test/brand.test.ts holds the two together). */
 export const QUIZZARD_URL = "https://quizmage.com/";
+/** Quizmage's name, as the logo says it. */
+export const QUIZZARD_NAME = "Quizmage";
 
 let address: string | null = null;
 
@@ -28,7 +30,7 @@ function logoUrl(): string {
 export function brand(env: PlayEnv, size: "hero" | "corner"): HTMLElement {
   const parts = [
     h("img", { class: "qp-brand-mark", src: logoUrl(), alt: "", width: "96", height: "96", draggable: "false" }),
-    h("span", { class: "qp-brand-words" }, h("span", { class: "qp-brand-name" }, "Quizmage"), ...(size === "hero" ? [h("span", { class: "qp-brand-line" }, env.t("brand.line"))] : [])),
+    h("span", { class: "qp-brand-words" }, h("span", { class: "qp-brand-name" }, QUIZZARD_NAME), ...(size === "hero" ? [h("span", { class: "qp-brand-line" }, env.t("brand.line"))] : [])),
   ];
   const props = { class: "qp-brand", "data-brand": size };
   if (env.homeUrl === undefined) return h("span", { ...props, "aria-hidden": "true" }, ...parts);

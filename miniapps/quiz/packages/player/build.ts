@@ -98,11 +98,19 @@ interface BundleEntry {
   readonly entry: string;
   readonly name: string;
   readonly fileName: string;
+  /** Terser's compress options. */
+  readonly compress: Readonly<Record<string, number | boolean>>;
 }
 
-/** The player's bundle and the heroes' bundle. */
-const PLAYER: BundleEntry = { entry: "src/standalone.ts", name: "QuizzardPlayer", fileName: "player" };
-const HEROES: BundleEntry = { entry: "src/heroes/standalone.ts", name: HEROES_GLOBAL, fileName: "heroes" };
+/**
+ * The player's bundle and the heroes' bundle. The player's characters count for AC6: four passes, function expressions as
+ * arrows (no code here calls `new` on one or reads its `prototype`), `unsafe` (the built-ins are the browser's own:
+ * `String(x)` becomes `""+x`, and the code passes it no symbol) and hoisted function declarations took about 3,300 characters
+ * off the page, at about the same gzip (DECISIONS 2026-12-12). The heroes count in gzip only, where two plain passes are
+ * smaller.
+ */
+const PLAYER: BundleEntry = { entry: "src/standalone.ts", name: "QuizzardPlayer", fileName: "player", compress: { passes: 4, unsafe_arrows: true, unsafe: true, hoist_funs: true } };
+const HEROES: BundleEntry = { entry: "src/heroes/standalone.ts", name: HEROES_GLOBAL, fileName: "heroes", compress: { passes: 2 } };
 
 /**
  * The heroes' art (`src/heroes/art/*.svg?raw`) without the line breaks between its tags: the files keep one tag a
@@ -119,7 +127,7 @@ const compactArt: Plugin = {
 };
 
 /** Bundles one entry; returns its script and its stylesheet. */
-async function bundle({ entry, name, fileName }: BundleEntry): Promise<Bundle> {
+async function bundle({ entry, name, fileName, compress }: BundleEntry): Promise<Bundle> {
   const result = await build({
     configFile: false,
     root,
@@ -129,10 +137,10 @@ async function bundle({ entry, name, fileName }: BundleEntry): Promise<Bundle> {
       write: false,
       target: "es2022",
       cssTarget: ["chrome123", "firefox121", "safari17.5"],
-      // Terser, two passes, instead of Vite's default (Oxc): smaller gzip on both scripts — the heroes' budget was
-      // measured with terser (heroes PLAN §1.6), and the main script's characters count for AC6 (DECISIONS 2026-11-30).
+      // Terser instead of Vite's default (Oxc): smaller gzip on both scripts — the heroes' budget was measured with terser
+      // (heroes PLAN §1.6), and the main script's characters count for AC6 (DECISIONS 2026-11-30).
       minify: "terser",
-      terserOptions: { ecma: 2020, compress: { passes: 2 } },
+      terserOptions: { ecma: 2020, compress },
       lib: { entry: join(root, entry), formats: ["iife"], name, fileName, cssFileName: fileName },
     },
   });

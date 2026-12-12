@@ -74,7 +74,7 @@ test("a wide bar: mute is a pressed button, the stage shows its mark, a reload k
   await muteButton(page).click();
   await expect(muteButton(page)).toHaveAttribute("aria-pressed", "true");
   await expect(mark(page)).toBeVisible();
-  await expect(mark(page)).toHaveAccessibleName("Mute");
+  await expect(mark(page)).toHaveAccessibleName("Sound off");
   // The bar has its pressed button here: the menu's mark is for the narrow bars.
   await expect(menuMark(page)).toBeHidden();
   await page.reload();
@@ -95,12 +95,15 @@ test("below 900 px and on a phone: no mute on the bar, the menu's first switch; 
   // A compact stage uses every edge: its mark is on the menu button, not over the content.
   await expect(mark(page)).toBeHidden();
   await expect(menuMark(page)).toBeVisible();
+  // The mark is drawn only: the button's name says it (review 2026-12-12).
+  await expect(page.locator('.qp-bar [data-control="menu"]')).toHaveAccessibleName("Menu, sound off");
   await page.setViewportSize({ width: 360, height: 740 });
   await expect(page.locator(".qp-bar button:visible")).toHaveCount(5);
   await expect(menuMark(page)).toBeVisible();
   await expect(mark(page)).toBeHidden();
   await muteFromMenu(page, false);
   await expect(menuMark(page)).toBeHidden();
+  await expect(page.locator('.qp-bar [data-control="menu"]')).toHaveAccessibleName("Menu");
 });
 
 // One test per size: each starts from a clean page, so no kept game goes on where an earlier size left it.

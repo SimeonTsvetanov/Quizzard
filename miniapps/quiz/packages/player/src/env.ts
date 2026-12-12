@@ -68,13 +68,15 @@ export interface EnvOptions {
   readonly openDialog?: OpenDialog | undefined;
   /** Random numbers in [0, 1) for the heroes drawn in this window; left out = `Math.random`. */
   readonly random?: Random | undefined;
+  /** Shares the result's text; the host's window only, where the page can share. */
+  readonly share?: ((text: string) => void) | undefined;
 }
 
 /**
  * The fixed parts of a game of a quiz, in the quiz's language (English when the player lacks it).
- * @param options - the quiz, how a move is made, where its media files are, its heroes, its dialogs and its random numbers
+ * @param options - the quiz, how a move is made, where its media files are, its heroes, its dialogs, its random numbers and its share
  */
-export function createEnv({ file, dispatch, mediaUrl, homeUrl, cast, openDialog, random }: EnvOptions): PlayEnv {
+export function createEnv({ file, dispatch, mediaUrl, homeUrl, cast, openDialog, random, share }: EnvOptions): PlayEnv {
   const lang = playerLang(file.quiz.language);
   const t = createTranslator(lang);
   const entries = new Map(file.media.map((entry) => [entry.id, entry]));
@@ -93,5 +95,6 @@ export function createEnv({ file, dispatch, mediaUrl, homeUrl, cast, openDialog,
     ...(mediaUrl ? { mediaUrl } : {}),
     ...(homeUrl === undefined ? {} : { homeUrl }),
     ...(openDialog ? { openDialog } : {}),
+    ...(share ? { share } : {}),
   };
 }

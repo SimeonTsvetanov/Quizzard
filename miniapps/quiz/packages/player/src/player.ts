@@ -12,9 +12,12 @@ import type { GameAction, GameState } from "./game/state.ts";
 import { needsTicks, step } from "./game/step.ts";
 import { type Translate, createTranslator, playerLang } from "./i18n/translate.ts";
 import { h } from "./render/h.ts";
+import { QUIZZARD_NAME, QUIZZARD_URL } from "./ui/brand.ts";
 import { type Bar, createBar } from "./ui/bar.ts";
+import { releaseWords } from "./ui/bar-words.ts";
 import { type Commands, listenKeys, shaped, toggleFullscreen } from "./ui/commands.ts";
 import { type Overlay, openDialog } from "./ui/dialog.ts";
+import { fieldNoteVoice } from "./ui/field-note.ts";
 import { askToLeave, guarded, leaveByBack } from "./ui/guards.ts";
 import { menuContent } from "./ui/menu.ts";
 import { type Panel, createPanel } from "./ui/panel.ts";
@@ -193,6 +196,12 @@ function attach(session: Session, link: AudienceLink, channel: Channel, tells = 
   if (options.resume || tells) channel.send({ kind: "init", file, state: session.state });
 }
 
+/** The env's share of the result: the page's share with the quiz's name and the app's address, where the page has one. */
+function resultShare({ share, file }: InnerOptions): ((text: string) => void) | undefined {
+  if (share === undefined) return undefined;
+  return (text) => { share({ title: file.quiz.name.trim() || QUIZZARD_NAME, text, url: QUIZZARD_URL }); };
+}
+
 /** Builds a session: the game (a saved one continued), the stage, the bar and the commands they share. */
 function createSession(options: InnerOptions): Session {
   const { root, file, onExit } = options;
@@ -216,7 +225,7 @@ function createSession(options: InnerOptions): Session {
     exit: onExit ? () => { askToLeave({ root, env, getState: () => session.state }, onExit, options.losesGameOnExit === true); } : null,
   };
   const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, shown: () => session.presenter?.panel ?? session.stage, choice: options.heroesChoice });
-  const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, random: options.random, openDialog: (...dialog) => { toggleDialog(session, ...dialog); } });
+  const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, random: options.random, openDialog: (...dialog) => { toggleDialog(session, ...dialog); }, share: resultShare(options) });
   const solo = soloQuiz(file.quiz, env.lang);
   const fresh = createGame(file, { teamName: (n) => t("teamName", { n }), random: options.heroes === undefined ? undefined : env.random, heroes: heroes.chosen() });
   const dispatch = guarded({ root, env, undo, getState: () => session.state, move: (action) => { move(session, action); }, replace: (state) => { adopt(session, state); } });
@@ -243,7 +252,7 @@ function fill(session: Session): void {
   root.setAttribute("data-role", "host");
   root.lang = session.env.lang;
   root.toggleAttribute("data-no-audience", !session.options.openAudience);
-  root.replaceChildren(h("div", { class: "qp-stage-box" }, session.stage.element), session.bar.element, session.undo.element);
+  root.replaceChildren(h("div", { class: "qp-stage-box" }, session.stage.element), session.bar.element, session.undo.element, fieldNoteVoice());
 }
 
 /** A page that goes saves the game and tells the audience window (which then waits for the host). */
@@ -288,7 +297,7 @@ export function startPlayer(options: InnerOptions): InnerPlayer {
   draw(session);
   if (options.resume?.presenter) attach(session, options.resume.presenter.link, options.resume.presenter.channel);
   // The audience window of this page before a reload asks for the game: this player takes it over.
-  options.findAudience?.((link) => { if (!session.presenter) startPresenting(session, link); }, controller.signal);
+  options.findAudience?.((link) => { if (!session.presenter) startPresenting(session, link); }, controller.signal, options.file.quiz.id);
   if (options.resume) session.bar.element.querySelector<HTMLElement>('[data-control="menu"]')?.focus(); // the menu the language was picked in is gone
   else offerRestart({ state: session.state, saved: readSaved(options.storage), undo: session.undo, t: session.t, dispatch: session.commands.dispatch });
   /** Stops everything the player runs; what is on the page is left to the caller. */
@@ -300,6 +309,7 @@ export function startPlayer(options: InnerOptions): InnerPlayer {
     session.undo.clear();
     session.music.destroy();
     session.heroes.destroy();
+    releaseWords(root); // the bar's buttons and the host panel's: nothing outside the player keeps the game
   };
   return {
     getState: () => session.state,

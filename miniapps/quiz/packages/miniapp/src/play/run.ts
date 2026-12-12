@@ -38,6 +38,8 @@ export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], ro
     losesGameOnExit: app.route.screen === "sample",
     ...(from === undefined ? {} : { startAt: from }),
     notify: (message) => { shell.toast(message, { tone: "error" }); },
+    // "Share result" on the final screen (E-05): the shell's share — the device's sheet, or WhatsApp and Copy — says itself what became of it.
+    share: (data) => { void shell.share(data); },
     // Their own chunk (heroes.ts), loaded only when a game has the heroes on.
     heroes: () => import("./heroes.ts").then((module) => module.heroes),
   });

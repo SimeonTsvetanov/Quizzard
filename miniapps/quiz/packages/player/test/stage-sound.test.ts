@@ -94,6 +94,17 @@ describe("C-14: mute", () => {
     expect(mark?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("the menu button's name says the sound is off, since its mark is drawn only (review 2026-12-12), in each language", () => {
+    for (const [lang, on, off] of [["en", "Menu", "Menu, sound off"], ["bg", "Меню", "Меню, звукът е изключен"], ["de", "Menü", "Menü, Ton aus"]] as const) {
+      const bar = createBar(createTranslator(lang), recording().commands);
+      const menu = bar.element.querySelector<HTMLButtonElement>('[data-control="menu"]');
+      bar.update(muted(newGame([1]), true));
+      expect([menu?.getAttribute("aria-label"), menu?.title]).toEqual([off, `${off} (M)`]);
+      bar.update(newGame([1]));
+      expect([menu?.getAttribute("aria-label"), menu?.title]).toEqual([on, `${on} (M)`]);
+    }
+  });
+
   it("the stage shows a small mark while every sound is off, and its clip plays without a sound", () => {
     const env = createEnv({ file: quizFile([1]), dispatch: () => undefined });
     const stage = createStage(env, { canEdit: false, isLive: true });
@@ -104,7 +115,7 @@ describe("C-14: mute", () => {
     const clip = document.createElement("video");
     stage.element.querySelector(".qp-canvas")?.append(clip);
     stage.show(muted(newGame([1]), true));
-    expect([mark?.hidden, mark?.getAttribute("role"), mark?.getAttribute("aria-label"), clip.muted]).toEqual([false, "img", "Mute", true]);
+    expect([mark?.hidden, mark?.getAttribute("role"), mark?.getAttribute("aria-label"), clip.muted]).toEqual([false, "img", "Sound off", true]);
     stage.show(newGame([1]));
     expect([mark?.hidden, clip.muted]).toEqual([true, false]);
     stage.destroy();

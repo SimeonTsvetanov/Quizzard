@@ -50,6 +50,8 @@ export interface PlayEnv {
   readonly openDialog?: OpenDialog;
   /** Random numbers in [0, 1) for the heroes drawn in this window ("Add team"): the player's one source of chance. */
   readonly random: Random;
+  /** Shares the game's result as text (E-05); only the host's window has it, and only where the page can share or copy. */
+  readonly share?: (text: string) => void;
 }
 
 /** What one view is drawn from. */

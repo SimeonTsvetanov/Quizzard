@@ -11,6 +11,8 @@
 // a name never makes anything taller than its row allows; a name is fitted again when it changes.
 import { markMore } from "./more-cue.ts";
 
+/** Marks a part whose names its view fitted itself in its own layout: {@link fitNames} leaves them as they are. */
+export const FITTED = "data-names-fitted";
 /** The names of a list's rows: names too long take more lines there, the whole list's (`data-wrap`, styles/views.css). */
 const ROW_NAMES = ".qp-score-name,.qp-board-name,.qp-break-name,.qp-rest-name,.qp-tie-name,.qp-shoot-name";
 /** Every place where a team's name stands on one line and ends in "…" (or a field cut at its end) when too long. */
@@ -192,6 +194,8 @@ export function fitNames(root: ParentNode): void {
   // A row's name fits its whole list (see fitName): once a list.
   const lists = new Set<Element>();
   for (const name of root.querySelectorAll<HTMLElement>(ONE_LINE_NAMES)) {
+    // A view that fitted a list its own way already (the score entry, views/score.ts) is not measured twice.
+    if (name.closest(`[${FITTED}]`) !== null) continue;
     const list = name.matches(ROW_NAMES) ? name.closest("ol, ul") : null;
     if (list && lists.has(list)) continue;
     if (list) lists.add(list);

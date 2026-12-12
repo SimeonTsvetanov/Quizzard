@@ -325,6 +325,12 @@ const outside = (page: Page): Promise<string[]> => shown(page).evaluate((view) =
   })];
 });
 
+/**
+ * The lists of the view on show that scroll (`data-scrolls`, set by views/more-cue.ts, the code under test): each test
+ * names the ones it expects, so a list wrongly marked as scrolling cannot hide a part outside its box (review 2026-12-12).
+ */
+const scrolling = (page: Page): Promise<string[]> => shown(page).evaluate((view) => [...view.querySelectorAll("[data-scrolls]")].map((list) => list.classList[0] ?? ""));
+
 for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]] as const) {
   test.describe(`${String(width)} × ${String(height)}`, () => {
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the fit sets its own window sizes: the Chromium project runs it");
@@ -337,10 +343,13 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await toBoard(page, savedGame(names, names.map(() => 5)));
         await next(page);
         expect(await outside(page)).toEqual([]);
+        expect(await scrolling(page)).toEqual([]);
         await next(page, 2);
         await expect(answerView(page).locator("[data-shoot-field]")).toHaveCount(count);
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/shootout-${String(count)}-${String(width)}x${String(height)}.png` });
         expect(await outside(page)).toEqual([]);
+        // Only a phone's rows of six or twelve long names scroll; a TV's or a laptop's never do.
+        expect(await scrolling(page)).toEqual(width < 900 && count >= 6 ? ["qp-shoot-rows"] : []);
         // Rows that do not fit (twelve on an upright phone; whole long names on a phone on its side) scroll rather than
         // shrink below the stage's least readable size or cut a name (M-01c, DECISIONS 2026-12-01 and 2026-12-11): every
         // field is on the stage, reached by scrolling the list as the host does.

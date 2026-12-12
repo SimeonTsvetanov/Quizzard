@@ -217,7 +217,6 @@ const pickWinner: Handler<"pickWinner"> = (state, { teamId }) => {
   return { ...state, winner: teamId };
 };
 
-/** A new game with the same teams: back to the title, every score and tiebreak mark cleared. */
 /**
  * All sound off or on (C-14): on is saved as `true`, off leaves `mute` out. The audience's window sends moves too and the
  * channel checks only their type: anything but a boolean changes nothing.
@@ -231,6 +230,7 @@ function setMute(state: GameState, action: { readonly value: unknown }): GameSta
   return on;
 }
 
+/** A new game with the same teams: back to the title, every score and tiebreak mark cleared. */
 function restart(state: GameState): GameState {
   return { ...withShootout(state, undefined), index: 0, step: 0, scores: {}, bonus: {}, winner: null, timer: freshTimer(0), media: RESTING_PLAYBACK, curtain: null };
 }

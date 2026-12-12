@@ -36,10 +36,26 @@ export interface AudienceOptions {
   readonly homeUrl?: string;
   /** The heroes, as for the host's player (`PlayerOptions.heroes`); loaded once the host's game has them on. */
   readonly heroes?: HeroesSource;
+  /** The id of the quiz this window is for before any host sent one (the exported page's own); left out = any quiz. */
+  readonly quiz?: string;
 }
 
 /** How often the window asks again while no host feeds it, and looks whether the host's window is still there. */
 const HELLO_EVERY_MS = 500;
+/** After this long without a host the window asks less and less often (code review 2026-12-12)… */
+const EAGER_FOR_MS = 60_000;
+/** …down to once in this long. */
+const HELLO_AT_MOST_MS = 10_000;
+
+/**
+ * How long the window waits before it asks again: every half second for a minute without a host, then twice as long
+ * each time, up to ten seconds.
+ * @param unfedMs - how long no host has fed the window
+ * @param last - the wait before this one
+ */
+export function nextHelloMs(unfedMs: number, last: number): number {
+  return unfedMs < EAGER_FOR_MS ? HELLO_EVERY_MS : Math.min(HELLO_AT_MOST_MS, last * 2);
+}
 
 /** A notice in place of the stage: waiting for the host, or the host is gone. */
 function notice(text: string): HTMLElement {
@@ -62,22 +78,48 @@ function place(root: HTMLElement, stage: Stage, env: PlayEnv, toggle: () => void
   root.replaceChildren(h("div", { class: "qp-stage-box" }, stage.element), full);
 }
 
+/** What {@link keepAsking} needs: the way to the host, and what the window knows of itself. */
+interface Asking {
+  readonly transport: Transport;
+  readonly channel: Channel;
+  /** Whether a host feeds the window now. */
+  readonly isFed: () => boolean;
+  /** The id of the quiz the window shows, if it knows one. */
+  readonly quiz: () => string | undefined;
+  /** The host's window is gone for good. */
+  readonly gone: () => void;
+}
+
 /**
  * Asks for the game while no host feeds the window (at the start, and after a host left), and looks whether the host's
- * window is still there; once it is gone for good, `gone` is called and the asking stops.
- * @returns how to stop
+ * window is still there; once it is gone for good, `gone` is called and the asking stops. A host away for long is asked
+ * less often ({@link nextHelloMs}); one that has just left is asked eagerly again (`again`).
+ * @returns how to stop, and how to start asking eagerly again
  */
-function keepAsking(transport: Transport, channel: Channel, isFed: () => boolean, gone: () => void): () => void {
-  channel.send({ kind: "hello" });
-  const asking = window.setInterval(() => {
-    if (transport.isGone?.() !== true) {
-      if (!isFed()) channel.send({ kind: "hello" });
+function keepAsking({ transport, channel, isFed, quiz, gone }: Asking): { stop(): void; again(): void } {
+  const hello = (): void => { const id = quiz(); channel.send(id === undefined ? { kind: "hello" } : { kind: "hello", quiz: id }); };
+  let unfedSince = performance.now();
+  let wait = HELLO_EVERY_MS;
+  let timer = 0;
+  const tick = (): void => {
+    if (transport.isGone?.() === true) {
+      gone();
       return;
     }
-    window.clearInterval(asking);
-    gone();
-  }, HELLO_EVERY_MS);
-  return () => { window.clearInterval(asking); };
+    if (isFed()) unfedSince = performance.now();
+    else hello();
+    wait = isFed() ? HELLO_EVERY_MS : nextHelloMs(performance.now() - unfedSince, wait);
+    timer = window.setTimeout(tick, wait);
+  };
+  const again = (): void => {
+    window.clearTimeout(timer);
+    unfedSince = performance.now();
+    wait = HELLO_EVERY_MS;
+    timer = window.setTimeout(tick, wait);
+  };
+  hello();
+  again();
+  return { stop: () => { window.clearTimeout(timer); }, again };
 }
 
 /**
@@ -103,6 +145,7 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
   let latest: GameState | null = null;
   let inits = 0;
   let isFed = false; // a host feeds this window: until one does, and again after it left (a reload), it asks for the game
+  let quiz = options.quiz; // the quiz on show: a reloaded host of another quiz leaves this window alone (windows.ts)
   /** The host left (C-02): no stale slide as if live — the notice, until a host sends the game again. */
   const wait = (text: string): void => {
     isFed = false;
@@ -122,6 +165,7 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
     if ((message.kind === "init" || message.kind === "state") && message.state.heroes === true) cast.want();
     if (message.kind === "init") {
       isFed = true;
+      quiz = message.file.quiz.id;
       inits += 1;
       const mine = inits;
       latest = message.state;
@@ -132,16 +176,17 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
       latest = message.state;
       stage?.show(message.state);
     }
-    if (message.kind === "bye") wait(waiting("audience.waiting"));
+    // The host left: wait, and ask eagerly again (a reload is back in a moment).
+    if (message.kind === "bye") { wait(waiting("audience.waiting")); asking.again(); }
   });
   listenKeys(commands, controller.signal);
-  const stopAsking = keepAsking(transport, channel, () => isFed, () => { wait(waiting("audience.closed")); });
+  const asking = keepAsking({ transport, channel, isFed: () => isFed, quiz: () => quiz, gone: () => { wait(waiting("audience.closed")); } });
   window.addEventListener("pagehide", () => { channel.close(); }, { signal: controller.signal });
   return {
     destroy() {
       if (controller.signal.aborted) return;
       controller.abort();
-      stopAsking();
+      asking.stop();
       channel.close();
       dropStage();
       root.replaceChildren();

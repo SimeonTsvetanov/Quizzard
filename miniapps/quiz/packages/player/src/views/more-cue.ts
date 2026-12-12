@@ -30,6 +30,20 @@ function keepFocusInView(list: HTMLElement): void {
   if (focused !== list && list.contains(focused)) focused?.scrollIntoView({ block: "nearest" });
 }
 
+/**
+ * Names a list while it is a stop of its own, so it is announced (WCAG 4.1.2): after its own title (the points guide's) or
+ * its view's heading. A paragraph or a box, whose role takes no name, is a region then. No view names or gives a role to
+ * one of these lists itself: what is set here is taken back when the list stops scrolling.
+ */
+function nameStop(list: HTMLElement, isStop: boolean): void {
+  const title = list.querySelector(".qp-guide-title") ?? list.closest("[data-view]")?.querySelector("h1, h2");
+  const name = isStop ? title?.textContent.trim() ?? "" : "";
+  if (name === "") list.removeAttribute("aria-label");
+  else list.setAttribute("aria-label", name);
+  if (name !== "" && !list.matches("ol, ul, aside")) list.setAttribute("role", "region");
+  else list.removeAttribute("role");
+}
+
 /** Brings one list's marks up to date. */
 function markList(list: HTMLElement): void {
   const cue = scrollCue(list);
@@ -38,8 +52,10 @@ function markList(list: HTMLElement): void {
   list.toggleAttribute("data-more", cue.more);
   // A list whose rows hold nothing to focus is a stop of its own while it scrolls, so arrow keys reach every row (an
   // inert one, a preview, takes no focus whatever its tabindex).
-  if (cue.scrolls && !list.querySelector("button, input, [tabindex]")) list.tabIndex = 0;
+  const isStop = cue.scrolls && !list.querySelector("button, input, [tabindex]");
+  if (isStop) list.tabIndex = 0;
   else list.removeAttribute("tabindex");
+  nameStop(list, isStop);
 }
 
 /**
