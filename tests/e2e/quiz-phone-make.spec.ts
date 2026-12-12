@@ -222,6 +222,8 @@ test("the AI door's topic ideas are 44 px targets (L-02)", async ({ page, browse
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("./#/quiz");
   await root(page).locator("[data-ai-open-quiz]").click();
+  // The window's code loads on first use (ai-door.ts openAiLazily): measured once its ideas are drawn, not before.
+  await expect(dialog(page).locator("[data-ai-idea]")).toHaveCount(6);
   const heights = await dialog(page).locator("[data-ai-idea]").evaluateAll((ideas) => ideas.map((idea) => idea.getBoundingClientRect().height));
   expect(heights).toHaveLength(6);
   for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
