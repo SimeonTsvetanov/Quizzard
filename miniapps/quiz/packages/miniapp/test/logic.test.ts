@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { PICTURE_MAX_BYTES, QUIZ_MEDIA_MAX_BYTES, VIDEO_MAX_BYTES, addQuestion, addRound, createQuiz, createRegistries, defineBasicKind, deleteQuestion, freeAnswerTypes, deleteRound, sequentialIds, type Env, type Quiz } from "@simeonts/quizzard-quiz-core";
 import { answerUis } from "../src/answers-ui/index.ts";
 import { returnFocus, settle } from "../src/app/mount.ts";
-import { LIBRARY, ROUTE_KEY, SHELL_LAYER_KEY, SUB_KEY, entryKey, entryState, readDepth, readRoute, type Route } from "../src/app/routes.ts";
+import { LIBRARY, ROUTE_KEY, SHELL_LAYER_KEY, SUB_KEY, entryKey, entryState, isLayerMove, readDepth, readRoute, replacedState, type Route } from "../src/app/routes.ts";
 import { bytesText, changedText, dateTimeText, numberText, parseNumber, slideLabels, wholeMinutes } from "../src/format.ts";
 import { menuLanguageChoices } from "@simeonts/quizzard-quiz-player/menu-languages";
 import { PICTURE_WIKIS } from "@simeonts/quizzard-quiz-core/draft";
@@ -62,6 +62,21 @@ describe("routes in history.state", () => {
     expect(pushed).toEqual({ quizzardScreen: { homeBelow: true }, [ROUTE_KEY]: { screen: "round", quiz: "a", round: "r" }, [SUB_KEY]: 2 });
     expect(overLayer[SHELL_LAYER_KEY]).toBe(2); // the entry read is not changed
     expect(SHELL_LAYER_KEY).toBe("quizzardLayer"); // the shell's own key (app/src/router/history.ts), read by its layers
+  });
+  it("a screen shown in place keeps a shell layer's depth: the entry stays the layer's, so its close still steps back over it", () => {
+    const settingsEntry = { quizzardScreen: { homeBelow: true }, [ROUTE_KEY]: { screen: "round", quiz: "a", round: "r" }, [SUB_KEY]: 1, [SHELL_LAYER_KEY]: 2 };
+    expect(replacedState(settingsEntry, LIBRARY)).toEqual({ ...settingsEntry, [ROUTE_KEY]: LIBRARY });
+    expect(replacedState({ quizzardScreen: { homeBelow: true }, [SUB_KEY]: 2 }, { screen: "quiz", quiz: "a" })).toEqual({ quizzardScreen: { homeBelow: true }, [ROUTE_KEY]: { screen: "quiz", quiz: "a" }, [SUB_KEY]: 2 });
+    expect(replacedState(null, LIBRARY)).toEqual({ [ROUTE_KEY]: LIBRARY, [SUB_KEY]: 0 });
+  });
+  it("a move that opens or closes a shell layer over the same screen is a layer's move; a move between screens is not", () => {
+    const round = entryState(null, { screen: "round", quiz: "a", round: "r" }, 1);
+    const library = entryState(null, LIBRARY, 1);
+    expect(isLayerMove({ ...library, [SHELL_LAYER_KEY]: 2 }, { ...round, [SHELL_LAYER_KEY]: 1 })).toBe(true);
+    expect(isLayerMove({ ...library, [SHELL_LAYER_KEY]: 1 }, round)).toBe(true);
+    expect(isLayerMove(round, { ...round, [SHELL_LAYER_KEY]: 1 })).toBe(true);
+    expect(isLayerMove(library, round)).toBe(false); // two of the tool's own screens
+    expect(isLayerMove({ ...entryState(null, LIBRARY, 2), [SHELL_LAYER_KEY]: 1 }, round)).toBe(false); // Back to a screen below
   });
   it("the tool's first entry and anything unreadable is the library at depth 0", () => {
     for (const state of [null, undefined, "x", {}, { quizzardScreen: { homeBelow: true } }, { [ROUTE_KEY]: { screen: "round", quiz: "a" } }, { [ROUTE_KEY]: { screen: "editor", quiz: "" } }, { [ROUTE_KEY]: { screen: "nope", quiz: "a" } }]) {

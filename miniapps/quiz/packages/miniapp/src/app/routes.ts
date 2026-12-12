@@ -96,6 +96,30 @@ export function entryState(current: unknown, route: Route, depth: number): Recor
   return { ...screen, [ROUTE_KEY]: route, [SUB_KEY]: depth };
 }
 
+/**
+ * The `history.state` of an entry whose screen is shown in place (a replace): everything the entry held, a shell layer's
+ * depth too, with the screen changed. A layer's entry stays the layer's: without its depth the shell could not step back
+ * over it when the layer closes, and its address (`#settings`) would stay the screen's (UX audit 2026-12-12, Clear data).
+ * @param current - `history.state` of the entry on show
+ * @param route - the screen shown in it now
+ */
+export function replacedState(current: unknown, route: Route): Record<string, unknown> {
+  const kept = typeof current === "object" && current !== null ? current : {};
+  return { ...kept, [ROUTE_KEY]: route, [SUB_KEY]: readDepth(current) };
+}
+
+/**
+ * Tells whether a move through history only opened or closed a shell layer over the same screen: one of the two entries is
+ * a layer's and both lie at the same depth of the tool. A layer's entry copies the screen below it, so the screen on show
+ * stays — also when it was replaced while the layer was open, and the entry reached still names the old one.
+ * @param left - `history.state` of the entry left
+ * @param reached - `history.state` of the entry reached
+ */
+export function isLayerMove(left: unknown, reached: unknown): boolean {
+  const isLayer = (state: unknown): boolean => typeof state === "object" && state !== null && Reflect.has(state, SHELL_LAYER_KEY);
+  return (isLayer(left) || isLayer(reached)) && readDepth(left) === readDepth(reached);
+}
+
 /** The screen's moves through the history. */
 export interface Navigator {
   /** The screen of the current history entry. */
@@ -127,7 +151,8 @@ export interface NavigatorOptions {
  * @param options - the tool's hash, the mount's abort signal and the traversal listener
  */
 export function createNavigator({ hash, signal, onTraverse }: NavigatorOptions): Navigator {
-  let shown = entryKey(history.state);
+  /** `history.state` of the entry whose screen is on show. */
+  let shown: unknown = history.state;
   // A traversal that stays in the tool shows the entry's screen. It is looked at one task later:
   // when the traversal left the tool, the shell has unmounted it by then (the signal has ended) —
   // also in an engine that fires `popstate` before the address is the new entry's, where the tool
@@ -138,22 +163,28 @@ export function createNavigator({ hash, signal, onTraverse }: NavigatorOptions):
       if (signal.aborted || location.hash.split("?")[0] !== hash) return;
       // The same screen at the same depth: the shell's menu or a sheet closed by Back (its entry copies this one's
       // state, app/src/router/layers.ts). Drawing it again would lose the scroll, the focus and a game on the stage.
-      const key = entryKey(history.state);
-      if (key === shown) return;
-      shown = key;
-      onTraverse(readRoute(history.state), isHistory);
+      const reached: unknown = history.state;
+      if (entryKey(reached) === entryKey(shown)) return;
+      if (isLayerMove(shown, reached)) {
+        // The screen was replaced while a layer was open (Clear data in Settings): the entry under it learns the new one.
+        history.replaceState(replacedState(reached, readRoute(shown)), "", location.href);
+        shown = history.state;
+        return;
+      }
+      shown = reached;
+      onTraverse(readRoute(reached), isHistory);
     }, 0);
   }, { signal });
   const write = (state: Record<string, unknown>, isNew: boolean): void => {
     if (isNew) history.pushState(state, "", location.href);
     else history.replaceState(state, "", location.href);
-    shown = entryKey(history.state);
+    shown = history.state;
   };
   return {
     route: () => readRoute(history.state),
     depth: () => readDepth(history.state),
     push(route) { write(entryState(history.state, route, readDepth(history.state) + 1), true); },
-    replace(route) { write(entryState(history.state, route, readDepth(history.state)), false); },
+    replace(route) { write(replacedState(history.state, route), false); },
     back(steps = 1) { history.go(-steps); },
   };
 }

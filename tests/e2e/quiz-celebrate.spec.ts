@@ -150,6 +150,9 @@ test("Settings → Your data clears it with the quizzes: the next first playable
   await expect(settings.locator('[data-area="quiz"] .row-value')).toHaveText("Nothing saved");
   expect(await page.evaluate((key) => localStorage.getItem(key), KEPT)).toBeNull();
   await settings.getByRole("button", { name: "Close" }).click();
+  // Closed, Settings steps back over its own history entry (app/src/router/layers.ts): a reload while that step is on
+  // its way would be cancelled by it, or land on Settings' entry — no person reloads within those milliseconds.
+  await expect.poll(() => new URL(page.url()).hash).toBe("#/quiz");
   await page.goto("./#/quiz");
   await page.reload();
   await makeFirstQuestion(page, "Which river flows through Rome?");

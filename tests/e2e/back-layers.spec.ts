@@ -374,6 +374,34 @@ test("in the quiz creator: Back closes the shell's layers without drawing the sc
   await expect.poll(toolDepth).toBe(before - 1);
 });
 
+test("in the quiz creator: Clear Quizzes data in Settings, then ✕ — no entry of Settings is left: a reload and Back open nothing", async ({ page }) => {
+  // The creator shows its library in Settings' own entry (the quiz is gone); that entry stays Settings', so the ✕ steps
+  // back over it. It once lost the layer's depth there: Settings' address stayed, a reload opened Settings again
+  // (quiz-celebrate "Settings → Your data", 1 run in 16) and Back reopened it.
+  test.setTimeout(60_000);
+  await openQuiz(page);
+  await openMenu(page);
+  await page.locator('[data-menu] [data-action="settings"]').click();
+  await sheet(page, "settings").locator('[data-area="quiz"]').getByRole("button", { name: "Clear Quizzes data" }).click();
+  await alert(page).getByRole("button", { name: "Delete" }).click();
+  await expect(sheet(page, "settings").locator('[data-area="quiz"] .row-value')).toHaveText("Nothing saved");
+  await expect(root(page).locator("[data-new-quiz]")).toBeVisible(); // the library, in Settings' entry
+  await sheet(page, "settings").getByRole("button", { name: "Close", exact: true }).click();
+  await expect(sheet(page, "settings")).toHaveCount(0);
+  await expect(menu(page)).toHaveAttribute("open", ""); // Settings was opened from the menu
+  await expect.poll(() => hashOf(page)).toBe("#/quiz");
+  await page.reload();
+  await expect(root(page).locator("[data-new-quiz]")).toBeVisible();
+  await onScreenEntry(page);
+  await expect(sheet(page, "settings")).toHaveCount(0);
+  await page.goBack(); // the creator's own entry below (the library the quiz was opened from)
+  await expect(root(page).locator("[data-new-quiz]")).toBeVisible();
+  expect(hashOf(page)).toBe("#/quiz");
+  await page.goBack();
+  await expect(homeView(page)).toBeVisible();
+  await expect(sheet(page, "settings")).toHaveCount(0);
+});
+
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
   test.skip(({ browserName }) => browserName !== "chromium", "touch input through the Chrome DevTools Protocol");
