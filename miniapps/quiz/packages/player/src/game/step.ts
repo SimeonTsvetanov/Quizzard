@@ -2,18 +2,19 @@
 // that cannot be made (back on the first screen, a thirteenth team, a score for an unknown round)
 // return the SAME state object, so callers can tell with `next === state`. Screens are asked from
 // the screen-kind registry; nothing here names one. Moving to a screen is in move.ts, the shootout's
-// moves in shootout-step.ts, the solo moves and rules in solo-step.ts.
-import { type PlaybackCommand, type Registry, MAX_TEAMS, MIN_TEAMS, RESTING_PLAYBACK, clamp, cut, playbackStep, playbackTick } from "@simeonts/quizzard-quiz-core/play";
-import { isHeroId } from "../mascots.ts";
-import { drawHero, nextColour } from "./cast.ts";
+// moves in shootout-step.ts, the solo moves and rules in solo-step.ts, the timer and the clip in step-time.ts, the teams
+// and their points in step-teams.ts, mute and the new game in step-prefs.ts.
+import { type Registry, clamp, playbackStep } from "@simeonts/quizzard-quiz-core/play";
 import { setHero, setHeroes } from "./heroes-step.ts";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
 import { enter, runsItself, seek } from "./move.ts";
-import { shootMark, shootSkip, withShootout, withoutTeamMarks } from "./shootout-step.ts";
-import { cleanScore, roundIds } from "./scores.ts";
+import { shootMark, shootSkip } from "./shootout-step.ts";
 import type { SoloQuiz } from "./solo.ts";
 import { canPlayAlone, settleSolo, soloAnswer, soloMark } from "./solo-step.ts";
-import { CLIP_END_GRACE_MS, CUE_MS, MAX_BREAK_MINUTES, TEAM_NAME_MAX, type GameAction, type GameState, type Timer, freshTimer } from "./state.ts";
+import { restart, setMute } from "./step-prefs.ts";
+import { addBonus, addTeam, pickWinner, removeTeam, setScore, setTeamName } from "./step-teams.ts";
+import { media, pauseTimer, startTimer, tickMedia, withTimer } from "./step-time.ts";
+import { CUE_MS, MAX_BREAK_MINUTES, type GameAction, type GameState, freshTimer } from "./state.ts";
 
 type Kinds = Registry<ScreenKind>;
 
@@ -69,25 +70,6 @@ function jump(state: GameState, to: number, kinds: Kinds): GameState {
   return index === null ? state : enter(state, index, 0, false);
 }
 
-function withTimer(state: GameState, change: Partial<Timer>): GameState {
-  return { ...state, timer: { ...state.timer, ...change } };
-}
-
-function startTimer(state: GameState): GameState {
-  const { status, totalMs } = state.timer;
-  if (totalMs === 0 || status === "running") return state;
-  // Started again after the time ran out: from the top.
-  if (status === "done" || status === "cue") return withTimer(state, { status: "running", leftMs: totalMs, cueMs: 0 });
-  return withTimer(state, { status: "running" });
-}
-
-function pauseTimer(state: GameState): GameState {
-  if (state.timer.status === "running") return withTimer(state, { status: "paused" });
-  // Stopping the cue keeps the game on this screen.
-  if (state.timer.status === "cue") return withTimer(state, { status: "done", cueMs: 0 });
-  return state;
-}
-
 /** The question's timer after some time. */
 function tickTimer(state: GameState, elapsed: number, kinds: Kinds): GameState {
   const { status, leftMs, cueMs } = state.timer;
@@ -112,42 +94,6 @@ function tickTimer(state: GameState, elapsed: number, kinds: Kinds): GameState {
   return moved.screens[moved.index]?.clipFirst === true && runsItself(moved) ? media(moved, "play") : moved;
 }
 
-/**
- * A command for the screen's picture or clip. The question's timer starts with the clip (Moni 2026-11-26:
- * the time is the clip's time too — a longer clip stops with it, a shorter one leaves the rest of the time),
- * where the game runs by itself; a timer still waiting when the clip ends starts then.
- */
-function media(state: GameState, command: PlaybackCommand): GameState {
-  const screen = state.screens[state.index];
-  const kind = screen?.media;
-  const isZoom = command === "zoom" || command === "unzoom";
-  // A picture only zooms; a clip plays, and zooms when it has a picture of its own (a video).
-  if (kind === undefined || (isZoom ? screen?.zoom !== true : kind !== "clip")) return state;
-  const moved = playbackStep(state.media, command);
-  if (moved === state.media) return state;
-  const hasStarted = moved.status === "playing" && state.media.status === "idle";
-  const hasEnded = moved.status === "ended" && state.media.status !== "ended";
-  const isWaiting = state.timer.status === "idle" && state.timer.totalMs > 0;
-  const timer = (hasStarted || hasEnded) && runsItself(state) && isWaiting ? { ...state.timer, status: "running" as const } : state.timer;
-  return { ...state, media: moved, timer };
-}
-
-/**
- * The clip after some time. One whose window never said "ended" is taken as ended a moment after its
- * length; and a clip longer than the question's time ends when that time has played (Moni 2026-11-25:
- * a clip nobody cut starts at its start and stops at the question's limit — 30 s set, 30 s played).
- */
-function tickMedia(state: GameState, elapsed: number): GameState {
-  const screen = state.screens[state.index];
-  const clipMs = screen?.clipMs ?? 0;
-  const limitMs = (screen?.seconds ?? 0) * 1000;
-  const moved = playbackTick(state.media, elapsed);
-  if (moved === state.media) return state;
-  const ticked = { ...state, media: moved };
-  const isOver = (clipMs > 0 && moved.ms >= clipMs + CLIP_END_GRACE_MS) || (limitMs > 0 && moved.ms >= limitMs);
-  return isOver ? media(ticked, "ended") : ticked;
-}
-
 function tick(state: GameState, ms: number, kinds: Kinds): GameState {
   const elapsed = Number.isFinite(ms) && ms > 0 ? ms : 0;
   if (elapsed === 0) return state;
@@ -169,71 +115,6 @@ const startBreak: Handler<"break"> = (state, { minutes }) => {
   const totalMs = clamp(Math.round(minutes), 1, MAX_BREAK_MINUTES) * 60_000;
   return cover(state, { kind: "break", totalMs, leftMs: totalMs });
 };
-
-function without(record: Readonly<Record<string, number>>, key: string): Readonly<Record<string, number>> {
-  return Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
-}
-
-function hasTeam(state: GameState, teamId: string): boolean {
-  return state.teams.some((team) => team.id === teamId);
-}
-
-const setTeamName: Handler<"setTeamName"> = (state, { teamId, name }) => {
-  const cleaned = cut(name, TEAM_NAME_MAX);
-  const team = state.teams.find((candidate) => candidate.id === teamId);
-  if (!team || team.name === cleaned) return state;
-  return { ...state, teams: state.teams.map((candidate) => (candidate === team ? { ...team, name: cleaned } : candidate)) };
-};
-
-const addTeam: Handler<"addTeam"> = (state, { name, hero }) => {
-  if (state.teams.length >= MAX_TEAMS) return state;
-  let number = state.nextTeam;
-  while (hasTeam(state, `t${String(number)}`)) number += 1;
-  const team = { id: `t${String(number)}`, name: cut(name, TEAM_NAME_MAX), hero: isHeroId(hero) ? hero : drawHero(state.teams, () => 0), colour: nextColour(state.teams) };
-  return { ...state, teams: [...state.teams, team], nextTeam: number + 1 };
-};
-
-const removeTeam: Handler<"removeTeam"> = (state, { teamId }) => {
-  if (state.teams.length <= MIN_TEAMS || !hasTeam(state, teamId)) return state;
-  const scores = Object.fromEntries(Object.entries(state.scores).map(([roundId, round]) => [roundId, without(round, teamId)]));
-  return withoutTeamMarks({ ...state, teams: state.teams.filter((team) => team.id !== teamId), scores, bonus: without(state.bonus, teamId), winner: state.winner === teamId ? null : state.winner }, teamId);
-};
-
-const setScore: Handler<"setScore"> = (state, { roundId, teamId, value }) => {
-  const cleaned = cleanScore(value);
-  if (!hasTeam(state, teamId) || !roundIds(state).includes(roundId) || (state.scores[roundId]?.[teamId] ?? 0) === cleaned) return state;
-  return { ...state, scores: { ...state.scores, [roundId]: { ...state.scores[roundId], [teamId]: cleaned } } };
-};
-
-const addBonus: Handler<"addBonus"> = (state, { teamId, by }) => {
-  const now = state.bonus[teamId] ?? 0;
-  const cleaned = cleanScore(now + (Number.isFinite(by) ? by : 0));
-  if (!hasTeam(state, teamId) || cleaned === now) return state;
-  return { ...state, bonus: { ...state.bonus, [teamId]: cleaned } };
-};
-
-const pickWinner: Handler<"pickWinner"> = (state, { teamId }) => {
-  if (teamId === state.winner || (teamId !== null && !hasTeam(state, teamId))) return state;
-  return { ...state, winner: teamId };
-};
-
-/**
- * All sound off or on (C-14): on is saved as `true`, off leaves `mute` out. The audience's window sends moves too and the
- * channel checks only their type: anything but a boolean changes nothing.
- */
-function setMute(state: GameState, action: { readonly value: unknown }): GameState {
-  const { value } = action;
-  if (typeof value !== "boolean" || (state.mute === true) === value) return state;
-  if (value) return { ...state, mute: true };
-  const on: { -readonly [K in keyof GameState]: GameState[K] } = { ...state };
-  delete on.mute;
-  return on;
-}
-
-/** A new game with the same teams: back to the title, every score and tiebreak mark cleared. */
-function restart(state: GameState): GameState {
-  return { ...withShootout(state, undefined), index: 0, step: 0, scores: {}, bonus: {}, winner: null, timer: freshTimer(0), media: RESTING_PLAYBACK, curtain: null };
-}
 
 const HANDLERS: { readonly [T in GameAction["type"]]: Handler<T> } = {
   next: (state, action, kinds) => hostNext(state, kinds, action.wide === true),
@@ -269,7 +150,7 @@ const HANDLERS: { readonly [T in GameAction["type"]]: Handler<T> } = {
   restart,
   shootMark: (state, action) => shootMark(state, action),
   shootSkip: (state, action, kinds) => shootSkip(state, action, kinds),
-  playAlone: (state, _action, kinds) => (canPlayAlone(state) ? state.teams.slice(1).reduce((game, team) => removeTeam(game, { type: "removeTeam", teamId: team.id }, kinds, undefined), state) : state),
+  playAlone: (state) => (canPlayAlone(state) ? state.teams.slice(1).reduce((game, team) => removeTeam(game, { type: "removeTeam", teamId: team.id }), state) : state),
   soloAnswer,
   soloMark,
 };

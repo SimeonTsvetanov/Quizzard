@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEnv } from "../src/env.ts";
 import type { GameAction, GameState } from "../src/game/state.ts";
 import { step } from "../src/game/step.ts";
-import { askToLeave, guarded, leaveByBack, pointsAtStake } from "../src/ui/guards.ts";
+import { guarded, pointsAtStake } from "../src/ui/guards.ts";
+import { askToLeave, leaveByBack } from "../src/ui/leave.ts";
 import { UNDO_MS, createUndoStrip } from "../src/ui/undo.ts";
 import { at, newGame, quizFile, screenNames, tiebreakGame, tiebreakQuestion } from "./helpers.ts";
 

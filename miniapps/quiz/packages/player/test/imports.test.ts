@@ -59,7 +59,7 @@ describe("the player's imports", () => {
     const { files, packages } = graph(join(PLAYER, "game/step.ts"));
     const more = [graph(join(PLAYER, "game/create.ts")), graph(join(PLAYER, "game/save.ts"))];
     expect([...packages, ...more.flatMap((part) => [...part.packages])]).toEqual([]);
-    expect(inPlayer(new Set([...files, ...more.flatMap((part) => [...part.files])]))).toEqual(["game/cast.ts", "game/create.ts", "game/heroes-step.ts", "game/kinds.ts", "game/move.ts", "game/save.ts", "game/scores.ts", "game/shootout-step.ts", "game/shootout.ts", "game/solo-save.ts", "game/solo-step.ts", "game/solo.ts", "game/state.ts", "game/step.ts", "game/team-names.ts", "mascots.ts"]);
+    expect(inPlayer(new Set([...files, ...more.flatMap((part) => [...part.files])]))).toEqual(["game/cast.ts", "game/create.ts", "game/heroes-step.ts", "game/kinds.ts", "game/move.ts", "game/save.ts", "game/scores.ts", "game/shootout-step.ts", "game/shootout.ts", "game/solo-save.ts", "game/solo-step.ts", "game/solo.ts", "game/state.ts", "game/step-prefs.ts", "game/step-teams.ts", "game/step-time.ts", "game/step.ts", "game/team-names.ts", "mascots.ts"]);
   });
 
   it("the slide the creator loads up front reaches nothing of the game, the views or the windows", () => {
