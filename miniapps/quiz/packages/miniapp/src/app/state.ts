@@ -32,6 +32,8 @@ export interface ViewState {
   isEntering: boolean;
   /** Stops what the screen on show started (the player of the Play screen); run before the next screen is drawn. */
   cleanup: (() => void) | null;
+  /** Takes a Back or Forward that would leave the screen on show (a game asks first, screens/play.ts): `true` = it stays. */
+  holdTraverse: (() => boolean) | null;
   /** The last export of this visit: shown under the quiz's actions. */
   exported: { readonly quiz: string; readonly name: string; readonly bytes: number } | null;
   /** The quizzes whose unused media files were already cleared in this visit (app/open-quiz.ts). */

@@ -45,6 +45,7 @@ export function createPlayer(options: PlayerOptions): Player {
     dispatch: (action) => { inner.dispatch(action); },
     isPresenting: () => inner.isPresenting(),
     present: () => { inner.present(); },
+    back: () => inner.back(),
     destroy() {
       isGone = true;
       inner.destroy();

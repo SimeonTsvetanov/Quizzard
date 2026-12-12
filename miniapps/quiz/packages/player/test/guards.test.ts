@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEnv } from "../src/env.ts";
 import type { GameAction, GameState } from "../src/game/state.ts";
 import { step } from "../src/game/step.ts";
-import { askToLeave, guarded, pointsAtStake } from "../src/ui/guards.ts";
+import { askToLeave, guarded, leaveByBack, pointsAtStake } from "../src/ui/guards.ts";
 import { UNDO_MS, createUndoStrip } from "../src/ui/undo.ts";
 import { at, newGame, quizFile, screenNames, tiebreakGame, tiebreakQuestion } from "./helpers.ts";
 
@@ -175,6 +175,35 @@ describe("guarded dispatch", () => {
     expect(leave).toHaveBeenCalledTimes(2);
     ask(step(playing, { type: "jump", index: playing.screens.length - 1 }));
     expect(leave).toHaveBeenCalledTimes(3); // the final result: nothing in progress
+  });
+
+  it("D-10: the page's Back closes the player's open dialog first, then asks like ✕; at the start it leaves at once", async () => {
+    const env = createEnv({ file: quizFile([2, 1]), dispatch: () => undefined });
+    const root = document.createElement("div");
+    document.body.replaceChildren(root);
+    const playing = step(step(newGame(), { type: "next" }), { type: "next" });
+    const options = { root, env, getState: () => playing };
+    let isMenuOpen = true;
+    const closeMenu = (): boolean => {
+      const was = isMenuOpen;
+      isMenuOpen = false;
+      return was;
+    };
+    expect(await leaveByBack(options, closeMenu, false)).toBe(false); // the menu closed, the game stays
+    expect(isMenuOpen).toBe(false);
+    const asked = leaveByBack(options, closeMenu, false);
+    expect(root.querySelector("dialog h2")?.textContent).toBe("Leave the game?");
+    expect(document.activeElement?.getAttribute("data-confirm")).toBe("cancel");
+    root.querySelector<HTMLElement>('[data-confirm="cancel"]')?.click();
+    expect(await asked).toBe(false);
+    const again = leaveByBack(options, closeMenu, false);
+    // A Back while a question is open closes it: Cancel.
+    expect(await leaveByBack(options, closeMenu, false)).toBe(false);
+    expect([await again, root.querySelector("dialog")]).toEqual([false, null]);
+    const leaving = leaveByBack(options, closeMenu, false);
+    root.querySelector<HTMLElement>('[data-confirm="ok"]')?.click();
+    expect(await leaving).toBe(true);
+    expect(await leaveByBack({ ...options, getState: () => newGame() }, closeMenu, false)).toBe(true);
   });
 
   it("E-12: a team added to a game played alone asks first while answers are not scored yet; Cancel keeps it solo", async () => {

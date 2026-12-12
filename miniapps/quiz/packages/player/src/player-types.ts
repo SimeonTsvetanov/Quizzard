@@ -81,6 +81,11 @@ export interface Player {
   isPresenting(): boolean;
   /** Opens the audience window (inside a click: a browser opens a window only then). */
   present(): void;
+  /**
+   * The browser's or the phone's Back during a game, for a page that keeps the game in its history: closes the player's
+   * open dialog (resolves `false`), else asks like ✕ in the middle of a game. Resolves `true` when the page should leave.
+   */
+  back(): Promise<boolean>;
   /** Saves the game, closes the audience window and removes every listener and timer. */
   destroy(): void;
 }

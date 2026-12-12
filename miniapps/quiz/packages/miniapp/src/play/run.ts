@@ -19,9 +19,9 @@ import { gameStorage, heroesChoice } from "../storage/game.ts";
  * @param root - an empty element that fills the screen
  * @param exit - leaves the Play screen
  * @param from - the round or question the game starts at ("Play from here")
- * @returns how to stop the player (it saves the game first)
+ * @returns how to stop the player (it saves the game first), and what Back does in the game (the player's `back`)
  */
-export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], root: HTMLElement, exit: () => void, from?: string): () => void {
+export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], root: HTMLElement, exit: () => void, from?: string): { readonly stop: () => void; readonly back: () => Promise<boolean> } {
   const { shell, storage } = app.context;
   shell.setBusy(true); // no update offer in the middle of a game
   const player = createPlayer({
@@ -41,8 +41,11 @@ export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], ro
     // Their own chunk (heroes.ts), loaded only when a game has the heroes on.
     heroes: () => import("./heroes.ts").then((module) => module.heroes),
   });
-  return () => {
-    player.destroy();
-    shell.setBusy(false);
+  return {
+    stop: () => {
+      player.destroy();
+      shell.setBusy(false);
+    },
+    back: () => player.back(),
   };
 }

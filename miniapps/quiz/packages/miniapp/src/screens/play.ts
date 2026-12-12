@@ -32,10 +32,32 @@ export function playScreen(app: App, quiz: Quiz): HTMLElement {
   // "Play from here" names a round or a question once: a reload of the Play screen continues the game where it is.
   const from = app.route.screen === "play" ? app.route.from : undefined;
   if (from !== undefined) app.nav.replace({ screen: "play", quiz: quiz.id });
+  // D-10: the browser's or the phone's Back in the middle of a game asks like ✕ (the player's `back`). The game's entry is
+  // written again at once, so the page stays on the game while it asks; "Leave" goes back as ✕ does, and a second Back
+  // while it asks leaves at once. The player's open dialog (its menu, a question) closes first and the game stays.
+  let isLeaving = false;
+  let hasAsked = false;
+  const exit = (): void => {
+    isLeaving = true;
+    up(app);
+  };
   void import("../play/run.ts").then(({ startPlay }) => {
     if (isLeft || app.signal.aborted) return;
     root.replaceChildren();
-    stop = startPlay(app, quiz, media, root, () => { up(app); }, from);
+    const started = startPlay(app, quiz, media, root, exit, from);
+    stop = started.stop;
+    app.view.holdTraverse = () => {
+      // Still asking while its question is on screen: the answer may settle a moment after the dialog has closed.
+      const isAsking = hasAsked && root.querySelector('dialog[data-dialog="confirm"][open]') !== null;
+      if (isLeaving || isAsking || isLeft) return false;
+      app.nav.push(app.route);
+      hasAsked = true;
+      void started.back().then((shouldLeave) => {
+        hasAsked = false;
+        if (shouldLeave && !isLeft) exit();
+      });
+      return true;
+    };
     // The wizard's first-game bubble (shown once per device), once the stage is there to float over.
     stopTip = showStageTip(app, screen, root);
   }).catch(() => {

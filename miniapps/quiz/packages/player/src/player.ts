@@ -15,7 +15,7 @@ import { h } from "./render/h.ts";
 import { type Bar, createBar } from "./ui/bar.ts";
 import { type Commands, listenKeys, shaped, toggleFullscreen } from "./ui/commands.ts";
 import { type Overlay, openDialog } from "./ui/dialog.ts";
-import { askToLeave, guarded } from "./ui/guards.ts";
+import { askToLeave, guarded, leaveByBack } from "./ui/guards.ts";
 import { menuContent } from "./ui/menu.ts";
 import { type Panel, createPanel } from "./ui/panel.ts";
 import { createScoreboard } from "./ui/scoreboard.ts";
@@ -246,6 +246,25 @@ function fill(session: Session): void {
   root.replaceChildren(h("div", { class: "qp-stage-box" }, session.stage.element), session.bar.element, session.undo.element);
 }
 
+/** A page that goes saves the game and tells the audience window (which then waits for the host). */
+function saveOnHide(session: Session, signal: AbortSignal): void {
+  window.addEventListener("pagehide", () => {
+    save(session);
+    session.presenter?.channel.send({ kind: "bye" });
+  }, { signal });
+}
+
+/** The page's Back in a game (`Player.back`): the menu or the scores close first, then a question, else it asks like ✕. */
+function back(session: Session): Promise<boolean> {
+  const { options, env } = session;
+  const closeOverlay = (): boolean => {
+    if (session.overlay === null) return false;
+    session.overlay.close();
+    return true;
+  };
+  return leaveByBack({ root: options.root, env, getState: () => session.state }, closeOverlay, options.losesGameOnExit === true);
+}
+
 /**
  * Starts the host's player in an element.
  * @param options - the element, the quiz and the page's services
@@ -265,10 +284,7 @@ export function startPlayer(options: InnerOptions): InnerPlayer {
     if (session.presenter?.link.isClosed() === true) lose(session);
     if (needsTicks(session.state)) move(session, { type: "tick", ms });
   }, TICK_MS);
-  window.addEventListener("pagehide", () => {
-    save(session);
-    session.presenter?.channel.send({ kind: "bye" });
-  }, { signal: controller.signal });
+  saveOnHide(session, controller.signal);
   draw(session);
   if (options.resume?.presenter) attach(session, options.resume.presenter.link, options.resume.presenter.channel);
   // The audience window of this page before a reload asks for the game: this player takes it over.
@@ -290,6 +306,7 @@ export function startPlayer(options: InnerOptions): InnerPlayer {
     dispatch: session.commands.dispatch,
     isPresenting: () => session.presenter !== null,
     present: () => { if (!session.presenter) startPresenting(session); },
+    back: () => back(session),
     handOver() {
       halt();
       const { presenter } = session;
