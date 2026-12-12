@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.59.1] - 2026-12-12
+### Fixed
+- "Leave the game?": Back pressed right after **Cancel**, and then Back once more, sometimes closed the question and stayed in the game instead of leaving it.
+
 ## [0.59.0] - 2026-12-12
 ### Added
 - **Share result** at the end of a quiz: the final screen has a button that shares the places with their points — or, when you played alone, "I scored 13 of 16 points". It works in the exported quiz file too.

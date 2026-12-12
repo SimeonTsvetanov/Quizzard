@@ -36,7 +36,8 @@ export function playScreen(app: App, quiz: Quiz): HTMLElement {
   // written again at once, so the page stays on the game while it asks; "Leave" goes back as ✕ does, and a second Back
   // while it asks leaves at once. The player's open dialog (its menu, a question) closes first and the game stays.
   let isLeaving = false;
-  let hasAsked = false;
+  /** The question on show, by its answer: an older question's answer that settles late (a dialog's `close` event comes a task after it closed) must not end a newer one. */
+  let asking: Promise<boolean> | null = null;
   const exit = (): void => {
     isLeaving = true;
     up(app);
@@ -48,12 +49,13 @@ export function playScreen(app: App, quiz: Quiz): HTMLElement {
     stop = started.stop;
     app.view.holdTraverse = () => {
       // Still asking while its question is on screen: the answer may settle a moment after the dialog has closed.
-      const isAsking = hasAsked && root.querySelector('dialog[data-dialog="confirm"][open]') !== null;
+      const isAsking = asking !== null && root.querySelector('dialog[data-dialog="confirm"][open]') !== null;
       if (isLeaving || isAsking || isLeft) return false;
       app.nav.push(app.route);
-      hasAsked = true;
-      void started.back().then((shouldLeave) => {
-        hasAsked = false;
+      const answer = started.back();
+      asking = answer;
+      void answer.then((shouldLeave) => {
+        if (asking === answer) asking = null;
         if (shouldLeave && !isLeft) exit();
       });
       return true;
