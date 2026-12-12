@@ -229,6 +229,32 @@ describe("the Undo strip", () => {
     strip.element.querySelector<HTMLElement>("[data-undo]")?.click();
     expect(run).toHaveBeenCalledTimes(1);
   });
+
+  it("a tap elsewhere takes it away when the tap ends, not when it lands: the place it gave back must not move the press", () => {
+    vi.useFakeTimers();
+    const strip = createUndoStrip("Undo");
+    const other = document.createElement("button");
+    const player = document.createElement("div");
+    player.append(strip.element);
+    document.body.replaceChildren(player, other);
+    strip.offer("Tiebreak questions skipped", vi.fn());
+    vi.advanceTimersByTime(1000); // past the grace of the gesture that made the offer
+    other.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(strip.element.hidden).toBe(false); // the screen does not move under the finger
+    other.click();
+    expect(strip.element.hidden).toBe(true);
+    // A scroll that began on the screen ends it too.
+    strip.offer("Tiebreak questions skipped", vi.fn());
+    vi.advanceTimersByTime(1000);
+    other.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    document.dispatchEvent(new Event("pointercancel"));
+    expect(strip.element.hidden).toBe(true);
+    // A key's click (no finger down first) keeps it: S to look at the scores, then Undo.
+    strip.offer("Tiebreak questions skipped", vi.fn());
+    vi.advanceTimersByTime(1000);
+    other.click();
+    expect(strip.element.hidden).toBe(false);
+  });
 });
 
 describe("the time-up sound and the screen that stays awake", () => {

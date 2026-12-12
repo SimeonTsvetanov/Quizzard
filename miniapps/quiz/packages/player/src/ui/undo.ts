@@ -91,7 +91,9 @@ export function createUndoStrip(undoLabel: string): UndoStrip {
     outside = new AbortController();
     const away = (event: Event): void => {
       if (performance.now() - shownAt < GRACE_MS || (event.target instanceof Node && element.contains(event.target))) return;
-      clear();
+      // It leaves when the tap ends, not when the finger lands: the place it gave back (a heading or the stage stepped
+      // down) moves the screen, and a press that starts on a control must end on it (P3: + on the tie screen hit Winner).
+      for (const end of ["click", "pointercancel"]) document.addEventListener(end, clear, { capture: true, once: true, signal: outside.signal });
     };
     document.addEventListener("pointerdown", away, { capture: true, signal: outside.signal });
     // The screen under it may still be coming in: placed again when an entrance ends, and when the window changes.
