@@ -1,5 +1,6 @@
 // Who keeps the app busy: the shell's own long task (ui/progress.ts) and every mounted mini-app
 // that called `context.shell.setBusy(true)`. pwa.ts offers no update while anyone is busy.
+// And whether the page is reloading itself: no step through history may follow (router/steps.ts).
 
 /** One party that can keep the app busy; each mini-app mount gets its own. */
 export type BusyOwner = symbol;
@@ -46,3 +47,17 @@ export function setBusy(owner: BusyOwner, isBusy: boolean): void {
 export function setTaskRunning(value: boolean): void {
   setBusy(SHELL_TASK, value);
 }
+
+let reloading = false;
+
+/**
+ * Reloads the page and records it: a step back through history taken after it would cancel the reload (Chromium
+ * aborts a navigation for a traversal), so router/steps.ts takes none; the new page steps over a left entry itself.
+ */
+export function reloadPage(): void {
+  reloading = true;
+  location.reload();
+}
+
+/** Returns true once {@link reloadPage} has started the reload. */
+export const isReloading = (): boolean => reloading;

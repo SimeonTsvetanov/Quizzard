@@ -247,6 +247,53 @@ test("a link in a sheet (About → What's new) takes the sheet's place: one Back
   await expectBackLeaves(page);
 });
 
+/** Follows a link (a hash) with the menu closed by hand: at once, before its step back has landed, or after it. */
+async function followAfterMenu(page: Page, hash: string, isAtOnce: boolean): Promise<void> {
+  await start(page);
+  await openMenu(page);
+  await page.evaluate(({ hash, isAtOnce }) => {
+    const dropdown = document.querySelector<HTMLDialogElement>("dialog[data-menu]");
+    // After the layers' own close listener has asked for its step back: the link is followed before that step lands.
+    if (isAtOnce) dropdown?.addEventListener("close", () => { queueMicrotask(() => { location.hash = hash; }); }, { once: true });
+    dropdown?.close();
+  }, { hash, isAtOnce });
+  if (isAtOnce) return;
+  await onScreenEntry(page);
+  await page.evaluate((link) => { location.hash = link; }, hash);
+}
+
+/** Goes Back until the app is left; returns how many Backs that took (at most 5). */
+async function backsToLeave(page: Page): Promise<number> {
+  for (let backs = 1; backs <= 5; backs += 1) {
+    await page.goBack();
+    await page.waitForTimeout(150); // a layer's step over an entry of its own lands first
+    if (page.url() === "about:blank") return backs;
+  }
+  return Number.NaN;
+}
+
+// A person who taps quickly never has a tap swallowed (csp.spec saw it on a slow phone): the menu closed by hand steps
+// back over its entry, and a link followed before that step landed added an entry the step then took away (Chromium
+// lands it from where it was asked). Here the link is followed at once, so the step always lands after it; the app
+// follows it again, and history ends as after a link followed once the step had landed.
+for (const [link, shows] of [["#help", "the sheet"], ["#/teams", "the tool"]] as const) {
+  test(`a link followed while the closed menu's step is on its way (${link}): ${shows} opens and stays, history as after a slow tap`, async ({ page }) => {
+    const onShow = link === "#help" ? sheet(page, "help") : page.locator('[data-miniapp="teams"]');
+    await followAfterMenu(page, link, false);
+    await expect(onShow).toBeVisible();
+    const slow = await backsToLeave(page);
+    await followAfterMenu(page, link, true);
+    await expect(onShow).toBeVisible();
+    await page.waitForTimeout(300); // a step that landed late would have taken it away by now
+    await expect(onShow).toBeVisible();
+    expect(hashOf(page)).toBe(link);
+    await page.goBack();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(homeView(page)).toBeVisible();
+    expect(1 + (await backsToLeave(page))).toBe(slow);
+  });
+}
+
 test("a reload with the menu open: the first Back after it does not go to waste", async ({ page }) => {
   await start(page, "./#/teams");
   await openMenu(page);

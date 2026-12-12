@@ -3,7 +3,7 @@
 // of the entry below and adds its depth (history.ts), so the router and a mini-app read their own screen in it. A layer
 // closed another way steps back over its own entry (steps.ts): a later Back goes where it went before, Forward never reopens it.
 import { layerState, readLayerDepth, screenUrl } from "./history.ts";
-import { countArrival, isStepping, onSettle, settle, stepBack } from "./steps.ts";
+import { countArrival, isNewEntryWhileStepping, isStepping, onSettle, settle, stepBack } from "./steps.ts";
 
 /** Options of {@link openLayer}. */
 export interface LayerOptions {
@@ -31,8 +31,11 @@ interface Layer {
 
 const layers: Layer[] = [];
 const watched = new WeakSet<HTMLDialogElement>();
+/** The address the person went to while a step of ours was on its way; the step took it away when it landed. */
+let overtaken: string | null = null;
 
 onSettle(() => {
+  followOvertaken();
   for (const layer of layers) {
     if (layer.depth === 0) write(layer, false);
   }
@@ -157,7 +160,8 @@ function release(layer: Layer): void {
 /** Back or Forward: closes every layer above the entry reached; an entry of a layer that is gone is stepped over. */
 function onPopState(): void {
   const reached = readLayerDepth(history.state);
-  countArrival(reached);
+  if (isNewEntryWhileStepping(reached)) overtaken = location.hash;
+  else countArrival(reached);
   for (const layer of layers.toReversed()) { // top first, as one Back at a time would
     if (layer.depth > reached) closeByBack(layer);
   }
@@ -170,6 +174,16 @@ function onPopState(): void {
     return;
   }
   if (!isStepping()) settle();
+}
+
+/**
+ * Follows the link again that a step of ours took away by landing after it: a quick tap is never swallowed (the menu
+ * closed, then Help or a tool at once). Its hashchange opens the sheet or shows the screen, as the first one would have.
+ */
+function followOvertaken(): void {
+  const hash = overtaken;
+  overtaken = null;
+  if (hash !== null && hash !== "" && location.hash !== hash) location.hash = hash;
 }
 
 function closeByBack(layer: Layer): void {

@@ -4,7 +4,7 @@
 import { registerSW } from "virtual:pwa-register";
 import { app } from "./config.ts";
 import { showToast } from "./ui/toast.ts";
-import { IDLE_EVENT, isBusy } from "./state.ts";
+import { IDLE_EVENT, isBusy, reloadPage } from "./state.ts";
 import { hasLegacyCaches } from "./legacy-caches.ts";
 import { isOptionalChunkFailure } from "./optional-chunk.ts";
 import { t } from "./i18n/index.ts";
@@ -106,7 +106,7 @@ function handlePreloadErrors(): void {
       return; // because without the guard a reload could loop forever: let the error surface
     }
     event.preventDefault(); // the reload replaces the failed import; don't show the error screen
-    location.reload();
+    reloadPage();
   });
 }
 
@@ -126,11 +126,11 @@ function watchControllerChange(state: UpdateState): void {
     state.legacyTakeover = "no";
     switch (action) {
       case "reload":
-        location.reload();
+        reloadPage();
         break;
       case "offer-reload":
         // Another tab activated the new version; this tab still runs the old code.
-        offerReload(() => { location.reload(); });
+        offerReload(() => { reloadPage(); });
         break;
       case "ignore":
         break;
@@ -185,7 +185,7 @@ export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ??
     // new worker activates without it, so reload it directly once skip-waiting is sent.
     const isControlled = navigator.serviceWorker.controller !== null;
     void updateSW(true).then(() => {
-      if (!isControlled) location.reload();
+      if (!isControlled) reloadPage();
     });
   };
   const updateSW = registerSW({

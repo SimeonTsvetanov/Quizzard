@@ -2,6 +2,7 @@
 // landed. A step has landed when history reaches the layer depth it aimed at; nothing waits for one for ever: after
 // STEP_TIMEOUT_MS without any move through history, every step still on its way is given up (code review 2026-12-11).
 import { readLayerDepth } from "./history.ts";
+import { isReloading } from "../state.ts";
 
 /** How long after the last move through history (a step asked, a `popstate`) a step that never landed is given up. */
 export const STEP_TIMEOUT_MS = 1000;
@@ -9,6 +10,8 @@ export const STEP_TIMEOUT_MS = 1000;
 /** The layer depth each step on its way aims at, oldest first. */
 let aims: number[] = [];
 let deadline: ReturnType<typeof setTimeout> | undefined;
+/** `history.length` when the last step was asked, or the last new entry counted: a longer history has a new entry. */
+let lengthAtStep = 0;
 let waiting: (() => void)[] = [];
 /** What runs once no step is on its way any more: the layers write the entries that waited (set by {@link onSettle}). */
 let whenSettled: () => void = () => undefined;
@@ -36,7 +39,11 @@ export function historySettled(): Promise<void> {
  * @param steps - how many entries, ≥ 1
  */
 export function stepBack(steps: number): void {
+  // A sheet whose chunk failed is reloading the page (pwa.ts): a step now would cancel the reload, and the new page
+  // steps over the entry left behind itself (layers.ts leaveStaleLayerEntry).
+  if (isReloading()) return;
   aims.push(Math.max(0, readLayerDepth(history.state) - steps));
+  lengthAtStep = history.length;
   history.go(-steps);
   armDeadline();
 }
@@ -52,6 +59,18 @@ export function countArrival(reached: number): void {
   if (landed !== -1) aims = aims.slice(landed + 1);
   if (isStepping()) armDeadline();
   else clearTimeout(deadline);
+}
+
+/**
+ * Tells whether a `popstate` reached a new entry while a step is on its way: the person followed a link or typed an
+ * address before the step landed. That is no step of ours (it lands later, and Chromium lands it from where it was
+ * asked, taking the new entry away): counted once, so the step's own landing is still seen.
+ * @param reached - the layer depth of the entry reached; a new entry is a screen's (0)
+ */
+export function isNewEntryWhileStepping(reached: number): boolean {
+  if (!isStepping() || reached !== 0 || history.length <= lengthAtStep) return false;
+  lengthAtStep = history.length;
+  return true;
 }
 
 /** History has landed: the layers write their waiting entries, then whoever waited goes on. */

@@ -81,6 +81,21 @@ class FakeHistory {
     this.queued.shift();
   }
 
+  /** The person follows a link (a hash) now: a new entry of the browser's own, and its `popstate`. */
+  follow(url: string): void {
+    this.entries.splice(this.index + 1);
+    this.entries.push({ state: null, url: urlOf(url) });
+    this.traverse(1);
+  }
+
+  /** Lands the oldest traversal from the entry it was asked on, taking the entries after that one away (Chromium). */
+  landFrom(asked: number): void {
+    const delta = this.queued.shift() ?? 0;
+    this.entries.splice(asked + 1);
+    this.index = asked;
+    this.traverse(delta);
+  }
+
   /** The person's own Back or Forward, now, before anything the app asked for. */
   user(delta: number): void {
     this.traverse(delta);
@@ -314,6 +329,52 @@ describe("entries of layers that are gone", () => {
     expect(fake.index).toBe(2);
     expect(depthOnShow()).toBe(1);
     expect(fake.pushed).toHaveLength(2);
+  });
+
+  it("a link followed before the closed menu's step landed: the step takes it away, the app follows it again", async () => {
+    await load([HOME]);
+    layers.leaveStaleLayerEntry();
+    const menu = open();
+    closeByHand(menu); // its step back is on its way
+    expect(fake.queued).toEqual([-1]);
+    fake.follow("/#help"); // the person's tap on Help, at once
+    expect(steps.isStepping()).toBe(true); // that was not the step
+    fake.landFrom(1); // the step lands from the menu's entry: Help's entry is gone
+    expect(fake.entries.map((entry) => new URL(entry.url).hash)).toEqual(["", ""]);
+    expect(fake.index).toBe(0);
+    expect(location.hash).toBe("#help"); // followed again: its hashchange opens Help
+    expect(await isSettled()).toBe(true);
+  });
+
+  it("a Back of the person's own while a step is on its way is no new entry: nothing is followed again", async () => {
+    await load([HOME, TEAMS]);
+    layers.leaveStaleLayerEntry();
+    const menu = open();
+    closeByHand(menu);
+    fake.user(-1); // Back to Home before the step landed
+    fake.land();
+    expect(location.hash).toBe("");
+    expect(await isSettled()).toBe(true);
+  });
+
+  it("a sheet whose code failed reloads the page: no step cancels the reload, the new page steps over the menu's entry", async () => {
+    vi.doMock("../state.ts", () => ({ isReloading: () => true })); // pwa.ts reloadPage() ran for the failed chunk
+    await load([HOME]);
+    layers.leaveStaleLayerEntry();
+    const menu = open();
+    layers.keepEntry(menu, "hold"); // Help tapped in the menu: its chunk fails
+    menu.close();
+    vi.advanceTimersByTime(0);
+    layers.dropKeptEntry(menu); // nothing opened: the entry would go, but a step now would cancel the reload
+    expect(fake.queued).toEqual([]);
+    expect(steps.isStepping()).toBe(false);
+    vi.doUnmock("../state.ts");
+    await load(fake.entries, fake.index); // the reloaded page
+    layers.leaveStaleLayerEntry();
+    expect(fake.queued).toEqual([-1]);
+    fake.land();
+    expect(fake.index).toBe(0);
+    expect(await isSettled()).toBe(true);
   });
 
   it("reload with a sheet open over a tool: the old entry is stepped over, the sheet its deep link opens gets one of its own, Back closes it", async () => {
