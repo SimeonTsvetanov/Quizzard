@@ -72,6 +72,19 @@ test("a label that does not fit shows its mark alone and keeps its words as its 
   await root(page).locator(".quiz-round-open").first().click();
   await root(page).locator("[data-question]").first().locator(".quiz-qcard-open, .quiz-qrow-open").click();
   const another = screen(page, "editor").locator("[data-add-another]");
+  // "Noch eine" at 320 px is a border case: 81.0 px of words in 80.7 px of room on one machine, a fit on GitHub's
+  // runner (text is laid out a fraction of a pixel apart; CI run 49027771440). Either is right — the words whole, or
+  // the mark alone — and "nothing is cut" above holds both to it. For the mark alone the button is made too narrow
+  // for its words by a clear margin, as "Frage löschen" is below.
+  const isWhole = await another.evaluate((button) => {
+    const label = button.querySelector(":scope > span");
+    if (button.hasAttribute("data-icon-only") || label === null) return true;
+    const words = document.createRange();
+    words.selectNodeContents(label);
+    return words.getBoundingClientRect().width <= label.getBoundingClientRect().width + 0.01;
+  });
+  expect(isWhole).toBe(true);
+  await page.evaluate(() => { document.head.append(Object.assign(document.createElement("style"), { id: "narrower", textContent: "[data-add-another] { max-width: 4.5em }" })); });
   await expect(another).toHaveAttribute("data-icon-only", "");
   await expect(another).toHaveAccessibleName("Noch eine");
   await expect(another.locator("svg")).toBeVisible();
@@ -91,6 +104,7 @@ test("a label that does not fit shows its mark alone and keeps its words as its 
   await page.evaluate(() => { document.getElementById("larger")?.remove(); });
   await expect(remove).not.toHaveAttribute("data-icon-only");
   await expect(remove).not.toHaveAttribute("title");
+  await page.evaluate(() => { document.getElementById("narrower")?.remove(); });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(another).not.toHaveAttribute("data-icon-only");
   await expect(another.locator("span")).toHaveText("Noch eine");

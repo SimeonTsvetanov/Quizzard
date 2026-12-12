@@ -603,14 +603,17 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`no serious accessibility problem on any screen (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     const check = async (name: string): Promise<void> => {
-      await page.evaluate(() =>
-        Promise.all(
+      // Two frames first: a sheet that was just asked for starts its fade a frame later, and axe then read its title
+      // half faded as a contrast problem (CI run 49027771440, "a question's More list", green at the retry).
+      await page.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await Promise.all(
           document
             .getAnimations()
             .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity)
             .map((animation) => animation.finished.catch(() => undefined)),
-        ),
-      );
+        );
+      });
       const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       expect(
         result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => `${name}: ${violation.id} ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`),
