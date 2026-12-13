@@ -448,7 +448,9 @@ test("Next says the line the panel moved to; the first opening says nothing more
   test.skip(!isMobile, "the writing panel is a touch screen's");
   await open(page);
   await answer(rows(page).nth(0)).tap();
-  const status = pad(page).getByRole("status");
+  // By its attribute, not its role: a toast that arrives while the panel is open puts its own status region into the
+  // dialog (ui/toast.ts), as "Ready to work offline" did on the CI runner (run 49137534648).
+  const status = pad(page).locator("[data-pad-status]");
   await expect(status).toHaveText("");
   await pad(page).getByRole("button", { name: "Next" }).tap();
   await expect(status).toHaveText("Round 1 · Answer 2");
@@ -1049,7 +1051,7 @@ test("the writing panel: Enter starts a new line of the same answer, the line be
   await expect(padText(page)).toHaveValue("Paris\nLondon");
   await expect(rows(page)).toHaveCount(1); // no new answer
   await expect(pad(page).getByRole("heading")).toHaveText("Round 1 · Answer 1");
-  await expect(pad(page).getByRole("status")).toHaveText(""); // nothing moved, nothing said
+  await expect(pad(page).locator("[data-pad-status]")).toHaveText(""); // nothing moved, nothing said
   await expect(answer(rows(page).nth(0))).toHaveValue("Paris\nLondon");
   // "Next" still moves on and adds a line at the end; a pasted list stays as it is, in one answer.
   await pad(page).getByRole("button", { name: "Next" }).tap();
