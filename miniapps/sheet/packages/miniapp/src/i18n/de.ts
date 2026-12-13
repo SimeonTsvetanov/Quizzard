@@ -27,6 +27,7 @@ export const de: Messages = {
   removeLine: "Antwort {{n}} entfernen",
   done: "Fertig",
   next: "Weiter",
+  padHint: "Öffnet das Schreibfeld",
   lineRemoved: "Antwort {{n}} entfernt",
   moveLine: "Antwort {{n}} verschieben",
   moved: "Antwort auf Platz {{n}} verschoben",

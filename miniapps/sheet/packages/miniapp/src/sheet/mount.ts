@@ -10,7 +10,7 @@ import { LIMITS, isBlankGame, parseGame, parsePoints, typePoints } from "../core
 import { icon } from "../dom/icons.ts";
 import { h } from "../dom/h.ts";
 import { createTranslator, loadLanguage } from "../i18n/translate.ts";
-import { fitAnswers, isLineBreak } from "./answer-field.ts";
+import { fitAnswers, followPointer, isLineBreak } from "./answer-field.ts";
 import { announceMissing, followLanguage } from "./language.ts";
 import { appendLine, markLine, nextAnswer, questionOf, removeLine, writeAnswer } from "./lines.ts";
 import { wireMove } from "./move.ts";
@@ -135,6 +135,7 @@ function wire(sheet: Sheet): void {
     if (field instanceof HTMLInputElement && field.matches(".sheet-points")) onPointsDone(sheet, field);
   }, listening);
   sheet.clearButton?.addEventListener("click", () => { void clearGame(sheet); }, listening);
+  followPointer(host, signal);
   // The tab strip is redrawn with the screen, so its scrolling is caught here (scroll does not bubble).
   host.addEventListener("scroll", (event) => {
     if (event.target instanceof Element && event.target.matches("[data-tabs]")) showTabArrows(sheet);

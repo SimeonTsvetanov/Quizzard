@@ -510,6 +510,37 @@ test("leaving with the panel open: the header's Back closes it first, Home leave
   await expect(homeCard(page)).toBeVisible();
 });
 
+// A touch screen's lines open the panel, a keyboard's take the caret: a 2-in-1 switches between them without a reload.
+// Chromium's touch emulation turns `(pointer: coarse)` on and off (CDP), as folding a keyboard away does.
+test("the lines follow the device: touch opens the panel (read only, with a hint), a mouse and keyboard write in place", async ({
+  page,
+  isMobile,
+}) => {
+  await open(page);
+  await write(page, 1, "two");
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (enabled: boolean) => cdp.send("Emulation.setTouchEmulationEnabled", { enabled, maxTouchPoints: 5 });
+  const expectPad = async (isPad: boolean): Promise<void> => {
+    for (const index of [0, 1]) {
+      const box = answer(rows(page).nth(index));
+      await expect(box).toHaveJSProperty("readOnly", isPad);
+      if (isPad) {
+        await expect(box).toHaveAccessibleDescription("Opens the writing panel");
+        await expect(box).toHaveAttribute("aria-haspopup", "dialog");
+      } else {
+        await expect(box).not.toHaveAttribute("aria-describedby");
+        await expect(box).not.toHaveAttribute("aria-haspopup");
+      }
+    }
+  };
+  await expectPad(isMobile);
+  await touch(!isMobile);
+  await expectPad(!isMobile);
+  await touch(isMobile);
+  await expectPad(isMobile);
+  await expect(root(page).locator("#sheet-pad-hint")).toHaveCount(1); // one hint for every line
+});
+
 /** How an answer's text is drawn: blurred = its own colour gone and only its soft shadow left (sheet.css). */
 const isBlurred = (field: Locator) =>
   field.evaluate((box) => {

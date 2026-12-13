@@ -5,7 +5,7 @@
 import { LIMITS, gameTotal, isBlankGame, roundCounts, roundPoints, type Round } from "../core/game.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
-import { fitAnswers } from "./answer-field.ts";
+import { PAD_HINT_ID, fitAnswers } from "./answer-field.ts";
 import { closePad } from "./pad.ts";
 import { points, rowElement } from "./rows.ts";
 import { saveSoon, type Sheet } from "./state.ts";
@@ -161,7 +161,9 @@ export function render(sheet: Sheet): void {
       h("div", { class: "sheet-total", "data-total-box": "", role: "group" },
         h("span", { class: "sheet-total-label" }, t("total")),
         h("output", { class: "sheet-total-value", "data-total": "" })),
-      h("p", { class: "visually-hidden", role: "status", "data-status": "" })),
+      h("p", { class: "visually-hidden", role: "status", "data-status": "" }),
+      // On a touch screen a line is read-only: this says what a tap on it does instead (answer-field.ts setOpensPad).
+      h("p", { id: PAD_HINT_ID, hidden: "" }, t("padHint"))),
     ...(round === undefined ? [] : [roundPanel(sheet, round, sheet.open)])));
   if (sheet.clearButton) {
     sheet.clearButton.setAttribute("aria-label", t("clearGame"));

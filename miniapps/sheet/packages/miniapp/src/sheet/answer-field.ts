@@ -22,11 +22,40 @@ export function isLineBreak(event: Pick<InputEvent, "inputType">): boolean {
   return /^insert(LineBreak|Paragraph)$/.test(event.inputType);
 }
 
+/** A touch screen, whose on-screen keyboard covers the list (Moni 2026-12-13). Not the width: a narrow desktop window has a real keyboard. */
+const PAD_QUERY = "(pointer: coarse)";
+
+/** The id of the one hidden "Opens the writing panel" (view.ts) that every line describes itself with on a touch screen. */
+export const PAD_HINT_ID = "sheet-pad-hint";
+
+/** Whether answers are written in the writing panel (pad.ts) instead of in their line ({@link PAD_QUERY}). */
+export const usesPad = (): boolean => matchMedia(PAD_QUERY).matches;
+
 /**
- * Whether answers are written in the writing panel (pad.ts) instead of in their line: a touch screen, whose on-screen
- * keyboard covers the list (Moni 2026-12-13). Not the width: a narrow desktop window has a real keyboard.
+ * Makes a line's answer box open the writing panel — read-only, so a tap does not also open the keyboard over the list,
+ * with a popup and a hint that says what it opens — or take the caret itself.
+ * @param field - a line's answer box
+ * @param isPad - whether answers are written in the panel ({@link usesPad})
  */
-export const usesPad = (): boolean => matchMedia("(pointer: coarse)").matches;
+export function setOpensPad(field: HTMLTextAreaElement, isPad: boolean): void {
+  field.readOnly = isPad;
+  for (const [name, value] of [["aria-haspopup", "dialog"], ["aria-describedby", PAD_HINT_ID]] as const) {
+    if (isPad) field.setAttribute(name, value);
+    else field.removeAttribute(name);
+  }
+}
+
+/**
+ * Switches every line between the two ways of writing when the device does (a 2-in-1 folding its keyboard away), until
+ * `signal` aborts.
+ * @param root - the sheet's element; its lines are found at each change
+ */
+export function followPointer(root: ParentNode, signal: AbortSignal): void {
+  const query = matchMedia(PAD_QUERY);
+  query.addEventListener("change", () => {
+    for (const field of root.querySelectorAll<HTMLTextAreaElement>(".sheet-answer")) setOpensPad(field, query.matches);
+  }, { signal });
+}
 
 /**
  * Fits every answer box under `root` to its text where the browser does not (after a redraw, at another width, while

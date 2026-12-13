@@ -4,7 +4,7 @@
 import { LIMITS, addLine, formatPoints, shownPoints, type Mark, type Question, type Round } from "../core/game.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
-import { usesPad } from "./answer-field.ts";
+import { setOpensPad, usesPad } from "./answer-field.ts";
 import type { Sheet } from "./state.ts";
 
 /** Writes points in the screen's language. */
@@ -65,12 +65,12 @@ function removeButton(): HTMLButtonElement {
 export function rowElement(sheet: Sheet, round: Round, question: Question, index: number): HTMLLIElement {
   // A text box that takes no line breaks and grows a line at a time (sheet.css, answer-field.ts): a one-line field on
   // a 360 px phone showed about 14 letters of an answer (audit 2026-12-11 F-15). On a touch screen it only opens the
-  // writing panel (pad.ts): read-only, so the tap does not also open the keyboard over the list.
+  // writing panel (pad.ts).
   const answer = h("textarea", {
     class: "sheet-answer", rows: "1", maxlength: String(LIMITS.answer), enterkeyhint: "next", autocomplete: "off",
     autocapitalize: "sentences", spellcheck: "false", placeholder: sheet.t("answerPlaceholder"),
-    ...(usesPad() ? { readonly: "", "aria-haspopup": "dialog" } : {}),
   });
+  setOpensPad(answer, usesPad());
   answer.value = question.text;
   const worth = h("input", { class: "sheet-points", type: "text", inputmode: "decimal", autocomplete: "off", maxlength: "7", enterkeyhint: "done", "data-worth": "" });
   const row = h("li", { class: "sheet-row" },

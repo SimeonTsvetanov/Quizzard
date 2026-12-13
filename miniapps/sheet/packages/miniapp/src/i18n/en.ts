@@ -22,6 +22,7 @@ export const en = {
   removeLine: "Remove answer {{n}}",
   done: "Done",
   next: "Next",
+  padHint: "Opens the writing panel",
   lineRemoved: "Answer {{n}} removed",
   moveLine: "Move answer {{n}}",
   moved: "Answer moved to place {{n}}",

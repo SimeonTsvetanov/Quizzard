@@ -24,6 +24,7 @@ export const bg: Messages = {
   removeLine: "Махни отговор {{n}}",
   done: "Готово",
   next: "Следващ",
+  padHint: "Отваря панела за писане",
   lineRemoved: "Отговор {{n}} е махнат",
   moveLine: "Премести отговор {{n}}",
   moved: "Отговорът е преместен на място {{n}}",
