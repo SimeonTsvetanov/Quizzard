@@ -22,7 +22,7 @@ A quiz is a deck of cards: its rounds are the stacks and its questions are the c
 5. **What kind is the first round?** Select a kind. **Standard** suits most quizzes; you can add the other kinds later with **Add round**. Another kind takes the place of **Round 1**, so the quiz still has one round. The round opens: for **Standard**, select **Add question**; a special round comes ready to fill in.
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/first-round-dark.png">
-     <img src="../images/make-a-quiz/first-round-light.png" alt="The second step of the New quiz window: the wizard asks What kind is the first round?, a hint, the kinds Standard (marked), Golden pyramid, Safe, Make the quizmaster laugh and Free game, and Back." width="390">
+     <img src="../images/make-a-quiz/first-round-light.png" alt="Step 2 of the New quiz window: What kind is the first round?, a hint, Standard marked, the four other kinds, and Back." width="390">
    </picture>
 6. Enter the question, then its answer under **How it is answered**. The quiz can be played: select **Done**, and **Play** is on the quiz's page.
 
