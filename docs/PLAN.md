@@ -79,6 +79,7 @@ export interface MiniAppEntry {             // one registry line
 ```
 - Texts: a mini-app owns its dictionaries and translates its own subtree (its own i18next instance); only `meta.name/tagline` and `help` reach the shell.
 - Data cleared while a mini-app is open: the shell unmounts and mounts it again.
+- Marks a mini-app puts in its own subtree for the shell: `data-immersive` on a screen that covers the window (the shell hides its header, footer and skip link, so the menu's swipe is off there too); `data-print-sheet` on a sheet it prints alone; `data-swipe-own` on an element whose sideways moves are its own when nothing generic tells — a field, a sideways scroller, `[role=slider]`, `draggable="true"` and a `touch-action` other than `auto`/`manipulation` already count — so the menu's swipe never starts there (DECISIONS 2026-12-13).
 
 ### 1.3 CSS isolation and theming
 - Tokens: Quizzard's `design/tokens.css` + generated accent (`#00804F` light / `#34D399` dark, new token `--color-highlight: #F9D45C`). A mini-app entry CSS **never** imports `tokens.css`, the accent or fonts; it may declare extra tokens on its root (GG: `--text-score`, `--z-modal`). `scripts/check-miniapp-tokens.ts` fails on a `var(--x)` nobody defines and on a literal colour.
