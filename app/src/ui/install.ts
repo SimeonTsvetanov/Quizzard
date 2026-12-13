@@ -1,74 +1,93 @@
+// Installing the app (APP-STANDARD §1, pwa → pwa §6; DECISIONS 2026-12-13): Menu → Install app and the Home offer's
+// Install always open the install sheet with this browser's steps, and also ask the browser's own prompt in the same tap
+// when one is kept. Whatever the browser does — installs, is closed, refuses or never answers — the tap shows something.
 import { prefs } from "../storage/index.ts";
 import { h } from "./dom.ts";
 import { openDialog } from "./dialog.ts";
-import { showToast } from "./toast.ts";
-import { app } from "../config.ts";
+import { setHomeOffer, showToast } from "./toast.ts";
 import { t } from "../i18n/index.ts";
+import { loadOptionalChunk } from "../optional-chunk.ts";
+import { askToInstall, capturePrompt, forgetPrompt, isPromptEvent, takePrompt, type InstallOutcome } from "./install-prompt.ts";
+import { DISMISSED_KEY, startInstallOffer } from "./install-offer.ts";
 
-interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
-let deferred: InstallEvent | null = null;
-const DAY = 86_400_000;
-const isInstalled = (): boolean => matchMedia("(display-mode: standalone)").matches;
-const isIOS = (): boolean => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let isInstalledNow = false;
+/** Numbers the taps: an outcome or a late sheet only acts for the tap it belongs to. */
+let taps = 0;
+/** The last tap the browser answered (installed or closed): its sheet, if still loading, does not open. */
+let answeredTap = 0;
+let sheet: HTMLDialogElement | null = null;
 
-/** Captures beforeinstallprompt and keeps the menu item label current. */
+/** Whether the app runs installed, or was installed from this tab in this session. */
+export const isInstalled = (): boolean => isInstalledNow || matchMedia("(display-mode: standalone)").matches;
+
+/** Captures `beforeinstallprompt`, follows `appinstalled`, labels the menu item and starts the Home offer. */
 export function initInstall(): void {
-  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e as InstallEvent; });
-  window.addEventListener("appinstalled", () => { deferred = null; updateMenuLabel(); });
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault(); // the app offers installing itself (the Home offer, the menu): no browser bar on top
+    if (isPromptEvent(event)) capturePrompt(event);
+  });
+  window.addEventListener("appinstalled", markInstalled);
   updateMenuLabel();
+  startInstallOffer({ isInstalled, open: openInstall });
 }
 
+/** Shows "Installed ✓" on the menu item once the app is installed. */
 export function updateMenuLabel(): void {
-  document.querySelectorAll<HTMLElement>("[data-action=install]").forEach((el) => {
-    if (!isInstalled()) return;
-    const label = el.querySelector("[data-label]");
+  if (!isInstalled()) return;
+  document.querySelectorAll<HTMLElement>("[data-action=install]").forEach((item) => {
+    const label = item.querySelector("[data-label]");
     if (label) label.textContent = t("shell.menu.installed");
-    el.setAttribute("aria-disabled", "true");
+    item.setAttribute("aria-disabled", "true");
   });
 }
 
-/** Menu → Install app (any time) or after the first successful use (once per 30 days). */
-export function openInstall(): void {
-  if (isInstalled()) return;
-  if (deferred) {
-    const ev = deferred;
-    void ev.prompt().then(() => ev.userChoice).then(() => { deferred = null; updateMenuLabel(); });
+/** The app was installed from this tab: the sheet and the offer go, the menu item and a note say so. */
+function markInstalled(): void {
+  if (isInstalledNow) return; // `accepted` and `appinstalled` both arrive
+  isInstalledNow = true;
+  forgetPrompt();
+  sheet?.close();
+  setHomeOffer(null);
+  updateMenuLabel();
+  showToast({ message: t("shell.menu.installed") });
+}
+
+/** Acts on the browser's answer to the prompt of tap `tap`; a refusal leaves the sheet with its steps open. */
+function onOutcome(outcome: InstallOutcome, tap: number): void {
+  if (outcome === "refused") return;
+  answeredTap = tap;
+  if (outcome === "accepted") {
+    markInstalled();
     return;
   }
-  openDialog("install", t("shell.install.title"), [
-    isIOS()
-      ? h("ol", {}, h("li", {}, t("shell.install.ios1")), h("li", {}, t("shell.install.ios2")), h("li", {}, t("shell.install.ios3")), h("li", {}, t("shell.install.ios4")))
-      : h("p", {}, t("shell.install.other")),
-  ]);
+  prefs.set(DISMISSED_KEY, Date.now()); // the person said no in the browser's own window: no offer for 30 days
+  setHomeOffer(null);
+  if (tap === taps) sheet?.close();
 }
 
-/**
- * Call after the first successful use. Never covers the result: a gentle toast with an Install
- * button, only where installing is possible (Chromium prompt ready, or iOS Safari), not installed,
- * not in an iframe, at most once per 30 days. (Moni 2026-11-06: the dialog hid TeamSync's teams.)
- */
-export function maybeOfferInstall(): void {
-  const offered = prefs.get<number>("install-dismissed-at", 0);
-  if (isInstalled() || Date.now() - offered < 30 * DAY || window.self !== window.top) return;
-  if (!deferred && !isIOS()) return; // nothing the user could do right now
-  prefs.set("install-dismissed-at", Date.now());
-  showToast({ message: t("shell.install.offer", { name: app.name }), action: { label: t("shell.install.action"), run: openInstall } });
+/** Asks the browser's prompt, if one is kept, in the current tap. @returns whether one was asked */
+function askKeptPrompt(tap: number): boolean {
+  const event = takePrompt();
+  if (event === null) return false;
+  void askToInstall(event).then((outcome) => { onOutcome(outcome, tap); });
+  return true;
 }
 
-let hasSavedSomething = false;
-
-/** Notes that a mini-app saved something: the first success, after which install may be offered. */
-export function noteSuccessForInstall(): void {
-  hasSavedSomething = true;
+/** Menu → Install app, the offer's Install and `#install`: the browser's prompt if kept, and always the sheet. */
+export function openInstall(): void {
+  if (isInstalled()) return;
+  taps += 1;
+  const tap = taps;
+  askKeptPrompt(tap); // first, in the tap's own task: the browser's window comes over the sheet
+  void openSheet(tap);
 }
 
-/**
- * Offers install when the person is back on Home after a tool saved something — never on top of a
- * tool, where the offer would cover the tool's own messages ("Leaderboard copied ✓") or interrupt a
- * game (PWA audit 2026-11-23: `maybeOfferInstall` had no caller, so the menu was the only way).
- */
-export function offerInstallAtHome(): void {
-  if (!hasSavedSomething) return;
-  hasSavedSomething = false;
-  maybeOfferInstall();
+/** Loads the sheet (its steps and texts in every language are a chunk of their own) and opens it for `tap`. */
+async function openSheet(tap: number): Promise<void> {
+  const module = await loadOptionalChunk("install-sheet", () => import("./install-sheet.ts"));
+  if (tap !== taps || answeredTap === tap || isInstalled()) return;
+  const body = module?.installSheetBody({ install: () => askKeptPrompt(tap) }) ?? [h("p", {}, t("shell.install.other"))];
+  const dialog = openDialog("install", t("shell.install.title"), body, { compact: true });
+  sheet = dialog;
+  dialog.addEventListener("close", () => { if (sheet === dialog) sheet = null; });
 }

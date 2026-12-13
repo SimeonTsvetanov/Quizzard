@@ -93,7 +93,7 @@ export const de: Messages = {
       quickStart: "Schnellstart",
       features: "Funktionen & Optionen",
       install: "Als App installieren",
-      installAndroid: "Android / Chrome / Edge: Öffne das Menü und wähle „App installieren“.",
+      installAndroid: "Android / Chrome / Edge: Öffne das Menü und wähle „App installieren“ – es installiert die App oder zeigt die Schritte für deinen Browser.",
       installIOS:
         "iPhone / iPad: Tippe auf „Teilen“, dann auf „Zum Home-Bildschirm“, lass „Als Web-App öffnen“ an und tippe auf „Hinzufügen“.",
       installDesktop:
@@ -166,12 +166,9 @@ export const de: Messages = {
     },
     install: {
       title: "App installieren",
-      offer: "Installiere {{name}} – es öffnet sich wie eine App und funktioniert offline.",
+      offer: "Installiere {{name}} als App",
       action: "Installieren",
-      ios1: "Tippe auf „Teilen“ (das Quadrat mit dem Pfeil).",
-      ios2: "Tippe auf „Zum Home-Bildschirm“.",
-      ios3: "Lass „Als Web-App öffnen“ an.",
-      ios4: "Tippe auf „Hinzufügen“.",
+      notNow: "Nicht jetzt",
       other:
         "Öffne das Menü deines Browsers oder das Installieren-Symbol in der Adressleiste und wähle „Installieren“.",
     },
@@ -183,6 +180,9 @@ export const de: Messages = {
       checking: "Suche nach Updates…",
       latest: "Du hast die neueste Version ({{version}})",
       applying: "Update auf die neue Version…",
+      downloading: "Die neue Version wird geladen…",
+      updated: "Aktualisiert auf {{version}}",
+      failed: "Die neue Version ließ sich nicht installieren – versuche es später noch einmal",
       offline: "Keine Verbindung – versuche es noch einmal, wenn du online bist",
       unavailable: "Updates sind in diesem Browser nicht verfügbar",
     },
