@@ -4,7 +4,7 @@ import type { HelpSection } from "./contract.ts";
 /** Quick-start steps, every feature and the FAQ in German, in the order of the English ones. */
 export const helpDe: HelpSection = {
   steps: [
-    "Schreib die Antwort deines Teams in die erste Zeile. Tippe auf „Antwort hinzufügen“ (oder drücke Enter) für die nächste Frage.",
+    "Schreib die Antwort deines Teams in die erste Zeile; auf dem Handy öffnet ein Tippen ein großes Feld über der Tastatur. Tippe auf „Antwort hinzufügen“ (oder drücke Enter) für die nächste Frage.",
     "Wenn die Antworten vorgelesen werden, tippe auf ✓ für eine richtige oder auf ✗ für eine falsche Antwort.",
     "Die Punkte der Runde stehen rechts neben ihrem Namen, der Gesamtstand des ganzen Spiels oben rechts.",
     "Tippe auf das + neben den Rundennummern oben, wenn die nächste Runde beginnt. Tippe auf eine Nummer, um zu dieser Runde zurückzugehen.",
@@ -16,7 +16,7 @@ export const helpDe: HelpSection = {
     { name: "Bonuspunkte", text: "„Bonuspunkte“ unter einer Runde gibt ihr zusätzliche Punkte oder zieht mit einem Minus welche ab, zum Beispiel −1." },
     { name: "Namen der Runden", text: "Eine Runde kann einen Namen wie „Geschichte“ haben; das ist freiwillig." },
     { name: "Frühere Runden", text: "Jede Runde ist oben eine Nummer mit ihren Punkten darunter. Tippe darauf, um die Runde zu öffnen und eine Antwort, eine Markierung oder die Punkte zu korrigieren; der Gesamtstand folgt sofort." },
-    { name: "Antwort verschieben", text: "Halte die Nummer einer Zeile gedrückt und zieh sie nach oben oder unten, um die ganze Antwort zu verschieben; die Nummern passen sich an. Du kannst auch auf eine Nummer tippen und dann auf die Nummer der Stelle, an die sie soll." },
+    { name: "Antwort verschieben", text: "Halte die Nummer einer Zeile gedrückt und zieh sie nach oben oder unten, um die ganze Antwort zu verschieben; die Nummern passen sich an. Du kannst auch auf eine Nummer tippen und dann auf die Nummer der Stelle, an die sie soll, oder auf ihr die Pfeiltaste nach oben oder unten drücken." },
     { name: "Antworten verbergen", text: "Tippe auf das Auge neben „Antworten“, um das Geschriebene unscharf zu machen, damit niemand neben dir es lesen kann; Markierungen und Punkte bleiben lesbar. Tippe noch einmal darauf, um die Antworten zu zeigen. Dieses Gerät merkt sich deine Wahl." },
     { name: "Auf diesem Gerät gespeichert", text: "Das Spiel bleibt in diesem Browser, bis du es leerst – auch wenn du die App schließt oder keine Verbindung hast." },
   ],
