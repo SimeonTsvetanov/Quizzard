@@ -1,7 +1,8 @@
 import { h } from "./dom.ts";
 import { icon } from "./icons.ts";
 import { t } from "../i18n/index.ts";
-import { createToastRegion, relocateToasts } from "./toast.ts";
+import { relocateToasts } from "./toast.ts";
+import { createToastRegion } from "./toast-place.ts";
 import { keepEntry, openLayer } from "../router/layers.ts";
 
 /** ms to keep a closed dialog for its exit animation (the short fade with reduced motion). */

@@ -40,6 +40,19 @@
       color: var(--color-danger-text);
     }
 
+    /* The Home offer (install) stands at the bottom on phones too (layout.css): it rises from below. */
+    &.toast--offer {
+      --toast-enter-y: var(--toast-enter-offset);
+    }
+
+    /* The ✕ of a toast that stays until answered (the install offer): quieter than its action, still 44 px. */
+    & .toast-dismiss {
+      display: inline-grid;
+      place-items: center;
+      padding: 0;
+      color: var(--color-text-secondary);
+    }
+
     /* Desktop: the region sits at the bottom, so toasts rise from below; a long message wraps at a reading width. */
     @media (width > 600px) {
       --toast-enter-y: var(--toast-enter-offset);

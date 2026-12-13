@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../i18n/index.ts", () => ({ t: (key: string) => key }));
 vi.mock("./dom.ts", () => ({ h: vi.fn() }));
-const { pausableTimer } = await import("./toast.ts");
+const { pausableTimer } = await import("./pausable-timer.ts");
 
 afterEach(() => { vi.useRealTimers(); });
 

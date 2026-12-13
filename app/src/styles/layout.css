@@ -193,6 +193,13 @@
     display: grid;
     justify-items: center;
 
+    /* The Home offer (install) waits at the bottom edge instead: at the top it would cover Home's greeting and the
+       first tool for as long as it stays; below the tools a 360 px phone shows only the tagline and the tool links. */
+    &:has(> .toast--offer) {
+      top: auto;
+      bottom: calc(var(--space-4) + var(--safe-bottom));
+    }
+
     /* Desktop: one stack of toasts centred at the bottom edge. */
     @media (width > 600px) {
       top: auto;
