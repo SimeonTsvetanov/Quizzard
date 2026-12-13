@@ -4,6 +4,18 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-13
+### Added
+- **Answer sheet: an eye that hides your answers.** Tap the eye beside "Answers" and the text of every answer is blurred, so nobody at the next table can read your phone. The answer you are writing stays readable, and the choice is kept the next time you open the sheet.
+- **Answer sheet: a big box for writing, right above the keyboard.** On a phone, tap an answer and it opens in a large box over the keyboard, with room for a long answer. **Next** (or Enter) goes to the next answer, **Done** closes it, and so does the phone's Back.
+- **Answer sheet: move an answer.** Hold the number of a line and drag it to its new place; the numbers follow. Without dragging: tap a number, then the number of the place it should go to. With a keyboard: Arrow Up and Arrow Down on the number.
+
+### Changed
+- **Answer sheet:** a line whose answer you deleted stays, empty. Before, deleting the last letter and pressing Backspace once more removed the whole line. Lines are removed with "Remove answers".
+
+### Fixed
+- The name Quizmage that flies from the opening screen to the home screen on a phone stopped a little too high and jumped down at the end. It now lands in its place.
+
 ## [0.59.1] - 2026-12-12
 ### Fixed
 - "Leave the game?": Back pressed right after **Cancel**, and then Back once more, sometimes closed the question and stayed in the game instead of leaving it.
