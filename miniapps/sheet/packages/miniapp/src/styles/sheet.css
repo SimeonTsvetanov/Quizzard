@@ -466,13 +466,66 @@
     }
   }
 
+  /* The number is the line's handle (move.ts, Moni 2026-12-13): it looks as before, a quiet number. Its button is as
+     tall as the line (44 px on a phone) and reaches into the room on both sides, so it is 24 px wide even on a 320 px
+     phone (WCAG 2.5.8) while the number stays where it was. A long press neither selects, nor shows the callout, nor
+     scrolls the page: the finger is moving the line. */
   .sheet-number {
+    display: grid;
+    align-items: center;
+    justify-items: end;
+    align-self: stretch;
+    margin-inline: calc(-1 * var(--space-1));
+    padding: 0 var(--space-1);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-secondary);
     font-family: var(--font-display);
     font-size: var(--text-xs);
     font-weight: var(--weight-semibold);
     font-variant-numeric: tabular-nums;
-    color: var(--color-text-secondary);
-    text-align: end;
+    cursor: grab;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+
+    &:disabled {
+      cursor: default;
+    }
+
+    /* Picked up by a tap: the next tap on a number puts it there. */
+    &[aria-pressed="true"] {
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus);
+      outline-offset: calc(-1 * var(--focus-ring-width));
+    }
+  }
+
+  /* A line on the move: lifted off the card (a raised surface, a soft shadow, a little bigger) under the finger. */
+  .sheet-row[data-lifted] {
+    position: relative;
+    z-index: 1;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-3);
+    cursor: grabbing;
+
+    @media (prefers-reduced-motion: no-preference) {
+      scale: 1.02;
+    }
+  }
+
+  /* While one line is lifted, the others glide aside to make room for it. */
+  .sheet-questions[data-moving] > .sheet-row:not([data-lifted]) {
+    @media (prefers-reduced-motion: no-preference) {
+      transition: translate var(--duration-fast) var(--ease-standard);
+    }
   }
 
   .sheet-marks {

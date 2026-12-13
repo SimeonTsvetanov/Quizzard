@@ -25,6 +25,8 @@ export const bg: Messages = {
   done: "Готово",
   next: "Следващ",
   lineRemoved: "Отговор {{n}} е махнат",
+  moveLine: "Премести отговор {{n}}",
+  moved: "Отговорът е преместен на място {{n}}",
   tabsPrev: "По-ранни рундове",
   tabsNext: "По-късни рундове",
   answers: "Отговори",

@@ -23,6 +23,8 @@ export const en = {
   done: "Done",
   next: "Next",
   lineRemoved: "Answer {{n}} removed",
+  moveLine: "Move answer {{n}}",
+  moved: "Answer moved to place {{n}}",
   tabsPrev: "Earlier rounds",
   tabsNext: "Later rounds",
   answers: "Answers",

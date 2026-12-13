@@ -26,6 +26,14 @@ To remove a line you added by mistake:
 
 A round always keeps one line. A line you empty stays on the sheet until you remove it this way.
 
+## Move an answer
+
+To put an answer in another place, for example when you wrote it on the wrong line, hold the line's number and drag it up or down. The answer moves with its mark and its points, the other lines make room, and the numbers are in order again when you let go. With a mouse, you can drag the number at once.
+
+Without dragging, select a line's number, then the number of the place where the answer goes. To cancel, select the same number again or press the Escape key. With a keyboard, move to a line's number with the Tab key and use the Up and Down arrow keys.
+
+You can't move answers while **Remove answers** is on.
+
 ## Mark the answers
 
 1. When the answers are read out, select the check mark (**Right**) or the cross (**Wrong**) on the line. A wrong answer is struck through.

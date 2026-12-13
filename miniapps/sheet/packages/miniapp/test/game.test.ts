@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import {
-  LIMITS, addLine, blankGame, blankQuestion, blankRound, formatPoints, gameTotal, isBlankGame, parseGame, parsePoints,
+  LIMITS, addLine, blankGame, blankQuestion, blankRound, formatPoints, gameTotal, isBlankGame, moveQuestion, parseGame, parsePoints,
   roundCounts, roundPoints, setWorth, shownPoints, toSaved, typePoints, worthOf, type Game, type Mark, type Round,
 } from "../src/core/game.ts";
 import { loadHelp } from "../src/help.ts";
@@ -100,6 +100,44 @@ describe("lines are added only on request", () => {
     const full = round(Array.from({ length: LIMITS.questions }, () => question("a", "right")));
     expect(addLine(full)).toBeNull();
     expect(full.questions).toHaveLength(LIMITS.questions);
+  });
+});
+
+// Moni 2026-12-13: hold a line's number and drag it; the whole question moves, the numbers follow.
+describe("moveQuestion", () => {
+  const texts = (one: Round): string[] => one.questions.map((line) => line.text);
+
+  it("moves a whole question down, up and to either end; the others keep their order", () => {
+    const one = round([question("a", "right", 2), question("b", "wrong"), question("c", "none"), question("d", "none")]);
+    moveQuestion(one, 0, 2);
+    expect(texts(one)).toEqual(["b", "c", "a", "d"]);
+    expect(one.questions[2]).toEqual(question("a", "right", 2));
+    moveQuestion(one, 3, 0);
+    expect(texts(one)).toEqual(["d", "b", "c", "a"]);
+    moveQuestion(one, 1, 1);
+    expect(texts(one)).toEqual(["d", "b", "c", "a"]);
+  });
+
+  it("changes nothing for a place outside the round, and moves to the nearest end for a target outside it", () => {
+    const one = round([question("a", "none"), question("b", "none"), question("c", "none")]);
+    moveQuestion(one, 5, 0);
+    moveQuestion(one, -1, 0);
+    expect(texts(one)).toEqual(["a", "b", "c"]);
+    moveQuestion(one, 0, 9);
+    expect(texts(one)).toEqual(["b", "c", "a"]);
+    moveQuestion(one, 2, -4);
+    expect(texts(one)).toEqual(["a", "b", "c"]);
+  });
+
+  it("keeps every question once, the length, and puts the moved one at its place (property)", () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 12 }).chain((length) => fc.tuple(fc.constant(length), fc.nat(length - 1), fc.nat(length - 1))), ([length, from, to]) => {
+      const one = round(Array.from({ length }, (_, at) => question(String(at), "none")));
+      const before = texts(one);
+      moveQuestion(one, from, to);
+      expect(one.questions).toHaveLength(length);
+      expect([...texts(one)].sort()).toEqual([...before].sort());
+      expect(one.questions[to]?.text).toBe(before[from]);
+    }));
   });
 });
 

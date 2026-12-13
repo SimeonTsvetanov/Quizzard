@@ -22,6 +22,7 @@ export function labelRow(sheet: Sheet, row: HTMLElement, index: number): void {
   const set = (selector: string, name: string, value: string): void => { row.querySelector(selector)?.setAttribute(name, value); };
   const number = row.querySelector(".sheet-number");
   if (number) number.textContent = String(n);
+  set(".sheet-number", "aria-label", sheet.t("moveLine", { n }));
   set(".sheet-answer", "aria-label", sheet.t("answerLabel", { n }));
   set(".sheet-marks", "aria-label", sheet.t("markGroup", { n }));
   set(".sheet-points", "aria-label", sheet.t("pointsLabel", { n }));
@@ -73,7 +74,8 @@ export function rowElement(sheet: Sheet, round: Round, question: Question, index
   answer.value = question.text;
   const worth = h("input", { class: "sheet-points", type: "text", inputmode: "decimal", autocomplete: "off", maxlength: "7", enterkeyhint: "done", "data-worth": "" });
   const row = h("li", { class: "sheet-row" },
-    h("span", { class: "sheet-number", "aria-hidden": "true" }),
+    // The handle that moves the line (move.ts): a real button, so a keyboard and a single tap can move it too.
+    h("button", { type: "button", class: "sheet-number", "aria-pressed": "false" }),
     answer,
     h("div", { class: "sheet-marks", role: "group" }, markButton(sheet, "right"), markButton(sheet, "wrong")),
     worth,

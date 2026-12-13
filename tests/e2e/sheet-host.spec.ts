@@ -433,6 +433,114 @@ test("the eye blurs every written answer of every round, keeps marks and points 
   expect(await page.evaluate(() => localStorage.getItem("quizzard-sheet:v1:hidden"))).toBeNull();
 });
 
+/** The handle of line `n` (1-based): its number, a button. */
+const handle = (page: Page, n: number) => round(page).getByRole("button", { name: `Move answer ${String(n)}`, exact: true });
+const texts = (page: Page) => rows(page).locator(".sheet-answer").evaluateAll((boxes) => boxes.map((box) => (box as HTMLTextAreaElement).value));
+const numbers = (page: Page) => rows(page).locator(".sheet-number").allTextContents();
+
+/**
+ * Drags line `from`'s number (1-based) onto line `to`'s, a little past its middle: a mouse at once; a finger (real touch
+ * events, so the browser makes touch pointer events of them) after holding it still for longer than the 350 ms hold.
+ */
+async function dragLine(page: Page, isMobile: boolean, from: number, to: number): Promise<void> {
+  const start = await handle(page, from).boundingBox();
+  const end = await handle(page, to).boundingBox();
+  if (start === null || end === null) throw new Error("no handle on screen");
+  const x = start.x + start.width / 2;
+  const [y0, y1] = [start.y + start.height / 2, end.y + end.height / 2 + (to > from ? 6 : -6)];
+  const path = Array.from({ length: 8 }, (_, step) => y0 + ((y1 - y0) * (step + 1)) / 8);
+  if (!isMobile) {
+    await page.mouse.move(x, y0);
+    await page.mouse.down();
+    for (const y of path) await page.mouse.move(x, y);
+    await page.mouse.up();
+    return;
+  }
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: y0 }] });
+  await page.waitForTimeout(450);
+  for (const y of path) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+// Moni 2026-12-13: "press and hold one and it is a handle that moves the answers … and the numbers change by themselves".
+test("a line's number moves the whole answer: hold and drag, arrow keys, tap then tap; numbers 1…n, saved", async ({
+  page,
+  isMobile,
+}) => {
+  await open(page);
+  for (const [index, text] of ["one", "two", "three", "four"].entries()) await write(page, index, text);
+  await rows(page).nth(0).getByRole("button", { name: "Right" }).click(); // the mark goes with its answer
+  await dragLine(page, isMobile, 1, 3);
+  await expect.poll(() => texts(page)).toEqual(["two", "three", "one", "four"]);
+  expect(await numbers(page)).toEqual(["1", "2", "3", "4"]);
+  await expect(rows(page).nth(2).getByRole("button", { name: "Right" })).toHaveAttribute("aria-pressed", "true");
+  await expect(rows(page).nth(2).locator("[data-lifted]")).toHaveCount(0);
+  // The keyboard: Arrow Up on a number moves its line one place, the focus stays on its number, a status says so.
+  await handle(page, 3).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => texts(page)).toEqual(["two", "one", "three", "four"]);
+  await expect(handle(page, 2)).toBeFocused();
+  await expect(root(page).locator("[data-status]")).toHaveText("Answer moved to place 2"); // the total is an <output>: a status too
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => texts(page)).toEqual(["two", "three", "one", "four"]);
+  // Without dragging: a tap picks a line up, a tap on another number puts it there; itself or Esc puts it down.
+  await handle(page, 4).click();
+  await expect(handle(page, 4)).toHaveAttribute("aria-pressed", "true");
+  await handle(page, 1).click();
+  await expect.poll(() => texts(page)).toEqual(["four", "two", "three", "one"]);
+  await expect(round(page).locator('.sheet-number[aria-pressed="true"]')).toHaveCount(0);
+  await handle(page, 2).click();
+  await handle(page, 2).click();
+  await expect(handle(page, 2)).toHaveAttribute("aria-pressed", "false");
+  await handle(page, 2).click();
+  await page.keyboard.press("Escape");
+  await expect(handle(page, 2)).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(async () => (await saved(page))?.rounds[0]?.questions.map((line) => line.text)).toEqual(["four", "two", "three", "one"]);
+  await page.reload();
+  await expect.poll(() => texts(page)).toEqual(["four", "two", "three", "one"]);
+  expect(await numbers(page)).toEqual(["1", "2", "3", "4"]);
+  // Not while lines are being removed.
+  await round(page).getByRole("button", { name: "Remove answers" }).click();
+  await expect(handle(page, 1)).toBeDisabled();
+});
+
+test("the new parts have no serious accessibility problem: answers hidden, the writing panel, a line picked up", async ({
+  page,
+  isMobile,
+}) => {
+  const check = async (): Promise<void> => {
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((one) => one.effect?.getComputedTiming().iterations !== Infinity)
+          .map((animation) => animation.finished.catch(() => undefined)),
+      ),
+    );
+    const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(
+      result.violations
+        .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
+        .map((violation) => `${violation.id}: ${violation.nodes[0]?.html ?? ""}`),
+    ).toEqual([]);
+  };
+  await open(page);
+  await write(page, 0, "Paris", "right");
+  await write(page, 1, "1066");
+  await round(page).getByRole("button", { name: "Hide answers" }).click();
+  await check();
+  await handle(page, 2).click();
+  await expect(handle(page, 2)).toHaveAttribute("aria-pressed", "true");
+  await check();
+  await page.keyboard.press("Escape");
+  if (isMobile) {
+    await answer(rows(page).nth(0)).click();
+    await expect(pad(page)).toBeVisible();
+    await check();
+  }
+});
+
 test("Delete round asks first when the round has something in it and offers Undo; Clear game (in the header) asks first and offers Undo", async ({
   page,
 }) => {

@@ -67,6 +67,15 @@ const SCREENS: readonly ToolScreen[] = [
     },
   },
   {
+    name: "Answer sheet, a line picked up by its number",
+    tool: "sheet",
+    open: async (page) => {
+      await writeAnswer(page, "Leonardo da Vinci painted it in Florence");
+      await page.locator(".sheet-number").first().click();
+      await expect(page.locator(".sheet-number").first()).toHaveAttribute("aria-pressed", "true");
+    },
+  },
+  {
     name: "Answer sheet, the writing panel open",
     tool: "sheet",
     open: async (page) => {

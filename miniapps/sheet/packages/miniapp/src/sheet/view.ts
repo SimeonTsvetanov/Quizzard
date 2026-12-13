@@ -120,6 +120,7 @@ export function refresh(sheet: Sheet): void {
   if (add) add.hidden = round.questions.length >= LIMITS.questions || sheet.isRemoving;
   // "Remove answers" ↔ "Done": the same switch, named after what the next tap does.
   host.querySelector("[data-questions]")?.toggleAttribute("data-removing", sheet.isRemoving);
+  for (const number of host.querySelectorAll<HTMLButtonElement>(".sheet-number")) number.disabled = sheet.isRemoving; // no moving then
   const editing = host.querySelector<HTMLButtonElement>("[data-remove-toggle]");
   if (editing) {
     editing.setAttribute("aria-pressed", String(sheet.isRemoving));
@@ -158,7 +159,8 @@ export function render(sheet: Sheet): void {
       add,
       h("div", { class: "sheet-total", "data-total-box": "", role: "group" },
         h("span", { class: "sheet-total-label" }, t("total")),
-        h("output", { class: "sheet-total-value", "data-total": "" }))),
+        h("output", { class: "sheet-total-value", "data-total": "" })),
+      h("p", { class: "visually-hidden", role: "status", "data-status": "" })),
     ...(round === undefined ? [] : [roundPanel(sheet, round, sheet.open)])));
   if (sheet.clearButton) {
     sheet.clearButton.setAttribute("aria-label", t("clearGame"));

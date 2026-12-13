@@ -170,6 +170,18 @@ export function addLine(round: Round): Question | null {
 }
 
 /**
+ * Moves a question to another place of its round, with its text, mark and points; the others keep their order
+ * (Moni 2026-12-13: hold a line's number and drag it).
+ * @param round - changed in place
+ * @param from - the question's place; outside the round nothing changes
+ * @param to - its new place; outside the round it goes to the nearest end
+ */
+export function moveQuestion(round: Round, from: number, to: number): void {
+  const [question] = from < 0 ? [] : round.questions.splice(from, 1);
+  if (question !== undefined) round.questions.splice(Math.max(0, to), 0, question);
+}
+
+/**
  * Returns what is stored: the sheet as it is on screen.
  * @returns null when there is nothing to keep
  */

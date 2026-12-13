@@ -28,6 +28,8 @@ export const de: Messages = {
   done: "Fertig",
   next: "Weiter",
   lineRemoved: "Antwort {{n}} entfernt",
+  moveLine: "Antwort {{n}} verschieben",
+  moved: "Antwort auf Platz {{n}} verschoben",
   tabsPrev: "Frühere Runden",
   tabsNext: "Spätere Runden",
   answers: "Antworten",
