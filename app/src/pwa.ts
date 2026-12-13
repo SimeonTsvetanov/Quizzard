@@ -103,14 +103,36 @@ function handlePreloadErrors(): void {
  * The update code (pwa-update.ts): loaded when a new version waits or "Check for updates" is tapped, so Home's first
  * load never carries it. Undefined when its chunk failed and the page reloads for it (`vite:preloadError` above).
  */
-const loadUpdate = (): Promise<{ readonly applyAtSafeMoment: typeof applyAtSafeMoment; readonly onNewVersion: typeof onNewVersion; readonly checkNow: typeof checkNowWith } | undefined> => import("./pwa-update.ts");
+const loadUpdate = (): Promise<UpdateModule | undefined> => import("./pwa-update.ts");
+
+/** What pwa.ts uses of pwa-update.ts. */
+interface UpdateModule {
+  readonly applyAtSafeMoment: typeof applyAtSafeMoment;
+  readonly onNewVersion: typeof onNewVersion;
+  readonly checkNow: typeof checkNowWith;
+}
+
+/** Runs `use` with the update code once it is loaded. */
+function withUpdate(use: (update: UpdateModule) => void): void {
+  loadUpdate().then((update) => { if (update) use(update); }, (error: unknown) => {
+    // because the chunk is precached by the worker that waits to be replaced: a failure here is a broken install, and
+    // the next start (under the new worker) has the update anyway — logged for the report dialog
+    console.error("The update code did not load", error);
+  });
+}
 
 /** What "Check for updates" needs once the worker is registered. */
 let manual: ManualCheckParts | null = null;
 
-/** Menu → Check for updates (pwa-update.ts `checkNow`). */
+/** Menu → Check for updates (pwa-update.ts `checkNow`); without its code (offline on a first visit) it says so. */
 export async function checkNow(): Promise<void> {
-  const update = await loadUpdate();
+  let update: UpdateModule | undefined;
+  try {
+    update = await loadUpdate();
+  } catch {
+    showToast({ message: t("shell.update.offline"), tone: "error" });
+    return;
+  }
   await update?.checkNow(manual);
 }
 
@@ -134,7 +156,7 @@ function watchControllerChange(state: UpdateState): void {
         break;
       case "reload-when-safe":
         // Another tab activated the new version; this tab still runs the old code: the same safe-moment rule.
-        void loadUpdate().then((update) => { update?.applyAtSafeMoment(() => { reloadPage(); }); });
+        withUpdate((update) => { update.applyAtSafeMoment(() => { reloadPage(); }); });
         break;
       case "ignore":
         break;
@@ -172,7 +194,7 @@ export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ??
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
-      void loadUpdate().then((update) => { update?.onNewVersion(apply); });
+      withUpdate((update) => { update.onNewVersion(apply); });
     },
     onNeedReload() {
       // Intentionally empty: the default would reload EVERY open tab when one tab applies the
