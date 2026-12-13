@@ -31,16 +31,29 @@ describe("what the AI windows remember", () => {
   });
 
   it("reads a known assistant, a count from its list and the last job, else the fallback", () => {
-    const store = prefs({ "ai.assistant": "skynet", "ai.count": 7, "ai.lastJob": { kind: "rounds", quizId: "q1", roundId: "" } });
+    const store = prefs({ "ai.assistant": "skynet", "ai.count": 7, "ai.lastJob": { kind: "round", quizId: "q1", roundId: "" } });
     expect(readAssistant(store)).toBe("chatgpt");
     expect(readCount(store)).toBe(5);
-    // A job kept by "Write rounds with AI" (an older version) comes back to "Add a round with AI".
     expect(readLastJob(store)).toEqual({ kind: "round", quizId: "q1" });
     writeAssistant(store, "gemini");
     writeLastJob(store, { kind: "questions", quizId: "q1", roundId: "r2" });
     expect(readAssistant(store)).toBe("gemini");
     expect(readLastJob(store)).toEqual({ kind: "questions", quizId: "q1", roundId: "r2" });
     expect(readLastJob(prefs({ "ai.lastJob": "x" }))).toEqual({ kind: "quiz" });
+  });
+
+  it("ignores a job an older version kept for many rounds: it never comes back as a one-round job expecting their pictures", () => {
+    const old = { language: "bg", pictures: true, rounds: 3, perRound: 6 };
+    // "Write rounds with AI" (before DECISIONS 2026-12-13) kept its jobs as "rounds".
+    expect(readLastJob(prefs({ "ai.lastJob": { kind: "rounds", quizId: "q1", asked: old } }))).toEqual({ kind: "quiz" });
+    expect(readLastJob(prefs({ "ai.lastJob": { kind: "rounds", quizId: "q1" } }))).toEqual({ kind: "quiz" });
+    expect(readLastJob(prefs({ "ai.lastJob": { kind: "round", quizId: "q1", asked: old } }))).toEqual({ kind: "quiz" });
+    // One round, standard (1) or special (0): its job.
+    const one = { ...old, rounds: 1 };
+    expect(readLastJob(prefs({ "ai.lastJob": { kind: "round", quizId: "q1", asked: one } }))).toEqual({ kind: "round", quizId: "q1", asked: one });
+    expect(readLastJob(prefs({ "ai.lastJob": { kind: "round", quizId: "q1", asked: { ...old, rounds: 0, perRound: 5 } } })).asked?.rounds).toBe(0);
+    // A whole quiz's job keeps its many rounds.
+    expect(readLastJob(prefs({ "ai.lastJob": { kind: "quiz", asked: old } })).asked).toEqual(old);
   });
 
   it("keeps the tiebreak a job's instructions asked for only when it is exactly true (older jobs have none)", () => {

@@ -128,18 +128,20 @@ function askedOf(value: unknown): Asked | undefined {
 }
 
 /**
- * The job a prompt was last given for; a new quiz when none is known. A job an older version kept as "rounds" (Write rounds
- * with AI, DECISIONS 2026-12-13) is "Add a round with AI" now: its quiz's answer still comes back to it.
+ * The job a prompt was last given for; a new quiz when none is known. A job of many rounds an older version kept ("rounds",
+ * Write rounds with AI — DECISIONS 2026-12-13) is not known: as an "Add a round with AI" job it would expect the
+ * pictures of all its rounds (code review 2026-12-13).
  */
 export function readLastJob(prefs: Prefs): LastJob {
   const kept = prefs.get<unknown>(LAST_JOB, null);
   if (typeof kept !== "object" || kept === null) return { kind: "quiz" };
   const raw = kept as Record<string, unknown>;
-  const kind = oneOf(raw["kind"] === "rounds" ? "round" : raw["kind"], ["quiz", "round", "questions", "tiebreak", "check"] as const, "quiz");
+  const kind = oneOf(raw["kind"], ["quiz", "round", "questions", "tiebreak", "check"] as const, "quiz");
+  const asked = askedOf(raw["asked"]);
+  if (raw["kind"] === "rounds" || (kind === "round" && asked !== undefined && asked.rounds > 1)) return { kind: "quiz" };
   const id = (value: unknown): string | undefined => (typeof value === "string" && value !== "" ? value : undefined);
   const quizId = id(raw["quizId"]);
   const roundId = id(raw["roundId"]);
-  const asked = askedOf(raw["asked"]);
   return { kind, ...(quizId === undefined ? {} : { quizId }), ...(roundId === undefined ? {} : { roundId }), ...(asked ? { asked } : {}) };
 }
 
