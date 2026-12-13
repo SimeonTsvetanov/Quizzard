@@ -72,6 +72,11 @@ let waitingToast: ToastOptions | null = null;
 /** The standing offer shown on a settled Home whenever no other toast is ({@link setHomeOffer}). */
 let homeOffer: ToastOptions | null = null;
 let live: LiveToast | null = null;
+/**
+ * The Home offer was announced (its first showing). It comes back after every toast, closed dialog and tool: each return
+ * is silent — the region is `aria-live="off"` while it shows — or a screen reader would read "Install …" again each time.
+ */
+let hasAnnouncedOffer = false;
 let isWatchingDialogs = false;
 let isWatchingTools = false;
 
@@ -111,12 +116,13 @@ function watchDialogs(): void {
 /** Removes the live toast and its timer; if it had focus, focus goes back to its trigger. */
 function dismissLive(): void {
   if (!live) return;
-  const { toast, trigger, timer } = live;
+  const { toast, trigger, timer, isHomeOffer } = live;
   live = null;
   timer?.cancel();
   const hadFocus = hasFocusWithin(toast);
   const region = toast.parentElement;
   toast.remove();
+  if (isHomeOffer) region?.setAttribute("aria-live", "polite"); // the next toast is announced again
   if (region) syncIslandFocus(region);
   if (hadFocus && trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
 }
@@ -141,6 +147,7 @@ function render(region: HTMLElement, options: ToastOptions): void {
     toast.append(button);
   }
   if (options.dismiss) toast.append(dismissButton(options.dismiss));
+  if (options === homeOffer) announceOfferOnce(region);
   region.append(toast);
   syncIslandFocus(region);
   const timer = persistent || pinned ? null : pausableTimer(duration, () => { dismissLive(); showNext(); });
@@ -154,6 +161,12 @@ function render(region: HTMLElement, options: ToastOptions): void {
   toast.addEventListener("pointerleave", () => { isHovered = false; sync(); });
   toast.addEventListener("focusin", sync);
   toast.addEventListener("focusout", () => { setTimeout(sync); }); // activeElement updates after focusout
+}
+
+/** Lets the region announce the Home offer on its first showing only (see {@link hasAnnouncedOffer}). */
+function announceOfferOnce(region: HTMLElement): void {
+  if (hasAnnouncedOffer) region.setAttribute("aria-live", "off");
+  hasAnnouncedOffer = true;
 }
 
 /** The ✕ of a toast that stays until it is answered (the install offer). */
@@ -213,7 +226,9 @@ export function clearPinned(): void {
  * back to the page (or the next modal) when one closes. Call after showModal() and on close.
  */
 export function relocateToasts(): void {
-  if (!live && !pinnedToast && !waitingToast && !homeOffer) return; // nothing to move: no island is made for an empty region
+  // Nothing to move: no island is made for an empty region. The Home offer alone counts only on Home (it comes back
+  // when a menu or sheet closes there); in a tool a mini-app's modal would get an empty island each time it opens.
+  if (!live && !pinnedToast && !waitingToast && (homeOffer === null || isToolOpen())) return;
   const region = currentRegion();
   // The Home offer never goes into a dialog or a menu: it waits on the page and comes back when they close.
   if (live?.isHomeOffer === true && region !== null && !region.matches("body > [data-toasts]")) {

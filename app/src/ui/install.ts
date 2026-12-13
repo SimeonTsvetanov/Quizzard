@@ -73,13 +73,16 @@ function askKeptPrompt(tap: number): boolean {
   return true;
 }
 
-/** Menu → Install app, the offer's Install and `#install`: the browser's prompt if kept, and always the sheet. */
-export function openInstall(): void {
-  if (isInstalled()) return;
+/**
+ * Menu → Install app, the offer's Install and `#install`: the browser's prompt if kept, and always the sheet.
+ * @returns resolves once the sheet is open (or will not open): the menu then gives it its Back arrow (main.ts)
+ */
+export function openInstall(): Promise<void> {
+  if (isInstalled()) return Promise.resolve();
   taps += 1;
   const tap = taps;
   askKeptPrompt(tap); // first, in the tap's own task: the browser's window comes over the sheet
-  void openSheet(tap);
+  return openSheet(tap);
 }
 
 /** Loads the sheet (its steps and texts in every language are a chunk of their own) and opens it for `tap`. */

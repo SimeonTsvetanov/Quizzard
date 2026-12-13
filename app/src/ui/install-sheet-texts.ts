@@ -1,7 +1,8 @@
 // The install sheet's words in every language (install-sheet.ts). They live in the sheet's own chunk, not in the
 // language chunks: Home's first load never needs them (budget 60 KB, `/bg/` close to it). Chrome's menu names are
 // copied from Chrome's help page "Use web apps" (Android and computer, en/bg/de, read 2026-12-13); Edge's from
-// Microsoft's "Install, manage, or uninstall apps in Microsoft Edge"; iPhone/iPad as forge pwa-ios §1.
+// Microsoft's "Install, manage, or uninstall apps in Microsoft Edge"; iPhone/iPad as forge pwa-ios §1. An app's built-in
+// browser ("in-app": Instagram, Facebook, …) names no exact menu entry: each app calls "Open in browser" its own way.
 import type { Lang } from "../i18n/index.ts";
 import type { InstallBrowser } from "./install-steps.ts";
 
@@ -18,6 +19,11 @@ const en: InstallSheetTexts = {
   gain: "Opens like an app from your home screen and works offline.",
   stepsTitle: "In this browser",
   steps: {
+    "in-app": [
+      "This app's built-in browser cannot install apps.",
+      "Open this page in your phone's own browser first — Safari on an iPhone or iPad, Chrome on Android: look for “Open in browser” or similar in its ⋯ or ⋮ menu.",
+      "There, open the menu at the top of the page and tap “Install app”.",
+    ],
     "android-chromium": [
       "Tap ⋮ at the top right (in Edge: ⋯ at the bottom).",
       "Tap “Install and create shortcut” — in older versions “Add to Home screen”.",
@@ -36,6 +42,11 @@ const bg: InstallSheetTexts = {
   gain: "Отваря се като приложение от началния екран и работи без интернет.",
   stepsTitle: "В този браузър",
   steps: {
+    "in-app": [
+      "Вграденият браузър на това приложение не може да инсталира приложения.",
+      "Първо отворете страницата в браузъра на телефона — Safari на iPhone или iPad, Chrome на Android: потърсете „Отваряне в браузър“ или подобно в менюто ⋯ или ⋮.",
+      "Там отворете менюто горе на страницата и натиснете „Инсталирай приложението“.",
+    ],
     "android-chromium": [
       "Натиснете ⋮ („Още“) горе вдясно (в Edge: ⋯ долу).",
       "Натиснете „Инсталиране и създаване на пряк път“ — в по-стари версии „Добавяне към началния екран“.",
@@ -58,6 +69,11 @@ const de: InstallSheetTexts = {
   gain: "Öffnet sich wie eine App vom Startbildschirm und funktioniert offline.",
   stepsTitle: "In diesem Browser",
   steps: {
+    "in-app": [
+      "Der eingebaute Browser dieser App kann keine Apps installieren.",
+      "Öffne die Seite zuerst im Browser deines Handys – Safari auf dem iPhone oder iPad, Chrome auf Android: Suche im Menü ⋯ oder ⋮ nach „Im Browser öffnen“ oder Ähnlichem.",
+      "Öffne dort das Menü oben auf der Seite und tippe auf „App installieren“.",
+    ],
     "android-chromium": [
       "Tippe rechts oben auf ⋮ (in Edge: unten auf ⋯).",
       "Tippe auf „Installieren und Verknüpfung erstellen“ – in älteren Versionen „Zum Startbildschirm hinzufügen“.",

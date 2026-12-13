@@ -54,6 +54,14 @@ async function openHome(page: Page, path = "./"): Promise<void> {
   await expect(page.locator("html")).not.toHaveAttribute("data-splash", /.*/, { timeout: 5_000 });
 }
 
+/** Opens Home and lets the first visit's "Ready to work offline" come and go: no note can then take the offer's place. */
+async function openHomeQuiet(page: Page): Promise<void> {
+  await openHome(page);
+  const offlineNote = page.locator(".toast").filter({ hasText: "Ready to work offline" });
+  await expect(offlineNote).toBeVisible({ timeout: 15_000 });
+  await expect(offlineNote).toHaveCount(0, { timeout: 10_000 });
+}
+
 test.describe("Menu → Install app", () => {
   test("installed in the browser's window: no sheet stays, 'Installed ✓' as a note and on the menu item", async ({ page }) => {
     const errors = watchErrors(page);
@@ -92,7 +100,9 @@ test.describe("Menu → Install app", () => {
       await expect(page.locator(".es--screen")).toHaveCount(0);
       await sheet(page).getByRole("button", { name: "Close" }).click();
       await expect(sheet(page)).toHaveCount(0);
-      await tapInstall(page);
+      // Opened from the menu, closing it leads back to the menu (code review 2026-12-13): Install app again from there.
+      await expect(page.locator("dialog[data-menu][open]")).toBeVisible();
+      await menuItem(page).click();
       await expect(sheet(page)).toBeVisible();
       expect(await promptCalls(page)).toEqual([1]);
       // A new prompt from the browser arms the sheet's Install button; it asks that one, once.
@@ -114,6 +124,18 @@ test.describe("Menu → Install app", () => {
     await expect(sheet(page).locator("[data-install-steps]")).toHaveAttribute("data-install-steps", isMobile ? "android-chromium" : "desktop-chrome");
     await expect(sheet(page).getByRole("button", { name: "Install", exact: true })).toBeHidden();
     await expect(sheet(page)).toContainText(app.name);
+  });
+
+  test("opened from the menu it leads back to the menu, as every other menu item: a Back arrow, and the focus on its item", async ({ page }) => {
+    await openHome(page);
+    await tapInstall(page);
+    await expect(sheet(page)).toBeVisible();
+    const back = sheet(page).locator("[data-menu-back]");
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(page.locator("dialog[data-menu][open]")).toBeVisible();
+    await expect(menuItem(page)).toBeFocused();
   });
 
   test("a failed sheet chunk still shows something: the generic line", async ({ page }) => {
@@ -160,6 +182,37 @@ test.describe("the install offer on Home", () => {
     await expect(offer(page)).toBeVisible();
   });
 
+  test("its Install and its ✕ never lose the focus: it goes to the menu button (after the sheet, too)", async ({ page }) => {
+    await openHomeQuiet(page);
+    await sendPrompt(page, "never");
+    await offer(page).getByRole("button", { name: "Install", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(sheet(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(page.locator("[data-menu-open]")).toBeFocused();
+    // A new prompt brings the offer back; its ✕ by keyboard leaves the focus on the menu button too.
+    await page.evaluate(() => { localStorage.removeItem("quizzard:v1:install-dismissed-at"); });
+    await sendPrompt(page, "never");
+    await offer(page).getByRole("button", { name: "Not now" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(offer(page)).toHaveCount(0);
+    await expect(page.locator("[data-menu-open]")).toBeFocused();
+  });
+
+  test("announced once: when it comes back (here after the menu closes) the region does not read it out again", async ({ page }) => {
+    const region = page.locator("body > [data-toasts]");
+    await openHomeQuiet(page);
+    await sendPrompt(page, "never");
+    await expect(offer(page)).toBeVisible();
+    await expect(region).toHaveAttribute("aria-live", "polite");
+    await page.click("[data-menu-open]");
+    await page.keyboard.press("Escape");
+    await expect(offer(page)).toBeVisible();
+    await expect(region).toHaveAttribute("aria-live", "off");
+    await expect(offer(page).getByRole("button", { name: "Install", exact: true })).toBeVisible(); // still reachable
+  });
+
   test("✕ hides it and keeps it away for 30 days, also after a reload and a new prompt", async ({ page }) => {
     await openHome(page);
     await sendPrompt(page, "never");
@@ -185,6 +238,21 @@ test.describe("the install offer on Home", () => {
     await expect(offlineNote).toHaveCount(0, { timeout: 10_000 });
     await expect(offer(page)).toBeVisible();
     await expect(page.locator(".toast")).toHaveCount(1);
+  });
+});
+
+test.describe("in an app's built-in browser (Facebook on Android)", () => {
+  test.use({ userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/500.0.0.0;]" });
+
+  test("no Home offer; the sheet from the menu says to open the page in the phone's own browser first", async ({ page }) => {
+    await openHome(page);
+    await sendPrompt(page, "never");
+    await page.waitForTimeout(500);
+    await expect(offer(page)).toHaveCount(0);
+    await tapInstall(page);
+    await expect(sheet(page).locator("[data-install-steps]")).toHaveAttribute("data-install-steps", "in-app");
+    await expect(sheet(page)).toContainText("Chrome on Android");
+    await expect(sheet(page)).not.toContainText("Add to Home");
   });
 });
 
