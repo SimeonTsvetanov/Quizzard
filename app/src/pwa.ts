@@ -1,15 +1,17 @@
 // src/pwa.ts — service worker registration and update handling (APP-STANDARD §1, pwa → pwa §5).
-// Never reloads for an update by itself (only after the user taps Reload) and never offers it during
-// a running task. One exception: a stale-chunk `vite:preloadError` after a deploy reloads once (not for an optional chunk).
+// Unlike forge pwa §5, a new version goes in by itself at a safe moment — never in the middle of work (Moni 2026-12-13,
+// DECISIONS 2026-12-13; the rule: update-moment.ts, applied by pwa-moment.ts); elsewhere the Reload note waits, and
+// never during a running task. A stale-chunk `vite:preloadError` after a deploy reloads once (not for an optional chunk).
 import { registerSW } from "virtual:pwa-register";
 import { app } from "./config.ts";
 import { showToast } from "./ui/toast.ts";
-import { IDLE_EVENT, isBusy, reloadPage } from "./state.ts";
+import { reloadPage } from "./state.ts";
 import { hasLegacyCaches } from "./legacy-caches.ts";
 import { isOptionalChunkFailure } from "./optional-chunk.ts";
 import { t } from "./i18n/index.ts";
 import { type UpdatableRegistration, checkForUpdate } from "./pwa-check.ts";
-import { type ManualRegistration, findUpdate } from "./pwa-manual.ts";
+import { trackInput } from "./input-track.ts";
+import type { ManualCheckParts, applyAtSafeMoment, checkNow as checkNowWith, onNewVersion } from "./pwa-update.ts";
 
 export { type UpdatableRegistration, type UpdateCheckOptions, checkForUpdate } from "./pwa-check.ts";
 
@@ -22,7 +24,7 @@ export const PRELOAD_RELOAD_WINDOW_MS = 60 * 1000;
 const PRELOAD_RELOAD_KEY = `${app.id}:v1:preload-reload`;
 
 /** What a tab does when its service worker controller changes. */
-export type ControllerChangeAction = "reload" | "offer-reload" | "ignore";
+export type ControllerChangeAction = "reload" | "reload-when-safe" | "ignore";
 
 /** Inputs of {@link controllerChangeAction}. */
 export interface ControllerChangeState {
@@ -33,14 +35,14 @@ export interface ControllerChangeState {
 }
 
 /**
- * Decides how to react to `controllerchange`: reload only when this tab asked for the update;
- * offer a reload when another tab activated a new version under it; ignore the first install and
- * the take-over from the 2025 worker (this page already is the new version).
+ * Decides how to react to `controllerchange`: reload at once when this tab asked for the update;
+ * reload at a safe moment (else the Reload note) when another tab activated a new version under it;
+ * ignore the first install and the take-over from the 2025 worker (this page already is the new version).
  */
 export function controllerChangeAction({ hadController, updateRequested, isLegacyTakeover }: ControllerChangeState): ControllerChangeAction {
   if (updateRequested) return "reload";
   if (!hadController || isLegacyTakeover) return "ignore";
-  return "offer-reload";
+  return "reload-when-safe";
 }
 
 /**
@@ -50,19 +52,6 @@ export function controllerChangeAction({ hadController, updateRequested, isLegac
  */
 export function shouldReloadAfterPreloadError(lastReloadAt: number | null, now: number): boolean {
   return lastReloadAt === null || now - lastReloadAt > PRELOAD_RELOAD_WINDOW_MS;
-}
-
-/**
- * Shows the pinned "New version available — Reload" toast once nothing is busy (a shell task or a
- * mini-app's `setBusy(true)`, state.ts); pinned so a later "Copied" or "Undo" toast does not make
- * the offer disappear, and in the background so it never takes the place of a visible Undo.
- */
-function offerReload(reload: () => void): void {
-  const offer = (): void => {
-    showToast({ message: t("shell.update.available"), action: { label: t("shell.update.reload"), run: reload }, pinned: true, background: true });
-  };
-  if (isBusy()) document.addEventListener(IDLE_EVENT, offer, { once: true });
-  else offer();
 }
 
 /**
@@ -110,6 +99,21 @@ function handlePreloadErrors(): void {
   });
 }
 
+/**
+ * The update code (pwa-update.ts): loaded when a new version waits or "Check for updates" is tapped, so Home's first
+ * load never carries it. Undefined when its chunk failed and the page reloads for it (`vite:preloadError` above).
+ */
+const loadUpdate = (): Promise<{ readonly applyAtSafeMoment: typeof applyAtSafeMoment; readonly onNewVersion: typeof onNewVersion; readonly checkNow: typeof checkNowWith } | undefined> => import("./pwa-update.ts");
+
+/** What "Check for updates" needs once the worker is registered. */
+let manual: ManualCheckParts | null = null;
+
+/** Menu → Check for updates (pwa-update.ts `checkNow`). */
+export async function checkNow(): Promise<void> {
+  const update = await loadUpdate();
+  await update?.checkNow(manual);
+}
+
 /** What a tab remembers between service worker events. */
 interface UpdateState {
   hadController: boolean;
@@ -128,9 +132,9 @@ function watchControllerChange(state: UpdateState): void {
       case "reload":
         reloadPage();
         break;
-      case "offer-reload":
-        // Another tab activated the new version; this tab still runs the old code.
-        offerReload(() => { reloadPage(); });
+      case "reload-when-safe":
+        // Another tab activated the new version; this tab still runs the old code: the same safe-moment rule.
+        void loadUpdate().then((update) => { update?.applyAtSafeMoment(() => { reloadPage(); }); });
         break;
       case "ignore":
         break;
@@ -140,30 +144,6 @@ function watchControllerChange(state: UpdateState): void {
   });
 }
 
-/** What the menu's "Check for updates" needs once the worker is registered. */
-let manual: { readonly swUrl: string; readonly registration: ManualRegistration; readonly apply: () => void } | null = null;
-
-/**
- * "Check for updates" (menu): asks the server now. A new version is applied at once — the page
- * reloads — unless a task is running; then the usual "Reload" offer waits for it to end.
- */
-export async function checkNow(): Promise<void> {
-  if (manual === null) {
-    showToast({ message: t("shell.update.unavailable") });
-    return;
-  }
-  const { swUrl, registration, apply } = manual;
-  showToast({ message: t("shell.update.checking") });
-  const result = await findUpdate({ swUrl, registration, isOnline: () => navigator.onLine, fetchScript: (url, init) => fetch(url, init) });
-  if (result === "offline") showToast({ message: t("shell.update.offline"), tone: "error" });
-  else if (result === "latest") showToast({ message: t("shell.update.latest", { version: app.version }) });
-  else if (isBusy()) offerReload(apply);
-  else {
-    showToast({ message: t("shell.update.applying") });
-    apply();
-  }
-}
-
 /**
  * Registers the service worker and wires update prompts, periodic checks and stale-chunk recovery.
  * @param legacyNames - Cache Storage names of an older site at this address (app.config `legacyCacheNames`;
@@ -171,6 +151,7 @@ export async function checkNow(): Promise<void> {
  */
 export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ?? []): void {
   handlePreloadErrors();
+  trackInput();
   if (!("serviceWorker" in navigator)) return;
   const hadController = navigator.serviceWorker.controller !== null;
   const state: UpdateState = { hadController, updateRequested: false, legacyTakeover: hadController ? "checking" : "no" };
@@ -191,7 +172,7 @@ export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ??
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
-      offerReload(apply);
+      void loadUpdate().then((update) => { update?.onNewVersion(apply); });
     },
     onNeedReload() {
       // Intentionally empty: the default would reload EVERY open tab when one tab applies the

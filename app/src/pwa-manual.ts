@@ -7,8 +7,14 @@ export interface ManualRegistration extends UpdatableRegistration {
   readonly waiting: ServiceWorker | null;
 }
 
-/** What a manual check found: a new version ready to take over, none, or no answer from the server. */
-export type ManualResult = "found" | "latest" | "offline";
+/**
+ * What a manual check found: a new version ready to take over, none, no answer from the server, or a new version whose
+ * install failed (the worker became redundant: a file of it did not download).
+ */
+export type ManualResult = "found" | "latest" | "offline" | "failed";
+
+/** The stage of a running manual check, for its note: asking the server, or downloading the new version. */
+export type ManualStage = "checking" | "downloading";
 
 /** A worker that is being installed: its state and the event that tells of a change. */
 export type InstallingWorker = Pick<ServiceWorker, "state" | "addEventListener">;
@@ -39,25 +45,63 @@ export function whenInstalled(worker: InstallingWorker): Promise<boolean> {
 /** Whether a new version waits to take over; read afresh each time, as the browser fills it in. */
 const hasWaiting = (registration: ManualRegistration): boolean => registration.waiting !== null;
 
-/** Whether the registration holds a new version: one that waits, or one that finishes installing. */
-async function hasNewVersion(registration: ManualRegistration): Promise<boolean> {
-  if (hasWaiting(registration)) return true;
-  if (!registration.installing) return false;
-  const isInstalled = await whenInstalled(registration.installing);
-  return isInstalled && hasWaiting(registration);
+/** Options of {@link findUpdate}. */
+export interface FindUpdateOptions extends UpdateCheckOptions {
+  readonly registration: ManualRegistration;
+  /** Called when a new version is found downloading (its worker installs): the check now waits for it. */
+  readonly onDownloading?: () => void;
 }
 
 /**
- * Looks for a new version now.
- * @param options - the worker's address, its registration and the browser's network parts
- * @returns `"found"` when a new version waits to take over, `"latest"` when the server has none,
- *   `"offline"` when the device is offline or the server did not answer
+ * What the registration holds now: a waiting new version, one that finished installing or failed to, or none. An
+ * installing worker is waited for (the download of the new version: a precache of over a megabyte takes seconds).
  */
-export async function findUpdate(options: UpdateCheckOptions & { readonly registration: ManualRegistration }): Promise<ManualResult> {
-  const { registration } = options;
-  if (await hasNewVersion(registration)) return "found";
+async function settleNewVersion({ registration, onDownloading }: FindUpdateOptions): Promise<"found" | "failed" | "none"> {
+  if (hasWaiting(registration)) return "found";
+  if (!registration.installing) return "none";
+  onDownloading?.();
+  const isInstalled = await whenInstalled(registration.installing);
+  if (!isInstalled) return "failed";
+  return hasWaiting(registration) ? "found" : "none";
+}
+
+/**
+ * Looks for a new version now and waits for its download.
+ * @param options - the worker's address, its registration, the browser's network parts and the progress callback
+ * @returns `"found"` when a new version waits to take over, `"latest"` when the server has none, `"offline"` when the
+ *   device is offline or the server did not answer, `"failed"` when the new version did not install
+ */
+export async function findUpdate(options: FindUpdateOptions): Promise<ManualResult> {
+  const before = await settleNewVersion(options);
+  if (before !== "none") return before;
   if (!options.isOnline()) return "offline";
   const hasChecked = await checkForUpdate(options);
   if (!hasChecked) return "offline";
-  return (await hasNewVersion(registration)) ? "found" : "latest";
+  const after = await settleNewVersion(options);
+  return after === "none" ? "latest" : after;
 }
+
+let runningStage: ManualStage | null = null;
+
+/**
+ * "Check for updates": runs one check at a time and tells its stage as it goes.
+ * @param options - as {@link findUpdate}, without the progress callback
+ * @param showStage - shows the note of a stage; called again with the current stage when a check is asked for while one runs
+ * @returns the result, or `"running"` when a check was already running (nothing new is started)
+ */
+export async function runManualCheck(options: Omit<FindUpdateOptions, "onDownloading">, showStage: (stage: ManualStage) => void): Promise<ManualResult | "running"> {
+  if (runningStage !== null) {
+    showStage(runningStage);
+    return "running";
+  }
+  runningStage = "checking";
+  showStage("checking");
+  try {
+    return await findUpdate({ ...options, onDownloading: () => { runningStage = "downloading"; showStage("downloading"); } });
+  } finally {
+    runningStage = null;
+  }
+}
+
+/** Whether "Check for updates" is running now (the background update path then leaves the new version to it). */
+export const isManualCheckRunning = (): boolean => runningStage !== null;

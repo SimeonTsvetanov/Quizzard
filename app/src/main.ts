@@ -17,7 +17,7 @@ import { shareApp } from "./ui/share.ts";
 import { installErrorScreen, show as showErrorScreen } from "./ui/error-screen.ts";
 import { initOfflineIndicator } from "./ui/offline.ts";
 import { initTitle } from "./ui/title.ts";
-import { maybeShowWhatsNew, openWhatsNew } from "./ui/whats-new.ts";
+import { noteUpdate, openWhatsNew } from "./ui/whats-new.ts";
 import { flushReportQueue } from "./ui/report-queue.ts";
 import { initInstall, openInstall, updateMenuLabel } from "./ui/install.ts";
 import { checkNow, initPwa } from "./pwa.ts";
@@ -187,7 +187,7 @@ function startApp(): void {
 
   window.addEventListener("online", flushReportQueue);
   flushReportQueue();
-  maybeShowWhatsNew();
+  noteUpdate();
   initPwa();
   startSplash();
   const menuButton = document.querySelector<HTMLElement>("[data-menu-open]");

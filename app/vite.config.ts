@@ -254,11 +254,14 @@ function swHandover(): Plugin {
 
 /** Cookie with which tests/e2e/pwa.spec.ts asks `vite preview` for the next deploy's worker. */
 const NEXT_DEPLOY_COOKIE = /(?:^|;\s*)e2e-next-deploy=(\w+)/;
+/** With it, the next deploy's worker takes this many ms to install, as a real download of the whole app does. */
+const SLOW_INSTALL_COOKIE = /(?:^|;\s*)e2e-slow-install=(\d{1,5})(?:;|$)/;
 
 /**
  * `vite preview` only (GitHub Pages never runs it): with the cookie `e2e-next-deploy=<id>` the service
  * worker gets a comment added, so the browser sees a new version — how the e2e makes an update wait
- * for Reload (Playwright cannot intercept a service worker's own script request).
+ * for Reload (Playwright cannot intercept a service worker's own script request). With `e2e-slow-install=<ms>` too,
+ * its install waits that long: the files are already cached, so only this makes "Check for updates" wait for a download.
  */
 function previewNextDeploy(): Plugin {
   return {
@@ -270,7 +273,9 @@ function previewNextDeploy(): Plugin {
         if (deploy === undefined || req.url?.split("?")[0] !== `${BASE}service-worker.js`) { next(); return; }
         res.setHeader("content-type", "text/javascript; charset=utf-8");
         res.setHeader("cache-control", "no-cache");
-        res.end(`${readFileSync(script, "utf8")}\n// e2e next deploy ${deploy}\n`);
+        const slowMs = SLOW_INSTALL_COOKIE.exec(req.headers.cookie ?? "")?.[1];
+        const slow = slowMs === undefined ? "" : `self.addEventListener("install", (event) => { event.waitUntil(new Promise((done) => { setTimeout(done, ${slowMs}); })); });\n`;
+        res.end(`${readFileSync(script, "utf8")}\n${slow}// e2e next deploy ${deploy}\n`);
       });
     },
   };

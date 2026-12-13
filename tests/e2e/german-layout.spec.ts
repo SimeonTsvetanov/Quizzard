@@ -44,7 +44,7 @@ async function spaceText(page: Page): Promise<void> {
 test.describe("What's new after an update, on a 320 px phone", () => {
   test.use({ viewport: { width: 320, height: 640 } });
   test.beforeEach(async ({ context }) => {
-    // Seen an older version: the dialog opens by itself.
+    // Seen an older version: the "Updated to …" note offers What's new (it opened by itself before DECISIONS 2026-12-13).
     await context.addInitScript(() => { localStorage.setItem("quizzard:v1:last-seen-version", JSON.stringify("0.57.0")); });
     await context.route(CHANGELOG_CHUNK, (route) => route.fulfill({ contentType: "text/javascript", body: `export default ${JSON.stringify(SHOWN)};` }));
   });
@@ -53,6 +53,7 @@ test.describe("What's new after an update, on a 320 px phone", () => {
     test(`${lang}: the lines show their links, never the Markdown, and nothing scrolls sideways`, async ({ page }) => {
       expect(LINKS).toHaveLength(2);
       await page.goto(`./${languagePath(app, lang)}`);
+      await page.locator(".toast").filter({ hasText: app.version }).getByRole("button").click();
       const dialog = page.locator('dialog[data-dialog="whats-new"][open]');
       await expect(dialog).toBeVisible();
       await expect(dialog.locator("section")).toHaveCount(SHOWN.length);

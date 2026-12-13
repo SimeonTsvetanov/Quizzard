@@ -6,7 +6,17 @@ import type { RegisterSWOptions } from "vite-plugin-pwa/types";
 
 const updateSW = vi.fn<(reload?: boolean) => Promise<void>>(() => Promise.resolve());
 vi.mock("virtual:pwa-register", () => ({ registerSW: vi.fn(() => updateSW) }));
-vi.mock("./ui/toast.ts", () => ({ showToast: vi.fn() }));
+vi.mock("./ui/toast.ts", () => ({ showToast: vi.fn(), clearPinned: vi.fn() }));
+// The safe-moment rule has its own tests (update-moment.test.ts, pwa-moment.test.ts): here it answers what the test says.
+const moment = vi.hoisted(() => ({ isSafe: false }));
+vi.mock("./pwa-moment.ts", () => ({
+  trackInput: vi.fn(),
+  applyWhenSafe: vi.fn((apply: () => void, offer: () => void) => {
+    if (moment.isSafe) apply();
+    else offer();
+    return () => undefined;
+  }),
+}));
 vi.mock("./i18n/index.ts", () => ({ t: (key: string) => key }));
 
 const { registerSW } = await import("virtual:pwa-register");
@@ -58,12 +68,19 @@ function settle(): Promise<void> {
   return new Promise((resolve) => { setTimeout(resolve, 0); });
 }
 
+/** Waits until the update code (pwa-update.ts, loaded on demand) has run its part. */
+async function loaded(): Promise<void> {
+  await import("./pwa-update.ts");
+  await settle();
+}
+
 /** Runs the action of the last toast shown (the Reload button). */
 function tapLastToastAction(): void {
   vi.mocked(showToast).mock.calls.at(-1)?.[0].action?.run();
 }
 
 afterEach(() => {
+  moment.isSafe = false;
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   vi.restoreAllMocks();
@@ -102,8 +119,8 @@ describe("controllerChangeAction", () => {
   it("reloads only the tab that asked for the update", () => {
     expect(controllerChangeAction({ hadController: true, updateRequested: true, isLegacyTakeover: false })).toBe("reload");
   });
-  it("offers a reload when another tab activated the new version", () => {
-    expect(controllerChangeAction({ hadController: true, updateRequested: false, isLegacyTakeover: false })).toBe("offer-reload");
+  it("reloads at a safe moment when another tab activated the new version", () => {
+    expect(controllerChangeAction({ hadController: true, updateRequested: false, isLegacyTakeover: false })).toBe("reload-when-safe");
   });
   it("ignores the first service worker taking control", () => {
     expect(controllerChangeAction({ hadController: false, updateRequested: false, isLegacyTakeover: false })).toBe("ignore");
@@ -135,36 +152,60 @@ describe("initPwa: updates", () => {
     options.onNeedReload?.();
     expect(reload).not.toHaveBeenCalled();
   });
-  it("Reload in this tab applies the update and reloads on controllerchange", () => {
+  it("Reload in this tab applies the update and reloads on controllerchange", async () => {
     const { options, serviceWorker, reload } = start();
     options.onNeedRefresh?.();
+    await loaded();
     expect(vi.mocked(showToast)).toHaveBeenLastCalledWith(expect.objectContaining({ pinned: true }));
     tapLastToastAction();
     expect(updateSW).toHaveBeenCalledWith(true);
     serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await loaded();
     expect(reload).toHaveBeenCalledOnce();
   });
-  it("an update found while a mini-app is busy is offered only once it is idle (context.shell.setBusy)", () => {
+  it("an update found while a mini-app is busy is offered only once it is idle (context.shell.setBusy)", async () => {
     const { options } = start();
     const miniApp = Symbol("mini-app");
     setBusy(miniApp, true);
     options.onNeedRefresh?.();
+    await loaded();
     expect(vi.mocked(showToast)).not.toHaveBeenCalled();
     setBusy(miniApp, false);
     expect(vi.mocked(showToast)).toHaveBeenCalledOnce();
     expect(vi.mocked(showToast)).toHaveBeenLastCalledWith(expect.objectContaining({ pinned: true }));
   });
-  it("another tab's update only offers a reload here, never reloads by itself", () => {
+  it("another tab's update, not at a safe moment: only the Reload note here", async () => {
     const { serviceWorker, reload } = start();
     serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await loaded();
     expect(reload).not.toHaveBeenCalled();
     expect(vi.mocked(showToast)).toHaveBeenLastCalledWith(expect.objectContaining({ pinned: true }));
     tapLastToastAction();
     expect(reload).toHaveBeenCalledOnce();
   });
-  it("the first service worker taking control does nothing", () => {
+  it("another tab's update at a safe moment: this tab reloads by itself, no note (DECISIONS 2026-12-13)", async () => {
+    moment.isSafe = true;
+    const { serviceWorker, reload } = start();
+    serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await loaded();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+  });
+  it("a new version at a safe moment goes in by itself: skip waiting, then the reload on controllerchange", async () => {
+    moment.isSafe = true;
+    const { options, serviceWorker, reload } = start();
+    options.onNeedRefresh?.();
+    await loaded();
+    expect(updateSW).toHaveBeenCalledWith(true);
+    expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+    serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await loaded();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+  it("the first service worker taking control does nothing", async () => {
     const { serviceWorker, reload } = start({ controlled: false });
     serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await loaded();
     expect(reload).not.toHaveBeenCalled();
     expect(vi.mocked(showToast)).not.toHaveBeenCalled();
   });
@@ -172,8 +213,10 @@ describe("initPwa: updates", () => {
     const { serviceWorker, reload } = start({ cacheNames: Promise.resolve(["quizzard-complete-icons-2025"]), legacyNames: ["quizzard-complete-icons-2025"] });
     await settle(); // the Cache Storage answer arrives
     serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await loaded();
     expect(vi.mocked(showToast)).not.toHaveBeenCalled();
     serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await loaded();
     expect(vi.mocked(showToast)).toHaveBeenLastCalledWith(expect.objectContaining({ pinned: true }));
     expect(reload).not.toHaveBeenCalled();
   });
@@ -181,21 +224,25 @@ describe("initPwa: updates", () => {
     const { serviceWorker } = start({ cacheNames: Promise.resolve(["quizzard-complete-icons-2025"]) });
     await settle();
     serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await loaded();
     expect(vi.mocked(showToast)).toHaveBeenLastCalledWith(expect.objectContaining({ pinned: true }));
   });
   it("a Cache Storage answer after the first controller change never silences a later update", async () => {
     let answer: (names: string[]) => void = () => undefined;
     const { serviceWorker } = start({ cacheNames: new Promise((resolve) => { answer = resolve; }), legacyNames: ["quizzard-complete-icons-2025"] });
     serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await loaded();
     expect(vi.mocked(showToast)).toHaveBeenCalledOnce();
     answer(["quizzard-complete-icons-2025"]);
     await settle();
     serviceWorker.dispatchEvent(new Event("controllerchange"));
+    await loaded();
     expect(vi.mocked(showToast)).toHaveBeenCalledTimes(2);
   });
   it("a tab without a controller (hard reload) reloads directly after Reload", async () => {
     const { options, reload } = start({ controlled: false });
     options.onNeedRefresh?.();
+    await loaded();
     tapLastToastAction();
     await vi.waitFor(() => { expect(reload).toHaveBeenCalledOnce(); });
     expect(updateSW).toHaveBeenCalledWith(true);
