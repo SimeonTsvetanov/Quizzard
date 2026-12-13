@@ -8,6 +8,7 @@ import type { Route } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
 import { iconButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
+import type { TextKey } from "../i18n/translate.ts";
 import { type TipId, hasSeenTip, markTipSeen } from "../storage/tips.ts";
 
 /** The global an e2e spec sets (before the page loads) to see the tips in the e2e build. */
@@ -66,6 +67,8 @@ export interface TipBubbleOptions {
   readonly onClose?: () => void;
   /** What fills the words' `{{…}}` (a round's name). */
   readonly values?: Readonly<Record<string, string | number>>;
+  /** The key of its words when the tip says something else in another layout (`tips.<id>` otherwise). */
+  readonly words?: TextKey;
 }
 
 /** Removes the bubble for good: the focus, if it was inside, goes to the action the tip is about. */
@@ -107,7 +110,7 @@ function drawBubble(app: App, tip: ShownTip, options: TipBubbleOptions): HTMLEle
   closeButton.addEventListener("click", () => { close(bubble, tip, options); });
   // The wizard is the shell's own logo file, as in the empty library (a decoration: the words say it all).
   if (place !== "below-wizard") bubble.append(h("img", { class: "quiz-tip-wizard", src: `${import.meta.env.BASE_URL}logo.svg`, alt: "", width: "32", height: "32" }));
-  bubble.append(h("div", { class: "quiz-tip-bubble" }, h("p", { class: "quiz-tip-text" }, t(`tips.${tip.id}`, options.values)), closeButton));
+  bubble.append(h("div", { class: "quiz-tip-bubble" }, h("p", { class: "quiz-tip-text" }, t(options.words ?? `tips.${tip.id}`, options.values)), closeButton));
   closeOnLeave(app, bubble, tip, options);
   return bubble;
 }
@@ -115,7 +118,7 @@ function drawBubble(app: App, tip: ShownTip, options: TipBubbleOptions): HTMLEle
 /**
  * Returns the wizard's bubble for a tip when it is due on this screen (see the module comment), else `null`.
  * @param app - the mounted creator
- * @param id - the tip; its words are `tips.<id>`
+ * @param id - the tip; its words are `tips.<id>` unless `options.words` names others
  * @param options - where it stands and where the focus goes when it is closed
  */
 export function tipBubble(app: App, id: BubbleTip, options: TipBubbleOptions): HTMLElement | null {

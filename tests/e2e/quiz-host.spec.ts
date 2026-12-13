@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { chooseCards, newQuizFirstQuestion, newQuizWindow } from "./support/quiz-ux.ts";
+import { chooseCards, kindQuestion, newQuizFirstQuestion, newQuizWindow } from "./support/quiz-ux.ts";
 
 // Quiz creator, slice 1 (docs/quiz-creator SPEC F1–F6, F8; AC1 for text, AC2, AC3): what a person does
 // on its screens. Storage, routes and formats are unit tested (miniapps/quiz/packages/miniapp/test).
@@ -640,7 +640,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(newQuizWindow(page).getByLabel("Quiz name")).toBeFocused();
     await check("the New quiz window, its name");
     await newQuizWindow(page).getByRole("button", { name: "Create" }).click();
-    await expect(newQuizWindow(page).locator("[data-pick-standard]")).toBeFocused();
+    await expect(kindQuestion(page)).toBeFocused();
     await check("the New quiz window, its first round's kind");
     await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
     await expect(screen(page, "quiz")).toBeVisible();

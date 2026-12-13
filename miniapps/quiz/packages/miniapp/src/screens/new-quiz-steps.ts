@@ -70,8 +70,24 @@ export interface KindStepInput {
   readonly back: () => void;
 }
 
+/** ↓ and ↑ move along the kinds, from the step's heading too (the focus starts there). */
+function arrowKeys(heading: HTMLElement, list: HTMLElement): void {
+  const kinds = (): HTMLElement[] => [...list.querySelectorAll<HTMLElement>("button")];
+  const move = (event: KeyboardEvent): void => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const all = kinds();
+    const at = all.findIndex((kind) => kind === document.activeElement); // -1 on the heading: ↓ is the first kind
+    const next = event.key === "ArrowDown" ? all[Math.min(at + 1, all.length - 1)] : all[Math.max(at - 1, 0)];
+    event.preventDefault();
+    next?.focus();
+  };
+  heading.addEventListener("keydown", move);
+  list.addEventListener("keydown", move);
+}
+
 /**
  * Draws step 2, "What kind is the first round?": one hint line, the kinds (a tap chooses and goes on) and a weak "Back".
+ * The focus starts on the question, not on a kind: a key still held from step 1 chooses nothing unseen.
  * @param app - the mounted creator
  * @param input - what a choice and "Back" do
  */
@@ -79,7 +95,7 @@ export function kindStep(app: App, input: KindStepInput): StepView {
   const { t } = app;
   let isPicked = false;
   const items = kindItems(app, (kind) => {
-    if (isPicked) return; // a second tap while the round is being added
+    if (isPicked) return; // a second tap on the way out
     isPicked = true;
     input.pick(kind);
   }, true);
@@ -88,5 +104,8 @@ export function kindStep(app: App, input: KindStepInput): StepView {
   back.addEventListener("click", input.back);
   const body = h("div", { class: "quiz-new-quiz-kinds", role: "group", "aria-labelledby": HEADING_ID, "data-new-quiz-step": "kind" },
     h("p", { class: "quiz-sheet-text" }, t("guide.kindHint")), list, h("div", { class: "quiz-sheet-actions quiz-new-quiz-back" }, back));
-  return { heading: guideHeading({ text: t("guide.kind"), id: HEADING_ID }), body, focus: list.querySelector("button") ?? back };
+  const heading = guideHeading({ text: t("guide.kind"), id: HEADING_ID });
+  const question = heading.querySelector<HTMLElement>(`#${HEADING_ID}`) ?? heading;
+  arrowKeys(question, list);
+  return { heading, body, focus: question };
 }

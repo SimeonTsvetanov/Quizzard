@@ -48,6 +48,7 @@ export const bg: Messages = {
     newName: "Нов куиз",
     language: "Език на куиза",
     create: "Създай",
+    notOpened: "Куизът е запазен, но не можа да се отвори. Опитайте пак.",
     copyName: "{{name}} (копие)",
     unnamed: "Куиз без име",
     emptyTitle: "Още няма куизове",

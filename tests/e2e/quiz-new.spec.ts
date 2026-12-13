@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { cutTexts, settled } from "./support/fit.ts";
 import { sideways } from "./support/lines.ts";
-import { axe, createNewQuiz, focused, newQuizWindow, openQuiz, root, screen, stored } from "./support/quiz-ux.ts";
+import { axe, createNewQuiz, focused, kindQuestion, newQuizWindow, openQuiz, root, screen, stored } from "./support/quiz-ux.ts";
 import { seenTips, showTips, tip } from "./support/tips.ts";
 
 // The guided start of a quiz made by hand (DECISIONS 2026-12-13; forge design → guided-start). The "New quiz" window
@@ -17,16 +17,20 @@ const heading = (page: Page): Locator => newQuizWindow(page).getByRole("heading"
 const primary = (page: Page): Locator => newQuizWindow(page).locator("[data-new-quiz-create]");
 const kinds = (page: Page): Locator => newQuizWindow(page).locator("[data-new-quiz-step=kind] .quiz-sheet-item");
 const toolDepth = (page: Page): Promise<number> => page.evaluate(() => (history.state as { quizzardSub?: number } | null)?.quizzardSub ?? 0);
+/** A round as [kind, name, questions]. */
+type RoundShape = readonly [string | undefined, string, number];
+/** A quiz as [name, language, rounds]. */
+type QuizShape = readonly [string, string | undefined, readonly RoundShape[]];
 /** The stored quizzes as [name, language, [[round kind, round name, questions]]], sorted by name. */
-const shapes = async (page: Page): Promise<unknown[]> =>
-  (await stored(page)).map((one) => [one.quiz.name, one.quiz.language, one.quiz.rounds.map((round) => [round.kind, round.name, round.questions.length])]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+const shapes = async (page: Page): Promise<QuizShape[]> =>
+  (await stored(page)).map((one): QuizShape => [one.quiz.name, one.quiz.language, one.quiz.rounds.map((round): RoundShape => [round.kind, round.name, round.questions.length])]).sort((a, b) => a[0].localeCompare(b[0]));
 
-/** "New quiz", then Create with what step 1 offers: step 2 on show, its first kind focused. */
+/** "New quiz", then Create with what step 1 offers: step 2 on show, its question focused. */
 async function toKinds(page: Page): Promise<void> {
   await root(page).locator("[data-new-quiz]").first().click();
   await expect(name(page)).toBeFocused();
   await primary(page).click();
-  await expect(kinds(page).first()).toBeFocused();
+  await expect(kindQuestion(page)).toBeFocused();
 }
 
 test("step 1: the wizard asks the name — the default selected, the app's language, Enter labelled “next”; axe light and dark", async ({ page }) => {
@@ -51,7 +55,7 @@ test("step 1: the wizard asks the name — the default selected, the app's langu
   await axe(page, "new quiz, step 1, dark");
 });
 
-test("Create stores the quiz at once; step 2 asks the kind, Standard first and marked; a tap on Standard opens Round 1", async ({ page }) => {
+test("Create stores the quiz at once with its Round 1; step 2 asks the kind (focus on the question, ↓ to the kinds), Standard first and marked; a tap on Standard opens Round 1", async ({ page }) => {
   await page.goto("./#/quiz");
   await root(page).locator("[data-new-quiz]").click();
   await expect(name(page)).toBeFocused();
@@ -60,8 +64,16 @@ test("Create stores the quiz at once; step 2 asks the kind, Standard first and m
   await primary(page).click();
   await expect(heading(page)).toHaveText("What kind is the first round?");
   await expect(newQuizWindow(page).getByRole("group", { name: "What kind is the first round?" })).toContainText("Standard suits most quizzes. You can add the other kinds later.");
-  await expect.poll(() => shapes(page)).toEqual([["Friday quiz", "de", []]]); // made and stored by Create, no round yet
+  // Made and stored by Create with its "Round 1": a reload or a killed app from here on leaves no quiz without a round.
+  await expect.poll(() => shapes(page)).toEqual([["Friday quiz", "de", [["standard", "Round 1", 0]]]]);
   expect(await kinds(page).evaluateAll((items) => items.map((item) => item.querySelector(".quiz-sheet-words > span")?.textContent))).toEqual(["Standard", "Golden pyramid", "Safe", "Make the quizmaster laugh", "Free game"]);
+  // The focus on the step's question: a key still held from step 1 chooses nothing unseen; ↓ and ↑ walk the kinds.
+  await expect(kindQuestion(page)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(kinds(page).first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(kinds(page).nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
   await expect(kinds(page).first()).toBeFocused();
   await expect(kinds(page).first()).toHaveAttribute("data-usual", "");
   await expect(kinds(page).nth(1)).not.toHaveAttribute("data-usual", "");
@@ -82,7 +94,7 @@ test("Back at step 2 — its button and the browser's — keeps the name and the
   await name(page).fill("Pub night");
   await language(page).selectOption("bg");
   await primary(page).click();
-  await expect(kinds(page).first()).toBeFocused();
+  await expect(kindQuestion(page)).toBeFocused();
   expect(await toolDepth(page)).toBe(2);
   for (const back of [() => newQuizWindow(page).getByRole("button", { name: "Back" }).click(), () => page.goBack()]) {
     await back();
@@ -95,13 +107,36 @@ test("Back at step 2 — its button and the browser's — keeps the name and the
     await expect(newQuizWindow(page).getByRole("button", { name: "Cancel" })).toHaveCount(0);
     expect(await toolDepth(page)).toBe(1);
     await primary(page).click();
-    await expect(kinds(page).first()).toBeFocused();
+    await expect(kindQuestion(page)).toBeFocused();
+  }
+  // A second round trip shows what the first one changed, and Next keeps it (code review 2026-12-13, #1).
+  for (const typed of ["Pub night 2", "Pub night 3"]) {
+    await newQuizWindow(page).getByRole("button", { name: "Back" }).click();
+    await expect(name(page)).toHaveValue(typed === "Pub night 2" ? "Pub night" : "Pub night 2");
+    await name(page).fill(typed);
+    await name(page).press("Enter");
+    await expect(kindQuestion(page)).toBeFocused();
+    await expect.poll(() => shapes(page)).toEqual([[typed, "bg", [["standard", "Round 1", 0]]]]);
   }
   await newQuizWindow(page).getByRole("button", { name: "Back" }).click();
-  await name(page).fill("Pub night 2");
-  await name(page).press("Enter");
-  await expect(kinds(page).first()).toBeFocused();
-  await expect.poll(() => shapes(page)).toEqual([["Pub night 2", "bg", []]]);
+  await expect(name(page)).toHaveValue("Pub night 3");
+  await primary(page).click();
+  await expect(kindQuestion(page)).toBeFocused();
+  await expect.poll(() => shapes(page)).toEqual([["Pub night 3", "bg", [["standard", "Round 1", 0]]]]);
+});
+
+test("Forward from step 1 to step 2 keeps an edited name and language, as Next does", async ({ page }) => {
+  await page.goto("./#/quiz");
+  await toKinds(page);
+  await page.goBack();
+  await expect(name(page)).toBeFocused();
+  await name(page).fill("Forward night");
+  await language(page).selectOption("de");
+  await page.goForward();
+  await expect(kindQuestion(page)).toBeFocused();
+  await expect.poll(() => shapes(page)).toEqual([["Forward night", "de", [["standard", "Round 1", 0]]]]);
+  await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
+  await expect(root(page).locator("[data-quiz-name]")).toHaveValue("Forward night");
 });
 
 test("closed at step 2 — ✕, Escape, a tap outside — the quiz keeps a standard Round 1 and its page opens; Back is the library", async ({ page }) => {
@@ -195,16 +230,205 @@ test("closed and opened again at once, the new window stays open (the step back 
   const newQuiz = root(page).locator("[data-new-quiz]");
   await newQuiz.click();
   await expect(name(page)).toBeFocused();
+  await countTraversals(page);
   await page.keyboard.press("Escape");
   await newQuiz.click(); // no wait between
   await expect(name(page)).toBeFocused();
-  await page.waitForTimeout(300); // longer than any step back takes to land
+  // The step back over the old window's entry has landed, and the tool has handled it (its handler runs a task later).
+  await expect.poll(() => traversals(page)).toBe(1);
+  await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 0); }));
   await expect(newQuizWindow(page)).toBeVisible();
   expect(await toolDepth(page)).toBe(1);
   await page.goBack();
   await expect(newQuizWindow(page)).toHaveCount(0);
   await expect.poll(() => toolDepth(page)).toBe(0);
 });
+
+// The code review of 2026-12-13 (#2, #3, #4, #6, #9, #12): races with storage and a language file, the window's own
+// padding, a quiz stored but not opened, and a reload with the window open.
+
+test("closed while Create is written — Escape, ✕, a tap outside, Back — the quiz's page opens once it is stored", async ({ page }) => {
+  await page.goto("./#/quiz");
+  const ways: readonly (() => Promise<void>)[] = [
+    () => page.keyboard.press("Escape"),
+    () => newQuizWindow(page).getByRole("button", { name: "Close" }).click(),
+    () => page.mouse.click(3, 3),
+    async () => { await page.goBack(); },
+  ];
+  for (const [index, close] of ways.entries()) {
+    await root(page).locator("[data-new-quiz]").first().click();
+    await expect(name(page)).toBeFocused();
+    const release = await holdWrites(page);
+    await primary(page).click();
+    // Off while the write is on its way, and the focus stays on it (a disabled button would drop it to the page).
+    await expect(primary(page)).toHaveAttribute("aria-disabled", "true");
+    await expect(primary(page)).toBeFocused();
+    await close();
+    await expect(newQuizWindow(page)).toHaveCount(0);
+    await release();
+    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(root(page).locator(".quiz-round-open")).toContainText("Round 1");
+    await expect.poll(async () => (await stored(page)).length).toBe(index + 1);
+    expect(await toolDepth(page)).toBe(1);
+    await page.goBack();
+    await expect(screen(page, "library")).toBeVisible();
+  }
+  expect((await shapes(page)).map((shape) => shape[2])).toEqual(ways.map(() => [["standard", "Round 1", 0]]));
+});
+
+test("step 2 waits for the quiz's words; closed or Back while they load, the quiz keeps its one round and its page opens", async ({ page }) => {
+  let arrive = (): void => undefined;
+  const held = new Promise<void>((resolve) => { arrive = resolve; });
+  await page.route(/\/assets\/miniapp-quiz-bg-[\w-]+\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("./#/quiz");
+  for (const [index, leave] of [() => page.keyboard.press("Escape"), () => page.goBack()].entries()) {
+    await root(page).locator("[data-new-quiz]").first().click();
+    await language(page).selectOption("bg");
+    await primary(page).click();
+    await expect.poll(async () => (await stored(page)).length).toBe(index + 1);
+    // Stored, but step 2 is not shown before the Bulgarian words are there: a choice never waits on them.
+    await expect(heading(page)).toHaveText("What is your quiz called?");
+    await leave();
+    await expect(screen(page, "quiz")).toBeVisible();
+    await page.goBack();
+    await expect(screen(page, "library")).toBeVisible();
+  }
+  const loaded = page.waitForResponse(/\/assets\/miniapp-quiz-bg-[\w-]+\.js$/);
+  arrive();
+  await loaded;
+  await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 100); })); // the stale steps run: nothing may follow
+  await expect(screen(page, "library")).toBeVisible();
+  await expect(newQuizWindow(page)).toHaveCount(0);
+  expect(await toolDepth(page)).toBe(0);
+  // With the words there, a special kind takes the place of Round 1 at once: one round, named in the quiz's language.
+  await root(page).locator("[data-new-quiz]").first().click();
+  await name(page).fill("Pyramid night");
+  await language(page).selectOption("bg");
+  await primary(page).click();
+  await expect(kindQuestion(page)).toBeFocused();
+  await newQuizWindow(page).locator("[data-pick-pyramid]").click();
+  await expect(newQuizWindow(page)).toHaveCount(0);
+  await expect.poll(async () => (await shapes(page)).filter((shape) => shape[0] === "Pyramid night")).toEqual([["Pyramid night", "bg", [["pyramid", "Златна пирамида", 4]]]]);
+  expect((await shapes(page)).filter((shape) => shape[0] !== "Pyramid night").map((shape) => shape[2])).toEqual([[["standard", "Round 1", 0]], [["standard", "Round 1", 0]]]);
+});
+
+test("a tap on the window's own padding — just below Create — keeps it open with what was typed; outside closes it", async ({ page }) => {
+  await page.goto("./#/quiz");
+  await root(page).locator("[data-new-quiz]").click();
+  await name(page).fill("Kept name");
+  await settled(page); // the sheet has slid in: its box stays where it is measured
+  // Halfway between Create and the window's lower edge: the window's own padding — inside its box, on none of its parts.
+  const point = await newQuizWindow(page).evaluate((dialog) => {
+    const box = dialog.getBoundingClientRect();
+    const create = dialog.querySelector("[data-new-quiz-create]")?.getBoundingClientRect();
+    const at = { x: (create?.left ?? 0) + (create?.width ?? 0) / 2, y: ((create?.bottom ?? 0) + box.bottom) / 2 };
+    return { ...at, isPadding: at.y > (create?.bottom ?? Infinity) && at.y < box.bottom && document.elementFromPoint(at.x, at.y) === dialog };
+  });
+  expect(point.isPadding).toBe(true);
+  await page.mouse.click(point.x, point.y);
+  await expect(newQuizWindow(page)).toBeVisible();
+  await expect(name(page)).toHaveValue("Kept name");
+  await page.mouse.click(3, 3);
+  await expect(newQuizWindow(page)).toHaveCount(0);
+  expect(await stored(page)).toEqual([]);
+});
+
+test("stored but not opened: the window says so and stays; the next press opens it — never a second quiz", async ({ page }) => {
+  await page.goto("./#/quiz");
+  await root(page).locator("[data-new-quiz]").click();
+  await expect(name(page)).toBeFocused();
+  await failReads(page, true);
+  await primary(page).click();
+  await expect(newQuizWindow(page).getByText("Your quiz is saved, but it could not be opened. Try again.")).toBeVisible();
+  await expect(heading(page)).toHaveText("What is your quiz called?");
+  await expect(primary(page)).toBeFocused();
+  await expect.poll(() => shapes(page)).toEqual([["New quiz", "en", [["standard", "Round 1", 0]]]]);
+  await failReads(page, false);
+  await primary(page).click();
+  await expect(kindQuestion(page)).toBeFocused();
+  await kinds(page).first().click();
+  await expect(screen(page, "round")).toBeVisible();
+  expect(await shapes(page)).toEqual([["New quiz", "en", [["standard", "Round 1", 0]]]]);
+});
+
+test("reloaded at step 1 or 2, the library shows and one Back leaves the tool: the window's entries are stepped over", async ({ page }) => {
+  for (const isAtKinds of [false, true]) {
+    await page.goto("./#/quiz");
+    await root(page).locator("[data-new-quiz]").first().click();
+    await expect(name(page)).toBeFocused();
+    if (isAtKinds) {
+      await primary(page).click();
+      await expect(kindQuestion(page)).toBeFocused();
+    }
+    await page.reload();
+    await expect(screen(page, "library")).toBeVisible();
+    await expect.poll(() => toolDepth(page)).toBe(0);
+    await expect(newQuizWindow(page)).toHaveCount(0);
+    await page.goBack();
+    await expect(page.locator("[data-view=home]")).toBeVisible();
+  }
+  // The quiz Create stored before the reload keeps its Round 1.
+  expect(await shapes(page)).toEqual([["New quiz", "en", [["standard", "Round 1", 0]]]]);
+});
+
+/**
+ * Holds back the end of the page's IndexedDB writes (a slow disk): the data is written, the app does not know it yet.
+ * @returns the release
+ */
+async function holdWrites(page: Page): Promise<() => Promise<void>> {
+  await page.evaluate(() => {
+    let open = (): void => undefined;
+    Object.assign(window, { quizWriteGate: new Promise<void>((resolve) => { open = resolve; }), quizReleaseWrites: () => { open(); } });
+    if (Reflect.has(window, "quizWritesHeld")) return;
+    Object.assign(window, { quizWritesHeld: true });
+    const listen = Object.getOwnPropertyDescriptor(EventTarget.prototype, "addEventListener")?.value as (this: EventTarget, type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | AddEventListenerOptions) => void;
+    Object.defineProperty(IDBTransaction.prototype, "addEventListener", {
+      configurable: true,
+      value: function held(this: IDBTransaction, type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | AddEventListenerOptions): void {
+        if (type !== "complete" || this.mode !== "readwrite" || typeof listener !== "function") {
+          listen.call(this, type, listener, options);
+          return;
+        }
+        const gate = Reflect.get(window, "quizWriteGate") as Promise<void>; // because this page's helper put it there
+        listen.call(this, type, (event: Event) => { void gate.then(() => { listener.call(this, event); }); }, options);
+      },
+    });
+  });
+  return async () => {
+    await page.evaluate(() => { (Reflect.get(window, "quizReleaseWrites") as () => void)(); }); // because holdWrites put it there
+  };
+}
+
+/** Makes the page's IndexedDB reads of one record fail (a quiz stored but not readable back) while `isOn`. */
+async function failReads(page: Page, isOn: boolean): Promise<void> {
+  await page.evaluate((on) => {
+    if (!Reflect.has(window, "quizFailReads")) {
+      const get = Object.getOwnPropertyDescriptor(IDBObjectStore.prototype, "get")?.value as (this: IDBObjectStore, query: IDBValidKey | IDBKeyRange) => IDBRequest;
+      Object.defineProperty(IDBObjectStore.prototype, "get", {
+        configurable: true,
+        value: function failing(this: IDBObjectStore, query: IDBValidKey | IDBKeyRange): IDBRequest {
+          if (Reflect.get(window, "quizFailReads") === true) throw new DOMException("The read failed", "UnknownError");
+          return get.call(this, query);
+        },
+      });
+    }
+    Object.assign(window, { quizFailReads: on });
+  }, isOn);
+}
+
+/** Starts counting the page's moves through its history (`popstate`). */
+async function countTraversals(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    Object.assign(window, { quizTraversals: 0 });
+    addEventListener("popstate", () => { Object.assign(window, { quizTraversals: Number(Reflect.get(window, "quizTraversals")) + 1 }); });
+  });
+}
+
+/** How many moves through the history {@link countTraversals} has seen. */
+const traversals = (page: Page): Promise<number> => page.evaluate(() => Number(Reflect.get(window, "quizTraversals")));
 
 /** The box lies inside the screen's visible height (the keyboard emulated by a shorter viewport). */
 async function isOnScreen(target: Locator, height: number): Promise<boolean> {
@@ -231,7 +455,7 @@ for (const size of [{ width: 320, height: 568, keys: 280 }, { width: 360, height
       expect(await sideways(page)).toBe(0);
       await page.setViewportSize({ width: size.width, height: size.height });
       await primary(page).click();
-      await expect(kinds(page).first()).toBeFocused();
+      await expect(kindQuestion(page)).toBeFocused();
       await settled(page);
       expect(await cutTexts(page)).toEqual([]);
       for (const index of [0, 4]) {
@@ -285,10 +509,17 @@ test.describe("the guided start of the first quiz made by hand (step 3)", () => 
     await editor(page).locator("[data-done]").click();
     await expect(screen(page, "quiz")).toBeVisible();
     await expect(root(page).locator("[data-play-quiz]")).toBeEnabled();
-    await expect(tip(page, "ready")).toHaveText("Open Round 1 to add more questions.");
+    // The words follow what the page shows: the round open beside the rounds (two panes) or the rounds alone (a phone).
+    const roundPane = root(page).locator('[data-screen="quiz"] .quiz-pane--round');
+    const isTwoPane = await roundPane.isVisible();
+    expect(isTwoPane).toBe(test.info().project.name === "chromium");
+    await expect(tip(page, "ready")).toHaveText(isTwoPane ? "Ready to play. Add more questions with “Add question”." : "Open Round 1 to add more questions.");
+    if (isTwoPane) await expect(roundPane.locator("[data-add-question]")).toBeVisible();
     await expect(root(page).locator("[data-tip]")).toHaveCount(1); // the hand-over alone: TV and Export wait
     await tip(page, "ready").getByRole("button", { name: "Close the tip" }).click();
     await expect(tip(page, "ready")).toHaveCount(0);
+    // The focus goes to what the hint was about: "Add question" beside it, else the round's card.
+    await expect(isTwoPane ? roundPane.locator("[data-add-question]") : root(page).locator('[data-focus^="round:"]').first()).toBeFocused();
     expect(await seenTips(page)).toEqual(expect.arrayContaining(["start", "ready"]));
     await page.goBack();
     await expect(screen(page, "library")).toBeVisible();
@@ -346,6 +577,49 @@ test.describe("the guided start of the first quiz made by hand (step 3)", () => 
     await expect(editor(page).locator("[data-guide-heading]")).toHaveCount(0);
     await expect(editor(page).locator("[data-more-settings]")).toHaveCount(0);
     expect(await seenTips(page)).not.toContain("start");
+  });
+
+  test("a held Enter from step 1 chooses nothing at step 2: the guide is still to come", async ({ page }) => {
+    await page.goto("./#/quiz");
+    await root(page).locator("[data-new-quiz]").first().click();
+    await expect(name(page)).toBeFocused();
+    await name(page).press("Enter");
+    await expect(kindQuestion(page)).toBeFocused();
+    await page.keyboard.press("Enter"); // the key repeating
+    await page.keyboard.press("Enter");
+    await expect(kindQuestion(page)).toBeFocused();
+    expect(await seenTips(page) ?? []).not.toContain("start");
+  });
+
+  const ways: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
+    ["Done", (page) => editor(page).locator("[data-done]").click()],
+    ["the back link", (page) => editor(page).locator("[data-up]").click()],
+    ["the browser's Back", async (page) => { await page.goBack(); }],
+  ];
+  for (const [way, leave] of ways) {
+    test(`left by ${way} with its question still blank: the blank question goes, as with “Skip for now”`, async ({ page }) => {
+      await page.goto("./#/quiz");
+      await createGuided(page);
+      await leave(page);
+      await expect(screen(page, "quiz")).toBeVisible();
+      await expect.poll(() => shapes(page)).toEqual([["New quiz", "en", [["standard", "Round 1", 0]]]]);
+      await expect(root(page).locator("[data-play-hint]")).toBeVisible();
+    });
+  }
+
+  test("the hand-over holds the quiz's other tips back for that visit only: opened again, its TV tip shows", async ({ page }) => {
+    await page.goto("./#/quiz");
+    await createGuided(page);
+    await editor(page).getByLabel("Question", { exact: true }).fill("Which river flows through Paris?");
+    await editor(page).locator("[data-open-answer]").fill("The Seine");
+    await editor(page).locator("[data-done]").click();
+    await expect(tip(page, "ready")).toBeVisible();
+    await expect(tip(page, "tv")).toHaveCount(0);
+    await page.goBack();
+    await expect(screen(page, "library")).toBeVisible();
+    await root(page).locator(".quiz-card-open").first().click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    await expect(tip(page, "tv")).toBeVisible();
   });
 
   for (const size of [{ width: 320, height: 568, keys: 280 }, { width: 360, height: 780, keys: 330 }] as const) {

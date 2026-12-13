@@ -2,7 +2,8 @@
 // quiz made by hand on this device, in the real editor's simple form — the wizard asks for a question and its answer
 // at the top, the kind, the question and its answer are on show, and everything else waits folded under "More
 // settings". One "Done" in the bar (no "Add another") and a quiet "Skip for now" beside the title; either ends the guide, which never comes back
-// for this question nor for the next quiz (storage/tips.ts `start`, until "Show the tips again").
+// for this question nor for the next quiz (storage/tips.ts `start`, until "Show the tips again"). However step 3 is left,
+// a question still blank goes.
 import { type Question, addQuestion, canPlay, deleteQuestion } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { h } from "../dom/h.ts";
@@ -85,17 +86,27 @@ export function finishGuide(app: App): void {
 }
 
 /**
- * "Skip for now": the guide ends and the quiz's page shows its round empty — the question goes while nothing was typed.
+ * "Skip for now": the guide ends and the quiz's page shows its round empty (the question goes: {@link leftGuide}).
  * @param app - the mounted creator
  */
 export function skipButton(app: App): HTMLButtonElement {
   const skip = h("button", { type: "button", class: "quiz-guide-skip", "data-guide-skip": "" }, app.t("guide.skip"));
   skip.addEventListener("click", () => {
-    const guided = app.view.guided;
     app.view.guided = null;
-    const now = guided ? placeOf(app, guided.question) : undefined;
-    if (guided && now && JSON.stringify(now.question) === JSON.stringify(guided.blank)) app.change(deleteQuestion(now.quiz, now.question.id, app.env.registries));
     up(app);
   });
   return skip;
+}
+
+/**
+ * What leaving the simple form does, whichever way — Done, Skip, its back link, the browser's Back, leaving the tool:
+ * the question goes while it is still the blank one it was made as. Run by the editor's cleanup, which a redraw of the
+ * same visit runs too: then the question stays.
+ * @param app - the mounted creator, on the guided question's editor
+ * @param guided - the guide's question, as it was when the editor was drawn
+ */
+export function leftGuide(app: App, guided: GuidedQuestion): void {
+  if (app.route === guided.route && !app.signal.aborted) return;
+  const now = placeOf(app, guided.question);
+  if (now && JSON.stringify(now.question) === JSON.stringify(guided.blank)) app.change(deleteQuestion(now.quiz, now.question.id, app.env.registries));
 }

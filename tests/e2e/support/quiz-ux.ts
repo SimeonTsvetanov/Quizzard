@@ -183,6 +183,9 @@ export async function openQuiz(page: Page, file: SeedFile = pubNight()): Promise
 /** The "New quiz" window (screens/new-quiz-window.ts, DECISIONS 2026-12-13). */
 export const newQuizWindow = (page: Page): Locator => root(page).locator("dialog[data-new-quiz-window]");
 
+/** The question of the window's second step, "What kind is the first round?": the focus starts there (code review 2026-12-13, #7). */
+export const kindQuestion = (page: Page): Locator => newQuizWindow(page).filter({ has: page.locator("[data-new-quiz-step=kind]") }).locator("[data-guide-heading] h2");
+
 /**
  * "New quiz" → its window: the name typed (or the offered one kept), Create — the quiz is stored — and the first round's
  * kind chosen; with the library on show. Ends where that kind opens: the round's page (a wide screen shows it beside the
@@ -198,7 +201,7 @@ export async function createNewQuiz(page: Page, name?: string, kind = "standard"
   await expect(field).toBeFocused();
   if (name !== undefined) await field.fill(name);
   await newQuizWindow(page).locator("[data-new-quiz-create]").click();
-  await expect(newQuizWindow(page).locator("[data-pick-standard]")).toBeFocused();
+  await expect(kindQuestion(page)).toBeFocused();
   await newQuizWindow(page).locator(`[data-pick-${kind}]`).click();
   await expect(newQuizWindow(page)).toHaveCount(0);
   await expect(screen(page, "round")).toBeVisible();
@@ -212,7 +215,7 @@ export async function newQuizPage(page: Page): Promise<void> {
   await root(page).locator("[data-new-quiz]").first().click();
   await expect(newQuizWindow(page).locator("[data-new-quiz-name]")).toBeFocused();
   await newQuizWindow(page).locator("[data-new-quiz-create]").click();
-  await expect(newQuizWindow(page).locator("[data-pick-standard]")).toBeFocused();
+  await expect(kindQuestion(page)).toBeFocused();
   await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
   await expect(screen(page, "quiz")).toBeVisible();
   await expect(newQuizWindow(page)).toHaveCount(0);

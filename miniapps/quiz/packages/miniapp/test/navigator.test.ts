@@ -4,7 +4,7 @@
 // quiz-celebrate "Settings → Your data" (2026-12-12): the replace took the layer's depth away, so closing Settings left
 // its entry (`#settings`) behind — a reload or a Back then opened Settings again.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LIBRARY, ROUTE_KEY, SHELL_LAYER_KEY, createNavigator, entryState, readRoute, type Route } from "../src/app/routes.ts";
+import { LIBRARY, ROUTE_KEY, SHELL_LAYER_KEY, SUB_KEY, WINDOW_KEY, createNavigator, entryState, readRoute, readWindowBase, replacedState, type Route } from "../src/app/routes.ts";
 
 interface Entry {
   state: unknown;
@@ -91,5 +91,34 @@ describe("a screen replaced while a shell layer is open", () => {
     fake.go(-1);
     vi.advanceTimersByTime(0);
     expect(onTraverse).toHaveBeenCalledWith(ROUND, true);
+  });
+});
+
+// The "New quiz" window's entries (screens/new-quiz-window.ts) carry the depth of the library under them, so a reload
+// while it was open can step over them (code review 2026-12-13, #12); the screens that follow must not inherit the mark.
+describe("a New quiz window's entries", () => {
+  it("are marked by the push that makes them; the mark is read back as the library's depth", () => {
+    fake = new FakeHistory(history().entries.slice(0, 2));
+    vi.stubGlobal("history", fake);
+    const nav = createNavigator({ hash: "#/quiz", signal: controller.signal, onTraverse: vi.fn() });
+    nav.push(LIBRARY, { [WINDOW_KEY]: 1 });
+    expect(readWindowBase(fake.state)).toBe(1);
+    expect(fake.state).toMatchObject({ [ROUTE_KEY]: LIBRARY, [SUB_KEY]: 2 });
+    nav.push(LIBRARY);
+    expect(readWindowBase(fake.state)).toBeNull(); // a plain push from a window's entry is a screen's
+  });
+
+  it("lose the mark when a screen takes the entry or is pushed from it", () => {
+    const marked = { ...entryState({}, LIBRARY, 1), [WINDOW_KEY]: 0 };
+    const quiz: Route = { screen: "quiz", quiz: "q" };
+    expect(readWindowBase(replacedState(marked, quiz))).toBeNull();
+    expect(readWindowBase(entryState(marked, quiz, 2))).toBeNull();
+    expect(replacedState(marked, quiz)).toMatchObject({ [ROUTE_KEY]: quiz, [SUB_KEY]: 1 });
+  });
+
+  it("only a whole number from 0 is a mark", () => {
+    for (const value of [undefined, null, -1, 1.5, "1", {}]) expect(readWindowBase({ [WINDOW_KEY]: value })).toBeNull();
+    expect(readWindowBase(null)).toBeNull();
+    expect(readWindowBase({ [WINDOW_KEY]: 0 })).toBe(0);
   });
 });

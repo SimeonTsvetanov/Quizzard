@@ -1,7 +1,7 @@
 // "Add round" (SPEC §10): a sheet with one card per round kind — Standard, Golden pyramid, Safe … — each
 // with its icon and one sentence. A special round arrives ready-made: its questions, its answer type,
 // its points and time, and its rules text in the quiz's language. Loaded with the first press; the "New quiz"
-// window lists the same kinds for a new quiz's first round (new-quiz-window.ts).
+// window lists the same kinds for a new quiz's first round and makes it the same way (new-quiz-window.ts).
 import { type Quiz, type Round, addRoundOfKind, laughPrizes, playedRounds, safeBonus, taskPoints } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { type SheetItem, openSheet } from "../dom/sheet.ts";
@@ -14,18 +14,18 @@ function addedRound(quiz: Quiz, next: Quiz): Round | undefined {
   return next.rounds.find((round) => !quiz.rounds.some((old) => old.id === round.id));
 }
 
+/** The words of the quiz's own language (i18n `quizWords`): new rounds are named and their rules written in them. */
+export type QuizWords = Awaited<ReturnType<typeof quizWords>>;
+
 /**
- * Adds a round of a kind to the open quiz, named and with its rules in the quiz's language.
- * @param app - the mounted creator, a quiz open
- * @param kind - the round's kind
- * @returns the round added, or `undefined` when none was (no quiz open, no room, the creator left meanwhile)
+ * Returns a quiz with a round of a kind added, named and with its rules in the quiz's language, and that round.
+ * @param app - the mounted creator
+ * @param quiz - the quiz
+ * @param input - the round's kind and the quiz's words, loaded before (a pick never waits)
+ * @returns `undefined` when the quiz has no room for it
  */
-export async function addKindRound(app: App, kind: RoundKindUi): Promise<Round | undefined> {
-  const before = app.current?.quiz;
-  if (!before) return undefined;
-  const { lang, words } = await quizWords(before.language, app.lang);
-  const quiz = app.current?.quiz;
-  if (!quiz || app.signal.aborted) return undefined;
+export function withKindRound(app: App, quiz: Quiz, input: { readonly kind: RoundKindUi; readonly words: QuizWords }): { readonly quiz: Quiz; readonly round: Round } | undefined {
+  const { kind, words: { lang, words } } = input;
   // Numbered among the played rounds: the tiebreak is never "Round n".
   const name = kind.fixed === undefined ? app.t("round.defaultName", { n: playedRounds(quiz, app.env.registries.rounds).length + 1 }) : words(kind.label);
   // The bonus a new Safe starts with is its kind's default: the core gives it to the round.
@@ -35,7 +35,23 @@ export async function addKindRound(app: App, kind: RoundKindUi): Promise<Round |
   const rules = kind.rules === undefined ? "" : words(kind.rules, { bonus: safeBonus(added), ...laughPrizes(added), points: taskPoints(added), minutes: (added.defaults.seconds / 60).toLocaleString(lang, { maximumFractionDigits: 1 }) });
   const next = rules === "" ? draft : addRoundOfKind(quiz, { kind: kind.id, name, rules }, app.env);
   const round = addedRound(quiz, next);
-  return app.change(next) ? round : undefined;
+  return round ? { quiz: next, round } : undefined;
+}
+
+/**
+ * Adds a round of a kind to the open quiz, named and with its rules in the quiz's language.
+ * @param app - the mounted creator, a quiz open
+ * @param kind - the round's kind
+ * @returns the round added, or `undefined` when none was (no quiz open, no room, the creator left meanwhile)
+ */
+async function addKindRound(app: App, kind: RoundKindUi): Promise<Round | undefined> {
+  const before = app.current?.quiz;
+  if (!before) return undefined;
+  const words = await quizWords(before.language, app.lang);
+  const quiz = app.current?.quiz;
+  if (!quiz || app.signal.aborted) return undefined;
+  const made = withKindRound(app, quiz, { kind, words });
+  return made && app.change(made.quiz) ? made.round : undefined;
 }
 
 /** Adds a round of a kind and opens it. */

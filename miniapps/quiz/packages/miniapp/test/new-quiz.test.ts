@@ -56,6 +56,7 @@ describe("the words", () => {
       expect(messages.guide.kindHint.length).toBeLessThanOrEqual(100);
       // The hand-over names the round it means.
       expect(messages.tips.ready).toContain("{{round}}");
+      expect(messages.tips.readyPane).toContain("{{add}}");
     }
   });
 

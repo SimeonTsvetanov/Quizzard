@@ -10,6 +10,7 @@ export const deTips = {
     library: "Hallo, ich bin Quizmage! Spiel ein Beispielquiz – ganz ohne Tippen.",
     editor: "Schreib Frage und Antwort – das reicht zum Spielen!",
     ready: "Öffne {{round}}, um weitere Fragen hinzuzufügen.",
+    readyPane: "Bereit zum Spielen. Mehr Fragen mit „{{add}}“.",
     stage: "„Weiter“ geht vor, ‹ zurück. Im „Menü“ ist jeder Bildschirm.",
     tv: "Am Fernseher? Nach „Spielen“: Menü → „Fenster fürs Publikum öffnen“.",
     export: "„Export“ macht aus dem Quiz eine Datei zum Aufheben oder Verschicken.",

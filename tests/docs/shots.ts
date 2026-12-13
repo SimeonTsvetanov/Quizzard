@@ -201,6 +201,28 @@ const TIEBREAK_FILE = { ...QUIZ_FILE, quiz: { ...QUIZ_FILE.quiz, rounds: [...QUI
 const QUIZ_SHOTS: readonly DocsShot[] = [
   { page: "make-a-quiz", name: "library", device: "phone", setUp: async (page) => { await seedQuiz(page); await settle(page); } },
   {
+    // The "New quiz" window's first step (the guided start, DECISIONS 2026-12-13): the wizard asks the name, the quiz's language under it.
+    page: "make-a-quiz", name: "new-quiz", device: "phone",
+    setUp: async (page) => {
+      await seedQuiz(page);
+      await page.locator(`${quizRoot} [data-new-quiz]`).first().click();
+      await page.locator(`${quizRoot} [data-new-quiz-name]`).fill("Friday quiz");
+      await settle(page);
+    },
+  },
+  {
+    // Its second step, after Create: the first round's kind, Standard marked as the usual one.
+    page: "make-a-quiz", name: "first-round", device: "phone",
+    setUp: async (page) => {
+      await seedQuiz(page);
+      await page.locator(`${quizRoot} [data-new-quiz]`).first().click();
+      await page.locator(`${quizRoot} [data-new-quiz-name]`).fill("Friday quiz");
+      await page.locator(`${quizRoot} [data-new-quiz-create]`).click();
+      await page.locator(`${quizRoot} [data-new-quiz-step=kind]`).waitFor();
+      await settle(page);
+    },
+  },
+  {
     // An empty library leads with "Play a sample quiz": its sheet, the app's language first.
     page: "play-a-quiz", name: "samples", device: "phone",
     setUp: async (page) => {
