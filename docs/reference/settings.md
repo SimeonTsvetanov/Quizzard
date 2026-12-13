@@ -60,10 +60,10 @@ The menu has four groups. The following table lists the entries in the order of 
 |---|---|---|
 | Help & settings | **Help** | Opens the help with one section open and the titles of the others; select a title to open it. Inside a tool, the section of that tool comes first and is the open one. In the browser, **About this tool** next to each tool opens its page on quizmage.com (that page needs a connection; the installed app does not show the link). Works offline. |
 | Help & settings | **Settings** | Opens [Settings](#settings). |
-| Help & settings | **What's new** | Lists the changes of recent versions. The list is in English; in another language its first line says so. |
+| Help & settings | **What's new** | Lists the changes of recent versions. The list is in English; in another language its first line says so. After an update, the note **Updated to** opens it too. |
 | App | **Share app** | Shares the name and address of Quizmage with the share sheet, or opens a window with **WhatsApp** and **Copy**. |
-| App | **Install app** | Installs Quizmage, or shows the steps. Reads **Installed ✓** when installed. |
-| App | **Check for updates** | Asks for a newer version right away. If there is one, Quizmage loads it and reloads; if not, it says **You have the latest version** with the version number. Needs internet. |
+| App | **Install app** | Opens **Install the app** with the steps for your browser, and your browser's own install window where it has one. Reads **Installed ✓** when installed. |
+| App | **Check for updates** | Asks for an update right away. If there is one, it shows **Downloading the new version…** until it is downloaded, then Quizmage reloads into it; if not, it says **You have the latest version** with the version number. Needs internet. |
 | App | **Report a problem** | Opens a form. See [Report a problem](#report-a-problem). |
 | About | **About** | Shows the version, the author, the open-source projects Quizmage uses and their licence texts. |
 | About | **Terms**, **Privacy**, **AI notice**, **Legal notice**, **Contact** | Open the policy and contact pages inside the app. |

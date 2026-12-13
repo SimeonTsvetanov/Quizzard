@@ -59,8 +59,9 @@ description: How {App} handles your data: what stays in your browser, what leave
   - **Separate from the author's other apps:** {App} is on its own web address (`quizmage.com`).
     The TeamSync and GG Counter sites are on another address, so your browser keeps their data apart:
     {App} cannot read, change or delete what they saved, and they do not see {App}'s data.
-  - When part of a new version cannot load and the app reloads itself, this tab's session storage
-    keeps the time of that reload until the tab is closed, so the app never reloads in a loop.
+  - When the app reloads itself — to put a new version in at a quiet moment, or because part of a
+    new version cannot load — this tab's session storage keeps the time of that reload until the tab
+    is closed, so the app never reloads in a loop.
   - **The earlier address:** until December 2026 {App} was called Quizzard and lived at
     `simeontsvetanov.github.io/Quizzard/`, which now leads to `quizmage.com`. What you saved there
     stays in your browser under that address; {App} at `quizmage.com` cannot read, change or delete
