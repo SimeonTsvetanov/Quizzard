@@ -41,6 +41,9 @@ export const en = {
     sub_other: "{{count}} quizzes on this device",
     new: "New quiz",
     newName: "New quiz",
+    // The "New quiz" window (screens/new-quiz-window.ts): its name field is `nameLabel`, its title `new`.
+    language: "Quiz language",
+    create: "Create",
     copyName: "{{name}} (copy)",
     unnamed: "Quiz without a name",
     emptyTitle: "No quizzes yet",

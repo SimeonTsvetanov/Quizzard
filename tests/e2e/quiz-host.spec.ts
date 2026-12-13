@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { chooseCards } from "./support/quiz-ux.ts";
+import { chooseCards, newQuizFirstQuestion, newQuizWindow } from "./support/quiz-ux.ts";
 
 // Quiz creator, slice 1 (docs/quiz-creator SPEC F1–F6, F8; AC1 for text, AC2, AC3): what a person does
 // on its screens. Storage, routes and formats are unit tested (miniapps/quiz/packages/miniapp/test).
@@ -49,10 +49,9 @@ async function open(page: Page): Promise<void> {
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
 }
 
-/** "New quiz" opens on the first question of its Round 1, the question field focused: the question is typed there. */
+/** "New quiz" → Create → its Round 1 → "Add question": the question field is focused and the question is typed there. */
 async function newQuiz(page: Page, prompt: string): Promise<void> {
-  await root(page).getByRole("button", { name: "New quiz" }).click();
-  await expect(screen(page, "editor")).toBeVisible();
+  await newQuizFirstQuestion(page);
   await expect(root(page).getByLabel("Question", { exact: true })).toBeFocused();
   await root(page).getByLabel("Question", { exact: true }).fill(prompt);
 }
@@ -444,15 +443,20 @@ test("library: rename in place, duplicate, and an empty quiz is deleted without 
   await expect(cards(page)).toHaveCount(2);
   await expect(cards(page).first()).toContainText("Friday quiz (copy)");
   await expect(cards(page).first()).toContainText("1 round · 1 question");
-  // A new quiz left untouched is not kept: Back out of its first question and the library is as it was.
+  // The "New quiz" window closed with Back makes nothing: the library is as it was.
   await root(page).getByRole("button", { name: "New quiz" }).click();
-  await expect(root(page).getByLabel("Question", { exact: true })).toBeFocused();
+  await expect(newQuizWindow(page).getByLabel("Quiz name")).toBeFocused();
+  await page.goBack();
+  await expect(newQuizWindow(page)).toHaveCount(0);
   await leaveToLibrary(page);
   await expect(cards(page)).toHaveCount(2);
   expect((await stored(page)).map((one) => one.quiz.name).sort()).toEqual(["Friday quiz", "Friday quiz (copy)"]);
-  // Emptied by hand (its question, then its round), it is kept under the default name, and deleted without a question.
+  // Made with Create (its window closed at the round's kind: a standard Round 1) and emptied by hand, it is kept under the
+  // default name, and deleted without a question.
   await root(page).getByRole("button", { name: "New quiz" }).click();
-  await root(page).getByRole("button", { name: "Delete question" }).click();
+  await newQuizWindow(page).getByRole("button", { name: "Create" }).click();
+  await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
+  await roundCards(page).first().locator(".quiz-round-open").click();
   await root(page).locator('.quiz-round-tools [data-round-action="delete"]').click();
   await expect(roundCards(page)).toHaveCount(0);
   await expect(root(page).getByLabel("Quiz name")).toHaveValue("New quiz");
@@ -546,8 +550,16 @@ test("Bulgarian: every screen speaks it, with the decimal comma", async ({ page 
   await expect(root(page).getByRole("heading", { name: "Вашите куизове" })).toBeVisible();
   await expect(root(page).getByText("Още няма куизове")).toBeVisible();
   await expect(root(page).getByText("Безплатно · Без акаунт · Работи без интернет · Куизовете остават на устройството Ви")).toBeVisible();
-  // "Нов куиз" opens the first question of "Рунд 1", the question field focused.
+  // "Нов куиз" opens its window in Bulgarian, with Bulgarian for the quiz; "Създай", "Обикновен", then "Добави въпрос".
   await root(page).getByRole("button", { name: "Нов куиз" }).click();
+  await expect(newQuizWindow(page).getByRole("heading", { name: "Как се казва вашият куиз?" })).toBeVisible();
+  await expect(newQuizWindow(page).getByLabel("Име на куиза")).toHaveValue("Нов куиз");
+  await expect(newQuizWindow(page).getByLabel("Език на куиза")).toHaveValue("bg");
+  await expect(newQuizWindow(page).getByRole("button", { name: "Отказ" })).toBeVisible();
+  await newQuizWindow(page).getByRole("button", { name: "Създай" }).click();
+  await expect(newQuizWindow(page).getByRole("heading", { name: "Какъв да е първият рунд?" })).toBeVisible();
+  await newQuizWindow(page).getByRole("button", { name: /^Обикновен/ }).click();
+  await root(page).getByRole("button", { name: "Добави въпрос" }).click();
   await expect(root(page).getByLabel("Въпрос", { exact: true })).toBeFocused();
   await expect(root(page).locator('[data-screen="editor"] [data-up]')).toContainText("Рунд 1");
   await root(page).getByLabel("Въпрос", { exact: true }).fill("Коя река минава през Париж?");
@@ -622,8 +634,19 @@ for (const colorScheme of ["light", "dark"] as const) {
     await open(page);
     await expect(root(page).locator("[data-trust-line]")).toBeVisible();
     await check("library, empty, with its trust line");
-    // A new quiz: its first question, then (Back) its round and the quiz with the line in place of Play.
+    // A new quiz: its window's two steps, then (closed at the second) its page, round and first question; then (Back) its
+    // round and the quiz with the line in place of Play.
     await root(page).getByRole("button", { name: "New quiz" }).click();
+    await expect(newQuizWindow(page).getByLabel("Quiz name")).toBeFocused();
+    await check("the New quiz window, its name");
+    await newQuizWindow(page).getByRole("button", { name: "Create" }).click();
+    await expect(newQuizWindow(page).locator("[data-pick-standard]")).toBeFocused();
+    await check("the New quiz window, its first round's kind");
+    await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
+    await expect(screen(page, "quiz")).toBeVisible();
+    await check("a new quiz's page, its round empty");
+    await roundCards(page).first().locator(".quiz-round-open").click();
+    await root(page).getByRole("button", { name: "Add question" }).click();
     await expect(root(page).getByLabel("Question", { exact: true })).toBeFocused();
     await check("editor of a new quiz");
     await page.goBack();

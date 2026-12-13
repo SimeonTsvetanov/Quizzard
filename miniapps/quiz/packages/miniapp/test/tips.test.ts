@@ -46,6 +46,14 @@ describe("the tips already shown", () => {
     expect(readSeenTips(prefs({ [TIPS_PREF_KEY]: { library: true } }))).toEqual([]);
   });
 
+  it("reads the tips of the first-question bubble and the window's name tip (until 2026-12-13) as gone; the guided start is one flag", () => {
+    const store = prefs({ [TIPS_PREF_KEY]: ["library", "name", "editor", "stage"] });
+    expect(readSeenTips(store)).toEqual(["library", "stage"]);
+    expect(hasSeenTip(store, "start")).toBe(false);
+    markTipSeen(store, "start");
+    expect(store.kept.get(TIPS_PREF_KEY)).toEqual(["library", "start", "stage"]);
+  });
+
   it("shows every tip again after a reset", () => {
     const store = prefs();
     for (const id of TIP_IDS) markTipSeen(store, id);

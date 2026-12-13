@@ -19,7 +19,7 @@ export async function showTips(context: BrowserContext): Promise<void> {
 /**
  * The bubble of one tip.
  * @param page - the page
- * @param id - the tip (`library`, `editor`, `stage`, `tv`, `export`)
+ * @param id - the tip (`library`, `ready`, `stage`, `tv`, `export`)
  */
 export const tip = (page: Page, id: string): Locator => page.locator(`[data-miniapp="quiz"] [data-tip="${id}"]`);
 

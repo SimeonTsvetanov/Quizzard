@@ -1,11 +1,10 @@
-// "New quiz" (design research 2026-12-05, Top 10 #4): one press makes a quiz with its first round and
-// first question and opens that question's editor with the question field focused — not a quiz on
-// zeros. The quiz is held, not stored: the editor saves at the first change, so a new quiz left
-// untouched (Back, Home, a closed tab) never reaches the library and needs no delete or Undo.
-import { startQuiz } from "@simeonts/quizzard-quiz-core";
-import type { Route } from "../app/routes.ts";
+// A quiz made by hand (DECISIONS 2026-12-13; until then "New quiz" opened the first question at once, 2026-12-06):
+// the "New quiz" window (new-quiz-window.ts) asks for its name and language, and Create makes it here — empty, stored
+// at once, because Create is an explicit act; the window's second step gives it its first round. Loaded with the
+// window, never with the first open.
+import { type Quiz, type QuizLang, type Round, addRound, createQuiz as createEmptyQuiz, playedRounds, renameQuiz, setQuizLanguage } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
-import { isWide } from "./common.ts";
+import { openQuiz } from "../app/open-quiz.ts";
 
 /**
  * Returns the first of `base`, "`base` 2", "`base` 3" … that is not taken.
@@ -21,47 +20,65 @@ export function freeName(base: string, taken: Iterable<string>): string {
   }
 }
 
-/** The ids of a started quiz: the quiz, its first round and that round's first question. */
-export interface StartIds {
-  readonly quiz: string;
-  readonly round: string;
-  readonly question: string;
+/**
+ * Returns the name a new quiz is made with: what was typed without the spaces around it, or the default name when
+ * nothing is left (an emptied field).
+ * @param typed - the window's name field
+ * @param fallback - the free default name the field started with
+ */
+export function chosenName(typed: string, fallback: string): string {
+  const name = typed.trim();
+  return name === "" ? fallback : name;
+}
+
+/** What the window's first step asks. */
+export interface NewQuizChoice {
+  readonly name: string;
+  readonly language: QuizLang;
 }
 
 /**
- * Returns the screens put in the history under a new quiz's editor, so that Back and "Done" walk up as
- * if the round had been opened by hand: on a phone the quiz, then its round; on a wide screen the round,
- * which is a pane of the quiz there (screens/round-moves.ts `openRound`).
- * @param ids - the started quiz
- * @param wide - whether the two-pane layout is on
+ * Makes an empty quiz, stores it and opens it for the window's next step (`app.current`; the screen stays the library
+ * until the window ends).
+ * @param app - the mounted creator
+ * @param choice - the name and the language chosen in the window
+ * @returns the stored quiz, or `null` when the browser did not store it (a toast has said so)
  */
-export function startEntries(ids: StartIds, wide: boolean): readonly Route[] {
-  const round: Route = { screen: "round", quiz: ids.quiz, round: ids.round };
-  return wide ? [round] : [{ screen: "quiz", quiz: ids.quiz }, round];
+export async function createQuiz(app: App, choice: NewQuizChoice): Promise<Quiz | null> {
+  const made = createEmptyQuiz({ name: choice.name, language: choice.language, now: new Date().toISOString() }, app.env);
+  try {
+    const quiz = await app.store.put(made);
+    app.context.storage.notifySaved();
+    return (await openQuiz(app, quiz.id)) && !app.signal.aborted ? quiz : null;
+  } catch {
+    if (!app.signal.aborted) app.context.shell.toast(app.t("notSaved"), { tone: "error" });
+    return null;
+  }
 }
 
 /**
- * Starts a new quiz and opens the editor of its first question, the question field focused.
- * @param app - the mounted creator, on its library
+ * Keeps a changed name or language of the quiz the window made (its first step again, after Back).
+ * @param app - the mounted creator, the new quiz open
+ * @param choice - what the first step says now
  */
-export function startNewQuiz(app: App): void {
-  // A second press while the editor is still loading would start another quiz on top of this one.
-  if (app.current !== null) return;
-  const lines = app.library === null || app.library === "error" ? [] : app.library;
-  const started = startQuiz({
-    name: freeName(app.t("library.newName"), lines.map((line) => line.name)),
-    roundName: app.t("round.defaultName", { n: 1 }),
-    language: app.lang,
-    now: new Date().toISOString(),
-  }, app.env);
-  if (!started) return;
-  const { quiz, roundId, questionId } = started;
-  // Held as the open quiz (app/open-quiz.ts finds it open and reads nothing); `app.change` stores it with the first edit.
-  app.current = { quiz, media: [] };
-  app.media.hold(quiz.id, new Map());
-  app.view.swept.add(quiz.id);
-  app.view.lastRound = roundId;
-  app.view.drafts.clear();
-  for (const route of startEntries({ quiz: quiz.id, round: roundId, question: questionId }, isWide())) app.nav.push(route);
-  app.go({ screen: "editor", quiz: quiz.id, question: questionId }, "push", '[data-focus="prompt"]');
+export function keepChoice(app: App, choice: NewQuizChoice): void {
+  const quiz = app.current?.quiz;
+  if (quiz) app.change(setQuizLanguage(renameQuiz(quiz, choice.name), choice.language));
+}
+
+/**
+ * Gives the new quiz a standard "Round 1" when it has no round yet: the window closed before its kind was chosen, so
+ * the quiz's page shows where the questions go — nothing half made, nothing unasked.
+ * @param app - the mounted creator, the new quiz open
+ * @returns the quiz's first round
+ */
+export function ensureFirstRound(app: App): Round | undefined {
+  const quiz = app.current?.quiz;
+  if (!quiz) return undefined;
+  const rounds = app.env.registries.rounds;
+  const first = playedRounds(quiz, rounds)[0];
+  if (first) return first;
+  const next = addRound(quiz, app.t("round.defaultName", { n: 1 }), app.env);
+  app.change(next);
+  return playedRounds(next, rounds)[0];
 }

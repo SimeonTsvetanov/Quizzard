@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { axe, root, screen, view } from "./support/quiz-ux.ts";
+import { axe, newQuizFirstQuestion, root, screen, view } from "./support/quiz-ux.ts";
 
 // The celebration of a first playable quiz (design research 2026-12-05, Top 10 #10; Quizmage 0.53.0): when Play is
 // first on show after the edit that gave the first question its answer, a line says the quiz is ready and a burst
@@ -56,10 +56,9 @@ async function watchBurst(page: Page, skipWith: "key" | "tap" | null = null): Pr
 
 const burstLog = (page: Page): Promise<BurstLog> => page.evaluate(() => Reflect.get(window, "burstLog") as BurstLog);
 
-/** "New quiz", its first question and the answer, Done — then the quiz itself, where Play is (one more step on a phone). */
+/** "New quiz" → Create → its round → "Add question", the question and the answer — then Done and the quiz itself, where Play is (one more step on a phone). */
 async function makeFirstQuestion(page: Page, prompt: string): Promise<void> {
-  await root(page).locator("[data-new-quiz]").click();
-  await expect(screen(page, "editor")).toBeVisible();
+  await newQuizFirstQuestion(page);
   await page.keyboard.type(prompt);
   await root(page).locator("[data-open-answer]").fill("The Seine");
 }

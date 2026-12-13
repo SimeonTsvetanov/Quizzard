@@ -12,13 +12,21 @@ A quiz is a deck of cards: its rounds are the stacks and its questions are the c
 ## Start a quiz
 
 1. On the home screen, select **Quizzes**. **Your quizzes** opens.
-2. Select **New quiz**. The quiz opens on the first question of its first round, **Round 1**, with the cursor in **Question**. It is called **New quiz** (**New quiz 2** when that name is taken).
-3. Enter the question, then its answer under **How it is answered**. The quiz can be played: select **Done**, and **Play** is on the quiz's page.
-4. Optional: on the quiz's page, change its name in **Quiz name**.
+2. Select **New quiz**. A small **New quiz** window opens, and the Quizmage wizard asks one thing at a time.
+3. **What is your quiz called?** **Quiz name** shows **New quiz** (**New quiz 2** when that name is taken), selected, so what you type replaces it. If you leave it empty, the quiz keeps that name. Under it, in **Quiz language**, choose the language the quiz is played in: **Български**, **English** or **Deutsch**. It starts on the language Quizmage is shown in.
+4. Select **Create**, or press Enter in **Quiz name**. The quiz is kept at once.
+5. **What kind is the first round?** Select a kind. **Standard** suits most quizzes; you can add the other kinds later with **Add round**. The round opens: for **Standard**, select **Add question**; a special round comes ready to fill in.
+6. Enter the question, then its answer under **How it is answered**. The quiz can be played: select **Done**, and **Play** is on the quiz's page.
 
-The new quiz is kept from the first thing you type or choose in it. If you leave it before that — with Back, the home screen or by closing the page — it is not kept, so no empty quiz is left in **Your quizzes**.
+**Back** in the window goes back to the name, with what you typed; select **Next** to go on.
 
-Until a question has its text and its answer, the quiz's page shows **Add a question with its answer to play — with teams or alone.** in place of **Play**, **Preview** and **Export to play**. Select it to open the question that is not finished. The first time a quiz of yours can be played on this device, the quiz's page says **Your quiz is ready to play.** and a few stars fly out of **Play** for a moment; a tap or a key ends them, and with reduced motion only the line is shown.
+To close the window without making a quiz, select **Cancel** or **✕**, press Esc, select outside the window, or use Back before you select **Create**. Nothing is kept. Once the quiz is created, closing the window keeps it with one empty **Standard** round, **Round 1**, and its page opens.
+
+### Your first quiz
+
+The first time you make a quiz on this device and choose **Standard**, its first question opens at once in a simpler form: the wizard asks for a question and its answer, and only the kind, the question and the answer are shown. Time, points, music, the explanation, a file for the answer and the note for the host are under **More settings**. Select **Done**: the quiz's page opens, and the wizard points at **Round 1** for more questions. **Skip for now** opens the quiz's page with the round still empty. After that, every question opens with all its settings. To get this help again, select **Show the tips again** in Help.
+
+Until a question has its text and its answer, the quiz's page shows **Add a question with its answer to play — with teams or alone.** in place of **Play**, **Preview** and **Export to play**. Select it to open the question that is not finished, or, while the quiz has no question, its first round with **Add question** ready. The first time a quiz of yours can be played on this device, the quiz's page says **Your quiz is ready to play.** and a few stars fly out of **Play** for a moment; a tap or a key ends them, and with reduced motion only the line is shown.
 
 To start from a ready-made quiz instead, select **Sample quizzes** (**Play a sample quiz** while you have none), pick one and select **Make my own copy**; see [Try a sample quiz](play-a-quiz.md#try-a-sample-quiz).
 

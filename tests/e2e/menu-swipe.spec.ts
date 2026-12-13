@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { fileURLToPath } from "node:url";
 import { expect, test, type CDPSession, type Locator, type Page } from "@playwright/test";
-import { openQuiz } from "./support/quiz-ux.ts";
+import { newQuizFirstQuestion, openQuiz } from "./support/quiz-ux.ts";
 
 // The menu on phones (Moni 2026-12-11, DECISIONS): a sideways flick of one finger opens the side sheet (left) and
 // closes it (right) — on Home and, since 2026-12-13, in every tool where the header's menu button is on show; never over
@@ -365,8 +365,7 @@ test.describe("swipe inside the tools", () => {
     const cdp = await swipeReady(page);
     await expectSwipeOpensAndCloses(page, cdp);
 
-    await tool(page, "quiz").locator("[data-new-quiz]").click();
-    await expect(tool(page, "quiz").locator('[data-screen="editor"]')).toBeVisible();
+    await newQuizFirstQuestion(page);
     const prompt = tool(page, "quiz").locator("[data-prompt]");
     await prompt.fill("Which river flows through Paris?");
     await expectSwipeOpensAndCloses(page, cdp);
@@ -379,8 +378,7 @@ test.describe("swipe inside the tools", () => {
   test("Quizzes: never from the cut window's handles", async ({ page }) => {
     test.slow(); // the cut window reads the clip with WebCodecs
     await page.goto("./#/quiz");
-    await tool(page, "quiz").locator("[data-new-quiz]").click();
-    await expect(tool(page, "quiz").locator('[data-screen="editor"]')).toBeVisible();
+    await newQuizFirstQuestion(page);
     const cdp = await swipeReady(page);
     await tool(page, "quiz").locator(".quiz-chip", { hasText: "Video" }).first().click();
     await tool(page, "quiz").locator("[data-media-input]").setInputFiles(fileURLToPath(new URL("./fixtures/quiz-media/clip.webm", import.meta.url)));

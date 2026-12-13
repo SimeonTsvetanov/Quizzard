@@ -46,6 +46,8 @@ export const bg: Messages = {
     sub_other: "{{count}} куиза на това устройство",
     new: "Нов куиз",
     newName: "Нов куиз",
+    language: "Език на куиза",
+    create: "Създай",
     copyName: "{{name}} (копие)",
     unnamed: "Куиз без име",
     emptyTitle: "Още няма куизове",

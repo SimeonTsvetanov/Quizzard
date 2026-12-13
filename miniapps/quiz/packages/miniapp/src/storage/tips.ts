@@ -12,10 +12,12 @@ interface Prefs {
 }
 
 /**
- * Every tip, in the order a first visit meets them: the wizard's bubbles on an empty library, in a new
- * quiz's first question and on the stage; then the tips in context — playing on a TV, Export, Undo.
+ * Every tip, in the order a first visit meets them: the wizard's bubble on an empty library; `start` = the guided start
+ * of a first quiz made by hand was had (its first question in the editor's simple form, screens/editor-guide.ts), and
+ * `ready` its hand-over line on the quiz's page; the bubble on the stage; then the tips in context — playing on a TV,
+ * Export, Undo. Ids no longer listed (`name`, `editor`, until 2026-12-13) are left out when the list is read.
  */
-export const TIP_IDS = ["library", "editor", "stage", "tv", "export", "undo"] as const;
+export const TIP_IDS = ["library", "start", "ready", "stage", "tv", "export", "undo"] as const;
 
 /** One tip. */
 export type TipId = (typeof TIP_IDS)[number];

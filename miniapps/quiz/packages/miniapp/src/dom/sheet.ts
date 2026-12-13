@@ -20,6 +20,8 @@ export interface SheetItem {
   readonly isOff?: boolean;
   /** Marked as the current one of a list to pick from. */
   readonly isCurrent?: boolean;
+  /** Marked as the usual choice of a list to pick from (the standard round of a new quiz). */
+  readonly isUsual?: boolean;
   /** The line loses something: red words. */
   readonly isDanger?: boolean;
   /** The second line is read whole (a choice explained in a sentence), not cut to one line. */
@@ -54,8 +56,13 @@ export interface Sheet {
   close(): void;
 }
 
-function line(item: SheetItem, close: () => void): HTMLLIElement {
-  const button = h("button", { type: "button", class: "quiz-sheet-item", ...(item.hook === undefined ? {} : { [item.hook]: "" }), ...(item.isCurrent === true ? { "aria-current": "true" } : {}), ...(item.isDanger === true ? { "data-danger": "" } : {}), ...(item.isWrapped === true ? { "data-wrap": "" } : {}) });
+/**
+ * Draws one line of a sheet's list — also the round kinds of the "New quiz" window, which look and act the same.
+ * @param item - what the line says and does
+ * @param close - closes what holds the line once its choice is done (`run` did not answer `"stay"`)
+ */
+export function sheetLine(item: SheetItem, close: () => void): HTMLLIElement {
+  const button = h("button", { type: "button", class: "quiz-sheet-item", ...(item.hook === undefined ? {} : { [item.hook]: "" }), ...(item.isCurrent === true ? { "aria-current": "true" } : {}), ...(item.isUsual === true ? { "data-usual": "" } : {}), ...(item.isDanger === true ? { "data-danger": "" } : {}), ...(item.isWrapped === true ? { "data-wrap": "" } : {}) });
   if (item.icon !== undefined) button.append(icon(item.icon, 20));
   const words = h("span", { class: "quiz-sheet-words" }, h("span", item.lang === undefined ? {} : { lang: item.lang }, item.label));
   if (item.detail !== undefined) words.append(h("span", { class: "quiz-sheet-detail" }, item.detail));
@@ -92,7 +99,7 @@ export function openSheet(options: SheetOptions): Sheet {
     if (next.titleLang === undefined) heading.removeAttribute("lang"); else heading.setAttribute("lang", next.titleLang);
     text.textContent = next.text ?? "";
     text.hidden = next.text === undefined;
-    list.replaceChildren(...next.items.map((item) => line(item, close)));
+    list.replaceChildren(...next.items.map((item) => sheetLine(item, close)));
     list.hidden = next.items.length === 0;
     actions.replaceChildren(...(next.actions ?? []).map((item) => action(item, close)));
     actions.hidden = (next.actions ?? []).length === 0;

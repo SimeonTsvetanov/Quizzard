@@ -180,6 +180,57 @@ export async function openQuiz(page: Page, file: SeedFile = pubNight()): Promise
   await expect(root(page).locator("[data-play-quiz], [data-play-hint]")).toBeVisible();
 }
 
+/** The "New quiz" window (screens/new-quiz-window.ts, DECISIONS 2026-12-13). */
+export const newQuizWindow = (page: Page): Locator => root(page).locator("dialog[data-new-quiz-window]");
+
+/**
+ * "New quiz" → its window: the name typed (or the offered one kept), Create — the quiz is stored — and the first round's
+ * kind chosen; with the library on show. Ends where that kind opens: the round's page (a wide screen shows it beside the
+ * rounds), "Add question" focused for a standard round. The e2e build has no guided start (it is a tip:
+ * support/tips.ts), so a standard round never opens its first question in the simple form here.
+ * @param page - the page
+ * @param name - typed over the offered name; left out, the free default name ("New quiz", "New quiz 2" …) stays
+ * @param kind - the first round's kind (`standard`, `pyramid`, `safe`, `laugh`, `task`)
+ */
+export async function createNewQuiz(page: Page, name?: string, kind = "standard"): Promise<void> {
+  await root(page).locator("[data-new-quiz]").first().click();
+  const field = newQuizWindow(page).locator("[data-new-quiz-name]");
+  await expect(field).toBeFocused();
+  if (name !== undefined) await field.fill(name);
+  await newQuizWindow(page).locator("[data-new-quiz-create]").click();
+  await expect(newQuizWindow(page).locator("[data-pick-standard]")).toBeFocused();
+  await newQuizWindow(page).locator(`[data-pick-${kind}]`).click();
+  await expect(newQuizWindow(page)).toHaveCount(0);
+  await expect(screen(page, "round")).toBeVisible();
+}
+
+/**
+ * "New quiz" → Create, then the window closed at its second step (✕): the quiz's page with a standard "Round 1".
+ * @param page - the page
+ */
+export async function newQuizPage(page: Page): Promise<void> {
+  await root(page).locator("[data-new-quiz]").first().click();
+  await expect(newQuizWindow(page).locator("[data-new-quiz-name]")).toBeFocused();
+  await newQuizWindow(page).locator("[data-new-quiz-create]").click();
+  await expect(newQuizWindow(page).locator("[data-pick-standard]")).toBeFocused();
+  await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
+  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(newQuizWindow(page)).toHaveCount(0);
+}
+
+/**
+ * A new quiz's first question the way a person reaches it without the guided start — "New quiz", Create, Standard,
+ * "Add question" — with the library on show: the full editor of question 1 of "Round 1", the question field focused.
+ * Under it lie the round and (on a phone) the quiz's page, as before.
+ * @param page - the page
+ */
+export async function newQuizFirstQuestion(page: Page): Promise<void> {
+  await createNewQuiz(page);
+  await root(page).locator("[data-add-question]").click();
+  await expect(screen(page, "editor")).toBeVisible();
+  await expect(root(page).locator("[data-prompt]")).toBeFocused();
+}
+
 /**
  * Replaces the library with one quiz and opens it (a second quiz in the same test).
  * @param page - the page

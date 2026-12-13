@@ -1,5 +1,5 @@
 // The library (SPEC F1): every quiz on this device as a card — a little deck that is thicker the
-// more questions it holds — with "New quiz" on top (it opens a new quiz on its first question: new-quiz.ts).
+// more questions it holds — with "New quiz" on top (its window asks for a name and a language: new-quiz-window.ts).
 // Open, rename in place, duplicate, delete (asks when the quiz has something in it, then offers Undo). The
 // first visit is an empty state, not a blank page: its main button plays a sample quiz (screens/samples.ts),
 // which stays one quiet button away below the cards.
@@ -15,7 +15,6 @@ import type { QuizSummary } from "../storage/store.ts";
 import { aiButton } from "./ai-door.ts";
 import { addButton, emptyState } from "./common.ts";
 import { samplesButton } from "./samples-door.ts";
-import { startNewQuiz } from "./new-quiz.ts";
 import { tipBubble, withUndoTip } from "./tips.ts";
 import { trustLine } from "./trust-line.ts";
 
@@ -29,13 +28,21 @@ export function stackOf(questions: number): number {
   return questions <= 15 ? 2 : 3;
 }
 
+/** Opens the "New quiz" window; its code is loaded with the first press. */
+function openNewQuiz(app: App): void {
+  void import("./new-quiz-window.ts").then(({ openNewQuizWindow }) => { if (!app.signal.aborted) openNewQuizWindow(app); }).catch(() => {
+    if (!app.signal.aborted) app.context.shell.toast(app.t("menu.failed"), { tone: "error" });
+  });
+}
+
 /**
- * "New quiz" (a new quiz on its first question: screens/new-quiz.ts), "Open a quiz file" and "Make a quiz with AI".
+ * "New quiz" (its window: screens/new-quiz-window.ts), "Open a quiz file" and "Make a quiz with AI".
  * An empty library leads with "Play a sample quiz", its one main button (DESIGN-2026-12-05 §5 #2).
  */
 function headActions(app: App, { isEmpty }: { readonly isEmpty: boolean }): HTMLElement {
   const create = isEmpty ? labelButton("plus", app.t("library.new"), { class: "button", "data-new-quiz": "" }) : addButton(app.t("library.new"), "data-new-quiz");
-  create.addEventListener("click", () => { startNewQuiz(app); });
+  create.setAttribute("aria-haspopup", "dialog");
+  create.addEventListener("click", () => { openNewQuiz(app); });
   const first = isEmpty ? [samplesButton(app, "button button--primary quiz-samples-open", app.t("samples.open"))] : [];
   return h("div", { class: "quiz-head-actions" }, ...first, create, openFileButton(app), aiButton(app, "quiz"));
 }

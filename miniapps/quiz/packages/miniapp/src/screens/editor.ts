@@ -22,8 +22,8 @@ import { timingFields } from "./editor-timing.ts";
 import { type CardPlace, duplicate, edit, placeOf, remove } from "./question-moves.ts";
 import { newQuestion } from "./round.ts";
 import { roundPlace, showLive, slideProps } from "./slide-props.ts";
-import { tipBubble } from "./tips.ts";
 import { keepBarRoom } from "./bar-room.ts";
+import { finishGuide, guidedHeading, isGuided, moreSettings } from "./editor-guide.ts";
 
 /** The live preview and how to draw it again. */
 interface Live {
@@ -139,13 +139,10 @@ function ending(app: App, { question, index, round }: CardPlace): HTMLElement {
   return trash.disabled ? h("div", {}, end, h("p", { class: "quiz-hint", "data-tiebreak-keep-one": "" }, t("tiebreak.keepOne"))) : end;
 }
 
-/** The wizard's first-question bubble, right above the question field: on a quiz's first question while it is empty (Top 10 #7). */
-function firstQuestionTip(app: App, { quiz, round, index, question }: CardPlace): HTMLElement | null {
-  if (index !== 0 || quiz.rounds[0]?.id !== round.id || question.prompt !== "") return null;
-  return tipBubble(app, "editor", { focusAfter: () => app.host.querySelector('[data-focus="prompt"]') });
-}
-
-/** The form: every part of the question, in the order it is thought of. */
+/**
+ * The form: every part of the question, in the order it is thought of — in the guided start's simple form the wizard's
+ * heading first and everything after the answer folded under "More settings" (editor-guide.ts).
+ */
 function form(app: App, place: CardPlace, live: Live, signal: AbortSignal): HTMLElement {
   const { t, env, ui } = app;
   const { question } = place;
@@ -176,7 +173,9 @@ function form(app: App, place: CardPlace, live: Live, signal: AbortSignal): HTML
   const answerPicture = hasAnswer ? mediaPicker({ question, t, lang: app.lang, files: questionFiles(app, id, "answer"), signal }, "answer") : null;
   // Music while the time runs: for every question whose own file is not a clip (core music.ts).
   const music = canHaveMusic(question, env.registries) ? mediaPicker({ question, t, lang: app.lang, files: questionFiles(app, id, "music"), signal }, "music") : null;
-  const parts = [missing.element, picker.kind, firstQuestionTip(app, place), prompt, kindPart, picker.answer, answerPart, timingFields(app, id, live.refresh), music, hasAnswer ? explanation : null, answerPicture, note, ending(app, place)];
+  const core = [prompt, kindPart, picker.answer, answerPart];
+  const rest = [timingFields(app, id, live.refresh), music, hasAnswer ? explanation : null, answerPicture, note, ending(app, place)];
+  const parts = isGuided(app, id) ? [missing.element, guidedHeading(app), picker.kind, ...core, moreSettings(app, rest)] : [missing.element, picker.kind, ...core, ...rest];
   const element = h("form", { class: "quiz-form quiz-panel", novalidate: "" }, ...parts.filter((part) => part !== null));
   element.addEventListener("submit", (event) => { event.preventDefault(); });
   return element;
@@ -189,7 +188,7 @@ function addAnother(app: App, place: CardPlace): void {
   else up(app);
 }
 
-/** The bar that stays at the bottom: the phone's "Preview" switch, "Add another" and "Done". */
+/** The bar that stays at the bottom: the phone's "Preview" switch, "Add another" (not in the guided start's simple form) and "Done". */
 function bar(app: App, live: Live, place: CardPlace | null): HTMLElement {
   const { t, view } = app;
   const words = (): string => t(view.isLiveOpen ? "editor.previewHide" : "editor.preview");
@@ -202,9 +201,10 @@ function bar(app: App, live: Live, place: CardPlace | null): HTMLElement {
     live.element.toggleAttribute("data-open", view.isLiveOpen);
   });
   const done = labelButton("check", t("done"), { class: "button button--primary", "data-done": "" });
-  done.addEventListener("click", () => { up(app); });
+  const isSimple = place !== null && isGuided(app, place.question.id);
+  done.addEventListener("click", () => { if (isSimple) finishGuide(app); else up(app); });
   const box = h("div", { class: "quiz-editor-bar" }, toggle);
-  if (place && canAddQuestion(place.round)) {
+  if (place && !isSimple && canAddQuestion(place.round)) {
     const another = labelButton("plus", t("editor.another"), { class: "button", title: t("editor.anotherHint"), "data-add-another": "" });
     another.addEventListener("click", () => { addAnother(app, place); });
     box.append(another);
@@ -218,7 +218,9 @@ function keys(app: App, screen: HTMLElement, place: CardPlace): void {
   screen.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      addAnother(app, place);
+      // The simple form has no "Add another": the keys are its "Done".
+      if (isGuided(app, place.question.id)) finishGuide(app);
+      else addAnother(app, place);
     } else if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
       event.preventDefault();
       step(app, placeOf(app, place.question.id) ?? place, event.key === "ArrowUp" ? -1 : 1);
@@ -240,7 +242,7 @@ export function editorScreen(app: App, quiz: Quiz): HTMLElement {
     screen.append(backLink(quiz.name, () => { up(app); }), emptyState({ icon: "alert", title: t("editor.goneTitle"), text: t("editor.goneText") }));
     return screen;
   }
-  const head = editorHead(app, place);
+  const head = editorHead(app, place, isGuided(app, questionId));
   if (!canShow(place.question, app.ui)) {
     // Kept exactly as it is (SPEC §3.3): this version cannot edit it, and saving never loses it.
     screen.append(head, emptyState({ icon: "unknown", title: t("question.unsupported"), text: t("editor.unsupportedText") }), bar(app, { element: h("div"), refresh: () => undefined }, null));

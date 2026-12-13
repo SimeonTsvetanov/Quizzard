@@ -2,8 +2,8 @@
 // line each — then what is not finished yet, what the last export saved, and, folded away, the quiz
 // file (save, share). Play and Export ask first while questions are unfinished (screens/launch.ts).
 // Until one question is finished there is nothing to play: one line says what to do instead of three
-// disabled buttons (design research 2026-12-05, Top 10 #4).
-import { type Quiz, canPlay, unfinishedQuestions } from "@simeonts/quizzard-quiz-core";
+// disabled buttons, and leads there (design research 2026-12-05, Top 10 #4; a new quiz's empty round, 2026-12-13).
+import { type Quiz, canAddQuestion, canPlay, playedRounds, shapeOf, unfinishedQuestions } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
@@ -14,6 +14,7 @@ import { isWide } from "./common.ts";
 import { checkUnfinished, playQuiz } from "./launch.ts";
 import { edit } from "./question-moves.ts";
 import { exportControl, quizFileRow } from "./quiz-files.ts";
+import { openRound } from "./round-moves.ts";
 import { tipBubble } from "./tips.ts";
 
 /** "3 questions are not finished": a way to the first of them; nothing for a finished quiz. */
@@ -49,13 +50,21 @@ function fileTools(app: App, quiz: Quiz): HTMLElement {
   return tools;
 }
 
-/** "Add a question with its answer to play": a way to the first unfinished question, or plain words while there is none. */
+/**
+ * "Add a question with its answer to play": a way to the first unfinished question; while there is none, to the first
+ * round that takes one (a new quiz's empty "Round 1"), its "Add question" focused; plain words when no round does.
+ */
 function playHint(app: App, quiz: Quiz): HTMLElement {
   const text = app.t("quiz.playHint");
-  const first = unfinishedQuestions(quiz, app.env.registries)[0];
-  if (!first) return h("p", { class: "quiz-hint", "data-play-hint": "" }, text);
   const link = h("button", { type: "button", class: "quiz-note-link", "data-play-hint": "" }, icon("pencil", 18), h("span", {}, text));
-  link.addEventListener("click", () => { edit(app, first.question.id, "push", '[data-focus="prompt"]'); });
+  const first = unfinishedQuestions(quiz, app.env.registries)[0];
+  if (first) {
+    link.addEventListener("click", () => { edit(app, first.question.id, "push", '[data-focus="prompt"]'); });
+    return link;
+  }
+  const room = playedRounds(quiz, app.env.registries.rounds).find((round) => canAddQuestion(round) && !shapeOf(round, app.env.registries));
+  if (!room) return h("p", { class: "quiz-hint", "data-play-hint": "" }, text);
+  link.addEventListener("click", () => { openRound(app, room.id, "[data-add-question]"); });
   return link;
 }
 
@@ -63,9 +72,10 @@ function playHint(app: App, quiz: Quiz): HTMLElement {
  * One tip in context under the buttons (Top 10 #9), once each per device: first how to play on a TV, at the next
  * visit what Export makes. Focus goes back to the button it is about.
  */
-function actionsTip(app: App): HTMLElement | null {
-  // On a phone a round's screen keeps the quiz's card hidden: a tip there would count as seen unseen.
-  if (app.route.screen === "round" && !isWide()) return null;
+function actionsTip(app: App, quiz: Quiz): HTMLElement | null {
+  // On a phone a round's screen keeps the quiz's card hidden: a tip there would count as seen unseen. Right after the
+  // guided start the page's one tip is its hand-over (quiz.ts): these wait for a later visit.
+  if ((app.route.screen === "round" && !isWide()) || app.view.handOver === quiz.id) return null;
   const at = (hook: string) => () => app.host.querySelector<HTMLElement>(hook);
   return tipBubble(app, "tv", { focusAfter: at("[data-play-quiz]") }) ?? tipBubble(app, "export", { focusAfter: at("[data-export]") });
 }
@@ -87,7 +97,7 @@ export function quizActions(app: App, quiz: Quiz): HTMLElement {
   exportButton.addEventListener("click", () => { checkUnfinished(app, "export", runExport); });
   const row = h("div", { class: "quiz-actions" }, play, preview, exportButton);
   const box = h("div", { class: "quiz-actions-box" }, row);
-  const tip = actionsTip(app);
+  const tip = actionsTip(app, quiz);
   if (tip) box.append(tip);
   box.append(progress);
   celebrateFirstPlayable(app, quiz.id, { row, play });
