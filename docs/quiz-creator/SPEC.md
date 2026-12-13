@@ -112,7 +112,8 @@ creator's lists, the preview, the export and the player all go through the regis
    the wizard's heading "Type a question and its answer — enough to play!", the kind, the question, how it is answered
    and the answer; everything else under one folded "More settings"; one "Done" (no "Add another") and a quiet "Skip for
    now" beside the title. Done opens the quiz's page (Back: the library) with one hint, once: "Open Round 1 to add more
-   questions."; Skip opens it with the round empty (an untouched question goes). Every later question and quiz opens
+   questions." (two panes, the round already open beside the rounds: "Ready to play. Add more questions with “Add
+   question”."); Skip opens it with the round empty (an untouched question goes). Every later question and quiz opens
    the full editor. Until one question is finished, the quiz shows "Add a question with its answer to play — with teams
    or alone." in place of Play, Preview and Export (0.51.0, design research 2026-12-05 #4); with no question at all it
    opens the first round that takes one.

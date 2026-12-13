@@ -285,10 +285,17 @@ test.describe("the guided start of the first quiz made by hand (step 3)", () => 
     await editor(page).locator("[data-done]").click();
     await expect(screen(page, "quiz")).toBeVisible();
     await expect(root(page).locator("[data-play-quiz]")).toBeEnabled();
-    await expect(tip(page, "ready")).toHaveText("Open Round 1 to add more questions.");
+    // The words follow what the page shows: the round open beside the rounds (two panes) or the rounds alone (a phone).
+    const roundPane = root(page).locator('[data-screen="quiz"] .quiz-pane--round');
+    const isTwoPane = await roundPane.isVisible();
+    expect(isTwoPane).toBe(test.info().project.name === "chromium");
+    await expect(tip(page, "ready")).toHaveText(isTwoPane ? "Ready to play. Add more questions with “Add question”." : "Open Round 1 to add more questions.");
+    if (isTwoPane) await expect(roundPane.locator("[data-add-question]")).toBeVisible();
     await expect(root(page).locator("[data-tip]")).toHaveCount(1); // the hand-over alone: TV and Export wait
     await tip(page, "ready").getByRole("button", { name: "Close the tip" }).click();
     await expect(tip(page, "ready")).toHaveCount(0);
+    // The focus goes to what the hint was about: "Add question" beside it, else the round's card.
+    await expect(isTwoPane ? roundPane.locator("[data-add-question]") : root(page).locator('[data-focus^="round:"]').first()).toBeFocused();
     expect(await seenTips(page)).toEqual(expect.arrayContaining(["start", "ready"]));
     await page.goBack();
     await expect(screen(page, "library")).toBeVisible();

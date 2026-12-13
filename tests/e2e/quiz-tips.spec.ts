@@ -116,8 +116,8 @@ const headingLines = (heading: Locator): Promise<number> =>
   });
 
 for (const [lang, words] of [
-  ["bg", { library: "Здравейте, аз съм Quizmage! Изиграйте примерен куиз.", name: "Как се казва вашият куиз?", kind: "Какъв да е първият рунд?", editor: "Напишете въпрос и отговор — стига за игра.", ready: "Отворете Рунд 1, за да добавите още въпроси.", close: "Затвори съвета", answer: "Сена" }],
-  ["de", { library: "Hallo, ich bin Quizmage! Spiel ein Beispielquiz – ganz ohne Tippen.", name: "Wie heißt dein Quiz?", kind: "Welche Art von Runde kommt zuerst?", editor: "Schreib Frage und Antwort – das reicht zum Spielen!", ready: "Öffne Runde 1, um weitere Fragen hinzuzufügen.", close: "Tipp schließen", answer: "Seine" }],
+  ["bg", { library: "Здравейте, аз съм Quizmage! Изиграйте примерен куиз.", name: "Как се казва вашият куиз?", kind: "Какъв да е първият рунд?", editor: "Напишете въпрос и отговор — стига за игра.", ready: "Отворете Рунд 1, за да добавите още въпроси.", readyPane: "Готово за игра. Още въпроси добавяте с „Добави въпрос“.", add: "Добави въпрос", close: "Затвори съвета", answer: "Сена" }],
+  ["de", { library: "Hallo, ich bin Quizmage! Spiel ein Beispielquiz – ganz ohne Tippen.", name: "Wie heißt dein Quiz?", kind: "Welche Art von Runde kommt zuerst?", editor: "Schreib Frage und Antwort – das reicht zum Spielen!", ready: "Öffne Runde 1, um weitere Fragen hinzuzufügen.", readyPane: "Bereit zum Spielen. Mehr Fragen mit „Frage hinzufügen“.", add: "Frage hinzufügen", close: "Tipp schließen", answer: "Seine" }],
 ] as const) {
   test(`${lang}: the wizard speaks it — every step's heading and the hand-over in two lines at most on a 360 px phone`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
@@ -139,6 +139,20 @@ for (const [lang, words] of [
     await root(page).locator("[data-open-answer]").fill(words.answer);
     await root(page).locator("[data-done]").click();
     await expect(tip(page, "ready")).toHaveText(words.ready);
+    expect(await lineCount(page, "ready")).toBeLessThanOrEqual(2);
+  });
+
+  test(`${lang}: at 1280 px the hand-over speaks of “${words.add}” — the round is open beside the rounds`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`./?lang=${lang}#/quiz`);
+    await root(page).locator("[data-new-quiz]").first().click();
+    await newQuizWindow(page).locator("[data-new-quiz-create]").click();
+    await newQuizWindow(page).locator("[data-pick-standard]").click();
+    await root(page).locator("[data-prompt]").fill("?");
+    await root(page).locator("[data-open-answer]").fill(words.answer);
+    await root(page).locator("[data-done]").click();
+    await expect(root(page).locator('[data-screen="quiz"] .quiz-pane--round [data-add-question]')).toHaveText(words.add);
+    await expect(tip(page, "ready")).toHaveText(words.readyPane);
     expect(await lineCount(page, "ready")).toBeLessThanOrEqual(2);
   });
 }
