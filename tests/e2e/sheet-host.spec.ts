@@ -587,6 +587,17 @@ test("the eye blurs every written answer of every round, keeps marks and points 
   expect(await page.evaluate(() => localStorage.getItem("quizzard-sheet:v1:hidden"))).toBeNull();
 });
 
+// Windows High Contrast paints every text in CanvasText and drops text shadows: hidden answers would be plain to read.
+test("hidden answers stay unreadable with forced colours", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await open(page);
+  await write(page, 0, "Paris", "right");
+  await round(page).getByRole("button", { name: "Hide answers" }).click();
+  expect(await isBlurred(answer(rows(page).nth(0)))).toBe(true);
+  await round(page).getByRole("button", { name: "Hide answers" }).click();
+  expect(await isBlurred(answer(rows(page).nth(0)))).toBe(false);
+});
+
 /** The handle of line `n` (1-based): its number, a button. */
 const handle = (page: Page, n: number) => round(page).getByRole("button", { name: `Move answer ${String(n)}`, exact: true });
 const texts = (page: Page) => rows(page).locator(".sheet-answer").evaluateAll((boxes) => boxes.map((box) => (box as HTMLTextAreaElement).value));

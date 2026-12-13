@@ -686,12 +686,17 @@
     }
   }
 
-  /* Windows High Contrast: the pressed mark and the open tab must not rely on a background colour. */
+  /* Windows High Contrast: the pressed mark and the open tab must not rely on a background colour. Hidden answers
+     (the eye) stay unreadable: forced colours would paint their transparent text in CanvasText and drop the shadow. */
   @media (forced-colors: active) {
     .sheet-mark[aria-pressed="true"],
     .sheet-tab[aria-current="true"],
     .sheet-edit[aria-pressed="true"] {
       outline: var(--focus-ring-width) solid CanvasText;
+    }
+
+    [data-hidden] .sheet-answer:not(:placeholder-shown, :focus:not([readonly])) {
+      forced-color-adjust: none;
     }
   }
 }
