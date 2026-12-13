@@ -6,6 +6,8 @@ import { putInLibrary } from "./support/quiz-db.ts";
 // on Home with nothing open once it is left alone (or untouched since the start), never in a tool the person touched,
 // never while a quiz is played; there the Reload note waits. After an update: "Updated to …" with What's new, no dialog.
 // "Check for updates" needs one tap: a pinned note while it checks and downloads, then the new version goes in.
+// After the code review (DECISIONS 2026-12-13): never by itself while a window is open, not even untouched, and only in
+// the app's only open tab (skip waiting hands every tab to the new worker, whose chunks replace the old ones).
 // The next deploy is the preview seam in app/vite.config.ts (a changed worker; `e2e-slow-install` slows its install).
 
 test.skip(({ browserName }) => browserName !== "chromium", "Service workers are Chromium-only in Playwright");
@@ -52,6 +54,22 @@ test("found on Home before any touch: it goes in by itself, then 'Updated to …
   await updatedNote(page).getByRole("button", { name: "What's new" }).click();
   await expect(page.locator('dialog[data-dialog="whats-new"][open]')).toBeVisible();
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting == null)).toBe(true);
+});
+
+test("found on an untouched start with a sheet open by its link: no reload while it is open; closed, Home takes it", async ({ page }) => {
+  await openControlled(page, "./#help");
+  const help = page.locator('dialog[data-dialog="help"][open]');
+  await expect(help).toBeVisible();
+  await markPage(page);
+  await deployNext(page);
+  await waitForWaiting(page);
+  await expect(reloadNote(page)).toBeVisible();
+  await page.waitForTimeout(6_500); // longer than Home's quiet time
+  expect(await hasReloaded(page)).toBe(false);
+  await expect(help).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
+  await expect.poll(() => hasReloaded(page), { timeout: 20_000 }).toBe(true);
 });
 
 test("found on Home right after a touch: the Reload note, then it goes in once Home is left alone a few seconds", async ({ page }) => {
@@ -139,6 +157,44 @@ async function checkForUpdates(page: Page): Promise<void> {
   await page.locator('dialog[data-menu] [data-action="update"]').click();
 }
 
+test("two tabs — one untouched on Home, one in the quiz maker: neither reloads by itself, both show the Reload note; a Reload in one, then Check for updates in the other takes it", async ({ page, context }) => {
+  await useQuizEditor(page);
+  const home = await context.newPage();
+  await openControlled(home);
+  await markPage(page);
+  await markPage(home);
+  await deployNext(home);
+  await waitForWaiting(home);
+  await expect(reloadNote(home)).toBeVisible();
+  await expect(reloadNote(page)).toBeVisible();
+  await home.waitForTimeout(6_500); // longer than Home's quiet time: an untouched Home alone would have gone in at once
+  expect(await hasReloaded(home)).toBe(false);
+  expect(await hasReloaded(page)).toBe(false);
+  // A tap on Reload still puts it in (for every tab); the quiz maker, touched, keeps its note for the version now active.
+  await reloadNote(home).getByRole("button", { name: "Reload" }).click();
+  await expect.poll(() => hasReloaded(home), { timeout: 20_000 }).toBe(true);
+  await expect(reloadNote(page)).toBeVisible();
+  expect(await hasReloaded(page)).toBe(false);
+  // Check for updates there takes that version at once: no "latest" that would drop the note and name the old version.
+  await checkForUpdates(page);
+  await expect.poll(() => hasReloaded(page), { timeout: 20_000 }).toBe(true);
+  await home.close();
+});
+
+test("the update code cannot load on a first visit (offline): Check for updates says so, and the page does not reload", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => { errors.push(error.message); });
+  await page.route(/\/assets\/pwa-update-[\w-]+\.js$/, (route) => route.abort("internetdisconnected"));
+  await page.goto("./");
+  await expect(page.locator("html")).not.toHaveAttribute("data-splash", /.*/, { timeout: 5_000 });
+  await markPage(page);
+  await checkForUpdates(page);
+  await expect(page.locator(".toast").filter({ hasText: "No connection" })).toBeVisible();
+  await page.waitForTimeout(1_000);
+  expect(await hasReloaded(page)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
 test("Check for updates with a slow download: one tap, the progress note stays until the new version is in", async ({ page }) => {
   await openControlled(page);
   await page.keyboard.press("Shift");
@@ -160,4 +216,6 @@ test("Check for updates with a slow download: one tap, the progress note stays u
   expect(scriptChecks).toBe(1);
   await expect.poll(() => hasReloaded(page), { timeout: 20_000 }).toBe(true);
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting == null)).toBe(true);
+  // The version the check applied was not counted as an automatic update too (its late `waiting` report is ignored).
+  expect(await page.evaluate(() => sessionStorage.getItem("quizzard:v1:auto-update-at"))).toBeNull();
 });

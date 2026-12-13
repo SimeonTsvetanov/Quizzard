@@ -1,12 +1,14 @@
 // Puts a waiting new version in by itself at a safe moment (DECISIONS 2026-12-13; the rule: update-moment.ts), else
 // leaves the Reload note. The page is read and watched here; `applyWhenSafe` gets its browser parts injected for tests.
-import { app } from "./config.ts";
 import { lastInputAt } from "./input-track.ts";
 import { IDLE_EVENT, isBusy } from "./state.ts";
+import { markAutoUpdate, readLastAutoUpdate } from "./storage/update-guard.ts";
+import { isOnlyTab } from "./tab-presence.ts";
 import { topMiniAppModal } from "./ui/toast-island.ts";
 import { HOME_QUIET_MS, decideUpdateMoment, type UpdateMomentState } from "./update-moment.ts";
 
-const AUTO_APPLY_KEY = `${app.id}:v1:auto-update-at`;
+/** The page's part of the rule's state: whether other tabs are open is asked apart (it takes a moment). */
+export type PageMomentState = Omit<UpdateMomentState, "isOnlyTab">;
 
 /** A field that takes typing has focus. */
 function isFieldFocused(): boolean {
@@ -14,18 +16,8 @@ function isFieldFocused(): boolean {
   return active instanceof HTMLElement && (active.isContentEditable || active.matches("input, textarea, select"));
 }
 
-/** Reads this tab's last automatic update; storage that cannot be read counts as "just now": no guard, no automatic update. */
-function readLastAutoApply(now: number): number | null {
-  try {
-    const value = Number(sessionStorage.getItem(AUTO_APPLY_KEY));
-    return Number.isFinite(value) && value > 0 ? value : null;
-  } catch {
-    return now; // because without the loop guard an update could reload the page again and again
-  }
-}
-
 /** Reads the page into the rule's state. */
-export function readUpdateMoment(): UpdateMomentState {
+export function readUpdateMoment(): PageMomentState {
   const now = Date.now();
   return {
     isBusy: isBusy(),
@@ -35,7 +27,7 @@ export function readUpdateMoment(): UpdateMomentState {
     isAnythingOpen: document.querySelector("dialog[open]") !== null || topMiniAppModal() !== null || isFieldFocused(),
     isHidden: document.visibilityState === "hidden",
     lastInputAt: lastInputAt(),
-    lastAutoApplyAt: readLastAutoApply(now),
+    lastAutoApplyAt: readLastAutoUpdate(now),
     now,
   };
 }
@@ -70,39 +62,38 @@ export function watchPage(check: () => void): () => void {
   };
 }
 
-/** Records an automatic update in this tab; false when it cannot be recorded (then none is made: no loop guard). */
-function markAutoApply(): boolean {
-  try {
-    sessionStorage.setItem(AUTO_APPLY_KEY, String(Date.now()));
-    return true;
-  } catch {
-    return false; // because without the guard a reload could loop forever: the Reload note stays instead
-  }
-}
-
 /** The browser parts of {@link applyWhenSafe}. */
 export interface MomentParts {
-  readonly read: () => UpdateMomentState;
+  readonly read: () => PageMomentState;
   readonly watch: (check: () => void) => () => void;
+  /** Records the automatic update (the loop guard); false when it cannot be recorded. */
   readonly mark: () => boolean;
+  /** Asks the app's other tabs; true when none is open. */
+  readonly isOnlyTab: () => Promise<boolean>;
 }
+
+/** Whose new version an automatic update puts in: the waiting worker for every tab (skip waiting), or this tab only. */
+export type ApplyScope = "all-tabs" | "this-tab";
+
+const BROWSER_PARTS: MomentParts = { read: readUpdateMoment, watch: watchPage, mark: markAutoUpdate, isOnlyTab };
 
 /**
  * Puts the new version in (`apply`) at the first safe moment; until then, and when the loop guard refuses, `offer` shows
  * the Reload note (once).
+ * @param scope - "all-tabs" (skip waiting) asks the other tabs first and goes in only when none is open; "this-tab" (a
+ *   reload under a worker another tab activated) touches no other tab
  * @returns the function that stops waiting (a newer version or another path took over)
  */
-export function applyWhenSafe(apply: () => void, offer: () => void, parts: MomentParts = { read: readUpdateMoment, watch: watchPage, mark: markAutoApply }): () => void {
+export function applyWhenSafe(apply: () => void, offer: () => void, scope: ApplyScope, parts: MomentParts = BROWSER_PARTS): () => void {
   let isOver = false;
   let hasOffered = false;
+  let isAsking = false;
   let stop: () => void = () => undefined;
   const finish = (): void => {
     isOver = true;
     stop();
   };
-  const check = (): void => {
-    if (isOver) return;
-    const moment = decideUpdateMoment(parts.read());
+  const settle = (moment: ReturnType<typeof decideUpdateMoment>): void => {
     if (moment === "apply" && parts.mark()) {
       finish();
       apply();
@@ -113,6 +104,21 @@ export function applyWhenSafe(apply: () => void, offer: () => void, parts: Momen
       offer();
     }
     if (moment !== "wait") finish();
+  };
+  const decide = (isOnly: boolean): ReturnType<typeof decideUpdateMoment> => decideUpdateMoment({ ...parts.read(), isOnlyTab: isOnly });
+  const check = (): void => {
+    if (isOver || isAsking) return;
+    const moment = decide(true);
+    if (moment !== "apply" || scope === "this-tab") {
+      settle(moment);
+      return;
+    }
+    // Safe in this tab: ask the others, then look again (the page may have changed while they answered).
+    isAsking = true;
+    void parts.isOnlyTab().then((isOnly) => {
+      isAsking = false;
+      if (!isOver) settle(decide(isOnly));
+    });
   };
   stop = parts.watch(check);
   check();

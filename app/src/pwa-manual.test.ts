@@ -1,6 +1,6 @@
 // Unit tests for pwa-manual.ts: what "Check for updates" finds, with small stubs for the worker.
 import { describe, expect, it, vi } from "vitest";
-import { type InstallingWorker, type ManualRegistration, type ManualStage, findUpdate, isManualCheckRunning, runManualCheck, whenInstalled } from "./pwa-manual.ts";
+import { DOWNLOAD_STALL_MS, type InstallingWorker, type ManualRegistration, type ManualStage, findUpdate, isManualCheckRunning, runManualCheck, whenInstalled } from "./pwa-manual.ts";
 
 /** A worker whose state the test moves; `to` tells its listeners. */
 function worker(state: ServiceWorkerState): InstallingWorker & { to(next: ServiceWorkerState): void } {
@@ -74,6 +74,28 @@ describe("findUpdate", () => {
     await vi.waitFor(() => { expect(registration.update).toHaveBeenCalledOnce(); });
     incoming.to("redundant");
     await expect(result).resolves.toBe("failed");
+  });
+
+  it("says stalled when the download has not finished in time (the pinned note must not stay until the browser gives up)", async () => {
+    vi.useFakeTimers();
+    const incoming = worker("installing");
+    const { registration, fetchScript } = setup({ installing: incoming });
+    const result = findUpdate({ swUrl: "sw.js", registration: registration as unknown as ManualRegistration, isOnline: () => true, fetchScript });
+    await vi.advanceTimersByTimeAsync(DOWNLOAD_STALL_MS - 1);
+    incoming.to("installing"); // still downloading
+    await vi.advanceTimersByTimeAsync(1);
+    vi.useRealTimers();
+    await expect(result).resolves.toBe("stalled");
+    expect(fetchScript).not.toHaveBeenCalled();
+  });
+
+  it("a download that ends before the stall time is found as usual", async () => {
+    const incoming = worker("installing");
+    const { registration, fetchScript } = setup({ installing: incoming });
+    const result = findUpdate({ swUrl: "sw.js", registration: registration as unknown as ManualRegistration, isOnline: () => true, fetchScript, stallAfterMs: 50 });
+    registration.waiting = {};
+    incoming.to("installed");
+    await expect(result).resolves.toBe("found");
   });
 
   it("says offline when the device is offline or the server does not answer 200", async () => {

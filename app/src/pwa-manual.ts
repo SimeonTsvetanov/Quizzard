@@ -8,10 +8,17 @@ export interface ManualRegistration extends UpdatableRegistration {
 }
 
 /**
- * What a manual check found: a new version ready to take over, none, no answer from the server, or a new version whose
- * install failed (the worker became redundant: a file of it did not download).
+ * What a manual check found: a new version ready to take over, none, no answer from the server, a new version whose
+ * install failed (the worker became redundant: a file of it did not download), or one whose download stalled (still
+ * installing after {@link DOWNLOAD_STALL_MS}).
  */
-export type ManualResult = "found" | "latest" | "offline" | "failed";
+export type ManualResult = "found" | "latest" | "offline" | "failed" | "stalled";
+
+/**
+ * How long "Check for updates" waits for a download (2 min): a fresh full download measured ~16 s; past this the browser
+ * may take minutes before it gives the install up, and the pinned "Downloading…" note would stay all that time.
+ */
+export const DOWNLOAD_STALL_MS = 2 * 60_000;
 
 /** The stage of a running manual check, for its note: asking the server, or downloading the new version. */
 export type ManualStage = "checking" | "downloading";
@@ -50,17 +57,28 @@ export interface FindUpdateOptions extends UpdateCheckOptions {
   readonly registration: ManualRegistration;
   /** Called when a new version is found downloading (its worker installs): the check now waits for it. */
   readonly onDownloading?: () => void;
+  /** How long the check waits for a download; default {@link DOWNLOAD_STALL_MS}. */
+  readonly stallAfterMs?: number;
+}
+
+/** Resolves with the install's outcome, or "stalled" when it has not finished within `ms`. */
+function installedWithin(worker: InstallingWorker, ms: number): Promise<boolean | "stalled"> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stalled = new Promise<"stalled">((resolve) => { timer = setTimeout(() => { resolve("stalled"); }, ms); });
+  return Promise.race([whenInstalled(worker), stalled]).finally(() => { clearTimeout(timer); });
 }
 
 /**
- * What the registration holds now: a waiting new version, one that finished installing or failed to, or none. An
- * installing worker is waited for (the download of the new version: a precache of over a megabyte takes seconds).
+ * What the registration holds now: a waiting new version, one that finished installing, failed to or stalled, or none.
+ * An installing worker is waited for (the download of the new version: a precache of over a megabyte takes seconds), at
+ * most `stallAfterMs`.
  */
-async function settleNewVersion({ registration, onDownloading }: FindUpdateOptions): Promise<"found" | "failed" | "none"> {
+async function settleNewVersion({ registration, onDownloading, stallAfterMs = DOWNLOAD_STALL_MS }: FindUpdateOptions): Promise<"found" | "failed" | "stalled" | "none"> {
   if (hasWaiting(registration)) return "found";
   if (!registration.installing) return "none";
   onDownloading?.();
-  const isInstalled = await whenInstalled(registration.installing);
+  const isInstalled = await installedWithin(registration.installing, stallAfterMs);
+  if (isInstalled === "stalled") return "stalled";
   if (!isInstalled) return "failed";
   return hasWaiting(registration) ? "found" : "none";
 }
@@ -69,7 +87,8 @@ async function settleNewVersion({ registration, onDownloading }: FindUpdateOptio
  * Looks for a new version now and waits for its download.
  * @param options - the worker's address, its registration, the browser's network parts and the progress callback
  * @returns `"found"` when a new version waits to take over, `"latest"` when the server has none, `"offline"` when the
- *   device is offline or the server did not answer, `"failed"` when the new version did not install
+ *   device is offline or the server did not answer, `"failed"` when the new version did not install, `"stalled"` when
+ *   its download has not finished in time (the background path takes it when it does)
  */
 export async function findUpdate(options: FindUpdateOptions): Promise<ManualResult> {
   const before = await settleNewVersion(options);

@@ -7,10 +7,11 @@ import { app } from "./config.ts";
 import { showToast } from "./ui/toast.ts";
 import { reloadPage } from "./state.ts";
 import { hasLegacyCaches } from "./legacy-caches.ts";
-import { isOptionalChunkFailure } from "./optional-chunk.ts";
+import { isOptionalChunkFailure, loadOptionalChunk } from "./optional-chunk.ts";
 import { t } from "./i18n/index.ts";
 import { type UpdatableRegistration, checkForUpdate } from "./pwa-check.ts";
 import { trackInput } from "./input-track.ts";
+import { joinTabs } from "./tab-presence.ts";
 import type { ManualCheckParts, applyAtSafeMoment, checkNow as checkNowWith, onNewVersion } from "./pwa-update.ts";
 
 export { type UpdatableRegistration, type UpdateCheckOptions, checkForUpdate } from "./pwa-check.ts";
@@ -101,9 +102,11 @@ function handlePreloadErrors(): void {
 
 /**
  * The update code (pwa-update.ts): loaded when a new version waits or "Check for updates" is tapped, so Home's first
- * load never carries it. Undefined when its chunk failed and the page reloads for it (`vite:preloadError` above).
+ * load never carries it. An optional chunk (optional-chunk.ts): undefined when it did not arrive, and never a reload —
+ * offline on a first visit that reload would land on the browser's error page, and in a tab without a controller after
+ * a deploy it would reload with no tap.
  */
-const loadUpdate = (): Promise<UpdateModule | undefined> => import("./pwa-update.ts");
+const loadUpdate = (): Promise<UpdateModule | undefined> => loadOptionalChunk("pwa-update", () => import("./pwa-update.ts"));
 
 /** What pwa.ts uses of pwa-update.ts. */
 interface UpdateModule {
@@ -114,10 +117,14 @@ interface UpdateModule {
 
 /** Runs `use` with the update code once it is loaded. */
 function withUpdate(use: (update: UpdateModule) => void): void {
-  loadUpdate().then((update) => { if (update) use(update); }, (error: unknown) => {
-    // because the chunk is precached by the worker that waits to be replaced: a failure here is a broken install, and
-    // the next start (under the new worker) has the update anyway — logged for the report dialog
-    console.error("The update code did not load", error);
+  void loadUpdate().then((update) => {
+    if (update) {
+      use(update);
+      return;
+    }
+    // The chunk is precached by the worker that waits to be replaced: a failure here is a broken install, and the next
+    // start (under the new worker) has the update anyway — logged for the report dialog.
+    console.error("The update code did not load");
   });
 }
 
@@ -126,14 +133,12 @@ let manual: ManualCheckParts | null = null;
 
 /** Menu → Check for updates (pwa-update.ts `checkNow`); without its code (offline on a first visit) it says so. */
 export async function checkNow(): Promise<void> {
-  let update: UpdateModule | undefined;
-  try {
-    update = await loadUpdate();
-  } catch {
+  const update = await loadUpdate();
+  if (update === undefined) {
     showToast({ message: t("shell.update.offline"), tone: "error" });
     return;
   }
-  await update?.checkNow(manual);
+  await update.checkNow(manual);
 }
 
 /** What a tab remembers between service worker events. */
@@ -156,7 +161,7 @@ function watchControllerChange(state: UpdateState): void {
         break;
       case "reload-when-safe":
         // Another tab activated the new version; this tab still runs the old code: the same safe-moment rule.
-        withUpdate((update) => { update.applyAtSafeMoment(() => { reloadPage(); }); });
+        withUpdate((update) => { update.applyAtSafeMoment(() => { reloadPage(); }, "this-tab"); });
         break;
       case "ignore":
         break;
@@ -175,6 +180,7 @@ export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ??
   handlePreloadErrors();
   trackInput();
   if (!("serviceWorker" in navigator)) return;
+  joinTabs(); // answers other tabs that ask before an automatic update (tab-presence.ts)
   const hadController = navigator.serviceWorker.controller !== null;
   const state: UpdateState = { hadController, updateRequested: false, legacyTakeover: hadController ? "checking" : "no" };
   if (hadController) {
@@ -194,7 +200,7 @@ export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ??
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
-      withUpdate((update) => { update.onNewVersion(apply); });
+      withUpdate((update) => { update.onNewVersion(apply, manual?.registration.waiting ?? null); });
     },
     onNeedReload() {
       // Intentionally empty: the default would reload EVERY open tab when one tab applies the

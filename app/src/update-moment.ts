@@ -19,10 +19,15 @@ export interface UpdateMomentState {
   readonly isScreenReady: boolean;
   /** Home is on show (no tool). */
   readonly isHome: boolean;
-  /** A dialog, sheet or menu is open, or a field has focus. */
+  /** A dialog, sheet or menu is open (the shell's or a mini-app's), or a field has focus. */
   readonly isAnythingOpen: boolean;
   /** The page is not visible (another app, another tab, the screen is off). */
   readonly isHidden: boolean;
+  /**
+   * No other tab or window of the app answered (tab-presence.ts). Skip waiting hands every open tab to the new worker,
+   * which has deleted the old chunks: another tab's next lazy part would fail and reload it at once.
+   */
+  readonly isOnlyTab: boolean;
   /** ms timestamp of the last pointer or key input since the page loaded; null = untouched. */
   readonly lastInputAt: number | null;
   /** ms timestamp of this tab's last automatic update; null = none in this session. */
@@ -35,15 +40,17 @@ export type UpdateMoment = "apply" | "wait" | "note-only";
 
 /**
  * Decides whether a waiting new version may go in by itself now.
- * @remarks Never while busy or immersive, never in a tool the person has touched. It goes in when the app has just
- * started and is untouched (any screen), or on Home with nothing open once the page is hidden or has been left alone for
- * {@link HOME_QUIET_MS}. A second automatic update within {@link AUTO_APPLY_GAP_MS} is refused ("note-only"): the guard
- * against a reload loop.
+ * @remarks Never while busy, immersive, loading or with anything open (a window may hold what another app shared, and
+ * it is gone after a reload), never while another tab of the app is open, never in a tool the person has touched. It
+ * goes in when the app has just started and is untouched (any screen), or on Home once the page is hidden or has been
+ * left alone for {@link HOME_QUIET_MS}. A second automatic update within {@link AUTO_APPLY_GAP_MS} is refused
+ * ("note-only"): the guard against a reload loop.
  */
 export function decideUpdateMoment(state: UpdateMomentState): UpdateMoment {
   if (state.lastAutoApplyAt !== null && state.now - state.lastAutoApplyAt < AUTO_APPLY_GAP_MS) return "note-only";
-  if (state.isBusy || state.isImmersive || !state.isScreenReady) return "wait";
+  const isUnsafe = state.isBusy || state.isImmersive || !state.isScreenReady || state.isAnythingOpen;
+  if (isUnsafe || !state.isOnlyTab) return "wait";
   if (state.lastInputAt === null) return "apply";
-  if (!state.isHome || state.isAnythingOpen) return "wait";
+  if (!state.isHome) return "wait";
   return state.isHidden || state.now - state.lastInputAt >= HOME_QUIET_MS ? "apply" : "wait";
 }

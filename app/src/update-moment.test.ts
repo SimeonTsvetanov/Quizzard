@@ -6,7 +6,7 @@ import { AUTO_APPLY_GAP_MS, HOME_QUIET_MS, decideUpdateMoment, type UpdateMoment
 const NOW = 1_000_000;
 /** Home, nothing open, visible, touched a minute ago, no automatic update yet: a safe moment. */
 const quietHome: UpdateMomentState = {
-  isBusy: false, isImmersive: false, isScreenReady: true, isHome: true, isAnythingOpen: false, isHidden: false,
+  isBusy: false, isImmersive: false, isScreenReady: true, isHome: true, isAnythingOpen: false, isHidden: false, isOnlyTab: true,
   lastInputAt: NOW - 60_000, lastAutoApplyAt: null, now: NOW,
 };
 
@@ -24,7 +24,12 @@ describe("decideUpdateMoment", () => {
     ["a tool still loading, untouched", { isHome: false, lastInputAt: null, isScreenReady: false }, "wait"],
     ["a played quiz, untouched", { isHome: false, lastInputAt: null, isImmersive: true, isBusy: true }, "wait"],
     ["busy on Home", { isBusy: true }, "wait"],
-    ["Home just started, untouched, a sheet open by its link", { lastInputAt: null, isAnythingOpen: true }, "apply"],
+    // Corrected after the code review (DECISIONS 2026-12-13): untouched no longer outranks an open window.
+    ["Home just started, untouched, a sheet open by its link", { lastInputAt: null, isAnythingOpen: true }, "wait"],
+    ["a tool just started, untouched, a window open (another app's shared AI answer)", { isHome: false, lastInputAt: null, isAnythingOpen: true }, "wait"],
+    ["Home left alone, another tab of the app open", { isOnlyTab: false }, "wait"],
+    ["Home hidden, another tab of the app open", { isOnlyTab: false, isHidden: true }, "wait"],
+    ["just started, untouched, another tab of the app open", { lastInputAt: null, isOnlyTab: false }, "wait"],
     ["an automatic update a minute ago", { lastAutoApplyAt: NOW - 60_000 }, "note-only"],
     ["an automatic update long ago", { lastAutoApplyAt: NOW - AUTO_APPLY_GAP_MS }, "apply"],
   ];
@@ -36,7 +41,7 @@ describe("decideUpdateMoment", () => {
 
   const anyState = fc.record({
     isBusy: fc.boolean(), isImmersive: fc.boolean(), isScreenReady: fc.boolean(), isHome: fc.boolean(),
-    isAnythingOpen: fc.boolean(), isHidden: fc.boolean(),
+    isAnythingOpen: fc.boolean(), isHidden: fc.boolean(), isOnlyTab: fc.boolean(),
     lastInputAt: fc.option(fc.integer({ min: 0, max: NOW }), { nil: null }),
     lastAutoApplyAt: fc.option(fc.integer({ min: 0, max: NOW }), { nil: null }),
     now: fc.constant(NOW),
@@ -47,6 +52,11 @@ describe("decideUpdateMoment", () => {
       const isUnsafe = state.isBusy || state.isImmersive || !state.isScreenReady || (!state.isHome && state.lastInputAt !== null);
       return !isUnsafe || decideUpdateMoment(state) !== "apply";
     }));
+  });
+
+  it("never applies while anything is open or another tab of the app is open, touched or not", () => {
+    fc.assert(fc.property(anyState, (state) =>
+      (!state.isAnythingOpen && state.isOnlyTab) || decideUpdateMoment(state) !== "apply"));
   });
 
   it("never applies twice within the loop guard's gap", () => {

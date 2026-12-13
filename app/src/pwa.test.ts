@@ -17,7 +17,9 @@ vi.mock("./pwa-moment.ts", () => ({
     return () => undefined;
   }),
 }));
-vi.mock("./i18n/index.ts", () => ({ t: (key: string) => key }));
+vi.mock("./i18n/index.ts", () => ({ t: (key: string) => key, getLanguage: () => "en" }));
+// Whether other tabs are open is asked inside applyWhenSafe (mocked above; tab-presence.test.ts has its own tests).
+vi.mock("./tab-presence.ts", () => ({ joinTabs: vi.fn(), isOnlyTab: vi.fn(() => Promise.resolve(true)) }));
 
 const { registerSW } = await import("virtual:pwa-register");
 const { showToast } = await import("./ui/toast.ts");
