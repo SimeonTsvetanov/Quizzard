@@ -12,11 +12,14 @@ A quiz is a deck of cards: its rounds are the stacks and its questions are the c
 ## Start a quiz
 
 1. On the home screen, select **Quizzes**. **Your quizzes** opens.
-2. Select **New quiz**. The quiz opens on the first question of its first round, **Round 1**, with the cursor in **Question**. It is called **New quiz** (**New quiz 2** when that name is taken).
-3. Enter the question, then its answer under **How it is answered**. The quiz can be played: select **Done**, and **Play** is on the quiz's page.
-4. Optional: on the quiz's page, change its name in **Quiz name**.
+2. Select **New quiz**. A small **New quiz** window opens. **Quiz name** shows **New quiz** (**New quiz 2** when that name is taken), selected, so what you type replaces it. If you leave it empty, the quiz keeps that name.
+3. In **Quiz language**, choose the language the quiz is played in: **Български**, **English** or **Deutsch**. It starts on the language Quizmage is shown in.
+4. Select **Create**, or press Enter in **Quiz name**. The quiz is kept at once and its page opens, with one empty round, **Round 1**.
+5. Select **Round 1**, then **Add question**. Enter the question, then its answer under **How it is answered**. The quiz can be played: select **Done**, and **Play** is on the quiz's page.
 
-The new quiz is kept from the first thing you type or choose in it. If you leave it before that — with Back, the home screen or by closing the page — it is not kept, so no empty quiz is left in **Your quizzes**.
+To close the window without making a quiz, select **Cancel** or **✕**, press Esc, select outside the window, or use Back. Nothing is kept.
+
+The first time, the Quizmage wizard says in the window what to do; it goes as soon as you type, select somewhere else, select its **✕** or press Esc.
 
 Until a question has its text and its answer, the quiz's page shows **Add a question with its answer to play — with teams or alone.** in place of **Play**, **Preview** and **Export to play**. Select it to open the question that is not finished. The first time a quiz of yours can be played on this device, the quiz's page says **Your quiz is ready to play.** and a few stars fly out of **Play** for a moment; a tap or a key ends them, and with reduced motion only the line is shown.
 

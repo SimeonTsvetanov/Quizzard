@@ -98,10 +98,13 @@ creator's lists, the preview, the export and the player all go through the regis
 
 ## 4. Screens of the creator
 
-1. **Library** — quiz cards, "New quiz", "Open a quiz file". "New quiz" opens the editor of the first question of
-   "Round 1" with the question field focused; the quiz is kept from its first change (one left untouched is never
-   stored). Until one question is finished, the quiz shows "Add a question with its answer to play — with teams or alone." in place of
-   Play, Preview and Export (0.51.0, design research 2026-12-05 #4).
+1. **Library** — quiz cards, "New quiz", "Open a quiz file". "New quiz" opens a small "New quiz" window (a sheet on a
+   phone): "Quiz name" (the free default name, selected) and "Quiz language" (the AI form's list, the app's language
+   first chosen); "Create" (or Enter in the name) makes the quiz with one empty "Round 1", stores it at once and opens
+   its page; closing the window any other way (Cancel, ✕, Escape, a tap outside, Back) makes nothing (DECISIONS
+   2026-12-13; until then "New quiz" opened the first question's editor, 0.51.0). Until one question is finished, the
+   quiz shows "Add a question with its answer to play — with teams or alone." in place of Play, Preview and Export
+   (0.51.0, design research 2026-12-05 #4).
 2. **Quiz** — name, its rounds as a list with question counts and total time; "Add round"; "Preview", "Export to
    play", "Save quiz file".
 3. **Round** — settings on top, question cards (slide previews) below, "Add question".
