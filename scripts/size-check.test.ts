@@ -141,7 +141,7 @@ describe("only the language on show is loaded (languages PLAN G-07)", () => {
     const load = heaviestLanguageLoad(sizes, LANGS);
     expect(load.lang).toBe("bg");
     expect(load.sizes.map(({ file }) => file)).toEqual(["assets/miniapp-sheet-main-AAAAAAAA.js", "assets/miniapp-sheet-help-BBBBBBBB.js", "assets/miniapp-sheet-bg-CCCCCCCC.js", "assets/miniapp-sheet-help-bg-DDDDDDDD.js"]);
-    expect(checkMiniAppBudget("sheet", load.sizes, 10, load.lang ?? undefined).report).toContain('size-check PASS: Mini-app "sheet" JS (heaviest language: bg) 8 KB gzip (budget 10 KB)');
+    expect(checkMiniAppBudget("sheet", load.sizes, 15, load.lang ?? undefined).report).toContain('size-check PASS: Mini-app "sheet" JS (heaviest language: bg) 8 KB gzip (budget 15 KB)');
   });
 
   it("without language chunks every chunk counts and no language is named", () => {

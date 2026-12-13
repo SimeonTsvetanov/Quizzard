@@ -28,9 +28,10 @@ export const HOME_JS_BUDGET_KB = 60;
 /**
  * Lazy JS budget per mini-app in KB gzip: all its chunks together (body, lazy parts, Help) — of those named for a
  * language (`…-de-<hash>.js`, loaded only while it is on show: languages PLAN G-07), only the heaviest language's.
- * TeamSync 1.0.3 is 35 KB, most of it zod (its core validates input); SPEC §7 caps GG Counter at 125 KB.
+ * TeamSync 1.0.3 is 35 KB, most of it zod (its core validates input); SPEC §7 caps GG Counter at 125 KB. The Answer
+ * sheet's was 10 KB until its writing panel, eye and moving lines (DECISIONS 2026-12-13, Moni: 12.7 KB measured).
  */
-export const MINIAPP_JS_BUDGETS_KB: Readonly<Record<string, number>> = { teams: 40, sheet: 10 };
+export const MINIAPP_JS_BUDGETS_KB: Readonly<Record<string, number>> = { teams: 40, sheet: 15 };
 
 /**
  * First-open JS budget per mini-app in KB gzip: its main chunk and every chunk that chunk imports
