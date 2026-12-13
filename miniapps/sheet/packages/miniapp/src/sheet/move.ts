@@ -3,10 +3,8 @@
 // mouse — drag at once; keyboard — Arrow Up / Down (WCAG 2.1.1); without dragging (WCAG 2.5.7) — tap a number to pick
 // its line up, then another line's number to put it there. The whole question moves (text, mark, points), the numbers
 // are 1…n again and the game is saved. Not while "Remove answers" is on: the numbers are disabled then (view.ts).
-import { moveQuestion } from "../core/game.ts";
-import { syncRows } from "./rows.ts";
+import { handleOf, moveLine, onTap, pick, placeOf, type Picking } from "./move-line.ts";
 import type { Sheet } from "./state.ts";
-import { changed, currentRound } from "./view.ts";
 
 /** How long a finger holds a number before its line lifts. */
 const HOLD_MS = 350;
@@ -39,55 +37,11 @@ interface Drag {
   frame: number;
 }
 
-/** What the handles of one mounted sheet are doing. */
-interface Mover {
-  readonly sheet: Sheet;
+/** What the handles of one mounted sheet are doing: a drag, or a line picked up by a tap (move-line.ts). */
+interface Mover extends Picking {
   drag: Drag | null;
-  /** The line picked up by a tap, waiting for the tap on its new place. */
-  picked: HTMLElement | null;
   /** A drag just ended: the click that follows its release is not a tap. */
   isAfterDrag: boolean;
-}
-
-const handleOf = (target: EventTarget | null): HTMLButtonElement | null =>
-  target instanceof Element ? target.closest<HTMLButtonElement>("button.sheet-number") : null;
-
-const placeOf = (row: Element): number => [...(row.parentElement?.children ?? [])].indexOf(row);
-
-/**
- * Moves a line to another place: the model, the list on screen, every number, the status that says so, the save.
- * @param to - the new place (0-based); outside the round, or its own place, changes nothing
- */
-function moveLine(sheet: Sheet, row: HTMLElement, to: number): void {
-  const round = currentRound(sheet);
-  const list = row.parentElement;
-  const from = placeOf(row);
-  if (round === undefined || list === null || to < 0 || to >= round.questions.length || to === from) return;
-  moveQuestion(round, from, to);
-  list.insertBefore(row, list.children[to > from ? to + 1 : to] ?? null);
-  syncRows(sheet, round);
-  row.querySelector<HTMLElement>(".sheet-number")?.focus({ preventScroll: true }); // the focus stays on its handle
-  row.scrollIntoView({ block: "nearest" });
-  const status = sheet.host.querySelector("[data-status]");
-  if (status) status.textContent = sheet.t("moved", { n: to + 1 });
-  changed(sheet);
-}
-
-/** Shows which line is picked up by a tap (its number pressed); null puts it down. */
-function pick(mover: Mover, row: HTMLElement | null): void {
-  mover.picked?.removeAttribute("data-picked");
-  mover.picked?.querySelector(".sheet-number")?.setAttribute("aria-pressed", "false");
-  mover.picked = row;
-  row?.setAttribute("data-picked", "");
-  row?.querySelector(".sheet-number")?.setAttribute("aria-pressed", "true");
-}
-
-/** A tap on a number: picks its line up, puts the picked one there, or (on itself) puts it down. */
-function onTap(mover: Mover, handle: HTMLElement): void {
-  const row = handle.closest<HTMLElement>(".sheet-row");
-  const picked = mover.picked?.isConnected === true ? mover.picked : null; // a redraw dropped it
-  pick(mover, picked === null ? row : null);
-  if (picked !== null && row !== null && row !== picked) moveLine(mover.sheet, picked, placeOf(row));
 }
 
 /** Lays the lines out for where the pointer is: the lifted one under it, the others stepped aside. */
@@ -118,7 +72,7 @@ function lift(mover: Mover, drag: Drag): void {
   drag.isLifted = true;
   pick(mover, null);
   drag.row.setAttribute("data-lifted", "");
-  drag.row.parentElement?.setAttribute("data-moving", ""); // the other lines glide aside (sheet.css)
+  drag.row.parentElement?.setAttribute("data-moving", ""); // the other lines glide aside (move.css)
   if ("vibrate" in navigator) navigator.vibrate(10);
   tick(drag);
 }
@@ -199,6 +153,6 @@ export function wireMove(sheet: Sheet): void {
     if (mover.isAfterDrag) mover.isAfterDrag = false;
     else onTap(mover, handle);
   }, { signal });
-  // A long press on a number would select its text, show the callout or open a menu (sheet.css stops the first two).
+  // A long press on a number would select its text, show the callout or open a menu (move.css stops the first two).
   host.addEventListener("contextmenu", (event) => { if (handleOf(event.target)) event.preventDefault(); }, { signal });
 }

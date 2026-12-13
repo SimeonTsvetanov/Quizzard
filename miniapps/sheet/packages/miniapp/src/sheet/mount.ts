@@ -3,7 +3,8 @@
 // and "Clear game" (in the host's header). Level 1: one delegated listener per event type; typing
 // never rebuilds the screen, so the caret and the keyboard stay where they are.
 // Parts: state.ts (model + saving), view.ts + rows.ts (drawing), lines.ts (one line), answer-field.ts (the answer box),
-// pad.ts (the phone's writing panel), move.ts (moving a line by its number), rounds.ts (whole rounds and games).
+// pad.ts (the phone's writing panel), move.ts + move-line.ts (moving a line by its number), rounds.ts (whole rounds and
+// games).
 import type { MiniAppContext, Unmount } from "../contract.ts";
 import { LIMITS, isBlankGame, parseGame, parsePoints, typePoints } from "../core/game.ts";
 import { icon } from "../dom/icons.ts";
