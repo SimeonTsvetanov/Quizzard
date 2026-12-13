@@ -17,6 +17,8 @@ interface ToolScreen {
   readonly name: string;
   readonly tool: "teams" | "scores" | "sheet";
   open(page: Page): Promise<void>;
+  /** What else must hold on this screen, as "what: words"; empty when it does. */
+  problems?(page: Page): Promise<string[]>;
 }
 
 const SCREENS: readonly ToolScreen[] = [
@@ -82,6 +84,21 @@ const SCREENS: readonly ToolScreen[] = [
       await page.locator(".sheet-answer").first().click();
       await page.locator(".sheet-pad textarea").fill("Leonardo da Vinci painted it in Florence, in the years after 1503");
     },
+    // The bin in the head's corner (Moni 2026-12-13) never covers or cuts the title "Round 1 · Answer 1".
+    problems: (page) =>
+      page.evaluate(() => {
+        const title = document.querySelector(".sheet-pad-title");
+        const bin = document.querySelector(".sheet-pad-remove");
+        if (title === null || bin === null) return ["no panel title or bin"];
+        const words = title.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(title);
+        const text = range.getBoundingClientRect();
+        return [
+          ...(text.right > bin.getBoundingClientRect().left + 0.5 ? [`under the bin: ${title.textContent}`] : []),
+          ...(text.right > words.right + 0.5 || title.scrollWidth > title.clientWidth + 1 ? [`cut: ${title.textContent}`] : []),
+        ];
+      }),
   },
 ];
 
@@ -146,6 +163,7 @@ for (const lang of app.languages) {
         await doubleTheText(page);
         await settled(page);
         expect(await toolProblems(page, screen.tool)).toEqual([]);
+        expect((await screen.problems?.(page)) ?? []).toEqual([]);
       });
     }
   });
@@ -159,6 +177,7 @@ for (const lang of app.languages) {
         await widenTextSpacing(page);
         await settled(page);
         expect(await toolProblems(page, screen.tool)).toEqual([]);
+        expect((await screen.problems?.(page)) ?? []).toEqual([]);
       });
     }
   });
@@ -167,7 +186,7 @@ for (const lang of app.languages) {
 test.describe("on a 360 px phone", () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 
-  test("F-15: a long answer wraps in its box beside its marks; a pasted line break becomes a space", async ({ page }) => {
+  test("F-15: a long answer wraps in its box beside its marks; a pasted line break stays (Moni 2026-12-13)", async ({ page }) => {
     await page.goto("./#/sheet");
     const answer = page.locator(".sheet-answer").first();
     await writeAnswer(page, "Leonardo da Vinci painted it in Florence");
@@ -181,14 +200,14 @@ test.describe("on a 360 px phone", () => {
     await answer.click();
     const box = page.locator(".sheet-pad textarea");
     await box.fill("Paris\nLondon");
-    await expect(box).toHaveValue("Paris London");
-    await expect(answer).toHaveValue("Paris London");
+    await expect(box).toHaveValue("Paris\nLondon");
+    await expect(answer).toHaveValue("Paris\nLondon");
     // Pasted in the middle of an answer, the caret stays after the pasted words (code review 2026-12-11).
     await box.fill("Paris");
     await box.evaluate((field: HTMLTextAreaElement) => { field.setSelectionRange(2, 2); });
     await page.keyboard.insertText("x\ny");
-    await expect(box).toHaveValue("Pax yris");
-    await expect(answer).toHaveValue("Pax yris");
+    await expect(box).toHaveValue("Pax\nyris");
+    await expect(answer).toHaveValue("Pax\nyris");
     expect(await box.evaluate((field: HTMLTextAreaElement) => [field.selectionStart, field.selectionEnd])).toEqual([5, 5]);
   });
 });

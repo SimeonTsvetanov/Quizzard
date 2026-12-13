@@ -58,6 +58,15 @@ async function expectWriting(page: Page, index: number): Promise<void> {
   await expect(padText(page)).toBeFocused();
 }
 
+/**
+ * Goes to the next answer the way the device does: Enter in a line written in place, "Next" in the writing panel —
+ * where Enter starts a new line of the same answer (Moni 2026-12-13).
+ */
+async function goOn(page: Page, box: Locator): Promise<void> {
+  if (await pad(page).isVisible()) await pad(page).getByRole("button", { name: "Next" }).click();
+  else await box.press("Enter");
+}
+
 /** Closes the writing panel with "Done" when it is open. */
 async function closePad(page: Page): Promise<void> {
   if (!(await pad(page).isVisible())) return;
@@ -133,7 +142,7 @@ test("it is one screen: on a phone the page itself does not scroll, a long round
   });
 });
 
-test("lines are added only with “+” or Enter on the last line; right answers count 1 point, wrong ones 0", async ({
+test("lines are added only with “+”, or Enter / Next on the last line; right answers count 1 point, wrong ones 0", async ({
   page,
 }) => {
   await open(page);
@@ -141,7 +150,7 @@ test("lines are added only with “+” or Enter on the last line; right answers
   const first = await writeIn(page, rows(page).nth(0));
   await first.fill("Paris");
   await expect(rows(page)).toHaveCount(1); // writing adds nothing by itself
-  await first.press("Enter");
+  await goOn(page, first);
   await expect(rows(page)).toHaveCount(2);
   await expectWriting(page, 1);
   await page.keyboard.type("1066");
@@ -150,8 +159,8 @@ test("lines are added only with “+” or Enter on the last line; right answers
   await expect(rows(page)).toHaveCount(3);
   await expectWriting(page, 2);
   await closePad(page);
-  // Enter in the middle only moves on.
-  await (await writeIn(page, rows(page).nth(0))).press("Enter");
+  // Enter (Next) in the middle only moves on.
+  await goOn(page, await writeIn(page, rows(page).nth(0)));
   await expectWriting(page, 1);
   await expect(rows(page)).toHaveCount(3);
   await closePad(page);
@@ -328,7 +337,7 @@ test("Backspace in an emptied line keeps the line; the lines after it stay where
 });
 
 // Moni 2026-12-13: "tapping the answer field opens a whole space for writing above the keyboard … like a text area".
-test("a touch screen writes in a panel over the keyboard: Enter and Next go on, Done, the backdrop, Esc and Back close it", async ({
+test("a touch screen writes in a panel over the keyboard: Next goes on, Done, the backdrop, Esc and Back close it", async ({
   page,
   isMobile,
 }) => {
@@ -352,13 +361,14 @@ test("a touch screen writes in a panel over the keyboard: Enter and Next go on, 
   await page.keyboard.type("is");
   await expect(answer(rows(page).nth(0))).toHaveValue("Paris");
   await expect.poll(async () => (await saved(page))?.rounds[0]?.questions[0]?.text).toBe("Paris");
-  // Enter on the last line adds one; "Next" goes on the same way; a pasted line break becomes a space.
-  await page.keyboard.press("Enter");
+  // "Next" on the last line adds one (Enter starts a new line of the answer since Moni 2026-12-13: its own test below);
+  // a pasted line break stays.
+  await pad(page).getByRole("button", { name: "Next" }).tap();
   await expect(rows(page)).toHaveCount(2);
   await expect(pad(page).getByRole("heading")).toHaveText("Round 1 · Answer 2");
   await expect(padText(page)).toHaveValue("");
   await padText(page).fill("Rome\nLondon");
-  await expect(answer(rows(page).nth(1))).toHaveValue("Rome London");
+  await expect(answer(rows(page).nth(1))).toHaveValue("Rome\nLondon");
   await pad(page).getByRole("button", { name: "Next" }).tap();
   await expect(rows(page)).toHaveCount(3);
   await expect(pad(page).getByRole("heading")).toHaveText("Round 1 · Answer 3");
@@ -432,9 +442,9 @@ test("Done and at once a tap on another line: the panel is on that line, one Bac
   await expect(homeCard(page)).toBeVisible();
 });
 
-// Code review 2026-12-13: "Next" and Enter keep the focus in the same box, so the new title was never read, and the
-// sheet's own status lies outside the modal (inert). The panel has its own; the first opening is read by the dialog's name.
-test("Next and Enter say the line the panel moved to; the first opening says nothing more", async ({ page, isMobile }) => {
+// Code review 2026-12-13: "Next" keeps the focus in the same box, so the new title was never read, and the sheet's own
+// status lies outside the modal (inert). The panel has its own; the first opening is read by the dialog's name.
+test("Next says the line the panel moved to; the first opening says nothing more", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the writing panel is a touch screen's");
   await open(page);
   await answer(rows(page).nth(0)).tap();
@@ -442,7 +452,7 @@ test("Next and Enter say the line the panel moved to; the first opening says not
   await expect(status).toHaveText("");
   await pad(page).getByRole("button", { name: "Next" }).tap();
   await expect(status).toHaveText("Round 1 · Answer 2");
-  await page.keyboard.press("Enter");
+  await pad(page).getByRole("button", { name: "Next" }).tap();
   await expect(status).toHaveText("Round 1 · Answer 3");
   await closePad(page);
   await answer(rows(page).nth(1)).tap();
@@ -706,9 +716,11 @@ test("a line's number moves the whole answer: hold and drag, arrow keys, tap the
   await page.reload();
   await expect.poll(() => texts(page)).toEqual(["four", "two", "three", "one"]);
   expect(await numbers(page)).toEqual(["1", "2", "3", "4"]);
-  // Not while lines are being removed.
-  await round(page).getByRole("button", { name: "Remove answers" }).click();
-  await expect(handle(page, 1)).toBeDisabled();
+  // Not while lines are being removed ("Remove answers" exists where answers are written in place, Moni 2026-12-13).
+  if (!isMobile) {
+    await round(page).getByRole("button", { name: "Remove answers" }).click();
+    await expect(handle(page, 1)).toBeDisabled();
+  }
 });
 
 // Code review 2026-12-13: the drag's frames and hold timer were tied to nothing — leaving the tool in the middle of a drag
@@ -768,7 +780,7 @@ test("another pointer's cancel leaves the drag going", async ({ page, isMobile }
   await expect.poll(() => texts(page)).toEqual(["two", "three", "one"]);
 });
 
-test("the new parts have no serious accessibility problem: answers hidden, the writing panel, a line picked up", async ({
+test("the new parts have no serious accessibility problem: answers hidden, the writing panel and its bin, a line picked up", async ({
   page,
   isMobile,
 }) => {
@@ -800,6 +812,12 @@ test("the new parts have no serious accessibility problem: answers hidden, the w
   if (isMobile) {
     await answer(rows(page).nth(0)).click();
     await expect(pad(page)).toBeVisible();
+    await check();
+    // The panel with its bin, and the bin's alert over it, in both themes (Moni 2026-12-13).
+    await page.emulateMedia({ colorScheme: "dark" });
+    await check();
+    await pad(page).getByRole("button", { name: "Remove answer 1", exact: true }).click();
+    await expect(page.getByRole("alertdialog", { name: "Remove answer 1?" })).toBeVisible();
     await check();
   }
 });
@@ -977,10 +995,13 @@ test("many rounds: the tabs scroll between two arrows and “+” is always on s
   await expect(add).toBeInViewport({ ratio: 1 });
 });
 
-// Moni 2026-11-23: a line that was added must be removable.
+// Moni 2026-11-23: a line that was added must be removable. Where answers are written in place (a desktop) only: on a
+// touch screen the writing panel's bin removes a line (Moni 2026-12-13, its tests at the end of this file).
 test("“Remove answers” turns every line's marks into a remove button; a removed line comes back with Undo", async ({
   page,
+  isMobile,
 }) => {
+  test.skip(isMobile, "a touch screen removes a line with the writing panel's bin");
   await open(page);
   await write(page, 0, "Paris", "right");
   await write(page, 1, "1066", "wrong");
@@ -1009,4 +1030,216 @@ test("“Remove answers” turns every line's marks into a remove button; a remo
   await expect(rows(page).nth(0).getByRole("button", { name: "Right" })).toBeVisible();
   await expect(addLine(page)).toBeVisible();
   await expect(total(page)).toHaveText("0");
+});
+
+// Moni 2026-12-13: "when I press Enter I want it to go to the line below in the same field of the same answer, not make a
+// new answer for the next question". In the writing panel Enter is a line break and only "Next" moves on; in a line
+// written in place (a desktop) Enter still moves on and Shift+Enter starts a line.
+test("the writing panel: Enter starts a new line of the same answer, the line behind shows both, a reload keeps them", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the writing panel is a touch screen's");
+  await open(page);
+  await answer(rows(page).nth(0)).tap();
+  await expect(padText(page)).toHaveAttribute("enterkeyhint", "enter");
+  await page.keyboard.type("Paris");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("London");
+  await expect(padText(page)).toHaveValue("Paris\nLondon");
+  await expect(rows(page)).toHaveCount(1); // no new answer
+  await expect(pad(page).getByRole("heading")).toHaveText("Round 1 · Answer 1");
+  await expect(pad(page).getByRole("status")).toHaveText(""); // nothing moved, nothing said
+  await expect(answer(rows(page).nth(0))).toHaveValue("Paris\nLondon");
+  // "Next" still moves on and adds a line at the end; a pasted list stays as it is, in one answer.
+  await pad(page).getByRole("button", { name: "Next" }).tap();
+  await expect(rows(page)).toHaveCount(2);
+  await expect(padText(page)).toBeFocused();
+  await page.keyboard.insertText("Rome\nMilan\nNaples");
+  await expect(answer(rows(page).nth(1))).toHaveValue("Rome\nMilan\nNaples");
+  await expect(rows(page)).toHaveCount(2);
+  await closePad(page);
+  // The line behind shows every line of its answer, whole: it is taller than an empty line and hides nothing.
+  const heights = await rows(page).locator(".sheet-answer").evaluateAll((boxes) =>
+    boxes.map((box) => ({ height: box.clientHeight, whole: box.scrollHeight <= box.clientHeight + 1 })),
+  );
+  expect(heights.every((one) => one.whole)).toBe(true);
+  await write(page, 2, "");
+  const empty = await answer(rows(page).nth(2)).evaluate((box) => box.clientHeight);
+  expect(heights[0]?.height ?? 0).toBeGreaterThan(empty * 1.4);
+  expect(heights[1]?.height ?? 0).toBeGreaterThan(heights[0]?.height ?? 0);
+  await expect.poll(async () => (await saved(page))?.rounds[0]?.questions.map((line) => line.text)).toEqual(["Paris\nLondon", "Rome\nMilan\nNaples", ""]);
+  await page.reload();
+  await expect.poll(() => texts(page)).toEqual(["Paris\nLondon", "Rome\nMilan\nNaples", ""]);
+  // Moving a line and hiding the answers keep them.
+  await handle(page, 1).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => texts(page)).toEqual(["Rome\nMilan\nNaples", "Paris\nLondon", ""]);
+  await round(page).getByRole("button", { name: "Hide answers" }).click();
+  await answer(rows(page).nth(1)).tap();
+  await expect(padText(page)).toHaveValue("Paris\nLondon");
+});
+
+test("a line written in place: Enter goes to the next answer, Shift+Enter starts a new line, a pasted list stays", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a touch screen writes in the panel");
+  await open(page);
+  const first = answer(rows(page).nth(0));
+  await first.click();
+  await page.keyboard.type("Paris");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("London");
+  await expect(first).toHaveValue("Paris\nLondon");
+  await expect(rows(page)).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(rows(page)).toHaveCount(2);
+  await expect(answer(rows(page).nth(1))).toBeFocused();
+  await page.keyboard.insertText("Rome\nMilan");
+  await expect(answer(rows(page).nth(1))).toHaveValue("Rome\nMilan");
+  await expect(rows(page)).toHaveCount(2);
+  expect(await first.evaluate((box) => box.scrollHeight <= box.clientHeight + 1)).toBe(true);
+  await expect.poll(async () => (await saved(page))?.rounds[0]?.questions.map((line) => line.text)).toEqual(["Paris\nLondon", "Rome\nMilan"]);
+});
+
+/** The writing panel's bin (Moni 2026-12-13): an icon button in its head, named after the line. */
+const bin = (page: Page, n: number) => pad(page).getByRole("button", { name: `Remove answer ${String(n)}`, exact: true });
+const removeAsk = (page: Page, n: number) => page.getByRole("alertdialog", { name: `Remove answer ${String(n)}?` });
+
+// Moni 2026-12-13: "move the bin onto the panel, top right next to 'Round 1…', and when it is tapped it asks whether you
+// are sure, then deletes; remove the one that was underneath".
+test("the panel's bin asks first: Cancel keeps all, the caret back in the box; Remove takes the line, closes the panel, Undo", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the writing panel is a touch screen's");
+  await open(page);
+  await write(page, 0, "one", "right");
+  await write(page, 1, "two\nlines");
+  await rows(page).nth(1).getByLabel("Points for question 2").fill("3");
+  await write(page, 2, "three");
+  await expect(total(page)).toHaveText("4");
+  // No "Remove answers" switch under the answers where they are written in the panel.
+  await expect(root(page).locator("[data-remove-toggle]")).toBeHidden();
+  await expect(round(page).getByRole("button", { name: "Remove answers" })).toHaveCount(0);
+  await answer(rows(page).nth(1)).tap();
+  await expect(bin(page, 2)).toBeInViewport({ ratio: 1 });
+  const target = await bin(page, 2).boundingBox();
+  expect(Math.min(target?.width ?? 0, target?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  await bin(page, 2).tap();
+  const ask = removeAsk(page, 2);
+  await expect(ask).toBeVisible();
+  await expect(ask).toHaveAccessibleDescription("Its text, mark and points will be removed.");
+  await ask.getByRole("button", { name: "Cancel" }).tap();
+  await expect(ask).toBeHidden();
+  await expect(pad(page)).toBeVisible();
+  await expect(padText(page)).toBeFocused();
+  await expect(padText(page)).toHaveValue("two\nlines");
+  await expect(rows(page)).toHaveCount(3);
+  await expect.poll(() => subDepth(page)).toBe(1);
+  // Remove: the line goes, the panel closes, the next line moved up and has the focus, a toast offers Undo.
+  await bin(page, 2).tap();
+  await removeAsk(page, 2).getByRole("button", { name: "Remove" }).tap();
+  await expect(pad(page)).toBeHidden();
+  await expect.poll(() => texts(page)).toEqual(["one", "three"]);
+  expect(await numbers(page)).toEqual(["1", "2"]);
+  await expect(answer(rows(page).nth(1))).toBeFocused();
+  await expect(total(page)).toHaveText("1");
+  await expect.poll(async () => (await saved(page))?.rounds[0]?.questions.length).toBe(2);
+  await expect.poll(() => subDepth(page)).toBe(0); // no entry of the panel or the alert left
+  await expect(page.getByText("Answer 2 removed")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).tap();
+  await expect.poll(() => texts(page)).toEqual(["one", "two\nlines", "three"]);
+  await expect(rows(page).nth(1).getByLabel("Points for question 2")).toHaveValue("3");
+  await expect(rows(page).nth(1).getByRole("button", { name: "Right" })).toHaveAttribute("aria-pressed", "true");
+  await expect(total(page)).toHaveText("4");
+  // One Back leaves the tool, as it did before the panel was opened.
+  await page.goBack();
+  await expect(homeCard(page)).toBeVisible();
+});
+
+test("the panel's bin follows Next and empties the last line of a round; one tap asks once, a double tap removes one line", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the writing panel is a touch screen's");
+  await open(page);
+  await answer(rows(page).nth(0)).tap();
+  await page.keyboard.type("only");
+  await expect(bin(page, 1)).toBeVisible();
+  await pad(page).getByRole("button", { name: "Next" }).tap();
+  await expect(bin(page, 2)).toBeVisible();
+  await expect(bin(page, 1)).toHaveCount(0);
+  // Two taps before the alert is drawn: one alert, one line removed.
+  await bin(page, 2).evaluate((button) => {
+    (button as HTMLButtonElement).click();
+    (button as HTMLButtonElement).click();
+  });
+  await expect(page.getByRole("alertdialog")).toHaveCount(1);
+  await removeAsk(page, 2).getByRole("button", { name: "Remove" }).tap();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(answer(rows(page).nth(0))).toHaveValue("only");
+  // The only line of the round is emptied, not removed; the focus stays on it.
+  await answer(rows(page).nth(0)).tap();
+  await bin(page, 1).tap();
+  await removeAsk(page, 1).getByRole("button", { name: "Remove" }).tap();
+  await expect(pad(page)).toBeHidden();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(answer(rows(page).nth(0))).toHaveValue("");
+  await expect(answer(rows(page).nth(0))).toBeFocused();
+  await expect(page.getByText("Answer 1 removed")).toBeVisible();
+  await expect.poll(() => saved(page)).toBeNull();
+});
+
+test("the alert over the panel: Back and Esc close only the alert, then the panel, then the tool", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the writing panel is a touch screen's");
+  await open(page);
+  await write(page, 0, "one");
+  await answer(rows(page).nth(0)).tap();
+  await bin(page, 1).tap();
+  await expect(removeAsk(page, 1)).toBeVisible();
+  await page.goBack();
+  await expect(removeAsk(page, 1)).toBeHidden();
+  await expect(pad(page)).toBeVisible();
+  await expect(padText(page)).toHaveValue("one");
+  await expect.poll(() => subDepth(page)).toBe(1);
+  await page.goBack();
+  await expect(pad(page)).toBeHidden();
+  await expect(page).toHaveURL(/#\/sheet$/);
+  await expect(answer(rows(page).nth(0))).toHaveValue("one");
+  await expect.poll(() => subDepth(page)).toBe(0);
+  // Esc in the same order.
+  await answer(rows(page).nth(0)).tap();
+  await bin(page, 1).tap();
+  await expect(removeAsk(page, 1)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(removeAsk(page, 1)).toBeHidden();
+  await expect(pad(page)).toBeVisible();
+  await expect(padText(page)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(pad(page)).toBeHidden();
+  await expect(rows(page)).toHaveCount(1);
+  await expect.poll(() => subDepth(page)).toBe(0);
+  await page.goBack();
+  await expect(homeCard(page)).toBeVisible();
+});
+
+// Removing ends when a device starts writing in the panel (a 2-in-1 folding its keyboard away): the switch goes with it.
+test("“Remove answers” is there only without the panel and ends when the device switches to touch", async ({ page, isMobile }) => {
+  test.skip(isMobile, "starts from a desktop");
+  await open(page);
+  await write(page, 0, "one");
+  const toggle = round(page).getByRole("button", { name: "Remove answers" });
+  await toggle.click();
+  await expect(round(page).getByRole("button", { name: "Remove answer 1", exact: true })).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  await expect(root(page).locator("[data-remove-toggle]")).toBeHidden();
+  await expect(round(page).getByRole("button", { name: "Remove answer 1", exact: true })).toBeHidden();
+  await expect(rows(page).nth(0).getByRole("button", { name: "Right" })).toBeVisible();
+  await expect(addLine(page)).toBeVisible();
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
 });
