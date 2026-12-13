@@ -13,7 +13,7 @@ The top bar shows one tab for each round, with its number and its points, and th
 
 1. On the home screen, select **Answer sheet**.
 2. Optional: in the name field at the top of the round, enter a name such as "History". Without a name, the round is "Round 1".
-3. Enter your team's answer on the first line. A long answer wraps onto more lines in its box, so you can read all of it.
+3. Enter your team's answer on the first line. A long answer wraps onto more lines in its box. The list shows up to three lines of an answer; a longer one ends in "…", and you see all of it when you open it to write.
 4. To add a line for the next question, select **Add an answer**. With a keyboard, you can use the Enter key on the last line instead; on any other line, Enter goes to the next line. To start another line inside the same answer, press Shift+Enter.
 
 On a phone or a tablet, a tap on a line opens a writing panel that sits on top of the on-screen keyboard, with a title such as "Round 1 · Answer 3" and a large box for the answer. The line behind it follows as you type. The keyboard's Enter key starts another line inside the same answer, and the line behind shows it on its own line. Select **Next** to go on to the next line; on the last line this adds a line. Select **Done** to close the panel. A tap on the dimmed sheet, the Escape key or your phone's Back button closes it too, and you stay on the answer sheet.

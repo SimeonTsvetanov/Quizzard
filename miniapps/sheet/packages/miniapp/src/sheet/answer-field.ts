@@ -54,13 +54,20 @@ export function followPointer(root: ParentNode, signal: AbortSignal, onChange: (
 
 /**
  * Fits every answer box under `root` to its text where the browser does not (after a redraw, at another width, while
- * typing); where it does, nothing happens. The writing panel's box stops growing at its CSS `max-height` and scrolls.
+ * typing), then marks each line whose answer is longer than the three lines the list shows (`data-more` on its row:
+ * sheet.css ends it in "…"). The writing panel's box stops growing at its CSS `max-height` and scrolls.
  * @param root - the sheet's element, one line or the writing panel
  */
 export function fitAnswers(root: ParentNode): void {
-  if (SIZES_ITSELF) return;
-  for (const field of root.querySelectorAll("textarea")) {
-    field.style.height = "auto";
-    field.style.height = `${String(field.scrollHeight)}px`;
+  const fields = [...root.querySelectorAll("textarea")];
+  if (!SIZES_ITSELF) {
+    for (const field of fields) {
+      field.style.height = "auto";
+      field.style.height = `${String(field.scrollHeight)}px`;
+    }
   }
+  // Read every box first, then write: a mark changes no box's size. A line being written in place shows all of
+  // itself (no max-height), so its mark waits until the caret leaves it (mount.ts).
+  const marks = fields.map((field) => ({ row: field.closest(".sheet-row"), isLong: field.scrollHeight > field.clientHeight + 1 }));
+  for (const { row, isLong } of marks) row?.toggleAttribute("data-more", isLong);
 }

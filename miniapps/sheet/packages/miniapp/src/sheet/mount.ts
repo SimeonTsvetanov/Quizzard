@@ -139,6 +139,8 @@ function wire(sheet: Sheet): void {
   host.addEventListener("focusout", (event) => {
     const field = event.target;
     if (field instanceof HTMLInputElement && field.matches(".sheet-points")) onPointsDone(sheet, field);
+    // A line written in place is three lines tall again once the caret has left it: "…" if it holds more.
+    else if (field instanceof HTMLTextAreaElement && field.matches(".sheet-answer")) fitAnswers(field.parentElement ?? host);
   }, listening);
   sheet.clearButton?.addEventListener("click", () => { void clearGame(sheet); }, listening);
   followPointer(host, signal, () => {
@@ -153,6 +155,8 @@ function wire(sheet: Sheet): void {
     showTabArrows(sheet);
     fitAnswers(sheet.host); // another width wraps the answers onto other lines
   }, listening);
+  // So does the app's font when it arrives after the first drawing: an answer of three lines may then have four ("…").
+  void document.fonts.ready.then(() => { if (!signal.aborted) fitAnswers(host); });
   // The last typing survives closing the tab or switching apps.
   const flush = (): void => { if (sheet.saveTimer !== undefined) saveNow(sheet); };
   window.addEventListener("pagehide", flush, listening);

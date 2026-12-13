@@ -11,6 +11,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ### Changed
 - **Answer sheet: Enter starts a new line of the same answer** in the writing box on a phone. **Next** goes to the next answer. An answer keeps its lines in the sheet. With a keyboard in the line itself, Enter still goes to the next answer and Shift+Enter starts a new line; a pasted list keeps its lines.
+- **Answer sheet:** the list shows at most three lines of an answer; a longer one ends in "…". Open the answer to see and write all of it.
 - **Answer sheet:** on a phone the "Remove answers" button under the answers is gone — the bin in the writing box does it. On a computer it stays.
 
 ## [0.60.0] - 2026-12-13

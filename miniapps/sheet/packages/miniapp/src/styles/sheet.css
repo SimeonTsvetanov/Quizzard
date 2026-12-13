@@ -306,13 +306,23 @@
      (`field-sizing`), elsewhere answer-field.ts does; no handle, no inner scroll. The padding centres one line in
      the 44 px of the other fields. */
   .sheet-answer {
+    --sheet-answer-pad: max(var(--space-1), calc((var(--tap-target) - 1lh) / 2));
+
     display: block;
     box-sizing: border-box;
-    padding-block: max(var(--space-1), calc((var(--tap-target) - 1lh) / 2));
+    /* In the list an answer is at most three lines tall (Moni 2026-12-13: twenty lines typed must not make twenty
+       lines in the round); a longer one ends in "…" (.sheet-row[data-more], answer-field.ts) and is whole in the
+       writing panel — or in the line itself while it is written there, on a desktop. */
+    max-height: calc(3lh + 2 * var(--sheet-answer-pad));
+    padding-block: var(--sheet-answer-pad);
     overflow: hidden;
     overflow-wrap: anywhere;
     resize: none;
     field-sizing: content;
+
+    &:focus:not([readonly]) {
+      max-height: none;
+    }
 
     /* The eye (Moni 2026-12-13): what was written is smeared so a neighbour cannot read the phone — the quiz
        creator's look for hidden questions (round.css): no filter, the text itself turns into its own blur. An empty line
@@ -451,6 +461,44 @@
       text-decoration: line-through;
     }
 
+    /* An answer that has more than its three lines (answer-field.ts sets `data-more`): the strip under the third line
+       is covered with the field's fill — the box clips at its padding edge, so the top of a fourth line would show
+       there — and "…" stands at the end of the third line. Both lie in the answer's own cell and let every tap through
+       to the line. Not while the line is being written in place: there it shows all of itself. */
+    &[data-more]::before,
+    &[data-more]::after {
+      grid-row: 1;
+      grid-column: var(--sheet-answer-cell, 2);
+      z-index: 1; /* over the answer box: ::before comes before it in the row */
+      align-self: end;
+      pointer-events: none;
+    }
+
+    &[data-more]::before {
+      content: "";
+      height: max(var(--space-1), calc((var(--tap-target) - 1lh) / 2));
+      border-end-start-radius: var(--radius-md);
+      border-end-end-radius: var(--radius-md);
+      background: var(--color-fill);
+      font-size: max(var(--sheet-field-min-font), var(--text-base));
+    }
+
+    &[data-more]::after {
+      content: "…";
+      justify-self: end;
+      margin-block-end: max(var(--space-1), calc((var(--tap-target) - 1lh) / 2));
+      padding-inline: var(--space-4) var(--space-3);
+      background: linear-gradient(to right, transparent, var(--color-fill) var(--space-4));
+      color: var(--color-text-secondary);
+      font-size: max(var(--sheet-field-min-font), var(--text-base));
+      font-weight: var(--weight-bold);
+    }
+
+    &:has(.sheet-answer:focus:not([readonly]))::before,
+    &:has(.sheet-answer:focus:not([readonly]))::after {
+      display: none;
+    }
+
     /* The narrowest phones (320 px): the answer gets its own line, marks and points go under it —
        beside them it has room for only a few letters. Wider phones keep one line per answer, so more
        answers fit on the screen (UX review 2026-11-23). In letters, not pixels, so 200 % text on any phone
@@ -458,6 +506,8 @@
        lines are 256 px wide, a 360 px phone's 296 px. */
     @container sheet-lines (width < 17em) {
       row-gap: var(--space-1);
+
+      --sheet-answer-cell: 2 / 5;
 
       & .sheet-answer { grid-column: 2 / 5; }
       & .sheet-marks,

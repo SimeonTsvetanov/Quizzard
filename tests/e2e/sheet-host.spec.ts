@@ -1082,6 +1082,51 @@ test("the writing panel: Enter starts a new line of the same answer, the line be
   await expect(padText(page)).toHaveValue("Paris\nLondon");
 });
 
+// Moni 2026-12-13: "the height at most as with three lines, and then … so you know there is more — it must not happen
+// that they enter 20 lines and there are 20". The list shows three lines of an answer and "…"; the whole is in the
+// writing panel, or in the line itself while it is written in place.
+test("the list shows at most three lines of an answer and marks a longer one; the whole is where it is written", async ({ page, isMobile }) => {
+  await open(page);
+  const six = "one\ntwo\nthree\nfour\nfive\nsix";
+  await write(page, 0, "one\ntwo\nthree");
+  await write(page, 1, six);
+  const first = rows(page).nth(0);
+  const second = rows(page).nth(1);
+  if (isMobile) await closePad(page);
+  else await round(page).locator(".sheet-name").click(); // the caret leaves the line
+  await expect(second).toHaveAttribute("data-more", "");
+  await expect(first).not.toHaveAttribute("data-more", "");
+  // Three lines tall, both: the longer one is no taller, and its mark is drawn over its box's end.
+  const three = await answer(first).evaluate((box) => box.getBoundingClientRect().height);
+  expect(await answer(second).evaluate((box) => box.getBoundingClientRect().height)).toBeCloseTo(three, 0);
+  expect(await answer(first).evaluate((box) => box.scrollHeight <= box.clientHeight + 1)).toBe(true);
+  expect(await second.evaluate((row) => getComputedStyle(row, "::after").content)).toBe('"…"');
+  expect(await first.evaluate((row) => getComputedStyle(row, "::after").content)).toBe("none");
+  await expect(answer(second)).toHaveValue(six); // nothing of the answer is lost
+  if (isMobile) {
+    await answer(second).tap();
+    await expect(padText(page)).toHaveValue(six);
+    // Shortened to three lines in the panel, the line loses its mark.
+    await padText(page).fill("one\ntwo");
+    await closePad(page);
+    await expect(second).not.toHaveAttribute("data-more", "");
+  } else {
+    // Written in place: with the caret in it the line shows all of itself and no mark; three lines again after.
+    await answer(second).click();
+    expect(await answer(second).evaluate((box) => box.scrollHeight <= box.clientHeight + 1)).toBe(true);
+    expect(await second.evaluate((row) => getComputedStyle(row, "::after").display)).toBe("none");
+    await round(page).locator(".sheet-name").click();
+    expect(await answer(second).evaluate((box) => box.getBoundingClientRect().height)).toBeCloseTo(three, 0);
+    await expect(second).toHaveAttribute("data-more", "");
+  }
+  // A reload draws it the same.
+  await write(page, 1, six);
+  if (isMobile) await closePad(page);
+  await expect.poll(async () => (await saved(page))?.rounds[0]?.questions[1]?.text).toBe(six);
+  await page.reload();
+  await expect(rows(page).nth(1)).toHaveAttribute("data-more", "");
+});
+
 test("a line written in place: Enter goes to the next answer, Shift+Enter starts a new line, a pasted list stays", async ({
   page,
   isMobile,

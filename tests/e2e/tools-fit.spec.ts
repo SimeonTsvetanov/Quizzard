@@ -141,7 +141,8 @@ function toolProblems(page: Page, tool: string): Promise<string[]> {
       if (box.width <= 2 || box.height <= 2 || element.closest("[hidden], .visually-hidden, .sr-only, [aria-hidden=true], svg") !== null) continue;
       const words = (element instanceof HTMLTextAreaElement ? element.value : element.textContent).trim().slice(0, 30);
       if (box.right > width + 0.5 || box.left < -0.5) found.push(`past the edge: ${element.tagName.toLowerCase()}.${element.className} ${words}`);
-      if (element instanceof HTMLTextAreaElement && element.scrollHeight > element.clientHeight + 1) found.push(`hidden in its box: ${words}`);
+      // An answer of more than three lines is cut on purpose and says so with "…" (`data-more`, Moni 2026-12-13).
+      if (element instanceof HTMLTextAreaElement && element.scrollHeight > element.clientHeight + 1 && element.closest("[data-more]") === null) found.push(`hidden in its box: ${words}`);
       const style = getComputedStyle(element);
       const hasText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "");
       if (!hasText || (style.overflowX === "visible" && style.textOverflow !== "ellipsis")) continue;
@@ -175,6 +176,10 @@ for (const lang of app.languages) {
       test(`${screen.name}: nothing past the edge, nothing cut`, async ({ page }) => {
         await openScreen(page, lang, screen);
         await widenTextSpacing(page);
+        // The style is added in the middle of a visit and changes no box: nothing tells a tool to measure again, as a
+        // resize does when a person changes the text size or zoom. The Answer sheet marks an answer of more than
+        // three lines when it measures (Moni 2026-12-13).
+        await page.evaluate(() => window.dispatchEvent(new Event("resize")));
         await settled(page);
         expect(await toolProblems(page, screen.tool)).toEqual([]);
         expect((await screen.problems?.(page)) ?? []).toEqual([]);
@@ -189,7 +194,8 @@ test.describe("on a 360 px phone", () => {
   test("F-15: a long answer wraps in its box beside its marks; a pasted line break stays (Moni 2026-12-13)", async ({ page }) => {
     await page.goto("./#/sheet");
     const answer = page.locator(".sheet-answer").first();
-    await writeAnswer(page, "Leonardo da Vinci painted it in Florence");
+    // Three lines at this width: the list shows no more of an answer (Moni 2026-12-13; sheet-host.spec.ts has the "…").
+    await writeAnswer(page, "Leonardo da Vinci painted it");
     const fit = await answer.evaluate((box) => {
       const marks = box.closest(".sheet-row")?.querySelector(".sheet-marks")?.getBoundingClientRect();
       const own = box.getBoundingClientRect();
