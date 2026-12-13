@@ -27,6 +27,7 @@ export const bg: Messages = {
   tabsPrev: "По-ранни рундове",
   tabsNext: "По-късни рундове",
   answers: "Отговори",
+  hideAnswers: "Скрий отговорите",
   bonus: "Бонус точки",
   bonusHint: "Допълнителни или отнети точки за рунда, напр. 2 или −1",
   newRound: "Нов рунд",

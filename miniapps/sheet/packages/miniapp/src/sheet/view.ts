@@ -146,6 +146,8 @@ function roundPanel(sheet: Sheet, round: Round, index: number): HTMLElement {
       h("span", { class: "sheet-round-points", "data-round-points": "" })),
     h("div", { class: "sheet-each" },
       h("span", { class: "sheet-each-meta", "data-round-meta": "" }),
+      // One name whatever its state: aria-pressed says whether the answers are hidden (APG toggle button).
+      h("button", { type: "button", class: "sheet-eye", "data-eye": "", "aria-label": t("hideAnswers"), title: t("hideAnswers") }),
       h("label", { for: "sheet-each", class: "sheet-each-label" }, t("eachRight")),
       each),
     h("div", { class: "sheet-scroll", "data-scroll": "" },
@@ -202,6 +204,14 @@ export function refresh(sheet: Sheet): void {
   if (sheet.clearButton) sheet.clearButton.hidden = isBlankGame(game);
 }
 
+/** Shows the eye's choice: the answers blurred or not (sheet.css) and the eye pressed, with its icon. */
+export function showHidden(sheet: Sheet): void {
+  sheet.host.querySelector("[data-sheet]")?.toggleAttribute("data-hidden", sheet.isHidden);
+  const eye = sheet.host.querySelector("[data-eye]");
+  eye?.setAttribute("aria-pressed", String(sheet.isHidden));
+  eye?.replaceChildren(icon(sheet.isHidden ? "eyeOff" : "eye"));
+}
+
 /** Draws the whole screen from the model (start, another round, delete, clear, undo, language). */
 export function render(sheet: Sheet): void {
   const { t } = sheet;
@@ -222,6 +232,7 @@ export function render(sheet: Sheet): void {
     sheet.clearButton.title = t("clearGame");
   }
   refresh(sheet);
+  showHidden(sheet);
   fitAnswers(sheet.host);
   sheet.host.querySelector('[data-tab][aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
   showTabArrows(sheet);

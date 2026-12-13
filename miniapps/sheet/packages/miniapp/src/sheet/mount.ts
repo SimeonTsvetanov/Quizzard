@@ -11,8 +11,8 @@ import { createTranslator, loadLanguage } from "../i18n/translate.ts";
 import { fitAnswers, isLineBreak, oneLine } from "./answer-field.ts";
 import { announceMissing, followLanguage } from "./language.ts";
 import { clearGame, deleteRound, newRound, openRound, undoable } from "./rounds.ts";
-import { SAVE_KEY, saveNow, saveSoon, type Sheet } from "./state.ts";
-import { answerOf, currentRound, labelRow, points, refresh, render, rowElement, showMark, showTabArrows, showWorth } from "./view.ts";
+import { HIDDEN_KEY, SAVE_KEY, saveHidden, saveNow, saveSoon, type Sheet } from "./state.ts";
+import { answerOf, currentRound, labelRow, points, refresh, render, rowElement, showHidden, showMark, showTabArrows, showWorth } from "./view.ts";
 
 /** A question an event is about. */
 interface QuestionTarget {
@@ -169,6 +169,11 @@ function onClick(sheet: Sheet, element: Element): void {
     if (round) appendLine(sheet, round);
   }
   else if (element.closest("[data-round-delete]")) void deleteRound(sheet);
+  else if (element.closest("[data-eye]")) {
+    sheet.isHidden = !sheet.isHidden;
+    saveHidden(sheet);
+    showHidden(sheet);
+  }
 }
 
 function wire(sheet: Sheet): void {
@@ -233,7 +238,7 @@ export async function mountSheet(element: HTMLElement, context: MiniAppContext):
   context.slots.headerActions.append(clearButton);
   const sheet: Sheet = {
     host: element, context, signal: controller.signal, lang, t: createTranslator(lang),
-    game, open: game.rounds.length - 1, isRemoving: false, clearButton, saveTimer: undefined, hasWarned: false,
+    game, open: game.rounds.length - 1, isRemoving: false, isHidden: context.storage.prefs.get<unknown>(HIDDEN_KEY, false) === true, clearButton, saveTimer: undefined, hasWarned: false,
   };
   render(sheet);
   wire(sheet);

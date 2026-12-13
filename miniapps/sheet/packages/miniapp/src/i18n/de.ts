@@ -30,6 +30,7 @@ export const de: Messages = {
   tabsPrev: "Frühere Runden",
   tabsNext: "Spätere Runden",
   answers: "Antworten",
+  hideAnswers: "Antworten verbergen",
   bonus: "Bonuspunkte",
   bonusHint: "Zusätzliche oder verlorene Punkte für diese Runde, z. B. 2 oder −1",
   newRound: "Neue Runde",

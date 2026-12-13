@@ -25,6 +25,7 @@ export const en = {
   tabsPrev: "Earlier rounds",
   tabsNext: "Later rounds",
   answers: "Answers",
+  hideAnswers: "Hide answers",
   bonus: "Bonus points",
   bonusHint: "Extra or lost points for this round, e.g. 2 or −1",
   newRound: "New round",

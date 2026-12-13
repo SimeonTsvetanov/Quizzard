@@ -311,6 +311,49 @@ test("Backspace in an emptied line keeps the line; the lines after it stay where
   await expect.poll(async () => (await saved(page))?.rounds[0]?.questions.map((line) => line.text)).toEqual(["one", "", "three"]);
 });
 
+/** How an answer's text is drawn: blurred = its own colour gone and only its soft shadow left (sheet.css). */
+const isBlurred = (field: Locator) =>
+  field.evaluate((box) => {
+    const style = getComputedStyle(box);
+    return style.color === "rgba(0, 0, 0, 0)" && style.textShadow !== "none";
+  });
+
+// Moni 2026-12-13: an eye on the "Answers" line hides what was written, so a neighbour cannot read the phone.
+test("the eye blurs every written answer of every round, keeps marks and points readable and is remembered", async ({
+  page,
+  isMobile,
+}) => {
+  await open(page);
+  await write(page, 0, "Paris", "right");
+  await write(page, 1, "");
+  const eye = round(page).getByRole("button", { name: "Hide answers" });
+  await expect(eye).toHaveAttribute("aria-pressed", "false");
+  expect(await isBlurred(answer(rows(page).nth(0)))).toBe(false);
+  await eye.click();
+  await expect(eye).toHaveAttribute("aria-pressed", "true");
+  expect(await isBlurred(answer(rows(page).nth(0)))).toBe(true);
+  expect(await isBlurred(answer(rows(page).nth(1)))).toBe(false); // an empty line shows its placeholder
+  expect(await isBlurred(rows(page).nth(0).getByLabel("Points for question 1"))).toBe(false);
+  await expect(rows(page).nth(0).getByRole("button", { name: "Right" })).toHaveAttribute("aria-pressed", "true");
+  // A reload or a new round never shows the answers by surprise; "Clear game" is about the game, not this choice.
+  await page.reload();
+  await expect(eye).toHaveAttribute("aria-pressed", "true");
+  expect(await isBlurred(answer(rows(page).nth(0)))).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem("quizzard-sheet:v1:hidden"))).toBe("true");
+  await root(page).getByRole("button", { name: "New round" }).click();
+  await write(page, 0, "ABBA");
+  await answer(rows(page).nth(0)).blur();
+  expect(await isBlurred(answer(rows(page).nth(0)))).toBe(true);
+  if (!isMobile) {
+    await answer(rows(page).nth(0)).click(); // the answer being written stays readable
+    expect(await isBlurred(answer(rows(page).nth(0)))).toBe(false);
+  }
+  await eye.click();
+  await expect(eye).toHaveAttribute("aria-pressed", "false");
+  expect(await isBlurred(answer(rows(page).nth(0)))).toBe(false);
+  expect(await page.evaluate(() => localStorage.getItem("quizzard-sheet:v1:hidden"))).toBeNull();
+});
+
 test("Delete round asks first when the round has something in it and offers Undo; Clear game (in the header) asks first and offers Undo", async ({
   page,
 }) => {

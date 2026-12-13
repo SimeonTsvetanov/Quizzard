@@ -5,7 +5,8 @@ import { LANGUAGES, type MiniAppMeta } from "./contract.ts";
 /**
  * The Answer sheet's meta.
  * @remarks `storage`: the body writes only `game` (the rounds with their answers, marks, points and
- * bonus; removed when the sheet is empty) under the prefix. No IndexedDB database, no OPFS folder.
+ * bonus; removed when the sheet is empty) and `hidden` (`true` while the eye blurs the answers; removed when they show)
+ * under the prefix. No IndexedDB database, no OPFS folder.
  */
 export const meta: MiniAppMeta = {
   contract: 1,

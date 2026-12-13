@@ -3,7 +3,7 @@ description: How {App} handles your data: what stays in your browser, what leave
 ---
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 12 December 2026
+**Privacy** — Last updated: 13 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -30,7 +30,8 @@ description: How {App} handles your data: what stays in your browser, what leave
     made, up to 50 per player).
   - **Answer sheet:** your team's game — each round's name, the answers you wrote, whether you
     marked each one right or wrong, what a right answer is worth in each round (and for a single
-    question when it differs) and the round's bonus points.
+    question when it differs) and the round's bonus points, and whether you chose to hide the
+    answers on the screen.
   - **Quizzes:** the quizzes you make — each quiz's name, its rounds (name, rules, time and
     points per question), the questions with their answers, options and explanations, and when the
     quiz was made and last changed, and your own note to each question. The pictures, audio and

@@ -31,6 +31,12 @@ A round always keeps one line. A line you empty stays on the sheet until you rem
 
 The number at the end of a line is what the line brings: 0 when it is wrong, the round's points when it is right. A line you haven't marked shows what it would bring, and doesn't count yet. Near the top of the round, a text such as "3 of 4 right" counts the marked lines, and the number at the top right of the round adds up the points.
 
+## Hide your answers
+
+So that the team next to you can't read your phone, select the eye button next to **Answers** (**Hide answers**). The text of every answer is blurred, in every round. The marks, the points and the line numbers stay readable, and so does the answer you are writing. To show the answers again, select the eye button again.
+
+This browser remembers your choice, also when you close Quizmage. **Clear game** doesn't change it.
+
 ## Change the points
 
 - **Points for a whole round.** In the **A right answer gives** field, enter the points, for example `2` for a double round. Every line of the round follows. Each round starts at 1.
