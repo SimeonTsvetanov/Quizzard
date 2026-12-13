@@ -158,7 +158,7 @@ test.describe("the Answer sheet loads only the language on show", () => {
     await expect(heading).toHaveText("Runde 1");
     await page.evaluate(() => { location.hash = "#help"; });
     const section = page.locator('dialog[data-dialog="help"][open] [data-help-tool="sheet"]');
-    await expect(section).toContainText("Schreib die Antwort deines Teams in die erste Zeile."); // the sheet's help-de.ts
+    await expect(section).toContainText("Schreib die Antwort deines Teams in die erste Zeile"); // the sheet's help-de.ts (the sentence goes on with the phone's writing panel since 0.60.0)
     expect(asked.sort()).toEqual(["miniapp-sheet-de", "miniapp-sheet-help-de"]);
     await page.keyboard.press("Escape");
     await page.evaluate(() => { location.hash = "#settings"; });
