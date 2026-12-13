@@ -4,7 +4,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
-import { DRAFT_EXAMPLE, type DraftOptions, ROUND_CHOICES, type QuizWishes, type RoundChoice, type RoundSettings, type RoundWishes, addRoundPrompt, fromDraft, newQuizPrompt, roundDefaults, roundFromDraft, takeBackTopUp, tiebreakAsk, topUpTiebreak, withRoundSettings } from "../src/draft/index.ts";
+import { DRAFT_EXAMPLE, type DraftOptions, ROUND_CHOICES, type QuizWishes, type RoundChoice, type RoundSettings, type RoundWishes, addRoundPrompt, fromDraft, issueText, newQuizPrompt, roundDefaults, roundFromDraft, takeBackTopUp, tiebreakAsk, topUpTiebreak, withRoundSettings } from "../src/draft/index.ts";
 import { testEnv } from "./helpers.ts";
 
 const OPTIONS: DraftOptions = { now: "2026-12-13T10:00:00.000Z", language: "en", quizName: "New quiz", roundName: (number) => `Round ${String(number)}` };
@@ -84,6 +84,22 @@ describe("the prompt asks for one round of the kind chosen and 3 tiebreak questi
     // A quiz without a tiebreak is asked for 3 too, and told it has none.
     expect(addRoundPrompt(quizWith(), wishesFor("standard"))).toContain("It has no tiebreak questions yet.");
   });
+
+  it("no difficulty for a joke or a task: they have no questions to make harder", () => {
+    for (const kind of ["laugh", "task"] as const) expect(addRoundPrompt(quiz, wishesFor(kind))).toContain("- Players: friends\n");
+    for (const kind of ["standard", "pyramid", "safe"] as const) expect(addRoundPrompt(quiz, wishesFor(kind))).toContain("- Players: friends; difficulty: medium");
+  });
+
+  it("a question of the round has no time or points of its own: the person chose them (a whole quiz's still may)", () => {
+    for (const kind of ["standard", "pyramid", "safe"] as const) {
+      const prompt = addRoundPrompt(quiz, wishesFor(kind));
+      expect(prompt).not.toContain("A question may have its own `seconds`");
+      expect(prompt).not.toContain("\"seconds\"");
+      expect(prompt).not.toContain("\"points\"");
+    }
+    expect(addRoundPrompt(quiz, wishesFor("standard"))).toContain("No `seconds` or `points`, on the round or on a question: Quizmage gives every question the time and points the person chose.");
+    expect(newQuizPrompt({ topic: "", audience: "friends", difficulty: "medium", name: "", language: "en", rounds: 2, perRound: 3, answers: ["open"], seconds: 30, points: 1, specials: [], pictures: false, extra: "" })).toContain("A question may have its own `seconds`, `points` and `pointsNote`");
+  });
 });
 
 describe("a whole quiz with AI always brings its tiebreak questions", () => {
@@ -113,23 +129,27 @@ describe("the answer: one round, its tiebreak questions", () => {
   const ask = { kind: "standard", tiebreak: 3 } as const;
   const standard = (name: string): object => ({ name, questions: [{ q: `${name}?`, a: "!" }] });
   const pyramid = { type: "pyramid", name: "P", questions: [1, 2, 3, 4].map((n) => ({ q: `Name ${String(n)}.`, accepted: ["a", "b", "c", "d"].slice(0, n) })) };
-  const read = (input: unknown, asked: { readonly kind: RoundChoice; readonly tiebreak: number } = ask, quiz = quizWith()): ReturnType<typeof roundFromDraft> => roundFromDraft(input, quiz, asked, OPTIONS, testEnv("r"));
+  const read = (input: unknown, asked: { readonly kind: RoundChoice; readonly tiebreak: number; readonly questions?: number } = ask, quiz = quizWith()): ReturnType<typeof roundFromDraft> => roundFromDraft(input, quiz, asked, OPTIONS, testEnv("r"));
 
   it("one round and 3 tiebreak questions as the list's last item: both read, nothing left out", () => {
     const result = read({ rounds: [standard("A"), { type: "tiebreak", questions: numbers(3) }] });
-    expect([result.round?.name, result.leftOut, result.isOtherKind, result.issues]).toEqual(["A", 0, false, []]);
+    expect([result.round?.name, result.leftOut, result.issues]).toEqual(["A", 0, []]);
     expect(result.tiebreak.map((question) => question.prompt)).toEqual(["New 1?", "New 2?", "New 3?"]);
   });
 
   it("several rounds: the first of the kind asked for, the others counted as left out — never read", () => {
     const result = read({ rounds: [standard("A"), pyramid, { type: "pyramid", name: "Broken", questions: [] }] }, { kind: "pyramid", tiebreak: 3 });
-    expect([result.round?.kind, result.round?.name, result.leftOut, result.isOtherKind]).toEqual(["pyramid", "P", 2, false]);
+    expect([result.round?.kind, result.round?.name, result.leftOut]).toEqual(["pyramid", "P", 2]);
     expect(result.issues).toEqual([]);
   });
 
-  it("no round of the kind asked for: the first round, said to be of another kind", () => {
-    const result = read({ rounds: [standard("A"), standard("B")] }, { kind: "safe", tiebreak: 3 });
-    expect([result.round?.kind, result.round?.name, result.leftOut, result.isOtherKind]).toEqual(["standard", "A", 1, true]);
+  it("no round of the kind asked for: a problem for the assistant, nothing added", () => {
+    const result = read({ rounds: [standard("A"), standard("B"), { type: "tiebreak", questions: numbers(3) }] }, { kind: "safe", tiebreak: 3 });
+    expect(result.round).toBeUndefined();
+    expect(result.issues.map((issue) => `${issue.level}:${issue.path}:${issue.code}:${String(issue.values["kind"])}`)).toEqual(["error:rounds:round-wrong-kind:safe"]);
+    expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} }, "en")).toBe("No round of the kind asked for came. Send ONE round with \"type\": \"safe\". (rounds)");
+    // A pyramid asked, a standard round sent without a type: the same.
+    expect(read({ rounds: [standard("A")] }, { kind: "pyramid", tiebreak: 3 }).issues.map((issue) => issue.code)).toEqual(["round-wrong-kind"]);
   });
 
   it("no tiebreak questions, fewer, or more than asked: what came, at most as many as asked", () => {
@@ -142,6 +162,28 @@ describe("the answer: one round, its tiebreak questions", () => {
     expect(read({ rounds: [{ name: "A", questions: [{ q: "?" }] }] }).round).toBeUndefined();
     expect(read({ rounds: [{ type: "tiebreak", questions: numbers(3) }] }).issues.map((issue) => issue.code)).toEqual(["no-rounds"]);
     expect(read("text").issues.map((issue) => issue.code)).toEqual(["not-object"]);
+  });
+
+  it("a standard round with more questions than asked keeps the first ones; with fewer, what came", () => {
+    const many = { name: "A", questions: Array.from({ length: 8 }, (_unused, index) => ({ q: `Q${String(index + 1)}?`, a: "!", picture: { flag: ["jp", "fr", "de", "it", "es", "pt", "gr", "bg"][index] } })) };
+    const cut = read({ rounds: [many] }, { kind: "standard", tiebreak: 0, questions: 6 });
+    expect([cut.round?.questions.length, cut.found, cut.pictures.length]).toEqual([6, 8, 6]);
+    expect(cut.round?.questions.at(-1)?.prompt).toBe("Q6?");
+    const few = read({ rounds: [{ ...many, questions: many.questions.slice(0, 4) }] }, { kind: "standard", tiebreak: 0, questions: 6 });
+    expect([few.round?.questions.length, few.found]).toEqual([4, 4]);
+  });
+
+  it("a second tiebreak item is left out (said); one that cannot be played is left out too", () => {
+    const item = (q: string, number: unknown): object => ({ type: "tiebreak", questions: [{ q, number }] });
+    const result = read({ rounds: [standard("A"), item("Kept?", "about 5"), item("Second?", 2)] });
+    expect(result.round?.name).toBe("A");
+    expect(result.tiebreak).toEqual([]);
+    expect(result.issues.map((issue) => `${issue.level}:${issue.path}:${issue.code}`)).toEqual(["fixed:rounds[1].questions[0].number:number-invalid", "fixed:rounds[2]:tiebreak-twice"]);
+  });
+
+  it("an unplayable tiebreak question is left out; the playable ones stay, in order", () => {
+    const result = read({ rounds: [standard("A"), { type: "tiebreak", questions: [{ q: "One?", number: 1 }, { q: "Two?" }, { q: "", number: 3 }, { q: "Four?", number: 4 }] }] });
+    expect(result.tiebreak.map((question) => question.prompt)).toEqual(["One?", "Four?"]);
   });
 
   it("never throws, and gives a round or an error for any input", () => {
@@ -175,6 +217,12 @@ describe("the settings chosen are the round's, by kind", () => {
     expect([round.defaults.seconds, round.defaults.points.value]).toEqual([20, 2]);
   });
 
+  it("standard: a question's own time and points are dropped — every question plays with the chosen ones", () => {
+    const round = settled({ name: "A", questions: [{ q: "Easy?", a: "!" }, { q: "Hard?", a: "!", seconds: 45, points: 2, pointsNote: "1 for each half" }] }, { kind: "standard", questions: 6, seconds: 20, points: 3 });
+    expect(round.questions.map((question) => [question.seconds, question.points])).toEqual([[undefined, undefined], [undefined, undefined]]);
+    expect([round.defaults.seconds, round.defaults.points.value]).toEqual([20, 3]);
+  });
+
   it("pyramid and safe: the time of every question (none of their own), the safe's bonus", () => {
     const pyramid = settled({ type: "pyramid", name: "P", questions: [1, 2, 3, 4].map((n) => ({ q: "?", seconds: 10, accepted: ["a", "b", "c", "d"].slice(0, n) })) }, { kind: "pyramid", seconds: 90 });
     expect([pyramid.defaults.seconds, pyramid.questions.map((question) => question.seconds)]).toEqual([90, [undefined, undefined, undefined, undefined]]);
@@ -190,7 +238,7 @@ describe("the settings chosen are the round's, by kind", () => {
   });
 
   it("a round of another kind keeps its own values", () => {
-    const made = roundFromDraft({ rounds: [{ name: "A", questions: [{ q: "?", a: "!" }] }] }, quizWith(), { kind: "safe", tiebreak: 0 }, OPTIONS, testEnv("s")).round;
+    const made = roundFromDraft({ rounds: [{ name: "A", questions: [{ q: "?", a: "!" }] }] }, quizWith(), { kind: "standard", tiebreak: 0 }, OPTIONS, testEnv("s")).round;
     if (!made) throw new Error("no round");
     expect(withRoundSettings(made, { kind: "safe", seconds: 10, bonus: 1 }, registries)).toBe(made);
   });

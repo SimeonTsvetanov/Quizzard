@@ -21,6 +21,7 @@ export const DE_ISSUE_WORDS = {
     "no-rounds": "Das Quiz hat keine Runden. Füge in \"rounds\" mindestens eine Runde hinzu.",
     "too-many-rounds": "Runden in einem Quiz: höchstens {max}; dieses hat {found}. Entferne Runden oder leg sie zusammen.",
     "rounds-room": "Neue Runden, die noch ins Quiz passen: {room} (höchstens {max} insgesamt); geschickt: {found}. Schick weniger.",
+    "round-wrong-kind": "Es kam keine Runde der verlangten Art. Schick EINE Runde mit \"type\": \"{kind}\".",
     "unknown-round-type": "Unbekannte Rundenart \"{type}\". Verwende eine von: {allowed}.",
     "no-questions": "Diese Runde hat keine Fragen. Füge in \"questions\" mindestens eine Frage hinzu.",
     "too-many-questions": "Fragen in einer Runde: höchstens {max}; diese hat {found}. Teile sie in zwei Runden.",

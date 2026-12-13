@@ -160,7 +160,9 @@ Other rules:
 | **Free game** | No questions; the assistant writes the task; **Time for the round** 1 to 10 min; **Most points for a team** 0 to 20 | 3 min, 3 points |
 
 - Every time it also asks for 3 more tiebreak questions, after the ones the quiz has: they fill its empty tiebreak questions first, then go after the others. With room for fewer (50 at most), it asks for those; with none, for none. A quiz without tiebreak questions gets them.
-- The note under the quiz names the round and the tiebreak questions it added, for example "“Round 4” added · +3 tiebreak questions." It also says when fewer or no tiebreak questions came, when the answer had several rounds (only the first of the kind chosen is added) and when it had no round of the kind chosen.
+- Every question of a standard round plays with the **Time per question** and **Points per question** chosen; a time or points the assistant gives one question are not used. A standard round keeps at most the **Questions** chosen: the first ones.
+- An answer without a round of the kind chosen is listed as a problem to send back to the assistant; nothing is added. The answer is read for the kind and settings of the instructions you copied, even if you choose another kind afterwards.
+- The note under the quiz names the round and the tiebreak questions it added, for example "“Round 4” added · +3 tiebreak questions." It also says when fewer or no tiebreak questions came, how many questions a standard round kept or how many came when fewer did, and when the answer had several rounds (only the first of the kind chosen is added). With a full tiebreak it says nothing about tiebreak questions.
 - **Undo** takes back the round and exactly the tiebreak questions it added; empty ones it filled are empty again.
 - No audio and no video.
 

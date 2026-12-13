@@ -6,7 +6,7 @@ import { QUIZ_LANGUAGES } from "../src/languages.ts";
 
 /** Every rule, once: the record makes the compiler name a rule added to `DraftCode` and missing here. */
 const CODES: Readonly<Record<DraftCode, true>> = {
-  "not-object": true, "wrong-type": true, "no-rounds": true, "too-many-rounds": true, "rounds-room": true, "unknown-round-type": true,
+  "not-object": true, "wrong-type": true, "no-rounds": true, "too-many-rounds": true, "rounds-room": true, "round-wrong-kind": true, "unknown-round-type": true,
   "no-questions": true, "too-many-questions": true, "questions-room": true, "wrong-count": true, "question-no-text": true,
   "answer-missing": true, "options-count": true, "option-empty": true, "correct-missing": true, "correct-unknown": true,
   "accepted-too-few": true, "digit-invalid": true, "task-no-text": true, "picture-not-commons": true, "picture-not-found": true,

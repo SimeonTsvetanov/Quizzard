@@ -28,12 +28,27 @@ const shape = async (page: Page): Promise<string[]> => ((await stored(page))[0]?
 /** The stored tiebreak's questions, in order ("" for an empty one). */
 const tiebreakTexts = async (page: Page): Promise<string[]> => ((await stored(page))[0]?.quiz.rounds.find((round) => round.kind === "tiebreak")?.questions ?? []).map((question) => question.prompt);
 
+/** The stored Safe's time per question and bonus. */
+const safeSettings = (page: Page): Promise<unknown> =>
+  page.evaluate(() => new Promise<unknown>((resolve) => {
+    const request = indexedDB.open("quizzard-quiz");
+    request.onsuccess = () => {
+      const all = request.result.transaction("quizzes").objectStore("quizzes").getAll();
+      all.onsuccess = () => {
+        request.result.close();
+        const rounds = (all.result[0] as { quiz: { rounds: { kind: string; defaults: { seconds: number }; data?: { bonus?: number } }[] } }).quiz.rounds;
+        const found = rounds.find((round) => round.kind === "safe");
+        resolve([found?.defaults.seconds, found?.data?.bonus]);
+      };
+    };
+  }));
+
 /** The window's settings of one kind. */
 const block = (page: Page, kind: string): Locator => dialog(page).locator(`[data-ai-round-kind="${kind}"]`);
 
 /** Chooses a kind of round by its tile. */
 async function choose(page: Page, kind: string): Promise<void> {
-  await dialog(page).locator(`[data-ai-kind="${kind}"]`).check({ force: true });
+  await dialog(page).locator(`[data-ai-kind="${kind}"]`).check();
   await expect(block(page, kind)).toBeVisible();
 }
 
@@ -117,19 +132,7 @@ test.describe("AI: Add a round with AI", () => {
     await make(page).click();
     await expect(dialog(page)).toBeHidden();
     await expect.poll(() => shape(page)).toEqual(["standard:History:3", "standard:Music:1", "safe:The safe:5", "tiebreak:Tiebreak:6"]);
-    const safe = await page.evaluate(() => new Promise<unknown>((resolve) => {
-      const request = indexedDB.open("quizzard-quiz");
-      request.onsuccess = () => {
-        const all = request.result.transaction("quizzes").objectStore("quizzes").getAll();
-        all.onsuccess = () => {
-          request.result.close();
-          const rounds = (all.result[0] as { quiz: { rounds: { kind: string; defaults: { seconds: number }; data?: { bonus?: number } }[] } }).quiz.rounds;
-          const found = rounds.find((round) => round.kind === "safe");
-          resolve([found?.defaults.seconds, found?.data?.bonus]);
-        };
-      };
-    }));
-    expect(safe).toEqual([60, 7]);
+    expect(await safeSettings(page)).toEqual([60, 7]);
   });
 
   test("a standard round on a quiz with 3 hand-written tiebreak questions: those stay first, 3 more come after; Undo takes back exactly those", async ({ page }) => {
@@ -190,5 +193,47 @@ test.describe("AI: Add a round with AI", () => {
     await expect.poll(async () => (await tiebreakTexts(page)).length).toBe(50);
     expect((await tiebreakTexts(page)).at(-1)).toBe(NEW[0]?.q);
     await expect(page.locator("[data-toasts]")).toContainText("“Small” added · +1 tiebreak question: no more fit (50 at most).");
+  });
+  test("the answer is read for the instructions given: a Safe asked, the Pyramid tile clicked after copying — the Safe comes with its settings", async ({ page }) => {
+    await openQuiz(page, withTiebreak(OWN));
+    await openRoundJob(page);
+    await choose(page, "safe");
+    await block(page, "safe").locator("[data-ai-round-bonus]").selectOption("6");
+    await noPictures(page);
+    await copyPrompt(page);
+    await choose(page, "pyramid");
+    const digits = [1, 2, 3, 4, 5].map((digit) => ({ q: `Digit ${String(digit)}?`, digit }));
+    await field(page).fill(fence([{ type: "safe", name: "The safe", bonus: 1, questions: digits }, { type: "tiebreak", questions: NEW }]));
+    await make(page).click();
+    await expect(dialog(page)).toBeHidden();
+    await expect.poll(() => shape(page)).toEqual(["standard:History:3", "standard:Music:1", "safe:The safe:5", "tiebreak:Tiebreak:6"]);
+    await expect(page.locator("[data-toasts]")).toContainText("“The safe” added · +3 tiebreak questions.");
+    await expect(page.locator("[data-toasts]")).not.toContainText("came");
+    expect(await safeSettings(page)).toEqual([45, 6]);
+  });
+
+  test("no round of the kind asked for: the window lists it as a problem to send back, and nothing is added", async ({ page }) => {
+    await openQuiz(page, withTiebreak(OWN));
+    await openRoundJob(page);
+    await choose(page, "pyramid");
+    await copyPrompt(page);
+    await field(page).fill(fence([{ name: "Plain", questions: [{ q: "One?", a: "1" }] }, { type: "tiebreak", questions: NEW }]));
+    await make(page).click();
+    await expect(dialog(page).locator("[data-ai-problems] li")).toHaveText(['No round of the kind asked for came. Send ONE round with "type": "pyramid". (rounds)']);
+    await expect(dialog(page).locator("[data-ai-as-is]")).toHaveCount(0);
+    expect(await shape(page)).toEqual(["standard:History:3", "standard:Music:1", "tiebreak:Tiebreak:3"]);
+  });
+
+  test("a standard round with more questions than asked keeps the first ones and says so", async ({ page }) => {
+    await openQuiz(page, withTiebreak(OWN));
+    await openRoundJob(page);
+    await block(page, "standard").locator("[data-ai-round-questions]").selectOption("3");
+    await noPictures(page);
+    await copyPrompt(page);
+    await field(page).fill(fence([{ name: "Five", questions: [1, 2, 3, 4, 5].map((n) => ({ q: `Q${String(n)}?`, a: "!" })) }, { type: "tiebreak", questions: NEW }]));
+    await make(page).click();
+    await expect(dialog(page)).toBeHidden();
+    await expect.poll(() => shape(page)).toEqual(["standard:History:3", "standard:Music:1", "standard:Five:3", "tiebreak:Tiebreak:6"]);
+    await expect(page.locator("[data-toasts]")).toContainText("“Five” added · +3 tiebreak questions. Kept 3 of 5 questions.");
   });
 });

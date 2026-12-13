@@ -80,7 +80,7 @@ function dataOf(settings: RoundSettings): Readonly<Record<string, number>> {
 
 /**
  * The round with the settings the person chose: its time (and a standard round's points per question) as its
- * defaults, a special round's own numbers in its data and — where its points follow them — in its question. A question of
+ * defaults — a standard round's questions keep no time or points of their own — a special round's own numbers in its data and — where its points follow them — in its question. A question of
  * a special round keeps no time of its own: the time chosen is each question's. The same round when it is of another
  * kind than the settings (the assistant wrote another kind: its own values stay).
  * @param round - the round as read from the assistant's answer
@@ -91,8 +91,11 @@ export function withRoundSettings(round: Round, settings: RoundSettings, registr
   if (round.kind !== settings.kind) return round;
   const seconds = cleanSeconds(settings.seconds);
   if (settings.kind === "standard") {
+    // Every question plays with the chosen time and points: a "hard" one the assistant gave 2 points and 45 s would
+    // be worth less than the easy ones when 3 were chosen (code review 2026-12-13).
     const points = { ...round.defaults.points, value: limits.clamp(Math.round(settings.points), 0, limits.MAX_POINTS) };
-    return { ...round, defaults: { ...round.defaults, seconds, points } };
+    const questions = round.questions.map((question) => without(without(question, "seconds"), "points"));
+    return { ...round, defaults: { ...round.defaults, seconds, points }, questions };
   }
   const kind = registries.rounds.get(round.kind);
   const data = dataOf(settings);

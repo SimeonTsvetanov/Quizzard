@@ -62,14 +62,18 @@ const SPECIAL_WORDS: Readonly<Record<SpecialChoice, string>> = { pyramid: "Golde
 
 const l = limits;
 
-/** "The format": what one question and the answers of a standard round look like. */
-export function questionSections(): readonly string[] {
+/**
+ * "The format": what one question and the answers of a standard round look like.
+ * @param hasOwnTiming - whether a question may have its own time and points (a whole quiz, new questions); "Add a round
+ * with AI" gives every question the ones the person chose (DECISIONS 2026-12-13)
+ */
+export function questionSections(hasOwnTiming = true): readonly string[] {
   return [
     "### Every question",
     `\`q\` (required): the question, up to ${String(l.PROMPT_MAX)} characters. Optional: \`explanation\` (shown with the answer, up to ${String(l.EXPLANATION_MAX)}) and \`note\` (only the host sees it, up to ${String(l.HOST_NOTE_MAX)}). Teams write on paper and the host judges, so name other answers to accept in \`note\`.`,
     "### Answers of a standard round",
     `Each question has ONE answer:\n- Open: \`"a"\`, up to ${String(l.ANSWER_TEXT_MAX)} characters.\n- Multiple choice: \`"options"\` (${String(l.MIN_OPTIONS)}–${String(l.MAX_OPTIONS)} texts of up to ${String(l.OPTION_TEXT_MAX)} characters) and \`"correct"\`: the NUMBER of the right option, from 1, without quotes (\`"correct": 2\` = the second), or a list when several are right.\n- True / false: \`"a": true\` or \`false\`, with the statement in \`q\`.`,
-    `A question may have its own \`seconds\`, \`points\` and \`pointsNote\` (how it is scored, up to ${String(l.POINTS_NOTE_MAX)} characters).`,
+    ...(hasOwnTiming ? [`A question may have its own \`seconds\`, \`points\` and \`pointsNote\` (how it is scored, up to ${String(l.POINTS_NOTE_MAX)} characters).`] : []),
   ];
 }
 
@@ -203,10 +207,11 @@ export function draftGuide(): string {
 /**
  * The person's choices every prompt has, as lines: what about, who plays and how hard.
  * @param wishes - what the person chose in the form
+ * @param hasDifficulty - whether to say how hard (not for a round without questions: a joke, a task)
  */
-export function aboutLines(wishes: Pick<QuizWishes, "topic" | "audience" | "difficulty">): readonly string[] {
+export function aboutLines(wishes: Pick<QuizWishes, "topic" | "audience" | "difficulty">, hasDifficulty = true): readonly string[] {
   const topic = wishes.topic.trim() === "" ? "your choice: varied general knowledge" : wishes.topic.trim();
-  return [`- Topic: ${topic}`, `- Players: ${AUDIENCE_WORDS[wishes.audience]}; difficulty: ${wishes.difficulty}`];
+  return [`- Topic: ${topic}`, `- Players: ${AUDIENCE_WORDS[wishes.audience]}${hasDifficulty ? `; difficulty: ${wishes.difficulty}` : ""}`];
 }
 
 /**

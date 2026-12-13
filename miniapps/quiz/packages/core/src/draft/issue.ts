@@ -13,6 +13,7 @@ export type DraftCode =
   | "no-rounds"
   | "too-many-rounds"
   | "rounds-room"
+  | "round-wrong-kind"
   | "unknown-round-type"
   | "no-questions"
   | "too-many-questions"
@@ -98,6 +99,7 @@ const EN: IssueWords = {
     "no-rounds": "The quiz has no rounds. Add at least one round to \"rounds\".",
     "too-many-rounds": "Rounds in a quiz: at most {max}; this one has {found}. Remove or merge rounds.",
     "rounds-room": "New rounds that still fit in the quiz: {room} (at most {max} in all); sent: {found}. Send fewer.",
+    "round-wrong-kind": "No round of the kind asked for came. Send ONE round with \"type\": \"{kind}\".",
     "unknown-round-type": "Unknown round type \"{type}\". Use one of: {allowed}.",
     "no-questions": "This round has no questions. Add at least one question to \"questions\".",
     "too-many-questions": "Questions in a round: at most {max}; this one has {found}. Split it into two rounds.",
@@ -151,6 +153,7 @@ const BG: IssueWords = {
     "no-rounds": "Куизът няма рундове. Добави поне един рунд в \"rounds\".",
     "too-many-rounds": "Рундове в един куиз: най-много {max}; в този са {found}. Махни или слей рундове.",
     "rounds-room": "Нови рундове, които още се побират в куиза: {room} (най-много {max} общо); изпратени: {found}. Изпрати по-малко.",
+    "round-wrong-kind": "Не дойде рунд от поискания вид. Изпрати ЕДИН рунд с \"type\": \"{kind}\".",
     "unknown-round-type": "Непознат вид рунд \"{type}\". Използвай един от: {allowed}.",
     "no-questions": "Този рунд няма въпроси. Добави поне един въпрос в \"questions\".",
     "too-many-questions": "Въпроси в един рунд: най-много {max}; в този са {found}. Раздели го на два рунда.",

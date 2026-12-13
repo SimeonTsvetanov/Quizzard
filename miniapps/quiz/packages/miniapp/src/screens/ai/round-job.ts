@@ -3,30 +3,20 @@
 // questions after the quiz's own (fewer when its tiebreak is nearly full; a tiebreak made when it has none). Read (core
 // draft/), checked, pictures fetched, then added with Undo, which takes back the round and exactly those tiebreak
 // questions. A job whose window was closed, or whose quiz is gone meanwhile, changes nothing.
-import { MAX_QUESTIONS_PER_ROUND, MAX_ROUNDS, type Quiz, type Round, SAFE_QUESTIONS, TIEBREAK_AI_ROUND, insertRound, playedRounds, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
-import { type RoundChoice, type RoundResult, type RoundWishes, type TiebreakTopUp, addRoundPrompt, quizLang, roundFromDraft, roundTakesPictures, takeBackTopUp, tiebreakAsk, topUpTiebreak, withRoundSettings } from "@simeonts/quizzard-quiz-core/draft";
+import { MAX_ROUNDS, type Quiz, type Round, SAFE_QUESTIONS, insertRound, missingTiebreak, playedRounds, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
+import { type RoundResult, type RoundWishes, type TiebreakTopUp, addRoundPrompt, quizLang, roundFromDraft, roundTakesPictures, takeBackTopUp, tiebreakAsk, topUpTiebreak, withRoundSettings } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
-import { roundKindName } from "../../round-kinds-ui.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import { keepAdjusted } from "../adjusted-note.ts";
 import { offerUndo } from "../common.ts";
 import { withRules } from "../round-rules.ts";
 import { adjustedText } from "./adjusted.ts";
 import { type RoundForm, roundForm } from "./round-form.ts";
+import { roundNote } from "./round-note.ts";
 import { type Fetched, askedFrom, draftOptions, keepFiles, pasted, pictureShortfall, pictures, stillOpen, tiebreakName, withFetched } from "./take.ts";
 import type { StatusLine } from "./status.ts";
 import { drawFor, rememberTaken } from "./variety.ts";
 import type { AiJob, AiWindow } from "./window.ts";
-
-/** What a run took into the quiz: the round, the tiebreak top-up, and what was asked and read. */
-interface Taken {
-  readonly round: Round;
-  readonly kind: RoundChoice;
-  readonly topUp: TiebreakTopUp;
-  /** New tiebreak questions asked for. */
-  readonly asked: number;
-  readonly result: RoundResult;
-}
 
 /** What the run asks for: its language, whether it requires pictures, its standard round's size (for the pictures' count). */
 function askedOf(wishes: RoundWishes): Asked {
@@ -35,33 +25,34 @@ function askedOf(wishes: RoundWishes): Asked {
   return askedFrom({ language: wishes.language, pictures: hasPictures, rounds: round.kind === "standard" ? 1 : 0, perRound: round.kind === "standard" ? round.questions : SAFE_QUESTIONS });
 }
 
-/**
- * How the tiebreak questions went: "+3", fewer than asked (the answer had fewer), no more room (asked fewer than 3, or
- * fewer fitted than came), or none came.
- */
-function tiebreakWords(app: App, taken: Taken): { readonly plus: string; readonly sentence: string } {
-  const { t } = app;
-  const count = taken.topUp.added.length;
-  const came = taken.result.tiebreak.length;
-  const full = { plus: t("ai.tiebreakFull", { count, max: MAX_QUESTIONS_PER_ROUND }), sentence: "" };
-  if (taken.asked === 0 || count < came) return full;
-  if (came === 0) return { plus: "", sentence: t("ai.tiebreakMissing") };
-  if (count < taken.asked) return { plus: t("ai.tiebreakFewer", { count, asked: taken.asked }), sentence: "" };
-  return taken.asked < TIEBREAK_AI_ROUND ? full : { plus: t("ai.tiebreakPlus", { count }), sentence: "" };
+/** A run of the job: what its instructions asked (none yet for an answer shared back), and whether too few pictures are fine. */
+interface Run {
+  asked: Asked | undefined;
+  /** The choices the instructions were made from: the answer is read for them, whatever the form shows now. */
+  wishes: RoundWishes | undefined;
+  isPicturesAsIs: boolean;
 }
 
-/** The note after a run: the round and its "+N tiebreak questions", then what else to know (rounds left out, another kind). */
-function resultNote(app: App, taken: Taken): string {
-  const { t } = app;
-  const { plus, sentence } = tiebreakWords(app, taken);
-  const head = [t("ai.roundAdded", { name: taken.round.name }), ...(plus === "" ? [] : [plus])].join(" · ");
-  const other = taken.result.isOtherKind ? t("ai.roundOtherKind", { asked: roundKindName(app, taken.kind), kind: roundKindName(app, taken.round.kind) }) : "";
-  const leftOut = taken.result.leftOut > 0 ? t("ai.roundsLeftOut", { count: taken.result.leftOut + 1 }) : "";
-  return [`${head}.`, sentence, other, leftOut].filter((part) => part !== "").join(" ");
+/** What the answer brought, read and ready: the round with its settings and rules, and what came with it. */
+interface Made {
+  readonly round: Round;
+  readonly result: RoundResult;
+  /** Questions a standard round was asked for; none for a special round. */
+  readonly questions?: number;
+  readonly fetched: Fetched;
+  readonly language: string;
+}
+
+/** The note for the run that made `made` and added `topUp` to the quiz as it was (`before`). */
+function noteFor(app: App, made: Made, topUp: TiebreakTopUp, before: Quiz): string {
+  const { registries } = app.env;
+  const tiebreak = { asked: tiebreakAsk(before, registries), came: made.result.tiebreak.length, added: topUp.added.length, missing: missingTiebreak(topUp.quiz, registries) };
+  const questions = made.questions === undefined ? {} : { questions: { asked: made.questions, found: made.result.found, kept: made.round.questions.length } };
+  return roundNote(app.t, { name: made.round.name, tiebreak, leftOut: made.result.leftOut, ...questions });
 }
 
 /** Puts the round and its tiebreak questions into the quiz, closes the window and offers Undo. */
-async function store(app: App, window: AiWindow, quizId: string, made: { readonly round: Round; readonly result: RoundResult; readonly kind: RoundChoice; readonly fetched: Fetched; readonly language: string }): Promise<void> {
+async function store(app: App, window: AiWindow, quizId: string, made: Made): Promise<void> {
   const name = await tiebreakName(app, made.language);
   if (!stillOpen(app, window, quizId)) return;
   await keepFiles(app, quizId, made.fetched.files);
@@ -72,7 +63,6 @@ async function store(app: App, window: AiWindow, quizId: string, made: { readonl
     window.say(app.t("ai.quizFull", { max: MAX_ROUNDS }), true);
     return;
   }
-  const asked = tiebreakAsk(latest.quiz, app.env.registries);
   const topUp = topUpTiebreak(inserted, made.result.tiebreak, name, app.env);
   app.change(topUp.quiz, withFetched(latest.media, made.fetched, withMedia));
   rememberTaken(app, latest.quiz.language, [...made.round.questions, ...topUp.added]);
@@ -80,16 +70,20 @@ async function store(app: App, window: AiWindow, quizId: string, made: { readonl
   keepAdjusted(app, quizId, adjustedText(app.t, made.result.issues));
   app.draw(`[data-focus="round:${made.round.id}"]`);
   const restore = (quiz: Quiz): Quiz => takeBackTopUp({ ...quiz, rounds: quiz.rounds.filter((one) => one.id !== made.round.id) }, topUp, app.env.registries);
-  offerUndo(app, resultNote(app, { round: made.round, kind: made.kind, topUp, asked, result: made.result }), restore, () => { app.draw("[data-add-round]"); });
+  offerUndo(app, noteFor(app, made, topUp, latest.quiz), restore, () => { app.draw("[data-add-round]"); });
 }
 
-/** Takes the answer: the round (with the settings chosen and its rules text) and its tiebreak questions, then Undo. */
-async function takeRound(app: App, window: AiWindow, quizId: string, form: RoundForm, run: { asked: Asked | undefined; isPicturesAsIs: boolean }): Promise<void> {
+/**
+ * Takes the answer for the round its instructions asked (the form's choices only for an answer shared back to a window
+ * that gave none): the round with the settings and its rules text, and its tiebreak questions, then Undo.
+ */
+async function takeRound(app: App, window: AiWindow, quizId: string, form: RoundForm, run: Run): Promise<void> {
   const now = stillOpen(app, window, quizId);
   const draft = now && pasted(app, window);
   if (!now || !draft) return;
-  const { round: settings } = form.wishes();
-  const result = roundFromDraft(draft, now.quiz, { kind: settings.kind, tiebreak: tiebreakAsk(now.quiz, app.env.registries) }, draftOptions(app), app.env);
+  const { round: settings } = run.wishes ?? form.wishes();
+  const questions = settings.kind === "standard" ? { questions: settings.questions } : {};
+  const result = roundFromDraft(draft, now.quiz, { kind: settings.kind, tiebreak: tiebreakAsk(now.quiz, app.env.registries), ...questions }, draftOptions(app), app.env);
   if (!result.round) {
     window.showProblems(result.issues);
     return;
@@ -108,7 +102,7 @@ async function takeRound(app: App, window: AiWindow, quizId: string, form: Round
   // The settings first: the rules text of a special round names its time, prizes and bonus.
   const settled = withRoundSettings(result.round, settings, app.env.registries);
   const [round = settled] = await withRules(app, [settled], now.quiz.language);
-  await store(app, window, quizId, { round, result, kind: settings.kind, fetched, language: now.quiz.language });
+  await store(app, window, quizId, { round, result, fetched, language: now.quiz.language, ...questions });
 }
 
 /**
@@ -126,7 +120,7 @@ export function addRoundJob(app: App, quiz: Quiz, note: StatusLine, previous?: A
   // Room counts the played rounds: the tiebreak is never one of the 20.
   const room = (): number => MAX_ROUNDS - playedRounds(current(), app.env.registries.rounds).length;
   const form = roundForm(app, { language, note, tiebreak: tiebreakAsk(quiz, app.env.registries) });
-  const run = { asked: previous, isPicturesAsIs: false };
+  const run: Run = { asked: previous, wishes: undefined, isPicturesAsIs: false };
   return {
     title: t("ai.addRound"),
     intro: t("ai.introRound", { name: quiz.name }),
@@ -135,6 +129,7 @@ export function addRoundJob(app: App, quiz: Quiz, note: StatusLine, previous?: A
     prompt: () => {
       const wishes = form.wishes();
       run.asked = askedOf(wishes);
+      run.wishes = wishes;
       return addRoundPrompt(current(), wishes, drawFor(app, language, 1));
     },
     refusal: () => (room() <= 0 ? t("ai.quizFull", { max: MAX_ROUNDS }) : null),

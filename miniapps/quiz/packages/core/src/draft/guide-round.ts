@@ -10,7 +10,7 @@ import { SAFE_QUESTIONS } from "../rounds/safe.ts";
 import { tiebreakAsk } from "./tiebreak-top-up.ts";
 import * as limits from "../limits.ts";
 import { DRAFT_EXAMPLE } from "./example.ts";
-import { type QuizWishes, SPECIAL_SECTIONS, aboutLines, answersWords, choiceLines, chosenSection, everyRoundSection, qualitySection, questionSections, standardRoundSection } from "./guide.ts";
+import { type QuizWishes, SPECIAL_SECTIONS, aboutLines, answersWords, choiceLines, chosenSection, everyRoundSection, qualitySection, questionSections } from "./guide.ts";
 import { pictureSection } from "./guide-pictures.ts";
 import { roundTiebreakSection, tiebreakWishForRound } from "./guide-tiebreak.ts";
 import { QUOTES_RULE, handOverSection, jsonBlock } from "./hand-over.ts";
@@ -25,6 +25,12 @@ export interface RoundWishes extends Pick<QuizWishes, "topic" | "audience" | "di
 
 /** Questions of a special round the example shows: the format only — its section says how many it has. */
 const EXAMPLE_QUESTIONS = 2;
+
+/** The standard round's section: its questions only — their time and points are the person's (DECISIONS 2026-12-13). */
+const STANDARD_SECTION: readonly string[] = [
+  "### Round type `standard`",
+  "Its questions, in any mix of the kinds of answer chosen. No `seconds` or `points`, on the round or on a question: Quizmage gives every question the time and points the person chose.",
+];
 
 /** A free game as the draft writes it (the whole quiz's example has none). */
 const TASK_EXAMPLE = { type: "task", name: "Free game", text: "Draw the quizmaster with your eyes closed.", seconds: 180, points: 3 } as const;
@@ -42,8 +48,9 @@ export function roundTakesPictures(kind: RoundChoice): boolean {
 function exampleRound(kind: RoundChoice): object {
   const [standard, ...others] = DRAFT_EXAMPLE.rounds;
   if (kind === "standard") {
+    // No time or points on it: Quizmage gives every question the ones the person chose.
     const [open, , choice, trueFalse] = standard.questions;
-    return { ...standard, questions: [open, choice, trueFalse] };
+    return { type: standard.type, name: standard.name, questions: [open, choice, trueFalse] };
   }
   if (kind === "task") return TASK_EXAMPLE;
   const round = others.find((one) => one.type === kind) ?? TASK_EXAMPLE;
@@ -77,7 +84,8 @@ function roundLine(settings: RoundSettings, answers: string): string {
 /** "What the person chose": the topic, the one round, the tiebreak questions, pictures and their words. */
 function roundWishLines(wishes: RoundWishes, tiebreak: number, hasPictures: boolean): readonly string[] {
   const middle = [roundLine(wishes.round, answersWords(wishes.answers)), "- Write no other round.", ...(tiebreak > 0 ? [tiebreakWishForRound(tiebreak)] : [])];
-  return [...aboutLines(wishes), ...choiceLines({ ...wishes, pictures: hasPictures }, middle)];
+  const hasQuestions = wishes.round.kind !== "laugh" && wishes.round.kind !== "task";
+  return [...aboutLines(wishes, hasQuestions), ...choiceLines({ ...wishes, pictures: hasPictures }, middle)];
 }
 
 /** "The format" of the answer: one list, the round then its tiebreak item, with the sections of the round's kind. */
@@ -89,8 +97,8 @@ function roundFormat(quiz: Quiz, kind: RoundChoice, tiebreak: number): readonly 
     `${list}. Text in any language and script. ${QUOTES_RULE} All numbers are whole numbers${tiebreak > 0 ? ", except a tiebreak `number`" : ""}. Leave out what you do not need: fields not marked required have defaults.`,
     jsonBlock(tiebreak > 0 ? [exampleRound(kind), item] : [exampleRound(kind)]),
     ...everyRoundSection(),
-    ...(kind === "laugh" || kind === "task" ? [] : questionSections()),
-    ...(kind === "standard" ? standardRoundSection() : SPECIAL_SECTIONS[kind]),
+    ...(kind === "laugh" || kind === "task" ? [] : questionSections(false)),
+    ...(kind === "standard" ? STANDARD_SECTION : SPECIAL_SECTIONS[kind]),
     ...(tiebreak > 0 ? roundTiebreakSection(quiz, tiebreak) : []),
   ];
 }
