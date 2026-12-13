@@ -11,7 +11,7 @@ export interface SheetHelp {
 /** Quick-start steps, every feature and the FAQ in English; every language keeps the same number of items (game.test.ts). */
 const HELP_EN: HelpSection = {
   steps: [
-    "Write your team's answer on the first line; on a phone, a tap opens a big box above the keyboard. Tap “Add an answer” (or press Enter) for the next question.",
+    "Write your team's answer on the first line. On a phone, a tap opens a big box above the keyboard: Enter starts a new line of the answer, “Next” goes to the next one. On a computer, Enter goes to the next answer and Shift+Enter starts a new line. Tap “Add an answer” for another question.",
     "When the answers are read out, tap ✓ for a right answer or ✗ for a wrong one.",
     "The round's points are on the right of its name and the total of the whole game is at the top right.",
     "Tap + next to the round numbers at the top when the next round starts. Tap a number to go back to that round.",
@@ -28,7 +28,7 @@ const HELP_EN: HelpSection = {
     { name: "Saved on this device", text: "The game stays in this browser until you clear it, also when you close the app or lose the connection." },
   ],
   faq: [
-    { q: "How do I remove a line I added by mistake?", a: "Tap the bin next to “Add an answer” (“Remove answers”), then the red − on the line, then “Done”. “Undo” brings a removed line back for a few seconds. An emptied line stays until you remove it." },
+    { q: "How do I remove a line I added by mistake?", a: "On a phone, tap the line, then the bin at the top right of the box and “Remove”. On a computer, click the bin next to “Add an answer” (“Remove answers”), then the red − on the line, then “Done”. “Undo” brings a removed line back for a few seconds. An emptied line stays until you remove it." },
     { q: "I have more rounds than fit at the top. How do I reach them?", a: "Swipe the row of round numbers sideways, or tap the arrow at its end. The + for a new round is always there. A game can have up to 1,000 rounds." },
     { q: "How do I delete a round?", a: "Open the round and tap “Delete round” at the bottom, then confirm. “Undo” brings it back for a few seconds." },
     { q: "How do I start a new game?", a: "Tap the eraser at the top (“Clear game”) and confirm. “Undo” brings the game back for a few seconds." },

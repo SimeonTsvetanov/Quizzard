@@ -1,21 +1,14 @@
 // The answer box of a line (view.ts draws it, mount.ts wires it) and of the phone's writing panel (pad.ts): a textarea
-// that grows a line at a time and takes no line breaks — Enter moves to the next answer. A one-line field showed about
-// 14 letters of an answer on a 360 px phone (audit 2026-12-11 F-15). Where the browser cannot size a field to its text
+// that grows a line at a time. A one-line field showed about 14 letters of an answer on a 360 px phone (audit 2026-12-11
+// F-15). An answer may hold line breaks (Moni 2026-12-13): Enter starts one in the writing panel, Shift+Enter in a line
+// written in place, where Enter moves to the next answer (mount.ts). Where the browser cannot size a field to its text
 // (`field-sizing`), its height is set here.
 
 /** Whether the browser sizes an answer box to its text by itself (sheet.css `field-sizing: content`). */
 const SIZES_ITSELF = typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
 
 /**
- * Returns an answer on one line: a pasted line break, with the spaces around it, becomes one space.
- * @param text - the box's text
- */
-export function oneLine(text: string): string {
-  return text.replace(/[^\S\r\n]*[\r\n]+\s*/g, " ");
-}
-
-/**
- * Whether an input would put a line break into the box — the Enter of an on-screen keyboard that sends no key event.
+ * Whether an input would put a line break into the box — also the Enter of an on-screen keyboard that sends no key event.
  * @param event - a `beforeinput` event
  */
 export function isLineBreak(event: Pick<InputEvent, "inputType">): boolean {
@@ -49,11 +42,13 @@ export function setOpensPad(field: HTMLTextAreaElement, isPad: boolean): void {
  * Switches every line between the two ways of writing when the device does (a 2-in-1 folding its keyboard away), until
  * `signal` aborts.
  * @param root - the sheet's element; its lines are found at each change
+ * @param onChange - what else follows the device ("Remove answers" exists only without the panel)
  */
-export function followPointer(root: ParentNode, signal: AbortSignal): void {
+export function followPointer(root: ParentNode, signal: AbortSignal, onChange: () => void): void {
   const query = matchMedia(PAD_QUERY);
   query.addEventListener("change", () => {
     for (const field of root.querySelectorAll<HTMLTextAreaElement>(".sheet-answer")) setOpensPad(field, query.matches);
+    onChange();
   }, { signal });
 }
 

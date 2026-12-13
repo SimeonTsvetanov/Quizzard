@@ -4,7 +4,7 @@ import type { HelpSection } from "./contract.ts";
 /** Quick-start steps, every feature and the FAQ in German, in the order of the English ones. */
 export const helpDe: HelpSection = {
   steps: [
-    "Schreib die Antwort deines Teams in die erste Zeile; auf dem Handy öffnet ein Tippen ein großes Feld über der Tastatur. Tippe auf „Antwort hinzufügen“ (oder drücke Enter) für die nächste Frage.",
+    "Schreib die Antwort deines Teams in die erste Zeile. Auf dem Handy öffnet ein Tippen ein großes Feld über der Tastatur: Enter beginnt eine neue Zeile der Antwort, „Weiter“ geht zur nächsten. Am Computer geht Enter zur nächsten Antwort und Umschalt+Enter beginnt eine neue Zeile. Tippe auf „Antwort hinzufügen“ für eine weitere Frage.",
     "Wenn die Antworten vorgelesen werden, tippe auf ✓ für eine richtige oder auf ✗ für eine falsche Antwort.",
     "Die Punkte der Runde stehen rechts neben ihrem Namen, der Gesamtstand des ganzen Spiels oben rechts.",
     "Tippe auf das + neben den Rundennummern oben, wenn die nächste Runde beginnt. Tippe auf eine Nummer, um zu dieser Runde zurückzugehen.",
@@ -21,7 +21,7 @@ export const helpDe: HelpSection = {
     { name: "Auf diesem Gerät gespeichert", text: "Das Spiel bleibt in diesem Browser, bis du es leerst – auch wenn du die App schließt oder keine Verbindung hast." },
   ],
   faq: [
-    { q: "Wie entferne ich eine Zeile, die ich aus Versehen hinzugefügt habe?", a: "Tippe auf den Papierkorb neben „Antwort hinzufügen“ („Antworten entfernen“), dann auf das rote − in der Zeile, dann auf „Fertig“. „Rückgängig“ holt eine entfernte Zeile für ein paar Sekunden zurück. Eine geleerte Zeile bleibt, bis du sie entfernst." },
+    { q: "Wie entferne ich eine Zeile, die ich aus Versehen hinzugefügt habe?", a: "Tippe auf dem Handy auf die Zeile, dann oben rechts im Feld auf den Papierkorb und auf „Entfernen“. Klicke am Computer auf den Papierkorb neben „Antwort hinzufügen“ („Antworten entfernen“), dann auf das rote − in der Zeile, dann auf „Fertig“. „Rückgängig“ holt eine entfernte Zeile für ein paar Sekunden zurück. Eine geleerte Zeile bleibt, bis du sie entfernst." },
     { q: "Ich habe mehr Runden, als oben Platz haben. Wie komme ich zu ihnen?", a: "Wische die Reihe der Rundennummern zur Seite oder tippe auf den Pfeil an ihrem Ende. Das + für eine neue Runde ist immer da. Ein Spiel kann bis zu 1.000 Runden haben." },
     { q: "Wie lösche ich eine Runde?", a: "Öffne die Runde, tippe ganz unten auf „Runde löschen“ und bestätige. „Rückgängig“ holt sie für ein paar Sekunden zurück." },
     { q: "Wie starte ich ein neues Spiel?", a: "Tippe oben auf den Radiergummi („Spiel leeren“) und bestätige. „Rückgängig“ holt das Spiel für ein paar Sekunden zurück." },

@@ -65,21 +65,66 @@
   /* What it holds; the dialog itself is only its frame, so a tap on the dialog element is a tap on the backdrop. */
   .sheet-pad-box {
     display: grid;
+    /* Never wider than the box: the text box sized to its words (field-sizing) pushed it past the padding at 200 % text. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     max-width: var(--content-narrow);
     margin-inline: auto;
     padding: var(--space-4) var(--space-4) max(var(--space-4), var(--safe-bottom));
   }
 
+  /* The title and, in the corner opposite it, the bin that removes the line (Moni 2026-12-13). The title wraps rather than
+     being cut; the bin reaches into the box's padding, so the row is no taller than before it came. */
+  .sheet-pad-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
   .sheet-pad-title {
+    flex: 1;
+    min-width: 0;
     margin: 0;
     font-size: var(--text-sm);
     font-weight: var(--weight-semibold);
     color: var(--color-text-secondary);
   }
 
-  /* At least three lines; it grows with the answer up to a third of what is visible above the keyboard, then scrolls.
-     No line breaks, like the line's own box (answer-field.ts). */
+  /* A quiet icon in the danger tint (as "Remove answers" and "Delete round"); a 44 px target. */
+  .sheet-pad-remove {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--tap-target);
+    height: var(--tap-target);
+    margin-block: calc(-1 * var(--space-2));
+    margin-inline-end: calc(-1 * var(--space-2));
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--color-danger-text);
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-fill);
+      }
+    }
+
+    &:active {
+      background: var(--color-fill);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus);
+      outline-offset: calc(-1 * var(--focus-ring-width));
+    }
+  }
+
+  /* At least three lines; it grows with the answer up to a third of what is visible above the keyboard, then scrolls
+     (the browser keeps the caret's line in view). Enter starts a new line of the answer (Moni 2026-12-13). */
   .sheet-pad-text {
     box-sizing: border-box;
     min-height: calc(3lh + 2 * var(--space-3));

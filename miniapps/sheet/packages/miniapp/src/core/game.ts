@@ -5,7 +5,7 @@
 export const LIMITS = {
   rounds: 1000,
   questions: 60,
-  /** Characters of one answer. */
+  /** Characters of one answer, its line breaks included. */
   answer: 120,
   /** Characters of a round's name. */
   name: 40,
@@ -18,7 +18,7 @@ export type Mark = "none" | "right" | "wrong";
 
 /** One line of a round. */
 export interface Question {
-  /** What the team wrote. */
+  /** What the team wrote; it may hold line breaks (`\n` only, see {@link cleanAnswer}). */
   text: string;
   mark: Mark;
   /** What this question is worth when it differs from the round's points; null = the round's. */
@@ -60,6 +60,16 @@ export function blankRound(): Round {
 /** Returns a new sheet: round 1, ready to write. */
 export function blankGame(): Game {
   return { version: 1, rounds: [blankRound()] };
+}
+
+/**
+ * Returns an answer as it is kept: every line break a `\n` (a pasted or imported `\r\n` or `\r` too), at most
+ * {@link LIMITS.answer} characters. Line breaks are kept (Moni 2026-12-13: Enter in the writing panel starts a new line
+ * of the same answer); the character limit is the only cap on them.
+ * @param text - what was typed, pasted or stored
+ */
+export function cleanAnswer(text: string): string {
+  return text.replace(/\r\n?/g, "\n").slice(0, LIMITS.answer);
 }
 
 /** Returns whether nobody has written, marked or re-valued the question. */
@@ -201,7 +211,7 @@ function parseQuestion(value: unknown, roundWorth: number): Question | null {
   const { text, mark } = value;
   const worth = parseNumber(value["points"], roundWorth);
   return {
-    text: typeof text === "string" ? text.slice(0, LIMITS.answer) : "",
+    text: typeof text === "string" ? cleanAnswer(text) : "",
     mark: mark === "right" || mark === "wrong" ? mark : "none",
     points: worth === roundWorth ? null : worth,
   };

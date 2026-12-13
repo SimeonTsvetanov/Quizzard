@@ -34,6 +34,8 @@ export interface Sheet {
   padRow: HTMLElement | null;
   /** The open panel's history entry (its `quizzardSub`, so Back closes it); 0 = none. */
   padEntry: number;
+  /** The panel's bin is asking whether to remove its line: another tap on it asks nothing more (lines.ts). */
+  isAsking: boolean;
   /** "Clear game" in the host's header; null until it is built. */
   clearButton: HTMLButtonElement | null;
   saveTimer: ReturnType<typeof setTimeout> | undefined;

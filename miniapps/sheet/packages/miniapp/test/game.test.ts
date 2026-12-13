@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import {
-  LIMITS, addLine, blankGame, blankQuestion, blankRound, formatPoints, gameTotal, isBlankGame, moveQuestion, parseGame, parsePoints,
+  LIMITS, addLine, blankGame, blankQuestion, blankRound, cleanAnswer, formatPoints, gameTotal, isBlankGame, moveQuestion, parseGame, parsePoints,
   roundCounts, roundPoints, setWorth, shownPoints, toSaved, typePoints, worthOf, type Game, type Mark, type Round,
 } from "../src/core/game.ts";
 import { loadHelp } from "../src/help.ts";
@@ -221,6 +221,34 @@ describe("saving and loading", () => {
   });
 });
 
+// Moni 2026-12-13: Enter in the writing panel starts a new line of the same answer, so an answer keeps its line breaks.
+describe("an answer keeps its line breaks", () => {
+  it("keeps \\n, makes every \\r\\n or \\r one \\n and cuts at the limit, line breaks counted", () => {
+    expect(cleanAnswer("Paris\nLondon")).toBe("Paris\nLondon");
+    expect(cleanAnswer("a\r\nb\rc\n\nd")).toBe("a\nb\nc\n\nd");
+    expect(cleanAnswer("a\n".repeat(LIMITS.answer))).toBe("a\n".repeat(LIMITS.answer / 2));
+    expect(cleanAnswer("")).toBe("");
+  });
+
+  it("a stored answer reads back with its line breaks; a stored \\r\\n becomes \\n", () => {
+    const game: Game = { version: 1, rounds: [round([question("Paris\nLondon", "right"), question("\n", "none")])] };
+    expect(parseGame(JSON.parse(JSON.stringify(toSaved(game))))).toEqual(game);
+    expect(parseGame({ rounds: [{ questions: [{ text: "x\r\ny\rz", mark: "none" }] }] }).rounds[0]?.questions[0]?.text).toBe("x\ny\nz");
+  });
+
+  it("never returns \\r or more than the limit, keeps the order of the rest and is idempotent (property)", () => {
+    fc.assert(
+      fc.property(fc.string({ unit: fc.constantFrom("a", "é", " ", "\n", "\r", "\t"), maxLength: LIMITS.answer * 2 }), (text) => {
+        const kept = cleanAnswer(text);
+        expect(kept.length).toBeLessThanOrEqual(LIMITS.answer);
+        expect(kept).not.toContain("\r");
+        expect(text.replace(/\r\n?/g, "\n").startsWith(kept)).toBe(true);
+        expect(cleanAnswer(kept)).toBe(kept);
+      }),
+    );
+  });
+});
+
 describe("texts", () => {
   const dictionaries: Readonly<Record<"en" | "bg" | "de", Messages>> = { en, bg, de };
   const placeholders = (text: string): string[] => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1] ?? "").sort();
@@ -258,7 +286,7 @@ describe("texts", () => {
   it.each([["en", "“", "”"], ["bg", "„", "“"], ["de", "„", "“"]] as const)("%s Help quotes the buttons exactly", async (lang, open, close) => {
     const words = dictionaries[lang];
     const all = JSON.stringify(await helpOf(lang));
-    for (const label of [words.addLine, words.eachRight, words.bonus, words.deleteRound, words.clearGame, words.done, words.removeLines, words.undo]) {
+    for (const label of [words.addLine, words.eachRight, words.bonus, words.deleteRound, words.clearGame, words.done, words.removeLines, words.undo, words.next, words.removeConfirm]) {
       expect(all).toContain(`${open}${label}${close}`);
     }
   });

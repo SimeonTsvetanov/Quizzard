@@ -63,9 +63,9 @@ function removeButton(): HTMLButtonElement {
 
 /** Builds the row of one question. */
 export function rowElement(sheet: Sheet, round: Round, question: Question, index: number): HTMLLIElement {
-  // A text box that takes no line breaks and grows a line at a time (sheet.css, answer-field.ts): a one-line field on
-  // a 360 px phone showed about 14 letters of an answer (audit 2026-12-11 F-15). On a touch screen it only opens the
-  // writing panel (pad.ts).
+  // A text box that grows a line at a time (sheet.css, answer-field.ts): a one-line field on a 360 px phone showed about
+  // 14 letters of an answer (audit 2026-12-11 F-15). It shows an answer's line breaks on their own lines; Enter in it
+  // moves on, Shift+Enter starts a line (mount.ts). On a touch screen it only opens the writing panel (pad.ts).
   const answer = h("textarea", {
     class: "sheet-answer", rows: "1", maxlength: String(LIMITS.answer), enterkeyhint: "next", autocomplete: "off",
     autocapitalize: "sentences", spellcheck: "false", placeholder: sheet.t("answerPlaceholder"),

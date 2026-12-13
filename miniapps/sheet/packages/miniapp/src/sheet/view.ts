@@ -5,7 +5,7 @@
 import { LIMITS, gameTotal, isBlankGame, roundCounts, roundPoints, type Round } from "../core/game.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
-import { PAD_HINT_ID, fitAnswers } from "./answer-field.ts";
+import { PAD_HINT_ID, fitAnswers, usesPad } from "./answer-field.ts";
 import { closePad } from "./pad.ts";
 import { points, rowElement } from "./rows.ts";
 import { saveSoon, type Sheet } from "./state.ts";
@@ -62,7 +62,8 @@ function roundPanel(sheet: Sheet, round: Round, index: number): HTMLElement {
   bonus.value = round.bonus === 0 ? "" : points(sheet, round.bonus);
 
   const add = h("button", { type: "button", class: "sheet-add", "data-add-line": "" }, icon("plus"), h("span", {}, t("addLine")));
-  // iOS list editing: one switch turns every line's marks into a red remove button, "Done" turns it back.
+  // iOS list editing: one switch turns every line's marks into a red remove button, "Done" turns it back. Only where
+  // answers are written in place: with the writing panel its bin removes a line (Moni 2026-12-13; refresh).
   const editing = h("button", { type: "button", class: "sheet-edit", "data-remove-toggle": "", "aria-pressed": "false" });
   const remove = h("button", { type: "button", class: "sheet-link sheet-link--danger", "data-round-delete": "" }, icon("trash"), h("span", {}, t("deleteRound")));
 
@@ -124,6 +125,7 @@ export function refresh(sheet: Sheet): void {
   for (const number of host.querySelectorAll<HTMLButtonElement>(".sheet-number")) number.disabled = sheet.isRemoving; // no moving then
   const editing = host.querySelector<HTMLButtonElement>("[data-remove-toggle]");
   if (editing) {
+    editing.hidden = usesPad();
     editing.setAttribute("aria-pressed", String(sheet.isRemoving));
     const label = t(sheet.isRemoving ? "done" : "removeLines");
     editing.replaceChildren(...(sheet.isRemoving ? [label] : [icon("trash"), h("span", { class: "visually-hidden" }, label)]));

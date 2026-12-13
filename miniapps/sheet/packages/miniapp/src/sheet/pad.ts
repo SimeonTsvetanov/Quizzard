@@ -4,8 +4,11 @@
 // through the shell's `--keyboard-inset` (app/src/ui/keyboard-inset.ts: 0 on Android, which resizes the page itself;
 // the covered height on iOS). Back closes it: it has a history entry of the tool's own, as the quiz creator's screens
 // do, so the phone's Back steps off it and the tool stays. The history half (one move at a time): pad-history.ts.
+// Enter starts a new line of the answer, "Next" goes on, the bin in its head removes the line after a confirm (Moni
+// 2026-12-13; lines.ts removePadLine).
 import { LIMITS } from "../core/game.ts";
 import { h } from "../dom/h.ts";
+import { icon } from "../dom/icons.ts";
 import { fitAnswers } from "./answer-field.ts";
 import { forgetEntry, isPadStepping, pushEntry } from "./pad-history.ts";
 import type { Sheet } from "./state.ts";
@@ -30,14 +33,17 @@ export function closePad(sheet: Sheet): void {
 
 function buildPad(sheet: Sheet): HTMLDialogElement {
   const { t, signal } = sheet;
+  // The bin is named after its line on each opening and on "Next" (openPad).
+  const bin = h("button", { type: "button", class: "sheet-pad-remove", "data-pad-remove": "" });
+  bin.append(icon("trash"));
   const dialog = h("dialog", { class: "sheet-pad", "aria-labelledby": "sheet-pad-title" },
     h("div", { class: "sheet-pad-box" },
-      h("h2", { class: "sheet-pad-title", id: "sheet-pad-title" }),
-      // The focus stays in the box on "Next" and Enter, so the new title is not read: this says it (not at the opening,
-      // where the dialog's name is read). Inside the dialog: everything outside a modal is inert.
+      h("div", { class: "sheet-pad-head" }, h("h2", { class: "sheet-pad-title", id: "sheet-pad-title" }), bin),
+      // The focus stays in the box on "Next", so the new title is not read: this says it (not at the opening, where the
+      // dialog's name is read). Inside the dialog: everything outside a modal is inert.
       h("p", { class: "visually-hidden", role: "status", "data-pad-status": "" }),
       h("textarea", {
-        class: "sheet-pad-text", rows: "3", maxlength: String(LIMITS.answer), enterkeyhint: "next", autocomplete: "off",
+        class: "sheet-pad-text", rows: "3", maxlength: String(LIMITS.answer), enterkeyhint: "enter", autocomplete: "off",
         autocapitalize: "sentences", spellcheck: "false", placeholder: t("answerPlaceholder"), "aria-labelledby": "sheet-pad-title",
       }),
       h("div", { class: "sheet-pad-actions" },
@@ -54,8 +60,8 @@ function buildPad(sheet: Sheet): HTMLDialogElement {
 }
 
 /**
- * Opens the writing panel on a line, or moves the open panel to another line ("Next", Enter). Call it from the tap
- * itself: iOS opens the keyboard only for a focus given inside a tap's handler.
+ * Opens the writing panel on a line, or moves the open panel to another line ("Next"). Call it from the tap itself: iOS
+ * opens the keyboard only for a focus given inside a tap's handler.
  * @param row - the line to write; its answer is shown in the panel, caret at the end
  */
 export function openPad(sheet: Sheet, row: HTMLElement): void {
@@ -72,6 +78,9 @@ export function openPad(sheet: Sheet, row: HTMLElement): void {
   sheet.padRow = row;
   const heading = dialog.querySelector(".sheet-pad-title");
   if (heading) heading.textContent = title;
+  const bin = dialog.querySelector("[data-pad-remove]");
+  bin?.setAttribute("aria-label", sheet.t("removeLine", { n }));
+  bin?.setAttribute("title", sheet.t("removeLine", { n }));
   const text = dialog.querySelector("textarea");
   if (text === null) return;
   text.value = answerOf(row)?.value ?? "";

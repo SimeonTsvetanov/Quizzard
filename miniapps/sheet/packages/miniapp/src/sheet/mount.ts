@@ -10,9 +10,9 @@ import { LIMITS, isBlankGame, parseGame, parsePoints, typePoints } from "../core
 import { icon } from "../dom/icons.ts";
 import { h } from "../dom/h.ts";
 import { createTranslator, loadLanguage } from "../i18n/translate.ts";
-import { fitAnswers, followPointer, isLineBreak } from "./answer-field.ts";
+import { fitAnswers, followPointer, isLineBreak, usesPad } from "./answer-field.ts";
 import { announceMissing, followLanguage } from "./language.ts";
-import { appendLine, markLine, nextAnswer, questionOf, removeLine, writeAnswer } from "./lines.ts";
+import { appendLine, markLine, nextAnswer, questionOf, removeLine, removePadLine, writeAnswer } from "./lines.ts";
 import { wireMove } from "./move.ts";
 import { closePad, openPad } from "./pad.ts";
 import { wirePadHistory } from "./pad-history.ts";
@@ -68,6 +68,7 @@ function onPadClick(sheet: Sheet, element: Element): boolean {
   const next = element.closest("[data-pad-next]");
   if (opener) openPad(sheet, opener);
   else if (element === sheet.pad || element.closest("[data-pad-done]")) closePad(sheet); // the backdrop is the dialog's own
+  else if (element.closest("[data-pad-remove]")) void removePadLine(sheet);
   else if (next) {
     const target = questionOf(sheet, next);
     if (target) nextAnswer(sheet, target);
@@ -107,17 +108,22 @@ function wire(sheet: Sheet): void {
   host.addEventListener("input", (event) => {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) onInput(sheet, event.target);
   }, listening);
-  // Enter in an answer — a key, or an on-screen keyboard's line break that comes with no key event — takes no line
-  // break: it moves to the next answer.
+  // Enter in a line written in place — a key, or an on-screen keyboard's line break that comes with no key event — moves
+  // to the next answer; Shift+Enter (its keydown comes just before the line break) puts one in. In the writing panel
+  // Enter is always a line break, "Next" goes on (Moni 2026-12-13).
+  let isShiftEnter = false;
   host.addEventListener("beforeinput", (event) => {
-    const target = event.target instanceof HTMLTextAreaElement && isLineBreak(event) && !event.isComposing ? questionOf(sheet, event.target) : null;
+    const field = event.target;
+    const isInLine = field instanceof HTMLTextAreaElement && field.closest(".sheet-pad") === null;
+    const target = isInLine && isLineBreak(event) && !event.isComposing && !isShiftEnter ? questionOf(sheet, field) : null;
     if (target === null) return;
     event.preventDefault();
     nextAnswer(sheet, target);
   }, listening);
   host.addEventListener("click", (event) => { if (event.target instanceof Element) onClick(sheet, event.target); }, listening);
-  // An emptied answer line stays (Moni 2026-12-13): Backspace only deletes letters; lines go with "Remove answers".
+  // An emptied answer line stays (Moni 2026-12-13): Backspace only deletes letters; lines go with a bin (lines.ts).
   host.addEventListener("keydown", (event) => {
+    isShiftEnter = event.key === "Enter" && event.shiftKey;
     const field = event.target;
     const row = field instanceof HTMLTextAreaElement && field.readOnly ? field.closest<HTMLElement>(".sheet-row") : null;
     if (field instanceof HTMLInputElement && event.key === "Enter") field.blur(); // points, bonus, name: Enter = done
@@ -135,7 +141,10 @@ function wire(sheet: Sheet): void {
     if (field instanceof HTMLInputElement && field.matches(".sheet-points")) onPointsDone(sheet, field);
   }, listening);
   sheet.clearButton?.addEventListener("click", () => { void clearGame(sheet); }, listening);
-  followPointer(host, signal);
+  followPointer(host, signal, () => {
+    if (usesPad()) sheet.isRemoving = false; // "Remove answers" is not shown with the panel: removing ends with it
+    refresh(sheet);
+  });
   // The tab strip is redrawn with the screen, so its scrolling is caught here (scroll does not bubble).
   host.addEventListener("scroll", (event) => {
     if (event.target instanceof Element && event.target.matches("[data-tabs]")) showTabArrows(sheet);
@@ -170,7 +179,7 @@ export async function mountSheet(element: HTMLElement, context: MiniAppContext):
   const sheet: Sheet = {
     host: element, context, signal: controller.signal, lang, t: createTranslator(lang),
     game, open: game.rounds.length - 1, isRemoving: false, isHidden: context.storage.prefs.get<unknown>(HIDDEN_KEY, false) === true,
-    pad: null, padRow: null, padEntry: 0, clearButton, saveTimer: undefined, hasWarned: false,
+    pad: null, padRow: null, padEntry: 0, isAsking: false, clearButton, saveTimer: undefined, hasWarned: false,
   };
   render(sheet);
   wire(sheet);
