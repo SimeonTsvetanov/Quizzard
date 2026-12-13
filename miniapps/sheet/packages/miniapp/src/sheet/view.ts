@@ -1,91 +1,17 @@
 // Draws the answer sheet from its model as one app screen: one top bar with the round tabs
 // (1, 2, 3 … +) and the running total, and the open round filling the rest — its name and result,
 // what a right answer gives, the answer lines (they scroll inside the card), "+" for another line,
-// bonus points, "Delete round". Plain DOM; text goes in as text.
-import { LIMITS, formatPoints, gameTotal, isBlankGame, roundCounts, roundPoints, shownPoints, type Mark, type Question, type Round } from "../core/game.ts";
+// bonus points, "Delete round". Plain DOM; text goes in as text. The lines themselves: rows.ts.
+import { LIMITS, gameTotal, isBlankGame, roundCounts, roundPoints, type Round } from "../core/game.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
 import { fitAnswers } from "./answer-field.ts";
-import type { Sheet } from "./state.ts";
-
-/** Writes points in the screen's language. */
-export const points = (sheet: Sheet, value: number): string => formatPoints(value, sheet.lang);
-
-/**
- * Returns a row's answer box.
- * @param row - a line of the round, or nothing
- */
-export const answerOf = (row: Element | null | undefined): HTMLTextAreaElement | null | undefined => row?.querySelector<HTMLTextAreaElement>(".sheet-answer");
+import { points, rowElement } from "./rows.ts";
+import { saveSoon, type Sheet } from "./state.ts";
 
 /** The round on screen. */
 export function currentRound(sheet: Sheet): Round | undefined {
   return sheet.game.rounds[sheet.open];
-}
-
-/** Sets everything of a row that depends on its place in the round. */
-export function labelRow(sheet: Sheet, row: HTMLElement, index: number): void {
-  const n = index + 1;
-  const set = (selector: string, name: string, value: string): void => { row.querySelector(selector)?.setAttribute(name, value); };
-  const number = row.querySelector(".sheet-number");
-  if (number) number.textContent = String(n);
-  set(".sheet-answer", "aria-label", sheet.t("answerLabel", { n }));
-  set(".sheet-marks", "aria-label", sheet.t("markGroup", { n }));
-  set(".sheet-points", "aria-label", sheet.t("pointsLabel", { n }));
-  set(".sheet-remove", "aria-label", sheet.t("removeLine", { n }));
-}
-
-/** Shows a question's mark on its row. */
-export function showMark(row: HTMLElement, mark: Mark): void {
-  row.dataset["mark"] = mark;
-  row.querySelector('[data-mark-button="right"]')?.setAttribute("aria-pressed", String(mark === "right"));
-  row.querySelector('[data-mark-button="wrong"]')?.setAttribute("aria-pressed", String(mark === "wrong"));
-}
-
-/**
- * Shows what a line brings at its end: 0 when it is wrong, else what a right answer gives there.
- * A field being typed in is left alone.
- */
-export function showWorth(sheet: Sheet, row: HTMLElement, round: Round, question: Question): void {
-  const field = row.querySelector<HTMLInputElement>(".sheet-points");
-  if (field === null) return;
-  row.toggleAttribute("data-own-points", question.points !== null && question.mark !== "wrong");
-  if (field !== document.activeElement) field.value = points(sheet, shownPoints(round, question));
-}
-
-function markButton(sheet: Sheet, mark: "right" | "wrong"): HTMLButtonElement {
-  const name = sheet.t(mark);
-  const button = h("button", { type: "button", class: `sheet-mark sheet-mark--${mark}`, "data-mark-button": mark, "aria-pressed": "false", "aria-label": name, title: name });
-  button.append(icon(mark === "right" ? "check" : "x"));
-  return button;
-}
-
-/** The red "remove this line" button; shown only while "Remove answers" is on (sheet.css). */
-function removeButton(): HTMLButtonElement {
-  const button = h("button", { type: "button", class: "sheet-remove", "data-remove-line": "" });
-  button.append(icon("minus"));
-  return button;
-}
-
-/** Builds the row of one question. */
-export function rowElement(sheet: Sheet, round: Round, question: Question, index: number): HTMLLIElement {
-  // A text box that takes no line breaks and grows a line at a time (sheet.css, answer-field.ts): a one-line field on
-  // a 360 px phone showed about 14 letters of an answer (audit 2026-12-11 F-15).
-  const answer = h("textarea", {
-    class: "sheet-answer", rows: "1", maxlength: String(LIMITS.answer), enterkeyhint: "next", autocomplete: "off",
-    autocapitalize: "sentences", spellcheck: "false", placeholder: sheet.t("answerPlaceholder"),
-  });
-  answer.value = question.text;
-  const worth = h("input", { class: "sheet-points", type: "text", inputmode: "decimal", autocomplete: "off", maxlength: "7", enterkeyhint: "done", "data-worth": "" });
-  const row = h("li", { class: "sheet-row" },
-    h("span", { class: "sheet-number", "aria-hidden": "true" }),
-    answer,
-    h("div", { class: "sheet-marks", role: "group" }, markButton(sheet, "right"), markButton(sheet, "wrong")),
-    worth,
-    removeButton());
-  labelRow(sheet, row, index);
-  showMark(row, question.mark);
-  showWorth(sheet, row, round, question);
-  return row;
 }
 
 /** One tab per round (its number and its points); they scroll sideways between two arrows when they do not fit. */
@@ -197,11 +123,17 @@ export function refresh(sheet: Sheet): void {
   const editing = host.querySelector<HTMLButtonElement>("[data-remove-toggle]");
   if (editing) {
     editing.setAttribute("aria-pressed", String(sheet.isRemoving));
-    const label = t(sheet.isRemoving ? "removeDone" : "removeLines");
+    const label = t(sheet.isRemoving ? "done" : "removeLines");
     editing.replaceChildren(...(sheet.isRemoving ? [label] : [icon("trash"), h("span", { class: "visually-hidden" }, label)]));
     editing.title = label;
   }
   if (sheet.clearButton) sheet.clearButton.hidden = isBlankGame(game);
+}
+
+/** After any change to the model: every number follows, and the sheet is saved a moment later. */
+export function changed(sheet: Sheet): void {
+  refresh(sheet);
+  saveSoon(sheet);
 }
 
 /** Shows the eye's choice: the answers blurred or not (sheet.css) and the eye pressed, with its icon. */
@@ -219,6 +151,7 @@ export function render(sheet: Sheet): void {
   // "+" stays beside the strip, never inside it: it is always on screen, however many rounds there are.
   const add = h("button", { type: "button", class: "sheet-tab sheet-tab--add", "data-new-round": "", "aria-label": t("newRound"), title: t("newRound") });
   add.append(icon("plus"));
+  sheet.pad?.close(); // its line goes with the screen (Undo in a toast inside it, a language)
   sheet.host.replaceChildren(h("div", { class: "sheet-screen", "data-sheet": "" },
     h("div", { class: "sheet-top" },
       tabs(sheet),

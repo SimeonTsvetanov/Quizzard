@@ -220,7 +220,7 @@ describe("texts", () => {
   it.each([["en", "“", "”"], ["bg", "„", "“"], ["de", "„", "“"]] as const)("%s Help quotes the buttons exactly", async (lang, open, close) => {
     const words = dictionaries[lang];
     const all = JSON.stringify(await helpOf(lang));
-    for (const label of [words.addLine, words.eachRight, words.bonus, words.deleteRound, words.clearGame, words.removeDone, words.removeLines, words.undo]) {
+    for (const label of [words.addLine, words.eachRight, words.bonus, words.deleteRound, words.clearGame, words.done, words.removeLines, words.undo]) {
       expect(all).toContain(`${open}${label}${close}`);
     }
   });

@@ -35,6 +35,12 @@ const FORBIDDEN_IMPORT = /tokens\.css|accent\.css|fonts?\b|fontsource|\.(?:woff2
 const ROOT_SELECTOR = /^(?::root|html|:host|body)(?![\w-])/i;
 /** At-rules whose declarations define tokens: `@property` (initial-value) and Tailwind's `@theme`. */
 const TOKEN_AT_RULES = new Set(["property", "theme"]);
+/**
+ * Custom properties the shell sets on `<html>` while it runs, not in tokens.css: how much of the page the iOS keyboard
+ * covers and the visible height (app/src/ui/keyboard-inset.ts). A mini-app may read them, with a fallback
+ * (`var(--keyboard-inset, 0px)`), to dock a panel on the keyboard as the shell's sheets do (Answer sheet, 2026-12-13).
+ */
+const SHELL_RUNTIME_PROPERTIES = ["--keyboard-inset", "--visual-height"];
 /** Folders never searched for stylesheets. */
 const SKIPPED_FOLDERS = /(?:^|[\\/])(?:node_modules|dist|\.tsbuild)(?:[\\/]|$)/;
 
@@ -49,9 +55,9 @@ export function shellTokens(sheets: readonly string[]): Set<string> {
 }
 
 /**
- * Checks a mini-app's stylesheets: (a) `var(--x)` that neither Quizmage's tokens nor the mini-app
- * define, (b) literal colours outside the mini-app's own root tokens and `@property` initial values,
- * (c) an `@import` of tokens, accent or fonts and `@font-face`, (d) `!important` outside a
+ * Checks a mini-app's stylesheets: (a) `var(--x)` that neither Quizmage's tokens (with the shell's runtime
+ * properties) nor the mini-app define, (b) literal colours outside the mini-app's own root tokens and `@property`
+ * initial values, (c) an `@import` of tokens, accent or fonts and `@font-face`, (d) `!important` outside a
  * `prefers-reduced-motion` block.
  * @param files - every stylesheet of one mini-app (its own definitions count across files)
  * @param tokens - {@link shellTokens}
@@ -60,7 +66,7 @@ export function shellTokens(sheets: readonly string[]): Set<string> {
  */
 export function checkMiniAppCss(files: readonly CssFile[], tokens: ReadonlySet<string>): TokenFinding[] {
   const parsed = files.map((file) => ({ file, root: postcss.parse(file.css, { from: file.path }) }));
-  const defined = new Set(tokens);
+  const defined = new Set([...tokens, ...SHELL_RUNTIME_PROPERTIES]);
   for (const { root } of parsed) declaredProperties(root, defined);
   return parsed.flatMap(({ file, root }) => checkRoot(root, file.path, defined));
 }

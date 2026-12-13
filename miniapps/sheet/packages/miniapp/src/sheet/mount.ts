@@ -2,83 +2,27 @@
 // what a round or one question gives, bonus points, moving between rounds, a new round, "Delete round"
 // and "Clear game" (in the host's header). Level 1: one delegated listener per event type; typing
 // never rebuilds the screen, so the caret and the keyboard stay where they are.
-// Parts: state.ts (model + saving), view.ts (drawing), answer-field.ts (the answer box), rounds.ts (whole rounds and games).
+// Parts: state.ts (model + saving), view.ts + rows.ts (drawing), lines.ts (one line), answer-field.ts (the answer box),
+// pad.ts (the phone's writing panel), rounds.ts (whole rounds and games).
 import type { MiniAppContext, Unmount } from "../contract.ts";
-import { LIMITS, addLine, isBlankGame, parseGame, parsePoints, typePoints, type Question, type Round } from "../core/game.ts";
+import { LIMITS, isBlankGame, parseGame, parsePoints, typePoints } from "../core/game.ts";
 import { icon } from "../dom/icons.ts";
 import { h } from "../dom/h.ts";
 import { createTranslator, loadLanguage } from "../i18n/translate.ts";
-import { fitAnswers, isLineBreak, oneLine } from "./answer-field.ts";
+import { fitAnswers, isLineBreak } from "./answer-field.ts";
 import { announceMissing, followLanguage } from "./language.ts";
-import { clearGame, deleteRound, newRound, openRound, undoable } from "./rounds.ts";
-import { HIDDEN_KEY, SAVE_KEY, saveHidden, saveNow, saveSoon, type Sheet } from "./state.ts";
-import { answerOf, currentRound, labelRow, points, refresh, render, rowElement, showHidden, showMark, showTabArrows, showWorth } from "./view.ts";
-
-/** A question an event is about. */
-interface QuestionTarget {
-  readonly round: Round;
-  readonly row: HTMLElement;
-  readonly question: Question;
-  readonly index: number;
-}
-
-function questionOf(sheet: Sheet, element: Element): QuestionTarget | null {
-  const row = element.closest<HTMLElement>(".sheet-row");
-  const round = currentRound(sheet);
-  const list = row?.parentElement;
-  if (row === null || round === undefined || list == null) return null;
-  const index = [...list.children].indexOf(row);
-  const question = round.questions[index];
-  return question === undefined ? null : { round, row, question, index };
-}
-
-/** After a change to the round: every row's number, labels and points follow the model. */
-function syncRows(sheet: Sheet, round: Round): void {
-  const list = sheet.host.querySelector<HTMLElement>("[data-questions]");
-  if (list === null) return;
-  [...list.children].forEach((row, index) => {
-    const question = round.questions[index];
-    if (!(row instanceof HTMLElement) || question === undefined) return;
-    labelRow(sheet, row, index);
-    showMark(row, question.mark);
-    showWorth(sheet, row, round, question);
-  });
-}
-
-/** Adds a line at the end of the round and puts the caret in it ("+" or Enter on the last line). */
-function appendLine(sheet: Sheet, round: Round): void {
-  const list = sheet.host.querySelector<HTMLElement>("[data-questions]");
-  const line = addLine(round);
-  if (list === null || line === null) return;
-  const row = rowElement(sheet, round, line, round.questions.length - 1);
-  list.append(row);
-  answerOf(row)?.focus({ preventScroll: true });
-  row.scrollIntoView({ block: "nearest" });
-  changed(sheet);
-}
-
-function changed(sheet: Sheet): void {
-  refresh(sheet);
-  saveSoon(sheet);
-}
+import { appendLine, markLine, nextAnswer, questionOf, removeLine, writeAnswer } from "./lines.ts";
+import { openPad, wirePad } from "./pad.ts";
+import { clearGame, deleteRound, newRound, openRound } from "./rounds.ts";
+import { points, syncRows } from "./rows.ts";
+import { HIDDEN_KEY, SAVE_KEY, saveHidden, saveNow, type Sheet } from "./state.ts";
+import { changed, currentRound, refresh, render, showHidden, showTabArrows } from "./view.ts";
 
 function onInput(sheet: Sheet, field: HTMLInputElement | HTMLTextAreaElement): void {
   const round = currentRound(sheet);
   if (round === undefined) return;
   if (field instanceof HTMLTextAreaElement) {
-    const target = questionOf(sheet, field);
-    if (target === null) return;
-    const line = oneLine(field.value); // a pasted list stays one answer
-    if (line !== field.value) {
-      // Only then: setting the value moves the caret to the end. It goes back after what was pasted: every line break
-      // came with this input, which ends at the caret, so the text after it keeps its length.
-      const caret = field.selectionEnd - field.value.length + line.length;
-      field.value = line;
-      field.setSelectionRange(caret, caret);
-    }
-    fitAnswers(target.row);
-    target.question.text = field.value.slice(0, LIMITS.answer);
-    changed(sheet); // typing an answer changes no other row: nothing to relabel (performance audit 2026-11-23)
+    writeAnswer(sheet, field);
     return;
   } else if (field.matches("[data-round-name]")) round.name = field.value.trim().slice(0, LIMITS.name);
   else if (field.matches("[data-bonus]")) {
@@ -107,42 +51,6 @@ function onPointsDone(sheet: Sheet, field: HTMLInputElement): void {
   else syncRows(sheet, round);
 }
 
-function onMark(sheet: Sheet, button: HTMLElement): void {
-  const target = questionOf(sheet, button);
-  const mark = button.dataset["markButton"];
-  if (target === null || (mark !== "right" && mark !== "wrong")) return;
-  target.question.mark = target.question.mark === mark ? "none" : mark; // a second tap takes the mark back
-  showMark(target.row, target.question.mark);
-  syncRows(sheet, target.round);
-  changed(sheet);
-}
-
-/** Enter in an answer: the caret goes to the next line's answer; on the last line a new line is added ("+"). */
-function nextAnswer(sheet: Sheet, target: QuestionTarget): void {
-  const next = answerOf(target.row.nextElementSibling);
-  if (next == null) {
-    appendLine(sheet, target.round);
-    return;
-  }
-  next.focus();
-  next.scrollIntoView({ block: "nearest" });
-}
-
-/** Removes one line ("Remove answers" is on); the last line of a round is emptied instead. Undo brings it back. */
-function removeLine(sheet: Sheet, button: Element): void {
-  const target = questionOf(sheet, button);
-  if (target === null) return;
-  const before = structuredClone(sheet.game);
-  target.round.questions.splice(target.index, 1);
-  if (target.round.questions.length === 0) addLine(target.round);
-  render(sheet);
-  saveNow(sheet);
-  // The focus stays in the list: the line that moved up, else the switch that ends removing.
-  const next = sheet.host.querySelectorAll<HTMLElement>("[data-remove-line]")[Math.min(target.index, target.round.questions.length - 1)];
-  (next ?? sheet.host.querySelector<HTMLElement>("[data-remove-toggle]"))?.focus({ preventScroll: true });
-  undoable(sheet, sheet.t("lineRemoved", { n: target.index + 1 }), before, sheet.open);
-}
-
 /** Scrolls the round tabs by most of what is visible, towards the hidden ones. */
 function scrollTabs(sheet: Sheet, direction: string | undefined): void {
   const strip = sheet.host.querySelector<HTMLElement>("[data-tabs]");
@@ -151,17 +59,31 @@ function scrollTabs(sheet: Sheet, direction: string | undefined): void {
   strip.scrollBy({ left: step, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
+/** A tap inside the writing panel, or on a line that opens it (touch screens). Returns whether it was one. */
+function onPadClick(sheet: Sheet, element: Element): boolean {
+  const opener = element.closest(".sheet-answer[readonly]")?.closest<HTMLElement>(".sheet-row");
+  const next = element.closest("[data-pad-next]");
+  if (opener) openPad(sheet, opener);
+  else if (element === sheet.pad || element.closest("[data-pad-done]")) sheet.pad?.close(); // the backdrop is the dialog's own
+  else if (next) {
+    const target = questionOf(sheet, next);
+    if (target) nextAnswer(sheet, target);
+  } else return false;
+  return true;
+}
+
 function onClick(sheet: Sheet, element: Element): void {
   const mark = element.closest<HTMLElement>("[data-mark-button]");
   const tab = element.closest<HTMLElement>("[data-tab]");
   const arrow = element.closest<HTMLElement>("[data-tabs-arrow]");
   const removal = element.closest("[data-remove-line]");
+  if (onPadClick(sheet, element)) return;
   if (arrow) scrollTabs(sheet, arrow.dataset["tabsArrow"]);
   else if (removal) removeLine(sheet, removal);
   else if (element.closest("[data-remove-toggle]")) {
     sheet.isRemoving = !sheet.isRemoving;
     refresh(sheet);
-  } else if (mark) onMark(sheet, mark);
+  } else if (mark) markLine(sheet, mark);
   else if (tab) openRound(sheet, Number(tab.dataset["tab"]), false);
   else if (element.closest("[data-new-round]")) newRound(sheet);
   else if (element.closest("[data-add-line]")) {
@@ -194,7 +116,12 @@ function wire(sheet: Sheet): void {
   // An emptied answer line stays (Moni 2026-12-13): Backspace only deletes letters; lines go with "Remove answers".
   host.addEventListener("keydown", (event) => {
     const field = event.target;
+    const row = field instanceof HTMLTextAreaElement && field.readOnly ? field.closest<HTMLElement>(".sheet-row") : null;
     if (field instanceof HTMLInputElement && event.key === "Enter") field.blur(); // points, bonus, name: Enter = done
+    else if (row && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault(); // a keyboard opens the writing panel as a tap does
+      openPad(sheet, row);
+    }
   }, listening);
   host.addEventListener("focusin", (event) => {
     const field = event.target;
@@ -238,10 +165,12 @@ export async function mountSheet(element: HTMLElement, context: MiniAppContext):
   context.slots.headerActions.append(clearButton);
   const sheet: Sheet = {
     host: element, context, signal: controller.signal, lang, t: createTranslator(lang),
-    game, open: game.rounds.length - 1, isRemoving: false, isHidden: context.storage.prefs.get<unknown>(HIDDEN_KEY, false) === true, clearButton, saveTimer: undefined, hasWarned: false,
+    game, open: game.rounds.length - 1, isRemoving: false, isHidden: context.storage.prefs.get<unknown>(HIDDEN_KEY, false) === true,
+    pad: null, padRow: null, padEntry: 0, clearButton, saveTimer: undefined, hasWarned: false,
   };
   render(sheet);
   wire(sheet);
+  wirePad(sheet);
   context.shell.setBusy(!isBlankGame(game));
   if (!isIn) announceMissing(sheet, asked);
   const stopLanguage = followLanguage(sheet, asked);

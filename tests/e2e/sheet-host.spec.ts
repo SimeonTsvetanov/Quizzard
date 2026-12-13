@@ -48,10 +48,20 @@ async function writeIn(page: Page, row: Locator): Promise<Locator> {
   return usesPad ? padText(page) : answer(row);
 }
 
+/** Checks that line `index` (0-based) is being written: its own box has the caret, or the panel is on it. */
+async function expectWriting(page: Page, index: number): Promise<void> {
+  if (!(await pad(page).isVisible())) {
+    await expect(answer(rows(page).nth(index))).toBeFocused();
+    return;
+  }
+  await expect(pad(page).getByRole("heading")).toHaveText(new RegExp(`· Answer ${String(index + 1)}$`));
+  await expect(padText(page)).toBeFocused();
+}
+
 /** Closes the writing panel with "Done" when it is open. */
 async function closePad(page: Page): Promise<void> {
   if (!(await pad(page).isVisible())) return;
-  await pad(page).getByRole("button", { name: "Done" }).click();
+  await pad(page).locator("[data-pad-done]").click();
   await expect(pad(page)).toBeHidden();
 }
 
@@ -127,19 +137,24 @@ test("lines are added only with “+” or Enter on the last line; right answers
   page,
 }) => {
   await open(page);
-  await answer(rows(page).nth(0)).fill("Paris");
+  // On a touch screen the letters go into the writing panel (Moni 2026-12-13), on a desktop into the line.
+  const first = await writeIn(page, rows(page).nth(0));
+  await first.fill("Paris");
   await expect(rows(page)).toHaveCount(1); // writing adds nothing by itself
-  await answer(rows(page).nth(0)).press("Enter");
+  await first.press("Enter");
   await expect(rows(page)).toHaveCount(2);
-  await expect(answer(rows(page).nth(1))).toBeFocused();
+  await expectWriting(page, 1);
   await page.keyboard.type("1066");
+  await closePad(page);
   await addLine(page).click();
   await expect(rows(page)).toHaveCount(3);
-  await expect(answer(rows(page).nth(2))).toBeFocused();
+  await expectWriting(page, 2);
+  await closePad(page);
   // Enter in the middle only moves on.
-  await answer(rows(page).nth(0)).press("Enter");
-  await expect(answer(rows(page).nth(1))).toBeFocused();
+  await (await writeIn(page, rows(page).nth(0))).press("Enter");
+  await expectWriting(page, 1);
   await expect(rows(page)).toHaveCount(3);
+  await closePad(page);
   await rows(page).nth(0).getByRole("button", { name: "Right" }).click();
   await rows(page).nth(1).getByRole("button", { name: "Wrong" }).click();
   await expect(total(page)).toHaveText("1");
@@ -222,6 +237,7 @@ test("a round can give other points per right answer; a question changed by hand
   await expect(rows(page).nth(0).getByLabel("Points for question 1")).toHaveValue("2");
   await expect(rows(page).nth(1).getByLabel("Points for question 2")).toHaveValue("0.5");
   await addLine(page).click();
+  await closePad(page); // a touch screen opens the writing panel for the new line
   await expect(rows(page).nth(3).getByLabel("Points for question 4")).toHaveValue("2"); // a new line too
   // Typing the round's own value takes the exception away again.
   await rows(page).nth(1).getByLabel("Points for question 2").fill("2");
@@ -311,6 +327,66 @@ test("Backspace in an emptied line keeps the line; the lines after it stay where
   await expect.poll(async () => (await saved(page))?.rounds[0]?.questions.map((line) => line.text)).toEqual(["one", "", "three"]);
 });
 
+// Moni 2026-12-13: "tapping the answer field opens a whole space for writing above the keyboard … like a text area".
+test("a touch screen writes in a panel over the keyboard: Enter and Next go on, Done, the backdrop, Esc and Back close it", async ({
+  page,
+  isMobile,
+}) => {
+  await open(page);
+  if (!isMobile) {
+    await answer(rows(page).nth(0)).click(); // a desktop types in the line itself, as before
+    await expect(answer(rows(page).nth(0))).toBeFocused();
+    await expect(pad(page)).toHaveCount(0);
+    return;
+  }
+  await answer(rows(page).nth(0)).tap();
+  await expect(pad(page)).toBeVisible();
+  await expect(pad(page).getByRole("heading")).toHaveText("Round 1 · Answer 1");
+  await expect(padText(page)).toBeFocused();
+  await expect(pad(page)).toBeInViewport({ ratio: 1 });
+  const box = await pad(page).boundingBox();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeCloseTo(page.viewportSize()?.height ?? 0, 0); // docked at the bottom
+  // The line behind follows every key, and it is saved.
+  await page.keyboard.type("Par");
+  await expect(answer(rows(page).nth(0))).toHaveValue("Par");
+  await page.keyboard.type("is");
+  await expect(answer(rows(page).nth(0))).toHaveValue("Paris");
+  await expect.poll(async () => (await saved(page))?.rounds[0]?.questions[0]?.text).toBe("Paris");
+  // Enter on the last line adds one; "Next" goes on the same way; a pasted line break becomes a space.
+  await page.keyboard.press("Enter");
+  await expect(rows(page)).toHaveCount(2);
+  await expect(pad(page).getByRole("heading")).toHaveText("Round 1 · Answer 2");
+  await expect(padText(page)).toHaveValue("");
+  await padText(page).fill("Rome\nLondon");
+  await expect(answer(rows(page).nth(1))).toHaveValue("Rome London");
+  await pad(page).getByRole("button", { name: "Next" }).tap();
+  await expect(rows(page)).toHaveCount(3);
+  await expect(pad(page).getByRole("heading")).toHaveText("Round 1 · Answer 3");
+  await expect(padText(page)).toBeFocused();
+  // A tap on the dimmed sheet closes it; the focus goes back to the line, which does not open the panel again.
+  await page.touchscreen.tap(20, 20);
+  await expect(pad(page)).toBeHidden();
+  await expect(answer(rows(page).nth(2))).toBeFocused();
+  // Esc and the phone's Back close it too, and the tool stays open.
+  await answer(rows(page).nth(0)).tap();
+  await expect(padText(page)).toHaveValue("Paris");
+  await page.keyboard.press("Escape");
+  await expect(pad(page)).toBeHidden();
+  await answer(rows(page).nth(1)).tap();
+  await expect(pad(page)).toBeVisible();
+  await page.goBack();
+  await expect(pad(page)).toBeHidden();
+  await expect(page).toHaveURL(/#\/sheet$/);
+  await expect(rows(page)).toHaveCount(3);
+  await answer(rows(page).nth(1)).tap();
+  await pad(page).getByRole("button", { name: "Done" }).tap();
+  await expect(pad(page)).toBeHidden();
+  await expect(answer(rows(page).nth(1))).toBeFocused();
+  // Back now leaves the tool: the panel left no entry behind.
+  await page.goBack();
+  await expect(page.locator('[data-card="sheet"]')).toBeVisible();
+});
+
 /** How an answer's text is drawn: blurred = its own colour gone and only its soft shadow left (sheet.css). */
 const isBlurred = (field: Locator) =>
   field.evaluate((box) => {
@@ -344,9 +420,12 @@ test("the eye blurs every written answer of every round, keeps marks and points 
   await write(page, 0, "ABBA");
   await answer(rows(page).nth(0)).blur();
   expect(await isBlurred(answer(rows(page).nth(0)))).toBe(true);
-  if (!isMobile) {
-    await answer(rows(page).nth(0)).click(); // the answer being written stays readable
-    expect(await isBlurred(answer(rows(page).nth(0)))).toBe(false);
+  // The answer being written stays readable: the desktop's line, the phone's panel (the list behind stays blurred).
+  await answer(rows(page).nth(0)).click();
+  expect(await isBlurred(isMobile ? padText(page) : answer(rows(page).nth(0)))).toBe(false);
+  if (isMobile) {
+    expect(await isBlurred(answer(rows(page).nth(0)))).toBe(true);
+    await closePad(page);
   }
   await eye.click();
   await expect(eye).toHaveAttribute("aria-pressed", "false");

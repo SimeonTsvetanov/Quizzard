@@ -16,6 +16,8 @@ The top bar shows one tab for each round, with its number and its points, and th
 3. Enter your team's answer on the first line. A long answer wraps onto more lines in its box, so you can read all of it.
 4. To add a line for the next question, select **Add an answer**. With a keyboard, you can use the Enter key on the last line instead.
 
+On a phone or a tablet, a tap on a line opens a writing panel that sits on top of the on-screen keyboard, with a title such as "Round 1 · Answer 3" and a large box for the answer. The line behind it follows as you type. Select **Next** (or the keyboard's Enter key) to go on to the next line; on the last line this adds a line. Select **Done** to close the panel. A tap on the dimmed sheet, the Escape key or your phone's Back button closes it too, and you stay on the answer sheet.
+
 To remove a line you added by mistake:
 
 1. Select the bin button next to **Add an answer** (**Remove answers**). Every line shows a red minus button.

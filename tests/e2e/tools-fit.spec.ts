@@ -53,10 +53,44 @@ const SCREENS: readonly ToolScreen[] = [
     name: "Answer sheet, a long answer",
     tool: "sheet",
     open: async (page) => {
-      await page.locator(".sheet-answer").first().fill("Leonardo da Vinci painted it in Florence");
+      await writeAnswer(page, "Leonardo da Vinci painted it in Florence");
+    },
+  },
+  {
+    name: "Answer sheet, answers hidden by the eye",
+    tool: "sheet",
+    open: async (page) => {
+      await writeAnswer(page, "Leonardo da Vinci painted it in Florence");
+      await page.locator("[data-mark-button=right]").first().click(); // the longest label: "1 of 1 right"
+      await page.locator("[data-eye]").click();
+      await expect(page.locator("[data-eye]")).toHaveAttribute("aria-pressed", "true");
+    },
+  },
+  {
+    name: "Answer sheet, the writing panel open",
+    tool: "sheet",
+    open: async (page) => {
+      await page.locator(".sheet-answer").first().click();
+      await page.locator(".sheet-pad textarea").fill("Leonardo da Vinci painted it in Florence, in the years after 1503");
     },
   },
 ];
+
+/**
+ * Writes the first answer of the Answer sheet: in the line on a desktop, in the writing panel (closed again with "Done")
+ * on a touch screen, whose lines only open the panel (Moni 2026-12-13).
+ */
+async function writeAnswer(page: Page, text: string): Promise<void> {
+  const line = page.locator(".sheet-answer").first();
+  await line.click();
+  if (!(await line.evaluate((box: HTMLTextAreaElement) => box.readOnly))) {
+    await line.fill(text);
+    return;
+  }
+  await page.locator(".sheet-pad textarea").fill(text);
+  await page.locator(".sheet-pad [data-pad-done]").click();
+  await expect(page.locator(".sheet-pad")).toBeHidden();
+}
 
 /** Opens a tool in a language and gets the screen ready. */
 async function openScreen(page: Page, lang: Lang, screen: ToolScreen): Promise<void> {
@@ -127,21 +161,26 @@ test.describe("on a 360 px phone", () => {
   test("F-15: a long answer wraps in its box beside its marks; a pasted line break becomes a space", async ({ page }) => {
     await page.goto("./#/sheet");
     const answer = page.locator(".sheet-answer").first();
-    await answer.fill("Leonardo da Vinci painted it in Florence");
+    await writeAnswer(page, "Leonardo da Vinci painted it in Florence");
     const fit = await answer.evaluate((box) => {
       const marks = box.closest(".sheet-row")?.querySelector(".sheet-marks")?.getBoundingClientRect();
       const own = box.getBoundingClientRect();
       return { whole: box.scrollHeight <= box.clientHeight + 1, lines: own.height > 50, besideMarks: marks !== undefined && marks.top < own.bottom && marks.bottom > own.top };
     });
     expect(fit).toEqual({ whole: true, lines: true, besideMarks: true });
-    await answer.fill("Paris\nLondon");
+    // A touch screen pastes into the writing panel (Moni 2026-12-13); the line follows it.
+    await answer.click();
+    const box = page.locator(".sheet-pad textarea");
+    await box.fill("Paris\nLondon");
+    await expect(box).toHaveValue("Paris London");
     await expect(answer).toHaveValue("Paris London");
     // Pasted in the middle of an answer, the caret stays after the pasted words (code review 2026-12-11).
-    await answer.fill("Paris");
-    await answer.evaluate((box: HTMLTextAreaElement) => { box.setSelectionRange(2, 2); });
+    await box.fill("Paris");
+    await box.evaluate((field: HTMLTextAreaElement) => { field.setSelectionRange(2, 2); });
     await page.keyboard.insertText("x\ny");
+    await expect(box).toHaveValue("Pax yris");
     await expect(answer).toHaveValue("Pax yris");
-    expect(await answer.evaluate((box: HTMLTextAreaElement) => [box.selectionStart, box.selectionEnd])).toEqual([5, 5]);
+    expect(await box.evaluate((field: HTMLTextAreaElement) => [field.selectionStart, field.selectionEnd])).toEqual([5, 5]);
   });
 });
 

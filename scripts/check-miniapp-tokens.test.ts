@@ -26,6 +26,10 @@ describe("checkMiniAppCss", () => {
     expect(checkMiniAppCss(files, TOKENS)).toEqual([]);
   });
 
+  it("passes the keyboard's inset and the visible height, which the shell sets on <html> while it runs", () => {
+    expect(codes(".pad { bottom: var(--keyboard-inset, 0px); max-height: var(--visual-height, 100dvh); }")).toEqual([]);
+  });
+
   it("flags a var() nobody defines, with file and line", () => {
     const [finding] = checkMiniAppCss([{ path: "m.css", css: ".a {\n  z-index: var(--z-modal);\n}" }], TOKENS);
     expect(finding && formatFinding(finding)).toBe("m.css:2 UNDEFINED_TOKEN var(--z-modal) is defined neither by Quizmage's tokens nor by the mini-app");

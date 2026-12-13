@@ -2,7 +2,8 @@
 // "Delete round" and "Clear game", each with Undo.
 import { LIMITS, blankGame, blankRound, isBlankRound, type Game } from "../core/game.ts";
 import { saveNow, saveSoon, type Sheet } from "./state.ts";
-import { answerOf, currentRound, render } from "./view.ts";
+import { answerOf } from "./rows.ts";
+import { currentRound, render } from "./view.ts";
 
 /** Puts the focus on the open round's tab (after a redraw took the focused element away). */
 function focusTab(sheet: Sheet): void {

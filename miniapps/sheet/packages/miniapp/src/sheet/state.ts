@@ -28,6 +28,12 @@ export interface Sheet {
   isRemoving: boolean;
   /** The eye is on: the text of every answer is blurred, so a neighbour cannot read the phone (Moni 2026-12-13). */
   isHidden: boolean;
+  /** The phone's writing panel (pad.ts); built at its first opening and again after a redraw. */
+  pad: HTMLDialogElement | null;
+  /** The line the open panel writes; null while it is closed. */
+  padRow: HTMLElement | null;
+  /** The open panel's history entry (its `quizzardSub`, so Back closes it); 0 = none. */
+  padEntry: number;
   /** "Clear game" in the host's header; null until it is built. */
   clearButton: HTMLButtonElement | null;
   saveTimer: ReturnType<typeof setTimeout> | undefined;
