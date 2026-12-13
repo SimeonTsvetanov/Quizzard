@@ -627,7 +627,7 @@ async function dragLine(page: Page, isMobile: boolean, from: number, to: number,
   const x = start.x + start.width / 2;
   const [y0, y1] = [start.y + start.height / 2, end.y + end.height / 2 + (to > from ? 6 : -6)];
   // Right after a screen change the shell's view transition still lies over the page and takes the press.
-  await expect.poll(() => page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest(".sheet-number") != null, [x, y0])).toBe(true);
+  await expect.poll(() => page.evaluate((point) => document.elementFromPoint(point.x, point.y)?.closest(".sheet-number") != null, { x, y: y0 })).toBe(true);
   const path = Array.from({ length: 8 }, (_, step) => y0 + ((y1 - y0) * (step + 1)) / 8);
   const touch = isMobile ? await page.context().newCDPSession(page) : null;
   const moveTo = async (y: number): Promise<void> => {
