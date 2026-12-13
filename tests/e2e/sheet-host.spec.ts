@@ -34,8 +34,31 @@ async function open(page: Page): Promise<void> {
 }
 
 const addLine = (page: Page) => round(page).getByRole("button", { name: "Add an answer" });
+/** The writing panel of a touch screen (Moni 2026-12-13): a tap on an answer opens it over the keyboard. */
+const pad = (page: Page) => root(page).locator("dialog.sheet-pad");
+const padText = (page: Page) => pad(page).locator("textarea");
 
-/** Writes an answer on line `index` (0-based), adding the line with "+" when it is not there yet, and marks it. */
+/**
+ * Opens a line for writing and returns where the letters go: the line itself on a desktop, the writing panel on a
+ * touch screen (its lines only open the panel there).
+ */
+async function writeIn(page: Page, row: Locator): Promise<Locator> {
+  await answer(row).click();
+  const usesPad = await answer(row).evaluate((box: HTMLTextAreaElement) => box.readOnly);
+  return usesPad ? padText(page) : answer(row);
+}
+
+/** Closes the writing panel with "Done" when it is open. */
+async function closePad(page: Page): Promise<void> {
+  if (!(await pad(page).isVisible())) return;
+  await pad(page).getByRole("button", { name: "Done" }).click();
+  await expect(pad(page)).toBeHidden();
+}
+
+/**
+ * Writes an answer on line `index` (0-based), adding the line with "+" when it is not there yet, and marks it. On a
+ * touch screen "+" opens the panel for the new line, else a tap on the line does.
+ */
 async function write(
   page: Page,
   index: number,
@@ -44,7 +67,9 @@ async function write(
 ): Promise<void> {
   if ((await rows(page).count()) <= index) await addLine(page).click();
   const row = rows(page).nth(index);
-  await answer(row).fill(text);
+  const box = (await pad(page).isVisible()) ? padText(page) : await writeIn(page, row);
+  await box.fill(text);
+  await closePad(page);
   if (mark) await row.locator(`[data-mark-button="${mark}"]`).click();
 }
 
@@ -268,23 +293,22 @@ test("the game is saved and is there after a reload and after going Home and bac
   await expect(answer(rows(page).nth(1))).toHaveValue("Rome");
 });
 
-test("Backspace on an empty line removes it; the numbers follow", async ({ page }) => {
+// Moni 2026-12-13: "when it is emptied it stays, empty — it must not remove the whole line". Until then Backspace on an
+// empty line removed it; lines now go only with "Remove answers".
+test("Backspace in an emptied line keeps the line; the lines after it stay where they are", async ({ page }) => {
   await open(page);
   await write(page, 0, "one");
   await write(page, 1, "two");
   await write(page, 2, "three");
-  await answer(rows(page).nth(1)).fill("");
-  await answer(rows(page).nth(1)).press("Backspace");
-  await expect(rows(page)).toHaveCount(2);
-  await expect(answer(rows(page).nth(1))).toHaveValue("three");
-  await expect(answer(rows(page).nth(1))).toHaveAccessibleName("Answer 2");
-  await expect(answer(rows(page).nth(0))).toBeFocused();
-  // The last line of a round stays.
-  await answer(rows(page).nth(1)).fill("");
-  await answer(rows(page).nth(1)).press("Backspace");
-  await answer(rows(page).nth(0)).fill("");
-  await answer(rows(page).nth(0)).press("Backspace");
-  await expect(rows(page)).toHaveCount(1);
+  const box = await writeIn(page, rows(page).nth(1));
+  await box.fill("");
+  await box.press("Backspace");
+  await box.press("Backspace");
+  await expect(rows(page)).toHaveCount(3);
+  await expect(answer(rows(page).nth(1))).toHaveValue("");
+  await expect(answer(rows(page).nth(2))).toHaveValue("three");
+  await expect(box).toBeFocused();
+  await expect.poll(async () => (await saved(page))?.rounds[0]?.questions.map((line) => line.text)).toEqual(["one", "", "three"]);
 });
 
 test("Delete round asks first when the round has something in it and offers Undo; Clear game (in the header) asks first and offers Undo", async ({

@@ -22,7 +22,7 @@ To remove a line you added by mistake:
 2. Select the red minus button on the line. A message with **Undo** shows for a few seconds.
 3. Select **Done**.
 
-A round always keeps one line. With a keyboard, the Backspace key on an empty line removes it too.
+A round always keeps one line. A line you empty stays on the sheet until you remove it this way.
 
 ## Mark the answers
 

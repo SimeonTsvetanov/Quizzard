@@ -128,21 +128,6 @@ function nextAnswer(sheet: Sheet, target: QuestionTarget): void {
   next.scrollIntoView({ block: "nearest" });
 }
 
-function onAnswerKey(sheet: Sheet, field: HTMLTextAreaElement, event: KeyboardEvent): void {
-  const target = questionOf(sheet, field);
-  if (target === null || event.isComposing) return;
-  // Backspace on an untouched line removes it, like in a text editor; one line always stays.
-  const isUntouched = field.value === "" && target.question.mark === "none";
-  if (event.key !== "Backspace" || !isUntouched || target.round.questions.length < 2) return;
-  event.preventDefault();
-  target.round.questions.splice(target.index, 1);
-  const neighbour = target.row.previousElementSibling ?? target.row.nextElementSibling;
-  target.row.remove();
-  syncRows(sheet, target.round);
-  answerOf(neighbour)?.focus();
-  changed(sheet);
-}
-
 /** Removes one line ("Remove answers" is on); the last line of a round is emptied instead. Undo brings it back. */
 function removeLine(sheet: Sheet, button: Element): void {
   const target = questionOf(sheet, button);
@@ -201,10 +186,10 @@ function wire(sheet: Sheet): void {
     nextAnswer(sheet, target);
   }, listening);
   host.addEventListener("click", (event) => { if (event.target instanceof Element) onClick(sheet, event.target); }, listening);
+  // An emptied answer line stays (Moni 2026-12-13): Backspace only deletes letters; lines go with "Remove answers".
   host.addEventListener("keydown", (event) => {
     const field = event.target;
-    if (field instanceof HTMLTextAreaElement) onAnswerKey(sheet, field, event);
-    else if (field instanceof HTMLInputElement && event.key === "Enter") field.blur(); // points, bonus, name: Enter = done
+    if (field instanceof HTMLInputElement && event.key === "Enter") field.blur(); // points, bonus, name: Enter = done
   }, listening);
   host.addEventListener("focusin", (event) => {
     const field = event.target;
