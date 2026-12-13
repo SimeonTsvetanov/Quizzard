@@ -106,12 +106,16 @@ function isOtherModalOpen(menu: HTMLDialogElement): boolean {
 
 /** The touch's target and its ancestors, read one by one so the walk stops at the first that owns the move. */
 function* startChain(target: EventTarget | null): Generator<StartElement> {
+  const focused = document.activeElement;
   for (let element = target instanceof Element ? target : null; element !== null; element = element.parentElement) {
     const style = getComputedStyle(element);
     yield {
       tag: element.localName,
+      inputType: element instanceof HTMLInputElement ? element.type.toLowerCase() : null,
       role: element.getAttribute("role"),
       isEditable: element instanceof HTMLElement && element.isContentEditable,
+      hasFocus: focused !== null && element.contains(focused),
+      isWritable: (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && !element.readOnly && !element.disabled,
       isDraggable: element.getAttribute("draggable") === "true",
       hasOptOut: element.hasAttribute(SWIPE_OWN_ATTRIBUTE),
       touchAction: style.touchAction,

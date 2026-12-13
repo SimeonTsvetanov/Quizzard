@@ -152,8 +152,8 @@ test.describe("swipe inside the tools", () => {
 
   /**
    * A row of the screen where both ends of a swipe start on nothing that moves sideways itself (no field, scroller,
-   * handle or slider under either end), searched from the top. A copy of the rules of ui/swipe-start.ts, only to choose
-   * where the finger goes; the app decides with its own.
+   * handle or slider under either end), searched from the top. A stricter copy of the rules of ui/swipe-start.ts (every
+   * field counts, focused or not), only to choose where the finger goes; the app decides with its own.
    */
   async function plainY(page: Page): Promise<number> {
     return page.evaluate((xs) => {
@@ -212,13 +212,39 @@ test.describe("swipe inside the tools", () => {
     expect(await screenState(page)).toEqual(before);
   }
 
-  /** A left flick that starts on `target` (from its middle, 150 px) does not open the menu. */
-  async function expectNoMenuFrom(page: Page, cdp: CDPSession, target: Locator): Promise<void> {
+  /** A left flick that starts on `target`, from its middle, 150 px long. */
+  async function flickFrom(cdp: CDPSession, target: Locator): Promise<void> {
     const box = await target.boundingBox();
     if (box === null) throw new Error("the start of the swipe is not on screen");
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     expect(x).toBeGreaterThanOrEqual(100); // room for a flick that would open the menu anywhere else
     await drag(cdp, [x, y], [x - 150, y]);
+  }
+
+  /** The tag of the focused element inside the tool, or "" when the focus is not in a tool. */
+  const focusedInTool = (page: Page) => page.evaluate(() => document.activeElement?.closest(".outlet") ? document.activeElement.localName : "");
+
+  /**
+   * A left flick that starts on a field nobody is writing in opens the menu: it leaves the field to the swipe, and the
+   * flick neither focuses the field (no keyboard) nor opens what a tap on it opens. The ✕ closes the menu again.
+   */
+  async function expectMenuFromField(page: Page, cdp: CDPSession, field: Locator): Promise<void> {
+    await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); });
+    const before = await screenState(page);
+    await flickFrom(cdp, field);
+    await expect(menu(page)).toHaveAttribute("open", "");
+    await expect(page.locator('[data-menu] [data-action="help"]')).toBeFocused();
+    await closeButton(page).click();
+    await expect(menu(page)).not.toHaveAttribute("open");
+    await expect.poll(() => layerDepth(page)).toBe(0);
+    expect(await focusedInTool(page)).toBe("");
+    await expect(field).not.toBeFocused();
+    expect(await screenState(page)).toEqual(before);
+  }
+
+  /** A left flick that starts on `target` does not open the menu. */
+  async function expectNoMenuFrom(page: Page, cdp: CDPSession, target: Locator): Promise<void> {
+    await flickFrom(cdp, target);
     await page.waitForTimeout(400);
     await expect(menu(page)).not.toHaveAttribute("open");
   }
@@ -230,12 +256,20 @@ test.describe("swipe inside the tools", () => {
     await expect(menu(page)).not.toHaveAttribute("open");
   }
 
-  test("Teams: on the names and on the teams it made; never from the names box; Back closes a swiped menu and stays", async ({ page }) => {
+  test("Teams: on the names and on the teams it made; from the names box unless the caret is in it; Back closes a swiped menu and stays", async ({ page }) => {
     await openTool(page, "teams");
-    await tool(page, "teams").locator("#names").fill("Ana\nBoris\nVesko\nGergana\nDimo");
+    const names = tool(page, "teams").locator("#names");
+    await names.fill("Ana\nBoris\nVesko\nGergana\nDimo");
     const cdp = await swipeReady(page);
     await expectSwipeOpensAndCloses(page, cdp);
-    await expectNoMenuFrom(page, cdp, tool(page, "teams").locator("#names"));
+    // The box fills most of the screen: without the caret in it, a flick there is the menu's.
+    await expectMenuFromField(page, cdp, names);
+    // With the caret in it the finger may be dragging the caret or a selection: the flick is the box's.
+    await names.focus();
+    await expectNoMenuFrom(page, cdp, names);
+    await expect(names).toBeFocused();
+    await expect(names).toHaveValue("Ana\nBoris\nVesko\nGergana\nDimo");
+    await names.blur();
 
     await tool(page, "teams").getByRole("button", { name: "Generate teams" }).click();
     await expect(tool(page, "teams").locator("[data-results]")).toBeVisible();
@@ -252,7 +286,7 @@ test.describe("swipe inside the tools", () => {
     await expect(tool(page, "teams").locator("[data-results]")).toBeVisible();
   });
 
-  test("Scores: on the first screen and in a game; not while a Scores dialog is open", async ({ page }) => {
+  test("Scores: on the first screen and in a game, also from a player's name field; not while a Scores dialog is open", async ({ page }) => {
     await openTool(page, "scores");
     await expect(page.getByRole("textbox", { name: "Player name", exact: true })).toBeVisible();
     const cdp = await swipeReady(page);
@@ -264,6 +298,7 @@ test.describe("swipe inside the tools", () => {
     }
     await page.getByRole("button", { name: "Increase score for Ana" }).click();
     await expectSwipeOpensAndCloses(page, cdp);
+    await expectMenuFromField(page, cdp, page.getByRole("textbox", { name: "Player name for Boris" }));
 
     await page.getByRole("button", { name: /^Adjust score for Ana/ }).click();
     const adjust = page.getByRole("dialog");
@@ -274,7 +309,7 @@ test.describe("swipe inside the tools", () => {
     await expect(adjust).toBeHidden();
   });
 
-  test("Answer sheet: on round 1 and on a round with answers; never from the move handle, the round tabs, the writing panel or a confirm", async ({ page }) => {
+  test("Answer sheet: on round 1 and on a round with answers, also from an answer line; never from the move handle, the round tabs, the writing panel or a confirm", async ({ page }) => {
     const sheet = tool(page, "sheet");
     const rows = sheet.locator("[data-round] .sheet-row");
     await openTool(page, "sheet");
@@ -294,6 +329,10 @@ test.describe("swipe inside the tools", () => {
     await expect(pad).toBeHidden();
     await rows.first().locator('[data-mark-button="right"]').click();
     await expectSwipeOpensAndCloses(page, cdp);
+    // Most of a phone's screen is answer lines (read-only: a tap opens the writing panel): a flick on one is the menu's,
+    // and it does not open the panel.
+    await expectMenuFromField(page, cdp, rows.nth(1).locator(".sheet-answer"));
+    await expect(pad).toBeHidden();
 
     // The move handle sits at the screen's left edge, where no flick to the left has room: the row is shifted to the
     // right for this check only (through the CSSOM: the page's CSP refuses a <style>), so the flick could open the menu
@@ -320,7 +359,7 @@ test.describe("swipe inside the tools", () => {
     await expectNoMenuFrom(page, cdp, tabs);
   });
 
-  test("Quizzes: in the library and the question editor; never from a text field", async ({ page }) => {
+  test("Quizzes: in the library and the question editor; never from a text field with the caret in it", async ({ page }) => {
     await openTool(page, "quiz");
     await expect(tool(page, "quiz").locator("#quiz-library-title")).toBeVisible();
     const cdp = await swipeReady(page);
@@ -331,7 +370,9 @@ test.describe("swipe inside the tools", () => {
     const prompt = tool(page, "quiz").locator("[data-prompt]");
     await prompt.fill("Which river flows through Paris?");
     await expectSwipeOpensAndCloses(page, cdp);
+    await prompt.focus();
     await expectNoMenuFrom(page, cdp, prompt);
+    await expect(prompt).toBeFocused();
     await expect(prompt).toHaveValue("Which river flows through Paris?");
   });
 
