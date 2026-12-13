@@ -1,4 +1,4 @@
-// What the AI jobs (ai/jobs.ts, ai/rounds-job.ts, ai/tiebreak-job.ts, ai/check.ts) share when they take an
+// What the AI jobs (ai/jobs.ts, ai/round-job.ts, ai/tiebreak-job.ts, ai/check.ts) share when they take an
 // assistant's answer: reading the pasted text, whether the quiz is still open, fetching the pictures it names (a hero
 // does its magic at the counter meanwhile, pictures-wait.ts), keeping the fetched files, and the tiebreak questions a
 // quiz must bring (counted, put in, topped up, taken back by Undo). A job that is stopped (its window closed)
@@ -137,7 +137,7 @@ export function withTiebreakName(rounds: readonly Round[], name: string, registr
 /**
  * What a job's instructions ask, to be kept: its language, pictures and whether they asked for tiebreak questions.
  * @param wishes - the choices the prompt is made from (`perRound`: the number of questions of the tiebreak job)
- * @param tiebreak - whether the prompt asks for tiebreak questions (a whole quiz's always; new rounds' while the quiz lacks some)
+ * @param tiebreak - whether the prompt asks for tiebreak questions to be counted (a whole quiz's, the tiebreak job's)
  */
 export function askedFrom(wishes: { readonly language: QuizLang; readonly pictures: boolean; readonly rounds: number; readonly perRound: number }, tiebreak = false): Asked {
   return { language: wishes.language, pictures: wishes.pictures, rounds: wishes.rounds, perRound: wishes.perRound, ...(tiebreak ? { tiebreak: true } : {}) };
@@ -153,7 +153,7 @@ export async function tiebreakName(app: App, language: string): Promise<string> 
 }
 
 /**
- * Too few new tiebreak questions for what the instructions of new rounds or of the tiebreak job asked: the
+ * Too few new tiebreak questions for what the instructions of the tiebreak job asked: the
  * issue that says so, for the assistant — or nothing when none were asked or enough came.
  * @param asked - what the instructions asked (`tiebreak`: they asked for tiebreak questions)
  * @param expected - how many were asked for (the job knows: what the quiz lacks, or the number chosen)

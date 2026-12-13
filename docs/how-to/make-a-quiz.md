@@ -72,7 +72,7 @@ Check the answers before you play: an assistant can get a fact wrong.
 
 ### Pictures
 
-**Pictures from free sources** is ticked to start with; untick it for a quiz without pictures. With the tick and two or more standard rounds, the assistant makes one standard round all of pictures and gives about one in four of the other questions a picture too, with the question or with its answer. With one standard round, about one in three of its questions gets a picture. **Write rounds with AI** and **Write questions with AI** ask for pictures in the same way.
+**Pictures from free sources** is ticked to start with; untick it for a quiz without pictures. With the tick and two or more standard rounds, the assistant makes one standard round all of pictures and gives about one in four of the other questions a picture too, with the question or with its answer. With one standard round, about one in three of its questions gets a picture. **Add a round with AI** asks for pictures in the same way for a standard round, and lets the assistant give some to a Safe; **Write questions with AI** asks for a picture for about one in four of the questions it adds.
 
 The assistant doesn't have to open a web page. It names what each picture shows in one of five ways, and Quizmage downloads the picture itself, from free sources only:
 
@@ -92,14 +92,14 @@ Every way to name a picture, the licence of each source and the exact numbers ar
 
 ### More rounds, more questions, a check of the answers
 
-- In a quiz, **Write rounds with AI** asks your assistant for new rounds; it sees the questions the quiz already has, so it does not repeat them. They are added after the quiz's rounds and before its tiebreak questions, and **Undo** takes them away again. While the quiz has fewer than 5 tiebreak questions it can play, it also asks for the ones that are missing; see [Tiebreak questions from the assistant](#tiebreak-questions-from-the-assistant).
+- In a quiz, **Add a round with AI** asks your assistant for one more round. First choose its **Kind of round** — **Standard**, **Golden pyramid**, **Safe**, **Make the quizmaster laugh** or **Free game**, as in **Add round** — then its topic and the settings of that kind, such as the number of questions and the time; you can change the kind at any time without losing what you typed. The assistant sees the questions the quiz already has, so it does not repeat them. The round is added after the quiz's rounds and before its tiebreak questions, together with 3 more tiebreak questions after the ones the quiz has; **Undo** takes back the round and exactly those questions. See [Tiebreak questions from the assistant](#tiebreak-questions-from-the-assistant).
 - In a standard round, **Write questions with AI** adds questions at the end of the round, with the round's time and points.
 - **Write tiebreak questions with AI** asks your assistant for tiebreak questions only. It is on the quiz while the quiz has fewer than 5 tiebreak questions it can play, and in the tiebreak questions next to **Add question**.
 - **Check the answers with AI** gives your assistant every question with its answer. Copy its answer and select **Paste**: each question it doubts — or a whole round, or the quiz — is listed with what is wrong and its suggestion, and **Open the question** takes you to the question. Nothing changes by itself.
 
 ### Tiebreak questions from the assistant
 
-**Make a quiz with AI** always asks for exactly 5 tiebreak questions, whatever you choose in the form. Each has a number as its answer that teams can estimate, such as a year, a count or a distance, and no points or picture. **Write rounds with AI** asks for the ones the quiz still lacks to have 5 it can play, and none when it has 5. **Write questions with AI** does not ask for them.
+**Make a quiz with AI** always asks for exactly 5 tiebreak questions, whatever you choose in the form. Each has a number as its answer that teams can estimate, such as a year, a count or a distance, and no points or picture. **Add a round with AI** asks for 3 more every time — the line **Also adds 3 tiebreak questions after the ones your quiz has.** says so before its button — and the assistant sees the quiz's tiebreak questions, so it does not repeat them. They fill the empty tiebreak questions first, then go after the others, which keep their places; a quiz without tiebreak questions gets them. When only fewer fit (50 at most), it asks for those, and when the answer brings fewer or none, the round is still added and the note under the quiz says so. **Write questions with AI** does not ask for them.
 
 **Write tiebreak questions with AI** asks for tiebreak questions alone, in the language of the quiz and without pictures. **New tiebreak questions** starts at the number the quiz lacks to have 5; with 5 already, it starts at 3, and you can choose 1 to 5. The assistant sees the quiz's rounds and tiebreak questions, so it does not repeat them. The new questions go into the empty tiebreak questions first, then after the others; a quiz without tiebreak questions gets them. The tiebreak questions open, and **Undo** puts them back as they were.
 

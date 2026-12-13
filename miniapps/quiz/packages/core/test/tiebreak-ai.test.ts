@@ -1,10 +1,10 @@
-// The tiebreak questions an AI writes after a quiz is made (DECISIONS 2026-12-02): "Write rounds with AI" asks
-// for the ones a quiz lacks to have 5 (as the list's last item) and reads them; "Write tiebreak questions with
-// AI" asks for them alone; both fill the tiebreak's empty questions first (core fillTiebreak).
+// The tiebreak questions an AI writes after a quiz is made (DECISIONS 2026-12-02): "Write tiebreak questions with
+// AI" asks for them alone and fills the tiebreak's empty questions first (core fillTiebreak); "Add a round with AI"
+// brings 3 more every time (round-ai.test.ts).
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
-import { type DraftOptions, type QuizWishes, addRoundsPrompt, addTiebreakPrompt, issueText, issuesForAssistant, readPasted, roundsFromDraft, tiebreakFromDraft } from "../src/draft/index.ts";
+import { type DraftOptions, type QuizWishes, addTiebreakPrompt, issueText, issuesForAssistant, readPasted, tiebreakFromDraft } from "../src/draft/index.ts";
 import { testEnv } from "./helpers.ts";
 
 const OPTIONS: DraftOptions = { now: "2026-12-02T10:00:00.000Z", language: "en", quizName: "New quiz", roundName: (number) => `Round ${String(number)}` };
@@ -98,52 +98,6 @@ describe("fillTiebreak: the new questions into the quiz's tiebreak", () => {
       const room = core.MAX_QUESTIONS_PER_ROUND - authors(tiebreakIn(quiz)?.questions ?? []).length;
       expect(after.filter((one) => one.prompt.startsWith("N"))).toHaveLength(Math.min(count, room));
     }), { seed: 20261202 });
-  });
-});
-
-describe("Write rounds with AI: the tiebreak questions the quiz lacks", () => {
-  it("an empty quiz is asked for 5, as the list's last item; their numbers may have decimals", () => {
-    const prompt = addRoundsPrompt(quizWith(), WISHES);
-    expect(prompt).toContain("- Tiebreak: exactly 5 new tiebreak questions, as the list's last item (see \"Tiebreak questions\")");
-    expect(prompt).toContain("The quiz has 0 of the 5 tiebreak questions it needs: write exactly 5 new ones, in the same list as its LAST item: `{ \"type\": \"tiebreak\", \"questions\": [ { \"q\": \"…\", \"number\": 1989 } ] }`");
-    expect(prompt).toContain("It is no round: do not count it among the new rounds.");
-    expect(prompt).toContain("It has no tiebreak questions yet.");
-    expect(prompt).toContain("All numbers are whole numbers, except a tiebreak `number`.");
-  });
-
-  it("a quiz with 3 is asked for the 2 it lacks, and its 3 are listed so none is repeated (its empty ones are not)", () => {
-    const prompt = addRoundsPrompt(quizWith([written("Year of the moon landing?"), ...blanks(2), written("Bones?"), written("Piano keys?")]), WISHES);
-    expect(prompt).toContain("write exactly 2 new ones");
-    expect(prompt).toContain("Its tiebreak questions so far — do not repeat one:\n\n1. Year of the moon landing?\n2. Bones?\n3. Piano keys?");
-    expect(addRoundsPrompt(quizWith([written("A"), written("B"), written("C"), written("D")]), WISHES)).toContain("exactly 1 new tiebreak question, as");
-  });
-
-  it("a quiz with 5 is asked nothing about them, as before", () => {
-    const prompt = addRoundsPrompt(quizWith(["A", "B", "C", "D", "E"].map((one) => written(one))), WISHES);
-    expect(prompt.toLowerCase()).not.toContain("tiebreak");
-    expect(prompt).toContain("All numbers are whole numbers.");
-  });
-
-  it("reads the list's tiebreak item (no note: that is where it was asked for), or a `tiebreak` list beside the rounds", () => {
-    const answer = [{ name: "A", questions: [{ q: "?", a: "!" }] }, { type: "tiebreak", questions: [1989, 206, 88, 1971, 8848.86].map((number) => ({ q: `${String(number)}?`, number })) }];
-    const result = roundsFromDraft(draftOf(JSON.stringify(answer)), quizWith(), OPTIONS, testEnv("r"));
-    expect(result.rounds?.map((round) => round.name)).toEqual(["A"]);
-    expect(result.tiebreak?.map((question) => question.answer)).toEqual([1989, 206, 88, 1971, 8848.86].map((value) => ({ type: "number", value })));
-    expect(notes(result)).toEqual([]);
-    const object = roundsFromDraft(draftOf(JSON.stringify({ rounds: [answer[0]], tiebreak: [{ q: "Year?", number: 1989 }] })), quizWith(), OPTIONS, testEnv("r"));
-    expect(object.tiebreak?.map((question) => question.prompt)).toEqual(["Year?"]);
-  });
-
-  it("an answer of rounds only still works: no tiebreak questions, nothing said", () => {
-    const result = roundsFromDraft(draftOf(JSON.stringify([{ name: "A", questions: [{ q: "?", a: "!" }] }])), quizWith(), OPTIONS, testEnv("r"));
-    expect([result.rounds?.length, result.tiebreak, notes(result)]).toEqual([1, undefined, []]);
-  });
-
-  it("a second tiebreak item is left out (said); one that cannot be played is left out too", () => {
-    const item = (q: string, number: unknown): object => ({ type: "tiebreak", questions: [{ q, number }] });
-    const result = roundsFromDraft({ rounds: [{ name: "A", questions: [{ q: "?", a: "!" }] }, item("Kept?", "about 5"), item("Second?", 2)] }, quizWith(), OPTIONS, testEnv("r"));
-    expect(result.tiebreak).toBeUndefined();
-    expect(notes(result)).toEqual(["fixed:rounds[1].questions[0].number:number-invalid", "fixed:rounds[2]:tiebreak-twice"]);
   });
 });
 

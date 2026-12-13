@@ -9,14 +9,18 @@ export * from "./check.ts";
 export * from "./check-prompt.ts";
 export * from "./convert.ts";
 export * from "./guide.ts";
+export * from "./guide-round.ts";
 export { type PictureAsk, picturesNeeded } from "./guide-pictures.ts";
 export { CONTINUE_RULE, HAND_OVER_HEADING, QUOTES_RULE, isPromptText, jsonBlock } from "./hand-over.ts";
 export * from "./issue.ts";
+export * from "./one-round.ts";
 // The quiz languages travel with the draft: every prompt and form names them (the list is also in the main entry).
 export * from "../languages.ts";
 export * from "./language-names.ts";
 export * from "./pictures.ts";
 export * from "./read-text.ts";
+export * from "./round-choice.ts";
 export { type TiebreakResult, tiebreakFromDraft } from "./tiebreak.ts";
+export * from "./tiebreak-top-up.ts";
 export * from "./tiebreak-prompt.ts";
 export { ANGLES, type Random, SEARCHES_MAX, SEARCHES_MIN, type Variety, cryptoRandom, drawAngles, drawSearches, drawVariety } from "./variety.ts";

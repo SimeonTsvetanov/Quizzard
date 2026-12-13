@@ -2,7 +2,7 @@
 // topic kept, the same seed the same draw), the number of web searches, and the rules every job's prompt carries.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { ANGLES, DRAFT_EXAMPLE, type QuizWishes, SEARCHES_MAX, SEARCHES_MIN, addQuestionsPrompt, addRoundsPrompt, addTiebreakPrompt, checkPrompt, draftGuide, drawAngles, drawSearches, drawVariety, fromDraft, newQuizPrompt } from "../src/draft/index.ts";
+import { ANGLES, DRAFT_EXAMPLE, type QuizWishes, SEARCHES_MAX, SEARCHES_MIN, addQuestionsPrompt, addRoundPrompt, addTiebreakPrompt, checkPrompt, draftGuide, drawAngles, drawSearches, drawVariety, fromDraft, newQuizPrompt } from "../src/draft/index.ts";
 import { seededRandom, testEnv } from "./helpers.ts";
 
 const WISHES: QuizWishes = { topic: "Geography", audience: "friends", difficulty: "mixed", name: "", language: "en", rounds: 4, perRound: 8, answers: ["open", "choice", "trueFalse"], seconds: 30, points: 1, specials: [], pictures: false, extra: "", ui: "en" };
@@ -75,7 +75,7 @@ describe("the prompts of every job that writes questions", () => {
   const tiebreak = drawVariety({ count: 3, isNumeric: true, avoid: [], random: seededRandom(7) });
   const jobs = {
     quiz: newQuizPrompt(WISHES, variety),
-    rounds: addRoundsPrompt(quiz, WISHES, variety),
+    round: addRoundPrompt(quiz, { ...WISHES, round: { kind: "standard", questions: 6, seconds: 30, points: 1 } }, { ...variety, angles: variety.angles.slice(0, 1) }),
     questions: addQuestionsPrompt(quiz, round, { ...WISHES, perRound: 5 }, { ...variety, angles: variety.angles.slice(0, 1) }),
     tiebreak: addTiebreakPrompt(quiz, { ...WISHES, perRound: 3 }, tiebreak),
   };
@@ -97,7 +97,7 @@ describe("the prompts of every job that writes questions", () => {
     const [first = "", second = ""] = variety.angles;
     expect(jobs.quiz).toContain(`- Angles Quizmage drew, one a round: 1. ${first}; 2. ${second}; `);
     expect(jobs.quiz).toContain("Each round stays about Geography, seen through its angle, never a new topic; a round the person described keeps their words.");
-    expect(jobs.rounds).toContain("Each round stays about Geography");
+    expect(jobs.round).toContain(`- Quizmage drew an angle: ${first} — a way into the round's subject, never a new one.`);
     expect(jobs.questions).toContain(`- Quizmage drew an angle: ${first} — a way into the round's subject, never a new one.`);
     expect(jobs.tiebreak).toContain("one a question: 1. ");
     expect(jobs.tiebreak).toContain("Each question stays about Geography");

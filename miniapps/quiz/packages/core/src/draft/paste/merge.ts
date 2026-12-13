@@ -37,7 +37,7 @@ function looseRounds(value: unknown): readonly Raw[] {
 /**
  * Rounds with no quiz around them. A one-round quiz written flat — one bare object `{ "name", "language",
  * "questions" }`, not in a list — is a quiz: its name, language and teams are the quiz's. A round in a list
- * is always a round (what "Write rounds with AI" asks for), and keeps its name.
+ * is always a round (what "Add a round with AI" asks for), and keeps its name.
  */
 function liftQuiz(found: readonly unknown[], rounds: readonly Raw[]): Raw {
   const [only] = rounds;

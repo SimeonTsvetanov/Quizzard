@@ -120,12 +120,12 @@ function addRoundControl(app: App): HTMLElement {
 }
 
 /**
- * "Write rounds with AI" (while the quiz has room), "Write tiebreak questions with AI" (while it has fewer than 5
+ * "Add a round with AI" (while the quiz has room), "Write tiebreak questions with AI" (while it has fewer than 5
  * its shootout can play, a tiebreak or not) and "Check the answers with AI" (once it has questions), side by side.
  */
 function aiTools(app: App, quiz: Quiz): HTMLElement {
   const buttons = [
-    ...(canAddRound(quiz) ? [aiButton(app, "rounds")] : []),
+    ...(canAddRound(quiz) ? [aiButton(app, "round")] : []),
     ...(missingTiebreak(quiz, app.env.registries) > 0 ? [aiButton(app, "tiebreak")] : []),
     ...(quiz.rounds.some((round) => round.questions.length > 0) ? [aiButton(app, "check")] : []),
   ];
@@ -152,7 +152,7 @@ function roundsPane(app: App, quiz: Quiz, openId: string | undefined): HTMLEleme
   const played = playedRounds(quiz, app.env.registries.rounds);
   const tiebreak = tiebreakSection(app, quiz, openId);
   if (played.length === 0) {
-    pane.append(emptyState({ icon: "deck", title: t("quiz.emptyTitle"), text: t("quiz.emptyText"), action: h("div", { class: "quiz-empty-actions" }, addRoundControl(app), aiButton(app, "rounds")) }), ...(tiebreak ? [tiebreak] : []));
+    pane.append(emptyState({ icon: "deck", title: t("quiz.emptyTitle"), text: t("quiz.emptyText"), action: h("div", { class: "quiz-empty-actions" }, addRoundControl(app), aiButton(app, "round")) }), ...(tiebreak ? [tiebreak] : []));
     return pane;
   }
   // The tiebreak is always last (core normalizeTiebreak): a played round's index in this list is its index in the quiz.

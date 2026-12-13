@@ -158,7 +158,7 @@ export function readTiebreak(reader: Reader, value: unknown, path: string, name:
  * @param apart - the rounds of `rounds` whose type stands apart, in order
  * @param name - the tiebreak's name
  * @param env - gives the ids and the registries
- * @param isRoundAsked - a round of type "tiebreak" is the asked place (Write rounds with AI): no "moved" note
+ * @param isRoundAsked - a round of type "tiebreak" is the asked place (Add a round with AI): no "moved" note
  */
 export function quizTiebreak(reader: Reader, input: Raw, apart: readonly ApartDraft[], name: string, env: Env, isRoundAsked = false): Round | undefined {
   const list = input["tiebreak"];
@@ -179,7 +179,7 @@ export function quizTiebreak(reader: Reader, input: Raw, apart: readonly ApartDr
 }
 
 /**
- * Leaves out the tiebreak of rounds added to a quiz (the quiz has its own, or makes one by hand): a
+ * Leaves out the tiebreak questions an answer brings where none were asked (a new round for a quiz whose tiebreak is full): a
  * `tiebreak` list and every round of type "tiebreak", each said.
  * @param reader - the reading
  * @param input - the draft

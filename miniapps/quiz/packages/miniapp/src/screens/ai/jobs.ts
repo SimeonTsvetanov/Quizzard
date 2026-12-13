@@ -1,4 +1,4 @@
-// Two of the AI jobs (screens/ai/window.ts is their window; rounds-job.ts adds rounds, tiebreak-job.ts tiebreak
+// Two of the AI jobs (screens/ai/window.ts is their window; round-job.ts adds a round, tiebreak-job.ts tiebreak
 // questions, check.ts checks the answers): make a quiz, add questions to a standard round. Each builds its prompt from the person's
 // choices and the quiz as it is, and takes the assistant's answer: read (core draft/), checked, its pictures
 // fetched (ai/pictures.ts) — then the quiz is made or changed, with Undo, or what must be fixed is listed.
@@ -61,7 +61,7 @@ async function quizRounds(app: App, quiz: Quiz, language: string, isTopUp: boole
  */
 export function newQuizJob(app: App, note: StatusLine, start: { readonly asked?: Asked; readonly topic?: string } = {}): AiJob {
   const { t } = app;
-  const form = wishParts(app, { target: "quiz", language: app.lang, room: { rounds: 10, questions: MAX_QUESTIONS }, note, ...(start.topic === undefined ? {} : { topic: start.topic }) });
+  const form = wishParts(app, { target: "quiz", language: app.lang, room: { questions: MAX_QUESTIONS }, note, ...(start.topic === undefined ? {} : { topic: start.topic }) });
   // The choices the instructions went out with, once they did: their language wins over the answer's, and their
   // pictures and tiebreak questions are counted. "As it is" takes an answer short of either all the same (each
   // its own: the pictures are asked about first, then the tiebreak).
@@ -126,7 +126,7 @@ export function addQuestionsJob(app: App, quiz: Quiz, round: Round, note: Status
   const { t } = app;
   const language = quizLang(quiz.language);
   const current = (): Round => app.current?.quiz.rounds.find((one) => one.id === round.id) ?? round;
-  const form = wishForm(app, { target: "questions", language, room: { rounds: 0, questions: MAX_QUESTIONS - round.questions.length }, note });
+  const form = wishForm(app, { target: "questions", language, room: { questions: MAX_QUESTIONS - round.questions.length }, note });
   let asked: Asked | undefined = previous;
   let isAsIs = false;
   return {

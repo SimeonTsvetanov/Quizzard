@@ -3,7 +3,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
-import { DRAFT_EXAMPLE, type DraftIssue, type DraftOptions, type QuizWishes, addQuestionsPrompt, addRoundsPrompt, articleTitle, checkPrompt, commonsTitle, pictureFrom, picturesNeeded, draftGuide, fromDraft, issueText, issuesForAssistant, newQuizPrompt, questionsFromDraft, readCheck, readPasted, roundsFromDraft } from "../src/draft/index.ts";
+import { DRAFT_EXAMPLE, type DraftIssue, type DraftOptions, type QuizWishes, type RoundWishes, addQuestionsPrompt, addRoundPrompt, articleTitle, checkPrompt, commonsTitle, pictureFrom, picturesNeeded, draftGuide, fromDraft, issueText, issuesForAssistant, newQuizPrompt, questionsFromDraft, readCheck, readPasted, roundFromDraft } from "../src/draft/index.ts";
 import { testEnv } from "./helpers.ts";
 
 const OPTIONS: DraftOptions = { now: "2026-11-28T10:00:00.000Z", language: "en", quizName: "New quiz", roundName: (number) => `Round ${String(number)}` };
@@ -11,6 +11,8 @@ const OPTIONS: DraftOptions = { now: "2026-11-28T10:00:00.000Z", language: "en",
 const make = (draft: unknown): ReturnType<typeof fromDraft> => fromDraft(draft, OPTIONS, testEnv());
 const errors = (draft: unknown): readonly string[] => make(draft).issues.filter((issue) => issue.level === "error").map((issue) => `${issue.path}:${issue.code}`);
 const roundOf = (questions: readonly unknown[], more: object = {}): object => ({ name: "Q", rounds: [{ name: "R", questions, ...more }] });
+/** The choices of "Add a round with AI" for a standard round of `questions` questions. */
+const oneRound = (questions = 5, more: Partial<RoundWishes> = {}): RoundWishes => ({ topic: "", audience: "friends", difficulty: "medium", language: "en", answers: ["open", "choice"], pictures: false, extra: "", round: { kind: "standard", questions, seconds: 30, points: 1 }, ...more });
 
 describe("fromDraft: the guide's own example", () => {
   const result = make(DRAFT_EXAMPLE);
@@ -442,17 +444,18 @@ describe("pictures: only files of Wikimedia Commons, one media file per file", (
 describe("rounds and questions added to a quiz", () => {
   const quiz = (rounds: number): core.Quiz => must(make({ name: "Q", rounds: Array.from({ length: rounds }, (_unused, index) => ({ name: `R${String(index + 1)}`, questions: [{ q: "?", a: "!" }] })) }).quiz);
 
-  it("rounds sent as a list are read like a quiz's; their default names count on from the quiz's", () => {
+  it("a round sent as a list is read like a quiz's; its default name counts on from the quiz's", () => {
     const read = readPasted(`\`\`\`json\n${JSON.stringify([{ questions: [{ q: "New?", a: "yes" }] }, { type: "safe", name: "S", questions: [1, 2, 3, 4, 5].map((digit) => ({ q: "?", digit })) }])}\n\`\`\``);
     if (!read.ok) throw new Error("not read");
-    const result = roundsFromDraft(read.draft, quiz(2), OPTIONS, testEnv("n"));
-    expect(result.rounds?.map((round) => `${round.kind}:${round.name}`)).toEqual(["standard:Round 3", "safe:S"]);
+    const standard = roundFromDraft(read.draft, quiz(2), { kind: "standard", tiebreak: 3 }, OPTIONS, testEnv("n"));
+    expect([standard.round?.kind, standard.round?.name, standard.leftOut]).toEqual(["standard", "Round 3", 1]);
+    expect(roundFromDraft(read.draft, quiz(2), { kind: "safe", tiebreak: 3 }, OPTIONS, testEnv("n")).round?.name).toBe("S");
   });
 
-  it("no more rounds than the quiz has room for", () => {
-    const result = roundsFromDraft({ rounds: [{ name: "A", questions: [{ q: "?", a: "!" }] }, { name: "B", questions: [{ q: "?", a: "!" }] }] }, quiz(core.MAX_ROUNDS - 1), OPTIONS, testEnv("n"));
-    expect(result.rounds).toBeUndefined();
-    expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} })).toBe("New rounds that still fit in the quiz: 1 (at most 20 in all); sent: 2. Send fewer. (rounds)");
+  it("no round when the quiz has 20", () => {
+    const result = roundFromDraft({ rounds: [{ name: "A", questions: [{ q: "?", a: "!" }] }] }, quiz(core.MAX_ROUNDS), { kind: "standard", tiebreak: 3 }, OPTIONS, testEnv("n"));
+    expect(result.round).toBeUndefined();
+    expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} })).toBe("New rounds that still fit in the quiz: 0 (at most 20 in all); sent: 1. Send fewer. (rounds)");
   });
 
   it("questions take the round's time and points unless they have their own, and wherever the assistant put them", () => {
@@ -533,7 +536,7 @@ describe("the prompts with the person's choices", () => {
     const quiz = must(make(DRAFT_EXAMPLE).quiz);
     const round = must(quiz.rounds[0]);
     expect(addQuestionsPrompt(quiz, round, { ...wishes, perRound: 8 })).toContain("REQUIRED: at least 2 of the 8 new questions have a picture");
-    expect(addRoundsPrompt(quiz, { ...wishes, rounds: 2, perRound: 8 })).toContain("ONE of the 2 standard rounds is a picture round");
+    expect(addRoundPrompt(quiz, oneRound(8, { pictures: true }))).toContain("REQUIRED: at least 3 of the 8 questions of the standard round have a picture");
     expect(newQuizPrompt({ ...wishes, pictures: false })).not.toContain("REQUIRED");
     expect(picturesNeeded({ target: "quiz", rounds: 3, perRound: 6 })).toBe(9);
     expect(picturesNeeded({ target: "quiz", rounds: 1, perRound: 6 })).toBe(2);
@@ -541,12 +544,12 @@ describe("the prompts with the person's choices", () => {
     expect(picturesNeeded({ target: "quiz", rounds: 0, perRound: 6 })).toBe(0);
   });
 
-  it("for more rounds and more questions, name what the quiz already has so nothing is asked twice", () => {
+  it("for a new round and more questions, name what the quiz already has so nothing is asked twice", () => {
     const quiz = must(make(DRAFT_EXAMPLE).quiz);
-    const rounds = addRoundsPrompt(quiz, wishes);
+    const rounds = addRoundPrompt(quiz, oneRound());
     expect(rounds).toContain("Round 1 · Warm-up\n1. Which river flows through Paris?");
     expect(rounds).not.toContain("→");
-    expect(rounds).toContain("ALL the new rounds as one LIST");
+    expect(rounds).toContain("the new round and the tiebreak questions as one LIST");
     const questions = addQuestionsPrompt(quiz, must(quiz.rounds[0]), wishes);
     expect(questions).toContain("Its questions get 30 seconds and 1 point(s) each");
     expect(questions).toContain("- 5 new questions; answers: open answers, multiple choice (mix them)");
@@ -565,7 +568,7 @@ describe("messages in Bulgarian, and the reading's last slips", () => {
     const result = make({ name: "Q", rounds: [{ name: "R", questions: [{ q: "?" }] }] });
     expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} }, "bg")).toBe("Рунд 1, въпрос 1: Въпросът няма отговор. Дай \"a\" (текст или true / false) или \"options\" с \"correct\". (rounds[0].questions[0].a)");
     expect(issuesForAssistant(result.issues, "bg").split("\n")[0]).toContain("Quizmage не можа да приеме куиза.");
-    expect(issuesForAssistant(result.issues, "en", "rounds").split("\n")[0]).toBe("Quizmage could not take the quiz. Fix these problems and send ALL the new rounds again, as one list in one code block — not the quiz's own rounds:");
+    expect(issuesForAssistant(result.issues, "en", "round").split("\n")[0]).toBe("Quizmage could not take the quiz. Fix these problems and send the new round and its tiebreak questions again, as one list in one code block — not the quiz's own rounds:");
   });
 
   it("a one-round quiz written flat keeps its name, language and teams", () => {
@@ -629,7 +632,7 @@ describe("the second review's findings", () => {
     expect(prompt).toContain("## Hand it over\n\n- Put the WHOLE quiz as one object in ONE ```json code block");
     expect(prompt).not.toContain("\"type\": \"pyramid\"");
     expect(prompt).toContain("Special rounds: none — write no special round");
-    expect(addRoundsPrompt(quiz, wishes)).toContain("It has 4 of at most 20 rounds: write at most 16 new rounds.");
+    expect(addRoundPrompt(quiz, oneRound(5, { language: "bg", ui: "en" }))).toContain("It has 4 of at most 20 rounds. Do not repeat a question it already has.");
   });
 });
 
@@ -715,15 +718,16 @@ describe("tiebreak questions in a draft", () => {
     expect(errors({ name: "Q", rounds: [round("Only?")] })).toEqual(["rounds:no-rounds"]);
   });
 
-  it("rounds added to a quiz that has its 5 tiebreak questions bring none; the room and the default names count the played rounds only", () => {
+  it("a round added to a quiz with a tiebreak: the room and the default name count the played rounds only; none asked = left out, said", () => {
     const quiz = must(make(DRAFT_EXAMPLE).quiz);
-    const result = roundsFromDraft({ rounds: [{ questions: [{ q: "New?", a: "yes" }] }, { type: "tiebreak", questions: [{ q: "?", number: 1 }] }], tiebreak: [{ q: "?", number: 1 }] }, quiz, OPTIONS, testEnv("n"));
-    expect(result.rounds?.map((round) => `${round.kind}:${round.name}`)).toEqual(["standard:Round 5"]);
+    const answer = { rounds: [{ questions: [{ q: "New?", a: "yes" }] }, { type: "tiebreak", questions: [{ q: "?", number: 1 }] }], tiebreak: [{ q: "?", number: 1 }] };
+    const result = roundFromDraft(answer, quiz, { kind: "standard", tiebreak: 0 }, OPTIONS, testEnv("n"));
+    expect(`${String(result.round?.kind)}:${String(result.round?.name)}`).toBe("standard:Round 5");
     expect(notes(result)).toEqual(["fixed:rounds[0].name:name-missing", "fixed:tiebreak:tiebreak-ignored", "fixed:rounds[1]:tiebreak-ignored"]);
     const full = { ...quiz, rounds: [...Array.from({ length: core.MAX_ROUNDS - 1 }, () => must(quiz.rounds[0])), must(quiz.rounds.at(-1))] };
-    expect(roundsFromDraft({ rounds: [{ questions: [{ q: "?", a: "!" }] }] }, full, OPTIONS, testEnv("n")).rounds).toHaveLength(1);
-    const prompt = addRoundsPrompt(quiz, { topic: "", audience: "friends", difficulty: "medium", name: "", language: "en", rounds: 1, perRound: 5, answers: ["open"], seconds: 30, points: 1, specials: [], pictures: false, extra: "" });
-    expect(prompt).toContain("It has 4 of at most 20 rounds: write at most 16 new rounds.");
+    expect(roundFromDraft({ rounds: [{ questions: [{ q: "?", a: "!" }] }] }, full, { kind: "standard", tiebreak: 3 }, OPTIONS, testEnv("n")).round).toBeDefined();
+    const prompt = addRoundPrompt(quiz, oneRound());
+    expect(prompt).toContain("It has 4 of at most 20 rounds. Do not repeat a question it already has.");
     // The list says as many rounds as the count: the tiebreak is no "Round 5".
     expect(prompt).toContain("Round 4 · ");
     expect(prompt).not.toContain("Round 5 · ");
@@ -763,7 +767,7 @@ describe("tiebreak questions in a draft", () => {
     expect(readPasted(`${JSON.stringify(head)}\n{ "tiebreak": [ { "q": "cut`)).toEqual({ ok: false, reason: "cut", parts: 1 });
   });
 
-  it("the whole quiz's prompt and the site's guide ask for exactly 5; prompts for rounds and questions never mention them", () => {
+  it("the whole quiz's prompt and the site's guide ask for exactly 5; the prompt for questions never mentions them", () => {
     const wishes: QuizWishes = { topic: "", audience: "friends", difficulty: "medium", name: "", language: "en", rounds: 2, perRound: 5, answers: ["open"], seconds: 30, points: 1, specials: [], pictures: false, extra: "" };
     for (const text of [newQuizPrompt(wishes), draftGuide()]) {
       expect(text).toContain("All numbers are whole numbers, except a tiebreak `number`.");
@@ -773,7 +777,7 @@ describe("tiebreak questions in a draft", () => {
     }
     expect(newQuizPrompt(wishes)).toContain("- Special rounds: none — write no special round\n- Tiebreak: exactly 5 tiebreak questions in \"tiebreak\" (always)\n");
     const quiz = must(make(DRAFT_EXAMPLE).quiz);
-    for (const text of [addRoundsPrompt(quiz, wishes), addQuestionsPrompt(quiz, must(quiz.rounds[0]), wishes)]) {
+    for (const text of [addQuestionsPrompt(quiz, must(quiz.rounds[0]), wishes)]) {
       expect(text).toContain("All numbers are whole numbers.");
       expect(text).not.toContain("### Tiebreak questions");
       expect(text).not.toContain('"tiebreak"');

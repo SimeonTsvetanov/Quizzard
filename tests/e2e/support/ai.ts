@@ -1,4 +1,4 @@
-// The AI windows as the e2e specs drive them (quiz-ai.spec.ts, quiz-ai-tiebreak.spec.ts): the window, its
+// The AI windows as the e2e specs drive them (quiz-ai*.spec.ts): the window, its
 // answer field, status line and last button, an assistant's answer with its sentences and fence, and the two
 // choices every test that copies the instructions makes first.
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -9,7 +9,7 @@ export const dialog = (page: Page): Locator => page.locator("[data-ai-dialog]");
 export const field = (page: Page): Locator => dialog(page).locator("[data-ai-field]");
 /** Its status line that speaks now: each group of buttons has its own, and one at a time holds words. */
 export const status = (page: Page): Locator => dialog(page).locator("[data-ai-status]:not(:empty)");
-/** Its last button ("Make the quiz", "Add the rounds", "Add the questions"). */
+/** Its last button ("Make the quiz", "Add the round", "Add the questions"). */
 export const make = (page: Page): Locator => dialog(page).locator("[data-ai-make]");
 /** An assistant's answer: a sentence, the JSON in a fence, a sentence. */
 export const fence = (value: unknown): string => `Here you go:\n\n\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\`\n\nPress Copy on the block…`;

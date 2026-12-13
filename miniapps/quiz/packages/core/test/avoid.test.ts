@@ -3,7 +3,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Question } from "../src/index.ts";
-import { ANGLES, AVOID_LINE_MAX, DRAFT_EXAMPLE, PROMPT_BUDGET, type QuizWishes, SEARCHES_MAX, type Variety, addQuestionsPrompt, addRoundsPrompt, addTiebreakPrompt, answersToAvoid, drawVariety, fromDraft, newQuizPrompt } from "../src/draft/index.ts";
+import { ANGLES, AVOID_LINE_MAX, DRAFT_EXAMPLE, PROMPT_BUDGET, type QuizWishes, SEARCHES_MAX, type Variety, type RoundWishes, addQuestionsPrompt, addRoundPrompt, addTiebreakPrompt, answersToAvoid, drawVariety, fromDraft, newQuizPrompt } from "../src/draft/index.ts";
 import { avoidLine, withAvoid } from "../src/draft/avoid.ts";
 import { seededRandom, testEnv } from "./helpers.ts";
 
@@ -15,6 +15,8 @@ if (!round) throw new Error("the example has a round");
 /** Every option chosen: the longest prompts the creator makes. */
 const FULL: QuizWishes = { topic: "Geography", audience: "friends", difficulty: "mixed", name: "", language: "en", rounds: 4, perRound: 8, answers: ["open", "choice", "trueFalse"], seconds: 30, points: 1, specials: ["pyramid", "safe", "laugh", "task"], pictures: true, extra: "", ui: "en" };
 /** 60 kept answers of the longest kept size. */
+/** "Add a round with AI" with every option: a standard round of 20 questions, pictures. */
+const ROUND: RoundWishes = { ...FULL, round: { kind: "standard", questions: 20, seconds: 30, points: 1 } };
 const LONG = Array.from({ length: 60 }, (_, index) => `${String(index).padStart(2, "0")} ${"x".repeat(57)}`);
 const draw = (count: number, avoid: readonly string[] = LONG, isNumeric = false): Variety => drawVariety({ count, avoid, random: seededRandom(3), ...(isNumeric ? { isNumeric } : {}) });
 
@@ -66,7 +68,7 @@ describe("every job's prompt fits the smaller assistants' box", () => {
       newQuizPrompt(FULL, draw(4)),
       newQuizPrompt({ ...FULL, language: "bg", ui: "bg", rounds: 10, perRound: 15 }, draw(10)),
       newQuizPrompt({ ...FULL, language: "de", ui: "de", rounds: 10, perRound: 15 }, draw(10)),
-      addRoundsPrompt(quiz, FULL, draw(4)),
+      addRoundPrompt(quiz, ROUND, draw(1)),
       addQuestionsPrompt(quiz, round, { ...FULL, perRound: 20 }, draw(2)),
       addTiebreakPrompt(quiz, { ...FULL, perRound: 5 }, draw(5, LONG, true)),
     ];
@@ -85,9 +87,9 @@ describe("every job's prompt fits the smaller assistants' box", () => {
     const prompts = [
       newQuizPrompt({ ...FULL, rounds: 10, perRound: 20 }, longest(10)),
       newQuizPrompt({ ...FULL, language: "bg", ui: "bg", rounds: 10, perRound: 20 }, longest(10)),
-      addRoundsPrompt(quiz, { ...FULL, language: "bg", ui: "bg", rounds: 10, perRound: 20 }, longest(10)),
+      addRoundPrompt(quiz, { ...ROUND, language: "bg", ui: "bg" }, longest(1)),
       newQuizPrompt({ ...FULL, language: "de", ui: "de", rounds: 10, perRound: 20 }, longest(10)),
-      addRoundsPrompt(quiz, { ...FULL, language: "de", ui: "de", rounds: 10, perRound: 20 }, longest(10)),
+      addRoundPrompt(quiz, { ...ROUND, language: "de", ui: "de", round: { kind: "safe", seconds: 45, bonus: 3 } }, longest(1)),
       addQuestionsPrompt(quiz, round, { ...FULL, perRound: 20 }, longest(2)),
       addTiebreakPrompt(quiz, { ...FULL, perRound: 5 }, longest(5, true)),
     ];

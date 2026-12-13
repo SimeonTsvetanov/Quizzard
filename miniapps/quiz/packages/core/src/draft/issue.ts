@@ -78,8 +78,8 @@ interface IssueWords {
   readonly decimalRange: string;
 }
 
-/** What the assistant was asked for: a whole quiz, rounds to add, questions to add. */
-export type IssueTarget = "quiz" | "rounds" | "questions";
+/** What the assistant was asked for: a whole quiz, one round to add, questions to add. */
+export type IssueTarget = "quiz" | "round" | "questions";
 
 const EN: IssueWords = {
   round: "Round {round}",
@@ -87,7 +87,7 @@ const EN: IssueWords = {
   head: "Quizmage could not take the quiz.",
   again: {
     quiz: "Fix these problems and send the whole quiz again, in one code block as before:",
-    rounds: "Fix these problems and send ALL the new rounds again, as one list in one code block — not the quiz's own rounds:",
+    round: "Fix these problems and send the new round and its tiebreak questions again, as one list in one code block — not the quiz's own rounds:",
     questions: "Fix these problems and send ALL the new questions again, as { \"questions\": [ … ] } in one code block:",
   },
   shows: { photo: "main picture", flag: "flag", logo: "logo", arms: "coat of arms", map: "location map" },
@@ -140,7 +140,7 @@ const BG: IssueWords = {
   head: "Quizmage не можа да приеме куиза.",
   again: {
     quiz: "Поправи тези проблеми и изпрати целия куиз отново, в един блок с код, както преди:",
-    rounds: "Поправи тези проблеми и изпрати ВСИЧКИ нови рундове отново, като един списък в един блок с код — не рундовете, които куизът вече има:",
+    round: "Поправи тези проблеми и изпрати новия рунд и въпросите за дузпи отново, като един списък в един блок с код — не рундовете, които куизът вече има:",
     questions: "Поправи тези проблеми и изпрати ВСИЧКИ нови въпроси отново, като { \"questions\": [ … ] } в един блок с код:",
   },
   shows: { photo: "свободна главна снимка", flag: "свободно знаме", logo: "свободно лого", arms: "свободен герб", map: "свободна карта" },

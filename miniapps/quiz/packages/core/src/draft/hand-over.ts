@@ -20,24 +20,24 @@ const OTHER_CONTINUE_WORDS = QUIZ_LANGUAGES.filter((lang) => lang !== "en").map(
 /** What the assistant does when its answer is cut off: the window joins the parts (the person pastes each). */
 export const CONTINUE_RULE = `If you are cut off and the person writes "${CONTINUE_WORDS.en}"${OTHER_CONTINUE_WORDS === "" ? "" : ` (or ${OTHER_CONTINUE_WORDS})`}, go on in a new \`\`\`json block exactly where you stopped, even mid-word, without repeating anything.`;
 
-/** What an answer is: a whole quiz, rounds to add, questions to add. */
-export type HandOverTarget = "quiz" | "rounds" | "questions";
+/** What an answer is: a whole quiz, one round to add (with its tiebreak questions), questions to add. */
+export type HandOverTarget = "quiz" | "round" | "questions";
 
 /** The labels of the creator's buttons a prompt names, in one language. */
 interface ButtonWords {
   readonly open: string;
   readonly paste: string;
   readonly quiz: string;
-  readonly rounds: string;
+  readonly round: string;
   readonly questions: string;
   readonly check: string;
 }
 
 /** The words of the creator's buttons the hand-over line names, in the language the person reads. */
 export const BUTTONS: Readonly<Record<QuizLang, ButtonWords>> = {
-  en: { open: "Make a quiz with AI", paste: "Paste", quiz: "Make the quiz", rounds: "Add the rounds", questions: "Add the questions", check: "Show the results" },
-  bg: { open: "Направи куиз с ИИ", paste: "Постави", quiz: "Направи куиза", rounds: "Добави рундовете", questions: "Добави въпросите", check: "Покажи резултата" },
-  de: { open: "Quiz mit KI erstellen", paste: "Einfügen", quiz: "Quiz erstellen", rounds: "Runden hinzufügen", questions: "Fragen hinzufügen", check: "Ergebnisse anzeigen" },
+  en: { open: "Make a quiz with AI", paste: "Paste", quiz: "Make the quiz", round: "Add the round", questions: "Add the questions", check: "Show the results" },
+  bg: { open: "Направи куиз с ИИ", paste: "Постави", quiz: "Направи куиза", round: "Добави рунда", questions: "Добави въпросите", check: "Покажи резултата" },
+  de: { open: "Quiz mit KI erstellen", paste: "Einfügen", quiz: "Quiz erstellen", round: "Runde hinzufügen", questions: "Fragen hinzufügen", check: "Ergebnisse anzeigen" },
 };
 
 /** A text in English, then in every other language in brackets: `"Paste" (in Bulgarian: "Постави")`. */
@@ -55,11 +55,11 @@ function guideLine(): string {
 
 /**
  * "Hand it over": one code block that holds exactly what is pasted, nothing around it, and how a cut-off answer goes on.
- * @param target - what the answer is: a whole quiz, rounds to add, questions to add
+ * @param target - what the answer is: a whole quiz, one round to add, questions to add
  * @param options - `guide`: the site's guide, whose answer ends with a line naming Quizmage's buttons
  */
 export function handOverSection(target: HandOverTarget, options: { readonly guide?: boolean } = {}): readonly string[] {
-  const shape = { quiz: "the WHOLE quiz as one object", rounds: "ALL the new rounds as one LIST: `[ { round }, { round } ]`", questions: "ALL the new questions as one object: `{ \"questions\": [ { question }, … ] }`" }[target];
+  const shape = { quiz: "the WHOLE quiz as one object", round: "the new round and the tiebreak questions as one LIST: `[ { round }, { \"type\": \"tiebreak\", … } ]`", questions: "ALL the new questions as one object: `{ \"questions\": [ { question }, … ] }`" }[target];
   const around = options.guide === true ? `Write nothing before the block. ${guideLine()}` : "Write nothing before or after the block.";
   return [
     HAND_OVER_HEADING,

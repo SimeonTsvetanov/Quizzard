@@ -1,4 +1,4 @@
-// An AI window: the sheet every job opens in — make a quiz, add rounds, add questions, check the answers
+// An AI window: the sheet every job opens in — make a quiz, add a round, add questions, check the answers
 // (screens/ai/jobs.ts). Up to three steps as soft tiles: what the person wants (a form), giving the
 // prompt to their assistant (send.ts), and its answer coming back (paste.ts) — a new quiz has the first two in one, the
 // door (door.ts); then either the job is done, or the list of
@@ -16,7 +16,7 @@ import { forgetSharedPart } from "../../storage/shared.ts";
 import { copyText } from "./clipboard.ts";
 import { doorStep } from "./door.ts";
 import { forgetButton } from "./forget.ts";
-import type { WishForm, WishParts } from "./form.ts";
+import type { WishParts } from "./form.ts";
 import { type PasteParts, pasteStep } from "./paste.ts";
 import { type SendStep, sendStep } from "./send.ts";
 import { type Say, type StatusLine, statusLines } from "./status.ts";
@@ -48,7 +48,7 @@ export interface AiJob {
   /** What the assistant is asked for: the words of the list of problems follow it. */
   readonly target: IssueTarget;
   /** What the person chooses before the prompt is copied, as a step of its own; none for a check. */
-  readonly form?: WishForm;
+  readonly form?: { readonly element: HTMLElement };
   /** The form's controls laid out as the one-step door instead (door.ts): a new quiz only. */
   readonly door?: WishParts;
   prompt(): string;
@@ -150,7 +150,7 @@ function jobView(app: App, job: AiJob, on: { readonly parts: PasteParts; readonl
  * The form's step, with "Forget answers from earlier AI quizzes" under it while any are kept.
  * @param next - the step after it: its heading takes the focus from the button once that hides
  */
-function wishStep(app: App, form: WishForm, next: HTMLElement): HTMLElement {
+function wishStep(app: App, form: { readonly element: HTMLElement }, next: HTMLElement): HTMLElement {
   const nextHeading = next.querySelector<HTMLElement>("h3");
   return h("section", { class: "quiz-ai-step" }, h("h3", {}, app.t("ai.stepWish")), form.element, ...(nextHeading ? [forgetButton(app, nextHeading)] : []));
 }

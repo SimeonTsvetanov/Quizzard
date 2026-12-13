@@ -1,18 +1,18 @@
 /**
- * German texts of the AI windows: make a quiz, add rounds or questions, check the answers (part of `de.ts`).
+ * German texts of the AI windows: make a quiz, add a round or questions, check the answers (part of `de.ts`).
  * Same keys as `en-ai.ts`, style per docs/languages/GLOSSARY-de.md; written by Claude, not yet read by a native
  * speaker (languages SPEC D3, "beta").
  */
 export const deAi = {
   ai: {
     open: "Quiz mit KI erstellen",
-    addRounds: "Runden mit KI schreiben",
+    addRound: "Runde mit KI hinzufügen",
     addQuestions: "Fragen mit KI schreiben",
     addTiebreak: "Stichfragen mit KI schreiben",
     check: "Antworten mit KI prüfen",
     intro: "Dein KI-Assistent schreibt die Fragen; Quizmage prüft sie und erstellt das Quiz.",
-    introRounds:
-      "Dein Assistent schreibt neue Runden für „{{name}}“. Quizmage prüft sie und fügt sie nach den vorhandenen Runden ein.",
+    introRound:
+      "Dein Assistent schreibt eine neue Runde für „{{name}}“. Quizmage prüft sie und fügt sie nach den vorhandenen Runden ein.",
     introQuestions:
       "Dein Assistent schreibt neue Fragen für „{{name}}“. Quizmage prüft sie und fügt sie am Ende der Runde ein.",
     introTiebreak_one:
@@ -60,6 +60,17 @@ export const deAi = {
     rounds: "Standardrunden",
     perRound: "Fragen pro Runde",
     count: "Neue Fragen",
+    roundKind: "Rundenart",
+    roundNote: {
+      pyramid: "{{count}} Fragen auf einem Bildschirm; sie verlangen {{answers}} Antworten.",
+      safe: "{{count}} Fragen, jede mit einer Ziffer von 0 bis 9 beantwortet: zusammen sind sie der Code des Tresors.",
+      laugh: "Keine Fragen: ein Bildschirm mit Timer. Jedes Team erzählt einen Witz, und die zwei lustigsten gewinnen die Preise.",
+      task: "Keine Fragen: ein Bildschirm mit deiner Aufgabe und einem Timer. Du gibst jedem Team seine Punkte, bis zur Höchstzahl.",
+    },
+    roundQuestions: "Fragen",
+    roundTime: "Zeit für die Runde",
+    roundTiebreak_one: "Fügt außerdem {{count}} Stichfrage nach den vorhandenen deines Quiz hinzu.",
+    roundTiebreak_other: "Fügt außerdem {{count}} Stichfragen nach den vorhandenen deines Quiz hinzu.",
     tiebreakCount: "Neue Stichfragen",
     seconds: "Zeit pro Frage",
     secondsValue: "{{n}} Sek.",
@@ -74,10 +85,6 @@ export const deAi = {
     picturesInfo:
       "Eine Standardrunde besteht nur aus Bildern, und etwa jede vierte der übrigen Fragen bekommt auch eins. Der Assistent nennt nur, was ein Bild zeigt – einen Wikipedia-Artikel, die Flagge eines Landes, ein Logo oder Wappen, ein Gemälde –, und Quizmage lädt das freie Bild selbst von Wikimedia, FlagCDN oder dem Art Institute of Chicago herunter. Was nicht gefunden wird, geht zurück an den Assistenten; Urheber und Lizenz bleiben im Editor der Frage erhalten.",
     nothing: "Wähle mindestens eine Runde.",
-    fewerRounds_one:
-      "In dieses Quiz passt nur noch {{count}} Runde. Wähle weniger Standard- oder Spezialrunden.",
-    fewerRounds_other:
-      "In dieses Quiz passen nur noch {{count}} Runden. Wähle weniger Standard- oder Spezialrunden.",
     quizFull: "Dieses Quiz hat {{max}} Runden, mehr geht nicht. Entferne zuerst eine Runde.",
     roundFull: "Diese Runde hat {{max}} Fragen, mehr geht nicht.",
     gone: "Das Quiz oder die Runde wurde inzwischen entfernt. Schließ dieses Fenster.",
@@ -108,7 +115,7 @@ export const deAi = {
     field: "Antwort des Assistenten",
     placeholder: "Hier kommt die Antwort hin…",
     make: "Quiz erstellen",
-    makeRounds: "Runden hinzufügen",
+    makeRound: "Runde hinzufügen",
     makeQuestions: "Fragen hinzufügen",
     makeCheck: "Ergebnisse anzeigen",
     step2Text:
@@ -186,8 +193,15 @@ export const deAi = {
       other_one: "{{count}} anderes Detail",
       other_other: "{{count}} andere Details",
     },
-    roundsAdded_one: "{{count}} Runde hinzugefügt",
-    roundsAdded_other: "{{count}} Runden hinzugefügt",
+    roundAdded: "„{{name}}“ hinzugefügt",
+    tiebreakPlus_one: "+{{count}} Stichfrage",
+    tiebreakPlus_other: "+{{count}} Stichfragen",
+    tiebreakFewer: "+{{count}} von {{asked}} Stichfragen (die Antwort hatte weniger)",
+    tiebreakFull_one: "+{{count}} Stichfrage: mehr passen nicht ({{max}} höchstens)",
+    tiebreakFull_other: "+{{count}} Stichfragen: mehr passen nicht ({{max}} höchstens)",
+    tiebreakMissing: "Es kamen keine Stichfragen: „Stichfragen mit KI schreiben“ schreibt sie.",
+    roundsLeftOut: "Die Antwort hatte {{count}} Runden: nur diese wurde hinzugefügt.",
+    roundOtherKind: "Es kam keine Runde „{{asked}}“: diese ist „{{kind}}“.",
     questionsAdded_one: "{{count}} Frage hinzugefügt",
     questionsAdded_other: "{{count}} Fragen hinzugefügt",
     tiebreakAdded_one: "{{count}} Stichfrage hinzugefügt",

@@ -1,17 +1,17 @@
 // The AI windows' one door (lazy: loaded with the first press of an AI button). The library opens "Make a
-// quiz with AI", the quiz "Write rounds", "Write tiebreak questions" and "Check the answers", a standard round
+// quiz with AI", the quiz "Add a round", "Write tiebreak questions" and "Check the answers", a standard round
 // "Write questions", the tiebreak "Write tiebreak questions"; a text another app shared with Quizmage opens the
 // job its prompt was given for, with the text already pasted.
 import type { App } from "../../app/state.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import { checkJob } from "./check.ts";
 import { addQuestionsJob, newQuizJob } from "./jobs.ts";
-import { addRoundsJob } from "./rounds-job.ts";
+import { addRoundJob } from "./round-job.ts";
 import { tiebreakJob } from "./tiebreak-job.ts";
 import { openAiWindow } from "./window.ts";
 
 /** Which AI window. */
-export type AiKind = "quiz" | "rounds" | "questions" | "tiebreak" | "check";
+export type AiKind = "quiz" | "round" | "questions" | "tiebreak" | "check";
 
 /** What an AI window may open with. */
 export interface AiOptions {
@@ -38,7 +38,7 @@ export function openAi(app: App, kind: AiKind, options: AiOptions = {}): boolean
     return true;
   }
   if (!quiz) return false;
-  if (kind === "rounds") openAiWindow(app, (note) => addRoundsJob(app, quiz, note, options.asked), options.shared);
+  if (kind === "round") openAiWindow(app, (note) => addRoundJob(app, quiz, note, options.asked), options.shared);
   else if (kind === "check") openAiWindow(app, () => checkJob(app, quiz), options.shared);
   else if (kind === "tiebreak") openAiWindow(app, (note) => tiebreakJob(app, quiz, note, options.asked), options.shared);
   else {

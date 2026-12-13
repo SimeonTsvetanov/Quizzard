@@ -91,7 +91,7 @@ Other rules:
 | Make the quizmaster laugh | 1 screen, no question to write; 0.5 to 10 minutes in steps of half a minute (5 to start with); optional text of up to 500 characters; first-place prize 0 to 20 (3 to start with), second-place prize 0 to 20 (1 to start with) |
 | Free game | 1 screen; 3 minutes to start with; most points for a team 0 to 20 (3 to start with) |
 | Break | 5, 10 or 15 minutes |
-| Tiebreak questions | 1 tiebreak after the last round, not counted among the 20 rounds; 1 to 50 questions (3 when added by hand, 5 from **Make a quiz with AI**, the missing ones from **Write rounds with AI**); no points; time as for a question |
+| Tiebreak questions | 1 tiebreak after the last round, not counted among the 20 rounds; 1 to 50 questions (3 when added by hand, 5 from **Make a quiz with AI**, 3 more from every **Add a round with AI**); no points; time as for a question |
 | **Number** answer | Up to 1,000,000,000,000 either way, up to 3 decimals; a unit of up to 20 characters |
 | Number typed by the host for a team | Up to 32 characters |
 
@@ -114,7 +114,7 @@ Other rules:
 
 ## Make a quiz with AI
 
-The form of **Make a quiz with AI**, **Write rounds with AI**, **Write questions with AI** and **Write tiebreak questions with AI** has the following choices.
+The form of **Make a quiz with AI**, **Write questions with AI** and **Write tiebreak questions with AI** has the following choices; the form of **Add a round with AI** is in [Add a round with AI](#add-a-round-with-ai).
 
 | Choice | Values | To start with |
 |---|---|---|
@@ -131,7 +131,7 @@ The form of **Make a quiz with AI**, **Write rounds with AI**, **Write questions
 | **Points per question** | 1, 2, 3 or 5 | 1 |
 | **Kinds of answer** | **Open answer**, **Multiple choice**, **True / false**; at least one | All three |
 | **Special rounds** | **Golden pyramid**, **Safe**, **Make the quizmaster laugh**, **Free game** | None |
-| Tiebreak questions | Exactly 5, always asked for a whole quiz; for new rounds, the ones the quiz lacks to have 5; no tick | — |
+| Tiebreak questions | Exactly 5, always asked for a whole quiz; no tick | — |
 | **Pictures from free sources** | Ticked or not | Ticked |
 | **Anything else? (optional)** | Up to 300 characters | Empty |
 | The assistant's answer | Up to 1,000,000 characters | — |
@@ -139,13 +139,30 @@ The form of **Make a quiz with AI**, **Write rounds with AI**, **Write questions
 Other rules:
 
 - **Name of the quiz** and **Language of the questions** are only in **Make a quiz with AI**. Rounds and questions written for a quiz are in the language of that quiz.
-- **Make a quiz with AI** always asks for 5 tiebreak questions, each answered with one number. **Write rounds with AI** asks for the ones the quiz lacks to have 5 it can play, and none when it has 5. An answer with fewer than asked is listed as a problem; **Make it as it is** tops the tiebreak up to 5 with empty questions, which **Write tiebreak questions with AI** fills later. **Write questions with AI** asks for none.
+- **Make a quiz with AI** always asks for 5 tiebreak questions, each answered with one number. An answer with fewer than asked is listed as a problem; **Make it as it is** tops the tiebreak up to 5 with empty questions, which **Write tiebreak questions with AI** fills later. **Write questions with AI** asks for none.
 - **Write tiebreak questions with AI** has only **Topic**, **Who plays**, **Difficulty**, **New tiebreak questions** and **Anything else? (optional)**: no kinds of answer and no pictures. The questions are in the language of the quiz.
 - **Write questions with AI** has no rounds, time, points or special rounds: the assistant is told the round's own time and points.
 - The form keeps every other choice for the next time.
 - With no standard round and no special round, Quizmage says "Choose at least one round."
 - With **Pictures from free sources** ticked, an answer with fewer than half of the pictures that were asked for is listed as a problem; **Make it as it is** takes it anyway.
 - The pictures of a quiz made with AI count towards its 250 MB, like any picture.
+
+### Add a round with AI
+
+**Add a round with AI** adds one round. It has **Topic**, **Who plays**, **Difficulty** (not for **Make the quizmaster laugh** and **Free game**) and **Anything else? (optional)** as in **Make a quiz with AI**, and these choices by **Kind of round**. Each kind keeps its own settings for the next time, and the kind chosen last.
+
+| Kind of round | Its settings | To start with |
+|---|---|---|
+| **Standard** (the first) | **Questions** 3, 4, 5, 6, 7, 8, 10, 12, 15 or 20; **Time per question** 10 s to 2 min; **Points per question** 1, 2, 3 or 5; **Kinds of answer**; **Pictures from free sources** | 6 questions, 30 s, 1 point, all three kinds, pictures ticked |
+| **Golden pyramid** | 4 questions that ask for 1, 2, 3 and 4 answers; **Time per question** 10 s to 2 min | 1 min |
+| **Safe** | 5 questions, each answered with one digit; **Time per question** 10 s to 2 min; **Bonus for all 5 digits** 0 to 20; **Pictures from free sources** | 45 s, bonus 3 |
+| **Make the quizmaster laugh** | No questions; **Time for the round** 1 to 10 min; **Points for first place** and **Points for second place** 0 to 20 | 5 min, 3 and 1 |
+| **Free game** | No questions; the assistant writes the task; **Time for the round** 1 to 10 min; **Most points for a team** 0 to 20 | 3 min, 3 points |
+
+- Every time it also asks for 3 more tiebreak questions, after the ones the quiz has: they fill its empty tiebreak questions first, then go after the others. With room for fewer (50 at most), it asks for those; with none, for none. A quiz without tiebreak questions gets them.
+- The note under the quiz names the round and the tiebreak questions it added, for example "“Round 4” added · +3 tiebreak questions." It also says when fewer or no tiebreak questions came, when the answer had several rounds (only the first of the kind chosen is added) and when it had no round of the kind chosen.
+- **Undo** takes back the round and exactly the tiebreak questions it added; empty ones it filled are empty again.
+- No audio and no video.
 
 ### Pictures from an assistant
 

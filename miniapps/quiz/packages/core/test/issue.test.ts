@@ -47,7 +47,7 @@ describe("the issues in German", () => {
 
   it.each<[IssueTarget, string]>([
     ["quiz", "Behebe diese Probleme und schick das ganze Quiz noch einmal"],
-    ["rounds", "Behebe diese Probleme und schick ALLE neuen Runden noch einmal"],
+    ["round", "Behebe diese Probleme und schick die neue Runde und ihre Stichfragen noch einmal"],
     ["questions", "Behebe diese Probleme und schick ALLE neuen Fragen noch einmal"],
   ])("the message for the assistant (%s) starts with the same first line and says what to send", (target, again) => {
     const issues: readonly DraftIssue[] = [{ level: "error", path: "rounds", code: "no-rounds", values: {} }];

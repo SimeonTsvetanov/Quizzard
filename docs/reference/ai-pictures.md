@@ -1,6 +1,6 @@
 # Pictures for a quiz made with AI
 
-This page lists every way an AI assistant can name a picture in **Make a quiz with AI**, **Write rounds with AI** and **Write questions with AI**, where Quizmage downloads each picture from, its licence, and what happens when a picture can't be found. To make the quiz, see [Make a quiz](../how-to/make-a-quiz.md#let-your-ai-assistant-write-the-quiz).
+This page lists every way an AI assistant can name a picture in **Make a quiz with AI**, **Add a round with AI** and **Write questions with AI**, where Quizmage downloads each picture from, its licence, and what happens when a picture can't be found. To make the quiz, see [Make a quiz](../how-to/make-a-quiz.md#let-your-ai-assistant-write-the-quiz).
 
 ## How it works
 
@@ -140,9 +140,9 @@ With **Pictures from free sources** ticked, the instructions tell the assistant 
 
 | What is asked for | Pictures required | Example |
 |---|---|---|
-| Two or more standard rounds (**Make a quiz with AI**, **Write rounds with AI**) | One standard round all of picture questions, and about one in four of the questions of the other standard rounds (at least 1) | 3 rounds of 6 questions: 6 + 3 = 9 |
-| One standard round | About one in three of its questions (at least 1) | 6 questions: 2 |
-| Special rounds only | None; the assistant may give pictures to questions of a Safe | — |
+| Two or more standard rounds (**Make a quiz with AI**) | One standard round all of picture questions, and about one in four of the questions of the other standard rounds (at least 1) | 3 rounds of 6 questions: 6 + 3 = 9 |
+| One standard round (also a standard round from **Add a round with AI**) | About one in three of its questions (at least 1) | 6 questions: 2 |
+| Special rounds only (also a Safe from **Add a round with AI**) | None; the assistant may give pictures to questions of a Safe | — |
 | **Write questions with AI** | About one in four of the questions asked for (at least 1) | 5 questions: 2 |
 
 When the answer has fewer than half of the required pictures, Quizmage lists that as a problem with both numbers, for example 4 pictures where 9 are required. A picture shown by several questions counts once. Send the list to the assistant, or select **Make it as it is** to take the answer with the pictures it has.

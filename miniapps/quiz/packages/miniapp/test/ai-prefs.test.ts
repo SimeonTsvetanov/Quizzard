@@ -34,7 +34,8 @@ describe("what the AI windows remember", () => {
     const store = prefs({ "ai.assistant": "skynet", "ai.count": 7, "ai.lastJob": { kind: "rounds", quizId: "q1", roundId: "" } });
     expect(readAssistant(store)).toBe("chatgpt");
     expect(readCount(store)).toBe(5);
-    expect(readLastJob(store)).toEqual({ kind: "rounds", quizId: "q1" });
+    // A job kept by "Write rounds with AI" (an older version) comes back to "Add a round with AI".
+    expect(readLastJob(store)).toEqual({ kind: "round", quizId: "q1" });
     writeAssistant(store, "gemini");
     writeLastJob(store, { kind: "questions", quizId: "q1", roundId: "r2" });
     expect(readAssistant(store)).toBe("gemini");

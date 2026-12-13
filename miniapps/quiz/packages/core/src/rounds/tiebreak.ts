@@ -18,6 +18,8 @@ export const TIEBREAK_KIND = "tiebreak";
 export const TIEBREAK_START = 3;
 /** Questions the AI always writes. */
 export const TIEBREAK_AI = 5;
+/** New questions every "Add a round with AI" brings, after the ones the quiz has (DECISIONS 2026-12-13: it always tops up). */
+export const TIEBREAK_AI_ROUND = 3;
 /** The time of a new tiebreak's questions, in seconds. */
 export const TIEBREAK_SECONDS = 30;
 

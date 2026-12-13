@@ -38,7 +38,7 @@ describe("readPasted: cut answers and their parts", () => {
   it("a later whole quiz, or the same answer sent again, takes the place of a cut or broken one above it", () => {
     expect(readPasted(`${json.slice(0, cut)}\n\n${json}`)).toEqual({ ok: true, draft: QUIZ_BG });
     expect(readPasted(`${json.replace('"Иван Вазов"\n', '"Иван Вазов" "x"\n')}\n\n${json}`)).toEqual({ ok: true, draft: QUIZ_BG });
-    // "Write rounds with AI": a list of rounds, refused, then sent again (the field keeps the first answer).
+    // "Add a round with AI": a list of rounds, refused, then sent again (the field keeps the first answer).
     const rounds = pretty(QUIZ_BG.rounds.slice(0, 2));
     const read = readPasted(`${rounds.replace('"Иван Вазов"\n', '"Иван Вазов" "x"\n')}\n\n${rounds}`);
     expect(read.ok && (read.draft["rounds"] as readonly unknown[]).length).toBe(2);

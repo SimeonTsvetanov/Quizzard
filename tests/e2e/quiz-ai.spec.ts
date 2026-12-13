@@ -5,7 +5,7 @@ import { dialog, fence, field, make, moreOptions, noPictures, onlyCopy, status }
 import { PICTURES, type SeedFile, type SeedRound, axe, openQuiz, openQuizAgain, pubNight, root, screen, stored } from "./support/quiz-ux.ts";
 
 // The AI windows (DECISIONS 2026-11-28): the person's own assistant writes, the creator reads what is
-// pasted — with the sentences and the fence an assistant puts around it — and makes a quiz, adds rounds
+// pasted — with the sentences and the fence an assistant puts around it — and makes a quiz, adds a round
 // or questions, or shows what a check of the answers found. Pictures are fetched from Wikimedia Commons
 // (answered here by Playwright: no request leaves the test).
 const DRAFT = {
@@ -303,18 +303,18 @@ test.describe("AI windows", () => {
     await expect(field(page)).toHaveValue("some pasted text");
   });
 
-  test("rounds added with AI come after the quiz's own, the prompt names what it has, and Undo takes them away", async ({ page }) => {
+  test("a round added with AI comes after the quiz's own, the prompt names what it has, and Undo takes it away", async ({ page }) => {
     await openQuiz(page, pubNight());
-    await root(page).locator("[data-ai-open-rounds]").click();
+    await root(page).locator("[data-ai-open-round]").click();
     await noPictures(page);
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
     const prompt = await page.evaluate(() => navigator.clipboard.readText());
     expect(prompt).toContain("## The quiz so far");
-    expect(prompt).toContain("ALL the new rounds as one LIST");
-    // The quiz has no tiebreak questions: since 0.47.0 the instructions ask for its 5 too, as the list's last item.
-    expect(prompt).toContain("write exactly 5 new ones, in the same list as its LAST item");
-    await field(page).fill(fence([{ name: "Extra", questions: [{ q: "New?", a: "yes" }] }, { type: "tiebreak", questions: TIEBREAK }]));
+    expect(prompt).toContain("the new round and the tiebreak questions as one LIST");
+    // Every run asks for 3 more tiebreak questions (DECISIONS 2026-12-13), as the list's last item.
+    expect(prompt).toContain("Write exactly 3 new ones, in the same list as its LAST item");
+    await field(page).fill(fence([{ name: "Extra", questions: [{ q: "New?", a: "yes" }] }, { type: "tiebreak", questions: TIEBREAK.slice(0, 3) }]));
     await make(page).click();
     await expect(dialog(page)).toBeHidden();
     const names = async (): Promise<string[]> => ((await stored(page))[0]?.quiz.rounds ?? []).map((round) => round.name);
@@ -369,16 +369,16 @@ test.describe("AI windows", () => {
     await expect(status(page)).toHaveText("Text shared from another app is below. Press “Make the quiz”.");
   });
 
-  test("a shared answer goes to the window its instructions came from: Write rounds in its quiz", async ({ page }) => {
+  test("a shared answer goes to the window its instructions came from: Add a round in its quiz", async ({ page }) => {
     await openQuiz(page, pubNight());
-    await root(page).locator("[data-ai-open-rounds]").click();
+    await root(page).locator("[data-ai-open-round]").click();
     await noPictures(page);
     await onlyCopy(page);
     await dialog(page).locator("[data-ai-copy]").click();
     await page.keyboard.press("Escape");
     await screen(page, "quiz").waitFor();
-    // The instructions asked for the quiz's 5 tiebreak questions too (0.47.0): the answer brings them as the list's last item.
-    await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence([{ name: "Shared round", questions: [{ q: "Shared?", a: "yes" }] }, { type: "tiebreak", questions: TIEBREAK }]));
+    // The instructions asked for 3 tiebreak questions too (DECISIONS 2026-12-13): the answer brings them as the list's last item.
+    await page.evaluate(async (text) => { await (await caches.open("quizzard-shared")).put("shared-text", new Response(text)); }, fence([{ name: "Shared round", questions: [{ q: "Shared?", a: "yes" }] }, { type: "tiebreak", questions: TIEBREAK.slice(0, 3) }]));
     await page.goto("#/quiz?shared=1");
     await expect(page.locator("[data-toasts]").getByRole("button", { name: "Undo" })).toBeVisible();
     await expect(dialog(page)).toBeHidden();
@@ -523,9 +523,9 @@ test.describe("AI windows", () => {
     await expect(root(page).locator("[data-tiebreak-card]")).toContainText("Дузпи");
   });
 
-  test("TB5-5: rounds added with AI go above the tiebreak, and the room counts the played rounds only", async ({ page }) => {
+  test("TB5-5: a round added with AI goes above the tiebreak, and the room counts the played rounds only", async ({ page }) => {
     await openQuiz(page, withTiebreak());
-    await root(page).locator("[data-ai-open-rounds]").click();
+    await root(page).locator("[data-ai-open-round]").click();
     await noPictures(page);
     await field(page).fill(fence([{ name: "Extra", questions: [{ q: "New?", a: "yes" }] }]));
     await make(page).click();
@@ -534,11 +534,17 @@ test.describe("AI windows", () => {
     await expect.poll(names).toEqual(["History", "Music", "Extra", "Tiebreak"]);
     await page.locator("[data-toasts]").getByRole("button", { name: "Undo" }).click();
     await expect.poll(names).toEqual(["History", "Music", "Tiebreak"]);
-    // 18 played rounds and the tiebreak: two more fit (the tiebreak is not one of the 20).
+    // 19 played rounds and the tiebreak: one more fits (the tiebreak is not one of the 20), and it goes above the tiebreak.
     await page.keyboard.press("Escape");
-    await openQuizAgain(page, withTiebreak(16));
-    await root(page).locator("[data-ai-open-rounds]").click();
-    await expect(dialog(page).locator("[data-ai-rounds] option")).toHaveText(["0", "1", "2"]);
+    await openQuizAgain(page, withTiebreak(17));
+    await root(page).locator("[data-ai-open-round]").click();
+    await expect(dialog(page).locator("[data-ai-kinds]")).toBeVisible();
+    await noPictures(page);
+    await field(page).fill(fence([{ name: "Twentieth", questions: [{ q: "Last?", a: "yes" }] }]));
+    await make(page).click();
+    await expect(dialog(page)).toBeHidden();
+    await expect.poll(async () => (await names()).slice(-2)).toEqual(["Twentieth", "Tiebreak"]);
+    await expect(root(page).locator("[data-ai-open-round]")).toHaveCount(0);
   });
 
   test("TB5-6: a shared answer short of tiebreak questions gets the same check, and as it is tops them up to five", async ({ page }) => {

@@ -3,7 +3,7 @@
 // told apart — an answer, a cut-off one, the creator's own prompt, or anything else.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { DRAFT_EXAMPLE, type QuizWishes, addQuestionsPrompt, addRoundsPrompt, addTiebreakPrompt, answerKind, checkPrompt, draftGuide, fromDraft, isPromptText, jsonBlock, newQuizPrompt, readPasted } from "../src/draft/index.ts";
+import { DRAFT_EXAMPLE, type QuizWishes, addQuestionsPrompt, addRoundPrompt, addTiebreakPrompt, answerKind, checkPrompt, draftGuide, fromDraft, isPromptText, jsonBlock, newQuizPrompt, readPasted } from "../src/draft/index.ts";
 import { testEnv } from "./helpers.ts";
 
 const WISHES: QuizWishes = { topic: "", audience: "friends", difficulty: "mixed", name: "", language: "en", rounds: 4, perRound: 8, answers: ["open", "choice", "trueFalse"], seconds: 30, points: 1, specials: ["pyramid", "safe", "laugh", "task"], pictures: true, extra: "", ui: "en" };
@@ -13,7 +13,7 @@ const round = quiz.rounds[0];
 if (!round) throw new Error("the example has a round");
 
 /** Every prompt the creator copies, and the site's guide. */
-const PROMPTS: readonly string[] = [newQuizPrompt(WISHES), addRoundsPrompt(quiz, WISHES), addQuestionsPrompt(quiz, round, WISHES), addTiebreakPrompt(quiz, { ...WISHES, perRound: 5 }), checkPrompt(quiz, "bg"), draftGuide()];
+const PROMPTS: readonly string[] = [newQuizPrompt(WISHES), addRoundPrompt(quiz, { ...WISHES, round: { kind: "pyramid", seconds: 60 } }), addQuestionsPrompt(quiz, round, WISHES), addTiebreakPrompt(quiz, { ...WISHES, perRound: 5 }), checkPrompt(quiz, "bg"), draftGuide()];
 
 describe("the prompts' hand-over", () => {
   it("every prompt asks for one block, the typographic quotes and the way on after a cut", () => {

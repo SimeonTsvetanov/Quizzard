@@ -6,13 +6,12 @@ import { QUIZ_LANGUAGES, type QuizLang } from "../languages.ts";
 import * as limits from "../limits.ts";
 import type { Answer, Points, Question, Quiz, Round } from "../model.ts";
 import { type Env, defaultEnv } from "../ops.ts";
-import { playedRounds } from "../rounds/apart.ts";
 import type { RoundKind } from "../rounds/round-kind.ts";
-import { missingTiebreak, normalizeTiebreak } from "../tiebreak-ops.ts";
+import { normalizeTiebreak } from "../tiebreak-ops.ts";
 import { digitAnswer, listAnswer, standardAnswer } from "./answers.ts";
 import type { DraftIssue } from "./issue.ts";
 import { type PendingPicture, pictureFrom, pictureKey } from "./pictures.ts";
-import { type ApartDraft, TIEBREAK_DRAFT_NAME, apartDrafts, ignoreTiebreak, quizTiebreak } from "./tiebreak.ts";
+import { type ApartDraft, TIEBREAK_DRAFT_NAME, apartDrafts, quizTiebreak } from "./tiebreak.ts";
 import { ANSWER_PICTURE_NAMES, PICTURE_NAMES, PROMPT_NAMES, type Raw, type Reader, isRaw, listOf, note, numberOf, pick, textOf } from "./reader.ts";
 
 /** What the caller gives a draft that leaves something out. */
@@ -38,12 +37,13 @@ export interface DraftResult {
 }
 
 /** The pictures a reading has met: one media id per file, however many questions show it. */
-interface Pictures {
+export interface Pictures {
   readonly byTitle: Map<string, string>;
   readonly list: PendingPicture[];
 }
 
-const newPictures = (): Pictures => ({ byTitle: new Map(), list: [] });
+/** No pictures met yet: a reading's start. */
+export const newPictures = (): Pictures => ({ byTitle: new Map(), list: [] });
 
 const SECONDS = { min: limits.MIN_SECONDS, max: limits.MAX_SECONDS };
 const POINTS = { min: 0, max: limits.MAX_POINTS };
@@ -212,8 +212,18 @@ function taskRound(job: RoundJob, base: Pick<Round, "id" | "kind" | "name">): Ro
   return { ...round, questions: [{ id: job.env.ids(), kind: "text", prompt, answer: { type: "none" }, ...(value === limits.DEFAULT_POINTS ? {} : { points: { value } }) }] };
 }
 
-/** One round of the draft (`index` its place in `rounds`, `number` among the played ones); `undefined` when its type is not known or it is not an object. */
-function round(reader: Reader, value: unknown, index: number, number: number, options: DraftOptions, env: Env, pictures: Pictures): Round | undefined {
+/**
+ * Reads one round of the draft, with the rules of its kind; `undefined` (and the reason) when its type is not known or
+ * it is not an object.
+ * @param reader - the reading
+ * @param value - the round as the draft holds it
+ * @param index - its place in `rounds`
+ * @param number - its number among the played rounds (a round without a name is named by it)
+ * @param options - the words for what the draft leaves out
+ * @param env - gives the ids and the registries
+ * @param pictures - the pictures met so far
+ */
+export function readRound(reader: Reader, value: unknown, index: number, number: number, options: DraftOptions, env: Env, pictures: Pictures): Round | undefined {
   const path = `rounds[${String(index)}]`;
   const inner: Reader = { issues: reader.issues, place: { round: index + 1 } };
   if (!isRaw(value)) {
@@ -266,7 +276,7 @@ function languageOf(reader: Reader, value: unknown, fallback: string): string {
 }
 
 /** Whether any issue stops the quiz. */
-const hasError = (issues: readonly DraftIssue[]): boolean => issues.some((issue) => issue.level === "error");
+export const hasError = (issues: readonly DraftIssue[]): boolean => issues.some((issue) => issue.level === "error");
 
 /** The rounds of a draft and the ones in it whose type stands apart (a tiebreak: the caller decides). */
 interface DraftRounds {
@@ -289,7 +299,7 @@ function rounds(reader: Reader, input: Raw, room: number, options: DraftOptions,
   const made = given.flatMap((value, index) => {
     if (skipped.has(index)) return [];
     number += 1;
-    return number > room ? [] : (round(reader, value, index, number, options, env, pictures) ?? []);
+    return number > room ? [] : (readRound(reader, value, index, number, options, env, pictures) ?? []);
   });
   return { rounds: made, apart };
 }
@@ -320,43 +330,6 @@ export function fromDraft(input: unknown, options: DraftOptions, env: Env = defa
   if (hasError(reader.issues)) return { issues: reader.issues, pictures: [] };
   const quiz: Quiz = { id: env.ids(), name, createdAt: options.now, updatedAt: options.now, language, rounds: tiebreak ? [...list, tiebreak] : list, settings: { teams } };
   return { quiz: normalizeTiebreak(quiz, env.registries), issues: reader.issues, pictures: pictures.list };
-}
-
-/** The result of {@link roundsFromDraft}: the new rounds when nothing stops them. */
-export interface RoundsResult {
-  readonly rounds?: readonly Round[];
-  /** New tiebreak questions, when the quiz lacks some of its 5 (core `fillTiebreak` puts them in). */
-  readonly tiebreak?: readonly Question[];
-  readonly issues: readonly DraftIssue[];
-  readonly pictures: readonly PendingPicture[];
-}
-
-/**
- * Reads the rounds an assistant wrote to be added to a quiz (a list of rounds, or a quiz with them):
- * the same rules as {@link fromDraft}, and no more rounds than the quiz has room for. The caller puts
- * the new rounds before the quiz's own tiebreak. Tiebreak questions — the list's item of type "tiebreak"
- * the prompt asks for, or a `tiebreak` list — are read when the quiz has fewer than 5 it can play, else
- * left out (said).
- * @param input - the draft as parsed JSON (`readPasted` gives a list of rounds as `{ rounds }`)
- * @param quiz - the quiz they are for
- * @param options - the words for what the draft leaves out
- * @param env - gives the ids and the registries
- */
-export function roundsFromDraft(input: unknown, quiz: Quiz, options: DraftOptions, env: Env = defaultEnv): RoundsResult {
-  const reader: Reader = { issues: [], place: {} };
-  const pictures = newPictures();
-  if (!isRaw(input)) {
-    note(reader, "error", "", "not-object");
-    return { issues: reader.issues, pictures: [] };
-  }
-  const played = playedRounds(quiz, env.registries.rounds).length;
-  const named = (number: number): string => options.roundName(played + number);
-  const { rounds: list, apart } = rounds(reader, input, limits.MAX_ROUNDS - played, { ...options, roundName: named }, env, pictures);
-  const isWanted = missingTiebreak(quiz, env.registries) > 0;
-  const tiebreak = isWanted ? quizTiebreak(reader, input, apart, TIEBREAK_DRAFT_NAME, env, true)?.questions : undefined;
-  if (!isWanted) ignoreTiebreak(reader, input, apart);
-  if (hasError(reader.issues)) return { issues: reader.issues, pictures: [] };
-  return { rounds: list, ...(tiebreak ? { tiebreak } : {}), issues: reader.issues, pictures: pictures.list };
 }
 
 /** The result of {@link questionsFromDraft}: the new questions when nothing stops them. */

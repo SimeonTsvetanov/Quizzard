@@ -76,7 +76,7 @@ export async function openWithTopic(app: App, topic: string): Promise<void> {
 }
 
 /** The words of each AI button. */
-const LABELS: Readonly<Record<AiKind, TextKey>> = { quiz: "ai.open", rounds: "ai.addRounds", questions: "ai.addQuestions", tiebreak: "ai.addTiebreak", check: "ai.check" };
+const LABELS: Readonly<Record<AiKind, TextKey>> = { quiz: "ai.open", round: "ai.addRound", questions: "ai.addQuestions", tiebreak: "ai.addTiebreak", check: "ai.check" };
 
 /**
  * A button that opens an AI window: the AI mark and its words, quiet beside the screen's main button.

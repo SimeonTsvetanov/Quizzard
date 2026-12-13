@@ -9,7 +9,7 @@ export const DE_ISSUE_WORDS = {
   head: "Quizmage konnte das Quiz nicht übernehmen.",
   again: {
     quiz: "Behebe diese Probleme und schick das ganze Quiz noch einmal, in einem Codeblock wie vorher:",
-    rounds: "Behebe diese Probleme und schick ALLE neuen Runden noch einmal, als eine Liste in einem Codeblock – nicht die Runden, die das Quiz schon hat:",
+    round: "Behebe diese Probleme und schick die neue Runde und ihre Stichfragen noch einmal, als eine Liste in einem Codeblock – nicht die Runden, die das Quiz schon hat:",
     questions: "Behebe diese Probleme und schick ALLE neuen Fragen noch einmal, als { \"questions\": [ … ] } in einem Codeblock:",
   },
   // After "mit", so each word carries its own ending: "mit freiem Hauptbild", "mit freier Flagge".
