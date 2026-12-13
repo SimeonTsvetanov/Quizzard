@@ -14,17 +14,23 @@ The top bar shows one tab for each round, with its number and its points, and th
 1. On the home screen, select **Answer sheet**.
 2. Optional: in the name field at the top of the round, enter a name such as "History". Without a name, the round is "Round 1".
 3. Enter your team's answer on the first line. A long answer wraps onto more lines in its box, so you can read all of it.
-4. To add a line for the next question, select **Add an answer**. With a keyboard, you can use the Enter key on the last line instead.
+4. To add a line for the next question, select **Add an answer**. With a keyboard, you can use the Enter key on the last line instead; on any other line, Enter goes to the next line. To start another line inside the same answer, press Shift+Enter.
 
-On a phone or a tablet, a tap on a line opens a writing panel that sits on top of the on-screen keyboard, with a title such as "Round 1 · Answer 3" and a large box for the answer. The line behind it follows as you type. Select **Next** (or the keyboard's Enter key) to go on to the next line; on the last line this adds a line. Select **Done** to close the panel. A tap on the dimmed sheet, the Escape key or your phone's Back button closes it too, and you stay on the answer sheet.
+On a phone or a tablet, a tap on a line opens a writing panel that sits on top of the on-screen keyboard, with a title such as "Round 1 · Answer 3" and a large box for the answer. The line behind it follows as you type. The keyboard's Enter key starts another line inside the same answer, and the line behind shows it on its own line. Select **Next** to go on to the next line; on the last line this adds a line. Select **Done** to close the panel. A tap on the dimmed sheet, the Escape key or your phone's Back button closes it too, and you stay on the answer sheet.
 
-To remove a line you added by mistake:
+To remove a line you added by mistake on a phone or a tablet:
+
+1. Tap the line to open the writing panel.
+2. Select the bin button at the top right of the panel (**Remove answer 3**, for example).
+3. In the **Remove answer 3?** window, select **Remove**. The panel closes and a message with **Undo** shows for a few seconds. **Cancel** takes you back to the panel with your text as it was.
+
+With a mouse, where answers are written in the line itself:
 
 1. Select the bin button next to **Add an answer** (**Remove answers**). Every line shows a red minus button.
 2. Select the red minus button on the line. A message with **Undo** shows for a few seconds.
 3. Select **Done**.
 
-A round always keeps one line. A line you empty stays on the sheet until you remove it this way.
+A round always keeps one line: removing the last one empties it. A line you empty stays on the sheet until you remove it.
 
 ## Move an answer
 

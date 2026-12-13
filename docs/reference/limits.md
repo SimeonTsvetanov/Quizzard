@@ -43,7 +43,7 @@ Other rules:
 |---|---|
 | Rounds in one game | 1,000 |
 | Answers in one round | 60 |
-| Characters in an answer | 120 |
+| Characters in an answer | 120, line breaks included |
 | Characters in a round name | 40 |
 | Points of one question or of the bonus | -999 to 999, with at most two decimals |
 
