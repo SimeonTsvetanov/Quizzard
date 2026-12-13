@@ -2,7 +2,7 @@
 // panel on a touch screen (pad.ts) — moving on with Enter or "Next", adding a line, marking it, removing it.
 import { LIMITS, addLine, type Question, type Round } from "../core/game.ts";
 import { fitAnswers, oneLine, usesPad } from "./answer-field.ts";
-import { openPad } from "./pad.ts";
+import { closePad, openPad } from "./pad.ts";
 import { undoable } from "./rounds.ts";
 import { addRow, answerOf, showMark, syncRows } from "./rows.ts";
 import { saveNow, type Sheet } from "./state.ts";
@@ -56,7 +56,7 @@ export function nextAnswer(sheet: Sheet, target: QuestionTarget): void {
   const next = target.row.nextElementSibling;
   if (next instanceof HTMLElement) editAnswer(sheet, next);
   else if (target.round.questions.length < LIMITS.questions) appendLine(sheet, target.round);
-  else sheet.pad?.close();
+  else closePad(sheet);
 }
 
 /**

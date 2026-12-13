@@ -387,6 +387,129 @@ test("a touch screen writes in a panel over the keyboard: Enter and Next go on, 
   await expect(page.locator('[data-card="sheet"]')).toBeVisible();
 });
 
+/** How many of the tool's own history entries lie under the current one: 1 on the open panel's entry. */
+const subDepth = (page: Page) =>
+  page.evaluate(() => {
+    const state: unknown = history.state;
+    const depth: unknown = typeof state === "object" && state !== null ? Reflect.get(state, "quizzardSub") : undefined;
+    return typeof depth === "number" ? depth : 0;
+  });
+const homeCard = (page: Page) => page.locator('[data-card="sheet"]');
+
+// Code review 2026-12-13: Done steps back over the panel's entry, and a tap on another line before that step had landed
+// pushed the new panel's entry where the step then took it away — and the landing closed the new panel at once.
+test("Done and at once a tap on another line: the panel is on that line, one Back closes it and the tool stays", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the writing panel is a touch screen's");
+  await open(page);
+  await write(page, 0, "one");
+  await write(page, 1, "two");
+  await expect.poll(() => subDepth(page)).toBe(0);
+  const entries = await page.evaluate(() => history.length);
+  await answer(rows(page).nth(0)).tap();
+  await expect(pad(page)).toBeVisible();
+  const withPanel = await page.evaluate(() => history.length); // the same when it took the place of a closed panel's entry
+  expect(withPanel).toBeLessThanOrEqual(entries + 1);
+  // Both in one task, so the tap surely comes before the step lands: on a slow phone a step takes long enough for a finger.
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>("[data-pad-done]")?.click();
+    document.querySelectorAll<HTMLElement>(".sheet-row .sheet-answer")[1]?.click();
+  });
+  await expect(pad(page).getByRole("heading")).toHaveText("Round 1 · Answer 2");
+  await expect(padText(page)).toHaveValue("two");
+  await expect.poll(() => subDepth(page)).toBe(1); // its own entry, written once the step has landed
+  await expect(pad(page)).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(withPanel); // one entry per open panel, never more
+  await page.keyboard.type("!");
+  await expect(answer(rows(page).nth(1))).toHaveValue("two!");
+  await page.goBack();
+  await expect(pad(page)).toBeHidden();
+  await expect(page).toHaveURL(/#\/sheet$/);
+  await expect(rows(page)).toHaveCount(2);
+  await page.goBack();
+  await expect(homeCard(page)).toBeVisible();
+});
+
+// Code review 2026-12-13: "Next" and Enter keep the focus in the same box, so the new title was never read, and the
+// sheet's own status lies outside the modal (inert). The panel has its own; the first opening is read by the dialog's name.
+test("Next and Enter say the line the panel moved to; the first opening says nothing more", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the writing panel is a touch screen's");
+  await open(page);
+  await answer(rows(page).nth(0)).tap();
+  const status = pad(page).getByRole("status");
+  await expect(status).toHaveText("");
+  await pad(page).getByRole("button", { name: "Next" }).tap();
+  await expect(status).toHaveText("Round 1 · Answer 2");
+  await page.keyboard.press("Enter");
+  await expect(status).toHaveText("Round 1 · Answer 3");
+  await closePad(page);
+  await answer(rows(page).nth(1)).tap();
+  await expect(status).toHaveText("");
+});
+
+// Code review 2026-12-13: a panel entry left by a reload, or by leaving the tool with the panel open, made one Back seem
+// to do nothing. After a reload the panel is closed and the screen is the tool's first, so Back leaves the tool as from a
+// fresh open: the mount steps off the old entry, and Forward onto it is stepped over.
+test("a panel open at a reload leaves no entry behind: Back leaves the tool, Forward never stops on the old entry", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the writing panel is a touch screen's");
+  await open(page);
+  await answer(rows(page).nth(0)).tap();
+  await expect.poll(() => subDepth(page)).toBe(1);
+  await page.reload();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(pad(page)).toBeHidden();
+  await expect.poll(() => subDepth(page)).toBe(0);
+  await page.goForward();
+  await expect.poll(() => subDepth(page)).toBe(0);
+  await expect(pad(page)).toBeHidden();
+  await page.goBack();
+  await expect(homeCard(page)).toBeVisible();
+});
+
+test("leaving with the panel open: the header's Back closes it first, Home leaves no entry; Back after a remount is one step", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "the writing panel is a touch screen's");
+  await open(page);
+  await answer(rows(page).nth(0)).tap();
+  // The open panel is modal, so a finger cannot reach the header: the script presses its buttons as the code would.
+  await page.locator("[data-back]").evaluate((button) => { (button as HTMLButtonElement).click(); });
+  await expect(pad(page)).toBeHidden();
+  await expect(page).toHaveURL(/#\/sheet$/);
+  await expect.poll(() => subDepth(page)).toBe(0);
+  await page.locator("[data-back]").tap();
+  await expect(homeCard(page)).toBeVisible();
+  // Home (the logo) with the panel open unmounts the tool over its entry; the tool opened again leaves with one Back.
+  await homeCard(page).tap();
+  await answer(rows(page).nth(0)).tap();
+  await page.locator("[data-home-link]").evaluate((link) => { (link as HTMLAnchorElement).click(); });
+  await expect(homeCard(page)).toBeVisible();
+  await homeCard(page).tap();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(pad(page)).toHaveCount(0);
+  await page.goBack();
+  await expect(homeCard(page)).toBeVisible();
+  // Mounted again in place with the panel open (Settings' clear and import do that): its entry goes, and only once.
+  await homeCard(page).tap();
+  await answer(rows(page).nth(0)).tap();
+  await expect.poll(() => subDepth(page)).toBe(1);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("app:data-clearing"));
+    document.dispatchEvent(new Event("app:data-cleared"));
+  });
+  await expect(rows(page)).toHaveCount(1);
+  await expect.poll(() => subDepth(page)).toBe(0);
+  await expect(page).toHaveURL(/#\/sheet$/);
+  await page.goBack();
+  await expect(homeCard(page)).toBeVisible();
+});
+
 /** How an answer's text is drawn: blurred = its own colour gone and only its soft shadow left (sheet.css). */
 const isBlurred = (field: Locator) =>
   field.evaluate((box) => {

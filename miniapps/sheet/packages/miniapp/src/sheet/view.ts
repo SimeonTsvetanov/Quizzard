@@ -6,6 +6,7 @@ import { LIMITS, gameTotal, isBlankGame, roundCounts, roundPoints, type Round } 
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
 import { fitAnswers } from "./answer-field.ts";
+import { closePad } from "./pad.ts";
 import { points, rowElement } from "./rows.ts";
 import { saveSoon, type Sheet } from "./state.ts";
 
@@ -152,7 +153,7 @@ export function render(sheet: Sheet): void {
   // "+" stays beside the strip, never inside it: it is always on screen, however many rounds there are.
   const add = h("button", { type: "button", class: "sheet-tab sheet-tab--add", "data-new-round": "", "aria-label": t("newRound"), title: t("newRound") });
   add.append(icon("plus"));
-  sheet.pad?.close(); // its line goes with the screen (Undo in a toast inside it, a language)
+  closePad(sheet); // its line goes with the screen (Undo in a toast inside it, a language)
   sheet.host.replaceChildren(h("div", { class: "sheet-screen", "data-sheet": "" },
     h("div", { class: "sheet-top" },
       tabs(sheet),

@@ -3,8 +3,8 @@
 // and "Clear game" (in the host's header). Level 1: one delegated listener per event type; typing
 // never rebuilds the screen, so the caret and the keyboard stay where they are.
 // Parts: state.ts (model + saving), view.ts + rows.ts (drawing), lines.ts (one line), answer-field.ts (the answer box),
-// pad.ts (the phone's writing panel), move.ts + move-line.ts (moving a line by its number), rounds.ts (whole rounds and
-// games).
+// pad.ts + pad-history.ts (the phone's writing panel and its Back), move.ts + move-line.ts (moving a line by its number),
+// rounds.ts (whole rounds and games).
 import type { MiniAppContext, Unmount } from "../contract.ts";
 import { LIMITS, isBlankGame, parseGame, parsePoints, typePoints } from "../core/game.ts";
 import { icon } from "../dom/icons.ts";
@@ -14,7 +14,8 @@ import { fitAnswers, isLineBreak } from "./answer-field.ts";
 import { announceMissing, followLanguage } from "./language.ts";
 import { appendLine, markLine, nextAnswer, questionOf, removeLine, writeAnswer } from "./lines.ts";
 import { wireMove } from "./move.ts";
-import { openPad, wirePad } from "./pad.ts";
+import { closePad, openPad } from "./pad.ts";
+import { wirePadHistory } from "./pad-history.ts";
 import { clearGame, deleteRound, newRound, openRound } from "./rounds.ts";
 import { points, syncRows } from "./rows.ts";
 import { HIDDEN_KEY, SAVE_KEY, saveHidden, saveNow, type Sheet } from "./state.ts";
@@ -66,7 +67,7 @@ function onPadClick(sheet: Sheet, element: Element): boolean {
   const opener = element.closest(".sheet-answer[readonly]")?.closest<HTMLElement>(".sheet-row");
   const next = element.closest("[data-pad-next]");
   if (opener) openPad(sheet, opener);
-  else if (element === sheet.pad || element.closest("[data-pad-done]")) sheet.pad?.close(); // the backdrop is the dialog's own
+  else if (element === sheet.pad || element.closest("[data-pad-done]")) closePad(sheet); // the backdrop is the dialog's own
   else if (next) {
     const target = questionOf(sheet, next);
     if (target) nextAnswer(sheet, target);
@@ -172,7 +173,7 @@ export async function mountSheet(element: HTMLElement, context: MiniAppContext):
   };
   render(sheet);
   wire(sheet);
-  wirePad(sheet);
+  wirePadHistory(sheet);
   wireMove(sheet);
   context.shell.setBusy(!isBlankGame(game));
   if (!isIn) announceMissing(sheet, asked);
