@@ -58,23 +58,34 @@ function follow(drag: Drag): void {
   });
 }
 
-/** Every frame while a line is lifted: near an edge the list scrolls by itself, faster closer to it. */
-function tick(drag: Drag): void {
+/**
+ * Every frame while a line is lifted: near an edge the list scrolls by itself, faster closer to it. A line a redraw took
+ * away ends it: nothing else would stop the frames.
+ */
+function tick(mover: Mover, drag: Drag): void {
+  if (!drag.row.isConnected) {
+    dropStale(mover);
+    return;
+  }
   const box = drag.scroll.getBoundingClientRect();
   const nearTop = Math.max(0, box.top + EDGE_PX - drag.y);
   const nearBottom = Math.max(0, drag.y - box.bottom + EDGE_PX);
   drag.scroll.scrollTop += (Math.min(nearBottom, EDGE_PX) - Math.min(nearTop, EDGE_PX)) / EDGE_PX * SCROLL_STEP_PX;
   follow(drag);
-  drag.frame = requestAnimationFrame(() => { tick(drag); });
+  drag.frame = requestAnimationFrame(() => { tick(mover, drag); });
 }
 
 function lift(mover: Mover, drag: Drag): void {
+  if (!drag.row.isConnected) {
+    dropStale(mover); // redrawn while the finger was holding: no buzz for a line that is gone
+    return;
+  }
   drag.isLifted = true;
   pick(mover, null);
   drag.row.setAttribute("data-lifted", "");
   drag.row.parentElement?.setAttribute("data-moving", ""); // the other lines glide aside (move.css)
   if ("vibrate" in navigator) navigator.vibrate(10);
-  tick(drag);
+  tick(mover, drag);
 }
 
 /** Ends a drag: everything snaps back in place without gliding; the line moves when it was dropped somewhere else. */
@@ -88,7 +99,17 @@ function endDrag(mover: Mover, isDrop: boolean): void {
   drag.row.parentElement?.removeAttribute("data-moving");
   drag.row.removeAttribute("data-lifted");
   for (const row of drag.rows) row.style.translate = "";
-  if (isDrop && drag.isLifted) moveLine(mover.sheet, drag.row, drag.to);
+  // A redrawn list is another one (a language, Undo): the model's round may be another too, so nothing moves.
+  if (isDrop && drag.isLifted && drag.row.isConnected) moveLine(mover.sheet, drag.row, drag.to);
+}
+
+/**
+ * Ends a drag whose line is gone (a redraw, the unmount) without moving anything: its frames and its hold timer stop,
+ * the next press can drag, and the next click is a tap again.
+ */
+function dropStale(mover: Mover): void {
+  endDrag(mover, false);
+  mover.isAfterDrag = false;
 }
 
 function onPointerDown(mover: Mover, event: PointerEvent): void {
@@ -96,6 +117,7 @@ function onPointerDown(mover: Mover, event: PointerEvent): void {
   const row = handle?.closest<HTMLElement>(".sheet-row");
   const scroll = row?.closest<HTMLElement>("[data-scroll]");
   mover.isAfterDrag = false;
+  if (mover.drag?.row.isConnected === false) dropStale(mover); // its release never came: a redraw took its line
   if (!handle || !row || !scroll || handle.disabled || event.button !== 0 || mover.drag !== null) return;
   const rows = [...(row.parentElement?.children ?? [])].filter((line) => line instanceof HTMLElement);
   const middles = rows.map((line) => { const box = line.getBoundingClientRect(); return box.top + box.height / 2 + scroll.scrollTop; });
@@ -144,7 +166,12 @@ export function wireMove(sheet: Sheet): void {
   host.addEventListener("pointerdown", (event) => { onPointerDown(mover, event); }, { signal });
   host.addEventListener("pointermove", (event) => { onPointerMove(mover, event); }, { signal });
   host.addEventListener("pointerup", (event) => { if (event.pointerId === mover.drag?.pointer) endDrag(mover, true); }, { signal });
-  host.addEventListener("pointercancel", () => { endDrag(mover, false); }, { signal });
+  // The dragging pointer only: another finger's cancel says nothing about this one. A capture lost without a release
+  // (the browser took the pointer) ends it too; a capture lost with its line goes to the document (tick, dropStale).
+  const cancel = (event: PointerEvent): void => { if (event.pointerId === mover.drag?.pointer) endDrag(mover, false); };
+  host.addEventListener("pointercancel", cancel, { signal });
+  host.addEventListener("lostpointercapture", cancel, { signal });
+  signal.addEventListener("abort", () => { dropStale(mover); }, { once: true }); // the unmount in the middle of a drag
   host.addEventListener("keydown", (event) => { onKey(mover, event); }, { signal });
   host.addEventListener("click", (event) => {
     const handle = handleOf(event.target);

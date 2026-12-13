@@ -595,26 +595,59 @@ const numbers = (page: Page) => rows(page).locator(".sheet-number").allTextConte
 /**
  * Drags line `from`'s number (1-based) onto line `to`'s, a little past its middle: a mouse at once; a finger (real touch
  * events, so the browser makes touch pointer events of them) after holding it still for longer than the 350 ms hold.
+ * `midway` runs halfway, with the line lifted under the pointer.
  */
-async function dragLine(page: Page, isMobile: boolean, from: number, to: number): Promise<void> {
+async function dragLine(page: Page, isMobile: boolean, from: number, to: number, midway?: () => Promise<void>): Promise<void> {
+  // The round panel fades up when it is drawn: measured during that, the handles are not where they end up.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((one) => one.finished.catch(() => undefined))),
+  );
   const start = await handle(page, from).boundingBox();
   const end = await handle(page, to).boundingBox();
   if (start === null || end === null) throw new Error("no handle on screen");
   const x = start.x + start.width / 2;
   const [y0, y1] = [start.y + start.height / 2, end.y + end.height / 2 + (to > from ? 6 : -6)];
+  // Right after a screen change the shell's view transition still lies over the page and takes the press.
+  await expect.poll(() => page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest(".sheet-number") != null, [x, y0])).toBe(true);
   const path = Array.from({ length: 8 }, (_, step) => y0 + ((y1 - y0) * (step + 1)) / 8);
-  if (!isMobile) {
+  const touch = isMobile ? await page.context().newCDPSession(page) : null;
+  const moveTo = async (y: number): Promise<void> => {
+    if (touch === null) await page.mouse.move(x, y);
+    else await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
+  };
+  if (touch === null) {
     await page.mouse.move(x, y0);
     await page.mouse.down();
-    for (const y of path) await page.mouse.move(x, y);
-    await page.mouse.up();
-    return;
+  } else {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: y0 }] });
+    await page.waitForTimeout(450);
   }
-  const touch = await page.context().newCDPSession(page);
-  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: y0 }] });
-  await page.waitForTimeout(450);
-  for (const y of path) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
-  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  for (const y of path.slice(0, 4)) await moveTo(y);
+  await midway?.();
+  for (const y of path.slice(4)) await moveTo(y);
+  if (touch === null) await page.mouse.up();
+  else await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+/** How many animation frames the Answer sheet's own code has asked for (counted by {@link countSheetFrames}). */
+const sheetFrames = (page: Page) => page.evaluate(() => Number(Reflect.get(window, "sheetFrames") ?? 0));
+
+/** Counts the animation frames asked for by the sheet's chunk (its file name is in the stack), from the page's start. */
+async function countSheetFrames(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const ask = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => {
+      if (new Error().stack?.includes("miniapp-sheet") === true) Reflect.set(window, "sheetFrames", Number(Reflect.get(window, "sheetFrames") ?? 0) + 1);
+      return ask(callback);
+    };
+  });
+}
+
+/** Expects that the sheet asks for no more frames: nothing is left running. */
+async function expectNoFrames(page: Page): Promise<void> {
+  const before = await sheetFrames(page);
+  await page.waitForTimeout(300);
+  expect(await sheetFrames(page)).toBe(before);
 }
 
 // Moni 2026-12-13: "press and hold one and it is a handle that moves the answers … and the numbers change by themselves".
@@ -657,6 +690,63 @@ test("a line's number moves the whole answer: hold and drag, arrow keys, tap the
   // Not while lines are being removed.
   await round(page).getByRole("button", { name: "Remove answers" }).click();
   await expect(handle(page, 1)).toBeDisabled();
+});
+
+// Code review 2026-12-13: the drag's frames and hold timer were tied to nothing — leaving the tool in the middle of a drag
+// kept its frames running for good (also on Home), and a redraw left a drag that refused every later one.
+/** Opens the sheet with three written lines, saved. */
+async function threeLines(page: Page): Promise<void> {
+  await open(page);
+  for (const [index, text] of ["one", "two", "three"].entries()) await write(page, index, text);
+  await expect.poll(async () => (await saved(page))?.rounds[0]?.questions.length).toBe(3);
+}
+
+test("a drag cut short by going Home leaves nothing running; the tool opened again drags", async ({ page, isMobile }) => {
+  await countSheetFrames(page);
+  await threeLines(page);
+  await dragLine(page, isMobile, 1, 3, async () => {
+    await expect(rows(page).and(page.locator("[data-lifted]"))).toHaveCount(1);
+    expect(await sheetFrames(page)).toBeGreaterThan(0);
+    await page.goBack(); // the tool unmounts in the middle of the drag
+    await expect(homeCard(page)).toBeVisible();
+    await expectNoFrames(page);
+  });
+  await expectNoFrames(page);
+  await homeCard(page).click();
+  await expect.poll(() => texts(page)).toEqual(["one", "two", "three"]);
+  await dragLine(page, isMobile, 1, 3);
+  await expect.poll(() => texts(page)).toEqual(["two", "three", "one"]);
+});
+
+test("a drag cut short by a redraw leaves nothing running and moves nothing; the next drag works", async ({ page, isMobile }) => {
+  await countSheetFrames(page);
+  await threeLines(page);
+  // A redraw with a line lifted (the round's own tab, from the keyboard: the pointer is busy) — the language, Undo and
+  // a removed line redraw the same way. The drop lands on the new list: nothing moves, on screen or in the game.
+  await dragLine(page, isMobile, 1, 3, async () => {
+    await tab(page, 1).focus();
+    await page.keyboard.press("Enter");
+    await expect(rows(page).and(page.locator("[data-lifted]"))).toHaveCount(0);
+    await expectNoFrames(page);
+  });
+  await expect.poll(() => texts(page)).toEqual(["one", "two", "three"]);
+  await page.waitForTimeout(500); // past the 300 ms after which a change is saved
+  expect((await saved(page))?.rounds[0]?.questions.map((line) => line.text)).toEqual(["one", "two", "three"]);
+  await dragLine(page, isMobile, 1, 3);
+  await expect.poll(() => texts(page)).toEqual(["two", "three", "one"]);
+  await expect.poll(async () => (await saved(page))?.rounds[0]?.questions.map((line) => line.text)).toEqual(["two", "three", "one"]);
+});
+
+// Code review 2026-12-13: a second finger's (or a pen's) cancel ended the drag of the first one.
+test("another pointer's cancel leaves the drag going", async ({ page, isMobile }) => {
+  await threeLines(page);
+  await dragLine(page, isMobile, 1, 3, async () => {
+    await round(page).evaluate((card) => {
+      card.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 4242, pointerType: "touch", bubbles: true }));
+    });
+    await expect(rows(page).and(page.locator("[data-lifted]"))).toHaveCount(1);
+  });
+  await expect.poll(() => texts(page)).toEqual(["two", "three", "one"]);
 });
 
 test("the new parts have no serious accessibility problem: answers hidden, the writing panel, a line picked up", async ({
