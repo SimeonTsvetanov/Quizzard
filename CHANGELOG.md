@@ -4,6 +4,16 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-13
+### Added
+- **An offer to install Quizmage.** If the app is not installed yet, the home screen shows a small "Install Quizmage as an app" note with an **Install** button. Close it with ✕ and it stays away for 30 days. It does not show in the browser built into another app (Instagram, Facebook and the like), where installing is not possible.
+- **Install app always shows what to do.** Menu → **Install app** opens a sheet: the **Install** button when the browser offers one, and under it the steps for your browser (Chrome on Android, Safari on iPhone and iPad, Chrome and Edge on a computer). Before, the button did nothing when the browser gave no install window.
+
+### Changed
+- **Updates install by themselves.** A new version goes in at a quiet moment — when the app has just opened, or on the home screen with nothing open — and a note says "Updated to …" with a link to What's new. It never happens while you play a quiz, write in a tool or have a window open, and never while Quizmage is open in another tab; then a note with **Reload** waits for you, as before.
+- **Check for updates works with one tap.** It says "Checking…", then "Downloading the new version…", then updates. Before, the first tap seemed to do nothing.
+- What's new after an update is a note you can open, not a window over the app.
+
 ## [0.61.0] - 2026-12-13
 ### Added
 - **Swipe for the menu inside every tool.** On a phone, swipe left with one finger to open the menu and right to close it — now also in Quizzes, Teams, Scores and the Answer sheet, not only on the home screen. A swipe that starts in a text box you are typing in, on a slider, on a handle you drag or on a row that scrolls sideways moves that instead; while a quiz is playing or another window is open the swipe does nothing.
