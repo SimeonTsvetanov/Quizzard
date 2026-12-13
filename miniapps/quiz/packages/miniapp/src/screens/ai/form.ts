@@ -3,11 +3,12 @@
 // a step of their own, or — for a new quiz — as the one-step door (door.ts: Topic first, the rest under More options). A special round
 // and the pictures each have an ⓘ that says what they are. The choices are kept for the next time (the
 // number of tiebreak questions is not: it follows what the quiz lacks).
-import { type AnswerChoice, type AudienceChoice, type DifficultyChoice, QUIZ_LANGUAGES, QUIZ_LANGUAGE_OWN_NAMES, type QuizLang, type QuizWishes, type SpecialChoice, quizLang } from "@simeonts/quizzard-quiz-core/draft";
+import { type AnswerChoice, type AudienceChoice, type DifficultyChoice, type QuizLang, type QuizWishes, type SpecialChoice, quizLang } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import { h } from "../../dom/h.ts";
 import { icon } from "../../dom/icons.ts";
 import { ANSWERS, AUDIENCES, DIFFICULTIES, type KeptWishes, NEW_QUESTIONS, PER_ROUND, POINTS, SECONDS, SPECIALS, readCount, readWishes, writeCount, writeWishes } from "../../storage/ai-prefs.ts";
+import { quizLanguageSelect } from "../quiz-language.ts";
 import type { StatusLine } from "./status.ts";
 
 /** Which parts the form has: a new quiz, rounds for a quiz, questions for a round, tiebreak questions (no kinds of answer, no pictures). */
@@ -24,9 +25,9 @@ function field(label: string, control: HTMLElement, wide = false): HTMLElement {
   return h("label", { class: `quiz-ai-control${wide ? " quiz-ai-control--wide" : ""}` }, h("span", { class: "quiz-ai-label" }, label), control);
 }
 
-/** A list to pick one from; `value` is selected. An option may name its own language (`[value, words, lang]`). */
-function select(options: readonly (readonly [string, string, string?])[], value: string, hook: string): HTMLSelectElement {
-  const element = h("select", { class: "quiz-input quiz-ai-select", [hook]: "" }, ...options.map(([key, words, lang]) => h("option", { value: key, ...(lang === undefined ? {} : { lang }) }, words)));
+/** A list to pick one from; `value` is selected (the quiz's language has its own: screens/quiz-language.ts). */
+function select(options: readonly (readonly [string, string])[], value: string, hook: string): HTMLSelectElement {
+  const element = h("select", { class: "quiz-input quiz-ai-select", [hook]: "" }, ...options.map(([key, words]) => h("option", { value: key }, words)));
   element.value = value;
   return element;
 }
@@ -130,17 +131,11 @@ function sizeFields(app: App, target: FormTarget, start: KeptWishes, room: FormR
   return { fields, read: () => ({ rounds: Number(rounds.value), perRound: Number(per.value), seconds: Number(seconds.value), points: Number(points.value) }) };
 }
 
-/**
- * The quiz languages in the order the form lists them: Bulgarian first, as since the form came in (2026-11-28), then the
- * others in the list's order — English, German (languages G-03: a new language joins at the end, nothing moves).
- */
-const LANGUAGE_CHOICES: readonly QuizLang[] = ["bg", ...QUIZ_LANGUAGES.filter((code) => code !== "bg")];
-
 /** The quiz's own name and language (a new quiz only). */
 function quizFields(app: App, language: QuizLang): { readonly fields: HTMLElement[]; readonly read: () => Pick<QuizWishes, "name" | "language"> } {
   const { t } = app;
   const name = h("input", { type: "text", class: "quiz-input", maxlength: "80", autocomplete: "off", placeholder: t("ai.namePlaceholder"), "data-ai-name": "" });
-  const choice = select(LANGUAGE_CHOICES.map((code) => [code, QUIZ_LANGUAGE_OWN_NAMES[code], code] as const), language, "data-ai-language");
+  const choice = quizLanguageSelect(language, { class: "quiz-input quiz-ai-select", "data-ai-language": "" });
   return { fields: [field(t("ai.name"), name), field(t("ai.language"), choice)], read: () => ({ name: name.value, language: quizLang(choice.value) }) };
 }
 

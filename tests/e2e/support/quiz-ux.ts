@@ -180,6 +180,39 @@ export async function openQuiz(page: Page, file: SeedFile = pubNight()): Promise
   await expect(root(page).locator("[data-play-quiz], [data-play-hint]")).toBeVisible();
 }
 
+/** The "New quiz" window (screens/new-quiz-window.ts, DECISIONS 2026-12-13). */
+export const newQuizWindow = (page: Page): Locator => root(page).locator("dialog[data-new-quiz-window]");
+
+/**
+ * "New quiz" → its window → Create, with the library on show: the quiz's page opens with its empty "Round 1", the quiz
+ * already stored. The language stays the app's.
+ * @param page - the page
+ * @param name - typed over the offered name; left out, the free default name ("New quiz", "New quiz 2" …) stays
+ */
+export async function createNewQuiz(page: Page, name?: string): Promise<void> {
+  await root(page).locator("[data-new-quiz]").first().click();
+  const field = newQuizWindow(page).locator("[data-new-quiz-name]");
+  await expect(field).toBeFocused();
+  if (name !== undefined) await field.fill(name);
+  await newQuizWindow(page).locator("[data-new-quiz-create]").click();
+  await expect(screen(page, "quiz")).toBeVisible();
+  await expect(newQuizWindow(page)).toHaveCount(0);
+}
+
+/**
+ * A new quiz's first question the way a person reaches it since 2026-12-13 — "New quiz", Create, its round, "Add
+ * question" — with the library on show: the editor of question 1 of "Round 1", the question field focused. Under it lie
+ * the round and (on a phone) the quiz's page, as before.
+ * @param page - the page
+ */
+export async function newQuizFirstQuestion(page: Page): Promise<void> {
+  await createNewQuiz(page);
+  await root(page).locator(".quiz-round-open").first().click();
+  await root(page).locator("[data-add-question]").click();
+  await expect(screen(page, "editor")).toBeVisible();
+  await expect(root(page).locator("[data-prompt]")).toBeFocused();
+}
+
 /**
  * Replaces the library with one quiz and opens it (a second quiz in the same test).
  * @param page - the page

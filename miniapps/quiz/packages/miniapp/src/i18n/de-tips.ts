@@ -8,6 +8,7 @@ export const deTips = {
     label: "Tipp von Quizmage",
     close: "Tipp schließen",
     library: "Hallo, ich bin Quizmage! Spiel ein Beispielquiz – ganz ohne Tippen.",
+    name: "Gib dem Quiz einen Namen und tippe auf „Erstellen“.",
     editor: "Schreib eine Frage und ihre Antwort – das reicht zum Spielen!",
     stage: "„Weiter“ geht vor, ‹ zurück. Im „Menü“ ist jeder Bildschirm.",
     tv: "Am Fernseher? Nach „Spielen“: Menü → „Fenster fürs Publikum öffnen“.",

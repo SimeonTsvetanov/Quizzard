@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dialog } from "./support/ai.ts";
 import { openQuizIn, settled } from "./support/fit.ts";
-import { longRound, root, screen, type SeedFile } from "./support/quiz-ux.ts";
+import { longRound, newQuizFirstQuestion, root, screen, type SeedFile } from "./support/quiz-ux.ts";
 
 // Making a quiz on a phone, the flows (UX audit of 0.58.4, 2026-12-11, package Q1): a cut window offers only what
 // applies and names the real reason (B-03, B-04); a long round opens as a list on a phone, with readable rows and a way
@@ -43,8 +43,7 @@ function shownThoughHidden(page: Page): Promise<string[]> {
 /** A new quiz's first question, made an Audio question. */
 async function newAudioQuestion(page: Page): Promise<void> {
   await page.goto("./#/quiz");
-  await root(page).locator("[data-new-quiz]").click();
-  await expect(screen(page, "editor")).toBeVisible();
+  await newQuizFirstQuestion(page);
   await root(page).locator(".quiz-chip", { hasText: "Audio" }).first().click();
   await expect(root(page).locator("[data-media-picker]")).toBeVisible();
 }
@@ -200,8 +199,7 @@ test("the line of blurred questions in Bulgarian and German", async ({ page }) =
 test("a new question after a Number one says what it started as, under its kind (A-08, B-08)", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("./#/quiz");
-  await root(page).locator("[data-new-quiz]").click();
-  await expect(screen(page, "editor")).toBeVisible();
+  await newQuizFirstQuestion(page);
   // A plain first question says nothing.
   await expect(root(page).locator("[data-started-like], [data-sticky-note]")).toHaveCount(0);
   await root(page).locator(".quiz-form .quiz-chip", { hasText: "Number" }).click();
@@ -235,8 +233,7 @@ test("the AI door's topic ideas are 44 px targets (L-02)", async ({ page, browse
 test("390×844, a new question: the Time stepper, reached by the keyboard, comes out from under the floating bar (L-02)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./#/quiz");
-  await root(page).locator("[data-new-quiz]").click();
-  await expect(screen(page, "editor")).toBeVisible();
+  await newQuizFirstQuestion(page);
   await settled(page);
   const bar = root(page).locator(".quiz-editor-bar");
   for (const name of ["5 seconds less", "5 seconds more"]) {

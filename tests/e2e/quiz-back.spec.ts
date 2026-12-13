@@ -73,16 +73,28 @@ for (const [width, height] of SIZES) {
       await root(page).locator(".quiz-quiz-head [data-up]").click();
       await expect(screen(page, "library")).toBeVisible();
       await expect(root(page).locator(".quiz-card-open").first()).toBeFocused();
-      // "New quiz" opens its first question; left untouched, the browser's Back walks out to the library and nothing is made.
+      // "New quiz" opens its window: the browser's Back closes it, nothing is made and the focus is back on the button;
+      // Create opens the quiz's page in the window's place, so one Back from there is the library (DECISIONS 2026-12-13).
       const toolDepth = (): Promise<number> => page.evaluate(() => (history.state as { quizzardSub?: number } | null)?.quizzardSub ?? 0);
-      await root(page).locator("[data-new-quiz]").click();
-      await expect(root(page).locator("[data-prompt]")).toBeFocused();
-      for (let left = await toolDepth(); left > 0; left = await toolDepth()) {
-        await page.goBack();
-        await expect.poll(toolDepth).toBe(left - 1);
-        expect(await focused(page)).not.toBe("BODY");
-      }
+      const newQuiz = root(page).locator("[data-new-quiz]");
+      await newQuiz.click();
+      await expect(root(page).locator("[data-new-quiz-name]")).toBeFocused();
+      await page.goBack();
+      await expect(root(page).locator("dialog[data-new-quiz-window]")).toHaveCount(0);
+      await expect(newQuiz).toBeFocused();
+      await expect.poll(toolDepth).toBe(0);
+      await expect(root(page).locator(".quiz-card")).toHaveCount(1);
+      await newQuiz.click();
+      await root(page).locator("[data-new-quiz-create]").click();
+      await expect(screen(page, "quiz")).toBeVisible();
+      await expect.poll(toolDepth).toBe(1);
+      await page.goBack();
       await expect(screen(page, "library")).toBeVisible();
+      await expect(root(page).locator(".quiz-card")).toHaveCount(2);
+      expect(await focused(page)).not.toBe("BODY");
+      // That quiz goes again, so the rest of the walk meets the library it expects (one Pub night); it has a round, so it asks.
+      await root(page).getByRole("button", { name: "Delete New quiz" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Delete quiz" }).click();
       await expect(root(page).locator(".quiz-card")).toHaveCount(1);
       // The shell's menu: Escape, and the focus is back on its button.
       await page.locator("[data-menu-open]").click();

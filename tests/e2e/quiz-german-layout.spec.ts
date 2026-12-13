@@ -4,7 +4,7 @@ import { app as config, type AppConfig } from "../../app.config.ts";
 import { languagePath } from "../../scripts/seo.ts";
 import { renderedLines, sideways } from "./support/lines.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
-import { root, stage } from "./support/quiz-ux.ts";
+import { newQuizFirstQuestion, root, stage } from "./support/quiz-ux.ts";
 
 // The quiz creator and its stage after the layout review of the German version (2026-12-09, languages PLAN G-04):
 // "Export" whole on a narrow phone, a one-line "Auswertung" over the solo marks, the answer field clear of the
@@ -88,7 +88,7 @@ test("German solo marks at 1280×720: a one-line \"Auswertung\", and the rows ha
 test("German editor at 360×844: the answer field stays clear of the floating bar, also when the browser scrolls it into view", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 844 });
   await library(page, "de");
-  await root(page).locator("[data-new-quiz]").click();
+  await newQuizFirstQuestion(page);
   await root(page).locator("[data-prompt]").fill("Welcher deutsche Fluss fließt durch Köln, Düsseldorf und Duisburg, bevor er in die Nordsee mündet?");
   const answer = root(page).locator("input[data-open-answer]");
   // Fully on screen and above the bar (the bar spans the screen's width, so above is clear of it).

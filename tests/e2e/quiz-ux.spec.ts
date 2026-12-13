@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeInView } from "./support/axe-in-view.ts";
-import { LONG_NOTE, PICTURES, axe, chooseCards, focused, hiddenLines, longRound, openQuiz, openQuizAgain, pubNight, root, screen, seed, stored, toastWith, undoToast, unfinishedNight, view } from "./support/quiz-ux.ts";
+import { LONG_NOTE, PICTURES, axe, chooseCards, createNewQuiz, focused, hiddenLines, longRound, newQuizWindow, openQuiz, openQuizAgain, pubNight, root, screen, seed, stored, toastWith, undoToast, unfinishedNight, view } from "./support/quiz-ux.ts";
 
 // A phone opens a round as the list since the audit of 0.58.4 (B-06); these flows were written for the cards.
 test.beforeEach(async ({ context }) => { await chooseCards(context); });
@@ -169,17 +169,30 @@ test("M8 (creator): the longest points note is whole on the slide of the preview
 /** How many of the tool's history entries lie under this one (routes.ts SUB_KEY). */
 const toolDepth = (page: Page): Promise<number> => page.evaluate(() => (history.state as { quizzardSub?: number } | null)?.quizzardSub ?? 0);
 
-test("Top 10 #4: “New quiz” opens on its first question; a question and its answer make it playable", async ({ page }) => {
+test("“New quiz” opens its window; Create opens the quiz's page, its round leads to question 1, a question and its answer make it playable (DECISIONS 2026-12-13)", async ({ page }) => {
   const wide = (page.viewportSize()?.width ?? 0) >= 700;
   await page.goto("./#/quiz");
-  await root(page).locator("[data-new-quiz]").click();
-  // The editor of question 1 of "Round 1", the question field focused (a phone's keyboard comes up).
+  await createNewQuiz(page);
+  // The quiz's page, not a question: its one round, empty, and the line in place of Play.
+  await expect(root(page).locator("[data-quiz-name]")).toHaveValue("New quiz");
+  await expect(root(page).locator("[data-total-rounds]")).toHaveText("1");
+  await expect(root(page).locator("[data-total-questions]")).toHaveText("0");
+  await expect(root(page).locator("[data-play-hint]")).toHaveText("Add a question with its answer to play — with teams or alone.");
+  const roundCard = root(page).locator(".quiz-round-open");
+  await expect(roundCard).toHaveCount(1);
+  await expect(roundCard).toContainText("Round 1");
+  await expect(roundCard).toContainText("0 questions");
+  await expect(roundCard).toBeFocused();
+  expect(await stored(page)).toHaveLength(1); // Create stores it at once
+  // The round says it has no question and offers "Add question"; it opens question 1 with the question field focused.
+  await roundCard.click();
+  await expect(screen(page, "round")).toBeVisible();
+  await expect(root(page).locator(".quiz-empty")).toContainText("No questions yet");
+  await root(page).locator("[data-add-question]").click();
   await expect(screen(page, "editor")).toBeVisible();
-  const prompt = root(page).locator("[data-prompt]");
-  await expect(prompt).toBeFocused();
+  await expect(root(page).locator("[data-prompt]")).toBeFocused();
   await expect(screen(page, "editor").locator("[data-up]")).toContainText("Round 1");
   await expect(root(page).locator("#quiz-editor-title")).toHaveText("Question 1");
-  expect(await stored(page)).toEqual([]); // held, not stored: nothing typed yet
   await page.keyboard.type("Which river flows through Paris?");
   await root(page).locator("[data-open-answer]").fill("The Seine");
   await root(page).locator("[data-done]").click();
@@ -191,39 +204,46 @@ test("Top 10 #4: “New quiz” opens on its first question; a question and its 
   await expect(root(page).locator("[data-play-hint]")).toHaveCount(0);
   await expect(root(page).locator("[data-total-rounds]")).toHaveText("1");
   await expect(root(page).locator("[data-total-questions]")).toHaveText("1");
-  await expect(root(page).locator("[data-quiz-name]")).toHaveValue("New quiz");
   // Stored a moment after the typing (the editor saves as you type).
   await expect.poll(async () => (await stored(page))[0]?.quiz.rounds.map((round) => [round.name, round.questions.map((question) => question.prompt)])).toEqual([["Round 1", ["Which river flows through Paris?"]]]);
   await play.click();
   await expect(view(page, "title")).toBeVisible();
 });
 
-test("Top 10 #4: a new quiz left untouched is not kept — Back or Home leave the library as it was", async ({ page }) => {
+test("the “New quiz” window: closing it makes nothing — Cancel, ✕, Escape, a tap outside, Back — and Create stores the quiz at once", async ({ page }) => {
   await page.goto("./#/quiz");
   const newQuiz = root(page).locator("[data-new-quiz]");
-  // Back, one entry at a time: the round (and on a phone the quiz, with its line in place of Play), then the library.
-  await newQuiz.click();
-  await expect(root(page).locator("[data-prompt]")).toBeFocused();
-  for (let left = await toolDepth(page); left > 0; left = await toolDepth(page)) {
-    await page.goBack();
-    await expect.poll(() => toolDepth(page)).toBe(left - 1);
+  const closes = [
+    () => newQuizWindow(page).locator("[data-new-quiz-cancel]").click(),
+    () => newQuizWindow(page).getByRole("button", { name: "Close" }).click(),
+    () => page.keyboard.press("Escape"),
+    () => page.mouse.click(3, 3), // the backdrop, outside the window
+    () => page.goBack(),
+  ];
+  for (const close of closes) {
+    await newQuiz.click();
+    await expect(newQuizWindow(page).locator("[data-new-quiz-name]")).toBeFocused();
+    await newQuizWindow(page).locator("[data-new-quiz-name]").fill("Not kept");
+    await close();
+    await expect(newQuizWindow(page)).toHaveCount(0);
+    await expect(newQuiz).toBeFocused();
+    await expect(screen(page, "library")).toBeVisible();
+    await expect.poll(() => toolDepth(page)).toBe(0); // its history entry is gone too
   }
-  await expect(screen(page, "library")).toBeVisible();
   await expect(root(page).locator(".quiz-card")).toHaveCount(0);
-  expect(await focused(page)).not.toBe("BODY");
-  // Home, from the editor of a second untouched one: still nothing, and the next one is "New quiz" again.
-  await newQuiz.click();
-  await expect(root(page).locator("[data-prompt]")).toBeFocused();
+  expect(await stored(page)).toEqual([]);
+  // Create keeps it under the first free name, untouched, and Home and back show it in the library.
+  await createNewQuiz(page);
+  await expect.poll(async () => (await stored(page)).map((one) => [one.quiz.name, one.quiz.rounds.map((round) => [round.name, round.questions.length])])).toEqual([["New quiz", [["Round 1", 0]]]]);
   await page.locator("[data-home-link]").click();
   await expect(page.locator("[data-view=home]")).toBeVisible();
   await page.locator('[data-card="quiz"]').click();
   await expect(screen(page, "library")).toBeVisible();
-  await expect(root(page).locator(".quiz-card")).toHaveCount(0);
-  expect(await stored(page)).toEqual([]);
-  // One change — a chip, no text — keeps it, under the first free name.
+  await expect(root(page).locator(".quiz-card")).toHaveCount(1);
+  await expect(root(page).locator(".quiz-card")).toContainText("1 round · 0 questions");
+  // The next one is offered "New quiz 2".
   await newQuiz.click();
-  await root(page).locator(".quiz-chip", { hasText: "Picture" }).first().click();
-  await expect.poll(async () => (await stored(page)).map((one) => one.quiz.name)).toEqual(["New quiz"]);
+  await expect(newQuizWindow(page).locator("[data-new-quiz-name]")).toHaveValue("New quiz 2");
 });
 
 const order = (page: Page, attribute: string): Promise<(string | null)[]> => root(page).locator(`[${attribute}]`).evaluateAll((items, name) => items.map((item) => item.getAttribute(name)), attribute);

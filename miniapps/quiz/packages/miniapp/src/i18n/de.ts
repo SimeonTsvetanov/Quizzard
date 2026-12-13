@@ -48,6 +48,8 @@ export const de: Messages = {
     sub_other: "{{count}} Quizze auf diesem Gerät",
     new: "Neues Quiz",
     newName: "Neues Quiz",
+    language: "Sprache des Quiz",
+    create: "Erstellen",
     copyName: "{{name}} (Kopie)",
     unnamed: "Quiz ohne Namen",
     emptyTitle: "Noch keine Quizze",

@@ -12,10 +12,10 @@ interface Prefs {
 }
 
 /**
- * Every tip, in the order a first visit meets them: the wizard's bubbles on an empty library, in a new
- * quiz's first question and on the stage; then the tips in context — playing on a TV, Export, Undo.
+ * Every tip, in the order a first visit meets them: the wizard's bubbles on an empty library, in the "New quiz" window
+ * (its name), in a new quiz's first question and on the stage; then the tips in context — playing on a TV, Export, Undo.
  */
-export const TIP_IDS = ["library", "editor", "stage", "tv", "export", "undo"] as const;
+export const TIP_IDS = ["library", "name", "editor", "stage", "tv", "export", "undo"] as const;
 
 /** One tip. */
 export type TipId = (typeof TIP_IDS)[number];

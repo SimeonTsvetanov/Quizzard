@@ -1,6 +1,6 @@
 // The first playable quiz (app/first-playable.ts, storage/celebrated.ts): only the edit that turns core `canPlay`
 // true waits for a celebration, only for that quiz, and never again once this device has celebrated.
-import { defaultEnv, editQuestion, startQuiz, type Quiz } from "@simeonts/quizzard-quiz-core";
+import { addQuestion, defaultEnv, editQuestion, startQuiz, type Quiz } from "@simeonts/quizzard-quiz-core";
 import { describe, expect, it } from "vitest";
 import { finishCelebration, isWaitingToCelebrate, notePlayable } from "../src/app/first-playable.ts";
 import type { App } from "../src/app/state.ts";
@@ -18,12 +18,14 @@ function fakeApp(kept: Record<string, unknown> = {}): App {
   return { context: { storage: { prefs } }, env: defaultEnv } as unknown as App;
 }
 
-/** A started quiz (one round, one empty question) and the same quiz with that question written and answered. */
+/** A started quiz with its first question added (still empty), and the same quiz with that question written and answered. */
 function started(): { readonly empty: Quiz; readonly answered: Quiz } {
   const start = startQuiz({ name: "New quiz", roundName: "Round 1", language: "en", now: "2026-12-06T10:00:00.000Z" });
   if (!start) throw new Error("startQuiz gave nothing");
-  const answered = editQuestion(start.quiz, start.questionId, { prompt: "Which river flows through Paris?", answer: { type: "open", text: "The Seine" } });
-  return { empty: start.quiz, answered };
+  const empty = addQuestion(start.quiz, start.roundId);
+  const questionId = empty.rounds[0]?.questions[0]?.id ?? "";
+  const answered = editQuestion(empty, questionId, { prompt: "Which river flows through Paris?", answer: { type: "open", text: "The Seine" } });
+  return { empty, answered };
 }
 
 describe("the first playable quiz", () => {

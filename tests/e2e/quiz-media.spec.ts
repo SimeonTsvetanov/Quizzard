@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { axeInView } from "./support/axe-in-view.ts";
 import { putInLibrary, storedMediaSizes } from "./support/quiz-db.ts";
-import { chooseCards, stored } from "./support/quiz-ux.ts";
+import { chooseCards, createNewQuiz, stored } from "./support/quiz-ux.ts";
 
 // A phone opens a round as the list since the audit of 0.58.4 (B-06); these flows were written for the cards.
 test.beforeEach(async ({ context }) => { await chooseCards(context); });
@@ -132,9 +132,9 @@ async function newQuestion(page: Page, kind: string): Promise<void> {
 
 async function newQuizWithRound(page: Page): Promise<void> {
   await page.goto("./#/quiz");
-  // "New quiz" opens on the first question of its Round 1; deleting that question leaves the empty round.
-  await root(page).locator("[data-new-quiz]").click();
-  await root(page).locator("[data-editor-delete]").click();
+  // "New quiz" → Create: the quiz's page with its empty Round 1, opened.
+  await createNewQuiz(page);
+  await root(page).locator(".quiz-round-open").first().click();
   await expect(root(page).locator("[data-add-question]")).toBeVisible();
   await expect(root(page).locator("[data-question]")).toHaveCount(0);
 }

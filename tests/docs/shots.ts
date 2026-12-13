@@ -784,5 +784,5 @@ export const DOCS_SHOTS: readonly DocsShot[] = [
  * picture shows the screen itself, not a first-visit bubble. An init script: it runs again after every reload.
  */
 export function tipsSeen(): void {
-  localStorage.setItem("quizzard-quiz:v1:tips.seen", JSON.stringify(["library", "editor", "stage", "tv", "export", "undo"]));
+  localStorage.setItem("quizzard-quiz:v1:tips.seen", JSON.stringify(["library", "name", "editor", "stage", "tv", "export", "undo"]));
 }

@@ -1,5 +1,6 @@
 /* Quiz creator: the sheet (dom/sheet.ts) — a card's "More" list, "Move to round…", the list of
-   unfinished questions. Phone: from the bottom, as wide as the screen; wide: a card in the middle. */
+   unfinished questions; with `--form`, a sheet that holds a form (the "New quiz" window, new-quiz.css).
+   Phone: from the bottom, as wide as the screen; wide: a card in the middle. */
 @layer components {
   /* || Components: sheet */
   .quiz-sheet {
@@ -20,6 +21,11 @@
       display: grid;
       grid-template-rows: auto auto minmax(0, 1fr) auto;
       gap: var(--space-2);
+    }
+
+    /* Its head, then the form (fields that scroll over its buttons). */
+    &.quiz-sheet--form[open] {
+      grid-template-rows: auto minmax(0, 1fr);
     }
 
     &::backdrop {

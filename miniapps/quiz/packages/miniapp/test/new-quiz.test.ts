@@ -1,12 +1,12 @@
-// "New quiz" opens on its first question (design research 2026-12-05, Top 10 #4): the name it gets,
-// the screens put in the history under its editor, and the trust line's words.
+// "New quiz" opens its window (DECISIONS 2026-12-13): the name it offers, the name Create makes it with, the window's
+// and its tips' words, and the trust line's words.
 import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
-import { entryState, readDepth, readRoute } from "../src/app/routes.ts";
 import { bg } from "../src/i18n/bg.ts";
+import { de } from "../src/i18n/de.ts";
 import { en } from "../src/i18n/en.ts";
 import { loadLanguage } from "../src/i18n/translate.ts";
-import { freeName, startEntries } from "../src/screens/new-quiz.ts";
+import { chosenName, freeName } from "../src/screens/new-quiz.ts";
 
 beforeAll(() => loadLanguage("bg"));
 
@@ -27,27 +27,33 @@ describe("freeName", () => {
   });
 });
 
-describe("startEntries", () => {
-  const ids = { quiz: "q", round: "r", question: "x" };
-
-  it("a phone gets the quiz, then its round under the editor: Back and Done walk up one screen at a time", () => {
-    expect(startEntries(ids, false)).toEqual([{ screen: "quiz", quiz: "q" }, { screen: "round", quiz: "q", round: "r" }]);
+describe("chosenName", () => {
+  it("is what was typed without the spaces around it; an emptied field or spaces alone give the default name", () => {
+    expect(chosenName("Pub night", "New quiz")).toBe("Pub night");
+    expect(chosenName("  Pub night \t", "New quiz")).toBe("Pub night");
+    expect(chosenName("", "New quiz 2")).toBe("New quiz 2");
+    expect(chosenName(" \n ", "Нов куиз")).toBe("Нов куиз");
   });
 
-  it("a wide screen gets the round alone: it is a pane of the quiz there, in the quiz's entry", () => {
-    expect(startEntries(ids, true)).toEqual([{ screen: "round", quiz: "q", round: "r" }]);
-  });
-
-  it("every entry survives history.state, one level deeper each", () => {
-    startEntries(ids, false).forEach((route, index) => {
-      const state = entryState(null, route, index + 1);
-      expect(readRoute(state)).toEqual(route);
-      expect(readDepth(state)).toBe(index + 1);
-    });
+  it("property: never empty, never with spaces around it, and the typed words when there are any", () => {
+    fc.assert(fc.property(fc.string(), fc.string({ minLength: 1 }).filter((name) => name.trim() === name && name !== ""), (typed, fallback) => {
+      const name = chosenName(typed, fallback);
+      return name !== "" && name === name.trim() && (typed.trim() === "" ? name === fallback : name === typed.trim());
+    }));
   });
 });
 
 describe("the words", () => {
+  it("the window and its tip are there in the three languages", () => {
+    expect([en.library.create, bg.library.create, de.library.create]).toEqual(["Create", "Създай", "Erstellen"]);
+    expect([en.library.language, bg.library.language, de.library.language]).toEqual(["Quiz language", "Език на куиза", "Sprache des Quiz"]);
+    for (const messages of [en, bg, de]) {
+      // The name tip names the button it leads to, as the button says it.
+      expect(messages.tips.name).toContain(messages.library.create);
+      expect(messages.tips.name.length).toBeLessThanOrEqual(60);
+    }
+  });
+
   it("the trust line and the play hint are there in both languages, the trust line in four parts", () => {
     for (const messages of [en, bg]) {
       expect(messages.library.trust.split("\u00A0· ")).toHaveLength(4);
