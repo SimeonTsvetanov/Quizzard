@@ -98,13 +98,24 @@ creator's lists, the preview, the export and the player all go through the regis
 
 ## 4. Screens of the creator
 
-1. **Library** — quiz cards, "New quiz", "Open a quiz file". "New quiz" opens a small "New quiz" window (a sheet on a
-   phone): "Quiz name" (the free default name, selected) and "Quiz language" (the AI form's list, the app's language
-   first chosen); "Create" (or Enter in the name) makes the quiz with one empty "Round 1", stores it at once and opens
-   its page; closing the window any other way (Cancel, ✕, Escape, a tap outside, Back) makes nothing (DECISIONS
-   2026-12-13; until then "New quiz" opened the first question's editor, 0.51.0). Until one question is finished, the
-   quiz shows "Add a question with its answer to play — with teams or alone." in place of Play, Preview and Export
-   (0.51.0, design research 2026-12-05 #4).
+1. **Library** — quiz cards, "New quiz", "Open a quiz file". "New quiz" is the **guided start** (DECISIONS 2026-12-13,
+   forge design → guided-start; until then "New quiz" opened the first question's editor, 0.51.0): a small "New quiz"
+   window (a sheet on a phone) asks one question per step, the wizard's bubble being the step's heading. Step 1 "What is
+   your quiz called?": "Quiz name" (the free default name, selected), under it "Quiz language" (the AI form's list, the
+   app's language chosen); "Create" (or Enter) makes the quiz and stores it at once, with no round. Step 2 "What kind is
+   the first round?": one hint line and the five kinds of "Add round", Standard first and marked as the usual one; a tap
+   adds the round and the round opens ("Add question" focused for a standard round; a special round ready to fill).
+   "Back" (and the browser's Back) returns to step 1 with the name and language kept; there "Next" changes the quiz.
+   Closed before Create, nothing is made; closed after it (✕, Escape, a tap outside, the browser's Back on step 1),
+   the quiz keeps a standard "Round 1" and its page opens. **Step 3**, only for the first quiz made by hand on the
+   device with a standard round (until Help's "Show the tips again"): its first question in the editor's simple form —
+   the wizard's heading "Type a question and its answer — enough to play!", the kind, the question, how it is answered
+   and the answer; everything else under one folded "More settings"; one "Done" (no "Add another") and a quiet "Skip for
+   now" beside the title. Done opens the quiz's page (Back: the library) with one hint, once: "Open Round 1 to add more
+   questions."; Skip opens it with the round empty (an untouched question goes). Every later question and quiz opens
+   the full editor. Until one question is finished, the quiz shows "Add a question with its answer to play — with teams
+   or alone." in place of Play, Preview and Export (0.51.0, design research 2026-12-05 #4); with no question at all it
+   opens the first round that takes one.
 2. **Quiz** — name, its rounds as a list with question counts and total time; "Add round"; "Preview", "Export to
    play", "Save quiz file".
 3. **Round** — settings on top, question cards (slide previews) below, "Add question".
