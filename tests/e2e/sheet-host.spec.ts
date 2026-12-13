@@ -570,6 +570,14 @@ test("the eye blurs every written answer of every round, keeps marks and points 
   await expect(eye).toHaveAttribute("aria-pressed", "true");
   expect(await isBlurred(answer(rows(page).nth(0)))).toBe(true);
   expect(await page.evaluate(() => localStorage.getItem("quizzard-sheet:v1:hidden"))).toBe("true");
+  await clearGame(page).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Clear game" }).click();
+  await expect(answer(rows(page).nth(0))).toHaveValue("");
+  await expect(eye).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => localStorage.getItem("quizzard-sheet:v1:hidden"))).toBe("true");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(answer(rows(page).nth(0))).toHaveValue("Paris");
+  expect(await isBlurred(answer(rows(page).nth(0)))).toBe(true);
   await root(page).getByRole("button", { name: "New round" }).click();
   await write(page, 0, "ABBA");
   await answer(rows(page).nth(0)).blur();
@@ -861,7 +869,7 @@ test("Bulgarian: the texts and the decimal comma follow the language", async ({ 
   await expect(round(page).locator("[data-round-meta]")).toHaveText("1 от 1 верни");
 });
 
-test("only its own key is written; Settings lists the sheet and clears it alone", async ({
+test("only its own keys are written; Settings lists the sheet and clears it alone, the eye's choice too", async ({
   page,
 }) => {
   await page.goto("./");
@@ -871,12 +879,13 @@ test("only its own key is written; Settings lists the sheet and clears it alone"
   });
   await open(page);
   await write(page, 0, "Paris", "right");
+  await round(page).getByRole("button", { name: "Hide answers" }).click();
   await expect.poll(() => saved(page)).not.toBeNull();
   expect(
     await page.evaluate(() =>
-      Object.keys(localStorage).filter((key) => key.startsWith("quizzard-sheet:")),
+      Object.keys(localStorage).filter((key) => key.startsWith("quizzard-sheet:")).sort(),
     ),
-  ).toEqual([KEY]);
+  ).toEqual([KEY, "quizzard-sheet:v1:hidden"]);
   await page.locator("[data-menu-open]").click();
   await page.locator('[data-menu] [data-action="settings"]').click();
   const row = page.locator('dialog[data-dialog="settings"][open] [data-area="sheet"]');
@@ -887,15 +896,17 @@ test("only its own key is written; Settings lists the sheet and clears it alone"
   expect(
     await page.evaluate(() => [
       localStorage.getItem("quizzard-sheet:v1:game"),
+      localStorage.getItem("quizzard-sheet:v1:hidden"),
       localStorage.getItem("quizzard-teams:v1:names"),
       localStorage.getItem("other-app:v1:x"),
     ]),
-  ).toEqual([null, '"Ana"', "keep"]);
+  ).toEqual([null, null, '"Ana"', "keep"]);
   await page
     .locator('dialog[data-dialog="settings"][open]')
     .getByRole("button", { name: "Close" })
     .click();
   await expect(total(page)).toHaveText("0");
+  await expect(round(page).getByRole("button", { name: "Hide answers" })).toHaveAttribute("aria-pressed", "false");
 });
 
 test("the screen has no serious accessibility problem, with a game on it", async ({ page }) => {
