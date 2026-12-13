@@ -406,6 +406,39 @@ test("launch splash shows once per session, then hands the wizard and the wordma
   await expect(page.locator("html")).not.toHaveAttribute("data-splash", "");
 });
 
+// Moni 2026-12-13 (a phone recording): the word flew to 20 px above the wordmark's letters and jumped down when the
+// splash ended — the flight aimed at the wordmark's whole box, and on Home that box has 40 px of padding above the letters.
+test("the splash's word lands on the wordmark's letters: no jump when it is handed over", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "webdriver", { get: () => false });
+    const seen = { first: Number.NaN, word: Number.NaN, letters: Number.NaN };
+    (window as unknown as { splashSeen: typeof seen }).splashSeen = seen;
+    const tick = (): void => {
+      const word = document.querySelector("[data-splash-word]")?.getBoundingClientRect();
+      const mark = [...document.querySelectorAll<HTMLElement>("[data-wordmark]")].find((one) => one.getBoundingClientRect().width > 0);
+      if (word && word.width > 0 && mark && document.documentElement.hasAttribute("data-splash")) {
+        const box = mark.getBoundingClientRect();
+        const style = getComputedStyle(mark);
+        const top = box.top + Number.parseFloat(style.paddingTop);
+        const bottom = box.bottom - Number.parseFloat(style.paddingBottom);
+        if (Number.isNaN(seen.first)) seen.first = word.top;
+        seen.word = word.top + word.height / 2;
+        seen.letters = (top + bottom) / 2;
+      }
+      requestAnimationFrame(tick);
+    };
+    document.addEventListener("DOMContentLoaded", () => { requestAnimationFrame(tick); });
+  });
+  await page.goto("./");
+  await expect(page.locator(".splash")).toBeHidden({ timeout: 4000 });
+  const seen = await page.evaluate(() => (window as unknown as { splashSeen: { first: number; word: number; letters: number } }).splashSeen);
+  // On a machine so slow that the script came after the stylesheet's own fade had begun, nothing flies.
+  test.skip(Math.abs(seen.word - seen.first) < 20, "no flight: the stylesheet's fade ended the splash");
+  // The last frame before the hand-over: the word's middle is the letters' middle (the easing's last fraction of a pixel aside).
+  expect(Math.abs(seen.word - seen.letters)).toBeLessThan(2);
+});
+
 // Moni 2026-11-23: a note stayed long and was in the way.
 test("a note goes away on a tap anywhere else, and by itself within a few seconds", async ({
   page,

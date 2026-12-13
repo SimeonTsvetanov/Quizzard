@@ -29,6 +29,18 @@ export function restWordmark(): void {
   }
 }
 
+/**
+ * Where an element's content is, in viewport coordinates: its box without its padding. The wordmark on Home keeps
+ * 40 px of room above its letters as padding; aimed at the whole box, the splash's word landed 20 px above the
+ * letters and jumped down when it was handed over (Moni 2026-12-13).
+ */
+function contentBox(element: HTMLElement): DOMRect {
+  const box = element.getBoundingClientRect();
+  const style = getComputedStyle(element);
+  const [top, right, bottom, left] = [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map((value) => Number.parseFloat(value) || 0) as [number, number, number, number];
+  return new DOMRect(box.left + left, box.top + top, box.width - left - right, box.height - top - bottom);
+}
+
 /** The transform that moves and scales `from` onto `to` (both in viewport coordinates). */
 function onto(from: DOMRect, to: DOMRect): string {
   const scale = to.width / from.width;
@@ -53,7 +65,7 @@ function fly(piece: HTMLElement, place: HTMLElement | null, restOpacity: number)
     place === null
       ? { transform: `translateY(${String(window.innerHeight / 3)}px) scale(0.6)`, opacity: 0 }
       : {
-          transform: onto(piece.getBoundingClientRect(), place.getBoundingClientRect()),
+          transform: onto(contentBox(piece), contentBox(place)),
           opacity: restOpacity,
         };
   return piece.animate([{ transform: "none", opacity: 1 }, to], {
