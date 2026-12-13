@@ -10,6 +10,8 @@ This guide shows you how to install Quizmage so it opens like an app, how to ope
 
 **Install app** always opens **Install the app** with the steps for the browser you use, for example in Chrome on Android: tap ⋮, then "Install and create shortcut" (in older versions "Add to Home screen"), then "Install". If your browser shows no install window, follow these steps. When Quizmage is installed, you see **Installed ✓**, and the menu item reads **Installed ✓** too.
 
+In the browser built into another app, such as Instagram or Facebook, Quizmage cannot be installed: **Install the app** asks you to open the page in your phone's own browser first — Safari on iPhone or iPad, Chrome on Android.
+
 When your browser lets Quizmage be installed, the home screen shows a note **Install Quizmage as an app** with an **Install** button and a close button. The note shows only on the home screen, never on top of a tool, and stays until you select **Install** or close it. If you close it, or say no in your browser's install window, it does not come back for 30 days. **Menu** > **Install app** works at any time.
 
 ## Install on iPhone or iPad
@@ -43,11 +45,11 @@ When you are offline, a small **Offline — still works** label appears in the h
 
 ## Update Quizmage
 
-Quizmage downloads an update in the background and puts it in by itself at a quiet moment: when you have opened it and not touched it yet, or on the home screen with nothing open after a few seconds without a tap or when you switch away. It never reloads by itself inside a tool or while a quiz is played: there a note **New version available** with a **Reload** button waits, and the update goes in when you are back on the home screen, or the next time you open Quizmage. Your data stays saved.
+Quizmage downloads an update in the background and puts it in by itself at a quiet moment, with nothing open: when you have opened it and not touched it yet, or on the home screen after a few seconds without a tap or when you switch away. It never reloads by itself inside a tool, while a quiz is played, or while a window or the menu is open: there a note **New version available** with a **Reload** button waits, and the update goes in when you are back on the home screen, or the next time you open Quizmage. When Quizmage is open in more than one tab or window, none of them reloads by itself: the note waits in each, and **Reload** in one puts the update in. Your data stays saved.
 
 After an update, a note says **Updated to** and the version number, with a **What's new** button that lists the changes.
 
-To look for an update yourself, go to **Menu** > **Check for updates**. One tap is enough: while the update downloads, a note says **Downloading the new version…**, and then Quizmage reloads into it. If there is no update, it says **You have the latest version** with the version number. Checking needs internet.
+To look for an update yourself, go to **Menu** > **Check for updates**. One tap is enough: while the update downloads, a note says **Downloading the new version…**, and then Quizmage reloads into it. If the download takes more than two minutes, the note goes and Quizmage says the update comes once it is ready. If a **New version available** note is already waiting, **Check for updates** reloads into that update at once. If there is no update, it says **You have the latest version** with the version number. Checking needs internet.
 
 ## Related
 
