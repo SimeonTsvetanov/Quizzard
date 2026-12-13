@@ -1,39 +1,17 @@
-// A new quiz made by hand ("New quiz" → its window → Create, DECISIONS 2026-12-13): one empty standard round, so the
-// quiz's page shows where the questions go and the person opens it to write the first one. And when a quiz can be
-// played: once one of its questions is finished — until then the creator says what is missing.
+// A new quiz made by hand ("New quiz" → its window, DECISIONS 2026-12-13): Create makes an empty quiz (core
+// `createQuiz`), its language can still be changed in the window, and its first round comes from the window's second
+// step. And when a quiz can be played: once one of its questions is finished — until then the creator says what is missing.
 import type { Quiz } from "./model.ts";
-import { type Env, addRound, createQuiz, defaultEnv } from "./ops.ts";
 import { type Registries, defaultRegistries } from "./registries.ts";
 import { unfinishedQuestions } from "./complete.ts";
 
-/** What {@link startQuiz} needs: the words come from the caller, the core has no texts and no clock. */
-export interface StartInput {
-  readonly name: string;
-  /** The first round's name, e.g. "Round 1" in the app's language. */
-  readonly roundName: string;
-  readonly language: string;
-  /** The current time (ISO 8601). */
-  readonly now: string;
-}
-
-/** A started quiz and the place of its first round. */
-export interface StartedQuiz {
-  readonly quiz: Quiz;
-  readonly roundId: string;
-}
-
 /**
- * Creates a quiz with one empty round of the first registered round kind (the standard round); its questions are
- * added on the round's screen.
- * @param input - the quiz's and the round's names, the player's language and the current time
- * @param env - gives the ids and the registries
- * @returns `undefined` only when the registries have no round kind
+ * Sets the language the quiz is played in; the same quiz when it already is.
+ * @param quiz - the quiz
+ * @param language - the player's language, e.g. "de"
  */
-export function startQuiz(input: StartInput, env: Env = defaultEnv): StartedQuiz | undefined {
-  const empty = createQuiz({ name: input.name, language: input.language, now: input.now }, env);
-  const quiz = addRound(empty, input.roundName, env);
-  const roundId = quiz.rounds[0]?.id;
-  return roundId === undefined ? undefined : { quiz, roundId };
+export function setQuizLanguage(quiz: Quiz, language: string): Quiz {
+  return quiz.language === language ? quiz : { ...quiz, language };
 }
 
 /**

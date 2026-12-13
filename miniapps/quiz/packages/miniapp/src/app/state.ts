@@ -5,6 +5,7 @@ import type { Lang, MiniAppContext } from "../contract.ts";
 import type { Translate } from "../i18n/translate.ts";
 import type { MediaUrls } from "../media/urls.ts";
 import type { DeckScreens } from "../screens/deck.ts";
+import type { GuidedQuestion } from "../screens/editor-guide.ts";
 import type { Saver } from "../storage/saver.ts";
 import type { QuizStore, QuizSummary, StoredQuiz } from "../storage/store.ts";
 import type { UiRegistries } from "../ui-registry.ts";
@@ -53,6 +54,10 @@ export interface ViewState {
   selectNext: boolean;
   /** What the last answer taken from an assistant had adjusted, and the quiz it went into (screens/adjusted-note.ts). */
   adjusted: { readonly quiz: string; readonly text: string } | null;
+  /** The first question of a first quiz made by hand, shown in the editor's simple form (screens/editor-guide.ts). */
+  guided: GuidedQuestion | null;
+  /** The quiz whose guided first question was just done: its page says once that it is ready to play (screens/quiz.ts). */
+  handOver: string | null;
   /** The browser was asked to keep this site's storage (once, with the first media file). */
   hasAskedToKeep: boolean;
   /** "Use Quizmage's music" is downloading (screens/quiz-pack.ts): kept here, so a redraw shows its progress and Cancel. */

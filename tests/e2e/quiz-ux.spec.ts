@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeInView } from "./support/axe-in-view.ts";
-import { LONG_NOTE, PICTURES, axe, chooseCards, createNewQuiz, focused, hiddenLines, longRound, newQuizWindow, openQuiz, openQuizAgain, pubNight, root, screen, seed, stored, toastWith, undoToast, unfinishedNight, view } from "./support/quiz-ux.ts";
+import { LONG_NOTE, PICTURES, axe, chooseCards, createNewQuiz, focused, hiddenLines, longRound, newQuizPage, newQuizWindow, openQuiz, openQuizAgain, pubNight, root, screen, seed, stored, toastWith, undoToast, unfinishedNight, view } from "./support/quiz-ux.ts";
 
 // A phone opens a round as the list since the audit of 0.58.4 (B-06); these flows were written for the cards.
 test.beforeEach(async ({ context }) => { await chooseCards(context); });
@@ -169,10 +169,10 @@ test("M8 (creator): the longest points note is whole on the slide of the preview
 /** How many of the tool's history entries lie under this one (routes.ts SUB_KEY). */
 const toolDepth = (page: Page): Promise<number> => page.evaluate(() => (history.state as { quizzardSub?: number } | null)?.quizzardSub ?? 0);
 
-test("“New quiz” opens its window; Create opens the quiz's page, its round leads to question 1, a question and its answer make it playable (DECISIONS 2026-12-13)", async ({ page }) => {
+test("“New quiz” → Create, its window closed at the round's kind: the quiz's page, its round leads to question 1, a question and its answer make it playable (DECISIONS 2026-12-13)", async ({ page }) => {
   const wide = (page.viewportSize()?.width ?? 0) >= 700;
   await page.goto("./#/quiz");
-  await createNewQuiz(page);
+  await newQuizPage(page);
   // The quiz's page, not a question: its one round, empty, and the line in place of Play.
   await expect(root(page).locator("[data-quiz-name]")).toHaveValue("New quiz");
   await expect(root(page).locator("[data-total-rounds]")).toHaveText("1");

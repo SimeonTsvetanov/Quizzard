@@ -117,7 +117,8 @@
       outline-offset: calc(-1 * var(--focus-ring-width));
     }
 
-    &[aria-current="true"] {
+    &[aria-current="true"],
+    &[data-usual] {
       background: var(--color-accent-tint);
     }
 

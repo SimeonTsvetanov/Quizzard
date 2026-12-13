@@ -1,6 +1,7 @@
 /* The wizard's tips (screens/tips.ts): a speech bubble beside the small wizard, under the big wizard of an
    empty library, or floating over the stage. Raised surface and a soft shadow, no border; the tail is a turned
-   square of the bubble's own colour. Under reduced motion it only fades in. */
+   square of the bubble's own colour. Under reduced motion it only fades in. With `--heading` the bubble is a step's
+   heading (screens/guide-heading.ts): part of the layout, no ✕, still — a redraw of the step never animates it. */
 @layer components {
   /* || Components: tip */
   .quiz-tip {
@@ -29,6 +30,12 @@
 
     @media (prefers-reduced-motion: no-preference) {
       animation: quiz-tip-in var(--duration-slow) var(--ease-spring) backwards;
+    }
+
+    &.quiz-tip--heading {
+      align-items: center;
+      min-width: 0;
+      animation: none;
     }
   }
 
@@ -70,6 +77,22 @@
         inset-block: calc(var(--space-3) / -2) auto;
         inset-inline-start: calc(50% - var(--space-3) / 2);
       }
+    }
+  }
+
+  /* A step's question: the tip's words, in the bubble itself (no ✕ beside them), a little bolder — it is the heading. */
+  .quiz-guide-text {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    font-family: inherit;
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-normal);
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+
+    &:focus {
+      outline: none;
     }
   }
 

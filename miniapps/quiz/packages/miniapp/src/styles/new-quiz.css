@@ -1,8 +1,17 @@
-/* Quiz creator: the "New quiz" window (screens/new-quiz-window.ts) — a sheet (sheet.css, `quiz-sheet--form`) that holds
-   a form: its fields scroll and Cancel + Create stay at its foot, so a phone's keyboard (the page shrinks with it:
-   `interactive-widget=resizes-content`) never hides Create. */
+/* Quiz creator: the "New quiz" window (screens/new-quiz-window.ts, new-quiz-steps.ts) — a sheet (sheet.css,
+   `quiz-sheet--form`) whose head is the wizard asking the step's question beside ✕. Step 1 is a form: its fields scroll
+   and its buttons stay at its foot, so a phone's keyboard (the page shrinks with it: `interactive-widget=resizes-content`)
+   never hides Create. Step 2 is the list of round kinds, which scrolls between its hint and "Back". */
 @layer components {
   /* || Components: new quiz */
+  .quiz-new-quiz-head {
+    padding-inline-start: var(--space-2);
+
+    & .quiz-tip--heading {
+      flex: 1 1 auto;
+    }
+  }
+
   .quiz-new-quiz-form {
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
@@ -29,6 +38,11 @@
     display: grid;
     gap: var(--space-1);
     min-width: 0;
+
+    /* The language is the second, smaller question of the step: its select as wide as its longest name, not the sheet. */
+    &.quiz-new-quiz-field--small {
+      justify-items: start;
+    }
   }
 
   .quiz-new-quiz-label {
@@ -38,7 +52,27 @@
   }
 
   .quiz-new-quiz-select {
+    inline-size: auto;
+    max-inline-size: 100%;
     appearance: auto;
     cursor: pointer;
+  }
+
+  /* Step 2: the hint, the kinds (they scroll, with the sheet list's shades) and "Back" under them. */
+  .quiz-new-quiz-kinds {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    min-height: 0;
+  }
+
+  /* "Back" is the step's weak way: as wide as its word, at the start, under the list. */
+  .quiz-new-quiz-back {
+    padding-inline: var(--space-2);
+
+    & .button {
+      flex: 0 0 auto;
+      padding-inline: var(--space-5);
+    }
   }
 }

@@ -52,9 +52,10 @@ export function quizzardScreens(id: string, screens: readonly Screen[]): Screen[
  */
 const MAKE_QUIZ: readonly ScreenAction[] = [
   { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS },
-  // "New quiz" opens its window; Create opens the quiz's page with "Round 1", whose "Add question" opens question 1.
+  // "New quiz" opens its window; Create, then "Standard": every scenario has fresh storage, so the guided start opens
+  // question 1 in the editor's simple form (DECISIONS 2026-12-13).
   { click: "[data-new-quiz]" }, { wait: OPEN_WAIT_MS }, { click: "[data-new-quiz-create]" }, { wait: OPEN_WAIT_MS },
-  { click: ".quiz-round-open" }, { wait: OPEN_WAIT_MS }, { click: "[data-add-question]" }, { wait: OPEN_WAIT_MS },
+  { click: "[data-pick-standard]" }, { wait: OPEN_WAIT_MS },
   { fill: "[data-prompt]", text: "Which river flows through Paris?" }, { fill: "[data-open-answer]", text: "The Seine" }, { click: "[data-done]" },
   { click: "[data-home-link]" }, { click: '[data-card="quiz"]' }, { wait: OPEN_WAIT_MS }, { click: ".quiz-card-open" },
 ];

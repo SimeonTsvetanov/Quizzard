@@ -106,6 +106,49 @@
     }
   }
 
+  /* The guided start's simple form (screens/editor-guide.ts): "Skip for now", a quiet link at the end of the title's line
+     (where the arrows are in the full editor); the rest of the question folded under "More settings", whose parts keep
+     the form's own rhythm when it is open. */
+  .quiz-guide-skip {
+    min-height: var(--tap-target);
+    margin-inline-start: auto;
+    padding-inline: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-accent-text);
+    font: inherit;
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus);
+      outline-offset: var(--focus-ring-offset);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-fill);
+      }
+    }
+  }
+
+  .quiz-form-more {
+    min-width: 0;
+
+    & > .quiz-settings-summary {
+      padding-inline: 0;
+      color: var(--color-accent-text);
+    }
+
+    & > .quiz-form-more-body {
+      display: grid;
+      gap: var(--space-5);
+      min-width: 0;
+      padding-block-start: var(--space-4);
+    }
+  }
+
   /* The whole question duplicated or deleted: apart, at the end of the form. */
   .quiz-form-end {
     display: grid;

@@ -3,56 +3,24 @@ import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
 import { NOW, sampleQuiz, testEnv } from "./helpers.ts";
 
-const input = { name: "New quiz", roundName: "Round 1", language: "en", now: NOW };
+const input = { name: "New quiz", language: "en", now: NOW };
 
-describe("startQuiz", () => {
-  it("makes a quiz with one empty standard round, and says where it is", () => {
+describe("setQuizLanguage", () => {
+  it("changes the player's language and nothing else; the same quiz when it is already that one", () => {
     const env = testEnv();
-    const started = core.startQuiz(input, env);
-    if (!started) throw new Error("no quiz");
-    const { quiz, roundId } = started;
-    expect(quiz).toMatchObject({ id: "x1", name: "New quiz", createdAt: NOW, updatedAt: NOW, language: "en", settings: { teams: 4 } });
-    expect(quiz.rounds).toHaveLength(1);
-    const [round] = quiz.rounds;
-    expect(round).toMatchObject({ id: roundId, kind: "standard", name: "Round 1", questions: [] });
-    expect(core.isQuizFile(core.toFile(quiz), env.registries)).toBe(true);
+    const quiz = core.addRound(core.createQuiz(input, env), "Round 1", env);
+    const german = core.setQuizLanguage(quiz, "de");
+    expect(german).toEqual({ ...quiz, language: "de" });
+    expect(core.setQuizLanguage(german, "de")).toBe(german);
+    expect(quiz.language).toBe("en");
   });
 
-  it("keeps the language it is given (a German quiz from an English app)", () => {
-    expect(core.startQuiz({ ...input, language: "de" }, testEnv())?.quiz.language).toBe("de");
-  });
-
-  it("the started quiz is not playable until a question of its round has a text and an answer", () => {
-    const env = testEnv();
-    const started = core.startQuiz(input, env);
-    if (!started) throw new Error("no quiz");
-    expect(core.canPlay(started.quiz, env.registries)).toBe(false);
-    expect(core.unfinishedQuestions(started.quiz, env.registries)).toHaveLength(0);
-    const added = core.addQuestion(started.quiz, started.roundId, {}, env);
-    const questionId = added.rounds[0]?.questions[0]?.id ?? "";
-    expect(core.canPlay(added, env.registries)).toBe(false);
-    const answered = core.editQuestion(added, questionId, { prompt: "Which river flows through Paris?", answer: { type: "open", text: "The Seine" } });
-    expect(core.canPlay(answered, env.registries)).toBe(true);
-  });
-
-  it("cuts a long name like createQuiz and addRound do", () => {
-    const started = core.startQuiz({ ...input, name: "N".repeat(500), roundName: "R".repeat(500) }, testEnv());
-    expect(started?.quiz.name).toHaveLength(core.QUIZ_NAME_MAX);
-    expect(started?.quiz.rounds[0]?.name).toHaveLength(core.ROUND_NAME_MAX);
-  });
-
-  it("is undefined when the registries have no round kind", () => {
-    const empty: core.Env = { ids: core.sequentialIds("e"), registries: { ...core.createRegistries(), rounds: core.createRegistry<core.RoundKind>() } };
-    expect(core.startQuiz(input, empty)).toBeUndefined();
-  });
-
-  it("property: any names and language give a valid quiz with exactly one round and no question", () => {
-    fc.assert(fc.property(fc.string(), fc.string(), fc.constantFrom("en", "bg", "de"), (name, roundName, language) => {
+  it("property: any language is kept as given, the rounds untouched, and the file stays valid", () => {
+    fc.assert(fc.property(fc.constantFrom("en", "bg", "de"), fc.constantFrom("en", "bg", "de"), (from, to) => {
       const env = testEnv();
-      const started = core.startQuiz({ name, roundName, language, now: NOW }, env);
-      if (!started) return false;
-      const { quiz } = started;
-      return quiz.rounds.length === 1 && quiz.rounds[0]?.id === started.roundId && quiz.rounds[0].questions.length === 0 && quiz.language === language && !core.canPlay(quiz, env.registries) && core.isQuizFile(core.toFile(quiz), env.registries);
+      const quiz = core.createQuiz({ ...input, language: from }, env);
+      const changed = core.setQuizLanguage(quiz, to);
+      return changed.language === to && changed.rounds === quiz.rounds && changed.name === quiz.name && core.isQuizFile(core.toFile(changed), env.registries);
     }));
   });
 });

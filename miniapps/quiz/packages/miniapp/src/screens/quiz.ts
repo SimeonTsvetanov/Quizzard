@@ -2,7 +2,7 @@
 // stacked cards — each with its number, name, counts, one dot per question in the kind's colour and
 // the row of actions every card has. On a wide screen the open round sits next to the list
 // (round.ts) and choosing another round changes no page.
-import { MAX_ROUNDS, QUIZ_NAME_MAX, type Quiz, type Round, canAddRound, missingTiebreak, playedRounds, renameQuiz, shapeOf, totals } from "@simeonts/quizzard-quiz-core";
+import { MAX_ROUNDS, QUIZ_NAME_MAX, type Quiz, type Round, canAddRound, canPlay, missingTiebreak, playedRounds, renameQuiz, shapeOf, totals } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { h } from "../dom/h.ts";
 import { adjustedNote } from "./adjusted-note.ts";
@@ -20,6 +20,7 @@ import { roundMarks } from "./round-marks.ts";
 import { shownRoundName } from "./round-name.ts";
 import { ROUND_ATTRIBUTE, copyRound, liveRound, moveRoundTo, openRound, playFromRound, previewRound, removeRound } from "./round-moves.ts";
 import { tiebreakSection } from "./tiebreak-card.ts";
+import { tipBubble } from "./tips.ts";
 
 function stat(value: string, label: string, hook: string): HTMLElement {
   return h("div", { class: "quiz-stat" }, h("span", { class: "quiz-stat-value", [hook]: "" }, value), h("span", { class: "quiz-stat-label" }, label));
@@ -132,6 +133,15 @@ function aiTools(app: App, quiz: Quiz): HTMLElement {
 }
 
 /**
+ * The guided start's hand-over (DECISIONS 2026-12-13): after its first question's "Done", once, between Play and the
+ * rounds — the quiz can be played, and its round is where more questions go.
+ */
+function readyTip(app: App, quiz: Quiz, first: Round | undefined): HTMLElement | null {
+  if (app.view.handOver !== quiz.id || !first || !canPlay(quiz, app.env.registries)) return null;
+  return tipBubble(app, "ready", { focusAfter: () => app.host.querySelector(`[data-focus="round:${first.id}"]`), values: { round: shownRoundName(app, quiz, first) } });
+}
+
+/**
  * The left pane: the header card, the played rounds (numbered and sortable among themselves) and the
  * tiebreak's section under them. A quiz without a played round shows its empty state — and its
  * tiebreak, if it kept one, so that it can still be opened or removed.
@@ -148,7 +158,8 @@ function roundsPane(app: App, quiz: Quiz, openId: string | undefined): HTMLEleme
   // The tiebreak is always last (core normalizeTiebreak): a played round's index in this list is its index in the quiz.
   const list = h("ol", { class: "quiz-rounds" }, ...played.map((round, index) => roundCard(app, quiz, round, index, played.length - 1, openId)));
   makeSortable({ list, attribute: ROUND_ATTRIBUTE, onMove: (id, to) => { moveRoundTo(app, id, to); } });
-  pane.append(h("h3", { class: "quiz-section" }, t("quiz.rounds")), list, addRoundControl(app), aiTools(app, quiz), ...(tiebreak ? [tiebreak] : []));
+  const ready = readyTip(app, quiz, played[0]);
+  pane.append(...(ready ? [ready] : []), h("h3", { class: "quiz-section" }, t("quiz.rounds")), list, addRoundControl(app), aiTools(app, quiz), ...(tiebreak ? [tiebreak] : []));
   return pane;
 }
 

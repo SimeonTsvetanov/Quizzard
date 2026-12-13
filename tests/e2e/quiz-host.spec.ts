@@ -451,9 +451,11 @@ test("library: rename in place, duplicate, and an empty quiz is deleted without 
   await leaveToLibrary(page);
   await expect(cards(page)).toHaveCount(2);
   expect((await stored(page)).map((one) => one.quiz.name).sort()).toEqual(["Friday quiz", "Friday quiz (copy)"]);
-  // Made with Create and emptied by hand (its round), it is kept under the default name, and deleted without a question.
+  // Made with Create (its window closed at the round's kind: a standard Round 1) and emptied by hand, it is kept under the
+  // default name, and deleted without a question.
   await root(page).getByRole("button", { name: "New quiz" }).click();
   await newQuizWindow(page).getByRole("button", { name: "Create" }).click();
+  await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
   await roundCards(page).first().locator(".quiz-round-open").click();
   await root(page).locator('.quiz-round-tools [data-round-action="delete"]').click();
   await expect(roundCards(page)).toHaveCount(0);
@@ -548,14 +550,15 @@ test("Bulgarian: every screen speaks it, with the decimal comma", async ({ page 
   await expect(root(page).getByRole("heading", { name: "Вашите куизове" })).toBeVisible();
   await expect(root(page).getByText("Още няма куизове")).toBeVisible();
   await expect(root(page).getByText("Безплатно · Без акаунт · Работи без интернет · Куизовете остават на устройството Ви")).toBeVisible();
-  // "Нов куиз" opens its window in Bulgarian, with Bulgarian for the quiz; "Създай", then "Рунд 1" and "Добави въпрос".
+  // "Нов куиз" opens its window in Bulgarian, with Bulgarian for the quiz; "Създай", "Обикновен", then "Добави въпрос".
   await root(page).getByRole("button", { name: "Нов куиз" }).click();
-  await expect(newQuizWindow(page).getByRole("heading", { name: "Нов куиз" })).toBeVisible();
+  await expect(newQuizWindow(page).getByRole("heading", { name: "Как се казва вашият куиз?" })).toBeVisible();
   await expect(newQuizWindow(page).getByLabel("Име на куиза")).toHaveValue("Нов куиз");
   await expect(newQuizWindow(page).getByLabel("Език на куиза")).toHaveValue("bg");
   await expect(newQuizWindow(page).getByRole("button", { name: "Отказ" })).toBeVisible();
   await newQuizWindow(page).getByRole("button", { name: "Създай" }).click();
-  await roundCards(page).first().locator(".quiz-round-open").click();
+  await expect(newQuizWindow(page).getByRole("heading", { name: "Какъв да е първият рунд?" })).toBeVisible();
+  await newQuizWindow(page).getByRole("button", { name: /^Обикновен/ }).click();
   await root(page).getByRole("button", { name: "Добави въпрос" }).click();
   await expect(root(page).getByLabel("Въпрос", { exact: true })).toBeFocused();
   await expect(root(page).locator('[data-screen="editor"] [data-up]')).toContainText("Рунд 1");
@@ -631,11 +634,15 @@ for (const colorScheme of ["light", "dark"] as const) {
     await open(page);
     await expect(root(page).locator("[data-trust-line]")).toBeVisible();
     await check("library, empty, with its trust line");
-    // A new quiz: its window, then its page, round and first question; then (Back) its round and the quiz with the line in place of Play.
+    // A new quiz: its window's two steps, then (closed at the second) its page, round and first question; then (Back) its
+    // round and the quiz with the line in place of Play.
     await root(page).getByRole("button", { name: "New quiz" }).click();
     await expect(newQuizWindow(page).getByLabel("Quiz name")).toBeFocused();
-    await check("the New quiz window");
+    await check("the New quiz window, its name");
     await newQuizWindow(page).getByRole("button", { name: "Create" }).click();
+    await expect(newQuizWindow(page).locator("[data-pick-standard]")).toBeFocused();
+    await check("the New quiz window, its first round's kind");
+    await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
     await expect(screen(page, "quiz")).toBeVisible();
     await check("a new quiz's page, its round empty");
     await roundCards(page).first().locator(".quiz-round-open").click();

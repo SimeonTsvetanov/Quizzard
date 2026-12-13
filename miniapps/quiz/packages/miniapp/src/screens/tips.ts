@@ -1,8 +1,8 @@
 // The wizard's tips (DESIGN-2026-12-05 §5 #7, #9): a small speech bubble from the Quizmage wizard at a few
 // first-run moments and in context, each shown once per device (storage/tips.ts). A bubble is part of the
 // screen it is drawn with — in the flow, so nothing jumps and nothing under it is covered — at most one per
-// screen, never while a modal is open (the "New quiz" window draws its own inside it: windowTipBubble); it never
-// takes the focus, and its close button, Escape or a tap anywhere else removes it.
+// screen, never while a modal is open; it never takes the focus, and its close button, Escape or a tap anywhere
+// else removes it. The guided start of a first quiz is had once the same way (claimGuidedStart).
 // The e2e build shows none unless a spec asks (tests/e2e/support/tips.ts), so other specs never meet one.
 import type { Route } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
@@ -18,9 +18,12 @@ function isTipsOn(): boolean {
   return import.meta.env.MODE !== "e2e" || Reflect.get(globalThis, E2E_TIPS_SWITCH) === true;
 }
 
+/** A tip drawn as a bubble: every one but the guided start, which is a flag (claimGuidedStart). */
+type BubbleTip = Exclude<TipId, "start">;
+
 /** A tip on show. */
 interface ShownTip {
-  readonly id: TipId;
+  readonly id: BubbleTip;
   isOpen: boolean;
   /** Stops the Escape and tap listeners of the bubble drawn last. */
   keys: AbortController;
@@ -39,7 +42,7 @@ const screenTips = new WeakMap<App, ScreenTip>();
  * for the first time when this device has not seen it, no other tip had this visit of the screen and no
  * modal is open. Seen from the moment it shows: leaving the screen without closing it counts.
  */
-function claim(app: App, id: TipId): ScreenTip | null {
+function claim(app: App, id: BubbleTip): ScreenTip | null {
   const current = screenTips.get(app);
   if (current?.route === app.route) return current.id === id && current.isOpen ? current : null;
   const { prefs } = app.context.storage;
@@ -61,6 +64,8 @@ export interface TipBubbleOptions {
   readonly focusAfter: () => HTMLElement | null;
   /** Runs once it is closed (the stage stops watching its moves). */
   readonly onClose?: () => void;
+  /** What fills the words' `{{…}}` (a round's name). */
+  readonly values?: Readonly<Record<string, string | number>>;
 }
 
 /** Removes the bubble for good: the focus, if it was inside, goes to the action the tip is about. */
@@ -75,20 +80,17 @@ function close(bubble: HTMLElement, tip: ShownTip, options: TipBubbleOptions): v
 }
 
 /**
- * Escape closes the bubble — unless a modal is open whose Escape is its own (the bubble is not in it) or the key was
- * already used; a bubble inside a window takes the key first and the window stays. A tap or click anywhere but on the
- * bubble closes it too, before the tapped control acts (the bubble is gone as the person moves on).
+ * Escape closes the bubble — unless a modal is open whose Escape is its own or the key was already used. A tap or click
+ * anywhere but on the bubble closes it too, before the tapped control acts (the bubble is gone as the person moves on).
  */
-function closeOnLeave(app: App, bubble: HTMLElement, tip: ShownTip, options: TipBubbleOptions & { readonly isInWindow: boolean }): void {
+function closeOnLeave(app: App, bubble: HTMLElement, tip: ShownTip, options: TipBubbleOptions): void {
   tip.keys.abort(); // the bubble of an earlier draw of this screen stops listening
   tip.keys = new AbortController();
   const signal = AbortSignal.any([tip.keys.signal, app.signal]);
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || event.defaultPrevented || !bubble.isConnected) return;
-    if (options.isInWindow) event.preventDefault(); // the window's own Escape would close it with the bubble
-    else if (document.querySelector("dialog[open]") !== null) return;
+    if (event.key !== "Escape" || event.defaultPrevented || !bubble.isConnected || document.querySelector("dialog[open]") !== null) return;
     close(bubble, tip, options);
-  }, { signal, capture: options.isInWindow });
+  }, { signal });
   document.addEventListener("click", (event) => {
     if (!bubble.isConnected || (event.target instanceof Node && bubble.contains(event.target))) return;
     close(bubble, tip, options);
@@ -96,7 +98,7 @@ function closeOnLeave(app: App, bubble: HTMLElement, tip: ShownTip, options: Tip
 }
 
 /** Draws the bubble of a tip that is due: the wizard, the words and the close button. */
-function drawBubble(app: App, tip: ShownTip, options: TipBubbleOptions & { readonly isInWindow: boolean }): HTMLElement {
+function drawBubble(app: App, tip: ShownTip, options: TipBubbleOptions): HTMLElement {
   const { t } = app;
   const place = options.place ?? "side";
   // role="status": a polite live region that never takes the focus; the close button is in the tab order.
@@ -105,7 +107,7 @@ function drawBubble(app: App, tip: ShownTip, options: TipBubbleOptions & { reado
   closeButton.addEventListener("click", () => { close(bubble, tip, options); });
   // The wizard is the shell's own logo file, as in the empty library (a decoration: the words say it all).
   if (place !== "below-wizard") bubble.append(h("img", { class: "quiz-tip-wizard", src: `${import.meta.env.BASE_URL}logo.svg`, alt: "", width: "32", height: "32" }));
-  bubble.append(h("div", { class: "quiz-tip-bubble" }, h("p", { class: "quiz-tip-text" }, t(`tips.${tip.id}`)), closeButton));
+  bubble.append(h("div", { class: "quiz-tip-bubble" }, h("p", { class: "quiz-tip-text" }, t(`tips.${tip.id}`, options.values)), closeButton));
   closeOnLeave(app, bubble, tip, options);
   return bubble;
 }
@@ -116,23 +118,21 @@ function drawBubble(app: App, tip: ShownTip, options: TipBubbleOptions & { reado
  * @param id - the tip; its words are `tips.<id>`
  * @param options - where it stands and where the focus goes when it is closed
  */
-export function tipBubble(app: App, id: TipId, options: TipBubbleOptions): HTMLElement | null {
+export function tipBubble(app: App, id: BubbleTip, options: TipBubbleOptions): HTMLElement | null {
   const tip = claim(app, id);
-  return tip ? drawBubble(app, tip, { ...options, isInWindow: false }) : null;
+  return tip ? drawBubble(app, tip, options) : null;
 }
 
 /**
- * Returns the wizard's bubble for a tip inside a window that is about to open (the "New quiz" window), when this device
- * has not seen it, else `null`. It belongs to the window, not to the screen under it: Escape closes it first.
+ * Tells whether a quiz made by hand gets the guided start's last step (its first question in the editor's simple form),
+ * and when it does, remembers that this device has had it: only the first quiz made by hand, until "Show the tips again".
  * @param app - the mounted creator
- * @param id - the tip; its words are `tips.<id>`
- * @param options - where the focus goes when it is closed, and what runs then
  */
-export function windowTipBubble(app: App, id: TipId, options: TipBubbleOptions): HTMLElement | null {
+export function claimGuidedStart(app: App): boolean {
   const { prefs } = app.context.storage;
-  if (!isTipsOn() || hasSeenTip(prefs, id)) return null;
-  markTipSeen(prefs, id);
-  return drawBubble(app, { id, isOpen: true, keys: new AbortController() }, { ...options, isInWindow: true });
+  if (!isTipsOn() || hasSeenTip(prefs, "start")) return false;
+  markTipSeen(prefs, "start");
+  return true;
 }
 
 /** The Undo tip's words for the first Undo toast after a delete on this device (shown once); "" after that. */

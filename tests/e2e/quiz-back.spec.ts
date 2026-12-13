@@ -74,7 +74,8 @@ for (const [width, height] of SIZES) {
       await expect(screen(page, "library")).toBeVisible();
       await expect(root(page).locator(".quiz-card-open").first()).toBeFocused();
       // "New quiz" opens its window: the browser's Back closes it, nothing is made and the focus is back on the button;
-      // Create opens the quiz's page in the window's place, so one Back from there is the library (DECISIONS 2026-12-13).
+      // Create → step 2 on an entry of its own: Back is step 1 again; closed there, the quiz's page takes the window's first
+      // entry, so one Back from there is the library (DECISIONS 2026-12-13).
       const toolDepth = (): Promise<number> => page.evaluate(() => (history.state as { quizzardSub?: number } | null)?.quizzardSub ?? 0);
       const newQuiz = root(page).locator("[data-new-quiz]");
       await newQuiz.click();
@@ -86,6 +87,13 @@ for (const [width, height] of SIZES) {
       await expect(root(page).locator(".quiz-card")).toHaveCount(1);
       await newQuiz.click();
       await root(page).locator("[data-new-quiz-create]").click();
+      await expect(root(page).locator("[data-pick-standard]")).toBeFocused();
+      await expect.poll(toolDepth).toBe(2);
+      await page.goBack();
+      await expect(root(page).locator("[data-new-quiz-name]")).toBeFocused();
+      await expect.poll(toolDepth).toBe(1);
+      await root(page).locator("[data-new-quiz-create]").click();
+      await root(page).locator("dialog[data-new-quiz-window]").getByRole("button", { name: "Close" }).click();
       await expect(screen(page, "quiz")).toBeVisible();
       await expect.poll(toolDepth).toBe(1);
       await page.goBack();

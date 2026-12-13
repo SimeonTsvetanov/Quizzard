@@ -44,13 +44,18 @@ describe("chosenName", () => {
 });
 
 describe("the words", () => {
-  it("the window and its tip are there in the three languages", () => {
+  it("the guided start speaks the three languages: one question per step, different on every step", () => {
     expect([en.library.create, bg.library.create, de.library.create]).toEqual(["Create", "Създай", "Erstellen"]);
     expect([en.library.language, bg.library.language, de.library.language]).toEqual(["Quiz language", "Език на куиза", "Sprache des Quiz"]);
+    expect([en.guide.name, en.guide.kind]).toEqual(["What is your quiz called?", "What kind is the first round?"]);
     for (const messages of [en, bg, de]) {
-      // The name tip names the button it leads to, as the button says it.
-      expect(messages.tips.name).toContain(messages.library.create);
-      expect(messages.tips.name.length).toBeLessThanOrEqual(60);
+      const headings = [messages.guide.name, messages.guide.kind, messages.tips.editor];
+      expect(new Set(headings).size).toBe(3);
+      // A step's heading is its question; the hint is one sentence or two short ones, never a paragraph.
+      for (const question of [messages.guide.name, messages.guide.kind]) expect(question.endsWith("?")).toBe(true);
+      expect(messages.guide.kindHint.length).toBeLessThanOrEqual(100);
+      // The hand-over names the round it means.
+      expect(messages.tips.ready).toContain("{{round}}");
     }
   });
 

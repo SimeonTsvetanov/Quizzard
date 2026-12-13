@@ -132,9 +132,8 @@ async function newQuestion(page: Page, kind: string): Promise<void> {
 
 async function newQuizWithRound(page: Page): Promise<void> {
   await page.goto("./#/quiz");
-  // "New quiz" → Create: the quiz's page with its empty Round 1, opened.
+  // "New quiz" → Create → Standard: its empty Round 1, opened.
   await createNewQuiz(page);
-  await root(page).locator(".quiz-round-open").first().click();
   await expect(root(page).locator("[data-add-question]")).toBeVisible();
   await expect(root(page).locator("[data-question]")).toHaveCount(0);
 }
