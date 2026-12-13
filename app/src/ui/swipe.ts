@@ -1,5 +1,6 @@
 // Recognises a one-finger sideways swipe from the touch points of one gesture — pure, no DOM, so every rule is
-// unit-tested (swipe.test.ts). ui/menu-swipe.ts feeds it on Home and opens or closes the menu with the result.
+// unit-tested (swipe.test.ts). ui/menu-swipe.ts feeds it wherever the menu button is on show (Home and the tools) and
+// opens or closes the menu with the result.
 
 /** One touch point of the tracked finger, in CSS pixels and milliseconds. */
 export interface SwipeSample {
@@ -14,8 +15,8 @@ export interface SwipeSample {
 export interface SwipeGesture {
   /** The `pointerType` of the pointer that started it ("touch", "pen", "mouse"). */
   readonly pointerType: string;
-  /** It began inside an element that scrolls sideways: that element owns sideways moves. */
-  readonly startsInScroller: boolean;
+  /** It began on something that handles sideways moves itself (swipe-start.ts: a sideways scroller, a field, …). */
+  readonly isStartOwned: boolean;
   /** The browser or the system took the gesture (`touchcancel`: an edge Back gesture, a long press). */
   readonly isCancelled: boolean;
   /** From the first touch to the lift, in order. */
@@ -43,7 +44,7 @@ export const SWIPE_LIMITS = { minDistance: 64, minRatio: 2, maxDuration: 600 } a
 /**
  * Returns the direction of a one-finger sideways swipe, or null for anything else.
  * @param gesture - the gesture from its first touch to its lift
- * @returns null for a mouse or pen, a second finger at any moment, a start inside a sideways scroller, a cancelled
+ * @returns null for a mouse or pen, a second finger at any moment, a start on something that owns sideways moves, a cancelled
  * gesture, or one that is too short, too slow or not clearly horizontal ({@link SWIPE_LIMITS})
  */
 export function recogniseSwipe(gesture: SwipeGesture): SwipeDirection | null {
@@ -51,7 +52,7 @@ export function recogniseSwipe(gesture: SwipeGesture): SwipeDirection | null {
   const first = samples[0];
   const last = samples.at(-1);
   if (first === undefined || last === undefined) return null;
-  if (gesture.pointerType !== "touch" || gesture.startsInScroller || gesture.isCancelled) return null;
+  if (gesture.pointerType !== "touch" || gesture.isStartOwned || gesture.isCancelled) return null;
   if (samples.some((sample) => sample.fingers !== 1)) return null; // two fingers = pinch or zoom, never a swipe
   const dx = last.x - first.x;
   const drift = samples.reduce((most, sample) => Math.max(most, Math.abs(sample.y - first.y)), 0);

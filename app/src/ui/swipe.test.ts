@@ -1,5 +1,5 @@
 // Unit tests of the swipe recogniser (swipe.ts): touch points of one gesture → left, right or nothing, and what a
-// swipe does to the menu. The DOM side (Home only, no other dialog) is covered by tests/e2e/menu-swipe.spec.ts.
+// swipe does to the menu. The DOM side (where the menu button is on show, no other dialog) is covered by tests/e2e/menu-swipe.spec.ts.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { menuSwipeAction, recogniseSwipe, SWIPE_LIMITS, type SwipeGesture, type SwipeSample } from "./swipe.ts";
@@ -7,7 +7,7 @@ import { menuSwipeAction, recogniseSwipe, SWIPE_LIMITS, type SwipeGesture, type 
 /** A one-finger touch gesture through the given points, `stepMs` apart. */
 function gesture(points: readonly (readonly [number, number])[], extra: Partial<SwipeGesture> = {}, stepMs = 20): SwipeGesture {
   const samples: SwipeSample[] = points.map(([x, y], index) => ({ x, y, time: 1000 + index * stepMs, fingers: 1 }));
-  return { pointerType: "touch", startsInScroller: false, isCancelled: false, samples, ...extra };
+  return { pointerType: "touch", isStartOwned: false, isCancelled: false, samples, ...extra };
 }
 
 /** Points from a start to an end in `steps` equal moves. */
@@ -67,8 +67,8 @@ describe("recogniseSwipe", () => {
     expect(recogniseSwipe(gesture(line([300, 400], [100, 400]), { pointerType: "pen" }))).toBeNull();
   });
 
-  it("a start inside a sideways scroller belongs to the scroller", () => {
-    expect(recogniseSwipe(gesture(line([300, 400], [100, 400]), { startsInScroller: true }))).toBeNull();
+  it("a start on something that owns sideways moves (a sideways scroller, a field: swipe-start.ts) belongs to it", () => {
+    expect(recogniseSwipe(gesture(line([300, 400], [100, 400]), { isStartOwned: true }))).toBeNull();
   });
 
   it("a gesture the browser or the system took (touchcancel) does nothing", () => {
@@ -80,7 +80,7 @@ describe("recogniseSwipe", () => {
   });
 
   const sample = fc.record({ x: fc.double({ min: -2000, max: 2000, noNaN: true }), y: fc.double({ min: -2000, max: 2000, noNaN: true }), time: fc.double({ min: 0, max: 1e6, noNaN: true }), fingers: fc.integer({ min: 0, max: 5 }) });
-  const anyGesture = fc.record({ pointerType: fc.constantFrom("touch", "pen", "mouse", ""), startsInScroller: fc.boolean(), isCancelled: fc.boolean(), samples: fc.array(sample, { maxLength: 40 }) });
+  const anyGesture = fc.record({ pointerType: fc.constantFrom("touch", "pen", "mouse", ""), isStartOwned: fc.boolean(), isCancelled: fc.boolean(), samples: fc.array(sample, { maxLength: 40 }) });
 
   it("never throws, and a swipe it names always meets every limit", () => {
     fc.assert(fc.property(anyGesture, (g) => {

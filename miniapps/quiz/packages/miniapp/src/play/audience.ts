@@ -21,7 +21,9 @@ export function mountAudience(element: HTMLElement, context: MiniAppContext): Un
   const transport = openerTransport();
   if (transport === null) return null;
   const root = h("div");
-  element.replaceChildren(h("section", { class: "quiz-play", "data-screen": "audience" }, h("div", { class: "quiz-play-root" }, root)));
+  // `data-immersive`, as Play's screen: it covers the host's header, so the shell hides what lies under it (outlet.css)
+  // and its menu swipe stays off (ui/menu-swipe.ts).
+  element.replaceChildren(h("section", { class: "quiz-play", "data-screen": "audience", "data-immersive": "" }, h("div", { class: "quiz-play-root" }, root)));
   context.shell.setBusy(true);
   const store = createQuizStore();
   const media = createMediaUrls();

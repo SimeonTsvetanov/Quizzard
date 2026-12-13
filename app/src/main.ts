@@ -190,8 +190,8 @@ function startApp(): void {
   maybeShowWhatsNew();
   initPwa();
   startSplash();
-  const homeView = document.querySelector<HTMLElement>("[data-view=home]");
-  if (menu !== null && homeView !== null) startMenuSwipeWhereUsed({ menu, homeView, openMenu: showMenu });
+  const menuButton = document.querySelector<HTMLElement>("[data-menu-open]");
+  if (menu !== null && menuButton !== null) startMenuSwipeWhereUsed({ menu, menuButton, openMenu: showMenu });
 }
 
 void languageShown.then(() => {

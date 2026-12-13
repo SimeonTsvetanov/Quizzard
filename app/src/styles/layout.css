@@ -46,11 +46,12 @@
     }
   }
 
-  /* Home on a phone: a sideways flick opens and closes the menu (ui/menu-swipe.ts). The browser's own swipe-back on the
-     same flick would be a second Back over the menu's history entry (router/layers.ts) and leave the app. The system's
-     edge gesture is not the page's and stays Back. */
+  /* A phone, Home or a tool: a sideways flick opens and closes the menu (ui/menu-swipe.ts). The browser's own
+     swipe-back on the same flick would be a second Back over the menu's history entry (router/layers.ts) and leave the
+     app or the tool. The system's edge gesture is not the page's and stays Back. A screen that covers the header
+     (`data-immersive`, outlet.css) has no menu swipe and keeps the browser's. */
   @media (width <= 600px) {
-    :root:not([data-tool]) {
+    :root:not(:has(.outlet [data-immersive])) {
       overscroll-behavior-x: none;
     }
   }

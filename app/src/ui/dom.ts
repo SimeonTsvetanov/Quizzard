@@ -30,6 +30,15 @@ export function copyBlock(code: string): HTMLElement {
   return h("div", { class: "code-block" }, pre, button);
 }
 
+/**
+ * Returns whether an element is drawn: it has a box (no `display: none` on it or an ancestor) and is not
+ * `visibility: hidden` (inherited, so a hidden ancestor counts).
+ * @remarks Not `checkVisibility()`: Safari has it only since 17.4.
+ */
+export function isOnShow(element: Element): boolean {
+  return element.getClientRects().length > 0 && getComputedStyle(element).visibility === "visible";
+}
+
 /** Decimal byte units, largest first (SI, as macOS Finder and storage APIs report them). */
 const BYTE_UNITS = [["gigabyte", 1e9], ["megabyte", 1e6], ["kilobyte", 1e3]] as const;
 
