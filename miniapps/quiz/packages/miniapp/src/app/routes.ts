@@ -84,6 +84,26 @@ export function readDepth(state: unknown): number {
 export const SHELL_LAYER_KEY = "quizzardLayer";
 
 /**
+ * Marks an entry of the "New quiz" window (screens/new-quiz-window.ts) with the depth of the library under it. Only the
+ * open window gives such an entry a meaning: after a reload it is stepped over, and a screen's entry never carries it.
+ */
+export const WINDOW_KEY = "quizzardWindow";
+
+/**
+ * Reads the depth of the library under a "New quiz" window's entry; `null` for any other entry.
+ * @param state - `history.state` as found
+ */
+export function readWindowBase(state: unknown): number | null {
+  const base: unknown = typeof state === "object" && state !== null ? Reflect.get(state, WINDOW_KEY) : undefined;
+  return typeof base === "number" && Number.isInteger(base) && base >= 0 ? base : null;
+}
+
+/** A state without the keys a screen's entry never carries. */
+function withoutMarks(state: object, keys: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(state).filter(([key]) => !keys.includes(key)));
+}
+
+/**
  * The `history.state` of a screen: whatever the entry held (the shell's mark) plus the screen and its depth — never the
  * depth of a shell layer, also when a layer's entry is on show while the screen is written (code review 2026-12-11).
  * @param current - `history.state` of the entry the move starts from
@@ -92,8 +112,7 @@ export const SHELL_LAYER_KEY = "quizzardLayer";
  */
 export function entryState(current: unknown, route: Route, depth: number): Record<string, unknown> {
   const kept = typeof current === "object" && current !== null ? current : {};
-  const screen = Object.fromEntries(Object.entries(kept).filter(([key]) => key !== SHELL_LAYER_KEY));
-  return { ...screen, [ROUTE_KEY]: route, [SUB_KEY]: depth };
+  return { ...withoutMarks(kept, [SHELL_LAYER_KEY, WINDOW_KEY]), [ROUTE_KEY]: route, [SUB_KEY]: depth };
 }
 
 /**
@@ -105,7 +124,7 @@ export function entryState(current: unknown, route: Route, depth: number): Recor
  */
 export function replacedState(current: unknown, route: Route): Record<string, unknown> {
   const kept = typeof current === "object" && current !== null ? current : {};
-  return { ...kept, [ROUTE_KEY]: route, [SUB_KEY]: readDepth(current) };
+  return { ...withoutMarks(kept, [WINDOW_KEY]), [ROUTE_KEY]: route, [SUB_KEY]: readDepth(current) };
 }
 
 /**
@@ -126,8 +145,11 @@ export interface Navigator {
   route(): Route;
   /** How many of the tool's entries lie below the current one. */
   depth(): number;
-  /** Opens a screen on a new history entry (Back returns here). */
-  push(route: Route): void;
+  /**
+   * Opens a screen on a new history entry (Back returns here).
+   * @param mark - more for its `history.state` (a "New quiz" window's {@link WINDOW_KEY})
+   */
+  push(route: Route, mark?: Readonly<Record<string, unknown>>): void;
   /** Shows another screen in the current entry (Back skips the one replaced). */
   replace(route: Route): void;
   /** Back through the history — one entry (the browser's Back button) or several at once. */
@@ -183,7 +205,7 @@ export function createNavigator({ hash, signal, onTraverse }: NavigatorOptions):
   return {
     route: () => readRoute(history.state),
     depth: () => readDepth(history.state),
-    push(route) { write(entryState(history.state, route, readDepth(history.state) + 1), true); },
+    push(route, mark = {}) { write({ ...entryState(history.state, route, readDepth(history.state) + 1), ...mark }, true); },
     replace(route) { write(replacedState(history.state, route), false); },
     back(steps = 1) { history.go(-steps); },
   };

@@ -44,6 +44,7 @@ export const en = {
     // The "New quiz" window (screens/new-quiz-window.ts): its name field is `nameLabel`, its title `new`.
     language: "Quiz language",
     create: "Create",
+    notOpened: "Your quiz is saved, but it could not be opened. Try again.",
     copyName: "{{name}} (copy)",
     unnamed: "Quiz without a name",
     emptyTitle: "No quizzes yet",

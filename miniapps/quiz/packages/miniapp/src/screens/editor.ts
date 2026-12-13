@@ -23,7 +23,7 @@ import { type CardPlace, duplicate, edit, placeOf, remove } from "./question-mov
 import { newQuestion } from "./round.ts";
 import { roundPlace, showLive, slideProps } from "./slide-props.ts";
 import { keepBarRoom } from "./bar-room.ts";
-import { finishGuide, guidedHeading, isGuided, moreSettings } from "./editor-guide.ts";
+import { finishGuide, guidedHeading, isGuided, leftGuide, moreSettings } from "./editor-guide.ts";
 
 /** The live preview and how to draw it again. */
 interface Live {
@@ -242,7 +242,8 @@ export function editorScreen(app: App, quiz: Quiz): HTMLElement {
     screen.append(backLink(quiz.name, () => { up(app); }), emptyState({ icon: "alert", title: t("editor.goneTitle"), text: t("editor.goneText") }));
     return screen;
   }
-  const head = editorHead(app, place, isGuided(app, questionId));
+  const guided = isGuided(app, questionId) ? app.view.guided : null;
+  const head = editorHead(app, place, guided !== null);
   if (!canShow(place.question, app.ui)) {
     // Kept exactly as it is (SPEC §3.3): this version cannot edit it, and saving never loses it.
     screen.append(head, emptyState({ icon: "unknown", title: t("question.unsupported"), text: t("editor.unsupportedText") }), bar(app, { element: h("div"), refresh: () => undefined }, null));
@@ -254,6 +255,7 @@ export function editorScreen(app: App, quiz: Quiz): HTMLElement {
   app.view.cleanup = () => {
     controller.abort();
     media.stop();
+    if (guided) leftGuide(app, guided);
   };
   keepBarRoom(screen, AbortSignal.any([controller.signal, app.signal]));
   const live = livePreview(app, questionId, media);

@@ -14,7 +14,7 @@ import { createSaver } from "../storage/saver.ts";
 import { createQuizStore } from "../storage/store.ts";
 import { createUiRegistries } from "../ui-registry.ts";
 import { openQuiz } from "./open-quiz.ts";
-import { AUDIENCE_PARAM, LIBRARY, SHARED_PARAM, TOPIC_PARAM, createNavigator, type Route } from "./routes.ts";
+import { AUDIENCE_PARAM, LIBRARY, SHARED_PARAM, TOPIC_PARAM, createNavigator, readWindowBase, type Route } from "./routes.ts";
 import { openWithTopic, takeShared } from "../screens/ai-door.ts";
 import { createSavedTick } from "./saved-tick.ts";
 import { notePlayable } from "./first-playable.ts";
@@ -76,6 +76,18 @@ function focusTitle(app: App): void {
   (titles.find((title) => title.getClientRects().length > 0) ?? titles[0])?.focus();
 }
 
+/**
+ * Steps back over the entries of a "New quiz" window that is not open (the page was reloaded while it was): they show
+ * the library again, so a Back that lands on one would seem to do nothing.
+ * @returns whether a step back was started (its traversal shows the library)
+ */
+function skipWindowEntries(app: App): boolean {
+  const base = readWindowBase(history.state);
+  if (base === null || app.view.holdTraverse !== null) return false;
+  app.nav.back(Math.max(1, app.nav.depth() - base));
+  return true;
+}
+
 /** Stops what the screen on show started, before another one replaces it. */
 function leave(app: App): void {
   const { cleanup } = app.view;
@@ -130,6 +142,8 @@ async function show(app: App, shows: Shows, route: Route, focus: string | null |
     }
   }
   app.route = target;
+  // The guided start's hand-over holds the quiz's other tips back for this visit of its page only (screens/quiz.ts).
+  if (target.screen !== "quiz" && target.screen !== "round") app.view.handOver = null;
   app.view.isEntering = true;
   app.context.shell.setTitle(target.screen === "library" || !app.current || app.current.quiz.name.trim() === "" ? null : app.current.quiz.name);
   const wanted = focus === undefined ? undefined : (focus ?? "[data-screen-title]");
@@ -146,6 +160,12 @@ async function show(app: App, shows: Shows, route: Route, focus: string | null |
   await loadLibrary(app, wanted);
   void loadDeck(app); // while the library is read: a quiz then opens without a wait
   if (wanted !== undefined && !isStale() && !app.host.contains(document.activeElement)) focusTitle(app);
+}
+
+/** A Back or Forward that stays in the tool: what holds it takes it (a game, the "New quiz" window), else its screen shows. */
+function traversed(app: App, shows: Shows, route: Route, isHistory: boolean): void {
+  if (isHistory && (app.view.holdTraverse?.() === true || skipWindowEntries(app))) return;
+  shows.last = show(app, shows, route, returnFocus(app.route, route));
 }
 
 /** Builds the state of one mount; its moves are filled in by {@link mountQuiz}. */
@@ -167,7 +187,7 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
   });
   const app: App = {
     host: element, context, signal, store, saver, media: createMediaUrls(), env: defaultEnv, ui: createUiRegistries(), screens: null, lang, t: createTranslator(lang),
-    nav: createNavigator({ hash: `#/${meta.id}`, signal, onTraverse: (route, isHistory) => { if (!isHistory || app.view.holdTraverse?.() !== true) shows.last = show(app, shows, route, returnFocus(app.route, route)); } }),
+    nav: createNavigator({ hash: `#/${meta.id}`, signal, onTraverse: (route, isHistory) => { traversed(app, shows, route, isHistory); } }),
     view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: "", renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, holdTraverse: null, exported: null, swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: null, adjusted: null, guided: null, handOver: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false },
     route: LIBRARY, library: null, current: null,
     draw: (focus) => { draw(app, focus); },
@@ -243,6 +263,7 @@ function mountCreator(element: HTMLElement, context: MiniAppContext): Unmount {
   };
   window.addEventListener("pagehide", flush, { signal });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); }, { signal });
+  skipWindowEntries(app);
   draw(app); // the library's frame at once; its lines follow from storage
   void restoreUnsaved(prefs, app.store, app.env.registries).catch(() => undefined).then(() => { shows.last = show(app, shows, app.nav.route(), undefined); return shows.last; }).then(() => {
     // Opened by the system's share sheet (an installed app on Android): the shared text goes to "Make a quiz with AI";

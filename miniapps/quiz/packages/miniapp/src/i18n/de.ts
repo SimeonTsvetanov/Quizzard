@@ -50,6 +50,7 @@ export const de: Messages = {
     newName: "Neues Quiz",
     language: "Sprache des Quiz",
     create: "Erstellen",
+    notOpened: "Dein Quiz ist gespeichert, konnte aber nicht geöffnet werden. Versuch es noch einmal.",
     copyName: "{{name}} (Kopie)",
     unnamed: "Quiz ohne Namen",
     emptyTitle: "Noch keine Quizze",

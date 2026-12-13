@@ -1,143 +1,120 @@
 // The "New quiz" window (DECISIONS 2026-12-13; forge design → guided-start): a sheet on a phone, a card in the middle of
 // a wide screen, one question per step asked by the wizard (new-quiz-steps.ts). Step 1, the name and the language:
-// Create makes and stores the quiz. Step 2, the kind of its first round: a tap adds it and the round opens — for the
-// first quiz made by hand on this device a standard round opens its first question in the editor's simple form
-// (editor-guide.ts). Each step has a history entry of the tool's own (the library again, one deeper), so Back goes one
-// step back; the screen that follows takes the window's first entry, so Back from it is the library. Closed before
-// Create, the window makes nothing and gives the focus back to "New quiz"; closed after it, the quiz keeps a standard
-// "Round 1" and its page opens. Loaded with the first press.
-import { type Quiz, type QuizLang, quizLang } from "@simeonts/quizzard-quiz-core";
-import { LIBRARY, type Route } from "../app/routes.ts";
+// Create stores the quiz with a standard "Round 1". Step 2, the kind of its first round: a tap keeps that round or puts
+// a special one in its place, and the round opens — for the first quiz made by hand on this device a standard round
+// opens its first question in the editor's simple form (editor-guide.ts). Each step has a history entry of the tool's
+// own (the library again, one deeper, marked as the window's), so Back goes one step back; the screen that follows takes
+// the window's first entry, so Back from it is the library. Closed before Create, the window makes nothing and gives the
+// focus back to "New quiz"; closed after it — or while Create is being written — the quiz's page opens. Loaded with the
+// first press; its state and shared moves: new-quiz-run.ts.
+import { quizLang } from "@simeonts/quizzard-quiz-core";
+import { LIBRARY, WINDOW_KEY } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
-import { h } from "../dom/h.ts";
-import { icon } from "../dom/icons.ts";
+import { quizWords } from "../i18n/translate.ts";
 import type { RoundKindUi } from "../round-kinds-ui.ts";
 import { startGuidedQuestion } from "./editor-guide.ts";
-import { chosenName, createQuiz, ensureFirstRound, freeName, keepChoice } from "./new-quiz.ts";
-import { pendingStepBack, stepBackThen } from "./new-quiz-step-back.ts";
-import { type NameStep, type StepView, kindStep, nameStep } from "./new-quiz-steps.ts";
-import { addKindRound } from "./round-chooser.ts";
+import { chooseFirstKind, chosenName, createQuiz, freeName, keepChoice, openCreated } from "./new-quiz.ts";
+import { type Run, afterWrite, choiceOf, createRun, end, quizPage, release, show, stepBack } from "./new-quiz-run.ts";
+import { pendingStepBack } from "./new-quiz-step-back.ts";
+import { type NameStep, kindStep, nameStep } from "./new-quiz-steps.ts";
 import { openRound } from "./round-moves.ts";
 import { claimGuidedStart } from "./tips.ts";
 
-/** One open window. */
-interface Run {
-  readonly app: App;
-  readonly dialog: HTMLDialogElement;
-  readonly head: HTMLElement;
-  readonly closeButton: HTMLButtonElement;
-  readonly defaultName: string;
-  /** The depth of the library's entry under the window. */
-  readonly baseDepth: number;
-  /** The step on show. */
-  step: "name" | "kind";
-  /** What step 1 says (kept when step 2 is shown, so Back finds it as it was). */
-  name: string;
-  language: QuizLang;
-  /** The quiz Create made; `null` before. */
-  quiz: Quiz | null;
-  /** The window takes Back and Forward; `false` once it has ended. */
-  isOpen: boolean;
-  /** Runs when the window's own step back lands. */
-  afterStep: (() => void) | null;
-  /** Takes the traversals while the window lives (`app.view.holdTraverse`). */
-  readonly hold: () => boolean;
-}
-
-/** Shows a step: its heading beside ✕, its content under them, the focus on its field or first choice. */
-function show(run: Run, view: StepView): void {
-  run.head.replaceChildren(view.heading, run.closeButton);
-  run.dialog.replaceChildren(run.head, view.body);
-  view.focus.focus();
-  if (view.focus instanceof HTMLInputElement) view.focus.select();
-}
-
-/** Steps back over the window's newest entry; `next` runs when the step has landed. */
-function stepBack(run: Run, next: () => void): void {
-  run.afterStep = stepBackThen(run.app, () => {
-    run.afterStep = null;
-    next();
-  });
-}
-
-/** The quiz's page, the focus on its first round's card. */
-function quizPage(run: Run, mode: "push" | "replace"): void {
-  const { app } = run;
-  const round = ensureFirstRound(app);
-  claimGuidedStart(app); // closed before its round was chosen: the guide counts as skipped
-  if (round) app.view.lastRound = round.id;
-  const route: Route = { screen: "quiz", quiz: app.current?.quiz.id ?? "" };
-  app.go(route, mode, round ? `[data-focus="round:${round.id}"]` : null);
-}
-
-/** Ends the window from the code (a step's own way on): it closes, and its close is not taken for the person's. */
-function end(run: Run): void {
-  run.isOpen = false;
-  if (run.dialog.open) run.dialog.close();
-}
-
-/** The person closed the window (✕, Cancel, Escape, a tap outside): nothing made before Create; else the quiz's page. */
+/** The person closed the window (✕, Cancel, Escape, a tap outside), Create's write settled: nothing made, or the quiz's page. */
 function closedByPerson(run: Run): void {
-  const { app } = run;
-  if (run.quiz === null) {
-    stepBack(run, () => { if (app.view.holdTraverse === run.hold) app.view.holdTraverse = null; });
+  const { app, quiz } = run;
+  if (quiz === null) {
+    // A Back taken while the write was on its way has left the window's entry already.
+    if (app.nav.depth() > run.baseDepth) stepBack(run, () => { release(run); });
+    else release(run);
     return;
   }
-  if (run.step === "name") {
-    keepChoice(app, { name: run.name, language: run.language });
-    quizPage(run, "replace");
-  } else {
-    stepBack(run, () => { quizPage(run, "replace"); });
+  if (run.step === "kind") {
+    stepBack(run, () => { quizPage(run, quiz, "replace"); });
+    return;
   }
+  keepChoice(app, quiz.id, choiceOf(run));
+  quizPage(run, quiz, app.nav.depth() > run.baseDepth ? "replace" : "push");
 }
 
-/** Step 2's choice: the round is added; then its page — or, guided, its first question — takes the window's first entry. */
-async function pick(run: Run, kind: RoundKindUi): Promise<void> {
-  const { app } = run;
-  const round = await addKindRound(app, kind);
-  const quiz = app.current?.quiz;
-  if (!round || !quiz || !run.isOpen) return;
+/** Back from step 1, Create's write settled: its entry is gone already — nothing to step over. */
+function backFromName(run: Run): void {
+  const { app, quiz } = run;
+  if (quiz === null) {
+    release(run);
+    return;
+  }
+  keepChoice(app, quiz.id, choiceOf(run));
+  quizPage(run, quiz, "push");
+}
+
+/** Step 2's choice: the round is made at once; then its page — or, guided, its first question — takes the window's first entry. */
+function pick(run: Run, kind: RoundKindUi): void {
+  const { app, quiz, words } = run;
+  const blank = quiz?.rounds[0];
+  if (!run.isOpen || !quiz || !blank || !words) return;
+  const round = chooseFirstKind(app, { kind, blank, words });
+  if (!round) return;
   end(run);
   // Had once either way: a special round opens ready to fill, and the guide is over (forge guided-start §5).
-  const isGuided = claimGuidedStart(app) && kind.fixed === undefined;
+  const isStandard = kind.fixed === undefined;
+  const isGuided = claimGuidedStart(app) && isStandard;
   app.view.lastRound = round.id;
   stepBack(run, () => {
     app.nav.replace({ screen: "quiz", quiz: quiz.id });
     if (isGuided) startGuidedQuestion(app, round.id);
-    else openRound(app, round.id, kind.fixed === undefined ? "[data-add-question]" : undefined);
+    else openRound(app, round.id, isStandard ? "[data-add-question]" : undefined);
   });
 }
 
 /** Step 2: the first round's kind. */
 function showKinds(run: Run): void {
-  show(run, kindStep(run.app, { pick: (kind) => { void pick(run, kind); }, back: () => { run.app.nav.back(); } }));
+  show(run, kindStep(run.app, { pick: (kind) => { pick(run, kind); }, back: () => { run.app.nav.back(); } }));
   run.step = "kind";
   run.dialog.setAttribute("data-step", run.step);
 }
 
-/** Step 1's main button: Create (or, after Back, Next) — the quiz is made or changed, then step 2 on an entry of its own. */
-async function submitName(run: Run, step: NameStep): Promise<void> {
+/**
+ * Makes step 2 ready: the quiz stored (Create, once) and open, what step 1 says kept, the quiz's words loaded.
+ * @returns `false` when the quiz could not be stored or opened (a toast said so) or the window closed meanwhile
+ */
+async function prepare(run: Run): Promise<boolean> {
   const { app } = run;
+  const words = quizWords(run.language, app.lang); // loaded beside the write
+  if (run.quiz === null) {
+    run.writing = createQuiz(app, choiceOf(run)).then((quiz) => {
+      run.quiz = quiz;
+      run.writing = null;
+    });
+    await run.writing;
+  }
+  const { quiz } = run;
+  if (quiz === null || !run.isOpen || !(await openCreated(app, quiz))) return false;
+  keepChoice(app, quiz.id, choiceOf(run));
+  run.words = await words;
+  return true;
+}
+
+/** Step 1's main button: Create (or, after Back, Next) — step 2 follows on an entry of its own. */
+async function submitName(run: Run, step: NameStep): Promise<void> {
   run.name = chosenName(step.name.value, run.defaultName);
   run.language = quizLang(step.language.value);
-  if (run.quiz === null) {
-    step.primary.disabled = true;
-    run.quiz = await createQuiz(app, { name: run.name, language: run.language });
-    step.primary.disabled = false;
-    if (run.quiz === null || !run.isOpen) return;
-  } else {
-    keepChoice(app, { name: run.name, language: run.language });
-  }
-  app.nav.push(LIBRARY);
+  // Off, but it keeps the focus (a disabled button would drop it to the page).
+  step.primary.setAttribute("aria-disabled", "true");
+  const isReady = await prepare(run);
+  step.primary.removeAttribute("aria-disabled");
+  // Closed or gone back meanwhile (Escape, Back): this step is not on show any more.
+  if (!isReady || !run.isOpen || !step.form.isConnected) return;
+  run.app.nav.push(LIBRARY, { [WINDOW_KEY]: run.baseDepth });
   showKinds(run);
 }
 
-/** Step 1: the name and the language. */
+/** Step 1: the name and the language, as last typed. */
 function showName(run: Run): void {
-  const step = nameStep(run.app, { name: run.quiz === null ? run.name : run.quiz.name, language: run.language, isCreated: run.quiz !== null });
+  const step = nameStep(run.app, { name: run.name, language: run.language, isCreated: run.quiz !== null });
   step.form.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!step.primary.disabled) void submitName(run, step);
+    if (step.primary.getAttribute("aria-disabled") !== "true") void submitName(run, step);
   });
   step.cancel?.addEventListener("click", () => { run.dialog.close(); });
   // What is typed is kept when the window closes from here (the quiz exists): nothing typed is lost.
@@ -148,55 +125,44 @@ function showName(run: Run): void {
   run.dialog.setAttribute("data-step", run.step);
 }
 
+/** Forward from step 1 to step 2: what step 1 says is kept first, as its Next does. */
+async function forward(run: Run): Promise<void> {
+  if (!(await prepare(run)) || !run.isOpen || run.app.nav.depth() <= run.baseDepth + 1) return;
+  showKinds(run);
+}
+
 /** A Back or Forward while the window is open: one step back or forward; Back from step 1 closes it. */
 function traverse(run: Run): void {
-  const { app } = run;
-  const depth = app.nav.depth();
+  const depth = run.app.nav.depth();
   if (depth > run.baseDepth + 1 && run.quiz !== null) {
-    showKinds(run);
+    void forward(run);
   } else if (depth === run.baseDepth + 1) {
     showName(run);
   } else if (depth <= run.baseDepth) {
-    // Back from step 1: its entry is gone already — nothing to step over.
     end(run);
-    if (run.quiz === null) app.view.holdTraverse = null;
-    else {
-      keepChoice(app, { name: run.name, language: run.language });
-      quizPage(run, "push");
-    }
+    afterWrite(run, () => { backFromName(run); });
   }
 }
 
-/** Builds the window and its run. */
-function createRun(app: App, defaultName: string): Run {
-  const { t } = app;
-  const closeButton = h("button", { type: "button", class: "quiz-icon-button", "aria-label": t("menu.close"), title: t("menu.close"), "data-sheet-close": "" }, icon("x"));
-  const head = h("div", { class: "quiz-sheet-head quiz-new-quiz-head" });
-  const dialog = h("dialog", { class: "quiz-sheet quiz-sheet--form", "aria-label": t("library.new"), "data-new-quiz-window": "" });
-  const run: Run = {
-    app, dialog, head, closeButton, defaultName, baseDepth: app.nav.depth(), name: defaultName, language: quizLang(app.lang), step: "name", quiz: null, isOpen: true, afterStep: null,
-    hold: () => {
-      if (run.afterStep) run.afterStep();
-      else if (run.isOpen) traverse(run);
-      else return false;
-      return true;
-    },
-  };
-  return run;
+/** A click outside the window's box (on the backdrop): one on its own padding or between its parts is inside. */
+function isOutside(dialog: HTMLElement, event: MouseEvent): boolean {
+  const box = dialog.getBoundingClientRect();
+  return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
 }
 
 /** Wires the ways out: ✕, a tap outside, Escape (the dialog's own close). */
 function listen(run: Run): void {
   const { app, dialog } = run;
   run.closeButton.addEventListener("click", () => { dialog.close(); });
-  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener("click", (event) => { if (event.target === dialog && isOutside(dialog, event)) dialog.close(); });
   dialog.addEventListener("close", () => {
     dialog.remove();
-    if (run.isOpen) {
-      run.isOpen = false;
-      closedByPerson(run);
-    }
-    if (run.quiz === null && (document.activeElement === document.body || document.activeElement === null)) app.host.querySelector<HTMLElement>("[data-new-quiz]")?.focus();
+    const isByPerson = run.isOpen;
+    run.isOpen = false;
+    afterWrite(run, () => {
+      if (isByPerson) closedByPerson(run);
+      if (run.quiz === null && (document.activeElement === document.body || document.activeElement === null)) app.host.querySelector<HTMLElement>("[data-new-quiz]")?.focus();
+    });
   });
 }
 
@@ -212,10 +178,10 @@ export function openNewQuizWindow(app: App): void {
   }
   if (app.host.querySelector("[data-new-quiz-window]") !== null) return; // a second press while it opens
   const lines = app.library === null || app.library === "error" ? [] : app.library;
-  const run = createRun(app, freeName(app.t("library.newName"), lines.map((line) => line.name)));
+  const run = createRun(app, { defaultName: freeName(app.t("library.newName"), lines.map((line) => line.name)), traverse });
   listen(run);
   app.view.holdTraverse = run.hold;
-  app.nav.push(LIBRARY);
+  app.nav.push(LIBRARY, { [WINDOW_KEY]: run.baseDepth });
   app.host.append(run.dialog);
   run.dialog.showModal();
   showName(run);
