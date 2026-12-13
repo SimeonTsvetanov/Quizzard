@@ -4,6 +4,15 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-13
+### Added
+- **Swipe for the menu inside every tool.** On a phone, swipe left with one finger to open the menu and right to close it — now also in Quizzes, Teams, Scores and the Answer sheet, not only on the home screen. A swipe that starts in a text box you are typing in, on a slider, on a handle you drag or on a row that scrolls sideways moves that instead; while a quiz is playing or another window is open the swipe does nothing.
+- **Answer sheet: a bin in the writing box.** On a phone the box you write an answer in has a bin at its top right. It asks first, then removes that answer; **Undo** brings it back.
+
+### Changed
+- **Answer sheet: Enter starts a new line of the same answer** in the writing box on a phone. **Next** goes to the next answer. An answer keeps its lines in the sheet. With a keyboard in the line itself, Enter still goes to the next answer and Shift+Enter starts a new line; a pasted list keeps its lines.
+- **Answer sheet:** on a phone the "Remove answers" button under the answers is gone — the bin in the writing box does it. On a computer it stays.
+
 ## [0.60.0] - 2026-12-13
 ### Added
 - **Answer sheet: an eye that hides your answers.** Tap the eye beside "Answers" and the text of every answer is blurred, so nobody at the next table can read your phone. The answer you are writing stays readable, and the choice is kept the next time you open the sheet.
