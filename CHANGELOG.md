@@ -4,6 +4,16 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-13
+### Added
+- **A new quiz starts step by step.** **New quiz** opens a small window where the wizard asks one thing at a time: first "What is your quiz called?" (with the quiz language under it), then "What kind is the first round?". Your first quiz made by hand then opens its first question in a simple form — the kind of question, the question, how it is answered and the answer — with everything else under **More settings**. **Done** takes you to the quiz's page, ready to play. From your second quiz on, the round opens right after the two questions. Help → **Show the tips again** brings the simple first question back.
+- **Add a round with AI.** In a quiz you make by hand, choose the kind of round — Standard, Golden pyramid, Safe, Make the quizmaster laugh or Free game — and you get the settings of that kind only (questions, time, points, bonus, prizes). One run adds one round. Each time it also adds 3 tiebreak questions after the ones your quiz has; yours stay first and untouched. **Undo** takes back the round and those questions.
+
+### Changed
+- **Write rounds with AI is gone** from a quiz you make by hand; **Add a round with AI** takes its place. **Make a quiz with AI** still writes a whole quiz, always with its tiebreak questions.
+- In a round added with AI every question plays with the time and points you chose. If the assistant sends a round of another kind than you asked for, Quizmage sends the answer back instead of adding it.
+- A tap anywhere else closes a tip of the wizard.
+
 ## [0.62.0] - 2026-12-13
 ### Added
 - **An offer to install Quizmage.** If the app is not installed yet, the home screen shows a small "Install Quizmage as an app" note with an **Install** button. Close it with ✕ and it stays away for 30 days. It does not show in the browser built into another app (Instagram, Facebook and the like), where installing is not possible.
