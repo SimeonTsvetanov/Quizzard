@@ -50,7 +50,7 @@ The following options are in **Settings**, in the order of the window.
 
 ## Menu
 
-On a phone the menu slides in from the right edge. **Close** (✕) at its top right closes it and stays in view while you scroll the list. You can also tap beside the menu or press Esc. On the home screen and inside every tool a swipe opens and closes the menu: swipe left with one finger to open it, and swipe right to close it. A swipe that starts on a text box, a slider, a handle you drag or a row that scrolls sideways (such as the round numbers of the answer sheet) moves that instead. A swipe does nothing while another window is open or while a quiz is playing; use the buttons there. On a wider screen the menu opens under its button and closes when you click elsewhere or press Esc.
+On a phone the menu slides in from the right edge. **Close** (✕) at its top right closes it and stays in view while you scroll the list. You can also tap beside the menu or press Esc. On the home screen and inside every tool a swipe opens and closes the menu: swipe left with one finger to open it, and swipe right to close it. A swipe that starts in a text box you are typing in, on a slider, on a handle you drag or on a row that scrolls sideways (such as the round numbers of the answer sheet) moves that instead. A swipe does nothing while another window is open or while a quiz is playing; use the buttons there. On a wider screen the menu opens under its button and closes when you click elsewhere or press Esc.
 
 The Back of your browser or phone closes what is open on top (the menu, **Settings**, **Help**, **Report a problem** or another window) before it leaves the page.
 
