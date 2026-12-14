@@ -10,7 +10,7 @@ import type { Commands } from "../src/ui/commands.ts";
 import { createMediaCard } from "../src/ui/panel-media.ts";
 import { bg } from "../src/i18n/bg.ts";
 import { de } from "../src/i18n/de.ts";
-import { en } from "../src/i18n/en.ts";
+import { en, type Messages } from "../src/i18n/en.ts";
 import { createPlayer } from "../src/play.ts";
 import { startPlayer } from "../src/player.ts";
 import { quizFile } from "./helpers.ts";
@@ -107,5 +107,24 @@ describe("the texts", () => {
     const texts = (value: unknown): string[] => (typeof value === "string" ? [value] : Object.values(value as object).flatMap(texts));
     const handWritten = [en, bg, de].flatMap(texts).flatMap(quoted).filter((words) => !words.startsWith("{{") && !allowed.has(words));
     expect(handWritten).toEqual([]);
+  });
+
+  /** Every text of a dictionary with its key path: `["menu.pauseHint", "…"]`. */
+  const entries = (node: unknown, prefix = ""): [string, string][] =>
+    (typeof node === "string" ? [[prefix, node]] : Object.entries(node as object).flatMap(([key, value]) => entries(value, prefix === "" ? key : `${prefix}.${key}`)));
+  /** The bar's labels (`control.*`) a `*Hint` text writes as a whole word, unquoted: "menu.pauseHint: Next". */
+  const bareLabels = (words: Messages): string[] => {
+    const labels = [...new Set(entries(words.control).map(([, label]) => label))];
+    const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+    return entries(words).filter(([key]) => key.endsWith("Hint")).flatMap(([key, text]) =>
+      labels.filter((label) => new RegExp(`(?<![\\p{L}\\p{N}])${escape(label)}(?![\\p{L}\\p{N}])`, "u").test(text)).map((label) => `${key}: ${label}`));
+  };
+
+  it("write no button's label into a hint as a plain word either (the old “Next, Back or B”)", () => {
+    expect(bareLabels({ ...en, menu: { ...en.menu, pauseHint: "Next, Back or B brings the quiz back." } })).toEqual(["menu.pauseHint: Back", "menu.pauseHint: Next"]);
+    // German's "Punkte" is the teams' points here, not the Scores button.
+    const allowed = new Set(["de menu.restartHint: Punkte"]);
+    const bare = ([["en", en], ["bg", bg], ["de", de]] as const).flatMap(([lang, words]) => bareLabels(words).map((hit) => `${lang} ${hit}`));
+    expect(bare.filter((hit) => !allowed.has(hit))).toEqual([]);
   });
 });
