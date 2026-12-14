@@ -74,7 +74,7 @@
 - AC6: `pnpm new:miniapp demo` + `pnpm verify` is green and "demo" is on Home, with no change to shell files besides the registry.
 - AC7: logo, tagline, palette and install icon match `brand/`; a11y-check 0 FAIL in both themes.
 - AC9: Settings → Data lists Teams, Scores and Quizmage with their sizes and the free space; after the first save `navigator.storage.persisted()` is requested (result shown); a mini-app's clear button changes only its own size.
-- AC8: offline after one visit: Home and every mini-app opened before still work; a new version waits for "Reload".
+- AC8: offline after one visit: Home and every mini-app opened before still work; a new version goes in by itself at the first natural break (a move between screens, the page out of sight, a fresh start, a quiet Home; never while a quiz is played, a task runs, a window is open or a field has focus; DECISIONS 2026-12-14), with a note until then.
 - AC10: in Answer sheet, three right answers worth 1, 0.5 and 2 with a bonus of 1 show 4.5 for the round and in the total; a new round folds
   the first one to its result; after a reload the game is the same; Clear game empties it and Undo restores it; Bulgarian shows 4,5.
 

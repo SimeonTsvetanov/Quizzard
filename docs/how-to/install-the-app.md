@@ -45,11 +45,13 @@ When you are offline, a small **Offline — still works** label appears in the h
 
 ## Update Quizmage
 
-Quizmage downloads an update in the background and puts it in by itself at a quiet moment, with nothing open: when you have opened it and not touched it yet, or on the home screen after a few seconds without a tap or when you switch away. It never reloads by itself inside a tool, while a quiz is played, or while a window or the menu is open: there a note **New version available** with a **Reload** button waits, and the update goes in when you are back on the home screen, or the next time you open Quizmage. When Quizmage is open in more than one tab or window, none of them reloads by itself: the note waits in each, and **Reload** in one puts the update in. Your data stays saved.
+Quizmage downloads an update in the background and puts it in by itself at the first break in what you are doing: when you go from one screen to another (from the home screen into a tool, from a tool back home), when you switch to another app or turn the screen off, right after you open Quizmage, or on the home screen after a few seconds without a tap. The screen you were going to opens in the new version, and the screen you left comes back as it was. Until then a note says **A new version is ready. It goes in by itself when you leave this screen.**, with an **Update now** button if you want it at once. It never reloads by itself while a quiz is played, while a task runs, or while a window or the menu is open or you are typing in a field: then it waits for the next break. Your data stays saved.
+
+When Quizmage is open in another tab or window that is in use, no tab updates by itself, because that tab could lose what is on its screen. The note then says so: close the other Quizmage tabs or windows, or tap **Update now**. A tab you left in the background with nothing open does not hold the update back; it updates itself too.
 
 After an update, a note says **Updated to** and the version number, with a **What's new** button that lists the changes.
 
-To look for an update yourself, go to **Menu** > **Check for updates**. One tap is enough: while the update downloads, a note says **Downloading the new version…**, and then Quizmage reloads into it. If the download takes more than two minutes, the note goes and Quizmage says the update comes once it is ready. If a **New version available** note is already waiting, **Check for updates** reloads into that update at once. If there is no update, it says **You have the latest version** with the version number. Checking needs internet.
+To look for an update yourself, go to **Menu** > **Check for updates**. One tap is enough: while the update downloads, a note says **Downloading the new version…**, and then Quizmage reloads into it. If the download takes more than two minutes, the note goes and Quizmage says the update comes once it is ready. If the note **A new version is ready** is already waiting, **Check for updates** reloads into that update at once. If there is no update, it says **You have the latest version** with the version number. Checking needs internet.
 
 ## Related
 
