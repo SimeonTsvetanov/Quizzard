@@ -6,7 +6,7 @@
 import { type Answer, type IdSource, type MediaEntry, type MediaType, type Question, type Registry, type RegistryEntry, type Round, createRegistry } from "@simeonts/quizzard-quiz-core";
 import { type SlideAnswer, type SlideKind, type SlideRound, type SlideView, roundSlides } from "@simeonts/quizzard-quiz-player/render";
 import type { Lang } from "./contract.ts";
-import type { HoldUpdates } from "./dom/file-picker.ts";
+import type { HoldUpdates } from "./dom/update-hold.ts";
 import type { IconName } from "./dom/icons.ts";
 import type { TextKey, Translate } from "./i18n/translate.ts";
 

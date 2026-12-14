@@ -1,9 +1,32 @@
-// Opens a file picker with the app's automatic updates held off until the person is back from it (DECISIONS 2026-12-14,
-// code review): on a phone the system picker hides the page, and a hidden page is a natural break for an update. Used by
-// the creator's pickers (library, music, the media picker of the kinds' editors).
+// Holds Quizmage's automatic updates off while the creator does something a reload would cut short (DECISIONS
+// 2026-12-14, code review): an export, a download, a file being read, cut or stored — and an open file picker, which on
+// a phone hides the page (a hidden page is a natural break for an update). Used by the screens that run those tasks and
+// by the kinds' media picker; one small module, so the creator's first open loads one more chunk, not two.
+import type { MiniAppContext } from "../contract.ts";
 
 /** Starts a hold of the app's automatic updates; returns its release (safe to call more than once). */
 export type HoldUpdates = () => () => void;
+
+/**
+ * Returns the host's hold (`context.shell.holdUpdates`), or one that holds nothing where the host has no updates (the
+ * member is optional in the contract).
+ */
+export function updateHold(context: MiniAppContext): HoldUpdates {
+  return () => context.shell.holdUpdates?.() ?? (() => undefined);
+}
+
+/**
+ * Runs `task` with updates held off; the hold ends with the task, whatever its outcome.
+ * @returns what `task` returns
+ */
+export async function whileHeld<T>(hold: HoldUpdates, task: () => Promise<T>): Promise<T> {
+  const release = hold();
+  try {
+    return await task();
+  } finally {
+    release();
+  }
+}
 
 /**
  * After the person is back from a file picker (the page visible and focused again, or a tap or key on it), a hold
@@ -15,7 +38,7 @@ export const PICKER_RETURN_MS = 1_500;
 /**
  * Opens `input`'s file picker with updates held from the tap until its `change` or `cancel` — or, as a fallback,
  * {@link PICKER_RETURN_MS} after the person is back on the page. The `change` handler starts its own hold for the
- * reading (app/update-hold.ts `whileHeld`): it was added earlier, so it runs first and the two holds overlap.
+ * reading ({@link whileHeld}): it was added earlier, so it runs first and the two holds overlap.
  */
 export function openFilePicker(input: HTMLInputElement, hold: HoldUpdates): void {
   const release = hold();

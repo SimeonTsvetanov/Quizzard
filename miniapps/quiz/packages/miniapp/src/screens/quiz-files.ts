@@ -4,7 +4,7 @@
 // work, the quiz-file code) are loaded on the first use.
 import { QUIZ_FILE_EXTENSION, QUIZ_FILE_MIME, QUIZ_MEDIA_MAX_BYTES, type Quiz, usedMediaBytes } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
-import { updateHold, whileHeld } from "../app/update-hold.ts";
+import { updateHold, whileHeld } from "../dom/update-hold.ts";
 import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { canShareFile } from "../dom/share-file.ts";

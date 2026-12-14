@@ -4,8 +4,7 @@
 // questions have none — it opens their list, each a way to its question, with the pickers under it.
 import { type Quiz, type WithoutMusic, clearMusic, questionsWithoutMusic, wantsMusic } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
-import { updateHold, whileHeld } from "../app/update-hold.ts";
-import { openFilePicker } from "../dom/file-picker.ts";
+import { openFilePicker, updateHold, whileHeld } from "../dom/update-hold.ts";
 import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";

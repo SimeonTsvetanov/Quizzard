@@ -6,8 +6,7 @@
 import { QUIZ_FILE_EXTENSION, QUIZ_FILE_MIME, QUIZ_NAME_MAX, renameQuiz } from "@simeonts/quizzard-quiz-core";
 import { loadLibrary } from "../app/library-load.ts";
 import type { App } from "../app/state.ts";
-import { updateHold, whileHeld } from "../app/update-hold.ts";
-import { openFilePicker } from "../dom/file-picker.ts";
+import { openFilePicker, updateHold, whileHeld } from "../dom/update-hold.ts";
 import { iconButton, labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";

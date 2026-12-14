@@ -8,7 +8,7 @@ import "../../styles/sheet.css";
 import "../../styles/ai.css";
 import { type DraftIssue, type IssueLang, type IssueTarget, issueText, issuesForAssistant } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
-import { updateHold, whileHeld } from "../../app/update-hold.ts";
+import { updateHold, whileHeld } from "../../dom/update-hold.ts";
 import { labelButton } from "../../dom/controls.ts";
 import { h } from "../../dom/h.ts";
 import { icon } from "../../dom/icons.ts";

@@ -5,7 +5,7 @@
 // control, naming the file and the limit (AC5). The checking and storing is the editor's
 // (`context.files`); this part only shows.
 import { MEDIA_RULES, type MediaType, clockText } from "@simeonts/quizzard-quiz-core";
-import { openFilePicker } from "../dom/file-picker.ts";
+import { openFilePicker } from "../dom/update-hold.ts";
 import { h } from "../dom/h.ts";
 import { icon, type IconName } from "../dom/icons.ts";
 import { bytesText } from "../format.ts";

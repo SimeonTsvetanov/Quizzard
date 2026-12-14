@@ -6,7 +6,7 @@
 // and the button stays off until it ends, so a second one cannot start beside it.
 import { PACK_SIZE, type Quiz, questionsWithoutMusic, setWantsMusic, wantsMusic, without } from "@simeonts/quizzard-quiz-core";
 import type { App, PackRun } from "../app/state.ts";
-import { updateHold } from "../app/update-hold.ts";
+import { updateHold } from "../dom/update-hold.ts";
 import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { bytesText } from "../format.ts";

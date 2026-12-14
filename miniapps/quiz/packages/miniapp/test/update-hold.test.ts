@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-// Updates held off while the creator works (app/update-hold.ts, dom/file-picker.ts; DECISIONS 2026-12-14, code review):
+// Updates held off while the creator works (dom/update-hold.ts; DECISIONS 2026-12-14, code review):
 // a task holds them until it ends however it ends, and a file picker from the tap until its change or cancel — or,
 // in a browser without `cancel`, a moment after the person is back on the page.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MiniAppContext } from "../src/contract.ts";
-import { updateHold, whileHeld } from "../src/app/update-hold.ts";
-import { PICKER_RETURN_MS, openFilePicker } from "../src/dom/file-picker.ts";
+import { PICKER_RETURN_MS, openFilePicker, updateHold, whileHeld } from "../src/dom/update-hold.ts";
 
 /** A hold that counts what is held. */
 function counter() {
