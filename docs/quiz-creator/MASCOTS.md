@@ -1,8 +1,8 @@
 # Mascots — how to add a hero
 
-The heroes of the quiz player ("Heroes on stage", 0.42.0) are mascots drawn on one shared rig: eight now, in six
-families (wizard, banana ×3, alien, duck, unicorn, bear; the last, Stichy, joined in 0.43.0). A mascot is
-declared in **one place**: `miniapps/quiz/packages/player/src/mascots.ts` (DECISIONS 2026-11-30). Everything else
+The heroes of the quiz player ("Heroes on stage", 0.42.0) are mascots drawn on one shared rig: ten now, in eight
+families (wizard, banana ×3, alien, duck, unicorn, bear, monkey, rat; Stichy joined in 0.43.0, MonkY and MishiMaus
+on 2026-12-14). A mascot is declared in **one place**: `miniapps/quiz/packages/player/src/mascots.ts` (DECISIONS 2026-11-30). Everything else
 derives from that list: the hero ids (`HeroId`, `HERO_IDS`, `isHeroId`), the families of the random cast
 (`game/cast.ts`), the default team names (`game/team-names.ts`), the picker's order, the heroes' catalogue and
 its art (`heroes/catalogue.ts` finds `heroes/art/<id>.svg` by the id), and the tests that loop over heroes. What
@@ -24,7 +24,7 @@ an AI to make a new mascot are in [MASCOT-FORMAT.md](MASCOT-FORMAT.md); this pag
    `c-hat` / `c-hatd` (or the mascot's own class that uses `var(--c-hat)`). **New colours** → a paint class in
    `heroes/styles/paint.css` + its token in `heroes/styles/palette.css` (light and dark).
 2. **Register it** in `MASCOTS` (`mascots.ts`): `id` (= the file name; never change it once released — saves
-   carry it), `family` (a new family needs its magic words in `heroes/words/en.ts` and `bg.ts`: TypeScript asks
+   carry it), `family` (a new family needs its magic words in `heroes/words/en.ts`, `bg.ts` and `de.ts`: TypeScript asks
    for them), `name` (a proper name, the same in every language; it is also a team's default name), and only
    what it needs of: `grumpy: true` (claps sourly), `parts` (optional rig parts its art has), `shot` (its magic
    is one projectile), `cup` (where the ceremony's trophy sits), `root` (per-character pack values such as
@@ -45,11 +45,13 @@ an AI to make a new mascot are in [MASCOT-FORMAT.md](MASCOT-FORMAT.md); this pag
    team-colour class), the docs draw in `tests/docs/shots.ts`, and the hero names the picker and the hero changes of
    `tests/e2e/quiz-heroes.spec.ts` read. The other e2e specs read a new game's team names through
    `castName` (`tests/e2e/support/quiz-ux.ts`, built from `firstTeams(12, String, () => 0)`), so they follow on
-   their own.
+   their own. Texts that name the heroes or count them ("from the eleventh team on heroes repeat") change by hand:
+   the Help of `miniapp/src/help.ts` (English, Bulgarian) and `help-de.ts`, the README, and the user docs
+   `docs/reference/heroes.md` (the table), `limits.md`, `docs/how-to/play-a-quiz.md` and `docs/index.md`.
 
 ## The rig
 
-Every mascot has these parts (the eight drawings share them; `test/heroes/markup.test.ts` checks the main ones): `.ch-all` (the whole body, moved by most
+Every mascot has these parts (every drawing shares them; `test/heroes/markup.test.ts` checks the main ones): `.ch-all` (the whole body, moved by most
 animations), `.ch-body`, `.ch-head`, `.ch-face`, `.ch-eye-l`, `.ch-eye-r` (with `.ch-eye-open`, `.ch-eye-happy`,
 `.ch-eye-dead`), `.ch-brow-l`, `.ch-brow-r`, `.ch-mouth` (`.ch-mouth-shut`, `.ch-mouth-open`), `.ch-arm-l`,
 `.ch-arm-r`, `.ch-prop` (what the hand holds; the trophy's place), `.ch-leg-l`, `.ch-leg-r`, `.ch-shadow`,
@@ -57,7 +59,9 @@ animations), `.ch-body`, `.ch-head`, `.ch-face`, `.ch-eye-l`, `.ch-eye-r` (with 
 `.ch-fx-glow`, `.ch-fx-flash`, `.ch-fx-orbit`, `.ch-fx-daze`, `.ch-fx-soul`.
 
 Optional parts (`parts` in `mascots.ts`): `turn` — `.ch-turn` wraps `.ch-all`, so the hero turns round for its
-magic (the duck); `horn` — `.ch-horn` in `.ch-head` and inside a `.ch-fx-spark` as the projectile (the unicorn).
+magic (the duck); `horn` — `.ch-horn` in `.ch-head` and inside a `.ch-fx-spark` as the projectile (the unicorn);
+`tail` — one `.ch-tail` inside `.ch-all`, a pivot at the tail's root, that sways in idle, walk and cheer and whips
+round in cast (MonkY, whose tail throws the banana in its curl).
 
 ## The animations
 
@@ -111,3 +115,29 @@ Stichy is the one hero so far that needed every "new" in the steps, and nothing 
    `test/team-names.test.ts`, the picker in `test/heroes/teams.test.ts` and `tests/e2e/quiz-heroes.spec.ts`, `TEAM_PAINT` in
    `test/heroes/figure.test.ts` (its team-colour classes `.s-t`, `.s-td`) and the docs draw in `tests/docs/shots.ts`. The heroes' size budget
    was raised for it (DECISIONS 2026-12-01).
+
+## Example: MonkY, a new rig part (the monkey, 2026-12-14)
+
+MonkY, a plush monkey in a Shaolin robe, fetches a banana from behind with his tail and flings it. No part of the rig could
+do that, so he brought the first new optional part since the format: `tail`. A new optional part needs four things, all in
+the player:
+
+1. **The type:** its name in `RigPart` (`mascots.ts`), so an entry can declare it: `parts: ["tail"]`.
+2. **The validator's entry:** `OPTIONAL_PARTS` in `heroes/check/rig.ts` — its class (`ch-tail`), where it sits (`inside:
+   ["ch-all"]`, so it moves with the body) and whether it comes once (`isOnce`); a part that turns round a point is also in
+   `PIVOTS` (a pivot only when the art has it). `checkOptional` then holds every drawing to it (rule `optional`): present
+   exactly when declared, in its place, once; its tests are `test/heroes/check-tail.test.ts`, and `test/heroes/markup.test.ts`
+   loops over every optional part. The `/mascots` playground reads the same validator and rig, so it knows the part at once.
+3. **Its keyframes** in the "Shared optional parts" block of `heroes/styles/paint.css`, by animation:
+   `[data-anim=cast] .ch-tail{animation:ch-cast-tail 1.6s}` and its `@keyframes` (the tail also sways in idle, walk and
+   cheer). Only `transform` moves, round the part's own `transform-origin`. Reduced motion comes for free: `rig.css` pauses
+   every `.ch *` on its key pose.
+4. **The art** that uses it: `heroes/art/monkey.svg` has one `<g class="ch-tail" style="transform-origin:68px 204px">` first
+   in `.ch-all` (behind the body), and the art's `.ch-fx-glow` in its curl is the banana it fetched. The cast origin
+   (`translate(160 168)`) is where the tail's tip is after the whip, and the five sparks are bananas, so MonkY keeps the
+   default spinning sparks rather than one `shot`.
+
+MishiMaus, the plush rat that joined with him, has a tail too, but drawn as plain art that moves with the body: the cheese
+leaves from his paw, so his tail has nothing to do on its own, and a part the rig animated would only cost size. Both are
+new families (`monkey`, `rat`), so `heroes/words/en.ts`, `bg.ts` and `de.ts` have their magic, and the random cast counts
+eight families. Their paint classes have the prefixes `m-` and `r-`.

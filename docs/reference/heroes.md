@@ -2,7 +2,7 @@
 
 This page lists the heroes of the quiz player, the switch that turns them on, how a team gets its hero, and what the heroes do on each screen. To switch heroes on or off or to choose one, see [Play a quiz](../how-to/play-a-quiz.md#play-with-heroes).
 
-## The eight heroes
+## The ten heroes
 
 Every hero has a name that is the same in English, Български and Deutsch. The following table lists them in the order of **Choose a hero**.
 
@@ -16,10 +16,12 @@ Every hero has a name that is the same in English, Български and Deutsc
 | Farty | A duck in a shower cap | Turns round and splashes water |
 | Horny | A unicorn | Fires its horn |
 | Stichy | A stitched teddy bear with a button eye and a stitched X eye | Throws little hearts |
+| MonkY | A plush monkey with a big head, in a Shaolin monk's robe | Fetches bananas with its tail and flings them |
+| MishiMaus | A plush rat with two big front teeth | Throws cheese |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/picker-dark.png">
-  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the eight heroes and their names; Quizmage is marked chosen." width="640">
+  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the heroes and their names; Quizmage is marked chosen." width="640">
 </picture>
 
 Each team also has a team colour, shown as a ring under its hero and in its small head. Most heroes also take it in a hat, a cap or clothes, so the same hero looks a little different on each team; B2 and B3 show it in the ring only. A game has 12 team colours, one for each team, so no two teams of a game share one.
@@ -43,8 +45,8 @@ The heroes are optional. The following table lists where the switch is.
 ## How a team gets its hero
 
 - With the heroes on, each team gets a hero drawn at random on your device. The draw is made once, when the game starts, so switching the heroes off and on again shows the same ones.
-- The first teams get heroes of different kinds: a wizard, a banana, an alien, a duck, a unicorn and a bear. At most one banana is among them.
-- The other two bananas come next. From the ninth team on, heroes repeat, the least used first, each in a team colour of its own.
+- The first teams get heroes of different kinds: a wizard, a banana, an alien, a duck, a unicorn, a bear, a monkey and a rat. At most one banana is among them.
+- The other two bananas come next. From the eleventh team on, heroes repeat, the least used first, each in a team colour of its own.
 - **Add team** draws a hero by the same rule against the teams already there.
 - Any number of teams can have the same hero. **Choose a hero** never blocks one.
 - A team's name is its hero's name, for example "Resident". If another team has that name, it gets a number: "Resident (2)", then "Resident (3)". Removing a team never renames the others.

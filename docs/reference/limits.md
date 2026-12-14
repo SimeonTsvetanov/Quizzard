@@ -82,7 +82,7 @@ Other rules:
 | Pictures, audio and video of one quiz | 250 MB together, files with the answer included. A file with the answer has the limits of its kind. |
 | Teams in a game | 1 to 12; a game starts with 4; one team plays alone |
 | Characters in a team name | 40 |
-| Heroes | 8, in 6 families; a team has one when the heroes are on (off to start with), and teams can share a hero |
+| Heroes | 10, in 8 families; a team has one when the heroes are on (off to start with), and teams can share a hero |
 | Team colours | 12, one for each team of a game |
 | Places on the hero stage | 5, and more when the team on place 5 shares a place of the podium: every team level with it stands on that block; the list beside it shows every team |
 | Points of a team in one round | 0 to 999 in halves (2.3 is counted as 2.5, and a line over the field says so); a Golden pyramid 0 to 10, a Safe 0 to 5 digits plus the bonus, a round without answers up to its prize or most points |
@@ -108,7 +108,7 @@ Other rules:
 - A slide never cuts a question, an answer, an option or an explanation: long texts are drawn smaller until all of them fit. A word of the answer is not broken over two lines either: the answer is drawn smaller until the word is whole.
 - On a slide a time of whole or half minutes, from one minute up, reads as minutes ("1 min", "1.5 min", "5 min"); other times read as seconds.
 - The search field in **Your quizzes** shows from 6 quizzes.
-- With the heroes on, from the ninth team on, heroes repeat, the least used first, each team in a colour of its own. A team's name that is its hero's name gets a number when another team has it: "B1", "B1 (2)". See [Heroes](heroes.md).
+- With the heroes on, from the eleventh team on, heroes repeat, the least used first, each team in a colour of its own. A team's name that is its hero's name gets a number when another team has it: "B1", "B1 (2)". See [Heroes](heroes.md).
 - A game with one team (see [Play a quiz alone](../how-to/play-a-quiz-alone.md)) takes a typed answer of up to 300 characters and one digit, 0 to 9, for each question of a Safe. The points of a round are the sum of the points of the right answers, plus the Safe's bonus when all five digits are right; they are counted at the end of the round. A Golden pyramid, a **Make the quizmaster laugh** round, a **Free game** round and a round with a question whose answer the slide can't take keep the points entry. The **Final result** reads "13 of 16 points": your points out of the most the played rounds can give, and each **Leaderboard** the same for the rounds so far. A Golden pyramid counts as 10 points, also when its questions have no points of their own.
 - On a wide stage, the points entry after a round shows the teams in one column up to 6 teams and in two columns from 7 teams on. A long title or a long list of answers makes the rows lower, never a new column. On an upright screen the teams are in one column that scrolls.
 

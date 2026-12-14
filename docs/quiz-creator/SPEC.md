@@ -279,12 +279,13 @@ Plan, tasks and review logs: `HEROES-PLAN.md`; how to add a hero: `MASCOTS.md`. 
 the standings, and more places where heroes show.
 
 ### 11.1 Rules
-- **Eight heroes in six families**, declared once in `player/src/mascots.ts`: Quizmage (wizard), B1, B2, B3 (bananas), Resident (alien),
-  Farty (duck; "Big Quizzard" before 0.43.0), Horny (unicorn), Stichy (bear). Names are proper names, the same in English and Bulgarian.
+- **Ten heroes in eight families**, declared once in `player/src/mascots.ts`: Quizmage (wizard), B1, B2, B3 (bananas), Resident (alien),
+  Farty (duck; "Big Quizzard" before 0.43.0), Horny (unicorn), Stichy (bear), MonkY (monkey) and MishiMaus (rat; both 2026-12-14). Names
+  are proper names, the same in English, Bulgarian and German.
   B2 always claps sourly.
 - **Cast.** A team has a `hero` and a `colour` (0–11, distinct in a game). A new game has the quiz's `settings.teams` teams (default 4); each hero is drawn at random on the
-  host's side (the move carries it, so the reducer stays pure and the audience window gets the same cast): the first six teams from
-  the six families (one banana at most), then the other bananas, then repeats — fewest uses first — in a new colour. Teams may share a
+  host's side (the move carries it, so the reducer stays pure and the audience window gets the same cast): the first eight teams from
+  the eight families (one banana at most), then the other bananas, then repeats — fewest uses first — in a new colour. Teams may share a
   hero. A team's default name is its hero's name, "B1 (2)" when taken; a name never typed follows a changed hero, a typed one stays.
   An older save gets heroes by team order and keeps its names.
 - **Switch (H-15, 0.44.0).** One setting in two places: "Heroes" at the top of the host's Teams screen (stage and host

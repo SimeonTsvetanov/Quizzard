@@ -64,7 +64,9 @@ right after the `.ch-fx-flash`. Draw a spark round (0, 0): the group moves it.
 
 **Optional parts** (declared in the entry's `parts`): `turn` — a `g.ch-turn` right under the root that wraps
 `.ch-all`, so the hero turns round for its magic (the duck); `horn` — a `.ch-horn` in `.ch-head` and one inside a
-spark as the projectile (the unicorn; its entry also has `shot`). Any other class starting `ch-` is not allowed.
+spark as the projectile (the unicorn; its entry also has `shot`); `tail` — one `g.ch-tail` inside `.ch-all`, a pivot
+(`transform-origin` at the tail's root), that sways in idle, walk and cheer and whips round in cast (MonkY; put the
+cast origin where its tip ends after the whip). Any other class starting `ch-` is not allowed.
 
 **The SVG subset** (`heroes/art/subset.ts`, the same reader the app uses): elements `svg g path circle ellipse rect`;
 attributes `class viewBox d cx cy r rx ry x y width height stroke-width opacity transform style`, double-quoted;
@@ -72,7 +74,7 @@ no text, comments, entities, `id`, `href` or `on*`. `style` holds only `transfor
 `--sx`/`--sy`/`--ss` (sparks). No `fill` or `stroke` attribute and no colour anywhere in the art (§3). One tag a
 line keeps it readable (the build drops the line breaks). Arc flags are single `0`/`1`.
 
-**Size.** At most 9,000 characters (line breaks dropped) and 160 elements; the eight are 6,000–8,300 and 82–124.
+**Size.** At most 9,000 characters (line breaks dropped) and 160 elements; the ten are 6,000–8,300 and 82–124.
 Whole numbers or `.5` for coordinates keep it small: every mascot is shipped in the heroes' bundle (its budget,
 `scripts/size-heroes.ts`, rises by about 1–1.5 KB gzip per mascot, with a DECISIONS entry).
 
@@ -83,7 +85,7 @@ Whole numbers or `.5` for coordinates keep it small: every mascot is shipped in 
 - A filled shape has a **paint class** that sets `fill` (and `.ns` for no outline: `class="s-f ns"`). A seam or a
   coloured line has a class that sets `stroke` (and may set `stroke-width`, `stroke-dasharray`, `opacity`).
 - **Reuse** any class of `paint.css` (`.ns`, `.l-w` = white line, `.c-ink` = ink …). A new colour is a new class with
-  the mascot's own prefix (Stichy `s-`; taken: `c- b- a- d- u- l-`), reading a new token `--qh-…` (best
+  the mascot's own prefix (Stichy `s-`; taken: `c- b- a- d- u- l- s- m- r-`), reading a new token `--qh-…` (best
   `--qh-<family>-…`) with `var()`. Never a literal colour in the paint, never a class or token that another mascot
   already defines.
 - **The paint format, exactly:** plain rules `.class{…}`, one class per rule; only `fill`, `stroke`, `stroke-width`,
@@ -105,7 +107,7 @@ One object literal in `MASCOTS` (double-quoted strings; the validator also reads
 | `family` | One lowercase word (or hyphenated words), ≤ 16 characters. The random cast gives the first teams different families; a family shares its magic words. |
 | `name` | 1–14 letters, digits, spaces, hyphens or apostrophes, starting and ending with a letter or digit; unique (case-insensitive). The same in every language; also a team's default name. |
 | `grumpy` | `true` or left out: claps sourly. |
-| `parts` | Optional rig parts its art has: a list of `"turn"`, `"horn"` (§2). |
+| `parts` | Optional rig parts its art has: a list of `"turn"`, `"horn"`, `"tail"` (§2). |
 | `shot` | `{ selector, nose }`: its magic is one projectile, the part `selector` inside a spark, drawn pointing at `nose` degrees (0 = right, -90 = up). |
 | `cup` | `{ selector, dx }`: where the ceremony's trophy sits instead of on the prop (a part found inside `.ch-all`), moved `dx` units (−60…60). |
 | `root` | Per-mascot values of the pack: `--fx-ox`, `--fx-oy` (move the body sparks back over the body when the cast origin is far from it), `--ch-wave-x`, `--ch-wave-y` (lift the waving arm clear of a big head); each `"<n>px"`. |
@@ -143,7 +145,7 @@ arguments. Every finding names its rule and says what to fix:
 | `place` | Every part inside the part that moves it (§2 skeleton). |
 | `spark` | Five sparks right after the flash in the cast-origin group, each drawn, each with its three values. |
 | `pivot` | Every pivot part has its `transform-origin`. |
-| `optional` | The optional parts are exactly the entry's `parts`, in their places. |
+| `optional` | The optional parts are exactly the entry's `parts`, in their places; a tail once (its pivot: rule `pivot`). |
 | `path` | Path data is well formed (an arc's flags are single 0s or 1s). |
 | `size` | ≤ 9,000 characters and ≤ 160 elements. |
 | `class` | Every paint class the art uses is defined. |
@@ -235,7 +237,7 @@ on one shared animation rig; the app animates the parts by their class names, so
 
 THE NEW MASCOT
 - Description: <what it looks like, its character, what it holds, what its magic throws>
-- Family: <one lowercase word, e.g. "robot"; a known family: wizard, banana, alien, duck, unicorn, bear>
+- Family: <one lowercase word, e.g. "robot"; a known family: wizard, banana, alien, duck, unicorn, bear, monkey, rat>
 - Name: <a proper name, 1–14 characters, the same in every language>
 
 THE EXAMPLE
@@ -248,7 +250,7 @@ RULES FOR THE DRAWING (file <id>.svg)
    ry, x, y, width, height, stroke-width, opacity, transform, style. Double quotes. No text, comments, ids, entities.
 3. No fill or stroke attributes and no colour values anywhere in the SVG. Colours come only from CSS classes:
    - an element with no paint class is drawn as a dark outline (no fill);
-   - a filled shape gets a paint class; add "ns" to drop its outline (class="r-f ns");
+   - a filled shape gets a paint class; add "ns" to drop its outline (class="k-f ns");
    - a coloured line gets a stroke paint class.
 4. The rig parts, each exactly once unless noted, nested like this:
    ch-shadow (ellipse); ch-all > { ch-leg-l, ch-leg-r, ch-body, ch-head, ch-arm-l, ch-arm-r };
@@ -266,8 +268,8 @@ RULES FOR THE DRAWING (file <id>.svg)
 7. At most 9,000 characters and 160 elements. Use whole numbers or .5. One tag per line.
 
 RULES FOR THE COLOURS
-- Name new paint classes with a two-letter prefix of your own (not c-, b-, a-, d-, u-, l-, s-), e.g. r-f, r-d.
-- Each class reads one token: .r-f{fill:var(--qh-robot)}; a line: .r-st{stroke:var(--qh-robot-d);stroke-width:3}.
+- Name new paint classes with a two-letter prefix of your own (not c-, b-, a-, d-, u-, l-, s-, m-, r-), e.g. k-f, k-d.
+- Each class reads one token: .k-f{fill:var(--qh-robot)}; a line: .k-st{stroke:var(--qh-robot-d);stroke-width:3}.
 - Tokens are named --qh-<family>-… and hold one hex colour each, in :root.
 - The team's colour is var(--c-hat) and its darker shade var(--c-hatd): use them on what should show the team
   (a hat, a scarf, a badge). You may reuse: .ns (no outline), .l-w (white line), .c-ink (ink fill).

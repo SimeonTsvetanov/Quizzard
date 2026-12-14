@@ -140,7 +140,7 @@ The following rules apply while you play:
 
 ## Play with heroes
 
-The heroes are optional. A game starts without them: the teams are "Team 1" to "Team 4". With the heroes on, every team has a hero. The heroes act out the game: they appear beside the team names, take their places on the podium after each round, face each other in a tie and play the award ceremony at the end. The eight heroes and the rules of the draw are in [Heroes](../reference/heroes.md).
+The heroes are optional. A game starts without them: the teams are "Team 1" to "Team 4". With the heroes on, every team has a hero. The heroes act out the game: they appear beside the team names, take their places on the podium after each round, face each other in a tie and play the award ceremony at the end. The ten heroes and the rules of the draw are in [Heroes](../reference/heroes.md).
 
 ### Turn the heroes on
 
@@ -165,7 +165,7 @@ Each team has a hero drawn at random, and a name you never typed becomes its her
 
 To give a team another hero, follow these steps. The heroes must be on.
 
-1. On **Teams**, select the hero of the team. The **Choose a hero** window opens with the eight heroes, and the team's own is marked "chosen".
+1. On **Teams**, select the hero of the team. The **Choose a hero** window opens with the ten heroes, and the team's own is marked "chosen".
 2. Select the hero you want. With a keyboard, use the arrow keys to move between the heroes, and Enter or Space to choose.
 3. Optional: to close the window without a change, select the cross or press Esc.
 
@@ -173,7 +173,7 @@ The window closes and the team has the hero you chose. If you never typed the te
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/picker-dark.png">
-  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the eight heroes and their names; Quizmage is marked chosen." width="480">
+  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the heroes and their names; Quizmage is marked chosen." width="480">
 </picture>
 
 ### Watch the heroes
@@ -281,6 +281,6 @@ The control bar under the panel is the same as under the stage.
 - [Make a quiz](make-a-quiz.md)
 - [Play a quiz alone](play-a-quiz-alone.md): answer on the slide and let Quizmage count the points
 - [Tiebreak questions](../reference/tiebreak.md): when they are played, how a question is decided and how a number is read
-- [Heroes](../reference/heroes.md): the eight heroes and what they do on each screen
+- [Heroes](../reference/heroes.md): the ten heroes and what they do on each screen
 - [Limits](../reference/limits.md): teams, points and file sizes
 - [Quizmage user documentation](../index.md)
