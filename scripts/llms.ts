@@ -3,8 +3,9 @@
  * scripts/generate.ts. Each tool links its own page (docs/languages/PLAN.md P-06); llms.txt names English pages, and the
  * other languages' addresses and pages only in its "## Languages" list.
  */
-import type { AppConfig, AppLang } from "../app.config.ts";
+import { formerNamesOf, type AppConfig, type AppLang } from "../app.config.ts";
 import { languageNames } from "./languages-phrase.ts";
+import { longDate } from "./long-date.ts";
 import { languageUrl, toolPageUrl } from "./seo.ts";
 
 /** One tool of the app's Help (`help.features`). */
@@ -30,6 +31,24 @@ export function linkReference(app: AppConfig, level = "##"): string[] {
   if (example.length) out.push(`- Example: ${app.url}?${example.map((u) => `${u.name}=${encodeURIComponent(u.default)}`).join("&")}`);
   if (app.shortcuts?.length) out.push("", "App shortcuts (long-press the installed app icon):", ...app.shortcuts.map((sc) => `- ${sc.name}: ${new URL(sc.url, app.url).href}`));
   return out;
+}
+
+/** Returns the author with their own site: "Simeon Tsvetanov (https://…/)". */
+function authorWithSite(app: AppConfig): string {
+  return app.author.url === undefined ? app.author.name : `${app.author.name} (${app.author.url})`;
+}
+
+/**
+ * Returns the sentence on the app's former names and addresses (assistants still knew the old ones: audit 2026-12-14),
+ * or "" for an app never renamed: "Quizmage was called Quizzard until 7 December 2026; its old address
+ * https://…/Quizzard/ leads to https://quizmage.com/."
+ */
+function formerNamesSentence(app: AppConfig): string {
+  if (app.formerNames.length === 0) return "";
+  const until = app.renamedOn === undefined ? "" : ` until ${longDate("en", app.renamedOn)}`;
+  const urls = app.formerUrls ?? [];
+  const where = urls.length > 0 ? `; its old address ${urls.join(", ")} leads to ${app.url}` : "";
+  return `${app.name} was called ${formerNamesOf(app, "en")}${until}${where}.`;
 }
 
 /** Returns the deep link of a tool (`route` "#/teams" → "<app url>#/teams"), or undefined for a feature without a route. */
@@ -68,7 +87,7 @@ export function llmsFullTxt(app: AppConfig): string {
     app.limits.maxItems ? `- Max items: ${String(app.limits.maxItems)}` : "",
   ].filter(Boolean);
   return [
-    `# ${app.name} — full reference`, "", `> ${app.tagline}`, "", app.description, "", `Version: ${app.version}`, "",
+    `# ${app.name} — full reference`, "", `> ${app.about}`, "", `${app.tagline}. ${app.description}`, "", `Version: ${app.version}`, "",
     "## Usage modes",
     `- Browser: ${app.url} (installable PWA, works offline after first visit)`,
     "",
@@ -79,7 +98,10 @@ export function llmsFullTxt(app: AppConfig): string {
     ...(app.help.features.length ? ["## Tools and features", ...app.help.features.map((f) => featureLine(app, f)), ""] : []),
     "## FAQ", ...app.faq.flatMap((f) => [`### ${f.q}`, f.a]), "",
     "## Privacy", `- ${privacySummary(app)}`, "",
-    "## About", `- Licence: MIT · Source: ${app.repo} · Author: ${app.author.name} · Support: ${app.support.buyMeACoffee}`, "",
+    "## About",
+    `- Author: ${authorWithSite(app)}`,
+    ...[formerNamesSentence(app)].filter(Boolean).map((sentence) => `- ${sentence}`),
+    `- Licence: MIT · Source: ${app.repo} · Support: ${app.support.buyMeACoffee}`, "",
   ].join("\n");
 }
 
@@ -131,16 +153,18 @@ function languageLinks(app: AppConfig): string[] {
 }
 
 /**
- * Returns llms.txt in the llmstxt.org format (seo-geo §8): H1 → `>` summary → plain paragraphs
- * (what it does, limits, privacy, FAQ answers) → link-only `## Use it` → `## Languages` → `## Optional`.
+ * Returns llms.txt in the llmstxt.org format (seo-geo §8): H1 → `>` summary (app.config `about`: the app, its former
+ * name and its author) → plain paragraphs (what it does, limits, privacy, FAQ answers, about the author) → link-only
+ * `## Use it` → `## Languages` → `## Optional`.
  * Tables and parameter lists belong in llms-full.txt.
  */
 export function llmsTxt(app: AppConfig): string {
   return [
-    `# ${app.name}`, "", `> ${app.description}`, "",
-    ...[toolsParagraph(app), `How to use it: ${app.help.steps.join(" ")}`].filter(Boolean).flatMap((p) => [p, ""]),
+    `# ${app.name}`, "", `> ${app.about}`, "",
+    ...[app.description, toolsParagraph(app), `How to use it: ${app.help.steps.join(" ")}`].filter(Boolean).flatMap((p) => [p, ""]),
     ...[limitsSentence(app), `Privacy: ${privacySummary(app)}`].filter(Boolean).flatMap((p) => [p, ""]),
     ...app.faq.flatMap((f) => [`${f.q} ${f.a}`, ""]),
+    `About: made by ${authorWithSite(app)}. ${formerNamesSentence(app)}`.trim(), "",
     "## Use it", ...useItLinks(app), "",
     ...languageLinks(app),
     "## Optional",
