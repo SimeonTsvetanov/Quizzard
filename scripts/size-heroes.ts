@@ -11,9 +11,10 @@ import { type BudgetResult, budgetVerdict, miniAppChunkPrefix } from "./size-bud
  * scenes, picker and hero texts EN + BG — the script and the style of the heroes' bundle (heroes PLAN §1.6).
  * 45 until heroes H-13; 48 since (measured 45.07 + 2 KB headroom, rounded up; Moni allowed it, DECISIONS 2026-11-30);
  * 51 since H-14's Stichy (measured 48.72 + 2 KB headroom, rounded up; DECISIONS 2026-12-01);
- * 52 since the heroes' German texts (measured 51.5; DECISIONS 2026-12-10, Moni).
+ * 52 since the heroes' German texts (measured 51.5; DECISIONS 2026-12-10, Moni);
+ * 100 since MonkY and MishiMaus (measured 54.2 with ten heroes; Moni set 100 so later heroes have room, DECISIONS 2026-12-14).
  */
-export const PLAYER_HEROES_BUDGET_KB = 52;
+export const PLAYER_HEROES_BUDGET_KB = 100;
 
 /**
  * The mark of the heroes' code (= `HEROES_MARK` of the player's src/heroes/mark.ts, held equal by a test;

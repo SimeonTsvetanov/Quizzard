@@ -121,8 +121,8 @@ describe("the player template", () => {
     expect(gzipSync(withoutFonts).length / 1024).toBeLessThanOrEqual(150);
   });
 
-  it("keeps the heroes inside their own budget: at most 52 KB gzip for their script and style (heroes PLAN §1.6, raised at H-13 and H-14, and for German: DECISIONS 2026-12-10)", () => {
-    expect((gzipSync(built.heroes.js).length + gzipSync(built.heroes.css).length) / 1024).toBeLessThanOrEqual(52);
+  it("keeps the heroes inside their own budget: at most 100 KB gzip for their script and style (heroes PLAN §1.6, raised at H-13 and H-14, for German and for ten heroes: DECISIONS 2026-12-14)", () => {
+    expect((gzipSync(built.heroes.js).length + gzipSync(built.heroes.css).length) / 1024).toBeLessThanOrEqual(100);
   });
 });
 
