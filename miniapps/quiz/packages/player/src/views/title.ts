@@ -19,7 +19,9 @@ const SLOT = "\u0000";
  * @param state - the game on its title screen
  */
 function startHint(env: PlayEnv, state: GameState): HTMLElement {
-  const face = primaryFace(state);
+  // The face of the uncovered stage: a view drawn under a black screen or a break (a new language, the heroes arriving)
+  // is not drawn again when the cover lifts, and the hint is only seen then.
+  const face = primaryFace({ ...state, curtain: null });
   const [before = "", after = ""] = env.t("title.start", { button: SLOT }).split(SLOT);
   // The quotes belong to the words: a mark stands without them.
   const open = /[„“"]$/u.exec(before)?.[0] ?? "";

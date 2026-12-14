@@ -188,4 +188,23 @@ test.describe("the title slide's hint", () => {
       }
     });
   }
+
+  test("names the button again once a black screen, under which the language changed, lifts — words and mark (320 px)", async ({ page }) => {
+    // The title is drawn anew in the new language under the black screen, and not again when it lifts.
+    await playSaved(page, "en", null);
+    await page.setViewportSize({ width: 320, height: 640 });
+    const button = page.locator(".qp-bar [data-primary]");
+    await page.keyboard.press("KeyB");
+    await page.keyboard.press("KeyM");
+    await page.locator('[data-dialog="menu"] [data-lang="bg"]').click();
+    // Under the black screen the button only uncovers the stage: "Напред" (Next).
+    await expect(button).toHaveAttribute("aria-label", "Напред");
+    await button.click();
+    await expect(button).toHaveAttribute("aria-label", "Начало");
+    await expect(button).toHaveAttribute("data-mark-only", "");
+    const hint = shown(page).locator(".qp-hint");
+    expect([...((await hint.textContent()) ?? "").matchAll(/[„“]([^“”]+)[“”]/gu)].map((match) => match[1])).toEqual(["Начало"]);
+    await expect(hint.locator(".qp-hint-mark")).toBeVisible();
+    expect(await shapes(hint.locator(".qp-hint-mark svg"))).toEqual(await shapes(button.locator("svg").first()));
+  });
 });

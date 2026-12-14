@@ -11,6 +11,7 @@ import { createMediaCard } from "../src/ui/panel-media.ts";
 import { bg } from "../src/i18n/bg.ts";
 import { de } from "../src/i18n/de.ts";
 import { en } from "../src/i18n/en.ts";
+import { createPlayer } from "../src/play.ts";
 import { startPlayer } from "../src/player.ts";
 import { quizFile } from "./helpers.ts";
 
@@ -39,6 +40,9 @@ function playerIn(lang: Lang): { root: HTMLElement; destroy: () => void; dispatc
   return { root, dispatch: (action) => { player.dispatch(action); }, destroy: () => { player.destroy(); root.remove(); } };
 }
 
+/** Lets the microtask in which the players of two languages change places run (play.ts). */
+const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 0); });
+
 const primary = (root: HTMLElement): string => root.querySelector("[data-primary]")?.getAttribute("aria-label") ?? "";
 /** The quoted words of a text: “…” and „…“. */
 const quoted = (text: string): string[] => [...text.matchAll(/[„“]([^“”]+)[“”]/g)].map((match) => match[1] ?? "");
@@ -50,6 +54,28 @@ describe("the title's hint", () => {
     expect(primary(player.root)).not.toBe("");
     expect(quoted(hint)).toEqual([primary(player.root)]);
     player.destroy();
+  });
+
+  it.each(LANGS)("names the button's words and mark once a black screen drawn over it in another language lifts (%s)", async (lang) => {
+    const root = document.createElement("div");
+    document.body.append(root);
+    const file = quizFile([2], 2);
+    const other: Lang = lang === "en" ? "bg" : "en";
+    const player = createPlayer({ root, file: { ...file, quiz: { ...file.quiz, language: lang } } });
+    player.dispatch({ type: "black" });
+    // The new language draws the title again under the black screen (play.ts keeps the curtain).
+    player.dispatch({ type: "setLang", lang: other });
+    await settle();
+    player.dispatch({ type: "next" });
+    expect(player.getState().curtain).toBeNull();
+    const hint = root.querySelector(".qp-view .qp-hint");
+    expect(quoted(hint?.textContent ?? "")).toEqual([primary(root)]);
+    // Where the button shows its mark alone, the hint shows that same mark (styles/views.css).
+    const marks = (selector: string): string[] => Array.from(root.querySelectorAll(`${selector} svg > *`), (part) => Array.from(part.attributes, ({ name, value }) => `${name}=${value}`).join(" "));
+    expect(marks(".qp-hint-mark")).not.toEqual([]);
+    expect(marks(".qp-hint-mark")).toEqual(marks("[data-primary]"));
+    player.destroy();
+    root.remove();
   });
 });
 
