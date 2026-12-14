@@ -170,7 +170,7 @@ export const en = {
       other: "Use your browser's menu or the install icon in the address bar and choose “Install”.",
     },
     offline: "Offline — still works",
-    update: { available: "New version available", reload: "Reload", offlineReady: "Ready to work offline ✓", checking: "Checking for updates…", latest: "You have the latest version ({{version}})", applying: "Updating to the new version…", downloading: "Downloading the new version…", updated: "Updated to {{version}}", failed: "The new version could not be installed — try again later", offline: "No connection — try again when you are online", unavailable: "Updates are not available in this browser" },
+    update: { offlineReady: "Ready to work offline ✓", checking: "Checking for updates…", latest: "You have the latest version ({{version}})", applying: "Updating to the new version…", downloading: "Downloading the new version…", updated: "Updated to {{version}}", failed: "The new version could not be installed — try again later", offline: "No connection — try again when you are online", unavailable: "Updates are not available in this browser" },
     progress: { working: "Working…", of: "{{done}} of {{total}}", done: "✓ Done · {{name}}" },
     dropzone: {
       choose: "Choose file",

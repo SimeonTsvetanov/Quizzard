@@ -1,7 +1,8 @@
 // src/pwa.ts — service worker registration and update handling (APP-STANDARD §1, pwa → pwa §5).
-// Unlike forge pwa §5, a new version goes in by itself at a safe moment — never in the middle of work (Moni 2026-12-13,
-// DECISIONS 2026-12-13; the rule: update-moment.ts, applied by pwa-moment.ts); elsewhere the Reload note waits, and
-// never during a running task. A stale-chunk `vite:preloadError` after a deploy reloads once (not for an optional chunk).
+// Unlike forge pwa §5, a new version goes in by itself at the first natural break — a move between screens, the page out
+// of sight, a fresh start, a quiet Home — never in the middle of work (Moni 2026-12-13/14, DECISIONS 2026-12-13,
+// 2026-12-14; the rule: update-moment.ts, applied by pwa-moment.ts); until then a note says so, never during a running
+// task. A stale-chunk `vite:preloadError` after a deploy reloads once (not for an optional chunk).
 import { registerSW } from "virtual:pwa-register";
 import { app } from "./config.ts";
 import { showToast } from "./ui/toast.ts";
@@ -12,6 +13,7 @@ import { t } from "./i18n/index.ts";
 import { type UpdatableRegistration, checkForUpdate } from "./pwa-check.ts";
 import { trackInput } from "./input-track.ts";
 import { joinTabs } from "./tab-presence.ts";
+import { canHandOver } from "./page-state.ts";
 import type { ManualCheckParts, applyAtSafeMoment, checkNow as checkNowWith, onNewVersion } from "./pwa-update.ts";
 
 export { type UpdatableRegistration, type UpdateCheckOptions, checkForUpdate } from "./pwa-check.ts";
@@ -37,7 +39,7 @@ export interface ControllerChangeState {
 
 /**
  * Decides how to react to `controllerchange`: reload at once when this tab asked for the update;
- * reload at a safe moment (else the Reload note) when another tab activated a new version under it;
+ * reload at a natural break (with the update note until then) when another tab activated a new version under it;
  * ignore the first install and the take-over from the 2025 worker (this page already is the new version).
  */
 export function controllerChangeAction({ hadController, updateRequested, isLegacyTakeover }: ControllerChangeState): ControllerChangeAction {
@@ -174,13 +176,15 @@ function watchControllerChange(state: UpdateState): void {
 /**
  * Registers the service worker and wires update prompts, periodic checks and stale-chunk recovery.
  * @param legacyNames - Cache Storage names of an older site at this address (app.config `legacyCacheNames`;
- *   this app has none on its own domain): the take-over from that site's worker offers no Reload
+ *   this app has none on its own domain): the take-over from that site's worker offers no update
  */
 export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ?? []): void {
   handlePreloadErrors();
   trackInput();
   if (!("serviceWorker" in navigator)) return;
-  joinTabs(); // answers other tabs that ask before an automatic update (tab-presence.ts)
+  joinTabs(canHandOver); // answers other tabs that ask before an automatic update (tab-presence.ts)
+  // A version downloaded in an earlier visit waits already: it goes in at the start, whatever the first taps do.
+  const waitedAtStart = navigator.serviceWorker.getRegistration().then((found) => found?.waiting != null, () => false);
   const hadController = navigator.serviceWorker.controller !== null;
   const state: UpdateState = { hadController, updateRequested: false, legacyTakeover: hadController ? "checking" : "no" };
   if (hadController) {
@@ -200,7 +204,9 @@ export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ??
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
-      withUpdate((update) => { update.onNewVersion(apply, manual?.registration.waiting ?? null); });
+      void waitedAtStart.then((isWaitingFromStart) => {
+        withUpdate((update) => { update.onNewVersion({ apply, waiting: manual?.registration.waiting ?? null, isWaitingFromStart }); });
+      });
     },
     onNeedReload() {
       // Intentionally empty: the default would reload EVERY open tab when one tab applies the

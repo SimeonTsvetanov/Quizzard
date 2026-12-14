@@ -119,7 +119,7 @@ async function deployNextVersion(page: Page): Promise<void> {
 }
 
 const updateOffer = (page: Page) =>
-  page.getByRole("status").filter({ hasText: "New version available" });
+  page.getByRole("status").filter({ hasText: "A new version is ready." });
 
 test("an update waits while a mini-app is busy and is offered when it is idle again (context.shell.setBusy)", async ({
   page,
@@ -288,5 +288,5 @@ test("Check for updates finds a new deploy and applies it: the page reloads unde
   // The reload takes the mark away; then nothing waits any more: the new worker is the active one.
   await expect.poll(() => page.evaluate(() => (window as unknown as { beforeUpdate?: boolean }).beforeUpdate).catch(() => true), { timeout: 20_000 }).toBeUndefined();
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting == null)).toBe(true);
-  await expect(page.locator(".toast").filter({ hasText: "New version available" })).toHaveCount(0);
+  await expect(page.locator(".toast").filter({ hasText: "A new version is ready." })).toHaveCount(0);
 });

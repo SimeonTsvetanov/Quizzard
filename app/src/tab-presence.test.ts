@@ -1,5 +1,5 @@
 // Unit tests for tab-presence.ts: other tabs of the app answer an ask at once; a page in the back/forward cache does
-// not; no BroadcastChannel means "not known to be alone". Node's own BroadcastChannel plays the other tab.
+// not, nor one that can be handed over; no BroadcastChannel means "unknown". Node's own BroadcastChannel plays the other tab.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /** A fresh copy of the module (its channel is per page) on a window of its own. */
@@ -32,22 +32,39 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("isOnlyTab", () => {
-  it("another tab open: false, as soon as it answers", async () => {
-    const { joinTabs, isOnlyTab, page, TAB_CHANNEL_NAME } = await freshTab();
+describe("askOtherTabs", () => {
+  it("another tab open: 'others', as soon as it answers", async () => {
+    const { joinTabs, askOtherTabs, page, TAB_CHANNEL_NAME } = await freshTab();
     joinTabs();
     leave = () => { page.dispatchEvent(new Event("pagehide")); };
     opened.push(otherTab(TAB_CHANNEL_NAME).channel);
     const started = Date.now();
-    await expect(isOnlyTab(5_000)).resolves.toBe(false);
+    await expect(askOtherTabs(5_000)).resolves.toBe("others");
     expect(Date.now() - started).toBeLessThan(1_000);
   });
 
-  it("no other tab: true once the wait is over", async () => {
-    const { joinTabs, isOnlyTab, page } = await freshTab();
+  it("no other tab: 'alone' once the wait is over", async () => {
+    const { joinTabs, askOtherTabs, page } = await freshTab();
     joinTabs();
     leave = () => { page.dispatchEvent(new Event("pagehide")); };
-    await expect(isOnlyTab(50)).resolves.toBe(true);
+    await expect(askOtherTabs(50)).resolves.toBe("alone");
+  });
+
+  it("a tab that can be handed over (hidden, nothing open) stays silent; once it could be hurt, it answers again", async () => {
+    const { joinTabs, page, TAB_CHANNEL_NAME } = await freshTab();
+    let isFree = true;
+    joinTabs(() => isFree);
+    leave = () => { page.dispatchEvent(new Event("pagehide")); };
+    const asker = new BroadcastChannel(TAB_CHANNEL_NAME);
+    opened.push(asker);
+    const answers: unknown[] = [];
+    asker.addEventListener("message", (event: MessageEvent<unknown>) => { answers.push(event.data); });
+    asker.postMessage("ask");
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
+    expect(answers).toEqual([]);
+    isFree = false;
+    asker.postMessage("ask");
+    await vi.waitFor(() => { expect(answers).toEqual(["here"]); });
   });
 
   it("this tab answers the others; in the back/forward cache (pagehide) it does not, back on show (pageshow) again", async () => {
@@ -86,12 +103,12 @@ describe("isOnlyTab", () => {
     expect(other.heard).toEqual([]);
   });
 
-  it("no BroadcastChannel in the browser: never known to be alone (false), at once", async () => {
+  it("no BroadcastChannel in the browser: 'unknown', at once (never known to be alone)", async () => {
     vi.resetModules();
     vi.stubGlobal("window", new EventTarget());
     vi.stubGlobal("BroadcastChannel", undefined);
-    const { joinTabs, isOnlyTab } = await import("./tab-presence.ts");
+    const { joinTabs, askOtherTabs } = await import("./tab-presence.ts");
     joinTabs();
-    await expect(isOnlyTab(5_000)).resolves.toBe(false);
+    await expect(askOtherTabs(5_000)).resolves.toBe("unknown");
   });
 });

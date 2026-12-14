@@ -1,4 +1,4 @@
-// Toasts in a polite live region: one at a time; a pinned toast (e.g. "New version available")
+// Toasts in a polite live region: one at a time; a pinned toast (e.g. "A new version is ready")
 // comes back after any later toast ends, until its action runs. A `background` toast (offline ready,
 // the update offer) never replaces a toast with an action: it waits until that one ends, so nobody
 // loses an Undo to a message they did not ask for. While a modal is open the toast

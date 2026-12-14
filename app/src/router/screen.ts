@@ -9,6 +9,7 @@ import { launchQuery, miniAppName, openableIds } from "../miniapps/registry.ts";
 import { playWordmark } from "../ui/splash.ts";
 import { morphScreens } from "../ui/transition.ts";
 import { setScreenTitle } from "../ui/title.ts";
+import { passMove } from "./move-gate.ts";
 import { createRouter, type ScreenRoute } from "./router.ts";
 
 /** The static elements of app/index.html the screens use. */
@@ -37,7 +38,7 @@ export function startScreens(entries: readonly MiniAppEntry[]): void {
   let active: { readonly entry: MiniAppEntry; readonly query: URLSearchParams; titlePart: string | null } | null = null;
   const showTitle = (): void => { setScreenTitle(active === null ? null : (active.titlePart ?? miniAppName(active.entry))); };
 
-  const router = createRouter({ ids: openableIds(entries), onScreen: (route, isFirst) => { show(route, isFirst); } });
+  const router = createRouter({ ids: openableIds(entries), onScreen: throughMoveGate((route, isFirst) => { show(route, isFirst); }) });
   const outlet = createOutlet({
     element: elements.outlet,
     onHome: () => { router.navigation.home(); },
@@ -97,6 +98,27 @@ export function startScreens(entries: readonly MiniAppEntry[]): void {
   // cards exist (home.css), so a deep link must not leave the list busy.
   home.render();
   router.start();
+}
+
+/** Shows a screen; `isFirst` is true for the screen of the page load. */
+type ShowScreen = (route: ScreenRoute, isFirst: boolean) => void;
+
+/**
+ * Passes every move after the first screen through move-gate.ts, where a waiting new version may take it (DECISIONS
+ * 2026-12-14). The update code may hold a move for a moment while it asks the other tabs: a move it lets go late runs
+ * only if no newer move came meanwhile.
+ */
+function throughMoveGate(show: ShowScreen): ShowScreen {
+  let moves = 0;
+  return (route, isFirst) => {
+    if (isFirst) {
+      show(route, isFirst);
+      return;
+    }
+    moves += 1;
+    const move = moves;
+    passMove(() => { if (move === moves) show(route, isFirst); });
+  };
 }
 
 /** What {@link changeScreen} works on. */

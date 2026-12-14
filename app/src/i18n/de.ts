@@ -174,8 +174,6 @@ export const de: Messages = {
     },
     offline: "Offline – funktioniert trotzdem",
     update: {
-      available: "Neue Version verfügbar",
-      reload: "Neu laden",
       offlineReady: "Bereit für die Nutzung offline ✓",
       checking: "Suche nach Updates…",
       latest: "Du hast die neueste Version ({{version}})",

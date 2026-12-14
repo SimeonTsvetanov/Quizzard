@@ -26,6 +26,6 @@ export function markAutoUpdate(): boolean {
     sessionStorage.setItem(AUTO_APPLY_KEY, String(Date.now()));
     return true;
   } catch {
-    return false; // because without the guard a reload could loop forever: the Reload note stays instead
+    return false; // because without the guard a reload could loop forever: the note that asks for the tap stays instead
   }
 }
