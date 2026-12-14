@@ -3,8 +3,9 @@ import { app as config, LANGUAGE_NAMES, type AppConfig } from "../../app.config.
 import { languagePath } from "../../scripts/seo.ts";
 
 // Only the language on show is loaded (languages PLAN G-07): English is in Home's bundle; every other language's words
-// (shell dictionary + app.config texts) are one chunk, `assets/language-<lang>-<hash>.js`, that its own page preloads
-// and nothing else requests. A switch in place waits for the chunk; one that fails leaves the app working in English.
+// (shell dictionary + first-load app.config texts) are one chunk, `assets/language-<lang>-<hash>.js`, that its own page
+// preloads and nothing else requests. A switch in place waits for the chunk; one that fails leaves the app working in
+// English. The long app texts load apart (long-texts.spec.ts).
 const app: AppConfig = config;
 const others = app.languages.slice(1);
 const SAVED = `${app.id}:v1:lang`;
