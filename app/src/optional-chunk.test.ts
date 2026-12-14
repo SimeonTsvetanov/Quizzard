@@ -1,6 +1,6 @@
 // A failed optional chunk (the menu swipe) must not reload the page the way a stale chunk does (audit 2026-12-11 G-05).
 import { describe, expect, it } from "vitest";
-import { isOptionalChunkFailure, loadOptionalChunk } from "./optional-chunk.ts";
+import { importOptionalChunk, isOptionalChunkFailure, loadOptionalChunk } from "./optional-chunk.ts";
 
 const CHROMIUM = (file: string): Error => new TypeError(`Failed to fetch dynamically imported module: https://quizmage.com/assets/${file}`);
 const FIREFOX = (file: string): Error => new TypeError(`error loading dynamically imported module: https://quizmage.com/assets/${file}`);
@@ -41,5 +41,26 @@ describe("loadOptionalChunk", () => {
   it("returns undefined when the chunk does not arrive, never throws", async () => {
     await expect(loadOptionalChunk("menu-swipe", () => Promise.reject(CHROMIUM("menu-swipe-x.js")))).resolves.toBeUndefined();
     expect(isOptionalChunkFailure(WEBKIT)).toBe(false);
+  });
+});
+
+describe("importOptionalChunk", () => {
+  it("gives the import's failure to its caller, the chunk optional only while it loads", async () => {
+    const failure = CHROMIUM("long-texts-en-x.js");
+    await expect(importOptionalChunk("long-texts", () => Promise.reject(failure))).rejects.toBe(failure);
+    expect(isOptionalChunkFailure(failure)).toBe(false);
+  });
+
+  it("two loads under one name: the chunk stays optional until the second one ends", async () => {
+    let endFirst = (): void => undefined;
+    let endSecond = (): void => undefined;
+    const first = importOptionalChunk("long-texts", () => new Promise<void>((resolve) => { endFirst = resolve; }));
+    const second = importOptionalChunk("long-texts", () => new Promise<void>((resolve) => { endSecond = resolve; }));
+    endFirst();
+    await first;
+    expect(isOptionalChunkFailure(CHROMIUM("long-texts-bg-x.js"))).toBe(true);
+    endSecond();
+    await second;
+    expect(isOptionalChunkFailure(CHROMIUM("long-texts-bg-x.js"))).toBe(false);
   });
 });
