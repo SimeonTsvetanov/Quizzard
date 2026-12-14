@@ -26,6 +26,7 @@ import { TOOLS_TITLE, toolsBody, toolsDescription } from "./tools-page.ts";
 import { type PackSong, musicPackTxt, readUpstreamLicenseTexts, shippedPackages, thirdPartyLicensesTxt, withFallbackLicenseTexts } from "./licenses.ts";
 import { POLICY_PAGES, checkPageTitles, indexNowKey, lastUpdatedDate, latestReleaseDate, perAppRobotsTxt, sitemapXml, toolPagePath } from "./seo.ts";
 import { fillPageTemplate } from "./page-fill.ts";
+import { helperPageHead } from "./page-open-graph.ts";
 import { writeShareCards } from "./og-cards.ts";
 import { shareCards } from "./share-cards.ts";
 import { pageFontFiles, pageFontsCss } from "./page-fonts.ts";
@@ -109,11 +110,14 @@ for (const slug of POLICY_PAGES) {
   const [name, source] = [`content/legal/${slug}.md`, readFileSync(join(root, "content", "legal", `${slug}.md`), "utf8")];
   const body = policyHeading(name, title, policyBodyHtml(name, source, legalFillValues));
   const description = policyDescription(name, source, legalFillValues);
-  write(join(slug, "index.html"), staticPageHtml(shell, { ...englishPage, path: `${slug}/`, title: `${title} · ${app.name}`, description, body }));
+  const page = { ...englishPage, path: `${slug}/`, title: `${title} · ${app.name}`, description, body };
+  // Open Graph with Home's picture (scripts/page-open-graph.ts); the languages it is written in are its locales.
+  write(join(slug, "index.html"), staticPageHtml(shell, { ...page, head: helperPageHead(app, page, app.policyLanguages) }));
 }
 
 // "More free tools" (footer, 404): scripts/tools-page.ts.
-write(join("tools", "index.html"), staticPageHtml(shell, { ...englishPage, path: "tools/", title: `${TOOLS_TITLE} · ${app.name}`, description: toolsDescription(app), body: toolsBody(app) }));
+const toolsPage = { ...englishPage, path: "tools/", title: `${TOOLS_TITLE} · ${app.name}`, description: toolsDescription(app), body: toolsBody(app) };
+write(join("tools", "index.html"), staticPageHtml(shell, { ...toolsPage, head: helperPageHead(app, toolsPage) }));
 
 // Tool pages (docs/languages/SPEC.md §2.3): content/pages/<slug>.<lang>.md → <lang folder><slug>/index.html, checked
 // as a set (scripts/tool-pages.ts). Each page shows its own language's picture (scripts/tool-page-pictures.ts): the
