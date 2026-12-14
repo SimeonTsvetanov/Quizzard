@@ -1,8 +1,9 @@
+import { formatResult, type ResultSummary } from "../game/result-text.ts";
 import type { Standing } from "../game/scores.ts";
 import { finalStandingsOf, shootoutOutcome } from "../game/shootout.ts";
 import { gameMaxPoints, soloQuiz } from "../game/solo.ts";
 import { type GameState, isSolo } from "../game/state.ts";
-import { brand } from "../ui/brand.ts";
+import { brand, QUIZZARD_URL } from "../ui/brand.ts";
 import { keepWordsFitted, releaseWords } from "../ui/bar-words.ts";
 import { h, releaseAfterPointer } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
@@ -74,30 +75,44 @@ function finalTitle(env: PlayEnv, state: GameState, lines: readonly Standing[]):
 }
 
 /**
- * C-13: who took first place out of a tie, under the title: the shootout's winner, or the team the host named on
- * the tie screen. Nothing when first place was won on points.
+ * C-13: who took first place out of a tie: the shootout's winner, or the team the host named on the tie screen — the
+ * words the final screen shows under its title and the shared result under the standings. `null` when first place was
+ * won on points.
  */
-function tieLine(env: PlayEnv, state: GameState, lines: readonly Standing[]): HTMLElement[] {
+function tieWin(env: PlayEnv, state: GameState, lines: readonly Standing[]): { line: string; isShootout: boolean } | null {
   const [first, second] = lines;
-  if (first?.total !== second?.total || first === undefined || second?.rank === 1) return [];
-  const isShot = shootoutOutcome(state).winner === first.team.id;
-  return [h("p", { class: "qp-sub", "data-final-tie": "" }, env.t(isShot ? "shootout.wins" : "final.named", { team: first.team.name }))];
+  if (first?.total !== second?.total || first === undefined || second?.rank === 1) return null;
+  const isShootout = shootoutOutcome(state).winner === first.team.id;
+  return { line: env.t(isShootout ? "shootout.wins" : "final.named", { team: first.team.name }), isShootout };
+}
+
+/** The tie's line under the title, where first place was won out of a tie. */
+function tieLine(env: PlayEnv, state: GameState, lines: readonly Standing[]): HTMLElement[] {
+  const tie = tieWin(env, state, lines);
+  return tie === null ? [] : [h("p", { class: "qp-sub", "data-final-tie": "" }, tie.line)];
+}
+
+/** What the shared result says (game/result-text.ts): the final screen's own words, ranking and names. */
+function resultSummary(env: PlayEnv, state: GameState): ResultSummary {
+  const lines = finalStandingsOf(state);
+  // A quiz with no name goes by the name its title screen showed.
+  const quiz = env.file.quiz.name.trim() || env.t("title.unnamed");
+  if (isSolo(state)) return { kind: "solo", line: env.t("final.shareSolo", { result: soloResult(env, state, lines[0]?.total ?? 0), quiz }) };
+  const heading = env.t("final.shareTeams", { quiz });
+  if (!lines.some((line) => line.total > 0)) return { kind: "none", heading, line: env.t("final.none") };
+  const places = lines.map((line) => ({ rank: line.rank, name: line.team.name, points: env.labels.points(line.total) }));
+  return { kind: "teams", heading, places, tie: tieWin(env, state, lines) };
 }
 
 /**
- * The result as text to share (E-05): played alone, "I scored 12 of 30 points in “Pub night”."; with teams, the quiz's
- * name over the podium's places with their points. Only what the screen shows: the team names, no address of the quiz.
+ * The result as text to share (E-05, Moni 2026-12-14): "🏆 “Pub night” — final result", every team with its medal or
+ * place and its points, who won a tie, "🧙 Played with Quizmage" and the app's address on the last line; played alone,
+ * "🎯 I scored 12 of 30 points in “Pub night”!" instead of the heading and the places.
  * @param env - the words and the quiz
  * @param state - the game
  */
 export function resultText(env: PlayEnv, state: GameState): string {
-  const lines = finalStandingsOf(state);
-  // A quiz with no name goes by the name its title screen showed.
-  const quiz = env.file.quiz.name.trim() || env.t("title.unnamed");
-  if (isSolo(state)) return env.t("final.shareSolo", { result: soloResult(env, state, lines[0]?.total ?? 0), quiz });
-  const head = env.t("final.shareTeams", { quiz });
-  const places = lines.filter((line) => line.rank <= PODIUM_SIZE).map((line) => `${String(line.rank)}. ${line.team.name} — ${env.labels.points(line.total)}`);
-  return [head, ...places].join("\n");
+  return formatResult(resultSummary(env, state), env.t("final.played"), QUIZZARD_URL);
 }
 
 /**

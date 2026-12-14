@@ -27,7 +27,7 @@ export function createMediaCard(env: PlayEnv, commands: Commands): PanelCard {
   const restart = barButton("reset", t("media.restart"), send("restart"), { "data-control": "clip-restart" });
   const zoom = barButton("zoom", t("media.zoom"), send("zoom"), { "data-control": "zoom", "data-words": "", "aria-pressed": "false" });
   const time = h("p", { class: "qp-host-clip", "data-host-clip": "" });
-  const note = h("p", { class: "qp-host-warning", role: "status", "data-host-blocked": "" }, t("host.blocked"));
+  const note = h("p", { class: "qp-host-warning", role: "status", "data-host-blocked": "" }, t("host.blocked", { tap: t("media.tap") }));
   const title = h("h3", { class: "qp-card-title" });
   const clip = h("div", { class: "qp-bar-group" }, play, restart);
   const element = h("section", { class: "qp-card", "data-card": "media" }, title, time, clip, zoom, note);

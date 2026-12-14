@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
-// "Share result" on the final screen (audit E-05, 2026-12-12): the host's window only, where the page can share; text
-// only — the quiz's name, the podium with points or "X of Y points" alone — and the app's address. The exported page
+// "Share result" on the final screen (audit E-05, 2026-12-12; the text's look Moni 2026-12-14): the host's window only,
+// where the page can share; text only — the quiz's name once, every team with its medal or place, or "X of Y points"
+// alone — and the app's address on its own last line, handed over with no title or link beside it. The exported page
 // shares with the device's sheet, else copies with a line that says so, else has no button.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEnv } from "../src/env.ts";
-import type { GameState } from "../src/game/state.ts";
+import type { GameAction, GameState } from "../src/game/state.ts";
+import { step } from "../src/game/step.ts";
 import { pageShare } from "../src/page-share.ts";
 import { startPlayer } from "../src/player.ts";
-import type { ResultShare } from "../src/player-types.ts";
 import { contextOf, type PlayEnv } from "../src/views/context.ts";
 import { finalView, resultText } from "../src/views/final.ts";
-import { newGame, quizFile } from "./helpers.ts";
+import { newGame, quizFile, tiebreakFile, tiebreakGame, tiebreakQuestion } from "./helpers.ts";
 import { soloFile, soloGame } from "./solo-quiz.ts";
 
 class NoResize {
@@ -33,22 +34,60 @@ const teamsEnv = (share?: (text: string) => void, lang = "en"): PlayEnv => {
   return createEnv({ file: { ...file, quiz: { ...file.quiz, language: lang } }, dispatch: () => undefined, share });
 };
 
-describe("the result as text", () => {
-  it("with teams: the quiz's name, then the places on the podium with their points — the fourth is left out", () => {
+/** The closing lines of every shared result, in English. */
+const END = "\n\n🧙 Played with Quizmage\nhttps://quizmage.com/";
+
+/** A frozen game of {@link tiebreakFile} whose first two teams are level and the first won the tiebreak's first question. */
+function shootoutWon(): GameState {
+  const game = tiebreakGame([1], [tiebreakQuestion(1, 1989)], 3);
+  const moves: GameAction[] = [
+    { type: "setScore", roundId: "r1", teamId: "t1", value: 5 }, { type: "setScore", roundId: "r1", teamId: "t2", value: 5 }, { type: "setScore", roundId: "r1", teamId: "t3", value: 2 },
+    { type: "shootMark", questionId: "tb1", teamId: "t1", value: 1990 }, { type: "shootMark", questionId: "tb1", teamId: "t2", value: 2000 },
+  ];
+  return moves.reduce((state, action) => step(state, action), game);
+}
+
+describe("the result as text (Moni 2026-12-14)", () => {
+  it("with teams: the quiz's name once in the heading, every team with its medal or place, the link alone on the last line", () => {
     const text = resultText(teamsEnv(), finished(newGame([2, 1], 4), [5, 9, 7, 1]));
-    expect(text).toBe("Final result of “Test quiz”:\n1. Team 2 — 9 points\n2. Team 3 — 7 points\n3. Team 1 — 5 points");
+    expect(text).toBe(`🏆 “Test quiz” — final result\n\n🥇 Team 2 — 9 points\n🥈 Team 3 — 7 points\n🥉 Team 1 — 5 points\n4. Team 4 — 1 point${END}`);
   });
-  it("teams level on points share their place; a quiz with no name goes by its title screen's name", () => {
-    const env = createEnv({ file: { ...quizFile([1], 2), quiz: { ...quizFile([1], 2).quiz, name: " " } }, dispatch: () => undefined });
-    expect(resultText(env, finished(newGame([1], 2), [3, 3]))).toBe("Final result of “Quiz”:\n1. Team 1 — 3 points\n1. Team 2 — 3 points");
+  it("in Bulgarian and German, in their own quotes and plurals", () => {
+    const game = finished(newGame([2, 1], 2), [2, 1]);
+    expect(resultText(teamsEnv(undefined, "bg"), game)).toBe("🏆 „Test quiz“ — крайно класиране\n\n🥇 Team 1 — 2 точки\n🥈 Team 2 — 1 точка\n\n🧙 Изиграно с Quizmage\nhttps://quizmage.com/");
+    expect(resultText(teamsEnv(undefined, "de"), game)).toBe("🏆 „Test quiz“ — Endergebnis\n\n🥇 Team 1 — 2 Punkte\n🥈 Team 2 — 1 Punkt\n\n🧙 Gespielt mit Quizmage\nhttps://quizmage.com/");
   });
-  it("alone: the points out of all there were, in the quiz's language", () => {
+  it("teams level on points share their place and medal; a quiz with no name goes by its title screen's name", () => {
+    const env = createEnv({ file: { ...quizFile([1], 3), quiz: { ...quizFile([1], 3).quiz, name: " " } }, dispatch: () => undefined });
+    expect(resultText(env, finished(newGame([1], 3), [3, 3, 1]))).toBe(`🏆 “Quiz” — final result\n\n🥇 Team 1 — 3 points\n🥇 Team 2 — 3 points\n🥉 Team 3 — 1 point${END}`);
+  });
+  it("a winner the host named after a tie: the final screen's order and its words under the standings", () => {
+    const game = { ...finished(newGame([1], 2), [3, 3]), winner: "t2" };
+    expect(resultText(teamsEnv(), game)).toBe(`🏆 “Test quiz” — final result\n\n🥇 Team 2 — 3 points\n🥈 Team 1 — 3 points\n👑 Named the winner after a tie: Team 2${END}`);
+  });
+  it("a winner of the tiebreak questions: the shootout's order and the final screen's words", () => {
+    const env = createEnv({ file: tiebreakFile([1], [tiebreakQuestion(1, 1989)], 3), dispatch: () => undefined });
+    expect(resultText(env, shootoutWon())).toBe(`🏆 “Test quiz” — final result\n\n🥇 Team 1 — 5 points\n🥈 Team 2 — 5 points\n🥉 Team 3 — 2 points\n⚡ Team 1 win the tiebreak!${END}`);
+  });
+  it("nobody scored: the final screen's words instead of the standings", () => {
+    expect(resultText(teamsEnv(), finished(newGame([2, 1], 4), [0, 0, 0, 0]))).toBe(`🏆 “Test quiz” — final result\n\n😅 Nobody scored this time${END}`);
+  });
+  it("twelve teams with 40-character names: all listed, every name whole", () => {
+    const name = (n: number): string => `${String(n).padStart(2, "0")} The Quite Remarkably Long Team Name!!`;
+    const game = finished(newGame([1], 12), Array.from({ length: 12 }, (_, index) => 12 - index));
+    const named = { ...game, teams: game.teams.map((team, index) => ({ ...team, name: name(index + 1) })) };
+    const lines = resultText(teamsEnv(), named).split("\n");
+    expect(name(1)).toHaveLength(40);
+    expect(lines.slice(2, 14)).toEqual(Array.from({ length: 12 }, (_, index) => `${["🥇", "🥈", "🥉"][index] ?? `${String(index + 1)}.`} ${name(index + 1)} — ${String(12 - index)} ${index === 11 ? "point" : "points"}`));
+  });
+  it("alone: one proud line with the final screen's result, in the quiz's language", () => {
+    const last = { ...soloGame(), index: soloGame().screens.length - 1 };
     const env = createEnv({ file: soloFile(), dispatch: () => undefined });
-    expect(resultText(env, { ...soloGame(), index: soloGame().screens.length - 1 })).toMatch(/^I scored 0 of \d+ points in “Alone”\.$/);
+    expect(resultText(env, last)).toMatch(/^🎯 I scored 0 of \d+ points in “Alone”!\n\n🧙 Played with Quizmage\nhttps:\/\/quizmage\.com\/$/);
     const bg = createEnv({ file: { ...soloFile(), quiz: { ...soloFile().quiz, language: "bg" } }, dispatch: () => undefined });
-    expect(resultText(bg, { ...soloGame(), index: soloGame().screens.length - 1 })).toMatch(/^Събрах 0 от \d+ точки в „Alone“\.$/);
+    expect(resultText(bg, last)).toMatch(/^🎯 Събрах 0 от \d+ точки в „Alone“!\n\n🧙 Изиграно с Quizmage\n/);
     const de = createEnv({ file: { ...soloFile(), quiz: { ...soloFile().quiz, language: "de" } }, dispatch: () => undefined });
-    expect(resultText(de, { ...soloGame(), index: soloGame().screens.length - 1 })).toMatch(/^Ich habe 0 von \d+ Punkten in „Alone“ erreicht\.$/);
+    expect(resultText(de, last)).toMatch(/^🎯 Ich habe 0 von \d+ Punkten in „Alone“ erreicht!\n\n🧙 Gespielt mit Quizmage\n/);
   });
 });
 
@@ -80,41 +119,41 @@ describe("the button", () => {
       expect(panel?.element.querySelector("[data-final-share]")?.getAttribute("aria-label")).toBe(label);
     }
   });
-  it("comes from the player's own option: the app's share gets the quiz's name, the text and Quizmage's address", () => {
+  it("comes from the player's own option: the text alone, with no title or link beside it", () => {
     const root = document.createElement("div");
     document.body.append(root);
-    const shared: ResultShare[] = [];
-    const player = startPlayer({ root, file: quizFile([1], 2), share: (data) => { shared.push(data); } });
+    const shared: string[] = [];
+    const player = startPlayer({ root, file: quizFile([1], 2), share: (text) => { shared.push(text); } });
     player.dispatch({ type: "jump", index: player.getState().screens.length - 1 });
     root.querySelector<HTMLButtonElement>("[data-final-share]")?.click();
-    expect(shared.map(({ title, url }) => ({ title, url }))).toEqual([{ title: "Test quiz", url: "https://quizmage.com/" }]);
-    expect(shared[0]?.text).toMatch(/^Final result of “Test quiz”:\n1\. Team/);
+    expect(shared).toHaveLength(1);
+    expect(shared[0]).toMatch(/^🏆 “Test quiz” — final result\n\n😅 Nobody scored this time\n\n🧙 Played with Quizmage\nhttps:\/\/quizmage\.com\/$/);
     player.destroy();
     root.remove();
   });
 });
 
 describe("the exported page's share", () => {
-  const data: ResultShare = { title: "Test quiz", text: "I scored 3 of 5 points in “Test quiz”.", url: "https://quizmage.com/" };
+  const data = "🎯 I scored 3 of 5 points in “Test quiz”!\n\n🧙 Played with Quizmage\nhttps://quizmage.com/";
   const root = (): HTMLElement => Object.assign(document.createElement("div"), { lang: "de" });
 
-  it("hands the device's share sheet the text; closing the sheet says nothing", async () => {
+  it("hands the device's share sheet the text alone — no title, no link beside it; closing the sheet says nothing", async () => {
     const share = vi.fn(() => Promise.reject(new DOMException("closed", "AbortError")));
     vi.stubGlobal("navigator", { share, clipboard: { writeText: vi.fn(() => Promise.resolve()) } });
     const notify = vi.fn();
     pageShare(root(), notify)?.(data);
     await Promise.resolve();
     await Promise.resolve();
-    expect(share).toHaveBeenCalledWith(data);
+    expect(share).toHaveBeenCalledWith({ text: data });
     expect(notify).not.toHaveBeenCalled();
   });
-  it("without a sheet copies the text and the address, and says so in the player's language", async () => {
+  it("without a sheet copies the same text (its last line is the address), and says so in the player's language", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     const notify = vi.fn();
     pageShare(root(), notify)?.(data);
     await vi.waitFor(() => { expect(notify).toHaveBeenCalledWith("Ergebnis kopiert"); });
-    expect(writeText).toHaveBeenCalledWith(`${data.text}\nhttps://quizmage.com/`);
+    expect(writeText).toHaveBeenCalledWith(data);
   });
   it("a sheet that refuses falls back to the clipboard; a clipboard that refuses says so", async () => {
     const writeText = vi.fn(() => Promise.reject(new Error("denied")));

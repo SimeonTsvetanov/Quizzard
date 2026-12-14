@@ -38,8 +38,9 @@ export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], ro
     losesGameOnExit: app.route.screen === "sample",
     ...(from === undefined ? {} : { startAt: from }),
     notify: (message) => { shell.toast(message, { tone: "error" }); },
-    // "Share result" on the final screen (E-05): the shell's share — the device's sheet, or WhatsApp and Copy — says itself what became of it.
-    share: (data) => { void shell.share(data); },
+    // "Share result" on the final screen (E-05): the shell's share — the device's sheet, or WhatsApp and Copy — says itself what
+    // became of it. No title: the text names the quiz and a chat app would print a title above it (Moni 2026-12-14).
+    share: (text) => { void shell.share({ text, title: "" }); },
     // Their own chunk (heroes.ts), loaded only when a game has the heroes on.
     heroes: () => import("./heroes.ts").then((module) => module.heroes),
   });

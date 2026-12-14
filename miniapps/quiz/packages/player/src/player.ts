@@ -8,7 +8,6 @@ import { soloQuiz } from "./game/solo.ts";
 import { needsTicks } from "./game/step.ts";
 import { createTranslator, playerLang } from "./i18n/translate.ts";
 import { h } from "./render/h.ts";
-import { QUIZZARD_NAME, QUIZZARD_URL } from "./ui/brand.ts";
 import { createBar } from "./ui/bar.ts";
 import { releaseWords } from "./ui/bar-words.ts";
 import { type Commands, listenKeys, shaped, toggleFullscreen } from "./ui/commands.ts";
@@ -34,12 +33,6 @@ export type * from "./player-types.ts";
 /** How often the clock ticks while a timer runs. */
 const TICK_MS = 200;
 
-/** The env's share of the result: the page's share with the quiz's name and the app's address, where the page has one. */
-function resultShare({ share, file }: InnerOptions): ((text: string) => void) | undefined {
-  if (share === undefined) return undefined;
-  return (text) => { share({ title: file.quiz.name.trim() || QUIZZARD_NAME, text, url: QUIZZARD_URL }); };
-}
-
 /** Builds a session: the game (a saved one continued), the stage, the bar and the commands they share. */
 function createSession(options: InnerOptions): Session {
   const { root, file, onExit } = options;
@@ -63,7 +56,7 @@ function createSession(options: InnerOptions): Session {
     exit: onExit ? () => { askToLeave({ root, env, getState: () => session.state }, onExit, options.losesGameOnExit === true); } : null,
   };
   const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, shown: () => session.presenter?.panel ?? session.stage, choice: options.heroesChoice });
-  const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, random: options.random, openDialog: (...dialog) => { toggleDialog(session, ...dialog); }, share: resultShare(options) });
+  const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, random: options.random, openDialog: (...dialog) => { toggleDialog(session, ...dialog); }, share: options.share });
   const solo = soloQuiz(file.quiz, env.lang);
   const fresh = createGame(file, { teamName: (n) => t("teamName", { n }), random: options.heroes === undefined ? undefined : env.random, heroes: heroes.chosen() });
   const dispatch = guarded({ root, env, undo, getState: () => session.state, move: (action) => { move(session, action); }, replace: (state) => { adopt(session, state); } });

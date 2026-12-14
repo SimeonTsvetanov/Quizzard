@@ -23,14 +23,28 @@ Quizzes comes with six ready-made quizzes to try a game without typing anything:
 ## Play in Quizmage
 
 1. Open the quiz and select **Play**. To start in the middle, select the three dots (**More**) on a round or a question and then **Play from this round** or **Play from here**.
-2. On the title screen, select **Start**.
+2. On the title screen, select **Start**. The hint above the control bar names the button by its own words; on a narrow phone, where the button shows only its arrow, the hint shows the same green arrow.
 3. On **Teams**, enter each team's name, or keep "Team 1" to "Team 4" (a long name is drawn smaller so that it fits; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 1 to 12 teams and starts with 4 teams. To play by yourself, select **Play alone**; see [Play a quiz alone](play-a-quiz-alone.md). If you want a hero for each team, see [Turn the heroes on](#turn-the-heroes-on).
 4. Select **Next** to go on. Each round shows its rules, its questions with their timer, the **Answers** one by one, the **Scores** and the **Leaderboard**. The game ends with the **Final result**, after a tiebreak when first place is shared. To send the result to someone, select **Share result** under it; see [Share the result](#share-the-result).
 5. To leave, select the cross (**Back to the quiz**). In the middle of a game it asks first: **Leave the game?** with **Cancel** selected. The browser's or the phone's Back does the same; a second Back while it asks leaves, and when the menu or another window of the game is open, Back closes that first. An exported quiz has no Back of its own. The game is saved, and **Play** continues where you left it. A sample quiz's game is not kept: the question says so, and **Play** starts the sample from the beginning.
 
 ### Share the result
 
-On the **Final result**, **Share result** sits beside the thanks, under the podium. It opens your device's share menu with the result as text: the quiz's name, then the places on the podium with each team's points, and the Quizmage address. Played alone, the text says your points, for example "I scored 13 of 16 points in “Pub night”." The text has no link to the quiz itself. With the audience window open, the button is in the host panel; the audience window has none. In an exported quiz, a browser without a share menu copies the text and says "Result copied"; a browser that can do neither shows no button. When there is little room, the button shows only its icon.
+On the **Final result**, **Share result** sits beside the thanks, under the podium. It opens your device's share menu with the result as text: a heading with the quiz's name, every team with its medal (🥇 🥈 🥉 for the first three places, teams level on points share a medal) or its place and its points, who won a tie, and last "Played with Quizmage" and the Quizmage address on a line of its own. For example:
+
+```text
+🏆 “Pub night” — final result
+
+🥇 Owls — 12 points
+🥈 Foxes — 9 points
+🥉 Bears — 7 points
+4. Wolves — 3 points
+
+🧙 Played with Quizmage
+https://quizmage.com/
+```
+
+When the host named the winner of a tie, or a team won the tiebreak, a line under the places says so, as on the screen. When nobody scored, the text says "Nobody scored this time" instead of the places. Played alone, it says your points, for example "🎯 I scored 13 of 16 points in “Pub night”!". The text has no link to the quiz itself, and the share menu gets the text alone, so the quiz's name is not repeated above it. With the audience window open, the button is in the host panel; the audience window has none. In an exported quiz, a browser without a share menu copies the text and says "Result copied"; a browser that can do neither shows no button. When there is little room, the button shows only its icon.
 
 When you open a game you left, a message says "Continuing your last game". To play from the beginning, select **Start again** on that message: it clears the points and goes back to the first screen. On a phone the stage moves down while the message shows, so the message never covers the question's number, the timer or the points.
 
@@ -206,7 +220,7 @@ The same bar is under the stage and, when the audience window is open, under the
 | **Start**, **Next** or **Play the clip** | Space, → or Page Down | Goes on. The button stays in the same place whatever it says. |
 | **Play again** | | On the **Final result**, in the main button's place: starts the game again from the title, as **Start the game again** in the menu does, and asks first. |
 | **Mute** | | Turns every sound of the game off or on: the music, the clips and the sound when time is up. Pressed while the sound is off. Only on a bar 900 pixels wide or more; everywhere it is the menu's first switch. |
-| **Black screen** | B | Covers the stage until you select it again or go on. |
+| **Black screen** | B | Covers the stage until you select it again or go on. While the stage is covered, the main button says **Next** and only brings the stage back. |
 | **Scores** | S | Shows and corrects every round's points. |
 | **Open audience window** / **Close audience window** | | Shows the stage alone in a second window, or closes it. Not in the bar of a phone; it is in the menu there. |
 | **Full screen** | F | Fills the screen with the stage. |

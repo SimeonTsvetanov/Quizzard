@@ -13,7 +13,7 @@ export type ShareResult = "shared" | "copied" | "cancelled" | "failed";
 
 /** Options of {@link shareText}. */
 export interface ShareOptions {
-  /** Title for the device's share sheet; default the app name. */
+  /** Title for the device's share sheet; default the app name; `""` = none (chat apps print a title above the text). */
   readonly title?: string;
   /** A link shared with the text; the fallback appends it on its own line. */
   readonly url?: string;
@@ -62,7 +62,7 @@ export async function shareText(message: string, { title = app.name, url }: Shar
   const withLink = url === undefined ? message : `${message}\n${url}`;
   if (typeof navigator.share !== "function") return shareFallback(withLink);
   try {
-    await navigator.share(url === undefined ? { title, text: message } : { title, text: message, url });
+    await navigator.share({ ...(title === "" ? {} : { title }), text: message, ...(url === undefined ? {} : { url }) });
     return "shared";
   } catch (error: unknown) {
     if (error instanceof DOMException && error.name === "AbortError") return "cancelled";

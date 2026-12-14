@@ -60,7 +60,7 @@ export const de: Messages = {
     rounds_other: "{{count}} Runden",
     questions_one: "{{count}} Frage",
     questions_other: "{{count}} Fragen",
-    start: "Wähle „Weiter“, um zu starten",
+    start: "Wähle „{{button}}“, um zu starten",
     empty: "Dieses Quiz hat noch keine Fragen",
   },
   teams: deTeams,
@@ -179,8 +179,9 @@ export const de: Messages = {
     none: "Diesmal hat niemand gepunktet",
     named: "Nach Gleichstand zum Sieger erklärt: {{team}}",
     share: "Ergebnis teilen",
-    shareSolo: "Ich habe {{result}} in „{{quiz}}“ erreicht.",
-    shareTeams: "Endergebnis von „{{quiz}}“:",
+    shareSolo: "Ich habe {{result}} in „{{quiz}}“ erreicht!",
+    shareTeams: "„{{quiz}}“ — Endergebnis",
+    played: "Gespielt mit Quizmage",
     copied: "Ergebnis kopiert",
     copyFailed: "Kopieren fehlgeschlagen",
   },
@@ -219,7 +220,7 @@ export const de: Messages = {
     audienceHint: "Das Fenster fürs Publikum zeigt die Bühne auf einem zweiten Bildschirm, etwa einem Fernseher oder Beamer.",
     pause: "Pause für alle",
     pauseHint:
-      "Ein schwarzer Bildschirm lenkt die Blicke von der Bühne ab; eine Pause zählt darauf herunter. Timer und Clip warten. „Weiter“, „Zurück“ oder B holt das Quiz zurück.",
+      "Ein schwarzer Bildschirm lenkt die Blicke von der Bühne ab; eine Pause zählt darauf herunter. Timer und Clip warten. „{{next}}“, „{{back}}“ oder B holt das Quiz zurück.",
     breakMinutes: "Pause · {{n}} Min.",
     breakEnd: "Pause beenden",
     keys: "Tasten",
@@ -236,7 +237,7 @@ export const de: Messages = {
     popupBlocked:
       "Der Browser hat das Fenster fürs Publikum blockiert. Erlaube Pop-ups für diese Seite und versuch es noch mal.",
     restartHint:
-      "Löscht die Punkte aller Teams und springt zum ersten Bildschirm. Es fragt vorher, und „Rückgängig“ holt das Spiel ein paar Sekunden lang zurück.",
+      "Löscht die Punkte aller Teams und springt zum ersten Bildschirm. Es fragt vorher, und „{{undo}}“ holt das Spiel ein paar Sekunden lang zurück.",
     sound: "Ton bei Zeitablauf",
     soundHint: "Ein leiser Ton, wenn die Zeit einer Frage abläuft. Er spielt in diesem Fenster.",
     muteHint: "Keine Musik, keine Clips, kein Ton bei Zeitablauf – in jedem Fenster.",
@@ -265,7 +266,7 @@ export const de: Messages = {
     clip: "Clip",
     picture: "Bild",
     blocked:
-      "Das Fenster fürs Publikum braucht erst ein Tippen oder einen Klick, bevor es Ton abspielt. Tippe dort auf „Zum Abspielen tippen“.",
+      "Das Fenster fürs Publikum braucht erst ein Tippen oder einen Klick, bevor es Ton abspielt. Tippe dort auf „{{tap}}“.",
     black: "Alle sehen einen schwarzen Bildschirm",
     break: "Alle sehen die Pause · {{time}}",
     breakPause: "Pause anhalten",

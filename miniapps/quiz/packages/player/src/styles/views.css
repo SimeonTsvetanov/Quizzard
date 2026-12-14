@@ -15,6 +15,37 @@
     inset: auto 0 56px;
     margin: 0;
   }
+
+  /* The main button's mark, in the hint's sentence where the button shows its mark alone (views/title.ts): drawn as
+     that button, filled, so it is not read as the timer's ▷ beside Back. */
+  & .qp-hint-mark {
+    display: none;
+    padding: 0.1em 0.6em;
+    border-radius: var(--qp-r-sm);
+    background: var(--qp-fill);
+    color: var(--qp-on-fill);
+
+    & svg {
+      width: 1em;
+      height: 1em;
+      vertical-align: -0.15em;
+    }
+  }
+
+  .qp-player:has(.qp-bar [data-primary][data-mark-only]) & {
+    & .qp-hint-words {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    & .qp-hint-mark {
+      display: inline;
+    }
+  }
 }
 
 /* A soft light behind the name, like a spot on a curtain. */
