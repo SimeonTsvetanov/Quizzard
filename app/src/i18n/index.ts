@@ -7,7 +7,9 @@
  * and the address then moves to that language's. No browser auto-detect (Moni's decision 2026-11-05). Each
  * language's page carries its own static HTML (SEO, no-JS); the same `data-i18n` / `data-i18n-aria-label`
  * attributes translate it here when the language changes. The long app texts (FAQ, Help's texts …) are in no
- * language's first load (long-texts.ts): a change of language waits for them too, so the page changes in one step.
+ * language's first load (long-texts.ts): a change of language waits for them too, so the page changes in one step — a
+ * saved choice at the app's address fetches two chunks (the language's and its long texts), a language's own page one.
+ * The long texts of a change are optional chunks: one that fails keeps the page whole as it was, never reloads it.
  */
 import i18next from "i18next";
 import { LANGUAGE_NAMES, app, englishText, isBetaLanguage, policyPageLanguage, type FirstLoadText } from "../config.ts";
@@ -16,7 +18,7 @@ import { prefs } from "../storage/index.ts";
 import { langOfPath, pathOfLang } from "./address.ts";
 import { bringLongTexts, longTextsIfLoaded } from "./long-texts.ts";
 import { loadPack, type PackLoader } from "./pack.ts";
-import { translateStatic } from "./static.ts";
+import { markLongTextsLanguage, translateStatic } from "./static.ts";
 import type { enPage } from "./en.ts";
 
 /** Deep "string" version of the English dictionary — the type every other language must satisfy. */
@@ -125,13 +127,7 @@ async function showLanguage(lang: Lang, isChoice: boolean): Promise<LanguageOutc
   const request = requests;
   const words = await bringWords(lang);
   if (request !== requests) return "superseded";
-  if (words === "failed") {
-    // At the start the page's static words may be the failed language's (its own page): English replaces them, the long
-    // ones once English's are in (else they stay). The address and the saved choice stay, so the next load tries again.
-    if (!isChoice && staticLongLang !== "en") await bringLongTexts("en");
-    if (!isChoice && request === requests) applyStatic();
-    announce(t("shell.language.loadFailed", { language: LANGUAGE_NAMES[lang], current: LANGUAGE_NAMES[getLanguage()] }));
-  }
+  if (words === "failed") return showFailure(lang, isChoice, request);
   if (words !== "ready") return words;
   void i18next.changeLanguage(lang); // its words are in: i18next switches synchronously
   if (isChoice && lang === "en") prefs.remove("lang");
@@ -142,14 +138,35 @@ async function showLanguage(lang: Lang, isChoice: boolean): Promise<LanguageOutc
   return "shown";
 }
 
+/**
+ * Keeps the language on show after a language's words failed, and says so — unless a newer request came meanwhile or
+ * the page reloads. The address and the saved choice stay, so the next load tries again.
+ * @param lang - the language that failed
+ * @param isChoice - a person's choice, not the start
+ * @param request - the number of the failed request
+ */
+async function showFailure(lang: Lang, isChoice: boolean, request: number): Promise<LanguageOutcome> {
+  // At the start the page's static words may be the failed language's (its own page): English replaces them, the long
+  // ones once English's are in (else they stay, marked with their language).
+  if (!isChoice && staticLongLang !== "en") {
+    const english = await bringLongTexts("en", "optional");
+    if (english.status === "reloading") return "reloading";
+    if (request !== requests) return "superseded";
+  }
+  if (!isChoice) applyStatic();
+  announce(t("shell.language.loadFailed", { language: LANGUAGE_NAMES[lang], current: LANGUAGE_NAMES[getLanguage()] }));
+  return "failed";
+}
+
 type Words = "ready" | "failed" | "reloading";
 
 /**
  * Makes a language's words available: its dictionary and, unless the page's long static texts are in it already, its
- * long texts — both before anything changes, so a switch never shows half of the page in each language.
+ * long texts — both before anything changes, so a switch never shows half of the page in each language. The dictionary
+ * heals like every lazy part (a chunk a deploy replaced reloads the page once); the long texts are optional (long-texts.ts).
  */
 async function bringWords(lang: Lang): Promise<Words> {
-  const [pack, long] = await Promise.all([bringPack(lang), staticLongLang === lang ? null : bringLongTexts(lang)]);
+  const [pack, long] = await Promise.all([bringPack(lang), staticLongLang === lang ? null : bringLongTexts(lang, "optional")]);
   const parts = [pack, long === null || long.status === "loaded" ? "ready" : long.status];
   if (parts.includes("reloading")) return "reloading";
   return parts.every((part) => part === "ready") ? "ready" : "failed";
@@ -182,6 +199,8 @@ function applyStatic(): void {
   const longText = staticLongLang === lang ? undefined : longTextsIfLoaded(lang);
   translateStatic(document, document, { lang, text: text(), longText, t: (key) => t(key as never, vars), home: pathOfLang(lang, app.basePath, app.languages), toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang), policyLang: policyPageLanguage(app, lang) });
   if (longText !== undefined) staticLongLang = lang;
+  // Long texts left in another language (both chunks failed at the start) say which, for a screen reader's voice.
+  markLongTextsLanguage(document, staticLongLang === lang ? undefined : staticLongLang);
 }
 
 /**

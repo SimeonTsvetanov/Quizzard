@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
-import { app as config, textsOf, type AppConfig, type AppLang } from "../../app.config.ts";
+import { LANGUAGE_NAMES, app as config, textsOf, type AppConfig, type AppLang } from "../../app.config.ts";
 import { withLanguagesFilled } from "../../scripts/languages-phrase.ts";
 import { languagePath } from "../../scripts/seo.ts";
 
@@ -129,8 +129,9 @@ test.describe("a switch in place translates the long texts with the rest", () =>
       await route.continue();
     });
     await page.evaluate(() => { location.hash = "#settings"; });
+    const dictionary = page.waitForResponse((response) => new RegExp(`/assets/language-${lang}-[\\w-]{8}\\.js$`).test(new URL(response.url()).pathname));
     await langChoice(page, lang).click();
-    await page.waitForTimeout(300); // its dictionary is in by now; the long texts are held
+    await (await dictionary).finished(); // its dictionary is in; the long texts are held
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("[data-menu-open]")).toHaveAttribute("aria-label", "Open menu");
     await expect(firstQuestion(page)).toHaveText(textsOf(app, "en").faq[0]?.q ?? "missing");
@@ -161,6 +162,33 @@ test.describe("Help and About read the long texts of the language on show", () =
       expect(asked).toEqual([lang]); // once, for both
     });
   }
+});
+
+test.describe("offline before the app is saved for offline use", () => {
+  test.skip(others.length === 0, "an app in one language has no switch");
+  // No service worker: the first visit before it controls the page; only the network brings a chunk.
+  test.use({ serviceWorkers: "block" });
+
+  test("a switch to English from a language's page, the connection lost: a note, no reload, the page whole in its language", async ({ page, context }) => {
+    const [lang = "bg"] = others;
+    await page.goto(`./${languagePath(app, lang)}`);
+    await expectLongTexts(page, lang);
+    await page.evaluate(() => { location.hash = "#settings"; }); // Settings' own chunk is not the part under test
+    await expect(langChoice(page, "en")).toBeVisible();
+    let navigations = 0;
+    page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) navigations += 1; });
+    const failed = page.waitForEvent("requestfailed", (request) => LONG_CHUNK.exec(new URL(request.url()).pathname)?.[1] === "en");
+    await context.setOffline(true);
+    await langChoice(page, "en").click();
+    await failed;
+    await expect(page.locator(".toast").filter({ hasText: LANGUAGE_NAMES.en }).filter({ hasText: LANGUAGE_NAMES[lang] })).toBeVisible();
+    await expectLongTexts(page, lang);
+    await expect(page.locator("[data-menu-open]")).not.toHaveAttribute("aria-label", "Open menu");
+    await expect(page.locator(`dialog[data-dialog="settings"][open] #lang-${lang}`)).toBeChecked();
+    expect(new URL(page.url()).pathname).toBe(pathOf(lang));
+    expect(navigations).toBe(0);
+    await context.setOffline(false);
+  });
 });
 
 test.describe("offline", () => {

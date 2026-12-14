@@ -78,6 +78,22 @@ export function translateStatic(doc: Document, root: ParentNode, { lang, t, text
   if (longText !== undefined) translateLongTexts(doc, root, longText);
 }
 
+/** The elements that hold the long app.config texts ({@link translateLongTexts}). */
+const LONG_TEXTS = "[data-text=description], [data-text=about], [data-text=faq], [data-text=tools]";
+
+/**
+ * Marks the long app.config texts with their own language while they are in another one than the page's (their chunk did
+ * not arrive), or takes the mark away.
+ * @param root - where to look; the whole document for a full pass
+ * @param lang - the language they are in, or `undefined` when it is the page's
+ */
+export function markLongTextsLanguage(root: ParentNode, lang: AppLang | undefined): void {
+  root.querySelectorAll<HTMLElement>(LONG_TEXTS).forEach((el) => {
+    if (lang === undefined) el.removeAttribute("lang");
+    else el.lang = lang;
+  });
+}
+
 /**
  * Puts a language's long app.config texts (hero, FAQ, the tools list of the page without JavaScript) into the markup —
  * textContent only. Home's "How it works" is three short `data-i18n` steps since 0.53.0; the five quick-start steps of

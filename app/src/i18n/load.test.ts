@@ -162,6 +162,65 @@ describe("the language on show at the start", () => {
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/^LANGUAGE_CHUNK_FAILED: de — /));
   });
 
+  it("the dictionary and English's long texts both fail: the long texts stay German and say so, until English's arrive", async () => {
+    writePage("de");
+    const { i18n, chunks, long, said } = await start("/de/");
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const shown = i18n.initI18n({ announce: (m) => said.push(m) });
+    await flush();
+    chunks.de.fail();
+    await flush();
+    long.en.fail();
+    await expect(shown).resolves.toBe("failed");
+    expect(document.documentElement.lang).toBe("en");
+    expect(faqText()).toBe(deLong.faq[0]?.q);
+    expect(document.querySelector("[data-text=faq]")?.getAttribute("lang")).toBe("de");
+    expect(document.querySelector("[data-text=about]")?.getAttribute("lang")).toBe("de");
+    expect(document.querySelector("[data-i18n]")?.hasAttribute("lang")).toBe(false); // the short words are English
+    expect(said).toHaveLength(1);
+    // English again (Settings): its long texts arrive, the page is one language and the marks go.
+    const english = i18n.setLanguage("en");
+    await flush();
+    long.en.arrive();
+    await expect(english).resolves.toBe("shown");
+    expect(faqText()).toBe(enLong.faq[0]?.q);
+    expect(document.querySelector("[data-text=faq]")?.hasAttribute("lang")).toBe(false);
+    expect(document.querySelector("[data-text=about]")?.hasAttribute("lang")).toBe(false);
+  });
+
+  it("a failed start overtaken while English's long texts load: the newer choice wins, the old failure is not said", async () => {
+    writePage("de");
+    const { i18n, chunks, long, said } = await start("/de/");
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const shown = i18n.initI18n({ announce: (m) => said.push(m) });
+    await flush();
+    chunks.de.fail();
+    await flush();
+    const toBulgarian = i18n.setLanguage("bg");
+    await flush();
+    long.en.arrive();
+    await expect(shown).resolves.toBe("superseded");
+    chunks.bg.arrive();
+    long.bg.arrive();
+    await expect(toBulgarian).resolves.toBe("shown");
+    expect(said).toEqual([]);
+    expect(faqText()).toBe(bgLong.faq[0]?.q);
+  });
+
+  it("a failed start whose English long texts come back reloading: nothing is drawn or announced", async () => {
+    writePage("de");
+    const { i18n, chunks, long, said } = await start("/de/");
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const shown = i18n.initI18n({ announce: (m) => said.push(m) });
+    await flush();
+    chunks.de.fail();
+    await flush();
+    long.en.vanish();
+    await expect(shown).resolves.toBe("reloading");
+    expect(said).toEqual([]);
+    expect(document.documentElement.lang).toBe("de");
+  });
+
   it("a saved choice at the app's address: the language's dictionary and long texts load together, the page is translated once both are in", async () => {
     localStorage.setItem(SAVED, JSON.stringify("bg"));
     const { i18n, chunks, long } = await start("/");
@@ -327,6 +386,42 @@ describe("a switch in place", () => {
   });
 });
 
+describe("which failed chunk may reload the page (pwa.ts, optional-chunk.ts)", () => {
+  const failure = (file: string): Error => new TypeError(`Failed to fetch dynamically imported module: https://quizmage.com/assets/${file}-Ab3dEf9h.js`);
+
+  it("a switch's long texts are optional (offline on a first visit: no reload to the error page); its dictionary heals", async () => {
+    const { i18n, chunks, long } = await start("/bg/");
+    const { isOptionalChunkFailure } = await import("../optional-chunk.ts");
+    const shown = i18n.initI18n({ announce: () => undefined });
+    await flush();
+    chunks.bg.arrive();
+    await shown;
+    const toEnglish = i18n.setLanguage("en");
+    await flush();
+    expect(isOptionalChunkFailure(failure("long-texts-en"))).toBe(true);
+    const toGerman = i18n.setLanguage("de");
+    await flush();
+    expect(isOptionalChunkFailure(failure("language-de"))).toBe(false);
+    long.en.arrive();
+    chunks.de.arrive();
+    long.de.arrive();
+    await Promise.all([toEnglish, toGerman]);
+    expect(isOptionalChunkFailure(failure("long-texts-de"))).toBe(false); // optional only while loading
+  });
+
+  it("Help's long texts heal like Help's own chunk", async () => {
+    const { i18n, long } = await start("/");
+    await i18n.initI18n({ announce: () => undefined });
+    const { isOptionalChunkFailure } = await import("../optional-chunk.ts");
+    const { withLongTexts } = await import("./long-texts.ts");
+    const opened = withLongTexts(() => Promise.resolve({ sheet: "help" }), i18n.getLanguage)();
+    await flush();
+    expect(isOptionalChunkFailure(failure("long-texts-en"))).toBe(false);
+    long.en.arrive();
+    await opened;
+  });
+});
+
 describe("Help and About bring the long texts of the language on show", () => {
   it("with the sheet's code, once: later opens ask for nothing", async () => {
     const { i18n, chunks, long } = await start("/");
@@ -363,5 +458,60 @@ describe("Help and About bring the long texts of the language on show", () => {
     await flush();
     long.en.vanish();
     await expect(reloading).resolves.toBeUndefined();
+  });
+
+  it("a switch while the long texts load: the sheet opens with the new language's, never two languages at once", async () => {
+    const { i18n, chunks, long } = await start("/");
+    await i18n.initI18n({ announce: () => undefined });
+    const { withLongTexts } = await import("./long-texts.ts");
+    const opened = withLongTexts(() => Promise.resolve({ sheet: "help" }), i18n.getLanguage)();
+    await flush();
+    const switched = i18n.setLanguage("de");
+    await flush();
+    chunks.de.arrive();
+    long.de.arrive();
+    await expect(switched).resolves.toBe("shown");
+    long.en.arrive(); // English's, asked for when the sheet was, arrive last
+    await expect(opened).resolves.toEqual({ module: { sheet: "help" }, texts: deLong });
+  });
+
+  it("a switch while the sheet's code loads, after its long texts: the new language's", async () => {
+    const { i18n, chunks, long } = await start("/");
+    await i18n.initI18n({ announce: () => undefined });
+    const { withLongTexts } = await import("./long-texts.ts");
+    let arrive = (): void => undefined;
+    const sheet = new Promise<{ sheet: string }>((resolve) => { arrive = () => { resolve({ sheet: "about" }); }; });
+    const opened = withLongTexts(() => sheet, i18n.getLanguage)();
+    await flush();
+    long.en.arrive();
+    await flush();
+    const switched = i18n.setLanguage("de");
+    await flush();
+    chunks.de.arrive();
+    long.de.arrive();
+    await switched;
+    arrive();
+    await expect(opened).resolves.toEqual({ module: { sheet: "about" }, texts: deLong });
+  });
+
+  it("the sheet's chunk reloading while its long texts fail: nothing, no note before the reload", async () => {
+    const { i18n, long } = await start("/");
+    await i18n.initI18n({ announce: () => undefined });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { withLongTexts } = await import("./long-texts.ts");
+    const opened = withLongTexts(() => Promise.resolve(undefined), i18n.getLanguage)();
+    await flush();
+    long.en.fail();
+    await expect(opened).resolves.toBeUndefined();
+  });
+
+  it("the long texts reloading while the sheet's chunk fails: nothing either", async () => {
+    const { i18n, long } = await start("/");
+    await i18n.initI18n({ announce: () => undefined });
+    const { withLongTexts } = await import("./long-texts.ts");
+    const opened = withLongTexts(() => Promise.reject(new Error("Failed to fetch dynamically imported module: help.js")), i18n.getLanguage)();
+    await flush();
+    long.en.vanish();
+    await expect(opened).resolves.toBeUndefined();
   });
 });
