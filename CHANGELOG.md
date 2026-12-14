@@ -4,6 +4,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.64.1] - 2026-12-14
+### Changed
+- **Home opens with less to download.** The long texts (the FAQ, Help's steps and the description) are already written in each language's page, so the app now fetches them only when it needs them: when you change the language inside the app or open Help or About. Nothing looks different.
+
+### Fixed
+- Changing the language while Help or About was still opening could show the window's headings in one language and its text in the other.
+
 ## [0.64.0] - 2026-12-14
 ### Added
 - **Home says that Quizmage was called Quizzard.** One sentence under **How it works** names the app, its old name and its author, in English, Bulgarian and German. The FAQ answers "Is Quizmage the same as Quizzard?", and **About** shows "Formerly Quizzard".

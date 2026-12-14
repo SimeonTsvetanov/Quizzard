@@ -4,12 +4,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { app as config, textsOf, type AppConfig, type AppLang } from "../app.config.ts";
+import { app as config, textsOf, type AppConfig, type AppLang, type AppText } from "../app.config.ts";
 import { LANGUAGES_TOKEN, LANGUAGES_TOKEN_START, fillLanguages, languagesPhrase, withLanguagesFilled } from "./languages-phrase.ts";
 import { llmsFullTxt } from "./llms.ts";
 import { fillPageTemplate } from "./page-fill.ts";
 import { structuredData } from "./seo.ts";
-import { chunkLanguages, languagePackModule, shellConfigModule } from "./shell-config.ts";
+import { chunkLanguages, languagePackModule, longTextsModule, shellConfigModule } from "./shell-config.ts";
 import { toolPageHtml, type ToolPagePicture } from "./tool-page-html.ts";
 import { ToolPageError, checkToolPages, parseToolPage, type ToolPage } from "./tool-pages.ts";
 
@@ -24,6 +24,10 @@ const source = (slug: string, lang: AppLang): string => readFileSync(join(import
 /** Every real content file, parsed. */
 const realPages = (cfg: AppConfig): ToolPage[] => cfg.toolPages.flatMap(({ slug }) => cfg.languages.map((lang) => parseToolPage(`${slug}.${lang}.md`, source(slug, lang), cfg)));
 
+const SHELL_CONFIG = "shell config";
+/** The outputs that name no languages with the real texts: the first-load texts (tagline, title tail) alone. */
+const isFirstLoadOnly = (name: string): boolean => name === SHELL_CONFIG || name.endsWith(" chunk");
+
 /** Everything the generator and the build write from the config's texts and the tool pages, by name. */
 function outputs(raw: AppConfig): Map<string, string> {
   const cfg = withLanguagesFilled(raw);
@@ -32,7 +36,10 @@ function outputs(raw: AppConfig): Map<string, string> {
     written.set(`FAQ ${lang}`, JSON.stringify(textsOf(cfg, lang).faq));
     written.set(`JSON-LD ${lang}`, JSON.stringify(structuredData(cfg, lang)));
   }
-  written.set("shell config (English FAQ)", shellConfigModule(cfg));
+  // The FAQ travels in each language's long texts (DECISIONS 2026-12-14); the shell config and each language's chunk carry
+  // the first-load texts (tagline, title tail), which may name the languages too.
+  for (const lang of cfg.languages) written.set(`${lang} long texts`, longTextsModule(cfg, lang));
+  written.set(SHELL_CONFIG, shellConfigModule(cfg));
   for (const lang of chunkLanguages(cfg)) written.set(`${lang} chunk`, languagePackModule(cfg, lang));
   written.set("llms-full.txt", llmsFullTxt(cfg));
   for (const page of realPages(cfg)) {
@@ -76,7 +83,7 @@ describe("every page, FAQ and JSON-LD follows betaLanguages", () => {
 
   it('with betaLanguages ["de"] every one of them says beta, and leaves no token behind', () => {
     for (const [name, text] of outputs({ ...app, betaLanguages: ["de"] })) {
-      expect(text, name).toMatch(MARK);
+      if (!isFirstLoadOnly(name)) expect(text, name).toMatch(MARK);
       expect(text, name).not.toMatch(UNFILLED);
     }
   });
@@ -86,6 +93,19 @@ describe("every page, FAQ and JSON-LD follows betaLanguages", () => {
       expect(text, name).not.toMatch(MARK);
       expect(text, name).not.toMatch(UNFILLED);
     }
+  });
+});
+
+describe("the first-load texts", () => {
+  it("a tagline or title tail that names the languages is filled in the shell config and in each language's chunk", () => {
+    const named = (text: AppText): AppText => ({ ...text, tagline: `${text.tagline} ${LANGUAGES_TOKEN_START}`, titleTail: `${LANGUAGES_TOKEN} · ${text.titleTail}` });
+    const l10n = Object.fromEntries(Object.entries(app.l10n ?? {}).map(([lang, text]) => [lang, named(text)]));
+    const written = outputs({ ...app, ...named(app), l10n });
+    for (const lang of app.languages) {
+      const name = lang === "en" ? SHELL_CONFIG : `${lang} chunk`;
+      expect(written.get(name), name).toContain(languagesPhrase(app, lang));
+    }
+    for (const [name, text] of written) expect(text, name).not.toMatch(UNFILLED);
   });
 });
 

@@ -190,7 +190,9 @@ export const kindQuestion = (page: Page): Locator => newQuizWindow(page).filter(
  * "New quiz" → its window: the name typed (or the offered one kept), Create — the quiz is stored — and the first round's
  * kind chosen; with the library on show. Ends where that kind opens: the round's page (a wide screen shows it beside the
  * rounds), "Add question" focused for a standard round. The e2e build has no guided start (it is a tip:
- * support/tips.ts), so a standard round never opens its first question in the simple form here.
+ * support/tips.ts); where it shows (the production build, a spec with the tips on, the first quiz made by hand on the
+ * device) a standard round opens its first question in the simple form: that step is skipped and the quiz's play hint
+ * opens the round, as a person would — one history entry more under the round than without it.
  * @param page - the page
  * @param name - typed over the offered name; left out, the free default name ("New quiz", "New quiz 2" …) stays
  * @param kind - the first round's kind (`standard`, `pyramid`, `safe`, `laugh`, `task`)
@@ -204,7 +206,22 @@ export async function createNewQuiz(page: Page, name?: string, kind = "standard"
   await expect(kindQuestion(page)).toBeFocused();
   await newQuizWindow(page).locator(`[data-pick-${kind}]`).click();
   await expect(newQuizWindow(page)).toHaveCount(0);
+  const skip = screen(page, "editor").locator("[data-guide-skip]");
+  await expect(screen(page, "round").or(skip)).toBeVisible();
+  if (await skip.isVisible()) await skipGuidedQuestion(page);
   await expect(screen(page, "round")).toBeVisible();
+}
+
+/**
+ * Leaves the guided start's last step (the first question in the simple form) by "Skip for now", then opens the empty
+ * round from the quiz's play hint, its "Add question" focused.
+ * @param page - the page, on the guided question
+ */
+async function skipGuidedQuestion(page: Page): Promise<void> {
+  await screen(page, "editor").locator("[data-guide-skip]").click();
+  await expect(screen(page, "quiz")).toBeVisible();
+  await root(page).locator("[data-play-hint]").click();
+  await expect(root(page).locator("[data-add-question]")).toBeFocused();
 }
 
 /**

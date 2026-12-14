@@ -34,6 +34,29 @@ export interface AppText {
   readonly faq: AppConfig["faq"];
 }
 
+/**
+ * The app texts Home's first load leaves out (DECISIONS 2026-12-14): each language's page is written with them already
+ * in its HTML, so the running app needs them only for Help, About and a language switch in place. Each language's are a
+ * chunk of their own, English's too (scripts/shell-config.ts `longTextsModule`); the rest of {@link AppText} is
+ * {@link FirstLoadText}.
+ */
+export const LONG_TEXT_FIELDS = ["description", "about", "help", "faq"] as const satisfies readonly (keyof AppText)[];
+
+/** A field of {@link LONG_TEXT_FIELDS}. */
+export type LongTextField = (typeof LONG_TEXT_FIELDS)[number];
+
+/** One language's long app texts ({@link LONG_TEXT_FIELDS}), as its chunk carries them. */
+export type LongText = Pick<AppText, LongTextField>;
+
+/**
+ * The app texts Home's first load carries in every language: the tab title's tail and the tagline (splash, Share). Each
+ * field of {@link AppText} is in exactly one of this list and {@link LONG_TEXT_FIELDS} (scripts/shell-config.test.ts).
+ */
+export const FIRST_LOAD_TEXT_FIELDS = ["tagline", "titleTail"] as const satisfies readonly (keyof AppText)[];
+
+/** One language's app texts that Home's first load carries ({@link FIRST_LOAD_TEXT_FIELDS}). */
+export type FirstLoadText = Pick<AppText, (typeof FIRST_LOAD_TEXT_FIELDS)[number]>;
+
 /** Everything user-facing that the generator, the build and the app read. */
 export interface AppConfig {
   readonly id: string; // kebab-case, = storage namespace ("quizzard:v1:…"); kept from the app's first name, Quizzard (DECISIONS 2026-12-07)
@@ -163,8 +186,11 @@ export interface AppConfig {
  */
 export const BUILD_ONLY_FIELDS = ["categories", "shortcuts", "seo", "csp", "otherTools", "moreTools", "storage", "ai", "ads", "analytics", "formerUrls"] as const;
 
-/** The config as the running app has it (app/src/generated/app.ts): every field but {@link BUILD_ONLY_FIELDS}. */
-export type ShellConfig = Omit<AppConfig, (typeof BUILD_ONLY_FIELDS)[number]>;
+/**
+ * The config as the running app has it (app/src/generated/app.ts): every field but {@link BUILD_ONLY_FIELDS} and the
+ * long texts ({@link LONG_TEXT_FIELDS}, loaded on demand).
+ */
+export type ShellConfig = Omit<AppConfig, (typeof BUILD_ONLY_FIELDS)[number] | LongTextField>;
 
 /**
  * Every language the app has words for, English first (docs/languages/PLAN.md G-01). Each `Record<AppLang, …>` needs
@@ -228,9 +254,20 @@ export function languageChoiceName(config: ShellConfig, lang: AppLang): string {
  * @param config - the app
  * @param lang - one of `config.languages`; a language without `l10n` texts reads the first language's
  */
-export function textsOf(config: ShellConfig, lang: AppLang): AppText {
+export function textsOf(config: AppConfig, lang: AppLang): AppText {
   const base: AppText = { tagline: config.tagline, titleTail: config.titleTail, description: config.description, about: config.about, help: config.help, faq: config.faq };
   return lang === "en" ? base : (config.l10n?.[lang] ?? base); // English is always first (generate.ts checks)
+}
+
+/**
+ * Returns the app's first-load texts ({@link FIRST_LOAD_TEXT_FIELDS}) in one language — all the running app's config
+ * copy holds of them (the long ones are in their own chunks).
+ * @param config - the app, or the running app's copy of it
+ * @param lang - one of `config.languages`; a language without `l10n` texts reads the first language's
+ */
+export function firstLoadTextOf(config: ShellConfig, lang: AppLang): FirstLoadText {
+  const own = lang === "en" ? undefined : config.l10n?.[lang];
+  return own === undefined ? { tagline: config.tagline, titleTail: config.titleTail } : { tagline: own.tagline, titleTail: own.titleTail };
 }
 
 /**
@@ -259,7 +296,7 @@ export function authorNameOf(config: Pick<ShellConfig, "author">, lang: AppLang)
  * @param lang - one of `config.languages`
  */
 export function pageTitle(config: ShellConfig, lang: AppLang): string {
-  return tabTitle(config.name, textsOf(config, lang));
+  return tabTitle(config.name, firstLoadTextOf(config, lang));
 }
 
 /**
@@ -268,7 +305,7 @@ export function pageTitle(config: ShellConfig, lang: AppLang): string {
  * @param name - the app's name, never translated
  * @param texts - the texts of the language on show
  */
-export function tabTitle(name: string, texts: AppText): string {
+export function tabTitle(name: string, texts: FirstLoadText): string {
   return `${name} — ${texts.titleTail}`;
 }
 
@@ -287,7 +324,7 @@ export const app = {
   about: "{name} (formerly {formerName}) is a free pub quiz toolkit by {author}: quiz maker, random team generator, score keeper and answer sheet. No account, works offline.",
   url: "https://quizmage.com/",
   repo: "https://github.com/SimeonTsvetanov/Quizzard",
-  version: "0.64.0",
+  version: "0.64.1",
   languages: ["en", "bg", "de"],
   // German is Claude's text, not yet read by a native speaker (SPEC D3): marked until a person has (PLAN G-06).
   betaLanguages: ["de"],

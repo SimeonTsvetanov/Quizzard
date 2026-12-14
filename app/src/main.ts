@@ -8,11 +8,12 @@ import "@fontsource/manrope/700.css";
 import "@fontsource/unbounded/600.css"; // headings and the big numbers
 import "@fontsource/unbounded/700.css";
 import "./styles/app.css"; // layer order, tokens, accent and every app style (design → css-architecture)
-import { app } from "./config.ts";
+import { app, type LongText } from "./config.ts";
 import { hydrateIcons } from "./ui/icons.ts";
 import { applyTheme, getTheme, initTheme } from "./ui/theme.ts";
 import { initBackdrop } from "./ui/scene.ts";
-import { initI18n, t } from "./i18n/index.ts";
+import { getLanguage, initI18n, t } from "./i18n/index.ts";
+import { withLongTexts } from "./i18n/long-texts.ts";
 import { shareApp } from "./ui/share.ts";
 import { installErrorScreen, show as showErrorScreen } from "./ui/error-screen.ts";
 import { initOfflineIndicator } from "./ui/offline.ts";
@@ -77,17 +78,16 @@ function drawShell(): void {
 // Actions: menu items, header buttons and deep links (#help, #settings, …) share one table.
 const menu = document.querySelector<HTMLDialogElement>("[data-menu]");
 // An action may open its sheet a moment later (What's new loads its lines first): it returns when the sheet is open.
-// Help, Settings, About and Report load on first use, to keep Home's first load in its 60 KB (DECISIONS 2026-12-08,
-// 2026-12-11); their chunks are precached, so they open offline too. Each run counts as a request: a sheet that arrives
-// late opens only when nothing was asked for meanwhile (a deep link changed from #help to #settings must end on Settings).
+// Help, Settings, About and Report load on first use (Home's 60 KB, DECISIONS 2026-12-08, -11; Help and About with their
+// long app texts, -14), precached, so they open offline too. Each run counts as a request: a sheet that arrives late
+// opens only when nothing was asked for meanwhile (a deep link changed from #help to #settings must end on Settings).
 let requests = 0;
 let menuEntryFor = 0; // the request of the menu item that last kept the menu's history entry (router/layers.ts)
-// Each on its own, not chained: the build then wraps exactly this import, so a chunk that fails goes through
-// `vite:preloadError` like every other lazy part (pwa.ts reloads the page once for a chunk a deploy replaced). Chained
-// with `.then`, the handlers below would catch the failure first and a stale chunk would never heal.
-const loadHelp = (): Promise<{ readonly openHelp: () => void } | undefined> => import("./ui/help.ts");
+// Each on its own, not chained: the build then wraps exactly this import, so a failed chunk goes through `vite:preloadError`
+// like every lazy part (pwa.ts reloads once for a chunk a deploy replaced); chained, a stale chunk would never heal.
+const loadHelp = (): Promise<{ readonly openHelp: (texts: LongText) => void } | undefined> => import("./ui/help.ts");
 const loadSettings = (): Promise<{ readonly openSettings: () => void } | undefined> => import("./ui/settings.ts");
-const loadAbout = (): Promise<{ readonly openAbout: () => void } | undefined> => import("./ui/about.ts");
+const loadAbout = (): Promise<{ readonly openAbout: (texts: LongText) => void } | undefined> => import("./ui/about.ts");
 const loadReport = (): Promise<{ readonly openReport: () => void } | undefined> => import("./ui/report.ts");
 
 /** The menu entry of a sheet that loads on first use. */
@@ -119,9 +119,9 @@ function lazySheet<M>(name: string, label: SheetLabel, load: () => Promise<M | u
   };
 }
 const actions: Record<string, () => void | Promise<void>> = {
-  help: lazySheet("help", "shell.menu.help", loadHelp, (module) => { module.openHelp(); }),
+  help: lazySheet("help", "shell.menu.help", withLongTexts(loadHelp, getLanguage), ({ module, texts }) => { module.openHelp(texts); }),
   settings: lazySheet("settings", "shell.menu.settings", loadSettings, (module) => { module.openSettings(); }),
-  about: lazySheet("about", "shell.menu.about", loadAbout, (module) => { module.openAbout(); }),
+  about: lazySheet("about", "shell.menu.about", withLongTexts(loadAbout, getLanguage), ({ module, texts }) => { module.openAbout(texts); }),
   report: lazySheet("report", "shell.menu.report", loadReport, (module) => { module.openReport(); }),
   "whats-new": openWhatsNew, install: openInstall, share: () => { void shareApp(); }, update: () => { void checkNow(); },
 };
