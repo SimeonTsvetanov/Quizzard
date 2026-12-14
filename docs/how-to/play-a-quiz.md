@@ -30,7 +30,7 @@ Quizzes comes with six ready-made quizzes to try a game without typing anything:
 
 ### Share the result
 
-On the **Final result**, **Share result** sits beside the thanks, under the podium. It opens your device's share menu with the result as text: a heading with the quiz's name, every team with its medal (🥇 🥈 🥉 for the first three places, teams level on points share a medal) or its place and its points, who won a tie, and last "Played with Quizmage" and the Quizmage address on a line of its own. For example:
+On the **Final result**, **Share result** sits beside the thanks, under the podium. It opens your device's share menu with the result as text: a heading with the quiz's name, every team with its medal (🥇 🥈 🥉 for the first three places, teams level on points share a medal) or its place and its points, who won a tie, and last "Played with Quizmage" and the Quizmage address on a line of its own (the address of the quiz's language: a Bulgarian quiz leads to `https://quizmage.com/bg/`). For example:
 
 ```text
 🏆 “Pub night” — final result

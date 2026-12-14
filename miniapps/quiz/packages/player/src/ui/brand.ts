@@ -6,11 +6,22 @@
 // stays where it is. Inside Quizmage (Play in the app) it is the mark alone: the host is already in
 // Quizmage, and a stray tap on the stage must not leave a running game (DECISIONS 2026-11-24).
 import logo from "../assets/logo.svg?raw";
+import type { Lang } from "../hero-types.ts";
 import { h } from "../render/h.ts";
 import type { PlayEnv } from "../views/context.ts";
 
 /** Quizmage's address — the same as `app.config.ts` `url` (test/brand.test.ts holds the two together). */
 export const QUIZZARD_URL = "https://quizmage.com/";
+
+/**
+ * Quizmage's address in a language: English at the root, every other language in its own folder (docs/languages/SPEC.md),
+ * so a shared result opens the app in the language of the quiz. test/brand.test.ts holds the player's languages and
+ * `app.config.ts` `languages` together.
+ * @param lang - the quiz's language
+ */
+export function siteUrl(lang: Lang): string {
+  return lang === "en" ? QUIZZARD_URL : `${QUIZZARD_URL}${lang}/`;
+}
 /** Quizmage's name, as the logo says it. */
 export const QUIZZARD_NAME = "Quizmage";
 

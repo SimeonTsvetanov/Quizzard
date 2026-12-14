@@ -3,7 +3,7 @@ import type { Standing } from "../game/scores.ts";
 import { finalStandingsOf, shootoutOutcome } from "../game/shootout.ts";
 import { gameMaxPoints, soloQuiz } from "../game/solo.ts";
 import { type GameState, isSolo } from "../game/state.ts";
-import { brand, QUIZZARD_URL } from "../ui/brand.ts";
+import { brand, siteUrl } from "../ui/brand.ts";
 import { keepWordsFitted, releaseWords } from "../ui/bar-words.ts";
 import { h, releaseAfterPointer } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
@@ -106,13 +106,13 @@ function resultSummary(env: PlayEnv, state: GameState): ResultSummary {
 
 /**
  * The result as text to share (E-05, Moni 2026-12-14): "🏆 “Pub night” — final result", every team with its medal or
- * place and its points, who won a tie, "🧙 Played with Quizmage" and the app's address on the last line; played alone,
+ * place and its points, who won a tie, "🧙 Played with Quizmage" and the app's address in the quiz's language on the last line; played alone,
  * "🎯 I scored 12 of 30 points in “Pub night”!" instead of the heading and the places.
  * @param env - the words and the quiz
  * @param state - the game
  */
 export function resultText(env: PlayEnv, state: GameState): string {
-  return formatResult(resultSummary(env, state), env.t("final.played"), QUIZZARD_URL);
+  return formatResult(resultSummary(env, state), env.t("final.played"), siteUrl(env.lang));
 }
 
 /**

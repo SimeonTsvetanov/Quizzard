@@ -15,7 +15,8 @@ const app: AppConfig = config;
 type Lang = "en" | "bg" | "de";
 const LANGS: readonly Lang[] = ["en", "bg", "de"];
 const NAMES: Readonly<Record<Lang, string>> = { en: "Test", bg: "Тест", de: "Test" };
-const URL = "https://quizmage.com/";
+/** The app's address in the quiz's language: a shared result leads there. */
+const linkOf = (lang: Lang): string => `https://quizmage.com/${lang === "en" ? "" : `${lang}/`}`;
 
 const root = (page: Page): Locator => page.locator('[data-miniapp="quiz"]');
 const shown = (page: Page): Locator => page.locator('.qp-stage[data-stage="live"] .qp-view');
@@ -85,11 +86,12 @@ const shapes = (svg: Locator): Promise<string[]> =>
   svg.evaluate((element) => Array.from(element.querySelectorAll("*"), (part) => Array.from(part.attributes, (attribute) => `${attribute.name}=${attribute.value}`).join(" ")));
 
 /** One text: the quiz's name once, in its heading; the closing line, then the link alone on the last line. */
-function expectOneText(text: string, name: string): void {
+function expectOneText(text: string, lang: Lang): void {
+  const name = NAMES[lang];
   const lines = text.split("\n");
   expect(text.split(name)).toHaveLength(2);
   expect(lines[0]).toMatch(new RegExp(`^🏆 .${name}. — `, "u"));
-  expect(lines.at(-1)).toBe(URL);
+  expect(lines.at(-1)).toBe(linkOf(lang));
   expect(lines.at(-2)).toMatch(/^🧙 /u);
 }
 
@@ -105,7 +107,7 @@ test.describe("Share result", () => {
       expect(shared?.kind).toBe("share");
       const payload = shared?.value as Record<string, string>;
       expect(Object.keys(payload)).toEqual(["text"]);
-      expectOneText(payload["text"] ?? "", NAMES[lang]);
+      expectOneText(payload["text"] ?? "", lang);
       expect(payload["text"]).toContain("\n\n🥇 Stichy — 2 ");
       expect(payload["text"]).toContain("\n🥈 B1 — 1 ");
     });
@@ -120,7 +122,7 @@ test.describe("Share result", () => {
     await expect.poll(async () => (await sharedOf(page)).length).toBe(1);
     const [copied] = await sharedOf(page);
     expect(copied?.kind).toBe("copy");
-    expect(copied?.value).toBe(`🏆 „Тест“ — крайно класиране\n\n🥇 Stichy — 2 точки\n🥈 B1 — 1 точка\n\n🧙 Изиграно с Quizmage\n${URL}`);
+    expect(copied?.value).toBe(`🏆 „Тест“ — крайно класиране\n\n🥇 Stichy — 2 точки\n🥈 B1 — 1 точка\n\n🧙 Изиграно с Quizmage\n${linkOf("bg")}`);
   });
 
   test("the exported one-file quiz hands over the same kind of text", async ({ page, browser, isMobile }, testInfo) => {
@@ -139,7 +141,7 @@ test.describe("Share result", () => {
     await expect.poll(async () => (await sharedOf(file)).length).toBe(1);
     const payload = (await sharedOf(file))[0]?.value as Record<string, string>;
     expect(Object.keys(payload)).toEqual(["text"]);
-    expectOneText(payload["text"] ?? "", "Тест");
+    expectOneText(payload["text"] ?? "", "bg");
     await context.close();
   });
 });

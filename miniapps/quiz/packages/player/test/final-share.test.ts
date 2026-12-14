@@ -54,8 +54,8 @@ describe("the result as text (Moni 2026-12-14)", () => {
   });
   it("in Bulgarian and German, in their own quotes and plurals", () => {
     const game = finished(newGame([2, 1], 2), [2, 1]);
-    expect(resultText(teamsEnv(undefined, "bg"), game)).toBe("🏆 „Test quiz“ — крайно класиране\n\n🥇 Team 1 — 2 точки\n🥈 Team 2 — 1 точка\n\n🧙 Изиграно с Quizmage\nhttps://quizmage.com/");
-    expect(resultText(teamsEnv(undefined, "de"), game)).toBe("🏆 „Test quiz“ — Endergebnis\n\n🥇 Team 1 — 2 Punkte\n🥈 Team 2 — 1 Punkt\n\n🧙 Gespielt mit Quizmage\nhttps://quizmage.com/");
+    expect(resultText(teamsEnv(undefined, "bg"), game)).toBe("🏆 „Test quiz“ — крайно класиране\n\n🥇 Team 1 — 2 точки\n🥈 Team 2 — 1 точка\n\n🧙 Изиграно с Quizmage\nhttps://quizmage.com/bg/");
+    expect(resultText(teamsEnv(undefined, "de"), game)).toBe("🏆 „Test quiz“ — Endergebnis\n\n🥇 Team 1 — 2 Punkte\n🥈 Team 2 — 1 Punkt\n\n🧙 Gespielt mit Quizmage\nhttps://quizmage.com/de/");
   });
   it("teams level on points share their place and medal; a quiz with no name goes by its title screen's name", () => {
     const env = createEnv({ file: { ...quizFile([1], 3), quiz: { ...quizFile([1], 3).quiz, name: " " } }, dispatch: () => undefined });
