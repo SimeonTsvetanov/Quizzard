@@ -64,9 +64,11 @@ right after the `.ch-fx-flash`. Draw a spark round (0, 0): the group moves it.
 
 **Optional parts** (declared in the entry's `parts`): `turn` — a `g.ch-turn` right under the root that wraps
 `.ch-all`, so the hero turns round for its magic (the duck); `horn` — a `.ch-horn` in `.ch-head` and one inside a
-spark as the projectile (the unicorn; its entry also has `shot`); `tail` — one `g.ch-tail` inside `.ch-all`, a pivot
-(`transform-origin` at the tail's root), that sways in idle, walk and cheer and whips round in cast (MonkY; put the
-cast origin where its tip ends after the whip). Any other class starting `ch-` is not allowed.
+spark as the projectile (the unicorn; its entry also has `shot`); `tail` — one `g.ch-tail`, a pivot (`transform-origin` at the tail's
+root), that sways in idle, walk and cheer and whips round in cast (MonkY; put the cast origin where its tip ends after
+the whip). The tail is a **direct child of `.ch-all`** (not in a plain `<g>`, the head or an arm), comes **before
+`.ch-leg-l` and `.ch-body`** (it is drawn behind the body) and holds **no rig part but `.ch-fx-glow`** (what it
+fetched): the cast swings all it holds 100° and scales it 1.5×. Any other class starting `ch-` is not allowed.
 
 **The SVG subset** (`heroes/art/subset.ts`, the same reader the app uses): elements `svg g path circle ellipse rect`;
 attributes `class viewBox d cx cy r rx ry x y width height stroke-width opacity transform style`, double-quoted;
@@ -145,7 +147,7 @@ arguments. Every finding names its rule and says what to fix:
 | `place` | Every part inside the part that moves it (§2 skeleton). |
 | `spark` | Five sparks right after the flash in the cast-origin group, each drawn, each with its three values. |
 | `pivot` | Every pivot part has its `transform-origin`. |
-| `optional` | The optional parts are exactly the entry's `parts`, in their places; a tail once (its pivot: rule `pivot`). |
+| `optional` | The optional parts are exactly the entry's `parts`, in their places; a tail once, a direct child of `.ch-all` before `.ch-leg-l` and `.ch-body`, holding no rig part but `.ch-fx-glow` (its pivot: rule `pivot`). |
 | `path` | Path data is well formed (an arc's flags are single 0s or 1s). |
 | `size` | ≤ 9,000 characters and ≤ 160 elements. |
 | `class` | Every paint class the art uses is defined. |
@@ -260,9 +262,11 @@ RULES FOR THE DRAWING (file <id>.svg)
    ch-arm-r > ch-prop (the thing it holds); ch-fx-glow somewhere inside ch-all (a glow at the prop or hands);
    ch-fx (outside ch-all) > { a <g transform="translate(X Y)"> at the prop's tip holding ch-fx-flash first and then
    exactly five ch-fx-spark, ch-fx-daze > ch-fx-orbit, ch-fx-soul }.
+   Optional parts, only when the entry declares them in parts: ch-turn (wraps ch-all), ch-horn (in ch-head and in a
+   spark), ch-tail (a pivot; a direct child of ch-all before ch-leg-l and ch-body, holding no ch- class but ch-fx-glow).
    No other class may start with "ch".
 5. Pivots: ch-all, ch-body, ch-head, ch-arm-l, ch-arm-r, ch-prop, ch-leg-l, ch-leg-r, every ch-hat and ch-hat-tip
-   have style="transform-origin:Xpx Ypx" (feet, hips, shoulders, neck, wrist).
+   have style="transform-origin:Xpx Ypx" (feet, hips, shoulders, neck, wrist); a ch-tail too (the tail's root).
 6. Each ch-fx-spark has style="--sx:Xpx;--sy:Ypx;--ss:S" (where it flies from the cast origin, how big it grows,
    1–2) and is drawn round (0, 0). The sparks are what the magic throws (stars, hearts, bananas, drops …).
 7. At most 9,000 characters and 160 elements. Use whole numbers or .5. One tag per line.
@@ -277,6 +281,7 @@ RULES FOR THE COLOURS
 RULES FOR THE ENTRY
 { id, family, name } plus only what it needs:
 - id: lowercase words joined by hyphens (≤ 24 characters), the file name without .svg;
+- parts: ["turn" | "horn" | "tail"] only when the drawing has those optional parts (rule 4), and then all of them;
 - cup: { selector: ".ch-…", dx: 0 } when the trophy should sit on a part other than the prop;
 - root: { "--fx-ox": "Npx", "--fx-oy": "Npx" } when the cast origin is far from the body (moves the body sparks back
   over it); { "--ch-wave-x": "Npx", "--ch-wave-y": "Npx" } to lift the waving left arm clear of a big head;

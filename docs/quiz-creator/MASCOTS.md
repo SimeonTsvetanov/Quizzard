@@ -60,8 +60,9 @@ animations), `.ch-body`, `.ch-head`, `.ch-face`, `.ch-eye-l`, `.ch-eye-r` (with 
 
 Optional parts (`parts` in `mascots.ts`): `turn` — `.ch-turn` wraps `.ch-all`, so the hero turns round for its
 magic (the duck); `horn` — `.ch-horn` in `.ch-head` and inside a `.ch-fx-spark` as the projectile (the unicorn);
-`tail` — one `.ch-tail` inside `.ch-all`, a pivot at the tail's root, that sways in idle, walk and cheer and whips
-round in cast (MonkY, whose tail throws the banana in its curl).
+`tail` — one `.ch-tail`, a direct child of `.ch-all` before `.ch-leg-l` and `.ch-body` (behind the body), a pivot at
+the tail's root, holding no rig part but `.ch-fx-glow`, that sways in idle, walk and cheer and whips round in cast
+(MonkY, whose tail throws the banana in its curl).
 
 ## The animations
 
@@ -125,15 +126,17 @@ the player:
 1. **The type:** its name in `RigPart` (`mascots.ts`), so an entry can declare it: `parts: ["tail"]`.
 2. **The validator's entry:** `OPTIONAL_PARTS` in `heroes/check/rig.ts` — its class (`ch-tail`), where it sits (`inside:
    ["ch-all"]`, so it moves with the body) and whether it comes once (`isOnce`); a part that turns round a point is also in
-   `PIVOTS` (a pivot only when the art has it). `checkOptional` then holds every drawing to it (rule `optional`): present
-   exactly when declared, in its place, once; its tests are `test/heroes/check-tail.test.ts`, and `test/heroes/markup.test.ts`
-   loops over every optional part. The `/mascots` playground reads the same validator and rig, so it knows the part at once.
+   `PIVOTS` (a pivot only when the art has it). `checkOptional` (`heroes/check/rules-optional.ts`) then holds every drawing
+   to it (rule `optional`): present exactly when declared, in its place, once. The tail's exact place is `TAIL_PLACE`: a
+   direct child of `.ch-all`, before `.ch-leg-l` and `.ch-body`, holding no rig part but `.ch-fx-glow` (the cast swings
+   all it holds 100° and scales it 1.5×). Its tests are `test/heroes/check-tail.test.ts`; `test/heroes/markup.test.ts`
+   and `test/heroes/optional-css.test.ts` (each part's cast rule and keyframes) loop over every optional part. The `/mascots` playground reads the same validator and rig, so it knows the part at once.
 3. **Its keyframes** in the "Shared optional parts" block of `heroes/styles/paint.css`, by animation:
    `[data-anim=cast] .ch-tail{animation:ch-cast-tail 1.6s}` and its `@keyframes` (the tail also sways in idle, walk and
    cheer). Only `transform` moves, round the part's own `transform-origin`. Reduced motion comes for free: `rig.css` pauses
    every `.ch *` on its key pose.
 4. **The art** that uses it: `heroes/art/monkey.svg` has one `<g class="ch-tail" style="transform-origin:68px 204px">` first
-   in `.ch-all` (behind the body), and the art's `.ch-fx-glow` in its curl is the banana it fetched. The cast origin
+   in `.ch-all`, right in it (behind the legs and the body), and the art's `.ch-fx-glow` in its curl is the banana it fetched. The cast origin
    (`translate(160 168)`) is where the tail's tip is after the whip, and the five sparks are bananas, so MonkY keeps the
    default spinning sparks rather than one `shot`.
 

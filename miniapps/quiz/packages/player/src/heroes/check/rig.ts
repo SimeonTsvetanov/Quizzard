@@ -31,9 +31,16 @@ export const OPTIONAL_PARTS = {
   turn: { className: "ch-turn", inside: ["ch"], isOnce: false },
   /** On the head, and inside one spark as the projectile (the unicorn; its entry declares `shot`). */
   horn: { className: "ch-horn", inside: ["ch-head", "ch-fx-spark"], isOnce: false },
-  /** A tail behind the body that sways and whips round its root, a pivot (MonkY throws with it). */
+  /** A tail behind the body that sways and whips round its root, a pivot (MonkY throws with it); its exact place: {@link TAIL_PLACE}. */
   tail: { className: "ch-tail", inside: ["ch-all"], isOnce: true },
 } as const;
+
+/**
+ * The tail's exact place: a direct child of `.ch-all`, before the parts of `before` in the document (it is drawn behind
+ * the body), holding no rig part but those of `mayHold`. The cast swings everything inside the tail 100° round its root
+ * and scales it 1.5×, so a leg, the body or the tail inside another part would fly with it.
+ */
+export const TAIL_PLACE = { parent: "ch-all", before: ["ch-leg-l", "ch-body"], mayHold: ["ch-fx-glow"] } as const;
 
 /** Where each part sits: inside an element with one of these classes (`ch` = the root itself is enough). */
 export const INSIDE: Readonly<Record<string, readonly string[]>> = {
@@ -62,7 +69,7 @@ export const STYLE_PROPERTIES: ReadonlySet<string> = new Set(["transform-origin"
  * a mascot adds about 1–1.5 KB gzip to the heroes' budget (scripts/size-heroes.ts).
  */
 export const MAX_ART_CHARACTERS = 9000;
-/** The most elements in one drawing (the eight have 82–124). */
+/** The most elements in one drawing (the ten have 82–124). */
 export const MAX_ART_ELEMENTS = 160;
 
 /** Custom properties an entry's `root` may set (pack.css header). */

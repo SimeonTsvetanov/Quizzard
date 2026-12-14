@@ -6,7 +6,8 @@ import { PLAYER_LANGUAGES } from "../../hero-types.ts";
 import type { Mascot } from "../../mascots.ts";
 import { error, hasErrors, warning, type Finding } from "./findings.ts";
 import { checkEntry, checkSelectors, checkWords, type FamilyWords, type MascotEntry } from "./rules-entry.ts";
-import { checkColours, checkOptional, checkParts, checkPaths, checkPivots, checkPlaces, checkRoot, checkSize, checkSparks, checkStyles, type OptionalPart } from "./rules-art.ts";
+import { checkColours, checkParts, checkPaths, checkPivots, checkPlaces, checkRoot, checkSize, checkSparks, checkStyles } from "./rules-art.ts";
+import { checkOptional, type OptionalPart } from "./rules-optional.ts";
 import { checkAdditions, checkPaint, checkSheets, type PaintAdditions, type PaintSheets } from "./rules-paint.ts";
 import { descendants, parseArt, type ArtNode } from "./tree.ts";
 

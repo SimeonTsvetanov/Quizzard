@@ -1,14 +1,11 @@
 // The validator's rules for the drawing itself: root, colours, inline styles, the rig's parts and their places,
-// the sparks, the pivots, the optional parts, the path data and the size (MASCOT-FORMAT.md §2, §6).
+// the sparks, the pivots, the path data and the size (MASCOT-FORMAT.md §2, §6); the optional parts: rules-optional.ts.
 import { LITERAL_COLOUR } from "./css.ts";
 import { error, warning, type Finding } from "./findings.ts";
 import {
   INSIDE, MAX_ART_CHARACTERS, MAX_ART_ELEMENTS, ONCE_PARTS, OPTIONAL_PARTS, PIVOTS, ROOT, SOME_PARTS, SPARK, SPARK_STYLE, SPARKS, STYLE_PROPERTIES,
 } from "./rig.ts";
 import { descendants, isInside, type ArtNode } from "./tree.ts";
-
-/** An optional rig part's name (an entry's `parts`). */
-export type OptionalPart = keyof typeof OPTIONAL_PARTS;
 
 const KNOWN_CLASSES: ReadonlySet<string> = new Set([...ONCE_PARTS, ...SOME_PARTS, SPARK, ...Object.values(OPTIONAL_PARTS).map((part) => part.className)]);
 
@@ -134,30 +131,6 @@ export function checkPivots(root: ArtNode): Finding[] {
       .filter((node) => !node.declarations.some(([property]) => property === "transform-origin"))
       .map(() => error("pivot", `.${part} has no style="transform-origin:…px …px": give the point it turns round (a shoulder, a hip, the feet)`)),
   );
-}
-
-/**
- * The optional parts the art has are the entry's, each in its place.
- * @param root - the drawing
- * @param declared - the entry's `parts`; `null` = no entry (only the places are checked)
- */
-export function checkOptional(root: ArtNode, declared: readonly OptionalPart[] | null): Finding[] {
-  const nodes = descendants(root);
-  const found: Finding[] = [];
-  for (const [name, part] of Object.entries(OPTIONAL_PARTS)) {
-    const present = withClass(nodes, part.className);
-    const isDeclared = declared?.includes(name as OptionalPart) ?? present.length > 0;
-    if (isDeclared && present.length === 0) found.push(error("optional", `the entry declares parts: ["${name}"] but the art has no .${part.className}: draw it or drop it from parts`));
-    if (!isDeclared && present.length > 0) found.push(error("optional", `the art has .${part.className} but the entry does not declare parts: ["${name}"]: add it (or drop the part)`));
-    if (part.isOnce && present.length > 1) found.push(error("optional", `.${part.className} appears ${String(present.length)} times: the rig needs it once`));
-    for (const parent of part.inside) {
-      const isPlaced = parent === ROOT.className ? present.some((node) => node.parent === root) : present.some((node) => isInside(node, [parent]));
-      if (present.length > 0 && !isPlaced) found.push(error("optional", `.${part.className} must sit ${parent === ROOT.className ? "right under the root" : `inside .${parent}`}`));
-    }
-  }
-  const turn = withClass(nodes, OPTIONAL_PARTS.turn.className)[0];
-  if (turn !== undefined && !descendants(turn).some((node) => node.classes.includes("ch-all"))) found.push(error("optional", ".ch-turn must wrap .ch-all (the whole body turns round)"));
-  return found;
 }
 
 const NUMBER = String.raw`[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?`;

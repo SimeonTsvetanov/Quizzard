@@ -43,7 +43,7 @@ function wrap(index: number, size: number): number {
 
 /**
  * Returns the hero and colour to draw for a team: its own when they are valid, else those of its place
- * (team i → `HERO_IDS[i % 8]`, colour `i % 12`; 8 = the heroes' count), each part on its own. A state from an older host build or a
+ * (team i → `HERO_IDS[i % HERO_IDS.length]`, colour `i % TEAM_COLOUR_COUNT`), each part on its own. A state from an older host build or a
  * hand-made one may carry teams without them, or with values this build does not know: such a team is drawn
  * by its place, so a figure is always there and nothing throws. Used by the heroes' scenes and by the views'
  * small heads (views/heroes.ts), so it lives on the main side.
