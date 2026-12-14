@@ -1,5 +1,5 @@
 // The shared rig as the validator knows it: the parts every mascot has, where they sit, which ones turn round a
-// point, and the limits of a drawing (docs/quiz-creator/MASCOT-FORMAT.md §2). Taken from the eight drawings that
+// point, and the limits of a drawing (docs/quiz-creator/MASCOT-FORMAT.md §2). Taken from the drawings that
 // play every animation (rig.css, pack.css move the parts by these classes).
 
 /** The drawing's root: `<svg class="ch" viewBox="0 0 200 240">`. */
@@ -22,12 +22,17 @@ export const SPARK = "ch-fx-spark";
 /** The inline style of every spark: where it flies and how big it grows. */
 export const SPARK_STYLE = ["--sx", "--sy", "--ss"] as const;
 
-/** Optional parts, by the name an entry's `parts` uses: their class and where they must sit. */
+/**
+ * Optional parts, by the name an entry's `parts` uses: their class, where they must sit and whether the art may have
+ * only one (a part that turns round its own pivot is one shape; the horn comes twice, on the head and as the shot).
+ */
 export const OPTIONAL_PARTS = {
   /** Wraps `.ch-all`, so the hero turns round for its magic (the duck). */
-  turn: { className: "ch-turn", inside: ["ch"] },
+  turn: { className: "ch-turn", inside: ["ch"], isOnce: false },
   /** On the head, and inside one spark as the projectile (the unicorn; its entry declares `shot`). */
-  horn: { className: "ch-horn", inside: ["ch-head", "ch-fx-spark"] },
+  horn: { className: "ch-horn", inside: ["ch-head", "ch-fx-spark"], isOnce: false },
+  /** A tail behind the body that sways and whips round its root, a pivot (MonkY throws with it). */
+  tail: { className: "ch-tail", inside: ["ch-all"], isOnce: true },
 } as const;
 
 /** Where each part sits: inside an element with one of these classes (`ch` = the root itself is enough). */
@@ -43,14 +48,17 @@ export const INSIDE: Readonly<Record<string, readonly string[]>> = {
   "ch-fx-spark": ["ch-fx"], "ch-fx-flash": ["ch-fx"], "ch-fx-soul": ["ch-fx"], "ch-fx-daze": ["ch-fx"], "ch-fx-orbit": ["ch-fx-daze"],
 };
 
-/** Parts the animations turn or scale round a point: each needs its own `transform-origin` (inline style). */
-export const PIVOTS = ["ch-all", "ch-body", "ch-head", "ch-arm-l", "ch-arm-r", "ch-prop", "ch-leg-l", "ch-leg-r", "ch-hat", "ch-hat-tip"] as const;
+/**
+ * Parts the animations turn or scale round a point: each needs its own `transform-origin` (inline style). The
+ * optional `.ch-tail` is one when the art has it.
+ */
+export const PIVOTS = ["ch-all", "ch-body", "ch-head", "ch-arm-l", "ch-arm-r", "ch-prop", "ch-leg-l", "ch-leg-r", "ch-hat", "ch-hat-tip", "ch-tail"] as const;
 
 /** The only inline style properties: a pivot, and a spark's flight. */
 export const STYLE_PROPERTIES: ReadonlySet<string> = new Set(["transform-origin", ...SPARK_STYLE]);
 
 /**
- * The largest drawing in characters with its line breaks dropped (as the build ships it). The eight are 6,000–8,300;
+ * The largest drawing in characters with its line breaks dropped (as the build ships it). The ten are 6,000–8,300;
  * a mascot adds about 1–1.5 KB gzip to the heroes' budget (scripts/size-heroes.ts).
  */
 export const MAX_ART_CHARACTERS = 9000;

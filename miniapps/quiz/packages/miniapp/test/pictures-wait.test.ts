@@ -17,8 +17,8 @@ function fakeWindow(): { window: AiWindow; covered: () => HTMLElement | null } {
 
 const appIn = (lang: "en" | "bg"): App => ({ t: createTranslator(lang) }) as unknown as App;
 
-/** Draws the duck (sixth of eight) in colour 8. */
-const duck = (): number => 0.7;
+/** Draws the duck (sixth of ten) in colour 6. */
+const duck = (): number => 0.55;
 
 describe("the wait for pictures", () => {
   beforeEach(() => {

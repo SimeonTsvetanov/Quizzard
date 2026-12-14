@@ -3,7 +3,7 @@
 // pure, so these run without a DOM.
 import { describe, expect, it } from "vitest";
 import { PLAYER_LANGUAGES } from "../../src/hero-types.ts";
-import { RULES, checkMascot, checkRegistry, formatReports, parseEntry, reportsHaveErrors, type MascotInput, type RuleId } from "../../src/heroes/check/index.ts";
+import { IMPORTED_BEFORE_FORMAT, RULES, checkMascot, checkRegistry, formatReports, parseEntry, reportsHaveErrors, type MascotInput, type RuleId } from "../../src/heroes/check/index.ts";
 import { parseArt, queryAll } from "../../src/heroes/check/tree.ts";
 import { ARTS, REPO, STICHY, STICHY_ENTRY, WITHOUT_STICHY } from "./check-fixtures.ts";
 
@@ -21,11 +21,12 @@ describe("the registered mascots", () => {
     expect(reports.map((report) => report.id)).toEqual([...REPO.mascots.map((mascot) => mascot.id), null]);
   });
 
-  it("Stichy, the first made in the format, has no finding at all; the seven imported before it only colour warnings", () => {
+  it("Stichy, MonkY and MishiMaus, made in the format, have no finding at all; the seven imported before it only colour warnings", () => {
     for (const report of checkRegistry(REPO, ARTS).filter((each) => each.id !== null)) {
       const rules = new Set(report.findings.map((finding) => `${finding.severity} ${finding.rule}`));
-      expect([...rules], report.id ?? "").toEqual(report.id === "stichy" ? [] : ["warning colour"]);
+      expect([...rules], report.id ?? "").toEqual(IMPORTED_BEFORE_FORMAT.has(report.id ?? "") ? ["warning colour"] : []);
     }
+    expect([...IMPORTED_BEFORE_FORMAT]).toHaveLength(7);
   });
 
   it("a drawing no mascot names, a family without words or a class painted twice fails the registry", () => {

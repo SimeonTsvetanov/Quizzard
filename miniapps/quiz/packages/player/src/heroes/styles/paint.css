@@ -48,7 +48,20 @@
   .s-x{stroke:var(--qh-thread);stroke-width:4.5}
   .s-bl{stroke:var(--qh-button-l);stroke-width:2.5}.s-th{stroke:var(--qh-heart);stroke-width:3}
 
-  /* || Shared optional parts: .ch-turn (the duck) and .ch-horn (the unicorn) */
+  /* || MonkY (a plush monkey in a Shaolin robe; the sash and the big bead take the team colour). Its bananas,
+     beads, white and white thread are the classes of the bananas, the wizard and Stichy. */
+  .m-f{fill:var(--qh-monkey)}.m-d{fill:var(--qh-monkey-d)}.m-l{fill:var(--qh-monkey-l)}.m-p{fill:var(--qh-monkey-pink)}
+  .m-k{fill:var(--qh-monkey-pink);opacity:.7}.m-o{fill:var(--qh-robe)}.m-od{fill:var(--qh-robe-d)}
+  .m-t{fill:var(--c-hat)}.m-td{fill:var(--c-hatd)}
+  .m-ts{stroke:var(--qh-monkey);stroke-width:8.5}.m-st{stroke:var(--qh-monkey-d);stroke-width:2.5;stroke-dasharray:3 5}
+
+  /* || MishiMaus (a plush rat; the scarf and the ear's patch take the team colour) */
+  .r-f{fill:var(--qh-rat)}.r-d{fill:var(--qh-rat-d)}.r-l{fill:var(--qh-rat-l)}.r-p{fill:var(--qh-rat-pink)}
+  .r-k{fill:var(--qh-rat-pink);opacity:.7}.r-n{fill:var(--qh-rat-nose)}.r-c{fill:var(--qh-cheese)}.r-cd{fill:var(--qh-cheese-d)}
+  .r-t{fill:var(--c-hat)}.r-td{fill:var(--c-hatd)}
+  .r-tl{stroke:var(--qh-rat-pink);stroke-width:5.5}.r-st{stroke:var(--qh-rat-d);stroke-width:2.5;stroke-dasharray:3 5}
+
+  /* || Shared optional parts: .ch-turn (the duck), .ch-tail (MonkY) and .ch-horn (the unicorn) */
   /* .ch-turn: a wrapper group around .ch-all with the same pivot. In "cast" it hops and mirrors the whole
      character (its back faces the target), squeezes, and hops back; .ch-all inside is mirrored with it. */
   [data-anim=cast] .ch-turn{animation:ch-cast-turn 1.6s}
@@ -69,6 +82,26 @@
     89%{transform:translate(0,0) rotate(0) scale(1,1)}
     94%{transform:translate(0,0) rotate(3deg) scale(1,1)}
     100%{transform:translate(0,0) rotate(0) scale(1,1)}}
+  /* .ch-tail: a tail behind the body that turns round its root (its pivot). It sways in "idle", "walk" and "cheer".
+     In "cast" it reaches back, comes up with what it fetched (the art's .ch-fx-glow sits in its curl, so the glow
+     is the thing it holds), winds up and whips round behind the body: its tip is at the cast origin as the sparks leave. */
+  [data-anim=idle] .ch-tail{animation:ch-idle-tail 3.2s ease-in-out -.4s infinite}
+  [data-anim=walk] .ch-tail{animation:ch-walk-tail .56s ease-in-out infinite}
+  [data-anim=cheer] .ch-tail{animation:ch-cheer-tail .72s ease-in-out infinite}
+  [data-anim=cast] .ch-tail{animation:ch-cast-tail 1.6s}
+  @keyframes ch-idle-tail{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(6deg)}}
+  @keyframes ch-walk-tail{0%,50%,100%{transform:rotate(9deg)}25%,75%{transform:rotate(-8deg)}}
+  @keyframes ch-cheer-tail{0%,100%{transform:rotate(-10deg)}22%{transform:rotate(14deg)}48%{transform:rotate(2deg)}76%{transform:rotate(-16deg)}}
+  @keyframes ch-cast-tail{
+    0%,100%{transform:rotate(0) scale(1,1)}
+    12%{transform:rotate(-28deg) scale(1.2,1.1);animation-timing-function:ease-out}
+    32%{transform:rotate(-6deg) scale(1.15,1.4)}
+    44%{transform:rotate(-20deg) scale(1.2,1.5);animation-timing-function:cubic-bezier(.7,0,.9,.4)}
+    50%{transform:rotate(100deg) scale(1.5,1.5);animation-timing-function:ease-out}
+    58%{transform:rotate(108deg) scale(1.4,1.4);animation-timing-function:ease-in}
+    66%{transform:rotate(60deg) scale(1.15,1.15);animation-timing-function:ease-out}
+    78%{transform:rotate(-12deg) scale(1,1)}
+    90%{transform:rotate(5deg) scale(1,1)}}
   /* .ch-horn: in "cast" the horn on the forehead charges, vanishes at the frame the spark burst leaves (49.5%)
      and a new one sprouts with an overshoot pop. A .ch-horn inside a .ch-fx-spark (the fired horn) turns
      against the spark's own spin with the same offsets, so it flies point-first, not tumbling. */

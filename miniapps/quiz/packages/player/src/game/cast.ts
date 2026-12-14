@@ -88,8 +88,8 @@ function fewestUsed(taken: readonly HeroId[]): readonly HeroId[] {
 }
 
 /**
- * Draws the hero a new team gets: one whose family no team has yet (so the first six teams are six families,
- * one banana at most), then a hero nobody has (the other bananas), then — past eight teams — one of the fewest
+ * Draws the hero a new team gets: one whose family no team has yet (so the first eight teams are eight families,
+ * one banana at most), then a hero nobody has (the other bananas), then — past ten teams — one of the fewest
  * used. Among the candidates a family is drawn first, then one of its heroes, so the bananas are not three times
  * as likely as the rest.
  * @param teams - the game's teams so far
@@ -123,7 +123,7 @@ function keptParts(teams: readonly TeamDraft[]): readonly { hero?: HeroId; colou
 /**
  * Gives every team a hero and a distinct colour: kept where already valid, else filled in team order — the
  * hero the fewest teams have (ties in catalogue order, no randomness: a reload gives the same) and the colour of
- * {@link nextColour} — so a game saved before heroes existed gets team i → `HERO_IDS[i % 8]`, colour i. A colour
+ * {@link nextColour} — so a game saved before heroes existed gets team i → `HERO_IDS[i % 10]`, colour i. A colour
  * that an earlier team already holds is given anew.
  * @param teams - the teams in their order (at most 12 for distinct colours)
  * @returns new team objects; the input is not changed

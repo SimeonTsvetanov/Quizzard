@@ -53,8 +53,9 @@ describe("readArt — every mascot's drawing", () => {
     for (const arc of arcs) expect(arcArguments(arc), `${id}: A${arc}`).not.toBeNull();
   });
 
-  it("the duck turns round and the unicorn has a horn: the two optional shared parts", () => {
+  it("the duck turns round, the unicorn has a horn and MonkY a tail: the three optional shared parts", () => {
     expect(readArt(HEROES.duck.art).template.querySelector(".ch-turn > .ch-all")).not.toBeNull();
+    expect(readArt(HEROES.monkey.art).template.querySelector(".ch-all .ch-tail")).not.toBeNull();
     expect(readArt(HEROES.unicorn.art).template.querySelector(".ch-head > .ch-horn")).not.toBeNull();
     expect(readArt(HEROES.unicorn.art).template.querySelector(".ch-fx-spark .ch-horn")).not.toBeNull();
   });
@@ -62,7 +63,7 @@ describe("readArt — every mascot's drawing", () => {
   it.each(MASCOTS.map((mascot) => [mascot.id, mascot] as const))("%s has exactly the optional rig parts mascots.ts declares", (id, mascot) => {
     const { template } = readArt(HEROES[id].art);
     const declared: readonly RigPart[] = "parts" in mascot ? mascot.parts : [];
-    for (const part of ["turn", "horn"] as const) expect(template.querySelector(`.ch-${part}`) !== null, `${id} .ch-${part}`).toBe(declared.includes(part));
+    for (const part of ["turn", "horn", "tail"] as const satisfies readonly RigPart[]) expect(template.querySelector(`.ch-${part}`) !== null, `${id} .ch-${part}`).toBe(declared.includes(part));
   });
 
   it("the import kept the prototype build's fixes: the alien's .l-ab and the goof's --sy as a length", () => {

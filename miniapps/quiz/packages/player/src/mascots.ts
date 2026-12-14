@@ -3,13 +3,13 @@
 // shared rig, found by its id. Derived from this list: the hero ids, the picker's order, the families of the
 // random cast (game/cast.ts), the art bundle (heroes/catalogue.ts) and the tests that loop over heroes. Not derived
 // (MASCOTS.md lists them): the drawing, new paint classes and tokens, a new family's words, the tests that pin the
-// eight. Shared by main code and the heroes (like hero-types.ts): plain data, no art, no code.
+// ten. Shared by main code and the heroes (like hero-types.ts): plain data, no art, no code.
 
 /** A custom property set on the art's root (`--fx-ox`, `--ch-wave-x` …). */
 export type RootProperty = `--${string}`;
 
 /** A part of the shared rig that only some heroes have; their art must carry it (`.ch-<part>`). */
-export type RigPart = "turn" | "horn";
+export type RigPart = "turn" | "horn" | "tail";
 
 /** One mascot as it is declared. */
 export interface Mascot {
@@ -21,7 +21,7 @@ export interface Mascot {
   readonly name: string;
   /** Claps sourly whenever a scene makes it clap. */
   readonly grumpy?: true;
-  /** Rig parts its art has beyond the common ones (the duck turns round, the unicorn fires its horn). */
+  /** Rig parts its art has beyond the common ones (the duck turns round, the unicorn fires its horn, MonkY throws with its tail). */
   readonly parts?: readonly RigPart[];
   /** Its magic is one projectile, not three sparks: the part `selector` inside a `.ch-fx-spark`, drawn pointing at `nose` degrees (0 = right, -90 = up). */
   readonly shot?: { readonly selector: string; readonly nose: number };
@@ -59,6 +59,24 @@ export const MASCOTS = [
     id: "stichy", family: "bear", name: "Stichy",
     cup: { selector: ".ch-head", dx: 0 },
     root: { "--fx-ox": "26px", "--ch-wave-x": "-38px", "--ch-wave-y": "-34px" },
+  },
+  // A plush monkey in a Shaolin robe whose tail fetches a banana from behind and throws it: the tail is the rig part
+  // that sways and whips in "cast", the banana in its curl is the glow, the five sparks are bananas. They start at
+  // the tail's tip after the whip (x 160), right of the body: moved back over it. The trophy floats over its big head;
+  // its short arm waves a little lifted, as Stichy's.
+  {
+    id: "monkey", family: "monkey", name: "MonkY", parts: ["tail"],
+    cup: { selector: ".ch-head", dx: 0 },
+    root: { "--fx-ox": "64px", "--ch-wave-x": "-38px", "--ch-wave-y": "-34px" },
+  },
+  // A plush rat with two big front teeth: its sparks are cheese wedges thrown from the cheese in its paw (x 190),
+  // moved back over the body. Its tail is plain art that moves with the body, not the rig part: the cheese is thrown
+  // by hand, so the tail has nothing to do on its own. The trophy floats over its big head; its short arm waves a
+  // little lifted.
+  {
+    id: "rat", family: "rat", name: "MishiMaus",
+    cup: { selector: ".ch-head", dx: 0 },
+    root: { "--fx-ox": "34px", "--ch-wave-x": "-38px", "--ch-wave-y": "-34px" },
   },
 ] as const satisfies readonly Mascot[];
 

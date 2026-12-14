@@ -385,13 +385,14 @@ export function heroGame(round1: readonly number[], round2: readonly number[]): 
 }
 
 /**
- * Fixes a new game's random cast: every draw gives 0 (the first candidate), but the fourth team's family draw (the 7th number) gives 0.99, so its
- * hero is the last new family's (Stichy since 2026-12-01), not the duck. The docs' seeded numbers would draw others.
+ * Fixes a new game's random cast: every draw gives 0 (the first candidate), but the fourth team's family draw (the 7th number) gives 0.5, so its
+ * hero is Stichy, not the duck: the bear is the middle one of the five families left (duck, unicorn, bear, monkey, rat since 2026-12-14; 0.99,
+ * the last one, drew Stichy from 2026-12-01 on). The docs' seeded numbers would draw others.
  */
 async function fixCast(page: Page): Promise<void> {
   await page.evaluate(() => {
     let calls = 0;
-    Math.random = () => { calls += 1; return calls === 7 ? 0.99 : 0; };
+    Math.random = () => { calls += 1; return calls === 7 ? 0.5 : 0; };
   });
 }
 
@@ -431,7 +432,7 @@ async function toTeamsScreen(page: Page, count: number, heroes: boolean): Promis
   await settle(page);
 }
 
-/** The pictures of the heroes (0.42.0): the teams screen, the picker, a board, shared places (0.43.0), a tie and the award ceremony (the picker also shows the eight heroes with their names, for the Heroes page) — under reduced motion, so the end state of each scene. */
+/** The pictures of the heroes (0.42.0): the teams screen, the picker, a board, shared places (0.43.0), a tie and the award ceremony (the picker also shows every hero with its name, for the Heroes page) — under reduced motion, so the end state of each scene. */
 const HERO_SHOTS: readonly DocsShot[] = [
   {
     // The default of a new game: Team 1 to Team 4, the Heroes switch off at the top.

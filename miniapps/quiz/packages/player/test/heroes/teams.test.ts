@@ -124,8 +124,8 @@ describe("the host's list", () => {
     const group = dialog.shown();
     expect(group?.getAttribute("role")).toBe("group");
     expect(group?.getAttribute("aria-label")).toBe("Foxes");
-    expect(options(group).map((option) => option.textContent)).toEqual(["Quizmage", "B1", "B2", "B3", "Residentchosen", "Farty", "Horny", "Stichy"]);
-    expect(options(group).map((option) => option.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "false", "true", "false", "false", "false"]);
+    expect(options(group).map((option) => option.textContent)).toEqual(["Quizmage", "B1", "B2", "B3", "Residentchosen", "Farty", "Horny", "Stichy", "MonkY", "MishiMaus"]);
+    expect(options(group).map((option) => option.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "false", "true", "false", "false", "false", "false", "false"]);
     expect(document.activeElement).toBe(options(group)[4]);
   });
 
@@ -167,20 +167,20 @@ describe("the picker", () => {
     press("ArrowLeft");
     expect(at()).toBe(0);
     press("ArrowLeft");
-    expect(at()).toBe(7);
+    expect(at()).toBe(9);
     press("ArrowDown");
     expect(at()).toBe(0);
     press("End");
-    expect(at()).toBe(7);
+    expect(at()).toBe(9);
     press("Home");
     expect(at()).toBe(0);
-    expect(buttons.map((button) => button.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1, -1]);
+    expect(buttons.map((button) => button.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
   });
 
   it("moves only the option with the focus or the pointer; the others stand still in the team's colour", () => {
     const { buttons } = picker();
     const still = (): boolean[] => buttons.map((button) => button.querySelector(".qh-figure")?.classList.contains("qh-still") ?? false);
-    expect(still()).toEqual([true, false, true, true, true, true, true, true]);
+    expect(still()).toEqual([true, false, true, true, true, true, true, true, true, true]);
     buttons[5]?.dispatchEvent(new Event("pointerenter"));
     expect(still()[5]).toBe(false);
     buttons[5]?.dispatchEvent(new Event("pointerleave"));

@@ -9,13 +9,15 @@ describe("heroOf", () => {
     expect(heroOf({ hero: "duck", colour: 9 }, 0)).toEqual({ hero: "duck", colour: 9 });
   });
 
-  it("a team without them is drawn by its place: hero i % 8, colour i % 12", () => {
+  it("a team without them is drawn by its place: hero i % 10, colour i % 12", () => {
     expect(heroOf({}, 0)).toEqual({ hero: "wizard", colour: 0 });
     expect(heroOf({}, 6)).toEqual({ hero: "unicorn", colour: 6 });
     expect(heroOf({}, 7)).toEqual({ hero: "stichy", colour: 7 });
-    expect(heroOf({}, 8)).toEqual({ hero: "wizard", colour: 8 });
-    expect(heroOf({}, 11)).toEqual({ hero: "banana-goof", colour: 11 });
-    expect(heroOf({}, 13)).toEqual({ hero: HERO_IDS[5], colour: 1 });
+    expect(heroOf({}, 8)).toEqual({ hero: "monkey", colour: 8 });
+    expect(heroOf({}, 9)).toEqual({ hero: "rat", colour: 9 });
+    expect(heroOf({}, 10)).toEqual({ hero: "wizard", colour: 10 });
+    expect(heroOf({}, 11)).toEqual({ hero: "banana-nerd", colour: 11 });
+    expect(heroOf({}, 13)).toEqual({ hero: HERO_IDS[3], colour: 1 });
   });
 
   it("replaces an unknown hero and a bad colour part by part", () => {

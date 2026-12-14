@@ -31,9 +31,9 @@ const FAMILIES = new Set(MASCOTS.map((mascot) => mascot.family));
 const uses = (heroes: readonly HeroId[]): number[] => HERO_IDS.map((hero) => heroes.filter((one) => one === hero).length);
 
 describe("drawHero", () => {
-  it("draws from six families and eight heroes (Stichy's bear joins, 2026-12-01)", () => {
-    expect([...FAMILIES]).toEqual(["wizard", "banana", "alien", "duck", "unicorn", "bear"]);
-    expect(HERO_IDS).toHaveLength(8);
+  it("draws from eight families and ten heroes (Stichy's bear joins, 2026-12-01; MonkY's monkey and MishiMaus's rat, 2026-12-14)", () => {
+    expect([...FAMILIES]).toEqual(["wizard", "banana", "alien", "duck", "unicorn", "bear", "monkey", "rat"]);
+    expect(HERO_IDS).toHaveLength(10);
   });
 
   it("gives the first teams heroes of different families (one banana at most) until every family has one", () => {
@@ -44,7 +44,7 @@ describe("drawHero", () => {
     }));
   });
 
-  it("gives the other bananas only after every family has a hero: eight teams are the eight heroes", () => {
+  it("gives the other bananas only after every family has a hero: ten teams are the ten heroes", () => {
     fc.assert(fc.property(draws, (numbers) => {
       const heroes = cast(HERO_IDS.length, sequence(numbers));
       expect(heroes.slice(0, FAMILIES.size).map(familyOf).sort()).toEqual([...FAMILIES].sort());
@@ -53,8 +53,8 @@ describe("drawHero", () => {
     }));
   });
 
-  it("past eight teams repeats the heroes with the fewest uses: no hero twice before every hero once more", () => {
-    fc.assert(fc.property(draws, fc.integer({ min: 9, max: 12 }), (numbers, count) => {
+  it("past ten teams repeats the heroes with the fewest uses: no hero twice before every hero once more", () => {
+    fc.assert(fc.property(draws, fc.integer({ min: 11, max: 12 }), (numbers, count) => {
       const counted = uses(cast(count, sequence(numbers)));
       expect(Math.max(...counted) - Math.min(...counted)).toBeLessThanOrEqual(1);
       expect(counted.every((times) => times >= 1)).toBe(true);
@@ -67,7 +67,7 @@ describe("drawHero", () => {
       const family = familyOf(drawHero([], sequence([n / 1200, 0.5])));
       counts.set(family, (counts.get(family) ?? 0) + 1);
     }
-    expect([...counts.values()]).toEqual([200, 200, 200, 200, 200, 200]);
+    expect([...counts.values()]).toEqual([150, 150, 150, 150, 150, 150, 150, 150]);
   });
 
   it("against any teams (the host changed heroes by hand, \"Add team\"): while a family has no team, the drawn hero is of such a family", () => {
@@ -79,8 +79,8 @@ describe("drawHero", () => {
     }));
   });
 
-  it("with `() => 0` takes the first candidate in catalogue order: Quizmage, B1, Resident, Farty, Horny, Stichy, B2, B3", () => {
-    expect(cast(8, () => 0)).toEqual(["wizard", "banana-nerd", "alien", "duck", "unicorn", "stichy", "banana-grump", "banana-goof"]);
+  it("with `() => 0` takes the first candidate in catalogue order: Quizmage, B1, Resident, Farty, Horny, Stichy, MonkY, MishiMaus, B2, B3", () => {
+    expect(cast(10, () => 0)).toEqual(["wizard", "banana-nerd", "alien", "duck", "unicorn", "stichy", "monkey", "rat", "banana-grump", "banana-goof"]);
   });
 });
 
@@ -97,11 +97,11 @@ describe("a new game with a random cast", () => {
     }));
   });
 
-  it("with 10 teams: the eight heroes once, then two repeats, numbered names, ten colours", () => {
-    const teams = teamsOf(10, () => 0);
-    expect(teams.map((team) => team.name)).toEqual(["Quizmage", "B1", "Resident", "Farty", "Horny", "Stichy", "B2", "B3", "Quizmage (2)", "Resident (2)"]);
-    expect(new Set(teams.slice(0, 8).map((team) => team.hero)).size).toBe(8);
-    expect(new Set(teams.map((team) => team.colour)).size).toBe(10);
+  it("with 12 teams: the ten heroes once, then two repeats, numbered names, twelve colours", () => {
+    const teams = teamsOf(12, () => 0);
+    expect(teams.map((team) => team.name)).toEqual(["Quizmage", "B1", "Resident", "Farty", "Horny", "Stichy", "MonkY", "MishiMaus", "B2", "B3", "Quizmage (2)", "Resident (2)"]);
+    expect(new Set(teams.slice(0, 10).map((team) => team.hero)).size).toBe(10);
+    expect(new Set(teams.map((team) => team.colour)).size).toBe(12);
   });
 
   it("with 12 teams: every name unique, every colour distinct, each hero once or twice", () => {

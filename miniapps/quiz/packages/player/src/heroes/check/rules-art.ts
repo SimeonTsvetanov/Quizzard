@@ -66,7 +66,7 @@ export function checkParts(root: ArtNode): Finding[] {
   const found: Finding[] = [];
   for (const part of ONCE_PARTS) {
     const count = withClass(nodes, part).length;
-    if (count === 0) found.push(error("part", `.${part} is missing: every animation that moves it would do nothing (copy it from a drawing of the eight)`));
+    if (count === 0) found.push(error("part", `.${part} is missing: every animation that moves it would do nothing (copy it from a registered drawing)`));
     else if (count > 1) found.push(error("part", `.${part} appears ${String(count)} times: the rig needs it once`));
   }
   for (const part of SOME_PARTS) if (withClass(nodes, part).length === 0) found.push(error("part", `.${part} is missing: the rig needs at least one`));
@@ -149,6 +149,7 @@ export function checkOptional(root: ArtNode, declared: readonly OptionalPart[] |
     const isDeclared = declared?.includes(name as OptionalPart) ?? present.length > 0;
     if (isDeclared && present.length === 0) found.push(error("optional", `the entry declares parts: ["${name}"] but the art has no .${part.className}: draw it or drop it from parts`));
     if (!isDeclared && present.length > 0) found.push(error("optional", `the art has .${part.className} but the entry does not declare parts: ["${name}"]: add it (or drop the part)`));
+    if (part.isOnce && present.length > 1) found.push(error("optional", `.${part.className} appears ${String(present.length)} times: the rig needs it once`));
     for (const parent of part.inside) {
       const isPlaced = parent === ROOT.className ? present.some((node) => node.parent === root) : present.some((node) => isInside(node, [parent]));
       if (present.length > 0 && !isPlaced) found.push(error("optional", `.${part.className} must sit ${parent === ROOT.className ? "right under the root" : `inside .${parent}`}`));
