@@ -1,7 +1,7 @@
 import type { HelpSection, MiniAppEntry } from "@simeonts/quizzard-core";
-import { app, policyPageLanguage } from "../config.ts";
+import { app, policyPageLanguage, type LongText } from "../config.ts";
 import { pathOfLang } from "../i18n/address.ts";
-import { getLanguage, t, text } from "../i18n/index.ts";
+import { getLanguage, t } from "../i18n/index.ts";
 import { TIPS_KEYS, miniAppName, miniApps } from "../miniapps/registry.ts";
 import { createPrefs } from "../storage/index.ts";
 import { copyBlock, h } from "./dom.ts";
@@ -107,9 +107,12 @@ function addToolSections(dialog: HTMLDialogElement, anchor: HTMLElement): void {
   });
 }
 
-export function openHelp(): void {
+/**
+ * Opens the app's Help in the language on show.
+ * @param at - the long app texts of that language (main.ts loads them with this module: i18n/long-texts.ts)
+ */
+export function openHelp(at: LongText): void {
   const m = app.modes;
-  const at = text();
   const service: Node[] = [];
   const params = m.urlParams;
   if (params.length) {
@@ -123,8 +126,8 @@ export function openHelp(): void {
   const sections = [
     section(t("shell.help.whatItDoes"), p(at.description)),
     section(t("shell.help.quickStart"), list(at.help.steps, true)),
-    // A language's features carry no routes: the first language's, in the same order (generate.ts checks the count).
-    ...(at.help.features.length ? [section(t("shell.help.features"), ...at.help.features.map((f, i) => featureLine(f, app.help.features[i]?.route)))] : []),
+    // Every language's features carry the first language's routes (scripts/shell-config.ts `longTexts`).
+    ...(at.help.features.length ? [section(t("shell.help.features"), ...at.help.features.map((f) => featureLine(f, f.route)))] : []),
     section(t("shell.help.install"), list([t("shell.help.installAndroid"), t("shell.help.installIOS"), t("shell.help.installDesktop")])),
     section(t("shell.help.service"), ...service),
     section(t("shell.help.privacy"), p(t("shell.help.privacyText")), h("p", {}, privacyLink())),

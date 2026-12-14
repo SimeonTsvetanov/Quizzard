@@ -6,13 +6,15 @@
  * English. Only at the app's own address a choice saved in Settings (pref "lang") or an old `?lang=xx` link counts,
  * and the address then moves to that language's. No browser auto-detect (Moni's decision 2026-11-05). Each
  * language's page carries its own static HTML (SEO, no-JS); the same `data-i18n` / `data-i18n-aria-label`
- * attributes translate it here when the language changes.
+ * attributes translate it here when the language changes. The long app texts (FAQ, Help's texts …) are in no
+ * language's first load (long-texts.ts): a change of language waits for them too, so the page changes in one step.
  */
 import i18next from "i18next";
-import { LANGUAGE_NAMES, app, englishText, isBetaLanguage, policyPageLanguage, type AppText } from "../config.ts";
+import { LANGUAGE_NAMES, app, englishText, isBetaLanguage, policyPageLanguage, type FirstLoadText } from "../config.ts";
 import { en, languagePacks } from "../generated/locales.ts";
 import { prefs } from "../storage/index.ts";
 import { langOfPath, pathOfLang } from "./address.ts";
+import { bringLongTexts, longTextsIfLoaded } from "./long-texts.ts";
 import { loadPack, type PackLoader } from "./pack.ts";
 import { translateStatic } from "./static.ts";
 import type { enPage } from "./en.ts";
@@ -42,8 +44,10 @@ declare module "i18next" {
 
 /** Each language on show but English: the import of its chunk. */
 const loaders: Readonly<Partial<Record<Lang, PackLoader>>> = languagePacks;
-/** The app texts of every language whose words are in: English from the start, another once its chunk arrived. */
-const texts = new Map<Lang, AppText>([["en", englishText]]);
+/** The first-load app texts of every language whose words are in: English from the start, another once its chunk arrived. */
+const texts = new Map<Lang, FirstLoadText>([["en", englishText]]);
+/** The language of the page's long static texts (FAQ …): the address's at the start (the build's page), then the last put in. */
+let staticLongLang: Lang = "en";
 let announce: I18nOptions["announce"] = () => undefined;
 /** Numbers the language requests: only the newest one is shown, so a quick second choice wins over a slow first. */
 let requests = 0;
@@ -79,6 +83,7 @@ function showAddress(lang: Lang): void {
  */
 export function initI18n(options: I18nOptions): Promise<LanguageOutcome> {
   announce = options.announce;
+  staticLongLang = langOfPath(location.pathname, app.basePath, app.languages) ?? "en";
   void i18next.init({
     lng: "en",
     fallbackLng: "en",
@@ -96,8 +101,8 @@ export function initI18n(options: I18nOptions): Promise<LanguageOutcome> {
 
 export const t = i18next.t.bind(i18next);
 export const getLanguage = (): Lang => (supported(i18next.language) ? i18next.language : "en");
-/** App texts from app.config (tagline, help, FAQ …) in the current language. */
-export const text = (): AppText => texts.get(getLanguage()) ?? englishText;
+/** The first-load app texts (tagline, tab title tail) in the current language; the long ones are in long-texts.ts. */
+export const text = (): FirstLoadText => texts.get(getLanguage()) ?? englishText;
 /** The app's address in the language on show, absolute: what "Share app" sends. */
 export const languageUrl = (): string => new URL(pathOfLang(getLanguage(), app.basePath, app.languages), app.url).href;
 
@@ -121,9 +126,10 @@ async function showLanguage(lang: Lang, isChoice: boolean): Promise<LanguageOutc
   const words = await bringWords(lang);
   if (request !== requests) return "superseded";
   if (words === "failed") {
-    // At the start the page's static words may be the failed language's (its own page): English replaces them. The
-    // address and the saved choice stay as they are, so the next load tries again.
-    if (!isChoice) applyStatic();
+    // At the start the page's static words may be the failed language's (its own page): English replaces them, the long
+    // ones once English's are in (else they stay). The address and the saved choice stay, so the next load tries again.
+    if (!isChoice && staticLongLang !== "en") await bringLongTexts("en");
+    if (!isChoice && request === requests) applyStatic();
     announce(t("shell.language.loadFailed", { language: LANGUAGE_NAMES[lang], current: LANGUAGE_NAMES[getLanguage()] }));
   }
   if (words !== "ready") return words;
@@ -136,8 +142,21 @@ async function showLanguage(lang: Lang, isChoice: boolean): Promise<LanguageOutc
   return "shown";
 }
 
-/** Makes a language's words available: at once for English and a language already loaded, else from its chunk. */
-async function bringWords(lang: Lang): Promise<"ready" | "failed" | "reloading"> {
+type Words = "ready" | "failed" | "reloading";
+
+/**
+ * Makes a language's words available: its dictionary and, unless the page's long static texts are in it already, its
+ * long texts — both before anything changes, so a switch never shows half of the page in each language.
+ */
+async function bringWords(lang: Lang): Promise<Words> {
+  const [pack, long] = await Promise.all([bringPack(lang), staticLongLang === lang ? null : bringLongTexts(lang)]);
+  const parts = [pack, long === null || long.status === "loaded" ? "ready" : long.status];
+  if (parts.includes("reloading")) return "reloading";
+  return parts.every((part) => part === "ready") ? "ready" : "failed";
+}
+
+/** Makes a language's dictionary available: at once for English and a language already loaded, else from its chunk. */
+async function bringPack(lang: Lang): Promise<Words> {
   if (texts.has(lang)) return "ready";
   const loader = loaders[lang];
   // because generate.ts writes a loader for every language on show but English: none means a stale generated folder
@@ -148,16 +167,21 @@ async function bringWords(lang: Lang): Promise<"ready" | "failed" | "reloading">
     console.error(`${load.code}: ${lang} — ${load.message}`); // for the report dialog's details
     return "failed";
   }
-  i18next.addResourceBundle(lang, "translation", load.pack.messages);
-  texts.set(lang, load.pack.texts);
+  i18next.addResourceBundle(lang, "translation", load.value.messages);
+  texts.set(lang, load.value.texts);
   return "ready";
 }
 
-/** Translates the static shell (i18n/static.ts) into the language on show. */
-export function applyStatic(root: ParentNode = document): void {
+/**
+ * Translates the static shell (i18n/static.ts) into the language on show; its long texts only when they are in
+ * another language and this one's are in (they are loaded first: {@link bringWords}).
+ */
+function applyStatic(): void {
   const vars = { name: app.name };
   const lang = getLanguage();
-  translateStatic(document, root, { lang, text: text(), t: (key) => t(key as never, vars), home: pathOfLang(lang, app.basePath, app.languages), toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang), policyLang: policyPageLanguage(app, lang) });
+  const longText = staticLongLang === lang ? undefined : longTextsIfLoaded(lang);
+  translateStatic(document, document, { lang, text: text(), longText, t: (key) => t(key as never, vars), home: pathOfLang(lang, app.basePath, app.languages), toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang), policyLang: policyPageLanguage(app, lang) });
+  if (longText !== undefined) staticLongLang = lang;
 }
 
 /**

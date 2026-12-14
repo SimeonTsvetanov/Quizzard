@@ -9,7 +9,7 @@ import { LANGUAGES_TOKEN, LANGUAGES_TOKEN_START, fillLanguages, languagesPhrase,
 import { llmsFullTxt } from "./llms.ts";
 import { fillPageTemplate } from "./page-fill.ts";
 import { structuredData } from "./seo.ts";
-import { chunkLanguages, languagePackModule, shellConfigModule } from "./shell-config.ts";
+import { longTextsModule } from "./shell-config.ts";
 import { toolPageHtml, type ToolPagePicture } from "./tool-page-html.ts";
 import { ToolPageError, checkToolPages, parseToolPage, type ToolPage } from "./tool-pages.ts";
 
@@ -32,8 +32,8 @@ function outputs(raw: AppConfig): Map<string, string> {
     written.set(`FAQ ${lang}`, JSON.stringify(textsOf(cfg, lang).faq));
     written.set(`JSON-LD ${lang}`, JSON.stringify(structuredData(cfg, lang)));
   }
-  written.set("shell config (English FAQ)", shellConfigModule(cfg));
-  for (const lang of chunkLanguages(cfg)) written.set(`${lang} chunk`, languagePackModule(cfg, lang));
+  // The FAQ travels in each language's long texts (DECISIONS 2026-12-14), not in the shell config or a language's chunk.
+  for (const lang of cfg.languages) written.set(`${lang} long texts`, longTextsModule(cfg, lang));
   written.set("llms-full.txt", llmsFullTxt(cfg));
   for (const page of realPages(cfg)) {
     const html = toolPageHtml(SHELL, cfg, page, PICTURE);

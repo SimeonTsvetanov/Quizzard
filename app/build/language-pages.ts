@@ -64,7 +64,7 @@ export function languagePage(html: string, app: AppConfig, lang: AppLang, dictio
   const text = textsOf(app, lang);
   // Also the header's name and the tool links: this language's Home and tool pages; and the policy links' language.
   const policyLang = policyPageLanguage(app, lang);
-  translateStatic(doc, doc, { lang, text, t, home: `${app.basePath}${languagePath(app, lang)}`, toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang), policyLang });
+  translateStatic(doc, doc, { lang, text, longText: text, t, home: `${app.basePath}${languagePath(app, lang)}`, toolPages: app.toolPages, isBeta: isBetaLanguage(app, lang), policyLang });
   // Home's eager picture in this language: the build's job, so Home gets no script for it.
   pointFirstStepPicture(doc, lang, app.languages[0] ?? "en");
 

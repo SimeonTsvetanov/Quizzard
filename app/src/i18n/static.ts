@@ -5,7 +5,7 @@
  * (build/language-pages.ts), so a crawler and a browser without JavaScript read the same words.
  * DOM only through its arguments: no `document`, no storage.
  */
-import type { AppLang, AppText, ToolPageLink } from "../config.ts";
+import type { AppLang, FirstLoadText, LongText, ToolPageLink } from "../config.ts";
 
 /** What {@link translateStatic} writes. */
 export interface StaticLanguage {
@@ -13,8 +13,14 @@ export interface StaticLanguage {
   readonly lang: AppLang;
   /** Looks a dictionary key up; `{{name}}` is filled by the caller's `t`. */
   readonly t: (key: string) => string;
-  /** The app.config texts in this language. */
-  readonly text: AppText;
+  /** The first-load app.config texts in this language (the tagline). */
+  readonly text: FirstLoadText;
+  /**
+   * The long app.config texts in this language (description, the sentence about the app, FAQ, the tools list), or
+   * `undefined` to leave them as they are: the page's are in this language already (the browser at a language's own
+   * address: nothing is redrawn at load) or this language's are not in yet (DECISIONS 2026-12-14).
+   */
+  readonly longText: LongText | undefined;
   /** The path of the app in this language (`/`, `/bg/`): where the brand link leads. */
   readonly home: string;
   /** The tools' static pages (app.config `toolPages`): Home's line under the name links them in this language. */
@@ -31,7 +37,7 @@ export interface StaticLanguage {
  * @param root - where to look; the whole document for a full pass
  * @param language - the language, its dictionary and its app texts
  */
-export function translateStatic(doc: Document, root: ParentNode, { lang, t, text, home, toolPages, isBeta, policyLang }: StaticLanguage): void {
+export function translateStatic(doc: Document, root: ParentNode, { lang, t, text, longText, home, toolPages, isBeta, policyLang }: StaticLanguage): void {
   doc.documentElement.lang = lang;
   root.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
     el.textContent = t(el.dataset["i18n"] ?? "");
@@ -68,15 +74,21 @@ export function translateStatic(doc: Document, root: ParentNode, { lang, t, text
     el.setAttribute("href", `${home}${page.slug}/`);
     el.textContent = page.label[lang];
   });
-  // App texts from app.config (hero, FAQ, the tools list of the page without JavaScript) — textContent only.
-  // Home's "How it works" is three short `data-i18n` steps since 0.53.0; the five quick-start steps of
-  // app.config stay in Help and llms.txt.
+  root.querySelectorAll<HTMLElement>("[data-text=tagline]").forEach((el) => { el.textContent = text.tagline; });
+  if (longText !== undefined) translateLongTexts(doc, root, longText);
+}
+
+/**
+ * Puts a language's long app.config texts (hero, FAQ, the tools list of the page without JavaScript) into the markup —
+ * textContent only. Home's "How it works" is three short `data-i18n` steps since 0.53.0; the five quick-start steps of
+ * app.config stay in Help and llms.txt.
+ */
+function translateLongTexts(doc: Document, root: ParentNode, text: LongText): void {
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, content: string): HTMLElementTagNameMap[K] => {
     const el = doc.createElement(tag);
     el.textContent = content;
     return el;
   };
-  root.querySelectorAll<HTMLElement>("[data-text=tagline]").forEach((el) => { el.textContent = text.tagline; });
   root.querySelectorAll<HTMLElement>("[data-text=description]").forEach((el) => { el.textContent = text.description; });
   root.querySelectorAll<HTMLElement>("[data-text=about]").forEach((el) => { el.textContent = text.about; });
   root.querySelectorAll<HTMLElement>("[data-text=faq]").forEach((el) => {

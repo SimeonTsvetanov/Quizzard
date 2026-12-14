@@ -34,7 +34,7 @@ import { checkPolicyLanguages } from "./policy-languages.ts";
 import { withLanguagesFilled } from "./languages-phrase.ts";
 import { changelogWindow } from "./changelog-window.ts";
 import { appCredits } from "./credits.ts";
-import { chunkLanguages, languagePackFile, languagePackModule, localesModule, pageTextsModule, shellConfigModule } from "./shell-config.ts";
+import { chunkLanguages, languagePackFile, languagePackModule, localesModule, longTextsFile, longTextsModule, pageTextsModule, shellConfigModule } from "./shell-config.ts";
 
 // Widen the `as const` literal types so optional modes (null today) type-check when enabled; the language lists of the
 // texts ({languages}) are filled from app.languages + betaLanguages (scripts/languages-phrase.ts).
@@ -279,12 +279,13 @@ if (readme.includes("<!-- forge:usage:start -->")) {
   }
   checkPageTitles(app);
   checkPolicyLanguages(app, (file) => existsSync(join(root, file)));
-  // English in Home's bundle, every other language in a chunk of its own (languages PLAN G-07); a language taken off
-  // show leaves no stale chunk module behind.
-  for (const file of readdirSync(gen)) if (/^language-[a-z]{2}\.ts$/.test(file)) rmSync(join(gen, file));
+  // English in Home's bundle, every other language in a chunk of its own (languages PLAN G-07), each language's long
+  // texts in one more (DECISIONS 2026-12-14); a language taken off show leaves no stale chunk module behind.
+  for (const file of readdirSync(gen)) if (/^(?:long-texts|language)-[a-z]{2}\.ts$/.test(file)) rmSync(join(gen, file));
   writeFileSync(join(gen, "locales.ts"), localesModule(app));
   writeFileSync(join(gen, "page-texts.ts"), pageTextsModule(app));
   for (const lang of chunkLanguages(app)) writeFileSync(join(gen, languagePackFile(lang)), languagePackModule(app, lang));
+  for (const lang of app.languages) writeFileSync(join(gen, longTextsFile(lang)), longTextsModule(app, lang));
   writeFileSync(join(gen, "app.ts"), shellConfigModule(app));
 }
 
