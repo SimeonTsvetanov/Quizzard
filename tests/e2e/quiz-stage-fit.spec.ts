@@ -272,7 +272,8 @@ test.describe("targets and cues (D-12)", () => {
     const pick = await shown(page).locator(".qh-pick").first().boundingBox();
     expect(pick?.width ?? 0).toBeGreaterThanOrEqual(43.5);
     await jumpTo(page, /^title/);
-    await expect(shown(page).locator(".qp-hint")).toHaveText("Select “Next” to begin"); // no Space key on a phone
+    // No Space key on a phone; the button named by its own words (DECISIONS 2026-12-14: it said "Next" over "Start").
+    await expect(shown(page).locator(".qp-hint")).toHaveText("Select “Start” to begin");
   });
 });
 

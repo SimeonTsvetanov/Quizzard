@@ -156,12 +156,24 @@ test.describe("the title slide's hint", () => {
         // The hint's words (for a screen reader too) name the button's words, quotes and all.
         expect([...((await hint.textContent()) ?? "").matchAll(/[„“]([^“”]+)[“”]/gu)].map((match) => match[1])).toEqual([label]);
         // Where the button shows its mark alone (ui/bar-words.ts: at 320 px, and 340 px in Bulgarian), the hint shows that
-        // same mark in place of the words; elsewhere the words, as the button does.
-        const isMarkOnly = (await button.getAttribute("data-mark-only")) !== null;
-        await expect(hint.locator(".qp-hint-mark")).toBeVisible({ visible: isMarkOnly });
-        await expect(button.locator(".qp-bar-words")).toBeVisible({ visible: !isMarkOnly });
-        expect((await hint.locator(".qp-hint-words").boundingBox())?.width ?? 0).toBeGreaterThan(isMarkOnly ? -1 : 20);
-        if (isMarkOnly) expect((await hint.locator(".qp-hint-words").boundingBox())?.width).toBeLessThanOrEqual(1);
+        // same mark in place of the words; elsewhere the words, as the button does. Read in one frame, after the bar's
+        // words were fitted to the new width (a ResizeObserver).
+        const seen = await page.evaluate(() => new Promise<{ isMarkOnly: boolean; hasHintMark: boolean; hasButtonWords: boolean; hintWordsWidth: number }>((resolve) => {
+          requestAnimationFrame(() => { requestAnimationFrame(() => {
+            const primary = document.querySelector(".qp-bar [data-primary]");
+            const shows = (element: Element | null | undefined): boolean => element instanceof HTMLElement && element.checkVisibility();
+            resolve({
+              isMarkOnly: primary?.hasAttribute("data-mark-only") === true,
+              hasHintMark: shows(document.querySelector('.qp-stage[data-stage="live"] .qp-hint-mark')),
+              hasButtonWords: shows(primary?.querySelector(".qp-bar-words")),
+              hintWordsWidth: document.querySelector('.qp-stage[data-stage="live"] .qp-hint-words')?.getBoundingClientRect().width ?? 0,
+            });
+          }); });
+        }));
+        const { isMarkOnly } = seen;
+        expect(seen).toEqual({ isMarkOnly, hasHintMark: isMarkOnly, hasButtonWords: !isMarkOnly, hintWordsWidth: seen.hintWordsWidth });
+        if (isMarkOnly) expect(seen.hintWordsWidth).toBeLessThanOrEqual(1);
+        else expect(seen.hintWordsWidth).toBeGreaterThan(20);
         expect(await shapes(hint.locator(".qp-hint-mark svg"))).toEqual(await shapes(button.locator("svg").first()));
         if (width === 1280) expect(isMarkOnly).toBe(false);
         const dir = process.env["SHOTS"];
