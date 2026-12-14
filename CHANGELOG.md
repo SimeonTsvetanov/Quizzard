@@ -3,6 +3,9 @@
 All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
+### Changed
+- **New versions install by themselves at the next break**, without a tap: when you go to another screen (the screen you go to opens in the new version), switch to another app, open Quizmage, or leave the home screen alone a few seconds. Never while a quiz is played, a task runs (saving or opening a quiz file, adding pictures or music, an AI run), a window is open, you type in a field or a note still offers **Undo**. The note says when it installs; **Update now** still works at once.
+- **Teams keeps the teams you made** after a reload or an update, until you start over.
 
 ## [0.63.0] - 2026-12-14
 ### Added
