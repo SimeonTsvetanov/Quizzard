@@ -5,6 +5,7 @@
  * `betaLanguages` as data. Build only (generate.ts, app/vite.config.ts, tool-page-html.ts): never in the browser.
  */
 import { APP_LANGUAGES, BETA_WORDS, isBetaLanguage, textsOf, type AppConfig, type AppLang, type AppText } from "../app.config.ts";
+import { fillNames } from "./name-tokens.ts";
 
 /** Where a text names the languages on show, mid-sentence. */
 export const LANGUAGES_TOKEN = "{languages}";
@@ -53,21 +54,22 @@ export function fillLanguages(text: string, config: AppConfig, lang: AppLang): s
   return text.replaceAll(LANGUAGES_TOKEN, phrase).replaceAll(LANGUAGES_TOKEN_START, start);
 }
 
-/** Returns one language's app texts with every string's tokens filled. */
+/** Returns one language's app texts with every string's tokens filled: the language lists and the names (scripts/name-tokens.ts). */
 function filledText(text: AppText, config: AppConfig, lang: AppLang): AppText {
-  const fill = (value: string): string => fillLanguages(value, config, lang);
+  const fill = (value: string): string => fillNames(fillLanguages(value, config, lang), config, lang);
   return {
     tagline: fill(text.tagline),
     titleTail: fill(text.titleTail),
     description: fill(text.description),
+    about: fill(text.about),
     help: { steps: text.help.steps.map(fill), features: text.help.features.map((f) => ({ ...f, name: fill(f.name), text: fill(f.text) })) },
     faq: text.faq.map((f) => ({ q: fill(f.q), a: fill(f.a) })),
   };
 }
 
 /**
- * Returns the config with the language lists of its texts filled, English and every `l10n` language in its own words:
- * what the generator and the build write from (the shell's generated config, the pages, the JSON-LD, llms-full.txt).
+ * Returns the config with the language lists and the name tokens of its texts filled, English and every `l10n` language
+ * in its own words: what the generator and the build write from (the shell's generated config, the pages, the JSON-LD, llms-full.txt).
  * @param config - the app as app.config.ts writes it
  */
 export function withLanguagesFilled(config: AppConfig): AppConfig {

@@ -24,6 +24,12 @@ export interface AppText {
   /** The words after "{name} — " in Home's tab title (search title, D5): the tagline stays the tagline everywhere else. */
   readonly titleTail: string;
   readonly description: string;
+  /**
+   * One sentence on Home ("How it works") that says what the app is, its former name and its author, in the words people
+   * search with. `{name}`, `{formerName}`, `{renamedOn}` and `{author}` are filled at generate and build time
+   * (scripts/name-tokens.ts), as they are in every other text here.
+   */
+  readonly about: string;
   readonly help: AppConfig["help"];
   readonly faq: AppConfig["faq"];
 }
@@ -34,11 +40,24 @@ export interface AppConfig {
   /** URL path of the site: "/" on its own domain (was "/Quizzard/" on github.io until 0.54.0). Never derived from `id`. */
   readonly basePath: "/" | `/${string}/`;
   readonly name: string;
+  /**
+   * The app's earlier names, newest first (it was Quizzard until 0.54.0, DECISIONS 2026-12-07): the JSON-LD
+   * `alternateName`, Home's sentence about the app, the FAQ, About and llms.txt name them, so people and assistants who
+   * know an old name find this app. Never in the tab title, the H1 or the wordmark: those are `name` alone. Texts write
+   * them as `{formerName}` ({@link formerNamesOf}).
+   */
+  readonly formerNames: readonly string[];
+  /** The day (YYYY-MM-DD) the app took its `name`; texts write it as `{renamedOn}`, in their own language's long form. */
+  readonly renamedOn?: string;
+  /** The addresses the app had before `url`, which now lead to it (llms.txt names them for assistants that still know one). */
+  readonly formerUrls?: readonly string[];
   readonly shortName?: string; // Home Screen label, ≤ 12 chars
   readonly tagline: string; // splash, share text, manifest, og-image; the tab title uses `titleTail`
   /** Home's tab title is "{name} — {titleTail}", ≤ 60 characters in every language (scripts/seo.ts `checkPageTitles`). */
   readonly titleTail: string;
   readonly description: string; // 1–2 sentences, ≤ 155 chars for <meta description>
+  /** Home's sentence about the app, its former name and its author ({@link AppText.about}). */
+  readonly about: string;
   readonly url: string; // canonical URL; ends with basePath (generate.ts checks)
   readonly repo: string;
   readonly version: string; // = root package.json "version" (generate.ts fails on a mismatch); build injects it into HTML + JSON-LD
@@ -105,7 +124,20 @@ export interface AppConfig {
   readonly moreTools: string;
   /** The author's other free tools, listed on the `tools/` page. A new tool is one more line here. */
   readonly otherTools: readonly { readonly name: string; readonly url: string; readonly text: string }[];
-  readonly author: { readonly name: string; readonly country: string; readonly linkedin?: string; readonly github?: string }; // Legal notice, About, Support, JSON-LD
+  /**
+   * Legal notice, About, Support, JSON-LD. `url` = the author's own site (the hub), `id` = the JSON-LD `@id` of the Person
+   * that site declares: every page names the author by it, so all of them speak of one person. `localNames` = the name
+   * as another language writes it (`{author}` in that language's texts); `name` everywhere else.
+   */
+  readonly author: {
+    readonly name: string;
+    readonly localNames?: Partial<Readonly<Record<AppLang, string>>>;
+    readonly country: string;
+    readonly url?: string;
+    readonly id?: string;
+    readonly linkedin?: string;
+    readonly github?: string;
+  };
   /** `wasm: true` adds 'wasm-unsafe-eval' to script-src — only when the build ships .wasm (engineering → security §1). */
   readonly csp?: { readonly wasm?: boolean; /** Origins the app fetches from besides its own (CSP connect-src). */ readonly connect?: readonly string[] };
   /**
@@ -114,7 +146,7 @@ export interface AppConfig {
    * the deploy workflow sends the sitemap's URLs with it (scripts/indexnow.ts). Omit what is unused.
    */
   readonly seo?: { readonly googleVerification?: string; readonly indexNowKey?: string };
-  readonly faq: readonly { readonly q: string; readonly a: string }[]; // 5–10 (11 by the owner's order: DECISIONS 2026-12-12), also FAQPage JSON-LD
+  readonly faq: readonly { readonly q: string; readonly a: string }[]; // 5–10 (11 by the owner's order: DECISIONS 2026-12-12; 12 with the former name, 2026-12-14), also FAQPage JSON-LD
   readonly shortcuts?: readonly { readonly name: string; readonly url: string }[];
   /**
    * Cache Storage names an older site at `basePath` left in browsers. The new service worker takes
@@ -129,7 +161,7 @@ export interface AppConfig {
  * The browser's copy of the config leaves them out (scripts/shell-config.ts), so Home's first load carries only what the
  * running app reads (it made room for the policy note of 2026-12-10, DECISIONS).
  */
-export const BUILD_ONLY_FIELDS = ["categories", "shortcuts", "seo", "csp", "otherTools", "moreTools", "storage", "ai", "ads", "analytics"] as const;
+export const BUILD_ONLY_FIELDS = ["categories", "shortcuts", "seo", "csp", "otherTools", "moreTools", "storage", "ai", "ads", "analytics", "formerUrls"] as const;
 
 /** The config as the running app has it (app/src/generated/app.ts): every field but {@link BUILD_ONLY_FIELDS}. */
 export type ShellConfig = Omit<AppConfig, (typeof BUILD_ONLY_FIELDS)[number]>;
@@ -197,8 +229,27 @@ export function languageChoiceName(config: ShellConfig, lang: AppLang): string {
  * @param lang - one of `config.languages`; a language without `l10n` texts reads the first language's
  */
 export function textsOf(config: ShellConfig, lang: AppLang): AppText {
-  const base: AppText = { tagline: config.tagline, titleTail: config.titleTail, description: config.description, help: config.help, faq: config.faq };
+  const base: AppText = { tagline: config.tagline, titleTail: config.titleTail, description: config.description, about: config.about, help: config.help, faq: config.faq };
   return lang === "en" ? base : (config.l10n?.[lang] ?? base); // English is always first (generate.ts checks)
+}
+
+/**
+ * Returns the app's former names as one phrase of a language: "Quizzard", or "A or B" for more than one.
+ * @param config - the app
+ * @param lang - the language of the text the phrase goes into
+ */
+export function formerNamesOf(config: Pick<ShellConfig, "formerNames">, lang: AppLang): string {
+  // en-GB: the house English writes lists without the serial comma (scripts/languages-phrase.ts).
+  return new Intl.ListFormat(lang === "en" ? "en-GB" : lang, { type: "disjunction" }).format(config.formerNames);
+}
+
+/**
+ * Returns the author's name as a language writes it (`author.localNames`), the name itself where it has none.
+ * @param config - the app
+ * @param lang - the language of the text the name goes into
+ */
+export function authorNameOf(config: Pick<ShellConfig, "author">, lang: AppLang): string {
+  return config.author.localNames?.[lang] ?? config.author.name;
 }
 
 /**
@@ -225,9 +276,15 @@ export const app = {
   id: "quizzard",
   basePath: "/",
   name: "Quizmage",
+  // Renamed on 2026-12-07 (0.54.0, DECISIONS): assistants still knew the old name (audit 2026-12-14).
+  formerNames: ["Quizzard"],
+  renamedOn: "2026-12-07",
+  // GitHub answers the old Pages address with a 301 to quizmage.com, path kept (checked with curl 2026-12-07, DECISIONS).
+  formerUrls: ["https://simeontsvetanov.github.io/Quizzard/"],
   tagline: "The Quiz Toolkit",
   titleTail: "Free Pub Quiz Maker, Teams & Score Keeper",
   description: "Free pub quiz and game night toolkit: quiz maker, random team generator, score keeper and answer sheet. Works offline, no account, data stays with you.",
+  about: "{name} (formerly {formerName}) is a free pub quiz toolkit by {author}: quiz maker, random team generator, score keeper and answer sheet. No account, works offline.",
   url: "https://quizmage.com/",
   repo: "https://github.com/SimeonTsvetanov/Quizzard",
   version: "0.63.0",
@@ -302,9 +359,11 @@ export const app = {
     { name: "GG Counter", url: "https://simeontsvetanov.github.io/GG-counter/", text: "Score tracker for board-game nights: players, points, a leaderboard and the history of every change." },
     { name: "PDF → PNG", url: "https://simeontsvetanov.github.io/pdf-to-png/", text: "Turns the pages of a PDF into PNG pictures in your browser; the file never leaves your device." },
   ],
-  author: { name: "Simeon Tsvetanov", country: "Bulgaria", linkedin: "https://www.linkedin.com/in/simeon-tsvetanov-a00963159", github: "https://github.com/SimeonTsvetanov" },
+  // `id`: the Person the hub page declares (checked with curl 2026-12-14).
+  author: { name: "Simeon Tsvetanov", localNames: { bg: "Симеон Цветанов" }, country: "Bulgaria", url: "https://simeontsvetanov.github.io/", id: "https://simeontsvetanov.github.io/#person", linkedin: "https://www.linkedin.com/in/simeon-tsvetanov-a00963159", github: "https://github.com/SimeonTsvetanov" },
   faq: [
-    { q: "What is Quizmage?", a: "Quizmage is a free toolkit for pub quizzes and game nights with four tools: Teams makes random teams, Scores keeps score for game night, Answer sheet records your team's answers and points and Quizzes lets you create and play your own quiz — or let your AI assistant write it. It runs in your browser and works offline." },
+    { q: "What is Quizmage?", a: "Quizmage (formerly {formerName}) is a free toolkit for pub quizzes and game nights with four tools: Teams makes random teams, Scores keeps score for game night, Answer sheet records your team's answers and points and Quizzes lets you create and play your own quiz — or let your AI assistant write it. It runs in your browser and works offline." },
+    { q: "Is {name} the same as {formerName}?", a: "Yes. {formerName} was renamed {name} on {renamedOn}: the same tools by the same author, {author}, and the old address leads here. What you saved at the old address did not move with it: it stays in your browser under that address, and {name} here starts empty. To bring it over, export your data in the Settings of the old copy and import it here; each quiz moves with its quiz file." },
     { q: "How do I split people into random teams?", a: "Open Teams, type or paste the names one per line, choose 2 to 10 teams and tap “Generate teams”. Every split is equally likely and team sizes differ by at most one." },
     { q: "How do I keep score on game night?", a: "Open Scores, add each player by name and tap + or − on a card to change that score by one point, or tap the score to add or subtract any amount. The leaderboard ranks everyone, each score keeps its history and Share sends the leaderboard as text." },
     { q: "Can I use Quizmage as a pub quiz answer and score sheet?", a: "Yes. Answer sheet is made for your team's scribe: write the answers round by round, mark each one ✓ or ✗ and it counts the points per question and per round, with bonus points and a running total. It replaces pen and paper for your own team's answers." },
