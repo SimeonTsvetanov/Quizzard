@@ -29,12 +29,24 @@ export type ResultSummary =
       readonly tie: { readonly line: string; readonly isShootout: boolean } | null;
     };
 
+/** Spaces, line and paragraph separators and control characters: each run becomes one space in a name. */
+const BREAKS = /[\s\p{Cc}]+/gu;
+
 /**
- * Returns a team's line: "🥇 Owls — 9 points" on the podium, "4. Bears — 2 points" below it.
+ * Returns a name on one line: every run of whitespace, line breaks or control characters as one space, trimmed — so a
+ * quiz or team name typed or saved with a line break cannot split the one line a team has in the shared text.
+ * @param text - the name as saved
+ */
+export function oneLine(text: string): string {
+  return text.replace(BREAKS, " ").trim();
+}
+
+/**
+ * Returns a team's line: "🥇 Owls — 9 points" on the podium, "4. Bears — 2 points" below it; the name on one line.
  * @param place - the team's place, name and points
  */
 export function placeLine({ rank, name, points }: ResultPlace): string {
-  return `${MEDALS[rank - 1] ?? `${String(rank)}.`} ${name} — ${points}`;
+  return `${MEDALS[rank - 1] ?? `${String(rank)}.`} ${oneLine(name)} — ${points}`;
 }
 
 /** The lines above the closing one. */

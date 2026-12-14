@@ -3,7 +3,7 @@
 // closing line and the link alone on the last line. Plain emoji only: no joiner (U+200D), no flags.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { formatResult, placeLine, type ResultPlace } from "../src/game/result-text.ts";
+import { formatResult, oneLine, placeLine, type ResultPlace } from "../src/game/result-text.ts";
 
 const URL = "https://quizmage.com/";
 const place = (rank: number, name: string, points: string): ResultPlace => ({ rank, name, points });
@@ -13,6 +13,20 @@ describe("a team's line", () => {
     expect([1, 2, 3, 4, 12].map((rank) => placeLine(place(rank, "Owls", "2 points")))).toEqual([
       "🥇 Owls — 2 points", "🥈 Owls — 2 points", "🥉 Owls — 2 points", "4. Owls — 2 points", "12. Owls — 2 points",
     ]);
+  });
+});
+
+describe("a name on one line", () => {
+  it("turns each run of spaces, line breaks, separators and control characters into one space, trimmed", () => {
+    expect(oneLine("  Pub\r\n\tnight\u2028 quiz\u0000\u0085 ")).toBe("Pub night quiz");
+    expect(oneLine("Owls")).toBe("Owls");
+    expect(oneLine("\n\u2029 ")).toBe("");
+  });
+  it("keeps the emoji a name is written with, joined ones too", () => {
+    expect(oneLine("👨‍👩‍👧 Family")).toBe("👨‍👩‍👧 Family");
+  });
+  it("a team's line has the name on one line", () => {
+    expect(placeLine(place(1, "Night\nOwls", "2 points"))).toBe("🥇 Night Owls — 2 points");
   });
 });
 
@@ -37,10 +51,14 @@ describe("the result", () => {
       .toBe("🎯 I scored 7 of 10 points in “Q”!\n\n🧙 Played with Quizmage\nhttps://quizmage.com/");
   });
   it("any standings: the heading once, every team whole on its own line, the link alone last, no joined emoji or flags", () => {
-    const name = fc.string({ minLength: 1, maxLength: 40 }).filter((text) => !text.includes("\n") && text.trim() !== "");
+    // Names with line breaks, line and paragraph separators and control characters, as a saved game may hold them.
+    const unit = fc.oneof(fc.string({ minLength: 1, maxLength: 1 }), fc.constantFrom("\n", "\r", "\t", "\v", "\u0000", "\u0085", "\u2028", "\u2029"));
+    const name = fc.string({ unit, minLength: 1, maxLength: 40 }).filter((text) => text.trim() !== "");
     const places = fc.array(fc.record({ rank: fc.integer({ min: 1, max: 20 }), name, points: fc.constant("3 points") }), { minLength: 1, maxLength: 20 });
     fc.assert(fc.property(places, (list) => {
-      const lines = formatResult({ kind: "teams", heading: "“Night” — final result", places: list, tie: null }, "Played with Quizmage", URL).split("\n");
+      const text = formatResult({ kind: "teams", heading: "“Night” — final result", places: list, tie: null }, "Played with Quizmage", URL);
+      const lines = text.split(/\r\n?|[\n\v\f\u0085\u2028\u2029]/u);
+      expect(lines).toHaveLength(list.length + 5);
       expect(lines.at(-1)).toBe(URL);
       expect(lines.filter((line) => line.includes("“Night”"))).toHaveLength(1);
       expect(lines.slice(2, 2 + list.length)).toEqual(list.map(placeLine));
