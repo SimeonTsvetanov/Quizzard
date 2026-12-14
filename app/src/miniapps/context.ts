@@ -8,7 +8,7 @@ import { showToast, type ToastOptions } from "../ui/toast.ts";
 import { confirmAction, type ConfirmOptions } from "../ui/confirm.ts";
 import { shareText } from "../ui/share.ts";
 import { h } from "../ui/dom.ts";
-import { setBusy } from "../state.ts";
+import { holdUpdates, setBusy } from "../state.ts";
 import { createPrefs } from "../storage/index.ts";
 import { noteDataSaved } from "../storage/persist.ts";
 import type { Navigation } from "../router/router.ts";
@@ -30,7 +30,8 @@ export interface MountedContext {
   readonly context: MiniAppContext;
   /**
    * Ends the mount's services: every subscription stops (also those the mini-app forgot), its busy
-   * flag clears (a pending update offer appears) and the header slot is emptied and removed.
+   * flag clears (a pending update offer appears), its update holds are released and the header slot is emptied and
+   * removed.
    * Safe to call more than once.
    */
   readonly release: () => void;
@@ -47,6 +48,7 @@ export function createMiniAppContext(options: ContextOptions): MountedContext {
   const { entry, navigation } = options;
   const scope = createScope();
   const busyOwner = Symbol(entry.meta.id);
+  const holds = new Set<() => void>();
   let isReleased = false;
   const slot = h("div", { class: "header-slot", "data-header-slot": entry.meta.id });
   options.headerActions.prepend(slot);
@@ -60,6 +62,15 @@ export function createMiniAppContext(options: ContextOptions): MountedContext {
       share: ({ text, title, url }) => shareText(text, { ...(title === undefined ? {} : { title }), ...(url === undefined ? {} : { url }) }),
       setTitle: options.setTitle,
       setBusy: (isBusy) => { if (!isReleased) setBusy(busyOwner, isBusy); },
+      holdUpdates: () => {
+        if (isReleased) return () => undefined;
+        const release = holdUpdates();
+        holds.add(release);
+        return () => {
+          holds.delete(release);
+          release();
+        };
+      },
     },
     navigation: { home: () => { navigation.home(); }, open: (id) => { navigation.open(id); } },
     slots: { headerActions: slot },
@@ -76,6 +87,8 @@ export function createMiniAppContext(options: ContextOptions): MountedContext {
     isReleased = true;
     scope.release();
     setBusy(busyOwner, false);
+    for (const release of holds) release(); // a task the mini-app left running ends with the mount
+    holds.clear();
     slot.replaceChildren();
     slot.remove();
   };

@@ -25,7 +25,7 @@ vi.mock("../ui/dom.ts", () => ({
 }));
 
 const { createMiniAppContext } = await import("./context.ts");
-const { IDLE_EVENT, isBusy, setBusy } = await import("../state.ts");
+const { IDLE_EVENT, areUpdatesHeld, isBusy, setBusy } = await import("../state.ts");
 const { showToast } = await import("../ui/toast.ts");
 const { confirmAction } = await import("../ui/confirm.ts");
 const { shareText } = await import("../ui/share.ts");
@@ -198,6 +198,30 @@ describe("busy gate", () => {
     expect(isBusy()).toBe(true);
     setBusy(other, false);
     expect(isBusy()).toBe(false);
+  });
+});
+
+describe("update holds", () => {
+  it("holdUpdates holds automatic updates off without making the app busy, until each release has run", () => {
+    const { context } = mount();
+    const first = context.shell.holdUpdates?.();
+    const second = context.shell.holdUpdates?.();
+    expect(areUpdatesHeld()).toBe(true);
+    expect(isBusy()).toBe(false); // the update note still shows; nothing else changes for the person
+    first?.();
+    expect(areUpdatesHeld()).toBe(true);
+    second?.();
+    second?.();
+    expect(areUpdatesHeld()).toBe(false);
+  });
+
+  it("unmounting releases a hold the mini-app left; a released context holds nothing", () => {
+    const mounted = mount();
+    mounted.context.shell.holdUpdates?.();
+    mounted.release();
+    expect(areUpdatesHeld()).toBe(false);
+    mounted.context.shell.holdUpdates?.();
+    expect(areUpdatesHeld()).toBe(false);
   });
 });
 

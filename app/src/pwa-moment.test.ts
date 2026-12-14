@@ -2,11 +2,10 @@
 // Unit tests for pwa-moment.ts: the page read into the update rule, and the wait for a natural break (a move between
 // screens included) with its note.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type ApplyCause, type ApplyScope, MOVE_FALLBACK_MS, type MomentParts, type PageMomentState, type UpdateNote, applyWhenSafe, readUpdateMoment } from "./pwa-moment.ts";
+import { type ApplyCause, type ApplyScope, MOVE_FALLBACK_MS, type MomentParts, type UpdateNote, applyWhenSafe } from "./pwa-moment.ts";
+import type { PageMomentState } from "./page-watch.ts";
 import type { MoveTaker } from "./router/move-gate.ts";
 import type { TabPresence } from "./tab-presence.ts";
-import { trackInput } from "./input-track.ts";
-import { setBusy } from "./state.ts";
 
 const NOW = 1_000_000;
 const quietHome: PageMomentState = {
@@ -302,35 +301,5 @@ describe("applyWhenSafe", () => {
     await answered();
     expect(wait.apply).not.toHaveBeenCalled();
     expect(proceed).toHaveBeenCalledOnce();
-  });
-});
-
-describe("readUpdateMoment", () => {
-  it("reads Home, a tool, an open dialog, a focused field, an immersive screen and a busy task", () => {
-    const outlet = document.createElement("main");
-    outlet.setAttribute("data-outlet", "");
-    const field = document.createElement("input");
-    document.body.append(outlet, field);
-    expect(readUpdateMoment()).toMatchObject({ isHome: true, isAnythingOpen: false, isImmersive: false, isScreenReady: true, isBusy: false });
-    document.documentElement.dataset["tool"] = "quiz";
-    outlet.setAttribute("aria-busy", "true");
-    expect(readUpdateMoment()).toMatchObject({ isHome: false, isScreenReady: false });
-    outlet.removeAttribute("aria-busy");
-    const play = document.createElement("section");
-    play.setAttribute("data-immersive", "");
-    outlet.append(play);
-    expect(readUpdateMoment().isImmersive).toBe(true);
-    field.focus();
-    expect(readUpdateMoment().isAnythingOpen).toBe(true);
-    const owner = Symbol("test");
-    setBusy(owner, true);
-    expect(readUpdateMoment().isBusy).toBe(true);
-    setBusy(owner, false);
-  });
-  it("counts a tap or a key as input from the moment input is tracked", () => {
-    expect(readUpdateMoment().lastInputAt).toBeNull();
-    trackInput();
-    window.dispatchEvent(new Event("pointerdown"));
-    expect(readUpdateMoment().lastInputAt).toBeTypeOf("number");
   });
 });

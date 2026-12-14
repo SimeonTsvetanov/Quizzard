@@ -10,7 +10,7 @@
 // Order when several wait: a toast the person caused (Undo) > the pinned note (update, download progress) > a background
 // note > the Home offer (install), which shows only on a settled Home and gives way to everything (DECISIONS 2026-12-13).
 import { t } from "../i18n/index.ts";
-import { IDLE_EVENT } from "../state.ts";
+import { IDLE_EVENT, SETTLED_EVENT } from "../state.ts";
 import { h } from "./dom.ts";
 import { icon } from "./icons.ts";
 import { syncIslandFocus, watchMiniAppModals } from "./toast-island.ts";
@@ -113,9 +113,18 @@ function watchDialogs(): void {
   if (outlet) watchMiniAppModals(outlet, relocateToasts);
 }
 
+/**
+ * Tells whether a toast offers an action the person may still press before it times out (Undo): an automatic update
+ * waits for it (page-state.ts). The pinned update note and the standing Home offer have no timer and do not count.
+ */
+export function hasPendingAction(): boolean {
+  return live !== null && live.holdsAction && live.timer !== null;
+}
+
 /** Removes the live toast and its timer; if it had focus, focus goes back to its trigger. */
 function dismissLive(): void {
   if (!live) return;
+  const wasPending = hasPendingAction();
   const { toast, trigger, timer, isHomeOffer } = live;
   live = null;
   timer?.cancel();
@@ -125,6 +134,7 @@ function dismissLive(): void {
   if (isHomeOffer) region?.setAttribute("aria-live", "polite"); // the next toast is announced again
   if (region) syncIslandFocus(region);
   if (hadFocus && trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+  if (wasPending) document.dispatchEvent(new Event(SETTLED_EVENT)); // an update held off by the Undo may go in now
 }
 
 function render(region: HTMLElement, options: ToastOptions): void {

@@ -27,8 +27,8 @@ async function fresh() {
   const update = await import("./pwa-update.ts");
   const { showToast, clearPinned } = await import("./ui/toast.ts");
   const { applyWhenSafe } = await import("./pwa-moment.ts");
-  const { setBusy } = await import("./state.ts");
-  return { ...update, showToast: vi.mocked(showToast), clearPinned: vi.mocked(clearPinned), applyWhenSafe: vi.mocked(applyWhenSafe), setBusy };
+  const { holdUpdates, setBusy } = await import("./state.ts");
+  return { ...update, showToast: vi.mocked(showToast), clearPinned: vi.mocked(clearPinned), applyWhenSafe: vi.mocked(applyWhenSafe), holdUpdates, setBusy };
 }
 
 /** Parts of "Check for updates": a registration with this waiting worker (or none) and nothing downloading. */
@@ -87,6 +87,18 @@ describe("a version 'Check for updates' found", () => {
     expect(applyWhenSafe).not.toHaveBeenCalled(); // the loop-guard mark is written only there
     expect(showToast).toHaveBeenCalledTimes(toasts);
     expect(apply).toHaveBeenCalledOnce();
+  });
+  it("while an export holds updates off: the found version waits for the next break with its note, no reload", async () => {
+    const { checkNow, holdUpdates, showToast, applyWhenSafe } = await fresh();
+    const release = holdUpdates();
+    const { parts, apply } = manualParts({});
+    await checkNow(parts);
+    expect(apply).not.toHaveBeenCalled();
+    expect(applyWhenSafe).toHaveBeenLastCalledWith(expect.objectContaining({ scope: "all-tabs" }));
+    expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: BY_ITSELF, pinned: true }));
+    await checkNow(parts); // a second tap while it still runs shows the note again
+    expect(apply).not.toHaveBeenCalled();
+    release();
   });
   it("a later, different waiting worker still goes the safe-moment way, for every tab", async () => {
     const { checkNow, onNewVersion, applyWhenSafe } = await fresh();

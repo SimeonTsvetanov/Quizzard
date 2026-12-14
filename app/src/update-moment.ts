@@ -1,14 +1,16 @@
 // When a downloaded new version may go in by itself (Moni 2026-12-13: "push the updates aggressively", but never in the
 // middle of work; 2026-12-14: at the first natural break — DECISIONS 2026-12-13, 2026-12-14). Pure: pwa-moment.ts reads
-// the page into an UpdateMomentState and acts on the answer.
+// the page into an UpdateMomentState and acts on the answer. The loop guard's gap lives with the guard's storage (in
+// Home's first load: page-state.ts asks it too); only the constant is imported.
+import { AUTO_APPLY_GAP_MS } from "./storage/update-guard.ts";
+
+export { AUTO_APPLY_GAP_MS };
 
 /**
  * How long Home must be left alone before a waiting version reloads it by itself: long enough that a person who is
  * reading Home or reaching for a tile is not interrupted, short enough that an app left on Home updates in seconds.
  */
 export const HOME_QUIET_MS = 5_000;
-/** At most one automatic update per this many ms in a tab (sessionStorage): a second one falls back to the note's tap. */
-export const AUTO_APPLY_GAP_MS = 5 * 60_000;
 /**
  * A version that already waited when the page loaded (downloaded in an earlier visit) goes in during this many ms after
  * the start even if the person has tapped: the first taps of a start never turn it into a note (DECISIONS 2026-12-14).

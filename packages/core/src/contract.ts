@@ -98,6 +98,11 @@ export interface MiniAppContext {
     setTitle(part: string | null): void;
     /** No update offer is shown while `true` (e.g. during a game). */
     setBusy(isBusy: boolean): void;
+    /**
+     * Holds automatic updates off until the returned release runs (an export, a file being read, a file picker that
+     * is open); unlike `setBusy`, nothing changes for the person. Optional: a host without updates may leave it out.
+     */
+    holdUpdates?(): () => void;
   };
   readonly navigation: { home(): void; open(id: string): void };
   /** Shell-owned elements the mini-app may render into, e.g. its header buttons. */

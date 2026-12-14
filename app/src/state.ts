@@ -1,6 +1,8 @@
 // Who keeps the app busy: the shell's own long task (ui/progress.ts) and every mounted mini-app
 // that called `context.shell.setBusy(true)`. pwa.ts offers no update while anyone is busy.
-// And whether the page is reloading itself: no step through history may follow (router/steps.ts).
+// Who holds updates off without being busy: a short task (an export, a file being read) or a file picker
+// (`context.shell.holdUpdates()`). And whether the page is reloading itself: no step through history may follow
+// (router/steps.ts).
 
 /** One party that can keep the app busy; each mini-app mount gets its own. */
 export type BusyOwner = symbol;
@@ -47,6 +49,33 @@ export function setBusy(owner: BusyOwner, isBusy: boolean): void {
 export function setTaskRunning(value: boolean): void {
   setBusy(SHELL_TASK, value);
 }
+
+/**
+ * Fired on `document` when something that held an automatic update off ends while the page may be out of sight: the
+ * last update hold is released, or a toast whose Undo could still be pressed goes (pwa-moment.ts looks again).
+ */
+export const SETTLED_EVENT = "page:settled";
+
+let updateHolds = 0;
+
+/**
+ * Holds every automatic update off until the returned release runs (DECISIONS 2026-12-14, code review): unlike
+ * {@link setBusy}, the update note still shows and nothing else changes for the person.
+ * @returns the release; safe to call more than once (only the first call counts)
+ */
+export function holdUpdates(): () => void {
+  let isHeld = true;
+  updateHolds += 1;
+  return () => {
+    if (!isHeld) return;
+    isHeld = false;
+    updateHolds -= 1;
+    if (updateHolds === 0) document.dispatchEvent(new Event(SETTLED_EVENT));
+  };
+}
+
+/** Returns true while any {@link holdUpdates} hold is not released. */
+export const areUpdatesHeld = (): boolean => updateHolds > 0;
 
 let reloading = false;
 

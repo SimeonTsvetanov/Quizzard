@@ -3,6 +3,11 @@
 import { app } from "../config.ts";
 
 const AUTO_APPLY_KEY = `${app.id}:v1:auto-update-at`;
+/** A probe written and removed at once: tells whether the guard could be written now. */
+const PROBE_KEY = `${app.id}:v1:auto-update-probe`;
+
+/** At most one automatic update per this many ms in a tab (sessionStorage): a second one falls back to the note's tap. */
+export const AUTO_APPLY_GAP_MS = 5 * 60_000;
 
 /**
  * Returns when this tab last updated by itself (ms timestamp), or null when it has not in this session.
@@ -27,5 +32,22 @@ export function markAutoUpdate(): boolean {
     return true;
   } catch {
     return false; // because without the guard a reload could loop forever: the note that asks for the tap stays instead
+  }
+}
+
+/**
+ * Tells whether this tab's loop guard would let it update by itself now: no automatic update within
+ * {@link AUTO_APPLY_GAP_MS}, and the guard can be written (page-state.ts `canHandOver`: a tab that would refuse the
+ * update must not stay silent when another tab asks).
+ */
+export function canAutoUpdate(now: number): boolean {
+  const last = readLastAutoUpdate(now);
+  if (last !== null && now - last < AUTO_APPLY_GAP_MS) return false;
+  try {
+    sessionStorage.setItem(PROBE_KEY, "1");
+    sessionStorage.removeItem(PROBE_KEY);
+    return true;
+  } catch {
+    return false; // because a guard that cannot be written means no automatic update (markAutoUpdate)
   }
 }

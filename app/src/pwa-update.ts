@@ -4,7 +4,7 @@
 // tapped: Home's first load never needs it, and the worker that still controls the page has it in its precache.
 import { app } from "./config.ts";
 import { getLanguage, t } from "./i18n/index.ts";
-import { IDLE_EVENT, isBusy } from "./state.ts";
+import { IDLE_EVENT, areUpdatesHeld, isBusy } from "./state.ts";
 import { clearPinned, showToast } from "./ui/toast.ts";
 import { type ApplyCause, type ApplyScope, type UpdateNote, applyWhenSafe } from "./pwa-moment.ts";
 import { type ManualRegistration, type ManualResult, type ManualStage, isManualCheckRunning, runManualCheck } from "./pwa-manual.ts";
@@ -128,6 +128,9 @@ function showCheckStage(stage: ManualStage): void {
   showToast({ message: t(stage === "checking" ? "shell.update.checking" : "shell.update.downloading"), pinned: true });
 }
 
+/** A task runs that a reload would cut short: busy (state.ts), or a short task holds updates off (an export, a picker). */
+const isTaskRunning = (): boolean => isBusy() || areUpdatesHeld();
+
 /** Puts the new version in now, as the person asked for it. */
 function applyNow(apply: () => void): void {
   stopPending();
@@ -135,11 +138,11 @@ function applyNow(apply: () => void): void {
   apply();
 }
 
-/** Says what the check found; a new version goes in at once, unless a task is running (then the note waits). */
+/** Says what the check found; a new version goes in at once, unless a task is running (then the note and the next break). */
 function showCheckResult(result: ManualResult, take: VersionTake): void {
   switch (result) {
     case "found":
-      if (isBusy()) applyAtSafeMoment(take, "all-tabs");
+      if (isTaskRunning()) applyAtSafeMoment(take, "all-tabs");
       else applyNow(take.apply);
       return;
     case "latest":
@@ -164,7 +167,7 @@ function showCheckResult(result: ManualResult, take: VersionTake): void {
  * it now, or, while a task runs, shows the note again. No check: its "latest" would drop that note.
  */
 function takePending({ apply, note }: PendingUpdate): void {
-  if (isBusy()) showUpdateNote(note, apply);
+  if (isTaskRunning()) showUpdateNote(note, apply);
   else applyNow(apply);
 }
 
