@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-14
+### Added
+- **Two new heroes for the quiz stage: MonkY and MishiMaus.** MonkY is a plush monkey in a monk's robe: its tail fetches a banana from behind its back and flings it at the team it overtakes. MishiMaus is a plush rat with two big front teeth who throws cheese. Both are in **Choose a hero** and in the random cast, so a quiz now has ten heroes before one repeats.
+
 ## [0.64.1] - 2026-12-14
 ### Changed
 - **Home opens with less to download.** The long texts (the FAQ, Help's steps and the description) are already written in each language's page, so the app now fetches them only when it needs them: when you change the language inside the app or open Help or About. Nothing looks different.
