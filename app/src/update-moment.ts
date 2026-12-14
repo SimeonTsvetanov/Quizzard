@@ -1,13 +1,20 @@
 // When a downloaded new version may go in by itself (Moni 2026-12-13: "push the updates aggressively", but never in the
-// middle of work; DECISIONS 2026-12-13). Pure: pwa-moment.ts reads the page into an UpdateMomentState and acts on the answer.
+// middle of work; 2026-12-14: at the first natural break — DECISIONS 2026-12-13, 2026-12-14). Pure: pwa-moment.ts reads
+// the page into an UpdateMomentState and acts on the answer.
 
 /**
  * How long Home must be left alone before a waiting version reloads it by itself: long enough that a person who is
  * reading Home or reaching for a tile is not interrupted, short enough that an app left on Home updates in seconds.
  */
 export const HOME_QUIET_MS = 5_000;
-/** At most one automatic update per this many ms in a tab (sessionStorage): a second one falls back to the Reload note. */
+/** At most one automatic update per this many ms in a tab (sessionStorage): a second one falls back to the note's tap. */
 export const AUTO_APPLY_GAP_MS = 5 * 60_000;
+/**
+ * A version that already waited when the page loaded (downloaded in an earlier visit) goes in during this many ms after
+ * the start even if the person has tapped: the first taps of a start never turn it into a note (DECISIONS 2026-12-14).
+ * Long enough for a slow phone to load the update code and ask the other tabs; short enough that nobody is at work yet.
+ */
+export const START_GRACE_MS = 5_000;
 
 /** What the page is doing, as far as an automatic update cares. */
 export interface UpdateMomentState {
@@ -24,10 +31,19 @@ export interface UpdateMomentState {
   /** The page is not visible (another app, another tab, the screen is off). */
   readonly isHidden: boolean;
   /**
-   * No other tab or window of the app answered (tab-presence.ts). Skip waiting hands every open tab to the new worker,
-   * which has deleted the old chunks: another tab's next lazy part would fail and reload it at once.
+   * No other tab or window of the app that could be hurt answered (tab-presence.ts). Skip waiting hands every open tab
+   * to the new worker, which has deleted the old chunks: another tab's next lazy part would fail and reload it at once.
    */
   readonly isOnlyTab: boolean;
+  /**
+   * The person is moving to another screen right now (Home ↔ a tool, a tool → another): the rest of the state is the
+   * screen being left. The move opens its target in the new version.
+   */
+  readonly isMove: boolean;
+  /** The new version already waited when this page loaded. */
+  readonly isWaitingFromStart: boolean;
+  /** ms timestamp of the page's start. */
+  readonly startedAt: number;
   /** ms timestamp of the last pointer or key input since the page loaded; null = untouched. */
   readonly lastInputAt: number | null;
   /** ms timestamp of this tab's last automatic update; null = none in this session. */
@@ -35,22 +51,27 @@ export interface UpdateMomentState {
   readonly now: number;
 }
 
-/** "apply" = reload into the new version now; "wait" = not now, look again later; "note-only" = leave it to the Reload note. */
+/** "apply" = reload into the new version now; "wait" = not now, look again later; "note-only" = leave it to the note's tap. */
 export type UpdateMoment = "apply" | "wait" | "note-only";
 
 /**
  * Decides whether a waiting new version may go in by itself now.
  * @remarks Never while busy, immersive, loading or with anything open (a window may hold what another app shared, and
- * it is gone after a reload), never while another tab of the app is open, never in a tool the person has touched. It
- * goes in when the app has just started and is untouched (any screen), or on Home once the page is hidden or has been
- * left alone for {@link HOME_QUIET_MS}. A second automatic update within {@link AUTO_APPLY_GAP_MS} is refused
- * ("note-only"): the guard against a reload loop.
+ * it is gone after a reload), never while another tab of the app that could be hurt is open. Then it goes in at the
+ * first natural break: a move to another screen, the page going out of sight, a start nobody has worked in yet (untouched,
+ * or a version that waited from the start within {@link START_GRACE_MS}), or Home left alone for {@link HOME_QUIET_MS}.
+ * A second automatic update within {@link AUTO_APPLY_GAP_MS} is refused ("note-only"): the guard against a reload loop.
  */
 export function decideUpdateMoment(state: UpdateMomentState): UpdateMoment {
   if (state.lastAutoApplyAt !== null && state.now - state.lastAutoApplyAt < AUTO_APPLY_GAP_MS) return "note-only";
   const isUnsafe = state.isBusy || state.isImmersive || !state.isScreenReady || state.isAnythingOpen;
   if (isUnsafe || !state.isOnlyTab) return "wait";
-  if (state.lastInputAt === null) return "apply";
-  if (!state.isHome) return "wait";
-  return state.isHidden || state.now - state.lastInputAt >= HOME_QUIET_MS ? "apply" : "wait";
+  if (state.isMove || state.isHidden || isFreshStart(state)) return "apply";
+  if (!state.isHome || state.lastInputAt === null) return "wait";
+  return state.now - state.lastInputAt >= HOME_QUIET_MS ? "apply" : "wait";
+}
+
+/** Nobody is at work yet: the page is untouched, or the version waited from the start and the start is still young. */
+function isFreshStart(state: UpdateMomentState): boolean {
+  return state.lastInputAt === null || (state.isWaitingFromStart && state.now - state.startedAt < START_GRACE_MS);
 }

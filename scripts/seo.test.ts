@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { app as config, pageTitle, textsOf, type AppConfig } from "../app.config.ts";
+import { withLanguagesFilled } from "./languages-phrase.ts";
 import { llmsFullTxt, llmsTxt, privacySummary } from "./llms.ts";
 import { OG_IMAGE, alternateLinks, alternates, checkPageTitles, homeCardFile, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, ogImageUrl, ogLocale, ogLocaleAlternates, perAppRobotsTxt, siteVerificationTag, sitemapXml, structuredData, toolCardFile, toolCardUrl, toolPageUrl } from "./seo.ts";
 import { sitePaths } from "./site-pages.ts";
@@ -158,7 +159,9 @@ describe("structuredData", () => {
     expect(webApplication).toMatchObject({ "@type": "WebApplication", isAccessibleForFree: true, inLanguage: "en", image: `${app.url}og-image.png` });
     expect(webApplication).not.toHaveProperty("aggregateRating");
     expect(webApplication).not.toHaveProperty("review");
-    expect(webApplication["author"]).toMatchObject({ sameAs: [app.author.github, app.author.linkedin] });
+    // The author by the hub's Person id since 2026-12-14; the Person node with the profiles is a page item of its own.
+    expect(webApplication["author"]).toEqual({ "@id": app.author.id });
+    expect(structuredData(app).find((item) => (item as Record<string, unknown>)["@type"] === "Person")).toMatchObject({ sameAs: [app.author.github, app.author.linkedin] });
   });
 
   it("FAQPage questions equal the visible FAQ", () => {
@@ -196,10 +199,11 @@ describe("structuredData", () => {
 
   it("names the site (WebSite) only on the root page of its own host", () => {
     const types = (items: readonly object[]): unknown[] => items.map((item) => (item as Record<string, unknown>)["@type"]);
-    expect(types(structuredData(app))).toEqual(["WebApplication", "FAQPage", "WebSite"]);
-    expect(types(structuredData(app, "bg"))).toEqual(["WebApplication", "FAQPage"]);
-    expect(types(structuredData(app, "de"))).toEqual(["WebApplication", "FAQPage"]);
-    expect(types(structuredData({ ...app, basePath: "/app/", url: "https://example.org/app/" }))).toEqual(["WebApplication", "FAQPage"]);
+    // Every page also carries the author's Person since 2026-12-14 (scripts/entity-graph.ts).
+    expect(types(structuredData(app))).toEqual(["WebApplication", "FAQPage", "WebSite", "Person"]);
+    expect(types(structuredData(app, "bg"))).toEqual(["WebApplication", "FAQPage", "Person"]);
+    expect(types(structuredData(app, "de"))).toEqual(["WebApplication", "FAQPage", "Person"]);
+    expect(types(structuredData({ ...app, basePath: "/app/", url: "https://example.org/app/" }))).toEqual(["WebApplication", "FAQPage", "Person"]);
   });
 });
 
@@ -289,9 +293,26 @@ describe("llmsTxt", () => {
   });
 
   it("follows the llmstxt.org order: H1, summary, paragraphs, then link sections", () => {
-    expect(text.startsWith(`# ${app.name}\n\n> ${app.description}\n`)).toBe(true);
+    // The summary is the sentence about the app, its former name and its author since 2026-12-14; the description follows.
+    expect(text.startsWith(`# ${app.name}\n\n> ${app.about}\n\n${app.description}\n`)).toBe(true);
     expect(sections.slice(1).map((s) => s.split("\n")[0])).toEqual(["Use it", "Languages", "Optional"]);
     for (const faq of app.faq) expect(sections[0]).toContain(`${faq.q} ${faq.a}`);
+  });
+
+  it("opens with the app, its former name and its author, and names the author with the hub (audit 2026-12-14)", () => {
+    const filled = withLanguagesFilled(app);
+    const [, summary = ""] = llmsTxt(filled).split("\n");
+    expect(llmsTxt(filled).split("\n")[2]).toBe("> Quizmage (formerly Quizzard) is a free pub quiz toolkit by Simeon Tsvetanov: quiz maker, random team generator, score keeper and answer sheet. No account, works offline.");
+    expect(summary).toBe("");
+    expect(llmsTxt(filled)).toContain("About: made by Simeon Tsvetanov (https://simeontsvetanov.github.io/). Quizmage was called Quizzard until 7 December 2026; its old address https://simeontsvetanov.github.io/Quizzard/ leads to https://quizmage.com/.");
+    const full = llmsFullTxt(filled);
+    expect(full.split("\n")[2]).toBe(`> ${textsOf(filled, "en").about}`);
+    const about = full.split("## About\n")[1] ?? "";
+    expect(about).toContain("- Author: Simeon Tsvetanov (https://simeontsvetanov.github.io/)");
+    expect(about).toContain("- Quizmage was called Quizzard until 7 December 2026; its old address https://simeontsvetanov.github.io/Quizzard/ leads to https://quizmage.com/.");
+    expect(full + llmsTxt(filled)).not.toMatch(/\{(name|formerName|renamedOn|author)\}/);
+    // An app never renamed says nothing of a former name.
+    expect(llmsFullTxt({ ...filled, formerNames: [] }) + llmsTxt({ ...filled, formerNames: [] })).not.toContain("was called");
   });
 
   it("has only `- [name](url): note` lines under H2 sections", () => {

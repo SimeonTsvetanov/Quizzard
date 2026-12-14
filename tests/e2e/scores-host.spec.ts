@@ -577,11 +577,11 @@ test.describe("with the service worker (Chromium only)", () => {
     await page.evaluate(async () => {
       await (await navigator.serviceWorker.ready).update();
     });
-    const offer = sheet.getByRole("status").filter({ hasText: "New version available" });
+    const offer = sheet.getByRole("status").filter({ hasText: "A new version is ready." });
     await expect(offer).toBeVisible({ timeout: 15_000 });
     await settle(page);
     // On top inside the dialog, reachable from the dialog's focus trap.
-    const reload = offer.getByRole("button", { name: "Reload" });
+    const reload = offer.getByRole("button", { name: "Update now" });
     expect(
       await reload.evaluate((el) => {
         const r = el.getBoundingClientRect();
@@ -604,7 +604,7 @@ test.describe("with the service worker (Chromium only)", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
     await expect(
-      page.locator("body > [data-toasts]").getByText("New version available"),
+      page.locator("body > [data-toasts]").getByText("A new version is ready.", { exact: false }),
     ).toBeVisible();
   });
 });

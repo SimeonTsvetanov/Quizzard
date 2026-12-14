@@ -1,19 +1,20 @@
-// How a waiting new version reaches the page (DECISIONS 2026-12-13): by itself at a safe moment (pwa-moment.ts), with
-// the pinned "New version available — Reload" note until then; at once when "Check for updates" found it. Loaded by
-// pwa.ts only when a new version waits or the check is tapped: Home's first load never needs it, and the worker that
-// still controls the page has it in its precache.
+// How a waiting new version reaches the page (DECISIONS 2026-12-13, 2026-12-14): by itself at the first natural break
+// (pwa-moment.ts), with a pinned note until then that says so — or, where it cannot go in by itself, asks for the tap
+// and says why; at once when "Check for updates" found it. Loaded by pwa.ts only when a new version waits or the check is
+// tapped: Home's first load never needs it, and the worker that still controls the page has it in its precache.
 import { app } from "./config.ts";
 import { getLanguage, t } from "./i18n/index.ts";
 import { IDLE_EVENT, isBusy } from "./state.ts";
 import { clearPinned, showToast } from "./ui/toast.ts";
-import { type ApplyScope, applyWhenSafe } from "./pwa-moment.ts";
+import { type ApplyCause, type ApplyScope, type UpdateNote, applyWhenSafe } from "./pwa-moment.ts";
 import { type ManualRegistration, type ManualResult, type ManualStage, isManualCheckRunning, runManualCheck } from "./pwa-manual.ts";
 import { updateTexts } from "./pwa-update-texts.ts";
 
-/** A new version this tab waits to take (the Reload note is pinned or due): how to take it, and how to stop waiting. */
+/** A new version this tab waits to take (its note is pinned or due): how to take it, what the note says, how to stop. */
 interface PendingUpdate {
   readonly apply: () => void;
-  readonly stop: () => void;
+  stop: () => void;
+  note: UpdateNote;
 }
 
 let pending: PendingUpdate | null = null;
@@ -23,18 +24,19 @@ let pending: PendingUpdate | null = null;
  */
 let handledByCheck: object | null = null;
 
-/** The pinned "New version available — Reload" note. */
-function showReloadNote(reload: () => void): void {
-  showToast({ message: t("shell.update.available"), action: { label: t("shell.update.reload"), run: reload }, pinned: true, background: true });
+/** The pinned note of a waiting version, with its "Update now" button. */
+function showUpdateNote(note: UpdateNote, take: () => void): void {
+  const words = updateTexts[getLanguage()];
+  showToast({ message: words.notes[note], action: { label: words.updateNow, run: take }, pinned: true, background: true });
 }
 
 /**
- * Shows the pinned Reload note once nothing is busy (a shell task or a mini-app's `setBusy(true)`, state.ts); pinned so a
- * later "Copied" or "Undo" toast does not make the offer disappear, and in the background so it never takes the place of
- * a visible Undo.
+ * Shows the note once nothing is busy (a shell task or a mini-app's `setBusy(true)`, state.ts); pinned so a later
+ * "Copied" or "Undo" toast does not make the offer disappear, and in the background so it never takes the place of a
+ * visible Undo. A newer note shown meanwhile is the one that stays.
  */
-function offerReload(reload: () => void): void {
-  const offer = (): void => { showReloadNote(reload); };
+function offerNote(note: UpdateNote, take: () => void): void {
+  const offer = (): void => { showUpdateNote(note, take); };
   if (isBusy()) document.addEventListener(IDLE_EVENT, offer, { once: true });
   else offer();
 }
@@ -45,24 +47,60 @@ function stopPending(): void {
   pending = null;
 }
 
-/**
- * Puts a new version in at the first safe moment, showing the Reload note until then; a newer call replaces the older one.
- * @param apply - how this tab takes the new version: skip waiting and reload, or (another tab activated it) reload
- * @param scope - "all-tabs" when `apply` skips waiting (only when no other tab is open), "this-tab" for a plain reload
- */
-export function applyAtSafeMoment(apply: () => void, scope: ApplyScope): void {
+/** Puts the new version in by itself; a move between screens says so, as its target is a moment late. */
+function applyBy(apply: () => void, cause: ApplyCause): void {
+  if (cause === "move") showToast({ message: t("shell.update.applying") });
+  apply();
+}
+
+/** What {@link waitForBreak} waits to put in. */
+interface WaitingVersion {
+  /** How this tab takes the new version: skip waiting and reload, or (another tab activated it) reload. */
+  readonly apply: () => void;
+  /** "all-tabs" when `apply` skips waiting (only when no other tab could be hurt), "this-tab" for a plain reload. */
+  readonly scope: ApplyScope;
+  /** The version already waited when the page loaded (downloaded in an earlier visit). */
+  readonly isWaitingFromStart: boolean;
+}
+
+/** Puts a new version in at the first natural break, showing the note until then; a newer call replaces the older one. */
+function waitForBreak({ apply, scope, isWaitingFromStart }: WaitingVersion): void {
   stopPending();
-  pending = { apply, stop: applyWhenSafe(apply, () => { offerReload(apply); }, scope) };
+  const update: PendingUpdate = { apply, stop: () => undefined, note: "by-itself" };
+  pending = update;
+  const offer = (note: UpdateNote): void => {
+    update.note = note;
+    offerNote(note, apply);
+  };
+  update.stop = applyWhenSafe({ apply: (cause) => { applyBy(apply, cause); }, offer, scope, isWaitingFromStart });
 }
 
 /**
- * A new version of this tab's worker waits (`onNeedRefresh`): at a safe moment it goes in. While "Check for updates"
- * waits for this very version, or has already applied it, the check takes care of it, with its own notes.
- * @param waiting - the registration's waiting worker, if known
+ * Puts a new version in at the first natural break, showing the note until then; a newer call replaces the older one.
+ * @param apply - how this tab takes the new version: skip waiting and reload, or (another tab activated it) reload
+ * @param scope - "all-tabs" when `apply` skips waiting (only when no other tab could be hurt), "this-tab" for a plain reload
  */
-export function onNewVersion(apply: () => void, waiting: object | null): void {
+export function applyAtSafeMoment(apply: () => void, scope: ApplyScope): void {
+  waitForBreak({ apply, scope, isWaitingFromStart: false });
+}
+
+/** A new version of this tab's worker that waits (pwa.ts `onNeedRefresh`). */
+export interface NewVersion {
+  /** Skips waiting and reloads into it. */
+  readonly apply: () => void;
+  /** The registration's waiting worker, if known. */
+  readonly waiting: object | null;
+  /** It already waited when the page loaded (downloaded in an earlier visit). */
+  readonly isWaitingFromStart: boolean;
+}
+
+/**
+ * A new version of this tab's worker waits: at the first natural break it goes in. While "Check for updates" waits for
+ * this very version, or has already applied it, the check takes care of it, with its own notes.
+ */
+export function onNewVersion({ apply, waiting, isWaitingFromStart }: NewVersion): void {
   if (isManualCheckRunning() || (waiting !== null && waiting === handledByCheck)) return;
-  applyAtSafeMoment(apply, "all-tabs");
+  waitForBreak({ apply, scope: "all-tabs", isWaitingFromStart });
 }
 
 /** What "Check for updates" needs once the worker is registered (pwa.ts). */
@@ -85,7 +123,7 @@ function applyNow(apply: () => void): void {
   apply();
 }
 
-/** Says what the check found; a new version goes in at once, unless a task is running (then the Reload note waits). */
+/** Says what the check found; a new version goes in at once, unless a task is running (then the note waits). */
 function showCheckResult(result: ManualResult, apply: () => void): void {
   switch (result) {
     case "found":
@@ -110,11 +148,11 @@ function showCheckResult(result: ManualResult, apply: () => void): void {
 }
 
 /**
- * A new version already waits for this tab (its Reload note is pinned or due — also when another tab put it in): the tap
- * takes it now, or, while a task runs, shows the Reload note again. No check: its "latest" would drop that note.
+ * A new version already waits for this tab (its note is pinned or due — also when another tab put it in): the tap takes
+ * it now, or, while a task runs, shows the note again. No check: its "latest" would drop that note.
  */
-function takePending({ apply }: PendingUpdate): void {
-  if (isBusy()) showReloadNote(apply);
+function takePending({ apply, note }: PendingUpdate): void {
+  if (isBusy()) showUpdateNote(note, apply);
   else applyNow(apply);
 }
 

@@ -7,24 +7,26 @@ import type { RegisterSWOptions } from "vite-plugin-pwa/types";
 const updateSW = vi.fn<(reload?: boolean) => Promise<void>>(() => Promise.resolve());
 vi.mock("virtual:pwa-register", () => ({ registerSW: vi.fn(() => updateSW) }));
 vi.mock("./ui/toast.ts", () => ({ showToast: vi.fn(), clearPinned: vi.fn() }));
-// The safe-moment rule has its own tests (update-moment.test.ts, pwa-moment.test.ts): here it answers what the test says.
+// The update rule has its own tests (update-moment.test.ts, pwa-moment.test.ts): here it answers what the test says.
 const moment = vi.hoisted(() => ({ isSafe: false }));
 vi.mock("./pwa-moment.ts", () => ({
   trackInput: vi.fn(),
-  applyWhenSafe: vi.fn((apply: () => void, offer: () => void) => {
-    if (moment.isSafe) apply();
-    else offer();
+  applyWhenSafe: vi.fn(({ apply, offer }: { apply: (cause: string) => void; offer: (note: string) => void }) => {
+    if (moment.isSafe) apply("moment");
+    else offer("by-itself");
     return () => undefined;
   }),
 }));
+vi.mock("./page-state.ts", () => ({ canHandOver: () => false }));
 vi.mock("./i18n/index.ts", () => ({ t: (key: string) => key, getLanguage: () => "en" }));
 // Whether other tabs are open is asked inside applyWhenSafe (mocked above; tab-presence.test.ts has its own tests).
-vi.mock("./tab-presence.ts", () => ({ joinTabs: vi.fn(), isOnlyTab: vi.fn(() => Promise.resolve(true)) }));
+vi.mock("./tab-presence.ts", () => ({ joinTabs: vi.fn(), askOtherTabs: vi.fn(() => Promise.resolve("alone")) }));
 
 const { registerSW } = await import("virtual:pwa-register");
 const { showToast } = await import("./ui/toast.ts");
 const pwa = await import("./pwa.ts");
 const { setBusy } = await import("./state.ts");
+const { applyWhenSafe } = await import("./pwa-moment.ts");
 const { checkForUpdate, controllerChangeAction, shouldReloadAfterPreloadError, initPwa } = pwa;
 
 function registration(installing: boolean): { installing: ServiceWorker | null; update: Mock<() => Promise<void>> } {
@@ -44,13 +46,16 @@ interface StartOptions {
   cacheNames?: Promise<string[]>;
   /** Cache names of an older site at this address (initPwa's parameter); omitted = the app's own config. */
   legacyNames?: readonly string[];
+  /** A new version already waited when the page loaded. */
+  waitingAtStart?: boolean;
 }
 
 /** Stubs window, document, navigator, location, sessionStorage and caches, then runs initPwa(). */
-function start({ controlled = true, storage = memoryStorage(), cacheNames, legacyNames }: StartOptions = {}) {
+function start({ controlled = true, storage = memoryStorage(), cacheNames, legacyNames, waitingAtStart = false }: StartOptions = {}) {
   const win = new EventTarget();
   const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
-  const serviceWorker = Object.assign(new EventTarget(), { controller: controlled ? {} : null });
+  const getRegistration = (): Promise<{ waiting: object | null }> => Promise.resolve({ waiting: waitingAtStart ? {} : null });
+  const serviceWorker = Object.assign(new EventTarget(), { controller: controlled ? {} : null, getRegistration });
   const reload = vi.fn();
   vi.stubGlobal("window", win);
   vi.stubGlobal("document", doc);
@@ -76,7 +81,7 @@ async function loaded(): Promise<void> {
   await settle();
 }
 
-/** Runs the action of the last toast shown (the Reload button). */
+/** Runs the action of the last toast shown (the note's Update now button). */
 function tapLastToastAction(): void {
   vi.mocked(showToast).mock.calls.at(-1)?.[0].action?.run();
 }
@@ -154,7 +159,7 @@ describe("initPwa: updates", () => {
     options.onNeedReload?.();
     expect(reload).not.toHaveBeenCalled();
   });
-  it("Reload in this tab applies the update and reloads on controllerchange", async () => {
+  it("Update now in this tab applies the update and reloads on controllerchange", async () => {
     const { options, serviceWorker, reload } = start();
     options.onNeedRefresh?.();
     await loaded();
@@ -176,7 +181,7 @@ describe("initPwa: updates", () => {
     expect(vi.mocked(showToast)).toHaveBeenCalledOnce();
     expect(vi.mocked(showToast)).toHaveBeenLastCalledWith(expect.objectContaining({ pinned: true }));
   });
-  it("another tab's update, not at a safe moment: only the Reload note here", async () => {
+  it("another tab's update, not at a natural break: only the note here", async () => {
     const { serviceWorker, reload } = start();
     serviceWorker.dispatchEvent(new Event("controllerchange"));
     await loaded();
@@ -241,7 +246,19 @@ describe("initPwa: updates", () => {
     await loaded();
     expect(vi.mocked(showToast)).toHaveBeenCalledTimes(2);
   });
-  it("a tab without a controller (hard reload) reloads directly after Reload", async () => {
+  it("a version that already waited when the page loaded is passed on as such (it goes in whatever the first taps do)", async () => {
+    const { options } = start({ waitingAtStart: true });
+    options.onNeedRefresh?.();
+    await loaded();
+    expect(vi.mocked(applyWhenSafe)).toHaveBeenLastCalledWith(expect.objectContaining({ scope: "all-tabs", isWaitingFromStart: true }));
+  });
+  it("a version found during this visit is not", async () => {
+    const { options } = start();
+    options.onNeedRefresh?.();
+    await loaded();
+    expect(vi.mocked(applyWhenSafe)).toHaveBeenLastCalledWith(expect.objectContaining({ isWaitingFromStart: false }));
+  });
+  it("a tab without a controller (hard reload) reloads directly after Update now", async () => {
     const { options, reload } = start({ controlled: false });
     options.onNeedRefresh?.();
     await loaded();

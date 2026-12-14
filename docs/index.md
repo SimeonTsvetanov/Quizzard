@@ -1,6 +1,6 @@
 # Quizmage user documentation
 
-Quizmage is a free toolkit for pub quizzes and game nights. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quizzes** creates and plays quizzes: it makes a quiz with rounds, pictures, audio and video — by hand or with your own AI assistant — and plays it on a big screen, with a hero for each team if you want one. Quizmage runs in your browser, works offline, needs no account and keeps your data on your device. It speaks English, Български and Deutsch (beta), each at its own address. Open it at [quizmage.com](https://quizmage.com/).
+[Quizmage](https://quizmage.com/) (formerly Quizzard) is a free pub quiz toolkit by Simeon Tsvetanov: quiz maker, random team generator, score keeper and answer sheet. No account, works offline. It has four tools: **Teams** makes fair random teams, **Scores** keeps score for a game, **Answer sheet** records your team's answers and points round by round, and **Quizzes** creates and plays quizzes: it makes a quiz with rounds, pictures, audio and video — by hand or with your own AI assistant — and plays it on a big screen, with a hero for each team if you want one. Quizmage runs in your browser, works offline, needs no account and keeps your data on your device. It speaks English, Български and Deutsch (beta), each at its own address. Open it at [quizmage.com](https://quizmage.com/).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/home-dark.png">

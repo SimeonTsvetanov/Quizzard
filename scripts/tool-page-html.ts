@@ -3,8 +3,10 @@
 // makes the pictures and writes the result.
 import { languageChoiceName, policyPageLanguage, type AppConfig } from "../app.config.ts";
 import { fillLanguages } from "./languages-phrase.ts";
+import { longDate } from "./long-date.ts";
 import { toolPageFontPreloads } from "./page-fonts.ts";
-import { OG_IMAGE, escapeHtml, languagePath, ogLocale, toolCardUrl, toolPageAlternates, toolPagePath, toolPageUrl } from "./seo.ts";
+import { openGraphTags } from "./page-open-graph.ts";
+import { escapeHtml, languagePath, toolCardUrl, toolPageAlternates, toolPagePath, toolPageUrl } from "./seo.ts";
 import { shareCardAlt, toolCard } from "./share-cards.ts";
 import { staticPageHtml } from "./static-page.ts";
 import { STATIC_PAGE_TEXTS, type StaticPageTexts } from "./static-page-texts.ts";
@@ -25,10 +27,6 @@ export interface ToolPagePicture {
  */
 function headTags(app: AppConfig, page: ToolPage, picture: ToolPagePicture): string {
   const url = toolPageUrl(app, page.slug, page.lang);
-  // The page's own share picture (scripts/share-cards.ts): its H1 in large letters, the logo and the name.
-  const card = toolCard(app, page);
-  const imageAlt = shareCardAlt(card);
-  const meta = (property: string, content: string): string => `<meta property="${property}" content="${escapeHtml(content)}" />`;
   return [
     // The headline's and the text's font start with the HTML, not after the stylesheets (SEO pass S-01: late fonts moved
     // the page), in every subset their words use: a Bulgarian page's spaces and digits are Latin (DECISIONS 2026-12-11).
@@ -36,20 +34,11 @@ function headTags(app: AppConfig, page: ToolPage, picture: ToolPagePicture): str
     ...toolPageAlternates(app, page.slug).map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}" />`),
     // The agents' docs of the whole app, as on Home (seo-geo §8): they are in English and link every tool's page.
     `<link rel="describedby" type="text/plain" href="${app.url}llms.txt" title="Docs for AI agents (llms.txt)" />`,
-    meta("og:type", "website"),
-    meta("og:site_name", app.name),
-    meta("og:locale", ogLocale(page.lang)),
-    ...app.languages.filter((l) => l !== page.lang).map((l) => meta("og:locale:alternate", ogLocale(l))),
-    meta("og:title", page.title),
-    meta("og:description", page.description),
-    meta("og:url", url),
-    meta("og:image", toolCardUrl(app, page.slug, page.lang)),
-    meta("og:image:alt", imageAlt),
-    meta("og:image:width", String(OG_IMAGE.width)),
-    meta("og:image:height", String(OG_IMAGE.height)),
-    meta("og:image:type", OG_IMAGE.type),
-    '<meta name="twitter:card" content="summary_large_image" />',
-    `<meta name="twitter:image:alt" content="${escapeHtml(imageAlt)}" />`,
+    // The page's own share picture (scripts/share-cards.ts): its H1 in large letters, the logo and the name.
+    ...openGraphTags(app, {
+      lang: page.lang, otherLanguages: app.languages.filter((l) => l !== page.lang), title: page.title, description: page.description, url,
+      image: { url: toolCardUrl(app, page.slug, page.lang), alt: shareCardAlt(toolCard(app, page)) },
+    }),
     `<script type="application/ld+json">${jsonLdText(toolPageStructuredData(app, page, `${app.url}${picture.light.slice(app.basePath.length)}`))}</script>`,
   ].join("\n    ");
 }
@@ -74,12 +63,6 @@ function pictureHtml(page: ToolPage, picture: ToolPagePicture): string {
   const size = `width="${String(picture.width)}" height="${String(picture.height)}"`;
   const shape = picture.height > picture.width ? " page-picture--phone" : "";
   return `<picture class="page-picture${shape}"><source media="(prefers-color-scheme: dark)" srcset="${picture.dark}" ${size} /><img src="${picture.light}" alt="${escapeHtml(page.pictureAlt)}" ${size} decoding="async" /></picture>`;
-}
-
-/** Returns a day (YYYY-MM-DD) as the page's language writes it in full: "8 December 2026", "8 декември 2026 г.". */
-function longDate(lang: string, iso: string): string {
-  // English the house way, day first ("8 December 2026", as the captions write it): plain "en" gives "December 8, 2026".
-  return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 }
 
 /**

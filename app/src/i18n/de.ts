@@ -124,6 +124,7 @@ export const de: Messages = {
     about: {
       title: "Über {{name}}",
       builtBy: "Gemacht von {{author}} · ",
+      formerly: "Früher {{names}}",
       source: "Quellcode",
       version: "Version {{version}} · kostenlos und Open Source (MIT) · ",
       credits: "Gemacht mit diesen Open-Source-Projekten",
@@ -174,8 +175,6 @@ export const de: Messages = {
     },
     offline: "Offline – funktioniert trotzdem",
     update: {
-      available: "Neue Version verfügbar",
-      reload: "Neu laden",
       offlineReady: "Bereit für die Nutzung offline ✓",
       checking: "Suche nach Updates…",
       latest: "Du hast die neueste Version ({{version}})",

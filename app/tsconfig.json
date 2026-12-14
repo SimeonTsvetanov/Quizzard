@@ -37,7 +37,10 @@
     "../scripts/size-budget.ts",
     "../scripts/shell-config.ts",
     "../scripts/static-page-texts.ts",
-    "../scripts/languages-phrase.ts"
+    "../scripts/languages-phrase.ts",
+    "../scripts/name-tokens.ts",
+    "../scripts/long-date.ts",
+    "../scripts/entity-graph.ts"
   ],
   "references": [
     {

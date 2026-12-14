@@ -6,6 +6,8 @@ import { bg, bgPage } from "../src/i18n/bg.ts";
 import { de, dePage } from "../src/i18n/de.ts";
 import { ogImageUrl } from "../../scripts/seo.ts";
 import { homeCard, shareCardAlt } from "../../scripts/share-cards.ts";
+import { JSDOM } from "jsdom";
+import { withLanguagesFilled } from "../../scripts/languages-phrase.ts";
 import { languageManifest, languagePage, withPageTexts } from "./language-pages.ts";
 
 const app: AppConfig = config;
@@ -37,6 +39,7 @@ const PAGE = `<!doctype html>
     <a data-home-link data-i18n-aria-label="shell.home" href="/" aria-label="home">${app.name}</a>
     <h1>${app.name}</h1>
     <p data-text="description">${app.description}</p>
+    <p class="how-intro" data-text="about">${app.about}</p>
     <button data-i18n-aria-label="shell.menu.open" aria-label="Open menu"></button>
     <p class="tool-links"><span data-i18n="app.home.toolLinks">Free tools for quiz night:</span> ${app.toolPages.map((p) => `<a href="/${p.slug}/" data-tool-page="${p.slug}">${p.label.en}</a>`).join("&nbsp;· ")}</p>
     <h2 data-i18n="shell.faq">FAQ</h2>
@@ -61,6 +64,17 @@ describe("withPageTexts", () => {
 
 describe("languagePage", () => {
   const html = languagePage(PAGE, app, "bg", bgWords);
+
+  it("writes the sentence about the app, its former name and its author in the language, as visible text (DECISIONS 2026-12-14)", () => {
+    const filled = withLanguagesFilled(app);
+    for (const [lang, words] of [["bg", bgWords], ["de", deWords]] as const) {
+      const doc = new JSDOM(languagePage(PAGE, filled, lang, words)).window.document;
+      const sentence = doc.querySelector("[data-text=about]");
+      expect(sentence?.textContent, lang).toBe(filled.l10n?.[lang]?.about);
+      expect(sentence?.closest("[hidden], [aria-hidden=true]"), lang).toBeNull();
+    }
+    expect(new JSDOM(languagePage(PAGE, filled, "bg", bgWords)).window.document.querySelector("[data-text=about]")?.textContent).toContain("Quizmage (по-рано Quizzard)");
+  });
 
   it("writes the language into the head: lang, title, description, own canonical, locale, JSON-LD, manifest", () => {
     expect(html).toContain('<html lang="bg">');

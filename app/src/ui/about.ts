@@ -1,6 +1,6 @@
-import { app } from "../config.ts";
+import { app, formerNamesOf } from "../config.ts";
 import credits from "../generated/credits.json";
-import { t, text } from "../i18n/index.ts";
+import { getLanguage, t, text } from "../i18n/index.ts";
 import { h } from "./dom.ts";
 import { openDialog } from "./dialog.ts";
 
@@ -17,6 +17,8 @@ export function openAbout(): void {
   openDialog("about", t("shell.about.title", { name: app.name }), [
     h("p", {}, text().description),
     h("p", {}, t("shell.about.builtBy", { author: app.author.name }), ...people.flatMap((a, i) => (i ? [dot(), a] : [a]))),
+    // The old name, for those who knew the app by it (DECISIONS 2026-12-14); none for an app never renamed.
+    ...(app.formerNames.length > 0 ? [h("p", { class: "hint" }, t("shell.about.formerly", { names: formerNamesOf(app, getLanguage()) }))] : []),
     // data-action: What's new takes this sheet's place and history entry (main.ts), no second entry at #whats-new.
     h("p", { class: "hint" }, t("shell.about.version", { version: app.version }), link(app.repo, t("shell.about.source")), " · ", h("a", { href: "#whats-new", "data-action": "whats-new" }, t("shell.menu.whatsNew"))),
     h("h3", {}, t("shell.about.credits")),

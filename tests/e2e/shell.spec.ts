@@ -331,6 +331,32 @@ test("static head: self canonical, no ?lang= address, describedby llms.txt, comp
   }
 });
 
+test("the helper pages share like Home: Open Graph and X card tags, Home's picture, their own address (DECISIONS 2026-12-14)", async ({
+  request,
+}) => {
+  for (const path of ["tools/", "terms/", "privacy/", "ai-notice/", "legal-notice/", "support/"]) {
+    const html = await (await request.get(`./${path}`)).text();
+    expect(html, path).toContain(`<meta property="og:url" content="${app.url}${path}" />`);
+    expect(html, path).toContain(`<meta property="og:image" content="${app.url}og-image.png" />`);
+    for (const tag of ["og:type", "og:site_name", "og:locale", "og:title", "og:description", "og:image:alt", "og:image:width", "og:image:height", "og:image:type", "twitter:card", "twitter:image:alt"]) {
+      expect(html, `${path} ${tag}`).toMatch(new RegExp(`(property|name)="${tag}" content="[^"]+"`));
+    }
+  }
+});
+
+test("Home says what the app is, its former name and its author, visibly, below the tiles (DECISIONS 2026-12-14)", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const sentence = page.locator(".how [data-text=about]");
+  await sentence.scrollIntoViewIfNeeded();
+  await expect(sentence).toBeVisible();
+  await expect(sentence).toHaveText(new RegExp(`^${app.name} \\(formerly ${app.formerNames[0]}\\) is a free pub quiz toolkit by ${app.author.name}:`));
+  await page.locator("[data-menu-open]").click();
+  await page.locator('[data-menu] [data-action="about"]').click();
+  await expect(page.locator('dialog[data-dialog="about"][open]')).toContainText(`Formerly ${app.formerNames[0]}`);
+});
+
 test("FAQ is on the page on every screen size, answers collapsed (seo-geo §4)", async ({
   page,
 }) => {

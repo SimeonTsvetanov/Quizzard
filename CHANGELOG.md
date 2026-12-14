@@ -3,6 +3,12 @@
 All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
+### Added
+- **Home says that Quizmage was called Quizzard.** One sentence under **How it works** names the app, its old name and its author, in English, Bulgarian and German. The FAQ answers "Is Quizmage the same as Quizzard?", and **About** shows "Formerly Quizzard".
+- Links to the **More free tools** page and to the policy pages (Terms, Privacy, AI notice, Legal notice, Contact) now show a preview picture, title and description when you share them.
+
+### Changed
+- Search engines and AI assistants now read Quizmage, its tool pages and its author as one app by one person, with Quizzard as its former name.
 
 ## [0.63.0] - 2026-12-14
 ### Added
