@@ -60,7 +60,7 @@ The text goes to the app you choose only when you select **Share** or **WhatsApp
 - To empty the list of names, select **Clear** next to the name count. **Undo** brings the list back for a few seconds.
 - To remove the names and the teams, select **Clear and start over**, then **Clear** in the **Clear the names and teams?** window.
 
-Quizmage keeps the last list of names and the number of teams on this device, so a weekly game starts where you left it.
+Quizmage keeps the last list of names, the number of teams and the last teams you made on this device, so a weekly game starts where you left it, and the teams are still there after the page reloads.
 
 ## If Quizmage shows a message
 

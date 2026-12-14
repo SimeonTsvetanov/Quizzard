@@ -11,7 +11,7 @@ import { renderCount, renderStepper, setTeams } from "./form.ts";
 import { applySharedText, flushPendingSave, initNamesInput } from "./names-input.ts";
 import { attributionFromQuery } from "./attribution.ts";
 import { initResultActions } from "./result-actions.ts";
-import { applyLabels, clearResults, generate } from "./results.ts";
+import { applyLabels, clearResults, generate, restoreResults } from "./results.ts";
 import { findTeamsElements, type TeamsScreen } from "./screen.ts";
 import { createSaved, teamsFromQuery } from "./state.ts";
 
@@ -80,11 +80,12 @@ function start(element: HTMLElement, context: MiniAppContext, { isRendered }: { 
   };
   hydrateIcons(element);
   translateSubtree(element, screen.t);
-  clearResults(screen); // a remount over the standalone page's markup starts again from the names
+  clearResults(screen); // a remount over the standalone page's markup starts again from the names …
   wire(screen);
   const stopLanguage = context.language.subscribe((lang) => { onLanguage(screen, lang); });
   renderStepper(screen);
   applyLabels(screen);
+  restoreResults(screen); // … or from the teams made before, kept on the device
   return () => {
     if (controller.signal.aborted) return;
     // Flushed first, so the last typing survives leaving the screen (TS-02). It cannot undo a

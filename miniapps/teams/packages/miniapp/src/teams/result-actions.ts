@@ -36,6 +36,7 @@ async function startOver(screen: TeamsScreen): Promise<void> {
   if (!confirmed || screen.signal.aborted) return;
   cancelPendingSave(screen);
   screen.saved.setNames("");
+  screen.saved.setResult(null);
   withTransition(() => {
     screen.el.area.value = "";
     clearResults(screen);

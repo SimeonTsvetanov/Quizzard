@@ -8,3 +8,4 @@ export { MAX_TEAMS, MIN_TEAMS, TeamsInput, cryptoRandomInt, makeTeams, shuffle, 
 export { englishLabels, formatTeams, type FormatLabels } from "./format.js";
 export { MAX_ATTRIBUTION_NAME_LENGTH, MAX_ATTRIBUTION_URL_LENGTH, attributionName, parseAttribution, type Attribution } from "./attribution.js";
 export { MAX_SHUFFLE_COUNT, nextShuffleCount, normalizeRosterName, parseShuffleCount, rosterFingerprint, type ShuffleCount } from "./shuffle-count.js";
+export { parseSavedTeams, type SavedTeams } from "./saved-teams.js";

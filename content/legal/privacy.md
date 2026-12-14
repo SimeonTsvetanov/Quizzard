@@ -3,7 +3,7 @@ description: How {App} handles your data: what stays in your browser, what leave
 ---
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 13 December 2026
+**Privacy** — Last updated: 14 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -21,9 +21,11 @@ description: How {App} handles your data: what stays in your browser, what leave
     already asked the browser to keep its data, the tool you opened last, the last
     version whose "What's new" you saw, dismissed prompts (when you last closed the offer to
     install the app) and an unsent problem report draft (its type, title and text).
-  - **Teams:** your last names list (so it is still there next time), the number of teams, and a
-    short code made from the last list you made teams from (not the names themselves) with how
-    many times in a row teams were made from it.
+  - **Teams:** your last names list (so it is still there next time), the number of teams, the
+    last teams you made (the names in each team, so they are still on screen after the page
+    reloads, until you make new teams or select **Clear and start over**), and a short code made
+    from the last list you made teams from (not the names themselves) with how many times in a row
+    teams were made from it.
   - **Scores:** your game — player names, the colour you gave a name (if any), when each player was added, their scores and when the
     game was last changed, and for each
     player a history of their most recent score changes (the points of each change and when it was

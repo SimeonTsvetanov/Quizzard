@@ -17,7 +17,7 @@ Other rules:
 - Two people can have the same name.
 - Team sizes differ by at most one person. The bigger teams come first.
 - Every possible split is equally likely. Quizmage uses your device's secure random numbers.
-- Quizmage saves the list of names and the number of teams on this device. It doesn't save the teams themselves.
+- Quizmage saves the list of names, the number of teams and the last teams you made on this device. The teams stay until you make new ones or select **Clear and start over**.
 
 ## Scores
 

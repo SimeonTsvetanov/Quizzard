@@ -1,11 +1,16 @@
-// What the team screen remembers (names, number of teams, shuffle count) through the host's prefs,
-// and the `teams` launch parameter. Used by the body's modules.
-import { MAX_TEAMS, MIN_TEAMS, parseShuffleCount, type ShuffleCount } from "@simeonts/teamsync-random-team-generator-core";
+// What the team screen remembers (names, number of teams, shuffle count, the last teams made) through the host's
+// prefs, and the `teams` launch parameter. Used by the body's modules.
+import { MAX_TEAMS, MIN_TEAMS, parseSavedTeams, parseShuffleCount, type SavedTeams, type ShuffleCount } from "@simeonts/teamsync-random-team-generator-core";
 import type { MiniAppContext } from "../contract.ts";
 import { TEAMS_PARAM } from "../host-api.ts";
 
 /** Prefs key of the shuffle count (DECISIONS 2026-11-22): `{ fingerprint, count }`, never names. */
 const SHUFFLE_COUNT_KEY = "shuffles";
+/**
+ * Prefs key of the last teams made (Quizmage DECISIONS 2026-12-14): `{ teams, shuffleCount }`. Kept so a reload — an
+ * update, or the phone discarding the page while it is out of sight — leaves the teams on screen.
+ */
+const RESULT_KEY = "result";
 
 /** What TeamSync remembers on this device (SPEC F7): the last names list and team count. */
 export interface Saved {
@@ -17,6 +22,10 @@ export interface Saved {
   /** The last roster's shuffle count; null when none is stored or the stored value is not valid. */
   shuffleCount(): ShuffleCount | null;
   setShuffleCount(value: ShuffleCount): void;
+  /** The last teams made; null when none are kept or the stored value is not valid. */
+  result(): SavedTeams | null;
+  /** Keeps the teams on screen, or forgets them (`null`: Clear and start over). */
+  setResult(result: SavedTeams | null): void;
 }
 
 /**
@@ -46,6 +55,15 @@ export function createSaved(storage: MiniAppContext["storage"]): Saved {
     shuffleCount: () => parseShuffleCount(prefs.get<unknown>(SHUFFLE_COUNT_KEY, null)),
     setShuffleCount: (value) => {
       prefs.set(SHUFFLE_COUNT_KEY, value);
+    },
+    result: () => parseSavedTeams(prefs.get<unknown>(RESULT_KEY, null)),
+    setResult: (result) => {
+      if (result === null) {
+        prefs.remove(RESULT_KEY);
+        return;
+      }
+      prefs.set(RESULT_KEY, result);
+      storage.notifySaved();
     },
   };
 }

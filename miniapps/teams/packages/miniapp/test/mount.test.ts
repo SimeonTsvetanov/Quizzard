@@ -150,3 +150,54 @@ describe("host services", () => {
     unmount();
   });
 });
+
+describe("the teams made survive a reload (Quizmage DECISIONS 2026-12-14)", () => {
+  /** Makes teams from `names` and returns the names of each team, as shown. */
+  const makeTeams = (names: string): string[][] => {
+    type(element, names);
+    area(element).form?.requestSubmit();
+    return [...element.querySelectorAll("article.team-card")].map((card) => [...card.querySelectorAll("li")].map((item) => item.textContent));
+  };
+
+  it("a new mount (a reload, a page the phone discarded) shows the same teams, with the same count for Copy", async () => {
+    const host = fakeHost();
+    const unmount = await mount(element, host);
+    const shown = makeTeams("Ana\nBoris\nVesko\nGergana");
+    expect(host.stored.get("result")).toEqual({ teams: shown, shuffleCount: 1 });
+    unmount();
+    const again = await mount(element, host);
+    const cards = [...element.querySelectorAll("article.team-card")].map((card) => [...card.querySelectorAll("li")].map((item) => item.textContent));
+    expect(cards).toEqual(shown);
+    expect(query(element, "[data-results]").hidden).toBe(false);
+    expect(query(element, "[data-workspace]").classList.contains("has-results")).toBe(true);
+    again();
+  });
+
+  it("names edited after the teams were made: the teams stay on screen after a reload, as without one", async () => {
+    const host = fakeHost();
+    const unmount = await mount(element, host);
+    const shown = makeTeams("Ana\nBoris\nVesko\nGergana");
+    type(element, "Ana\nBoris");
+    vi.useFakeTimers();
+    await vi.advanceTimersByTimeAsync(1_000); // the names' debounced save
+    unmount();
+    const again = await mount(element, host);
+    expect(area(element).value).toBe("Ana\nBoris");
+    expect(element.querySelectorAll("article.team-card")).toHaveLength(shown.length);
+    again();
+  });
+
+  it("Clear and start over forgets them; a kept value that is not a result shows nothing", async () => {
+    const host = fakeHost();
+    const unmount = await mount(element, host);
+    makeTeams("Ana\nBoris\nVesko\nGergana");
+    click(element, "[data-start-over]");
+    await vi.waitFor(() => { expect(host.stored.has("result")).toBe(false); });
+    unmount();
+    host.stored.set("result", { teams: [["Ana"]], shuffleCount: null });
+    const again = await mount(element, host);
+    expect(element.querySelectorAll("article.team-card")).toHaveLength(0);
+    expect(query(element, "[data-results]").hidden).toBe(true);
+    again();
+  });
+});

@@ -23,6 +23,15 @@ function teamCard(screen: TeamsScreen, members: readonly string[], index: number
     h("ol", { class: "team-list" }, ...members.map((member) => h("li", {}, member))));
 }
 
+/** Puts the teams on screen as cards (on phones, the results screen) and remembers them as `screen.last`. */
+function drawResults(screen: TeamsScreen, teams: string[][]): void {
+  const { workspace, grid, results } = screen.el;
+  screen.last = teams;
+  workspace.classList.add("has-results");
+  grid.replaceChildren(...teams.map((members, index) => teamCard(screen, members, index)));
+  results.hidden = false;
+}
+
 /** True when the focused element is still on screen (not <body>, not inside hidden content). */
 function isFocusVisible(): boolean {
   const focused = document.activeElement;
@@ -34,12 +43,10 @@ function isFocusVisible(): boolean {
  * as `screen.last`, which Copy, Share and relabelling read.
  */
 export function renderResults(screen: TeamsScreen, teams: string[][], { announce }: RenderResultsOptions): void {
-  const { workspace, grid, results, status } = screen.el;
-  screen.last = teams;
+  const { results, status } = screen.el;
+  screen.last = teams; // at once: the transition may draw a moment later, and Copy reads it
   withTransition(() => {
-    workspace.classList.add("has-results");
-    grid.replaceChildren(...teams.map((members, index) => teamCard(screen, members, index)));
-    results.hidden = false;
+    drawResults(screen, teams);
     // Phones swap to the results screen and hide the focused Generate button: move focus to the
     // results heading instead of letting it drop to <body> (accessibility §3). Inside the
     // transition callback, because that is when the swap happens.
@@ -51,7 +58,10 @@ export function renderResults(screen: TeamsScreen, teams: string[][], { announce
   results.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
-/** Removes the teams and goes back to the names screen (the names box is left as it is). */
+/**
+ * Takes the teams off the screen and goes back to the names screen (the names box is left as it is); the kept teams
+ * stay kept — Clear and start over forgets them.
+ */
 export function clearResults(screen: TeamsScreen): void {
   const { workspace, grid, results } = screen.el;
   screen.last = null;
@@ -104,8 +114,22 @@ export function generate(screen: TeamsScreen): void {
   // Counted only for teams really made, and kept with them: Copy and Share show the count of the
   // teams on screen, however often they are pressed (DECISIONS 2026-11-22).
   screen.lastShuffleCount = screen.attribution.isShuffleCountOn ? countShuffle(screen.saved, names.value) : null;
+  // Kept on the device: a reload (an update, a page the phone discarded) shows the same teams (Quizmage 2026-12-14).
+  screen.saved.setResult({ teams: made.value, shuffleCount: screen.lastShuffleCount });
   renderResults(screen, made.value, { announce: true });
   emitTeamsEvent(screen.host, "teams:result", { teams: made.value });
+}
+
+/**
+ * Shows the teams kept on the device (made before a reload), as they were, at once — no transition, no announcement:
+ * the screen is just being mounted. Names edited since then leave them on screen, as they do without a reload, until
+ * the next Generate or Clear and start over.
+ */
+export function restoreResults(screen: TeamsScreen): void {
+  const kept = screen.saved.result();
+  if (kept === null) return;
+  screen.lastShuffleCount = kept.shuffleCount;
+  drawResults(screen, kept.teams);
 }
 
 /** Re-renders the placeholder, count and teams in the current language. */
