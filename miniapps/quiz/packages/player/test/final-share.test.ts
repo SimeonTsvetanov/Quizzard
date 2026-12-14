@@ -80,6 +80,22 @@ describe("the result as text (Moni 2026-12-14)", () => {
     expect(name(1)).toHaveLength(40);
     expect(lines.slice(2, 14)).toEqual(Array.from({ length: 12 }, (_, index) => `${["🥇", "🥈", "🥉"][index] ?? `${String(index + 1)}.`} ${name(index + 1)} — ${String(12 - index)} ${index === 11 ? "point" : "points"}`));
   });
+  it("a quiz or team name with line breaks or control characters keeps to its one line", () => {
+    const file = quizFile([1], 3);
+    const env = createEnv({ file: { ...file, quiz: { ...file.quiz, name: " Pub\nnight quiz " } }, dispatch: () => undefined });
+    const game = { ...finished(newGame([1], 3), [3, 3, 1]), winner: "t1" };
+    const names = ["Night\r\nOwls", "\tBears\u0000\u0085", "Fo xes"];
+    const named = { ...game, teams: game.teams.map((team, index) => ({ ...team, name: names[index] ?? "" })) };
+    expect(resultText(env, named)).toBe(`🏆 “Pub night quiz” — final result\n\n🥇 Night Owls — 3 points\n🥈 Bears — 3 points\n🥉 Fo xes — 1 point\n👑 Named the winner after a tie: Night Owls${END}`);
+  });
+  it("an emptied team name goes by its number, in the text and on the final screen alike", () => {
+    const game = { ...finished(newGame([1], 3), [3, 9, 9]), winner: "t2" };
+    const named = { ...game, teams: game.teams.map((team) => (team.id === "t2" ? { ...team, name: " \n" } : team)) };
+    expect(resultText(teamsEnv(), named)).toBe(`🏆 “Test quiz” — final result\n\n🥇 Team 2 — 9 points\n🥈 Team 3 — 9 points\n🥉 Team 1 — 3 points\n👑 Named the winner after a tie: Team 2${END}`);
+    const drawn = finalView.stage(contextOf(teamsEnv(), named, { canEdit: true, clock: null, isLive: true }));
+    expect([...drawn.element.querySelectorAll(".qp-podium-name")].map((element) => element.textContent)).toEqual(["Team 2", "Team 3", "Team 1"]);
+    expect(drawn.element.querySelector("[data-final-tie]")?.textContent).toBe("Named the winner after a tie: Team 2");
+  });
   it("alone: one proud line with the final screen's result, in the quiz's language", () => {
     const last = { ...soloGame(), index: soloGame().screens.length - 1 };
     const env = createEnv({ file: soloFile(), dispatch: () => undefined });

@@ -1,4 +1,4 @@
-import { formatResult, type ResultSummary } from "../game/result-text.ts";
+import { formatResult, oneLine, type ResultSummary } from "../game/result-text.ts";
 import type { Standing } from "../game/scores.ts";
 import { finalStandingsOf, shootoutOutcome } from "../game/shootout.ts";
 import { gameMaxPoints, soloQuiz } from "../game/solo.ts";
@@ -12,6 +12,19 @@ import { heading, kicker, scoreDigest, shareRows, viewRoot } from "./parts.ts";
 
 /** The places on the podium: every team ranked 1–3 stands on it (H-14). */
 const PODIUM_SIZE = 3;
+
+/**
+ * The final standings with each name as the screen and the shared text both show it: on one line, and an emptied one as
+ * the team's number ("Team 2", as the Teams screen reads it) — never a blank on the podium or "🥇  — 9 points".
+ * @param env - the words
+ * @param state - the game
+ */
+function namedStandings(env: PlayEnv, state: GameState): readonly Standing[] {
+  return finalStandingsOf(state).map((line) => {
+    const name = oneLine(line.team.name) || env.t("teamName", { n: state.teams.findIndex((team) => team.id === line.team.id) + 1 });
+    return name === line.team.name ? line : { ...line, team: { ...line.team, name } };
+  });
+}
 
 /** One team on its step: its mark, name and points. */
 function podiumTeam(env: PlayEnv, line: Standing): HTMLElement {
@@ -94,9 +107,9 @@ function tieLine(env: PlayEnv, state: GameState, lines: readonly Standing[]): HT
 
 /** What the shared result says (game/result-text.ts): the final screen's own words, ranking and names. */
 function resultSummary(env: PlayEnv, state: GameState): ResultSummary {
-  const lines = finalStandingsOf(state);
+  const lines = namedStandings(env, state);
   // A quiz with no name goes by the name its title screen showed.
-  const quiz = env.file.quiz.name.trim() || env.t("title.unnamed");
+  const quiz = oneLine(env.file.quiz.name) || env.t("title.unnamed");
   if (isSolo(state)) return { kind: "solo", line: env.t("final.shareSolo", { result: soloResult(env, state, lines[0]?.total ?? 0), quiz }) };
   const heading = env.t("final.shareTeams", { quiz });
   if (!lines.some((line) => line.total > 0)) return { kind: "none", heading, line: env.t("final.none") };
@@ -139,7 +152,7 @@ export const finalView: ViewEntry = {
   tile: ({ env }) => ({ mark: env.t("menu.end"), name: env.t("menu.end") }),
   structure: scoreDigest,
   stage: ({ env, state, canEdit }) => {
-    const lines = finalStandingsOf(state);
+    const lines = namedStandings(env, state);
     const top = lines.filter((line) => line.rank <= PODIUM_SIZE);
     const rest = lines.filter((line) => line.rank > PODIUM_SIZE);
     const steps = podiumSteps(top);
