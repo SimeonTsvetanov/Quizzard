@@ -5,6 +5,7 @@
 import { MEDIA_RULES, type MediaEntry, type MediaType, type Question, type Quiz, answerMediaOf, changeQuestion, editQuestion, findQuestion, mediaOf, mediaUses, mimeOf, musicOf, usedMediaBytes, withMedia, without } from "@simeonts/quizzard-quiz-core";
 import { stillOf } from "@simeonts/quizzard-quiz-player/render";
 import type { App } from "../app/state.ts";
+import { updateHold } from "../app/update-hold.ts";
 import { canCut, cutFormat, cutReason, mustCut } from "../media/cut/can-cut.ts";
 import { formatName, refusalText } from "../media/refusal-text.ts";
 import { hasRoomFor, keepOnDevice } from "../storage/space.ts";
@@ -174,6 +175,7 @@ export function questionFiles(app: App, questionId: string, slot: FileSlot = "qu
       return picked !== null && mustCut(picked, file, mimeOf(file.type, file.name));
     },
     cut: (source, signal) => cutFor(app, files, source === null ? (entry?.type ?? null) : typeOf(source), entry, source, signal),
+    holdUpdates: updateHold(app.context),
   };
   return files;
 }

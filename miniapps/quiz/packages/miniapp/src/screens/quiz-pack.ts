@@ -6,6 +6,7 @@
 // and the button stays off until it ends, so a second one cannot start beside it.
 import { PACK_SIZE, type Quiz, questionsWithoutMusic, setWantsMusic, wantsMusic, without } from "@simeonts/quizzard-quiz-core";
 import type { App, PackRun } from "../app/state.ts";
+import { updateHold } from "../app/update-hold.ts";
 import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { bytesText } from "../format.ts";
@@ -102,6 +103,8 @@ function start(app: App): void {
   const run: PackRun = { quiz, stop: new AbortController(), text: app.t("music.packReading") };
   app.view.packRun = run;
   app.signal.addEventListener("abort", () => { run.stop.abort(); }, { once: true });
+  // Held off until the download ends, however it ends: a reload would cut it short.
+  const release = updateHold(app.context)();
   const show = (): void => { const controls = drawn(app); if (controls) paint(app, controls); };
   show();
   void import("../media/pack.ts")
@@ -113,7 +116,8 @@ function start(app: App): void {
     .catch((error: unknown) => {
       finish(app, run, undefined);
       if (!app.signal.aborted) app.context.shell.toast(failure(app, error), { tone: "error" });
-    });
+    })
+    .finally(release);
 }
 
 /**

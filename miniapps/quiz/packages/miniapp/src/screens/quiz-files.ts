@@ -4,6 +4,7 @@
 // work, the quiz-file code) are loaded on the first use.
 import { QUIZ_FILE_EXTENSION, QUIZ_FILE_MIME, QUIZ_MEDIA_MAX_BYTES, type Quiz, usedMediaBytes } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
+import { updateHold, whileHeld } from "../app/update-hold.ts";
 import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { canShareFile } from "../dom/share-file.ts";
@@ -87,7 +88,8 @@ export function exportControl(app: App, quiz: Quiz): { readonly button: HTMLButt
   const button = labelButton("download", app.t("quiz.exportShort"), { class: "button", "aria-label": app.t("quiz.export"), title: app.t("quiz.export"), "data-export": "", "data-focus": "export" });
   const progress = h("div", { class: "quiz-progress", "aria-hidden": "true", "data-export-progress": "" }, h("span", { class: "quiz-meter-fill" }));
   progress.hidden = true;
-  return { button, progress, run: () => { void runExport(app, quiz, button, progress); } };
+  // Held off: a reload in the middle of the export (the page out of sight while it runs) would lose it.
+  return { button, progress, run: () => { void whileHeld(updateHold(app.context), () => runExport(app, quiz, button, progress)); } };
 }
 
 /**
@@ -98,11 +100,13 @@ export function exportControl(app: App, quiz: Quiz): { readonly button: HTMLButt
 export function quizFileRow(app: App, quiz: Quiz): HTMLElement {
   const { t } = app;
   const save = labelButton("file", t("file.save"), { class: "button", "data-save-file": "", "data-focus": "save-file" });
-  save.addEventListener("click", () => { void runSave(app, quiz, save, false); });
+  // Held off while the file is made and handed over (the share sheet hides the page on a phone).
+  const hold = updateHold(app.context);
+  save.addEventListener("click", () => { void whileHeld(hold, () => runSave(app, quiz, save, false)); });
   const row = h("div", { class: "quiz-actions quiz-actions--stack" }, save);
   if (canShareFile(new File([], `quiz${QUIZ_FILE_EXTENSION}`, { type: QUIZ_FILE_MIME }))) {
     const share = labelButton("share", t("file.share"), { class: "button", "data-share-file": "" });
-    share.addEventListener("click", () => { void runSave(app, quiz, share, true); });
+    share.addEventListener("click", () => { void whileHeld(hold, () => runSave(app, quiz, share, true)); });
     row.append(share);
   }
   return h("div", { class: "quiz-file-row", "data-file-row": "" }, h("p", { class: "quiz-hint" }, t("file.hint")), row);

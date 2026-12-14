@@ -5,6 +5,7 @@
 // control, naming the file and the limit (AC5). The checking and storing is the editor's
 // (`context.files`); this part only shows.
 import { MEDIA_RULES, type MediaType, clockText } from "@simeonts/quizzard-quiz-core";
+import { openFilePicker } from "../dom/file-picker.ts";
 import { h } from "../dom/h.ts";
 import { icon, type IconName } from "../dom/icons.ts";
 import { bytesText } from "../format.ts";
@@ -135,11 +136,13 @@ export function mediaPicker(context: KindEditorContext, slot: "question" | "answ
   let pending: File | null = null;
   const work = (job: Promise<string | null>, waiting: File | null): void => {
     if (box.hasAttribute("aria-busy")) return;
+    const release = files.holdUpdates(); // a reload while the file is read, cut or stored would lose it
     box.setAttribute("aria-busy", "true");
     busy.hidden = false;
     problem.hidden = true;
     fixButton.hidden = true;
     void job.catch((error: unknown) => failed(context, error)).then((message) => {
+      release();
       box.removeAttribute("aria-busy");
       busy.hidden = true;
       if (message === null) return;
@@ -157,7 +160,7 @@ export function mediaPicker(context: KindEditorContext, slot: "question" | "answ
   };
   fixButton.addEventListener("click", () => { if (pending) fix(pending); });
   const input = fileInput(files.anyType === true ? ["image", "audio", "video"] : [type], files.canCut, place.hook("input"), take);
-  const choose = (): void => { input.click(); };
+  const choose = (): void => { openFilePicker(input, files.holdUpdates); };
   box.append(files.entry ? current(context, type, choose, fix, place) : empty(context, type, choose, place), input, busy, problem, fixButton);
   box.addEventListener("dragover", (event) => {
     event.preventDefault();

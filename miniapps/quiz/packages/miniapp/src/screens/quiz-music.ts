@@ -4,6 +4,8 @@
 // questions have none — it opens their list, each a way to its question, with the pickers under it.
 import { type Quiz, type WithoutMusic, clearMusic, questionsWithoutMusic, wantsMusic } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
+import { updateHold, whileHeld } from "../app/update-hold.ts";
+import { openFilePicker } from "../dom/file-picker.ts";
 import { labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
@@ -55,12 +57,13 @@ function pickers(app: App): { readonly element: HTMLElement; readonly pick: () =
   const status = h("p", { class: "quiz-hint", role: "status", "data-music-status": "" });
   status.hidden = true;
   let isBusy = false;
+  const hold = updateHold(app.context);
   const take = (files: readonly File[]): void => {
     if (isBusy) return;
     isBusy = true;
     status.hidden = false;
     status.textContent = t("music.reading");
-    void import("../media/playlist.ts")
+    void whileHeld(hold, () => import("../media/playlist.ts")
       .then(({ addPlaylist }) => addPlaylist(app, files, (done, total) => { status.textContent = t("music.adding", { n: done + 1, total }); }))
       .then((result) => {
         if (result === null || app.signal.aborted) return;
@@ -71,18 +74,18 @@ function pickers(app: App): { readonly element: HTMLElement; readonly pick: () =
       .finally(() => {
         isBusy = false;
         status.hidden = true;
-      });
+      }));
   };
   const fileInput = songInput(false, "data-music-files-input", take);
   const files = labelButton("audio", t("music.fromFiles"), { class: "button", "data-music-files": "" });
-  files.addEventListener("click", () => { fileInput.click(); });
+  files.addEventListener("click", () => { openFilePicker(fileInput, hold); });
   const row = h("div", { class: "quiz-actions quiz-actions--stack" }, files, fileInput);
-  if (!canPickFolder()) return { element: h("div", { class: "quiz-music-pick" }, row, status), pick: () => { fileInput.click(); } };
+  if (!canPickFolder()) return { element: h("div", { class: "quiz-music-pick" }, row, status), pick: () => { openFilePicker(fileInput, hold); } };
   const folderInput = songInput(true, "data-music-folder-input", take);
   const folder = labelButton("folder", t("music.fromFolder"), { class: "button", "data-music-folder": "" });
-  folder.addEventListener("click", () => { folderInput.click(); });
+  folder.addEventListener("click", () => { openFilePicker(folderInput, hold); });
   row.prepend(folder, folderInput);
-  return { element: h("div", { class: "quiz-music-pick" }, row, status), pick: () => { folderInput.click(); } };
+  return { element: h("div", { class: "quiz-music-pick" }, row, status), pick: () => { openFilePicker(folderInput, hold); } };
 }
 
 /** Whether any question of the quiz has music. */

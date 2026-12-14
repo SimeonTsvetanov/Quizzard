@@ -8,6 +8,7 @@ import "../../styles/sheet.css";
 import "../../styles/ai.css";
 import { type DraftIssue, type IssueLang, type IssueTarget, issueText, issuesForAssistant } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
+import { updateHold, whileHeld } from "../../app/update-hold.ts";
 import { labelButton } from "../../dom/controls.ts";
 import { h } from "../../dom/h.ts";
 import { icon } from "../../dom/icons.ts";
@@ -193,8 +194,9 @@ export function openAiWindow(app: App, build: (note: StatusLine) => AiJob, start
   const { view: window, outcome } = jobView(app, job, { parts, dialog, signal: stop.signal, say: answerLine.say, note: lines.line() });
   const run = async (): Promise<void> => {
     outcome.hidden = true;
-    // Whatever goes wrong while the answer is read, the window says so and stays as it is.
-    await job.take(parts.field.value, window).catch(() => { if (!stop.signal.aborted) answerLine.say(t("ai.failed"), true); });
+    // Whatever goes wrong while the answer is read, the window says so and stays as it is. Updates are held off until
+    // it is taken: its pictures are fetched and stored after the window has closed.
+    await whileHeld(updateHold(app.context), () => job.take(parts.field.value, window)).catch(() => { if (!stop.signal.aborted) answerLine.say(t("ai.failed"), true); });
   };
   const number = answerNumber(job);
   const answer = pasteStep(app, { parts, number, make: job.make, run, note: answerLine }, stop.signal);

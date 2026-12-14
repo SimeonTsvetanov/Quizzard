@@ -6,6 +6,8 @@
 import { QUIZ_FILE_EXTENSION, QUIZ_FILE_MIME, QUIZ_NAME_MAX, renameQuiz } from "@simeonts/quizzard-quiz-core";
 import { loadLibrary } from "../app/library-load.ts";
 import type { App } from "../app/state.ts";
+import { updateHold, whileHeld } from "../app/update-hold.ts";
+import { openFilePicker } from "../dom/file-picker.ts";
 import { iconButton, labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
@@ -149,9 +151,9 @@ function card(app: App, line: QuizSummary): HTMLElement {
   return item;
 }
 
-/** Opens a picked or dropped quiz file; the quiz-file code is loaded with the first one. */
+/** Opens a picked or dropped quiz file, with updates held off until it is stored; the quiz-file code comes with the first. */
 function openFile(app: App, file: File): void {
-  void import("../quizfile/open.ts").then(({ openQuizFile }) => openQuizFile(app, file)).catch(() => {
+  void whileHeld(updateHold(app.context), () => import("../quizfile/open.ts").then(({ openQuizFile }) => openQuizFile(app, file))).catch(() => {
     if (!app.signal.aborted) app.context.shell.toast(app.t("file.openFailed"), { tone: "error" });
   });
 }
@@ -165,7 +167,7 @@ function openFileButton(app: App): HTMLElement {
     if (file) openFile(app, file);
   });
   const button = labelButton("folder", app.t("file.open"), { class: "button", "data-open-file": "" });
-  button.addEventListener("click", () => { input.click(); });
+  button.addEventListener("click", () => { openFilePicker(input, updateHold(app.context)); });
   return h("span", { class: "quiz-open-file" }, button, input);
 }
 
