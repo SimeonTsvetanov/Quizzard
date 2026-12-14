@@ -118,6 +118,7 @@ export const bg: Messages = {
     about: {
       title: "За {{name}}",
       builtBy: "Създадено от {{author}} · ",
+      formerly: "По-рано {{names}}",
       source: "Изходен код",
       version: "Версия {{version}} · безплатно и с отворен код (MIT) · ",
       credits: "Направено с тези проекти с отворен код",

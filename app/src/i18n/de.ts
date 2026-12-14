@@ -124,6 +124,7 @@ export const de: Messages = {
     about: {
       title: "Über {{name}}",
       builtBy: "Gemacht von {{author}} · ",
+      formerly: "Früher {{names}}",
       source: "Quellcode",
       version: "Version {{version}} · kostenlos und Open Source (MIT) · ",
       credits: "Gemacht mit diesen Open-Source-Projekten",

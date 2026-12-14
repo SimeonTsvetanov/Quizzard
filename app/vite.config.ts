@@ -133,6 +133,7 @@ export function appHtml(page: "app" | "mascots" = "app"): Plugin {
         .replaceAll("%APP_NAME%", () => escapeHtml(app.name))
         .replaceAll("%APP_TAGLINE%", () => escapeHtml(app.tagline))
         .replaceAll("%APP_DESCRIPTION%", () => escapeHtml(app.description))
+        .replaceAll("%APP_ABOUT%", () => escapeHtml(app.about))
         .replaceAll("%APP_URL%", () => app.url)
         .replaceAll("%APP_REPO%", () => app.repo)
         .replaceAll("%APP_OG_IMAGE_ALT%", () => escapeHtml(shareCardAlt(homeCard(app, first))))
