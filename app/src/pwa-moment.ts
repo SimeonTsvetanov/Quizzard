@@ -4,7 +4,7 @@
 import { type PageMomentState, readUpdateMoment, watchPage } from "./page-watch.ts";
 import { setMoveTaker, type MoveTaker } from "./router/move-gate.ts";
 import { isReloading } from "./state.ts";
-import { markAutoUpdate } from "./storage/update-guard.ts";
+import { markAutoUpdate, unmarkAutoUpdate } from "./storage/update-guard.ts";
 import { type TabPresence, askOtherTabs } from "./tab-presence.ts";
 import { decideUpdateMoment, type UpdateMoment } from "./update-moment.ts";
 
@@ -14,6 +14,8 @@ export interface MomentParts {
   readonly watch: (check: () => void) => () => void;
   /** Records the automatic update (the loop guard); false when it cannot be recorded. */
   readonly mark: () => boolean;
+  /** Takes the record back: the update did not happen (a taken move whose reload never came). */
+  readonly unmark: () => void;
   /** Asks the app's other tabs whether one could be hurt (tab-presence.ts). */
   readonly askTabs: () => Promise<TabPresence>;
   /** Lets `taker` take the moves between screens; returns how to stop. */
@@ -48,8 +50,10 @@ export interface SafeApply {
 }
 
 /**
- * A move the new version took but that has not reloaded the page after this many ms (the waiting worker went away, say)
- * happens in this page after all: the person is never left on the old screen under the new address.
+ * A move the new version took but that has not reloaded the page after this many ms happens in this page after all: the
+ * person is never left on the old screen under the new address. Measured (e2e, Chromium): the waiting worker goes
+ * active ~20 ms after "skip waiting" — unless the worker in control served requests a moment before (the screens of a
+ * game just left), when Chromium holds the switch until that worker is idle; or the waiting worker went away.
  */
 export const MOVE_FALLBACK_MS = 5_000;
 
@@ -65,7 +69,7 @@ function moveUnlessReloading(proceed: () => void, abandon: () => void): void {
   }, MOVE_FALLBACK_MS);
 }
 
-const BROWSER_PARTS: MomentParts = { read: readUpdateMoment, watch: watchPage, mark: markAutoUpdate, askTabs: () => askOtherTabs(), takeMoves: setMoveTaker };
+const BROWSER_PARTS: MomentParts = { read: readUpdateMoment, watch: watchPage, mark: markAutoUpdate, unmark: unmarkAutoUpdate, askTabs: () => askOtherTabs(), takeMoves: setMoveTaker };
 
 /** The note for a moment that did not apply; on Home the quiet time takes it in a moment, elsewhere the next break. */
 function noteFor(moment: UpdateMoment, presence: TabPresence, isHome: boolean): UpdateNote {
@@ -126,7 +130,11 @@ export function applyWhenSafe(wait: SafeApply, parts: MomentParts = BROWSER_PART
     decideUpdateMoment({ ...parts.read(), isOnlyTab: presence === "alone", isMove, isWaitingFromStart });
   /** Puts the version in on a move, or lets the move happen in this page. */
   const decideMove = (proceed: () => void, presence: TabPresence): void => {
-    if (settle(decide(presence, true), presence, "move")) moveUnlessReloading(proceed, wait.abandon);
+    const abandon = (): void => {
+      parts.unmark(); // no reload happened: the late switch may go in at the next break without a tap
+      wait.abandon();
+    };
+    if (settle(decide(presence, true), presence, "move")) moveUnlessReloading(proceed, abandon);
     else proceed();
   };
   /**

@@ -36,6 +36,18 @@ export function markAutoUpdate(): boolean {
 }
 
 /**
+ * Takes back the record of an automatic update that did not happen (a taken move whose reload never came): no reload,
+ * so no loop to guard against, and the late switch of worker may go in at the next break without a tap.
+ */
+export function unmarkAutoUpdate(): void {
+  try {
+    sessionStorage.removeItem(AUTO_APPLY_KEY);
+  } catch {
+    // because storage that cannot be written now keeps the mark: the tap note then, as for any unwritable guard
+  }
+}
+
+/**
  * Tells whether this tab's loop guard would let it update by itself now: no automatic update within
  * {@link AUTO_APPLY_GAP_MS}, and the guard can be written (page-state.ts `canHandOver`: a tab that would refuse the
  * update must not stay silent when another tab asks).

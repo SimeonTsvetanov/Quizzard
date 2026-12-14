@@ -28,6 +28,7 @@ function parts(initial: Partial<PageMomentState>, { canMark = true, others = "al
     read: () => state,
     watch: (listener) => { check = listener; return stop; },
     mark: vi.fn(() => canMark),
+    unmark: vi.fn(),
     askTabs: vi.fn(() => Promise.resolve(hasOthers)),
     takeMoves: (next) => { taker = next; return stopMoves; },
   };
@@ -121,8 +122,10 @@ describe("applyWhenSafe", () => {
     expect(wait.abandon).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(proceed).toHaveBeenCalledOnce();
-    // The request is given up first: a late switch of worker must not reload this page without a safety check.
+    // The request is given up first: a late switch of worker must not reload this page without a safety check; and the
+    // loop guard's mark is taken back (no reload happened), so that switch goes in at the next break without a tap.
     expect(wait.abandon).toHaveBeenCalledOnce();
+    expect(injected.unmark).toHaveBeenCalledOnce();
     expect(wait.abandon.mock.invocationCallOrder[0]).toBeLessThan(proceed.mock.invocationCallOrder[0] ?? 0);
     vi.useRealTimers();
   });
