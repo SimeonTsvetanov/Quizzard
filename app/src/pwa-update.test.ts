@@ -15,7 +15,11 @@ vi.mock("./pwa-moment.ts", () => ({
   }),
 }));
 
-const BY_ITSELF = "A new version is ready. It goes in by itself when you leave this screen.";
+const BY_ITSELF = "A new version is ready. It installs by itself when you leave this screen.";
+const TAP = "A new version is ready. Tap Update now to install it.";
+
+/** How a tab takes a version, with spies. */
+const takeWith = (apply = vi.fn()) => ({ apply, abandon: vi.fn() });
 
 /** A fresh copy of the update code (its state is per page) and of the mocks it uses. */
 async function fresh() {
@@ -32,7 +36,7 @@ function manualParts(waiting: object | null) {
   const registration = { waiting, installing: null, update: vi.fn(() => Promise.resolve()) };
   const apply = vi.fn();
   // because the check reads only waiting/installing/update(), not a full ServiceWorkerRegistration
-  const parts = { swUrl: "sw.js", registration, apply } as unknown as ManualCheckParts;
+  const parts = { swUrl: "sw.js", registration, apply, abandon: vi.fn() } as unknown as ManualCheckParts;
   return { parts, registration, apply };
 }
 
@@ -45,7 +49,7 @@ describe("checkNow while a new version already waits", () => {
   it("another tab put it in (the note is pinned): the tap reloads — no check, no 'latest', the note is not dropped", async () => {
     const { applyAtSafeMoment, checkNow, showToast, clearPinned } = await fresh();
     const reload = vi.fn();
-    applyAtSafeMoment(reload, "this-tab");
+    applyAtSafeMoment(takeWith(reload), "this-tab");
     expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: BY_ITSELF, pinned: true }));
     expect(showToast.mock.lastCall?.[0].action?.label).toBe("Update now");
     const { parts, registration } = manualParts(null);
@@ -61,7 +65,7 @@ describe("checkNow while a new version already waits", () => {
     const reload = vi.fn();
     const task = Symbol("task");
     setBusy(task, true);
-    applyAtSafeMoment(reload, "this-tab");
+    applyAtSafeMoment(takeWith(reload), "this-tab");
     expect(showToast).not.toHaveBeenCalled(); // the note waits for the task
     await checkNow(manualParts(null).parts);
     expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: BY_ITSELF, pinned: true }));
@@ -79,7 +83,7 @@ describe("a version 'Check for updates' found", () => {
     expect(apply).toHaveBeenCalledOnce();
     expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: "shell.update.applying" }));
     const toasts = showToast.mock.calls.length;
-    onNewVersion({ apply, waiting: worker, isWaitingFromStart: false }); // workbox-window's `waiting`, ~200 ms after `installed`, for the same worker
+    onNewVersion({ apply, abandon: vi.fn(), waiting: worker, isWaitingFromStart: false }); // workbox-window's `waiting`, ~200 ms after `installed`, for the same worker
     expect(applyWhenSafe).not.toHaveBeenCalled(); // the loop-guard mark is written only there
     expect(showToast).toHaveBeenCalledTimes(toasts);
     expect(apply).toHaveBeenCalledOnce();
@@ -88,7 +92,7 @@ describe("a version 'Check for updates' found", () => {
     const { checkNow, onNewVersion, applyWhenSafe } = await fresh();
     const { parts, apply } = manualParts({});
     await checkNow(parts);
-    onNewVersion({ apply, waiting: {}, isWaitingFromStart: true });
+    onNewVersion({ apply, abandon: vi.fn(), waiting: {}, isWaitingFromStart: true });
     expect(applyWhenSafe).toHaveBeenCalledOnce();
     expect(applyWhenSafe).toHaveBeenLastCalledWith(expect.objectContaining({ scope: "all-tabs", isWaitingFromStart: true }));
   });
@@ -102,7 +106,7 @@ describe("a download that stalls", () => {
     const registration = { waiting: null, installing, update: vi.fn(() => Promise.resolve()) };
     const apply = vi.fn();
     // because the check reads only waiting/installing/update(), not a full ServiceWorkerRegistration
-    const checking = checkNow({ swUrl: "sw.js", registration, apply } as unknown as ManualCheckParts);
+    const checking = checkNow({ swUrl: "sw.js", registration, apply, abandon: vi.fn() } as unknown as ManualCheckParts);
     expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: "shell.update.downloading", pinned: true }));
     await vi.advanceTimersByTimeAsync(2 * 60_000);
     await checking;
@@ -110,7 +114,7 @@ describe("a download that stalls", () => {
     expect(clearPinned).toHaveBeenCalledOnce();
     expect(showToast).toHaveBeenLastCalledWith({ message: "The download is taking long — the new version comes once it is ready" });
     expect(apply).not.toHaveBeenCalled();
-    onNewVersion({ apply, waiting: {}, isWaitingFromStart: false }); // it installs after all
+    onNewVersion({ apply, abandon: vi.fn(), waiting: {}, isWaitingFromStart: false }); // it installs after all
     expect(applyWhenSafe).toHaveBeenCalledOnce();
   });
 });
@@ -119,19 +123,21 @@ describe("the note of a waiting version", () => {
   it("says what happens, in the page's language; its button takes the version now", async () => {
     const { applyAtSafeMoment, showToast, applyWhenSafe } = await fresh();
     const apply = vi.fn();
-    applyAtSafeMoment(apply, "all-tabs");
+    applyAtSafeMoment(takeWith(apply), "all-tabs");
     const { offer } = applyWhenSafe.mock.calls[0]?.[0] ?? { offer: () => undefined };
     offer("other-tabs");
     expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: "A new version is ready. Close the other Quizmage tabs or windows, or tap Update now.", pinned: true, background: true }));
     offer("tap");
-    expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: "A new version is ready. Tap Update now to start it." }));
+    expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: TAP }));
+    offer("soon");
+    expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: "A new version is ready. It installs by itself in a moment." }));
     showToast.mock.lastCall?.[0].action?.run();
     expect(apply).toHaveBeenCalledOnce();
   });
   it("a version a move takes says so, as its target opens a moment late; another break goes in without a word", async () => {
     const { applyAtSafeMoment, showToast, applyWhenSafe } = await fresh();
     const apply = vi.fn();
-    applyAtSafeMoment(apply, "all-tabs");
+    applyAtSafeMoment(takeWith(apply), "all-tabs");
     const options = applyWhenSafe.mock.calls[0]?.[0];
     showToast.mockClear();
     options?.apply("moment");
@@ -139,5 +145,50 @@ describe("the note of a waiting version", () => {
     options?.apply("move");
     expect(showToast).toHaveBeenLastCalledWith({ message: "shell.update.applying" });
     expect(apply).toHaveBeenCalledTimes(2);
+  });
+  it("gives the update rule how to give up a request (a taken move that fell back to this page)", async () => {
+    const { applyAtSafeMoment, applyWhenSafe } = await fresh();
+    const take = takeWith();
+    applyAtSafeMoment(take, "all-tabs");
+    expect(applyWhenSafe).toHaveBeenLastCalledWith(expect.objectContaining({ abandon: take.abandon }));
+  });
+  it("a note that waits for a busy task is dropped when a newer version replaces the wait: only the newer one shows", async () => {
+    const { applyAtSafeMoment, showToast, setBusy } = await fresh();
+    const task = Symbol("task");
+    setBusy(task, true);
+    const older = takeWith();
+    const newer = takeWith();
+    applyAtSafeMoment(older, "all-tabs");
+    applyAtSafeMoment(newer, "all-tabs");
+    expect(showToast).not.toHaveBeenCalled();
+    setBusy(task, false);
+    expect(showToast).toHaveBeenCalledOnce();
+    showToast.mock.lastCall?.[0].action?.run();
+    expect(newer.apply).toHaveBeenCalledOnce();
+    expect(older.apply).not.toHaveBeenCalled();
+  });
+});
+
+describe("the note's words", () => {
+  it("are the agreed sentences in every language (DECISIONS 2026-12-14, code review)", async () => {
+    const { updateTexts } = await import("./pwa-update-texts.ts");
+    expect(updateTexts.en.notes).toEqual({
+      soon: "A new version is ready. It installs by itself in a moment.",
+      "by-itself": BY_ITSELF,
+      "other-tabs": "A new version is ready. Close the other Quizmage tabs or windows, or tap Update now.",
+      tap: TAP,
+    });
+    expect(updateTexts.bg.notes).toEqual({
+      soon: "Има нова версия. Ще се инсталира сама след малко.",
+      "by-itself": "Има нова версия. Ще се инсталира сама, щом излезете от този екран.",
+      "other-tabs": "Има нова версия. Затворете другите раздели или прозорци с Quizmage или натиснете „Обнови сега“.",
+      tap: "Има нова версия. Натиснете „Обнови сега“, за да я инсталирате.",
+    });
+    expect(updateTexts.de.notes).toEqual({
+      soon: "Eine neue Version ist bereit. Sie wird gleich automatisch installiert.",
+      "by-itself": "Eine neue Version ist bereit. Sie wird automatisch installiert, sobald du diesen Bildschirm verlässt.",
+      "other-tabs": "Eine neue Version ist bereit. Schließ die anderen Quizmage-Tabs oder -Fenster oder tippe auf „Jetzt aktualisieren“.",
+      tap: "Eine neue Version ist bereit. Tippe auf „Jetzt aktualisieren“, um sie zu installieren.",
+    });
   });
 });

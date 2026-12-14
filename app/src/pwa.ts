@@ -163,7 +163,7 @@ function watchControllerChange(state: UpdateState): void {
         break;
       case "reload-when-safe":
         // Another tab activated the new version; this tab still runs the old code: the same safe-moment rule.
-        withUpdate((update) => { update.applyAtSafeMoment(() => { reloadPage(); }, "this-tab"); });
+        withUpdate((update) => { update.applyAtSafeMoment({ apply: reloadPage, abandon: () => undefined }, "this-tab"); });
         break;
       case "ignore":
         break;
@@ -201,11 +201,13 @@ export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ??
       if (!isControlled) reloadPage();
     });
   };
+  // A taken move that fell back to this page: a late controllerchange then waits for a safe moment, never reloads at once.
+  const abandon = (): void => { state.updateRequested = false; };
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
       void waitedAtStart.then((isWaitingFromStart) => {
-        withUpdate((update) => { update.onNewVersion({ apply, waiting: manual?.registration.waiting ?? null, isWaitingFromStart }); });
+        withUpdate((update) => { update.onNewVersion({ apply, abandon, waiting: manual?.registration.waiting ?? null, isWaitingFromStart }); });
       });
     },
     onNeedReload() {
@@ -219,7 +221,7 @@ export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ??
     onRegisteredSW(swUrl, registration) {
       if (!registration) return;
       scheduleUpdateChecks(swUrl, registration);
-      manual = { swUrl, registration, apply };
+      manual = { swUrl, registration, apply, abandon };
     },
     onRegisterError(error: unknown) {
       console.warn("Service worker registration failed", error);

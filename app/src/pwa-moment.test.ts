@@ -47,7 +47,7 @@ function parts(initial: Partial<PageMomentState>, { canMark = true, others = "al
 
 /** The options of a wait for every tab, with spies. */
 function waitFor(scope: ApplyScope = "all-tabs", isWaitingFromStart = false) {
-  return { apply: vi.fn<(cause: ApplyCause) => void>(), offer: vi.fn<(note: UpdateNote) => void>(), scope, isWaitingFromStart };
+  return { apply: vi.fn<(cause: ApplyCause) => void>(), offer: vi.fn<(note: UpdateNote) => void>(), scope, isWaitingFromStart, abandon: vi.fn() };
 }
 
 /** Lets the tabs' answer arrive. */
@@ -119,8 +119,12 @@ describe("applyWhenSafe", () => {
     expect(wait.apply).toHaveBeenCalledExactlyOnceWith("move");
     await vi.advanceTimersByTimeAsync(MOVE_FALLBACK_MS - 1);
     expect(proceed).not.toHaveBeenCalled();
+    expect(wait.abandon).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(proceed).toHaveBeenCalledOnce();
+    // The request is given up first: a late switch of worker must not reload this page without a safety check.
+    expect(wait.abandon).toHaveBeenCalledOnce();
+    expect(wait.abandon.mock.invocationCallOrder[0]).toBeLessThan(proceed.mock.invocationCallOrder[0] ?? 0);
     vi.useRealTimers();
   });
   it("a move out of a busy tool, or with a window open, happens in this page", async () => {
@@ -147,10 +151,38 @@ describe("applyWhenSafe", () => {
     expect(wait.apply).not.toHaveBeenCalled();
     expect(injected.mark).not.toHaveBeenCalled(); // no loop-guard mark for an update that did not happen
   });
-  it("a move while the tabs are still being asked is not held a second time", () => {
+  it("a move while the tabs are still being asked (a tap's focus change started a check) is held and taken with the answer", async () => {
+    const { injected, move } = parts({ isHome: false, lastInputAt: NOW - 100 });
+    const wait = waitFor();
+    applyWhenSafe(wait, injected); // its first ask is still out
+    const proceed = move();
+    expect(proceed).not.toHaveBeenCalled();
+    await answered();
+    expect(wait.apply).toHaveBeenCalledExactlyOnceWith("move");
+    expect(proceed).not.toHaveBeenCalled();
+    expect(injected.askTabs).toHaveBeenCalledOnce(); // the running ask's answer served the move
+  });
+  it("a move held during an ask while another tab is open happens in this page with the answer", async () => {
+    const { injected, move } = parts({ isHome: false }, { others: "others" });
+    const wait = waitFor();
+    applyWhenSafe(wait, injected);
+    const proceed = move();
+    expect(proceed).not.toHaveBeenCalled();
+    await answered();
+    expect(proceed).toHaveBeenCalledOnce();
+    expect(wait.apply).not.toHaveBeenCalled();
+    expect(wait.offer).toHaveBeenCalledExactlyOnceWith("other-tabs");
+  });
+  it("two moves during one ask: only the newer is decided, and the version takes it", async () => {
     const { injected, move } = parts({ isHome: false });
-    applyWhenSafe(waitFor(), injected); // its first ask is still out
-    expect(move()).toHaveBeenCalledOnce();
+    const wait = waitFor();
+    applyWhenSafe(wait, injected);
+    const first = move();
+    const second = move();
+    await answered();
+    expect(wait.apply).toHaveBeenCalledExactlyOnceWith("move");
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
   });
   it("a reload of this tab only (another tab put the version in): a move takes it at once, no tab asked", async () => {
     const { injected, move } = parts({ isHome: false }, { others: "others" });
@@ -218,7 +250,19 @@ describe("applyWhenSafe", () => {
     await answered();
     await answered();
     expect(wait.apply).not.toHaveBeenCalled();
-    expect(wait.offer).toHaveBeenCalledExactlyOnceWith("by-itself");
+    expect(wait.offer).toHaveBeenCalledExactlyOnceWith("soon"); // on Home the quiet time takes it in a moment
+  });
+  it("the note follows the screen: Home says 'in a moment', a tool 'when you leave this screen'", async () => {
+    const { injected, set } = parts({ lastInputAt: NOW - 100, isAnythingOpen: true });
+    const wait = waitFor();
+    applyWhenSafe(wait, injected);
+    await answered();
+    set({ isHome: false, isAnythingOpen: false });
+    await answered();
+    set({ isHome: true, isAnythingOpen: true });
+    await answered();
+    expect(wait.offer.mock.calls).toEqual([["soon"], ["by-itself"], ["soon"]]);
+    expect(wait.apply).not.toHaveBeenCalled();
   });
   it("waiting from the start: a tap in the first second does not hold it back", async () => {
     const { injected } = parts({ isHome: false, startedAt: NOW - 1_000, lastInputAt: NOW - 200 });

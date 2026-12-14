@@ -209,6 +209,19 @@ describe("initPwa: updates", () => {
     await loaded();
     expect(reload).toHaveBeenCalledOnce();
   });
+  it("a taken move that fell back to this page: a late controllerchange waits for a safe moment, it does not reload at once", async () => {
+    const { options, serviceWorker, reload } = start();
+    options.onNeedRefresh?.();
+    await loaded();
+    const wait = vi.mocked(applyWhenSafe).mock.lastCall?.[0];
+    wait?.apply("move"); // skip waiting is sent …
+    expect(updateSW).toHaveBeenCalledWith(true);
+    wait?.abandon(); // … but nothing reloaded within MOVE_FALLBACK_MS: the move happened in this page
+    serviceWorker.dispatchEvent(new Event("controllerchange")); // the worker switches late, maybe mid-typing
+    await loaded();
+    expect(reload).not.toHaveBeenCalled();
+    expect(vi.mocked(applyWhenSafe)).toHaveBeenLastCalledWith(expect.objectContaining({ scope: "this-tab" }));
+  });
   it("the first service worker taking control does nothing", async () => {
     const { serviceWorker, reload } = start({ controlled: false });
     serviceWorker.dispatchEvent(new Event("controllerchange"));

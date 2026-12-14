@@ -10,11 +10,21 @@ import { type ApplyCause, type ApplyScope, type UpdateNote, applyWhenSafe } from
 import { type ManualRegistration, type ManualResult, type ManualStage, isManualCheckRunning, runManualCheck } from "./pwa-manual.ts";
 import { updateTexts } from "./pwa-update-texts.ts";
 
+/** How this tab takes a new version (pwa.ts). */
+export interface VersionTake {
+  /** Skips waiting and reloads into it, or (another tab activated it) reloads. */
+  readonly apply: () => void;
+  /** Gives up what `apply` asked for when it has not reloaded the page (a taken move that fell back to this page). */
+  readonly abandon: () => void;
+}
+
 /** A new version this tab waits to take (its note is pinned or due): how to take it, what the note says, how to stop. */
 interface PendingUpdate {
   readonly apply: () => void;
   stop: () => void;
   note: UpdateNote;
+  /** Takes back a note that waits for the end of a busy task; null when none waits. */
+  cancelOffer: (() => void) | null;
 }
 
 let pending: PendingUpdate | null = null;
@@ -33,17 +43,24 @@ function showUpdateNote(note: UpdateNote, take: () => void): void {
 /**
  * Shows the note once nothing is busy (a shell task or a mini-app's `setBusy(true)`, state.ts); pinned so a later
  * "Copied" or "Undo" toast does not make the offer disappear, and in the background so it never takes the place of a
- * visible Undo. A newer note shown meanwhile is the one that stays.
+ * visible Undo.
+ * @returns the function that takes back a note still waiting for the busy task to end (a newer note or the end of the
+ *   wait replaces it), or null when it was shown at once
  */
-function offerNote(note: UpdateNote, take: () => void): void {
+function offerNote(note: UpdateNote, take: () => void): (() => void) | null {
   const offer = (): void => { showUpdateNote(note, take); };
-  if (isBusy()) document.addEventListener(IDLE_EVENT, offer, { once: true });
-  else offer();
+  if (!isBusy()) {
+    offer();
+    return null;
+  }
+  document.addEventListener(IDLE_EVENT, offer, { once: true });
+  return () => { document.removeEventListener(IDLE_EVENT, offer); };
 }
 
-/** Stops waiting for the pending new version (a newer one or the check took over). */
+/** Stops waiting for the pending new version (a newer one or the check took over), with a note still due. */
 function stopPending(): void {
   pending?.stop();
+  pending?.cancelOffer?.();
   pending = null;
 }
 
@@ -54,9 +71,7 @@ function applyBy(apply: () => void, cause: ApplyCause): void {
 }
 
 /** What {@link waitForBreak} waits to put in. */
-interface WaitingVersion {
-  /** How this tab takes the new version: skip waiting and reload, or (another tab activated it) reload. */
-  readonly apply: () => void;
+interface WaitingVersion extends VersionTake {
   /** "all-tabs" when `apply` skips waiting (only when no other tab could be hurt), "this-tab" for a plain reload. */
   readonly scope: ApplyScope;
   /** The version already waited when the page loaded (downloaded in an earlier visit). */
@@ -64,30 +79,29 @@ interface WaitingVersion {
 }
 
 /** Puts a new version in at the first natural break, showing the note until then; a newer call replaces the older one. */
-function waitForBreak({ apply, scope, isWaitingFromStart }: WaitingVersion): void {
+function waitForBreak({ apply, abandon, scope, isWaitingFromStart }: WaitingVersion): void {
   stopPending();
-  const update: PendingUpdate = { apply, stop: () => undefined, note: "by-itself" };
+  const update: PendingUpdate = { apply, stop: () => undefined, note: "by-itself", cancelOffer: null };
   pending = update;
   const offer = (note: UpdateNote): void => {
     update.note = note;
-    offerNote(note, apply);
+    update.cancelOffer?.();
+    update.cancelOffer = offerNote(note, apply);
   };
-  update.stop = applyWhenSafe({ apply: (cause) => { applyBy(apply, cause); }, offer, scope, isWaitingFromStart });
+  update.stop = applyWhenSafe({ apply: (cause) => { applyBy(apply, cause); }, offer, scope, isWaitingFromStart, abandon });
 }
 
 /**
  * Puts a new version in at the first natural break, showing the note until then; a newer call replaces the older one.
- * @param apply - how this tab takes the new version: skip waiting and reload, or (another tab activated it) reload
+ * @param take - how this tab takes the new version: skip waiting and reload, or (another tab activated it) reload
  * @param scope - "all-tabs" when `apply` skips waiting (only when no other tab could be hurt), "this-tab" for a plain reload
  */
-export function applyAtSafeMoment(apply: () => void, scope: ApplyScope): void {
-  waitForBreak({ apply, scope, isWaitingFromStart: false });
+export function applyAtSafeMoment(take: VersionTake, scope: ApplyScope): void {
+  waitForBreak({ ...take, scope, isWaitingFromStart: false });
 }
 
-/** A new version of this tab's worker that waits (pwa.ts `onNeedRefresh`). */
-export interface NewVersion {
-  /** Skips waiting and reloads into it. */
-  readonly apply: () => void;
+/** A new version of this tab's worker that waits (pwa.ts `onNeedRefresh`); `apply` skips waiting and reloads into it. */
+export interface NewVersion extends VersionTake {
   /** The registration's waiting worker, if known. */
   readonly waiting: object | null;
   /** It already waited when the page loaded (downloaded in an earlier visit). */
@@ -98,17 +112,15 @@ export interface NewVersion {
  * A new version of this tab's worker waits: at the first natural break it goes in. While "Check for updates" waits for
  * this very version, or has already applied it, the check takes care of it, with its own notes.
  */
-export function onNewVersion({ apply, waiting, isWaitingFromStart }: NewVersion): void {
+export function onNewVersion({ apply, abandon, waiting, isWaitingFromStart }: NewVersion): void {
   if (isManualCheckRunning() || (waiting !== null && waiting === handledByCheck)) return;
-  waitForBreak({ apply, scope: "all-tabs", isWaitingFromStart });
+  waitForBreak({ apply, abandon, scope: "all-tabs", isWaitingFromStart });
 }
 
-/** What "Check for updates" needs once the worker is registered (pwa.ts). */
-export interface ManualCheckParts {
+/** What "Check for updates" needs once the worker is registered (pwa.ts); `apply` skips waiting and reloads. */
+export interface ManualCheckParts extends VersionTake {
   readonly swUrl: string;
   readonly registration: ManualRegistration;
-  /** Skips waiting and reloads into the new version. */
-  readonly apply: () => void;
 }
 
 /** The note of a running check: pinned, so it stays until the check is over. */
@@ -124,11 +136,11 @@ function applyNow(apply: () => void): void {
 }
 
 /** Says what the check found; a new version goes in at once, unless a task is running (then the note waits). */
-function showCheckResult(result: ManualResult, apply: () => void): void {
+function showCheckResult(result: ManualResult, take: VersionTake): void {
   switch (result) {
     case "found":
-      if (isBusy()) applyAtSafeMoment(apply, "all-tabs");
-      else applyNow(apply);
+      if (isBusy()) applyAtSafeMoment(take, "all-tabs");
+      else applyNow(take.apply);
       return;
     case "latest":
       showToast({ message: t("shell.update.latest", { version: app.version }) });
@@ -171,10 +183,10 @@ export async function checkNow(parts: ManualCheckParts | null): Promise<void> {
     showToast({ message: t("shell.update.unavailable") });
     return;
   }
-  const { swUrl, registration, apply } = parts;
+  const { swUrl, registration } = parts;
   const result = await runManualCheck({ swUrl, registration, isOnline: () => navigator.onLine, fetchScript: (url, init) => fetch(url, init) }, showCheckStage);
   if (result === "running") return;
   if (result === "found") handledByCheck = registration.waiting;
   clearPinned(); // the progress note
-  showCheckResult(result, apply);
+  showCheckResult(result, parts);
 }

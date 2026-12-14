@@ -70,8 +70,12 @@ export interface MomentParts {
 
 /** Whose new version an automatic update puts in: the waiting worker for every tab (skip waiting), or this tab only. */
 export type ApplyScope = "all-tabs" | "this-tab";
-/** What the note says while a version waits: it goes in by itself at the next break, or it needs the person's tap. */
-export type UpdateNote = "by-itself" | "other-tabs" | "tap";
+/**
+ * What the note says while a version waits: it goes in by itself in a moment (Home's quiet time, "soon") or when the
+ * person leaves the screen ("by-itself"), or it needs the person's tap because another tab is open or it cannot go in
+ * by itself.
+ */
+export type UpdateNote = "soon" | "by-itself" | "other-tabs" | "tap";
 /** What put the version in: a move between screens (its target opens in the new version) or another break. */
 export type ApplyCause = "move" | "moment";
 
@@ -84,6 +88,11 @@ export interface SafeApply {
   readonly scope: ApplyScope;
   /** The version already waited when the page loaded. */
   readonly isWaitingFromStart: boolean;
+  /**
+   * A move the version took fell back to this page ({@link MOVE_FALLBACK_MS}): what `apply` asked for is given up, so
+   * a late switch of worker goes through the safe-moment path instead of reloading at once.
+   */
+  readonly abandon: () => void;
 }
 
 /**
@@ -92,34 +101,46 @@ export interface SafeApply {
  */
 export const MOVE_FALLBACK_MS = 5_000;
 
-/** Runs the held move if the page has not started reloading by {@link MOVE_FALLBACK_MS}. */
-function moveUnlessReloading(proceed: () => void): void {
-  setTimeout(() => { if (!isReloading()) proceed(); }, MOVE_FALLBACK_MS);
+/**
+ * Runs the held move if the page has not started reloading by {@link MOVE_FALLBACK_MS}; `abandon` first, so a late
+ * switch of worker does not reload the page it now runs in without a safety check.
+ */
+function moveUnlessReloading(proceed: () => void, abandon: () => void): void {
+  setTimeout(() => {
+    if (isReloading()) return;
+    abandon();
+    proceed();
+  }, MOVE_FALLBACK_MS);
 }
 
 const BROWSER_PARTS: MomentParts = { read: readUpdateMoment, watch: watchPage, mark: markAutoUpdate, askTabs: () => askOtherTabs(), takeMoves: setMoveTaker };
 
-/** The note for a moment that did not apply. */
-function noteFor(moment: UpdateMoment, presence: TabPresence): UpdateNote {
+/** The note for a moment that did not apply; on Home the quiet time takes it in a moment, elsewhere the next break. */
+function noteFor(moment: UpdateMoment, presence: TabPresence, isHome: boolean): UpdateNote {
   if (moment !== "wait" || presence === "unknown") return "tap"; // the loop guard, or a version that could not be recorded
-  return presence === "others" ? "other-tabs" : "by-itself";
+  if (presence === "others") return "other-tabs";
+  return isHome ? "soon" : "by-itself";
 }
 
-/**
- * Puts the new version in at the first natural break; until then `offer` shows the note (again when its words change).
- * @returns the function that stops waiting (a newer version or another path took over)
- */
-export function applyWhenSafe({ apply, offer, scope, isWaitingFromStart }: SafeApply, parts: MomentParts = BROWSER_PARTS): () => void {
+/** One wait's end: applies once, or shows the note whenever its words change. */
+interface Settle {
+  /** Acts on a moment; true when the version went in. */
+  readonly settle: (moment: UpdateMoment, presence: TabPresence, cause: ApplyCause) => boolean;
+  readonly isOver: () => boolean;
+  /** Ends the wait and runs every stop added to `stops`. */
+  readonly finish: () => void;
+  readonly stops: (() => void)[];
+}
+
+/** Builds the end of one wait for {@link applyWhenSafe}. */
+function createSettle({ apply, offer }: Pick<SafeApply, "apply" | "offer">, parts: MomentParts): Settle {
   let isOver = false;
-  let isAsking = false;
-  let isCheckDue = false;
   let offered: UpdateNote | null = null;
   const stops: (() => void)[] = [];
   const finish = (): void => {
     isOver = true;
     for (const stop of stops) stop();
   };
-  /** Acts on a moment; true when the version went in. */
   const settle = (moment: UpdateMoment, presence: TabPresence, cause: ApplyCause): boolean => {
     if (isOver) return false;
     if (moment === "apply" && parts.mark()) {
@@ -127,7 +148,7 @@ export function applyWhenSafe({ apply, offer, scope, isWaitingFromStart }: SafeA
       apply(cause);
       return true;
     }
-    const note = noteFor(moment === "apply" ? "note-only" : moment, presence);
+    const note = noteFor(moment === "apply" ? "note-only" : moment, presence, parts.read().isHome);
     if (note !== offered) {
       offered = note;
       offer(note);
@@ -135,15 +156,41 @@ export function applyWhenSafe({ apply, offer, scope, isWaitingFromStart }: SafeA
     if (moment !== "wait") finish();
     return false;
   };
+  return { settle, isOver: () => isOver, finish, stops };
+}
+
+/**
+ * Puts the new version in at the first natural break; until then `offer` shows the note (again when its words change).
+ * @returns the function that stops waiting (a newer version or another path took over)
+ */
+export function applyWhenSafe(wait: SafeApply, parts: MomentParts = BROWSER_PARTS): () => void {
+  const { scope, isWaitingFromStart } = wait;
+  const { settle, isOver, finish, stops } = createSettle(wait, parts);
+  let isAsking = false;
+  let isCheckDue = false;
+  /** A move that came while the tabs were asked: decided as a move when their answer comes (the newest one only). */
+  let heldMove: (() => void) | null = null;
   const decide = (presence: TabPresence, isMove: boolean): UpdateMoment =>
     decideUpdateMoment({ ...parts.read(), isOnlyTab: presence === "alone", isMove, isWaitingFromStart });
-  /** Asks the other tabs (one ask at a time), then runs `then`; a check that came meanwhile runs after it. */
+  /** Puts the version in on a move, or lets the move happen in this page. */
+  const decideMove = (proceed: () => void, presence: TabPresence): void => {
+    if (settle(decide(presence, true), presence, "move")) moveUnlessReloading(proceed, wait.abandon);
+    else proceed();
+  };
+  /**
+   * Asks the other tabs (one ask at a time), then runs `then` — or, when a move came meanwhile, decides that move with
+   * the answer instead (a tap that moves the focus starts a check just before its own move). A check that came meanwhile
+   * runs after it.
+   */
   const ask = (then: (presence: TabPresence) => void): void => {
     isAsking = true;
     void parts.askTabs().then((presence) => {
       isAsking = false;
-      then(presence);
-      if (isCheckDue && !isOver) {
+      const move = heldMove;
+      heldMove = null;
+      if (move === null) then(presence);
+      else decideMove(move, presence);
+      if (isCheckDue && !isOver()) {
         isCheckDue = false;
         check();
       }
@@ -151,21 +198,22 @@ export function applyWhenSafe({ apply, offer, scope, isWaitingFromStart }: SafeA
   };
   const check = (): void => {
     isCheckDue = isAsking; // one ask at a time: a check during an ask runs after it
-    if (isOver || isAsking) return;
+    if (isOver() || isAsking) return;
     const moment = decide("alone", false);
     // The tabs are asked even when this tab must wait: their answer decides what the note says.
     if (moment === "note-only" || scope === "this-tab") settle(moment, "alone", "moment");
     else ask((presence) => { settle(decide(presence, false), presence, "moment"); });
   };
   const takeMove: MoveTaker = (proceed) => {
-    if (isOver || isAsking || decide("alone", true) !== "apply") return false;
-    const goIn = (presence: TabPresence): void => {
-      if (settle(decide(presence, true), presence, "move")) moveUnlessReloading(proceed);
-      else proceed();
-    };
-    // Held while the tabs answer (a live tab answers within a few ms; alone, the reload follows the wait).
-    if (scope === "this-tab") goIn("alone");
-    else ask(goIn);
+    if (isOver() || decide("alone", true) !== "apply") return false;
+    if (scope === "this-tab") {
+      decideMove(proceed, "alone");
+      return true;
+    }
+    // Held while the tabs answer (a live tab answers within a few ms; alone, the reload follows the wait): the running
+    // ask's answer serves this move too.
+    heldMove = proceed;
+    if (!isAsking) ask(() => undefined);
     return true;
   };
   stops.push(parts.watch(check), parts.takeMoves(takeMove));
