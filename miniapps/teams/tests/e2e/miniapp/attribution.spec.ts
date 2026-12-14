@@ -34,7 +34,8 @@ const copyLastLine = async (page: Page, root: Locator): Promise<string> => {
 const countIn = (line: string): number => Number(LINE.exec(line)?.groups?.["count"]);
 const generate = (root: Locator) => root.getByRole("button", { name: "Generate teams" }).click();
 const shuffleAgain = (root: Locator) => root.getByRole("button", { name: "Shuffle again" }).click();
-const editNames = async (root: Locator, text: string): Promise<void> => {
+/** Goes to the names (on phones the results are a screen of their own) and returns the names field. */
+const showNames = async (root: Locator): Promise<Locator> => {
   const back = root.locator("[data-results-back]");
   const names = root.locator("#names");
   // Phones: results are the next screen, reached by a transition. A one-shot look at the Back button
@@ -43,7 +44,10 @@ const editNames = async (root: Locator, text: string): Promise<void> => {
     if (await back.isVisible()) await back.click();
     await expect(names).toBeEditable({ timeout: 1000 });
   }).toPass();
-  await names.fill(text);
+  return names;
+};
+const editNames = async (root: Locator, text: string): Promise<void> => {
+  await (await showNames(root)).fill(text);
 };
 
 test("the copied line counts shuffles of the same people and starts again when they change; Share says the same", async ({ page }) => {
@@ -82,6 +86,9 @@ test("the count survives a reload and goes on with the same people", async ({ pa
   expect(countIn(await copyLastLine(page, root))).toBe(2);
   await page.reload(); // keeps a hash route
   await expect(root.locator("#names")).toHaveValue(ROSTER);
+  // The teams made come back with the page (DECISIONS 2026-12-14): copied again, the same teams, the same number.
+  expect(countIn(await copyLastLine(page, root))).toBe(2);
+  await showNames(root);
   await generate(root);
   expect(countIn(await copyLastLine(page, root))).toBe(3);
 });
