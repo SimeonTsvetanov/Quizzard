@@ -46,15 +46,16 @@ jobs:
     # Before 1.0.0: remove this line, so every push is again tested on all five browsers before Deploy.
     if: github.event_name != 'push'
     # 15 Playwright projects (the shell on five browsers + the vendored Teams and Scores suites on five
-    # each) are about 1,950 tests: far more than one runner does in the time limit. Eight shards run side by
-    # side (four timed out at 15 minutes once the quiz creator's suites were added, six at 20 with its walk;
-    # 2026-11-24). Playwright --shard splits by test file, and by test where a file runs in parallel mode
+    # each) are about 1,950 tests: far more than one runner does in the time limit. Ten shards run side by
+    # side (four timed out at 15 minutes once the quiz creator's suites were added, six at 20 with its walk,
+    # 2026-11-24; eight until 2026-12-14, when shard 3 of the Chromium run took 16 to 20 minutes and hit the
+    # limit twice with no failed test). Playwright --shard splits by test file, and by test where a file runs in parallel mode
     # (quiz-walk.spec.ts); every shard must be green for Deploy to start.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
-    name: e2e (${{ matrix.shard }}/8)
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    name: e2e (${{ matrix.shard }}/10)
     env:
       # A manual run with browsers=chromium runs the six Chromium projects only (shell, Teams, Scores; desktop +
       # Pixel 7): the release check spread over eight runners instead of one 4-core session (Moni, 2026-12-01).
@@ -102,9 +103,9 @@ jobs:
       # flakes kept a working build off the site for hours. Real failures (all retries red) still block.
       - run: |
           if [ "$ONLY_CHROMIUM" = "true" ]; then
-            pnpm e2e --shard=${{ matrix.shard }}/8 --project=chromium --project=mobile-chrome \
+            pnpm e2e --shard=${{ matrix.shard }}/10 --project=chromium --project=mobile-chrome \
               --project=teams --project=teams-mobile --project=scores --project=scores-mobile
-          else pnpm e2e --shard=${{ matrix.shard }}/8; fi
+          else pnpm e2e --shard=${{ matrix.shard }}/10; fi
         timeout-minutes: 20
       # What a red shard leaves behind: the trace of each first retry (screens, DOM, console, network) and the
       # error context. Only WebKit and Firefox on CI can show why a test fails there; this repo's own machine has Chromium.
