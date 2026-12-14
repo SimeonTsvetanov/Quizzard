@@ -3,9 +3,21 @@
 All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
+
+## [0.64.0] - 2026-12-14
+### Added
+- **Home says that Quizmage was called Quizzard.** One sentence under **How it works** names the app, its old name and its author, in English, Bulgarian and German. The FAQ answers "Is Quizmage the same as Quizzard?", and **About** shows "Formerly Quizzard".
+- Links to the **More free tools** page and to the policy pages (Terms, Privacy, AI notice, Legal notice, Contact) now show a preview picture, title and description when you share them.
+
 ### Changed
 - **New versions install by themselves at the next break**, without a tap: when you go to another screen (the screen you go to opens in the new version), switch to another app, open Quizmage, or leave the home screen alone a few seconds. Never while a quiz is played, a task runs (saving or opening a quiz file, adding pictures or music, an AI run), a window is open, you type in a field or a note still offers **Undo**. The note says when it installs; **Update now** still works at once.
 - **Teams keeps the teams you made** after a reload or an update, until you start over.
+- **"Share result" sends a result worth sending**: a 🏆 heading with the quiz's name, every team with its medal (🥇 🥈 🥉) or place and its points, who won a tie, and "🧙 Played with Quizmage" with the link on its own last line. Played alone, it says "🎯 I scored 7 of 24 points in “Quiz”!". The link opens Quizmage in the language of the quiz.
+- On the final screen a team whose name was left empty is shown as "Team 2", not as a blank.
+- Search engines and AI assistants now read Quizmage, its tool pages and its author as one app by one person, with Quizzard as its former name.
+
+### Fixed
+- **The hint on a quiz's title screen names the button under it** ("Select “Start” to begin"; it said "Next" while the button said "Start"). On a narrow phone, where the button shows only its mark, the hint shows the same mark. The hints for a black screen or a break, for restarting and for the audience window's sound now take their buttons' words too.
 
 ## [0.63.0] - 2026-12-14
 ### Added

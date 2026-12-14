@@ -6,6 +6,7 @@
 
 ### The Quiz Toolkit
 
+Quizmage (formerly Quizzard) is a free pub quiz toolkit by Simeon Tsvetanov: quiz maker, random team generator, score keeper and answer sheet. No account, works offline.<br />
 Free tools for pub quizzes and game nights — a **quiz maker** that plays on a big screen (write the quiz yourself or let your own AI assistant write it), **random teams**, a **score keeper** and a **team answer sheet**.<br />
 Works offline, needs no account, and everything you enter stays on your device. In English, Bulgarian and German (beta).<br />
 Quizmage was called Quizzard until December 2026: the repository, the package names and the keys of the saved data keep that name.

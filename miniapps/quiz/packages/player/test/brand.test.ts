@@ -3,12 +3,21 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LOGO_FILES, roundPath, roundSvgPaths } from "../stage-logo.ts";
-import { QUIZZARD_URL } from "../src/ui/brand.ts";
+import { PLAYER_LANGUAGES } from "../src/hero-types.ts";
+import { QUIZZARD_URL, siteUrl } from "../src/ui/brand.ts";
 
 describe("the brand on the stage", () => {
   it("leads to the address of app.config.ts", () => {
     const config = readFileSync(new URL("../../../../../app.config.ts", import.meta.url), "utf8");
     expect(/^\s*url: "([^"]+)",$/m.exec(config)?.[1]).toBe(QUIZZARD_URL);
+  });
+
+  it("has an address for every language it plays in, and each is a language the site has", () => {
+    const config = readFileSync(new URL("../../../../../app.config.ts", import.meta.url), "utf8");
+    const site = /^\s*languages: \[([^\]]+)\],$/m.exec(config)?.[1]?.split(",").map((code) => code.trim().replaceAll('"', ""));
+    expect(site?.[0]).toBe("en");
+    expect(PLAYER_LANGUAGES.map(siteUrl)).toEqual(PLAYER_LANGUAGES.map((lang) => (lang === "en" ? "https://quizmage.com/" : `https://quizmage.com/${lang}/`)));
+    for (const lang of PLAYER_LANGUAGES) expect(site).toContain(lang);
   });
 
   it("carries the app's own logo, rounded (after a change of the app's logo: node stage-logo.ts)", () => {

@@ -3,6 +3,7 @@
  * scripts/generate.ts (sitemap.xml, robots.txt), scripts/site-pages.ts, scripts/llms.ts and app/vite.config.ts (head, JSON-LD).
  */
 import { pageTitle, textsOf, type AppConfig, type AppLang } from "../app.config.ts";
+import { appId, authorRef, formerNamesField, pageNodeId, personNodes, ref, websiteId } from "./entity-graph.ts";
 
 /**
  * The share pictures that generate.ts draws (seo-geo §3: 1200×630 PNG, absolute URL in the head; scripts/og-cards.ts):
@@ -188,34 +189,39 @@ export function siteVerificationTag(app: AppConfig & SeoSettings): string {
 }
 
 /**
- * Returns the JSON-LD items of the app's page in one language: WebApplication (entity data, never
- * ratings) and FAQPage (kept as data only; its text equals the visible FAQ) — seo-geo §5. The first
- * language's page, the site's home, also carries WebSite: the site name in results is read only there.
+ * Returns the JSON-LD items of the app's page in one language: WebApplication (entity data, never ratings), FAQPage
+ * (kept as data only; its text equals the visible FAQ) and the author's Person — seo-geo §5. The first language's page,
+ * the site's home, also carries WebSite: the site name in results is read only there. One graph (geo §4): the app is
+ * `<app url>#app` on every language's page, the author the hub's Person id, the FAQ `<page url>#faq` about the app.
  * @param app - the app
  * @param lang - the page's language; its texts and its address go into the data
  */
 export function structuredData(app: AppConfig, lang: AppLang = app.languages[0] ?? "en"): readonly object[] {
   const text = textsOf(app, lang);
   const url = languageUrl(app, lang);
-  const author = { "@type": "Person", name: app.author.name, sameAs: [app.author.github, app.author.linkedin].filter(Boolean) };
   const features = text.help.features.map((f) => f.name);
+  // A site name needs its own host: an app below a shared host's path leaves it to the host's root page.
+  const isSiteHome = lang === app.languages[0] && app.basePath === "/";
   const webApplication = {
-    "@context": "https://schema.org", "@type": "WebApplication", name: app.name, url,
+    "@context": "https://schema.org", "@type": "WebApplication", "@id": appId(app), name: app.name, ...formerNamesField(app), url,
     description: text.description, image: ogImageUrl(app, lang), applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any — runs in the browser", browserRequirements: "Requires JavaScript and a current browser (Chrome, Edge, Firefox or Safari).",
     offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" }, isAccessibleForFree: true, inLanguage: lang,
-    softwareVersion: app.version, author, sameAs: [app.repo],
+    softwareVersion: app.version, author: authorRef(app), sameAs: [app.repo],
     ...(features.length ? { featureList: features } : {}),
   };
   const faqPage = {
-    "@context": "https://schema.org", "@type": "FAQPage", inLanguage: lang,
+    "@context": "https://schema.org", "@type": "FAQPage", "@id": pageNodeId(url, "faq"), inLanguage: lang,
+    ...(isSiteHome ? { isPartOf: ref(websiteId(app)) } : {}), about: ref(appId(app)),
     mainEntity: text.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
   };
-  // A site name needs its own host: an app below a shared host's path leaves it to the host's root page.
-  const webSite = lang === app.languages[0] && app.basePath === "/"
-    ? [{ "@context": "https://schema.org", "@type": "WebSite", name: app.name, url: app.url, inLanguage: [...app.languages] }]
+  const webSite = isSiteHome
+    ? [{
+      "@context": "https://schema.org", "@type": "WebSite", "@id": websiteId(app), name: app.name, ...formerNamesField(app), url: app.url,
+      inLanguage: [...app.languages], publisher: authorRef(app), author: authorRef(app),
+    }]
     : [];
-  return [webApplication, faqPage, ...webSite];
+  return [webApplication, faqPage, ...webSite, ...personNodes(app)];
 }
 
 /** Returns the date (YYYY-MM-DD) of the newest dated release in a Keep-a-Changelog file, if any. */

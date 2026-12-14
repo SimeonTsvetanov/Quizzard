@@ -65,7 +65,7 @@ The menu has four groups. The following table lists the entries in the order of 
 | App | **Install app** | Opens **Install the app** with the steps for your browser, and your browser's own install window where it has one. Reads **Installed ✓** when installed. |
 | App | **Check for updates** | Asks for an update right away. If there is one, it shows **Downloading the new version…** until it is downloaded (at most two minutes; a slower download goes in later), then Quizmage reloads into it; if not, it says **You have the latest version** with the version number. With the note **A new version is ready** already waiting, it reloads into that update. While a task runs (such as saving a quiz to a file), the update waits for it to end. Needs internet. |
 | App | **Report a problem** | Opens a form. See [Report a problem](#report-a-problem). |
-| About | **About** | Shows the version, the author, the open-source projects Quizmage uses and their licence texts. |
+| About | **About** | Shows the version, the author, the name Quizmage had before (Quizzard), the open-source projects Quizmage uses and their licence texts. |
 | About | **Terms**, **Privacy**, **AI notice**, **Legal notice**, **Contact** | Open the policy and contact pages inside the app. |
 | Support | **Support ☕**, **GitHub**, **LinkedIn** | Open the author's support page, the source code and the author's profile. |
 

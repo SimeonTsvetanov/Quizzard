@@ -19,13 +19,6 @@ export interface AudienceLink {
   close(): void;
 }
 
-/** What the final screen's "Share result" hands the page (E-05): plain text, the quiz's name and the app's address. */
-export interface ResultShare {
-  readonly title: string;
-  readonly text: string;
-  readonly url: string;
-}
-
 /** Inputs of {@link createPlayer}. */
 export interface PlayerOptions {
   /** An empty element; the player fills it and takes it full screen on F. */
@@ -62,9 +55,11 @@ export interface PlayerOptions {
   readonly random?: Random;
   /**
    * Shares the result of a finished game (the app: the shell's share; the exported page: the device's share sheet or the
-   * clipboard), and says itself what became of it. Left out = the final screen has no "Share result".
+   * clipboard), and says itself what became of it. Left out = the final screen has no "Share result". The text names
+   * the quiz and ends with the app's address on its own line: hand it over alone, with no title or link beside it —
+   * chat apps print a title as a line of its own and glue a link to the text's last line (Moni 2026-12-14).
    */
-  readonly share?: (data: ResultShare) => void;
+  readonly share?: (text: string) => void;
 }
 
 /**

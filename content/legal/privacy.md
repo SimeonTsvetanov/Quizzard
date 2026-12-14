@@ -124,8 +124,8 @@ description: How {App} handles your data: what stays in your browser, what leave
   people each has) and a last line "— Made with {App}N" with a link to {App}, where N is how many
   times in a row teams were made from the same list of names on this device (for example
   "{App}3"); it says nothing else about you; **Share** in Scores sends the leaderboard (player names, scores, the date and time, and
-  a link to {App}); **Share result** at the end of a quiz game sends the quiz's name, the places on the podium (team names
-  and points) or, played alone, your points, and a link to {App} — in an exported quiz file too, where it uses your
+  a link to {App}); **Share result** at the end of a quiz game sends the quiz's name, every team's place, name
+  and points (and who won a tie) or, played alone, your points, and a link to {App} — in an exported quiz file too, where it uses your
   device's share menu or the clipboard; **Share app** sends the name and the link of {App}. The text goes to the app you
   choose in your device's share menu, to WhatsApp, or to the clipboard, and is then covered by that
   app's own privacy terms. Nothing is ever shared automatically.

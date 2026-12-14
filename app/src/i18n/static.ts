@@ -78,6 +78,7 @@ export function translateStatic(doc: Document, root: ParentNode, { lang, t, text
   };
   root.querySelectorAll<HTMLElement>("[data-text=tagline]").forEach((el) => { el.textContent = text.tagline; });
   root.querySelectorAll<HTMLElement>("[data-text=description]").forEach((el) => { el.textContent = text.description; });
+  root.querySelectorAll<HTMLElement>("[data-text=about]").forEach((el) => { el.textContent = text.about; });
   root.querySelectorAll<HTMLElement>("[data-text=faq]").forEach((el) => {
     el.replaceChildren(...text.faq.map((f) => {
       const details = doc.createElement("details");

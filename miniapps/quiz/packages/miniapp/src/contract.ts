@@ -93,6 +93,10 @@ export interface MiniAppContext {
   readonly shell: {
     toast(message: string, options?: { tone?: "info" | "error"; action?: { label: string; run(): void } }): void;
     confirm(options: { title: string; text?: string; confirm: string; cancel?: string; danger?: boolean }): Promise<boolean>;
+    /**
+     * Shares text: the device's share sheet, else WhatsApp and Copy. `title` left out = the app's name, `""` = none (chat
+     * apps print a title as a line of its own above the text); `url` goes on its own line after the text.
+     */
     share(data: { title?: string; text: string; url?: string }): Promise<"shared" | "copied" | "cancelled" | "failed">;
     /** Sets the part before `— Quizmage` in the page title; `null` = the mini-app's name. */
     setTitle(part: string | null): void;

@@ -1,11 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { app as config, textsOf, type AppConfig } from "../../app.config.ts";
+import { withLanguagesFilled } from "../../scripts/languages-phrase.ts";
 import { alternates, languagePath, languageUrl } from "../../scripts/seo.ts";
 
 // One address per language (docs/languages/SPEC.md): `/` is English, `/bg/` Bulgarian, `/de/` German (since 0.58.0).
 // Each is the app with its static HTML in that language; the address decides the language, and only a choice saved
 // in Settings moves a visitor from `/`. The walks cover every language; the moves run once per other language.
-const app: AppConfig = config;
+// The texts as the build writes them: language lists and names filled (`{languages}`, `{name}`, `{formerName}` …).
+const app: AppConfig = withLanguagesFilled(config);
 const others = app.languages.slice(1);
 const SAVED = `${app.id}:v1:lang`;
 
@@ -32,6 +34,8 @@ test.describe("language addresses", () => {
       expect(html, each).toMatch(new RegExp(`<html lang="${each}"`));
       expect(html, each).toContain(text.description);
       for (const item of text.faq) expect(html, each).toContain(item.q.replaceAll("&", "&amp;"));
+      // The sentence about the app, its former name and its author: visible text of Home's "How it works" (DECISIONS 2026-12-14).
+      expect(html, each).toContain(`<p class="how-intro" data-text="about">${text.about}</p>`);
       for (const feature of text.help.features) expect(html, each).toContain(`<strong>${feature.name}</strong>`); // the part without JavaScript
       expect(html, each).toMatch(new RegExp(`<link rel="canonical" href="${languageUrl(app, each)}"`));
     }

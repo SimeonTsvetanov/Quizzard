@@ -123,6 +123,7 @@ export const en = {
     about: {
       title: "About {{name}}",
       builtBy: "Made by {{author}} · ",
+      formerly: "Formerly {{names}}",
       source: "Source code",
       version: "Version {{version}} · free and open source (MIT) · ",
       credits: "Made with these open-source projects",

@@ -26,7 +26,7 @@ export interface StaticPage {
   readonly texts: StaticPageTexts;
   /** HTML: the page's main content. */
   readonly body: string;
-  /** HTML: tags added to the head (alternates, Open Graph, JSON-LD); omitted on the policy pages. */
+  /** HTML: tags added to the head (alternates, Open Graph, JSON-LD); the policy and tools pages carry Open Graph only. */
   readonly head?: string;
   /** HTML: above the content card. */
   readonly breadcrumb?: string;

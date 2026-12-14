@@ -9,6 +9,7 @@ import { icon, type StageIcon } from "../render/icons.ts";
 import type { PlayEnv } from "../views/context.ts";
 import { heroesShown } from "../views/heroes.ts";
 import type { Commands } from "./commands.ts";
+import { COVERED_FACE } from "./primary-face.ts";
 import { jumpGrid } from "./menu-jump.ts";
 
 /** What the menu needs. */
@@ -43,7 +44,7 @@ function pauses({ env, state, commands, close }: MenuOptions): HTMLElement {
   const breaks = BREAK_MINUTES.map((minutes) => menuButton("break", env.t("menu.breakMinutes", { n: minutes }), then(() => { commands.dispatch({ type: "break", minutes }); }), { "data-break": String(minutes) }));
   const row = h("div", { class: "qp-menu-tools" }, black, ...breaks);
   if (state.curtain?.kind === "break") row.append(menuButton("x", env.t("menu.breakEnd"), then(() => { commands.dispatch({ type: "uncover" }); }), { "data-break": "end" }));
-  return section(env.t("menu.pause"), row, h("p", { class: "qp-menu-note" }, env.t("menu.pauseHint")));
+  return section(env.t("menu.pause"), row, h("p", { class: "qp-menu-note" }, env.t("menu.pauseHint", { next: env.t(COVERED_FACE.label), back: env.t("control.back") })));
 }
 
 /** One switch of the menu: its mark for tests, whether it is on, its words and what turning it does. */
@@ -96,7 +97,7 @@ function restartSection({ env, commands, close }: MenuOptions): HTMLElement {
     close();
     commands.dispatch({ type: "restart" });
   }, { "data-restart": "", "data-danger": "" });
-  return h("section", { class: "qp-menu-section qp-menu-end" }, button, h("p", { class: "qp-menu-note" }, env.t("menu.restartHint")));
+  return h("section", { class: "qp-menu-section qp-menu-end" }, button, h("p", { class: "qp-menu-note" }, env.t("menu.restartHint", { undo: env.t("undo.action") })));
 }
 
 const KEY_LINES: readonly (readonly [string, "menu.keyNext" | "menu.keyBack" | "menu.keyTimer" | "menu.keyReset" | "menu.keyClip" | "menu.keyZoom" | "menu.keyBlack" | "menu.keyMenu" | "menu.keyScores" | "menu.keyFull"])[] = [

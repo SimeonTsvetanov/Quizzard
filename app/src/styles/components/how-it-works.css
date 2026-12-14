@@ -56,6 +56,14 @@
     }
   }
 
+  /* The sentence about the app under the title: running text, in the steps' calm grey, one measure wide on a desktop. */
+  .how-intro {
+    max-inline-size: var(--measure);
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-secondary);
+    text-wrap: pretty;
+  }
+
   /* One step under the other on a phone; three side by side from 600 px. */
   .how-steps {
     display: grid;

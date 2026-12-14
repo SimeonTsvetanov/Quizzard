@@ -1,6 +1,7 @@
 // JSON-LD of the tool pages (docs/languages/SPEC.md §2.3; growth → seo-geo §5); their addresses are in scripts/seo.ts.
 // Pure: used by scripts/tool-page-html.ts.
 import { textsOf, type AppConfig } from "../app.config.ts";
+import { authorRef, pageNodeId, personNodes, ref, websiteId } from "./entity-graph.ts";
 import { languageUrl, toolPageUrl } from "./seo.ts";
 import type { ToolPage } from "./tool-pages.ts";
 
@@ -12,7 +13,9 @@ export function toolName(app: AppConfig, page: ToolPage): string {
 
 /**
  * Returns the JSON-LD items of a tool page: WebApplication (the tool, a part of the site), FAQPage (data only;
- * its text equals the page's visible questions) and BreadcrumbList (the site's Home › the page).
+ * its text equals the page's visible questions), BreadcrumbList (the site's Home › the page) and the author's Person.
+ * One graph with Home's (scripts/entity-graph.ts): the tool is `<page url>#app`, part of the site's `#website`, made
+ * by the hub's Person; the FAQ is `<page url>#faq`, about the tool.
  * @remarks The WebApplication's `name` is the page's H1 and `alternateName` the tool's name in the app, so the data
  * names what the page shows first (SEO pass S-01, DECISIONS 2026-12-10).
  * @param app - the app
@@ -22,15 +25,17 @@ export function toolName(app: AppConfig, page: ToolPage): string {
 export function toolPageStructuredData(app: AppConfig, page: ToolPage, imageUrl: string): readonly object[] {
   const url = toolPageUrl(app, page.slug, page.lang);
   const webApplication = {
-    "@context": "https://schema.org", "@type": "WebApplication", name: page.h1, alternateName: toolName(app, page), url,
+    "@context": "https://schema.org", "@type": "WebApplication", "@id": pageNodeId(url, "app"), name: page.h1, alternateName: toolName(app, page), url,
     description: page.description, image: imageUrl, applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any — runs in the browser", browserRequirements: "Requires JavaScript and a current browser (Chrome, Edge, Firefox or Safari).",
     offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" }, isAccessibleForFree: true, inLanguage: page.lang,
-    isPartOf: { "@type": "WebSite", name: app.name, url: app.url },
-    author: { "@type": "Person", name: app.author.name, sameAs: [app.author.github, app.author.linkedin].filter(Boolean) },
+    // The site's node in full, with its id: the page names its site even though only Home declares WebSite at the top.
+    isPartOf: { "@type": "WebSite", "@id": websiteId(app), name: app.name, url: app.url },
+    author: authorRef(app),
   };
   const faqPage = {
-    "@context": "https://schema.org", "@type": "FAQPage", inLanguage: page.lang,
+    "@context": "https://schema.org", "@type": "FAQPage", "@id": pageNodeId(url, "faq"), inLanguage: page.lang,
+    isPartOf: ref(websiteId(app)), about: ref(pageNodeId(url, "app")),
     mainEntity: page.faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
   };
   const breadcrumbList = {
@@ -40,7 +45,7 @@ export function toolPageStructuredData(app: AppConfig, page: ToolPage, imageUrl:
       { "@type": "ListItem", position: 2, name: page.h1, item: url },
     ],
   };
-  return [webApplication, faqPage, breadcrumbList];
+  return [webApplication, faqPage, breadcrumbList, ...personNodes(app)];
 }
 
 /** Returns JSON-LD as the text of a `<script>` block: `<` written as `<`, so the data never closes the block. */

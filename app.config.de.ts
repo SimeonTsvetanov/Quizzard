@@ -1,6 +1,7 @@
 // app.config.de.ts — Quizmage's app texts in German: `l10n.de` of app.config.ts, in a file of its own so that the
 // config stays readable (code review 2026-12-09). Same shape and number of entries as the English texts (generate.ts
-// checks); `{languages}` is filled at generate and build time (scripts/languages-phrase.ts).
+// checks); `{languages}` and the name tokens (`{name}`, `{formerName}` …) are filled at generate and build time
+// (scripts/languages-phrase.ts, scripts/name-tokens.ts).
 // German (languages PLAN G-02): words and voice of docs/languages/GLOSSARY-de.md; on show since 0.58.0 (G-05).
 // Written by Claude, not yet read by a native speaker (SPEC D3: `betaLanguages`).
 import type { AppText } from "./app.config.ts";
@@ -10,6 +11,7 @@ export const deAppText = {
   tagline: "Alles für den Quizabend",
   titleTail: "Quiz erstellen, Teams auslosen & Punkte zählen",
   description: "Kostenlose Tools für Kneipenquiz und Spieleabend: Quiz erstellen, Teams auslosen, Punkte zählen, Antwortbogen. Offline, ohne Konto, Daten bleiben bei dir.",
+  about: "{name} (früher {formerName}) ist ein kostenloses Pub-Quiz-Toolkit von {author}: Quiz-Ersteller, Zufalls-Teamgenerator, Punktezähler und Antwortbogen. Ohne Konto, funktioniert offline.",
   help: {
     steps: [
       "Tippe auf „Quizze“, die große Karte ganz oben, um dein eigenes Quiz zu machen (oder tippe dort auf „Quiz mit KI erstellen“ und lass es deinen eigenen KI-Assistenten schreiben). Spiel es dann auf einem großen Bildschirm oder exportiere es als eine Datei, die offline läuft.",
@@ -26,7 +28,8 @@ export const deAppText = {
     ],
   },
   faq: [
-    { q: "Was ist Quizmage?", a: "Quizmage ist ein kostenloser Werkzeugkasten für Kneipenquiz und Spieleabend mit vier Tools: „Teams“ lost zufällige Teams aus, „Punkte“ zählt die Punkte am Spieleabend, „Antwortbogen“ hält die Antworten und Punkte deines Teams fest, und mit „Quizze“ erstellst und spielst du dein eigenes Quiz – oder lässt es deinen KI-Assistenten schreiben. Es läuft in deinem Browser und funktioniert offline." },
+    { q: "Was ist Quizmage?", a: "Quizmage (früher {formerName}) ist ein kostenloser Werkzeugkasten für Kneipenquiz und Spieleabend mit vier Tools: „Teams“ lost zufällige Teams aus, „Punkte“ zählt die Punkte am Spieleabend, „Antwortbogen“ hält die Antworten und Punkte deines Teams fest, und mit „Quizze“ erstellst und spielst du dein eigenes Quiz – oder lässt es deinen KI-Assistenten schreiben. Es läuft in deinem Browser und funktioniert offline." },
+    { q: "Ist {name} dasselbe wie {formerName}?", a: "Ja. {formerName} wurde am {renamedOn} in {name} umbenannt: dieselben Tools vom selben Autor, {author}, und die alte Adresse führt hierher. Was du unter der alten Adresse gespeichert hast, ist nicht mitgezogen: Es bleibt in deinem Browser unter dieser Adresse, und {name} startet hier leer. Zum Mitnehmen exportiere deine Daten in den Einstellungen der alten Kopie und importiere sie hier; jedes Quiz ziehst du mit seiner Quizdatei um." },
     { q: "Wie teile ich Leute in zufällige Teams auf?", a: "Öffne „Teams“, schreib oder füge die Namen ein, einen pro Zeile, wähle 2 bis 10 Teams und tippe auf „Teams auslosen“. Jede Aufteilung ist gleich wahrscheinlich, und die Teams unterscheiden sich um höchstens eine Person." },
     { q: "Wie zähle ich Punkte am Spieleabend?", a: "Öffne „Punkte“, füge alle Spieler mit Namen hinzu und tippe auf einer Karte auf + oder −, um die Punktzahl um einen Punkt zu ändern, oder tippe auf die Punktzahl, um eine beliebige Zahl dazuzugeben oder abzuziehen. Die Rangliste ordnet alle, jede Punktzahl behält ihren Verlauf, und „Teilen“ schickt die Rangliste als Text." },
     { q: "Kann ich Quizmage als Antwortbogen und Punktezettel fürs Kneipenquiz nutzen?", a: "Ja. „Antwortbogen“ ist für die Person gemacht, die fürs Team schreibt: Schreib die Antworten Runde für Runde auf, markiere jede mit ✓ oder ✗, und der Bogen zählt die Punkte pro Frage und pro Runde, mit Bonuspunkten und Gesamtstand. Er ersetzt Stift und Papier für die Antworten deines Teams." },

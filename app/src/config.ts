@@ -5,7 +5,7 @@
 import { textsOf, type AppText, type ShellConfig } from "../../app.config.ts";
 import { shellApp } from "./generated/app.ts";
 
-export { LANGUAGE_NAMES, isBetaLanguage, languageChoiceName, policyPageLanguage, tabTitle } from "../../app.config.ts";
+export { LANGUAGE_NAMES, formerNamesOf, isBetaLanguage, languageChoiceName, policyPageLanguage, tabTitle } from "../../app.config.ts";
 export type { AppLang, AppText, ToolPageLink } from "../../app.config.ts";
 export const app: ShellConfig = shellApp;
 
