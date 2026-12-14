@@ -20,10 +20,11 @@ import { type BudgetResult, type ScriptSize, budgetVerdict, heaviestLanguageLoad
 import { checkHeroesBudget, checkNoHeroesUpFront, withoutHeroes } from "./size-heroes.ts";
 
 /**
- * Home first-load JS budget in KB gzip (SPEC §7: "Home (shell only) first-load JS ≤ 60 KB gzip"). What's new loads
- * its changelog lines when it opens (DECISIONS 2026-12-01), so they never count here.
+ * Home first-load JS budget in KB gzip (SPEC §7: "Home (shell only) first-load JS ≤ 65 KB gzip"; 60 until 2026-12-14,
+ * raised by Moni: DECISIONS). What's new loads its changelog lines when it opens (DECISIONS 2026-12-01), so they never
+ * count here.
  */
-export const HOME_JS_BUDGET_KB = 60;
+export const HOME_JS_BUDGET_KB = 65;
 
 /**
  * Lazy JS budget per mini-app in KB gzip: all its chunks together (body, lazy parts, Help) — of those named for a
