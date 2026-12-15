@@ -4,6 +4,7 @@
 // first visit is an empty state, not a blank page: its main button plays a sample quiz (screens/samples.ts),
 // which stays one quiet button away below the cards.
 import { QUIZ_FILE_EXTENSION, QUIZ_FILE_MIME, QUIZ_NAME_MAX, renameQuiz } from "@simeonts/quizzard-quiz-core";
+import { MAX_KEPT_CHARS, QUERY_KEY, keepInEntry, keepWhileTyping } from "../app/entry-keep.ts";
 import { loadLibrary } from "../app/library-load.ts";
 import type { App } from "../app/state.ts";
 import { openFilePicker, updateHold, whileHeld } from "../dom/update-hold.ts";
@@ -218,6 +219,7 @@ function searchField(app: App, list: HTMLElement): HTMLElement {
     none.textContent = shown === 0 ? t("library.searchNone", { text: field.value.trim() }) : "";
   };
   field.addEventListener("input", apply);
+  keepWhileTyping(field, () => { keepInEntry(QUERY_KEY, field.value === "" ? null : field.value.slice(0, MAX_KEPT_CHARS)); });
   apply();
   return h("div", { class: "quiz-search" }, h("span", { class: "quiz-search-mark", "aria-hidden": "true" }, icon("search", 18)), field, none);
 }

@@ -47,6 +47,8 @@ export const seenOlderVersion = (page: Page): Promise<void> => page.evaluate(() 
 export const updateNote = (page: Page): Locator => page.locator(".toast").filter({ hasText: "A new version is ready." });
 /** Home or a tool: the next break or the quiet time takes it in a moment. */
 export const soonNote = (page: Page): Locator => updateNote(page).filter({ hasText: "It installs by itself in a moment." });
+/** An update hold keeps it out until the screen is left (a clip playing, typed text a reload would lose). */
+export const byItselfNote = (page: Page): Locator => updateNote(page).filter({ hasText: "It installs by itself when you leave this screen." });
 /** Another tab of the app is open: it waits for that tab to close or for the tap. */
 export const otherTabsNote = (page: Page): Locator => updateNote(page).filter({ hasText: `Close the other ${app.name} tabs or windows, or tap Update now.` });
 /** Only the tap takes it (the loop guard). */

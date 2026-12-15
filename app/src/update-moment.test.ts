@@ -8,7 +8,7 @@ const NOW = 1_000_000;
 /** Home, nothing open, visible, touched a minute ago, started long ago, no automatic update yet: a safe moment. */
 const quietHome: UpdateMomentState = {
   isBusy: false, isImmersive: false, isScreenReady: true, isHome: true, isAnythingOpen: false, isHidden: false, isOnlyTab: true,
-  isMove: false, isWaitingFromStart: false, startedAt: NOW - 600_000, lastInputAt: NOW - 60_000, lastAutoApplyAt: null, now: NOW,
+  isMove: false, isWaitingFromStart: false, startedAt: NOW - 600_000, lastInputAt: NOW - 60_000, lastWakeAt: null, lastAutoApplyAt: null, now: NOW,
 };
 /** A tool the person tapped a moment ago, nothing open: the place where the version used to wait for the Reload note. */
 const touchedTool: Partial<UpdateMomentState> = { isHome: false, lastInputAt: NOW - 1_000 };
@@ -34,6 +34,15 @@ describe("decideUpdateMoment", () => {
     ["a quiet tool, another tab of the app open", { isHome: false, lastInputAt: NOW - 60_000, isOnlyTab: false }, "wait"],
     ["a quiet tool within the loop guard's gap", { isHome: false, lastInputAt: NOW - 60_000, lastAutoApplyAt: NOW - 60_000 }, "note-only"],
     ["Home a second less than its quiet time", { lastInputAt: NOW - HOME_QUIET_MS + 1_000 }, "wait"],
+    // Code review 2026-12-15: the quiet time counts from the later of the last input and the last return of the page.
+    ["a tool touched long ago, visible again a moment ago (back from the pocket)", { isHome: false, lastInputAt: NOW - 600_000, lastWakeAt: NOW - 1_000 }, "wait"],
+    ["a tool whose long export ended a moment ago", { isHome: false, lastInputAt: NOW - 60_000, lastWakeAt: NOW - TOOL_QUIET_MS + 1 }, "wait"],
+    ["a tool left alone for its quiet time after its export ended", { isHome: false, lastInputAt: NOW - 60_000, lastWakeAt: NOW - TOOL_QUIET_MS }, "apply"],
+    ["Home visible again a moment ago", { lastWakeAt: NOW - 1_000 }, "wait"],
+    ["Home visible again for its quiet time", { lastWakeAt: NOW - HOME_QUIET_MS }, "apply"],
+    ["a return long before the last input counts the input", { isHome: false, lastInputAt: NOW - 1_000, lastWakeAt: NOW - 600_000 }, "wait"],
+    ["a tool hidden right after it came back: a natural break", { isHome: false, lastWakeAt: NOW - 1_000, isHidden: true }, "apply"],
+    ["untouched since the start, visible again a moment ago (the start's rule stays)", { lastInputAt: null, lastWakeAt: NOW - 1_000 }, "apply"],
     // 2026-12-14: the first natural break takes it (DECISIONS "Updates go in at the first natural break").
     ["a tool the person touched, hidden", { ...touchedTool, isHidden: true }, "apply"],
     ["a move out of a tool the person touched", { ...touchedTool, isMove: true }, "apply"],
@@ -77,6 +86,7 @@ describe("decideUpdateMoment", () => {
     isAnythingOpen: fc.boolean(), isHidden: fc.boolean(), isOnlyTab: fc.boolean(), isMove: fc.boolean(), isWaitingFromStart: fc.boolean(),
     startedAt: fc.integer({ min: 0, max: NOW }),
     lastInputAt: fc.option(fc.integer({ min: 0, max: NOW }), { nil: null }),
+    lastWakeAt: fc.option(fc.integer({ min: 0, max: NOW }), { nil: null }),
     lastAutoApplyAt: fc.option(fc.integer({ min: 0, max: NOW }), { nil: null }),
     now: fc.constant(NOW),
   });
@@ -89,10 +99,12 @@ describe("decideUpdateMoment", () => {
   });
 
   // Changed 2026-12-15: "at work" in a tool now means touched within TOOL_QUIET_MS (it used to be any touch since the start).
-  it("never applies in a visible screen the person touched within its quiet time, unless they move away", () => {
+  // Changed after the code review 2026-12-15: within its quiet time after the last input or the last return of the page.
+  it("never applies in a visible screen the person touched or came back to within its quiet time, unless they move away", () => {
     fc.assert(fc.property(anyState, (state) => {
       const quietMs = state.isHome ? HOME_QUIET_MS : TOOL_QUIET_MS;
-      const isAtWork = !state.isHidden && !state.isMove && state.lastInputAt !== null && state.now - state.lastInputAt < quietMs
+      const since = Math.max(state.lastInputAt ?? 0, state.lastWakeAt ?? 0);
+      const isAtWork = !state.isHidden && !state.isMove && state.lastInputAt !== null && state.now - since < quietMs
         && (!state.isWaitingFromStart || state.now - state.startedAt >= START_GRACE_MS);
       return !isAtWork || decideUpdateMoment(state) !== "apply";
     }));
@@ -101,7 +113,8 @@ describe("decideUpdateMoment", () => {
   it("a safe screen left alone for its quiet time always applies outside the loop guard's gap", () => {
     fc.assert(fc.property(anyState, fc.integer({ min: 0, max: 600_000 }), (state, extra) => {
       const quietMs = state.isHome ? HOME_QUIET_MS : TOOL_QUIET_MS;
-      const safe = { ...state, isBusy: false, isImmersive: false, isScreenReady: true, isAnythingOpen: false, isOnlyTab: true, lastAutoApplyAt: null, lastInputAt: NOW - quietMs - extra };
+      const lastWakeAt = state.lastWakeAt === null ? null : Math.min(state.lastWakeAt, NOW - quietMs);
+      const safe = { ...state, isBusy: false, isImmersive: false, isScreenReady: true, isAnythingOpen: false, isOnlyTab: true, lastAutoApplyAt: null, lastInputAt: NOW - quietMs - extra, lastWakeAt };
       return decideUpdateMoment(safe) === "apply";
     }));
   });

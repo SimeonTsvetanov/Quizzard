@@ -53,7 +53,8 @@ interface StartOptions {
 /** Stubs window, document, navigator, location, sessionStorage and caches, then runs initPwa(). */
 function start({ controlled = true, storage = memoryStorage(), cacheNames, legacyNames, waitingAtStart = false }: StartOptions = {}) {
   const win = new EventTarget();
-  const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  // No outlet: input-track.ts looks for one to note when a tool's screen is ready.
+  const doc = Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: () => null });
   const getRegistration = (): Promise<{ waiting: object | null }> => Promise.resolve({ waiting: waitingAtStart ? {} : null });
   const serviceWorker = Object.assign(new EventTarget(), { controller: controlled ? {} : null, getRegistration });
   const reload = vi.fn();

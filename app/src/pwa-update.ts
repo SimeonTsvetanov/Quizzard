@@ -11,6 +11,7 @@ import { isImmersive } from "./page-state.ts";
 import { type ApplyCause, type ApplyScope, type UpdateNote, applyWhenSafe } from "./pwa-moment.ts";
 import { type ManualRegistration, type ManualResult, type ManualStage, isManualCheckRunning, runManualCheck } from "./pwa-manual.ts";
 import { updateTexts } from "./pwa-update-texts.ts";
+import { type TabPresence, askOtherTabs } from "./tab-presence.ts";
 
 /** How this tab takes a new version (pwa.ts). */
 export interface VersionTake {
@@ -123,13 +124,21 @@ export function onNewVersion({ apply, abandon, waiting, isWaitingFromStart }: Ne
  * A check found a new version downloading (pwa.ts, only under a worker that controls the page — never the first install):
  * one small note says so, so the person knows without opening the menu (DECISIONS 2026-12-15). Never in a played quiz or
  * while busy, never once the download is over (the next note comes then), and not while "Check for updates" runs: its
- * own note says the same. A background note over tools too: it never replaces an Undo.
+ * own note says the same. "It installs by itself" only when this is the app's only tab: with another one open (or tabs
+ * that cannot be asked) the version will need the tap. A background note over tools too: it never replaces an Undo.
  * @param worker - the new worker that installs
+ * @param askTabs - asks the app's other tabs whether one is open (tab-presence.ts)
+ * @returns settles once the note is shown or left out
  */
-export function onDownloading(worker: Pick<ServiceWorker, "state">): void {
-  if (worker.state !== "installing" || isManualCheckRunning() || isBusy() || isImmersive()) return;
-  // Behind another note it waits, and is dropped once the download is over: the version's own note says the rest.
-  showToast({ message: updateTexts[getLanguage()].downloading, background: true, overTools: true, isCurrent: () => worker.state === "installing" });
+export async function onDownloading(worker: Pick<ServiceWorker, "state">, askTabs: () => Promise<TabPresence> = () => askOtherTabs()): Promise<void> {
+  // A note that waited (behind an Undo, for the tabs' answer, for the fonts) is dropped once it would mislead or be in
+  // the way: the download is over (the version's own note says the rest), a game started, a task runs.
+  const isCurrent = (): boolean => worker.state === "installing" && !isBusy() && !isImmersive();
+  if (!isCurrent() || isManualCheckRunning()) return;
+  const words = updateTexts[getLanguage()];
+  const presence = await askTabs();
+  if (!isCurrent() || isManualCheckRunning()) return;
+  showToast({ message: presence === "alone" ? words.downloading : words.downloadingTap, background: true, overTools: true, isCurrent });
 }
 
 /** What "Check for updates" needs once the worker is registered (pwa.ts); `apply` skips waiting and reloads. */

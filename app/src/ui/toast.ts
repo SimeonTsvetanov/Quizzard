@@ -197,6 +197,14 @@ function dismissButton({ label, run }: NonNullable<ToastOptions["dismiss"]>): HT
 }
 
 /**
+ * Tells whether a waiting note keeps its place against a later background note: one due over tools too ("Updated to …"
+ * with its What's new, the download note) and still true. The single slot must not lose it to a note that came after.
+ */
+function isKeptWaiting(waiting: ToastOptions | null): boolean {
+  return waiting?.overTools === true && waiting.isCurrent?.() !== false;
+}
+
+/**
  * When no toast is visible (the last one has ended): shows the background toast that waited for it,
  * else the pinned toast again, else the Home offer on a settled Home.
  */
@@ -291,7 +299,7 @@ export function showToast(options: ToastOptions): void {
   // ("Leaderboard copied ✓" was sometimes replaced the moment the app finished saving itself for offline use), and a
   // note that is not pinned waits for Home while a tool is open.
   if (options.background && (live?.timer || (waitsForHome && isToolOpen()))) {
-    if (!options.pinned) waitingToast = options; // a pinned one is shown by showNext() anyway
+    if (!options.pinned && !isKeptWaiting(waitingToast)) waitingToast = options; // a pinned one is shown by showNext() anyway
     return;
   }
   render(region, options);

@@ -1,9 +1,10 @@
 // "Find a question" over a long round (audit 2026-12-11, B-06): a number goes to that question, words keep the
 // questions whose text has them. Shown once a round has more questions than a phone shows at a glance; it hides the
-// cards or rows that do not match (nothing is rebuilt), keeps what was typed over a redraw of the same round, and
-// Enter opens the first match. Reordering waits while the list is filtered: a drag over hidden questions would land
+// cards or rows that do not match (nothing is rebuilt), keeps what was typed over a redraw of the same round and over a
+// reload of its entry (app/entry-keep.ts), and Enter opens the first match. Reordering waits while the list is filtered: a drag over hidden questions would land
 // somewhere the person cannot see.
 import type { Round } from "@simeonts/quizzard-quiz-core";
+import { FOUND_KEY, MAX_KEPT_CHARS, keepInEntry, keepWhileTyping } from "../app/entry-keep.ts";
 import type { App } from "../app/state.ts";
 import { h } from "../dom/h.ts";
 import { QUESTION_ATTRIBUTE, edit } from "./question-moves.ts";
@@ -64,6 +65,7 @@ export function findField(app: App, round: Round, list: HTMLElement): HTMLElemen
     apply(list, none, input.value, items);
   };
   input.addEventListener("input", run);
+  keepWhileTyping(input, () => { keepInEntry(FOUND_KEY, input.value === "" ? null : { round: round.id, text: input.value.slice(0, MAX_KEPT_CHARS) }); });
   input.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
     event.preventDefault();

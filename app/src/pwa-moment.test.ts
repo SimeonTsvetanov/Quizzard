@@ -2,7 +2,7 @@
 // Unit tests for pwa-moment.ts: the page read into the update rule, and the wait for a natural break (a move between
 // screens included) with its note.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type ApplyCause, type ApplyScope, MOVE_FALLBACK_MS, type MomentParts, type UpdateNote, applyWhenSafe } from "./pwa-moment.ts";
+import { type ApplyCause, type ApplyScope, MOVE_FALLBACK_MS, type MomentParts, type UpdateNote, applyWhenSafe, noteFor } from "./pwa-moment.ts";
 import type { PageMomentState } from "./page-watch.ts";
 import type { MoveTaker } from "./router/move-gate.ts";
 import type { TabPresence } from "./tab-presence.ts";
@@ -11,7 +11,7 @@ import { TOOL_QUIET_MS } from "./update-moment.ts";
 const NOW = 1_000_000;
 const quietHome: PageMomentState = {
   isBusy: false, isImmersive: false, isScreenReady: true, isHome: true, isAnythingOpen: false, isHidden: false,
-  startedAt: NOW - 600_000, lastInputAt: NOW - 60_000, lastAutoApplyAt: null, now: NOW,
+  startedAt: NOW - 600_000, lastInputAt: NOW - 60_000, lastWakeAt: null, lastAutoApplyAt: null, now: NOW, isHeld: false,
 };
 
 /** A tool the person tapped a second ago: at work, no quiet time over. */
@@ -325,5 +325,40 @@ describe("applyWhenSafe", () => {
     await answered();
     expect(wait.apply).not.toHaveBeenCalled();
     expect(proceed).toHaveBeenCalledOnce();
+  });
+});
+
+// Code review 2026-12-15: a hold keeps the version out for the whole visit of a screen; the note must not say "in a moment".
+describe("noteFor", () => {
+  it("in a moment while nothing holds it; when the screen is left while a hold is on", () => {
+    expect(noteFor("wait", "alone", false)).toBe("soon");
+    expect(noteFor("wait", "alone", true)).toBe("by-itself");
+  });
+  it("another tab open: close it or tap, held or not", () => {
+    expect(noteFor("wait", "others", false)).toBe("other-tabs");
+    expect(noteFor("wait", "others", true)).toBe("other-tabs");
+  });
+  it("only the tap: the loop guard, an update that could not be recorded, tabs that cannot be asked", () => {
+    expect(noteFor("note-only", "alone", false)).toBe("tap");
+    expect(noteFor("note-only", "alone", true)).toBe("tap");
+    expect(noteFor("wait", "unknown", false)).toBe("tap");
+    expect(noteFor("wait", "unknown", true)).toBe("tap");
+  });
+});
+
+describe("the note while a hold is on", () => {
+  it("says 'when you leave this screen' while held, and 'in a moment' again once the hold ends", async () => {
+    const { injected, set } = parts({ ...atWork, isHeld: true, isBusy: true });
+    const wait = waitFor();
+    applyWhenSafe(wait, injected);
+    await answered();
+    expect(wait.offer.mock.calls).toEqual([["by-itself"]]);
+    set({ isHeld: false, isBusy: false }); // the clip ended: the watch looks again
+    await answered();
+    expect(wait.offer.mock.calls).toEqual([["by-itself"], ["soon"]]);
+    set({ isHeld: true, isBusy: true }); // another clip starts playing
+    await answered();
+    expect(wait.offer.mock.calls).toEqual([["by-itself"], ["soon"], ["by-itself"]]);
+    expect(wait.apply).not.toHaveBeenCalled();
   });
 });

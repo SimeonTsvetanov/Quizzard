@@ -85,3 +85,26 @@ describe("a background note that waited behind another (DECISIONS 2026-12-15: th
     expect(region.textContent).toContain("Downloading");
   });
 });
+
+// Code review 2026-12-15: one slot holds the note that waits; the download note took the place of "Updated to …".
+describe("a waiting note due over tools keeps its place", () => {
+  it("a later background note does not replace a waiting 'Updated to …': it shows when the Undo ends", async () => {
+    const { showToast, region } = await freshHome();
+    showToast({ message: "Round deleted", action: { label: "Undo", run: () => undefined } });
+    showToast({ message: "Updated to 1.0.0", background: true, overTools: true, action: { label: "What's new", run: () => undefined } });
+    showToast({ message: "Downloading", background: true, overTools: true, isCurrent: () => true });
+    showToast({ message: "Ready to work offline", background: true });
+    vi.advanceTimersByTime(6_000);
+    expect(region.textContent).toContain("Updated to 1.0.0");
+  });
+  it("one that is no longer true gives its place to the next", async () => {
+    const { showToast, region } = await freshHome();
+    let isDownloading = true;
+    showToast({ message: "Round deleted", action: { label: "Undo", run: () => undefined } });
+    showToast({ message: "Downloading", background: true, overTools: true, isCurrent: () => isDownloading });
+    isDownloading = false;
+    showToast({ message: "Updated to 1.0.0", background: true, overTools: true });
+    vi.advanceTimersByTime(6_000);
+    expect(region.textContent).toContain("Updated to 1.0.0");
+  });
+});

@@ -5,8 +5,9 @@ import { type Question, type Quiz, type Round } from "@simeonts/quizzard-quiz-co
 import type { App } from "../app/state.ts";
 import { iconButton, labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
-import { createLocalMedia } from "@simeonts/quizzard-quiz-player/render";
+import { updateHold } from "../dom/update-hold.ts";
 import { emptyState, up } from "./common.ts";
+import { createHeldMedia } from "./held-media.ts";
 import { shownRoundName } from "./round-name.ts";
 import { roundPlace, showLive, slideProps } from "./slide-props.ts";
 
@@ -75,9 +76,14 @@ export function previewScreen(app: App, quiz: Quiz): HTMLElement {
   }
   const where = t("preview.where", { round: shownRoundName(app, quiz, stop.round), n: stop.number, total: stop.round.questions.length });
   const title = h("h1", { class: "quiz-preview-title", id: "quiz-preview-title", tabindex: "-1", "data-screen-title": "" }, where);
-  // The preview's media is live: the picture zooms, the clip plays — and stops when the screen is left.
-  const media = createLocalMedia();
-  app.view.cleanup = () => { media.stop(); };
+  // The preview's media is live: the picture zooms, the clip plays — and stops when the screen is left; while it plays,
+  // updates wait (held-media.ts).
+  const controller = new AbortController();
+  const media = createHeldMedia(updateHold(app.context), screen, controller.signal);
+  app.view.cleanup = () => {
+    controller.abort();
+    media.stop();
+  };
   const stage = h("div", { class: "quiz-stage", "data-preview-slide": "" });
   showLive(stage, { question: stop.question, round: stop.round, number: stop.number, reveal: view.isRevealed, ...slideProps(app), ...roundPlace(app, stop.round) }, media);
   const reveal = h("button", { type: "button", class: "button quiz-toggle", "aria-pressed": String(view.isRevealed), "data-reveal-toggle": "", "data-focus": "reveal" }, t("preview.showAnswer"));

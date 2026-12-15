@@ -17,17 +17,14 @@ import { openQuiz } from "./open-quiz.ts";
 import { AUDIENCE_PARAM, LIBRARY, SHARED_PARAM, TOPIC_PARAM, createNavigator, readWindowBase, type Route } from "./routes.ts";
 import { openWithTopic, takeShared } from "../screens/ai-door.ts";
 import { createSavedTick } from "./saved-tick.ts";
+import { readKeptExported, readKeptFound, readKeptQuery } from "./entry-keep.ts";
+import { type Shows, createMoves } from "./moves.ts";
+import { holdWhileMustRead } from "./must-read.ts";
 import { takeOnce } from "./launch-once.ts";
 import { notePlayable } from "./first-playable.ts";
 import type { App } from "./state.ts";
 
 let deckModule: Promise<typeof Deck> | null = null;
-
-/** Passes a move through the host (contract `shell.passMove`: it may carry a waiting new version), or shows it at once. */
-function passMove(context: MiniAppContext, show: () => void): void {
-  if (context.shell.passMove) context.shell.passMove(show);
-  else show();
-}
 
 /**
  * Loads the screens of a quiz (screens/deck.ts) once and gives them to the mounted creator. The
@@ -122,13 +119,6 @@ async function openSampleLazily(app: App, id: string): Promise<boolean> {
   return import("../screens/samples.ts").then(({ openSample }) => openSample(app, id)).catch(() => false);
 }
 
-/** One mount's "which show is the newest": a slow load for a screen already left is dropped. */
-interface Shows {
-  count: number;
-  /** The newest show, settled once its screen is drawn (or it gave way to a newer one). */
-  last: Promise<void>;
-}
-
 /** Shows a route: loads what it needs, draws it and puts the focus where a person expects it. */
 async function show(app: App, shows: Shows, route: Route, focus: string | null | undefined): Promise<void> {
   shows.count += 1;
@@ -169,31 +159,6 @@ async function show(app: App, shows: Shows, route: Route, focus: string | null |
   if (wanted !== undefined && !isStale() && !app.host.contains(document.activeElement)) focusTitle(app);
 }
 
-/** Writes the history entry of a screen: a new one, or the current one. */
-function write(app: App, route: Route, mode: "push" | "replace"): void {
-  if (mode === "push") app.nav.push(route);
-  else app.nav.replace(route);
-}
-
-/** Shows a screen whose entry is written, from the top of the page. */
-function showFromTop(app: App, shows: Shows, route: Route, focus: string | null): void {
-  window.scrollTo({ top: 0 });
-  shows.last = show(app, shows, route, focus);
-}
-
-/**
- * Shows a screen whose entry is written through the host (`App.open`): it may reload the page into a waiting new version
- * instead, which lands on that entry. Held while the host decides (a moment, or for good when the reload comes): a show
- * started meanwhile — Back, another move — wins over the held one.
- */
-function showThroughHost(app: App, shows: Shows, route: Route, focus: string | null): void {
-  const before = shows.count;
-  passMove(app.context, () => {
-    if (app.signal.aborted || shows.count !== before) return;
-    showFromTop(app, shows, route, focus);
-  });
-}
-
 /** A Back or Forward that stays in the tool: what holds it takes it (a game, the "New quiz" window), else its screen shows. */
 function traversed(app: App, shows: Shows, route: Route, isHistory: boolean): void {
   if (isHistory && (app.view.holdTraverse?.() === true || skipWindowEntries(app))) return;
@@ -220,11 +185,11 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
   const app: App = {
     host: element, context, signal, store, saver, media: createMediaUrls(), env: defaultEnv, ui: createUiRegistries(), screens: null, lang, t: createTranslator(lang),
     nav: createNavigator({ hash: `#/${meta.id}`, signal, onTraverse: (route, isHistory) => { traversed(app, shows, route, isHistory); } }),
-    view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: "", renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, holdTraverse: null, exported: null, swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: null, adjusted: null, guided: null, handOver: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false },
+    view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: readKeptQuery(history.state), renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, holdTraverse: null, exported: readKeptExported(history.state), swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: readKeptFound(history.state), adjusted: null, guided: null, handOver: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false },
     route: LIBRARY, library: null, current: null,
     draw: (focus) => { draw(app, focus); },
-    go(route, mode = "push", focus = null) { write(app, route, mode); showFromTop(app, shows, route, focus); },
-    open(route, mode = "push", focus = null) { write(app, route, mode); showThroughHost(app, shows, route, focus); },
+    go: (route, mode, focus) => { moves.go(route, mode, focus); },
+    open: (route, mode, focus) => { moves.open(route, mode, focus); },
     async shown() {
       // A show started meanwhile (Back, another go) is waited for too: the screen in place is the newest.
       let waited: Promise<void> | undefined;
@@ -243,6 +208,9 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
       return true;
     },
   };
+  // Built once the app exists; `go` and `open` above run only later, from a screen.
+  const moves = createMoves({ app, shows, showRoute: (route, focus) => show(app, shows, route, focus) });
+  holdWhileMustRead(app);
   context.language.subscribe((next) => {
     void loadLanguage(next).then(() => {
       if (signal.aborted || context.language.get() !== next) return;

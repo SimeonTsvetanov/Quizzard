@@ -56,6 +56,13 @@ export interface UpdateMomentState {
   readonly startedAt: number;
   /** ms timestamp of the last pointer or key input since the page loaded; null = untouched. */
   readonly lastInputAt: number | null;
+  /**
+   * ms timestamp of the last moment the page came back to the person — it became visible, a busy task or the last update
+   * hold ended (an export, a file picker), the screen finished loading —; null = none since the page loaded. A screen's
+   * quiet time counts from the later of this and {@link UpdateMomentState.lastInputAt}: what just appeared is being looked
+   * at (code review 2026-12-15).
+   */
+  readonly lastWakeAt: number | null;
   /** ms timestamp of this tab's last automatic update; null = none in this session. */
   readonly lastAutoApplyAt: number | null;
   readonly now: number;
@@ -70,7 +77,8 @@ export type UpdateMoment = "apply" | "wait" | "note-only";
  * it is gone after a reload), never while another tab of the app that could be hurt is open. Then it goes in at the
  * first natural break: a move to another screen, the page going out of sight, a start nobody has worked in yet (untouched,
  * or a version that waited from the start within {@link START_GRACE_MS}), Home left alone for {@link HOME_QUIET_MS}, or a
- * tool's screen left alone for {@link TOOL_QUIET_MS}. A second automatic update within {@link AUTO_APPLY_GAP_MS} is
+ * tool's screen left alone for {@link TOOL_QUIET_MS} — both counted from the last input or the last return of the page
+ * to the person, whichever is later. A second automatic update within {@link AUTO_APPLY_GAP_MS} is
  * refused ("note-only"): the guard against a reload loop.
  */
 export function decideUpdateMoment(state: UpdateMomentState): UpdateMoment {
@@ -78,7 +86,7 @@ export function decideUpdateMoment(state: UpdateMomentState): UpdateMoment {
   const isUnsafe = state.isBusy || state.isImmersive || !state.isScreenReady || state.isAnythingOpen;
   if (isUnsafe || !state.isOnlyTab) return "wait";
   if (state.isMove || state.isHidden || state.lastInputAt === null || isInStartGrace(state)) return "apply";
-  return state.now - state.lastInputAt >= quietTime(state.isHome) ? "apply" : "wait";
+  return state.now - Math.max(state.lastInputAt, state.lastWakeAt ?? state.lastInputAt) >= quietTime(state.isHome) ? "apply" : "wait";
 }
 
 /** How long the screen on show must be left alone before the version goes in: Home's quiet time or a tool's. */

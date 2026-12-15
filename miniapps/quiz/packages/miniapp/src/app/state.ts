@@ -9,6 +9,7 @@ import type { GuidedQuestion } from "../screens/editor-guide.ts";
 import type { Saver } from "../storage/saver.ts";
 import type { QuizStore, QuizSummary, StoredQuiz } from "../storage/store.ts";
 import type { UiRegistries } from "../ui-registry.ts";
+import type { Exported } from "./entry-keep.ts";
 import type { Navigator, Route } from "./routes.ts";
 
 /** What survives a redraw of the screen but is not part of the quiz. */
@@ -36,8 +37,8 @@ export interface ViewState {
   /** Takes a Back or Forward that would leave the screen on show (a game asks first, screens/play.ts): `true` = it stays. A
    *  link or a typed address is not held. */
   holdTraverse: (() => boolean) | null;
-  /** The last export of this visit: shown under the quiz's actions. */
-  exported: { readonly quiz: string; readonly name: string; readonly bytes: number } | null;
+  /** The last export of this visit: shown under the quiz's actions; kept in the history entry too (entry-keep.ts). */
+  exported: Exported | null;
   /** The quizzes whose unused media files were already cleared in this visit (app/open-quiz.ts). */
   readonly swept: Set<string>;
   /** The question whose kind or answer type was just changed: its editor says that new questions of the round now start like it. */

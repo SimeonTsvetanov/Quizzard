@@ -3,6 +3,7 @@
 // where the device's share sheet takes it, "Share". The heavy parts (the player template, the base64
 // work, the quiz-file code) are loaded on the first use.
 import { QUIZ_FILE_EXTENSION, QUIZ_FILE_MIME, QUIZ_MEDIA_MAX_BYTES, type Quiz, usedMediaBytes } from "@simeonts/quizzard-quiz-core";
+import { EXPORTED_KEY, keepInEntry } from "../app/entry-keep.ts";
 import type { App } from "../app/state.ts";
 import { updateHold, whileHeld } from "../dom/update-hold.ts";
 import { labelButton } from "../dom/controls.ts";
@@ -49,6 +50,7 @@ async function runExport(app: App, quiz: Quiz, button: HTMLButtonElement, progre
     const made = await exportQuiz(app, app.current?.quiz ?? quiz, app.current?.media ?? [], show);
     if (made === null || app.signal.aborted) return;
     app.view.exported = { quiz: quiz.id, ...made };
+    keepInEntry(EXPORTED_KEY, app.view.exported); // a reload of the quiz's page (an update) still names the file
     app.context.shell.toast(t("export.done", { name: made.name, size: bytesText(made.bytes, app.lang) }));
   } catch {
     if (!app.signal.aborted) app.context.shell.toast(t("export.failed"), { tone: "error" });

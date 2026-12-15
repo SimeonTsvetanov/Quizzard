@@ -523,7 +523,11 @@ test("an Undo that can still be pressed holds the version off, also out of sight
   expect(new URL(page.url()).hash).toBe("#/sheet");
 });
 
-test("an export in progress holds the version off, also out of sight; it ends with its download, then the version goes in", async ({ page }) => {
+// Changed after the code review 2026-12-15: the hold ends a minute after the download, not with it — a reload revokes the
+// file's address, and a phone's download prompt may not have started yet (dom/download.ts); the line naming the file
+// stays after the reload (entry-keep.ts).
+test("an export in progress holds the version off, also out of sight; a minute after its download the version goes in, and the file is still named", async ({ page }) => {
+  test.setTimeout(150_000);
   await openControlled(page, "./#/quiz");
   const root = page.locator('[data-miniapp="quiz"]');
   await expect(root.getByRole("heading", { name: "Your quizzes" })).toBeVisible();
@@ -554,6 +558,11 @@ test("an export in progress holds the version off, also out of sight; it ends wi
   await page.waitForTimeout(2_000);
   expect(await hasReloaded(page)).toBe(false);
   expect((await download).suggestedFilename()).toBe("Update night.html");
-  await expect.poll(() => hasReloaded(page), { timeout: 20_000 }).toBe(true);
+  const downloadedAt = Date.now();
+  await page.waitForTimeout(50_000);
+  expect(await hasReloaded(page)).toBe(false); // the file's address still lives
+  await expect.poll(() => hasReloaded(page), { timeout: 30_000 }).toBe(true);
+  expect(Date.now() - downloadedAt).toBeGreaterThan(55_000);
   expect(new URL(page.url()).hash).toMatch(/^#\/quiz/);
+  await expect(root.locator("[data-exported]")).toContainText("Update night.html");
 });

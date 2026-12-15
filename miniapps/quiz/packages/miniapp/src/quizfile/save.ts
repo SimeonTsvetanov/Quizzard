@@ -3,6 +3,7 @@
 import type { MediaEntry, Quiz } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { downloadBlob } from "../dom/download.ts";
+import { updateHold } from "../dom/update-hold.ts";
 import { canShareFile } from "../dom/share-file.ts";
 import { buildQuizFile } from "./write.ts";
 
@@ -29,6 +30,6 @@ export async function saveQuizFile(app: App, quiz: Quiz, media: readonly MediaEn
       if (error instanceof DOMException && error.name === "AbortError") return { how: "cancelled", ...made };
     }
   }
-  downloadBlob(file, file.name);
+  downloadBlob(file, file.name, updateHold(app.context));
   return { how: "saved", ...made };
 }

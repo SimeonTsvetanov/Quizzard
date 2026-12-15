@@ -9,6 +9,7 @@ import {
 } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { downloadBlob } from "../dom/download.ts";
+import { updateHold } from "../dom/update-hold.ts";
 import { bytesText } from "../format.ts";
 import { base64Pieces } from "./encode.ts";
 
@@ -100,6 +101,6 @@ export async function exportQuiz(app: App, quiz: Quiz, media: readonly MediaEntr
   }
   const blob = await buildExport(template, quiz, used, { blobOf: app.media.blob, ...(onProgress ? { onProgress } : {}) });
   const name = exportFileName(quiz.name, t("export.fallbackName"));
-  downloadBlob(blob, name);
+  downloadBlob(blob, name, updateHold(app.context));
   return { name, bytes: blob.size };
 }

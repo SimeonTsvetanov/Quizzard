@@ -10,15 +10,32 @@ export interface LocalMedia extends SlideMedia {
   stop(): void;
 }
 
-/** Creates the media link of one self-driven slide (or of several shown one after another). */
-export function createLocalMedia(): LocalMedia {
+/** What the owner of a {@link LocalMedia} hears besides the slide. */
+export interface LocalMediaOptions {
+  /**
+   * Called when a clip starts playing (`true`) and when it no longer plays (`false`: paused, ended, refused for lack of
+   * a tap, stopped): the creator holds its host's updates meanwhile, as a reload would cut the clip off.
+   */
+  readonly onPlaying?: (isPlaying: boolean) => void;
+}
+
+/**
+ * Creates the media link of one self-driven slide (or of several shown one after another).
+ * @param options - who hears when a clip plays
+ */
+export function createLocalMedia({ onPlaying }: LocalMediaOptions = {}): LocalMedia {
   let state: Playback = RESTING_PLAYBACK;
   const drawn = new Set<DrawnMedia>();
+  const move = (next: Playback): void => {
+    const wasPlaying = state.status === "playing";
+    state = next;
+    if (wasPlaying !== (next.status === "playing")) onPlaying?.(!wasPlaying);
+  };
   return {
     command(command) {
       const next = playbackStep(state, command);
       if (next === state) return;
-      state = next;
+      move(next);
       for (const part of drawn) part.sync(state);
     },
     mount(part) {
@@ -28,7 +45,7 @@ export function createLocalMedia(): LocalMedia {
     stop() {
       for (const part of drawn) part.destroy();
       drawn.clear();
-      state = RESTING_PLAYBACK;
+      move(RESTING_PLAYBACK);
     },
   };
 }

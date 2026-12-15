@@ -27,9 +27,10 @@ export interface MomentParts {
 export type ApplyScope = "all-tabs" | "this-tab";
 /**
  * What the note says while a version waits: it goes in by itself in a moment (at the next break or once the screen is
- * left alone: "soon"), or it needs the person's tap because another tab is open or it cannot go in by itself.
+ * left alone: "soon"), or when the person leaves this screen (an update hold keeps it out meanwhile: "by-itself"), or
+ * it needs the person's tap because another tab is open or it cannot go in by itself.
  */
-export type UpdateNote = "soon" | "other-tabs" | "tap";
+export type UpdateNote = "soon" | "by-itself" | "other-tabs" | "tap";
 /** What put the version in: a move to another screen (its target opens in the new version) or another break. */
 export type ApplyCause = "move" | "moment";
 
@@ -71,10 +72,18 @@ function moveUnlessReloading(proceed: () => void, abandon: () => void): void {
 
 const BROWSER_PARTS: MomentParts = { read: readUpdateMoment, watch: watchPage, mark: markAutoUpdate, unmark: unmarkAutoUpdate, askTabs: () => askOtherTabs(), takeMoves: setMoveTaker };
 
-/** The note for a moment that did not apply: the next break or the quiet time takes it in a moment, on any screen. */
-function noteFor(moment: UpdateMoment, presence: TabPresence): UpdateNote {
+/**
+ * The note for a moment that did not apply: the next break or the quiet time takes it in a moment, on any screen — unless
+ * an update hold keeps it out (Teams off its link's count, a clip playing, a note that must be read: until the screen is
+ * left), another tab is open, or only the tap can take it.
+ * @param moment - the rule's answer ("apply" that could not be recorded counts as "note-only")
+ * @param presence - what the other tabs answered
+ * @param isHeld - an update hold is on (state.ts `areUpdatesHeld`)
+ */
+export function noteFor(moment: UpdateMoment, presence: TabPresence, isHeld: boolean): UpdateNote {
   if (moment !== "wait" || presence === "unknown") return "tap"; // the loop guard, or a version that could not be recorded
-  return presence === "others" ? "other-tabs" : "soon";
+  if (presence === "others") return "other-tabs";
+  return isHeld ? "by-itself" : "soon";
 }
 
 /** One wait's end: applies once, or shows the note whenever its words change. */
@@ -88,7 +97,7 @@ interface Settle {
 }
 
 /** Builds the end of one wait for {@link applyWhenSafe}. */
-function createSettle({ apply, offer }: Pick<SafeApply, "apply" | "offer">, parts: Pick<MomentParts, "mark">): Settle {
+function createSettle({ apply, offer }: Pick<SafeApply, "apply" | "offer">, parts: Pick<MomentParts, "mark" | "read">): Settle {
   let isOver = false;
   let offered: UpdateNote | null = null;
   const stops: (() => void)[] = [];
@@ -103,7 +112,7 @@ function createSettle({ apply, offer }: Pick<SafeApply, "apply" | "offer">, part
       apply(cause);
       return true;
     }
-    const note = noteFor(moment === "apply" ? "note-only" : moment, presence);
+    const note = noteFor(moment === "apply" ? "note-only" : moment, presence, parts.read().isHeld);
     if (note !== offered) {
       offered = note;
       offer(note);

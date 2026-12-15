@@ -226,7 +226,7 @@ export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ??
       scheduleUpdateChecks(swUrl, registration);
       manual = { swUrl, registration, apply, abandon };
       const isControlled = (): boolean => navigator.serviceWorker.controller !== null;
-      watchDownloads(registration, { isControlled, onDownload: (worker) => { withUpdate((update) => { update.onDownloading(worker); }); } });
+      watchDownloads(registration, { isControlled, onDownload: (worker) => { withUpdate((update) => { void update.onDownloading(worker); }); } });
     },
     onRegisterError(error: unknown) {
       console.warn("Service worker registration failed", error);

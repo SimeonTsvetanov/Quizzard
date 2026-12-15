@@ -8,6 +8,7 @@ import { podiumPlaces, type Player, type Ranking } from "gg-counter-core";
 import type { GameStateApi } from "../hooks/use-game-state";
 import { useFlip } from "../hooks/use-flip";
 import { useLeaving } from "../hooks/use-leaving";
+import { useUpdateHold } from "../hooks/use-update-hold";
 import { withLeaving } from "../lib/flip";
 import { AddPlayerCard } from "./add-player-card";
 import { limitCode, limitMessage, type LimitCode } from "./limit-message";
@@ -49,6 +50,8 @@ export function PlayersSection({ players, ranking, lastScoredId, onAddPlayer, on
   // The colour stays for one player: the next name starts without one, like an empty field.
   const [newPlayerColor, setNewPlayerColor] = useState<string | null>(null);
   const [addError, setAddError] = useState<LimitCode | null>(null);
+  // A name typed (or a colour picked) and not added yet lives only here: a reload of the page would lose it.
+  useUpdateHold(newPlayerName !== "" || newPlayerColor !== null);
   const gridRef = useRef<HTMLElement>(null);
   // Cards on screen when the page opened appear without motion; only players added later pop in.
   const [firstIds] = useState(() => new Set(players.map((player) => player.id)));

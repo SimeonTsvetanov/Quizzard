@@ -1,8 +1,8 @@
 // Who keeps the app busy: the shell's own long task (ui/progress.ts) and every mounted mini-app
 // that called `context.shell.setBusy(true)`. pwa.ts offers no update while anyone is busy.
-// Who holds updates off without being busy: a short task (an export, a file being read) or a file picker
-// (`context.shell.holdUpdates()`). And whether the page is reloading itself: no step through history may follow
-// (router/steps.ts).
+// Who holds updates off without being busy (`context.shell.holdUpdates()`): a short task (an export, a file being read),
+// a file picker, a download, a clip playing, or what a reload would lose (typed text kept only in the page, a note that
+// must be read). And whether the page is reloading itself: no step through history may follow (router/steps.ts).
 
 /** One party that can keep the app busy; each mini-app mount gets its own. */
 export type BusyOwner = symbol;
@@ -56,6 +56,12 @@ export function setTaskRunning(value: boolean): void {
  */
 export const SETTLED_EVENT = "page:settled";
 
+/**
+ * Fired on `document` when the first update hold starts: the update note changes its words while a hold keeps the
+ * version out (pwa-moment.ts).
+ */
+export const HELD_EVENT = "page:held";
+
 let updateHolds = 0;
 
 /**
@@ -66,6 +72,7 @@ let updateHolds = 0;
 export function holdUpdates(): () => void {
   let isHeld = true;
   updateHolds += 1;
+  if (updateHolds === 1) document.dispatchEvent(new Event(HELD_EVENT));
   return () => {
     if (!isHeld) return;
     isHeld = false;

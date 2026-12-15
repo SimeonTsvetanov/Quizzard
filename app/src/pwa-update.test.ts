@@ -45,6 +45,24 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+/** Puts a played quiz on show (`[data-immersive]` in the outlet); returns the outlet to remove. */
+function playedQuiz(): HTMLElement {
+  const outlet = document.createElement("main");
+  outlet.setAttribute("data-outlet", "");
+  const stage = document.createElement("section");
+  stage.setAttribute("data-immersive", "");
+  outlet.append(stage);
+  document.body.append(outlet);
+  return outlet;
+}
+
+/** {@link fresh}, with the update chunk's words. */
+async function freshWithTexts() {
+  const fresher = await fresh();
+  const { updateTexts } = await import("./pwa-update-texts.ts");
+  return { ...fresher, updateTexts };
+}
+
 describe("checkNow while a new version already waits", () => {
   it("another tab put it in (the note is pinned): the tap reloads — no check, no 'latest', the note is not dropped", async () => {
     const { applyAtSafeMoment, checkNow, showToast, clearPinned } = await fresh();
@@ -182,21 +200,25 @@ describe("the note of a waiting version", () => {
 });
 
 describe("the note's words", () => {
-  // Changed 2026-12-15: "… when you leave this screen" is gone — a tool's quiet time takes it in a moment too.
+  // Changed 2026-12-15: a tool's quiet time takes it in a moment too; "… when you leave this screen" came back after the
+  // code review for a screen whose update hold keeps it out for the whole visit (pwa-moment.ts `noteFor`).
   it("are the agreed sentences in every language (DECISIONS 2026-12-14, code review; 2026-12-15)", async () => {
     const { updateTexts } = await import("./pwa-update-texts.ts");
     expect(updateTexts.en.notes).toEqual({
       soon: SOON,
+      "by-itself": "A new version is ready. It installs by itself when you leave this screen.",
       "other-tabs": "A new version is ready. Close the other Quizmage tabs or windows, or tap Update now.",
       tap: TAP,
     });
     expect(updateTexts.bg.notes).toEqual({
       soon: "Има нова версия. Ще се инсталира сама след малко.",
+      "by-itself": "Има нова версия. Ще се инсталира сама, щом излезете от този екран.",
       "other-tabs": "Има нова версия. Затворете другите раздели или прозорци с Quizmage или натиснете „Обнови сега“.",
       tap: "Има нова версия. Натиснете „Обнови сега“, за да я инсталирате.",
     });
     expect(updateTexts.de.notes).toEqual({
       soon: "Eine neue Version ist bereit. Sie wird gleich automatisch installiert.",
+      "by-itself": "Eine neue Version ist bereit. Sie wird automatisch installiert, sobald du diesen Bildschirm verlässt.",
       "other-tabs": "Eine neue Version ist bereit. Schließ die anderen Quizmage-Tabs oder -Fenster oder tippe auf „Jetzt aktualisieren“.",
       tap: "Eine neue Version ist bereit. Tippe auf „Jetzt aktualisieren“, um sie zu installieren.",
     });
@@ -207,10 +229,13 @@ describe("the note of a download", () => {
   /** A worker in the given install state. */
   const worker = (state: ServiceWorkerState) => ({ state });
   const DOWNLOADING = "A new version is downloading. It installs by itself.";
+  const DOWNLOADING_TAP = "A new version is downloading. Once it is ready, tap Update now.";
+  /** The app's other tabs as the ask finds them. */
+  const tabs = (presence: "alone" | "others" | "unknown") => () => Promise.resolve(presence);
   it("says so in the background, over tools too (it never replaces an Undo)", async () => {
     const { onDownloading, showToast } = await fresh();
     const installing = { state: "installing" as ServiceWorkerState };
-    onDownloading(installing);
+    await onDownloading(installing, tabs("alone"));
     expect(showToast).toHaveBeenCalledOnce();
     const { isCurrent, ...note } = showToast.mock.calls[0]?.[0] ?? { message: "" };
     expect(note).toEqual({ message: DOWNLOADING, background: true, overTools: true });
@@ -218,20 +243,48 @@ describe("the note of a download", () => {
     installing.state = "installed"; // a note that waited behind another is dropped once the download is over
     expect(isCurrent?.()).toBe(false);
   });
+  // Code review 2026-12-15: with another tab open the version needs the tap; "by itself" would be wrong.
+  it("with another tab open, or tabs that cannot be asked, it names the tap instead of 'by itself'", async () => {
+    const { onDownloading, showToast, updateTexts } = await freshWithTexts();
+    await onDownloading({ state: "installing" }, tabs("others"));
+    await onDownloading({ state: "installing" }, tabs("unknown"));
+    expect(showToast.mock.calls.map(([note]) => note.message)).toEqual([DOWNLOADING_TAP, DOWNLOADING_TAP]);
+    expect(DOWNLOADING_TAP).toContain(updateTexts.en.updateNow); // the button's own label
+  });
+  // Code review 2026-12-15: a note that waited behind a timed toast later showed inside a played quiz.
+  it("a note that waits is no longer current once a game starts or a task runs", async () => {
+    const { onDownloading, showToast, setBusy } = await fresh();
+    await onDownloading({ state: "installing" }, tabs("alone"));
+    const isCurrent = showToast.mock.calls[0]?.[0].isCurrent;
+    expect(isCurrent?.()).toBe(true);
+    const task = Symbol("task");
+    setBusy(task, true);
+    expect(isCurrent?.()).toBe(false);
+    setBusy(task, false);
+    const outlet = playedQuiz();
+    expect(isCurrent?.()).toBe(false);
+    outlet.remove();
+    expect(isCurrent?.()).toBe(true);
+  });
+  it("a game that starts while the tabs answer: nothing is shown", async () => {
+    const { onDownloading, showToast } = await fresh();
+    let answer: (presence: "alone") => void = () => undefined;
+    const showing = onDownloading({ state: "installing" }, () => new Promise((resolve) => { answer = resolve; }));
+    const outlet = playedQuiz();
+    answer("alone");
+    await showing;
+    outlet.remove();
+    expect(showToast).not.toHaveBeenCalled();
+  });
   it("says nothing once the download is over (the version's own note comes), while busy or in a played quiz", async () => {
     const { onDownloading, showToast, setBusy } = await fresh();
-    onDownloading(worker("installed"));
+    await onDownloading(worker("installed"), tabs("alone"));
     const task = Symbol("game");
     setBusy(task, true);
-    onDownloading(worker("installing"));
+    await onDownloading(worker("installing"), tabs("alone"));
     setBusy(task, false);
-    const outlet = document.createElement("main");
-    outlet.setAttribute("data-outlet", "");
-    const stage = document.createElement("section");
-    stage.setAttribute("data-immersive", "");
-    outlet.append(stage);
-    document.body.append(outlet);
-    onDownloading(worker("installing"));
+    const outlet = playedQuiz();
+    await onDownloading(worker("installing"), tabs("alone"));
     outlet.remove();
     expect(showToast).not.toHaveBeenCalled();
   });
@@ -243,7 +296,7 @@ describe("the note of a download", () => {
     void checkNow(parts);
     await new Promise((resolve) => { setTimeout(resolve, 0); });
     showToast.mockClear();
-    onDownloading(worker("installing"));
+    await onDownloading(worker("installing"), tabs("alone"));
     expect(showToast).not.toHaveBeenCalled();
   });
   it("are the agreed sentences in every language (DECISIONS 2026-12-15)", async () => {
@@ -251,5 +304,9 @@ describe("the note of a download", () => {
     expect(updateTexts.en.downloading).toBe(DOWNLOADING);
     expect(updateTexts.bg.downloading).toBe("Изтегля се нова версия. Ще се инсталира сама.");
     expect(updateTexts.de.downloading).toBe("Eine neue Version wird heruntergeladen. Sie wird automatisch installiert.");
+    expect(updateTexts.en.downloadingTap).toBe(DOWNLOADING_TAP);
+    expect(updateTexts.bg.downloadingTap).toBe("Изтегля се нова версия. Щом е готова, натиснете „Обнови сега“.");
+    expect(updateTexts.de.downloadingTap).toBe("Eine neue Version wird heruntergeladen. Sobald sie bereit ist, tippe auf „Jetzt aktualisieren“.");
+    for (const words of Object.values(updateTexts)) expect(words.downloadingTap).toContain(words.updateNow);
   });
 });

@@ -3,6 +3,7 @@
 // the row of actions every card has. On a wide screen the open round sits next to the list
 // (round.ts) and choosing another round changes no page.
 import { MAX_ROUNDS, QUIZ_NAME_MAX, type Quiz, type Round, canAddRound, canPlay, missingTiebreak, playedRounds, renameQuiz, shapeOf, totals } from "@simeonts/quizzard-quiz-core";
+import { MUST_READ_ATTRIBUTE } from "../app/must-read.ts";
 import type { App } from "../app/state.ts";
 import { h } from "../dom/h.ts";
 import { adjustedNote } from "./adjusted-note.ts";
@@ -139,8 +140,11 @@ function aiTools(app: App, quiz: Quiz): HTMLElement {
 function readyTip(app: App, quiz: Quiz, first: Round | undefined): HTMLElement | null {
   if (app.view.handOver !== quiz.id || !first || !canPlay(quiz, app.env.registries)) return null;
   // The two-pane layout already shows the round and its "Add question": the hint points there, not at opening it.
-  if (isWide()) return tipBubble(app, "ready", { focusAfter: () => app.host.querySelector("[data-add-question]"), words: "tips.readyPane", values: { add: app.t("question.add") } });
-  return tipBubble(app, "ready", { focusAfter: () => app.host.querySelector(`[data-focus="round:${first.id}"]`), values: { round: shownRoundName(app, quiz, first) } });
+  const tip = isWide()
+    ? tipBubble(app, "ready", { focusAfter: () => app.host.querySelector("[data-add-question]"), words: "tips.readyPane", values: { add: app.t("question.add") } })
+    : tipBubble(app, "ready", { focusAfter: () => app.host.querySelector(`[data-focus="round:${first.id}"]`), values: { round: shownRoundName(app, quiz, first) } });
+  tip?.setAttribute(MUST_READ_ATTRIBUTE, ""); // said once: a reload would drop it unread (app/must-read.ts)
+  return tip;
 }
 
 /**
