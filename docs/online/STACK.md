@@ -13,7 +13,7 @@ Read on **2026-12-15**. Every fact carries a source tag `[Sn]`; the URLs and eac
 3. **O7 "everything is deleted" has two gaps.** (a) An alarm is retried only 6 times (2 s exponential backoff) [S9]; what a
    pending alarm does while the free allowance is exhausted is not documented — the delete must not depend on the alarm alone.
    (b) SQLite objects have point-in-time recovery "to any point in the past 30 days" [S11]; no page says `deleteAll()` purges
-   that history. Privacy text (ON-09) cannot say "gone after five hours" before this is answered.
+   that history. Privacy text (ON-09) cannot say "gone after ten hours" (the room's life since 2026-12-15) before this is answered.
 4. **SPEC B5(c) is weaker than written.** Deferral is the default, but `max_delay` is 300 s (max 86,400 s); an object still
    active then is reset and its WebSockets dropped [S7][S5]. A room sleeps 10 s after the last message [S6], so it adopts new
    code **at its next message, mid-game** (sockets stay). A deploy during an evening changes running rooms: storage and

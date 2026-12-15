@@ -4,7 +4,7 @@ Status: **approved to start by Moni on 2026-12-15**; §7 answered "as recommende
 Source: Moni, 2026-12-15 (voice, then "направи плана за всичко това"): a quiz started with "Play online" opens a
 room with a PIN; teams join from their phones, pick a team name and one of our heroes, write their answers on the
 phone; after each round the quizmaster decides the points for written answers ("Буш" for "Джордж Буш" cannot be
-judged by a machine); the room lives about five hours and removes itself.
+judged by a machine); the room lives at most ten hours and removes itself.
 Earlier notes: [VISION.md](../VISION.md) part 5, [RESEARCH-second-screen.md](../quiz-creator/RESEARCH-second-screen.md)
 (idea 15: "later, if a backend is ever allowed"), [SOLO-SPEC.md](../quiz-creator/SOLO-SPEC.md) (answers on the slide).
 
@@ -64,7 +64,8 @@ and shows the written ones to the host to mark. A game without "Play online" pla
   it**, ✓ / ✗; a perfect match is proposed as right. One tap marks every team with that answer. "Next" waits until
   every written answer is marked (S6). Points go to the board as today. Laugh and Task rounds, bonus points and the
   tiebreak stay by hand.
-- **O7 · The room ends** five hours after it was opened, or thirty minutes after the final, whichever is first;
+- **O7 · The room ends** ten hours after it was opened (five until Moni's change of 2026-12-15), or thirty minutes
+  after the final — the host ending the quiz closes it — whichever is first;
   everything in it (team names, answers, tokens) is deleted then. A room is never listed anywhere.
 - **O8 · If something breaks.** A phone that loses the network reconnects by itself and gets the current question.
   A host who reloads gets the game back from the device (as today) and the room back with its teams and answers.
@@ -178,7 +179,7 @@ game shares the host's screen in a video call). Several phones per team. Saved s
 |---|---|---|
 | Q1 | Where are the teams? | First version: in front of the host's screen (a room, or a shared screen in a call). The remote stage is the next big step (§5). |
 | Q2 | Phones per team | One. More later. |
-| Q3 | Room life | 5 hours, or 30 minutes after the final. |
+| Q3 | Room life | 10 hours (changed by Moni on 2026-12-15, was 5), or 30 minutes after the final. |
 | Q4 | Join | PIN of 6 digits and a QR code; no account. |
 | Q5 | When the free allowance is used up | New rooms wait for the next day; no paid plan until real use asks for it. |
 | Q6 | What a phone shows after the reveal | The right answer, the team's answer and its points; the standings stay on the big screen. |
