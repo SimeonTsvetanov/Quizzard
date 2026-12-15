@@ -135,6 +135,24 @@ PLAN §1a, is useful or harmless alone, and ships before the room exists.
   a number. A removed team's phone says so and cannot rejoin with the old token. Names are shown as typed (40
   characters, no markup); the host's rename is the remedy for a rude one.
 
+## 4b. What the screens on paper settled (ON-B1, 2026-12-15; pictures: `docs/online/screens`, Moni's yes in DECISIONS)
+
+- **Three states of an answer on the phone:** „Изпраща се…“ until the room confirms, then „Записано“ (it can be
+  changed while the time runs), then final. A change that arrives late is refused and the phone says the saved
+  answer counts (O3, O5, B4).
+- Written and number answers are sent with „Запиши“; the Golden pyramid's fields save themselves; on the phone
+  the pyramid's window has „Готово“ in its head, because the keyboard takes about 45 % of a 360×740 screen.
+- A team name of 40 characters takes two lines in the phone's bar and is cut with "…" in the lobby, the marking
+  rows and the points (the whole name in the title).
+- The QR code is always dark on a white plate, in the dark theme too.
+- "Online play is full for today" (O9) is the host's message, on the teams screen; no phone sees it.
+- A question closes early only by the host's button („Затвори въпроса“ once every team has answered); „Започни“
+  is in the bar; the default teams go when a room opens; a removed team may join again as a new team; after the
+  reveal the phone shows this question's points only; the marking keys are shown in the host's panel only;
+  marking on one screen is seen by the room. The phone speaks in the formal plural, as the rest of the app.
+- A Golden pyramid question with twelve teams gives many different answers: the marking rows take two columns on
+  a desktop and scroll on a phone.
+
 ## 5. Not in the first version
 
 Teams that are not in front of the host's screen (a remote stage with the quiz's media published for a few hours —

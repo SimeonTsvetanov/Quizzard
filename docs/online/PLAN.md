@@ -43,6 +43,9 @@ Every task is checked against these; a task that cannot keep one stops and goes 
    marking view for playing alone, update holds) send nothing off the device.
 8. **Small steps, the usual release.** One task per commit series, each green (`pnpm verify`) and revertable by
    itself; whatever reaches `main` goes through the normal flow (Chromium CI, Moni's "пускай").
+10. **Everything follows the present design** (Moni, 2026-12-15: "Искам всичко да е съобразено спрямо сегашния
+    дизайн"): the real tokens, the player's own components, bar, dialogs and heroes; the pictures of
+    `docs/online/screens` are the reference, and a new look for something the product already has is a defect.
 9. **One builder per checkout.** While another task runs in the main checkout, online work is done in its own
    worktree and joins the branch only when both are green together.
 
@@ -65,7 +68,7 @@ Every task is checked against these; a task that cannot keep one stops and goes 
 
 | Task | Block | What ships | Done when |
 |---|---|---|---|
-| **ON-B1** screens on paper | B1, B6 | Pictures (HTML mock-ups from the real tokens and components, phone and desktop, light and dark, bg) of: the teams screen with **Play online**, the lobby, the phone's join / answer / waiting / final / revealed screens, the stage with "who has answered", the host's marking in the panel and on one screen. No app code. | Moni has seen and corrected them; the corrections are in the SPEC. |
+| ~~**ON-B1** screens on paper~~ done 2026-12-15 ([screens/README.md](screens/README.md)) | B1, B6 | Pictures (HTML mock-ups from the real tokens and components, phone and desktop, light and dark, bg) of: the teams screen with **Play online**, the lobby, the phone's join / answer / waiting / final / revealed screens, the stage with "who has answered", the host's marking in the panel and on one screen. No app code. | Moni has seen and corrected them; the corrections are in the SPEC. |
 | **ON-B2** QR | B2 | The QR module with tests; nothing uses it yet. | Vectors pass; a phone camera reads it at 320 px and on a projector picture; size measured. |
 | **ON-B3** points | B3 | = ON-04, with the "one book" rule and the by-hand rule per team written as tests first. | As ON-04. |
 | **ON-B4** same picture | B4 | In ON-02: running numbers, whole-picture resync, the frozen set, the property test. | The property test over 10,000 random games. |
@@ -74,8 +77,9 @@ Every task is checked against these; a task that cannot keep one stops and goes 
 
 Order: ON-01 → **ON-B1** (Moni's look) → ON-B2, ON-B6, ON-B5 → ON-02 (with B4) → ON-03 → ON-04 (= B3) → ON-05 …
 
-Gates for Moni: after ON-B1 (the screens on paper), after ON-03 (the room works, numbers against the free plan), after ON-07 (a full game on his
-phone against the preview), after ON-10.
+Gates for Moni (changed by him on 2026-12-15, DECISIONS: "като си готов, ми кажи да го прегледам"): ON-B1 is
+passed — the screens and their ten choices stand as recommended; ON-03 is a report, not a stop (the room works,
+numbers against the free plan); **the stop is after ON-07: a full game on his phone against the preview**; then ON-10.
 
 ## 2. Order and size
 
