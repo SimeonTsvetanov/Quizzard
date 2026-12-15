@@ -7,11 +7,17 @@ no existing e2e is edited to make it pass. One builder per task, a code review a
 ## 0. Moni's own steps
 
 - ~~Answers to Q1–Q8 (SPEC §7)~~ — done 2026-12-15, in `docs/DECISIONS.md`.
-- Before ON-03's deploy (not before the first tasks): a Cloudflare API token for deploys, scoped to Workers of
-  this account, added by Moni to the repo's GitHub Actions secrets (the agent never sees or writes it). Billing
-  page: confirm the plan is Free.
-- Before ON-10: the agent shows the one DNS record to add (`rooms.quizmage.com` → the Worker); nothing changes
-  before his yes. Until then the room runs at its `workers.dev` preview address.
+- Before ON-03's deploy (not before the first tasks): a Cloudflare API token for deploys (the "Edit Cloudflare
+  Workers" template, limited to his account and the zone `quizmage.com`: Workers Scripts and, for the address,
+  Workers Routes), added by Moni to the repo's GitHub Actions secrets as `CLOUDFLARE_API_TOKEN`, with
+  `CLOUDFLARE_ACCOUNT_ID` (the agent never sees or writes them). Billing page: confirm the plan is Free. The
+  steps were given to him on 2026-12-15.
+- Before ON-10: `rooms.quizmage.com` is a Worker Custom Domain — Cloudflare makes its DNS record (proxied, for
+  that name only) and certificate itself when the deploy that names the address runs (STACK §3). So Moni's yes is
+  for that one deploy, shown to him first; he said yes in advance on 2026-12-15 and still sees it before it
+  runs. Until then the room runs at a `workers.dev` / preview address.
+- Before ON-03: his decision on the repo's install policy for `workerd` (it has a postinstall script; STACK,
+  contradiction 11).
 
 ## 0a. The fences — nothing else breaks (Moni, 2026-12-15: "по начин по който нищо друго не би се прецакало")
 
@@ -43,7 +49,7 @@ Every task is checked against these; a task that cannot keep one stops and goes 
 
 | Task | What | Done when |
 |---|---|---|
-| **ON-01** stack check | Current versions and limits from the docs, recorded: wrangler, the Workers test pool for Vitest, Durable Objects (SQLite, Hibernation API, alarms), free-plan numbers incl. stored data, rate limiting on the free plan. `docs/online/STACK.md`. | A dated note; anything that contradicts SPEC §2 goes back to Moni. |
+| ~~**ON-01** stack check~~ done 2026-12-15 | [STACK.md](STACK.md): versions (wrangler 4.173.1, `@cloudflare/vitest-plugin` 1.11.3 — the old pool package does not fit Vitest 5), limits, the address, rate limiting, local testing, QR, one game against the allowance, and what is not verified. | Done; its twelve contradictions are in SPEC §2, §4a B5 and §0 here, and told to Moni. |
 | **ON-02** protocol | `miniapps/quiz/packages/online-core` (pure, no DOM, no Worker API): message types host ↔ room ↔ phone, schemas, allowlist per role, the question as a phone sees it (no answer), PIN and token rules, room state machine (lobby → question open → locked → revealed → ended), limits. | Unit + property tests: no message carries a right answer before reveal; unknown or oversized messages are dropped; late answers are refused. |
 | **ON-03** the room | `services/rooms`: Worker + Durable Object `Room` on ON-02 (Hibernation API, SQLite, alarm for expiry and delete, per-connection rate limit, daily cap). Local tests in the Workers runtime; deploy to a preview address by GitHub Actions. | Tests for join, reconnect with a token, host re-attach, expiry deletes everything, the cap; a script that plays 12 teams × 40 questions and reports requests and active seconds against the free allowance. |
 | **ON-04** the game | Core + player game: the "answers on devices" flag apart from "one team"; answers, locks and marks per team; points per team from marks; solo keeps working through the same code. | The solo suites unchanged and green; new unit tests per team; saved games of 0.66 still open. |

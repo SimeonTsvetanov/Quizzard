@@ -20,11 +20,20 @@ and shows the written ones to the host to mark. A game without "Play online" pla
   (2026-12-07, paid until 2028-12-07, auto-renew); DNS points at GitHub Pages, not proxied; one old Worker
   (`secret-santa-email`, 2025-12-09); no Durable Objects, D1, KV or Pages project. Billing could not be read (403),
   so a Workers Paid plan cannot be ruled out; nothing suggests one.
-- **Price** (Cloudflare docs, pricing pages updated 2026-11-13): Durable Objects with SQLite storage are in the
-  Workers Free plan. Free per day: 100,000 Worker requests; 100,000 Durable Object requests (WebSocket messages
-  count); 13,000 GB-s of active time (about 28 hours of one room awake; a room asleep between messages costs none
-  with the WebSocket Hibernation API). Over a limit the calls fail until 00:00 UTC — no bill. Workers Paid is $5 a
-  month if it is ever needed. Not verified: the free plan's stored-data cap (rooms delete themselves, so it is small).
+- **Price** (Cloudflare docs, re-read for [STACK.md](STACK.md) on 2026-12-15; pricing pages dated 2026-12-08 and
+  2026-12-11): Durable Objects with SQLite storage are in the Workers Free plan. Free per day: 100,000 Worker
+  requests; 100,000 Durable Object requests (incoming WebSocket messages count 20 to 1, outgoing ones are free);
+  13,000 GB-s of active time (about 28 hours of one room awake; a room asleep between messages costs none with the
+  WebSocket Hibernation API); **100,000 rows written** and 5 million rows read; 5 GB stored per account. Over any
+  one limit, operations on every room may fail until 00:00 UTC (02:00 in Sofia) — rooms already playing too; no
+  bill. Workers Paid is $5 a month if it is ever needed.
+- **What a day holds** (STACK §8, one game = 12 phones, 40 questions, 3 hours): requests and active time allow
+  several hundred games; **rows written are the tight limit: 29–59 games a day** if every answer is a row. So the
+  room writes little (ON-02/ON-03: a target of a few hundred rows a game, measured), and the measuring script
+  reports rows, not only requests.
+- **Open after the stack check** (STACK "Not verified"): whether a deleted room's data stays in Cloudflare's
+  30-day point-in-time recovery (decides what Privacy may say about O7); what a room's alarm does when the day's
+  allowance is used up; no way was found to read the remaining allowance (O9 needs our own count).
 - **Code** (survey of 0.66.0): the game is a pure reducer with typed actions and JSON state; the host is the only
   authority and already syncs a second window through a `Transport` interface; answers, cleaning of untrusted
   answers, judging and the marking screen exist for one person (`solo`). Missing: a server, a phone page, answers
@@ -110,9 +119,11 @@ PLAN §1a, is useful or harmless alone, and ships before the room exists.
   with a room open or a phone inside a room — both hold updates until the room ends. (b) Different versions in one
   room: every message carries the protocol's version; the room fixes it when it is opened; a phone page that is too
   old reloads itself once before joining, never in the middle of a question; the room accepts the previous protocol
-  version, so a release during an evening breaks no game. (c) The server: a new room version is adopted by a room
-  only while it sleeps (Cloudflare defers code updates for active objects and keeps hibernating WebSockets
-  connected — docs, 2026-10-30); a release is never forced during the evening hours.
+  version, so a release during an evening breaks no game. (c) The server: a room sleeps ten seconds after its last message
+  and wakes in the newest code at its next one, with its WebSockets still connected (STACK, contradiction 4) — so a
+  server release reaches running games. Therefore every server release keeps the stored rows and the previous
+  protocol version readable (tested with a room saved by the release before), and none is made during the evening
+  hours.
 - **B6 · The host's screen for marking.** Two cases, as today's host panel: with the audience's window open the
   host marks in the **panel** (private) and the big screen shows "The quizmaster is checking the answers" with the
   teams' heroes; with one screen the marking is on that screen. The marking view: one question at a time, the right
