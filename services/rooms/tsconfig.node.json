@@ -9,6 +9,8 @@
   },
   "include": [
     "vitest.config.ts",
-    "vitest.measure.config.ts"
+    "vitest.measure.config.ts",
+    "scripts/smoke.ts",
+    "scripts/smoke-socket.ts"
   ]
 }

@@ -1,0 +1,120 @@
+# Rooms — the room server of "Play online" (services/rooms, Cloudflare Worker), apart from the site's CI and Deploy
+# (online PLAN §0a fence 5): neither workflow starts or waits for the other. Runbook: services/rooms/README.md.
+# A push that touches the room only TESTS it. A deploy runs only when asked for deliberately: a manual run with
+# "deploy" ticked (once this file is on main), or a push whose head commit message carries the marker [deploy rooms].
+# Never on pull requests, never from a fork. The deploy goes to the workers.dev address only (wrangler.jsonc).
+# Actions pinned to full SHAs (tag in comment), as in ci.yml.
+name: Rooms
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "services/rooms/**"
+      - "miniapps/quiz/packages/online-core/**"
+      - ".github/workflows/rooms.yml"
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy the room to Cloudflare (workers.dev) after the tests, then run the smoke game"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+env:
+  # No usage data from the runner, no banner in the log.
+  WRANGLER_SEND_METRICS: "false"
+  WRANGLER_HIDE_BANNER: "true"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: rooms-test-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Fence 6 (Cloudflare: only adding): the address rooms.quizmage.com is a later, owner-approved change. A line that
+      # starts with a "routes"/"route" key in wrangler.jsonc stops the run here and in the deploy job.
+      - name: Only workers.dev (no route or custom domain in wrangler.jsonc)
+        run: |
+          if grep -nE '^[[:space:]]*"routes?"[[:space:]]*:' services/rooms/wrangler.jsonc; then
+            echo "::error file=services/rooms/wrangler.jsonc::A route or custom domain is configured; it needs the owner's yes and a change to rooms.yml (README)."
+            exit 1
+          fi
+      - run: pnpm exec eslint services/rooms
+      - run: pnpm rooms:typecheck
+      - run: pnpm rooms:test
+      # Proves the bundle builds and the bindings resolve; uploads nothing and needs no account.
+      - name: Bundle (wrangler deploy --dry-run)
+        run: pnpm --filter quizmage-rooms exec wrangler deploy --dry-run --outdir "$RUNNER_TEMP/rooms-bundle"
+
+  deploy:
+    needs: test
+    # Only the owner's repository (a fork's push runs with the fork's secrets and must never deploy), and only when asked.
+    # contains() ignores case (GitHub's expression rules), so "[Deploy rooms]" counts too.
+    if: >-
+      github.repository == 'SimeonTsvetanov/Quizzard' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.deploy) ||
+       (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy rooms]')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One deploy at a time, never cancelled half-way; a newer one waits for it.
+    concurrency:
+      group: rooms-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Only workers.dev (no route or custom domain in wrangler.jsonc)
+        run: |
+          if grep -nE '^[[:space:]]*"routes?"[[:space:]]*:' services/rooms/wrangler.jsonc; then
+            echo "::error file=services/rooms/wrangler.jsonc::A route or custom domain is configured; it needs the owner's yes and a change to rooms.yml (README)."
+            exit 1
+          fi
+      # The pinned wrangler of services/rooms (no third-party action). The two secrets reach this one step only, as
+      # environment variables wrangler reads itself; the version message is the commit, for `wrangler rollback`.
+      # WRANGLER_OUTPUT_FILE_PATH: wrangler appends one JSON line per command; the "deploy" line lists the targets.
+      - name: Deploy to workers.dev
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
+        run: pnpm --filter quizmage-rooms exec wrangler deploy --message "rooms.yml ${GITHUB_SHA}"
+      # The address the deploy itself reported (its *.workers.dev target); the repository variable ROOMS_URL only when
+      # the output has none (e.g. after ON-10 turns workers.dev off).
+      - name: Find the deployed address
+        id: address
+        env:
+          OUTPUT: ${{ runner.temp }}/wrangler-output.ndjson
+          FALLBACK: ${{ vars.ROOMS_URL }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const lines = fs.existsSync(process.env.OUTPUT) ? fs.readFileSync(process.env.OUTPUT, "utf8").split("\n").filter(Boolean) : [];
+            const deploy = lines.map((line) => JSON.parse(line)).findLast((entry) => entry.type === "deploy");
+            const target = (deploy?.targets ?? []).find((url) => /^https:\/\/[a-z0-9.-]+\.workers\.dev$/.test(url));
+            const url = target ?? process.env.FALLBACK ?? "";
+            if (url === "") { console.error("No workers.dev target in the deploy output and no ROOMS_URL variable."); process.exit(1); }
+            console.log(target === undefined ? "Using the repository variable ROOMS_URL." : "Using the workers.dev address of this deploy.");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `url=${url}\n`);
+          '
+      # One tiny game through the real protocol; prints step names, statuses and counts only (scripts/smoke.ts).
+      - name: Smoke game
+        env:
+          ROOMS_URL: ${{ steps.address.outputs.url }}
+        run: pnpm rooms:smoke

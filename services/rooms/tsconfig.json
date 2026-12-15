@@ -13,7 +13,7 @@
   "include": [
     "src",
     "test",
-    "scripts",
+    "scripts/play-game.ts",
     "worker-configuration.d.ts"
   ]
 }

@@ -2,11 +2,17 @@
 // legacy `migrations` / `new_sqlite_classes`: one live entry per Durable Object class. The Worker reaches the classes
 // through the two `durable_objects.bindings` (the `exports` page: "add a binding for the class if your Worker needs to
 // access it through env"). No `routes`: the address rooms.quizmage.com is ON-10, on Moni's go.
+// Deployed only by .github/workflows/rooms.yml (services/rooms/README.md), never by the site's Deploy.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "quizmage-rooms",
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-15",
+  // Written out, not left to the defaults (wrangler 4.173.1 config-schema.json: `workers_dev` defaults to true only while
+  // there are no routes; `preview_urls` to false): the one address is quizmage-rooms.<account>.workers.dev, and no
+  // per-version preview address exists beside it.
+  "workers_dev": true,
+  "preview_urls": false,
   "durable_objects": {
     "bindings": [
       { "name": "ROOMS", "class_name": "Room" },
@@ -37,5 +43,12 @@
     // New rooms a UTC day (SPEC O9; ARCHITECTURE §4 "Rows written": 100,000 rows ÷ 622 a game ≈ 160 → 120).
     "ROOMS_PER_DAY": "120"
   }
-  /* ON-10, on Moni's go: "routes": [{ "pattern": "rooms.quizmage.com", "custom_domain": true }] */
+  // ---------------------------------------------------------------------------------------------------------------------
+  // ON-10 ONLY, after Moni has seen this change and said yes (online PLAN §0, fence 6). The later step adds this one line:
+  //   "routes": [{ "pattern": "rooms.quizmage.com", "custom_domain": true }]
+  // The deploy that carries it creates ONE new proxied DNS record and a certificate for the host rooms.quizmage.com and
+  // touches nothing else: no other DNS record, no e-mail routing, no other Worker (STACK §3) — provided that host has no
+  // record yet: in CI wrangler replaces one without asking (README "Later"). rooms.yml refuses to deploy while a "routes"
+  // key stands at the start of a line here, so that step also edits the workflow, on purpose.
+  // ---------------------------------------------------------------------------------------------------------------------
 }
