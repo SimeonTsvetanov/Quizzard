@@ -50,8 +50,9 @@ export function PlayersSection({ players, ranking, lastScoredId, onAddPlayer, on
   // The colour stays for one player: the next name starts without one, like an empty field.
   const [newPlayerColor, setNewPlayerColor] = useState<string | null>(null);
   const [addError, setAddError] = useState<LimitCode | null>(null);
-  // A name typed (or a colour picked) and not added yet lives only here: a reload of the page would lose it.
-  useUpdateHold(newPlayerName !== "" || newPlayerColor !== null);
+  // A name typed and not added yet lives only here: a reload of the page would lose it. Spaces or a colour alone are not
+  // worth keeping an update out for (Add takes neither without a name; Quizmage code review 2026-12-15).
+  useUpdateHold(newPlayerName.trim() !== "");
   const gridRef = useRef<HTMLElement>(null);
   // Cards on screen when the page opened appear without motion; only players added later pop in.
   const [firstIds] = useState(() => new Set(players.map((player) => player.id)));

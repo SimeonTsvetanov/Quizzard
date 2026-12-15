@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { newQuizWindow } from "./support/quiz-ux.ts";
 import { showTips, tip } from "./support/tips.ts";
-import { DOWNLOADING, TOOL_QUIET_MS, byItselfNote, deployNext, hasReloaded, isNothingWaiting, markPage, openControlled, soonNote, waitForWaiting } from "./support/update.ts";
+import { DOWNLOADING, TOOL_QUIET_MS, deployNext, hasReloaded, heldNote, isNothingWaiting, markPage, oldPageLog, openControlled, recordOldPage, soonNote, waitForWaiting } from "./support/update.ts";
 
 // What a tool's quiet reload must not cut (code review 2026-12-15 of DECISIONS "A waiting version also goes in inside a
 // tool"): a task that held the update ends — its quiet time starts then, not at the last tap; a clip that plays outside a
@@ -31,6 +31,9 @@ const QUIZ = {
     ] }],
   },
 };
+
+/** An empty quiz: deleted at once, with Undo. */
+const SPARE = { format: "quizzard-quiz", version: 1, media: [], quiz: { ...QUIZ.quiz, id: "spare", name: "Spare", rounds: [] } };
 
 /** Opens Quizzes under the service worker with the quiz (and its clip) in the list; the list is on show and untouched. */
 async function openLibrary(page: Page): Promise<void> {
@@ -95,7 +98,7 @@ test("a held task longer than a tool's quiet time ends (a file picker open for l
   const chooser = page.waitForEvent("filechooser");
   await quizRoot(page).locator("[data-open-file]").click();
   const picker = await chooser;
-  await expect(byItselfNote(page)).toBeVisible(); // held: it goes in once the screen is left
+  await expect(heldNote(page)).toBeVisible(); // held: it goes in once the screen is left
   await expectHeldPastQuietTime(page); // the person looks for the file
   await picker.setFiles({ name: "notes.html", mimeType: "text/html", buffer: Buffer.from("<!doctype html><title>x</title>") });
   const endedAt = Date.now();
@@ -120,13 +123,34 @@ test("a clip playing in the Preview past a tool's quiet time holds it; once it e
   // The fixture lasts 2 s: played at a tenth of its speed it lasts 20 s, longer than a tool's quiet time.
   await slide.locator("audio").evaluate((audio: HTMLMediaElement) => { audio.playbackRate = 0.1; });
   await expect(slide.locator(".quiz-slide-clip")).toHaveAttribute("data-status", "playing");
-  await expect(byItselfNote(page)).toBeVisible();
+  await expect(heldNote(page)).toBeVisible();
   await expectHeldPastQuietTime(page);
   await expect(slide.locator(".quiz-slide-clip")).toHaveAttribute("data-status", "ended", { timeout: 20_000 });
   const endedAt = Date.now();
   await expect(soonNote(page)).toBeVisible();
   await expectQuietReload(page, endedAt);
   await expect(quizRoot(page).locator("[data-preview-slide]")).toBeVisible(); // the same screen, in the new version
+});
+
+test("a clip paused from outside the page (a headset or lock-screen control) lets it go: a quiet time later it goes in", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openRound(page);
+  await quizRoot(page).locator('[data-question="q2"] [data-more]').click();
+  await quizRoot(page).locator("[data-sheet] [data-preview]").click();
+  const slide = quizRoot(page).locator("[data-preview-slide]");
+  await expect(slide.locator("audio")).toHaveCount(1);
+  await deployWhileInUse(page);
+  await slide.locator("[data-clip-toggle]").click();
+  await slide.locator("audio").evaluate((audio: HTMLMediaElement) => { audio.playbackRate = 0.1; });
+  await expect(slide.locator(".quiz-slide-clip")).toHaveAttribute("data-status", "playing");
+  await expect(heldNote(page)).toBeVisible();
+  // Not the slide's own button: the element paused as the system's media controls pause it.
+  await slide.locator("audio").evaluate((audio: HTMLMediaElement) => { audio.pause(); });
+  const pausedAt = Date.now();
+  await expect(slide.locator(".quiz-slide-clip")).toHaveAttribute("data-status", "paused");
+  await expect(soonNote(page)).toBeVisible();
+  await expectQuietReload(page, pausedAt);
+  await expect(quizRoot(page).locator("[data-preview-slide]")).toBeVisible();
 });
 
 test("answers kept under another answer type hold it in the editor, and the note says when; leaving the editor lets it go", async ({ page }) => {
@@ -137,7 +161,7 @@ test("answers kept under another answer type hold it in the editor, and the note
   await editor.locator('input[name="quiz-answer-type"][value="number"]').check({ force: true });
   await expect(editor.locator('input[name="quiz-answer-type"][value="number"]')).toBeChecked(); // a chip holds no typing
   await deployWhileInUse(page);
-  await expect(byItselfNote(page)).toBeVisible();
+  await expect(heldNote(page)).toBeVisible();
   await expectHeldPastQuietTime(page);
   // Back to the round: the kept answers go. (Back, not the editor's own back link: on a phone the pinned note stands
   // over the top of the screen, where that link is.)
@@ -157,7 +181,7 @@ test("Scores: a name typed in Add player and not added holds it; cleared, a quie
   await field.blur(); // the field let go: a reload would lose the name
   await expect(field).not.toBeFocused();
   await deployWhileInUse(page);
-  await expect(byItselfNote(page)).toBeVisible();
+  await expect(heldNote(page)).toBeVisible();
   await expectHeldPastQuietTime(page);
   await expect(field).toHaveValue("Maria");
   await field.fill("");
@@ -184,11 +208,11 @@ test.describe("the guided start (the tips on, as in the production build)", () =
     await editor.locator("[data-open-answer]").fill("The Seine");
     await editor.locator("[data-open-answer]").blur();
     await deployWhileInUse(page);
-    await expect(byItselfNote(page)).toBeVisible(); // a reload would show the full editor: the simple form holds it
+    await expect(heldNote(page)).toBeVisible(); // a reload would show the full editor: the simple form holds it
     await expectHeldPastQuietTime(page);
     await editor.locator("[data-done]").click();
     await expect(tip(page, "ready")).toBeVisible();
-    await expect(byItselfNote(page)).toBeVisible(); // said once: a reload would drop it unread
+    await expect(heldNote(page)).toBeVisible(); // said once: a reload would drop it unread
     await expectHeldPastQuietTime(page);
     await tip(page, "ready").getByRole("button", { name: "Close the tip" }).click();
     const closedAt = Date.now();
@@ -214,14 +238,30 @@ test.describe("the download note on a 390 × 844 phone", () => {
     await expectClear(note, bar);
   });
 
-  test("in a played quiz it does not show at all: the stage and its bar stay clear", async ({ page }) => {
+  // Changed after the second code review of 2026-12-15: the old form started the game before the deploy and passed with
+  // the fix removed. The reported bug: the note waits behind an Undo, the game starts while the Undo still shows, and
+  // the note comes up over the stage once the Undo ends.
+  test("in a played quiz it does not show at all, also when it waited behind an Undo: the stage and its bar stay clear", async ({ page }) => {
     test.setTimeout(60_000);
     await openLibrary(page);
-    await quizRoot(page).locator(".quiz-card button").first().click();
-    await quizRoot(page).locator("[data-play-quiz]").click();
+    await putInLibrary(page, [SPARE]);
+    await page.reload();
+    const undo = page.locator(".toast").filter({ hasText: "“Spare” deleted" }).getByRole("button", { name: "Undo" });
+    // Only the keyboard from here on: a tap anywhere would send the Undo away before the game starts.
+    await quizRoot(page).getByRole("button", { name: "Delete Spare" }).press("Enter");
+    await expect(undo).toBeVisible();
+    await recordOldPage(page);
+    // Downloading for longer than the Undo shows (5 s): the note is still true when the Undo ends.
+    await deployNext(page, { "e2e-slow-install": "10000" });
+    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.installing != null)).toBe(true);
+    await page.waitForTimeout(800); // the other tabs are asked (300 ms): the note then waits behind the Undo
+    await quizRoot(page).locator(`[data-focus="quiz:${QUIZ.quiz.id}"]`).press("Enter");
+    await quizRoot(page).locator("[data-play-quiz]").press("Enter");
     await expect(page.locator('.qp-stage[data-stage="live"] .qp-view')).toHaveAttribute("data-view", "title");
-    await page.keyboard.press("Shift");
-    await deployNext(page, { "e2e-slow-install": "4000" });
+    await expect(undo).toBeVisible(); // the game started while the Undo still showed
+    await expect(undo).toBeHidden({ timeout: 10_000 }); // its time is over: the note that waited would come now
+    await page.waitForTimeout(1_000);
+    expect(await oldPageLog(page)).not.toContain(DOWNLOADING);
     await waitForWaiting(page);
     await expect(page.locator(".toast")).toHaveCount(0);
     await expect(page.locator(".qp-bar-button:visible").first()).toBeVisible();

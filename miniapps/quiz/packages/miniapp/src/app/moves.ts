@@ -3,7 +3,7 @@
 // the entry (contract `shell.passMove`; DECISIONS 2026-12-15). Built once per mount by mount.ts, whose `show` loads and
 // draws a screen.
 import type { MiniAppContext } from "../contract.ts";
-import { isMustReadOnShow } from "./must-read.ts";
+import { isMustReadDue } from "./must-read.ts";
 import type { Route } from "./routes.ts";
 import type { App } from "./state.ts";
 
@@ -45,12 +45,12 @@ function showFromTop({ shows, showRoute }: MoveParts, route: Route, focus: strin
 /**
  * Shows a screen whose entry is written through the host (`App.open`): it may reload the page into a waiting new version
  * instead, which lands on that entry. Held while the host decides (a moment, or for good when the reload comes): a show
- * started meanwhile — Back, another move — wins over the held one. Never while a note that must be read is on show
+ * started meanwhile — Back, another move — wins over the held one. Never while a note that must be read is due
  * (must-read.ts): the reload would drop it unread.
  */
 function showThroughHost(parts: MoveParts, route: Route, focus: string | null): void {
   const { app, shows } = parts;
-  if (isMustReadOnShow(app)) {
+  if (isMustReadDue(app)) {
     showFromTop(parts, route, focus);
     return;
   }

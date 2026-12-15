@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DrawnMedia } from "@simeonts/quizzard-quiz-player/render";
 import { createMoves } from "../src/app/moves.ts";
-import { MUST_READ_ATTRIBUTE, holdWhileMustRead, isMustReadOnShow } from "../src/app/must-read.ts";
+import { MUST_READ_ATTRIBUTE, holdWhileMustRead, isMustReadDue } from "../src/app/must-read.ts";
 import type { App } from "../src/app/state.ts";
 import { downloadBlob } from "../src/dom/download.ts";
 import { createHeldMedia } from "../src/screens/held-media.ts";
@@ -97,6 +97,49 @@ describe("a clip playing outside a game", () => {
     media.stop();
     expect(held()).toBe(0);
   });
+  it("a pause from outside the page (a lock-screen or headset control) stops it in the model and lets go", () => {
+    const { hold, held } = counter();
+    const screen = document.createElement("section");
+    const audio = document.createElement("audio");
+    screen.append(audio);
+    document.body.append(screen);
+    const left = new AbortController();
+    const media = createHeldMedia(hold, screen, left.signal);
+    const clip = drawnClip();
+    media.mount(clip);
+    media.command("play");
+    expect(held()).toBe(1);
+    audio.dispatchEvent(new Event("pause")); // jsdom's element is paused and not ended: as after the headset's pause
+    expect(held()).toBe(0);
+    expect(clip.statuses.at(-1)).toBe("paused");
+    const syncs = clip.statuses.length;
+    audio.dispatchEvent(new Event("pause")); // the element's own pause after the model's: nothing changes, no loop
+    expect(clip.statuses).toHaveLength(syncs);
+    media.command("play");
+    left.abort();
+    audio.dispatchEvent(new Event("pause"));
+    expect(held()).toBe(1); // the screen is gone: its own cleanup stops the clip (`stop`)
+    media.stop();
+  });
+  it("a pause that is its end, or one a play has overtaken, leaves the model as it is", () => {
+    const { hold, held } = counter();
+    const screen = document.createElement("section");
+    const audio = document.createElement("audio");
+    screen.append(audio);
+    document.body.append(screen);
+    const media = createHeldMedia(hold, screen, new AbortController().signal);
+    media.mount(drawnClip());
+    media.command("play");
+    Object.defineProperty(audio, "ended", { configurable: true, value: true });
+    audio.dispatchEvent(new Event("pause")); // the end: `ended` follows and tells the model
+    expect(held()).toBe(1);
+    Object.defineProperty(audio, "ended", { configurable: true, value: false });
+    Object.defineProperty(audio, "paused", { configurable: true, value: false });
+    audio.dispatchEvent(new Event("pause")); // paused and played again at once: it plays
+    expect(held()).toBe(1);
+    media.stop();
+    expect(held()).toBe(0);
+  });
 });
 
 describe("a download", () => {
@@ -126,7 +169,7 @@ function fakeApp(hold: () => () => void, passMove?: (show: () => void) => void) 
   document.body.append(host);
   const pushed: unknown[] = [];
   const app = {
-    host, signal: controller.signal,
+    host, signal: controller.signal, view: { adjusted: null }, current: null,
     context: { shell: { holdUpdates: hold, ...(passMove ? { passMove } : {}) } },
     nav: { push: (route: unknown) => { pushed.push(route); }, replace: (route: unknown) => { pushed.push(route); } },
   };
@@ -150,7 +193,7 @@ describe("a note that must be read", () => {
     note.setAttribute(MUST_READ_ATTRIBUTE, "");
     screen.append(note);
     await observed();
-    expect(isMustReadOnShow(app)).toBe(true);
+    expect(isMustReadDue(app)).toBe(true);
     expect(held()).toBe(1);
     const handOver = document.createElement("div");
     handOver.setAttribute(MUST_READ_ATTRIBUTE, "");
@@ -167,6 +210,29 @@ describe("a note that must be read", () => {
     await observed();
     expect(held()).toBe(1);
     controller.abort(); // the tool left
+    expect(held()).toBe(0);
+  });
+  it("what an assistant adjusted holds on the quiz's other screens too, until it is closed or the quiz is left", async () => {
+    const { hold, held } = counter();
+    const { app, host } = fakeApp(hold);
+    holdWhileMustRead(app);
+    const draw = async (): Promise<void> => {
+      host.replaceChildren(document.createElement("section"));
+      await observed();
+    };
+    app.current = { quiz: { id: "q" } } as unknown as App["current"]; // because only the id is read
+    app.view.adjusted = { quiz: "q", text: "1 tiebreak question left out." };
+    await draw(); // a round of the quiz: the note is not drawn there, a reload would still drop it
+    expect(isMustReadDue(app)).toBe(true);
+    expect(held()).toBe(1);
+    app.view.adjusted = { quiz: "other", text: "1 tiebreak question left out." };
+    await draw(); // said for another quiz
+    expect(held()).toBe(0);
+    app.view.adjusted = { quiz: "q", text: "1 tiebreak question left out." };
+    await draw();
+    expect(held()).toBe(1);
+    app.view.adjusted = null; // closed by its ✕, or the library shown
+    await draw();
     expect(held()).toBe(0);
   });
   it("a move from it is shown in this page, never passed to the host to carry a waiting version", () => {

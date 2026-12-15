@@ -1,7 +1,8 @@
 // What an assistant's answer lost or had changed on the way in, said on the quiz until the person closes the note or
 // leaves the quiz (audit 2026-12-11, A-06): a toast of two seconds is gone at the next tap, and "1 tiebreak question
 // left out" must be read. The words come from screens/ai/adjusted.ts when the answer is taken (ai/jobs.ts and the
-// other jobs); this only draws them. A reload would drop it unread: updates wait while it is on show (app/must-read.ts).
+// other jobs); this only draws them. A reload would drop it unread: updates wait until it is closed or the quiz is left
+// (app/must-read.ts).
 import type { Quiz } from "@simeonts/quizzard-quiz-core";
 import { MUST_READ_ATTRIBUTE } from "../app/must-read.ts";
 import type { App } from "../app/state.ts";

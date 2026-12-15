@@ -219,7 +219,7 @@ function searchField(app: App, list: HTMLElement): HTMLElement {
     none.textContent = shown === 0 ? t("library.searchNone", { text: field.value.trim() }) : "";
   };
   field.addEventListener("input", apply);
-  keepWhileTyping(field, () => { keepInEntry(QUERY_KEY, field.value === "" ? null : field.value.slice(0, MAX_KEPT_CHARS)); });
+  keepWhileTyping(field, () => { keepInEntry(QUERY_KEY, field.value === "" ? null : field.value.slice(0, MAX_KEPT_CHARS)); }, app);
   apply();
   return h("div", { class: "quiz-search" }, h("span", { class: "quiz-search-mark", "aria-hidden": "true" }, icon("search", 18)), field, none);
 }

@@ -17,7 +17,7 @@ import { openQuiz } from "./open-quiz.ts";
 import { AUDIENCE_PARAM, LIBRARY, SHARED_PARAM, TOPIC_PARAM, createNavigator, readWindowBase, type Route } from "./routes.ts";
 import { openWithTopic, takeShared } from "../screens/ai-door.ts";
 import { createSavedTick } from "./saved-tick.ts";
-import { readKeptExported, readKeptFound, readKeptQuery } from "./entry-keep.ts";
+import { ENTRY_ONLY_KEYS, readKeptExported, readKeptFound, readKeptQuery } from "./entry-keep.ts";
 import { type Shows, createMoves } from "./moves.ts";
 import { holdWhileMustRead } from "./must-read.ts";
 import { takeOnce } from "./launch-once.ts";
@@ -159,9 +159,14 @@ async function show(app: App, shows: Shows, route: Route, focus: string | null |
   if (wanted !== undefined && !isStale() && !app.host.contains(document.activeElement)) focusTitle(app);
 }
 
-/** A Back or Forward that stays in the tool: what holds it takes it (a game, the "New quiz" window), else its screen shows. */
+/**
+ * A Back or Forward that stays in the tool: what holds it takes it (a game, the "New quiz" window), else its screen shows
+ * with the searches its entry kept — only its own (entry-keep.ts), so a search cleared in that entry stays cleared.
+ */
 function traversed(app: App, shows: Shows, route: Route, isHistory: boolean): void {
   if (isHistory && (app.view.holdTraverse?.() === true || skipWindowEntries(app))) return;
+  app.view.query = readKeptQuery(history.state);
+  app.view.found = readKeptFound(history.state);
   shows.last = show(app, shows, route, returnFocus(app.route, route));
 }
 
@@ -184,7 +189,7 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
   });
   const app: App = {
     host: element, context, signal, store, saver, media: createMediaUrls(), env: defaultEnv, ui: createUiRegistries(), screens: null, lang, t: createTranslator(lang),
-    nav: createNavigator({ hash: `#/${meta.id}`, signal, onTraverse: (route, isHistory) => { traversed(app, shows, route, isHistory); } }),
+    nav: createNavigator({ hash: `#/${meta.id}`, signal, onTraverse: (route, isHistory) => { traversed(app, shows, route, isHistory); }, entryOnly: ENTRY_ONLY_KEYS }),
     view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: readKeptQuery(history.state), renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, holdTraverse: null, exported: readKeptExported(history.state), swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: readKeptFound(history.state), adjusted: null, guided: null, handOver: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false },
     route: LIBRARY, library: null, current: null,
     draw: (focus) => { draw(app, focus); },

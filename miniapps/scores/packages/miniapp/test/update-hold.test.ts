@@ -110,6 +110,23 @@ describe("the Add player field", () => {
     expect(held()).toBe(0);
     act(() => { unmount(); });
   });
+  it("spaces only, or a colour picked without a name, hold nothing: there is nothing a reload would lose", async () => {
+    const { holdUpdates, held } = counter();
+    const unmount = await mount(element, context(holdUpdates));
+    type(nameField(element), "   ");
+    expect(held()).toBe(0);
+    type(nameField(element), "");
+    act(() => { element.querySelector<HTMLButtonElement>("[data-name-color]")?.click(); });
+    const swatch = document.querySelector<HTMLButtonElement>(".swatch");
+    expect(swatch).not.toBeNull();
+    act(() => { swatch?.click(); });
+    expect(element.querySelector(".name-color-dot")).not.toBeNull(); // the colour is picked
+    expect(held()).toBe(0);
+    type(nameField(element), "Maria");
+    expect(held()).toBe(1);
+    expect(holdUpdates).toHaveBeenCalledOnce();
+    act(() => { unmount(); });
+  });
   it("the screen left with a name typed: the hold ends with it", async () => {
     const { holdUpdates, held } = counter();
     const unmount = await mount(element, context(holdUpdates));

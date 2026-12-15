@@ -201,24 +201,25 @@ describe("the note of a waiting version", () => {
 
 describe("the note's words", () => {
   // Changed 2026-12-15: a tool's quiet time takes it in a moment too; "… when you leave this screen" came back after the
-  // code review for a screen whose update hold keeps it out for the whole visit (pwa-moment.ts `noteFor`).
+  // code review for a screen whose update hold keeps it out (update-note.ts `noteFor`); changed after the second review
+  // to "once you are done here": a timed hold (a download's minute) ends on the same screen, and so does the reload.
   it("are the agreed sentences in every language (DECISIONS 2026-12-14, code review; 2026-12-15)", async () => {
     const { updateTexts } = await import("./pwa-update-texts.ts");
     expect(updateTexts.en.notes).toEqual({
       soon: SOON,
-      "by-itself": "A new version is ready. It installs by itself when you leave this screen.",
+      held: "A new version is ready. It installs by itself once you are done here.",
       "other-tabs": "A new version is ready. Close the other Quizmage tabs or windows, or tap Update now.",
       tap: TAP,
     });
     expect(updateTexts.bg.notes).toEqual({
       soon: "Има нова версия. Ще се инсталира сама след малко.",
-      "by-itself": "Има нова версия. Ще се инсталира сама, щом излезете от този екран.",
+      held: "Има нова версия. Ще се инсталира сама, щом приключите тук.",
       "other-tabs": "Има нова версия. Затворете другите раздели или прозорци с Quizmage или натиснете „Обнови сега“.",
       tap: "Има нова версия. Натиснете „Обнови сега“, за да я инсталирате.",
     });
     expect(updateTexts.de.notes).toEqual({
       soon: "Eine neue Version ist bereit. Sie wird gleich automatisch installiert.",
-      "by-itself": "Eine neue Version ist bereit. Sie wird automatisch installiert, sobald du diesen Bildschirm verlässt.",
+      held: "Eine neue Version ist bereit. Sie wird automatisch installiert, sobald du hier fertig bist.",
       "other-tabs": "Eine neue Version ist bereit. Schließ die anderen Quizmage-Tabs oder -Fenster oder tippe auf „Jetzt aktualisieren“.",
       tap: "Eine neue Version ist bereit. Tippe auf „Jetzt aktualisieren“, um sie zu installieren.",
     });

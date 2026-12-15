@@ -105,14 +105,16 @@ function withoutMarks(state: object, keys: readonly string[]): Record<string, un
 
 /**
  * The `history.state` of a screen: whatever the entry held (the shell's mark) plus the screen and its depth — never the
- * depth of a shell layer, also when a layer's entry is on show while the screen is written (code review 2026-12-11).
+ * depth of a shell layer, also when a layer's entry is on show while the screen is written (code review 2026-12-11), and
+ * never what the entry left kept for itself (a search: entry-keep.ts `ENTRY_ONLY_KEYS`).
  * @param current - `history.state` of the entry the move starts from
  * @param route - the screen
  * @param depth - how many of the tool's entries lie below it
+ * @param entryOnly - the keys an entry keeps for itself only
  */
-export function entryState(current: unknown, route: Route, depth: number): Record<string, unknown> {
+export function entryState(current: unknown, route: Route, depth: number, entryOnly: readonly string[] = []): Record<string, unknown> {
   const kept = typeof current === "object" && current !== null ? current : {};
-  return { ...withoutMarks(kept, [SHELL_LAYER_KEY, WINDOW_KEY]), [ROUTE_KEY]: route, [SUB_KEY]: depth };
+  return { ...withoutMarks(kept, [SHELL_LAYER_KEY, WINDOW_KEY, ...entryOnly]), [ROUTE_KEY]: route, [SUB_KEY]: depth };
 }
 
 /**
@@ -154,6 +156,8 @@ export interface Navigator {
   replace(route: Route): void;
   /** Back through the history — one entry (the browser's Back button) or several at once. */
   back(steps?: number): void;
+  /** Names the entry on show ({@link shownEntryKey}): a write meant for one entry checks it is still that one. */
+  entry(): string;
 }
 
 /** What {@link createNavigator} needs from the browser; tests pass their own. */
@@ -166,13 +170,15 @@ export interface NavigatorOptions {
    * the history held (Back, Forward), not a new one that a link or a typed address added (its `popstate` has no state).
    */
   readonly onTraverse: (route: Route, isHistory: boolean) => void;
+  /** The keys an entry keeps for itself only: a new entry never copies them (entry-keep.ts `ENTRY_ONLY_KEYS`). */
+  readonly entryOnly?: readonly string[];
 }
 
 /**
  * Binds the creator's screens to the browser history.
  * @param options - the tool's hash, the mount's abort signal and the traversal listener
  */
-export function createNavigator({ hash, signal, onTraverse }: NavigatorOptions): Navigator {
+export function createNavigator({ hash, signal, onTraverse, entryOnly = [] }: NavigatorOptions): Navigator {
   /** `history.state` of the entry whose screen is on show. */
   let shown: unknown = history.state;
   // A traversal that stays in the tool shows the entry's screen. It is looked at one task later:
@@ -205,9 +211,10 @@ export function createNavigator({ hash, signal, onTraverse }: NavigatorOptions):
   return {
     route: () => readRoute(history.state),
     depth: () => readDepth(history.state),
-    push(route, mark = {}) { write({ ...entryState(history.state, route, readDepth(history.state) + 1), ...mark }, true); },
+    push(route, mark = {}) { write({ ...entryState(history.state, route, readDepth(history.state) + 1, entryOnly), ...mark }, true); },
     replace(route) { write(replacedState(history.state, route), false); },
     back(steps = 1) { history.go(-steps); },
+    entry: shownEntryKey,
   };
 }
 
@@ -218,4 +225,9 @@ export function createNavigator({ hash, signal, onTraverse }: NavigatorOptions):
  */
 export function entryKey(state: unknown): string {
   return JSON.stringify([readRoute(state), readDepth(state)]);
+}
+
+/** Names the entry on show with the address it belongs to: Home's entry, which has no screen, would read as the library's. */
+export function shownEntryKey(): string {
+  return `${location.hash.split("?")[0] ?? ""} ${entryKey(history.state)}`;
 }

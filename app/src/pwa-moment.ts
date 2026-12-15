@@ -8,6 +8,7 @@ import { isReloading } from "./state.ts";
 import { markAutoUpdate, unmarkAutoUpdate } from "./storage/update-guard.ts";
 import { type TabPresence, askOtherTabs } from "./tab-presence.ts";
 import { decideUpdateMoment, type UpdateMoment } from "./update-moment.ts";
+import { type UpdateNote, createNoteWords, noteFor } from "./update-note.ts";
 
 /** The browser parts of {@link applyWhenSafe}. */
 export interface MomentParts {
@@ -25,19 +26,13 @@ export interface MomentParts {
 
 /** Whose new version an automatic update puts in: the waiting worker for every tab (skip waiting), or this tab only. */
 export type ApplyScope = "all-tabs" | "this-tab";
-/**
- * What the note says while a version waits: it goes in by itself in a moment (at the next break or once the screen is
- * left alone: "soon"), or when the person leaves this screen (an update hold keeps it out meanwhile: "by-itself"), or
- * it needs the person's tap because another tab is open or it cannot go in by itself.
- */
-export type UpdateNote = "soon" | "by-itself" | "other-tabs" | "tap";
 /** What put the version in: a move to another screen (its target opens in the new version) or another break. */
 export type ApplyCause = "move" | "moment";
 
 /** What {@link applyWhenSafe} waits to do. */
 export interface SafeApply {
   readonly apply: (cause: ApplyCause) => void;
-  /** Shows the note, again whenever what it should say changes. */
+  /** Shows the note, again whenever what it should say changes (update-note.ts `createNoteWords`). */
   readonly offer: (note: UpdateNote) => void;
   /** "all-tabs" (skip waiting) asks the other tabs first; "this-tab" (a reload under a worker another tab activated) asks none. */
   readonly scope: ApplyScope;
@@ -72,21 +67,7 @@ function moveUnlessReloading(proceed: () => void, abandon: () => void): void {
 
 const BROWSER_PARTS: MomentParts = { read: readUpdateMoment, watch: watchPage, mark: markAutoUpdate, unmark: unmarkAutoUpdate, askTabs: () => askOtherTabs(), takeMoves: setMoveTaker };
 
-/**
- * The note for a moment that did not apply: the next break or the quiet time takes it in a moment, on any screen — unless
- * an update hold keeps it out (Teams off its link's count, a clip playing, a note that must be read: until the screen is
- * left), another tab is open, or only the tap can take it.
- * @param moment - the rule's answer ("apply" that could not be recorded counts as "note-only")
- * @param presence - what the other tabs answered
- * @param isHeld - an update hold is on (state.ts `areUpdatesHeld`)
- */
-export function noteFor(moment: UpdateMoment, presence: TabPresence, isHeld: boolean): UpdateNote {
-  if (moment !== "wait" || presence === "unknown") return "tap"; // the loop guard, or a version that could not be recorded
-  if (presence === "others") return "other-tabs";
-  return isHeld ? "by-itself" : "soon";
-}
-
-/** One wait's end: applies once, or shows the note whenever its words change. */
+/** One wait's end: applies once, or shows the note whenever its words change ({@link createNoteWords}). */
 interface Settle {
   /** Acts on a moment; true when the version went in. */
   readonly settle: (moment: UpdateMoment, presence: TabPresence, cause: ApplyCause) => boolean;
@@ -99,8 +80,8 @@ interface Settle {
 /** Builds the end of one wait for {@link applyWhenSafe}. */
 function createSettle({ apply, offer }: Pick<SafeApply, "apply" | "offer">, parts: Pick<MomentParts, "mark" | "read">): Settle {
   let isOver = false;
-  let offered: UpdateNote | null = null;
-  const stops: (() => void)[] = [];
+  const words = createNoteWords(offer);
+  const stops: (() => void)[] = [words.stop];
   const finish = (): void => {
     isOver = true;
     for (const stop of stops) stop();
@@ -112,11 +93,7 @@ function createSettle({ apply, offer }: Pick<SafeApply, "apply" | "offer">, part
       apply(cause);
       return true;
     }
-    const note = noteFor(moment === "apply" ? "note-only" : moment, presence, parts.read().isHeld);
-    if (note !== offered) {
-      offered = note;
-      offer(note);
-    }
+    words.say(noteFor(moment === "apply" ? "note-only" : moment, presence, parts.read().isHeld));
     if (moment !== "wait") finish();
     return false;
   };

@@ -13,7 +13,7 @@ vi.mock("./pwa-moment.ts", () => ({
   trackInput: vi.fn(),
   applyWhenSafe: vi.fn(({ apply, offer }: { apply: (cause: string) => void; offer: (note: string) => void }) => {
     if (moment.isSafe) apply("moment");
-    else offer("by-itself");
+    else offer("held");
     return () => undefined;
   }),
 }));

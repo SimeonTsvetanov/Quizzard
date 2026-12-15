@@ -2,7 +2,8 @@
 // Unit tests for pwa-moment.ts: the page read into the update rule, and the wait for a natural break (a move between
 // screens included) with its note.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type ApplyCause, type ApplyScope, MOVE_FALLBACK_MS, type MomentParts, type UpdateNote, applyWhenSafe, noteFor } from "./pwa-moment.ts";
+import { type ApplyCause, type ApplyScope, MOVE_FALLBACK_MS, type MomentParts, applyWhenSafe } from "./pwa-moment.ts";
+import { HELD_NOTE_AFTER_MS, type UpdateNote, noteFor } from "./update-note.ts";
 import type { PageMomentState } from "./page-watch.ts";
 import type { MoveTaker } from "./router/move-gate.ts";
 import type { TabPresence } from "./tab-presence.ts";
@@ -328,11 +329,11 @@ describe("applyWhenSafe", () => {
   });
 });
 
-// Code review 2026-12-15: a hold keeps the version out for the whole visit of a screen; the note must not say "in a moment".
+// Code review 2026-12-15: a hold keeps the version out for a while; the note must not say "in a moment".
 describe("noteFor", () => {
-  it("in a moment while nothing holds it; when the screen is left while a hold is on", () => {
+  it("in a moment while nothing holds it; once the person is done here while a hold is on", () => {
     expect(noteFor("wait", "alone", false)).toBe("soon");
-    expect(noteFor("wait", "alone", true)).toBe("by-itself");
+    expect(noteFor("wait", "alone", true)).toBe("held");
   });
   it("another tab open: close it or tap, held or not", () => {
     expect(noteFor("wait", "others", false)).toBe("other-tabs");
@@ -347,18 +348,62 @@ describe("noteFor", () => {
 });
 
 describe("the note while a hold is on", () => {
-  it("says 'when you leave this screen' while held, and 'in a moment' again once the hold ends", async () => {
+  afterEach(() => { vi.useRealTimers(); });
+  // Changed after the second code review of 2026-12-15: a change from "in a moment" to the held words waits
+  // HELD_NOTE_AFTER_MS, so a short hold does not re-draw (and re-announce) the pinned note.
+  it("says 'once you are done here' while held, 'in a moment' once the hold ends, the held words again once a hold lasts", async () => {
+    vi.useFakeTimers();
     const { injected, set } = parts({ ...atWork, isHeld: true, isBusy: true });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
-    await answered();
-    expect(wait.offer.mock.calls).toEqual([["by-itself"]]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(wait.offer.mock.calls).toEqual([["held"]]); // no note on show yet: the held words at once
     set({ isHeld: false, isBusy: false }); // the clip ended: the watch looks again
-    await answered();
-    expect(wait.offer.mock.calls).toEqual([["by-itself"], ["soon"]]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(wait.offer.mock.calls).toEqual([["held"], ["soon"]]);
     set({ isHeld: true, isBusy: true }); // another clip starts playing
-    await answered();
-    expect(wait.offer.mock.calls).toEqual([["by-itself"], ["soon"], ["by-itself"]]);
+    await vi.advanceTimersByTimeAsync(HELD_NOTE_AFTER_MS - 1);
+    expect(wait.offer.mock.calls).toEqual([["held"], ["soon"]]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(wait.offer.mock.calls).toEqual([["held"], ["soon"], ["held"]]);
     expect(wait.apply).not.toHaveBeenCalled();
+  });
+  it("a hold shorter than HELD_NOTE_AFTER_MS leaves the note on show as it is: it is not drawn or read out again", async () => {
+    vi.useFakeTimers();
+    const { injected, set } = parts({ ...atWork });
+    const wait = waitFor();
+    applyWhenSafe(wait, injected);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(wait.offer.mock.calls).toEqual([["soon"]]);
+    set({ isHeld: true, isBusy: true }); // a file picked and read in a second
+    await vi.advanceTimersByTimeAsync(HELD_NOTE_AFTER_MS - 500);
+    set({ isHeld: false, isBusy: false });
+    await vi.advanceTimersByTimeAsync(HELD_NOTE_AFTER_MS * 2);
+    expect(wait.offer.mock.calls).toEqual([["soon"]]);
+  });
+  it("another tab opened while the held words wait: that note at once, and the held words never come late", async () => {
+    vi.useFakeTimers();
+    const { injected, set } = parts({ ...atWork }, { others: "alone" });
+    const wait = waitFor();
+    applyWhenSafe(wait, injected);
+    await vi.advanceTimersByTimeAsync(0);
+    set({ isHeld: true, isBusy: true });
+    await vi.advanceTimersByTimeAsync(0);
+    (injected.askTabs as ReturnType<typeof vi.fn>).mockResolvedValue("others");
+    set({});
+    await vi.advanceTimersByTimeAsync(HELD_NOTE_AFTER_MS * 2);
+    expect(wait.offer.mock.calls).toEqual([["soon"], ["other-tabs"]]);
+  });
+  it("the wait ends while the held words wait (a newer version took over): they never come", async () => {
+    vi.useFakeTimers();
+    const { injected, set } = parts({ ...atWork });
+    const wait = waitFor();
+    const stopWaiting = applyWhenSafe(wait, injected);
+    await vi.advanceTimersByTimeAsync(0);
+    set({ isHeld: true, isBusy: true });
+    await vi.advanceTimersByTimeAsync(0);
+    stopWaiting();
+    await vi.advanceTimersByTimeAsync(HELD_NOTE_AFTER_MS * 2);
+    expect(wait.offer.mock.calls).toEqual([["soon"]]);
   });
 });

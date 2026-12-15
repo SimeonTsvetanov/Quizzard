@@ -3,7 +3,10 @@
 // what is typed in a search field (the library's search, a round's "Find a question") and the line under the quiz's
 // actions that names the file the last export saved. `history.state` survives a
 // reload and goes with the entry, never to another tab or visit; everything else in it (the shell's mark, the screen)
-// is kept as it is. Later entries copy it (routes.ts `entryState`).
+// is kept as it is. A search stays with the entry it was typed in — a later entry never copies it (routes.ts
+// `entryState`), and Back or Forward reads it from the entry reached (mount.ts `traversed`): a copy outlived the search
+// cleared in its own entry (second code review 2026-12-15). The export's line is copied on (it names its quiz).
+import type { Navigator } from "./routes.ts";
 
 /** Where an entry keeps the library's search text. */
 export const QUERY_KEY = "quizzardQuery";
@@ -11,6 +14,9 @@ export const QUERY_KEY = "quizzardQuery";
 export const FOUND_KEY = "quizzardFound";
 /** Where an entry keeps the last export's file (state.ts `exported`). */
 export const EXPORTED_KEY = "quizzardExported";
+
+/** The keys a search keeps in its own entry only: the navigator never copies them into a later one (routes.ts `entryState`). */
+export const ENTRY_ONLY_KEYS: readonly string[] = [QUERY_KEY, FOUND_KEY];
 
 /**
  * A text field's longest text kept in an entry: a search is short, and a pasted page must not swell the state the
@@ -86,22 +92,35 @@ export function keepInEntry(key: string, value: unknown): void {
   history.replaceState(kept, "", location.href);
 }
 
+/** What ties a search field's writes to the entry its screen is shown in: the mount's signal and its navigator. */
+export interface EntryTie {
+  readonly signal: AbortSignal;
+  readonly nav: Pick<Navigator, "entry">;
+}
+
 /**
- * Keeps what a search field holds in its entry a moment after typing pauses, and at once when the field is left (a tap
- * on a card that may reload the page comes right after). A write that lands after a move goes into the next entry,
- * which copies the state anyway.
+ * Keeps what a search field holds in its entry a moment after typing pauses, and at once when the field is left or Enter
+ * is pressed (a tap on a card, or Enter on a found question, may move on or reload the page right after). A write still
+ * waiting when the entry on show changed (a keyboard Back, a move) or the mount ended is dropped: it would land in
+ * another entry.
  * @param field - the search field
  * @param write - writes the field's value into the entry ({@link keepInEntry})
+ * @param tie - the mounted creator (state.ts `App`), or its signal and navigator
  */
-export function keepWhileTyping(field: HTMLInputElement, write: () => void): void {
+export function keepWhileTyping(field: HTMLInputElement, write: () => void, { signal, nav }: EntryTie): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancel = (): void => { clearTimeout(timer); };
   const now = (): void => {
-    clearTimeout(timer);
+    cancel();
     write();
   };
   field.addEventListener("input", () => {
-    clearTimeout(timer);
-    timer = setTimeout(now, KEEP_AFTER_MS);
+    cancel();
+    const entry = nav.entry();
+    timer = setTimeout(() => { if (!signal.aborted && nav.entry() === entry) write(); }, KEEP_AFTER_MS);
   });
   field.addEventListener("change", now);
+  // Before the screen's own Enter (a found question opens its editor): this listener is added first.
+  field.addEventListener("keydown", (event) => { if (event.key === "Enter") now(); });
+  signal.addEventListener("abort", cancel, { once: true });
 }

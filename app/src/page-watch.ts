@@ -8,7 +8,7 @@ import { HOME_QUIET_MS, TOOL_QUIET_MS, type UpdateMomentState } from "./update-m
 
 /**
  * The page's part of the rule's state (the other tabs, the move and the start are known apart), and whether an update
- * hold keeps the version out until the screen is left (the note says so).
+ * hold keeps the version out until the person is done here (the note says so).
  */
 export type PageMomentState = Omit<UpdateMomentState, "isOnlyTab" | "isMove" | "isWaitingFromStart"> & { readonly isHeld: boolean };
 

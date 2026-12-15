@@ -65,7 +65,7 @@ export function findField(app: App, round: Round, list: HTMLElement): HTMLElemen
     apply(list, none, input.value, items);
   };
   input.addEventListener("input", run);
-  keepWhileTyping(input, () => { keepInEntry(FOUND_KEY, input.value === "" ? null : { round: round.id, text: input.value.slice(0, MAX_KEPT_CHARS) }); });
+  keepWhileTyping(input, () => { keepInEntry(FOUND_KEY, input.value === "" ? null : { round: round.id, text: input.value.slice(0, MAX_KEPT_CHARS) }); }, app);
   input.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
