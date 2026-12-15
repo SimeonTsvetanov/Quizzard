@@ -71,8 +71,12 @@ export function ownValue<T>(record: Readonly<Record<string, T>> | undefined, id:
   return record !== undefined && Object.hasOwn(record, id) ? record[id] : undefined;
 }
 
-/** A typed answer as compared: Unicode NFC, case folded the same in every locale, spaces trimmed and collapsed. */
-function folded(text: string): string {
+/**
+ * Returns a typed answer as it is compared: Unicode NFC, case folded the same in every locale, spaces trimmed and
+ * collapsed. The one rule for "the same answer": judging here, and grouping the teams' answers when playing online.
+ * @param text - the answer as typed
+ */
+export function folded(text: string): string {
   return text.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 }
 

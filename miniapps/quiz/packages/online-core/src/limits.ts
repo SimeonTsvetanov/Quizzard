@@ -1,13 +1,32 @@
 // Limits of "Play online" (docs/online/ARCHITECTURE.md §4): frame sizes and rates the room enforces, and the longest
 // text or list a frame may carry. Numbers the quiz core's play entry exports are taken from it; the others repeat a
 // number of the core or the player, and test/limits.test.ts pins each one equal to its original.
-import { ANSWER_TEXT_MAX, LIST_ITEMS_MAX, MAX_TEAMS, cut } from "@simeonts/quizzard-quiz-core/play";
+import { ANSWER_TEXT_MAX, LIST_ITEMS_MAX, MAX_TEAMS, PYRAMID_QUESTIONS, cut } from "@simeonts/quizzard-quiz-core/play";
 
 export { ANSWER_TEXT_MAX, LIST_ITEMS_MAX };
 
-/** The largest frame a phone may send to the room, in UTF-8 bytes of its text, measured before `JSON.parse`. */
+/**
+ * The largest frame a phone may send to the room, in UTF-8 bytes of its text, measured before `JSON.parse`.
+ * @remarks
+ * **An answer always fits (ON-02b).** Texts are limited in characters as people see them, and a character can be many
+ * bytes, so `isGivenFor` adds a size rule: it accepts an answer only when the `answer` frame that carries it — this
+ * question's id, the largest running number — has at most these bytes. Every accepted answer therefore fits one frame,
+ * and the seat's confirmed answer (`q`, `n`, `given`) fits a socket attachment (16,384 bytes for the whole attachment,
+ * STACK §5) with room to spare. The rule refuses nothing a phone's pads can write: a real question asks for at most
+ * {@link ASKS_MAX} answers and a pad's field holds at most {@link ANSWER_TEXT_MAX} UTF-16 units (an input's
+ * `maxlength`, as the player's pads have it): at most 900 bytes as JSON in 3-byte characters or escaped quotes, 600 in
+ * 4-byte ones. So the largest Golden pyramid answer with a UUID question id is a frame of 3,755 bytes
+ * (test/given.property.test.ts). Four answers of 300 four-byte characters each (4,955 bytes) are refused.
+ */
 export const PHONE_FRAME_MAX_BYTES = 4_096;
-/** The largest frame the host's device may send to the room, in UTF-8 bytes of its text, measured before `JSON.parse`. */
+/**
+ * The largest frame the host's device may send to the room, in UTF-8 bytes of its text, measured before `JSON.parse`.
+ * @remarks
+ * **Results are split by seat (ON-02b).** A `result` to twelve seats can be larger: `resultFrames` puts as many seats
+ * in each frame as fit, every frame with its own running number. One seat alone always fits: its `right` is cut to
+ * {@link RIGHT_MAX_BYTES} by `rightText`, and its `own` answer was accepted by `isGivenFor`, so it is smaller than a
+ * phone frame.
+ */
 export const HOST_FRAME_MAX_BYTES = 16_384;
 /** How many frames a phone's socket may send per {@link FRAME_WINDOW_MS} (SPEC O9). */
 export const PHONE_FRAMES_PER_WINDOW = 20;
@@ -39,6 +58,14 @@ export const ID_MAX = 128;
 export const HERO_ID_MAX = 40;
 /** The longest right answer of a result, as text; a result goes to every seat in one host frame. */
 export const RIGHT_TEXT_MAX = 1_000;
+/** The most bytes of a result's right answer as JSON (its UTF-8 bytes with quotes and escapes): about a thousand characters. */
+export const RIGHT_MAX_BYTES = 4_096;
+/**
+ * The most answers a real question asks for: the Golden pyramid's last question (`PYRAMID_QUESTIONS`, the only round
+ * kind with `answersAt`; test/limits-sizes.test.ts checks every built-in kind). A hand-written file can have a longer
+ * pyramid; its answers are still checked by size, so nothing larger than a frame is ever accepted.
+ */
+export const ASKS_MAX = PYRAMID_QUESTIONS;
 /** The highest question number; a quiz has at most 20 rounds of 50 questions. */
 export const QUESTION_NUMBER_MAX = 9_999;
 
