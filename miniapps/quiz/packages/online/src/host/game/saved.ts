@@ -66,10 +66,16 @@ function readOpen(value: unknown, quiz: SoloQuiz, teamIds: ReadonlySet<string>):
   return { open: { q: value["q"], answered } };
 }
 
-/** The move that waited for the room: only "next" is ever held. */
-function readPending(value: unknown): { readonly pending?: GameAction } {
-  if (!isRecord(value) || value["type"] !== "next") return {};
-  return { pending: typeof value["wide"] === "boolean" ? { type: "next", wide: value["wide"] } : { type: "next" } };
+/**
+ * The move that waited for the room (move.ts `held`): Next or Back, with its `wide` when it had one, or a jump to one of
+ * the game's screens; anything else is no held move.
+ */
+function readPending(value: unknown, screens: number): { readonly pending?: GameAction } {
+  if (!isRecord(value)) return {};
+  const { type, wide, index } = value;
+  if (type === "next" || type === "back") return { pending: typeof wide === "boolean" ? { type, wide } : { type } };
+  const isScreen = typeof index === "number" && Number.isSafeInteger(index) && index >= 0 && index < screens;
+  return type === "jump" && isScreen ? { pending: { type, index } } : {};
 }
 
 /** The saved online part checked and fitted to the restored game; `null` when it is not one of this version. */
@@ -79,6 +85,7 @@ function readOnline(value: Readonly<Record<string, unknown>>, state: GameState, 
   if (!isRecord(value["sheets"]) || !isRecord(value["seats"])) return null;
   const sheets = value["sheets"];
   const teamIds = new Set(state.teams.map((team) => team.id));
+  const open = readOpen(value["open"], quiz, teamIds);
   return {
     v: 1,
     pin,
@@ -91,15 +98,16 @@ function readOnline(value: Readonly<Record<string, unknown>>, state: GameState, 
     lobby: phase === "lobby" ? readLobby(value["lobby"]) : [],
     seats: readSeats(value["seats"], teamIds),
     sheets: Object.fromEntries(state.teams.map((team) => [team.id, readSheet(Object.hasOwn(sheets, team.id) ? sheets[team.id] : undefined, quiz)])),
-    ...readOpen(value["open"], quiz, teamIds),
-    ...readPending(value["pending"]),
+    ...open,
+    // A held move waits for the open question's answers: without that question it would wait for good.
+    ...(open.open === undefined ? {} : readPending(value["pending"], state.screens.length)),
   };
 }
 
 /** The online part as it is stored: without the link (a reload starts away) and Undo, with the host key. */
 function writeOnline(online: Online, key: string | null): Record<string, unknown> {
   const { v, pin, joinUrl, lang, phase, lobby, seats, sheets, open, pending } = online;
-  return { v, pin, joinUrl, lang, phase, lobby, seats, sheets, ...(open === undefined ? {} : { open }), ...(pending?.type === "next" ? { pending } : {}), ...(key === null ? {} : { key }) };
+  return { v, pin, joinUrl, lang, phase, lobby, seats, sheets, ...(open === undefined ? {} : { open }), ...(pending === undefined ? {} : { pending }), ...(key === null ? {} : { key }) };
 }
 
 /**

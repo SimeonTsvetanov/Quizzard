@@ -24,7 +24,8 @@ export function passesUpright(state: GameState, solo: SoloQuiz, isWide: boolean)
  * The game a player starts with: a saved one continued (or a new one), at the screen asked for. A player that takes
  * another's place goes on with its game as it is — never through storage, which keeps neither a running timer nor a
  * break and may not be there at all (an exported page); a solo game's points are read again in the new language. A
- * restored game gets the extension's saved part back (PlayerExtension.saved) before it moves to the screen asked for.
+ * restored game gets the extension's saved part back (PlayerExtension.saved) before it moves to the screen asked for;
+ * a new game, also one that stands in for a save that could not be read, never does.
  * @param fresh - a new game of the quiz
  * @param load - reads what storage keeps (anything); asked only when no game is handed over
  * @param solo - the quiz as the solo moves read it, in the player's language
@@ -34,7 +35,9 @@ export function firstGame(fresh: GameState, load: () => unknown, solo: SoloQuiz,
   if (options.resume) return withSoloPoints(options.resume.state, solo);
   const saved = load();
   const restored = restore(fresh, saved, solo);
-  const part = EXTENSIBLE ? options.extension?.saved : undefined;
+  // A save the player could not read (`restore` gave the new game back) has no part of the extension's either: read
+  // onto the new game, it would graft a saved game's online part onto teams that never played it.
+  const part = EXTENSIBLE && restored !== fresh ? options.extension?.saved : undefined;
   return startAt(part ? part.read(restored, saved) : restored, options.startAt, solo);
 }
 

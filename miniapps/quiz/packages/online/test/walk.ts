@@ -78,9 +78,14 @@ export function playAlone(file: QuizFile, play: Play): GameState {
   return game;
 }
 
-/** Phones join a new game of `defaults` default teams and the host presses Start. */
+/** The game moved to its teams screen, where the host opens the room ("Play online" is one of its buttons). */
+export function onTeamsScreen(table: Table, state: GameState): GameState {
+  return table.move(state, { type: "jump", index: state.screens.findIndex((screen) => screen.screen === "teams") });
+}
+
+/** On the teams screen of a new game of `defaults` default teams the room opens, phones join and the host presses Start. */
 export function started(table: Table, file: QuizFile, names: readonly string[], defaults = 2): GameState {
-  let game = table.apply(gameOf(file, defaults), { type: "opened", pin: "123456", joinUrl: "https://example.test/join#123456", lang: "en" });
+  let game = table.apply(onTeamsScreen(table, gameOf(file, defaults)), { type: "opened", pin: "123456", joinUrl: "https://example.test/join#123456", lang: "en" });
   names.forEach((name, index) => { game = table.apply(game, { type: "seat", seat: index + 1, name, hero: "wizard", state: "in" }); });
   return table.move(game, { type: "next" });
 }

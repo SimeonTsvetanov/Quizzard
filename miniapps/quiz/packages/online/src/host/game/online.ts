@@ -6,7 +6,7 @@ import { MAX_SEATS } from "@simeonts/quizzard-quiz-online-core";
 import { type GameState, type PlacedQuestion, type Solo, answersOf, cleanGiven, screenKinds, soloMark, withSolo, withSoloPoints } from "@simeonts/quizzard-quiz-player/kit";
 import { type FrozenAnswers, type Online, type OnlineAction, type OnlineRules, asTeam, fold, onlineOf, sheetOf, withOnline, withSheet, without } from "./model.ts";
 import { moveOnline } from "./move.ts";
-import { withPhase } from "./settle.ts";
+import { askedAt, withPhase, withUndoChecked } from "./settle.ts";
 
 type Of<T extends OnlineAction["type"]> = Extract<OnlineAction, { type: T }>;
 
@@ -45,7 +45,8 @@ function lateSeat(state: GameState, online: Online, action: Of<"seat">, rules: O
   const team = added.teams.at(-1);
   if (added === state || team === undefined) return state;
   const now = onlineOf(added) ?? online;
-  return withOnline(added, { ...now, seats: { ...now.seats, [team.id]: action.seat }, sheets: { ...now.sheets, [team.id]: { answers: {}, marks: {} } } });
+  const joined: Online = { ...now, seats: { ...now.seats, [team.id]: action.seat }, sheets: { ...now.sheets, [team.id]: { answers: {}, marks: {} } } };
+  return withOnline(added, withUndoChecked(state, added, joined));
 }
 
 /** A team answered the open question (its hero lights up); once. */
@@ -76,10 +77,14 @@ function frozenSheet(sheet: Solo, placed: PlacedQuestion, raw: unknown, rules: O
   return { ...sheet, answers: given === null ? answers : { ...answers, [id]: given }, marks, ...(itemMarks === undefined ? {} : { itemMarks }), locked };
 }
 
-/** The room's frozen answers: every team's written and made final; then the move that waited for them runs. */
+/**
+ * The room's frozen answers: every team's written and made final; then the move that waited for them runs. Only for the
+ * open question or one the screen on show asks (a Golden pyramid freezes all of its questions under one `open`): a late
+ * set for a question the game has left — "Start the game again" — is ignored, so it is asked of the phones again.
+ */
 function frozen(state: GameState, online: Online, { q, by }: Of<"frozen">, rules: OnlineRules): GameState {
   const placed = rules.quiz.questions.get(q);
-  if (placed === undefined) return state;
+  if (placed === undefined || (online.open?.q !== q && !askedAt(state, state.index, rules).includes(q))) return state;
   const game = state.teams.reduce((current, team) => {
     const sheet = sheetOf(onlineOf(current) ?? online, team.id);
     if (!takesFrozen(sheet, placed, rules)) return current;
@@ -88,8 +93,8 @@ function frozen(state: GameState, online: Online, { q, by }: Of<"frozen">, rules
     const alone = withSolo(asTeam(current, team.id), frozenSheet(sheet, placed, raw, rules));
     return fold(current, team.id, withSoloPoints(alone, rules.quiz, rules.kinds));
   }, state);
-  const now = onlineOf(game) ?? online;
-  if (now.open?.q !== q) return game;
+  const now = withUndoChecked(state, game, onlineOf(game) ?? online);
+  if (now.open?.q !== q) return now === onlineOf(game) ? game : withOnline(game, now);
   const done: Online = { ...without(now, "open", "pending"), phase: "revealed" };
   const revealed = withOnline(game, withPhase(game, done, rules));
   const pending = now.pending;

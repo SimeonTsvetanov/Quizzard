@@ -1,8 +1,9 @@
 // What a player's move settles in an online game (online ARCHITECTURE §3, §6): what `settleSolo` does for a game alone,
 // done for every team through `asTeam` → the solo functions → `fold` — the answers a move made final, the points of
 // the rounds whose score screen is reached — plus the sheets kept in step with the teams, a round typed by hand kept so
-// for that team only (SPEC B3), and which question the phones answer. Pure; used by move.ts and online.ts.
-import { type GameAction, type GameState, type Solo, takesAnswer, unmarkedHere, withLocks, withSoloPoints } from "@simeonts/quizzard-quiz-player/kit";
+// for that team only (SPEC B3), which question the phones answer, and how long Undo of a mark lasts. Pure; used by
+// move.ts and online.ts.
+import { type GameAction, type GameState, type Solo, screenKinds, takesAnswer, unmarkedHere, withLocks, withSoloPoints } from "@simeonts/quizzard-quiz-player/kit";
 import { EMPTY_SHEET, type Online, type OnlineRules, type Phase, asTeam, fold, onlineOf, sheetOf, without } from "./model.ts";
 
 /**
@@ -30,6 +31,21 @@ export function unmarkedTeams(state: GameState, rules: OnlineRules): readonly st
 }
 
 /**
+ * Returns the questions the screen at `index` asks: its own, or every one of the round it asks at once (a Golden
+ * pyramid's); none on a shootout's screen or a screen that asks nothing (the player's `askedOn`, without its solo check).
+ * @param state - the online game
+ * @param index - the screen
+ * @param rules - the quiz and the screen kinds
+ */
+export function askedAt(state: GameState, index: number, rules: OnlineRules): readonly string[] {
+  const screen = state.screens[index];
+  const kind = screen === undefined || screen.shootout === true ? undefined : (rules.kinds ?? screenKinds).get(screen.screen);
+  if (screen === undefined || kind === undefined) return [];
+  if (kind.asksRound === true) return rules.quiz.rounds.get(screen.roundId ?? "")?.questions.map((question) => question.id) ?? [];
+  return kind.isQuestion === true && screen.questionId !== undefined ? [screen.questionId] : [];
+}
+
+/**
  * Returns the question the screen on show asks of the phones: one that a team's sheet takes now (`takesAnswer`) and no
  * team's has made final — after the room froze it, every team's has. On a screen that asks a whole round at once (a
  * Golden pyramid's) it is the first such question.
@@ -37,12 +53,10 @@ export function unmarkedTeams(state: GameState, rules: OnlineRules): readonly st
  * @param rules - the quiz and the screen kinds
  */
 export function openQuestion(state: GameState, rules: OnlineRules): string | undefined {
-  const screen = state.screens[state.index];
   const online = onlineOf(state);
-  if (screen === undefined || online === undefined) return undefined;
-  const asked = screen.questionId === undefined ? (rules.quiz.rounds.get(screen.roundId ?? "")?.questions.map((question) => question.id) ?? []) : [screen.questionId];
+  if (online === undefined) return undefined;
   const isFinal = (id: string): boolean => state.teams.some((team) => sheetOf(online, team.id).locked?.includes(id) === true);
-  return asked.find((id) => !isFinal(id) && state.teams.some((team) => takesAnswer(asTeam(state, team.id), id, rules.quiz, rules.kinds)));
+  return askedAt(state, state.index, rules).find((id) => !isFinal(id) && state.teams.some((team) => takesAnswer(asTeam(state, team.id), id, rules.quiz, rules.kinds)));
 }
 
 /**
@@ -80,10 +94,33 @@ function withTypedRound(online: Online, teamId: string, roundId: string): Online
   return byHand.includes(roundId) ? online : { ...online, sheets: { ...online.sheets, [teamId]: { ...sheet, byHand: [...byHand, roundId] } } };
 }
 
+/** The same data, whatever object holds it. */
+function isSame(one: unknown, other: unknown): boolean {
+  return one === other || JSON.stringify(one) === JSON.stringify(other);
+}
+
+/**
+ * Returns the online part with Undo of the last mark only while it still fits: Undo puts back the sheets the mark
+ * changed and counts their points again from them, so it ends once the screen, the points or one of those sheets
+ * changed after the mark (points typed, a team removed, the room's answers, "Start the game again") — it never writes
+ * an older sheet over newer data, nor a sheet for a team that is gone.
+ * @param before - the game the mark's Undo was kept on
+ * @param after - the game now
+ * @param online - the online part of `after`
+ */
+export function withUndoChecked(before: GameState, after: GameState, online: Online): Online {
+  const { undo } = online;
+  const was = onlineOf(before);
+  if (undo === undefined || was === undefined) return online;
+  const isKept = after.index === before.index && isSame(after.scores, before.scores) && Object.keys(undo).every((teamId) => after.teams.some((team) => team.id === teamId) && isSame(sheetOf(online, teamId), sheetOf(was, teamId)));
+  return isKept ? online : without(online, "undo");
+}
+
 /**
  * Returns what a player's move settles in an online game: the sheets follow the teams (all emptied by "Start the game
  * again", as alone), a round whose points the host typed for a team is kept by hand for that team, every team's game
- * alone settles its answers and points, Undo of a mark ends when the screen changes, and the phase follows the screen.
+ * alone settles its answers and points, Undo of a mark ends once the game changed under it, and the phase follows the
+ * screen.
  * @param before - the game the move was made on
  * @param after - the inner reducer's game after it (not the same object)
  * @param action - the move
@@ -94,8 +131,7 @@ export function settleOnline(before: GameState, after: GameState, action: GameAc
   if (online === undefined) return after;
   let kept = withTeams(after, online, action.type === "restart");
   if (action.type === "setScore") kept = withTypedRound(kept, action.teamId, action.roundId);
-  if (after.index !== before.index) kept = without(kept, "undo");
   const settled = withTeamsSettled({ ...after, online: kept }, before.index, rules);
-  const now = onlineOf(settled) ?? kept;
+  const now = withUndoChecked(before, settled, onlineOf(settled) ?? kept);
   return { ...settled, online: withPhase(settled, now, rules) };
 }

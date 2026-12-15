@@ -8,7 +8,7 @@ import { isSolo, screenKinds } from "@simeonts/quizzard-quiz-player/kit";
 import { describe, expect, it } from "vitest";
 import { asTeam, fold, gameExtension, onlineOf, onlineStep, sheetOf } from "../src/host/index.ts";
 import { gameOf, quizFile, quizOf } from "./quiz.ts";
-import { type Table, started, tableOf } from "./walk.ts";
+import { type Table, onTeamsScreen, started, tableOf } from "./walk.ts";
 
 const DEFAULTS = { seconds: 10, points: { value: 1 }, questionKind: "text", answerType: "open" };
 /** r1: q1 open "Paris" (1 point), q2 true/false true (2 points); r2: a free game kept by hand. */
@@ -47,7 +47,7 @@ function atScore(table: Table): GameState {
 describe("the lobby and Start", () => {
   it("opens in the lobby with the default teams kept, sheets for them, and nobody joined", () => {
     const table = tableOf(FILE);
-    const game = table.apply(gameOf(FILE, 3), { type: "opened", pin: "482913", joinUrl: "https://quizmage.com/join#482913", lang: "bg" });
+    const game = table.apply(onTeamsScreen(table, gameOf(FILE, 3)), { type: "opened", pin: "482913", joinUrl: "https://quizmage.com/join#482913", lang: "bg" });
     expect(onlineOf(game)).toMatchObject({ v: 1, pin: "482913", lang: "bg", link: "on", phase: "lobby", lobby: [], seats: {} });
     expect(Object.keys(onlineOf(game)?.sheets ?? {})).toEqual(idsOf(game));
     expect(game.teams).toHaveLength(3);
@@ -67,7 +67,7 @@ describe("the lobby and Start", () => {
 
   it("Start makes a team per phone in place of the default ones, then moves on", () => {
     const table = tableOf(FILE);
-    const lobby = table.apply(gameOf(FILE, 3), { type: "opened", pin: "1", joinUrl: "u", lang: "en" });
+    const lobby = table.apply(onTeamsScreen(table, gameOf(FILE, 3)), { type: "opened", pin: "1", joinUrl: "u", lang: "en" });
     const game = started(table, FILE, ["Owls", "Cats"], 3);
     expect(game.teams.map((team) => team.name)).toEqual(["Owls", "Cats"]);
     expect(idsOf(game).some((id) => idsOf(lobby).includes(id))).toBe(false);
@@ -76,7 +76,8 @@ describe("the lobby and Start", () => {
     expect(online?.lobby).toEqual([]);
     expect(Object.values(online?.seats ?? {})).toEqual([1, 2]);
     expect(Object.keys(online?.sheets ?? {})).toEqual(idsOf(game));
-    expect(game.index).toBe(1);
+    // Start is pressed on the teams screen and moves on to the screen after it.
+    expect(game.index).toBe(lobby.index + 1);
   });
 
   it("twelve phones with three default teams give twelve teams (never a thirteenth, never none); a thirteenth phone waits outside", () => {
@@ -191,12 +192,13 @@ describe("a question the phones answer", () => {
     expect(done.index).toBe(open.index + 1);
   });
 
-  it("Back and a jump are not held: the question stays awaited until the room's answers come", () => {
+  it("Back and a jump wait too: the question is awaited on its screen until the room's answers come, then the move runs", () => {
     const table = tableOf(FILE);
     const open = goTo(table, started(table, FILE, ["Owls"]), "question", "q1");
     const back = table.move(open, { type: "back" });
-    expect(back.index).toBe(open.index - 1);
-    expect(onlineOf(back)).toMatchObject({ phase: "locking", open: { q: "q1" } });
+    expect(back.index).toBe(open.index);
+    expect(onlineOf(back)).toMatchObject({ phase: "locking", open: { q: "q1" }, pending: { type: "back" } });
+    expect(table.apply(back, { type: "frozen", q: "q1", by: {} }).index).toBe(open.index - 1);
   });
 });
 

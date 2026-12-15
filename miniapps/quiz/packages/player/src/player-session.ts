@@ -86,9 +86,16 @@ export function save(session: Session): void {
   }
 }
 
-/** The extension's part of the saved game (PlayerExtension.saved); nothing without one. */
+/**
+ * The extension's part of the saved game (PlayerExtension.saved); nothing without one, and nothing when it fails — the
+ * player's own fields are saved all the same, so a broken extension never costs the game a reload can bring back.
+ */
 function savedPart(session: Session): Readonly<Record<string, unknown>> {
-  return session.options.extension?.saved?.write(session.state) ?? {};
+  try {
+    return session.options.extension?.saved?.write(session.state) ?? {};
+  } catch {
+    return {};
+  }
 }
 
 /** Draws the game where it is shown: the stage, or the host panel while an audience window is open. */

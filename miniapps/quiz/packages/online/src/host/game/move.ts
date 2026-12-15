@@ -1,22 +1,31 @@
 // A player's move in an online game (online ARCHITECTURE §3, §6 steps 3, 6, 8): the reducer the extension wraps. Start
-// turns the lobby into teams; a move that would leave a question the phones still answer waits for the room's frozen
-// answers; "next" stays while a team has an answer to mark, as alone; everything else is the player's own move, then
-// settled per team (settle.ts). Pure.
+// on the teams screen turns the lobby into teams; a move that would leave a question the phones still answer — in any
+// direction — waits for the room's frozen answers; "next" stays while a team has an answer to mark, as alone;
+// everything else is the player's own move, then settled per team (settle.ts). Pure.
 import type { GameAction, GameState, Step } from "@simeonts/quizzard-quiz-player/kit";
 import { EMPTY_SHEET, type Online, type OnlineRules, onlineOf, withOnline } from "./model.ts";
-import { settleOnline, unmarkedTeams } from "./settle.ts";
+import { askedAt, settleOnline, unmarkedTeams } from "./settle.ts";
 
-/** Whether the room's frozen answers to the open question are still awaited. */
-function awaitsAnswers(online: Online): boolean {
-  return online.open !== undefined && (online.phase === "open" || online.phase === "locking");
+/** The screen Start is pressed on (the player's `PLAYER_SCREENS.teams`), where the host opened the room. */
+const TEAMS_SCREEN = "teams";
+
+/**
+ * Whether a move that changes the screen leaves a question the phones still answer: the room's frozen answers to it are
+ * awaited and the screen it leaves asks it. Only the moves that walk the quiz wait (Next, Back, a jump, the timer's
+ * move on); "Start the game again" ends the question instead. Moves between other screens never wait.
+ */
+function leavesOpen(before: GameState, online: Online, action: GameAction, rules: OnlineRules): boolean {
+  const q = online.open?.q;
+  const isWalk = action.type === "next" || action.type === "back" || action.type === "jump" || action.type === "tick";
+  return isWalk && q !== undefined && (online.phase === "open" || online.phase === "locking") && askedAt(before, before.index, rules).includes(q);
 }
 
 /**
- * The move that would leave the question kept for when the room's answers arrive: "next" as it was pressed, the timer's
- * own move on as a "next"; the time is up meanwhile.
+ * The move that would leave the question kept for when the room's answers arrive — the first one pressed: Next, Back or
+ * a jump as it was pressed, the timer's own move on as a "next"; the time is up meanwhile.
  */
 function held(state: GameState, online: Online, action: GameAction): GameState {
-  const pending: GameAction = action.type === "next" ? action : { type: "next" };
+  const pending: GameAction = action.type === "tick" ? { type: "next" } : action;
   const timer = action.type === "tick" ? { ...state.timer, status: "done" as const, leftMs: 0, cueMs: 0 } : state.timer;
   return withOnline({ ...state, timer }, { ...online, phase: "locking", pending: online.pending ?? pending });
 }
@@ -60,17 +69,17 @@ function startTeams(state: GameState, online: Online, rules: OnlineRules): GameS
  */
 export function moveOnline(state: GameState, online: Online, action: GameAction, rules: OnlineRules): GameState {
   let before = state;
-  if (online.phase === "lobby" && action.type === "next") {
+  if (online.phase === "lobby" && action.type === "next" && state.screens[state.index]?.screen === TEAMS_SCREEN) {
     // Nobody joined: Start waits (the default teams would play no phone).
     if (online.lobby.length === 0) return state;
     before = startTeams(state, online, rules);
   }
   const after = rules.inner(before, action, rules.kinds, rules.quiz);
   if (after === before) return before;
-  const isLeaving = after.index !== before.index && (action.type === "next" || action.type === "tick");
+  const isMoved = after.index !== before.index;
   const now = onlineOf(before) ?? online;
-  if (isLeaving && awaitsAnswers(now)) return held(before, now, action);
-  if (isLeaving && unmarkedTeams(before, rules).length > 0) return refused(before, action);
+  if (isMoved && leavesOpen(before, now, action, rules)) return held(before, now, action);
+  if (isMoved && (action.type === "next" || action.type === "tick") && unmarkedTeams(before, rules).length > 0) return refused(before, action);
   return settleOnline(before, after, action, rules);
 }
 

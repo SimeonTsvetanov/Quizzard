@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { QuizFile, Round } from "@simeonts/quizzard-quiz-core/play";
-import { type GameState, restore, toSaved } from "@simeonts/quizzard-quiz-player";
+import { type GameAction, type GameState, restore, toSaved } from "@simeonts/quizzard-quiz-player";
 import { isSolo } from "@simeonts/quizzard-quiz-player/kit";
 import { describe, expect, it } from "vitest";
 import { type Online, onlineOf, readHostKey, savedPart } from "../src/host/index.ts";
@@ -186,5 +186,55 @@ describe("a garbled online part", () => {
     const back: Online | undefined = onlineOf(reopened({ ...saved, online: { ...online, lobby: entries } }, 2));
     expect(back?.lobby).toEqual([{ seat: 1, name: "Owls", hero: "wizard" }]);
     expect(onlineOf(reopened({ ...saved, online: { ...online, lobby: "x" } }, 2))?.lobby).toEqual([]);
+  });
+});
+
+describe("a saved held move", () => {
+  /** Owls and Cats with q1 open; a move pressed on it waits for the room. */
+  function heldBy(table: Table, action: GameAction): GameState {
+    const game = started(table, FILE, ["Owls", "Cats"]);
+    return table.move(table.move(game, { type: "jump", index: game.screens.findIndex((screen) => screen.questionId === "q1") }), action);
+  }
+
+  it("comes back for Next, Back and a jump, and runs when the room's answers to the open question arrive after the reload", () => {
+    const table = tableOf(FILE);
+    const q2 = gameOf(FILE, 2).screens.findIndex((screen) => screen.questionId === "q2");
+    const frozenSet = { type: "frozen", q: "q1", by: { 1: { type: "open", text: "Paris" } } } as const;
+    for (const action of [{ type: "next", wide: true }, { type: "back" }, { type: "jump", index: q2 }] as const) {
+      const game = heldBy(table, action);
+      const back = reopened(stored(game), 2);
+      expect(onlineOf(back)).toMatchObject({ phase: "locking", open: { q: "q1" }, pending: action });
+      // The reload changes nothing of what the room's answers then do: the same screen, sheets and points.
+      const done = table.apply(back, frozenSet);
+      const unbroken = table.apply(game, frozenSet);
+      expect(done.index).not.toBe(game.index);
+      expect(done.index).toBe(unbroken.index);
+      expect(onlineOf(done)?.sheets).toEqual(onlineOf(unbroken)?.sheets);
+      expect(done.scores).toEqual(unbroken.scores);
+    }
+  });
+
+  it("is dropped without the open question it waited for: the game is never kept locking for good", () => {
+    const table = tableOf(FILE);
+    const game = heldBy(table, { type: "next" });
+    const saved = stored(game);
+    const online = saved["online"] as Readonly<Record<string, unknown>>;
+    for (const open of [undefined, { q: "nope", answered: [] }, "q1"]) {
+      const back = reopened({ ...saved, online: { ...online, open } }, 2);
+      expect(onlineOf(back)?.pending).toBeUndefined();
+      const on = table.move(back, { type: "next" });
+      expect(on.index).toBe(game.index + 1);
+      expect(onlineOf(on)?.pending).toBeUndefined();
+    }
+  });
+
+  it("is dropped when it is no held move: another move, a jump off the screens, a garbled one", () => {
+    const table = tableOf(FILE);
+    const saved = stored(heldBy(table, { type: "next" }));
+    const online = saved["online"] as Readonly<Record<string, unknown>>;
+    for (const pending of [{ type: "restart" }, { type: "jump", index: 99 }, { type: "jump", index: -1 }, { type: "jump", index: 1.5 }, { type: "jump" }, { type: "setScore", roundId: "r1", teamId: "t3", value: 9 }, "next", null]) {
+      expect(onlineOf(reopened({ ...saved, online: { ...online, pending } }, 2))?.pending).toBeUndefined();
+    }
+    expect(onlineOf(reopened({ ...saved, online: { ...online, pending: { type: "back", wide: "yes" } } }, 2))?.pending).toEqual({ type: "back" });
   });
 });
