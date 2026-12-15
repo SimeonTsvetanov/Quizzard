@@ -6,6 +6,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import { app as config, languageChoiceName, pageTitle, type AppConfig, type AppLang } from "../app.config.ts";
 import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
 import { shareCardGlobIgnores, toolPageGlobIgnores } from "../scripts/precache.ts";
+import { onlineHostGlobIgnores } from "../scripts/precache-online.ts";
 import { homeCard, shareCardAlt } from "../scripts/share-cards.ts";
 import { withLanguagesFilled } from "../scripts/languages-phrase.ts";
 import { SHARE_TARGET_FILE, SHARE_TARGET_PATH, shareTargetScript } from "../scripts/share-target.ts";
@@ -366,6 +367,9 @@ export default defineConfig({
           // fails if a share picture is precached.
           "screenshots/**",
           ...shareCardGlobIgnores(),
+          // "Play online"'s host (assets/miniapp-quiz-online-host-*.js): fetched only by its tap while the switch is
+          // off for everyone (online PLAN fence 2); `pnpm size` fails if it is precached. ON-10 may precache it again.
+          ...onlineHostGlobIgnores(),
           // Loaded by the worker itself (importScripts); the browser keeps it with the worker.
           SW_HANDOVER_FILE,
           SHARE_TARGET_FILE,

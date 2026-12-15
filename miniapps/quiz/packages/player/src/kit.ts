@@ -11,8 +11,9 @@ export { screenKinds, type ScreenKind } from "./game/kinds.ts";
 export { questionMarks, scoreEntryOf, soloRoundPoints } from "@simeonts/quizzard-quiz-core/play";
 export { takesAnswer, unmarkedHere } from "./game/solo-screen.ts";
 export { isSolo, type GameAction, type GameScreen, type GameState, type Solo, type Team } from "./game/state.ts";
-export { h } from "./render/h.ts";
-export { icon, type StageIcon } from "./render/icons.ts";
+// Through the render entry, as the creator imports it: an extension's lazy chunk that reached only part of it would cut
+// the creator's first-open chunks in two (online ARCHITECTURE §2 "Cost").
+export { h, icon, type StageIcon } from "./render/index.ts";
 export { pillButton } from "./views/parts.ts";
 export { barButton } from "./ui/bar.ts";
 export { confirmDialog, type ConfirmOptions } from "./ui/confirm.ts";

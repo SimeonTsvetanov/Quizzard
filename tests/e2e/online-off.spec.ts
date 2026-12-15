@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { precachedOnlineFiles } from "../../scripts/precache-online.ts";
+import { precacheUrls } from "../../scripts/precache.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { root, stage, view } from "./support/quiz-ux.ts";
 
 // "Play online" with its switch off — everyone's case until ON-10 (docs/online/PLAN.md fences 2 and 3, ON-05a): a whole
 // team game and a whole game alone look and behave as before. No "Play online" button, no request and no socket to the
 // room server (the e2e build's is http://localhost:8787), no script of the online host fetched by the page, and the
-// exported one-file quiz carries nothing of it. The page's own requests are watched: the service worker precaches
-// every chunk of the build, the online host's too, as it does any other.
+// exported one-file quiz carries nothing of it. The page's own requests are watched; and the service worker precaches no
+// online code either — the online host's chunk (assets/miniapp-quiz-online-host-*.js) is fetched only by "Play online".
 
 const ROOMS = "localhost:8787";
 /** The mark of every online frame (online-core): only the online host's chunk has it. */
@@ -130,4 +132,11 @@ test("the exported one-file quiz carries no online code", async ({ page }, testI
   expect(html).not.toContain(ONLINE_CODE);
   expect(html).not.toContain("teamsActions");
   await expectNothingOnline(seen);
+});
+
+test("the service worker precaches no online code: the online host's chunk is not in its list", async ({ request }) => {
+  const urls = precacheUrls(await (await request.get("./service-worker.js")).text());
+  expect(urls.length).toBeGreaterThan(0);
+  const scripts = new Map(await Promise.all(urls.filter((url) => url.endsWith(".js")).map(async (url) => [url, await (await request.get(`./${url}`)).text()] as const)));
+  expect(precachedOnlineFiles(urls, (url) => scripts.get(url) ?? "")).toEqual([]);
 });

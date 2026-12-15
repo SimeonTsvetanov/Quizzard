@@ -17,3 +17,6 @@ export * from "./registry.ts";
 export * from "./rounds/index.ts";
 export * from "./fit.ts";
 export * from "./slide.ts";
+// The DOM helpers of the slide, for the player's kit (kit.ts): the same modules, reached through this entry.
+export { h } from "./h.ts";
+export { icon, type StageIcon } from "./icons.ts";

@@ -9,13 +9,15 @@
 // "Export to play" fills, without the fonts and the heroes inside it; the heroes' own checks are in
 // scripts/size-heroes.ts (heroes PLAN §1.6), the shared verdict and rounding in scripts/size-budget.ts. And the
 // unlisted /mascots playground page, built apart, under a budget of its own (brief M-01, DECISIONS 2026-12-01). And
-// that the service worker precaches no tool page (scripts/precache.ts; languages PLAN P-06).
+// that the service worker precaches no tool page (scripts/precache.ts; languages PLAN P-06) and no online code
+// (scripts/precache-online.ts; online PLAN fence 2).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { APP_LANGUAGES, app } from "../app.config.ts";
 import { checkShareCardsNotPrecached, checkToolPagesNotPrecached } from "./precache.ts";
+import { checkOnlineHostNotPrecached } from "./precache-online.ts";
 import { type BudgetResult, type ScriptSize, budgetVerdict, heaviestLanguageLoad, miniAppChunkPrefix, toKb } from "./size-budget.ts";
 import { checkHeroesBudget, checkNoHeroesUpFront, withoutHeroes } from "./size-heroes.ts";
 
@@ -279,6 +281,7 @@ function main(): void {
     checkMascotsBudget(measureMascotsPage(distDir, app.basePath)),
     checkToolPagesNotPrecached(distDir, app),
     checkShareCardsNotPrecached(distDir),
+    checkOnlineHostNotPrecached(distDir),
   ];
   for (const result of results) console.log(result.report);
   if (results.some((result) => !result.isWithinBudget)) process.exitCode = 1;

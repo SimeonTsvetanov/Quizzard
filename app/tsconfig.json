@@ -30,6 +30,7 @@
     "../scripts/seo.ts",
     "../scripts/share-cards.ts",
     "../scripts/precache.ts",
+    "../scripts/precache-online.ts",
     "../scripts/sw-handover.ts",
     "../scripts/share-target.ts",
     "../scripts/check-miniapp-tokens.ts",

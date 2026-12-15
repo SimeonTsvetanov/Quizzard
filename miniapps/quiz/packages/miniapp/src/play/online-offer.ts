@@ -7,7 +7,7 @@ import { type PlayerExtension, type ViewContext, pillButton } from "@simeonts/qu
 import { Smartphone, createElement } from "lucide";
 import { ONLINE_WORDS, type OnlineWords } from "../i18n/online.ts";
 import { readOnlineSwitch, writeOnlineSwitch } from "../storage/online-switch.ts";
-import { type HostSlot, type HostSource, hostSlot, langOf } from "./online-host.ts";
+import { type HostSlot, type HostSource, hostSlot, langOf, waitForHost } from "./host-slot.ts";
 
 /** The address flag that turns the switch on or off on this device: `#/quiz?online=on`, `#/quiz?online=off`. */
 export const ONLINE_PARAM = "online";
@@ -61,10 +61,12 @@ export interface OfferOptions extends HostSource {
 /** The offer: the player's extension, and when the player may start. */
 export interface OnlineOffer {
   readonly extension: PlayerExtension;
-  /** Resolves once the online host is loaded for a saved game that is online — at once otherwise. Never rejects. */
+  /**
+   * Resolves once the online host is loaded for a saved game that is online, or is known not to come (`waitForHost`:
+   * the game then goes on by hand) — at once for any other game. Never rejects.
+   */
   readonly ready: Promise<void>;
 }
-
 
 /** "Play online", with the player's own pill and the mark of the screens on paper (H1). */
 function playButton(words: OnlineWords, isOpening: boolean): HTMLButtonElement {
@@ -134,6 +136,8 @@ export function onlineOffer(options: OfferOptions): OnlineOffer | undefined {
   if (!(flag ?? readOnlineSwitch(prefs)) || ROOMS === null) return undefined;
   const slot = hostSlot(options, ROOMS);
   // An online game left by a reload: the host is there before the player reads the game, so its room is taken back.
-  const ready = isOnlineSave(options.saved()) ? slot.load().then(() => undefined, () => undefined) : Promise.resolve();
+  // Offline it cannot come: the game goes on by hand, and the note says why.
+  const offline = (): void => { options.app.context.shell.toast(ONLINE_WORDS[langOf(options.quiz)].offline, { tone: "error" }); };
+  const ready = isOnlineSave(options.saved()) ? waitForHost(slot, offline) : Promise.resolve();
   return { extension: createOffer(options, slot), ready };
 }
