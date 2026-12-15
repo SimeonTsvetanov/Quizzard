@@ -10,8 +10,9 @@ no existing e2e is edited to make it pass. One builder per task, a code review a
 - Before ON-03's deploy (not before the first tasks): a Cloudflare API token for deploys (the "Edit Cloudflare
   Workers" template, limited to his account and the zone `quizmage.com`: Workers Scripts and, for the address,
   Workers Routes), added by Moni to the repo's GitHub Actions secrets as `CLOUDFLARE_API_TOKEN`, with
-  `CLOUDFLARE_ACCOUNT_ID` (the agent never sees or writes them). Billing page: confirm the plan is Free. The
-  steps were given to him on 2026-12-15.
+  `CLOUDFLARE_ACCOUNT_ID` (the agent never sees or writes them). The steps were given to him on 2026-12-15.
+  ~~Billing page~~ — done 2026-12-15: his screenshot of Billing → Subscriptions shows **Workers Free, Active** and
+  nothing else subscribed.
 - Before ON-10: `rooms.quizmage.com` is a Worker Custom Domain — Cloudflare makes its DNS record (proxied, for
   that name only) and certificate itself when the deploy that names the address runs (STACK §3). So Moni's yes is
   for that one deploy, shown to him first; he said yes in advance on 2026-12-15 and still sees it before it
