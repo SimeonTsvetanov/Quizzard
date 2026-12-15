@@ -4,7 +4,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
-## [0.65.0] - 2026-12-14
+## [0.65.0] - 2026-12-15
 ### Added
 - **Two new heroes for the quiz stage: MonkY and MishiMaus.** MonkY is a plush monkey in a monk's robe: its tail fetches a banana from behind its back and flings it at the team it overtakes. MishiMaus is a plush rat with two big front teeth who throws cheese. Both are in **Choose a hero** and in the random cast, so a quiz now has ten heroes before one repeats.
 
