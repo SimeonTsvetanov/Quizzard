@@ -26,6 +26,8 @@ export interface Session {
   attach(host: ExtensionHost): () => void;
   /** Opens a room for the attached player's game. Never throws. */
   open(): Promise<OpenOutcome>;
+  /** Applies the host's online choices (rename, remove, close, by hand) to the attached player's game; none attached = nothing. */
+  act(actions: readonly OnlineAction[]): void;
 }
 
 /** The room's whole picture as the online game's events: link on, its seats, who answered, the frozen set. */
@@ -147,6 +149,9 @@ export function createSession(options: SessionOptions, game: SessionGame): Sessi
     open() {
       const live = current;
       return live === null ? Promise.resolve("detached") : openRoom(live, () => current === live);
+    },
+    act(actions) {
+      if (current !== null) applyAll(current, actions);
     },
   };
 }

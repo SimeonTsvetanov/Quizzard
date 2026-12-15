@@ -1,17 +1,24 @@
 /**
  * `@simeonts/quizzard-quiz-online/host` — the host's side of "Play online" (docs/online/ARCHITECTURE.md §1–§3, §6): the
  * `Online` part of a game, the reducer that wraps the player's (`onlineMove`), the room's events (`onlineStep`), one
- * question's points for a phone, the saved part, what the phones are shown (`showOf`) and told (`resultsOf`), and the
- * session that speaks to the room — together `onlineExtension`. The views, the bar's face and the lobby come in later
- * tasks. Loaded lazily, after "Play online" (or before the player, for a saved game that is online).
+ * question's points for a phone, the saved part, what the phones are shown (`showOf`) and told (`resultsOf`), the
+ * session that speaks to the room, the lobby and the stage's row of who has answered (views/), the bar's face and the
+ * lost room's banner — together `onlineExtension`; `audienceExtension` for the room's big screen. Loaded lazily, after
+ * "Play online" (or before the player, for a saved game that is online), with its stylesheet (styles/index.css).
  */
-import type { GameState, PlayerExtension, SavedPart, Step } from "@simeonts/quizzard-quiz-player/kit";
+import type { ExtensionHost, GameState, PlayerExtension, SavedPart, Step } from "@simeonts/quizzard-quiz-player/kit";
 import type { Kinds, OnlineAction } from "./game/model.ts";
 import { onlineMove } from "./game/move.ts";
 import { onlineStep } from "./game/online.ts";
 import { type SavedOptions, readHostKey, savedPart } from "./game/saved.ts";
 import type { SessionOptions } from "./live.ts";
 import { type OpenOutcome, createSession } from "./session.ts";
+import { hostWords } from "./i18n/index.ts";
+import { type ChromeParts, askCloseRoom, attachChrome, isInLobby, leaveLobby } from "./views/chrome.ts";
+import { onlineFace } from "./views/face.ts";
+import type { HostUi } from "./views/host-ui.ts";
+import { hostRoot } from "./views/parts.ts";
+import { onlineViews } from "./views/registry.ts";
 
 export { EMPTY_SHEET, asTeam, fold, onlineOf, sheetOf, withOnline } from "./game/model.ts";
 export type { FrozenAnswers, Kinds, LobbySeat, Online, OnlineAction, OnlineRules, OpenQuestion, Phase } from "./game/model.ts";
@@ -23,6 +30,12 @@ export { type ResultLabels, type ResultRules, type SeatResults, resultsOf } from
 export { type ShownKey, isSameShown, lockOf, phoneQuestionOf, pictureKeyOf, showOf, shownKeyOf } from "./game/show.ts";
 export type { SessionOptions } from "./live.ts";
 export { HOST_DOWN_MAX_BYTES, type OpenOutcome, type Session, createSession } from "./session.ts";
+export { HOST_WORDS, type HostWords, fill, hostWords } from "./i18n/index.ts";
+export { type AnsweredModel, type AnsweredTeam, answeredModel } from "./views/answered-model.ts";
+export { AWAY_AGAIN_MS, AWAY_GRACE_MS, type AwayWatch, awayWatch } from "./views/away.ts";
+export { TEAMS_SCREEN, onlineFace } from "./views/face.ts";
+export type { HostMark, HostUi, QrCode } from "./views/host-ui.ts";
+export { type LobbyModel, type LobbyRow, closeText, lobbyModel, pinGroups, typedAddress } from "./views/lobby-model.ts";
 
 /** The online game's hooks for the player, and the room's events applied with the reducer the player handed in. */
 export interface GameExtension extends Required<Pick<PlayerExtension, "step">> {
@@ -51,27 +64,54 @@ export function gameExtension(options: SavedOptions): GameExtension {
   };
 }
 
-/** What the player gets for a game that may be played online, and the tap of "Play online". */
-export interface OnlineExtension extends Required<Pick<PlayerExtension, "step" | "saved" | "attach">> {
+/** What the player gets for a game that may be played online, the tap of "Play online", and the page's Back. */
+export interface OnlineExtension extends Required<Pick<PlayerExtension, "step" | "saved" | "attach" | "views" | "face">> {
   /** Opens a room for the attached player's game (the button's tap). Never throws. */
   open(): Promise<OpenOutcome>;
+  /**
+   * The page's Back in the lobby: asks whether to close the room and closes it on yes (resolves `true` = leave Play).
+   * `null` outside the lobby: the player's own Back applies.
+   */
+  leave(): Promise<boolean> | null;
+}
+
+/** What "Play online" is built with: the session's options and the page's parts of the views. */
+export interface OnlineOptions extends SessionOptions, Omit<HostUi, "act"> {
+  /** Leaves Play at once (the creator's own exit, after the room was closed); left out = ✕ is the player's alone. */
+  readonly exit?: (() => void) | undefined;
 }
 
 /**
  * Returns the player extension of "Play online": the online game's reducer and saved part with the host key (read back
- * from a saved game, so a reload takes its room back), and the session with the room.
- * @param options - the quiz, the room server, the game's language, the result words and the page's services
+ * from a saved game, so a reload takes its room back), the session with the room, the lobby and the stage's views, the
+ * bar's main button, and the window's parts (leaving the lobby, the lost room).
+ * @param options - the quiz, the room server, the game's language, the result words, the page's services and parts
  */
-export function onlineExtension(options: SessionOptions): OnlineExtension {
+export function onlineExtension(options: OnlineOptions): OnlineExtension {
   let key: string | null = null;
+  let host: ExtensionHost | null = null;
   const game = gameExtension({ quiz: options.quiz, key: () => key });
   const session = createSession(options, {
     apply: (state, action) => game.apply(state, action),
     key: () => key,
     setKey: (given) => { key = given; },
   });
+  const words = hostWords(options.lang);
+  const ui: HostUi = { ...pageUi(options), act: (action) => { session.act([action]); } };
+  const parts = (attached: ExtensionHost): ChromeParts => ({ host: attached, words, ui, act: (action) => { session.act([action]); }, exit: options.exit });
   return {
-    step: (inner) => game.step(inner),
+    step: (inner) => {
+      const wrapped = game.step(inner);
+      return (state, action, kinds, quiz) => {
+        // Back from the lobby asks first (H2c): a dialog cannot open inside a move, so the move waits for the answer.
+        if (action.type === "back" && host !== null && isInLobby(state) && hostRoot() !== null) {
+          const attached = host;
+          queueMicrotask(() => { leaveLobby(parts(attached), action); });
+          return state;
+        }
+        return wrapped(state, action, kinds, quiz);
+      };
+    },
     saved: {
       write: (state) => game.saved.write(state),
       read: (state, saved) => {
@@ -79,7 +119,34 @@ export function onlineExtension(options: SessionOptions): OnlineExtension {
         return game.saved.read(state, saved);
       },
     },
-    attach: (host) => session.attach(host),
+    attach: (attached) => {
+      host = attached;
+      const detach = session.attach(attached);
+      const chrome = attachChrome(parts(attached));
+      return () => {
+        chrome();
+        detach();
+        if (host === attached) host = null;
+      };
+    },
+    views: (views) => onlineViews(views, ui),
+    face: (state) => onlineFace(state, words),
     open: () => session.open(),
+    leave: () => (host !== null && isInLobby(host.getState()) ? askCloseRoom(parts(host)) : null),
   };
+}
+
+/** The page's parts of the views, without the ones it left out. */
+function pageUi(options: Omit<HostUi, "act">): Omit<HostUi, "act"> {
+  return { ...(options.qr === undefined ? {} : { qr: options.qr }), ...(options.mark === undefined ? {} : { mark: options.mark }) };
+}
+
+/**
+ * Returns the extension of the audience's window of an online game: the same lobby and row of who has answered as the
+ * host's stage, without the host's controls (only `views` is used there).
+ * @param ui - the page's QR code and marks
+ */
+export function audienceExtension(ui: Omit<HostUi, "act">): Pick<PlayerExtension, "views"> {
+  const shown = pageUi(ui);
+  return { views: (views) => onlineViews(views, shown) };
 }

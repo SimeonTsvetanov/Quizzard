@@ -1,0 +1,5 @@
+/* The online host's look (online ARCHITECTURE §2 "Cost"): the lobby and the stage's row of who has answered, from the
+   online package's own stylesheet. Imported by play/online-host.ts, so it comes with the host's chunk — never with the
+   creator's first open — and the app scopes it to the mini-app with the player's own rules (play.css), which it
+   follows. */
+@import "../../../online/src/host/styles/index.css";

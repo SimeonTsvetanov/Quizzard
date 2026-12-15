@@ -1,10 +1,10 @@
-// The online game's own events (online ARCHITECTURE §3, §6): the room opened, a phone in the lobby or joining late, a
-// team answered, the room's frozen answers, the host's marks and their Undo, the link, and the way back to a game on
-// this device. A team's answers → final → marks → points go only through the solo functions, run on `asTeam` and
+// The online game's own events (online ARCHITECTURE §3, §6): the room opened, a phone in the lobby or joining late, the
+// host's rename and remove in the lobby (lobby.ts), a team answered, the room's frozen answers, the host's marks and their
+// Undo, the link, and the way back to a game on this device. A team's answers → final → marks → points go only through the solo functions, run on `asTeam` and
 // folded back (SPEC B3, one book); `state.solo` is never written while the game is online. Pure.
-import { MAX_SEATS } from "@simeonts/quizzard-quiz-online-core";
 import { type GameState, type PlacedQuestion, type Solo, answersOf, cleanGiven, screenKinds, soloMark, withSolo, withSoloPoints } from "@simeonts/quizzard-quiz-player/kit";
 import { type FrozenAnswers, type Online, type OnlineAction, type OnlineRules, asTeam, fold, onlineOf, sheetOf, withOnline, withSheet, without } from "./model.ts";
+import { lobbyName, lobbyRemove, lobbySeat } from "./lobby.ts";
 import { moveOnline } from "./move.ts";
 import { askedAt, withPhase, withUndoChecked } from "./settle.ts";
 
@@ -21,16 +21,6 @@ function opened(state: GameState, { pin, joinUrl, lang }: Of<"opened">): GameSta
   if (online !== undefined) return withOnline(state, { ...online, pin, joinUrl, lang, link: "on" });
   const sheets = Object.fromEntries(state.teams.map((team): [string, Solo] => [team.id, { answers: {}, marks: {} }]));
   return withOnline(state, { v: 1, pin, joinUrl, lang, link: "on", phase: "lobby", lobby: [], seats: {}, sheets });
-}
-
-/** A phone in the lobby: in (or renamed), away (kept), gone (out); never more than the room's seats. */
-function lobbySeat(online: Online, { seat, name, hero, state }: Of<"seat">): Online {
-  const others = online.lobby.filter((entry) => entry.seat !== seat);
-  if (state === "gone") return { ...online, lobby: others };
-  const at = online.lobby.findIndex((entry) => entry.seat === seat);
-  if (at === -1 && (state === "away" || online.lobby.length >= MAX_SEATS)) return online;
-  const lobby = at === -1 ? [...online.lobby, { seat, name, hero }] : online.lobby.map((entry, index) => (index === at ? { seat, name, hero } : entry));
-  return { ...online, lobby };
 }
 
 /** The game with another lobby; the same object when nothing changed. */
@@ -166,6 +156,10 @@ export function onlineStep(state: GameState, action: OnlineAction, rules: Online
       return mark(state, online, action, rules);
     case "undoMark":
       return undoMark(state, online, rules);
+    case "lobbyName":
+      return online.phase === "lobby" ? lobbyOf(state, online, lobbyName(online, action)) : state;
+    case "lobbyRemove":
+      return online.phase === "lobby" ? lobbyOf(state, online, lobbyRemove(online, action)) : state;
     case "link":
       return online.link === action.link ? state : withOnline(state, { ...online, link: action.link });
     case "byHand":

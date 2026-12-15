@@ -1,5 +1,5 @@
 /**
- * The online host's chunk stays out of the service worker's precache (docs/online/PLAN.md fence 2: with the switch off
+ * The online host's chunk (and its stylesheet) stays out of the service worker's precache (docs/online/PLAN.md fence 2: with the switch off
  * the app fetches and keeps exactly what it did before "Play online"). app/vite.config.ts takes the globIgnores from
  * here; scripts/size-check.ts fails when the built worker precaches the chunk, or any script with online code in it.
  * At the public release (ON-10) the chunk may be precached again: then this check and the globIgnores go together.
@@ -18,18 +18,28 @@ export const ONLINE_HOST_CHUNK = `assets/${miniAppChunkPrefix("quiz")}online-hos
 /** The mark every online frame carries (online-core `protocol.ts`): only the online host's code has it. */
 export const ONLINE_MARK = "quizzard-online";
 
-/** Returns the Workbox `globIgnores` of the online host's chunk. */
+/**
+ * The online host's stylesheet (the quiz's `styles/online-host.css`, imported by `play/online-host.ts`): the bundler
+ * names it after that file, `assets/online-host-<hash>.css`. It comes with the chunk, and is no use offline without it.
+ */
+export const ONLINE_HOST_STYLE = "assets/online-host-";
+
+/** A class only the online host's stylesheet has (the lobby, online/src/host/styles/lobby.css). */
+export const ONLINE_STYLE_MARK = ".qp-lobby-view";
+
+/** Returns the Workbox `globIgnores` of the online host's chunk and its stylesheet. */
 export function onlineHostGlobIgnores(): string[] {
-  return [`${ONLINE_HOST_CHUNK}*.js`];
+  return [`${ONLINE_HOST_CHUNK}*.js`, `${ONLINE_HOST_STYLE}*.css`];
 }
 
 /**
- * Returns the precached addresses that are online code: the host's chunk by its name, or any script holding the mark.
+ * Returns the precached addresses that are online code: the host's chunk by its name, any script holding the mark, and
+ * any stylesheet with the host's own rules.
  * @param urls - from `precacheUrls`, relative to the build folder
  * @param read - reads a built file's text by its address
  */
 export function precachedOnlineFiles(urls: readonly string[], read: (url: string) => string): string[] {
-  return urls.filter((url) => url.startsWith(ONLINE_HOST_CHUNK) || (url.endsWith(".js") && read(url).includes(ONLINE_MARK)));
+  return urls.filter((url) => url.startsWith(ONLINE_HOST_CHUNK) || (url.endsWith(".js") && read(url).includes(ONLINE_MARK)) || (url.endsWith(".css") && read(url).includes(ONLINE_STYLE_MARK)));
 }
 
 /** The online host's chunks in the build (one; none means the name rule changed and the globIgnores match nothing). */

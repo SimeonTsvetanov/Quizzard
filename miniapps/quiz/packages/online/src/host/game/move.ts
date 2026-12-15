@@ -3,7 +3,7 @@
 // direction — waits for the room's frozen answers; "next" stays while a team has an answer to mark, as alone;
 // everything else is the player's own move, then settled per team (settle.ts). Pure.
 import type { GameAction, GameState, Step } from "@simeonts/quizzard-quiz-player/kit";
-import { EMPTY_SHEET, type Online, type OnlineRules, onlineOf, withOnline } from "./model.ts";
+import { EMPTY_SHEET, type Online, type OnlineRules, TEAM_COLOURS, onlineOf, withOnline, without } from "./model.ts";
 import { askedAt, settleOnline, unmarkedTeams } from "./settle.ts";
 
 /** The screen Start is pressed on (the player's `PLAYER_SCREENS.teams`), where the host opened the room. */
@@ -55,8 +55,11 @@ function startTeams(state: GameState, online: Online, rules: OnlineRules): GameS
     game = added;
     if (index === 0 && defaults[0] !== undefined) game = run(game, { type: "removeTeam", teamId: defaults[0] });
   });
-  const sheets = Object.fromEntries(game.teams.map((team) => [team.id, EMPTY_SHEET]));
-  return withOnline(game, { ...online, phase: "play", lobby: [], seats, sheets });
+  // Each team keeps the colour the lobby showed it in, its place's (lobby-model.ts): the player's own draw would give
+  // the first team the colour the default team left free, and its hero would change colour at Start.
+  const teams = game.teams.map((team, index) => ({ ...team, colour: index % TEAM_COLOURS }));
+  const sheets = Object.fromEntries(teams.map((team) => [team.id, EMPTY_SHEET]));
+  return withOnline({ ...game, teams }, { ...without(online, "removed"), phase: "play", lobby: [], seats, sheets });
 }
 
 /**

@@ -55,10 +55,15 @@ function namesOf(state: GameState, online: Online): ReadonlyMap<number, string> 
   }));
 }
 
-/** One seat of the room against the game: renamed when its team's name changed, removed when its team was (after Start). */
-function syncSeat(live: Live, seat: HostSeat, wanted: string | undefined, isLobby: boolean): void {
+/**
+ * One seat of the room against the game: renamed when its team's name changed, removed when its team was (after Start)
+ * or when the host removed it from the lobby.
+ */
+function syncSeat(live: Live, seat: HostSeat, wanted: string | undefined, online: Online): void {
   const target = wanted ?? null;
-  if (target === seat.name || (target === null && isLobby) || live.seats.get(seat.seat) === target) return;
+  // In the lobby a seat the game does not list may simply not have been added yet (away, full): only its name is kept.
+  const isKept = target === null && online.phase === "lobby" && online.removed?.includes(seat.seat) !== true;
+  if (target === seat.name || isKept || live.seats.get(seat.seat) === target) return;
   live.seats.set(seat.seat, target);
   send(live, target === null ? { t: "seat", seat: seat.seat, remove: true } : { t: "seat", seat: seat.seat, name: target });
 }
@@ -70,8 +75,7 @@ function syncSeats(live: Live, state: GameState, online: Online): void {
     const now = live.model.seats.find((entry) => entry.seat === seat);
     if (now === undefined || now.name === name) live.seats.delete(seat);
   }
-  // In the lobby a seat the game does not list may simply not have been added yet (away, full): only its name is kept.
-  for (const seat of live.model.seats) syncSeat(live, seat, names.get(seat.seat), online.phase === "lobby");
+  for (const seat of live.model.seats) syncSeat(live, seat, names.get(seat.seat), online);
 }
 
 /** The room is let go: `close` when it can still be reached, the socket shut, the update hold ended. */

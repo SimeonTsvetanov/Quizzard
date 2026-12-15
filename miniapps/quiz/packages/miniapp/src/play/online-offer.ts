@@ -1,13 +1,16 @@
 // "Play online" offered on the teams screen (online ARCHITECTURE §1 `online-offer.ts`, §6 step 1; SPEC B1; PLAN fences
-// 2 and 3): the beta switch, the button beside "Play alone", and the lazy `import()` of the online host — its own chunk,
-// fetched on the tap, or before the player starts when the saved game is online. With the switch off (everyone, until
-// ON-10) there is no offer: the player gets no extension and nothing online is fetched. Part of the Play chunk.
+// 2 and 3): the beta switch, the button beside "Play alone" with its notes (online-note.ts), and the lazy `import()` of
+// the online host — its own chunk, fetched on the tap, or before the player starts when the saved game is online. With
+// the switch off (everyone, until ON-10) there is no offer: the player gets no extension and nothing online is
+// fetched. Part of the Play chunk, with the button's stylesheet: offline the host's chunk cannot come, the note still must.
+import "../styles/online-offer.css";
 import type { OpenOutcome } from "@simeonts/quizzard-quiz-online/host";
 import { type PlayerExtension, type ViewContext, pillButton } from "@simeonts/quizzard-quiz-player/kit";
 import { Smartphone, createElement } from "lucide";
 import { ONLINE_WORDS, type OnlineWords } from "../i18n/online.ts";
 import { readOnlineSwitch, writeOnlineSwitch } from "../storage/online-switch.ts";
 import { type HostSlot, type HostSource, hostSlot, langOf, waitForHost } from "./host-slot.ts";
+import { type OfferLook, type OfferNote, type ShownOffer, drawOffer } from "./online-note.ts";
 
 /** The address flag that turns the switch on or off on this device: `#/quiz?online=on`, `#/quiz?online=off`. */
 export const ONLINE_PARAM = "online";
@@ -36,15 +39,19 @@ export function isOnlineSave(saved: unknown): boolean {
 
 /** The note for a tap that opened no room; none when the room is open (or the player was left meanwhile). */
 export function noteOf(outcome: OpenOutcome, words: OnlineWords): string | null {
+  const kind = noteKindOf(outcome);
+  return kind === null ? null : words[kind];
+}
+
+/** Which note a tap's outcome shows. */
+function noteKindOf(outcome: OpenOutcome): OfferNote {
   switch (outcome) {
     case "full":
-      return words.full;
     case "busy":
-      return words.busy;
     case "offline":
-      return words.offline;
+      return outcome;
     case "error":
-      return words.failed;
+      return "failed";
     case "ok":
     case "detached":
     default:
@@ -58,7 +65,7 @@ export interface OfferOptions extends HostSource {
   readonly saved: () => unknown;
 }
 
-/** The offer: the player's extension, and when the player may start. */
+/** The offer: the player's extension, when the player may start, and the page's Back in the lobby. */
 export interface OnlineOffer {
   readonly extension: PlayerExtension;
   /**
@@ -66,60 +73,63 @@ export interface OnlineOffer {
    * the game then goes on by hand) — at once for any other game. Never rejects.
    */
   readonly ready: Promise<void>;
+  /** The page's Back while the room waits in its lobby (asks to close it); `null` = the player's own Back. */
+  back(): Promise<boolean> | null;
 }
 
 /** "Play online", with the player's own pill and the mark of the screens on paper (H1). */
-function playButton(words: OnlineWords, isOpening: boolean): HTMLButtonElement {
-  const button = pillButton("play", isOpening ? words.opening : words.play, { "data-play-online": "" });
+function playButton(words: OnlineWords): HTMLButtonElement {
+  const button = pillButton("play", words.play, { class: "qp-button qp-online-start", "data-play-online": "", "data-focus": "play-online" });
   button.querySelector("svg")?.replaceWith(createElement(Smartphone, { width: 22, height: 22, "stroke-width": 1.75, "aria-hidden": "true" }));
-  setOpening(button, words, isOpening);
   return button;
 }
 
-/** The button busy while the room opens, or ready again. */
-function setOpening(button: HTMLButtonElement, words: OnlineWords, isOpening: boolean): void {
-  const label = button.querySelector("span");
-  if (label) label.textContent = isOpening ? words.opening : words.play;
-  button.toggleAttribute("aria-busy", isOpening);
-  if (isOpening) button.setAttribute("aria-disabled", "true");
-  else button.removeAttribute("aria-disabled");
-}
-
-/** The offer for a switch that is on: the button under the teams, and the host's hooks. */
+/** The offer for a switch that is on: the button under the teams, its notes, and the host's hooks. */
 function createOffer(options: OfferOptions, slot: HostSlot): PlayerExtension {
   const words = ONLINE_WORDS[langOf(options.quiz)];
-  const notify = (message: string): void => { options.app.context.shell.toast(message, { tone: "error" }); };
-  let isOpening = false;
-  let shown: HTMLButtonElement | null = null;
-  const opening = (isNow: boolean): void => {
-    isOpening = isNow;
-    if (shown) setOpening(shown, words, isNow);
+  let look: OfferLook = { isOpening: false, isOffline: !navigator.onLine, note: null };
+  const shown = new Set<ShownOffer>();
+  const redraw = (next: Partial<OfferLook>): void => {
+    look = { ...look, ...next };
+    for (const offer of shown) {
+      if (offer.button.isConnected) drawOffer(offer, look, words);
+      else shown.delete(offer);
+    }
   };
   const tap = async (): Promise<void> => {
-    if (isOpening) return;
-    if (!navigator.onLine) {
-      notify(words.offline);
-      return;
-    }
-    opening(true);
-    let note: string | null;
+    if (look.isOpening || look.isOffline || look.note === "full") return;
+    redraw({ isOpening: true, note: null });
+    let note: OfferNote;
     try {
-      note = noteOf(await (await slot.load()).open(), words);
+      note = noteKindOf(await (await slot.load()).open());
     } catch {
-      // Because the host's chunk could not be fetched: the connection is gone.
-      note = words.offline;
+      note = "offline"; // because the host's chunk could not be fetched: the connection is gone
     }
-    opening(false);
-    if (note !== null) notify(note);
+    redraw({ isOpening: false, note });
   };
+  const onConnection = (): void => { redraw({ isOffline: !navigator.onLine }); };
   return {
     ...slot.hooks,
+    attach: (host) => {
+      const detach = slot.hooks.attach(host);
+      addEventListener("online", onConnection);
+      addEventListener("offline", onConnection);
+      return () => {
+        removeEventListener("online", onConnection);
+        removeEventListener("offline", onConnection);
+        detach();
+      };
+    },
     teamsActions: (context: ViewContext) => {
       // A game that is online already has its room: the button would open a second one.
       if (context.state.online !== undefined) return [];
-      shown = playButton(words, isOpening);
-      shown.addEventListener("click", () => { void tap(); });
-      return [shown];
+      const offer: ShownOffer = { button: playButton(words), note: null };
+      offer.button.addEventListener("click", () => { void tap(); });
+      // The bubble follows the button once the player has put it in its row.
+      queueMicrotask(() => { if (offer.button.isConnected) drawOffer(offer, look, words); });
+      drawOffer(offer, look, words);
+      shown.add(offer);
+      return [offer.button];
     },
   };
 }
@@ -127,7 +137,7 @@ function createOffer(options: OfferOptions, slot: HostSlot): PlayerExtension {
 /**
  * Returns the offer of "Play online" for a game about to start, or nothing when the switch is off on this device. The
  * address may turn the switch on or off first (`?online=on|off`).
- * @param options - the creator, the quiz and its stored game
+ * @param options - the creator, the quiz, its stored game and the creator's exit
  */
 export function onlineOffer(options: OfferOptions): OnlineOffer | undefined {
   const { prefs } = options.app.context.storage;
@@ -139,5 +149,5 @@ export function onlineOffer(options: OfferOptions): OnlineOffer | undefined {
   // Offline it cannot come: the game goes on by hand, and the note says why.
   const offline = (): void => { options.app.context.shell.toast(ONLINE_WORDS[langOf(options.quiz)].offline, { tone: "error" }); };
   const ready = isOnlineSave(options.saved()) ? waitForHost(slot, offline) : Promise.resolve();
-  return { extension: createOffer(options, slot), ready };
+  return { extension: createOffer(options, slot), ready, back: () => slot.leave() };
 }

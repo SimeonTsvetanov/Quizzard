@@ -1,5 +1,6 @@
-// QR codes as a function of their own (online SPEC B2): text → matrix → SVG. Not imported by anything yet
-// (online PLAN §0a); the lobby, a quiz's share link or the exported page import it from here later.
+// QR codes as a function of their own (online SPEC B2): text → matrix → SVG. Its own entry,
+// `@simeonts/quizzard-core/qr`, so only the code that draws one carries it: the online lobby (the quiz mini-app's
+// play/online-host.ts); a quiz's share link or the exported page may import it from here later.
 
 export {
   encodeQr,

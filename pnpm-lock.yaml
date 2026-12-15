@@ -288,6 +288,9 @@ importers:
 
   miniapps/quiz/packages/miniapp:
     dependencies:
+      '@simeonts/quizzard-core':
+        specifier: workspace:^
+        version: link:../../../../packages/core
       '@simeonts/quizzard-quiz-core':
         specifier: workspace:^
         version: link:../core

@@ -1,0 +1,35 @@
+// The host's online words in English.
+import type { HostWords } from "./words.ts";
+
+/** English. */
+export const EN: HostWords = {
+  kicker: "Play online",
+  waiting: "Waiting for the teams",
+  count: "{n} of {max} teams",
+  empty: "One phone per team: open {address} or scan the code.",
+  startHint: "You can start once one team is in.",
+  teamsHint: "Rename or remove a team here. A team that joins later starts with 0 points.",
+  join: "How to join",
+  pin: "PIN",
+  pinSpoken: "PIN {digits}",
+  qr: "QR code to join: {address}",
+  teamName: "Name of team {n}",
+  remove: "Remove {name}",
+  removeTitle: "Remove “{name}”?",
+  removeText: "The team’s phone will show that it was removed. The team can join again as a new team.",
+  removeConfirm: "Remove",
+  start: "Start",
+  answeredOf: "of {total} answered",
+  allAnswered: "Everyone has answered",
+  closeQuestion: "Close the question",
+  closeTitle: "Close the room?",
+  closeNone: "No team is in yet. The room closes and its PIN stops working.",
+  closeOne: "1 team is in. Its phone will show that the room is closed, and its name is deleted.",
+  closeMany: "{n} teams are in. Their phones will show that the room is closed, and their names are deleted.",
+  cancel: "Cancel",
+  closeRoom: "Close the room",
+  lostTitle: "The connection to the room was lost",
+  lostText: "Trying again. Until then the phones get no questions. Nothing is lost: the points and answers so far are on this device.",
+  wait: "Wait",
+  byHand: "Go on with points by hand",
+};

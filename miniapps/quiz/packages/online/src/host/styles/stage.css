@@ -1,0 +1,158 @@
+/* The stage while the phones answer (online SPEC B6, O3, O5; screens H3, H3b): who has answered — a hero lights up,
+   never what it wrote — along the stage's foot, under the question with its own dial. Canvas px like the player
+   (player styles/stage.css). */
+
+/* || Components: who has answered — a row of the teams' heroes along the stage's foot */
+.qp-view.qp-slide-view:has(> .qp-answered:not([hidden])) {
+  padding-block-end: 250px;
+
+  [data-shape="tall"] & {
+    padding-block-end: 210px;
+  }
+}
+
+.qp-answered {
+  position: absolute;
+  inset: auto 88px 78px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 40px;
+
+  [data-shape="tall"] & {
+    inset: auto 44px 64px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+}
+
+.qp-answered-count {
+  flex: none;
+  padding-block-end: 22px;
+  color: var(--qp-dim);
+  font-size: max(30px, var(--qp-least));
+  font-weight: 700;
+
+  & strong {
+    color: var(--qp-ink);
+    font-family: var(--qp-display);
+    font-size: 1.5em;
+  }
+
+  /* Everyone in: the line turns into the accent's words, the moment to close the question early. */
+  &[data-all] {
+    color: var(--qp-gold);
+  }
+
+  [data-shape="tall"] & {
+    padding-block-end: 0;
+  }
+}
+
+.qp-answered-teams {
+  display: flex;
+  gap: 18px;
+  min-width: 0;
+
+  [data-shape="tall"] & {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+}
+
+.qp-answered-team {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 150px;
+  min-width: 0;
+  color: var(--qp-dim);
+  font-size: max(20px, var(--qp-least));
+  font-weight: 700;
+  text-align: center;
+
+  & .qh-figure {
+    --qh-size: 128px;
+
+    filter: grayscale(1);
+    opacity: 0.35;
+  }
+
+  & .qp-team-number {
+    width: 96px;
+    height: 96px;
+    opacity: 0.35;
+  }
+
+  &[data-answered] {
+    color: var(--qp-ink);
+
+    & :is(.qh-figure, .qp-team-number) {
+      filter: none;
+      opacity: 1;
+    }
+  }
+
+  /* The lighting up is a short fade; with reduced motion the hero is simply lit. */
+  @media (prefers-reduced-motion: no-preference) {
+    & :is(.qh-figure, .qp-team-number) {
+      transition: filter 240ms ease-out, opacity 240ms ease-out;
+    }
+  }
+
+  [data-shape="tall"] & {
+    width: 96px;
+
+    & .qh-figure {
+      --qh-size: 72px;
+    }
+
+    & .qp-team-number {
+      width: 56px;
+      height: 56px;
+    }
+  }
+}
+
+.qp-answered-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The tick on an answered hero: a small green disc at its feet, the same green as a right answer. */
+.qp-answered-tick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-block: -36px -4px;
+  border-radius: 50%;
+  background: var(--qp-right);
+  color: var(--quiz-stage-on-right);
+  visibility: hidden;
+
+  & svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  [data-answered] > & {
+    visibility: visible;
+  }
+
+  /* The small heroes of an upright stage keep their faces clear of the tick. */
+  [data-shape="tall"] & {
+    width: 28px;
+    height: 28px;
+    margin-block: -22px -2px;
+
+    & svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+}

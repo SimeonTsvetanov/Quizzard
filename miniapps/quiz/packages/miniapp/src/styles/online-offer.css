@@ -1,0 +1,4 @@
+/* "Play online" on the teams screen (online SPEC B1, O9; screens H1, H1b, H1c): the button and its notes, from the
+   online package's own stylesheet. Imported by play/online-offer.ts — part of the Play chunk, so the notes show while
+   offline, when the host's chunk cannot come. */
+@import "../../../online/src/host/styles/offer.css";

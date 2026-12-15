@@ -1,19 +1,41 @@
 // The online host's chunk (online ARCHITECTURE §2 "Cost"; `assets/miniapp-quiz-online-host-*.js`, never precached until
-// ON-10): `@simeonts/quizzard-quiz-online/host` with the words of the right answers in the game's language. Only
-// host-slot.ts imports it, with `import()`. It takes the creator's own helpers (format.ts, the quiz words) here, inside
-// the chunk: so the chunk reaches the quiz core through its main entry, as the creator's first open does, and the
-// bundler keeps the creator's first-open chunks whole instead of cutting out the part the online host shares.
-import { type OnlineExtension, onlineExtension } from "@simeonts/quizzard-quiz-online/host";
-import { soloQuiz } from "@simeonts/quizzard-quiz-player/kit";
+// ON-10): `@simeonts/quizzard-quiz-online/host` with the words of the right answers in the game's language, its
+// stylesheet, and the page's parts of the lobby — the QR code (the core's `qr` entry, so nothing else carries it) and
+// the marks the player's icons have not. Only host-slot.ts and audience.ts import it, with `import()`. It takes the
+// creator's own helpers (format.ts, the quiz words) here, inside the chunk: so the chunk reaches the quiz core through
+// its main entry, as the creator's first open does, and the bundler keeps the creator's first-open chunks whole
+// instead of cutting out the part the online host shares.
+import "../styles/online-host.css";
+import { QR_QUIET_ZONE, encodeQr, qrPathData } from "@simeonts/quizzard-core/qr";
+import { type HostMark, type HostUi, type OnlineExtension, type QrCode, audienceExtension, onlineExtension } from "@simeonts/quizzard-quiz-online/host";
+import { type PlayerExtension, soloQuiz } from "@simeonts/quizzard-quiz-player/kit";
+import { Lock, Smartphone, createElement } from "lucide";
 import { updateHold } from "../dom/update-hold.ts";
 import { slideLabels } from "../format.ts";
 import { quizWords } from "../i18n/translate.ts";
 import { type HostSource, langOf } from "./host-slot.ts";
 
+/** A text as the lobby's QR code: the dark modules on the symbol and its quiet zone; `null` when it is too long. */
+function qrCode(text: string): QrCode | null {
+  const result = encodeQr(text);
+  return result.ok ? { side: result.value.size + 2 * QR_QUIET_ZONE, path: qrPathData(result.value) } : null;
+}
+
+/** The marks of the screens on paper the player's icons have not (lucide, as the rest of the creator's). */
+const MARKS = { phone: Smartphone, lock: Lock } as const;
+
+/** Draws a mark, decorative: the words beside it say what it means. */
+function mark(name: HostMark): SVGElement {
+  return createElement(MARKS[name], { width: 24, height: 24, "stroke-width": 1.75, "aria-hidden": "true" });
+}
+
+/** The page's parts of the online views, in the host's window and in the audience's. */
+const PAGE_UI: Omit<HostUi, "act"> = { qr: qrCode, mark };
+
 /**
  * Builds the extension of "Play online" for the quiz: the game in its language, the room server, the site's address
- * the phones join at, the words of the right answers and the update hold.
- * @param options - the creator and the quiz
+ * the phones join at, the words of the right answers, the update hold and the page's parts of the lobby.
+ * @param options - the creator, the quiz and the creator's exit
  * @param rooms - the room server's origin
  */
 export async function loadHost(options: HostSource, rooms: string): Promise<OnlineExtension> {
@@ -27,5 +49,15 @@ export async function loadHost(options: HostSource, rooms: string): Promise<Onli
     lang,
     labels: slideLabels(words.words, words.lang),
     holdUpdates: updateHold(app.context),
+    exit: options.exit,
+    ...PAGE_UI,
   });
+}
+
+/**
+ * The audience's window of an online game: the same lobby and row of who has answered as the host's stage, without
+ * the host's controls.
+ */
+export function audienceViews(): Pick<PlayerExtension, "views"> {
+  return audienceExtension(PAGE_UI);
 }

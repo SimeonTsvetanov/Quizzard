@@ -3,13 +3,28 @@
 // from that window (the player's channel) — it reads no quiz from storage and saves nothing. Only
 // the quiz's media files are read here, from this browser's own storage (the two windows share it),
 // once the host has said which quiz is on: sending hundreds of megabytes between windows would be
-// slow, and the files are already on this device.
+// slow, and the files are already on this device. With "Play online" on, the stage also shows the
+// lobby and who has answered (online ARCHITECTURE §2 `views`): the online host's chunk comes first.
 import "../styles/play.css";
 import { createAudience, openerTransport } from "@simeonts/quizzard-quiz-player";
+import type { PlayerExtension } from "@simeonts/quizzard-quiz-player/kit";
 import type { MiniAppContext, Unmount } from "../contract.ts";
 import { h } from "../dom/h.ts";
 import { createMediaUrls } from "../media/urls.ts";
+import { readOnlineSwitch } from "../storage/online-switch.ts";
 import { createQuizStore } from "../storage/store.ts";
+
+/** The room server's origin, set by the build; none under Vitest (rooms-origin.d.ts). */
+const ROOMS: string | null = typeof __QUIZZARD_ROOMS__ === "string" ? __QUIZZARD_ROOMS__ : null;
+
+/**
+ * The online views for the audience's stage while "Play online" is on on this device (the host's window shares the
+ * switch); nothing when it is off, or when the chunk cannot be fetched — the stage is then the player's own.
+ */
+function onlineViews(context: MiniAppContext): Promise<PlayerExtension | undefined> {
+  if (ROOMS === null || !readOnlineSwitch(context.storage.prefs)) return Promise.resolve(undefined);
+  return import("./online-host.ts").then((module) => module.audienceViews(), () => undefined);
+}
 
 /**
  * Mounts the audience's stage.
@@ -27,16 +42,24 @@ export function mountAudience(element: HTMLElement, context: MiniAppContext): Un
   context.shell.setBusy(true);
   const store = createQuizStore();
   const media = createMediaUrls();
-  const audience = createAudience({
-    root, transport, lang: context.language.get(),
-    heroes: () => import("./heroes.ts").then((module) => module.heroes),
-    prepare: async (file) => {
-      media.hold(file.quiz.id, await store.media(file.quiz.id));
-      return media.url;
-    },
+  let audience: ReturnType<typeof createAudience> | null = null;
+  let isGone = false;
+  // The audience says hello until the host answers, so a stage that starts a moment later misses nothing.
+  void onlineViews(context).then((extension) => {
+    if (isGone) return;
+    audience = createAudience({
+      root, transport, lang: context.language.get(),
+      heroes: () => import("./heroes.ts").then((module) => module.heroes),
+      prepare: async (file) => {
+        media.hold(file.quiz.id, await store.media(file.quiz.id));
+        return media.url;
+      },
+      ...(extension === undefined ? {} : { extension }),
+    });
   });
   return () => {
-    audience.destroy();
+    isGone = true;
+    audience?.destroy();
     media.release();
     store.close();
     context.shell.setBusy(false);

@@ -12,6 +12,9 @@ export type Kinds = typeof screenKinds;
  * phones yet), `open` (a question takes answers), `locking` (it stopped taking them; the room's frozen set is awaited)
  * and `revealed` (the last question's answers are in).
  */
+/** How many team colours the heroes have (the player's `TEAM_COLOUR_COUNT`): a team's colour is its place among them. */
+export const TEAM_COLOURS = 12;
+
 export type Phase = "lobby" | "play" | "open" | "locking" | "revealed";
 
 /** A phone that joined before Start: its seat in the room, its team's name and hero. */
@@ -48,6 +51,8 @@ export interface Online {
   readonly pending?: GameAction;
   /** The sheets of the teams the last `mark` changed, as they were before it: one level of Undo. */
   readonly undo?: Readonly<Record<string, Solo>>;
+  /** The seats the host removed from the lobby: the room is told, and their news is no longer taken (not saved). */
+  readonly removed?: readonly number[];
 }
 
 /** The room's frozen answers by seat (online-core `HostDown` `answers`). */
@@ -62,6 +67,10 @@ export type OnlineAction =
   /** Marks a group of teams' answers to `q` (one answer of a list by `item`) — on the round's score screen, as alone. */
   | { readonly type: "mark"; readonly q: string; readonly teams: readonly string[]; readonly right: boolean; readonly item?: number }
   | { readonly type: "undoMark" }
+  /** The host renames a team in the lobby (the room renames its seat; a blank name is no change). */
+  | { readonly type: "lobbyName"; readonly seat: number; readonly name: string }
+  /** The host removes a team from the lobby: the room removes its seat and tells its phone. */
+  | { readonly type: "lobbyRemove"; readonly seat: number }
   | { readonly type: "link"; readonly link: "on" | "away" }
   /** "Play on with points by hand" (SPEC O8): the online part is dropped, the game goes on as today's. */
   | { readonly type: "byHand" }
@@ -160,10 +169,11 @@ export function withSheet(state: GameState, online: Online, teamId: string, shee
  * @param online - the online part
  * @param keys - the keys to leave out
  */
-export function without(online: Online, ...keys: readonly ("open" | "pending" | "undo")[]): Online {
+export function without(online: Online, ...keys: readonly ("open" | "pending" | "undo" | "removed")[]): Online {
   const rest: { -readonly [K in keyof Online]: Online[K] } = { ...online };
   if (keys.includes("open")) delete rest.open;
   if (keys.includes("pending")) delete rest.pending;
   if (keys.includes("undo")) delete rest.undo;
+  if (keys.includes("removed")) delete rest.removed;
   return rest;
 }

@@ -27,7 +27,7 @@ export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], ro
   shell.setBusy(true); // no update offer in the middle of a game
   const games = gameStorage(storage.prefs, quiz.id);
   // "Play online" (online ARCHITECTURE §2): nothing at all while its switch is off on this device.
-  const offer = onlineOffer({ app, quiz, saved: () => games.load() });
+  const offer = onlineOffer({ app, quiz, saved: () => games.load(), exit });
   let player: Player | null = null;
   let isStopped = false;
   const start = (): void => {
@@ -63,7 +63,8 @@ export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], ro
       player?.destroy();
       shell.setBusy(false);
     },
-    // Before an online game's player has started there is nothing to ask: Back leaves.
-    back: () => player?.back() ?? Promise.resolve(true),
+    // In an online game's lobby Back asks to close the room (online H2c). Before an online game's player has started
+    // there is nothing to ask: Back leaves.
+    back: () => offer?.back() ?? player?.back() ?? Promise.resolve(true),
   };
 }

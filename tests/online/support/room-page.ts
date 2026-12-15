@@ -88,24 +88,26 @@ export function publishedOnline(audience: Page, since = 0): Promise<LiveOnline |
 /**
  * Returns the online part of the quiz's saved game, or `null` when it is not online.
  * @param page - the host's page
+ * @param quizId - the quiz played (left out: this file's own)
  */
-export function savedOnline(page: Page): Promise<SavedOnline | null> {
+export function savedOnline(page: Page, quizId = QUIZ_ID): Promise<SavedOnline | null> {
   return page.evaluate((key) => {
     const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
     const online: unknown = typeof saved === "object" && saved !== null ? Reflect.get(saved, "online") : null;
     return (typeof online === "object" && online !== null ? online : null) as SavedOnline | null;
-  }, `quizzard-quiz:v1:game.${QUIZ_ID}`);
+  }, `quizzard-quiz:v1:game.${quizId}`);
 }
 
 /**
  * Puts the quiz in the library with the switch turned on by the address, starts Play and moves on to the teams
  * screen, where "Play online" is offered.
  * @param page - the host's page
+ * @param quiz - the quiz to play (left out: this file's own, in English)
  */
-export async function openTeamsScreen(page: Page): Promise<void> {
+export async function openTeamsScreen(page: Page, quiz: object = QUIZ): Promise<void> {
   await page.goto("./#/quiz?online=on");
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
-  await putInLibrary(page, [QUIZ]);
+  await putInLibrary(page, [quiz]);
   await page.reload();
   await root(page).locator(".quiz-card button").first().click();
   await root(page).locator("[data-play-quiz]").click();

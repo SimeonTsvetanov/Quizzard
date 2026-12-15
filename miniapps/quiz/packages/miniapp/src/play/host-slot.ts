@@ -4,7 +4,7 @@
 // saved online game then reads as the plain team game with its points. Used by online-offer.ts; part of the Play chunk.
 import type { Quiz } from "@simeonts/quizzard-quiz-core";
 import type { OnlineExtension } from "@simeonts/quizzard-quiz-online/host";
-import type { ExtensionHost, PlayerExtension, Step } from "@simeonts/quizzard-quiz-player/kit";
+import type { ExtensionHost, PlayerExtension, Step, ViewEntry } from "@simeonts/quizzard-quiz-player/kit";
 import type { App } from "../app/state.ts";
 import { isLang } from "../i18n/translate.ts";
 
@@ -12,7 +12,12 @@ import { isLang } from "../i18n/translate.ts";
 export interface HostSource {
   readonly app: App;
   readonly quiz: Quiz;
+  /** Leaves the Play screen at once (after the room was closed from the lobby's ✕); left out = ✕ is the player's. */
+  readonly exit?: (() => void) | undefined;
 }
+
+/** The registry of views a player draws from (`PlayerExtension.views`' argument). */
+type Views = Parameters<NonNullable<PlayerExtension["views"]>>[0];
 
 /**
  * Returns the game's language as the player picks it: the quiz's when it is one of the three, else English.
@@ -33,7 +38,29 @@ export interface HostSlot {
   /** Loads the host; a failed load can be tried again. */
   load(): Promise<OnlineExtension>;
   /** The player's hooks, each passed on to the host once it is there (before that: the player's own behaviour). */
-  readonly hooks: Required<Pick<PlayerExtension, "step" | "saved" | "attach">>;
+  readonly hooks: Required<Pick<PlayerExtension, "step" | "saved" | "attach" | "views" | "face">>;
+  /** The page's Back in the lobby (the host's `leave`); `null` = the player's own Back (no host yet, or not in the lobby). */
+  leave(): Promise<boolean> | null;
+}
+
+/**
+ * The player's views, drawn by the host's once it is there: the player asks for its registry once, before any tap.
+ * @param given - the player's registry
+ * @param loaded - the host, once loaded
+ */
+function viewsOf(given: Views, loaded: () => OnlineExtension | null): Views {
+  let online: Views | null = null;
+  const current = (): Views => {
+    const host = loaded();
+    if (host !== null) online ??= host.views(given);
+    return online ?? given;
+  };
+  return {
+    register: (entry: ViewEntry) => { given.register(entry); },
+    get: (id) => current().get(id),
+    has: (id) => given.has(id),
+    list: () => current().list(),
+  };
 }
 
 /**
@@ -77,8 +104,10 @@ export function hostSlot(options: HostSource, rooms: string, loader: HostLoader 
         host = null;
       };
     },
+    views: (given) => viewsOf(given, () => loaded),
+    face: (state) => loaded?.face(state) ?? null,
   };
-  return { load, hooks };
+  return { load, hooks, leave: () => loaded?.leave() ?? null };
 }
 
 /** How long a saved online game waits for the host's chunk before the player starts without it, in ms. */

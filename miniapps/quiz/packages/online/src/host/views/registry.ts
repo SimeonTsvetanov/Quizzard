@@ -1,0 +1,76 @@
+// The player's views with "Play online" in them (online ARCHITECTURE §2 `views`): the teams screen is the lobby while
+// the room waits for its teams, and a question the phones answer gets the row of who has answered on a live stage.
+// Every other view, and these outside an online game, are the player's own, untouched.
+import type { DrawnView, PlayerExtension, ViewContext, ViewEntry } from "@simeonts/quizzard-quiz-player/kit";
+import { onlineOf } from "../game/model.ts";
+import { answeredRow } from "./answered.ts";
+import { TEAMS_SCREEN } from "./face.ts";
+import type { HostUi } from "./host-ui.ts";
+import { lobbyPanel, lobbyStage } from "./lobby.ts";
+
+/** The registry of views a player draws from (`PlayerExtension.views`' argument). */
+export type Views = Parameters<NonNullable<PlayerExtension["views"]>>[0];
+
+/** The views of the screens on which the phones answer: a question's own, a Golden pyramid's (all of a round at once). */
+const ASKING_VIEWS: ReadonlySet<string> = new Set(["question", "pyramid"]);
+
+/** Whether a game is online and in its lobby. */
+function isLobby(context: Pick<ViewContext, "state">): boolean {
+  return onlineOf(context.state)?.phase === "lobby";
+}
+
+/** The teams screen: the lobby while the room waits (drawn again when it starts or ends), else the player's own. */
+function withLobby(entry: ViewEntry, ui: HostUi): ViewEntry {
+  return {
+    ...entry,
+    stage: (context) => (isLobby(context) ? lobbyStage(context, ui) : entry.stage(context)),
+    panel: (context) => (isLobby(context) ? lobbyPanel(context, ui) : (entry.panel?.(context) ?? null)),
+    structure: (state) => (onlineOf(state)?.phase === "lobby" ? "online-lobby" : (entry.structure?.(state) ?? "")),
+  };
+}
+
+/** A view with the row of who has answered at its foot, kept in step by the view's own sync. */
+function withRow(view: DrawnView, context: ViewContext): DrawnView {
+  const row = answeredRow(context.env, context.state);
+  view.element.append(row.element);
+  const sync = view.sync;
+  return { ...view, sync: (state) => { sync?.(state); row.sync(state); } };
+}
+
+/** A screen the phones answer on: the row on a live stage (the host's and the room's), never in a preview. */
+function withAnswered(entry: ViewEntry): ViewEntry {
+  return {
+    ...entry,
+    stage: (context) => {
+      const view = entry.stage(context);
+      return context.isLive && onlineOf(context.state) !== undefined ? withRow(view, context) : view;
+    },
+  };
+}
+
+/**
+ * Returns the player's views with "Play online" in them; the registry handed in stays as it is.
+ * @param views - the player's registry
+ * @param ui - the page's QR code and marks, and (in the host's window) the way a choice changes the game
+ */
+export function onlineViews(views: Views, ui: HostUi): Views {
+  const wrapped = new WeakMap<ViewEntry, ViewEntry>();
+  const wrap = (entry: ViewEntry): ViewEntry => {
+    const known = wrapped.get(entry);
+    if (known !== undefined) return known;
+    let made = entry;
+    if (entry.id === TEAMS_SCREEN) made = withLobby(entry, ui);
+    else if (ASKING_VIEWS.has(entry.id)) made = withAnswered(entry);
+    wrapped.set(entry, made);
+    return made;
+  };
+  return {
+    register: (entry) => { views.register(entry); },
+    get: (id) => {
+      const entry = views.get(id);
+      return entry === undefined ? undefined : wrap(entry);
+    },
+    has: (id) => views.has(id),
+    list: () => views.list().map(wrap),
+  };
+}

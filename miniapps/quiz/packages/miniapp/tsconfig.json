@@ -28,6 +28,9 @@
     },
     {
       "path": "../online"
+    },
+    {
+      "path": "../../../../packages/core"
     }
   ]
 }
