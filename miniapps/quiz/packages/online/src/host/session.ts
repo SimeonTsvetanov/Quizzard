@@ -1,0 +1,152 @@
+// The host's session with its room (online ARCHITECTURE §6 steps 1–2, "The host reloads mid-question", "The host is
+// offline"): "Play online" opens a room (`POST /rooms`), the game becomes online at once (PIN, join address — saved, so
+// a reload finds the room again) and a socket says `host { key }`; the room's whole picture, then each of its frames,
+// become the online game's events; every change of the game is told back (sync.ts). A reloaded game that is online
+// takes its room back with the key from the saved game. The `attach` part of the player extension.
+import { HOST_FRAME_MAX_BYTES, type HostDown, type HostPicture, type HostUp, MAX_SEATS, PHONE_FRAME_MAX_BYTES, PROTOCOL, type Received, SPOKEN_VERSIONS, hostModel } from "@simeonts/quizzard-quiz-online-core";
+import type { ExtensionHost } from "@simeonts/quizzard-quiz-player/kit";
+import { type CreateResult, createRoom, socketTransport } from "../link/index.ts";
+import { type OnlineAction, onlineOf } from "./game/model.ts";
+import { pictureKeyOf, shownKeyOf } from "./game/show.ts";
+import { type Live, type SessionGame, type SessionOptions, applyAll, flush, hold, newLive, release } from "./live.ts";
+import { sync } from "./sync.ts";
+
+/**
+ * The longest frame the room sends the host: a picture or a frozen set carries at most one phone frame's answer per seat,
+ * plus the rest of a host frame's worth.
+ */
+export const HOST_DOWN_MAX_BYTES = MAX_SEATS * PHONE_FRAME_MAX_BYTES + HOST_FRAME_MAX_BYTES;
+
+/** What a tap on "Play online" came to: the room is open (or already was), why not, or the player was gone meanwhile. */
+export type OpenOutcome = CreateResult["kind"] | "detached";
+
+/** The session: attached to each running player, and the way to open its room. */
+export interface Session {
+  /** `PlayerExtension.attach`: takes the room back when the game is online already; returns the cleanup. */
+  attach(host: ExtensionHost): () => void;
+  /** Opens a room for the attached player's game. Never throws. */
+  open(): Promise<OpenOutcome>;
+}
+
+/** The room's whole picture as the online game's events: link on, its seats, who answered, the frozen set. */
+function pictureActions(picture: HostPicture): readonly OnlineAction[] {
+  const seats = picture.seats.map((seat): OnlineAction => ({ type: "seat", ...seat }));
+  const open = picture.open;
+  const answered = open === undefined ? [] : open.answered.map((seat): OnlineAction => ({ type: "answered", q: open.q, seat }));
+  const frozen: readonly OnlineAction[] = picture.frozen === undefined ? [] : [{ type: "frozen", q: picture.frozen.q, by: picture.frozen.by }];
+  return [{ type: "link", link: "on" }, ...seats, ...answered, ...frozen];
+}
+
+/** Takes the room's picture: what it shows and has frozen replaces what this end remembered, then the game follows. */
+function pictured(live: Live, picture: HostPicture, resent: readonly HostUp[]): void {
+  if (SPOKEN_VERSIONS.includes(picture.v)) live.v = picture.v;
+  live.shown = pictureKeyOf(picture);
+  live.locked = picture.state === "locked" ? (picture.frozen?.q ?? null) : null;
+  live.ended = picture.state === "ended";
+  live.seats.clear();
+  // Frames the room had not applied went out again (link model): what they show is what the room will show.
+  for (const frame of resent) if (frame.t === "show") live.shown = shownKeyOf(frame.show);
+  applyAll(live, pictureActions(picture));
+}
+
+/** One frame of the room: the link model first, then its news for the game. */
+function heard(live: Live, received: Received<HostDown>): void {
+  const stepped = hostModel(live.model, { type: "down", frame: received });
+  live.model = stepped.model;
+  flush(live, stepped.send);
+  const message = received.message;
+  switch (message.t) {
+    case "room":
+      pictured(live, message.picture, stepped.send);
+      break;
+    case "seat":
+      applyAll(live, [{ type: "seat", seat: message.seat, name: message.name, hero: message.hero, state: message.state }]);
+      break;
+    case "answered":
+      applyAll(live, [{ type: "answered", q: message.q, seat: message.seat }]);
+      break;
+    case "answers":
+      applyAll(live, [{ type: "frozen", q: message.q, by: message.by }]);
+      break;
+    case "bye":
+      // Gone for good (its time is up): the game goes on as a game on this device. Replaced or of another version: the
+      // room lives on elsewhere, this device is simply away from it.
+      applyAll(live, [message.why === "expired" ? { type: "closed" } : { type: "link", link: "away" }]);
+      break;
+    case "ack":
+      break; // the link model has taken it off its outbox
+    default:
+      break;
+  }
+  sync(live);
+}
+
+/** Opens the socket to the game's room and keeps it open. Without a PIN or a key there is no way back in: away. */
+function connect(live: Live): void {
+  const pin = onlineOf(live.host.getState())?.pin;
+  const key = live.game.key();
+  if (pin === undefined || key === null) {
+    applyAll(live, [{ type: "link", link: "away" }]);
+    return;
+  }
+  const url = `${live.options.rooms.replace(/^http/, "ws")}/rooms/${pin}/socket`;
+  live.transport = socketTransport(url, {
+    onOpen: () => {
+      const stepped = hostModel(live.model, { type: "connect", key });
+      live.model = stepped.model;
+      // The first frame is the key, in our own version: the room answers in its own.
+      for (const frame of stepped.send) live.transport?.send(frame, PROTOCOL);
+    },
+    onMessage: (received) => { heard(live, received); },
+    onLink: (link) => {
+      if (link === "on") return; // "on" only once the room's picture has come (pictureActions)
+      live.model = hostModel(live.model, { type: "drop" }).model;
+      applyAll(live, [{ type: "link", link: "away" }]);
+    },
+  }, { direction: "hostDown", maxBytes: HOST_DOWN_MAX_BYTES, createSocket: live.options.createSocket, random: live.options.random });
+}
+
+/** Opens a room for the game on show: the game is online from the room's answer on, then the socket follows. */
+async function openRoom(live: Live, isCurrent: () => boolean): Promise<OpenOutcome> {
+  if (onlineOf(live.host.getState()) !== undefined) return "ok";
+  const { rooms, lang, site } = live.options;
+  const result = await createRoom(rooms, { v: PROTOCOL, lang }, live.options.fetch);
+  if (result.kind !== "ok") return result.kind;
+  // The player was stopped while the room opened: nothing holds the key, so the room is left to expire.
+  if (!isCurrent()) return "detached";
+  live.game.setKey(result.key);
+  applyAll(live, [{ type: "opened", pin: result.pin, joinUrl: `${site}/join#${result.pin}`, lang }, { type: "link", link: "away" }]);
+  connect(live);
+  return "ok";
+}
+
+/**
+ * Returns the host's session with its room.
+ * @param options - the quiz, the room server, the game's language, the words of the results and the page's services
+ * @param game - the online game's reducer and the host key
+ */
+export function createSession(options: SessionOptions, game: SessionGame): Session {
+  let current: Live | null = null;
+  return {
+    attach(host) {
+      const live = newLive(host, options, game);
+      current = live;
+      const stop = host.onChange(() => { sync(live); });
+      if (onlineOf(host.getState()) !== undefined) {
+        hold(live);
+        connect(live);
+      }
+      return () => {
+        stop();
+        if (current === live) current = null;
+        live.transport?.close();
+        live.transport = null;
+        release(live);
+      };
+    },
+    open() {
+      const live = current;
+      return live === null ? Promise.resolve("detached") : openRoom(live, () => current === live);
+    },
+  };
+}

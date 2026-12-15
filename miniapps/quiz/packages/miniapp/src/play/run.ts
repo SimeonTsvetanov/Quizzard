@@ -6,10 +6,11 @@
 // chunk of their own (heroes.ts), loaded by the player once a game has them on.
 import "../styles/play.css";
 import { type MediaEntry, type Quiz, toFile, usedMedia } from "@simeonts/quizzard-quiz-core";
-import { createPlayer, findAudienceWindow, openAudienceWindow } from "@simeonts/quizzard-quiz-player";
+import { type Player, createPlayer, findAudienceWindow, openAudienceWindow } from "@simeonts/quizzard-quiz-player";
 import { AUDIENCE_PARAM } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
 import { gameStorage, heroesChoice } from "../storage/game.ts";
+import { onlineOffer } from "./online-offer.ts";
 
 /**
  * Starts the player.
@@ -24,31 +25,45 @@ import { gameStorage, heroesChoice } from "../storage/game.ts";
 export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], root: HTMLElement, exit: () => void, from?: string): { readonly stop: () => void; readonly back: () => Promise<boolean> } {
   const { shell, storage } = app.context;
   shell.setBusy(true); // no update offer in the middle of a game
-  const player = createPlayer({
-    root,
-    file: toFile(quiz, usedMedia(quiz, media)),
-    storage: gameStorage(storage.prefs, quiz.id),
-    heroesChoice: heroesChoice(storage.prefs),
-    mediaUrl: app.media.url,
-    openAudience: () => openAudienceWindow(`${location.href.split("#")[0] ?? ""}#/quiz?${AUDIENCE_PARAM}=1`),
-    // The audience window left open over a reload of this page is taken over again (player C-02).
-    findAudience: findAudienceWindow,
-    onExit: exit,
-    // A sample's game starts afresh with each Play (screens/samples.ts): ✕ says so before it leaves (player D-10).
-    losesGameOnExit: app.route.screen === "sample",
-    ...(from === undefined ? {} : { startAt: from }),
-    notify: (message) => { shell.toast(message, { tone: "error" }); },
-    // "Share result" on the final screen (E-05): the shell's share — the device's sheet, or WhatsApp and Copy — says itself what
-    // became of it. No title: the text names the quiz and a chat app would print a title above it (Moni 2026-12-14).
-    share: (text) => { void shell.share({ text, title: "" }); },
-    // Their own chunk (heroes.ts), loaded only when a game has the heroes on.
-    heroes: () => import("./heroes.ts").then((module) => module.heroes),
-  });
+  const games = gameStorage(storage.prefs, quiz.id);
+  // "Play online" (online ARCHITECTURE §2): nothing at all while its switch is off on this device.
+  const offer = onlineOffer({ app, quiz, saved: () => games.load() });
+  let player: Player | null = null;
+  let isStopped = false;
+  const start = (): void => {
+    if (isStopped) return;
+    player = createPlayer({
+      root,
+      file: toFile(quiz, usedMedia(quiz, media)),
+      storage: games,
+      heroesChoice: heroesChoice(storage.prefs),
+      mediaUrl: app.media.url,
+      openAudience: () => openAudienceWindow(`${location.href.split("#")[0] ?? ""}#/quiz?${AUDIENCE_PARAM}=1`),
+      // The audience window left open over a reload of this page is taken over again (player C-02).
+      findAudience: findAudienceWindow,
+      onExit: exit,
+      // A sample's game starts afresh with each Play (screens/samples.ts): ✕ says so before it leaves (player D-10).
+      losesGameOnExit: app.route.screen === "sample",
+      ...(from === undefined ? {} : { startAt: from }),
+      notify: (message) => { shell.toast(message, { tone: "error" }); },
+      // "Share result" on the final screen (E-05): the shell's share — the device's sheet, or WhatsApp and Copy — says itself what
+      // became of it. No title: the text names the quiz and a chat app would print a title above it (Moni 2026-12-14).
+      share: (text) => { void shell.share({ text, title: "" }); },
+      // Their own chunk (heroes.ts), loaded only when a game has the heroes on.
+      heroes: () => import("./heroes.ts").then((module) => module.heroes),
+      ...(offer === undefined ? {} : { extension: offer.extension }),
+    });
+  };
+  // A saved game played online waits for its online part, so the player reads it whole (the room is taken back).
+  if (offer === undefined) start();
+  else void offer.ready.then(start);
   return {
     stop: () => {
-      player.destroy();
+      isStopped = true;
+      player?.destroy();
       shell.setBusy(false);
     },
-    back: () => player.back(),
+    // Before an online game's player has started there is nothing to ask: Back leaves.
+    back: () => player?.back() ?? Promise.resolve(true),
   };
 }

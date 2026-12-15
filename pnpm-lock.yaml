@@ -291,6 +291,9 @@ importers:
       '@simeonts/quizzard-quiz-core':
         specifier: workspace:^
         version: link:../core
+      '@simeonts/quizzard-quiz-online':
+        specifier: workspace:^
+        version: link:../online
       '@simeonts/quizzard-quiz-player':
         specifier: workspace:^
         version: link:../player

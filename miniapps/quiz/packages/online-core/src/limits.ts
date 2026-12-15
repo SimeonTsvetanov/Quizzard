@@ -35,6 +35,21 @@ export const FRAME_WINDOW_MS = 10_000;
 /** Bad frames (unknown, oversized, malformed, the other role's) in a row that close a socket. */
 export const BAD_FRAMES_TO_CLOSE = 5;
 
+/**
+ * The keep-alive text a client sends on an open socket; not a protocol frame (no envelope), so it never reaches
+ * `readFrame`. The room answers it with {@link KEEPALIVE_PONG} without waking (the Worker's `setWebSocketAutoResponse`).
+ */
+export const KEEPALIVE_PING = "ping";
+/** The room's answer to {@link KEEPALIVE_PING}: proof that the socket is alive; never read as a frame. */
+export const KEEPALIVE_PONG = "pong";
+/** How often a client sends {@link KEEPALIVE_PING} while its socket is open, in ms. */
+export const KEEPALIVE_EVERY_MS = 25_000;
+/**
+ * How long a client waits after a ping for the pong (or any frame), in ms; then the socket counts as lost: the link
+ * is away and it reconnects (a socket on a dead network may never fire `close`).
+ */
+export const KEEPALIVE_WAIT_MS = 10_000;
+
 /** Teams in play in one room: the quiz's most teams. */
 export const MAX_SEATS = MAX_TEAMS;
 /** The longest team name, in characters: the player's `TEAM_NAME_MAX`. */

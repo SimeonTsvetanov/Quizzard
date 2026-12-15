@@ -21,6 +21,7 @@
     "docs:images": "node scripts/generate.ts --skip-missing-pictures && pnpm -r build && playwright test -c playwright.docs.config.ts --pass-with-no-tests",
     "preview": "pnpm -F app preview",
     "e2e": "playwright test",
+    "e2e:online": "playwright test -c playwright.online.config.ts",
     "screenshots": "pnpm build && playwright test -c playwright.screenshots.config.ts",
     "format": "prettier --write .",
     "rooms:test": "pnpm -F quizmage-rooms test",

@@ -161,6 +161,12 @@ export interface AppConfig {
     readonly linkedin?: string;
     readonly github?: string;
   };
+  /**
+   * "Play online" (docs/online/ARCHITECTURE.md §5, §7): `rooms` = the room server's origin, the one constant its address
+   * comes from — the CSP's `connect-src` (with its WebSocket twin, {@link roomsSources}) and the quiz tool's requests (the
+   * build's `__QUIZZARD_ROOMS__`). Nothing requests it while the feature's switch is off (PLAN fence 2).
+   */
+  readonly online?: { readonly rooms: string };
   /** `wasm: true` adds 'wasm-unsafe-eval' to script-src — only when the build ships .wasm (engineering → security §1). */
   readonly csp?: { readonly wasm?: boolean; /** Origins the app fetches from besides its own (CSP connect-src). */ readonly connect?: readonly string[] };
   /**
@@ -184,7 +190,7 @@ export interface AppConfig {
  * The browser's copy of the config leaves them out (scripts/shell-config.ts), so Home's first load carries only what the
  * running app reads (it made room for the policy note of 2026-12-10, DECISIONS).
  */
-export const BUILD_ONLY_FIELDS = ["categories", "shortcuts", "seo", "csp", "otherTools", "moreTools", "storage", "ai", "ads", "analytics", "formerUrls"] as const;
+export const BUILD_ONLY_FIELDS = ["categories", "shortcuts", "seo", "csp", "online", "otherTools", "moreTools", "storage", "ai", "ads", "analytics", "formerUrls"] as const;
 
 /**
  * The config as the running app has it (app/src/generated/app.ts): every field but {@link BUILD_ONLY_FIELDS} and the
@@ -309,6 +315,18 @@ export function tabTitle(name: string, texts: FirstLoadText): string {
   return `${name} — ${texts.titleTail}`;
 }
 
+/**
+ * Returns the two `connect-src` sources of a room server: its origin (opening a room) and the same host over WebSocket
+ * (`https:` → `wss:`, `http:` → `ws:`).
+ * @param origin - the room server's origin
+ */
+export function roomsSources(origin: string): readonly [string, string] {
+  return [origin, origin.replace(/^http/, "ws")];
+}
+
+/** The room server of "Play online" (ON-10 gives it this address; until then nothing requests it). */
+const ROOMS_ORIGIN = "https://rooms.quizmage.com";
+
 export const app = {
   id: "quizzard",
   basePath: "/",
@@ -364,7 +382,9 @@ export const app = {
   // "Make a quiz with AI" fetches the pictures an assistant named, only when its answer names any: Wikipedia
   // (en, bg) and Wikidata lead to Wikimedia Commons (its API and file hosts); country flags from FlagCDN; public-domain
   // artworks from the Art Institute of Chicago (DECISIONS 2026-11-28, 2026-11-29; privacy "Pictures for a quiz made with AI").
-  csp: { connect: ["https://commons.wikimedia.org", "https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://en.wikipedia.org", "https://bg.wikipedia.org", "https://de.wikipedia.org", "https://www.wikidata.org", "https://flagcdn.com", "https://api.artic.edu", "https://www.artic.edu"] },
+  // Last, the room server of "Play online" (online ARCHITECTURE §7): its origin and its WebSocket twin.
+  csp: { connect: ["https://commons.wikimedia.org", "https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://en.wikipedia.org", "https://bg.wikipedia.org", "https://de.wikipedia.org", "https://www.wikidata.org", "https://flagcdn.com", "https://api.artic.edu", "https://www.artic.edu", ...roomsSources(ROOMS_ORIGIN)] },
+  online: { rooms: ROOMS_ORIGIN },
   modes: { urlParams: [] },
   help: {
     steps: [

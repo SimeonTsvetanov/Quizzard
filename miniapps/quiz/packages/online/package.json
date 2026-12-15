@@ -2,11 +2,12 @@
   "name": "@simeonts/quizzard-quiz-online",
   "version": "0.1.0",
   "private": true,
-  "description": "Play online: the host's side of a game played with phones — for now the online game on top of the player's seam (one book of points per team). No DOM, no socket yet.",
+  "description": "Play online: the host's side of a game played with phones — the online game on top of the player's seam (one book of points per team), the session with the room, and the link (socket and room request) the phone page shares.",
   "type": "module",
   "license": "MIT",
   "exports": {
-    "./host": "./src/host/index.ts"
+    "./host": "./src/host/index.ts",
+    "./link": "./src/link/index.ts"
   },
   "dependencies": {
     "@simeonts/quizzard-quiz-online-core": "workspace:^",
