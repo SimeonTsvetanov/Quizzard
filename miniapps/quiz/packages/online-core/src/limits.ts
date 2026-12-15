@@ -47,8 +47,15 @@ export const OPTIONS_MAX = 8;
 export const OPTION_TEXT_MAX = 120;
 /** The longest unit of a number, in characters: the quiz core's `NUMBER_UNIT_MAX`. */
 export const UNIT_MAX = 20;
-/** A room is gone five hours after it was made, whatever its state (SPEC O7); no clock runs longer. */
-export const ROOM_LIFETIME_MS = 5 * 60 * 60 * 1000;
+/** A room is gone ten hours after it was made, whatever its state (SPEC O7, changed by the owner on 2026-12-15); no clock runs longer. */
+export const ROOM_LIFETIME_MS = 10 * 60 * 60 * 1000;
+/** A room is gone thirty minutes after the host ends the game, or at its lifetime when that comes first (SPEC O7). */
+export const ROOM_AFTER_END_MS = 30 * 60 * 1000;
+/**
+ * How many heroes a team can pick from: the player's mascots (test/limits.test.ts pins it). A hero another team has is
+ * refused while fewer than this many are taken; with more teams than heroes, a hero may be picked twice (SPEC O2).
+ */
+export const HERO_COUNT = 10;
 
 /** The length of a host key or a seat token: 16 random bytes in base64url, without padding. */
 export const SECRET_LENGTH = 22;
@@ -77,6 +84,42 @@ export const QUESTION_NUMBER_MAX = 9_999;
  */
 export function fitsCharacters(text: string, max: number): boolean {
   return cut(text, max) === text;
+}
+
+/**
+ * The most UTF-16 units a text may have per character of its limit. Characters are counted as people see them, so
+ * without this one letter with a thousand combining marks ("Zalgo") is one character; eight units hold every common
+ * character — an emoji family of three (`👨‍👩‍👧`) is eight — and a name of 40 is at most 320 units.
+ */
+export const UNITS_PER_CHARACTER = 8;
+
+/**
+ * Tells whether a text fits a limit of `max` characters: at most `max` characters as {@link fitsCharacters} counts them,
+ * and at most `max` × {@link UNITS_PER_CHARACTER} UTF-16 units. Every text field of a frame is read by this rule.
+ * @param text - any text
+ * @param max - the most characters allowed
+ */
+export function fitsText(text: string, max: number): boolean {
+  return text.length <= max * UNITS_PER_CHARACTER && fitsCharacters(text, max);
+}
+
+/**
+ * Cuts a text to a limit of `max` characters by the rule of {@link fitsText}: whole characters only, as the quiz core's
+ * `cut` cuts, then whole characters off the end while it has more units than the limit allows.
+ * @param text - any text
+ * @param max - the most characters allowed
+ * @returns a text that `fitsText(…, max)` accepts
+ */
+export function cutText(text: string, max: number): string {
+  const short = cut(text, max);
+  const units = max * UNITS_PER_CHARACTER;
+  if (short.length <= units) return short;
+  let kept = "";
+  for (const { segment } of new Intl.Segmenter().segment(short)) {
+    if (kept.length + segment.length > units) break;
+    kept += segment;
+  }
+  return kept;
 }
 
 const isHighSurrogate = (unit: number): boolean => unit >= 0xd800 && unit <= 0xdbff;

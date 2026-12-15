@@ -1,7 +1,8 @@
 /**
  * @simeonts/quizzard-quiz-online-core — "Play online" without a screen or a socket (docs/online/ARCHITECTURE.md §1, §4):
  * the protocol's messages and envelope, its limits, and the readers that check every frame; a question as a phone sees
- * it, whether an answer fits it, the answers grouped for marking, the results after the reveal, team names and the PIN.
+ * it, whether an answer fits it, the answers grouped for marking, the results after the reveal, team names and the PIN;
+ * the room as one pure step (`roomStep`) and the two client models (`phoneModel`, `hostModel`).
  * Pure: no DOM, no `WebSocket`, no `fetch`, no `crypto`, no clock — the room, the host's device and the phone page hand
  * those in.
  */
@@ -14,3 +15,11 @@ export * from "./group.ts";
 export * from "./results.ts";
 export * from "./names.ts";
 export * from "./pin.ts";
+export { EMPTY_ROOM, rowsWritten } from "./room-data.ts";
+export type { Attachment, CloseWhy, ConnectionId, Frozen, HashFor, HeldAnswer, MintFor, Out, RoomData, RoomEvent, RoomRow, RoomStepped, SeatRow, SocketRole, StoreOp } from "./room-data.ts";
+export { roomStep } from "./room.ts";
+export { ANSWER_ROW_PER_SAVE, type AnswerRows } from "./room-phone.ts";
+export { afterShow, type ShowMove, type ShowPlace } from "./room-show.ts";
+export { hostPictureOf, phonePictureOf } from "./room-view.ts";
+export * from "./phone-model.ts";
+export * from "./host-model.ts";

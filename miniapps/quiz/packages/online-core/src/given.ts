@@ -36,6 +36,23 @@ function fitsAnswerFrame(question: PhoneQuestion, given: Given): boolean {
   return fitsBytes(wrapFrame({ t: "answer", q: question.id, n: Number.MAX_SAFE_INTEGER, given }), PHONE_FRAME_MAX_BYTES);
 }
 
+/** Why an answer does not fit its question: its shape (type, options, items) or its size (the frame it needs). */
+export type AnswerFault = "shape" | "size";
+
+/**
+ * Tells why a value is not an answer to this question, by the rules of {@link isGivenFor}: `"shape"` when it is not
+ * of the question's answer type or does not fit what the question shows and asks, `"size"` when only the frame that
+ * would carry it is too large. The room answers a phone with this reason (`refused`).
+ * @param question - the open question, as the phone got it
+ * @param given - anything (a phone's answer as read off a frame, or as a pad made it)
+ * @returns `null` when the value is an answer to the question
+ */
+export function answerFault(question: PhoneQuestion, given: unknown): AnswerFault | null {
+  const checked = givenShape(given);
+  if (checked === BAD || checked.type !== question.type || !fitsQuestion(question, checked)) return "shape";
+  return fitsAnswerFrame(question, checked) ? null : "size";
+}
+
 /**
  * Tells whether a value is an answer to this question: of the question's answer type; `choice` ids among the options
  * shown, each once (none picked is allowed: the team cleared its pick); a `digit` 0–9; a `list` with at most the answers
@@ -45,6 +62,5 @@ function fitsAnswerFrame(question: PhoneQuestion, given: Given): boolean {
  * @param given - anything (a phone's answer as read off a frame, or as a pad made it)
  */
 export function isGivenFor(question: PhoneQuestion, given: unknown): given is Given {
-  const checked = givenShape(given);
-  return checked !== BAD && checked.type === question.type && fitsQuestion(question, checked) && fitsAnswerFrame(question, checked);
+  return answerFault(question, given) === null;
 }

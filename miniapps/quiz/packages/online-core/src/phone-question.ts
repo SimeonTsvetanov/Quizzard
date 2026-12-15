@@ -1,8 +1,8 @@
 // A question as a phone sees it (docs/online/ARCHITECTURE.md §4, SPEC O3, O4): what to answer and how, built from the
 // host's quiz. Every field is copied by name from what a phone needs, so a right answer, a note or a media reference can
 // never ride along. Used by the host's device when it shows a question; the room and the phones only read the result.
-import { type Question, cut, isChoiceAnswer, isNumberAnswer } from "@simeonts/quizzard-quiz-core/play";
-import { ID_MAX, LIST_ITEMS_MAX, OPTIONS_MAX, OPTION_TEXT_MAX, QUESTION_NUMBER_MAX, QUESTION_TEXT_MAX, UNIT_MAX, fitsCharacters } from "./limits.ts";
+import { type Question, isChoiceAnswer, isNumberAnswer } from "@simeonts/quizzard-quiz-core/play";
+import { ID_MAX, LIST_ITEMS_MAX, OPTIONS_MAX, OPTION_TEXT_MAX, QUESTION_NUMBER_MAX, QUESTION_TEXT_MAX, UNIT_MAX, cutText, fitsText } from "./limits.ts";
 import type { PhoneQuestion } from "./protocol.ts";
 
 /**
@@ -19,7 +19,7 @@ export interface NumberedQuestion {
 
 type Options = NonNullable<PhoneQuestion["options"]>;
 
-const isId = (text: string): boolean => text !== "" && fitsCharacters(text, ID_MAX);
+const isId = (text: string): boolean => text !== "" && fitsText(text, ID_MAX);
 const isNumber = (value: number): boolean => Number.isSafeInteger(value) && value >= 1 && value <= QUESTION_NUMBER_MAX;
 
 /** The options to tap, ids and texts only, or `null` when they cannot be sent (too many, an id too long). */
@@ -27,7 +27,7 @@ function optionsOf(question: Question): Options | null {
   const { answer } = question;
   if (!isChoiceAnswer(answer) || answer.options.length === 0 || answer.options.length > OPTIONS_MAX) return null;
   if (!answer.options.every((option) => isId(option.id))) return null;
-  return answer.options.map((option) => ({ id: option.id, text: cut(option.text, OPTION_TEXT_MAX) }));
+  return answer.options.map((option) => ({ id: option.id, text: cutText(option.text, OPTION_TEXT_MAX) }));
 }
 
 /** What a phone needs of a question's answer. */
@@ -44,7 +44,7 @@ function answerPartOf(question: Question, asks: number): AnswerPart | null {
     case "list":
       return Number.isSafeInteger(asks) && asks >= 1 && asks <= LIST_ITEMS_MAX ? { type: "list", asks } : null;
     case "number": {
-      const unit = isNumberAnswer(answer) ? cut((answer.unit ?? "").trim(), UNIT_MAX) : "";
+      const unit = isNumberAnswer(answer) ? cutText((answer.unit ?? "").trim(), UNIT_MAX) : "";
       return unit === "" ? { type: "number" } : { type: "number", unit };
     }
     case "trueFalse":
@@ -70,5 +70,5 @@ export function phoneQuestion(placed: NumberedQuestion, asks: number): PhoneQues
   const { question, no, of } = placed;
   if (!isId(question.id) || !isNumber(no) || !isNumber(of) || no > of) return null;
   const part = answerPartOf(question, asks);
-  return part === null ? null : { id: question.id, no, of, text: cut(question.prompt, QUESTION_TEXT_MAX), ...part };
+  return part === null ? null : { id: question.id, no, of, text: cutText(question.prompt, QUESTION_TEXT_MAX), ...part };
 }

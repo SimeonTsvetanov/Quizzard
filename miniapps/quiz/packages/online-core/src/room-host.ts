@@ -1,0 +1,150 @@
+// What a room does with the host's frames (docs/online/ARCHITECTURE.md §4 "Running numbers", §6 steps 1, 4, 6, 7, 10):
+// the key checked once the shell hashed it, then numbered frames applied one after the other — `show` opens and stamps
+// the deadline, `lock` freezes, `result` is relayed, `seat` renames or removes, `end` and `close`. Parts of `roomStep`.
+import type { Given } from "@simeonts/quizzard-quiz-core/play";
+import { ROOM_AFTER_END_MS } from "./limits.ts";
+import type { HostUp, Seat, Show } from "./protocol.ts";
+import type { ConnectionId, RoomData, RoomRow } from "./room-data.ts";
+import { retireSeat, seatName } from "./room-seats.ts";
+import { afterShow } from "./room-show.ts";
+import { shutSocket } from "./room-sockets.ts";
+import { heldOf, hostConn, hostNOf, hostPictureOf, liveSeats, openQ, seatConn } from "./room-view.ts";
+import { type Effects, pictureToPhones, pictureToSeat, putRoom, putSeat, seatToHost, toHost, toPhone, wipe, withSocket } from "./room-write.ts";
+
+/**
+ * Makes a socket the host once the shell hashed its key: a second host connection replaces the first (`bye replaced`);
+ * a wrong key is closed. The host gets the whole picture.
+ * @param room - the room
+ * @param conn - the socket that sent `host`
+ * @param hash - the key's hash
+ * @param now - the room's clock
+ * @param effects - the step's effects
+ */
+export function hostReady(room: RoomData, conn: ConnectionId, hash: string, now: number, effects: Effects): RoomData {
+  const row = room.stored.room;
+  const attachment = room.sockets[conn];
+  if (attachment?.role.kind !== "host" || attachment.role.ready) return room;
+  if (row === null) {
+    effects.out.push({ kind: "host", to: conn, message: { t: "bye", why: "expired" } });
+    return shutSocket(room, conn, effects, "bye");
+  }
+  if (hash !== row.keyHash) return shutSocket(room, conn, effects, "key");
+  const hostN = hostNOf(room, row);
+  const older = hostConn(room);
+  let next = room;
+  if (older !== null) {
+    effects.out.push({ kind: "host", to: older, message: { t: "bye", why: "replaced" } }, { kind: "close", to: older, why: "bye" });
+    next = withSocket(next, older, null);
+  }
+  next = withSocket(next, conn, { ...attachment, role: { kind: "host", ready: true, hostN } });
+  toHost(next, effects, { t: "room", picture: hostPictureOf(next, row, now) });
+  return next;
+}
+
+type Numbered = Exclude<HostUp, { t: "host" }>;
+type Applied = Exclude<Numbered, { t: "close" }>;
+
+/**
+ * Applies the host's numbered frame when it is the next one (`hostN + 1`) and acknowledges it; any other number gets
+ * the whole picture, so the host can send again what the room did not apply.
+ * @param room - the room, with its row
+ * @param conn - the host's socket
+ * @param message - the frame's message
+ * @param now - the room's clock
+ * @param effects - the step's effects
+ */
+export function hostFrame(room: RoomData, conn: ConnectionId, message: Numbered, now: number, effects: Effects): RoomData {
+  const row = room.stored.room;
+  const attachment = room.sockets[conn];
+  if (row === null || attachment?.role.kind !== "host") return room;
+  if (message.n !== hostNOf(room, row) + 1) {
+    toHost(room, effects, { t: "room", picture: hostPictureOf(room, row, now) });
+    return room;
+  }
+  // Because the host gave the game up (points by hand): the room goes at once, as it would at its alarm.
+  if (message.t === "close") return wipe(room, effects, "ended");
+  const counted = withSocket(room, conn, { ...attachment, role: { ...attachment.role, hostN: message.n } });
+  const next = applyHost(counted, { ...row, hostN: message.n }, message, now, effects);
+  toHost(next, effects, { t: "ack", n: message.n });
+  return next;
+}
+
+/** One numbered frame; `row` already carries its number, written only when the row changes anyway. */
+function applyHost(room: RoomData, row: RoomRow, message: Applied, now: number, effects: Effects): RoomData {
+  switch (message.t) {
+    case "show":
+      return show(room, row, message.show, now, effects);
+    case "lock":
+      return lock(room, row, message.q, now, effects);
+    case "result":
+      for (const [seat, result] of Object.entries(message.to)) {
+        const to = seatConn(room, Number(seat));
+        if (to !== null) toPhone(effects, to, { t: "result", result });
+      }
+      return room;
+    case "seat":
+      return seatChange(room, message, now, effects);
+    case "end":
+      return end(room, row, now, effects);
+  }
+}
+
+/** A `show`: opens a question (stamping its deadline from the host's clock), changes the clock, or goes back to idle. */
+function show(room: RoomData, row: RoomRow, shown: Show, now: number, effects: Effects): RoomData {
+  if (row.state === "ended") return room;
+  const move = afterShow({ state: row.state, q: openQ(row) }, shown);
+  let { ends } = row;
+  if (move.state !== "locked") ends = shown.at === "question" && shown.clock?.run === true ? now + Math.round(shown.clock.leftMs) : null;
+  const next = putRoom(room, { ...row, state: move.state, show: shown, ends, opening: row.opening + (move.opens ? 1 : 0) }, effects);
+  pictureToPhones(next, effects, now);
+  return next;
+}
+
+/** A `lock`: freezes the confirmed answers of the open question; sent again when the room is already locked on it. */
+function lock(room: RoomData, row: RoomRow, q: string, now: number, effects: Effects): RoomData {
+  if (row.state === "locked" && row.frozen?.q === q) {
+    toHost(room, effects, { t: "answers", q, by: row.frozen.by });
+    return room;
+  }
+  if (row.state !== "open" || openQ(row) !== q) return room;
+  const by: Record<Seat, Given> = {};
+  for (const seat of liveSeats(room)) {
+    const given = heldOf(room, row, seat)?.given ?? null;
+    if (given !== null) by[seat.seat] = given;
+  }
+  const next = putRoom(room, { ...row, state: "locked", frozen: { q, by } }, effects);
+  toHost(next, effects, { t: "answers", q, by });
+  pictureToPhones(next, effects, now);
+  return next;
+}
+
+/** The host renames or removes a seat; a removed seat's phone is told and closed. */
+function seatChange(room: RoomData, message: Extract<HostUp, { t: "seat" }>, now: number, effects: Effects): RoomData {
+  const seat = room.stored.seats[message.seat];
+  if (seat === undefined || seat.gone) return room;
+  if (message.remove === true) {
+    const next = retireSeat(room, seat, effects);
+    const to = seatConn(next, seat.seat);
+    if (to === null) return next;
+    toPhone(effects, to, { t: "bye", why: "removed" });
+    return shutSocket(next, to, effects, "bye");
+  }
+  if (message.name === undefined) return room;
+  const name = seatName(room, message.name, seat.seat);
+  if (name === seat.name) return room;
+  const changed = { ...seat, name };
+  const next = putSeat(room, changed, effects);
+  seatToHost(next, changed, effects, seatConn(next, seat.seat) === null ? "away" : "in");
+  pictureToSeat(next, seat.seat, effects, now);
+  return next;
+}
+
+/** `end`: the room is ended and is gone thirty minutes later — the alarm moves once. */
+function end(room: RoomData, row: RoomRow, now: number, effects: Effects): RoomData {
+  if (row.state === "ended") return room;
+  const until = Math.min(row.until, now + ROOM_AFTER_END_MS);
+  const next = putRoom(room, { ...row, state: "ended", show: { at: "end" }, ends: null, until }, effects);
+  effects.store.push({ op: "setAlarm", at: until });
+  pictureToPhones(next, effects, now);
+  return next;
+}

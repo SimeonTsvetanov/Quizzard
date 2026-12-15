@@ -1,8 +1,8 @@
 // What the phones get after the reveal (docs/online/ARCHITECTURE.md §6 steps 7, 9; SPEC O4): the right answer as one
 // line of text, and the host's `result` split into frames that each fit the room's limit. Used by the host's device;
 // the room relays each seat's result to its phone and keeps none.
-import { type Question, type RevealLabels, choiceReveal, cut, digitReveal, listReveal, numberReveal, openReveal, trueFalseReveal } from "@simeonts/quizzard-quiz-core/play";
-import { HOST_FRAME_MAX_BYTES, RIGHT_MAX_BYTES, RIGHT_TEXT_MAX, fitsBytes, utf8Length } from "./limits.ts";
+import { type Question, type RevealLabels, choiceReveal, digitReveal, listReveal, numberReveal, openReveal, trueFalseReveal } from "@simeonts/quizzard-quiz-core/play";
+import { HOST_FRAME_MAX_BYTES, RIGHT_MAX_BYTES, RIGHT_TEXT_MAX, cutText, fitsBytes, utf8Length } from "./limits.ts";
 import { type HostUp, type Result, type Seat, wrapFrame } from "./protocol.ts";
 
 /** The host's frame that carries results to the phones. */
@@ -55,7 +55,7 @@ function cutToJsonBytes(text: string, maxBytes: number): string {
  * @returns "" for an answer type a phone does not answer
  */
 export function rightText(question: Question, labels: RevealLabels): string {
-  return cutToJsonBytes(cut(revealOf(question, labels), RIGHT_TEXT_MAX), RIGHT_MAX_BYTES);
+  return cutToJsonBytes(cutText(revealOf(question, labels), RIGHT_TEXT_MAX), RIGHT_MAX_BYTES);
 }
 
 /** Whether a frame with these results fits the host's limit. */

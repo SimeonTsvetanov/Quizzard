@@ -4,7 +4,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { heroTeamName } from "../../player/src/game/team-names.ts";
 import { HERO_IDS, mascotOf } from "../../player/src/mascots.ts";
-import { NAME_MAX, cleanName, fitsCharacters, uniqueName } from "../src/index.ts";
+import { NAME_MAX, UNITS_PER_CHARACTER, cleanName, fitsCharacters, fitsText, readPhoneUp, uniqueName } from "../src/index.ts";
 
 describe("cleanName", () => {
   it("trims, cuts to NAME_MAX whole characters and trims what the cut left", () => {
@@ -27,8 +27,42 @@ describe("cleanName", () => {
         expect(name).toBe(name.trim());
         expect(name).not.toBe("");
         expect(fitsCharacters(name, NAME_MAX)).toBe(true);
+        expect(fitsText(name, NAME_MAX)).toBe(true);
+        expect(readPhoneUp({ t: "join", name, hero: "h" })).not.toBeNull();
       }),
     );
+  });
+
+  it("cuts a name of characters with many marks to the units a name may have, so the reader takes it", () => {
+    // Property: whatever the marks, the cleaned name passes the frame reader (code review, 2026-12-15: "Zalgo" names).
+    const marked = fc.array(fc.tuple(fc.constantFrom("a", "Z", "ж"), fc.array(fc.constantFrom("\u0301", "\u0336", "\u0489"), { maxLength: 60 })), { maxLength: 60 });
+    fc.assert(
+      fc.property(marked, (parts) => {
+        const name = cleanName(parts.map(([base, marks]) => base + marks.join("")).join(""));
+        if (name !== null) expect(readPhoneUp({ t: "join", name, hero: "h" })).not.toBeNull();
+      }),
+    );
+  });
+});
+
+describe("the units of a name (Zalgo)", () => {
+  const accented = "e\u0301".repeat(NAME_MAX);
+  const zalgo = `Z${"\u0336".repeat(1_300)}`;
+
+  it("a name of 40 characters with one combining mark each passes as it is", () => {
+    expect(cleanName(accented)).toBe(accented);
+    expect(readPhoneUp({ t: "join", name: accented, hero: "h" })).toEqual({ t: "join", name: accented, hero: "h" });
+  });
+
+  it("one letter with 1,300 marks is refused by the reader and cut away by cleanName", () => {
+    expect(fitsCharacters(zalgo, NAME_MAX)).toBe(true);
+    expect(fitsText(zalgo, NAME_MAX)).toBe(false);
+    expect(readPhoneUp({ t: "join", name: zalgo, hero: "h" })).toBeNull();
+    expect(cleanName(zalgo)).toBeNull();
+    expect(cleanName(`Lions ${zalgo}`)).toBe("Lions");
+    const family = "👨‍👩‍👧".repeat(NAME_MAX);
+    expect(family).toHaveLength(NAME_MAX * UNITS_PER_CHARACTER);
+    expect(readPhoneUp({ t: "join", name: uniqueName(family, [family]), hero: "h" })).not.toBeNull();
   });
 });
 

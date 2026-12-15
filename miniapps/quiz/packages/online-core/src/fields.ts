@@ -1,7 +1,7 @@
 // The small checks every reader of guards.ts and parts.ts is made of: one value in, the same value (or a fresh copy)
 // out, or BAD. `undefined` and `null` are values here (an absent optional field, a nullable one), so failure has a
 // marker of its own.
-import { HERO_ID_MAX, ID_MAX, MAX_SEATS, SECRET_LENGTH, fitsCharacters } from "./limits.ts";
+import { HERO_ID_MAX, ID_MAX, MAX_SEATS, SECRET_LENGTH, fitsText } from "./limits.ts";
 import type { Seat } from "./protocol.ts";
 
 /** Marks a value that failed its check. */
@@ -27,12 +27,13 @@ export function isFields(value: unknown): value is Fields {
 }
 
 /**
- * Checks a text of at most `max` characters (and at least `min`).
+ * Checks a text of at most `max` characters (and at least `min`), and at most `max` × `UNITS_PER_CHARACTER` UTF-16
+ * units, so one character with a thousand combining marks cannot pass as one (`fitsText`).
  * @param max - the most characters
  * @param min - the fewest characters
  */
 export function text(max: number, min = 0): Check<string> {
-  return (value) => (typeof value === "string" && value.length >= min && fitsCharacters(value, max) ? value : BAD);
+  return (value) => (typeof value === "string" && value.length >= min && fitsText(value, max) ? value : BAD);
 }
 
 /** Checks an id: a text of 1 to {@link ID_MAX} characters. */

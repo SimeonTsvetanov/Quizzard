@@ -11,6 +11,7 @@ import {
   PHONE_FRAME_MAX_BYTES,
   PROTOCOL,
   type PhoneQuestion,
+  ROOM_LIFETIME_MS,
   readFrame,
   readHostDown,
   readHostUp,
@@ -90,7 +91,7 @@ describe("readHostUp", () => {
     expect(show({ ...QUESTION, unit: "u".repeat(21) })).toBeNull();
     expect(show({ ...QUESTION, text: "t".repeat(501) })).toBeNull();
     expect(show(QUESTION, { run: true, leftMs: -1 })).toBeNull();
-    expect(show(QUESTION, { run: true, leftMs: 5 * 60 * 60 * 1000 + 1 })).toBeNull();
+    expect(show(QUESTION, { run: true, leftMs: ROOM_LIFETIME_MS + 1 })).toBeNull();
     expect(show(QUESTION, { run: "yes", leftMs: 1 })).toBeNull();
     expect(readHostUp({ t: "show", n: 1, show: { at: "stage" } })).toBeNull();
   });
