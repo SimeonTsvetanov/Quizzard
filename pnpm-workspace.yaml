@@ -10,6 +10,8 @@ packages:
   - miniapps/*/packages/player
   # Play online (docs/online/ARCHITECTURE.md §1): the pure protocol, limits and readers.
   - miniapps/*/packages/online-core
+  # Play online's host side, link and phone page (ARCHITECTURE §1); for now the online game only (ON-04b).
+  - miniapps/*/packages/online
 
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude: []

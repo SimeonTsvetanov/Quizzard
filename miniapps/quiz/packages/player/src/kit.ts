@@ -4,7 +4,10 @@
  * types of the seam. Only a lazily loaded extension imports it; the exported page's entry (standalone.ts) never does.
  */
 export { withLocks, withSoloPoints, soloMark, scoreIndex } from "./game/solo-step.ts";
-export { cleanGiven, soloQuiz, withSolo, type PlacedQuestion, type SoloQuiz } from "./game/solo.ts";
+export { answersOf, cleanGiven, soloQuiz, withSolo, type PlacedQuestion, type SoloQuiz } from "./game/solo.ts";
+export { screenKinds, type ScreenKind } from "./game/kinds.ts";
+// The core's round points, so the online host reads one question's share of a round the way a game alone counts it.
+export { scoreEntryOf, soloRoundPoints } from "@simeonts/quizzard-quiz-core/play";
 export { takesAnswer, unmarkedHere } from "./game/solo-screen.ts";
 export { isSolo, type GameAction, type GameScreen, type GameState, type Solo, type Team } from "./game/state.ts";
 export { h } from "./render/h.ts";
