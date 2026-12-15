@@ -11,8 +11,9 @@ import base from "./playwright.config.ts";
 // the room server in wrangler's local workerd (`pnpm rooms:dev`'s command), which lets that page in through ORIGINS and
 // keeps its rooms in a folder of its own, emptied at the start of each run. Chromium only. `E2E_ROOMS_PORT=<port>` moves
 // the room server, for a machine where 8787 serves another checkout's — build with the same variable, the page's address
-// of it is built in (a build for another port stops the run at once).
-const APP_PORT = 4273;
+// of it is built in (a build for another port stops the run at once). `E2E_APP_PORT=<port>` moves the page's preview, for a
+// machine where 4273 already serves another checkout's build (it would be reused, outside CI).
+const APP_PORT = Number(process.env["E2E_APP_PORT"] ?? "4273");
 const ROOMS_PORT = Number(process.env["E2E_ROOMS_PORT"] ?? "8787");
 const ROOMS_STATE = join(tmpdir(), "quizmage-rooms-e2e");
 /** The e2e build's page: its CSP names the room server the build was made for. */

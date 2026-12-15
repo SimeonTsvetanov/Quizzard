@@ -10,6 +10,7 @@
     "./render": "./src/render/index.ts",
     "./heroes": "./src/heroes/index.ts",
     "./mascots": "./src/mascots.ts",
+    "./hero-stills": "./src/heroes/stills.ts",
     "./menu-languages": "./src/menu-languages.ts",
     "./heroes-lab": "./src/heroes/lab.ts",
     "./mascot-check": "./src/heroes/check/index.ts",

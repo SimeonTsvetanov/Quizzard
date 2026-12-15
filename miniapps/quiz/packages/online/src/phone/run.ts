@@ -1,0 +1,206 @@
+// The running phone page (online ARCHITECTURE §4, §6 step 2, §7): one socket to the room, every frame through
+// online-core's `phoneModel` (it owns the room's rules), the page's own state beside it (screen.ts), the seat kept for a
+// reload (storage.ts), the one reload for a newer room (SPEC B5), and the screen drawn after every change (render.ts).
+import { HOST_FRAME_MAX_BYTES, type Lang, type PhoneInput, type PhoneModel, ROOM_LIFETIME_MS, phoneLeftMs, phoneModel, phoneStart } from "@simeonts/quizzard-quiz-online-core";
+import { type SocketLike, type Transport, socketTransport } from "../link/index.ts";
+import { reloadAddress } from "./address.ts";
+import type { HeroStills } from "./hero-art.ts";
+import { type PhoneTexts, fill, loadTexts } from "./i18n/index.ts";
+import { type Drawn, drawScreen, paintHeroes } from "./render.ts";
+import { type PageState, screenOf } from "./screen.ts";
+import { forgetKeptSeat, hasReloaded, keepSeat, markReloaded } from "./storage.ts";
+import type { ClockReading, Draft, PhoneActions } from "./views/context.ts";
+import type { Brand } from "./views/frame.ts";
+
+/** The parts of `location` the page uses. */
+export interface PageLocation {
+  readonly hash: string;
+  readonly pathname: string;
+  /** Loads another address in place of this one (the one reload before joining). */
+  replace(url: string): void;
+  /** Puts the PIN in the address, so a reload of the page keeps it. */
+  showPin(pin: string): void;
+}
+
+/** What the page is started with; the defaults are the browser's. */
+export interface JoinOptions {
+  readonly root: HTMLElement;
+  /** The room server's origin. */
+  readonly rooms: string;
+  /** The app's address ("Go to Quizmage"). */
+  readonly home: string;
+  /** The app's name and logo, for the page's bar. */
+  readonly brand: Brand;
+  readonly location: PageLocation;
+  /** The browser's languages, most wanted first. */
+  readonly languages: readonly string[];
+  /** The page's language changed: its `lang` and title follow. */
+  readonly onLanguage: (lang: Lang, title: string) => void;
+  readonly createSocket?: ((url: string) => SocketLike) | undefined;
+  readonly random?: (() => number) | undefined;
+  /** A monotonic clock in ms (the countdown). */
+  readonly now?: (() => number) | undefined;
+  /** The wall clock in ms (a kept seat's `until`). */
+  readonly wall?: (() => number) | undefined;
+  readonly loadHeroes?: (() => Promise<HeroStills>) | undefined;
+}
+
+/** The page's running state; join.ts makes it, the actions and the socket change it. */
+export interface Run {
+  readonly options: JoinOptions;
+  readonly draft: Draft;
+  /** Set once, right after the run is made (the actions need the run). */
+  actions: PhoneActions | null;
+  page: PageState;
+  transport: Transport | null;
+  /** The language the page wants; its texts may still be loading. */
+  lang: Lang;
+  /** The texts on the page, and their language (until a new one has loaded, the old one stays). */
+  texts: { readonly lang: Lang; readonly words: PhoneTexts } | null;
+  heroes: HeroStills | null;
+  drawn: Drawn | null;
+  /** A join that waits for the room's lobby on a new socket (after "the room is full", the team tried again). */
+  pendingJoin: { readonly name: string; readonly hero: string } | null;
+  /** The longest time left seen per question: the clock's whole ring. */
+  readonly totals: Map<string, number>;
+}
+
+/** The `bye` reasons after which the kept seat is dead. */
+const SEAT_GONE: readonly NonNullable<PhoneModel["bye"]>[] = ["none", "removed", "ended", "expired"];
+
+const nowOf = (run: Run): number => (run.options.now ?? (() => performance.now()))();
+const wallOf = (run: Run): number => (run.options.wall ?? (() => Date.now()))();
+
+/**
+ * Opens a socket to the page's room, closing any other; its first frame is the model's (`look`, or `back` with a seat).
+ * @param run - the page
+ */
+export function openRoom(run: Run): void {
+  run.transport?.close();
+  run.transport = null;
+  const room = run.page.room;
+  if (room === null) return;
+  run.transport = socketTransport(`${run.options.rooms.replace(/^http/, "ws")}/rooms/${room}/socket`, {
+    onOpen: () => { step(run, { type: "connect" }); },
+    onMessage: (received) => { step(run, { type: "down", frame: received }, received.v); },
+    onLink: (link) => {
+      run.page = { ...run.page, away: link === "away" };
+      if (link === "away") step(run, { type: "drop" });
+      else render(run);
+    },
+  }, { direction: "phoneDown", maxBytes: HOST_FRAME_MAX_BYTES, createSocket: run.options.createSocket, random: run.options.random });
+}
+
+/**
+ * Starts over in the same room with no seat — a new team (after the host removed this one, or a full room).
+ * @param run - the page
+ */
+export function newTeam(run: Run): void {
+  forgetKeptSeat();
+  run.page = { ...run.page, model: phoneStart(), hadSeat: false, teamError: null, away: false, editing: false };
+  openRoom(run);
+}
+
+/**
+ * Puts one input through the phone's model: the frames it asks for go out, the page follows the change, the screen
+ * is drawn.
+ * @param run - the page
+ * @param input - what happened
+ * @param v - the protocol version of the frame, for a frame from the room
+ */
+export function step(run: Run, input: PhoneInput, v?: number): void {
+  const before = run.page.model;
+  const { model, send } = phoneModel(before, input, nowOf(run));
+  run.page = { ...run.page, model };
+  for (const message of send) run.transport?.send(message, model.speak);
+  follow(run, before, v);
+  render(run);
+}
+
+/**
+ * Sends a frame the model has no input for: `look` again, for the heroes taken now (SPEC O2: the picker is live).
+ * @param run - the page
+ */
+export function lookAgain(run: Run): void {
+  run.transport?.send({ t: "look" }, run.page.model.speak);
+}
+
+/** What the page does when the model changed: its language, the kept seat, a refused hero, a `bye`. */
+function follow(run: Run, before: PhoneModel, v: number | undefined): void {
+  const model = run.page.model;
+  const lang = model.picture?.lang ?? model.lobby?.lang;
+  if (lang !== undefined) setLanguage(run, lang);
+  // The room sends its lobby again instead of a seat when the hero was taken a moment before.
+  if (model.lobby !== before.lobby && before.link === "joining" && model.link === "looking") {
+    run.page = { ...run.page, teamError: "taken" };
+    run.draft.hero = null;
+  }
+  if (model.seat !== null && model.token !== null && (model.seat !== before.seat || model.token !== before.token) && run.page.room !== null) {
+    keepSeat({ pin: run.page.room, seat: model.seat, token: model.token, until: wallOf(run) + ROOM_LIFETIME_MS });
+    run.page = { ...run.page, hadSeat: true };
+  }
+  if (model.link === "on" && before.link !== "on") markReloaded(false);
+  if (run.page.editing && model.picture !== null && model.picture.show.at !== "lobby") run.page = { ...run.page, editing: false };
+  if (model.bye !== null && before.bye === null) farewell(run, before, model.bye, v);
+  // A room that speaks the version before ours: the model switched to it, and the room let the socket go — a new one.
+  if (model.link === "off" && model.speak !== before.speak) openRoom(run);
+  const pending = run.pendingJoin;
+  if (pending !== null && model.link === "looking" && model.lobby !== null) {
+    run.pendingJoin = null;
+    step(run, { type: "join", ...pending });
+  }
+}
+
+/** The room said `bye`: the kept seat goes when it is dead; a room too new for this page gets the one reload. */
+function farewell(run: Run, before: PhoneModel, why: NonNullable<PhoneModel["bye"]>, v: number | undefined): void {
+  run.page = { ...run.page, hadSeat: before.seat !== null };
+  if (SEAT_GONE.includes(why)) forgetKeptSeat();
+  if (why !== "version" || hasReloaded() || run.page.room === null || v === undefined) return;
+  markReloaded(true);
+  run.options.location.replace(reloadAddress(run.options.location.pathname, v, run.page.room));
+}
+
+/**
+ * Loads a language's texts when the page is not in it yet, then draws the page anew in it.
+ * @param run - the page
+ * @param lang - the room's language, or the browser's before a room is known
+ */
+export function setLanguage(run: Run, lang: Lang): void {
+  if (lang === run.lang && run.texts !== null) return;
+  run.lang = lang;
+  void loadTexts(lang).then((texts) => {
+    // A newer language asked for meanwhile wins.
+    if (run.lang !== lang) return;
+    run.texts = { lang, words: texts };
+    run.options.onLanguage(lang, texts["page.title"]);
+    render(run);
+  });
+}
+
+/** The room's clock now: what is left and the whole ring, or `null` when no clock runs on an open question. */
+function clockNow(run: Run): ClockReading | null {
+  const { model } = run.page;
+  const show = model.picture?.show;
+  if (show?.at !== "question" || show.clock === null || model.picture?.state !== "open") return null;
+  const leftMs = phoneLeftMs(model, nowOf(run)) ?? show.clock.leftMs;
+  const totalMs = Math.max(run.totals.get(show.q.id) ?? 0, show.clock.leftMs, leftMs);
+  run.totals.set(show.q.id, totalMs);
+  return { leftMs, totalMs };
+}
+
+/**
+ * Draws the screen the page's state asks for (nothing before the texts are there: the page's own HTML says it is loading).
+ * @param run - the page
+ */
+export function render(run: Run): void {
+  const { texts, actions } = run;
+  if (texts === null || actions === null) return;
+  const { options } = run;
+  const context = {
+    say: (key: keyof PhoneTexts, values: Readonly<Record<string, string | number>> = {}) => fill(texts.words[key], values),
+    page: () => run.page, draft: run.draft, actions, home: options.home, brand: options.brand, lang: texts.lang,
+    clock: () => clockNow(run),
+  };
+  run.drawn = drawScreen(options.root, run.drawn, screenOf(run.page), context);
+  if (run.heroes !== null) paintHeroes(options.root, run.heroes);
+}

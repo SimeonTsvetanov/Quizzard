@@ -88,6 +88,11 @@ export default tseslint.config(
   // Play online's link (docs/online/ARCHITECTURE.md §1 `link/`): the only online code with `WebSocket` and `fetch`; it
   // imports online-core and its own files, and touches no browser storage.
   { files: ["miniapps/quiz/packages/online/src/link/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-online-core$|\\./)", message: "online/link imports only online-core and its own files (online ARCHITECTURE §1)." }] }], "no-restricted-globals": ["error", ...STORAGE_GLOBALS] } },
+  // Play online's phone page (docs/online/ARCHITECTURE.md §1 `phone/`, §7): online-core, the link and its own files, of the
+  // player only the light `./mascots` and `./hero-stills` (never its root, `./kit` or `./heroes`: no player, no rig on
+  // the phone), Lucide's marks — never the host. Browser storage only in its storage module.
+  { files: ["miniapps/quiz/packages/online/src/phone/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-online-core$|@simeonts/quizzard-quiz-player/(?:mascots|hero-stills)$|lucide$|\\./|\\.\\./(?!host/|\\.\\./))", message: "online/phone imports only online-core, ../link, the player's './mascots' and './hero-stills', Lucide and its own files (online ARCHITECTURE §1)." }] }] } },
+  { files: ["miniapps/quiz/packages/online/src/phone/**"], ignores: ["miniapps/quiz/packages/online/src/phone/storage.ts"], rules: { "no-restricted-globals": ["error", ...STORAGE_GLOBALS] } },
   { files: ["miniapps/quiz/packages/online/src/host/game/**"], rules: { "no-restricted-globals": ["error", ...STORAGE_GLOBALS, "document", "window", "self", "navigator", "location", "fetch", "XMLHttpRequest", "WebSocket", "EventSource", "crypto", "Date", "performance", "setTimeout", "setInterval", "requestAnimationFrame"] } },
   // The quiz creator's UI (quiz-creator PLAN §2 rule 2): browser storage only inside its storage module; the slide
   // renderer and the per-kind / per-answer UI parts (later also the player's) never import the creator's screens, state or storage (the slide renderer itself lives in the player package).
@@ -116,6 +121,8 @@ export default tseslint.config(
   // The slide and its parts are shared with the creator: nothing of the game, the views or the windows.
   { files: [`${PLAYER}/render/**`], rules: { "no-restricted-imports": ["error", { paths: PLAYER_PATHS, patterns: [...PLAYER_PATTERNS, { group: ["**/game/**", "**/views/**", "**/ui/**", "**/i18n/**", "**/player.ts", "**/audience.ts", "**/channel.ts", "**/windows.ts", "**/media.ts"], message: "the slide stays free of the player's game, views and windows: the creator loads it up front." }] }] } },
   { files: ["app/src/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ group: ["**/packages/**", "**/service/**", "../../../*"], message: "app imports core by its package name; no deep relative chains (structure §1–2)." }] }] } },
+  // The phone page's entry (online ARCHITECTURE §1): the phone package and its own stylesheet — never the shell or pwa.ts.
+  { files: ["app/src/join/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-online/phone$|\\.\\./styles/join-page\\.css$|\\./)", message: "the /join page imports only '@simeonts/quizzard-quiz-online/phone' and its stylesheet: no shell, no service worker (online ARCHITECTURE §1, §7)." }] }] } },
   // Play online's room server (docs/online/ARCHITECTURE.md §1, §5): a Cloudflare Worker, typed by its own tsconfigs
   // (Workers runtime types from `wrangler types`, not the DOM; tsconfig.eslint.json leaves services/ out). Its code imports
   // only online-core and the runtime's `cloudflare:workers`; the tests also Vitest and `cloudflare:test`. Nothing is

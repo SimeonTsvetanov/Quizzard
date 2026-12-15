@@ -10,7 +10,8 @@
 // scripts/size-heroes.ts (heroes PLAN §1.6), the shared verdict and rounding in scripts/size-budget.ts. And the
 // unlisted /mascots playground page, built apart, under a budget of its own (brief M-01, DECISIONS 2026-12-01). And
 // that the service worker precaches no tool page (scripts/precache.ts; languages PLAN P-06) and no online code
-// (scripts/precache-online.ts; online PLAN fence 2).
+// (scripts/precache-online.ts; online PLAN fence 2). And the /join phone page of "Play online": its own budget, no hero
+// rig, nothing of it precached (scripts/size-join.ts).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +21,7 @@ import { checkShareCardsNotPrecached, checkToolPagesNotPrecached } from "./preca
 import { checkOnlineHostNotPrecached } from "./precache-online.ts";
 import { type BudgetResult, type ScriptSize, budgetVerdict, heaviestLanguageLoad, miniAppChunkPrefix, toKb } from "./size-budget.ts";
 import { checkHeroesBudget, checkNoHeroesUpFront, withoutHeroes } from "./size-heroes.ts";
+import { JOIN_PAGE_DIR, checkJoinBudget, checkJoinHasNoRig, checkJoinNotPrecached, measureJoinPage } from "./size-join.ts";
 
 /**
  * Home first-load JS budget in KB gzip (SPEC §7: "Home (shell only) first-load JS ≤ 65 KB gzip"; 60 until 2026-12-14,
@@ -68,6 +70,13 @@ export const MASCOTS_PAGE_BUDGET_KB = 125;
 
 /** The playground page's folder inside the build. */
 export const MASCOTS_PAGE_DIR = "mascots";
+
+/**
+ * Budget of the /join phone page of "Play online" in KB gzip (online PLAN ON-06a): its first-load JavaScript — the
+ * scripts of its HTML and one language chunk — built apart by app/vite.join.config.ts; its CSS and the heroes' chunk
+ * are reported beside it (scripts/size-join.ts).
+ */
+export const JOIN_PAGE_BUDGET_KB = 40;
 
 /** The built template, from the repo root (miniapps/quiz/packages/player/build.ts writes it). */
 export const PLAYER_TEMPLATE_FILE = "miniapps/quiz/packages/player/dist/template.html";
@@ -242,6 +251,12 @@ export function checkMascotsBudget(sizes: readonly ScriptSize[], budgetKb: numbe
   return budgetVerdict({ label: "The /mascots playground page JS", sizes, budgetKb });
 }
 
+/** The scripts the /join page's HTML loads; none when the build has no page (its check then fails). */
+function joinScripts(distDir: string): ScriptSize[] {
+  const pageDir = join(distDir, JOIN_PAGE_DIR);
+  return existsSync(join(pageDir, "index.html")) ? measureHomeScripts(pageDir, `${app.basePath}${JOIN_PAGE_DIR}/`) : [];
+}
+
 /** A font embedded in the template's stylesheet as a data URL. */
 const EMBEDDED_FONT = /url\(data:font\/woff2;base64,([A-Za-z0-9+/=]+)\)/g;
 
@@ -279,6 +294,9 @@ function main(): void {
     checkHeroesBudget(template),
     checkNoHeroesUpFront(distDir, [...home, ...quizFirstOpen]),
     checkMascotsBudget(measureMascotsPage(distDir, app.basePath)),
+    checkJoinBudget(measureJoinPage(distDir, joinScripts(distDir)), JOIN_PAGE_BUDGET_KB),
+    checkJoinHasNoRig(distDir),
+    checkJoinNotPrecached(distDir),
     checkToolPagesNotPrecached(distDir, app),
     checkShareCardsNotPrecached(distDir),
     checkOnlineHostNotPrecached(distDir),

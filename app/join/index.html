@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-tool="quiz">
+  <head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'none'; font-src 'self'; connect-src 'self'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- The phone page of "Play online" (online ARCHITECTURE §7): the /mascots page's CSP, and connect-src the room server
+         over https and wss besides 'self' (appHtml("join"), from app.config `online.rooms`). No manifest, no service
+         worker, no update code: it never reloads inside a room (SPEC B5). tests/online/join-*.spec.ts pin it. -->
+    <!-- Reached only by its address (the room's QR code, quizmage.com/join#PIN): never indexed, in no sitemap or menu. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Play online — %APP_NAME%</title>
+    <meta name="application-name" content="%APP_NAME%" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F5F7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <link rel="icon" href="../favicon-48x48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml" />
+    <script src="../theme-init.js"></script>
+  </head>
+  <body>
+    <div class="join-page" data-join>
+      <noscript><p>Play online needs JavaScript.</p></noscript>
+    </div>
+    <script type="module" src="../src/join/main.ts"></script>
+  </body>
+</html>

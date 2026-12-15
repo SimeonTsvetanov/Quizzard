@@ -1,0 +1,74 @@
+/* The question on the phone (SPEC O3, O5), ported from docs/online/screens/src/join-pad.css: where it is, the room's
+   clock and the question's words. The answer pads under it are ON-06b's (phone/pads/). */
+@layer components {
+  /* || Components: the question — where it is, its clock, its words */
+  .join-q-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin: 0;
+    color: var(--qp-dim);
+    font-size: var(--text-md);
+    font-weight: var(--weight-bold);
+  }
+
+  .join-q-text {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-tight);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  /* The room's clock, as the stage's dial draws it: a ring that empties and the seconds left. */
+  .join-clock {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--join-control);
+    height: var(--join-control);
+    color: var(--qp-ink);
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+    font-variant-numeric: tabular-nums;
+
+    & svg {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-90deg);
+    }
+
+    &[data-low] {
+      color: var(--qp-warn);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .join-clock-track,
+  .join-clock-left {
+    fill: none;
+    stroke-width: 5;
+  }
+
+  .join-clock-track {
+    stroke: var(--qp-edge);
+  }
+
+  .join-clock-left {
+    stroke: var(--qp-gold);
+    stroke-linecap: round;
+    /* 2π × 22: the ring's length; the page sets how much of it is gone. */
+    stroke-dasharray: 138.2;
+
+    [data-low] & {
+      stroke: currentColor;
+    }
+  }
+}

@@ -5,7 +5,7 @@
   "version": "0.39.0",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --config vite.mascots.config.ts && vite build --config test/vite.e2e.config.ts && vite build --config vite.mascots.config.ts --mode e2e",
+    "build": "vite build && vite build --config vite.mascots.config.ts && vite build --config vite.join.config.ts && vite build --config test/vite.e2e.config.ts && vite build --config vite.mascots.config.ts --mode e2e && vite build --config vite.join.config.ts --mode e2e",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -13,6 +13,7 @@
     "@fontsource/unbounded": "5.3.0",
     "@simeonts/quizzard-core": "workspace:^",
     "@simeonts/quizzard-quiz-miniapp": "workspace:^",
+    "@simeonts/quizzard-quiz-online": "workspace:^",
     "@simeonts/quizzard-sheet-miniapp": "workspace:^",
     "@simeonts/teamsync-random-team-generator-miniapp": "workspace:^",
     "gg-counter-miniapp": "workspace:^",

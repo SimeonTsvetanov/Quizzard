@@ -1,0 +1,174 @@
+/* The phone page's controls (SPEC O2), ported from docs/online/screens/src/join-controls.css and join-reset.css: buttons,
+   a field with its label, the PIN, a counter or an error under a field. Targets ≥ 44 px (most 52), fields at 17 px and
+   more (no zoom on iPhone), no outlines — a lifted chip on the stage's ground, the accent's fill for the one main thing. */
+@layer base {
+  /* The page's buttons and fields start bare, as the player's do; no weight at all, so every class wins over it. */
+  :where(.join-page) :where(button, input) {
+    margin: 0;
+    color: inherit;
+    font: inherit;
+  }
+
+  :where(.join-page) :where(button) {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+}
+
+@layer components {
+  /* || Components: buttons — a chip, or the accent's fill for the main action; a link to the app looks the same */
+  .join-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--join-control);
+    padding: var(--space-2) var(--space-5);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--qp-chip);
+    box-shadow: var(--shadow-1);
+    color: var(--qp-ink);
+    font: inherit;
+    font-size: var(--text-base);
+    font-weight: var(--weight-bold);
+    text-decoration: none;
+    touch-action: manipulation;
+    transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-standard);
+    -webkit-user-select: none;
+    user-select: none;
+
+    &[data-primary] {
+      background: var(--qp-fill);
+      box-shadow: none;
+      color: var(--qp-on-fill);
+    }
+
+    & svg {
+      flex: none;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        box-shadow: var(--shadow-2);
+        transform: var(--lift);
+      }
+    }
+
+    /* After :hover so the press wins while the pointer is over the button. */
+    &:active {
+      transform: scale(0.97);
+    }
+
+    /* Waiting for the room: still the main action's place, its words say what is happening. */
+    &[aria-busy="true"] {
+      cursor: progress;
+    }
+  }
+
+  /* || Components: a field — its label, the input, a counter or an error under it */
+  .join-field {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .join-label {
+    padding: 0;
+    font-size: var(--text-md);
+    font-weight: var(--weight-bold);
+  }
+
+  .join-input {
+    width: 100%;
+    min-height: var(--join-control);
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--qp-chip);
+    box-shadow: var(--shadow-1);
+    color: var(--qp-ink);
+    font: inherit;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+
+    &::placeholder {
+      color: var(--qp-dim);
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus);
+      outline-offset: var(--focus-ring-offset);
+    }
+
+    &[aria-invalid="true"] {
+      box-shadow: inset 0 0 0 var(--focus-ring-width) var(--qp-warn);
+    }
+  }
+
+  /* The PIN: six digits in the display face, spaced as the big screen shows them (482 913). */
+  .join-input--pin {
+    min-height: var(--join-pin-height);
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.18em;
+    text-align: center;
+  }
+
+  .join-field-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    color: var(--qp-dim);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+  }
+
+  .join-error {
+    display: flex;
+    align-items: start;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--qp-warn);
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+
+    & svg {
+      flex: none;
+    }
+
+    /* No error, no line: the field ends at its input, as in P1. */
+    &:empty {
+      display: none;
+    }
+  }
+
+  /* A plain line with its sign: something the team should know, not an error (a late join). */
+  .join-note {
+    display: flex;
+    align-items: start;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--qp-dim);
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+
+    & svg {
+      flex: none;
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  /* || Components: a form of several fields (the team's name and hero), spaced as the screen's own parts */
+  .join-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}

@@ -7,11 +7,13 @@
   "license": "MIT",
   "exports": {
     "./host": "./src/host/index.ts",
-    "./link": "./src/link/index.ts"
+    "./link": "./src/link/index.ts",
+    "./phone": "./src/phone/index.ts"
   },
   "dependencies": {
     "@simeonts/quizzard-quiz-online-core": "workspace:^",
-    "@simeonts/quizzard-quiz-player": "workspace:^"
+    "@simeonts/quizzard-quiz-player": "workspace:^",
+    "lucide": "^1.70.0"
   },
   "devDependencies": {
     "@simeonts/quizzard-quiz-core": "workspace:^"

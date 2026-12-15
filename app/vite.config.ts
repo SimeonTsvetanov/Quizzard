@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type Rolldown } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { app as config, languageChoiceName, pageTitle, type AppConfig, type AppLang } from "../app.config.ts";
+import { app as config, languageChoiceName, pageTitle, roomsSources, type AppConfig, type AppLang } from "../app.config.ts";
 import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
 import { shareCardGlobIgnores, toolPageGlobIgnores } from "../scripts/precache.ts";
 import { onlineHostGlobIgnores } from "../scripts/precache-online.ts";
@@ -96,12 +96,18 @@ const screenshots = [
 /**
  * Fills %APP_*% placeholders, the head tags and the JSON-LD block in index.html from app.config.ts (seo-geo §2–§5).
  * @param page - "app" widens connect-src with the feedback webhook and app.csp.connect; "mascots" (the unlisted
- *   playground, which sends nothing) keeps connect-src 'self'
+ *   playground, which sends nothing) keeps connect-src 'self'; "join" (the phone page of "Play online", online
+ *   ARCHITECTURE §7) adds only the room server, over https and wss, from app.config `online.rooms`
  */
-export function appHtml(page: "app" | "mascots" = "app"): Plugin {
+export function appHtml(page: "app" | "mascots" | "join" = "app"): Plugin {
   const verification = siteVerificationTag(app);
   const origin = (u: string | null | undefined): string => (u ? new URL(u).origin : "");
-  const connect = page === "mascots" ? "'self'" : ["'self'", origin(app.feedback.webhook), ...(app.csp?.connect ?? [])].filter(Boolean).join(" ");
+  const sources: Readonly<Record<typeof page, readonly string[]>> = {
+    app: ["'self'", origin(app.feedback.webhook), ...(app.csp?.connect ?? [])],
+    mascots: ["'self'"],
+    join: ["'self'", ...roomsSources(config.online.rooms)],
+  };
+  const connect = sources[page].filter(Boolean).join(" ");
   // One address per language (docs/languages/SPEC.md): this page is the first language's; languagePages()
   // writes the others from it. Every version lists all of them (hreflang) and names the footer's language list.
   const first = app.languages[0] ?? "en";
@@ -358,6 +364,9 @@ export default defineConfig({
           "scene.js",
           // The unlisted /mascots playground (vite.mascots.config.ts, built after this one): never precached.
           "mascots/**",
+          // The phone page of "Play online" (vite.join.config.ts, built after this one; online ARCHITECTURE §7): never
+          // precached — it is opened in a room, online; `pnpm size` fails if the precache names one of its files.
+          "join/**",
           // Quizmage's own music (DECISIONS 2026-12-02): fetched only when a host asks for it, then kept in the quiz.
           "music/**",
           // The tool pages of every language and their pictures (docs/languages/PLAN.md P-06): reading pages for visitors

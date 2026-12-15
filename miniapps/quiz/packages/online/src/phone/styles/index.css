@@ -1,0 +1,7 @@
+/* The phone page's own stylesheet (online ARCHITECTURE §7), in the app's layers (the page's entry declares their order
+   first: app/src/styles/join-page.css). The heroes' stylesheets come with their own chunk (player `./hero-stills`). */
+@import "./controls.css";
+@import "./frame.css";
+@import "./heroes.css";
+@import "./states.css";
+@import "./question.css";

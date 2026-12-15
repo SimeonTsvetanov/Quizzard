@@ -239,6 +239,9 @@ importers:
       '@simeonts/quizzard-quiz-miniapp':
         specifier: workspace:^
         version: link:../miniapps/quiz/packages/miniapp
+      '@simeonts/quizzard-quiz-online':
+        specifier: workspace:^
+        version: link:../miniapps/quiz/packages/online
       '@simeonts/quizzard-sheet-miniapp':
         specifier: workspace:^
         version: link:../miniapps/sheet/packages/miniapp
@@ -319,6 +322,9 @@ importers:
       '@simeonts/quizzard-quiz-player':
         specifier: workspace:^
         version: link:../player
+      lucide:
+        specifier: ^1.70.0
+        version: 1.77.0
     devDependencies:
       '@simeonts/quizzard-quiz-core':
         specifier: workspace:^

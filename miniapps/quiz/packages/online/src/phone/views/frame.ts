@@ -1,0 +1,111 @@
+// The frame every screen of /join sits in (docs/online/screens: `.join-page`): the bar (the brand before a team has a
+// seat, then the team's head and name), `<main>` with the banner of P7 above the screen's own body, and the bar of
+// actions in the thumb zone. A screen is built once and changed in place (`update`), so a field keeps its focus.
+import { h, icon } from "../dom.ts";
+import type { PhoneTextKey } from "../i18n/index.ts";
+import type { Screen } from "../screen.ts";
+
+/** What a screen draws and how it changes in place. */
+export interface ViewParts {
+  /** The bar: the brand, or the team this phone plays for. */
+  readonly top: { readonly kind: "brand" } | { readonly kind: "team"; readonly name: string; readonly hero: string };
+  /** The body is centred on the screen (a state with nothing to do but wait). */
+  readonly centre: boolean;
+  readonly body: readonly Node[];
+  readonly actions: readonly Node[];
+  /** Changes what changes without a new screen: errors, busy, taken heroes, the clock. */
+  readonly update?: (screen: Screen) => void;
+  /** Stops what the screen runs (a clock). */
+  readonly dispose?: () => void;
+}
+
+/** The words a view needs, filled in. */
+export type Say = (key: PhoneTextKey, values?: Readonly<Record<string, string | number>>) => string;
+
+/**
+ * Creates an empty slot for a hero's still figure, filled once the heroes' chunk is there (`paintHeroes`).
+ * @param hero - the hero's id, as the room has it
+ * @param className - the slot's class: its size until the figure comes
+ */
+export function heroSlot(hero: string, className: string): HTMLElement {
+  return h("span", { class: className, "data-hero": hero });
+}
+
+/**
+ * Creates a screen's title: the heading the page moves the focus to when the screen changes, so a screen reader reads it.
+ * @param text - the title
+ */
+export function title(text: string): HTMLHeadingElement {
+  return h("h1", { class: "join-title", tabindex: "-1" }, text);
+}
+
+/**
+ * Creates a button of the bar of actions.
+ * @param label - its words
+ * @param options - `primary` = the accent's fill (the one main action); `form` = the form it submits; `onClick`
+ */
+export function actionButton(label: string, options: { readonly primary?: boolean; readonly form?: string; readonly onClick?: () => void }): HTMLButtonElement {
+  const props: Record<string, string> = { class: "join-button", type: options.form === undefined ? "button" : "submit" };
+  if (options.primary === true) props["data-primary"] = "";
+  if (options.form !== undefined) props["form"] = options.form;
+  const button = h("button", props, label);
+  const { onClick } = options;
+  if (onClick !== undefined) button.addEventListener("click", onClick);
+  return button;
+}
+
+/** The app on the page's bar: its name and the address of its logo (app.config, through the page's HTML). */
+export interface Brand {
+  readonly name: string;
+  readonly logo: string;
+}
+
+/**
+ * Creates the bar: the brand, or the team's head and name (two lines at most; the whole name in its title).
+ * @param top - what the bar shows
+ * @param brand - the app's name and logo
+ */
+function bar(top: ViewParts["top"], brand: Brand): HTMLElement {
+  if (top.kind === "brand") {
+    return h("header", { class: "join-top" }, h("span", { class: "join-brand" }, h("img", { class: "join-brand-mark", src: brand.logo, alt: "", width: "32", height: "32" }), brand.name));
+  }
+  return h("header", { class: "join-top" }, h("p", { class: "join-team", title: top.name }, heroSlot(top.hero, "join-head"), h("span", { class: "join-team-name" }, top.name)));
+}
+
+/** The parts of a drawn frame the page changes in place. */
+export interface Frame {
+  readonly banner: HTMLElement;
+  readonly body: HTMLElement;
+  readonly actions: HTMLElement;
+  readonly title: HTMLElement | null;
+}
+
+/**
+ * Draws a screen into the page's root, replacing what was there.
+ * @param root - the page's root (`.join-page`)
+ * @param parts - the screen
+ * @param options - the app's name and logo, and the banner's words
+ */
+export function drawFrame(root: HTMLElement, parts: ViewParts, options: { readonly brand: Brand; readonly say: Say }): Frame {
+  const banner = h("p", { class: "join-banner", role: "status", hidden: "" }, icon("busy", 24), h("span", {}, options.say("lost.title"), h("span", { class: "join-banner-sub" })));
+  const body = h("div", { class: "join-body" }, ...parts.body);
+  const main = h("main", { class: "join-main" }, banner, body);
+  main.toggleAttribute("data-centre", parts.centre);
+  const actions = h("div", { class: "join-actions" }, ...parts.actions);
+  root.replaceChildren(bar(parts.top, options.brand), main, actions);
+  return { banner, body, actions, title: body.querySelector("h1") };
+}
+
+/**
+ * Shows or hides the banner of P7: the room is out of reach; the screen stays, dimmed and out of reach too.
+ * @param frame - the drawn frame
+ * @param lost - whether the room is out of reach
+ * @param sub - the line under the banner's title
+ */
+export function showLost(frame: Frame, lost: boolean, sub: string): void {
+  frame.banner.hidden = !lost;
+  const line = frame.banner.querySelector(".join-banner-sub");
+  if (line !== null) line.textContent = sub;
+  frame.body.toggleAttribute("inert", lost);
+  frame.actions.toggleAttribute("inert", lost);
+}

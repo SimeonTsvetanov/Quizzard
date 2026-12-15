@@ -1,0 +1,108 @@
+/* The heroes on /join (SPEC O2), ported from docs/online/screens/src/join-heroes.css: the picker — every hero once, as
+   the host's picker shows them, a taken one faded in its place with "Taken" under it — and the team's head in the bar
+   (the player's `.qp-head` crop, styles/heads.css). The figures come later than the page (their own chunk, loaded while
+   the PIN is typed): each slot keeps its size until its figure is there, so nothing moves. */
+@layer components {
+  /* || Components: the hero picker — ten figures, five across */
+  .join-heroes {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .join-heroes-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .join-hero {
+    --join-hero-size: calc(var(--space-12) + var(--space-1));
+
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    min-height: calc(var(--join-hero-size) + var(--space-6));
+    padding: var(--space-2) 0;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: transparent;
+    color: var(--qp-ink);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+
+    & .qh-figure {
+      --qh-size: var(--join-hero-size);
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--qp-fill);
+      color: var(--qp-on-fill);
+    }
+
+    &:disabled {
+      color: var(--qp-dim);
+      cursor: default;
+
+      & .qh-figure {
+        opacity: 0.4;
+        filter: grayscale(1);
+      }
+    }
+  }
+
+  /* A figure's place: the figure's own box (200 × 240), empty until the heroes' chunk has come. */
+  .join-hero-art {
+    display: block;
+    block-size: var(--join-hero-size);
+    aspect-ratio: 200 / 240;
+  }
+
+  .join-hero-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* || Components: the team's head in the bar — the figure cropped to its head in a disc of the team's colour */
+  .join-head {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: calc(var(--text-2xl) * 1.2);
+    height: calc(var(--text-2xl) * 1.2);
+    margin-inline-end: calc(var(--text-2xl) * 0.35);
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--qp-chip);
+
+    /* The crop of styles/heads.css: the art's 150-unit square from (20, 40) of its 200 × 240 box. */
+    & > .qh-figure {
+      --qh-size: 160%;
+
+      position: absolute;
+      top: -26.667%;
+      left: -13.333%;
+      background: var(--c-hat);
+    }
+  }
+
+  /* || Components: the team's hero, big, for the screens with nothing to do but wait */
+  .join-figure {
+    display: block;
+    block-size: var(--join-figure-size);
+    aspect-ratio: 200 / 240;
+
+    --join-figure-size: calc(var(--space-16) * 2.5);
+
+    & .qh-figure {
+      --qh-size: var(--join-figure-size);
+    }
+  }
+}

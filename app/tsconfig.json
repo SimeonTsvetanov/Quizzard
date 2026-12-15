@@ -23,6 +23,7 @@
     "src/generated/*.json",
     "vite.config.ts",
     "vite.mascots.config.ts",
+    "vite.join.config.ts",
     "pwa-assets.config.ts",
     "../app.config.ts",
     "../app.config.bg.ts",
