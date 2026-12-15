@@ -6,6 +6,7 @@ import { type SocketLike, type Transport, socketTransport } from "../link/index.
 import { reloadAddress } from "./address.ts";
 import type { HeroStills } from "./hero-art.ts";
 import { type PhoneTexts, fill, loadTexts } from "./i18n/index.ts";
+import { newerRoomSockets } from "./newer-room.ts";
 import { type Drawn, drawScreen, paintHeroes } from "./render.ts";
 import { type PageState, screenOf } from "./screen.ts";
 import { forgetKeptSeat, hasReloaded, keepSeat, markReloaded } from "./storage.ts";
@@ -80,7 +81,7 @@ export function openRoom(run: Run): void {
   run.transport = null;
   const room = run.page.room;
   if (room === null) return;
-  run.transport = socketTransport(`${run.options.rooms.replace(/^http/, "ws")}/rooms/${room}/socket`, {
+  const transport: Transport = socketTransport(`${run.options.rooms.replace(/^http/, "ws")}/rooms/${room}/socket`, {
     onOpen: () => { step(run, { type: "connect" }); },
     onMessage: (received) => { step(run, { type: "down", frame: received }, received.v); },
     onLink: (link) => {
@@ -88,7 +89,15 @@ export function openRoom(run: Run): void {
       if (link === "away") step(run, { type: "drop" });
       else render(run);
     },
-  }, { direction: "phoneDown", maxBytes: HOST_FRAME_MAX_BYTES, createSocket: run.options.createSocket, random: run.options.random });
+  }, { direction: "phoneDown", maxBytes: HOST_FRAME_MAX_BYTES, random: run.options.random, createSocket: newerRoomSockets(run.options.createSocket, (v) => { if (run.transport === transport) newerRoom(run, v); }) });
+  run.transport = transport;
+}
+
+/** A room newer than this page said `bye version`: its socket goes, then the page takes it as any `bye version`. */
+function newerRoom(run: Run, v: number): void {
+  run.transport?.close();
+  run.transport = null;
+  step(run, { type: "down", frame: { v: run.page.model.speak, message: { t: "bye", why: "version" } } }, v);
 }
 
 /**
@@ -151,11 +160,15 @@ function follow(run: Run, before: PhoneModel, v: number | undefined): void {
   }
 }
 
-/** The room said `bye`: the kept seat goes when it is dead; a room too new for this page gets the one reload. */
+/**
+ * The room said `bye`: the kept seat goes when it is dead; a room too new for this page gets the one reload — never in
+ * the middle of a question (SPEC B5): there the page says it is out of date and the team reloads it by hand.
+ */
 function farewell(run: Run, before: PhoneModel, why: NonNullable<PhoneModel["bye"]>, v: number | undefined): void {
   run.page = { ...run.page, hadSeat: before.seat !== null };
   if (SEAT_GONE.includes(why)) forgetKeptSeat();
-  if (why !== "version" || hasReloaded() || run.page.room === null || v === undefined) return;
+  const isInQuestion = before.picture?.show.at === "question";
+  if (why !== "version" || isInQuestion || hasReloaded() || run.page.room === null || v === undefined) return;
   markReloaded(true);
   run.options.location.replace(reloadAddress(run.options.location.pathname, v, run.page.room));
 }
