@@ -45,29 +45,23 @@ function icon(name, size = "24") {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${parts}</svg>`;
 }
 
+/** The address the lobby's QR code opens (the PIN of the mock-ups). */
+const JOIN_ADDRESS = "https://quizmage.com/join#482913";
+
 /**
- * A QR-shaped PLACEHOLDER (not a readable code — the real one is task ON-B2): a version-2 grid of 25 modules with its
- * three finders, timing lines and alignment mark, and a fixed pseudo-random fill, drawn in currentColor.
+ * The lobby's real QR code for JOIN_ADDRESS (task ON-B2): the core's QR module, compiled to packages/core/dist by
+ * `pnpm build` (or `pnpm -F @simeonts/quizzard-core build`), black on the white plate as the lobby shows it.
  */
-function qrPlaceholder() {
-  const size = 25;
-  const dark = [];
-  let seed = 20261215;
-  const finder = (x, y) => Math.max(Math.abs(x - 3), Math.abs(y - 3)) !== 1 && Math.max(Math.abs(x - 3), Math.abs(y - 3)) <= 3;
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const corner = [[0, 0], [size - 7, 0], [0, size - 7]].find(([cx, cy]) => x >= cx - 1 && x <= cx + 7 && y >= cy - 1 && y <= cy + 7);
-      const align = Math.max(Math.abs(x - 18), Math.abs(y - 18));
-      let isDark;
-      if (corner) isDark = x >= corner[0] && x < corner[0] + 7 && y >= corner[1] && y < corner[1] + 7 && finder(x - corner[0], y - corner[1]);
-      else if (align <= 2) isDark = align !== 1;
-      else if (x === 6 || y === 6) isDark = (x + y) % 2 === 0;
-      else { seed = (seed * 1103515245 + 12345) % 2147483648; isDark = seed % 7 < 3; }
-      if (isDark) dark.push(`M${x + 4} ${y + 4}h1v1h-1z`);
-    }
-  }
-  return `<svg class="qp-lobby-qr-code" viewBox="0 0 33 33" role="img" aria-label="QR код (заместител)" shape-rendering="crispEdges"><path fill="currentColor" d="${dark.join("")}"/></svg>`;
+async function qrCode() {
+  const module = join(ROOT, "packages", "core", "dist", "qr", "index.js");
+  if (!existsSync(module)) throw new Error("no packages/core/dist/qr — run `pnpm -F @simeonts/quizzard-core build` first");
+  const { encodeQr, qrToSvg } = await import(pathToFileURL(module).href);
+  const result = encodeQr(JOIN_ADDRESS);
+  if (!result.ok) throw new Error(result.error.message);
+  return qrToSvg(result.value, { label: `QR код: ${JOIN_ADDRESS.replace("https://", "")}` }).replace("<svg ", '<svg class="qp-lobby-qr-code" ');
 }
+
+const QR_CODE = await qrCode();
 
 /** `key="value"` pairs of a marker. */
 function attributesOf(text) {
@@ -96,7 +90,7 @@ export function render(html) {
     .replace(/<!--hero:([\w-]+):(\d+)-->/g, (_m, hero, colour) => figure(hero, colour))
     .replace(/<!--head:([\w-]+):(\d+)-->/g, (_m, hero, colour) => `<span class="qp-head">${figure(hero, colour)}</span>`)
     .replace(/<!--icon:(\w+)(?::(\d+))?-->/g, (_m, name, size) => icon(name, size))
-    .replace(/<!--qr-->/g, qrPlaceholder);
+    .replace(/<!--qr-->/g, QR_CODE);
 }
 
 /** The file a request asks for, inside the repo only; `null` for anything else. */

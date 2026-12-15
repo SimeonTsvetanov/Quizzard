@@ -137,6 +137,12 @@ Sizes measured here: esbuild 0.28.2, minified ESM, `gzip -9`, only the named fun
   (a library would give only the matrix); no new runtime dependency under the repo's supply-chain rules (`lean-qr`, the
   smallest, has one maintainer and no provenance). Size does not decide: the code loads only after "Play online".
   Fallback if ON-B2 overruns one session: `lean-qr` `generate` (3.6 kB gzip) under our own SVG.
+- **Built (ON-B2, 2026-12-15):** own module `packages/core/src/qr` (`encodeQr` → `qrToSvg`), not imported yet; `encodeQr` +
+  `qrToSvg` alone **5.1 kB min / 2.3 kB gzip** (rolldown 1.2.19 minify, `gzip -9`). Oracle `qr` **0.7.2** (dev-only, core):
+  same version and, at the same mask, the same matrix for random texts; masks differ for about half of all texts because
+  `qr` scores masks with format cells light (python-qrcode's "test form"), we score the complete symbol (ISO §7.8.3.1, as
+  Nayuki and ZXing). Read back by `qr`'s decoder: every random text, PNGs of `https://quizmage.com/join#482913` at 324,
+  244, 120, 74 and 60 CSS px (1× and 2×) and the H2a/H2b mock-ups (desktop, phone, light, dark). A phone camera: not tried.
 
 ## 8. One game against the daily allowance
 12 phones + host = 13 sockets, 40 questions, 3 hours, pings by auto-response. Assumptions of mine are marked (a).

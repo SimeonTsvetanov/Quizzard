@@ -19,7 +19,8 @@ Pictures are named `<id>-<device>-<theme>.png` (`desktop` 1280×800, `phone` 390
 `phone320` 320×568), at device scale 2. The script fails on a console error, a failed request or a horizontal
 overflow. Pages are `src/<id>.html`; `build.mjs` fills `<!--include:part key="value"-->` (from `src/parts/`),
 `<!--hero:id:colour-->`, `<!--head:id:colour-->`, `<!--icon:LucideName-->` and `<!--qr-->` at serve time.
-**The QR code is a placeholder** (QR-shaped, not readable): the QR module is task ON-B2.
+**The QR code is real** (task ON-B2): `packages/core/src/qr` encodes `https://quizmage.com/join#482913`, read from
+`packages/core/dist` — run `pnpm build` (or `pnpm -F @simeonts/quizzard-core build`) once first.
 
 ## Screens
 
