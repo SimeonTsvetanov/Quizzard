@@ -1,22 +1,25 @@
-// Playing alone (SOLO-SPEC S3–S5): what one person gave on the slide, whether it is right, and the round's
-// points from the marks. Pure and free of Zod: the player and the exported one-file quiz import it through
-// `play.ts`. The game keeps the answers and marks; these functions only read them.
-import { effectivePoints } from "./effective.ts";
-import type { Question, Round } from "./model.ts";
+// Playing alone (SOLO-SPEC S3–S5, §8 P4): what one person gave for a question on the slide and whether it is right —
+// one answer, or each of the several a list asks for. Pure and free of Zod: the player and the exported one-file quiz
+// import it through `play.ts`. The game keeps the answers and marks; these functions only read them. A round's
+// unmarked answers and points: solo-round.ts.
+import type { Question } from "./model.ts";
 import { normalizeNumber, parseNumber } from "./answers/number-text.ts";
 import { isChoiceAnswer, isOpenAnswer, isTrueFalseAnswer, numberValue } from "./answers/shapes.ts";
-import { digitOf } from "./answers/special-shapes.ts";
+import { acceptedItems, digitOf } from "./answers/special-shapes.ts";
 import type { Registry } from "./registry.ts";
 import type { RoundKind } from "./rounds/round-kind.ts";
-import { scoreEntryOf } from "./round-points.ts";
 
-/** What the person gave for one question, by its answer type. A typed number is kept as typed. */
+/**
+ * What the person gave for one question, by its answer type. A typed number is kept as typed. A `list` (a Golden
+ * pyramid's question, §8) holds one text per answer asked for, in its place; an empty text = that answer not given.
+ */
 export type Given =
   | { readonly type: "choice"; readonly picked: readonly string[] }
   | { readonly type: "trueFalse"; readonly value: boolean }
   | { readonly type: "open"; readonly text: string }
   | { readonly type: "number"; readonly text: string }
-  | { readonly type: "digit"; readonly digit: number };
+  | { readonly type: "digit"; readonly digit: number }
+  | { readonly type: "list"; readonly items: readonly string[] };
 
 /** A question's mark. */
 export type Mark = "right" | "wrong";
@@ -40,12 +43,19 @@ export interface SoloRules {
 export type GivenAnswers = Readonly<Record<string, Given>>;
 /** The person's own marks of typed answers (`true` = right), by question id. */
 export type OwnMarks = Readonly<Record<string, boolean>>;
+/**
+ * The person's own marks of the answers of a list (§8 P4), by question id: one per answer asked for, in its place —
+ * `true` right, `false` wrong, `null` not marked.
+ */
+export type OwnItemMarks = Readonly<Record<string, readonly (boolean | null)[]>>;
 
 const ANSWERABLE: ReadonlySet<string> = new Set<Given["type"]>(["choice", "trueFalse", "open", "number", "digit"]);
 const WRONG: Judgement = { fixed: true, mark: "wrong" };
 
 /**
- * Whether the person answers the question on the slide: its answer type is one of {@link Given}'s.
+ * Whether the person answers the question on the slide with one answer, in any round: its answer type is one of
+ * {@link Given}'s but `list`. A list is answered on the slide only where its round kind says how many answers it asks
+ * for (solo-round.ts `answersAsked`).
  * @param question - any question
  */
 export function isAnswerable(question: Question): boolean {
@@ -113,6 +123,9 @@ export function judge(question: Question, given: Given | undefined, rules: SoloR
     case "number":
       if (given.text.trim() === "") return WRONG;
       return { fixed: false, proposed: isPerfectMatch(question, given.text, rules.lang) ? "right" : undefined };
+    case "list":
+      // Not reached: a list is not answered alone (isAnswerable); its answers are judged by judgeItems.
+      return { fixed: false, proposed: undefined };
   }
 }
 
@@ -132,35 +145,41 @@ export function finalMark(question: Question, given: Given | undefined, own: boo
 }
 
 /**
- * The round's questions that still need a mark (S6), in the round's order.
- * @param round - the round
- * @param answers - what the person gave, by question id
- * @param marks - the person's own marks, by question id
- * @param rules - the quiz's language
- * @returns none for a round with a question not answered on the slide: its points are entered by hand, as
- * {@link soloRoundPoints} says, so nothing in it waits for a mark
+ * Judges each answer of a list (§8 P4), in its place: an empty one, and one typed again after the same answer earlier
+ * in the question (case and spaces folded: it counts once), are fixed wrong; one that matches an accepted answer
+ * perfectly is proposed right; any other is the person's to mark. Texts beyond `asks` are not read; a given of
+ * another type, or none, is every answer empty.
+ * @param question - a question whose answer is a list (another shape accepts nothing)
+ * @param given - what the person gave, if anything
+ * @param asks - how many answers the question asks for
+ * @returns one judgement per answer asked for
  */
-export function unmarked(round: Round, answers: GivenAnswers, marks: OwnMarks, rules: SoloRules): readonly string[] {
-  if (!round.questions.every(isAnswerable)) return [];
-  return round.questions
-    .filter((question) => finalMark(question, ownValue(answers, question.id), ownValue(marks, question.id), rules) === undefined)
-    .map((question) => question.id);
+export function judgeItems(question: Question, given: Given | undefined, asks: number): readonly Judgement[] {
+  const texts = given?.type === "list" ? given.items : [];
+  const accepted = new Set(acceptedItems(question.answer).map(folded));
+  const seen = new Set<string>();
+  return Array.from({ length: Math.max(0, asks) }, (_, index): Judgement => {
+    const text = folded(texts[index] ?? "");
+    if (text === "" || seen.has(text)) return WRONG;
+    seen.add(text);
+    return { fixed: false, proposed: accepted.has(text) ? "right" : undefined };
+  });
 }
 
 /**
- * The round's points of a solo game (S5): the points of the questions marked right (the question's own, else
- * the round's); a round kind with its own score entry gets the count of right answers through it (the Safe:
- * digits right, plus its bonus when all are). An answer not marked yet gives nothing.
- * @param round - the round
- * @param answers - what the person gave, by question id
- * @param marks - the person's own marks, by question id
- * @param rules - the quiz's language and the round kinds
- * @returns `undefined` when a question of the round is not answered on the slide (S9: its points are entered by hand)
+ * The marks that count for each answer of a list, as {@link finalMark} for one: the fixed mark, else the person's own,
+ * else the proposal.
+ * @param question - a question whose answer is a list
+ * @param given - what the person gave, if anything
+ * @param own - the person's own marks, one per answer (`null` or missing = none)
+ * @param asks - how many answers the question asks for
+ * @returns one per answer asked for; `undefined` where a typed answer still needs the person's mark
  */
-export function soloRoundPoints(round: Round, answers: GivenAnswers, marks: OwnMarks, rules: SoloRules): number | undefined {
-  if (!round.questions.every(isAnswerable)) return undefined;
-  const right = round.questions.filter((question) => finalMark(question, ownValue(answers, question.id), ownValue(marks, question.id), rules) === "right");
-  const entry = scoreEntryOf(round, rules.rounds);
-  if (entry) return entry.toPoints(round, right.length);
-  return right.reduce((sum, question) => sum + effectivePoints(round, question).value, 0);
+export function finalItemMarks(question: Question, given: Given | undefined, own: readonly (boolean | null)[] | undefined, asks: number): readonly (Mark | undefined)[] {
+  return judgeItems(question, given, asks).map((judgement, index) => {
+    if (judgement.fixed) return judgement.mark;
+    const mark = own?.[index];
+    if (typeof mark === "boolean") return mark ? "right" : "wrong";
+    return judgement.proposed;
+  });
 }

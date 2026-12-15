@@ -90,6 +90,7 @@ function textOf(given: Given | undefined): string {
       return String(given.digit);
     case "choice":
     case "trueFalse":
+    case "list":
     case undefined:
       return "";
   }

@@ -36,6 +36,17 @@ function gameAt(file: QuizFile, name: string): GameState {
   return step(game, { type: "jump", index: screenNames(game).indexOf(name) }, undefined, soloQuiz(file.quiz, "en"));
 }
 
+/**
+ * A solo game of {@link handFile} whose Golden pyramid is kept by hand — it had points when the second team left (SOLO-SPEC
+ * §8 answers a pyramid alone on the slide, so only such a game, or one saved by 0.65.0, still enters them) — on `name`.
+ */
+function keptAt(name: string): GameState {
+  const two = createGame(handFile(2), { teamName: (n) => `Team ${String(n)}` });
+  const quiz = soloQuiz(handFile(1).quiz, "en");
+  const alone = [{ type: "setScore", roundId: "r3", teamId: "t1", value: 4 }, { type: "removeTeam", teamId: "t2" }, { type: "jump", index: screenNames(two).indexOf(name) }] as const;
+  return alone.reduce<GameState>((game, action) => step(game, action, undefined, quiz), two);
+}
+
 /** A view of `state` drawn in the host's window; the moves its controls made. */
 function draw(view: ViewEntry, file: QuizFile, state: GameState): { root: HTMLElement; actions: GameAction[]; sync: (next: GameState) => void } {
   const actions: GameAction[] = [];
@@ -83,8 +94,8 @@ describe("E-04 and E-09: the rounds scored by hand say what to do alone, and the
     expect(line(1, "de")).toBe("Allein spielen: Schreib deine Antworten auf Papier. Nach den Antworten gibst du dir selbst die Punkte.");
   });
 
-  it("the pyramid's score screen alone: check the answers, then give yourself the points — no breaks; with teams the breaks", () => {
-    const alone = draw(scoreView, handFile(1), gameAt(handFile(1), "score r3")).root;
+  it("the pyramid's score screen alone, kept by hand: check the answers, then give yourself the points — no breaks; with teams the breaks", () => {
+    const alone = draw(scoreView, handFile(1), keptAt("score r3")).root;
     expect(alone.querySelector("[data-solo-hint]")?.textContent).toBe("Check your answers, then give yourself the points.");
     expect(alone.querySelector("[data-break-row]")).toBeNull();
     const group = draw(scoreView, handFile(2), gameAt(handFile(2), "score r3")).root;
@@ -168,7 +179,10 @@ describe("E-14: the board, a final answer and the pyramid's worth", () => {
   it("the Golden pyramid's maximum is 1 + 2 + 3 + 4 also without its questions' own points (core roundMaxPoints)", () => {
     const state = goTo(soloGame(), "board r3");
     expect(draw(boardView, soloFile(), state).root.querySelector("[data-board-solo]")).toBeNull(); // nothing scored yet: no order
-    const scored = move(goTo(soloGame(), "score r3"), { type: "setScore", roundId: "r3", teamId: soloGame().teams[0]?.id ?? "", value: 10 });
+    // Every accepted answer typed on the pyramid's screen (SOLO-SPEC §8; before, the points were typed by hand).
+    const items = (n: number): string[] => Array.from({ length: n }, (_, index) => `Item ${String(index)}`);
+    const all = [1, 2, 3, 4].reduce((game, n) => move(game, { type: "soloAnswer", questionId: `p${String(n)}`, given: { type: "list", items: items(n) } }), goTo(soloGame(), "pyramid r3"));
+    const scored = goTo(all, "score r3");
     // 6 + 8 + 10 (PYRAMID has no points of its own: it was 4).
     expect(draw(boardView, soloFile(), goTo(scored, "board r3")).root.querySelector("[data-board-solo]")?.textContent).toBe("10 of 24 points");
   });

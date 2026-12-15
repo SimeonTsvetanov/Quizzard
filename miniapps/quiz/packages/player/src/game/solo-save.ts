@@ -1,11 +1,12 @@
-// A solo game's saved part read back (SOLO-SPEC S11) for save.ts `restore`: the answers, marks, final answers, rounds
-// kept by hand and rounds closed, fitted to the quiz as it is now — it may have been edited since — and the rules the
-// game keeps while it is played made true again for a save that missed them (an older build's, a quiz edited between
-// sessions; second code review, 2026-12-08). The save names the screen it was on (`at`), so a restore finds it again
-// and trusts the position only then (third review). Read with a hand check: the stored value may be anything.
-import { type Given, isAnswerable, ownValue } from "@simeonts/quizzard-quiz-core/play";
+// A solo game's saved part read back (SOLO-SPEC S11, §8 P8) for save.ts `restore`: the answers, marks, final answers,
+// rounds kept by hand and rounds closed, fitted to the quiz as it is now — it may have been edited since — and the rules
+// the game keeps while it is played made true again for a save that missed them (an older build's, a quiz edited
+// between sessions; second code review, 2026-12-08). The save names the screen it was on (`at`), so a restore finds it
+// again and trusts the position only then (third review). Read with a hand check: the stored value may be anything.
+import { type Given, type Question, isAnswerable, ownValue } from "@simeonts/quizzard-quiz-core/play";
+import { screenKinds } from "./kinds.ts";
 import { roundIds, roundScore } from "./scores.ts";
-import { type SoloQuiz, cleanGiven, isScoredFromMarks, withSolo } from "./solo.ts";
+import { type SoloQuiz, answersOf, cleanGiven, isScoredFromMarks, withSolo } from "./solo.ts";
 import { scoreIndex, withClosedRounds, withLocks, withSoloPoints } from "./solo-step.ts";
 import { type GameScreen, type GameState, type Solo, isSolo } from "./state.ts";
 
@@ -74,10 +75,19 @@ export function savedScreen(solo: unknown, screens: readonly GameScreen[], near:
   return found;
 }
 
+/** A list's saved marks (§8 P4): one per answer asked for, each `true`, `false` or `null`; extra ones dropped, none = nothing. */
+function readItemMarks(value: unknown, asks: number): readonly (boolean | null)[] | null {
+  const list: readonly unknown[] = Array.isArray(value) ? value : [];
+  if (!list.every((mark): mark is boolean | null => mark === null || typeof mark === "boolean")) return null;
+  const marks = Array.from({ length: asks }, (_, index) => list[index] ?? null);
+  return marks.some((mark) => mark !== null) ? marks : null;
+}
+
 /** What a save says the person did, read before the game puts it to use. */
 interface Read {
   readonly answers: Readonly<Record<string, Given>>;
   readonly marks: Readonly<Record<string, boolean>>;
+  readonly itemMarks: Readonly<Record<string, readonly (boolean | null)[]>>;
   readonly locked: readonly string[];
 }
 
@@ -88,7 +98,7 @@ interface Read {
  */
 function typedRounds(game: GameState, quiz: SoloQuiz, read: Read): readonly string[] {
   const team = game.teams[0]?.id ?? "";
-  const isUntouched = (id: string): boolean => ownValue(read.answers, id) === undefined && ownValue(read.marks, id) === undefined && !read.locked.includes(id);
+  const isUntouched = (id: string): boolean => ownValue(read.answers, id) === undefined && ownValue(read.marks, id) === undefined && ownValue(read.itemMarks, id) === undefined && !read.locked.includes(id);
   return roundIds(game).filter((roundId) => {
     const round = quiz.rounds.get(roundId);
     return round !== undefined && isScoredFromMarks(game, roundId, quiz) && roundScore(game, roundId, team) > 0 && round.questions.every((question) => isUntouched(question.id));
@@ -110,12 +120,29 @@ function withoutEarlyPoints(game: GameState, quiz: SoloQuiz, locked: readonly st
 }
 
 /**
+ * The rounds a solo save played on paper (§8 P8): the screen that asks all their questions at once (a Golden
+ * pyramid's) is behind the game, or on show with its time run out, yet none of them is final and the round is not
+ * closed. Leaving that screen makes them final (solo-step.ts `withLocks`), so only a save of 0.65.0 or older, which
+ * kept such a round by hand, looks like this: it stays by hand, and its points with it.
+ */
+function playedOnPaper(game: GameState, quiz: SoloQuiz, locked: readonly string[], closed: readonly string[]): readonly string[] {
+  const isUp = game.timer.status === "done" || game.timer.status === "cue";
+  return game.screens.flatMap((screen, index) => {
+    const round = screen.roundId === undefined ? undefined : quiz.rounds.get(screen.roundId);
+    if (!round || screen.shootout === true || screenKinds.get(screen.screen)?.asksRound !== true || !isScoredFromMarks(game, round.id, quiz)) return [];
+    const isPast = index < game.index || (index === game.index && isUp);
+    const isOpen = !closed.includes(round.id) && round.questions.every((question) => !locked.includes(question.id));
+    return isPast && isOpen ? [round.id] : [];
+  });
+}
+
+/**
  * A solo game's saved part put into a restored game: only with one team, only of answerable questions and of the
  * rounds it plays, each answer of its question's shape (a quiz edited since may have changed it); a save without a list
- * has none. Then what the game keeps while it is played: points that can only have been typed are kept by hand; a
- * closed round keeps its points, its questions final; one whose time had run out is final (also in a save with no
- * `solo` at all). When the screen on show is the one the save names, the position is trusted too: every question
- * before it is final, points written before their round's score screen are dropped, the points of the rounds reached
+ * has none. Then what the game keeps while it is played: points that can only have been typed are kept by hand, and so
+ * is a Golden pyramid an older build played on paper (§8 P8); a closed round keeps its points, its questions final; one
+ * whose time had run out is final (also in a save with no `solo` at all). When the screen on show is the one the save
+ * names, the position is trusted too: every question before it is final, points written before their round's score screen are dropped, the points of the rounds reached
  * are written. Without that (an older save, its screen edited away) nothing is made final, closed or scored from the
  * number alone: a person who edits the quiz sees every answer, so nothing is left to hide — only to keep.
  * @param value - the saved `solo`; anything
@@ -126,21 +153,34 @@ export function readSolo(value: unknown, game: GameState, quiz: SoloQuiz | undef
   if (quiz === undefined || game.teams.length !== 1) return game;
   const saved = isRecord(value) ? value : {};
   const played = new Set(roundIds(game));
-  const questionOf = (id: string) => {
+  // A question answered on the slide, with how many answers it takes there (one, or a list's).
+  const placedOf = (id: string) => {
     const placed = quiz.questions.get(id);
-    return placed && played.has(placed.round.id) && isAnswerable(placed.question) ? placed.question : undefined;
+    const asks = placed && played.has(placed.round.id) ? answersOf(placed, quiz) : 0;
+    return placed && asks > 0 ? { question: placed.question, asks } : undefined;
+  };
+  const alone = (id: string): Question | undefined => {
+    const question = placedOf(id)?.question;
+    return question && isAnswerable(question) ? question : undefined;
   };
   const read: Read = {
     answers: entriesOf(saved["answers"], (id, given) => {
-      const question = questionOf(id);
-      return question && cleanGiven(question, given);
+      const placed = placedOf(id);
+      return placed && cleanGiven(placed.question, given, placed.asks);
     }),
-    marks: entriesOf(saved["marks"], (id, mark) => (typeof mark === "boolean" && questionOf(id) ? mark : null)),
-    locked: idsOf(saved["locked"], (id) => questionOf(id) !== undefined),
+    marks: entriesOf(saved["marks"], (id, mark) => (typeof mark === "boolean" && alone(id) ? mark : null)),
+    itemMarks: entriesOf(saved["itemMarks"], (id, marks) => {
+      const placed = placedOf(id);
+      return placed && !isAnswerable(placed.question) ? readItemMarks(marks, placed.asks) : null;
+    }),
+    locked: idsOf(saved["locked"], (id) => placedOf(id) !== undefined),
   };
-  const byHand = idsOf(saved["byHand"], (id) => played.has(id));
-  const typed = typedRounds(withSolo(game, { ...read, byHand }), quiz, read);
-  const solo = withSolo(game, { ...read, byHand: [...byHand, ...typed], closed: idsOf(saved["closed"], (id) => played.has(id)) });
+  const closed = idsOf(saved["closed"], (id) => played.has(id));
+  const kept = idsOf(saved["byHand"], (id) => played.has(id));
+  const typed = typedRounds(withSolo(game, { ...read, byHand: kept }), quiz, read);
+  const byHand = [...kept, ...typed];
+  const paper = playedOnPaper(withSolo(game, { ...read, byHand }), quiz, read.locked, closed);
+  const solo = withSolo(game, { ...read, byHand: [...byHand, ...paper], closed });
   if (!isAt(game.screens[game.index], saved["at"])) return withClosedRounds(withLocks(solo, game.index, quiz), quiz);
   return withSoloPoints(withLocks(withoutEarlyPoints(solo, quiz, read.locked), 0, quiz), quiz);
 }

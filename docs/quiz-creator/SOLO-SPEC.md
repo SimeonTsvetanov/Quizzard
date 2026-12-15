@@ -124,7 +124,8 @@ Source: Moni, 2026-12-15, after playing 0.65.0 alone: "ако рунда е зл
   with what was typed.
 - **P8 · Saved games.** The answers and their marks are optional parts of the saved game, version still 1. A solo
   game saved by 0.65.0 or older that is already past a pyramid's question screen keeps that round by hand (its
-  questions were never made final there), so nobody loses the points of a round played on paper.
+  questions were never made final there), and so does one saved on that screen with its time already run out, so
+  nobody loses the points of a round played on paper.
 - **P9 · A game with two or more teams** shows and plays the pyramid exactly as in 0.65.0.
 
 **Done when:** a pyramid round is played alone on a phone and on a desktop from its rules to the leaderboard — tap a

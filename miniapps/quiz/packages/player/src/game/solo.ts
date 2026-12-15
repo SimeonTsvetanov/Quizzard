@@ -1,16 +1,18 @@
-// Playing alone, the game's side (SOLO-SPEC S2–S6): the quiz as the solo moves read it, an answer cleaned to the
+// Playing alone, the game's side (SOLO-SPEC S2–S6, §8): the quiz as the solo moves read it, an answer cleaned to the
 // shape the game keeps, which screen takes an answer, which rounds are scored from marks. Pure; core/src/solo.ts
 // judges, solo-step.ts writes what a move makes final (locks, points). Read by the reducer (solo-step.ts), the saved
 // game (save.ts) and the views.
-import { ANSWER_TEXT_MAX, type Given, type Question, type Quiz, type Registry, type Round, type RoundKind, type SoloRules, cut, isAnswerable, isChoiceAnswer, isDigit, ownValue, roundMaxPoints, unmarked } from "@simeonts/quizzard-quiz-core/play";
+import { ANSWER_TEXT_MAX, type Given, type Question, type Quiz, type Registry, type Round, type RoundKind, type SoloRules, answersAsked, cut, isAnsweredOnSlide, isChoiceAnswer, isDigit, ownValue, roundMaxPoints, unmarked } from "@simeonts/quizzard-quiz-core/play";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
 import { roundIds } from "./scores.ts";
 import { type GameState, type Solo, isSolo } from "./state.ts";
 
-/** A question with the round that holds it. */
+/** A question with the round that holds it and its place there. */
 export interface PlacedQuestion {
   readonly round: Round;
   readonly question: Question;
+  /** The question's place in the round, from 0. */
+  readonly index: number;
 }
 
 /** What the solo moves read of the quiz: its rounds and questions by id, the language a typed number is read in. */
@@ -27,7 +29,7 @@ export interface SoloQuiz {
  * @param kinds - the round kinds; left out = the built-in ones
  */
 export function soloQuiz(quiz: Pick<Quiz, "rounds">, lang: string, kinds?: Registry<RoundKind>): SoloQuiz {
-  const questions = quiz.rounds.flatMap((round) => round.questions.map((question) => [question.id, { round, question }] as const));
+  const questions = quiz.rounds.flatMap((round) => round.questions.map((question, index) => [question.id, { round, question, index }] as const));
   return { rounds: new Map(quiz.rounds.map((round) => [round.id, round])), questions: new Map(questions), rules: { lang, ...(kinds ? { rounds: kinds } : {}) } };
 }
 
@@ -49,6 +51,24 @@ export function markOf(state: GameState, questionId: string): boolean | undefine
   return ownValue(state.solo?.marks, questionId);
 }
 
+/**
+ * The person's own marks of a list's answers (§8 P4), one per answer asked for (`null` = not marked), if any.
+ * @param state - the game
+ * @param questionId - the question
+ */
+export function itemMarksOf(state: GameState, questionId: string): readonly (boolean | null)[] | undefined {
+  return ownValue(state.solo?.itemMarks, questionId);
+}
+
+/**
+ * How many answers a question takes on the slide: one, or a list's count (core `answersAsked`); 0 = none.
+ * @param placed - the question and its round
+ * @param quiz - the quiz
+ */
+export function answersOf(placed: PlacedQuestion, quiz: SoloQuiz): number {
+  return answersAsked(placed.round, placed.index, quiz.rules.rounds);
+}
+
 /** The picked options as the game keeps them: known option ids, once each, in the options' order. */
 function pickedOf(question: Question, picked: unknown): Given | null | undefined {
   if (!isChoiceAnswer(question.answer) || !Array.isArray(picked) || !picked.every((id) => typeof id === "string")) return undefined;
@@ -64,16 +84,24 @@ function typedOf(type: "open" | "number", text: unknown): Given | null | undefin
   return kept.trim() === "" ? null : { type, text: kept };
 }
 
+/** A list's texts as the game keeps them (§8): one per answer asked for, each up to the answer's length; extra texts dropped. */
+function listOf(items: unknown, asks: number): Given | null | undefined {
+  if (!Array.isArray(items) || !items.every((item) => typeof item === "string")) return undefined;
+  const kept = Array.from({ length: asks }, (_, index) => cut(items[index] ?? "", ANSWER_TEXT_MAX));
+  return kept.every((item) => item.trim() === "") ? null : { type: "list", items: kept };
+}
+
 /**
  * An answer as the game keeps it, checked against the question (moves from the audience's window and saved games
  * may carry anything).
  * @param question - the question answered
  * @param value - the answer, of any shape
+ * @param asks - how many answers the question takes ({@link answersOf}); read only for a list; left out = none (a list is refused)
  * @returns the answer; `null` for an empty one (no option picked, no text); `undefined` when it does not fit the question
  */
-export function cleanGiven(question: Question, value: unknown): Given | null | undefined {
+export function cleanGiven(question: Question, value: unknown, asks = 0): Given | null | undefined {
   if (typeof value !== "object" || value === null || !("type" in value) || value.type !== question.answer.type) return undefined;
-  const { picked, value: flag, digit, text }: Readonly<Record<string, unknown>> = { ...value };
+  const { picked, value: flag, digit, text, items }: Readonly<Record<string, unknown>> = { ...value };
   const type = question.answer.type;
   switch (type) {
     case "choice":
@@ -85,6 +113,8 @@ export function cleanGiven(question: Question, value: unknown): Given | null | u
     case "open":
     case "number":
       return typedOf(type, text);
+    case "list":
+      return asks > 0 ? listOf(items, asks) : undefined;
     default:
       return undefined;
   }
@@ -121,18 +151,36 @@ export function isClosed(state: GameState, roundId: string): boolean {
 }
 
 /**
- * Whether the screen on show takes the answer to a question (S2): a solo game, that question's own question screen
- * (never the shootout's) in a round scored from marks, the answer not final, and its time not run out — a timer
- * `done` or `cue`; one never started, or no timer, takes it.
+ * The questions screen `index` asks that take answers in this game (S2, §8 P1): its own question on a question screen
+ * (never the shootout's), or every question of its round on a screen that asks them all at once (the Golden pyramid's)
+ * — each only in a round scored from marks.
+ * @param state - the game
+ * @param index - the screen
+ * @param quiz - the quiz
+ * @param kinds - the screen kinds
+ */
+export function askedOn(state: GameState, index: number, quiz: SoloQuiz, kinds: Registry<ScreenKind> = screenKinds): readonly string[] {
+  const screen = state.screens[index];
+  const kind = screen === undefined || screen.shootout === true ? undefined : kinds.get(screen.screen);
+  if (screen === undefined || kind === undefined) return [];
+  let ids: readonly string[] = [];
+  if (kind.asksRound === true && screen.roundId !== undefined) ids = quiz.rounds.get(screen.roundId)?.questions.map((question) => question.id) ?? [];
+  else if (kind.isQuestion === true && screen.questionId !== undefined) ids = [screen.questionId];
+  return ids.filter((id) => isSoloQuestion(state, id, quiz));
+}
+
+/**
+ * Whether the screen on show takes the answer to a question (S2, §8 P3): a solo game, a screen that asks it
+ * ({@link askedOn}), the answer not final, and its time not run out — a timer `done` or `cue`; one never started, or
+ * no timer, takes it.
  * @param state - the game
  * @param questionId - the question
  * @param quiz - the quiz
  * @param kinds - the screen kinds
  */
 export function takesAnswer(state: GameState, questionId: string, quiz: SoloQuiz, kinds: Registry<ScreenKind> = screenKinds): boolean {
-  const screen = state.screens[state.index];
-  if (screen?.questionId !== questionId || screen.shootout === true || !isSoloQuestion(state, questionId, quiz) || isLocked(state, questionId)) return false;
-  return kinds.get(screen.screen)?.isQuestion === true && state.timer.status !== "done" && state.timer.status !== "cue";
+  if (isLocked(state, questionId) || !askedOn(state, state.index, quiz, kinds).includes(questionId)) return false;
+  return state.timer.status !== "done" && state.timer.status !== "cue";
 }
 
 /**
@@ -158,13 +206,13 @@ export function markingRound(state: GameState, quiz: SoloQuiz, kinds: Registry<S
  */
 export function unmarkedHere(state: GameState, quiz: SoloQuiz, kinds: Registry<ScreenKind> = screenKinds): readonly string[] {
   const round = markingRound(state, quiz, kinds);
-  return round && !isClosed(state, round.id) ? unmarked(round, state.solo?.answers ?? {}, state.solo?.marks ?? {}, quiz.rules) : [];
+  return round && !isClosed(state, round.id) ? unmarked(round, state.solo?.answers ?? {}, state.solo?.marks ?? {}, quiz.rules, state.solo?.itemMarks) : [];
 }
 
 /**
- * Whether a round of a solo game is scored from marks (S5): all its questions are answered on the slide (not S9's
- * pyramid, Laugh or Task, nor a round holding a list, a "none" or an unknown answer type) and it is not kept by hand
- * (`solo.byHand`). Nothing given is "No answer", a wrong one: such a round never falls back
+ * Whether a round of a solo game is scored from marks (S5): all its questions are answered on the slide (core
+ * `isAnsweredOnSlide`: also a Golden pyramid's lists, §8; not S9's Laugh or Task, nor a round holding a list outside a
+ * pyramid, a "none" or an unknown answer type) and it is not kept by hand (`solo.byHand`). Nothing given is "No answer", a wrong one: such a round never falls back
  * to the stepper. Its points are written by the solo moves and never typed (`setScore` refused).
  * @param state - the game
  * @param roundId - the round
@@ -172,7 +220,7 @@ export function unmarkedHere(state: GameState, quiz: SoloQuiz, kinds: Registry<S
  */
 export function isScoredFromMarks(state: GameState, roundId: string, quiz: SoloQuiz | undefined): boolean {
   const round = quiz?.rounds.get(roundId);
-  return round !== undefined && isSolo(state) && round.questions.every(isAnswerable) && state.solo?.byHand?.includes(roundId) !== true;
+  return round !== undefined && isSolo(state) && isAnsweredOnSlide(round, quiz?.rules.rounds) && state.solo?.byHand?.includes(roundId) !== true;
 }
 
 /**
@@ -195,15 +243,16 @@ export function gameMaxPoints(state: GameState, quiz: SoloQuiz, upTo?: string): 
 }
 
 /**
- * The game with other answers, marks, final answers, rounds kept by hand and rounds closed; with none of them, `solo` is left out
- * (as in a new game), and so is an empty list.
+ * The game with other answers, marks, marks of a list's answers, final answers, rounds kept by hand and rounds closed;
+ * with none of them, `solo` is left out (as in a new game), and so are an empty record and an empty list.
  * @param state - the game; never changed
  * @param solo - what the person gave; `undefined` clears it
  */
 export function withSolo(state: GameState, solo: Solo | undefined): GameState {
-  const { answers = {}, marks = {}, locked = [], byHand = [], closed = [] } = solo ?? {};
-  if (Object.keys(answers).length > 0 || Object.keys(marks).length > 0 || locked.length > 0 || byHand.length > 0 || closed.length > 0) {
-    return { ...state, solo: { answers, marks, ...(locked.length > 0 ? { locked } : {}), ...(byHand.length > 0 ? { byHand } : {}), ...(closed.length > 0 ? { closed } : {}) } };
+  const { answers = {}, marks = {}, itemMarks = {}, locked = [], byHand = [], closed = [] } = solo ?? {};
+  const hasItems = Object.keys(itemMarks).length > 0;
+  if (Object.keys(answers).length > 0 || Object.keys(marks).length > 0 || hasItems || locked.length > 0 || byHand.length > 0 || closed.length > 0) {
+    return { ...state, solo: { answers, marks, ...(hasItems ? { itemMarks } : {}), ...(locked.length > 0 ? { locked } : {}), ...(byHand.length > 0 ? { byHand } : {}), ...(closed.length > 0 ? { closed } : {}) } };
   }
   if (state.solo === undefined) return state;
   // A fresh copy, so taking the key out of it leaves the given state as it was.

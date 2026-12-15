@@ -74,7 +74,7 @@ describe("soloAnswer (S2)", () => {
     expect(move(teams, given)).toBe(teams);
   });
 
-  it("is refused on the Golden pyramid's screen and for an answer that does not fit the question", () => {
+  it("is refused for an answer that does not fit the question (also a typed text for a Golden pyramid's list)", () => {
     const pyramid = goTo(soloGame(), "pyramid r3");
     expect(move(pyramid, { type: "soloAnswer", questionId: "p1", given: typed("Item 0") })).toBe(pyramid);
     const q1 = goTo(soloGame(), "question q1");
@@ -119,12 +119,12 @@ describe("the round's points (S3–S5)", () => {
     expect(roundScore(safe(1, 2, 9, 4, 5), "r2", "t1")).toBe(4);
   });
 
-  it("setScore is refused for every round answered on the slide, answered or not, and works for one scored by hand", () => {
+  it("setScore is refused for every round answered on the slide, answered or not — the Golden pyramid's too (SOLO-SPEC §8, was S9)", () => {
     const game = roundOne();
-    expect([isScoredFromMarks(game, "r1", QUIZ), isScoredFromMarks(soloGame(), "r2", QUIZ), isScoredFromMarks(game, "r3", QUIZ)]).toEqual([true, true, false]);
+    expect([isScoredFromMarks(game, "r1", QUIZ), isScoredFromMarks(soloGame(), "r2", QUIZ), isScoredFromMarks(game, "r3", QUIZ)]).toEqual([true, true, true]);
     expect(move(game, { type: "setScore", roundId: "r1", teamId: "t1", value: 9 })).toBe(game);
     expect(move(game, { type: "setScore", roundId: "r2", teamId: "t1", value: 2 })).toBe(game);
-    expect(roundScore(move(game, { type: "setScore", roundId: "r3", teamId: "t1", value: 6 }), "r3", "t1")).toBe(6);
+    expect(move(game, { type: "setScore", roundId: "r3", teamId: "t1", value: 6 })).toBe(game);
   });
 
   it("a game that becomes solo in the middle keeps the rounds with points by hand as they are; the others are scored from their marks", () => {

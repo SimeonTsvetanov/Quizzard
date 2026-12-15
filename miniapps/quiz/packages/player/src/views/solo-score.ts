@@ -17,7 +17,7 @@ import { answerLine, breakRow } from "./recap.ts";
 
 /**
  * What the person gave, as the round's list of answers writes an answer: the picked options with their letters, True
- * or False in the quiz's language, the text typed, the digit — or "No answer".
+ * or False in the quiz's language, the text typed, the digit, a list's texts — or "No answer".
  * @param env - the registries and the words
  * @param question - the question
  * @param given - what was given, if anything
@@ -35,6 +35,9 @@ export function givenText(env: PlayEnv, question: Question, given: Given | undef
       return answerLine(env, { ...question, answer: { type: given.type, correct: given.value } });
     case "digit":
       return answerLine(env, { ...question, answer: given });
+    case "list":
+      // The answers typed, in their places; SOLO-PLAN SP-02 draws one row per answer.
+      return given.items.filter((item) => item.trim() !== "").join(" · ");
   }
 }
 

@@ -21,6 +21,11 @@ export interface ScreenKind extends RegistryEntry {
   isSkipped?(state: GameState, screen: GameScreen): boolean;
   /** The screen asks its question: the question's music plays and its clip leads (create.ts). */
   readonly isQuestion?: true;
+  /**
+   * The screen asks every question of its round at once (the Golden pyramid's): played alone, it takes their answers
+   * and leaving it makes them all final (game/solo.ts `askedOn`).
+   */
+  readonly asksRound?: true;
   /** The screen reveals the answer: the file kept for the answer takes the question's place. */
   readonly isAnswer?: true;
   /** The screen shows no media at all: no picture, clip or music, nothing to zoom. */
@@ -36,7 +41,7 @@ export function createScreenKinds(): Registry<ScreenKind> {
     { id: PLAYER_SCREENS.teams },
     { id: STANDARD_SCREENS.rules },
     { id: STANDARD_SCREENS.question, seconds: effectiveSeconds, isQuestion: true },
-    { id: PYRAMID_SCREENS.all, roundSeconds: pyramidSeconds },
+    { id: PYRAMID_SCREENS.all, roundSeconds: pyramidSeconds, asksRound: true },
     { id: STANDARD_SCREENS.answers },
     // One press shows the answer's slide whole (Moni 2026-11-26): the answer comes in by itself a moment after the question (styles/clock.css).
     { id: STANDARD_SCREENS.answer, isAnswer: true },

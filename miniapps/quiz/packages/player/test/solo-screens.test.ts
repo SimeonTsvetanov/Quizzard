@@ -29,6 +29,9 @@ function draw(view: typeof scoreView, state: GameState, { canEdit = true, lang =
   return { root: drawn.element, actions, sync: (next) => drawn.sync?.(next) };
 }
 
+/** A solo game whose Golden pyramid is kept by hand: it had points when the second team left (SOLO-SPEC §8 ended S9's). */
+const keptByHand = (): GameState => move(move(soloGame(2), { type: "setScore", roundId: "r3", teamId: "t1", value: 4 }), { type: "removeTeam", teamId: "t2" });
+
 const texts = (root: ParentNode, selector: string): (string | null)[] => [...root.querySelectorAll(selector)].map((element) => element.textContent);
 const markup = (element: Element): string => new XMLSerializer().serializeToString(element).replace(/quiz-vault-\d+/g, "quiz-vault-n");
 
@@ -185,8 +188,8 @@ describe("a \"next\" refused on the score screen (S6)", () => {
 });
 
 describe("the score screens that keep the stepper", () => {
-  it("a game of two teams and a round scored by hand (the pyramid)", () => {
-    for (const state of [goTo(soloGame(2), "score r1"), goTo(answer(soloGame(), "q1", pick("b")), "score r3")]) {
+  it("a game of two teams and a round kept by hand (the pyramid of a game that became solo with its points; SOLO-SPEC §8 ended S9's)", () => {
+    for (const state of [goTo(soloGame(2), "score r1"), goTo(answer(keptByHand(), "q1", pick("b")), "score r3")]) {
       const { root } = draw(scoreView, state);
       expect(root.querySelector(".qp-score-table .qp-stepper")).not.toBeNull();
       expect(root.querySelector(".qp-solo-body, [data-solo]")).toBeNull();
@@ -247,7 +250,8 @@ describe("the Scores dialog", () => {
     const board = createScoreboard(env, state);
     const fixed = board.element.querySelector('[data-cell="t1:r1"]');
     expect([fixed?.tagName, fixed?.getAttribute("title"), fixed?.textContent]).toEqual(["SPAN", "From your answers", "2 (From your answers)"]);
-    expect(board.element.querySelector('[data-cell="t1:r3"]')?.tagName).toBe("INPUT");
+    expect(board.element.querySelector('[data-cell="t1:r3"]')?.tagName).toBe("SPAN");
+    expect(createScoreboard(env, keptByHand()).element.querySelector('[data-cell="t1:r3"]')?.tagName).toBe("INPUT");
     board.sync(move(state, { type: "soloMark", questionId: "q5", right: true }));
     expect(fixed?.textContent).toBe("4 (From your answers)");
   });

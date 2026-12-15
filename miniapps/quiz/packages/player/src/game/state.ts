@@ -111,6 +111,11 @@ export interface Solo {
   /** The person's own marks of typed answers: `true` = right. */
   readonly marks: Readonly<Record<string, boolean>>;
   /**
+   * The person's own marks of the answers of a list (a Golden pyramid's question, SOLO-SPEC §8 P4): one per answer
+   * asked for, in its place — `true` right, `false` wrong, `null` not marked. Left out = none.
+   */
+  readonly itemMarks?: Readonly<Record<string, readonly (boolean | null)[]>>;
+  /**
    * The questions whose answer is final (S2): their screen was left for a later one, or their time ran out. No
    * timer and no way back opens them again (game/solo-step.ts `withLocks`). Left out = none.
    */
@@ -236,8 +241,11 @@ export type GameAction =
   | { readonly type: "playAlone" }
   /** Solo: the answer given on the question's own screen; `null` or an empty one clears it (S2). */
   | { readonly type: "soloAnswer"; readonly questionId: string; readonly given: Given | null }
-  /** Solo: the person's mark of a typed answer, on its round's score screen (S4). */
-  | { readonly type: "soloMark"; readonly questionId: string; readonly right: boolean }
+  /**
+   * Solo: the person's mark of a typed answer, on its round's score screen (S4). `item` = which answer of a list (a
+   * Golden pyramid's question, §8 P4), from 0; left out for a question answered alone.
+   */
+  | { readonly type: "soloMark"; readonly questionId: string; readonly right: boolean; readonly item?: number }
   | { readonly type: "restart" };
 
 /**

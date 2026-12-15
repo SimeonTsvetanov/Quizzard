@@ -173,8 +173,9 @@ describe("soloRoundPoints (S5)", () => {
     expect(soloRoundPoints(safe, {}, {}, EN)).toBe(0);
   });
 
-  it("is undefined for a round with a question not answered on the slide (pyramid, laugh, task)", () => {
-    expect(soloRoundPoints(round("pyramid", [question("p", { type: "list", items: ["Ohio"] })]), {}, {}, EN)).toBeUndefined();
+  it("is undefined for a round with a question not answered on the slide (a list outside a pyramid, laugh, task)", () => {
+    // SOLO-SPEC §8 replaced S9 for the Golden pyramid: its lists are answered on the slide (solo-round.test.ts).
+    expect(soloRoundPoints(round("standard", [question("p", { type: "list", items: ["Ohio"] })]), {}, {}, EN)).toBeUndefined();
     expect(soloRoundPoints(round("laugh", [question("l", { type: "none" })]), {}, {}, EN)).toBeUndefined();
     expect(soloRoundPoints(round("standard", [one, question("l", { type: "none" })]), { q1: picked("b") }, {}, EN)).toBeUndefined();
   });

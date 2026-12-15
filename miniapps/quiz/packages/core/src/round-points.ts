@@ -55,3 +55,15 @@ export function cleanRoundPoints(round: Round, points: number, fallback: number,
   const value = entry ? entry.toPoints(round, entry.fromPoints(round, points)) : points;
   return Math.max(0, Math.min(scoreCap(round, fallback, rounds), value));
 }
+
+/**
+ * How many answers a question of answer type `list` at a place of the round asks for, each given and marked on its
+ * own when played alone (the kind's `answersAt`: a Golden pyramid's n).
+ * @param round - the round
+ * @param index - the question's place, from 0
+ * @param rounds - the round kinds
+ * @returns `undefined` when the kind takes no list on the slide
+ */
+export function listAnswersAt(round: Round, index: number, rounds: RoundKinds = builtIn): number | undefined {
+  return rounds.get(round.kind)?.answersAt?.(index);
+}

@@ -2,9 +2,10 @@
 // fitted to the quiz as it is now; a saved game with one team is no longer thrown away.
 import { describe, expect, it } from "vitest";
 import { roundScore } from "../src/game/scores.ts";
-import { restore, toSaved } from "../src/game/save.ts";
+import { restingTimer, restore, toSaved } from "../src/game/save.ts";
 import { soloQuiz } from "../src/game/solo.ts";
 import type { GameState } from "../src/game/state.ts";
+import { step } from "../src/game/step.ts";
 import { QUIZ, STANDARD, answer, goTo, move, number, pick, soloFile, soloGame, typed } from "./solo-quiz.ts";
 
 /** What storage gives back: the saved value through JSON. */
@@ -25,13 +26,14 @@ describe("the saved solo game", () => {
   });
 
   it("a saved game with one team is continued; one without answers reads as none", () => {
-    const one = move(soloGame(), { type: "setScore", roundId: "r3", teamId: "t1", value: 4 });
-    // Points typed in a solo game are kept by hand (second code review, 2026-12-08).
+    // SOLO-SPEC §8 (was S9): the pyramid alone takes no typed points; a game that became solo with them keeps it by hand.
+    const one = move(move(soloGame(2), { type: "setScore", roundId: "r3", teamId: "t1", value: 4 }), { type: "removeTeam", teamId: "t2" });
     expect(one.solo).toEqual({ answers: {}, marks: {}, byHand: ["r3"] });
     const back = restore(soloGame(), { ...stored(one), solo: undefined }, QUIZ);
     expect(back.teams).toHaveLength(1);
     expect(roundScore(back, "r3", "t1")).toBe(4);
-    expect(back).not.toHaveProperty("solo");
+    // No answer is read; the points can only have been typed, and are kept by hand (second code review, 2026-12-08).
+    expect(back.solo).toEqual({ answers: {}, marks: {}, byHand: ["r3"] });
   });
 
   it("drops what no longer fits the quiz: unknown questions, answers of another shape, marks that are no booleans", () => {
@@ -53,6 +55,12 @@ describe("the saved solo game", () => {
     const closed = { ...stored(played()), scores: { r1: { t1: 99 } } };
     expect(roundScore(restore(soloGame(), closed, QUIZ), "r1", "t1")).toBe(99);
     expect(roundScore(restore(soloGame(), stored(played()), repriced), "r1", "t1")).toBe(4);
+  });
+
+  it("a game played without the quiz keeps no solo part, so its save comes back the same (game.property seed -740569356)", () => {
+    const alone = step(step(soloGame(2), { type: "removeTeam", teamId: "t1" }), { type: "setScore", roundId: "r1", teamId: "t2", value: 1 });
+    expect(alone).not.toHaveProperty("solo");
+    expect(restore(soloGame(2), stored(alone))).toEqual({ ...alone, timer: restingTimer(alone.timer) });
   });
 
   it("drops the answers of a game of teams and when the quiz is not given", () => {

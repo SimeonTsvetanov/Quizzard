@@ -44,6 +44,7 @@ export * from "./rounds/pyramid.ts";
 export * from "./rounds/round-kind.ts";
 export * from "./round-points.ts";
 export * from "./solo.ts";
+export * from "./solo-round.ts";
 export * from "./rounds/safe.ts";
 export * from "./rounds/tasks.ts";
 export * from "./rounds/apart.ts";

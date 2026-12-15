@@ -68,6 +68,12 @@ export interface RoundKind extends RegistryEntry {
   isQuestionComplete?(question: Question, index: number): boolean;
   /** The most points a team can get in the round; left out = the sum of its questions' points. */
   maxPoints?(round: Round): number;
+  /**
+   * How many answers a question of answer type `list` at a place (from 0) asks for (the Golden pyramid's n). Played
+   * alone (SOLO-SPEC §8), each is typed on the slide, judged and marked on its own, and a right one gives 1 point.
+   * Left out = a list is not answered on the slide: its round's points are entered by hand.
+   */
+  answersAt?(index: number): number;
   /** How the host enters points; left out = as points. */
   readonly entry?: ScoreEntry;
   /**
