@@ -3,12 +3,29 @@
 // forbids `console` everywhere else in services/rooms.
 
 /** What can be logged, and nothing else. */
-export const LOG_EVENTS = ["room-opened", "rooms-full", "pins-taken", "create-limited", "join-limited", "origin-refused"] as const;
+export const LOG_EVENTS = [
+  "room-opened",
+  "rooms-full",
+  "pins-taken",
+  "create-limited",
+  "join-limited",
+  "origin-refused",
+  // A room deleted (its time up, its alarm, or the host gave up), with the rows its instance wrote and its seats.
+  "room-wiped",
+  "socket-bad-frames",
+  "socket-flooding",
+  "host-key-refused",
+  // The measuring game (scripts/play-game.ts), never written by the Worker.
+  "game-measured",
+] as const;
 /** One of {@link LOG_EVENTS}. */
 export type LogEvent = (typeof LOG_EVENTS)[number];
 
-/** The names a count may have: rooms opened today, PIN draws, seats, frames dropped, SQLite rows. */
-export const LOG_COUNTS = ["roomsToday", "tries", "seats", "dropped", "rows"] as const;
+/**
+ * The names a count may have: rooms opened today, PIN draws, seats, frames dropped, SQLite rows; and the measuring
+ * game's rows as the machine counts them, sockets dropped, HTTP requests, frames in and the requests they are billed as.
+ */
+export const LOG_COUNTS = ["roomsToday", "tries", "seats", "dropped", "rows", "machineRows", "drops", "requests", "frames", "billed"] as const;
 /** One of {@link LOG_COUNTS}. */
 export type LogCount = (typeof LOG_COUNTS)[number];
 

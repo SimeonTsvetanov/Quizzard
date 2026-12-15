@@ -1,0 +1,142 @@
+// The measuring game (docs/online/ARCHITECTURE.md §4 "Rows written", §8 ON-03): 12 teams × 40 questions against the real
+// `Room` in workerd — answers, locks, results, drops and late joins, the end and the wipe — three times: no socket
+// dropped, one a question, every phone every question. A Vitest file run by `pnpm rooms:measure` (vitest.measure.config.ts),
+// because the rows are counted inside the object; it prints one `game-measured` line per game through src/log.ts.
+import type { Seat } from "@simeonts/quizzard-quiz-online-core";
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
+import { beforeEach, describe, expect, it } from "vitest";
+import { log } from "../src/log.ts";
+import type { RoomRows } from "../src/room-object.ts";
+import { type Host, type Seated, type TestClock, comeBack, hostIn, joinTeam, openRoom, question, roomStub, useClock } from "../test/room-flow.ts";
+import { traffic } from "../test/socket.ts";
+import { resetGate } from "../test/support.ts";
+
+const TEAMS = 12;
+const QUESTIONS = 40;
+/** Incoming WebSocket messages are billed 20 to one request (STACK §2). */
+const MESSAGES_PER_REQUEST = 20;
+/**
+ * Rows SQLite reports for creating the room's two tables: 2 each in workerd (measured), which online-core's
+ * `rowsWritten` does not count — the one difference between the two counts. A PIN drawn again creates them again.
+ */
+const TABLE_ROWS = 4;
+/** Which sockets drop inside each question, after answering and before the lock. */
+type Drops = "none" | "one" | "every";
+
+/** A game in progress: the room, its host, the teams in play and each seat's running number. */
+interface Game {
+  readonly pin: string;
+  readonly host: Host;
+  readonly clock: TestClock;
+  readonly teams: Seated[];
+  readonly n: Map<Seat, number>;
+  heroes: number;
+  drops: number;
+}
+
+/** Sends a host move and waits until the room acknowledged it. */
+async function hostMove(game: Game, intent: Parameters<Host["send"]>[0]): Promise<void> {
+  const n = game.host.send(intent);
+  await game.host.host.next((message) => message.t === "ack" && message.n === n);
+}
+
+async function join(game: Game, name: string): Promise<void> {
+  game.heroes += 1;
+  const team = await joinTeam(game.pin, name, `hero-${String(game.heroes)}`);
+  game.teams.push(team);
+  game.n.set(team.seat, 0);
+}
+
+/** The lobby: twelve teams join, six of them change their name. */
+async function lobby(clock: TestClock): Promise<Game> {
+  const opened = await openRoom();
+  const game: Game = { pin: opened.pin, host: await hostIn(opened), clock, teams: [], n: new Map(), heroes: 0, drops: 0 };
+  for (let team = 1; team <= TEAMS; team += 1) await join(game, `Team ${String(team)}`);
+  for (const team of game.teams.slice(0, 6)) {
+    team.phone.send({ t: "edit", name: `Renamed ${String(team.seat)}`, hero: `hero-${String(team.seat)}` });
+    await team.phone.nextOf("picture");
+  }
+  await hostMove(game, { t: "show", show: { at: "wait" } });
+  return game;
+}
+
+/** Every team answers; the chosen ones drop before the lock and come back after it. */
+async function playQuestion(game: Game, no: number, drops: Drops): Promise<void> {
+  const q = question(no);
+  await hostMove(game, { t: "show", show: { at: "question", q, clock: { run: true, leftMs: 60_000 } } });
+  for (const team of game.teams) {
+    const n = (game.n.get(team.seat) ?? 0) + 1;
+    game.n.set(team.seat, n);
+    team.phone.send({ t: "answer", q: q.id, n, given: { type: "open", text: `answer ${String(no)}` } });
+  }
+  for (const team of game.teams) await team.phone.next((message) => message.t === "saved" && message.q === q.id);
+  const dropped = droppedTeams(game, no, drops);
+  for (const team of dropped) {
+    team.phone.close();
+    await game.host.host.next((message) => message.t === "seat" && message.seat === team.seat && message.state === "away");
+  }
+  await hostMove(game, { t: "lock", q: q.id });
+  const to = Object.fromEntries(game.teams.map((team) => [team.seat, { q: q.id, right: "Paris", own: null, mark: "right" as const, points: 1 }]));
+  await hostMove(game, { t: "result", to });
+  for (const team of dropped) game.teams[game.teams.indexOf(team)] = await comeBack(game.pin, team, game.n.get(team.seat) ?? 0);
+  game.drops += dropped.length;
+  await hostMove(game, { t: "show", show: { at: "wait" } });
+  game.clock.now += 30_000;
+}
+
+function droppedTeams(game: Game, no: number, drops: Drops): readonly Seated[] {
+  if (drops === "every") return [...game.teams];
+  const one = game.teams[no % game.teams.length];
+  return drops === "one" && one !== undefined ? [one] : [];
+}
+
+/** After question 20 the host removes a team and a new one joins; after question 30 a team leaves and another joins. */
+async function changes(game: Game, no: number): Promise<void> {
+  const last = game.teams.at(-1);
+  if (no === 20 && last !== undefined) {
+    await hostMove(game, { t: "seat", seat: last.seat, remove: true });
+    game.teams.pop();
+    await join(game, "Late one");
+  }
+  const first = game.teams[0];
+  if (no === 30 && first !== undefined) {
+    first.phone.send({ t: "leave" });
+    await first.phone.whenClosed();
+    game.teams.shift();
+    await join(game, "Late two");
+  }
+}
+
+/** The end, then the alarm thirty minutes later wipes the room; returns the rows the object counted. */
+async function finish(game: Game): Promise<RoomRows> {
+  await hostMove(game, { t: "end" });
+  const stub = roomStub(game.pin);
+  game.clock.now = (await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())) ?? game.clock.now;
+  await runDurableObjectAlarm(stub);
+  return runInDurableObject(stub, (room) => room.rows);
+}
+
+/** Plays one whole game and prints what it cost. */
+async function measure(drops: Drops): Promise<RoomRows> {
+  const before = { ...traffic };
+  const game = await lobby(useClock());
+  for (let no = 1; no <= QUESTIONS; no += 1) {
+    await playQuestion(game, no, drops);
+    await changes(game, no);
+  }
+  const rows = await finish(game);
+  const frames = traffic.frames - before.frames;
+  const requests = 1 + traffic.upgrades - before.upgrades;
+  const total = rows.sql + rows.alarms + rows.deleted;
+  log("game-measured", { drops: game.drops, rows: total, machineRows: rows.machine, requests, frames, billed: Math.ceil(frames / MESSAGES_PER_REQUEST) });
+  return rows;
+}
+
+beforeEach(resetGate);
+
+describe(`a game of ${String(TEAMS)} teams × ${String(QUESTIONS)} questions`, () => {
+  it.each(["none", "one", "every"] as const)("drops: %s — the rows SQLite reports are online-core's count and the two tables", async (drops) => {
+    const rows = await measure(drops);
+    expect(rows.sql + rows.alarms + rows.deleted).toBe(rows.machine + TABLE_ROWS);
+  });
+});

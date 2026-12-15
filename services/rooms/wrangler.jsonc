@@ -22,6 +22,15 @@
     { "name": "CREATE", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
     { "name": "JOIN", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
   ],
+  // Workers Logs keep our own lines (src/log.ts: event names and counts only) but no invocation logs: those carry the
+  // request URL — /rooms/<PIN>/socket — and the request headers, CF-Connecting-IP among them; the docs' redaction is a
+  // heuristic and "Do not put secrets in URLs" (workers-logs page, read 2026-12-15). New Workers have observability on
+  // by default, so the setting is written out. Traces (which also record URLs) stay off.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
   "vars": {
     // The pages allowed to open a room or a socket, separated by spaces or commas (a browser check, not a secret).
     "ORIGINS": "https://quizmage.com",

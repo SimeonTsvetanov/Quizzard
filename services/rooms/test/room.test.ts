@@ -1,8 +1,8 @@
-// The `Room` stub of ON-03a (docs/online/ARCHITECTURE.md §5): claiming a PIN, refusing a live one, wiping an expired
+// The `Room`'s claim, as `POST /rooms` uses it (ON-03a; docs/online/ARCHITECTURE.md §5): claiming a PIN, refusing a live one, wiping an expired
 // one (the second way to delete), and the alarm that deletes everything.
 import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { RoomClaim } from "../src/room-object.ts";
 
 // Real time: an alarm set in the past would run at once and race the test.
@@ -40,6 +40,9 @@ describe("Room.claim", () => {
     const room = env.ROOMS.getByName("100003");
     await room.claim(claimOf("hash", NOW + HOUR), NOW);
     expect(await runInDurableObject(room, (_room, state) => state.storage.getAlarm())).toBe(NOW + HOUR);
+    // The room's clock at its end: the alarm hands the machine an `alarm` event, which wipes only once `until` has
+    // come (an early one is set again, ON-02c), and `runDurableObjectAlarm` runs it now, not at its time.
+    vi.spyOn(Date, "now").mockReturnValue(NOW + HOUR);
     expect(await runDurableObjectAlarm(room)).toBe(true);
     expect(await tables("100003")).toEqual([]);
     expect(await runInDurableObject(room, (_room, state) => state.storage.getAlarm())).toBeNull();

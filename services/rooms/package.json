@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "test": "vitest run",
+    "measure": "vitest run --config vitest.measure.config.ts",
     "types": "wrangler types --strict-vars=false",
     "typecheck": "wrangler types --strict-vars=false --check && tsc -p tsconfig.json && tsc -p tsconfig.node.json"
   },

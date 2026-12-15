@@ -31,9 +31,10 @@ describe("rate limits", () => {
 
   it("JOIN: the 31st socket request from one address in a minute → 429; another address goes on", async () => {
     const { statuses, other } = await withinOneMinute(() => statusesOf(31, (address) => openSocket("135790", { address })));
-    expect(statuses.slice(0, 30)).toEqual(Array.from({ length: 30 }, () => 501));
+    // 101: the Room accepts a socket for any PIN (ON-03b); a PIN without a room is told `bye none` at its first frame.
+    expect(statuses.slice(0, 30)).toEqual(Array.from({ length: 30 }, () => 101));
     expect(statuses[30]).toBe(429);
-    expect(other).toBe(501);
+    expect(other).toBe(101);
   });
 
   it("a refused origin or PIN shape spends nothing: they are checked first", async () => {
@@ -43,6 +44,6 @@ describe("rate limits", () => {
       for (let request = 0; request < 40; request += 1) await openSocket("12345", { address });
       return [(await postRoom({ address }, "{}")).status, (await openSocket("135790", { address })).status];
     });
-    expect(statuses).toEqual([400, 501]);
+    expect(statuses).toEqual([400, 101]);
   });
 });

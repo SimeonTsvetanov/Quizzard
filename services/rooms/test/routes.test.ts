@@ -95,9 +95,12 @@ describe("socket route", () => {
     expect(await response.json()).toEqual({ error: "upgrade" });
   });
 
-  it("a valid upgrade reaches the Room named by the PIN, which answers 501 until ON-03b", async () => {
+  it("a valid upgrade reaches the Room named by the PIN, which accepts the socket (101), without CORS headers", async () => {
     const response = await openSocket("004217");
-    expect(response.status).toBe(501);
-    expect(await response.json()).toEqual({ error: "not-yet" });
+    expect(response.status).toBe(101);
+    expect(response.webSocket).not.toBeNull();
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    response.webSocket?.accept();
+    response.webSocket?.close(1000);
   });
 });

@@ -1,8 +1,11 @@
-// The Durable Object `Room`, one per PIN (docs/online/ARCHITECTURE.md §5) — for now (ON-03a) only what `POST /rooms`
-// needs: whether its PIN is free, and claiming it with the host key's hash and the time the room ends. Sockets, seats,
-// `roomStep` and the hibernation handlers are ON-03b; until then the socket route answers 501 from here.
-import type { Lang } from "@simeonts/quizzard-quiz-online-core";
+// The Durable Object `Room`, one per PIN (docs/online/ARCHITECTURE.md §5 "Room", "Alarm"): a thin shell around
+// online-core's `roomStep`. `claim` opens it for the Worker's `POST /rooms`; `fetch` accepts a socket with the Hibernation
+// API; frames, closes and the alarm go to the machine through `RoomRunner`. No timers: they would keep it awake.
+import type { Lang, RoomStepped, StoreOp } from "@simeonts/quizzard-quiz-online-core";
 import { DurableObject } from "cloudflare:workers";
+import { RoomRunner } from "./room-run.ts";
+import { KEEPALIVE, NOT_TEXT, attachedOf, newConnection, replyToClose, tagOf } from "./sockets.ts";
+import { RoomStore, type RowsWritten } from "./store.ts";
 
 /** What a new room is opened with. */
 export interface RoomClaim {
@@ -15,11 +18,56 @@ export interface RoomClaim {
   readonly until: number;
 }
 
-const SCHEMA =
-  "CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY CHECK (id = 1), v INTEGER NOT NULL, key_hash TEXT NOT NULL, created INTEGER NOT NULL, until INTEGER NOT NULL, lang TEXT NOT NULL)";
+/** The room's clock: read at every step, never kept. */
+function clock(): number {
+  return Date.now();
+}
+
+/**
+ * Returns the creation step with the room's end moved to the one the host was told, when that is sooner: the Worker
+ * hands out `until` in its `201`, and the room must not outlive it (in practice both are `now + ROOM_LIFETIME_MS`).
+ * @param until - the end the Worker promised
+ */
+function endingBy(until: number): (stepped: RoomStepped) => RoomStepped {
+  return (stepped) => {
+    const row = stepped.room.stored.room;
+    if (row === null || row.until <= until) return stepped;
+    const capped = { ...row, until };
+    const store = stepped.store.map((op): StoreOp => {
+      if (op.op === "putRoom") return { op: "putRoom", row: capped };
+      return op.op === "setAlarm" ? { op: "setAlarm", at: until } : op;
+    });
+    return { ...stepped, room: { ...stepped.room, stored: { ...stepped.room.stored, room: capped } }, store };
+  };
+}
+
+/** Rows this instance wrote since it woke: as the store counted them, and as online-core's `rowsWritten` counts the same steps. */
+export interface RoomRows extends RowsWritten {
+  readonly machine: number;
+}
 
 /** The Durable Object behind one PIN. */
 export class Room extends DurableObject<Env> {
+  private readonly runner: RoomRunner;
+  private readonly store: RoomStore;
+
+  /**
+   * Runs at every wake: keep-alives are answered by the runtime from here on, so they never wake the room.
+   * @param ctx - the room's state
+   * @param env - the Worker's bindings
+   */
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(KEEPALIVE.ping, KEEPALIVE.pong));
+    this.store = new RoomStore(ctx.storage);
+    this.runner = new RoomRunner(ctx, this.store);
+  }
+
+  /** Rows written by this instance since it woke (the measuring game reads them; the wipe logs the store's total). */
+  get rows(): RoomRows {
+    return { ...this.store.rows, machine: this.runner.rowsByMachine };
+  }
+
   /**
    * Opens the room for a host when its PIN is free: never used, or used by a room whose time has passed (that one is
    * wiped first — the second way to delete, ARCHITECTURE §5). Sets the alarm that deletes the room at `until`.
@@ -28,26 +76,69 @@ export class Room extends DurableObject<Env> {
    * @returns `true` when the room is now this host's; `false` when a live room holds the PIN
    */
   async claim(claim: RoomClaim, now: number): Promise<boolean> {
-    const sql = this.ctx.storage.sql;
-    sql.exec(SCHEMA);
-    const held = sql.exec<{ until: number }>("SELECT until FROM room").toArray()[0];
-    if (held !== undefined && held.until > now) return false;
-    if (held !== undefined) {
-      await this.ctx.storage.deleteAll();
-      sql.exec(SCHEMA);
-    }
-    sql.exec("INSERT INTO room (id, v, key_hash, created, until, lang) VALUES (1, ?, ?, ?, ?, ?)", claim.v, claim.keyHash, now, claim.until, claim.lang);
-    await this.ctx.storage.setAlarm(claim.until);
-    return true;
+    const held = this.runner.current().stored.room;
+    if (held !== null && now < held.until) return false;
+    await this.runner.run({ type: "created", keyHash: claim.keyHash, lang: claim.lang, v: claim.v }, () => now, endingBy(claim.until));
+    return this.runner.current().stored.room !== null;
   }
 
-  /** Deletes everything the room holds when its time is up (from compatibility date 2026-02-24 also its alarm). */
+  /**
+   * Accepts a socket (the Worker has checked the origin, the PIN and the rate): an opaque connection id as its tag, then
+   * the machine's `opened`. A PIN without a room still gets a socket: its first frame is answered `bye none`.
+   * @param request - the upgrade the Worker forwarded
+   */
+  override async fetch(request: Request): Promise<Response> {
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return Response.json({ error: "upgrade" }, { status: 426 });
+    const { 0: client, 1: server } = new WebSocketPair();
+    const conn = newConnection();
+    this.ctx.acceptWebSocket(server, [tagOf(conn)]);
+    await this.runner.run({ type: "opened", conn }, clock);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /**
+   * Hands a frame to the machine as it arrived; a binary frame is read as a bad one.
+   * @param ws - the socket
+   * @param message - the frame
+   */
+  override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    const attached = attachedOf(ws);
+    if (attached === null) return;
+    await this.runner.run({ type: "frame", conn: attached.conn, text: typeof message === "string" ? message : NOT_TEXT }, clock);
+  }
+
+  /**
+   * Answers the client's close, then tells the machine the socket is gone.
+   * @param ws - the socket
+   * @param code - the client's close code
+   */
+  override async webSocketClose(ws: WebSocket, code: number): Promise<void> {
+    replyToClose(ws, code);
+    await this.closed(ws);
+  }
+
+  /**
+   * Tells the machine a socket failed: it is gone, as if closed.
+   * @param ws - the socket
+   */
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    await this.closed(ws);
+  }
+
+  /** Runs at the room's end: the machine says `bye expired` and wipes; an early alarm is set again by the machine. */
   override async alarm(): Promise<void> {
-    await this.ctx.storage.deleteAll();
+    await this.runner.run({ type: "alarm" }, clock);
   }
 
-  /** Answers the socket route until ON-03b writes the room: 501, nothing opened. */
-  override fetch(): Response {
-    return Response.json({ error: "not-yet" }, { status: 501 });
+  /**
+   * A socket the client closed or that failed, handed to the machine once: one the room closed itself has no attachment
+   * left (`closeFor`), and one handled here is cleared, so an error and a close for the same socket count once.
+   */
+  private async closed(ws: WebSocket): Promise<void> {
+    const attached = attachedOf(ws);
+    if (attached === null) return;
+    ws.serializeAttachment(null);
+    this.runner.adopt(attached);
+    await this.runner.run({ type: "closed", conn: attached.conn }, clock);
   }
 }
