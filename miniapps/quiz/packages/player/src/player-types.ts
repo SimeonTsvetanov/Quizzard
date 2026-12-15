@@ -2,6 +2,7 @@
 // next when the language changes (play.ts).
 import type { QuizFile } from "@simeonts/quizzard-quiz-core/play";
 import type { Channel, Transport } from "./channel.ts";
+import type { PlayerExtension } from "./extension.ts";
 import type { Random } from "./game/cast.ts";
 import type { GameAction, GameState } from "./game/state.ts";
 import type { HeroesSource } from "./hero-types.ts";
@@ -60,6 +61,11 @@ export interface PlayerOptions {
    * chat apps print a title as a line of its own and glue a link to the text's last line (Moni 2026-12-14).
    */
   readonly share?: (text: string) => void;
+  /**
+   * Hooks of a package outside the player (the online host, online ARCHITECTURE §2): its reducer, views, saved part,
+   * buttons under the teams and the bar's main button. Left out = the player as it is; never there in the exported page.
+   */
+  readonly extension?: PlayerExtension;
 }
 
 /**

@@ -176,6 +176,11 @@ export interface GameState {
    * why and focus that answer; left out until one is refused, dropped on another screen. Never saved.
    */
   readonly soloNudge?: number;
+  /**
+   * A game played online (online ARCHITECTURE §3): only an extension writes and reads it (`PlayerExtension.saved`), the
+   * online package narrows it. Left out = a game on this device only; save.ts neither writes nor reads it.
+   */
+  readonly online?: { readonly v: 1 };
 }
 
 /** How long the "next" cue shows between a finished timer and the next screen. */
@@ -249,10 +254,13 @@ export type GameAction =
   | { readonly type: "restart" };
 
 /**
- * Whether the game is played alone: exactly one team (S1). Never a stored flag.
+ * Whether the game is played alone: exactly one team (S1), on this device — a one-team game played online is not
+ * (online ARCHITECTURE §3). Never a stored flag.
  * @param state - the game
  */
-export function isSolo(state: Pick<GameState, "teams">): boolean {
+export function isSolo(state: Pick<GameState, "teams" | "online">): boolean {
+  // The test of game/extensible.ts written out: the game's modules import nothing new (test/imports.test.ts lists them).
+  if (typeof __QP_STANDALONE__ === "undefined" && state.online !== undefined) return false;
   return state.teams.length === 1;
 }
 

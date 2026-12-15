@@ -1,6 +1,7 @@
 // What the host can do besides the game's own moves, as one object the control bar, the keys, the
 // menu and the host panel all call — so a button and its key always do the same.
-import type { GameAction } from "../game/state.ts";
+import type { ExtensionFace } from "../extension.ts";
+import type { GameAction, GameState } from "../game/state.ts";
 
 /** The host's commands. */
 export interface Commands {
@@ -13,6 +14,11 @@ export interface Commands {
   readonly toggleAudience: () => void;
   /** Leaves the player (in the app: back to the quiz); `null` where there is nowhere to go. */
   readonly exit: (() => void) | null;
+  /**
+   * The extension's face of the bar's primary button (online ARCHITECTURE §2), asked first at every update: `null` = the
+   * player's own (ui/primary-face.ts). Left out = always the player's own.
+   */
+  readonly extensionFace?: (state: GameState) => ExtensionFace | null;
 }
 
 /**

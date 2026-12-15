@@ -1,0 +1,100 @@
+{
+  "team": {
+    "v": 1,
+    "index": 11,
+    "step": 0,
+    "teams": [
+      {
+        "id": "t1",
+        "name": "Owls",
+        "hero": "wizard",
+        "colour": 0
+      },
+      {
+        "id": "t2",
+        "name": "Team 2",
+        "hero": "banana-nerd",
+        "colour": 1
+      },
+      {
+        "id": "t3",
+        "name": "Team 3",
+        "hero": "banana-grump",
+        "colour": 2
+      }
+    ],
+    "nextTeam": 4,
+    "scores": {
+      "r1": {
+        "t2": 2,
+        "t3": 1
+      }
+    },
+    "bonus": {},
+    "winner": null,
+    "auto": true,
+    "sound": true,
+    "timer": {
+      "status": "paused",
+      "totalMs": 10000,
+      "leftMs": 7000,
+      "cueMs": 0
+    }
+  },
+  "solo": {
+    "v": 1,
+    "index": 14,
+    "step": 0,
+    "teams": [
+      {
+        "id": "t1",
+        "name": "Team 1",
+        "hero": "wizard",
+        "colour": 0
+      }
+    ],
+    "nextTeam": 2,
+    "scores": {
+      "r1": {
+        "t1": 2
+      }
+    },
+    "bonus": {},
+    "winner": null,
+    "auto": true,
+    "solo": {
+      "answers": {
+        "q1": {
+          "type": "choice",
+          "picked": [
+            "b"
+          ]
+        },
+        "q4": {
+          "type": "open",
+          "text": "Paris"
+        }
+      },
+      "marks": {
+        "q4": true
+      },
+      "locked": [
+        "q1",
+        "q2",
+        "q3",
+        "q4",
+        "q5"
+      ],
+      "at": {
+        "screen": "score",
+        "roundId": "r1"
+      }
+    },
+    "timer": {
+      "status": "idle",
+      "totalMs": 0,
+      "leftMs": 0,
+      "cueMs": 0
+    }
+  }
+}

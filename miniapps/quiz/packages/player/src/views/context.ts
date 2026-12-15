@@ -3,6 +3,7 @@
 // view up by the screen's name and never switch on it — a later round kind registers the view of
 // its own screen here and nothing else changes.
 import type { MediaEntry, Question, QuizFile, Registry, RegistryEntry, Round } from "@simeonts/quizzard-quiz-core/play";
+import type { PlayerExtension } from "../extension.ts";
 import type { Random } from "../game/cast.ts";
 import type { GameAction, GameScreen, GameState } from "../game/state.ts";
 import type { Cast } from "../hero-cast.ts";
@@ -52,6 +53,8 @@ export interface PlayEnv {
   readonly random: Random;
   /** Shares the game's result as text (E-05); only the host's window has it, and only where the page can share or copy. */
   readonly share?: (text: string) => void;
+  /** The player's extension (online ARCHITECTURE §2): the views read its `teamsActions`; left out = none. */
+  readonly extension?: PlayerExtension;
 }
 
 /** What one view is drawn from. */

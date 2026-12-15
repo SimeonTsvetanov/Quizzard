@@ -15,6 +15,7 @@
     "./mascot-check": "./src/heroes/check/index.ts",
     "./mascot-sheets": "./src/heroes/sheets.ts",
     "./lab": "./src/lab.ts",
+    "./kit": "./src/kit.ts",
     "./template.html": "./dist/template.html"
   },
   "scripts": {

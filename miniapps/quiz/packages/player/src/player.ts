@@ -2,10 +2,13 @@
 // draws it — as the stage with its control bar, or, once an audience window is open, as the host
 // panel while the stage is sent to that window through a channel. The same code runs inside the
 // creator ("Play") and in the exported page.
-import { createEnv } from "./env.ts";
+import { createEnv, withExtension } from "./env.ts";
+import type { ExtensionFace, ExtensionHost, PlayerExtension } from "./extension.ts";
 import { createGame } from "./game/create.ts";
+import { EXTENSIBLE } from "./game/extensible.ts";
 import { soloQuiz } from "./game/solo.ts";
-import { needsTicks } from "./game/step.ts";
+import type { GameState } from "./game/state.ts";
+import { needsTicks, step } from "./game/step.ts";
 import { createTranslator, playerLang } from "./i18n/translate.ts";
 import { h } from "./render/h.ts";
 import { createBar } from "./ui/bar.ts";
@@ -54,9 +57,11 @@ function createSession(options: InnerOptions): Session {
     toggleFullscreen: () => { toggleFullscreen(root); },
     toggleAudience: () => { if (session.presenter) stopPresenting(session); else startPresenting(session); },
     exit: onExit ? () => { askToLeave({ root, env, getState: () => session.state }, onExit, options.losesGameOnExit === true); } : null,
+    ...(EXTENSIBLE && options.extension?.face ? { extensionFace: faceOf(options.extension) } : {}),
   };
   const heroes = wireHeroes({ source: options.heroes, t, notify: options.notify, shown: () => session.presenter?.panel ?? session.stage, choice: options.heroesChoice });
-  const env = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, random: options.random, openDialog: (...dialog) => { toggleDialog(session, ...dialog); }, share: options.share });
+  const created = createEnv({ file, dispatch: commands.dispatch, mediaUrl: options.mediaUrl, homeUrl: options.homeUrl, cast: heroes.cast, random: options.random, openDialog: (...dialog) => { toggleDialog(session, ...dialog); }, share: options.share });
+  const env = EXTENSIBLE ? withExtension(created, options.extension) : created;
   const solo = soloQuiz(file.quiz, env.lang);
   const fresh = createGame(file, { teamName: (n) => t("teamName", { n }), random: options.heroes === undefined ? undefined : env.random, heroes: heroes.chosen() });
   const dispatch = guarded({ root, env, undo, getState: () => session.state, move: (action) => { move(session, action); }, replace: (state) => { adopt(session, state); } });
@@ -72,8 +77,35 @@ function createSession(options: InnerOptions): Session {
     presenter: null,
     lastSave: performance.now(),
   };
+  if (EXTENSIBLE && options.extension) session.extension = { step: options.extension.step ? options.extension.step(step) : step, listeners: new Set() };
   heroes.follow(session.state);
   return session;
+}
+
+/** The extension's face of the bar's main button, as the bar asks for it. */
+function faceOf(extension: PlayerExtension): (state: GameState) => ExtensionFace | null {
+  return (state) => extension.face?.(state) ?? null;
+}
+
+/**
+ * Hands the extension its way into the running player (PlayerExtension.attach); its cleanup runs once `signal` aborts.
+ * @param session - the running player, with its `extension` set (createSession)
+ * @param extension - the player's extension
+ * @param signal - aborted when the player stops (destroyed, or handed over to the player of another language)
+ */
+function attachExtension(session: Session, extension: PlayerExtension, signal: AbortSignal): void {
+  const listeners = session.extension?.listeners;
+  if (!extension.attach || !listeners) return;
+  const host: ExtensionHost = {
+    getState: () => session.state,
+    adopt: (state) => { adopt(session, state); },
+    dispatch: session.commands.dispatch,
+    onChange: (listener) => {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+  };
+  signal.addEventListener("abort", extension.attach(host), { once: true });
 }
 
 /** Marks the root as the host's player and puts the stage, the bar and the undo strip in it. */
@@ -112,6 +144,8 @@ export function startPlayer(options: InnerOptions): InnerPlayer {
   options.findAudience?.((link) => { if (!session.presenter) startPresenting(session, link); }, controller.signal, options.file.quiz.id);
   if (options.resume) session.bar.element.querySelector<HTMLElement>('[data-control="menu"]')?.focus(); // the menu the language was picked in is gone
   else offerRestart({ state: session.state, saved: readSaved(options.storage), undo: session.undo, t: session.t, dispatch: session.commands.dispatch });
+  // Last: the extension finds the game chosen and drawn; its cleanup runs as the player stops (`halt` aborts the signal).
+  if (EXTENSIBLE && options.extension && session.extension) attachExtension(session, options.extension, controller.signal);
   /** Stops everything the player runs; what is on the page is left to the caller. */
   const halt = (): void => {
     save(session);

@@ -133,6 +133,9 @@ async function bundle({ entry, name, fileName, compress }: BundleEntry): Promise
     root,
     logLevel: "warn",
     plugins: [compactArt],
+    // The exported page takes no extension (online ARCHITECTURE §2): src/game/extensible.ts reads this, so `EXTENSIBLE`
+    // is false here and terser drops every hook.
+    define: { __QP_STANDALONE__: "true" },
     build: {
       write: false,
       target: "es2022",
@@ -166,10 +169,18 @@ function check({ js, css }: Bundle, label: string): void {
   if (found.length > 0) throw new Error(`player build (${label}):\n- ${found.join("\n- ")}`);
 }
 
-/** The heroes are in their own bundle only: the player's script lacks their mark, theirs has it. */
+/** Words only the online code and the player's extension hooks carry: none may be in the exported page (online PLAN §0a fence 3). */
+const ONLINE_MARKS = ["quizzard-online", "teamsActions"] as const;
+
+/**
+ * The heroes are in their own bundle only: the player's script lacks their mark, theirs has it. And no online code: the
+ * player's script names no online package and none of the extension's hooks (they are dead code there, `EXTENSIBLE`).
+ */
 function checkSplit(player: Bundle, heroes: Bundle): void {
   if (player.js.includes(HEROES_MARK)) throw new Error(`player build: the player's script contains the heroes' code ("${HEROES_MARK}"); main code reaches it only through PlayerOptions.heroes`);
   if (!heroes.js.includes(HEROES_MARK)) throw new Error(`player build: the heroes' script lacks their mark "${HEROES_MARK}"`);
+  const online = ONLINE_MARKS.filter((mark) => player.js.includes(mark) || heroes.js.includes(mark));
+  if (online.length > 0) throw new Error(`player build: the page's script contains online code (${online.map((mark) => `"${mark}"`).join(", ")}); it reaches the player only through PlayerOptions.extension, never in the exported page`);
 }
 
 /** The id of the heroes' script block (scripts/size-check.ts measures the heroes by it). */

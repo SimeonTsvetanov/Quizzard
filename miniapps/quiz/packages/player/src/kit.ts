@@ -1,0 +1,17 @@
+/**
+ * `@simeonts/quizzard-quiz-player/kit` — what a package that extends the host's player (the online host, online
+ * ARCHITECTURE §2–§3) reuses: the solo game's moves it runs per team, the player's DOM helpers and parts, and the
+ * types of the seam. Only a lazily loaded extension imports it; the exported page's entry (standalone.ts) never does.
+ */
+export { withLocks, withSoloPoints, soloMark, scoreIndex } from "./game/solo-step.ts";
+export { cleanGiven, soloQuiz, withSolo, type PlacedQuestion, type SoloQuiz } from "./game/solo.ts";
+export { takesAnswer, unmarkedHere } from "./game/solo-screen.ts";
+export { isSolo, type GameAction, type GameScreen, type GameState, type Solo, type Team } from "./game/state.ts";
+export { h } from "./render/h.ts";
+export { icon, type StageIcon } from "./render/icons.ts";
+export { pillButton } from "./views/parts.ts";
+export { barButton } from "./ui/bar.ts";
+export { confirmDialog, type ConfirmOptions } from "./ui/confirm.ts";
+export { heroHead } from "./views/heroes.ts";
+export type { DrawnView, PlayEnv, ViewContext, ViewEntry } from "./views/context.ts";
+export type { ChangeListener, ExtensionFace, ExtensionHost, PlayerExtension, SavedPart, Step } from "./extension.ts";

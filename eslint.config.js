@@ -16,7 +16,7 @@ const PLAYER = "miniapps/quiz/packages/player/src";
 /** Packages no player file imports: the full core loads Zod, and Zod has no place in the exported page. */
 const PLAYER_PATHS = [{ name: "@simeonts/quizzard-quiz-core", message: "import '@simeonts/quizzard-quiz-core/play' — the full core loads Zod." }, { name: "zod", message: "no Zod in the player." }];
 /** Folders no player file imports: only core's play entry and the player's own files. */
-const PLAYER_PATTERNS = [{ group: ["**/miniapp/**", "@simeonts/quizzard-quiz-miniapp*", "**/core/src/**", "**/app/**"], message: "the player imports only core's play entry and its own files (quiz-creator PLAN §2 rule 2)." }];
+const PLAYER_PATTERNS = [{ group: ["**/miniapp/**", "@simeonts/quizzard-quiz-miniapp*", "**/core/src/**", "**/app/**"], message: "the player imports only core's play entry and its own files (quiz-creator PLAN §2 rule 2)." }, { group: ["@simeonts/quizzard-quiz-online*", "**/online/**", "**/online-core/**"], message: "the player never imports an online package: online code plugs in through PlayerOptions.extension and stays out of the exported page (online ARCHITECTURE §2)." }];
 /** Browser storage: only the exported page's entry touches it (the player is handed a `GameStorage`). */
 const STORAGE_GLOBALS = ["localStorage", "sessionStorage", "indexedDB", "caches"];
 

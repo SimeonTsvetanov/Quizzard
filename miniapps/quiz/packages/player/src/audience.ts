@@ -5,7 +5,9 @@
 // the window says so and keeps asking, and the reloaded host takes it over (windows.ts, C-02 of 2026-12-11).
 import type { QuizFile } from "@simeonts/quizzard-quiz-core/play";
 import { type Channel, type Transport, createChannel } from "./channel.ts";
-import { createEnv } from "./env.ts";
+import { createEnv, withExtension } from "./env.ts";
+import type { PlayerExtension } from "./extension.ts";
+import { EXTENSIBLE } from "./game/extensible.ts";
 import type { GameAction, GameState } from "./game/state.ts";
 import { createCast } from "./hero-cast.ts";
 import type { HeroesSource } from "./hero-types.ts";
@@ -38,6 +40,11 @@ export interface AudienceOptions {
   readonly heroes?: HeroesSource;
   /** The id of the quiz this window is for before any host sent one (the exported page's own); left out = any quiz. */
   readonly quiz?: string;
+  /**
+   * The host's extension (online ARCHITECTURE §2): only its `views` are used here — the audience's stage draws what the
+   * host's draws (the lobby, who answered) and never carries the host's controls. Left out = the views as they are.
+   */
+  readonly extension?: PlayerExtension;
 }
 
 /** How often the window asks again while no host feeds it, and looks whether the host's window is still there. */
@@ -155,7 +162,7 @@ export function createAudience(options: AudienceOptions): { destroy(): void } {
   };
   const open = (file: QuizFile, mediaUrl: ((id: string) => string | null) | undefined): void => {
     stage?.destroy();
-    const env = createEnv({ file, dispatch: send, mediaUrl, homeUrl: options.homeUrl, cast });
+    const env = withExtension(createEnv({ file, dispatch: send, mediaUrl, homeUrl: options.homeUrl, cast }), EXTENSIBLE ? options.extension : undefined);
     stage = createStage(env, { canEdit: false, isLive: true });
     place(root, stage, env, commands.toggleFullscreen);
     if (latest) stage.show(latest);

@@ -2,6 +2,7 @@
 // the audience window, full screen and the menu — under the stage for a host who plays in one window
 // and, unchanged, under the host panel once the audience window is open. Real size (44 px targets)
 // whatever the stage's scale. Every button has its name as a tooltip, with its key.
+import { EXTENSIBLE } from "../game/extensible.ts";
 import type { GameState } from "../game/state.ts";
 import type { Translate } from "../i18n/translate.ts";
 import { h, releaseAfterPointer } from "../render/h.ts";
@@ -82,7 +83,7 @@ function hinted(button: HTMLButtonElement): void {
  * places: leave · back, forward, timer, restart · the primary button, always in the middle and of one width ·
  * mute, black screen, scores, audience window, full screen, menu.
  * @param t - the translator
- * @param commands - what the buttons do
+ * @param commands - what the buttons do — and, from an extension, the primary button's face (`extensionFace`)
  */
 export function createBar(t: Translate, commands: Commands): Bar {
   const back = barButton("left", t("control.back"), () => { commands.dispatch({ type: "back" }); }, { "data-control": "back" });
@@ -121,8 +122,10 @@ export function createBar(t: Translate, commands: Commands): Bar {
       const isRunning = state.timer.status === "running" || state.timer.status === "cue";
       const hasTimer = state.timer.totalMs > 0;
       const face = primaryFace(state);
+      // The extension's face owns the button: its press is "next", which the extension's reducer reads.
+      const extended = EXTENSIBLE && commands.extensionFace ? commands.extensionFace(state) : null;
       setOff(back, state.index === 0 && state.step === 0);
-      isAgain = face.label === "control.again";
+      isAgain = extended === null && face.label === "control.again";
       setOff(forward, isAgain);
       setOff(timer, !hasTimer);
       setOff(reset, !hasTimer);
@@ -133,7 +136,8 @@ export function createBar(t: Translate, commands: Commands): Bar {
       menu.setAttribute("aria-label", t(state.mute === true ? "control.menuMuted" : "control.menu"));
       audience.setAttribute("aria-pressed", String(isPresenting));
       setFace(timer, isRunning ? "pause" : "play", isRunning ? t("control.pause") : t("control.start"));
-      setFace(next, face.icon, t(face.label));
+      if (extended) setFace(next, extended.icon, extended.text); else setFace(next, face.icon, t(face.label));
+      if (EXTENSIBLE && commands.extensionFace) setOff(next, extended?.off === true);
       setFace(audience, "audience", t(isPresenting ? "control.closeAudience" : "control.audience"));
       for (const button of [timer, next, audience, menu]) hinted(button);
       // Space is still "next", which ends nowhere here: "Play again" is the button's alone, never a key held too long.

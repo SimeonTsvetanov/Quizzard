@@ -1,7 +1,9 @@
 // Builds what stays the same for a whole game (views/context.ts `PlayEnv`): the quiz, its language's
 // words, the registries and the way to make a move.
 import { NUMBER_DECIMALS, type QuizFile } from "@simeonts/quizzard-quiz-core/play";
+import type { PlayerExtension } from "./extension.ts";
 import type { Random } from "./game/cast.ts";
+import { EXTENSIBLE } from "./game/extensible.ts";
 import type { GameAction } from "./game/state.ts";
 import { type Cast, createCast } from "./hero-cast.ts";
 import { type Lang, type Translate, createTranslator, playerLang } from "./i18n/translate.ts";
@@ -97,4 +99,16 @@ export function createEnv({ file, dispatch, mediaUrl, homeUrl, cast, openDialog,
     ...(openDialog ? { openDialog } : {}),
     ...(share ? { share } : {}),
   };
+}
+
+/**
+ * The fixed parts of a game with a player's extension (online ARCHITECTURE §2): the views as it wraps them, and the
+ * extension itself for the views that read it. Kept apart from {@link createEnv} so the exported page, where
+ * `EXTENSIBLE` is false and nobody calls this, carries none of it.
+ * @param env - what {@link createEnv} built
+ * @param extension - the extension; left out = `env` as it is
+ */
+export function withExtension(env: PlayEnv, extension: PlayerExtension | undefined): PlayEnv {
+  if (!EXTENSIBLE || !extension) return env;
+  return { ...env, views: extension.views ? extension.views(env.views) : env.views, extension };
 }

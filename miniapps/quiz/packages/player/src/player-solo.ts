@@ -1,6 +1,7 @@
 // The host's player in a game played alone (SOLO-SPEC S2, S5, S11): which screens it passes over as a wide stage does,
 // the game it starts with, and which moves it writes to storage at once. Kept apart from player.ts, which wires them.
 import { startAt } from "./game/create.ts";
+import { EXTENSIBLE } from "./game/extensible.ts";
 import { restore } from "./game/save.ts";
 import type { SoloQuiz } from "./game/solo.ts";
 import { markingRound } from "./game/solo-screen.ts";
@@ -22,14 +23,19 @@ export function passesUpright(state: GameState, solo: SoloQuiz, isWide: boolean)
 /**
  * The game a player starts with: a saved one continued (or a new one), at the screen asked for. A player that takes
  * another's place goes on with its game as it is — never through storage, which keeps neither a running timer nor a
- * break and may not be there at all (an exported page); a solo game's points are read again in the new language.
+ * break and may not be there at all (an exported page); a solo game's points are read again in the new language. A
+ * restored game gets the extension's saved part back (PlayerExtension.saved) before it moves to the screen asked for.
  * @param fresh - a new game of the quiz
  * @param load - reads what storage keeps (anything); asked only when no game is handed over
  * @param solo - the quiz as the solo moves read it, in the player's language
- * @param options - the player's options: the game handed over, the screen to start at
+ * @param options - the player's options: the game handed over, the screen to start at, the extension
  */
-export function firstGame(fresh: GameState, load: () => unknown, solo: SoloQuiz, options: Pick<InnerOptions, "resume" | "startAt">): GameState {
-  return options.resume ? withSoloPoints(options.resume.state, solo) : startAt(restore(fresh, load(), solo), options.startAt, solo);
+export function firstGame(fresh: GameState, load: () => unknown, solo: SoloQuiz, options: Pick<InnerOptions, "resume" | "startAt" | "extension">): GameState {
+  if (options.resume) return withSoloPoints(options.resume.state, solo);
+  const saved = load();
+  const restored = restore(fresh, saved, solo);
+  const part = EXTENSIBLE ? options.extension?.saved : undefined;
+  return startAt(part ? part.read(restored, saved) : restored, options.startAt, solo);
 }
 
 /**

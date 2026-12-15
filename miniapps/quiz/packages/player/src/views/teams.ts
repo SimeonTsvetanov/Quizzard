@@ -1,5 +1,6 @@
 import { MAX_TEAMS, MIN_TEAMS } from "@simeonts/quizzard-quiz-core/play";
 import { drawHero } from "../game/cast.ts";
+import { EXTENSIBLE } from "../game/extensible.ts";
 import { canPlayAlone } from "../game/solo-step.ts";
 import { TEAM_NAME_MAX, type GameAction, type GameState, type Team, isSolo } from "../game/state.ts";
 import { freeNumberedName, heroTeamName } from "../game/team-names.ts";
@@ -100,7 +101,10 @@ function heroesSwitch({ env, state }: ViewContext): HTMLElement {
   return h("div", { class: "qp-teams-heroes" }, label, hint);
 }
 
-/** The host's buttons under the teams: "Add team" (up to 12) and "Play alone" (two teams and more: S1, one tap keeps the first). */
+/**
+ * The host's buttons under the teams: "Add team" (up to 12), "Play alone" (two teams and more: S1, one tap keeps the
+ * first), then the extension's own (online ARCHITECTURE §2).
+ */
 function actions(context: ViewContext, teams: () => GameState["teams"]): HTMLElement {
   const { env, state } = context;
   const row = h("div", { class: "qp-teams-actions" });
@@ -114,6 +118,7 @@ function actions(context: ViewContext, teams: () => GameState["teams"]): HTMLEle
     alone.addEventListener("click", () => { env.dispatch({ type: "playAlone" }); });
     row.append(alone);
   }
+  if (EXTENSIBLE && env.extension?.teamsActions) row.append(...env.extension.teamsActions(context));
   return row;
 }
 

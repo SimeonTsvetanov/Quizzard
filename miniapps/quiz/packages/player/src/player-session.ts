@@ -1,6 +1,8 @@
 // A running host player's state and the moves every part of it makes: save, draw, adopt a game, make a move, open a
 // dialog, move the control bar (player.ts builds it; player-presenter.ts hands it to an audience window and back).
 import type { Channel } from "./channel.ts";
+import type { ChangeListener, Step } from "./extension.ts";
+import { EXTENSIBLE } from "./game/extensible.ts";
 import { screenKinds } from "./game/kinds.ts";
 import { toSaved } from "./game/save.ts";
 import type { SoloQuiz } from "./game/solo.ts";
@@ -32,6 +34,14 @@ export interface Presenter {
   readonly off: () => void;
 }
 
+/** The session's side of its extension (online ARCHITECTURE §2): the reducer the moves run, and who hears of each game. */
+export interface SessionExtension {
+  /** `step` as the extension wrapped it. */
+  readonly step: Step;
+  /** Told after every game adopted ({@link adopt}). */
+  readonly listeners: Set<ChangeListener>;
+}
+
 /** One running player: its fixed parts (`heroes` asks for them when the game has them on; views reach them through `env.cast`) and what changes while it runs. */
 export interface Session {
   readonly options: InnerOptions;
@@ -50,6 +60,8 @@ export interface Session {
   presenter: Presenter | null;
   /** When the game was last written to storage (`performance.now()`). */
   lastSave: number;
+  /** Set right after the session is built when the player has an extension; left out = none. */
+  extension?: SessionExtension;
 }
 
 /** The game the page kept, or `null` where there is none or the storage cannot be read. */
@@ -67,10 +79,16 @@ export function save(session: Session): void {
   try {
     // Where the breaks' music stopped rides along (`music`), so the next break goes on from there after a reload too.
     const place = session.music.breakPlace();
-    session.options.storage?.save({ ...toSaved(session.state), ...(place ? { music: place } : {}) });
+    // The extension's part rides along after the player's own fields (PlayerExtension.saved).
+    session.options.storage?.save({ ...toSaved(session.state), ...(place ? { music: place } : {}), ...(EXTENSIBLE ? savedPart(session) : {}) });
   } catch {
     // No storage here (a page opened from a file, private browsing): the game still plays.
   }
+}
+
+/** The extension's part of the saved game (PlayerExtension.saved); nothing without one. */
+function savedPart(session: Session): Readonly<Record<string, unknown>> {
+  return session.options.extension?.saved?.write(session.state) ?? {};
 }
 
 /** Draws the game where it is shown: the stage, or the host panel while an audience window is open. */
@@ -85,20 +103,28 @@ export function draw(session: Session): void {
 
 /**
  * Makes `state` the game: storage (when `isSaved`), the audience window, the heroes (asked for, the device's choice
- * kept) and the screen follow. For a move, and for a whole game put back (Undo of "Start the game again").
+ * kept) and the screen follow, then the extension's listeners are told. For a move, and for a whole game put back (Undo
+ * of "Start the game again").
  */
 export function adopt(session: Session, state: GameState, isSaved = true): void {
+  const before = EXTENSIBLE ? session.state : null;
   session.state = state;
   if (isSaved) save(session);
   session.presenter?.channel.send({ kind: "state", state });
   session.heroes.follow(state);
   draw(session);
+  if (EXTENSIBLE && before && session.extension) tellChange(session.extension.listeners, state, before);
+}
+
+/** Tells every listener of a change; a listener added or removed meanwhile is not told this one. */
+function tellChange(listeners: ReadonlySet<ChangeListener>, now: GameState, before: GameState): void {
+  for (const listener of [...listeners]) listener(now, before);
 }
 
 /** Makes a move: the reducer, then {@link adopt}; a tick on the same screen is saved only now and then. */
 export function move(session: Session, action: GameAction): void {
   const before = session.state;
-  const next = step(before, action, screenKinds, session.solo);
+  const next = EXTENSIBLE && session.extension ? session.extension.step(before, action, screenKinds, session.solo) : step(before, action, screenKinds, session.solo);
   if (next === before) return;
   if (next.sound === true && next.mute !== true && ranOut(before, next)) playTimeUp();
   adopt(session, next, isSavedAtOnce(before, next, action) || performance.now() - session.lastSave >= SAVE_EVERY_MS);
