@@ -26,7 +26,20 @@ no existing e2e is edited to make it pass. One builder per task, a code review a
 | **ON-09** words and law | Privacy, Terms, AI notice check (`legal-reviewer`); quiz Help; user docs page "Play online" with generated pictures; the quiz-maker page's facts (re-read the six Kahoot! sources first, DECISIONS D6); llms.txt and FAQ lines; CHANGELOG. | `compliance-check`, `docs:check`, `seo-check` green; the lawyer list updated. |
 | **ON-10** beta | DNS record on Moni's go; the feature behind a link only Moni has; one real evening with Moni's quiz; fixes. Then the release on his "пускай". | SPEC §8, measured use of the free allowance for that evening. |
 
-Gates for Moni: after ON-03 (the room works, numbers against the free plan), after ON-07 (a full game on his
+## 1a. The building blocks first (SPEC §4a) — each ships alone, before the room
+
+| Task | Block | What ships | Done when |
+|---|---|---|---|
+| **ON-B1** screens on paper | B1, B6 | Pictures (HTML mock-ups from the real tokens and components, phone and desktop, light and dark, bg) of: the teams screen with **Play online**, the lobby, the phone's join / answer / waiting / final / revealed screens, the stage with "who has answered", the host's marking in the panel and on one screen. No app code. | Moni has seen and corrected them; the corrections are in the SPEC. |
+| **ON-B2** QR | B2 | The QR module with tests; nothing uses it yet. | Vectors pass; a phone camera reads it at 320 px and on a projector picture; size measured. |
+| **ON-B3** points | B3 | = ON-04, with the "one book" rule and the by-hand rule per team written as tests first. | As ON-04. |
+| **ON-B4** same picture | B4 | In ON-02: running numbers, whole-picture resync, the frozen set, the property test. | The property test over 10,000 random games. |
+| **ON-B5** updates | B5 | The update hold for a room (host and phone) in the shell; the version rules in ON-02 / ON-03. | e2e: a new version arrives during a room → no reload until it ends; an old phone page joins a new room → reloads once, then joins. |
+| **ON-B6** marking screen | B6 | The marking view built on playing alone first: the same rows, grouped answers and keys for one team — so it is used and tested by real games before teams exist. | The solo suites green with the new view; axe; Moni's look at it. |
+
+Order: ON-01 → **ON-B1** (Moni's look) → ON-B2, ON-B6, ON-B5 → ON-02 (with B4) → ON-03 → ON-04 (= B3) → ON-05 …
+
+Gates for Moni: after ON-B1 (the screens on paper), after ON-03 (the room works, numbers against the free plan), after ON-07 (a full game on his
 phone against the preview), after ON-10.
 
 ## 2. Order and size

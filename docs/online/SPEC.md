@@ -36,7 +36,7 @@ and shows the written ones to the host to mark. A game without "Play online" pla
 - **O1 · Start.** The teams screen gets **Play online** next to "Play alone". It opens a room and shows a **PIN of
   6 digits** and a **QR code** (`quizmage.com/join#<PIN>`). No account, for the host or for a team.
 - **O2 · Join.** On `/join` a team enters the PIN (or scans), writes a **team name** (40 characters, as today) and
-  picks a **hero** not taken yet. It appears on the host's lobby with its hero. 1–12 teams (`MAX_TEAMS`). The host
+  picks a **hero** (one not taken yet while free ones are left: ten heroes, up to twelve teams). It appears on the host's lobby with its hero. 1–12 teams (`MAX_TEAMS`). The host
   can rename or remove a team. One phone per team in the first version; the same phone gets back in after a reload
   or a lost connection (a token kept on the phone for the room's life).
 - **O3 · Answering.** When a question is on the stage, the phone shows the question's text and the answer in its
@@ -77,6 +77,52 @@ and shows the written ones to the host to mark. A game without "Play online" pla
 - **The phone page** is its own small page (like `/mascots`): no app shell, no quiz player, a first load small
   enough for mobile data.
 - **Secrets**: the deploy token lives only in GitHub Actions secrets and Cloudflare; never in the repo.
+
+## 4a. The building blocks, each settled before the online game is put together (Moni, 2026-12-15)
+
+Moni: "искам да направим няколко предварителни неща, които да сме сигурни, че са влезнали в плана" — how the option
+appears, QR codes as a function of their own, how points are entered and kept, how the site updates, no difference
+between the screen and what people entered, the host's screen for marking. Each block below has its own task in
+PLAN §1a, is useful or harmless alone, and ships before the room exists.
+
+- **B1 · How "Play online" appears.** One place: the teams screen, beside "Play alone". Shown only in the hosted
+  app (never in the exported one-file quiz), only when the beta switch is on (PLAN ON-10) and the device is online;
+  offline it is there but says why it cannot start. The steps, each a screen with its own spec picture before code:
+  teams screen → **lobby** (PIN, QR, "Waiting for teams", each team arriving with its hero, rename / remove,
+  **Start**) → the game. Leaving the lobby closes the room after asking. A game already running can not be turned
+  online in the first version; an online game can be turned into a normal one (O8).
+- **B2 · QR codes as a function of their own.** A pure module (`text → matrix → SVG`) with no knowledge of rooms:
+  tested against published vectors, drawn with design tokens, readable in light and dark, with the address in
+  text under it. ON-01 decides between a small licensed library and own code by size and licence. Free for other
+  uses later (a quiz's share link, the exported file's page).
+- **B3 · One book of points.** Points live where they live today: the host's game, `scores[round][team]`, saved on
+  the host's device after every move. Online answers never write points by themselves: answers → marks → points go
+  through the one function playing alone uses. The host can still correct a round by hand (the Scores window); a
+  round corrected by hand says so and is no longer recomputed from marks (the rule solo has, `byHand`). The room
+  keeps answers, not points; phones are told their points by the host's game.
+- **B4 · No difference between a screen and what was entered.** The room is the only record of answers. A phone
+  shows "saved" only after the room confirmed that exact answer; the host's screen shows only what the room holds.
+  Every change has a running number per team; after any reconnect a device gets the whole current picture, never a
+  patch. At the lock the room freezes the answers and the host marks that frozen set — an answer typed after it is
+  refused and the phone says so. A property test plays random orders of typing, locking and reconnecting and
+  requires phone, room and host to agree at the end.
+- **B5 · Updates during a game.** (a) The site: the self-update (DECISIONS 2026-12-13/14/15) never reloads a host
+  with a room open or a phone inside a room — both hold updates until the room ends. (b) Different versions in one
+  room: every message carries the protocol's version; the room fixes it when it is opened; a phone page that is too
+  old reloads itself once before joining, never in the middle of a question; the room accepts the previous protocol
+  version, so a release during an evening breaks no game. (c) The server: a new room version is adopted by a room
+  only while it sleeps (Cloudflare defers code updates for active objects and keeps hibernating WebSockets
+  connected — docs, 2026-10-30); a release is never forced during the evening hours.
+- **B6 · The host's screen for marking.** Two cases, as today's host panel: with the audience's window open the
+  host marks in the **panel** (private) and the big screen shows "The quizmaster is checking the answers" with the
+  teams' heroes; with one screen the marking is on that screen. The marking view: one question at a time, the right
+  answer on top, the different answers as big rows (the teams' heroes on each), ✓ / ✗ with keys and touch, "all the
+  same → one tap", a counter "3 left", Undo for the last mark, and the points each team gets shown before "Next".
+  During a question the stage shows who has answered (a hero lights up — never what they wrote) and "everyone
+  answered" lets the host close the question early.
+- **B7 · People and names.** A team that joins late starts with 0 for the rounds played. The same name twice gets
+  a number. A removed team's phone says so and cannot rejoin with the old token. Names are shown as typed (40
+  characters, no markup); the host's rename is the remedy for a rude one.
 
 ## 5. Not in the first version
 
