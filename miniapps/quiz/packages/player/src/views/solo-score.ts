@@ -1,23 +1,24 @@
 // The score screen of a round played alone and scored from its marks (SOLO-SPEC S5, S6), drawn by views/score.ts in
 // place of the answers and the team table: one row per question — the answer given, the right one, its mark and the
-// points it gave — then the round's points and the total. A typed answer gets two toggles ✓ / ✗; a press changes the
-// game and the rows are synced in place, so the pressed button keeps the focus. A press of "next" refused
-// (`soloNudge`) shows the bubble and focuses the first answer still to mark.
-import { type Given, type Question, type Round, effectivePoints, finalMark, judge, scoreEntryOf, unmarked } from "@simeonts/quizzard-quiz-core/play";
+// points it gave; a Golden pyramid's question one row per answer it asked for (§8 P5, views/solo-rows.ts) — then the
+// round's points and the total. A typed answer gets two toggles ✓ / ✗; a press changes the game and the rows are
+// synced in place, so the pressed button keeps the focus. A press of "next" refused (`soloNudge`) shows the bubble and
+// focuses the first answer still to mark.
+import { type Given, type Question, type Round, effectivePoints, finalMark, isAnswerable, judge, scoreEntryOf, unmarked } from "@simeonts/quizzard-quiz-core/play";
 import { roundScore, roundsTotal } from "../game/scores.ts";
 import { type SoloQuiz, answerOf, isClosed, isScoredFromMarks, markOf, soloQuiz } from "../game/solo.ts";
 import { type GameState, isSolo } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import type { TextKey } from "../i18n/translate.ts";
-import { icon } from "../render/icons.ts";
 import { bubble } from "./bubble.ts";
 import type { DrawnView, PlayEnv, ViewContext } from "./context.ts";
-import { heading, kicker, roundButton, roundLine, viewRoot } from "./parts.ts";
+import { heading, kicker, roundLine, viewRoot } from "./parts.ts";
 import { answerLine, breakRow } from "./recap.ts";
+import { type ScoreRow, listRow, markSign, markToggle } from "./solo-rows.ts";
 
 /**
  * What the person gave, as the round's list of answers writes an answer: the picked options with their letters, True
- * or False in the quiz's language, the text typed, the digit, a list's texts — or "No answer".
+ * or False in the quiz's language, the text typed, the digit, a list's texts in one line — or "No answer".
  * @param env - the registries and the words
  * @param question - the question
  * @param given - what was given, if anything
@@ -36,7 +37,7 @@ export function givenText(env: PlayEnv, question: Question, given: Given | undef
     case "digit":
       return answerLine(env, { ...question, answer: given });
     case "list":
-      // The answers typed, in their places; SOLO-PLAN SP-02 draws one row per answer.
+      // The score screen draws one row per answer (views/solo-rows.ts); a line elsewhere has them all.
       return given.items.filter((item) => item.trim() !== "").join(" · ");
   }
 }
@@ -57,27 +58,11 @@ export function soloRound({ env, state, round }: ViewContext): SoloRound | undef
   return isScoredFromMarks(state, round.id, quiz) ? { round, quiz } : undefined;
 }
 
-/** One question's row and how to bring it up to date. */
-interface Row {
-  readonly id: string;
-  readonly element: HTMLElement;
-  /** The ✓ of a typed answer the person marks; `null` for a fixed mark or a window without controls. */
-  readonly right: HTMLButtonElement | null;
-  readonly sync: (state: GameState) => void;
-}
-
-/** A mark as an icon with its words for screen readers; nothing while there is none. */
-function sign(env: PlayEnv, mark: string | undefined): (Node | string)[] {
-  if (mark === undefined) return [];
-  const isRight = mark === "right";
-  return [icon(isRight ? "check" : "x", 24), h("span", { class: "qp-visually-hidden" }, env.t(isRight ? "solo.right" : "solo.wrong"))];
-}
-
 /**
  * A question's row: its number, the two answers, the mark (two toggles for a typed one while the round is open; fixed
  * once its score screen was left, SOLO-SPEC §7) and its points.
  */
-function row({ env, state, canEdit }: ViewContext, solo: SoloRound, question: Question, index: number): Row {
+function row({ env, state, canEdit }: ViewContext, solo: SoloRound, question: Question, index: number): ScoreRow {
   const { round, quiz } = solo;
   const entry = scoreEntryOf(round);
   // A round counted through its entry (the Safe) gives a point a right answer; its bonus is in the round's sum.
@@ -85,15 +70,8 @@ function row({ env, state, canEdit }: ViewContext, solo: SoloRound, question: Qu
   const isOwn = canEdit && !isClosed(state, round.id) && !judge(question, answerOf(state, question.id), quiz.rules).fixed;
   const name = env.t("question.name", { n: index + 1 });
   const line = (label: string, text: string): HTMLElement => h("p", { class: "qp-solo-line" }, h("span", { class: "qp-solo-label" }, label), h("span", { class: "qp-solo-text" }, text));
-  // ✓ and ✗: each a press of the move soloMark.
-  const toggle = (isRight: boolean): HTMLButtonElement => {
-    const mark = isRight ? "right" : "wrong";
-    const button = roundButton(isRight ? "check" : "x", env.t(isRight ? "solo.markRight" : "solo.markWrong"), { "data-solo-mark": mark, "data-focus": `mark-${mark}:${question.id}` });
-    button.addEventListener("click", () => { env.dispatch({ type: "soloMark", questionId: question.id, right: isRight }); });
-    return button;
-  };
-  const right = isOwn ? toggle(true) : null;
-  const wrong = isOwn ? toggle(false) : null;
+  const right = isOwn ? markToggle(env, true, { questionId: question.id, key: question.id }) : null;
+  const wrong = isOwn ? markToggle(env, false, { questionId: question.id, key: question.id }) : null;
   const wait = h("span", { class: "qp-solo-wait" }, env.t("solo.markIt"));
   const mark = right && wrong ? h("span", { class: "qp-solo-mark", role: "group", "aria-label": name }, right, wrong, wait) : h("span", { class: "qp-solo-mark" });
   const points = h("span", { class: "qp-solo-points" });
@@ -115,9 +93,9 @@ function row({ env, state, canEdit }: ViewContext, solo: SoloRound, question: Qu
     if (right && wrong) {
       right.setAttribute("aria-pressed", String(final === "right"));
       wrong.setAttribute("aria-pressed", String(final === "wrong"));
-    } else mark.replaceChildren(...sign(env, final), ...(final === undefined ? [wait] : []));
+    } else mark.replaceChildren(...markSign(env, final), ...(final === undefined ? [wait] : []));
   };
-  return { id: question.id, element, right, sync };
+  return { id: question.id, element, waiting: (next) => (right && finalMark(question, answerOf(next, question.id), markOf(next, question.id), quiz.rules) === undefined ? right : null), sync };
 }
 
 /**
@@ -128,7 +106,8 @@ function row({ env, state, canEdit }: ViewContext, solo: SoloRound, question: Qu
 export function soloScore(context: ViewContext, solo: SoloRound): DrawnView {
   const { env, state, canEdit } = context;
   const { round, quiz } = solo;
-  const rows = round.questions.map((question, index) => row(context, solo, question, index));
+  // A Golden pyramid's question (a list) has a row per answer it asked for; any other one row.
+  const rows = round.questions.map((question, index) => (isAnswerable(question) ? row : listRow)(context, solo, question, index));
   const sum = h("span", { class: "qp-solo-sum", "data-solo-sum": "" });
   const all = h("span", { class: "qp-solo-total", "data-solo-total": "" });
   // Announced when it appears (a status region present from the start); empty while nothing waits.
@@ -139,13 +118,13 @@ export function soloScore(context: ViewContext, solo: SoloRound): DrawnView {
     for (const one of rows) one.sync(next);
     sum.textContent = env.t("solo.roundSum", { points: env.labels.points(roundScore(next, round.id, teamId)) });
     all.textContent = `${env.t("score.total")}: ${env.number(roundsTotal(next, teamId, round.id))}`;
-    const waiting = unmarked(round, next.solo?.answers ?? {}, next.solo?.marks ?? {}, quiz.rules);
+    const waiting = unmarked(round, next.solo?.answers ?? {}, next.solo?.marks ?? {}, quiz.rules, next.solo?.itemMarks);
     const nudge = next.soloNudge ?? 0;
     // The bubble answers a press in the window with the controls; the room's window and the previews never show it (S12).
     if (waiting.length === 0 || nudge === 0 || !canEdit) gate.replaceChildren();
     else if (nudge !== nudges || gate.childElementCount === 0) gate.replaceChildren(bubble(env.t("solo.markFirst"), { "data-tail": "down" }));
     // Only a new refusal moves the focus: the first answer to mark, scrolled into its list.
-    if (nudge > nudges && canEdit) rows.find((one) => one.id === waiting[0])?.right?.focus();
+    if (nudge > nudges && canEdit) rows.find((one) => one.id === waiting[0])?.waiting(next)?.focus();
     nudges = nudge;
   };
   const list = h("ol", { class: "qp-solo-rows" }, ...rows.map((one) => one.element));

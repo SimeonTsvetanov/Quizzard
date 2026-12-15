@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-12-15
+### Added
+- **Playing a quiz alone, the Golden pyramid is answered on the screen.** Under each of its four questions there is now a field. Tap it and a window opens with the question and one numbered field for each answer it asks for: 1, 2, 3 or 4. Enter takes you to the next field, **Done** closes the window, and what you typed shows in the field ("Rome · Paris"). You can change your answers while the time runs; when it runs out, or you move on, they are final. After the round you mark each answer ✓ or ✗ on the score screen, one point each. An answer that matches a right one exactly is suggested as right, and the same answer typed twice counts once. The answer slides show your answers under the right ones. No more writing on paper.
+
 ## [0.65.0] - 2026-12-15
 ### Added
 - **Two new heroes for the quiz stage: MonkY and MishiMaus.** MonkY is a plush monkey in a monk's robe: its tail fetches a banana from behind its back and flings it at the team it overtakes. MishiMaus is a plush rat with two big front teeth who throws cheese. Both are in **Choose a hero** and in the random cast, so a quiz now has ten heroes before one repeats.

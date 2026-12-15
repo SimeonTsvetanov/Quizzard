@@ -4,7 +4,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
 
 // Playing alone as the audit of 2026-12-11 found it (package P3; docs/research/ux-audit-2026-12-11/E-…md): the Golden
-// pyramid says to write on paper and the score screen to give yourself the points (E-04), no break pills alone (E-09),
+// pyramid, once on paper (E-04), has a field per question since SOLO-SPEC §8 and its score screen one row per answer
+// (quiz-solo-pyramid.spec.ts plays it through), no break pills alone (E-09),
 // the app's guess of a typed answer is drawn apart from a mark made — not by colour alone (E-08), an answer slide alone
 // shows the answer at once (E-13), Back to a question says its answer is final (E-14), the board says what its one bar
 // is out of (E-14), the score list is still a keyboard stop with no axe finding (E-02), and the final's main button is
@@ -60,7 +61,7 @@ async function answerRound(page: Page): Promise<void> {
   await page.locator('.qp-bar [data-control="next"]').click();
 }
 
-test("alone, round by round: the answer at once, a final answer says so, the guess apart from a mark, no breaks, the pyramid on paper", async ({ page }) => {
+test("alone, round by round: the answer at once, a final answer says so, the guess apart from a mark, no breaks, the pyramid on the screen", async ({ page }) => {
   test.slow();
   await play(page);
   await answerRound(page);
@@ -101,11 +102,15 @@ test("alone, round by round: the answer at once, a final answer says so, the gue
   await nextTo(page, "board");
   await expect(stage(page).locator("[data-board-solo]")).toHaveText("3 of 3 points");
 
-  // E-04: the Golden pyramid on paper; its score screen says what to do.
+  // E-04, replaced by SOLO-SPEC §8: the Golden pyramid is answered on the screen — a field per question, no line about
+  // paper; its score screen lists its questions, nothing typed is nothing to mark.
   await nextTo(page, "pyramid");
-  await expect(stage(page).locator("[data-solo-paper]")).toBeVisible();
+  await expect(stage(page).locator("[data-pyramid-field]")).toHaveCount(4);
+  await expect(stage(page).getByText(/paper/i)).toHaveCount(0);
   await nextTo(page, "score");
-  await expect(stage(page).locator("[data-solo-hint]")).toHaveText("Check your answers, then give yourself the points.");
+  await expect(stage(page).locator("[data-solo-row]")).toHaveCount(4);
+  await expect(stage(page).locator("[data-solo-item]")).toHaveCount(10);
+  await expect(stage(page).locator("[data-solo-hint]")).toHaveCount(0);
   await expect(stage(page).locator("[data-break-row]")).toHaveCount(0);
 });
 
@@ -126,12 +131,12 @@ test("E-05: the final alone has \"Play again\": it asks before the points go, an
   await expect(page.locator("[data-undo-strip]")).toContainText("Scores cleared");
 });
 
-test("D-14: the pyramid's \"Write n answers\" and its rule read at the stage's least size on a small phone, the logo under none of them", async ({ page, isMobile }) => {
+test("D-14: the pyramid's \"Write n answers\" in its fields reads at the stage's least size on a small phone, the logo under none of them", async ({ page, isMobile }) => {
   test.skip(isMobile, "the check sets its own window size: the desktop project runs it");
   await page.setViewportSize({ width: 320, height: 568 });
   await play(page);
   await nextTo(page, "pyramid");
-  const sizes = await stage(page).locator(".qp-pyramid-asks, .qp-pyramid-rule").evaluateAll((elements) => elements.map((element) => {
+  const sizes = await stage(page).locator(".qp-pyramid-field-text").evaluateAll((elements) => elements.map((element) => {
     const canvas = element.closest<HTMLElement>(".qp-canvas");
     const scale = canvas ? canvas.getBoundingClientRect().width / canvas.offsetWidth : 1;
     // The real size: the computed size, the `zoom` of the list the fit drew smaller, and the canvas's scale.
@@ -139,6 +144,9 @@ test("D-14: the pyramid's \"Write n answers\" and its rule read at the stage's l
     for (let node: Element | null = element; node && node !== canvas; node = node.parentElement) zoom *= parseFloat(getComputedStyle(node).zoom) || 1;
     return parseFloat(getComputedStyle(element).fontSize) * zoom * scale;
   }));
+  // Alone the rule about more answers than asked is not shown: each question has exactly its fields.
+  await expect(stage(page).locator(".qp-pyramid-rule")).toHaveCount(0);
+  expect(sizes).toHaveLength(4);
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
   await expect(stage(page).locator('.qp-brand[data-brand="corner"]')).toBeHidden();
 });

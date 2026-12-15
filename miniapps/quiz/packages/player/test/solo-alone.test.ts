@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Playing alone, as the audit of 2026-12-11 found it (package P3, E-03 … E-14): the rounds scored by hand speak to one
-// person (the laugh round, the free game, the Golden pyramid), the score screens have no breaks and say what to do, the
+// person (the laugh round, the free game; the Golden pyramid since SOLO-SPEC §8 has its fields), the score screens have no breaks and say what to do, the
 // app's guess of a typed answer is drawn apart from a mark made, the board says what its one bar is out of, a final
 // answer says so, and an answer slide alone shows the answer at once.
 import type { QuizFile, Round } from "@simeonts/quizzard-quiz-core/play";
@@ -86,12 +86,15 @@ describe("E-03: the laugh round and the free game played alone have no quizmaste
 });
 
 describe("E-04 and E-09: the rounds scored by hand say what to do alone, and the score screens have no breaks", () => {
-  it("the Golden pyramid alone: write the answers on paper, then give yourself the points; with teams no such line", () => {
-    const line = (teams: number, lang: Lang = "en"): string | undefined => draw(pyramidView, handFile(teams, lang), gameAt(handFile(teams, lang), "pyramid r3")).root.querySelector("[data-solo-paper]")?.textContent;
-    expect(line(1)).toBe("Playing alone: write your answers on paper. After the answers, give yourself the points.");
-    expect(line(2)).toBeUndefined();
-    expect(line(1, "bg")).toBe("Играете сами: напишете отговорите си на лист. След отговорите си дайте точките сами.");
-    expect(line(1, "de")).toBe("Allein spielen: Schreib deine Antworten auf Papier. Nach den Antworten gibst du dir selbst die Punkte.");
+  it("the Golden pyramid alone is answered on the screen (SOLO-SPEC §8 P1): a field per question, no line about paper; with teams the lines as before", () => {
+    const fields = (teams: number, lang: Lang = "en"): string[] => texts(draw(pyramidView, handFile(teams, lang), gameAt(handFile(teams, lang), "pyramid r3")).root, "[data-pyramid-field] .qp-pyramid-field-text");
+    expect(fields(1)).toEqual(["Write 1 answer", "Write 2 answers", "Write 3 answers", "Write 4 answers"]);
+    expect(fields(1, "bg")[2]).toBe("Напишете 3 отговора");
+    expect(fields(1, "de")[2]).toBe("3 Antworten gesucht");
+    expect(fields(2)).toEqual([]);
+    const group = draw(pyramidView, handFile(2), gameAt(handFile(2), "pyramid r3")).root;
+    expect(texts(group, ".qp-pyramid-asks")).toHaveLength(4);
+    expect(draw(pyramidView, handFile(1), gameAt(handFile(1), "pyramid r3")).root.textContent).not.toMatch(/paper/i);
   });
 
   it("the pyramid's score screen alone, kept by hand: check the answers, then give yourself the points — no breaks; with teams the breaks", () => {

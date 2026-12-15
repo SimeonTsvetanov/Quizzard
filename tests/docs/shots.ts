@@ -586,6 +586,32 @@ const SOLO_SHOTS: readonly DocsShot[] = [
     },
     crop: (page) => page.locator(stage),
   },
+  {
+    // The Golden pyramid alone (SOLO-SPEC §8): questions 1 and 2 typed, the window of question 3 open with one answer.
+    page: "play-a-quiz-alone", name: "pyramid", device: "phone",
+    setUp: async (page) => {
+      await playQuiz(page, SPECIAL_FILE);
+      await page.keyboard.press("Space");
+      await page.locator(`${stage} [data-play-alone]`).click();
+      await page.locator(`${stage} [data-team-name]`).first().waitFor();
+      for (let press = 0; press < 2; press += 1) await page.keyboard.press("Space"); // the round's rules, then its questions
+      await page.locator(`${stage} [data-view="pyramid"]`).waitFor();
+      await page.keyboard.press("KeyT"); // the timer rests: the picture is the same every time
+      const typeIn = async (n: number, answers: readonly string[]): Promise<void> => {
+        await page.locator(`${stage} [data-pyramid-field="${String(n)}"]`).click();
+        for (const [index, text] of answers.entries()) {
+          if (index > 0) await page.keyboard.press("Enter");
+          await page.keyboard.type(text);
+        }
+      };
+      await typeIn(1, ["Jupiter"]);
+      await page.keyboard.press("Escape");
+      await typeIn(2, ["Red", "Blue"]);
+      await page.keyboard.press("Escape");
+      await typeIn(3, ["Neon"]);
+      await settle(page);
+    },
+  },
 ];
 
 /** A name colour of Scores' palette that the sample game uses. */

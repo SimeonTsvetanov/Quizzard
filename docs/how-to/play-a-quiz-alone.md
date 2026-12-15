@@ -28,6 +28,12 @@ On a question, give your answer on the slide. What you do depends on the kind of
 - **True / false:** select **True** or **False**.
 - **Open answer and Number:** select the field named **Your answer** and type. An answer can have up to 300 characters.
 - **Safe:** each question asks for one digit, 0 to 9. Enter it in the field. Quizmage counts the digits for you, with the bonus when all of them are right.
+- **Golden pyramid:** its four questions share one screen and one timer. Under each question is a field that says, for example, "Write 3 answers". Select it, and a window opens with the question and one numbered field for each answer it asks for: 1, 2, 3 or 4. Type an answer, press Enter to go to the next field (Enter in the last one closes the window), or select **Done**. Escape closes it too, and nothing you typed is lost. The field then shows your answers, for example "Red · Blue". Select it again to change them while the time runs. When the time runs out, or you go on with **Next**, all four are final: the window closes by itself and each field says "Your answer is final".
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz-alone/pyramid-dark.png">
+  <img src="../images/play-a-quiz-alone/pyramid-light.png" alt="The Golden pyramid alone: the window of question 3, Name 3 noble gases, with Neon typed in field 1 of 3 and a Done button." width="390">
+</picture>
 
 Quizmage keeps your answer at once, and you can change it while the question is on screen. It is final when the time runs out or when you go on with **Next**. **Back** does not open it again: you see your answer with the line "Your answer is final", and nothing on the slide takes a change. A question you leave with no answer counts as wrong.
 
@@ -40,6 +46,7 @@ After the last question of a round, the answer slides show the right answers one
 - A right pick is marked with a check. A wrong pick is crossed out, and the right option is marked.
 - For a typed answer, a line reads, for example, "Your answer: Donau".
 - For the Safe's code, the line shows your digits, for example "Your answer: 1 2 9 4 5". A digit you did not give shows as "?".
+- For a Golden pyramid question, the line shows all your answers, for example "Your answers: Red · Blue".
 
 ## Mark your typed answers
 
@@ -56,6 +63,8 @@ To finish the round, follow these steps:
 2. For each typed answer, select **Mark as right** (the check) or **Mark as wrong** (the cross). A typed answer that matches the right one exactly is already proposed as right: its check is drawn as a ring, not filled, with the words "Suggested: tap ✓ to confirm". Select the check to confirm it, or the cross to change it; left as it is, it counts as right. An answer with no mark yet says "Mark it".
 3. Select **Next**. If a typed answer has no mark yet, a bubble says "Mark each typed answer as right or wrong first." and the first unmarked answer has the focus.
 
+In a **Golden pyramid**, each question shows its number and **Right answers** once, then one row for each answer it asked for, with your answer, the mark and 1 point for a right one (the round gives at most 10). An answer that matches a right one exactly is suggested as right. A field you left empty shows "No answer" and is wrong. The same answer typed twice in one question counts once: the second one says "Same answer twice" and is wrong. Neither needs a mark.
+
 Your marks are final once you go on from this screen. After each round, the **Leaderboard** shows your points out of the most the rounds so far could give, for example "10 of 24 points". If you come back to it with **Back** or from the menu, you see the marks, but you can't change them.
 
 A typed answer that you left empty is wrong, and it needs no mark. Quizmage adds up the points of the right answers and shows **This round** and **Total** at the end of the list. The round's points show only on this screen, never during the round, so a tap tells you nothing about whether it was right. The **Leaderboard** and **Scores** then carry them forward.
@@ -68,9 +77,8 @@ If you leave the game, it is saved with your answers and marks. **Play** continu
 
 ## Rounds you score yourself
 
-Some rounds have no answer on the slide to give. In a **Golden pyramid**, a **Make the quizmaster laugh** round and a **Free game** round, you enter your own points with the plus and minus buttons, as in a game with teams. The same goes for a round with a question whose answer the slide can't take. The screens speak to you, not to a host:
+Some rounds have no answer on the slide to give. In a **Make the quizmaster laugh** round and a **Free game** round, you enter your own points with the plus and minus buttons, as in a game with teams. The same goes for a round with a question whose answer the slide can't take. The screens speak to you, not to a host:
 
-- **Golden pyramid:** under the questions a line says "Playing alone: write your answers on paper. After the answers, give yourself the points." The answers then show one by one, and the score screen says "Check your answers, then give yourself the points."
 - **Make the quizmaster laugh:** the task reads "Think up a joke that would make anyone laugh!", and the rules say "Tell it out loud or write it down" and "Give yourself the points: first prize for a very funny joke, second for a funny one".
 - **Free game:** the rules say "Do what the screen says, then give yourself the points".
 

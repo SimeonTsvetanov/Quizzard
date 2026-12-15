@@ -1,0 +1,180 @@
+/* The Golden pyramid played alone (SOLO-SPEC §8; views/pyramid-solo.ts, views/pyramid-entry.ts): each question's
+   field on the stage — a button with the look of the solo answer field (styles/solo.css), in the canvas's sizes and
+   never under a finger's height on the real screen, also in a list the fit drew smaller (`--qp-fit`, views/pyramid.ts:
+   the zoom is divided out) — the same field in the host's panel, and the entry window over the stage. */
+
+/* || Pyramid alone: the field under a question */
+.qp-pyramid-field {
+  /* The panel's controls set their own (styles/panel.css). */
+  --qp-field-height: max(64px, calc(var(--qp-touch, 0px) / var(--qp-fit, 1)));
+  --qp-field-text: max(26px, calc(var(--qp-least) / var(--qp-fit, 1)));
+
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.15em;
+  width: 100%;
+  min-height: var(--qp-field-height);
+  margin-block-start: 6px;
+  padding: 0.3em 0.75em;
+  border-radius: var(--qp-r-sm);
+  background: var(--qp-chip);
+  box-shadow: var(--qp-lift);
+  color: var(--qp-ink);
+  font-size: var(--qp-field-text);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: start;
+  overflow-wrap: anywhere;
+
+  /* Empty: "Write 3 answers" in the place of a field's placeholder. */
+  &[data-empty] .qp-pyramid-field-text {
+    color: var(--qp-dim);
+  }
+
+  &:is(button) {
+    cursor: pointer;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 160ms var(--qp-ease), background-color 160ms var(--qp-ease);
+    }
+  }
+
+  &:is(button):not([aria-disabled="true"]):active {
+    transform: scale(0.98);
+  }
+
+  /* Final (the time is up, the screen was left): it stays readable and takes no tap. */
+  &[aria-disabled="true"] {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 4px solid var(--qp-ink);
+    outline-offset: 4px;
+  }
+
+  @media (hover: hover) {
+    &:is(button):not([aria-disabled="true"]):hover {
+      background: var(--qp-chip-strong);
+    }
+  }
+}
+
+.qp-pyramid-final {
+  color: var(--qp-dim);
+  font-size: 0.75em;
+  font-weight: 700;
+}
+
+/* || Pyramid alone: the questions with their fields in the host's panel (S12) */
+.qp-panel-pyramid {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qp-panel-pyramid-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.qp-panel-pyramid-n {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--qp-fill);
+  color: var(--qp-on-fill);
+  font-weight: 700;
+}
+
+.qp-panel-pyramid-words {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.qp-panel-pyramid-prompt {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* || Pyramid alone: the entry window (a dialog of the player's, styles/dialog.css: real px, the page's theme) */
+.qp-dialog[data-dialog="pyramid-answers"] {
+  width: min(30rem, calc(100vw - 24px));
+}
+
+.qp-entry-prompt {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.qp-entry-fields {
+  display: grid;
+  gap: 10px;
+}
+
+.qp-entry-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.qp-entry-n {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--qp-page-tint);
+  color: var(--qp-text-2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* At least 16 px: under it iPhone Safari zooms the page into the field. */
+.qp-entry-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--qp-page-tint);
+  color: var(--qp-text);
+  font: inherit;
+  font-size: 17px;
+}
+
+.qp-entry-done {
+  justify-self: end;
+  min-width: 8rem;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: 14px;
+  background: var(--qp-accent);
+  color: var(--qp-on-accent);
+  font-weight: 700;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 160ms var(--qp-ease);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in oklch, var(--qp-accent) 88%, var(--qp-text));
+    }
+  }
+}

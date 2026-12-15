@@ -418,4 +418,6 @@ A game with **exactly one team** is played alone: the person answers on the slid
 answer), the app scores the picked answers, and after each round the person marks every typed answer right or wrong.
 The rules (S1–S12), the score screen, saved games and the exported file are in [SOLO-SPEC.md](SOLO-SPEC.md); the
 build's decisions in DECISIONS 2026-12-08 (SO-01 … SO-05). A game takes **1–12 teams** (`MIN_TEAMS` 1, was 2); a game
-with two or more teams plays as before.
+with two or more teams plays as before. Since 0.66.0 (2026-12-15, SOLO-SPEC §8, replacing S9 for it) a **Golden
+pyramid** alone is answered on the screen too: a field under each question opens a window with one numbered field per
+answer asked for, and each answer is marked on its own (1 point); Laugh and Task rounds keep their points entry.

@@ -8,6 +8,7 @@ import { type GameState, isSolo } from "../game/state.ts";
 import { h, releaseAfterPointer } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
 import type { ViewContext } from "./context.ts";
+import { typedList } from "./pyramid-solo.ts";
 import { givenText } from "./solo-score.ts";
 
 /** Brings the slide's answer up to date with the game: what is given, and whether it can still change. */
@@ -181,8 +182,9 @@ export function soloSlide(context: ViewContext, slide: HTMLElement | null): Show
 
 /**
  * Shows the person's own answer on an answer slide of a solo game (S8): a picked option keeps its pick (with a cross
- * when it is not a right one; the slide marks the right ones), a typed answer is a line under the right one; "No
- * answer" when nothing was given. Not interactive; a game of two or more teams and the shootout keep the slide as drawn.
+ * when it is not a right one; the slide marks the right ones), a typed answer is a line under the right one — a Golden
+ * pyramid's answers too, in one line (§8 P6); "No answer" when nothing was given. Not interactive; a game of two or
+ * more teams and the shootout keep the slide as drawn.
  * @param context - an answer screen
  * @param slide - its slide
  */
@@ -192,7 +194,9 @@ export function soloReveal({ env, state, question, screen }: ViewContext, slide:
   const given = answerOf(state, question.id);
   const isOptions = question.answer.type === "choice" || question.answer.type === "trueFalse";
   if (given === undefined || !isOptions) {
-    area.append(h("p", { class: "qp-solo-given" }, given ? env.t("solo.yourAnswerIs", { text: givenText(env, question, given) }) : env.t("solo.noAnswer")));
+    // A Golden pyramid's answers in one line (§8 P6): "Your answers: Rome · Paris".
+    const words = given?.type === "list" ? env.t("solo.yourAnswersAre", { text: typedList(given) }) : env.t("solo.yourAnswerIs", { text: givenText(env, question, given) });
+    area.append(h("p", { class: "qp-solo-given", "data-solo-given": "" }, given ? words : env.t("solo.noAnswer")));
     return;
   }
   const values = optionValues(question);

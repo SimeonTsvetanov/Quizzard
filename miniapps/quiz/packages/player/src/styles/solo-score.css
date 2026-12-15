@@ -24,7 +24,9 @@
   overflow-y: auto;
 }
 
-.qp-solo-row {
+/* A question's row, and each answer's row inside a Golden pyramid's question (§8 P5): the same columns. */
+.qp-solo-row,
+.qp-solo-item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   grid-template-areas: "n texts mark points";
@@ -54,6 +56,40 @@
     grid-template-areas: "n texts texts" ". mark points";
     padding-inline: 20px;
   }
+}
+
+/* A Golden pyramid's question: its number and right answers, its answers' rows under them (upright: the row's width). */
+.qp-solo-row[data-solo-list] {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "n texts" "n items";
+
+  [data-shape="tall"] & {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "n texts" "items items";
+  }
+}
+
+.qp-solo-items {
+  display: grid;
+  grid-area: items;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* An answer's row: a tint on the question's row, a little tighter. */
+.qp-solo-item {
+  padding: 8px 16px;
+  border-radius: var(--qp-r-sm);
+}
+
+/* An answer's text, and under one typed twice why it gets nothing. */
+.qp-solo-answer {
+  display: grid;
+  grid-area: texts;
+  gap: 4px;
+  min-width: 0;
 }
 
 /* The numbers of the list: a question's number, its points (in even figures) and the sums. */
@@ -90,9 +126,10 @@
   display: contents;
 }
 
-/* The small words: an answer's label, and "Mark it" under the toggles. */
+/* The small words: an answer's label, "Mark it" under the toggles, why an answer typed twice gets nothing. */
 .qp-solo-label,
-.qp-solo-wait {
+.qp-solo-wait,
+.qp-solo-why {
   font-size: max(0.7em, var(--qp-read, 0px));
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -107,6 +144,15 @@
   min-width: 0;
   font-weight: 700;
   overflow-wrap: anywhere;
+
+  /* "No answer": not something typed. */
+  &[data-empty] {
+    color: var(--qp-dim);
+  }
+}
+
+.qp-solo-why {
+  color: var(--qp-dim);
 }
 
 .qp-solo-mark {

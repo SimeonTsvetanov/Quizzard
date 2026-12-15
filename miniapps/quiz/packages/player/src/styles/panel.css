@@ -238,6 +238,12 @@
     font-size: 15px;
   }
 
+  /* The Golden pyramid alone: its fields at a tool's size (styles/pyramid-solo.css). */
+  & .qp-pyramid-field {
+    --qp-field-height: 44px;
+    --qp-field-text: 16px;
+  }
+
   & .qp-tie-cards {
     grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
     gap: 10px;
