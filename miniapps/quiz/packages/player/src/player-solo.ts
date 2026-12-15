@@ -2,7 +2,8 @@
 // the game it starts with, and which moves it writes to storage at once. Kept apart from player.ts, which wires them.
 import { startAt } from "./game/create.ts";
 import { restore } from "./game/save.ts";
-import { type SoloQuiz, markingRound } from "./game/solo.ts";
+import type { SoloQuiz } from "./game/solo.ts";
+import { markingRound } from "./game/solo-screen.ts";
 import { withSoloPoints } from "./game/solo-step.ts";
 import type { GameAction, GameState } from "./game/state.ts";
 import type { InnerOptions } from "./player-types.ts";

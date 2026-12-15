@@ -9,7 +9,7 @@ import { putInLibrary } from "./support/quiz-db.ts";
 // "Next" waits for each typed answer's mark; the board has the sum; a reload keeps answers and marks. Time running out
 // closes the window and makes the fields final; the audience's window shows the fields and takes no tap; two teams
 // see the screen as before; axe, light and dark; a field is a finger's size on a phone however small the fit draws
-// four long questions.
+// four long questions, also once long answers are typed in all four and the time ran out (the fit runs again).
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const DEFAULTS = { seconds: 60, points: { value: 1 }, questionKind: "text", answerType: "list" };
@@ -243,4 +243,45 @@ test("a field is a finger's size on a phone, also when four long questions are d
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
   }
+});
+
+/** Nothing of the pyramid's view is cut (the fit drew the list smaller once the fields grew): each field whole on the stage, a finger's height. */
+async function expectWhole(page: Page): Promise<void> {
+  await expect.poll(() => shown(page).evaluate((root) => root.scrollHeight - root.clientHeight)).toBeLessThanOrEqual(1);
+  const stageBox = await stage(page).boundingBox();
+  if (!stageBox) throw new Error("no stage");
+  for (const n of [1, 2, 3, 4]) {
+    const box = await field(page, n).boundingBox();
+    if (!box) throw new Error(`no field ${String(n)}`);
+    expect(box.y).toBeGreaterThanOrEqual(stageBox.y - 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(stageBox.y + stageBox.height + 1);
+    expect(box.x).toBeGreaterThanOrEqual(stageBox.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(stageBox.x + stageBox.width + 1);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+}
+
+test("long answers in all four and the time run out: the fit runs again, every field whole on the stage and a finger's size", async ({ page, isMobile }) => {
+  test.slow();
+  const long = PROMPTS.map((prompt) => `${prompt} ${"Think of the ones you know best and write them down one by one before the time runs out. ".repeat(2)}`);
+  const answers = [["Saturn, the one with the widest rings"], ["Copenhagen", "Stockholm"], ["Danube", "Rhine", "Elbe"], ["Switzerland", "Netherlands", "Luxembourg", "Czechia"]];
+  await page.clock.install();
+  if (!isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await play(page, pyramidQuiz("pyramid-long", 1, long));
+  await page.locator('.qp-bar [data-control="timer"]').click();
+  for (const [index, items] of answers.entries()) {
+    await field(page, index + 1).click();
+    for (const text of items) {
+      await page.keyboard.type(text);
+      await page.keyboard.press("Enter");
+    }
+    await expect(entry(page)).toHaveCount(0);
+  }
+  await expect(fieldText(page, 4)).toHaveText("Switzerland · Netherlands · Luxembourg · Czechia");
+  await expectWhole(page);
+  await page.clock.fastForward(245_000);
+  for (const n of [1, 2, 3, 4]) await expect(field(page, n)).toContainText("Your answer is final");
+  await expectWhole(page);
+  // A long list ends in "…" on the screen; a screen reader still reads it whole.
+  await expect(field(page, 4)).toHaveAccessibleName(/Switzerland · Netherlands · Luxembourg · Czechia/);
 });

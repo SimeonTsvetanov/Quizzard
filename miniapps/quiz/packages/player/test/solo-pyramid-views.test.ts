@@ -12,6 +12,7 @@ import { type Overlay, openDialog } from "../src/ui/dialog.ts";
 import { answerView } from "../src/views/answers.ts";
 import { contextOf, type OpenDialog, type ViewEntry } from "../src/views/context.ts";
 import { pyramidView } from "../src/views/pyramid.ts";
+import { pyramidFields } from "../src/views/pyramid-solo.ts";
 import { scoreView } from "../src/views/score.ts";
 import { goTo, move, moves, soloFile, soloGame } from "./solo-quiz.ts";
 
@@ -59,15 +60,15 @@ beforeEach(() => {
 });
 
 describe("the field of each question (P1, P3, P7)", () => {
-  it("empty: \"Write N answers\" as its placeholder; filled: the answers typed, blank ones skipped; a button that opens a dialog", () => {
+  it("empty: \"Write N answers\" as its placeholder; filled: the answers typed, trimmed, blank ones skipped; a button that opens a dialog", () => {
     const { root } = draw(pyramidView, typedIn());
-    expect([1, 2, 3, 4].map((n) => field(root, n)?.querySelector(".qp-pyramid-field-text")?.textContent)).toEqual(["Item 0", "item 0  · Rome", "x · X", "Write 4 answers"]);
+    expect([1, 2, 3, 4].map((n) => field(root, n)?.querySelector(".qp-pyramid-field-text")?.textContent)).toEqual(["Item 0", "item 0 · Rome", "x · X", "Write 4 answers"]);
     expect(field(root, 4)?.hasAttribute("data-empty")).toBe(true);
     expect(field(root, 1)?.tagName).toBe("BUTTON");
     expect(field(root, 1)?.getAttribute("aria-haspopup")).toBe("dialog");
     expect(field(root, 1)?.getAttribute("aria-disabled")).toBe("false");
     // Its name starts with the question, then reads what it shows.
-    expect(field(root, 2)?.textContent).toMatch(/^Question 2: item 0 {2}· Rome/);
+    expect(field(root, 2)?.textContent).toMatch(/^Question 2: item 0 · Rome/);
   });
 
   it("final once the time is up: not tappable, says so, the answers kept; an empty one says \"No answer\"", () => {
@@ -84,7 +85,7 @@ describe("the field of each question (P1, P3, P7)", () => {
   it("the audience's window shows the same answers as text, takes no tap, and has no line about the controls", () => {
     const { root } = draw(pyramidView, typedIn(), false);
     expect(field(root, 2)?.tagName).toBe("SPAN");
-    expect(field(root, 2)?.querySelector(".qp-pyramid-field-text")?.textContent).toBe("item 0  · Rome");
+    expect(field(root, 2)?.querySelector(".qp-pyramid-field-text")?.textContent).toBe("item 0 · Rome");
     expect(root.querySelectorAll("button")).toHaveLength(0);
   });
 
@@ -180,6 +181,60 @@ describe("the entry window (P2)", () => {
     field(again.root, 2)?.click();
     again.sync(move(typedIn(), { type: "next" }));
     expect(again.overlay()).toBeNull();
+  });
+
+  it("the game moves on by itself with the window open: the field is gone, the focus goes to the main control, not the page", () => {
+    const { root, sync, overlay } = draw(pyramidView, typedIn());
+    field(root, 2)?.click();
+    const primary = document.createElement("button");
+    primary.setAttribute("data-primary", "");
+    // The next screen replaces the pyramid's, as the stage does on a move.
+    document.body.replaceChildren(primary, ...document.querySelectorAll("dialog"));
+    sync(move(typedIn(), { type: "next" }));
+    expect(overlay()).toBeNull();
+    expect(document.activeElement).toBe(primary);
+  });
+
+  it("the screen drawn again with the window open: the focus goes back to the same question's new field", () => {
+    const { root, sync, overlay } = draw(pyramidView, typedIn());
+    field(root, 3)?.click();
+    const dialogs = [...document.querySelectorAll("dialog")];
+    const redrawn = draw(pyramidView, typedIn()).root;
+    document.body.append(...dialogs);
+    expect(document.body.contains(field(root, 3))).toBe(false);
+    sync(move(typedIn(), { type: "next" }));
+    expect(overlay()).toBeNull();
+    expect(document.activeElement).toBe(field(redrawn, 3));
+  });
+
+  it("a sync that changed a field runs the fit again (the list drawn smaller while it overflows); one that changed nothing does not", () => {
+    const { root, sync } = draw(pyramidView, typedIn());
+    // jsdom lays nothing out: the view says it overflows whatever the zoom, so the fit draws the list smaller.
+    Object.defineProperty(root, "clientHeight", { value: 100 });
+    Object.defineProperty(root, "scrollHeight", { value: 200 });
+    const lines = root.querySelector<HTMLElement>(".qp-pyramid-lines");
+    const running = move(typedIn(), { type: "timerStart" });
+    sync(running);
+    expect(lines?.style.getPropertyValue("zoom")).toBe("");
+    sync(move(running, give("p4", list("Switzerland", "Netherlands", "Luxembourg", "Czechia"))));
+    const fit = (name: string): number => {
+      const value = lines?.style.getPropertyValue(name) ?? "";
+      return value === "" ? 1 : Number(value); // left out = drawn at full size
+    };
+    expect(fit("zoom")).toBeLessThan(1);
+    expect(fit("--qp-fit")).toBe(fit("zoom"));
+  });
+
+  it("the fields tell whether a sync changed them, so the screen fits itself again: typing and the time running out do", () => {
+    const { root } = draw(pyramidView, typedIn());
+    expect(root.querySelectorAll(".qp-pyramid-field-text")).toHaveLength(4);
+    const fields = pyramidFields(contextOf(createEnv({ file: soloFile(), dispatch: () => undefined, openDialog: () => undefined }), typedIn(), { canEdit: true, clock: null }));
+    const running = move(typedIn(), { type: "timerStart" });
+    expect(fields?.sync(running)).toBe(false);
+    const typing = move(running, give("p4", list("Rome")));
+    expect(fields?.sync(typing)).toBe(true);
+    expect(fields?.sync(typing)).toBe(false);
+    expect(fields?.sync(move(typing, { type: "tick", ms: 40_000 }))).toBe(true);
   });
 });
 

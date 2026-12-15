@@ -97,6 +97,22 @@ describe("E-04 and E-09: the rounds scored by hand say what to do alone, and the
     expect(draw(pyramidView, handFile(1), gameAt(handFile(1), "pyramid r3")).root.textContent).not.toMatch(/paper/i);
   });
 
+  it("the rule about more answers than asked: hidden only where the fields are; with teams and kept by hand it is there", () => {
+    const rules = (root: HTMLElement): string[] => texts(root, ".qp-pyramid-rule:not([data-solo-paper])");
+    const overRule = "More answers than asked: 0 for that question";
+    expect(rules(draw(pyramidView, handFile(1), gameAt(handFile(1), "pyramid r3")).root)).toEqual([]);
+    expect(rules(draw(pyramidView, handFile(2), gameAt(handFile(2), "pyramid r3")).root)).toEqual([overRule]);
+    expect(rules(draw(pyramidView, handFile(1), keptAt("pyramid r3")).root)).toEqual([overRule]);
+  });
+
+  it("a pyramid kept by hand, played alone, has no fields and says to write on paper and give the points after (E-04); teams do not get that line", () => {
+    const kept = draw(pyramidView, handFile(1), keptAt("pyramid r3")).root;
+    expect(kept.querySelectorAll("[data-pyramid-field]")).toHaveLength(0);
+    expect(texts(kept, ".qp-pyramid-asks")).toHaveLength(4);
+    expect(kept.querySelector("[data-solo-paper]")?.textContent).toBe("Playing alone: write your answers on paper. After the answers, give yourself the points.");
+    expect(draw(pyramidView, handFile(2), gameAt(handFile(2), "pyramid r3")).root.querySelector("[data-solo-paper]")).toBeNull();
+  });
+
   it("the pyramid's score screen alone, kept by hand: check the answers, then give yourself the points — no breaks; with teams the breaks", () => {
     const alone = draw(scoreView, handFile(1), keptAt("score r3")).root;
     expect(alone.querySelector("[data-solo-hint]")?.textContent).toBe("Check your answers, then give yourself the points.");

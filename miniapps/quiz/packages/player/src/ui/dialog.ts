@@ -24,7 +24,8 @@ export interface DialogOptions {
   readonly sync?: (state: GameState) => void;
   /**
    * Where the focus goes back when it closes; left out = what had the focus as it opened. A stage button opened
-   * with the pointer has let the focus go already (render/h.ts `releaseAfterPointer`), so it passes itself.
+   * with the pointer has let the focus go already (render/h.ts `releaseAfterPointer`), so it passes itself. Gone by
+   * then, its redrawn twin or the main control gets it.
    */
   readonly opener?: HTMLElement | undefined;
   /** Called once the dialog is gone, however it was closed. */
@@ -34,6 +35,21 @@ export interface DialogOptions {
 /** The element that has the focus, if it is an HTML one (`<body>` counts: it takes `focus()` harmlessly). */
 function activeElement(): HTMLElement | undefined {
   return document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+}
+
+/**
+ * Gives the focus back on close: to the opener, else to its redrawn twin (the same `data-focus`), else to the main
+ * control (the bar's primary button) — the opener is gone when the game moved to another screen by itself while the
+ * dialog was open (the time ran out), and the focus must not fall to the page's `<body>`.
+ */
+function giveFocusBack(root: HTMLElement, opener: HTMLElement | undefined): void {
+  if (opener?.isConnected === true) {
+    opener.focus();
+    return;
+  }
+  const key = opener?.getAttribute("data-focus") ?? null;
+  const twin = key === null ? undefined : [...root.querySelectorAll<HTMLElement>("[data-focus]")].find((element) => element.getAttribute("data-focus") === key);
+  (twin ?? root.querySelector<HTMLElement>("[data-primary]"))?.focus();
 }
 
 /**
@@ -53,7 +69,7 @@ export function openDialog({ root, name, title, t, content, sync, opener = activ
     dialog.close();
     dialog.remove();
     onClose();
-    if (opener?.isConnected === true) opener.focus();
+    giveFocusBack(root, opener);
   };
   close.addEventListener("click", finish);
   // A click on the dimmed page around the dialog closes it.

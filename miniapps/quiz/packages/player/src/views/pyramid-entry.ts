@@ -3,7 +3,8 @@
 // controls has: P7). Every keystroke gives the whole list at once (S2), so a close of any kind loses nothing; the
 // dialog follows the game and closes by itself once the question takes no answer (time up, the screen left).
 import { ANSWER_TEXT_MAX, type Question } from "@simeonts/quizzard-quiz-core/play";
-import { type SoloQuiz, answerOf, takesAnswer } from "../game/solo.ts";
+import { type SoloQuiz, answerOf } from "../game/solo.ts";
+import { takesAnswer } from "../game/solo-screen.ts";
 import type { GameState } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import type { PlayEnv } from "./context.ts";

@@ -107,7 +107,7 @@ Source: Moni, 2026-12-15, after playing 0.65.0 alone: "ако рунда е зл
 - **P1 · The field.** On the pyramid's screen of a solo game, the line "Write N answers" under each question is a
   field (a button that looks like one). Empty, it shows those words; filled, the answers typed ("Rome · Paris").
   The "write your answers on paper" line is gone from this screen.
-- **P2 · Entering.** A tap on the field opens a window (a sheet on a phone) with the question's text and N numbered
+- **P2 · Entering.** A tap on the field opens a window (the player's own dialog, centred on a phone too, as its Scores window) with the question's text and N numbered
   text fields — question 1 has one, question 4 has four. Enter moves to the next field and closes after the last;
   "Done" closes. Every keystroke is kept at once (S2), so closing loses nothing. The timer keeps running under the
   window; when it runs out, or the screen changes, the window closes and what was typed stays.

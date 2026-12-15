@@ -43,6 +43,8 @@ export const enSolo = {
   laughTask: "Think up a joke that would make anyone laugh!",
   laughTell: "Tell it out loud or write it down",
   freeTask: "Do what the screen says, then give yourself the points",
+  /** E-04: under the questions of a Golden pyramid kept by hand (SOLO-SPEC §8 P8): it has no fields, so it is played on paper. */
+  onPaper: "Playing alone: write your answers on paper. After the answers, give yourself the points.",
   /** E-04: on the score screen of a round scored by hand (with answers, without). */
   selfCheck: "Check your answers, then give yourself the points.",
   selfScore: "Give yourself the points for this round.",

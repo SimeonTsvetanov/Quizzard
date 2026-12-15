@@ -32,6 +32,15 @@
     color: var(--qp-dim);
   }
 
+  /* One line, as the solo answer field (an input) shows it: long answers end in "…" and the field never grows while
+     typing — the fit (views/pyramid.ts) runs again on a change all the same. The text stays whole for screen readers. */
+  & .qp-pyramid-field-text {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   &:is(button) {
     cursor: pointer;
 
@@ -88,7 +97,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--qp-r-sm);
   background: var(--qp-fill);
   color: var(--qp-on-fill);
   font-weight: 700;
@@ -134,7 +143,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--qp-r-sm);
   background: var(--qp-page-tint);
   color: var(--qp-text-2);
   font-weight: 700;
@@ -147,7 +156,7 @@
   min-height: 48px;
   padding: 0 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--qp-r-sm);
   background: var(--qp-page-tint);
   color: var(--qp-text);
   font: inherit;
@@ -159,7 +168,7 @@
   min-width: 8rem;
   min-height: 44px;
   padding: 8px 20px;
-  border-radius: 14px;
+  border-radius: var(--qp-r-sm);
   background: var(--qp-accent);
   color: var(--qp-on-accent);
   font-weight: 700;

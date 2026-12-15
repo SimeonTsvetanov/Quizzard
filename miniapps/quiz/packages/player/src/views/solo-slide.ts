@@ -3,12 +3,13 @@
 // any other window (the audience's, the host's previews) only shows what was given. A game of two or more teams, the
 // shootout and the creator's slides never come here, so theirs is the slide render/ draws.
 import { ANSWER_TEXT_MAX, type Given, type Question, isChoiceAnswer } from "@simeonts/quizzard-quiz-core/play";
-import { type SoloQuiz, answerOf, isSoloQuestion, soloQuiz, takesAnswer } from "../game/solo.ts";
+import { type SoloQuiz, answerOf, isSoloQuestion, soloQuiz } from "../game/solo.ts";
+import { takesAnswer } from "../game/solo-screen.ts";
 import { type GameState, isSolo } from "../game/state.ts";
 import { h, releaseAfterPointer } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
 import type { ViewContext } from "./context.ts";
-import { typedList } from "./pyramid-solo.ts";
+import { listLine } from "./parts.ts";
 import { givenText } from "./solo-score.ts";
 
 /** Brings the slide's answer up to date with the game: what is given, and whether it can still change. */
@@ -195,7 +196,7 @@ export function soloReveal({ env, state, question, screen }: ViewContext, slide:
   const isOptions = question.answer.type === "choice" || question.answer.type === "trueFalse";
   if (given === undefined || !isOptions) {
     // A Golden pyramid's answers in one line (§8 P6): "Your answers: Rome · Paris".
-    const words = given?.type === "list" ? env.t("solo.yourAnswersAre", { text: typedList(given) }) : env.t("solo.yourAnswerIs", { text: givenText(env, question, given) });
+    const words = given?.type === "list" ? env.t("solo.yourAnswersAre", { text: listLine(given.items) }) : env.t("solo.yourAnswerIs", { text: givenText(env, question, given) });
     area.append(h("p", { class: "qp-solo-given", "data-solo-given": "" }, given ? words : env.t("solo.noAnswer")));
     return;
   }

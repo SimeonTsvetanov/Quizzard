@@ -1,5 +1,6 @@
 // Shared by the solo game's tests (SOLO-PLAN SO-02): a quiz played alone — a standard round with every answer type
-// answered on the slide, a Safe and a Golden pyramid (scored by hand) — its game, and moving to a named screen.
+// answered on the slide, a Safe and a Golden pyramid (answered on the screen, SOLO-SPEC §8) — its game, and moving to
+// a named screen.
 import type { Answer, Given, Question, QuizFile, Round } from "@simeonts/quizzard-quiz-core/play";
 import { createGame } from "../src/game/create.ts";
 import { type SoloQuiz, soloQuiz } from "../src/game/solo.ts";
@@ -28,7 +29,7 @@ export const STANDARD = round("r1", "standard", [
 ]);
 /** r2: a Safe with the code 1 2 3 4 5 and a bonus of 3. */
 export const SAFE = round("r2", "safe", [1, 2, 3, 4, 5].map((digit) => question(`d${String(digit)}`, { type: "digit", digit })), { bonus: 3 });
-/** r3: a Golden pyramid, scored by hand. */
+/** r3: a Golden pyramid, answered on the screen (SOLO-SPEC §8). */
 export const PYRAMID = round("r3", "pyramid", [1, 2, 3, 4].map((n) => question(`p${String(n)}`, { type: "list", items: Array.from({ length: n }, (_, index) => `Item ${String(index)}`) })));
 
 /**

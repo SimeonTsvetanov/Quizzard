@@ -6,10 +6,12 @@
 // computed at the end of the round", Moni; code review 2026-12-08). Pure, like game/step.ts,
 // whose HANDLERS map the moves and whose `step` passes every result through {@link settleSolo}. The audience's window
 // sends actions too and the channel checks only their type, so every field is checked here.
-import { type Question, type Registry, type Round, answersAsked, isAnswerable, judge, judgeItems, ownValue, soloRoundPoints } from "@simeonts/quizzard-quiz-core/play";
+import { type Registry, type Round, isAnswerable, judge, ownValue, soloRoundPoints } from "@simeonts/quizzard-quiz-core/play";
 import { type ScreenKind, screenKinds } from "./kinds.ts";
 import { cleanScore, roundIds, roundScore } from "./scores.ts";
-import { type PlacedQuestion, type SoloQuiz, answerOf, answersOf, askedOn, cleanGiven, isClosed, isScoredFromMarks, itemMarksOf, markOf, markingRound, takesAnswer, unmarkedHere, withSolo } from "./solo.ts";
+import { type PlacedQuestion, type SoloQuiz, answerOf, answersOf, cleanGiven, isClosed, isScoredFromMarks, markOf, withSolo } from "./solo.ts";
+import { frozenItems, markItem } from "./solo-items.ts";
+import { askedOn, markingRound, takesAnswer, unmarkedHere } from "./solo-screen.ts";
 import { PLAYER_SCREENS, type GameAction, type GameState, type Solo, isSolo } from "./state.ts";
 
 type Kinds = Registry<ScreenKind>;
@@ -57,23 +59,6 @@ function withByHand(state: GameState, quiz: SoloQuiz): GameState {
  */
 export function scoreIndex(state: GameState, roundId: string, kinds: Kinds = screenKinds): number {
   return state.screens.findIndex((screen) => screen.roundId === roundId && screen.shootout !== true && kinds.get(screen.screen)?.isScoreEntry === true);
-}
-
-/**
- * The marks of a list's answers made final (§8 P4): the person's own, else the app's proposal made a mark; a fixed one
- * stays without (`null`). `undefined` when nothing changes: not a list, or every answer already settled.
- */
-function frozenItems(state: GameState, round: Round, question: Question, index: number, quiz: SoloQuiz): readonly (boolean | null)[] | undefined {
-  const asks = answersAsked(round, index, quiz.rules.rounds);
-  if (isAnswerable(question) || asks === 0) return undefined;
-  const own = itemMarksOf(state, question.id);
-  const judgements = judgeItems(question, answerOf(state, question.id), asks);
-  if (judgements.every((judgement, item) => judgement.fixed || typeof own?.[item] === "boolean")) return undefined;
-  return judgements.map((judgement, item) => {
-    const mark = own?.[item];
-    if (typeof mark === "boolean") return mark;
-    return judgement.fixed ? null : judgement.proposed === "right";
-  });
 }
 
 /**
@@ -190,21 +175,6 @@ function markAlone(state: GameState, { question }: PlacedQuestion, right: boolea
   if (judge(question, answerOf(state, question.id), quiz.rules).fixed || markOf(state, question.id) === right) return state;
   const solo = state.solo ?? NOTHING;
   return withSolo(state, { ...solo, marks: { ...solo.marks, [question.id]: right } });
-}
-
-/**
- * The person's mark of answer `item` of a list (§8 P4), the others kept; the same state for an item that is not one
- * of the answers asked for, a fixed one (empty, typed twice) and the same mark.
- */
-function markItem(state: GameState, placed: PlacedQuestion, item: unknown, right: boolean, quiz: SoloQuiz): GameState {
-  const { question } = placed;
-  const asks = answersOf(placed, quiz);
-  if (typeof item !== "number" || !Number.isInteger(item) || item < 0 || item >= asks) return state;
-  const own = itemMarksOf(state, question.id);
-  if (judgeItems(question, answerOf(state, question.id), asks)[item]?.fixed !== false || own?.[item] === right) return state;
-  const solo = state.solo ?? NOTHING;
-  const marks = Array.from({ length: asks }, (_, index) => (index === item ? right : (own?.[index] ?? null)));
-  return withSolo(state, { ...solo, itemMarks: { ...solo.itemMarks, [question.id]: marks } });
 }
 
 /**

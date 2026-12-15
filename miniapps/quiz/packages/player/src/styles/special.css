@@ -428,6 +428,11 @@
   margin: 0;
   opacity: 0.72;
   font-size: max(22px, var(--qp-least));
+
+  /* What to do in a pyramid kept by hand, played alone, is an instruction, not a footnote. */
+  &[data-solo-paper] {
+    opacity: 1;
+  }
 }
 
 /* The pyramid and the dial are sized by a slide elsewhere (cqi of the slide): here by this screen. */

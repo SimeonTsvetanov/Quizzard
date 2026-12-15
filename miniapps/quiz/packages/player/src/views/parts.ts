@@ -25,6 +25,14 @@ export function kicker(...parts: (Node | string)[]): HTMLElement {
 }
 
 /**
+ * A list's answers in one line (a Golden pyramid's, §8): each trimmed, the blank ones skipped — "Rome · Paris"; "" for none.
+ * @param items - the answers as typed
+ */
+export function listLine(items: readonly string[]): string {
+  return items.map((item) => item.trim()).filter((item) => item !== "").join(" · ");
+}
+
+/**
  * A counter in the game's language: "3/10", read out as "3 of 10".
  * @param env - gives the words
  * @param now - where it is, from 1

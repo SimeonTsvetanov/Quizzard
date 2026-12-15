@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { createScreenKinds } from "../src/game/kinds.ts";
 import { isFirstShared, roundScore } from "../src/game/scores.ts";
-import { answerOf, isScoredFromMarks, markOf, takesAnswer, unmarkedHere } from "../src/game/solo.ts";
+import { answerOf, isScoredFromMarks, markOf } from "../src/game/solo.ts";
+import { takesAnswer, unmarkedHere } from "../src/game/solo-screen.ts";
 import { type GameState, isSolo } from "../src/game/state.ts";
 import { step } from "../src/game/step.ts";
 import { at, deepFreeze } from "./helpers.ts";

@@ -3,26 +3,29 @@
 // words, filled the answers typed ("Rome · Paris"), final it says so and takes no tap. Only the window with the
 // controls opens anything; the audience's window and the host's previews show the same field as text. A game of two
 // or more teams, and a pyramid kept by hand (an older save, §8 P8), never come here: their screen is drawn as before.
-import { type Given, type Question, type Round, answersAsked } from "@simeonts/quizzard-quiz-core/play";
-import { type SoloQuiz, answerOf, isScoredFromMarks, soloQuiz, takesAnswer } from "../game/solo.ts";
+import { type Question, type Round, answersAsked } from "@simeonts/quizzard-quiz-core/play";
+import { type SoloQuiz, answerOf, isScoredFromMarks, soloQuiz } from "../game/solo.ts";
+import { takesAnswer } from "../game/solo-screen.ts";
 import { type GameState, isSolo } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import type { DrawnView, ViewContext } from "./context.ts";
+import { listLine } from "./parts.ts";
 import { openEntry } from "./pyramid-entry.ts";
+
+/**
+ * Brings fields up to date with the game; `true` when one of them changed its look (its text, or "Your answer is
+ * final" shown or hidden), so a screen that fits them to its size measures again.
+ */
+export type FieldsSync = (state: GameState) => boolean;
 
 /** The fields of the pyramid's questions, in the round's order, and what brings them up to date with the game. */
 export interface PyramidFields {
   readonly fields: readonly HTMLElement[];
-  readonly sync: (state: GameState) => void;
-}
-
-/** The answers typed for a question, blank ones skipped, as the field shows them: "Rome · Paris". */
-export function typedList(given: Given | undefined): string {
-  return given?.type === "list" ? given.items.filter((item) => item.trim() !== "").join(" · ") : "";
+  readonly sync: FieldsSync;
 }
 
 /** One field and its sync; a button only where the controls are and a dialog can open. */
-function field(context: ViewContext, quiz: SoloQuiz, question: Question, index: number): { element: HTMLElement; sync: (state: GameState) => void } {
+function field(context: ViewContext, quiz: SoloQuiz, question: Question, index: number): { element: HTMLElement; sync: FieldsSync } {
   const { env, canEdit, round } = context;
   const asks = round ? answersAsked(round, index, quiz.rules.rounds) : 0;
   const text = h("span", { class: "qp-pyramid-field-text" });
@@ -36,17 +39,21 @@ function field(context: ViewContext, quiz: SoloQuiz, question: Question, index: 
   if (element instanceof HTMLButtonElement) {
     element.addEventListener("click", () => { openEntry({ env, state: shown, quiz, question, index, asks, opener: element }); });
   }
-  const sync = (state: GameState): void => {
+  const sync = (state: GameState): boolean => {
     shown = state;
     const isOpen = takesAnswer(state, question.id, quiz);
-    const typed = typedList(answerOf(state, question.id));
+    const given = answerOf(state, question.id);
+    const typed = given?.type === "list" ? listLine(given.items) : "";
     const empty = isOpen ? env.t("special.write", { count: asks }) : env.t("solo.noAnswer");
     const words = typed === "" ? empty : typed;
+    const isFinalHidden = isOpen || !canEdit;
+    const isChanged = text.textContent !== words || final.hidden !== isFinalHidden;
     if (text.textContent !== words) text.textContent = words;
     element.toggleAttribute("data-empty", typed === "");
-    final.hidden = isOpen || !canEdit;
+    final.hidden = isFinalHidden;
     // `aria-disabled`, not `disabled`: a field that had the focus when the time ran out keeps it.
     if (isButton) element.setAttribute("aria-disabled", String(!isOpen));
+    return isChanged;
   };
   sync(context.state);
   return { element, sync };
@@ -63,7 +70,9 @@ export function pyramidFields(context: ViewContext): PyramidFields | null {
   const quiz = soloQuiz(env.file.quiz, env.lang);
   if (!isScoredFromMarks(state, round.id, quiz)) return null;
   const parts = round.questions.map((question, index) => field(context, quiz, question, index));
-  return { fields: parts.map((part) => part.element), sync: (next) => { for (const part of parts) part.sync(next); } };
+  // Every field is brought up to date, not only up to the first that changed.
+  const sync: FieldsSync = (next) => parts.map((part) => part.sync(next)).includes(true);
+  return { fields: parts.map((part) => part.element), sync };
 }
 
 /**

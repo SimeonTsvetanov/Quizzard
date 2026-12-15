@@ -23,14 +23,14 @@ export interface ScreenKind extends RegistryEntry {
   readonly isQuestion?: true;
   /**
    * The screen asks every question of its round at once (the Golden pyramid's): played alone, it takes their answers
-   * and leaving it makes them all final (game/solo.ts `askedOn`).
+   * and leaving it makes them all final (game/solo-screen.ts `askedOn`).
    */
   readonly asksRound?: true;
   /** The screen reveals the answer: the file kept for the answer takes the question's place. */
   readonly isAnswer?: true;
   /** The screen shows no media at all: no picture, clip or music, nothing to zoom. */
   readonly noMedia?: true;
-  /** The round's points are entered here: a solo game marks its typed answers here, and holds "next" until they are (game/solo.ts). */
+  /** The round's points are entered here: a solo game marks its typed answers here, and holds "next" until they are (game/solo-screen.ts `unmarkedHere`). */
   readonly isScoreEntry?: true;
 }
 

@@ -12,7 +12,7 @@ import { h } from "../render/h.ts";
 import type { TextKey } from "../i18n/translate.ts";
 import { bubble } from "./bubble.ts";
 import type { DrawnView, PlayEnv, ViewContext } from "./context.ts";
-import { heading, kicker, roundLine, viewRoot } from "./parts.ts";
+import { heading, kicker, listLine, roundLine, viewRoot } from "./parts.ts";
 import { answerLine, breakRow } from "./recap.ts";
 import { type ScoreRow, listRow, markSign, markToggle } from "./solo-rows.ts";
 
@@ -38,7 +38,7 @@ export function givenText(env: PlayEnv, question: Question, given: Given | undef
       return answerLine(env, { ...question, answer: given });
     case "list":
       // The score screen draws one row per answer (views/solo-rows.ts); a line elsewhere has them all.
-      return given.items.filter((item) => item.trim() !== "").join(" · ");
+      return listLine(given.items);
   }
 }
 
