@@ -8,6 +8,8 @@ packages:
   - miniapps/*/packages/miniapp
   # The quiz creator's player (docs/quiz-creator PLAN §2): built into one HTML template for "Export to play".
   - miniapps/*/packages/player
+  # Play online (docs/online/ARCHITECTURE.md §1): the pure protocol, limits and readers.
+  - miniapps/*/packages/online-core
 
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude: []

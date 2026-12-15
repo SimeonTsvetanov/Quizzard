@@ -305,6 +305,12 @@ importers:
         specifier: ^6.2.8
         version: 6.2.8
 
+  miniapps/quiz/packages/online-core:
+    dependencies:
+      '@simeonts/quizzard-quiz-core':
+        specifier: workspace:^
+        version: link:../core
+
   miniapps/quiz/packages/player:
     dependencies:
       '@simeonts/quizzard-quiz-core':

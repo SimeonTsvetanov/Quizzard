@@ -1,0 +1,86 @@
+// Limits of "Play online" (docs/online/ARCHITECTURE.md §4): frame sizes and rates the room enforces, and the longest
+// text or list a frame may carry. Numbers the quiz core's play entry exports are taken from it; the others repeat a
+// number of the core or the player, and test/limits.test.ts pins each one equal to its original.
+import { ANSWER_TEXT_MAX, LIST_ITEMS_MAX, MAX_TEAMS, cut } from "@simeonts/quizzard-quiz-core/play";
+
+export { ANSWER_TEXT_MAX, LIST_ITEMS_MAX };
+
+/** The largest frame a phone may send to the room, in UTF-8 bytes of its text, measured before `JSON.parse`. */
+export const PHONE_FRAME_MAX_BYTES = 4_096;
+/** The largest frame the host's device may send to the room, in UTF-8 bytes of its text, measured before `JSON.parse`. */
+export const HOST_FRAME_MAX_BYTES = 16_384;
+/** How many frames a phone's socket may send per {@link FRAME_WINDOW_MS} (SPEC O9). */
+export const PHONE_FRAMES_PER_WINDOW = 20;
+/** The window a phone's frames are counted in, in ms. */
+export const FRAME_WINDOW_MS = 10_000;
+/** Bad frames (unknown, oversized, malformed, the other role's) in a row that close a socket. */
+export const BAD_FRAMES_TO_CLOSE = 5;
+
+/** Teams in play in one room: the quiz's most teams. */
+export const MAX_SEATS = MAX_TEAMS;
+/** The longest team name, in characters: the player's `TEAM_NAME_MAX`. */
+export const NAME_MAX = 40;
+/** The longest question text, in characters: the quiz core's `PROMPT_MAX`. */
+export const QUESTION_TEXT_MAX = 500;
+/** The most options of a `choice` question: the quiz core's `MAX_OPTIONS`. */
+export const OPTIONS_MAX = 8;
+/** The longest option text, in characters: the quiz core's `OPTION_TEXT_MAX`. */
+export const OPTION_TEXT_MAX = 120;
+/** The longest unit of a number, in characters: the quiz core's `NUMBER_UNIT_MAX`. */
+export const UNIT_MAX = 20;
+/** A room is gone five hours after it was made, whatever its state (SPEC O7); no clock runs longer. */
+export const ROOM_LIFETIME_MS = 5 * 60 * 60 * 1000;
+
+/** The length of a host key or a seat token: 16 random bytes in base64url, without padding. */
+export const SECRET_LENGTH = 22;
+/** The longest id (a question's, an option's) a frame may carry; quiz ids are UUIDs (36). */
+export const ID_MAX = 128;
+/** The longest hero id; the player's are short words like "banana-nerd". */
+export const HERO_ID_MAX = 40;
+/** The longest right answer of a result, as text; a result goes to every seat in one host frame. */
+export const RIGHT_TEXT_MAX = 1_000;
+/** The highest question number; a quiz has at most 20 rounds of 50 questions. */
+export const QUESTION_NUMBER_MAX = 9_999;
+
+/**
+ * Tells whether a text is at most `max` characters long, counted as the quiz core's `cut` counts them (what a person
+ * sees as one character), so a name the player cut to {@link NAME_MAX} always fits.
+ * @param text - any text
+ * @param max - the most characters allowed
+ */
+export function fitsCharacters(text: string, max: number): boolean {
+  return cut(text, max) === text;
+}
+
+const isHighSurrogate = (unit: number): boolean => unit >= 0xd800 && unit <= 0xdbff;
+const isLowSurrogate = (unit: number): boolean => unit >= 0xdc00 && unit <= 0xdfff;
+
+/**
+ * Counts the UTF-8 bytes of a text, as a socket sends it; a lone surrogate counts as the 3 bytes of U+FFFD.
+ * @param text - any text
+ */
+export function utf8Length(text: string): number {
+  let bytes = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const unit = text.charCodeAt(index);
+    if (unit < 0x80) bytes += 1;
+    else if (unit < 0x800) bytes += 2;
+    else if (isHighSurrogate(unit) && isLowSurrogate(text.charCodeAt(index + 1))) {
+      bytes += 4;
+      index += 1;
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
+/**
+ * Tells whether a text fits in `maxBytes` UTF-8 bytes, without counting when its length alone decides.
+ * @param text - a frame's text
+ * @param maxBytes - the limit, in bytes
+ */
+export function fitsBytes(text: string, maxBytes: number): boolean {
+  // A UTF-16 unit is 1 to 3 UTF-8 bytes (a surrogate pair: 4 for 2 units).
+  if (text.length > maxBytes) return false;
+  if (text.length * 3 <= maxBytes) return true;
+  return utf8Length(text) <= maxBytes;
+}

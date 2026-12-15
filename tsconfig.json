@@ -17,6 +17,9 @@
       "path": "./miniapps/quiz/packages/miniapp"
     },
     {
+      "path": "./miniapps/quiz/packages/online-core"
+    },
+    {
       "path": "./app"
     },
     {

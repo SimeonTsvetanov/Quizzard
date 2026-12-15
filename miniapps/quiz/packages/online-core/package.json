@@ -1,0 +1,14 @@
+{
+  "name": "@simeonts/quizzard-quiz-online-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Play online: the protocol between the host's device, the room and the phones, its limits and the frame readers. No DOM, no socket, no clock.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@simeonts/quizzard-quiz-core": "workspace:^"
+  }
+}
