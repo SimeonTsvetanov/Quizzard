@@ -97,3 +97,37 @@ bubble; marks can be changed until the round's score screen is left; the board s
 the game again keeps answers and marks; the same in the exported file; a game with two teams looks and plays as in
 0.56.0 (the existing e2e stay green, unchanged). Unit tests for marking and points, e2e on phone and desktop, axe
 on the new screens in light and dark.
+
+## 8. The Golden pyramid alone (2026-12-15)
+
+Source: Moni, 2026-12-15, after playing 0.65.0 alone: "ако рунда е златна пирамида не става, не е обмислено. Трябва
+да може където пише напишете 1 … 2 … 3 … 4 отговора да е поле и като кликнеш на него да може да се въвеждат
+отговорите". This replaces S9 and §6 Q1 for the Golden pyramid; Laugh and Task stay by hand.
+
+- **P1 · The field.** On the pyramid's screen of a solo game, the line "Write N answers" under each question is a
+  field (a button that looks like one). Empty, it shows those words; filled, the answers typed ("Rome · Paris").
+  The "write your answers on paper" line is gone from this screen.
+- **P2 · Entering.** A tap on the field opens a window (a sheet on a phone) with the question's text and N numbered
+  text fields — question 1 has one, question 4 has four. Enter moves to the next field and closes after the last;
+  "Done" closes. Every keystroke is kept at once (S2), so closing loses nothing. The timer keeps running under the
+  window; when it runs out, or the screen changes, the window closes and what was typed stays.
+- **P3 · Final** as S2: when the pyramid's screen is left for a later one or its time runs out, all four questions
+  are final and their fields say "Your answer is final".
+- **P4 · Marks, one per answer.** Each typed answer is worth 1 point (10 in the round), marked on its own, as S4: the
+  app proposes "right" when the answer matches an accepted one perfectly (case and extra spaces ignored); the person
+  switches any typed answer between right and wrong on the score screen. Fixed wrong, with no mark to give: an empty
+  field, and the same answer typed a second time in one question (it counts once).
+- **P5 · Score screen** (S5, S6): under each question's number, one row per answer asked for — the answer given,
+  ✓ / ✗, its point — and the accepted answers once per question. "Next" waits for every typed answer's mark.
+- **P6 · Answer slides** (S8): each question's reveal also shows the person's own answers.
+- **P7 · Two windows** (S12): the entry window opens only where the controls are; the other window shows the fields
+  with what was typed.
+- **P8 · Saved games.** The answers and their marks are optional parts of the saved game, version still 1. A solo
+  game saved by 0.65.0 or older that is already past a pyramid's question screen keeps that round by hand (its
+  questions were never made final there), so nobody loses the points of a round played on paper.
+- **P9 · A game with two or more teams** shows and plays the pyramid exactly as in 0.65.0.
+
+**Done when:** a pyramid round is played alone on a phone and on a desktop from its rules to the leaderboard — tap a
+field, type, close, change an answer, let the time run out — and the board shows the sum of the right answers; a
+reload keeps answers and marks; the same in the exported file; unit tests for judging and points, e2e on phone and
+desktop, axe on the pyramid screen with the window open and on the score screen, light and dark.

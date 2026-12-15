@@ -73,3 +73,11 @@ size numbers to Moni, release on his "пускай".
 - Every visible string in en and bg; UI words from the existing vocabulary (`player/src/i18n`).
 - New code in new files where a file is near 300 lines; no hard-coded sizes or colours (design tokens, `cqi` on the
   slide).
+
+## 4. The Golden pyramid alone (SOLO-SPEC §8, 2026-12-15) — 0.66.0
+
+| Task | What | Done when |
+|---|---|---|
+| **SP-01** logic | Core: `Given` of type `list` (one text per answer asked for), judging per answer (P4), `isAnswerable` for a pyramid's `list`, the round's points and the unmarked answers per answer. Player game: `cleanGiven` for a list (as many texts as `pyramidAsks`, each cut to the answer's length), the pyramid's one screen takes the answers of its four questions and makes them final when left or timed out (P3), marks per answer, saved games (P8, the by-hand rule for older saves), the exported file's store. No view yet: the pyramid alone must still be playable by hand until SP-02 lands, or SP-01 and SP-02 ship together. | unit tests for every rule of P3, P4, P8; `pnpm verify` |
+| **SP-02** screens | The field and the entry window (P1, P2, P7), the score screen's rows (P5), the answer slides (P6); texts en, bg, de; `solo.onPaper` off the pyramid; quiz Help and the user page `docs/how-to/play-a-quiz-alone.md` (pictures with `pnpm docs:images`, only the changed ones kept); CHANGELOG, version 0.66.0. Targets of 44 px on a phone also when the questions are drawn smaller to fit. | `tests/e2e/quiz-solo-pyramid.spec.ts` (phone + desktop, reload, time out, two windows) and the exported file; axe light + dark; `pnpm verify`; sizes reported, no budget edited |
+
