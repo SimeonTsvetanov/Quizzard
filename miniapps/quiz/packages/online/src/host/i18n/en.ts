@@ -51,7 +51,7 @@ export const EN: HostWords = {
   keys: "Keys: ↑ ↓ row · Enter ✓ · Delete ✗ · Z undoes",
   undo: "Undo “{answer}” {mark}",
   allTeams: "All {n} teams",
-  allMarked: "Everything is marked. These points go to the standings with “Next”.",
+  allMarked: "Everything is marked. The points go to the standings with the round’s scores.",
   itemsRight: "{n} of {of} right",
   next: "Next",
   checking: "The quizmaster is checking the answers",

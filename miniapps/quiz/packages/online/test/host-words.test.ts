@@ -30,6 +30,13 @@ describe("the host's words", () => {
     expect(fill(bg.count, { n: 5, max: 12 })).toBe("5 от 12 отбора");
   });
 
+  it("say that marked points reach the standings with the round's score, never with Next (H5c)", () => {
+    expect(hostWords("bg").allMarked).toBe("Всичко е отбелязано. Точките влизат в класирането с резултата от рунда.");
+    expect(hostWords("en").allMarked).toBe("Everything is marked. The points go to the standings with the round’s scores.");
+    expect(hostWords("de").allMarked).toBe("Alles ist bewertet. Die Punkte kommen mit dem Ergebnis der Runde in die Wertung.");
+    for (const words of Object.values(HOST_WORDS)) expect(words.allMarked).not.toContain(words.next);
+  });
+
   it("fills every placeholder it is given and leaves an unknown one as it is", () => {
     expect(fill("{n} of {max} {x}", { n: 1, max: 12 })).toBe("1 of 12 {x}");
   });

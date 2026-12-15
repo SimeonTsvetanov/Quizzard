@@ -70,7 +70,7 @@ test("taps: a proposal flipped, undone and confirmed, the rest wrong; at 0 left 
   await no(row(page, "Bush")).click();
   await no(row(page, "Clinton")).click();
   await expect(left).toHaveText("0 left");
-  await expect(page.locator(".qp-mark-prompt")).toHaveText("Everything is marked. These points go to the standings with “Next”.");
+  await expect(page.locator(".qp-mark-prompt")).toHaveText("Everything is marked. The points go to the standings with the round’s scores.");
   await expect(page.locator(".qp-mark-rows")).toBeHidden();
   await expect(page.locator(".qp-points-row")).toHaveCount(5);
   await expect(page.locator('.qp-points-row[data-team="t4"] .qp-points-gain')).toHaveText("+1");

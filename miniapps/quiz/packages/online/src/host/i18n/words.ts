@@ -97,7 +97,10 @@ export interface HostWords {
   readonly undo: string;
   /** The teams of a row when every team gave that answer: `{n}`. */
   readonly allTeams: string;
-  /** Over the points once every answer is marked. */
+  /**
+   * Over the points once every answer is marked. They reach the standings on the round's score screen in every round
+   * kind (a standard round, a Golden pyramid, the Safe's count as a whole) — never with the "Next" that leaves the reveal.
+   */
   readonly allMarked: string;
   /** A team's right answers of a list: `{n}`, `{of}`. */
   readonly itemsRight: string;

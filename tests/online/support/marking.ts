@@ -143,6 +143,37 @@ export function markRow(page: Page, answer: string): Locator {
   return marking(page).locator(".qp-mark-row").filter({ has: page.locator(".qp-mark-answer").filter({ hasText: exact }) });
 }
 
+/** A card of the host's panel where it stands: its `data-card` and its box. */
+export interface PanelCard {
+  readonly card: string;
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+}
+
+/**
+ * The host panel's cards that are shown, in reading order (top to bottom, then left to right): where the panel puts
+ * them, whatever their order in the page.
+ * @param page - the host's page
+ */
+export function panelCards(page: Page): Promise<readonly PanelCard[]> {
+  return page.locator("[data-panel]").evaluate((panel) => [...panel.querySelectorAll<HTMLElement>(".qp-card[data-card]")]
+    .filter((card) => card.getClientRects().length > 0)
+    .map((card) => {
+      const box = card.getBoundingClientRect();
+      return { card: card.dataset["card"] ?? "", left: Math.round(box.left), right: Math.round(box.right), top: Math.round(box.top) };
+    })
+    .sort((a, b) => a.top - b.top || a.left - b.left));
+}
+
+/**
+ * The left edges of the rows of the panel's marking card: one value when they stand one under another.
+ * @param page - the host's page
+ */
+export function panelRowEdges(page: Page): Promise<readonly number[]> {
+  return page.locator("[data-panel] .qp-mark-card .qp-mark-row").evaluateAll((rows) => [...new Set(rows.map((row) => Math.round(row.getBoundingClientRect().left)))]);
+}
+
 /** A row's ✓ and ✗. */
 export const yes = (row: Locator): Locator => row.getByRole("button", { name: "Верен" });
 export const no = (row: Locator): Locator => row.getByRole("button", { name: "Грешен" });

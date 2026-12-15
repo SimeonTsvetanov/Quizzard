@@ -52,7 +52,7 @@ export const DE: HostWords = {
   keys: "Tasten: ↑ ↓ Zeile · Enter ✓ · Entf ✗ · Z macht rückgängig",
   undo: "„{answer}“ {mark} rückgängig",
   allTeams: "Alle {n} Teams",
-  allMarked: "Alles ist bewertet. Diese Punkte kommen mit „Weiter“ in die Wertung.",
+  allMarked: "Alles ist bewertet. Die Punkte kommen mit dem Ergebnis der Runde in die Wertung.",
   itemsRight: "{n} von {of} richtig",
   next: "Weiter",
   checking: "Der Quizmaster prüft die Antworten",

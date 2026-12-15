@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { type Page, expect, test } from "@playwright/test";
-import { control } from "../../e2e/support/quiz-ux.ts";
+import { control, panel } from "../../e2e/support/quiz-ux.ts";
 import { MARK_TEAMS, answerAndClose, choice, list, markRow, no, open, startedRoom, toMarking, yes } from "../support/marking.ts";
 import { openAudience } from "../support/room-page.ts";
 
@@ -61,6 +61,10 @@ test("H5a, H5c, H5b, H4a, H4b · marking in the game", async ({ browser, baseURL
     await expect(audience.locator('[data-view="checking"]')).toBeVisible();
     await shootAll(audience, "H4b");
     await page.bringToFront();
+    // One row marked, as on paper: its ✓ pressed and Undo at the card's foot.
+    const rein = panel(page).locator(".qp-mark-card .qp-mark-row").filter({ has: page.locator(".qp-mark-answer").filter({ hasText: /^Рейн$/ }) });
+    await yes(rein).click();
+    await expect(panel(page).locator(".qp-mark-card .qp-mark-undo")).toBeVisible();
     await shootAll(page, "H4a");
   } finally {
     for (const seated of phones) seated.phone.close();

@@ -1,0 +1,96 @@
+/* The host panel while the host marks (online SPEC B6; screen H4a, two screens): the marking card first and large, and
+   beside it what the big screen shows and the room's card; a phone reads them in that order, one column. The player's
+   panel (player styles/panel.css) is not changed: while its screen's controls hold the marking (`.qp-mark-panel`), their
+   wrappers give way (`display: contents`) and the cards take named places in the panel's own grid. The cards with
+   nothing to do meanwhile step aside: "Next" (the big screen keeps "checking" until the points), a timer the screen
+   has not, the answer card unless it carries what the marking card does not show (the explanation, the host's note).
+   Ported from docs/online/screens/src/host-panel.css. */
+
+/* || Components: the panel while marking — its layout */
+.qp-panel-body:has(.qp-mark-panel) {
+  grid-template-areas: "head" "mark" "screens" "room" "side" "scores";
+
+  & > .qp-panel-head {
+    grid-area: head;
+  }
+
+  & > .qp-host-controls,
+  & .qp-mark-panel {
+    display: contents;
+  }
+
+  & .qp-mark-card {
+    grid-area: mark;
+  }
+
+  & > .qp-panel-screens {
+    grid-area: screens;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  & .qp-room-card {
+    grid-area: room;
+  }
+
+  & > .qp-panel-side {
+    grid-area: side;
+  }
+
+  & > .qp-host-scores {
+    grid-area: scores;
+  }
+
+  & :is([data-card="next"], [data-card="timer"]:has(.qp-host-clock[data-status="none"])),
+  & [data-card="answer"]:not(:has(.qp-host-note, .qp-host-explanation)) {
+    display: none;
+  }
+
+  /* Two columns as the player's panel has them. The marking spans the right column's rows; its last row (the side's
+     cards) is the one that grows with it, so the big screen and the room stay together at the top. */
+  @media (width >= 900px) {
+    grid-template-rows: auto auto auto 1fr auto;
+    grid-template-areas: "head head" "mark screens" "mark room" "mark side" "scores scores";
+  }
+}
+
+/* || Components: marking in the panel (two screens) — the left column, in the page's sizes */
+.qp-mark-card {
+  /* The rows and their buttons stand out of the card as on paper: the player's chip, not the panel controls' own (its
+     `--qp-chip` is the card's surface, which made the rows melt into it). */
+  --qp-chip: var(--quiz-stage-chip);
+
+  align-self: stretch;
+
+  & .qp-mark {
+    font-size: 18px;
+  }
+
+  /* One answer under the other, as on paper (H4a): the panel's column is too narrow for a pyramid's two across. */
+  & .qp-mark-rows[data-many] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* || Components: the room's card — how many teams are in and its PIN, quiet as the panel's other facts */
+.qp-room-card {
+  gap: 6px;
+}
+
+.qp-room-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+
+  & svg {
+    flex: none;
+    color: var(--qp-right);
+  }
+}
+
+.qp-room-note {
+  color: var(--qp-text-2);
+  font-size: 14px;
+  font-weight: 600;
+}

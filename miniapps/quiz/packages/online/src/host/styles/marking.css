@@ -2,7 +2,7 @@
    steps, the question, the right answer on top, then every different answer once as a big row (marking-rows.css), a
    counter and Undo for the last mark at the foot; once all is marked, each team's points (marking-points.css). One
    component in em: on the stage (one screen) the canvas gives it the room's sizes, in the host panel (two screens) the
-   page's. Ported from docs/online/screens/src/host-marking.css and host-panel.css. */
+   page's (marking-panel.css). Ported from docs/online/screens/src/host-marking.css. */
 
 /* || Components: marking — the frame */
 .qp-mark {
@@ -146,37 +146,4 @@
   [data-shape="tall"] & > .qp-mark {
     font-size: 30px;
   }
-}
-
-/* || Components: marking in the panel (two screens) — the left column, in the page's sizes */
-.qp-mark-card {
-  align-self: stretch;
-
-  & .qp-mark {
-    font-size: 18px;
-  }
-}
-
-/* || Components: the room's card — how many teams are in and its PIN, quiet as the panel's other facts */
-.qp-room-card {
-  gap: 6px;
-}
-
-.qp-room-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 700;
-
-  & svg {
-    flex: none;
-    color: var(--qp-right);
-  }
-}
-
-.qp-room-note {
-  color: var(--qp-text-2);
-  font-size: 14px;
-  font-weight: 600;
 }

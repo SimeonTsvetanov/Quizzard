@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 import { control, panel, stage } from "../e2e/support/quiz-ux.ts";
 import { type SeatedPhone, axeFindings } from "./support/host.ts";
-import { MARK_TEAMS, answerAndClose, choice, list, markRow, marking, no, open, resultFor, resultReaching, startedRoom, toMarking, yes } from "./support/marking.ts";
+import { MARK_TEAMS, answerAndClose, choice, list, markRow, marking, no, open, panelCards, panelRowEdges, resultFor, resultReaching, startedRoom, toMarking, yes } from "./support/marking.ts";
 import { openAudience } from "./support/room-page.ts";
 
 // Marking in the game (docs/online/PLAN.md ON-07b; SPEC O6, B3; screens H4a, H4b, H5a–H5c), against a real local room
@@ -9,8 +9,10 @@ import { openAudience } from "./support/room-page.ts";
 // times in a row. Three teams: the same written answer in two ways and a different one, a tapped question, a Golden
 // pyramid. On a question's reveal the host marks each group with one tap; Next is held until every written answer is
 // marked; Undo takes back exactly the last tap; each phone gets its result as "wait", then its mark and points, again
-// after an Undo; a reload of the host's page lands on the same marks; the audience never sees ✓ or ✗; the standings
-// are the marks' points. Then a game of one team on phones: the marking view, never the answer pads of a game alone.
+// after an Undo; a reload of the host's page lands on the same marks; the audience never sees ✓ or ✗ while the host's
+// panel puts the marking card first (beside the big screen and the room; one column at 390 px); the standings are the
+// marks' points, which the view says come with the round's score. Then a game of one team on phones: the marking view,
+// never the answer pads of a game alone.
 
 const PROMPT_Q1 = "Кой американски президент обяви „войната срещу тероризма“?";
 const PROMPT_Q2 = "Коя планета наричаме Червената?";
@@ -109,6 +111,7 @@ test("three teams: groups marked with one tap, Next held, Undo, results on the p
       await yes(markRow(page, BUSH)).click();
       await expect(marking(page).locator(".qp-points-row")).toHaveCount(3);
       await expect(marking(page).locator(".qp-mark-rows")).toBeHidden();
+      await expect(marking(page).locator(".qp-mark-prompt")).toHaveText("Всичко е отбелязано. Точките влизат в класирането с резултата от рунда.");
       await expect(next).not.toHaveAttribute("aria-disabled", "true");
       expect(await resultFor(brains, "q1")).toMatchObject({ mark: "right", points: 1 });
       expect(await resultFor(monky, "q1")).toMatchObject({ mark: "right", points: 1 });
@@ -153,6 +156,28 @@ test("three teams: groups marked with one tap, Next held, Undo, results on the p
       await expect(opened.locator('[data-view="checking"]')).toBeVisible();
       await expect(opened.locator(".qp-mark-yes, .qp-mark-no, .qp-mark-row")).toHaveCount(0);
       return opened;
+    });
+
+    await test.step("the host's panel meanwhile (H4a): the marking card first and wide, the big screen and the room beside it", async () => {
+      await expect(panel(page).locator(".qp-mark-card .qp-mark-row")).toHaveCount(3);
+      const wide = await panelCards(page);
+      expect(wide.slice(0, 3).map((each) => each.card)).toEqual(["marking", "now", "room"]);
+      expect(wide.map((each) => each.card)).not.toContain("next");
+      const [card, now, room] = wide;
+      expect(now?.left).toBeGreaterThan(card?.right ?? Infinity);
+      expect(room?.left).toBe(now?.left);
+      expect(await panelRowEdges(page)).toHaveLength(1);
+      expect(await axeFindings(page)).toEqual([]);
+      await page.emulateMedia({ colorScheme: "dark" });
+      expect(await axeFindings(page)).toEqual([]);
+      await page.emulateMedia({ colorScheme: "light" });
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      const narrow = await panelCards(page);
+      expect(narrow.slice(0, 3).map((each) => each.card)).toEqual(["marking", "now", "room"]);
+      expect(new Set(narrow.slice(0, 3).map((each) => each.left)).size).toBe(1);
+      expect(await panelRowEdges(page)).toHaveLength(1);
+      if (size !== null) await page.setViewportSize(size);
     });
 
     await test.step("p2 by the keys of the host's panel: Enter ✓ (the focus goes on), ↓ ↑, Delete ✗, Z takes it back", async () => {
