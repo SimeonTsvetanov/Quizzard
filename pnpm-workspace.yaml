@@ -12,6 +12,8 @@ packages:
   - miniapps/*/packages/online-core
   # Play online's host side, link and phone page (ARCHITECTURE §1); for now the online game only (ON-04b).
   - miniapps/*/packages/online
+  # Play online's room (ARCHITECTURE §1): the Worker with its Durable Objects; tested in workerd, never built by `pnpm -r build`.
+  - services/*
 
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude: []
@@ -36,3 +38,7 @@ overrides:
 allowBuilds:
   esbuild: true
   sharp: true
+  # Named so that its script is refused on purpose (DECISIONS 2026-12-15, online ARCHITECTURE D2): workerd (the local
+  # Workers runtime, a dev dependency of services/rooms) runs from its platform package without the postinstall, and
+  # pnpm fails an install that has an install script it was told nothing about.
+  workerd: false

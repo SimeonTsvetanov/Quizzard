@@ -23,7 +23,7 @@ const STORAGE_GLOBALS = ["localStorage", "sessionStorage", "indexedDB", "caches"
 export default tseslint.config(
   // miniapps/teams and miniapps/scores came from their own repos with their own lint setups and are not
   // linted here yet (STATUS); miniapps/sheet was written here and is.
-  { ignores: [".claude/**", "miniapps/teams/**", "miniapps/scores/**", "**/*.d.ts", "**/dist/**", "**/.tsbuild/**", "app/public/**", "tests/e2e/fixtures/**", "coverage/**", "playwright-report/**", "test-results/**"] },
+  { ignores: [".claude/**", "miniapps/teams/**", "miniapps/scores/**", "**/*.d.ts", "**/dist/**", "**/.tsbuild/**", "app/public/**", "tests/e2e/fixtures/**", "coverage/**", "playwright-report/**", "test-results/**", "**/.wrangler/**"] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
@@ -113,6 +113,18 @@ export default tseslint.config(
   // The slide and its parts are shared with the creator: nothing of the game, the views or the windows.
   { files: [`${PLAYER}/render/**`], rules: { "no-restricted-imports": ["error", { paths: PLAYER_PATHS, patterns: [...PLAYER_PATTERNS, { group: ["**/game/**", "**/views/**", "**/ui/**", "**/i18n/**", "**/player.ts", "**/audience.ts", "**/channel.ts", "**/windows.ts", "**/media.ts"], message: "the slide stays free of the player's game, views and windows: the creator loads it up front." }] }] } },
   { files: ["app/src/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ group: ["**/packages/**", "**/service/**", "../../../*"], message: "app imports core by its package name; no deep relative chains (structure §1–2)." }] }] } },
+  // Play online's room server (docs/online/ARCHITECTURE.md §1, §5): a Cloudflare Worker, typed by its own tsconfigs
+  // (Workers runtime types from `wrangler types`, not the DOM; tsconfig.eslint.json leaves services/ out). Its code imports
+  // only online-core and the runtime's `cloudflare:workers`; the tests also Vitest and `cloudflare:test`. Nothing is
+  // written to the console but through src/log.ts, whose types allow event names and counts only.
+  { files: ["services/rooms/**/*.ts"], languageOptions: { parserOptions: { project: ["./services/rooms/tsconfig.json", "./services/rooms/tsconfig.node.json"] } } },
+  { files: ["services/rooms/src/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-online-core$|cloudflare:workers$|\\./)", message: "the room server imports only online-core, 'cloudflare:workers' and its own files (online ARCHITECTURE §1)." }] }] } },
+  { files: ["services/rooms/test/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-online-core$|cloudflare:(workers|test)$|vitest$|\\.{1,2}/)", message: "the room server's tests import only online-core, the runtime's test modules, Vitest and their own files." }] }] } },
+  // `{}` replaces the root's `allow: ["warn", "error"]` (a severity alone would keep it): no console call at all.
+  { files: ["services/rooms/**"], ignores: ["services/rooms/src/log.ts"], rules: { "no-console": ["error", {}] } },
+  { files: ["services/rooms/src/log.ts"], rules: { "no-console": "off" } },
+  // The Workers runtime takes a Worker's handler only as its module's default export.
+  { files: ["services/rooms/src/worker.ts"], rules: { "no-restricted-syntax": "off" } },
   { files: ["**/*.js", "**/*.mjs"], ...tseslint.configs.disableTypeChecked },
   { files: ["**/*.js", "**/*.mjs"], rules: { "@typescript-eslint/explicit-module-boundary-types": "off", "@typescript-eslint/naming-convention": "off" } },
   { files: ["scripts/**"], rules: { "no-console": "off" } },

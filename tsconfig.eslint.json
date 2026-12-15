@@ -24,6 +24,7 @@
     "**/node_modules/**",
     "miniapps/teams/**",
     "miniapps/scores/**",
+    "services/**",
     "**/dist/**",
     ".tsbuild/**"
   ]

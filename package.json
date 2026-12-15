@@ -22,7 +22,10 @@
     "preview": "pnpm -F app preview",
     "e2e": "playwright test",
     "screenshots": "pnpm build && playwright test -c playwright.screenshots.config.ts",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "rooms:test": "pnpm -F quizmage-rooms test",
+    "rooms:typecheck": "pnpm -F quizmage-rooms typecheck",
+    "rooms:dev": "pnpm -F quizmage-rooms dev --port 8787 --persist-to \"${TMPDIR:-/tmp}/quizmage-rooms\""
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

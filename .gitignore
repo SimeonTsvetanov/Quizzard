@@ -51,3 +51,5 @@ app/public/bg/
 app/public/de/
 packages/*/LICENSE
 package-lock.json
+# Wrangler's local state and bundles (services/rooms: `wrangler dev`, `wrangler types`)
+.wrangler/
