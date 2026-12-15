@@ -18,6 +18,8 @@
     --qp-warn: var(--color-danger-text);
     /* The page's own sizes: a main control a step above the tap target, the PIN's field, the brand's mark. */
     --join-control: calc(var(--tap-target) + var(--space-2));
+    /* A tapped answer: a step above the main control, as the mock-ups draw the options. */
+    --join-option: calc(var(--tap-target) + var(--space-3));
     --join-pin-height: calc(var(--space-12) + var(--space-6));
     --join-mark: var(--space-8);
 

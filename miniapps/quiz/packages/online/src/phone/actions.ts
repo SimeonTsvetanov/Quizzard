@@ -1,7 +1,7 @@
 // What the team does on /join (SPEC O2, B7): type the PIN and ask the room, join with a name and a hero, change them in
 // the lobby, join again as a new team after a removal, reload a page too old for its room. Each action puts its input
 // through the phone's model (run.ts `step`) or opens the socket; a name is checked as the room keeps it (`cleanName`).
-import { cleanName, phoneStart } from "@simeonts/quizzard-quiz-online-core";
+import { answerFault, cleanName, phoneStart } from "@simeonts/quizzard-quiz-online-core";
 import { PIN_DIGITS, reloadAddress } from "./address.ts";
 import { type Run, lookAgain, newTeam, openRoom, render, step } from "./run.ts";
 import type { PhoneActions } from "./views/context.ts";
@@ -97,6 +97,14 @@ export function phoneActions(run: Run): PhoneActions {
     reload: () => {
       const room = run.page.room ?? run.draft.pin;
       run.options.location.replace(reloadAddress(run.options.location.pathname, run.page.model.speak, room));
+    },
+    answer: (question, given) => {
+      // The room's own rule, asked first (ARCHITECTURE §4): an answer it would refuse is never sent.
+      const fault = given === null ? null : answerFault(question, given);
+      if (fault !== null) return fault;
+      if (run.draft.typed?.q === question.id) run.draft.typed = null;
+      step(run, { type: "answer", given });
+      return null;
     },
   };
 }

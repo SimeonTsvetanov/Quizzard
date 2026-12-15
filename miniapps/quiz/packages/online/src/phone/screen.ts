@@ -2,6 +2,7 @@
 // function of the phone's model (online-core `phoneModel`, which owns every rule of the room) and of what only the page
 // knows — the PIN typed, whether the socket is away, a team form's error. join.ts keeps that state; views/ draw it.
 import type { PhoneModel, PhoneQuestion } from "@simeonts/quizzard-quiz-online-core";
+import { type FinalView, type RevealedView, finalOf, revealedOf } from "./states.ts";
 
 /** Why the PIN screen says something under the field. */
 export type PinError = "short" | "wrong" | "offline";
@@ -31,6 +32,8 @@ export type Screen =
   | { readonly kind: "lobby"; readonly lost: boolean }
   | { readonly kind: "wait"; readonly lost: boolean }
   | { readonly kind: "question"; readonly question: PhoneQuestion; readonly lost: boolean }
+  | { readonly kind: "final"; readonly question: PhoneQuestion; readonly final: FinalView; readonly lost: boolean }
+  | { readonly kind: "revealed"; readonly revealed: RevealedView; readonly lost: boolean }
   | { readonly kind: "end"; readonly lost: boolean }
   | { readonly kind: "removed" }
   | { readonly kind: "gone" }
@@ -53,13 +56,17 @@ export function screenOf(page: PageState): Screen {
   }
   const lost = model.link !== "on";
   const { show } = picture;
+  const revealed = revealedOf(model);
+  if (revealed !== null) return { kind: "revealed", revealed, lost };
   switch (show.at) {
     case "lobby":
       return page.editing && !lost ? { kind: "team", edit: true, late: false, error: page.teamError, busy: false } : { kind: "lobby", lost };
     case "wait":
       return { kind: "wait", lost };
-    case "question":
-      return { kind: "question", question: show.q, lost };
+    case "question": {
+      const final = finalOf(model);
+      return final === null ? { kind: "question", question: show.q, lost } : { kind: "final", question: show.q, final, lost };
+    }
     case "end":
       return { kind: "end", lost };
   }
@@ -95,6 +102,12 @@ export function screenKey(screen: Screen): string {
       return screen.edit ? "team-edit" : "team";
     case "question":
       return `question:${screen.question.id}`;
+    case "final":
+      // A late refusal is news of its own (P5b): its screen is built anew and its title read.
+      return `final:${screen.question.id}:${screen.final.late === null ? "" : "late"}`;
+    case "revealed":
+      // A new mark or points of the same question change the screen in place (its result is a live region).
+      return `revealed:${screen.revealed.result.q}`;
     case "pin":
     case "connecting":
     case "lobby":

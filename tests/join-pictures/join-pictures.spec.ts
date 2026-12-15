@@ -1,17 +1,16 @@
-import { join } from "node:path";
 import { type Browser, type Locator, type Page, type WebSocketRoute, expect, test } from "@playwright/test";
 import { PROTOCOL } from "../../miniapps/quiz/packages/online-core/src/index.ts";
 import { type HostSocket, attachHost } from "../online/support/host-socket.ts";
 import { type Phone, openPhone } from "../online/support/phone.ts";
 import { joinTitle, openJoinPhone } from "../online/support/join-page.ts";
 import { ROOMS } from "../online/support/room-page.ts";
+import { shoot } from "./shoot.ts";
 
 // The real /join screens as the mock-ups show them (playwright.join-pictures.config.ts; never part of a suite run): a
 // Bulgarian room opened by a stand-in host in Node (the host's page would open an English one for its quiz), a phone
 // per scheme at 360 × 740 (P1 also at 320), each screen photographed under the mock-up's file name. P7 (the connection
 // lost) is made by closing the page's socket and refusing it until the picture is taken (`routeWebSocket`).
 
-const OUT = process.env["JOIN_PICTURES"] ?? join(import.meta.dirname, "../../test-results/join-pictures");
 const SCHEMES = ["light", "dark"] as const;
 const HEIGHT = 740;
 
@@ -38,12 +37,6 @@ async function otherTeams(pin: string, origin: string): Promise<Phone[]> {
     await phone.next("joined");
     return phone;
   }));
-}
-
-/** Writes the page's picture under the mock-up's name. */
-async function shoot(page: Page, name: string): Promise<void> {
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined))));
-  await page.screenshot({ path: join(OUT, `${name}.png`) });
 }
 
 /** A phone in Bulgarian whose sockets can be cut (P7). */

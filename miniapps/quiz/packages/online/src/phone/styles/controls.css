@@ -16,6 +16,12 @@
     cursor: pointer;
     touch-action: manipulation;
   }
+
+  /* A new screen's title takes the focus so a screen reader reads it (render.ts); it is no control, so it shows no ring
+     — after a key press (Enter in a field) the browser would draw one around the heading. */
+  :where(.join-page) :where([tabindex="-1"]):focus {
+    outline: none;
+  }
 }
 
 @layer components {

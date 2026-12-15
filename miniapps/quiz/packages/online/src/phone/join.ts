@@ -45,7 +45,7 @@ function begin(run: Run): void {
  */
 export function startJoinPage(options: JoinOptions): JoinPage {
   const run: Run = {
-    options, draft: { pin: "", name: "", hero: null }, actions: null, transport: null, lang: browserLang(options.languages), texts: null, heroes: null, drawn: null, pendingJoin: null, totals: new Map(),
+    options, draft: { pin: "", name: "", hero: null, typed: null }, actions: null, transport: null, lang: browserLang(options.languages), texts: null, heroes: null, drawn: null, pendingJoin: null, totals: new Map(),
     page: { model: phoneStart(), room: null, away: false, hadSeat: false, pinError: null, teamError: null, editing: false },
   };
   run.actions = phoneActions(run);

@@ -3,6 +3,9 @@
 // back (with every field checked) is guards.ts. Pure: the room (services/rooms), the host and the phone page share it.
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
 
+/** An answer as the protocol carries it: the quiz core's, re-exported so a phone needs no import of the core. */
+export type { Given };
+
 /** The protocol's version, carried as `v` in every frame; every end also accepts `PROTOCOL - 1` (SPEC B5). */
 export const PROTOCOL = 1;
 /** Marks every frame as one of ours: `{ mark, v, ...message }`. */

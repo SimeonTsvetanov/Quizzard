@@ -13,6 +13,11 @@
     box-shadow: var(--shadow-1);
     color: var(--qp-dim);
 
+    /* A late answer (P5b): the sign in the warning colour; the words say it too. */
+    &[data-warn] {
+      color: var(--qp-warn);
+    }
+
     /* Coming back: the sign turns, unless motion is reduced (then it stands still; the words say it). */
     &[data-busy] svg {
       animation: join-turn 1s linear infinite;

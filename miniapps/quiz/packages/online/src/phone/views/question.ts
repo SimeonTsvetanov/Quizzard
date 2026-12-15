@@ -1,8 +1,10 @@
 // A question on the phone (SPEC O3, O5; mock-ups P4a–P4f): where it is, the room's clock — counted down from the room's
-// `ends`, never the phone's wall clock (online-core `phoneLeftMs`) — and its words. The answer pad under them is
-// `renderPad`'s: the pads per kind are ON-06b's (phone/pads/); until then it shows the waiting state.
-import type { PhoneQuestion } from "@simeonts/quizzard-quiz-online-core";
+// `ends`, never the phone's wall clock (online-core `phoneLeftMs`) — its words and the answer pad of its kind (pads/),
+// drawn from the phone's model (states.ts).
 import { h } from "../dom.ts";
+import { followKeyboard } from "../pads/keyboard.ts";
+import { padFor } from "../pads/index.ts";
+import { padViewOf } from "../states.ts";
 import type { Screen } from "../screen.ts";
 import type { ClockReading, ViewContext } from "./context.ts";
 import type { Say, ViewParts } from "./frame.ts";
@@ -45,33 +47,36 @@ function clockFace(say: Say): { readonly element: HTMLElement; draw(reading: Clo
 }
 
 /**
- * Returns what goes under a question: the answer pad of its kind. The pads are ON-06b's; until they come, the waiting
- * state — the team watches the big screen.
- * @param _question - the question on show (its kind, options, `asks`)
- * @param context - the page's words and actions
- */
-export function renderPad(_question: PhoneQuestion, context: ViewContext): readonly Node[] {
-  return [h("p", { class: "join-text" }, context.say("wait.text"))];
-}
-
-/**
- * Builds the question's screen: where it is, the clock, the words and the pad.
- * @param context - the page's words, state and the room's clock
+ * Builds the question's screen: where it is, the clock, the words and the pad of its kind, drawn from the phone's model
+ * at every change and every tick of the clock (the pad locks itself at 0; only the room makes the answer final).
+ * @param context - the page's words, state, draft, actions and the room's clock
  * @param screen - the question screen
  */
 export function questionView(context: ViewContext, screen: Extract<Screen, { kind: "question" }>): ViewParts {
-  const { say, page } = context;
+  const { say, page, draft, actions } = context;
   const { question } = screen;
   const clock = clockFace(say);
-  clock.draw(context.clock());
-  const timer = setInterval(() => { clock.draw(context.clock()); }, TICK_MS);
   const meta = h("div", { class: "join-q-meta" }, h("span", {}, say("question.where", { no: question.no, of: question.of })), clock.element);
   const words = h("h1", { class: "join-q-text", tabindex: "-1" }, question.text);
+  let sync = (): void => undefined;
+  const pad = padFor({ say, question, words, draft, give: (given) => actions.answer(question, given), refresh: () => { sync(); } });
+  sync = () => {
+    const reading = context.clock();
+    clock.draw(reading);
+    pad.update(padViewOf(page().model, { leftMs: reading?.leftMs ?? null, isDraft: draft.typed?.q === question.id }));
+  };
+  sync();
+  const timer = setInterval(sync, TICK_MS);
+  const stopKeyboard = followKeyboard(document.documentElement);
   const { picture } = page().model;
   const top: ViewParts["top"] = picture === null ? { kind: "brand" } : { kind: "team", name: picture.name, hero: picture.hero };
   return {
-    top, centre: false, body: [meta, words, ...renderPad(question, context)], actions: [],
-    update: () => { clock.draw(context.clock()); },
-    dispose: () => { clearInterval(timer); },
+    top, centre: false, body: [meta, ...pad.body], actions: [...pad.actions],
+    update: sync,
+    dispose: () => {
+      clearInterval(timer);
+      stopKeyboard();
+      pad.dispose?.();
+    },
   };
 }

@@ -1,5 +1,6 @@
 // What every screen of /join is handed by the page (join.ts): its words, the page's state, what the team typed so far,
 // and what the team can do. Views read these and call the actions; they never touch the socket or the storage.
+import type { AnswerFault, Given, PhoneQuestion } from "@simeonts/quizzard-quiz-online-core";
 import type { PageState } from "../screen.ts";
 import type { Say } from "./frame.ts";
 
@@ -11,6 +12,15 @@ export interface Draft {
   pin: string;
   name: string;
   hero: string | null;
+  /** What a pad holds typed and not sent yet (a written answer, the pyramid's fields), for the question it was typed for. */
+  typed: TypedDraft | null;
+}
+
+/** Words typed into a pad and not sent yet. */
+export interface TypedDraft {
+  readonly q: string;
+  /** One text per field: one for a written answer, one per answer asked for of a list. */
+  readonly values: readonly string[];
 }
 
 /** The room's clock as the page reads it: what is left and the whole time of the question, in ms. */
@@ -37,6 +47,11 @@ export interface PhoneActions {
   readonly again: () => void;
   /** "Reload" of a page too old for its room. */
   readonly reload: () => void;
+  /**
+   * Gives the team's answer to the question on show (`null` clears it): checked with `isGivenFor` first and sent only when
+   * it fits — else nothing is sent and the reason is returned.
+   */
+  readonly answer: (question: PhoneQuestion, given: Given | null) => AnswerFault | null;
 }
 
 /** A screen's inputs. */
@@ -48,6 +63,8 @@ export interface ViewContext {
   readonly actions: PhoneActions;
   /** The app's address ("Go to Quizmage"). */
   readonly home: string;
+  /** The language of the page's texts (numbers are written in it). */
+  readonly lang: string;
   /** The room's clock now, or `null` when it does not run. */
   readonly clock: () => ClockReading | null;
 }

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
@@ -15,7 +15,8 @@ import base from "./playwright.config.ts";
 // machine where 4273 already serves another checkout's build (it would be reused, outside CI).
 const APP_PORT = Number(process.env["E2E_APP_PORT"] ?? "4273");
 const ROOMS_PORT = Number(process.env["E2E_ROOMS_PORT"] ?? "8787");
-const ROOMS_STATE = join(tmpdir(), "quizmage-rooms-e2e");
+// One folder per port: another checkout running its own room server on another port never empties this one.
+const ROOMS_STATE = join(tmpdir(), `quizmage-rooms-e2e-${String(ROOMS_PORT)}`);
 /** The e2e build's page: its CSP names the room server the build was made for. */
 const E2E_PAGE = join(import.meta.dirname, "app/test/dist/index.html");
 
@@ -31,10 +32,39 @@ function checkBuiltRoomsPort(): void {
   }
 }
 checkBuiltRoomsPort();
-// Every run starts with an empty room server: the local rate limits (CREATE: 5 rooms a minute, wrangler.jsonc) and the
-// day's cap are kept in that folder too, so back-to-back runs would be refused rooms. Only the runner clears it, before
-// it starts the server: the test workers read this file as well (they have TEST_WORKER_INDEX).
-if (process.env["TEST_WORKER_INDEX"] === undefined) rmSync(ROOMS_STATE, { recursive: true, force: true });
+
+/** The room server's committed config; deploys (rooms.yml) and the workerd tests read only this one. */
+const ROOMS_CONFIG = join(import.meta.dirname, "services/rooms/wrangler.jsonc");
+/** A git-ignored copy for this run, beside it so its paths (`main`, `$schema`) resolve the same. */
+const E2E_ROOMS_CONFIG = join(import.meta.dirname, "services/rooms/wrangler.e2e.jsonc");
+/** Rooms and sockets a minute the local server allows one address in the e2e run: the whole suite comes from localhost. */
+const E2E_RATE_LIMIT = 1_000;
+
+/**
+ * Writes the e2e copy of the room server's config: the committed file with only the two `ratelimits` numbers raised
+ * (CREATE 5 and JOIN 30 a minute per address would refuse a suite that opens a room per spec file and many phone
+ * sockets, all from one address). Nothing else changes, and no deployed Worker can be switched to these numbers: they
+ * live only in this file, which `wrangler dev -c` reads here; the limit itself is tested in workerd
+ * (services/rooms/test) against the committed numbers.
+ */
+function writeE2eRoomsConfig(): void {
+  const committed = readFileSync(ROOMS_CONFIG, "utf8");
+  let raised = 0;
+  const copy = committed.replace(/("simple"\s*:\s*\{\s*"limit"\s*:\s*)\d+/g, (_whole, head: string) => {
+    raised += 1;
+    return `${head}${String(E2E_RATE_LIMIT)}`;
+  });
+  if (raised !== 2) throw new Error(`pnpm e2e:online: expected the 2 rate limits of ${ROOMS_CONFIG}, found ${String(raised)}`);
+  writeFileSync(E2E_ROOMS_CONFIG, `// Written by playwright.online.config.ts for the local e2e run only (git-ignored); never deployed.\n${copy}`);
+}
+
+// Every run starts with an empty room server: the day's cap is kept in that folder too, so back-to-back runs would be
+// refused rooms. Only the runner clears it and writes the e2e config, before it starts the server: the test workers read
+// this file as well (they have TEST_WORKER_INDEX).
+if (process.env["TEST_WORKER_INDEX"] === undefined) {
+  rmSync(ROOMS_STATE, { recursive: true, force: true });
+  writeE2eRoomsConfig();
+}
 
 export default defineConfig({
   ...base,
@@ -43,7 +73,7 @@ export default defineConfig({
   webServer: [
     { command: `pnpm -F app preview --port ${String(APP_PORT)} --strictPort`, port: APP_PORT, reuseExistingServer: !process.env["CI"], env: { QUIZZARD_E2E: "1" } },
     {
-      command: `pnpm -F quizmage-rooms dev --port ${String(ROOMS_PORT)} --persist-to "${ROOMS_STATE}" --var ORIGINS:http://localhost:${String(APP_PORT)}`,
+      command: `pnpm -F quizmage-rooms dev -c wrangler.e2e.jsonc --port ${String(ROOMS_PORT)} --persist-to "${ROOMS_STATE}" --var ORIGINS:http://localhost:${String(APP_PORT)}`,
       port: ROOMS_PORT,
       // Never another server on that port: it would not let this page in (ORIGINS) or would run other code.
       reuseExistingServer: false,

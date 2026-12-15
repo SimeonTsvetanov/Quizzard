@@ -1,0 +1,181 @@
+/* The answer pads (SPEC O3, §4b), ported from docs/online/screens/src/join-pad.css and join-controls.css: the tapped
+   options (a choice with its letters, true / false as two halves, the Safe's ten digits), a written answer with
+   „Запиши“ beside its field (a number's unit in the field), and the save line under a pad. The chosen option takes the
+   accent's fill and a tick; nothing has an outline but the focus ring. The Golden pyramid's pad is pyramid.css. */
+@layer components {
+  /* || Components: tapped answers — the chosen one takes the accent's fill and a tick */
+  .join-options {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+  }
+
+  .join-option {
+    display: grid;
+    grid-template-columns: var(--space-6) minmax(0, 1fr) var(--space-6);
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--join-option);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--qp-chip);
+    box-shadow: var(--shadow-1);
+    color: var(--qp-ink);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    text-align: start;
+    overflow-wrap: anywhere;
+    transition: transform var(--duration-fast) var(--ease-out);
+
+    & svg {
+      visibility: hidden;
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--qp-fill);
+      box-shadow: none;
+      color: var(--qp-on-fill);
+
+      & svg {
+        visibility: visible;
+      }
+    }
+
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus);
+      outline-offset: var(--focus-ring-offset);
+    }
+
+    /* Closed: it stays readable, takes no tap and does not move. */
+    &[aria-disabled="true"] {
+      cursor: default;
+    }
+
+    &:not([aria-disabled="true"]):active {
+      transform: scale(0.98);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .join-option-letter {
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+  }
+
+  /* True / false: two equal halves, a big word each, no letters. */
+  .join-options--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    & .join-option {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      justify-items: center;
+      gap: var(--space-1);
+      min-height: calc(2 * var(--join-option));
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+      text-align: center;
+    }
+  }
+
+  /* A digit of the Safe: ten keys, five across, in the display face. */
+  .join-options--digits {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+
+    & .join-option {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      min-height: calc(var(--join-option) + var(--space-1));
+      padding-inline: 0;
+      font-family: var(--font-display);
+      font-size: var(--text-xl);
+    }
+  }
+
+  /* || Components: a written answer — the field and the button that sends it, side by side */
+  .join-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+
+    & .join-button[aria-disabled="true"] {
+      cursor: default;
+    }
+  }
+
+  /* The field with a number's unit after it, inside the same chip. */
+  .join-input-box {
+    position: relative;
+    display: grid;
+    min-width: 0;
+
+    &:has(.join-unit) .join-input {
+      padding-inline-end: calc(var(--space-4) + var(--space-12));
+    }
+  }
+
+  .join-unit {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--space-4);
+    display: grid;
+    align-items: center;
+    max-width: var(--space-12);
+    overflow: hidden;
+    color: var(--qp-dim);
+    font-size: var(--text-md);
+    font-weight: var(--weight-bold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* || Components: the save line under a pad — sending, saved, not saved, refused, the time up */
+  .join-status {
+    display: flex;
+    align-items: start;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--qp-chip);
+    color: var(--qp-dim);
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-tight);
+
+    & strong {
+      color: var(--qp-ink);
+    }
+
+    & svg {
+      flex: none;
+    }
+
+    &[data-state="saved"] svg {
+      color: var(--qp-right);
+    }
+
+    &[data-state="sending"] svg {
+      animation: join-turn 1s linear infinite;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
+
+    &[data-state="refused"] :is(svg, strong) {
+      color: var(--qp-warn);
+    }
+
+    /* Nothing given yet: no line to see, but the live region stays in the page (a hidden one would not speak). */
+    &:empty {
+      padding: 0;
+      background: none;
+    }
+  }
+}

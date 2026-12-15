@@ -206,8 +206,8 @@ describe("the game (waiting, a question)", () => {
     expect(timer?.textContent).toBe("4");
     expect(timer?.getAttribute("aria-label")).toBe("4 seconds left");
     expect(timer?.hasAttribute("data-low")).toBe(true);
-    // The pad of the question's kind comes in its own task; meanwhile the team watches the big screen.
-    expect(root.querySelector(".join-text")?.textContent).toBe("Watch the big screen.");
+    // Under the words, the pad of the question's kind (test/phone-pads.test.ts): a written answer's field.
+    expect(root.querySelector<HTMLInputElement>("input#join-answer")?.labels?.[0]?.textContent).toBe("Your answer");
   });
 
   it("hides the clock of a question shown without one", async () => {

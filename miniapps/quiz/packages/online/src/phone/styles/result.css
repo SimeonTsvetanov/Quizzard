@@ -1,0 +1,87 @@
+/* The answer once it is final and after the reveal (SPEC O3–O6; mock-ups P5, P5b, P6a–P6c), ported from
+   docs/online/screens/src/join-states.css: a card with the team's answer (and the right one), the verdict in colour and
+   in a word, this question's points in the stage's gold. */
+@layer components {
+  /* || Components: the card — the verdict, the right answer, the team's own, the points */
+  .join-result {
+    display: grid;
+    justify-self: stretch;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background: var(--qp-chip);
+    box-shadow: var(--shadow-2);
+    text-align: start;
+  }
+
+  .join-verdict {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-4) var(--space-5);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+
+    & svg {
+      flex: none;
+    }
+
+    [data-verdict="right"] > & {
+      background: var(--qp-right);
+      color: var(--qp-on-right);
+    }
+
+    [data-verdict="wrong"] > & {
+      background: var(--color-danger);
+      color: var(--color-on-danger);
+    }
+
+    [data-verdict="waiting"] > & {
+      color: var(--qp-gold);
+    }
+  }
+
+  .join-answers {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .join-answer {
+    display: grid;
+    gap: var(--space-1);
+
+    & dt {
+      color: var(--qp-dim);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-bold);
+    }
+
+    & dd {
+      margin: 0;
+      font-size: var(--text-lg);
+      font-weight: var(--weight-bold);
+      line-height: var(--leading-tight);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .join-points {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0 var(--space-5) var(--space-4);
+    color: var(--qp-dim);
+    font-size: var(--text-md);
+    font-weight: var(--weight-bold);
+
+    & strong {
+      color: var(--qp-gold);
+      font-family: var(--font-display);
+      font-size: var(--text-2xl);
+    }
+  }
+}

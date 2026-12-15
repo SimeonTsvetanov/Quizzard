@@ -53,3 +53,5 @@ packages/*/LICENSE
 package-lock.json
 # Wrangler's local state and bundles (services/rooms: `wrangler dev`, `wrangler types`)
 .wrangler/
+# The room server's config for the local e2e run, written by playwright.online.config.ts (raised rate limits; never deployed)
+services/rooms/wrangler.e2e.jsonc

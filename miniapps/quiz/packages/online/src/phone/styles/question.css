@@ -1,5 +1,5 @@
 /* The question on the phone (SPEC O3, O5), ported from docs/online/screens/src/join-pad.css: where it is, the room's
-   clock and the question's words. The answer pads under it are ON-06b's (phone/pads/). */
+   clock and the question's words. The answer pads under it: pad.css and pyramid.css. */
 @layer components {
   /* || Components: the question — where it is, its clock, its words */
   .join-q-meta {
