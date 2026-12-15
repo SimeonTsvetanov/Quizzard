@@ -155,7 +155,7 @@ export function roomStep(room: RoomData, event: RoomEvent, now: number): { room:
     "vars": { "ORIGINS": "https://quizmage.com", "ROOMS_PER_DAY": "120" }
     /* ON-10, on Moni's go: "routes": [{ "pattern": "rooms.quizmage.com", "custom_domain": true }] */ }
   ```
-  Found in ON-03a: `exports` alone gives the Worker no handle on a class — `durable_objects.bindings` (`ROOMS` → `Room`, `GATE` → `Gate`) are added beside it. Until ON-10 the room is a `wrangler preview` (own address, own object namespace, STACK:55) made by `.github/workflows/rooms.yml` on a manual run; `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are Moni's Actions secrets and no builder sees them. The site's `deploy.yml` is not touched (fence 5).
+  Found in ON-03a: `exports` alone gives the Worker no handle on a class — `durable_objects.bindings` (`ROOMS` → `Room`, `GATE` → `Gate`) are added beside it. Until the Custom Domain step the room is deployed with `wrangler deploy` to its `workers.dev` address by `.github/workflows/rooms.yml` — tests on every push that touches the room, a deploy only when asked (a manual run, or a commit that carries the deploy marker; `services/rooms/README.md`); `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are Moni's Actions secrets and no builder sees them. The site's `deploy.yml` is not touched (fence 5).
 
 ## 6. Who is the authority — the host's device is the game
 

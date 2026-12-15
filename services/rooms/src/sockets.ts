@@ -1,14 +1,14 @@
 // A room's sockets under the WebSocket Hibernation API (docs/online/ARCHITECTURE.md §4 "Only in a socket's attachment",
 // D1): each socket carries an opaque connection id as its one tag and, in its attachment, the id with online-core's
 // `Attachment`. The sockets half of `RoomData` lives there, never in SQLite, and is rebuilt from it when the object wakes.
+import { KEEPALIVE_PING, KEEPALIVE_PONG } from "@simeonts/quizzard-quiz-online-core";
 import type { Attachment, CloseWhy, ConnectionId, RoomData } from "@simeonts/quizzard-quiz-online-core";
 
 /**
  * The keep-alive a client sends and the reply the runtime gives without waking the room (`setWebSocketAutoResponse`).
- * @remarks Raw text, not a protocol frame: online-core has no constant for it yet, so the host's and the phone's links
- * must use these same two words (ON-05a).
+ * @remarks Raw text, not a protocol frame; the two words are online-core's, the ones the host's and the phone's links send.
  */
-export const KEEPALIVE = { ping: "ping", pong: "pong" } as const;
+export const KEEPALIVE = { ping: KEEPALIVE_PING, pong: KEEPALIVE_PONG } as const;
 
 /** The text handed to the machine for a frame that is not text: it reads as a bad frame, like any other. */
 export const NOT_TEXT = "";
