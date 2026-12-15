@@ -1,6 +1,6 @@
 # Play online (teams answer on their phones) — SPEC
 
-Status: **draft for Moni, nothing approved, no code** (2026-12-15). Plan: [PLAN.md](PLAN.md).
+Status: **approved to start by Moni on 2026-12-15**; §7 answered "as recommended" (DECISIONS). No app code yet. Plan: [PLAN.md](PLAN.md).
 Source: Moni, 2026-12-15 (voice, then "направи плана за всичко това"): a quiz started with "Play online" opens a
 room with a PIN; teams join from their phones, pick a team name and one of our heroes, write their answers on the
 phone; after each round the quizmaster decides the points for written answers ("Буш" for "Джордж Буш" cannot be
@@ -139,9 +139,9 @@ game shares the host's screen in a video call). Several phones per team. Saved s
   pass through Cloudflare as processor and are deleted with the room; a normal game still sends nothing.
 - The strict CSP gains one `connect-src` address.
 
-## 7. Moni decides (recommendation first)
+## 7. Moni decided on 2026-12-15: every row as recommended
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
 | Q1 | Where are the teams? | First version: in front of the host's screen (a room, or a shared screen in a call). The remote stage is the next big step (§5). |
 | Q2 | Phones per team | One. More later. |

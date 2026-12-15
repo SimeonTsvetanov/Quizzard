@@ -1,15 +1,43 @@
 # Play online — PLAN
 
-Status: **draft for Moni** (2026-12-15). Spec: [SPEC.md](SPEC.md). Nothing starts before Moni answers SPEC §7.
+Status: **approved to start by Moni on 2026-12-15** (DECISIONS; SPEC §7 answered "as recommended"). Spec: [SPEC.md](SPEC.md).
 Each task ends green (`pnpm verify`) and deployable; a game without "Play online" must look and play as before —
 no existing e2e is edited to make it pass. One builder per task, a code review at each gate.
 
-## 0. Before any code — Moni
+## 0. Moni's own steps
 
-- Answers to Q1–Q8 (SPEC §7), recorded in `docs/DECISIONS.md`.
-- A Cloudflare API token for deploys, scoped to Workers of this account, added by Moni to the repo's GitHub
-  Actions secrets (the agent never sees or writes it). Billing page: confirm the plan is Free.
-- DNS: the agent shows the one record to add (`rooms.quizmage.com` → the Worker) before anything changes.
+- ~~Answers to Q1–Q8 (SPEC §7)~~ — done 2026-12-15, in `docs/DECISIONS.md`.
+- Before ON-03's deploy (not before the first tasks): a Cloudflare API token for deploys, scoped to Workers of
+  this account, added by Moni to the repo's GitHub Actions secrets (the agent never sees or writes it). Billing
+  page: confirm the plan is Free.
+- Before ON-10: the agent shows the one DNS record to add (`rooms.quizmage.com` → the Worker); nothing changes
+  before his yes. Until then the room runs at its `workers.dev` preview address.
+
+## 0a. The fences — nothing else breaks (Moni, 2026-12-15: "по начин по който нищо друго не би се прецакало")
+
+Every task is checked against these; a task that cannot keep one stops and goes back to Moni.
+
+1. **Own folders.** New code lives in `miniapps/quiz/packages/online-core`, `services/rooms` and the phone page's
+   own entry. Existing files change only where a task names them (ON-04 the game model, ON-05 the teams screen,
+   ON-B5 the update holds, ON-B6 the marking view), and there only by adding.
+2. **A switch that is off.** Until ON-10 the feature is behind a beta switch that is off for everyone. With it
+   off the app draws, stores and requests exactly what it does today: a test asserts no "Play online" in the
+   page and no request to the room's address through a whole normal game and a whole game alone.
+3. **No existing test is edited to pass**, no lint rule weakened, no budget raised: Home 65 KB, the quiz's first
+   open 75, the player template 150, the exported page's limit. Online code is loaded only after "Play online"
+   is tapped; the exported one-file quiz contains none of it (asserted by size and by a search of the file).
+4. **Saved things keep opening.** Every new field of a game or a quiz is optional; the saved games and quiz
+   files of 0.66 are fixtures that must open and play unchanged.
+5. **Own deploy.** The room is deployed by its own workflow, apart from the site's Deploy: a broken server
+   release cannot stop or change a site release, and the site never waits for the server.
+6. **Cloudflare: only adding.** No existing DNS record, the e-mail routing or the old Worker is touched; the one
+   new record is shown to Moni first; the token is his and stays in secrets.
+7. **Nothing public before the legal texts** (ON-09). The building blocks that ship earlier (QR module, the
+   marking view for playing alone, update holds) send nothing off the device.
+8. **Small steps, the usual release.** One task per commit series, each green (`pnpm verify`) and revertable by
+   itself; whatever reaches `main` goes through the normal flow (Chromium CI, Moni's "пускай").
+9. **One builder per checkout.** While another task runs in the main checkout, online work is done in its own
+   worktree and joins the branch only when both are green together.
 
 ## 1. Tasks
 
