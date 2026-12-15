@@ -1,0 +1,53 @@
+/* The Golden pyramid on a phone (SPEC O3, SOLO-SPEC §8): the player's own field under each question, in this page's
+   sizes, and the player's entry window — on the phone with "Готово" in its head and closer rows, so it fits above an
+   open keyboard. */
+
+/* || Components: the Golden pyramid — the player's field under each question, in this page's sizes */
+.join-pyramid {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & .qp-pyramid-field {
+    --qp-field-height: 52px;
+    --qp-field-text: var(--text-base);
+
+    border: 0;
+    font-family: inherit;
+  }
+}
+
+.join-pyramid-q {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-3);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+
+  & > .qp-pyramid-field {
+    grid-column: 2;
+  }
+}
+
+/* The question's number on the round's gold (the stage paints the Golden pyramid in these). */
+.join-pyramid-n {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--quiz-kind-pyramid-from), var(--quiz-kind-pyramid-to));
+  color: var(--quiz-kind-pyramid-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+}
+
+/* The pyramid's window on a phone (SOLO-SPEC §8's window): "Готово" in its head and closer rows, so the prompt, the
+   fields and what is saved all stay above an open keyboard (the P4f-kb picture). */
+.join-page .qp-dialog[data-dialog="pyramid-answers"] .qp-dialog-body {
+  gap: var(--space-3);
+}

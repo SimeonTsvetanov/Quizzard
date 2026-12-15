@@ -1,0 +1,30 @@
+@layer tokens, base, layout, components, utilities, overrides, miniapp;
+/* The mock-ups' one stylesheet: the app's own files in the app's layer order (app/src/styles/app.css), the quiz
+   mini-app's tokens, slide, player and heroes in `miniapp.quiz` (where the app's build puts them), and the drawings
+   of what "Play online" adds in `miniapp.online` after them. Paths are from the repo root (shoot.mjs serves it);
+   fonts.css and accent.css are written by `pnpm generate`. Nothing here is shipped. */
+
+@import url("/app/public/fonts.css");
+@import url("/design/tokens.css");
+@import url("/app/src/generated/accent.css");
+@import url("/app/src/styles/base.css");
+@import url("/app/src/styles/utilities.css");
+@import url("/miniapps/quiz/packages/miniapp/src/styles/tokens.css") layer(miniapp.quiz);
+@import url("/miniapps/quiz/packages/miniapp/src/styles/slide.css") layer(miniapp.quiz);
+@import url("/miniapps/quiz/packages/miniapp/src/styles/play.css") layer(miniapp.quiz);
+@import url("/miniapps/quiz/packages/miniapp/src/styles/heroes.css") layer(miniapp.quiz);
+@import url("./join-reset.css") layer(miniapp.quiz);
+@import url("./host-teams.css") layer(miniapp.online);
+@import url("./host-lobby.css") layer(miniapp.online);
+@import url("./host-stage.css") layer(miniapp.online);
+@import url("./host-marking.css") layer(miniapp.online);
+@import url("./host-mark-rows.css") layer(miniapp.online);
+@import url("./host-points.css") layer(miniapp.online);
+@import url("./host-panel.css") layer(miniapp.online);
+@import url("./join-frame.css") layer(miniapp.online);
+@import url("./join-controls.css") layer(miniapp.online);
+@import url("./join-heroes.css") layer(miniapp.online);
+@import url("./join-pad.css") layer(miniapp.online);
+@import url("./join-pyramid.css") layer(miniapp.online);
+@import url("./join-states.css") layer(miniapp.online);
+@import url("./mock.css") layer(miniapp.online);

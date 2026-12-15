@@ -1,0 +1,59 @@
+/* The hero picker of /join (SPEC O2): every hero once, as the host's picker shows them (heroes/styles/picker.css), in
+   the colour the team will get; a hero another team has stays in its place, faded, with "Зает" under it. */
+
+/* || Components: the hero picker — ten heads, five across; a taken one stays in its place, faded, "Зает" */
+.join-heroes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.join-heroes-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.join-hero {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 76px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--qp-ink);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+
+  /* The whole figure, as the host's picker shows it (heroes/styles/picker.css), in the colour the team will get. */
+  & .qh-figure {
+    --qh-size: 52px;
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--qp-fill);
+    color: var(--qp-on-fill);
+  }
+
+  &:disabled {
+    color: var(--qp-dim);
+
+    & .qh-figure {
+      opacity: 0.4;
+      filter: grayscale(1);
+    }
+  }
+}
+
+.join-hero-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

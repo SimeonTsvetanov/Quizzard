@@ -1,0 +1,157 @@
+/* The answer pad (SPEC O3, O5): where the question is, the room's clock, the question's words and one pad per answer
+   kind — options, true / false, a written answer with its "Запиши", a digit of the Safe (the Golden pyramid's fields
+   are in join-pyramid.css). Pictures, audio and video stay on the big screen. */
+
+/* || Components: the question — where it is, its clock, its words */
+.join-q-meta {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--qp-dim);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+.join-q-text {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* The room's clock, as the stage's dial draws it: a ring that empties and the seconds left. */
+.join-clock {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  color: var(--qp-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+
+  & svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+
+  &[data-low] {
+    color: var(--qp-warn);
+  }
+
+  &[data-over] {
+    color: var(--qp-dim);
+  }
+}
+
+.join-clock-track,
+.join-clock-left {
+  fill: none;
+  stroke-width: 5;
+}
+
+.join-clock-track {
+  stroke: var(--qp-edge);
+}
+
+.join-clock-left {
+  stroke: var(--qp-gold);
+  stroke-linecap: round;
+  /* 2π × 22: the ring's length; the page sets how much of it is gone. */
+  stroke-dasharray: 138.2;
+
+  [data-low] & {
+    stroke: currentColor;
+  }
+}
+
+/* || Components: tapped answers — the chosen one takes the accent's fill and a tick */
+.join-options {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.join-option {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) 1.5rem;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--qp-chip);
+  box-shadow: var(--shadow-1);
+  color: var(--qp-ink);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  text-align: start;
+  touch-action: manipulation;
+
+  &[aria-pressed="true"] {
+    background: var(--qp-fill);
+    box-shadow: none;
+    color: var(--qp-on-fill);
+  }
+
+  & svg {
+    visibility: hidden;
+  }
+
+  &[aria-pressed="true"] svg {
+    visibility: visible;
+  }
+}
+
+.join-option-letter {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+}
+
+/* True / false: two equal halves, a big word each, no letters. */
+.join-options--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  & .join-option {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    gap: var(--space-1);
+    min-height: 112px;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+  }
+}
+
+/* A digit of the Safe: ten keys, five across, in the display face. */
+.join-options--digits {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+
+  & .join-option {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    min-height: 60px;
+    padding-inline: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+  }
+}
+
+/* || Components: a written answer — the field and the button that sends it, side by side */
+.join-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}

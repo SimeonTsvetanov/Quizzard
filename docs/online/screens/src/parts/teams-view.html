@@ -1,0 +1,24 @@
+<div class="qp-view qp-teams-view" data-view="teams-view">
+  <div class="qp-teams-top">
+    <h1 class="qp-heading" data-size="xl">Отбори</h1>
+    <div class="qp-teams-heroes">
+      <label class="qp-switch"><input type="checkbox" class="qp-switch-box" aria-describedby="heroes-hint" checked><span>Герои</span></label>
+      <span class="qp-teams-heroes-hint" id="heroes-hint">Всеки отбор получава герой на сцената.</span>
+    </div>
+  </div>
+  <div class="qp-teams-box">
+    <ol class="qp-teams" data-count="4">
+      <!--include:team-row n="1" name="Quizmage" hero="wizard" colour="0"-->
+      <!--include:team-row n="2" name="B1" hero="banana-nerd" colour="1"-->
+      <!--include:team-row n="3" name="Resident" hero="alien" colour="2"-->
+      <!--include:team-row n="4" name="Stichy" hero="stichy" colour="3"-->
+    </ol>
+    <div class="qp-teams-actions">
+      <button type="button" class="qp-button"><!--icon:Plus:22--><span>Добави отбор</span></button>
+      <button type="button" class="qp-button"><!--icon:Play:22--><span>Играй сам</span></button>
+      <button type="button" class="qp-button qp-online-start" aria-disabled="{{off}}" aria-describedby="{{noteId}}"><!--icon:Smartphone:22--><span>Играй онлайн</span></button>
+    </div>
+    <!--include:{{note}}-->
+  </div>
+  <p class="qp-hint">От 1 до 12 отбора. Напишете името на всеки отбор. Изберете героя, за да го смените.</p>
+</div>

@@ -1,0 +1,144 @@
+/* The marking view (SPEC B6, O6): one question at a time — the right answer on top, then every different answer
+   once, as a big row with the heroes of the teams that gave it and ✓ / ✗ for all of them at one tap; a perfect match
+   is proposed; a counter and Undo for the last mark at the foot. One component in em: on the stage (one screen) the
+   canvas gives it the room's sizes, in the host panel (two screens) the page's. */
+
+/* || Components: marking — the frame */
+.qp-mark {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 0.6em;
+  min-height: 0;
+  color: var(--qp-ink);
+}
+
+.qp-mark-head {
+  display: grid;
+  gap: 0.3em;
+}
+
+/* The questions of the round as numbered steps: tapped ones are scored by the app, written ones wait for marks. */
+.qp-mark-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+
+.qp-mark-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  min-width: 1.9em;
+  height: 1.9em;
+  padding-inline: 0.45em;
+  border-radius: 999px;
+  background: var(--qp-chip);
+  color: var(--qp-dim);
+  font-size: 0.7em;
+  font-weight: 700;
+
+  & svg {
+    width: 1em;
+    height: 1em;
+  }
+
+  &[data-state="done"] {
+    color: var(--qp-right);
+  }
+
+  &[aria-current="step"] {
+    background: var(--qp-fill);
+    color: var(--qp-on-fill);
+  }
+}
+
+.qp-mark-prompt {
+  font-size: 1.05em;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* || Components: marking — the right answer, on top, in the right answer's green */
+.qp-mark-right {
+  display: grid;
+  gap: 0.1em 0.6em;
+  padding: 0.55em 0.8em;
+  border-radius: 0.6em;
+  background: color-mix(in oklch, var(--qp-right) 16%, transparent);
+}
+
+.qp-mark-label {
+  color: var(--qp-dim);
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.qp-mark-right-text {
+  font-size: 1.15em;
+  font-weight: 700;
+  /* A list of names is never broken inside a name ("Бълга-рия"). */
+  hyphens: manual;
+}
+
+.qp-mark-also {
+  color: var(--qp-dim);
+  font-size: 0.7em;
+  font-weight: 600;
+}
+
+/* || Components: marking — the foot: how many are left, and Undo for the last mark */
+.qp-mark-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em 1em;
+}
+
+.qp-mark-left {
+  color: var(--qp-gold);
+  font-family: var(--qp-display);
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.qp-mark-undo {
+  font-size: 0.75em;
+}
+
+.qp-mark-keys {
+  color: var(--qp-dim);
+  font-size: 0.6em;
+  font-weight: 600;
+
+  [data-shape="tall"] & {
+    display: none;
+  }
+}
+
+/* || Components: marking on the stage (one screen) — the view gives it the room's sizes */
+.qp-mark-view {
+  gap: 20px;
+
+  & .qp-view-head .qp-heading {
+    font-size: 48px;
+  }
+
+  & > .qp-mark {
+    flex: 1;
+    font-size: 28px;
+  }
+
+  /* A wide screen shows the different answers two across, so a whole question fits without scrolling. */
+  [data-shape="wide"] & .qp-mark-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-shape="tall"] & > .qp-mark {
+    font-size: 30px;
+  }
+}

@@ -1,0 +1,18 @@
+/* The phone page's buttons and fields start bare, as the player's do (frame.css `.qp-player :where(button, input)`):
+   the player's parts used on this page (the pyramid's field and window) expect it. In the quiz's layer and with no
+   weight at all, so every class — the player's or this page's — wins over it. */
+
+/* || Base */
+:where(.join-page) :where(button, input) {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+:where(.join-page) :where(button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}

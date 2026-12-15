@@ -1,0 +1,159 @@
+/* The phone between answers (SPEC O3–O8): waiting in the lobby, the time up, the reveal with the team's own answer and
+   its points, a mark still to come, the connection coming back, removed, the room ended. One calm state a screen: a
+   hero or a round sign, a title, a plain line; colour says right and wrong, a word says it too. */
+
+/* || Components: the team's hero, big, for the screens with nothing to do but wait */
+.join-figure .qh-figure {
+  --qh-size: 160px;
+}
+
+/* A state's sign: an icon on a round chip, the size of the hero's head. */
+.join-sign {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-full);
+  background: var(--qp-chip);
+  box-shadow: var(--shadow-1);
+  color: var(--qp-dim);
+
+  &[data-tone="warn"] {
+    color: var(--qp-warn);
+  }
+}
+
+/* || Components: the reveal — the verdict, the right answer, the team's own, the points */
+.join-result {
+  display: grid;
+  justify-self: stretch;
+  text-align: start;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--qp-chip);
+  box-shadow: var(--shadow-2);
+}
+
+.join-verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+
+  [data-verdict="right"] > & {
+    background: var(--qp-right);
+    color: var(--qp-on-right);
+  }
+
+  [data-verdict="wrong"] > & {
+    background: var(--color-danger);
+    color: var(--color-on-danger);
+  }
+
+  [data-verdict="waiting"] > & {
+    color: var(--qp-gold);
+  }
+}
+
+.join-answers {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+.join-answer {
+  display: grid;
+  gap: var(--space-1);
+
+  & dt {
+    color: var(--qp-dim);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+  }
+
+  & dd {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-tight);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The pyramid's answers, one line each with its own mark. */
+.join-answer-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  & [data-mark="right"] svg {
+    color: var(--qp-right);
+  }
+
+  & [data-mark="wrong"] svg {
+    color: var(--qp-warn);
+  }
+}
+
+.join-points {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-4);
+  color: var(--qp-dim);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+
+  & strong {
+    color: var(--qp-gold);
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+  }
+}
+
+/* || Components: the connection is coming back — a line under the bar, the last screen dimmed under it */
+.join-banner {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--quiz-stage-sheet);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+
+  & svg {
+    flex: none;
+    color: var(--qp-gold);
+  }
+}
+
+.join-paused {
+  display: grid;
+  gap: var(--space-4);
+  opacity: 0.5;
+}
+
+.join-banner-sub {
+  color: var(--qp-dim);
+  font-weight: var(--weight-semibold);
+}

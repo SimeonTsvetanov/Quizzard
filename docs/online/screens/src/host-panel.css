@@ -1,0 +1,35 @@
+/* The host panel while the room waits (SPEC B6, two screens): the marking in the panel, in the page's sizes, and
+   beside it what the big screen shows and the room's line. Real px like the player's panel (styles/panel.css). */
+
+/* || Components: marking in the panel — the left column, rows one under the other */
+.qp-mark-card {
+  align-self: stretch;
+
+  & .qp-mark {
+    font-size: 18px;
+  }
+}
+
+/* || Components: the room's card — how many teams are in and its PIN, quiet as the panel's other facts */
+.qp-room-card {
+  gap: 6px;
+}
+
+.qp-room-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+
+  & svg {
+    flex: none;
+    color: var(--qp-right);
+  }
+}
+
+.qp-room-note {
+  color: var(--qp-text-2);
+  font-size: 14px;
+  font-weight: 600;
+}

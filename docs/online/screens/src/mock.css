@@ -1,0 +1,47 @@
+/* What only the pictures need (never shipped): a grey block for the phone's keyboard. With the page's
+   `interactive-widget=resizes-content` an open keyboard shrinks the page to what is left above it; here the page gets
+   the top 55 % and scrolls inside it, the block takes the rest. A window opened over that page is drawn open in place
+   (not as a modal: a modal would cover the keyboard too), with the app's backdrop tokens behind it. */
+
+/* || Layout: the page above the keyboard */
+.mock-keyboard-body {
+  display: grid;
+  grid-template-rows: 55dvh 45dvh;
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+
+  & > .join-page {
+    position: relative;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  & .qp-dialog[open] {
+    position: fixed;
+    inset: var(--space-3) 0 auto;
+    z-index: 1;
+    max-height: calc(55dvh - 2 * var(--space-3));
+    margin-inline: auto;
+  }
+}
+
+.mock-scrim {
+  position: fixed;
+  inset: 0 0 45dvh;
+  background: var(--backdrop);
+  backdrop-filter: var(--backdrop-blur);
+}
+
+/* || Components: the keyboard's stand-in */
+.mock-keyboard {
+  display: grid;
+  place-items: center;
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-2);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

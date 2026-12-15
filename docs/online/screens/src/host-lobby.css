@@ -1,0 +1,156 @@
+/* The lobby (SPEC B1, O1, O2): the stage view between the teams screen and the game. The room reads the way in — the
+   QR code, the address and the PIN — and sees each team arrive with its hero; the host renames or removes a team in
+   its row, as on the teams screen (the same `.qp-team` rows). Canvas px like the player (styles/stage.css). */
+
+/* || Components: lobby view — the teams on the left, the way in on the right; upright, the way in first */
+.qp-lobby-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 540px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 28px 64px;
+
+  & > .qp-teams-top {
+    grid-column: 1;
+  }
+
+  & > .qp-teams-box {
+    grid-column: 1;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  & > .qp-lobby-join {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  & > .qp-hint {
+    grid-column: 1;
+  }
+
+  [data-shape="tall"] & {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 24px;
+
+    & > :is(.qp-teams-top, .qp-teams-box, .qp-lobby-join, .qp-hint) {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    & > .qp-lobby-join {
+      order: -1;
+    }
+  }
+}
+
+/* The arriving teams: one row each up to six (a name can be 40 characters), two across from seven. */
+.qp-lobby-view .qp-teams {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  font-size: 0.74em;
+
+  &:is([data-count="7"], [data-count="8"], [data-count="9"], [data-count="10"], [data-count="11"], [data-count="12"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 0.8em;
+  }
+}
+
+/* Stands in for views/name-fit.ts, which steps a long name down once the field is left. */
+.qp-team-field[data-fit="small"] {
+  font-size: max(0.62em, calc(var(--qp-touch, 0px) * 0.37));
+}
+
+/* || Components: the way in — a plate the room reads from its chairs */
+.qp-lobby-join {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 36px 32px;
+  border-radius: var(--qp-r-lg);
+  background: var(--qp-chip);
+  box-shadow: var(--qp-lift);
+  text-align: center;
+
+  [data-shape="tall"] & {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    gap: 6px 28px;
+    padding: 28px;
+    text-align: start;
+  }
+}
+
+/* The code is dark on white in both themes: phone cameras read a light code on dark badly (SPEC B2). */
+.qp-lobby-qr {
+  display: grid;
+  width: 340px;
+  aspect-ratio: 1;
+  padding: 8px;
+  border-radius: var(--qp-r-md);
+  background: oklch(100% 0 0);
+  color: oklch(0% 0 0);
+
+  [data-shape="tall"] & {
+    grid-row: 1 / span 3;
+    width: 260px;
+  }
+}
+
+.qp-lobby-qr-code {
+  width: 100%;
+  height: 100%;
+}
+
+.qp-lobby-address {
+  color: var(--qp-ink);
+  font-size: max(34px, var(--qp-least));
+  font-weight: 700;
+}
+
+.qp-lobby-pin-label {
+  color: var(--qp-gold);
+  font-size: max(26px, var(--qp-least));
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.qp-lobby-pin {
+  font-family: var(--qp-display);
+  font-size: 84px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+
+  [data-shape="tall"] & {
+    font-size: 72px;
+  }
+}
+
+/* || Components: nobody yet — one line on what to do, where the rows will come */
+.qp-lobby-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: var(--qp-dim);
+  font-size: max(32px, var(--qp-least));
+  font-weight: 600;
+
+  & svg {
+    flex: none;
+    width: 1.3em;
+    height: 1.3em;
+    color: var(--qp-gold);
+  }
+}
+
+/* The count beside the heading's line: "5 of 12". */
+.qp-lobby-count {
+  color: var(--qp-dim);
+  font-size: max(32px, var(--qp-least));
+  font-weight: 700;
+}

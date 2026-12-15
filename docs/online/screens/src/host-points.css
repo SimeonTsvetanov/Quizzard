@@ -1,0 +1,60 @@
+/* What each team gets for the round, shown once every written answer is marked and before "Next" puts it on the board
+   (SPEC B6, B3): one line a team in the order of the teams, never a ranking (the standings are the board's). In em, as
+   the marking view it ends. */
+
+/* || Components: the round's points — the marking view's block with three parts (no right answer above the rows), so
+   the foot stays at the bottom */
+.qp-points {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.qp-points-rows {
+  display: grid;
+  align-content: start;
+  gap: 0.4em;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.qp-points-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.2em 0.6em;
+  padding: 0.4em 0.8em;
+  border-radius: 0.6em;
+  background: var(--qp-chip);
+  box-shadow: var(--qp-lift);
+  font-size: 1.1em;
+
+  & .qp-head {
+    margin: 0;
+  }
+}
+
+.qp-points-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qp-points-detail {
+  color: var(--qp-dim);
+  font-size: 0.7em;
+  font-weight: 600;
+  white-space: nowrap;
+
+  /* An upright screen has no room for it beside a name: the points say it. */
+  [data-shape="tall"] & {
+    display: none;
+  }
+}
+
+.qp-points-gain {
+  min-width: 2.2em;
+  color: var(--qp-gold);
+  font-family: var(--qp-display);
+  font-weight: 700;
+  text-align: end;
+}

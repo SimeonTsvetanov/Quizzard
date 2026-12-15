@@ -1,0 +1,119 @@
+/* The marking view's rows (SPEC O6, B6): each different answer once, the heads of the teams that gave it, ✓ / ✗ for all
+   of them in one tap; a perfect match comes proposed (a ring on ✓), a mark the host set stays visible. In em, as the
+   frame in host-marking.css that holds them. */
+
+/* || Components: marking — one row per different answer */
+.qp-mark-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.4em;
+  min-height: 0;
+  overflow-y: auto;
+
+  /* Many answers (the pyramid asks four a team): two across where the screen is wide. */
+  &[data-many] {
+    grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
+  }
+}
+
+.qp-mark-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "answer buttons" "teams buttons" "note note";
+  align-items: center;
+  gap: 0.15em 0.6em;
+  padding: 0.45em 0.5em 0.45em 0.8em;
+  border-radius: 0.6em;
+  background: var(--qp-chip);
+  box-shadow: var(--qp-lift);
+
+  &[data-mark="right"],
+  &[data-mark="wrong"],
+  &[data-mark="none"] {
+    background: color-mix(in oklch, var(--qp-chip) 55%, transparent);
+    box-shadow: none;
+  }
+}
+
+.qp-mark-answer {
+  grid-area: answer;
+  overflow-wrap: anywhere;
+  font-size: 1.1em;
+  font-weight: 700;
+
+  [data-mark="none"] > & {
+    color: var(--qp-dim);
+  }
+}
+
+.qp-mark-teams {
+  grid-area: teams;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--qp-dim);
+  font-size: 0.72em;
+  font-weight: 600;
+
+  /* The heads overlap a little, like a group photo; the names start after the last one. */
+  & .qp-head {
+    margin-inline-end: -0.25em;
+  }
+}
+
+.qp-mark-names {
+  min-width: 0;
+  margin-inline-start: 0.6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qp-mark-buttons {
+  grid-area: buttons;
+  display: flex;
+  gap: 0.35em;
+
+  & .qp-round-button {
+    width: max(1.9em, var(--qp-touch, 44px));
+    height: max(1.9em, var(--qp-touch, 44px));
+  }
+}
+
+/* ✓ pressed is the right answer's green, ✗ pressed the one red fill (white words, 4.9:1 and more in both themes). */
+.qp-mark-yes[aria-pressed="true"] {
+  background: var(--qp-right);
+  color: var(--quiz-stage-on-right);
+}
+
+.qp-mark-no[aria-pressed="true"] {
+  background: var(--qp-danger-fill);
+  color: oklch(100% 0 0);
+}
+
+/* A perfect match is proposed, not given: its ✓ carries a ring in the right answer's green until it is pressed. */
+[data-mark="proposed"] .qp-mark-yes {
+  box-shadow: inset 0 0 0 3px var(--qp-right);
+  color: var(--qp-right);
+}
+
+.qp-mark-fixed {
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  color: var(--qp-warn);
+}
+
+.qp-mark-note {
+  grid-area: note;
+  color: var(--qp-right);
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  [data-mark="none"] > & {
+    color: var(--qp-dim);
+  }
+}

@@ -1,0 +1,149 @@
+/* The phone page /join (SPEC O2, O3, O10; PLAN ON-06): its own small page — no app shell, no player — on the stage's
+   ground, so a team's phone looks like the big screen it plays with. Phone first (360 px, readable at 320), the
+   forge tokens for sizes and the stage's tokens for colour. The `--qp-*` names below let the player's own parts (a
+   hero head, the pyramid's field and window) sit on this page unchanged; each one is a token, never a value of its own. */
+
+/* || Layout: the page — the team's bar on top, one screen of content, the main action in the thumb zone */
+.join-page {
+  --qp-ink: var(--quiz-stage-ink);
+  --qp-dim: var(--quiz-stage-dim);
+  --qp-chip: var(--quiz-stage-chip);
+  --qp-chip-strong: var(--quiz-stage-chip);
+  --qp-edge: var(--quiz-stage-edge);
+  --qp-gold: var(--quiz-stage-gold);
+  --qp-fill: var(--quiz-stage-accent);
+  --qp-on-fill: var(--quiz-stage-on-accent);
+  --qp-right: var(--quiz-stage-right);
+  --qp-on-right: var(--quiz-stage-on-right);
+  --qp-warn: var(--color-danger-text);
+  --qp-text: var(--quiz-stage-ink);
+  --qp-text-2: var(--quiz-stage-dim);
+  --qp-accent: var(--quiz-stage-accent);
+  --qp-on-accent: var(--quiz-stage-on-accent);
+  --qp-page-tint: var(--color-fill);
+  --qp-sans: var(--font-sans);
+  --qp-display: var(--font-display);
+  --qp-r-sm: var(--radius-md);
+  --qp-lift: var(--shadow-1);
+  --qp-ease: var(--ease-standard);
+
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 100dvh;
+  padding-inline: calc(var(--space-4) + var(--safe-left)) calc(var(--space-4) + var(--safe-right));
+  /* Fixed to the screen, so the bar of actions, painted with the same ground, matches the page behind it. */
+  background: var(--quiz-stage-ground);
+  background-attachment: fixed;
+  color: var(--qp-ink);
+  font-family: var(--font-sans);
+}
+
+.join-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--header-height);
+  padding-block: calc(var(--space-2) + var(--safe-top)) var(--space-2);
+}
+
+.join-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+.join-brand-mark {
+  width: 32px;
+  height: 32px;
+}
+
+/* The team this phone plays for: its hero's head and its name. A name of 40 characters takes two lines at 360 px
+   (one would cut it in half); past two it ends in "…" and the whole name is its title. */
+.join-team {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+
+  & .qp-head {
+    font-size: var(--text-2xl);
+  }
+}
+
+.join-team-name {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.join-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+  padding-block: var(--space-2) var(--space-6);
+
+  /* A state with nothing to do but wait sits in the middle of the screen, not under the bar. */
+  &[data-centre] {
+    align-content: center;
+    justify-items: center;
+    text-align: center;
+  }
+}
+
+/* The main action: in the thumb zone, over the safe area, the ground behind it so the page can scroll under it. */
+.join-actions {
+  position: sticky;
+  inset-block-end: 0;
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3) calc(var(--space-4) + var(--safe-bottom));
+  background: var(--quiz-stage-ground);
+  background-attachment: fixed;
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* || Components: words — a display title, a plain line, the small gold line above a title */
+.join-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+
+.join-text {
+  margin: 0;
+  color: var(--qp-dim);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-normal);
+  text-wrap: pretty;
+}
+
+.join-kicker {
+  margin: 0;
+  color: var(--qp-gold);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.join-intro {
+  display: grid;
+  gap: var(--space-2);
+}
