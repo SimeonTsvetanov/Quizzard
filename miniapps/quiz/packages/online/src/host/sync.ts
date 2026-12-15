@@ -46,6 +46,17 @@ function syncResults(live: Live, state: GameState): void {
   }
 }
 
+/**
+ * Forgets what one seat was told of its results, so the next sync tells it again: its phone came (back) into the room,
+ * which relays a result to the phones connected then and keeps none (SPEC O4) — a phone that reloaded after the reveal
+ * gets its result this way.
+ * @param live - the attached player's link
+ * @param seat - the seat that came in
+ */
+export function forgetResults(live: Live, seat: number): void {
+  for (const key of [...live.results.keys()]) if (key.endsWith(`/${String(seat)}`)) live.results.delete(key);
+}
+
 /** The name each seat should have in the room: the lobby's before Start, the seat's team's after; absent = removed. */
 function namesOf(state: GameState, online: Online): ReadonlyMap<number, string> {
   if (online.phase === "lobby") return new Map(online.lobby.map((entry) => [entry.seat, entry.name]));

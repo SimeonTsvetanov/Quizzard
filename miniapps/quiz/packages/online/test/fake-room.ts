@@ -2,7 +2,7 @@
 // copied: a package's tests do not reach into another's): `POST /rooms` through a fake fetch, the host's socket as a
 // FakeSocket, phones as bare connections. Frames wait in a queue until the test lets them through (`settle`), as they
 // would on a network, so nothing answers inside a `send`.
-import { EMPTY_ROOM, type HostUp, type Out, PROTOCOL, type PhoneUp, type RoomData, type RoomEvent, readFrame, roomStep, wrapFrame } from "@simeonts/quizzard-quiz-online-core";
+import { EMPTY_ROOM, type HostUp, type Out, PROTOCOL, type PhoneDown, type PhoneUp, type RoomData, type RoomEvent, readFrame, roomStep, wrapFrame } from "@simeonts/quizzard-quiz-online-core";
 import type { Fetch } from "../src/link/index.ts";
 import { FakeSocket } from "./fake-socket.ts";
 
@@ -28,6 +28,8 @@ export class FakeRoom {
   readonly fromHost: HostUp[] = [];
   /** How often `POST /rooms` was asked. */
   creates = 0;
+  /** Every frame the room sent a phone, with the phone's connection, in order. */
+  readonly toPhones: { readonly to: string; readonly message: PhoneDown }[] = [];
   private readonly conns = new Map<string, FakeSocket>();
   private readonly phones = new Set<string>();
   private readonly queue: (() => void)[] = [];
@@ -72,6 +74,12 @@ export class FakeRoom {
     for (const message of messages) this.step({ type: "frame", conn, text: wrapFrame(message) });
   }
 
+  /** A phone's socket closes (the page went away). */
+  closePhone(conn: string): void {
+    this.phones.delete(conn);
+    this.step({ type: "closed", conn });
+  }
+
   /** The room restarts: every socket is cut (1006, no `bye`); what it stored stays. */
   reset(): void {
     this.room = { ...this.room, sockets: {} };
@@ -96,10 +104,13 @@ export class FakeRoom {
       case "hash":
         this.step({ type: "hashed", conn: out.to, hash: fakeHash(out.secret), for: out.for });
         break;
-      case "mint":
+      case "mint": {
         this.tokens += 1;
-        this.step({ type: "minted", conn: out.to, token: `T${String(this.tokens).padStart(21, "0")}`, tokenHash: fakeHash(`T${String(this.tokens)}`), for: out.for });
+        // The stored hash is the token's own, so a phone can come `back` with it (as phone-room.ts does).
+        const token = `T${String(this.tokens).padStart(21, "0")}`;
+        this.step({ type: "minted", conn: out.to, token, tokenHash: fakeHash(token), for: out.for });
         break;
+      }
       case "host":
         if (socket !== undefined) this.queue.push(() => { if (socket.readyState === 1) socket.hear(wrapFrame(out.message)); });
         break;
@@ -107,6 +118,8 @@ export class FakeRoom {
         if (socket !== undefined) this.queue.push(() => { if (socket.readyState === 1) socket.drop(1000); });
         break;
       case "phone":
+        this.toPhones.push({ to: out.to, message: out.message });
+        break;
       default:
         break;
     }

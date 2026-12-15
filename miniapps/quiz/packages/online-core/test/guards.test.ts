@@ -180,3 +180,30 @@ describe("wrapFrame", () => {
     expect(JSON.parse(wrapFrame({ t: "leave" }, PROTOCOL - 1))).toEqual({ mark: ONLINE_MARK, v: PROTOCOL - 1, t: "leave" });
   });
 });
+
+describe("a screen of several questions (a Golden pyramid's)", () => {
+  const asked = (id: string): PhoneQuestion => ({ id, no: 1, of: 4, text: "Name rivers", type: "list", asks: 2 });
+  const show = (more: readonly PhoneQuestion[]): unknown => ({ t: "show", n: 1, show: { at: "question", q: asked("p1"), more, clock: null } });
+
+  it("reads a show's `more` of up to three others, each id once and never the first's", () => {
+    expect(readHostUp(show([asked("p2"), asked("p3"), asked("p4")]))).toEqual(show([asked("p2"), asked("p3"), asked("p4")]));
+    expect(readHostUp(show([asked("p2"), asked("p3"), asked("p4"), asked("p5")]))).toBeNull();
+    expect(readHostUp(show([]))).toBeNull();
+    expect(readHostUp(show([asked("p2"), asked("p2")]))).toBeNull();
+    expect(readHostUp(show([asked("p1")]))).toBeNull();
+  });
+
+  it("reads frozen answers with `more` in `answers` and the host's picture, each question once", () => {
+    const answers = { t: "answers", q: "p1", by: { 1: { type: "list", items: ["Danube"] } }, more: [{ q: "p2", by: {} }] };
+    expect(readHostDown(answers)).toEqual(answers);
+    expect(readHostDown({ ...answers, more: [{ q: "p1", by: {} }] })).toBeNull();
+    expect(readHostDown({ t: "room", picture: { v: 1, state: "locked", hostN: 2, now: 5, seats: [], frozen: { q: "p1", by: {}, more: [{ q: "p2", by: {} }] } } })).not.toBeNull();
+  });
+
+  it("reads a phone's own answers to the other questions in `ownMore`, up to three", () => {
+    const own = (q: string) => ({ q, given: null, final: true });
+    const picture = (ownMore: readonly unknown[]): unknown => ({ t: "picture", picture: { v: 1, state: "locked", now: 5, lang: "bg", name: "Lions", hero: "duck", n: 1, show: { at: "wait" }, ends: null, own: own("p1"), ownMore } });
+    expect(readPhoneDown(picture([own("p2"), own("p3"), own("p4")]))).toEqual(picture([own("p2"), own("p3"), own("p4")]));
+    expect(readPhoneDown(picture([own("p2"), own("p3"), own("p4"), own("p5")]))).toBeNull();
+  });
+});

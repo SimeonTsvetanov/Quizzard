@@ -3,8 +3,8 @@
 // it fits the open question is `isGivenFor` (ON-02b).
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
 import { type Check, type Members, between, byTag, count, fields, finite, flag, hero, id, list, literal, moment, nullable, oneOf, optional, seat, text, whole, where, bySeat } from "./fields.ts";
-import { ANSWER_TEXT_MAX, LIST_ITEMS_MAX, MAX_SEATS, NAME_MAX, OPTIONS_MAX, OPTION_TEXT_MAX, QUESTION_NUMBER_MAX, QUESTION_TEXT_MAX, RIGHT_TEXT_MAX, ROOM_LIFETIME_MS, UNIT_MAX } from "./limits.ts";
-import { type Clock, type HostPicture, type HostSeat, ONLINE_LANGUAGES, type PhonePicture, type PhoneQuestion, type Result, type RoomState, type Show } from "./protocol.ts";
+import { ANSWER_TEXT_MAX, ASKS_MAX, LIST_ITEMS_MAX, MAX_SEATS, NAME_MAX, OPTIONS_MAX, OPTION_TEXT_MAX, QUESTION_NUMBER_MAX, QUESTION_TEXT_MAX, RIGHT_TEXT_MAX, ROOM_LIFETIME_MS, UNIT_MAX } from "./limits.ts";
+import { type Clock, type FrozenQuestion, type FrozenSet, type HostPicture, type HostSeat, ONLINE_LANGUAGES, type OwnAnswer, type PhonePicture, type PhoneQuestion, type Result, type RoomState, type Show } from "./protocol.ts";
 
 /** Checks a room's state. */
 export const roomState: Check<RoomState> = oneOf(["lobby", "idle", "open", "locked", "ended"]);
@@ -53,10 +53,24 @@ export const phoneQuestion: Check<PhoneQuestion> = where(
 /** Checks the host's clock: none, or running or paused with at most a room's lifetime left. */
 export const clock: Check<Clock> = nullable(fields({ run: flag, leftMs: between(0, ROOM_LIFETIME_MS) }));
 
+/** The most other questions one screen shows besides its first: the rest of a Golden pyramid. */
+const MORE_MAX = ASKS_MAX - 1;
+
+/** Whether every id of a list is there once. */
+const isEachOnce = (ids: readonly string[]): boolean => new Set(ids).size === ids.length;
+
+type QuestionShow = Extract<Show, { at: "question" }>;
+
+/** A question on show, with the others the screen asks: each id once. */
+const questionShow: Check<QuestionShow> = where(
+  fields<QuestionShow>({ at: literal("question"), q: phoneQuestion, more: optional(list(phoneQuestion, MORE_MAX, 1)), clock }),
+  (shown) => isEachOnce([shown.q.id, ...(shown.more ?? []).map((question) => question.id)]),
+);
+
 const SHOW: Members<Show, "at"> = {
   lobby: fields({ at: literal("lobby") }),
   wait: fields({ at: literal("wait") }),
-  question: fields({ at: literal("question"), q: phoneQuestion, clock }),
+  question: questionShow,
   end: fields({ at: literal("end") }),
 };
 
@@ -72,6 +86,19 @@ export const result: Check<Result> = fields<Result>({
   points: nullable(finite),
 });
 
+const frozenQuestion = fields<FrozenQuestion>({ q: id, by: bySeat(given) });
+
+/** The members of what a lock froze: the open question's answers, and the other questions' — each id once. */
+export const FROZEN_SET_FIELDS = { q: id, by: bySeat(given), more: optional(list(frozenQuestion, MORE_MAX, 1)) };
+
+/** Whether a frozen set names each question once. */
+export const isFrozenOnce = (frozen: FrozenSet): boolean => isEachOnce([frozen.q, ...(frozen.more ?? []).map((each) => each.q)]);
+
+/** Checks what a lock froze. */
+export const frozenSet: Check<FrozenSet> = where(fields<FrozenSet>(FROZEN_SET_FIELDS), isFrozenOnce);
+
+const ownAnswer = fields<OwnAnswer>({ q: id, given: nullable(given), final: flag });
+
 const hostSeat = fields<HostSeat>({ seat, name, hero, state: oneOf(["in", "away"]) });
 
 /** Checks the room's whole picture as the host gets it. */
@@ -82,7 +109,7 @@ export const hostPicture: Check<HostPicture> = fields<HostPicture>({
   now: moment,
   seats: list(hostSeat, MAX_SEATS),
   open: optional(fields({ q: id, ends: nullable(moment), answered: list(seat, MAX_SEATS) })),
-  frozen: optional(fields({ q: id, by: bySeat(given) })),
+  frozen: optional(frozenSet),
 });
 
 /** Checks the room's whole picture as a phone gets it. */
@@ -96,5 +123,6 @@ export const phonePicture: Check<PhonePicture> = fields<PhonePicture>({
   n: count,
   show,
   ends: nullable(moment),
-  own: optional(fields({ q: id, given: nullable(given), final: flag })),
+  own: optional(ownAnswer),
+  ownMore: optional(list(ownAnswer, MORE_MAX, 1)),
 });

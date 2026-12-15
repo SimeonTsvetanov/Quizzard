@@ -1,9 +1,10 @@
 // What the phones should show, read from the host's game (online ARCHITECTURE §6, first paragraph): the session compares
 // it after every change with what the room last showed and sends a `show` only on a difference, so a reconnection
 // replays nothing. Also the question whose answers the room must freeze now (`lock`). Pure.
-import { type Clock, type HostPicture, type PhoneQuestion, type Show, phoneQuestion } from "@simeonts/quizzard-quiz-online-core";
+import { ASKS_MAX, type Clock, type HostPicture, type PhoneQuestion, type Show, phoneQuestion } from "@simeonts/quizzard-quiz-online-core";
 import { type GameState, type SoloQuiz, answersOf } from "@simeonts/quizzard-quiz-player/kit";
-import { onlineOf } from "./model.ts";
+import { type Online, onlineOf } from "./model.ts";
+import { askedAt } from "./settle.ts";
 
 /** The player's last screen (`PLAYER_SCREENS.final`): the phones say the quiz is over. */
 const FINAL_SCREEN = "final";
@@ -30,8 +31,20 @@ function clockOf(state: GameState): Clock {
 }
 
 /**
+ * The other questions the screen on show asks of the phones with the open one (a Golden pyramid's, in their order):
+ * those a phone can answer and no team's answers to are final yet.
+ */
+function moreOf(state: GameState, online: Online, quiz: SoloQuiz, q: string): readonly PhoneQuestion[] {
+  const isFinal = (id: string): boolean => Object.values(online.sheets).some((sheet) => sheet.locked?.includes(id) === true);
+  const more = askedAt(state, state.index, { quiz }).flatMap((id) => (id === q || isFinal(id) ? [] : (phoneQuestionOf(quiz, id) ?? [])));
+  // A built-in screen asks at most ASKS_MAX; a longer hand-written pyramid's last ones are answered on paper (by hand).
+  return more.slice(0, ASKS_MAX - 1);
+}
+
+/**
  * Returns what the phones of an online game show now: the lobby before Start, the end on the final screen, the open
- * question while the game takes (or stops taking, until the room froze them) its answers, else "wait".
+ * question while the game takes (or stops taking, until the room froze them) its answers — with the screen's other
+ * questions in `more` (a Golden pyramid's) —, else "wait".
  * @param state - the game
  * @param quiz - the quiz
  * @returns `null` for a game that is not online
@@ -44,7 +57,9 @@ export function showOf(state: GameState, quiz: SoloQuiz): Show | null {
   const q = online.open?.q;
   const isAsked = q !== undefined && (online.phase === "open" || online.phase === "locking");
   const question = isAsked ? phoneQuestionOf(quiz, q) : null;
-  return question === null ? { at: "wait" } : { at: "question", q: question, clock: clockOf(state) };
+  if (question === null) return { at: "wait" };
+  const more = moreOf(state, online, quiz, question.id);
+  return { at: "question", q: question, ...(more.length === 0 ? {} : { more }), clock: clockOf(state) };
 }
 
 /** A show as it is compared: where, which question, and the clock (`null` parts = not known, as after a picture). */

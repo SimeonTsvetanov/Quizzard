@@ -84,6 +84,15 @@ describe("phones", () => {
     expect((await lions.phone.whenClosed()).code).toBe(1000);
   });
 
+  it("a replacing socket is told to the host as seat in, so the host can send its result again", async () => {
+    const opened = await openRoom();
+    const { host } = await hostIn(opened);
+    const lions = await joinTeam(opened.pin, "Lions", "banana-nerd");
+    expect(await host.nextOf("seat")).toMatchObject({ seat: 1, state: "in" });
+    await comeBack(opened.pin, lions);
+    expect(await host.nextOf("seat")).toMatchObject({ seat: 1, state: "in" });
+  });
+
   it("back with a wrong token → bye none", async () => {
     const opened = await openRoom();
     const lions = await joinTeam(opened.pin, "Lions", "banana-nerd");

@@ -66,7 +66,7 @@ export function lobbyOf(room: RoomData, row: RoomRow): PhoneDown {
  */
 export function retireSeat(room: RoomData, seat: SeatRow, effects: Effects): RoomData {
   seatToHost(room, seat, effects, "gone");
-  return putSeat(room, { seat: seat.seat, name: "", hero: "", tokenHash: "", gone: true, n: seat.n, saved: null }, effects);
+  return putSeat(room, { seat: seat.seat, name: "", hero: "", tokenHash: "", gone: true, n: seat.n, saved: [] }, effects);
 }
 
 /**
@@ -90,9 +90,9 @@ export function joinSeat(room: RoomData, conn: ConnectionId, minted: { readonly 
     return room;
   }
   const seat = Math.max(0, ...Object.values(room.stored.seats).map((taken) => taken.seat)) + 1;
-  const seatRow: SeatRow = { seat, name: seatName(room, minted.for.name, null), hero: minted.for.hero, tokenHash: minted.tokenHash, gone: false, n: 0, saved: null };
+  const seatRow: SeatRow = { seat, name: seatName(room, minted.for.name, null), hero: minted.for.hero, tokenHash: minted.tokenHash, gone: false, n: 0, saved: [] };
   let next = putSeat(room, seatRow, effects);
-  next = withSocket(next, conn, { ...attachment, role: { kind: "phone", seat, n: 0, held: null } });
+  next = withSocket(next, conn, { ...attachment, role: { kind: "phone", seat, n: 0, held: [] } });
   toPhone(effects, conn, { t: "joined", seat, token: minted.token, picture: phonePictureOf(next, row, seatRow, now) });
   seatToHost(next, seatRow, effects, "in");
   return next;
@@ -100,7 +100,9 @@ export function joinSeat(room: RoomData, conn: ConnectionId, minted: { readonly 
 
 /**
  * Seats a phone that came `back` once the shell hashed its token: a live token takes the seat over from an older
- * socket (`bye replaced`) with its running number and confirmed answer; a removed seat's token is dead.
+ * socket (`bye replaced`) with its running number and confirmed answers; a removed seat's token is dead. The host hears
+ * the seat is in either way: a phone that came back has lost what was relayed to it, and the host tells it its result
+ * again (the room keeps none, SPEC O4).
  * @param room - the room
  * @param conn - the phone's socket
  * @param back - the seat asked for and the token's hash
@@ -123,8 +125,8 @@ export function backSeat(room: RoomData, conn: ConnectionId, back: { readonly se
     next = withSocket(next, older, null);
   }
   const carried = olderRole?.kind === "phone" ? olderRole : null;
-  next = withSocket(next, conn, { ...attachment, role: { kind: "phone", seat: seat.seat, n: Math.max(seat.n, carried?.n ?? 0), held: carried?.held ?? null } });
+  next = withSocket(next, conn, { ...attachment, role: { kind: "phone", seat: seat.seat, n: Math.max(seat.n, carried?.n ?? 0), held: carried?.held ?? [] } });
   pictureToSeat(next, seat.seat, effects, now);
-  if (older === null) seatToHost(next, seat, effects, "in");
+  seatToHost(next, seat, effects, "in");
   return next;
 }

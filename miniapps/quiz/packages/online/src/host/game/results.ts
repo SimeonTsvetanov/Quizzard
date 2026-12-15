@@ -1,10 +1,12 @@
 // What each phone is told after the reveal (online ARCHITECTURE §6 steps 7–9, SPEC O4): per seat, the right answer as
-// text, what the team gave, its mark — "wait" while the host still has to mark it — and the question's points. Only for
+// text, what the team gave, its mark — "wait" while the host still has to mark it, a perfect match until he confirmed it —
+// and the question's points. Only for
 // the round on show and only once the stage has revealed the question, so no frame carries a right answer earlier.
 // The session sends a seat's result again when it changes (a mark, an Undo). Pure.
 import type { Result, Seat } from "@simeonts/quizzard-quiz-online-core";
 import { rightText } from "@simeonts/quizzard-quiz-online-core";
 import { type GameState, type PlacedQuestion, type Solo, type SoloQuiz, questionMarks, screenKinds } from "@simeonts/quizzard-quiz-player/kit";
+import { waitsForHost } from "./marking.ts";
 import { type Kinds, onlineOf, sheetOf } from "./model.ts";
 import { questionPoints } from "./points.ts";
 
@@ -34,10 +36,13 @@ function isRevealed(state: GameState, placed: PlacedQuestion, kinds: Kinds): boo
   });
 }
 
-/** A team's mark of one question as its phone shows it: right, wrong, or "wait" while an answer of it is unmarked. */
-function markOf(placed: PlacedQuestion, sheet: Solo, quiz: SoloQuiz): Result["mark"] {
-  const marks = questionMarks(placed.round, placed.index, sheet, quiz.rules);
-  if (marks.length === 0 || marks.includes(undefined)) return "wait";
+/**
+ * A team's mark of one question as its phone shows it: right, wrong, or "wait" while an answer of it is unmarked — also a
+ * perfect match the host has not confirmed yet (marking.ts `waitsForHost`).
+ */
+function markOf(placed: PlacedQuestion, sheet: Solo, rules: ResultRules): Result["mark"] {
+  const marks = questionMarks(placed.round, placed.index, sheet, rules.quiz.rules);
+  if (marks.length === 0 || marks.includes(undefined) || waitsForHost(sheet, placed, rules)) return "wait";
   return marks.includes("right") ? "right" : "wrong";
 }
 
@@ -47,7 +52,7 @@ function resultOf(state: GameState, placed: PlacedQuestion, teamId: string, rule
   const sheet = online === undefined ? { answers: {}, marks: {} } : sheetOf(online, teamId);
   const id = placed.question.id;
   const own = Object.hasOwn(sheet.answers, id) ? (sheet.answers[id] ?? null) : null;
-  const mark = markOf(placed, sheet, rules.quiz);
+  const mark = markOf(placed, sheet, rules);
   return { q: id, right, own, mark, points: mark === "wait" ? null : questionPoints(state, rules.quiz, teamId, id) };
 }
 

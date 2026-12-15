@@ -131,8 +131,9 @@ describe("the host's session", () => {
     player.dispatch({ type: "jump", index: indexOf(player.getState(), "answer", "q1") });
     player.dispatch({ type: "setSound", value: true });
     room.settle();
+    // "Paris" is only proposed right until the host confirms it (ON-07b).
     expect(room.sent("result").map((frame) => frame.to)).toEqual([{
-      1: { q: "q1", right: "Paris", own: { type: "open", text: "Paris" }, mark: "right", points: 1 },
+      1: { q: "q1", right: "Paris", own: { type: "open", text: "Paris" }, mark: "wait", points: null },
       2: { q: "q1", right: "Paris", own: null, mark: "wrong", points: 0 },
     }]);
   });

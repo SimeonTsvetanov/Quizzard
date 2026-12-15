@@ -82,6 +82,6 @@ function frame(room: RoomData, conn: ConnectionId, text: string, now: number, ef
     effects.out.push({ kind: "hash", to: conn, secret: read.message.key, for: { t: "host" } });
     return host;
   }
-  const phone = withSocket(room, conn, { ...counted, bad: 0, role: counted.role.kind === "new" ? { kind: "phone", seat: null, n: 0, held: null } : counted.role });
+  const phone = withSocket(room, conn, { ...counted, bad: 0, role: counted.role.kind === "new" ? { kind: "phone", seat: null, n: 0, held: [] } : counted.role });
   return phoneFrame(phone, conn, read.message, now, effects);
 }

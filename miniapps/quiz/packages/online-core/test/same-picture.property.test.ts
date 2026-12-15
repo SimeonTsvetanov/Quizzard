@@ -5,6 +5,8 @@
 // what the room holds; (b) the host's frozen set is the room's and every final phone shows its frozen answer; (c) only
 // answers confirmed in time are frozen; (d) a client with nothing in flight equals a client built from the room's whole
 // picture now, reconnected or not; (e) a phone never gets another seat's answer; (f) no raw secret in the room's data.
+// Some screens ask several questions at once (a Golden pyramid's `more`, ON-07b): phones answer those too — the phone
+// model knows only the first, so its frame is pointed at another question on show — and (c) holds for each of them.
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
 import {
@@ -116,8 +118,8 @@ interface Sim {
   readonly secrets: string[];
   /** Which seat typed an answer with this marker. */
   readonly markers: Map<string, Seat>;
-  /** The last answer the room confirmed per seat, from its own `saved` frames. */
-  readonly confirmed: Map<Seat, { readonly opening: number; readonly given: Given | null }>;
+  /** The last answer the room confirmed per seat and question (`seat/q`), from its own `saved` frames. */
+  readonly confirmed: Map<string, { readonly opening: number; readonly given: Given | null }>;
   readonly script: ScriptItem[];
   readonly rows: number[];
   steps: number;
@@ -132,6 +134,11 @@ const QUESTION_KINDS: readonly ((no: number) => PhoneQuestion)[] = [
   (no) => ({ id: `q${String(no)}`, no, of: 9, text: "How many?", type: "number", unit: "km" }),
 ];
 
+/** The other questions of a screen that asks several at once (a Golden pyramid's), beside `q`. */
+function moreOf(q: PhoneQuestion, count: number): PhoneQuestion[] {
+  return Array.from({ length: count }, (_, index) => ({ id: `${q.id}m${String(index)}`, no: q.no, of: 9, text: "More", type: "list", asks: index + 2 }));
+}
+
 /** The host's evening: a question after another, each shown (maybe its clock changed), locked, its results sent. */
 function scriptOf(rng: Rng): ScriptItem[] {
   const script: ScriptItem[] = [{ t: "show", show: { at: "wait" } }];
@@ -139,8 +146,10 @@ function scriptOf(rng: Rng): ScriptItem[] {
   for (let no = 1; no <= count; no += 1) {
     const q = rng.pick(QUESTION_KINDS)(rng.chance(0.1) && no > 1 ? 1 : no);
     const clock = rng.chance(0.75) ? { run: rng.chance(0.85), leftMs: 1_000 + rng.int(9_000) } : null;
-    script.push({ t: "show", show: { at: "question", q, clock } });
-    if (rng.chance(0.25)) script.push({ t: "show", show: { at: "question", q, clock: { run: true, leftMs: 500 + rng.int(4_000) } } });
+    const more = rng.chance(0.3) ? moreOf(q, 1 + rng.int(3)) : [];
+    const shown = { at: "question" as const, q, ...(more.length === 0 ? {} : { more }) };
+    script.push({ t: "show", show: { ...shown, clock } });
+    if (rng.chance(0.25)) script.push({ t: "show", show: { ...shown, clock: { run: true, leftMs: 500 + rng.int(4_000) } } });
     if (rng.chance(0.1)) script.push({ t: "remove" });
     if (rng.chance(0.15)) script.push({ t: "rename" });
     script.push({ t: "lock", q: q.id }, { t: "results" }, { t: "show", show: { at: "wait" } });
@@ -183,7 +192,7 @@ function roomEvent(sim: Sim, event: RoomEvent): void {
     if (out.kind === "host") (sim.host.link?.conn === out.to ? sim.host.link.down : []).push({ v: versionOf(sim), message: out.message });
     if (out.kind === "phone") {
       checkNoOtherAnswer(sim, out.to, out.message);
-      if (out.message.t === "saved" && answer?.t === "answer") confirm(sim, before, out.to, answer.given);
+      if (out.message.t === "saved" && answer?.t === "answer") confirm(sim, before, out.to, answer.q, answer.given);
       phoneOn(sim, out.to)?.link?.down.push({ v: versionOf(sim), message: out.message });
     }
     if (out.kind === "close") closeLink(sim, out.to);
@@ -212,24 +221,28 @@ function checkNoOtherAnswer(sim: Sim, conn: string, message: PhoneDown): void {
 }
 
 /** (c): a `saved` only while the question is open and in time; remembered as the seat's confirmed answer. */
-function confirm(sim: Sim, row: RoomRow | null, conn: string, given: Given | null): void {
+function confirm(sim: Sim, row: RoomRow | null, conn: string, q: string, given: Given | null): void {
   const role = sim.room.sockets[conn]?.role;
   expect(row?.state, "(c) saved while not open").toBe("open");
   if (row === null || role?.kind !== "phone" || role.seat === null) throw new Error("saved for no seat");
   expect(row.ends === null || sim.now <= row.ends, "(c) saved after the deadline").toBe(true);
-  sim.confirmed.set(role.seat, { opening: row.opening, given });
+  sim.confirmed.set(`${String(role.seat)}/${q}`, { opening: row.opening, given });
 }
 
-/** (b), (c): at a lock the frozen set is exactly each seat's last confirmed answer of this opening (none cleared). */
+/** (b), (c): at a lock the frozen set of each question on show is exactly each seat's last confirmed answer to it of this opening (none cleared). */
 function checkLock(sim: Sim, before: RoomRow | null): void {
   const row = sim.room.stored.room;
-  if (row === null || before?.state !== "open" || row.state !== "locked") return;
-  const expected: Record<Seat, Given> = {};
-  for (const seat of Object.values(sim.room.stored.seats)) {
-    const confirmed = sim.confirmed.get(seat.seat);
-    if (!seat.gone && confirmed?.opening === row.opening && confirmed.given !== null) expected[seat.seat] = confirmed.given;
+  if (row === null || before?.state !== "open" || row.state !== "locked" || row.frozen === null) return;
+  for (const frozen of [row.frozen, ...(row.frozen.more ?? [])]) {
+    const expected: Record<Seat, Given> = {};
+    for (const seat of Object.values(sim.room.stored.seats)) {
+      const confirmed = sim.confirmed.get(`${String(seat.seat)}/${frozen.q}`);
+      if (!seat.gone && confirmed?.opening === row.opening && confirmed.given !== null) expected[seat.seat] = confirmed.given;
+    }
+    expect(frozen.by, `(c) the frozen set of ${frozen.q} is not the confirmed answers`).toEqual(expected);
   }
-  expect(row.frozen?.by, "(c) the frozen set is not the confirmed answers").toEqual(expected);
+  const shown = before.show.at === "question" ? [before.show.q, ...(before.show.more ?? [])].map((question) => question.id) : [];
+  expect([row.frozen, ...(row.frozen.more ?? [])].map((frozen) => frozen.q), "(c) the lock froze other questions than those on show").toEqual(shown);
 }
 
 function sendUp(link: Link<Message> | null, messages: readonly (PhoneUp | HostUp)[], v: number): void {
@@ -269,6 +282,22 @@ function randomGiven(sim: Sim, phone: Phone, question: PhoneQuestion): Given | n
     case "number":
       return { type: question.type, text: marker };
   }
+}
+
+/**
+ * A phone answers a question on show: the first through its model, or — on a screen of several — now and then another
+ * one, by pointing the model's frame at that question (its running number stays the model's).
+ */
+function answerOnShow(sim: Sim, phone: Phone, show: Extract<Show, { at: "question" }>): void {
+  const other = (show.more ?? []).length > 0 && sim.rng.chance(0.5) ? sim.rng.pick(show.more ?? []) : null;
+  if (other === null) {
+    phoneInput(sim, phone, { type: "answer", given: randomGiven(sim, phone, show.q) });
+    return;
+  }
+  const given = randomGiven(sim, phone, other);
+  const stepped = phoneModel(phone.model, { type: "answer", given }, sim.now);
+  phone.model = stepped.model;
+  sendUp(phone.link, stepped.send.map((message) => (message.t === "answer" ? { ...message, q: other.id, given } : message)), phone.model.speak);
 }
 
 function connectPhone(sim: Sim, phone: Phone): void {
@@ -384,7 +413,7 @@ function randomStep(sim: Sim): void {
   } else if (roll < 0.54) runTask(sim);
   else if (roll < 0.66) {
     const question = phone.model.picture?.show;
-    if (question?.at === "question") phoneInput(sim, phone, { type: "answer", given: randomGiven(sim, phone, question.q) });
+    if (question?.at === "question") answerOnShow(sim, phone, question);
   } else if (roll < 0.74) hostActs(sim);
   else if (roll < 0.8) connectPhone(sim, phone);
   else if (roll < 0.83) {

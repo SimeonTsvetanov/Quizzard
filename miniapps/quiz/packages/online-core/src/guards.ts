@@ -1,9 +1,9 @@
 // Reading frames off a socket (docs/online/ARCHITECTURE.md §4): one reader per direction, each an allowlist by `t`
 // with every field checked for type, range and length; what comes out is a fresh object with only the known fields.
 // Written by hand like the player's channel (no Zod: the phone page and the Worker stay small). Never throws.
-import { BAD, type Check, type Members, byTag, bySeat, count, fields, hero, id, isFields, list, literal, nullable, oneOf, optional, secret, seat, yes } from "./fields.ts";
+import { BAD, type Check, type Members, byTag, bySeat, count, fields, hero, id, isFields, list, literal, nullable, oneOf, optional, secret, seat, where, yes } from "./fields.ts";
 import { MAX_SEATS, fitsBytes } from "./limits.ts";
-import { given, hostPicture, lang, name, phonePicture, result, roomState, show } from "./parts.ts";
+import { FROZEN_SET_FIELDS, given, hostPicture, isFrozenOnce, lang, name, phonePicture, result, roomState, show } from "./parts.ts";
 import { type Direction, type HostDown, type HostUp, type Messages, ONLINE_MARK, type PhoneDown, type PhoneUp, type Received, SPOKEN_VERSIONS } from "./protocol.ts";
 
 const HOST_UP: Members<HostUp, "t"> = {
@@ -21,7 +21,7 @@ const HOST_DOWN: Members<HostDown, "t"> = {
   ack: fields({ t: literal("ack"), n: count }),
   seat: fields({ t: literal("seat"), seat, name, hero, state: oneOf(["in", "away", "gone"]) }),
   answered: fields({ t: literal("answered"), q: id, seat }),
-  answers: fields({ t: literal("answers"), q: id, by: bySeat(given) }),
+  answers: where(fields<Extract<HostDown, { t: "answers" }>>({ t: literal("answers"), ...FROZEN_SET_FIELDS }), isFrozenOnce),
   bye: fields({ t: literal("bye"), why: oneOf(["expired", "replaced", "version"]) }),
 };
 

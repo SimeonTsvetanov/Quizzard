@@ -9,6 +9,8 @@ export { screenKinds, type ScreenKind } from "./game/kinds.ts";
 // The core's round points, so the online host reads one question's share of a round the way a game alone counts it; and
 // one question's marks, so it tells each phone "right", "wrong" or "wait" the way a game alone judges it.
 export { questionMarks, scoreEntryOf, soloRoundPoints } from "@simeonts/quizzard-quiz-core/play";
+// The rounds counted in "Round 2/5", so the online host's marking names its round as the stage's kicker does.
+export { playedRounds } from "@simeonts/quizzard-quiz-core/play";
 // The core's judgement of one answer and of a list's answers, so the host's marking view proposes exactly what a game
 // alone proposes (a perfect match) and leaves the machine's marks (tapped answers, an empty one) fixed.
 export { judge, judgeItems, type Given, type Judgement, type Question } from "@simeonts/quizzard-quiz-core/play";

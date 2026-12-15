@@ -57,7 +57,7 @@ describe("a saved online game", () => {
     const back = reopened(stored(game), 2);
     const online = onlineOf(game);
     expect(online?.undo).toBeDefined();
-    expect(onlineOf(back)).toEqual({ ...online, link: "away", undo: undefined });
+    expect(onlineOf(back)).toEqual({ ...online, link: "away", undo: undefined, lastMark: undefined });
     expect(back.teams).toEqual(game.teams);
     expect(back.scores).toEqual(game.scores);
     expect(back.solo).toBeUndefined();

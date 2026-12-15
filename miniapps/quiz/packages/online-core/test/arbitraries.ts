@@ -4,7 +4,9 @@ import type { Given } from "@simeonts/quizzard-quiz-core/play";
 import fc from "fast-check";
 import {
   ANSWER_TEXT_MAX,
+  ASKS_MAX,
   type Clock,
+  type FrozenSet,
   type HostDown,
   type HostPicture,
   type HostUp,
@@ -74,12 +76,21 @@ export const anyQuestion: fc.Arbitrary<PhoneQuestion> = fc
 
 export const anyClock: fc.Arbitrary<Clock> = fc.option(fc.record({ run: fc.boolean(), leftMs: fc.double({ min: 0, max: ROOM_LIFETIME_MS, noNaN: true }).map(noMinusZero) }), { nil: null });
 
+/** Up to ASKS_MAX − 1 other questions of a screen (a Golden pyramid's) beside its first: each id once, never the first's. */
+const othersOf = <T>(items: fc.Arbitrary<T>, idOf: (item: T) => string): fc.Arbitrary<readonly [T, readonly T[]]> =>
+  fc.tuple(items, fc.uniqueArray(items, { maxLength: ASKS_MAX - 1, selector: idOf })).map(([first, others]) => [first, others.filter((other) => idOf(other) !== idOf(first))] as const);
+
 export const anyShow: fc.Arbitrary<Show> = fc.oneof(
   fc.constant({ at: "lobby" as const }),
   fc.constant({ at: "wait" as const }),
-  fc.record({ at: fc.constant("question" as const), q: anyQuestion, clock: anyClock }),
+  fc.tuple(othersOf(anyQuestion, (question) => question.id), anyClock).map(([[q, more], clock]): Show => ({ at: "question", q, ...(more.length === 0 ? {} : { more }), clock })),
   fc.constant({ at: "end" as const }),
 );
+
+/** What a lock froze: one question's answers, and the others' on show. */
+const anyFrozen: fc.Arbitrary<FrozenSet> = othersOf(fc.record({ q: anyId, by: bySeat(anyGiven) }), (frozen) => frozen.q).map(([first, more]) => ({ ...first, ...(more.length === 0 ? {} : { more }) }));
+
+const anyOwn = fc.record({ q: anyId, given: fc.option(anyGiven, { nil: null }), final: fc.boolean() });
 
 export const anyResult: fc.Arbitrary<Result> = fc.record({
   q: anyId,
@@ -97,7 +108,7 @@ const anyHostPicture: fc.Arbitrary<HostPicture> = fc.record(
     now: anyMoment,
     seats: fc.array(fc.record({ seat: anySeat, name: anyName, hero: anyHero, state: fc.constantFrom("in", "away") }), { maxLength: MAX_SEATS }),
     open: fc.record({ q: anyId, ends: fc.option(anyMoment, { nil: null }), answered: fc.array(anySeat, { maxLength: MAX_SEATS }) }),
-    frozen: fc.record({ q: anyId, by: bySeat(anyGiven) }),
+    frozen: anyFrozen,
   },
   { requiredKeys: ["v", "state", "hostN", "now", "seats"] },
 );
@@ -113,7 +124,8 @@ const anyPhonePicture: fc.Arbitrary<PhonePicture> = fc.record(
     n: anyCount,
     show: anyShow,
     ends: fc.option(anyMoment, { nil: null }),
-    own: fc.record({ q: anyId, given: fc.option(anyGiven, { nil: null }), final: fc.boolean() }),
+    own: anyOwn,
+    ownMore: fc.array(anyOwn, { minLength: 1, maxLength: ASKS_MAX - 1 }),
   },
   { requiredKeys: ["v", "state", "now", "lang", "name", "hero", "n", "show", "ends"] },
 );
@@ -133,7 +145,7 @@ export const anyHostDown: fc.Arbitrary<HostDown> = fc.oneof(
   fc.record({ t: fc.constant("ack" as const), n: anyCount }),
   fc.record({ t: fc.constant("seat" as const), seat: anySeat, name: anyName, hero: anyHero, state: fc.constantFrom("in", "away", "gone") }),
   fc.record({ t: fc.constant("answered" as const), q: anyId, seat: anySeat }),
-  fc.record({ t: fc.constant("answers" as const), q: anyId, by: bySeat(anyGiven) }),
+  anyFrozen.map((frozen): HostDown => ({ t: "answers", ...frozen })),
   fc.record({ t: fc.constant("bye" as const), why: fc.constantFrom("expired", "replaced", "version") }),
 );
 

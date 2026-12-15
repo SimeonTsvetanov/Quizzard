@@ -26,14 +26,17 @@ describe("resultsOf", () => {
   });
 
   it("tells each seat the right answer and its own once the answer slide is on, 'wait' while unmarked", () => {
-    // "Paris" is right by itself; "Lyon" waits for the host's mark.
+    // "Paris" is only proposed right until the host confirms it (ON-07b); "Lyon" waits for the host's mark.
     const shown = goTo(table, played(table), "answer", "q1");
     const results = resultsOf(shown, RULES);
     expect([...results.keys()]).toEqual(["q1"]);
     expect(results.get("q1")).toEqual({
-      1: { q: "q1", right: "Paris", own: { type: "open", text: "Paris" }, mark: "right", points: 1 },
+      1: { q: "q1", right: "Paris", own: { type: "open", text: "Paris" }, mark: "wait", points: null },
       2: { q: "q1", right: "Paris", own: { type: "open", text: "Lyon" }, mark: "wait", points: null },
     });
+    const [owls] = shown.teams.map((team) => team.id);
+    const confirmed = table.apply(shown, { type: "mark", q: "q1", teams: [owls ?? ""], right: true });
+    expect(resultsOf(confirmed, RULES).get("q1")?.[1]).toEqual({ q: "q1", right: "Paris", own: { type: "open", text: "Paris" }, mark: "right", points: 1 });
   });
 
   it("adds the mark and the points once the host marked, for every revealed question", () => {

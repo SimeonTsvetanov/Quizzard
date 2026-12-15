@@ -3,19 +3,19 @@
 // a reload finds the room again) and a socket says `host { key }`; the room's whole picture, then each of its frames,
 // become the online game's events; every change of the game is told back (sync.ts). A reloaded game that is online
 // takes its room back with the key from the saved game. The `attach` part of the player extension.
-import { HOST_FRAME_MAX_BYTES, type HostDown, type HostPicture, type HostUp, MAX_SEATS, PHONE_FRAME_MAX_BYTES, PROTOCOL, type Received, SPOKEN_VERSIONS, hostModel } from "@simeonts/quizzard-quiz-online-core";
+import { ASKS_MAX, type FrozenSet, HOST_FRAME_MAX_BYTES, type HostDown, type HostPicture, type HostUp, MAX_SEATS, PHONE_FRAME_MAX_BYTES, PROTOCOL, type Received, SPOKEN_VERSIONS, hostModel } from "@simeonts/quizzard-quiz-online-core";
 import type { ExtensionHost } from "@simeonts/quizzard-quiz-player/kit";
 import { type CreateResult, createRoom, socketTransport } from "../link/index.ts";
 import { type OnlineAction, onlineOf } from "./game/model.ts";
 import { pictureKeyOf, shownKeyOf } from "./game/show.ts";
 import { type Live, type SessionGame, type SessionOptions, applyAll, flush, hold, newLive, release } from "./live.ts";
-import { sync } from "./sync.ts";
+import { forgetResults, sync } from "./sync.ts";
 
 /**
- * The longest frame the room sends the host: a picture or a frozen set carries at most one phone frame's answer per seat,
- * plus the rest of a host frame's worth.
+ * The longest frame the room sends the host: a picture or a frozen set carries at most one phone frame's answer per seat
+ * and question on show (a Golden pyramid's four), plus the rest of a host frame's worth.
  */
-export const HOST_DOWN_MAX_BYTES = MAX_SEATS * PHONE_FRAME_MAX_BYTES + HOST_FRAME_MAX_BYTES;
+export const HOST_DOWN_MAX_BYTES = MAX_SEATS * ASKS_MAX * PHONE_FRAME_MAX_BYTES + HOST_FRAME_MAX_BYTES;
 
 /** What a tap on "Play online" came to: the room is open (or already was), why not, or the player was gone meanwhile. */
 export type OpenOutcome = CreateResult["kind"] | "detached";
@@ -35,8 +35,13 @@ function pictureActions(picture: HostPicture): readonly OnlineAction[] {
   const seats = picture.seats.map((seat): OnlineAction => ({ type: "seat", ...seat }));
   const open = picture.open;
   const answered = open === undefined ? [] : open.answered.map((seat): OnlineAction => ({ type: "answered", q: open.q, seat }));
-  const frozen: readonly OnlineAction[] = picture.frozen === undefined ? [] : [{ type: "frozen", q: picture.frozen.q, by: picture.frozen.by }];
+  const frozen = picture.frozen === undefined ? [] : frozenActions(picture.frozen);
   return [{ type: "link", link: "on" }, ...seats, ...answered, ...frozen];
+}
+
+/** What a lock froze as the online game's events: the other questions' answers first, the open one's last (it moves on). */
+function frozenActions(frozen: FrozenSet): readonly OnlineAction[] {
+  return [...(frozen.more ?? []), frozen].map(({ q, by }): OnlineAction => ({ type: "frozen", q, by }));
 }
 
 /** Takes the room's picture: what it shows and has frozen replaces what this end remembered, then the game follows. */
@@ -62,13 +67,14 @@ function heard(live: Live, received: Received<HostDown>): void {
       pictured(live, message.picture, stepped.send);
       break;
     case "seat":
+      if (message.state === "in") forgetResults(live, message.seat);
       applyAll(live, [{ type: "seat", seat: message.seat, name: message.name, hero: message.hero, state: message.state }]);
       break;
     case "answered":
       applyAll(live, [{ type: "answered", q: message.q, seat: message.seat }]);
       break;
     case "answers":
-      applyAll(live, [{ type: "frozen", q: message.q, by: message.by }]);
+      applyAll(live, frozenActions(message));
       break;
     case "bye":
       // Gone for good (its time is up): the game goes on as a game on this device. Replaced or of another version: the

@@ -1,6 +1,6 @@
 // Shared by the online game's tests: a whole quiz played to its end — online by several teams through the extension
-// (phones join, Start, every question frozen by the room, every answer marked, Laugh and Task typed), and alone by one
-// team through the player's own reducer with the same answers, marks and typed points.
+// (phones join, Start, every question frozen by the room, every answer marked on its reveal, Laugh and Task typed), and
+// alone by one team through the player's own reducer with the same answers, marks (on the score screen) and typed points.
 import type { QuizFile } from "@simeonts/quizzard-quiz-core/play";
 import { type GameAction, type GameState, step } from "@simeonts/quizzard-quiz-player";
 import { type SoloQuiz, screenKinds, takesAnswer } from "@simeonts/quizzard-quiz-player/kit";
@@ -41,11 +41,25 @@ function scoreRound(state: GameState): string | undefined {
   return screen?.roundId !== undefined && screen.shootout !== true && screenKinds.get(screen.screen)?.isScoreEntry === true ? screen.roundId : undefined;
 }
 
-/** Every mark of a play for the round on show, as `soloMark` moves (one per question, one per answer of a list). */
-function marksOf(state: GameState, quiz: SoloQuiz, play: Play): readonly { q: string; right: boolean; item?: number }[] {
-  const round = quiz.rounds.get(scoreRound(state) ?? "");
+/** The question whose answer slide is on show (its reveal), if any. */
+function revealed(state: GameState): string | undefined {
+  const screen = state.screens[state.index];
+  return screen?.screen === "answer" && screen.shootout !== true ? screen.questionId : undefined;
+}
+
+/** Where a walk marks: on the round's score screen (a game alone) or on each question's reveal (online). */
+export type MarkAt = "score" | "reveal";
+
+/**
+ * Every mark of a play for the screen on show, as `soloMark` moves (one per question, one per answer of a list): the
+ * round's questions on its score screen, or the one question of the reveal on show.
+ */
+function marksOf(state: GameState, quiz: SoloQuiz, play: Play, at: MarkAt = "score"): readonly { q: string; right: boolean; item?: number }[] {
+  const q = at === "reveal" ? revealed(state) : undefined;
+  const round = at === "reveal" ? quiz.questions.get(q ?? "")?.round : quiz.rounds.get(scoreRound(state) ?? "");
   if (round === undefined) return [];
   return round.questions.flatMap((question, index) => {
+    if (q !== undefined && question.id !== q) return [];
     if (question.answer.type !== "list") return [{ q: question.id, right: play.marks[question.id] ?? false }];
     return Array.from({ length: asksOf(round, index) }, (_, item) => ({ q: question.id, right: play.items[question.id]?.[item] ?? false, item }));
   });
@@ -121,7 +135,7 @@ function onlineTurn(table: Table, state: GameState, plays: readonly Play[]): Gam
   state.teams.forEach((team, index) => {
     const play = plays[index];
     if (play === undefined) return;
-    for (const mark of marksOf(game, table.quiz, play)) game = table.apply(game, { type: "mark", q: mark.q, teams: [team.id], right: mark.right, ...(mark.item === undefined ? {} : { item: mark.item }) });
+    for (const mark of marksOf(game, table.quiz, play, "reveal")) game = table.apply(game, { type: "mark", q: mark.q, teams: [team.id], right: mark.right, ...(mark.item === undefined ? {} : { item: mark.item }) });
     const typed = isTypedRound(game, table.quiz);
     if (typed !== undefined) game = table.move(game, { type: "setScore", roundId: typed, teamId: team.id, value: play.typed[typed] ?? 0 });
   });

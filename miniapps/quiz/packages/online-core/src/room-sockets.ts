@@ -7,6 +7,7 @@ import { BAD_FRAMES_TO_CLOSE, FRAME_WINDOW_MS, HOST_FRAME_MAX_BYTES, PHONE_FRAME
 import { type HostUp, ONLINE_MARK, type PhoneUp, SPOKEN_VERSIONS } from "./protocol.ts";
 import type { Attachment, ConnectionId, RoomData, SocketRole } from "./room-data.ts";
 import { closeSocket, type Effects, putRoom, putSeat, seatToHost, withSocket } from "./room-write.ts";
+import { heldAll } from "./room-view.ts";
 
 /** A frame as its socket's role reads it. */
 export type ReadUp =
@@ -30,7 +31,7 @@ export function openSocket(room: RoomData, conn: ConnectionId, now: number): Roo
 }
 
 /**
- * Returns the room without a socket that closed or was closed: a phone's confirmed answer to the open question is
+ * Returns the room without a socket that closed or was closed: a phone's confirmed answers to the questions on show are
  * written to its seat (D1) and the host hears the seat is away; the host's newest frame number is written.
  * @param room - the room
  * @param conn - the socket
@@ -45,9 +46,10 @@ export function dropSocket(room: RoomData, conn: ConnectionId, effects: Effects)
   if (role.kind !== "phone" || role.seat === null) return next;
   const seat = next.stored.seats[role.seat];
   if (seat === undefined || seat.gone) return next;
-  const { held } = role;
-  if (row.state === "open" && held !== null && held.opening === row.opening && held.n > seat.n) {
-    next = putSeat(next, { ...seat, n: held.n, saved: held }, effects);
+  const newest = Math.max(0, ...role.held.filter((held) => held.opening === row.opening).map((held) => held.n));
+  if (row.state === "open" && newest > seat.n) {
+    // Read with the socket still in: per question, the newer of its answer and the row's.
+    next = putSeat(next, { ...seat, n: newest, saved: heldAll(room, row, seat) }, effects);
   }
   seatToHost(next, seat, effects, "away");
   return next;

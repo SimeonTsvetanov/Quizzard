@@ -3,7 +3,8 @@
  * `Online` part of a game, the reducer that wraps the player's (`onlineMove`), the room's events (`onlineStep`), one
  * question's points for a phone, the saved part, what the phones are shown (`showOf`) and told (`resultsOf`), the
  * session that speaks to the room, the lobby and the stage's row of who has answered (views/), the marking of the
- * answers (`markingModel` → `markingStage` / `markingCard`, `checkingStage` for the audience; ON-07a), the bar's face and the
+ * answers (`markingModel` → `markingStage` / `markingCard`, `checkingStage` for the audience; ON-07a) on the reveal in the
+ * game (`gameMarking`, `markOfGroup`; ON-07b), the bar's face and the
  * lost room's banner — together `onlineExtension`; `audienceExtension` for the room's big screen. Loaded lazily, after
  * "Play online" (or before the player, for a saved game that is online), with its stylesheet (styles/index.css).
  */
@@ -22,10 +23,11 @@ import { hostRoot } from "./views/parts.ts";
 import { onlineViews } from "./views/registry.ts";
 
 export { EMPTY_SHEET, asTeam, fold, onlineOf, sheetOf, withOnline } from "./game/model.ts";
-export type { FrozenAnswers, Kinds, LobbySeat, Online, OnlineAction, OnlineRules, OpenQuestion, Phase } from "./game/model.ts";
+export type { FrozenAnswers, Kinds, LastMarked, LobbySeat, Online, OnlineAction, OnlineRules, OpenQuestion, Phase } from "./game/model.ts";
 export { onlineMove } from "./game/move.ts";
 export { onlineStep } from "./game/online.ts";
 export { questionPoints } from "./game/points.ts";
+export { isRevealHeld, markOfGroup, revealedQuestion, unmarkedOn } from "./game/marking.ts";
 export { readHostKey, savedPart, type SavedOptions } from "./game/saved.ts";
 export { type ResultLabels, type ResultRules, type SeatResults, resultsOf } from "./game/results.ts";
 export { type ShownKey, isSameShown, lockOf, phoneQuestionOf, pictureKeyOf, showOf, shownKeyOf } from "./game/show.ts";
@@ -40,6 +42,7 @@ export { type LobbyModel, type LobbyRow, closeText, lobbyModel, pinGroups, typed
 export { type LastMark, type MarkingInput, type MarkingModel, type MarkingRow, type MarkingStep, type MarkingTeam, type RowState, type TeamPoints, isWaiting, markingFace, markingModel } from "./views/marking-model.ts";
 export { type MarkingBlock, type MarkingParts, markingBlock } from "./views/marking.ts";
 export type { AnswerGroup, ItemMember } from "@simeonts/quizzard-quiz-online-core";
+export { type MarkingRules, gameMarking, markingKey } from "./views/marking-game.ts";
 export { type CheckingParts, type MarkingView, type RoomFacts, checkingStage, markingCard, markingStage, roomCard } from "./views/marking-view.ts";
 
 /** The online game's hooks for the player, and the room's events applied with the reducer the player handed in. */
@@ -135,7 +138,7 @@ export function onlineExtension(options: OnlineOptions): OnlineExtension {
       };
     },
     views: (views) => onlineViews(views, ui),
-    face: (state) => onlineFace(state, words),
+    face: (state) => onlineFace(state, words, { quiz: options.quiz, labels: options.labels }),
     open: () => session.open(),
     leave: () => (host !== null && isInLobby(host.getState()) ? askCloseRoom(parts(host)) : null),
   };

@@ -21,8 +21,11 @@ export interface MarkingParts {
   readonly mark?: ((name: HostMark) => SVGElement) | undefined;
   /** The keys' line under the rows: the host's panel only. */
   readonly showKeys?: boolean;
-  /** The host marks every team of a row; a list's answer marks each team in its own place (`ItemMember.slot`). */
-  readonly onMark?: ((group: AnswerGroup, right: boolean) => void) | undefined;
+  /**
+   * The host marks every team of a row; a list's answer marks each team in its own place (`ItemMember.slot`). `text` is
+   * the row's answer as shown ("" = no answer), for Undo's label.
+   */
+  readonly onMark?: ((group: AnswerGroup, right: boolean, text: string) => void) | undefined;
   /** The host takes the last mark back. */
   readonly onUndo?: (() => void) | undefined;
 }
@@ -165,7 +168,7 @@ export function markingBlock(first: MarkingModel, parts: MarkingParts): MarkingB
       return;
     }
     tapped = { key: row.key, byKeys };
-    parts.onMark?.(row.group, right);
+    parts.onMark?.(row.group, right, row.text);
   };
   const drawRows = (): void => {
     rows.clear();

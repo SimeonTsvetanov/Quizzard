@@ -1,8 +1,7 @@
 // The host's link to its room as a pure reducer (docs/online/ARCHITECTURE.md §4 "Running numbers, whole picture",
 // §6): the seats, who answered, the frozen answers and the frames not yet acknowledged. The host package (ON-05) feeds
 // it the room's frames and its own moves, and sends what comes out; after a reconnect the room's picture replaces it.
-import type { Given } from "@simeonts/quizzard-quiz-core/play";
-import type { HostDown, HostPicture, HostSeat, HostUp, Received, RoomState, Seat } from "./protocol.ts";
+import type { FrozenSet, HostDown, HostPicture, HostSeat, HostUp, Received, RoomState, Seat } from "./protocol.ts";
 import { afterShow } from "./room-show.ts";
 
 /** A numbered frame of the host. */
@@ -31,7 +30,8 @@ export interface HostModel {
   readonly seats: readonly HostSeat[];
   /** The open question and the seats that answered it (never what). */
   readonly open: { readonly q: string; readonly answered: readonly Seat[] } | null;
-  readonly frozen: { readonly q: string; readonly by: Readonly<Record<Seat, Given>> } | null;
+  /** The last lock's answers: the open question's, and the other questions' on show in `more`. */
+  readonly frozen: FrozenSet | null;
   readonly bye: Extract<HostDown, { t: "bye" }>["why"] | null;
 }
 
@@ -95,7 +95,8 @@ function heard(model: HostModel, message: HostDown): HostStepped {
     }
     case "answers": {
       const locks = model.state === "open" && model.open?.q === message.q;
-      return stay({ ...model, frozen: { q: message.q, by: message.by }, ...(locks ? { state: "locked", open: null } : {}) });
+      const { q, by, more } = message;
+      return stay({ ...model, frozen: { q, by, ...(more === undefined ? {} : { more }) }, ...(locks ? { state: "locked", open: null } : {}) });
     }
     case "bye":
       return stay({ ...model, link: "gone", bye: message.why });

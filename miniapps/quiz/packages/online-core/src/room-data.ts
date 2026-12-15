@@ -2,12 +2,15 @@
 // socket's attachment", §5 "Room"): the rows kept in SQLite, the attachments kept on each socket, the events the shell
 // hands in and the sends, closes and row writes `roomStep` hands back. Types and two small functions only.
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
-import type { HostDown, Lang, PhoneDown, RoomState, Seat, Show } from "./protocol.ts";
+import type { FrozenSet, HostDown, Lang, PhoneDown, RoomState, Seat, Show } from "./protocol.ts";
 
 /** One socket, named by the shell (any text that stays the same for the socket's life). */
 export type ConnectionId = string;
 
-/** A confirmed answer to an open question: which opening of the room, the question, its running number and the answer. */
+/**
+ * A confirmed answer to a question on show: which opening of the room, the question, its running number and the answer.
+ * A seat holds one per question of the screen (a Golden pyramid's: up to `ASKS_MAX`).
+ */
 export interface HeldAnswer {
   /** The room's {@link RoomRow.opening} when it was given: an answer from an earlier opening of the same question never counts. */
   readonly opening: number;
@@ -16,11 +19,11 @@ export interface HeldAnswer {
   readonly given: Given | null;
 }
 
-/** The answers the host's `lock` froze: the seats that answered, never a cleared (`null`) answer. */
-export interface Frozen {
-  readonly q: string;
-  readonly by: Readonly<Record<Seat, Given>>;
-}
+/**
+ * The answers the host's `lock` froze: the seats that answered, never a cleared (`null`) answer — the open question's,
+ * and in `more` the other questions' on show. A row written before `more` existed reads the same.
+ */
+export type Frozen = FrozenSet;
 
 /** The room's one row in SQLite. Never a raw key, token, right answer, point or address. */
 export interface RoomRow {
@@ -54,15 +57,18 @@ export interface SeatRow {
   readonly gone: boolean;
   /** The seat's running number as last written. */
   readonly n: number;
-  /** The confirmed answer written when its socket closed before the lock (D1). */
-  readonly saved: HeldAnswer | null;
+  /**
+   * The confirmed answers written when its socket closed before the lock (D1), one per question on show. The shell reads
+   * a row written as one answer (before a screen asked several) as a list of it.
+   */
+  readonly saved: readonly HeldAnswer[];
 }
 
 /** Who a socket is: nobody yet, the host (once its key is checked) or a phone (seated once joined or back). */
 export type SocketRole =
   | { readonly kind: "new" }
   | { readonly kind: "host"; readonly ready: boolean; readonly hostN: number }
-  | { readonly kind: "phone"; readonly seat: Seat | null; readonly n: number; readonly held: HeldAnswer | null };
+  | { readonly kind: "phone"; readonly seat: Seat | null; readonly n: number; readonly held: readonly HeldAnswer[] };
 
 /** A socket's attachment (≤ 16,384 bytes): its role, the frames of its rate window and its bad frames in a row. */
 export interface Attachment {

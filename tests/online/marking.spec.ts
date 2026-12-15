@@ -1,0 +1,228 @@
+import { type Page, expect, test } from "@playwright/test";
+import { control, panel, stage } from "../e2e/support/quiz-ux.ts";
+import { type SeatedPhone, axeFindings } from "./support/host.ts";
+import { MARK_TEAMS, answerAndClose, choice, list, markRow, marking, no, open, resultFor, resultReaching, startedRoom, toMarking, yes } from "./support/marking.ts";
+import { openAudience } from "./support/room-page.ts";
+
+// Marking in the game (docs/online/PLAN.md ON-07b; SPEC O6, B3; screens H4a, H4b, H5a–H5c), against a real local room
+// with stand-in phones — two rooms in all, as the room server lets five be opened a minute and the suite runs several
+// times in a row. Three teams: the same written answer in two ways and a different one, a tapped question, a Golden
+// pyramid. On a question's reveal the host marks each group with one tap; Next is held until every written answer is
+// marked; Undo takes back exactly the last tap; each phone gets its result as "wait", then its mark and points, again
+// after an Undo; a reload of the host's page lands on the same marks; the audience never sees ✓ or ✗; the standings
+// are the marks' points. Then a game of one team on phones: the marking view, never the answer pads of a game alone.
+
+const PROMPT_Q1 = "Кой американски президент обяви „войната срещу тероризма“?";
+const PROMPT_Q2 = "Коя планета наричаме Червената?";
+const BUSH = "Джордж Буш-младши";
+const SOLO_PARTS = '[class^="qp-solo"], [class*=" qp-solo"]';
+
+/** Each team's points in a round of the saved game, by team name. */
+function roundPoints(page: Page, quizId: string, roundId: string): Promise<Record<string, number>> {
+  return page.evaluate(({ key, round }) => {
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
+    const read = (from: unknown, name: string): unknown => (typeof from === "object" && from !== null ? Reflect.get(from, name) : undefined);
+    const teams = read(saved, "teams");
+    const scores = read(read(saved, "scores"), round);
+    const points: Record<string, number> = {};
+    for (const team of Array.isArray(teams) ? (teams as unknown[]) : []) points[String(read(team, "name"))] = Number(read(scores, String(read(team, "id"))) ?? 0);
+    return points;
+  }, { key: `quizzard-quiz:v1:game.${quizId}`, round: roundId });
+}
+
+/** The three phones, named. */
+function trio(phones: readonly SeatedPhone[]): { readonly brains: SeatedPhone; readonly monky: SeatedPhone; readonly beer: SeatedPhone } {
+  const [brains, monky, beer] = phones;
+  if (brains === undefined || monky === undefined || beer === undefined) throw new Error("three phones");
+  return { brains, monky, beer };
+}
+
+test("three teams: groups marked with one tap, Next held, Undo, results on the phones, a reload, the pyramid, the audience", async ({ page, baseURL }) => {
+  test.setTimeout(240_000);
+  const origin = new URL(baseURL ?? "").origin;
+  const { phones } = await startedRoom(page, origin, MARK_TEAMS);
+  const { brains, monky, beer } = trio(phones);
+  const left = marking(page).locator(".qp-mark-left");
+  const next = control(page, "next");
+
+  try {
+    await test.step("the phones answer a written question (the same answer twice, written differently) and a tapped one", async () => {
+      await answerAndClose(page, phones, { q1: [open(BUSH), open("джордж  буш-младши "), open("Бил Клинтън")] });
+      await answerAndClose(page, phones, { q2: [choice("a"), choice("b"), choice("a")] });
+    });
+
+    await test.step("the reveal of the written question: two rows, Next held, every phone told to wait", async () => {
+      await toMarking(page, PROMPT_Q1);
+      await expect(marking(page).locator(".qp-mark-row")).toHaveCount(2);
+      await expect(markRow(page, BUSH)).toHaveAttribute("data-mark", "proposed");
+      await expect(markRow(page, BUSH).locator(".qp-mark-names")).toContainText("MonkY");
+      await expect(left).toHaveText("Остават 2");
+      await expect(next).toHaveAttribute("aria-disabled", "true");
+      expect(await resultFor(brains, "q1")).toEqual({ q: "q1", right: BUSH, own: open(BUSH), mark: "wait", points: null });
+      expect(await resultFor(monky, "q1")).toEqual({ q: "q1", right: BUSH, own: open("джордж  буш-младши "), mark: "wait", points: null });
+      expect(await resultFor(beer, "q1")).toEqual({ q: "q1", right: BUSH, own: open("Бил Клинтън"), mark: "wait", points: null });
+      // A press anyway (aria-disabled leaves it pressable): the game stays on the reveal.
+      await next.click({ force: true });
+      await expect(marking(page).locator(".qp-mark-row")).toHaveCount(2);
+      expect(await axeFindings(page)).toEqual([]);
+      await page.emulateMedia({ colorScheme: "dark" });
+      expect(await axeFindings(page)).toEqual([]);
+      await page.emulateMedia({ colorScheme: "light" });
+    });
+
+    await test.step("✗ on Clinton: its phone gets wrong and 0; one row left", async () => {
+      await no(markRow(page, "Бил Клинтън")).click();
+      await expect(markRow(page, "Бил Клинтън")).toHaveAttribute("data-mark", "wrong");
+      await expect(left).toHaveText("Остават 1");
+      expect(await resultFor(beer, "q1")).toMatchObject({ mark: "wrong", points: 0 });
+    });
+
+    await test.step("a reload of the host's page lands on the same question, groups and marks; the phones are told again", async () => {
+      await page.reload();
+      await expect(marking(page)).toBeVisible({ timeout: 15_000 });
+      await expect(marking(page).locator(".qp-mark-row")).toHaveCount(2);
+      await expect(markRow(page, "Бил Клинтън")).toHaveAttribute("data-mark", "wrong");
+      await expect(markRow(page, BUSH)).toHaveAttribute("data-mark", "proposed");
+      await expect(left).toHaveText("Остават 1");
+      expect(await resultFor(beer, "q1")).toMatchObject({ mark: "wrong", points: 0 });
+      expect(await resultFor(brains, "q1")).toMatchObject({ mark: "wait", points: null });
+      expect(await resultFor(monky, "q1")).toMatchObject({ mark: "wait", points: null });
+    });
+
+    await test.step("✓ on the group marks both teams with one tap; Undo takes back exactly that tap", async () => {
+      await yes(markRow(page, BUSH)).click();
+      await expect(left).toHaveText("Остават 0");
+      expect(await resultFor(brains, "q1")).toMatchObject({ mark: "right", points: 1 });
+      expect(await resultFor(monky, "q1")).toMatchObject({ mark: "right", points: 1 });
+      const undo = marking(page).locator(".qp-mark-undo");
+      await expect(undo).toHaveText(`Отмени „${BUSH}“ ✓`);
+      await undo.click();
+      await expect(markRow(page, BUSH)).toHaveAttribute("data-mark", "proposed");
+      await expect(markRow(page, "Бил Клинтън")).toHaveAttribute("data-mark", "wrong");
+      await expect(left).toHaveText("Остават 1");
+      await expect(next).toHaveAttribute("aria-disabled", "true");
+      expect(await resultFor(brains, "q1")).toMatchObject({ mark: "wait", points: null });
+      expect(await resultFor(monky, "q1")).toMatchObject({ mark: "wait", points: null });
+    });
+
+    await test.step("all marked: the points in place of the rows (H5c), and Next is free", async () => {
+      await yes(markRow(page, BUSH)).click();
+      await expect(marking(page).locator(".qp-points-row")).toHaveCount(3);
+      await expect(marking(page).locator(".qp-mark-rows")).toBeHidden();
+      await expect(next).not.toHaveAttribute("aria-disabled", "true");
+      expect(await resultFor(brains, "q1")).toMatchObject({ mark: "right", points: 1 });
+      expect(await resultFor(monky, "q1")).toMatchObject({ mark: "right", points: 1 });
+    });
+
+    await test.step("the tapped question needs no tap: its rows are fixed, Next is free, the phones have their points", async () => {
+      await toMarking(page, PROMPT_Q2);
+      await expect(marking(page).locator(".qp-mark-fixed")).not.toHaveCount(0);
+      await expect(marking(page).locator(".qp-mark-yes")).toHaveCount(0);
+      await expect(next).not.toHaveAttribute("aria-disabled", "true");
+      expect(await resultFor(brains, "q2")).toEqual({ q: "q2", right: "Марс", own: choice("a"), mark: "right", points: 2 });
+      expect(await resultFor(monky, "q2")).toEqual({ q: "q2", right: "Марс", own: choice("b"), mark: "wrong", points: 0 });
+      expect(await resultFor(beer, "q2")).toEqual({ q: "q2", right: "Марс", own: choice("a"), mark: "right", points: 2 });
+    });
+
+    await test.step("the round's points enter the standings on its score screen: the marks' points", async () => {
+      await next.click();
+      await expect.poll(() => roundPoints(page, "online-marking-bg", "r1"), { timeout: 20_000 }).toEqual({ "Умните глави": 3, MonkY: 1, "Бирени детективи": 2 });
+    });
+
+    await test.step("the Golden pyramid's screen asks all four questions at once; the phones answer each, one close freezes all", async () => {
+      const questions = await answerAndClose(page, phones, {
+        p1: [list("Дунав"), list("дунав"), list("Дунав")],
+        p2: [list("Дунав", "Рейн"), list("Рейн", "Дунав"), list("Дунав", "Нил")],
+        p3: [list("Висла"), list("Висла"), list("Висла")],
+        p4: [list("Одер"), list("Одер"), list("Одер")],
+      });
+      expect(questions).toEqual(["p1", "p2", "p3", "p4"]);
+    });
+
+    await test.step("p1: one row for three teams, one tap", async () => {
+      await toMarking(page, "Назовете 1 от големите реки на Европа");
+      await expect(marking(page).locator(".qp-mark-row")).toHaveCount(1);
+      await yes(markRow(page, "Дунав")).click();
+      await expect(next).not.toHaveAttribute("aria-disabled", "true");
+      for (const seated of [brains, monky, beer]) await resultReaching(seated, "p1", { mark: "right", points: 1 });
+    });
+
+    const audience = await test.step("p2 with the audience window open: it shows the host checking, never ✓ or ✗", async () => {
+      await toMarking(page, "Назовете 2 от големите реки на Европа");
+      const opened = await openAudience(page);
+      await expect(opened.locator('[data-view="checking"]')).toBeVisible();
+      await expect(opened.locator(".qp-mark-yes, .qp-mark-no, .qp-mark-row")).toHaveCount(0);
+      return opened;
+    });
+
+    await test.step("p2 by the keys of the host's panel: Enter ✓ (the focus goes on), ↓ ↑, Delete ✗, Z takes it back", async () => {
+      const card = panel(page).locator(".qp-mark").filter({ has: page.locator(".qp-mark-keys") });
+      const rows = card.locator(".qp-mark-row");
+      await expect(card.locator(".qp-mark-keys")).toHaveText("Клавиши: ↑ ↓ ред · Enter ✓ · Delete ✗ · Z отменя");
+      await expect(rows).toHaveCount(3);
+      await rows.first().locator(".qp-mark-yes").focus();
+      await page.keyboard.press("Enter");
+      await expect(rows.first()).toHaveAttribute("data-mark", "right");
+      await expect(rows.nth(1).locator(".qp-mark-yes")).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(rows.nth(2).locator(".qp-mark-yes")).toBeFocused();
+      await page.keyboard.press("ArrowUp");
+      await page.keyboard.press("Delete");
+      await expect(rows.nth(1)).toHaveAttribute("data-mark", "wrong");
+      await page.keyboard.press("z");
+      await expect(rows.nth(1)).not.toHaveAttribute("data-mark", "wrong");
+      await expect(card.locator(".qp-mark-left")).toHaveText("Остават 2");
+    });
+
+    await test.step("p2's last rows by tap: the phones get each answer's points; the audience gets the points, still no ✓ or ✗", async () => {
+      const card = panel(page).locator(".qp-mark").filter({ has: page.locator(".qp-mark-keys") });
+      const rowOf = (text: string) => card.locator(".qp-mark-row").filter({ has: page.locator(".qp-mark-answer").filter({ hasText: new RegExp(`^${text}$`) }) });
+      await yes(rowOf("Рейн")).click();
+      await no(rowOf("Нил")).click();
+      await expect(card.locator(".qp-mark-left")).toHaveText("Остават 0");
+      await resultReaching(brains, "p2", { own: list("Дунав", "Рейн"), mark: "right", points: 2 });
+      await resultReaching(monky, "p2", { own: list("Рейн", "Дунав"), mark: "right", points: 2 });
+      await resultReaching(beer, "p2", { own: list("Дунав", "Нил"), mark: "right", points: 1 });
+      await expect(audience.locator(".qp-points-row")).toHaveCount(3);
+      await expect(audience.getByRole("button", { name: /^(Верен|Грешен)$/ })).toHaveCount(0);
+      await audience.close();
+    });
+
+    await test.step("p3 and p4 marked; on the score screen the pyramid's points in the standings are the phones' points", async () => {
+      await toMarking(page, "Назовете 3 от големите реки на Европа");
+      await yes(markRow(page, "Висла")).click();
+      await toMarking(page, "Назовете 4 от големите реки на Европа");
+      await yes(markRow(page, "Одер")).click();
+      for (const seated of [brains, monky, beer]) {
+        for (const q of ["p3", "p4"]) await resultReaching(seated, q, { mark: "right", points: 1 });
+      }
+      await next.click();
+      // p1 + p2 + p3 + p4 as the phones were told: 1 + 2 + 1 + 1, and 1 + 1 + 1 + 1 for the team with the Nile.
+      await expect.poll(() => roundPoints(page, "online-marking-bg", "r2"), { timeout: 20_000 }).toEqual({ "Умните глави": 5, MonkY: 5, "Бирени детективи": 4 });
+    });
+  } finally {
+    for (const seated of phones) seated.phone.close();
+  }
+});
+
+test("one team on a phone: the marking view on the reveal, never the answer pads of a game alone", async ({ page, baseURL }) => {
+  test.setTimeout(120_000);
+  const origin = new URL(baseURL ?? "").origin;
+  const { phones } = await startedRoom(page, origin, [{ name: "Самотните вълци", hero: "wizard" }], "online-marking-one");
+  const [wolves] = phones;
+  if (wolves === undefined) throw new Error("one phone");
+  try {
+    await answerAndClose(page, phones, { q1: [open("Буш")] });
+    await expect(stage(page).locator(SOLO_PARTS)).toHaveCount(0);
+    await answerAndClose(page, phones, { q2: [choice("a")] });
+    await toMarking(page, PROMPT_Q1);
+    await expect(stage(page).locator(SOLO_PARTS)).toHaveCount(0);
+    await expect(marking(page).locator(".qp-mark-row")).toHaveCount(1);
+    expect(await resultFor(wolves, "q1")).toMatchObject({ mark: "wait", points: null });
+    await yes(markRow(page, "Буш")).click();
+    expect(await resultFor(wolves, "q1")).toMatchObject({ own: open("Буш"), mark: "right", points: 1 });
+    await expect(control(page, "next")).not.toHaveAttribute("aria-disabled", "true");
+  } finally {
+    wolves.phone.close();
+  }
+});

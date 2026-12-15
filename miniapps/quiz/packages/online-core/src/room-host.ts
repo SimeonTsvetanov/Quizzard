@@ -3,12 +3,12 @@
 // the deadline, `lock` freezes, `result` is relayed, `seat` renames or removes, `end` and `close`. Parts of `roomStep`.
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
 import { ROOM_AFTER_END_MS } from "./limits.ts";
-import type { HostUp, Seat, Show } from "./protocol.ts";
-import type { ConnectionId, RoomData, RoomRow } from "./room-data.ts";
+import type { FrozenQuestion, HostUp, Seat, Show } from "./protocol.ts";
+import type { ConnectionId, Frozen, RoomData, RoomRow } from "./room-data.ts";
 import { retireSeat, seatName } from "./room-seats.ts";
 import { afterShow } from "./room-show.ts";
 import { shutSocket } from "./room-sockets.ts";
-import { heldOf, hostConn, hostNOf, hostPictureOf, liveSeats, openQ, seatConn } from "./room-view.ts";
+import { heldOf, hostConn, hostNOf, hostPictureOf, liveSeats, openQ, openQs, seatConn } from "./room-view.ts";
 import { type Effects, pictureToPhones, pictureToSeat, putRoom, putSeat, seatToHost, toHost, toPhone, wipe, withSocket } from "./room-write.ts";
 
 /**
@@ -100,22 +100,33 @@ function show(room: RoomData, row: RoomRow, shown: Show, now: number, effects: E
   return next;
 }
 
-/** A `lock`: freezes the confirmed answers of the open question; sent again when the room is already locked on it. */
+/**
+ * A `lock`: freezes the confirmed answers of the open question and of every other question on show (a Golden pyramid's,
+ * in `more`); sent again when the room is already locked on it.
+ */
 function lock(room: RoomData, row: RoomRow, q: string, now: number, effects: Effects): RoomData {
   if (row.state === "locked" && row.frozen?.q === q) {
-    toHost(room, effects, { t: "answers", q, by: row.frozen.by });
+    toHost(room, effects, { t: "answers", ...row.frozen });
     return room;
   }
   if (row.state !== "open" || openQ(row) !== q) return room;
-  const by: Record<Seat, Given> = {};
-  for (const seat of liveSeats(room)) {
-    const given = heldOf(room, row, seat)?.given ?? null;
-    if (given !== null) by[seat.seat] = given;
-  }
-  const next = putRoom(room, { ...row, state: "locked", frozen: { q, by } }, effects);
-  toHost(next, effects, { t: "answers", q, by });
+  const [, ...others] = openQs(row);
+  const more = others.map((other) => frozenOf(room, row, other));
+  const frozen: Frozen = { ...frozenOf(room, row, q), ...(more.length === 0 ? {} : { more }) };
+  const next = putRoom(room, { ...row, state: "locked", frozen }, effects);
+  toHost(next, effects, { t: "answers", ...frozen });
   pictureToPhones(next, effects, now);
   return next;
+}
+
+/** One question's frozen answers: each seat in play that holds one, never a cleared (`null`) answer. */
+function frozenOf(room: RoomData, row: RoomRow, q: string): FrozenQuestion {
+  const by: Record<Seat, Given> = {};
+  for (const seat of liveSeats(room)) {
+    const given = heldOf(room, row, seat, q)?.given ?? null;
+    if (given !== null) by[seat.seat] = given;
+  }
+  return { q, by };
 }
 
 /** The host renames or removes a seat; a removed seat's phone is told and closed. */

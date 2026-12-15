@@ -1,9 +1,11 @@
 // A player's move in an online game (online ARCHITECTURE §3, §6 steps 3, 6, 8): the reducer the extension wraps. Start
 // on the teams screen turns the lobby into teams; a move that would leave a question the phones still answer — in any
-// direction — waits for the room's frozen answers; "next" stays while a team has an answer to mark, as alone;
+// direction — waits for the room's frozen answers; "next" stays while a team has an answer to mark — on a question's
+// reveal (marking.ts) or its round's score screen, as alone;
 // everything else is the player's own move, then settled per team (settle.ts). Pure.
 import type { GameAction, GameState, Step } from "@simeonts/quizzard-quiz-player/kit";
 import { EMPTY_SHEET, type Online, type OnlineRules, TEAM_COLOURS, onlineOf, withOnline, without } from "./model.ts";
+import { isRevealHeld } from "./marking.ts";
 import { askedAt, settleOnline, unmarkedTeams } from "./settle.ts";
 
 /** The screen Start is pressed on (the player's `PLAYER_SCREENS.teams`), where the host opened the room. */
@@ -82,7 +84,8 @@ export function moveOnline(state: GameState, online: Online, action: GameAction,
   const isMoved = after.index !== before.index;
   const now = onlineOf(before) ?? online;
   if (isMoved && leavesOpen(before, now, action, rules)) return held(before, now, action);
-  if (isMoved && (action.type === "next" || action.type === "tick") && unmarkedTeams(before, rules).length > 0) return refused(before, action);
+  const isOn = action.type === "next" || action.type === "tick";
+  if (isMoved && isOn && (unmarkedTeams(before, rules).length > 0 || isRevealHeld(before, rules))) return refused(before, action);
   return settleOnline(before, after, action, rules);
 }
 

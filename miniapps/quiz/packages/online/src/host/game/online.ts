@@ -2,9 +2,10 @@
 // host's rename and remove in the lobby (lobby.ts), a team answered, the room's frozen answers, the host's marks and their
 // Undo, the link, and the way back to a game on this device. A team's answers → final → marks → points go only through the solo functions, run on `asTeam` and
 // folded back (SPEC B3, one book); `state.solo` is never written while the game is online. Pure.
-import { type GameState, type PlacedQuestion, type Solo, answersOf, cleanGiven, screenKinds, soloMark, withSolo, withSoloPoints } from "@simeonts/quizzard-quiz-player/kit";
+import { type GameState, type PlacedQuestion, type Solo, answersOf, cleanGiven, withSolo, withSoloPoints } from "@simeonts/quizzard-quiz-player/kit";
 import { type FrozenAnswers, type Online, type OnlineAction, type OnlineRules, asTeam, fold, onlineOf, sheetOf, withOnline, withSheet, without } from "./model.ts";
 import { lobbyName, lobbyRemove, lobbySeat } from "./lobby.ts";
+import { markedAlone } from "./marking.ts";
 import { moveOnline } from "./move.ts";
 import { askedAt, withPhase, withUndoChecked } from "./settle.ts";
 
@@ -96,19 +97,27 @@ function rawOf(by: FrozenAnswers, seat: number): unknown {
   return Object.hasOwn(by, seat) ? by[seat] : undefined;
 }
 
-/** The host marks a group's answers: every team of it through `soloMark`, then its points; the sheets before are kept for Undo. */
-function mark(state: GameState, online: Online, { q, teams, right, item }: Of<"mark">, rules: OnlineRules): GameState {
+/** A team's place of a list's answer in a mark: its own in `slots`, else the mark's `item`. */
+function itemOf({ item, slots }: Of<"mark">, teamId: string): number | undefined {
+  return slots !== undefined && Object.hasOwn(slots, teamId) ? slots[teamId] : item;
+}
+
+/**
+ * The host marks a group's answers: every team of it through `soloMark` (marking.ts: on the reveal or the score screen),
+ * then its points — one step, so one Undo puts back every sheet it changed; the mark's text names it for Undo.
+ */
+function mark(state: GameState, online: Online, action: Of<"mark">, rules: OnlineRules): GameState {
+  const { q, teams, right } = action;
   const known = [...new Set(teams)].filter((teamId) => state.teams.some((team) => team.id === teamId));
   const undo: Record<string, Solo> = {};
   const game = known.reduce((current, teamId) => {
-    const alone = asTeam(current, teamId);
-    const marked = soloMark(alone, { type: "soloMark", questionId: q, right, ...(item === undefined ? {} : { item }) }, rules.kinds ?? screenKinds, rules.quiz);
-    if (marked === alone) return current;
+    const marked = markedAlone(current, teamId, { q, right, item: itemOf(action, teamId) }, rules);
+    if (marked === null) return current;
     undo[teamId] = sheetOf(online, teamId);
     return fold(current, teamId, withSoloPoints(marked, rules.quiz, rules.kinds));
   }, state);
   if (game === state) return state;
-  return withOnline(game, { ...(onlineOf(game) ?? online), undo });
+  return withOnline(game, { ...(onlineOf(game) ?? online), undo, lastMark: { q, text: action.text ?? "", right } });
 }
 
 /** Undo of the last mark: those teams' sheets as they were, their points counted again from them. */

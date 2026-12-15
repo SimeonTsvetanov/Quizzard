@@ -28,6 +28,13 @@ export const PHONE_FRAME_MAX_BYTES = 4_096;
  * phone frame.
  */
 export const HOST_FRAME_MAX_BYTES = 16_384;
+/**
+ * The largest frame the room sends a phone, in UTF-8 bytes: a picture of a Golden pyramid carries its four questions and
+ * the team's own answers to all four. The largest — prompts of {@link QUESTION_TEXT_MAX} four-byte characters, every
+ * field of the answers full of three-byte ones — is about 18,300 bytes (test/limits-sizes.test.ts), over
+ * {@link HOST_FRAME_MAX_BYTES}; a phone reads the room's frames with this limit.
+ */
+export const PHONE_DOWN_MAX_BYTES = 32_768;
 /** How many frames a phone's socket may send per {@link FRAME_WINDOW_MS} (SPEC O9). */
 export const PHONE_FRAMES_PER_WINDOW = 20;
 /** The window a phone's frames are counted in, in ms. */

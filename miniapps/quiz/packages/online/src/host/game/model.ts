@@ -51,8 +51,17 @@ export interface Online {
   readonly pending?: GameAction;
   /** The sheets of the teams the last `mark` changed, as they were before it: one level of Undo. */
   readonly undo?: Readonly<Record<string, Solo>>;
+  /** What that mark was, for Undo's label („Отмени „Буш“ ✓“): kept and dropped with `undo`. */
+  readonly lastMark?: LastMarked;
   /** The seats the host removed from the lobby: the room is told, and their news is no longer taken (not saved). */
   readonly removed?: readonly number[];
+}
+
+/** The host's last mark as Undo names it: the question, the row's answer as shown ("" = no answer) and ✓ or ✗. */
+export interface LastMarked {
+  readonly q: string;
+  readonly text: string;
+  readonly right: boolean;
 }
 
 /** The room's frozen answers by seat (online-core `HostDown` `answers`). */
@@ -64,8 +73,12 @@ export type OnlineAction =
   | { readonly type: "seat"; readonly seat: number; readonly name: string; readonly hero: string; readonly state: "in" | "away" | "gone" }
   | { readonly type: "answered"; readonly q: string; readonly seat: number }
   | { readonly type: "frozen"; readonly q: string; readonly by: FrozenAnswers }
-  /** Marks a group of teams' answers to `q` (one answer of a list by `item`) — on the round's score screen, as alone. */
-  | { readonly type: "mark"; readonly q: string; readonly teams: readonly string[]; readonly right: boolean; readonly item?: number }
+  /**
+   * Marks a group of teams' answers to `q` — on the question's reveal or on its round's score screen — in one step, one
+   * Undo: one answer of a list by `item`, or by each team's own place in `slots` (a Golden pyramid's row: the same text,
+   * written in different places); `text` names the row for Undo's label.
+   */
+  | { readonly type: "mark"; readonly q: string; readonly teams: readonly string[]; readonly right: boolean; readonly item?: number; readonly slots?: Readonly<Record<string, number>>; readonly text?: string }
   | { readonly type: "undoMark" }
   /** The host renames a team in the lobby (the room renames its seat; a blank name is no change). */
   | { readonly type: "lobbyName"; readonly seat: number; readonly name: string }
@@ -173,7 +186,10 @@ export function without(online: Online, ...keys: readonly ("open" | "pending" | 
   const rest: { -readonly [K in keyof Online]: Online[K] } = { ...online };
   if (keys.includes("open")) delete rest.open;
   if (keys.includes("pending")) delete rest.pending;
-  if (keys.includes("undo")) delete rest.undo;
+  if (keys.includes("undo")) {
+    delete rest.undo;
+    delete rest.lastMark;
+  }
   if (keys.includes("removed")) delete rest.removed;
   return rest;
 }

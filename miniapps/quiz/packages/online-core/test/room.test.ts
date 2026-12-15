@@ -193,6 +193,13 @@ describe("seats and tokens", () => {
     expect(shell.last("nobody")).toEqual({ t: "bye", why: "none" });
   });
 
+  it("`back` on a new socket tells the host the seat is in, even when it replaces a live one, so the host re-sends its result", () => {
+    const { shell } = playing();
+    shell.step({ type: "opened", conn: "p1b" });
+    shell.frame("p1b", { t: "back", seat: 1, token: shell.tokens[0] ?? "", n: 0 });
+    expect(shell.last("host")).toEqual({ t: "seat", seat: 1, name: "Lions", hero: "banana-nerd", state: "in" });
+  });
+
   it("a removed seat's phone is told, its answer no longer counts, and its token is dead", () => {
     const { shell, send } = playing();
     shell.frame("p1", { t: "answer", q: "q1", n: 1, given: open("Paris") });

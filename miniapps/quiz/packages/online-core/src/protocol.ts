@@ -45,8 +45,34 @@ export interface PhoneQuestion {
 /** The host's timer as the host sends it: running or paused, with what is left; the room stamps `ends` (SPEC O5). */
 export type Clock = { readonly run: boolean; readonly leftMs: number } | null;
 
-/** What a phone shows. */
-export type Show = { readonly at: "lobby" } | { readonly at: "wait" } | { readonly at: "question"; readonly q: PhoneQuestion; readonly clock: Clock } | { readonly at: "end" };
+/**
+ * What a phone shows. A screen that asks several questions at once (the Golden pyramid's) shows the first as `q` and the
+ * others in `more`, in their order (at most `ASKS_MAX − 1`, never `q` again): a phone answers each by its id, and the
+ * room is open, locked and frozen on them together. Left out = only `q`.
+ */
+export type Show =
+  | { readonly at: "lobby" }
+  | { readonly at: "wait" }
+  | { readonly at: "question"; readonly q: PhoneQuestion; readonly more?: readonly PhoneQuestion[]; readonly clock: Clock }
+  | { readonly at: "end" };
+
+/** A seat's own answer to a question on show, as its phone's picture carries it: held while open, frozen once locked. */
+export interface OwnAnswer {
+  readonly q: string;
+  readonly given: Given | null;
+  readonly final: boolean;
+}
+
+/** The answers a lock froze for one question: the seats that answered (a cleared answer is none). */
+export interface FrozenQuestion {
+  readonly q: string;
+  readonly by: Readonly<Record<Seat, Given>>;
+}
+
+/** What a lock froze: the open question's answers, and in `more` those of the other questions on show, in their order. */
+export interface FrozenSet extends FrozenQuestion {
+  readonly more?: readonly FrozenQuestion[];
+}
 
 /** One team's result for one question, sent after the reveal and relayed, never stored (SPEC O4). */
 export interface Result {
@@ -74,8 +100,9 @@ export interface HostPicture {
   /** The room's clock, in ms. */
   readonly now: number;
   readonly seats: readonly HostSeat[];
+  /** `answered`: the seats that answered any question on show (never what). */
   readonly open?: { readonly q: string; readonly ends: number | null; readonly answered: readonly Seat[] };
-  readonly frozen?: { readonly q: string; readonly by: Readonly<Record<Seat, Given>> };
+  readonly frozen?: FrozenSet;
 }
 
 /** Everything a phone needs, at every (re)connection (SPEC B4). */
@@ -91,7 +118,10 @@ export interface PhonePicture {
   readonly n: number;
   readonly show: Show;
   readonly ends: number | null;
-  readonly own?: { readonly q: string; readonly given: Given | null; readonly final: boolean };
+  /** The seat's own answer to the show's `q`. */
+  readonly own?: OwnAnswer;
+  /** Its own answers to the show's `more` questions, in their order: those it gave while open, every one once locked. */
+  readonly ownMore?: readonly OwnAnswer[];
 }
 
 /** The host's device → the room. `host` is the first frame after the upgrade; every other one is numbered (`n`). */
@@ -109,8 +139,9 @@ export type HostDown =
   | { readonly t: "room"; readonly picture: HostPicture }
   | { readonly t: "ack"; readonly n: number }
   | { readonly t: "seat"; readonly seat: Seat; readonly name: string; readonly hero: string; readonly state: "in" | "away" | "gone" }
+  /** The first time a seat answered any question on show; `q` is the show's own. */
   | { readonly t: "answered"; readonly q: string; readonly seat: Seat }
-  | { readonly t: "answers"; readonly q: string; readonly by: Readonly<Record<Seat, Given>> }
+  | ({ readonly t: "answers" } & FrozenSet)
   | { readonly t: "bye"; readonly why: "expired" | "replaced" | "version" };
 
 /** A phone → the room. `look` asks, before joining, whether there is a room and which heroes are taken. */
@@ -119,6 +150,7 @@ export type PhoneUp =
   | { readonly t: "join"; readonly name: string; readonly hero: string }
   | { readonly t: "back"; readonly seat: Seat; readonly token: string; readonly n: number }
   | { readonly t: "edit"; readonly name: string; readonly hero: string }
+  /** An answer to any question on show (`q` or one of `more`); `null` clears it. */
   | { readonly t: "answer"; readonly q: string; readonly n: number; readonly given: Given | null }
   | { readonly t: "leave" };
 

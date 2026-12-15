@@ -2,11 +2,11 @@
 // token drawn or hashed by the shell first, then room-seats.ts), edit in the lobby, answer, leave. Parts of `roomStep`;
 // a phone's frame is already read and allowed for its role.
 import { answerFault } from "./given.ts";
-import type { PhoneUp, Seat } from "./protocol.ts";
-import type { ConnectionId, HeldAnswer, RoomData, SeatRow } from "./room-data.ts";
+import type { PhoneQuestion, PhoneUp, Seat } from "./protocol.ts";
+import type { ConnectionId, HeldAnswer, RoomData, RoomRow, SeatRow } from "./room-data.ts";
 import { byePhone, isHeroRefused, lobbyOf, retireSeat, seatName } from "./room-seats.ts";
 import { shutSocket } from "./room-sockets.ts";
-import { heldOf, openQ } from "./room-view.ts";
+import { heldAll, openQ } from "./room-view.ts";
 import { type Effects, pictureToSeat, putSeat, seatToHost, toHost, toPhone, withSocket } from "./room-write.ts";
 
 /** When a confirmed answer is written to its seat's row (ARCHITECTURE D1): when its socket closes, or at every save. */
@@ -65,29 +65,40 @@ function seatedFrame(room: RoomData, conn: ConnectionId, seat: Seat, message: Ex
   }
 }
 
-/** An answer: applied only above the seat's running number, while its question is open and in time, and when it fits. */
+/** The question on show a phone answers by id: the show's own or one of its `more` (a Golden pyramid's). */
+function questionOnShow(row: RoomRow, q: string): PhoneQuestion | null {
+  if (row.show.at !== "question") return null;
+  return [row.show.q, ...(row.show.more ?? [])].find((question) => question.id === q) ?? null;
+}
+
+/**
+ * An answer to any question on show: applied only above the seat's running number, while the room is open and in time,
+ * and when it fits its question. The seat keeps one per question; the host hears "answered" at its first on the screen.
+ */
 function answer(room: RoomData, conn: ConnectionId, seat: SeatRow, message: Extract<PhoneUp, { t: "answer" }>, now: number, effects: Effects): RoomData {
   const row = room.stored.room;
   const attachment = room.sockets[conn];
   const role = attachment?.role;
   if (row === null || attachment === undefined || role?.kind !== "phone" || message.n <= Math.max(seat.n, role.n)) return room;
   const { q, n, given } = message;
-  const late = row.state !== "open" || openQ(row) !== q || (row.ends !== null && now > row.ends);
-  if (late || row.show.at !== "question") {
+  const question = row.state === "open" ? questionOnShow(row, q) : null;
+  if (question === null || (row.ends !== null && now > row.ends)) {
     toPhone(effects, conn, { t: "refused", q, n, why: "late" });
     return room;
   }
-  const fault = given === null ? null : answerFault(row.show.q, given);
+  const fault = given === null ? null : answerFault(question, given);
   if (fault !== null) {
     toPhone(effects, conn, { t: "refused", q, n, why: fault });
     return room;
   }
-  const first = heldOf(room, row, seat) === null;
+  const first = heldAll(room, row, seat).length === 0;
   const held: HeldAnswer = { opening: row.opening, q, n, given };
-  let next = withSocket(room, conn, { ...attachment, role: { ...role, n, held } });
-  if (ANSWER_ROW_PER_SAVE === "perSave") next = putSeat(next, { ...seat, n, saved: held }, effects);
+  // Only this opening's answers to the other questions stay beside it: at most one per question on show.
+  const kept = role.held.filter((other) => other.opening === row.opening && other.q !== q);
+  let next = withSocket(room, conn, { ...attachment, role: { ...role, n, held: [...kept, held] } });
+  if (ANSWER_ROW_PER_SAVE === "perSave") next = putSeat(next, { ...seat, n, saved: heldAll(next, row, seat) }, effects);
   toPhone(effects, conn, { t: "saved", q, n });
-  if (first) toHost(next, effects, { t: "answered", q, seat: seat.seat });
+  if (first) toHost(next, effects, { t: "answered", q: openQ(row) ?? q, seat: seat.seat });
   return next;
 }
 

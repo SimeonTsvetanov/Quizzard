@@ -1,18 +1,23 @@
 // The player's views with "Play online" in them (online ARCHITECTURE §2 `views`): the teams screen is the lobby while
-// the room waits for its teams, and a question the phones answer gets the row of who has answered on a live stage.
-// Every other view, and these outside an online game, are the player's own, untouched.
+// the room waits for its teams, a question the phones answer gets the row of who has answered on a live stage, and the
+// reveal of such a question is the host's marking (marking-stage.ts). Every other view, and these outside an online
+// game, are the player's own, untouched.
 import type { DrawnView, PlayerExtension, ViewContext, ViewEntry } from "@simeonts/quizzard-quiz-player/kit";
 import { onlineOf } from "../game/model.ts";
 import { answeredRow } from "./answered.ts";
 import { TEAMS_SCREEN } from "./face.ts";
 import type { HostUi } from "./host-ui.ts";
 import { lobbyPanel, lobbyStage } from "./lobby.ts";
+import { withMarking } from "./marking-stage.ts";
 
 /** The registry of views a player draws from (`PlayerExtension.views`' argument). */
 export type Views = Parameters<NonNullable<PlayerExtension["views"]>>[0];
 
 /** The views of the screens on which the phones answer: a question's own, a Golden pyramid's (all of a round at once). */
 const ASKING_VIEWS: ReadonlySet<string> = new Set(["question", "pyramid"]);
+
+/** The view of a question's reveal (the player's `STANDARD_SCREENS.answer`). */
+const ANSWER_VIEW = "answer";
 
 /** Whether a game is online and in its lobby. */
 function isLobby(context: Pick<ViewContext, "state">): boolean {
@@ -61,6 +66,7 @@ export function onlineViews(views: Views, ui: HostUi): Views {
     let made = entry;
     if (entry.id === TEAMS_SCREEN) made = withLobby(entry, ui);
     else if (ASKING_VIEWS.has(entry.id)) made = withAnswered(entry);
+    else if (entry.id === ANSWER_VIEW) made = withMarking(entry, ui);
     wrapped.set(entry, made);
     return made;
   };

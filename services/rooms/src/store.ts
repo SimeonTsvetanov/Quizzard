@@ -63,10 +63,28 @@ function roomOf(row: RoomSql): RoomRow {
   return { v: row.v, keyHash: row.key_hash, created: row.created, until: row.until, lang, state, hostN: row.host_n, show, ends: row.ends, opening: row.opening, frozen };
 }
 
+/**
+ * Reads a seat's `saved` column: none, a list of answers (one per question on show), or — as written before a screen
+ * asked several questions — one answer, read as a list of it.
+ * @param text - the column's text
+ */
+export function savedOf(text: string | null): readonly HeldAnswer[] {
+  if (text === null) return [];
+  // because the column is written only by `putSeat` below, from `HeldAnswer`s online-core made
+  const saved = JSON.parse(text) as HeldAnswer | HeldAnswer[];
+  return Array.isArray(saved) ? saved : [saved];
+}
+
+/**
+ * Writes a seat's `saved` column: `null` for none, else the list as JSON.
+ * @param saved - the seat's confirmed answers
+ */
+export function savedText(saved: readonly HeldAnswer[]): string | null {
+  return saved.length === 0 ? null : JSON.stringify(saved);
+}
+
 function seatOf(row: SeatSql): SeatRow {
-  // because the column is written only by `putSeat` below, from a `HeldAnswer` online-core made
-  const saved = row.saved === null ? null : (JSON.parse(row.saved) as HeldAnswer);
-  return { seat: row.seat, name: row.name, hero: row.hero, tokenHash: row.token_hash, gone: row.gone === 1, n: row.n, saved };
+  return { seat: row.seat, name: row.name, hero: row.hero, tokenHash: row.token_hash, gone: row.gone === 1, n: row.n, saved: savedOf(row.saved) };
 }
 
 /** One room's SQLite tables and alarm, written only through `StoreOp`s, with a count of the rows written. */
@@ -157,8 +175,7 @@ export class RoomStore {
 
   private putSeat(row: SeatRow): void {
     this.ensureTables();
-    const saved = row.saved === null ? null : JSON.stringify(row.saved);
-    this.write(PUT_SEAT, row.seat, row.name, row.hero, row.tokenHash, row.gone ? 1 : 0, row.n, saved);
+    this.write(PUT_SEAT, row.seat, row.name, row.hero, row.tokenHash, row.gone ? 1 : 0, row.n, savedText(row.saved));
   }
 
   private write(query: string, ...bindings: (string | number | null)[]): void {

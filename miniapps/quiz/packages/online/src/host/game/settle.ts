@@ -37,7 +37,7 @@ export function unmarkedTeams(state: GameState, rules: OnlineRules): readonly st
  * @param index - the screen
  * @param rules - the quiz and the screen kinds
  */
-export function askedAt(state: GameState, index: number, rules: OnlineRules): readonly string[] {
+export function askedAt(state: GameState, index: number, rules: Pick<OnlineRules, "quiz" | "kinds">): readonly string[] {
   const screen = state.screens[index];
   const kind = screen === undefined || screen.shootout === true ? undefined : (rules.kinds ?? screenKinds).get(screen.screen);
   if (screen === undefined || kind === undefined) return [];

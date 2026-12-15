@@ -1,11 +1,11 @@
 // Reading a room (docs/online/ARCHITECTURE.md §4): who is connected, a seat's running number and confirmed answer, and
 // the two whole pictures every (re)connection gets (SPEC B4). Used by every part of `roomStep`; reads only.
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
-import type { HostPicture, HostSeat, PhonePicture, Seat } from "./protocol.ts";
+import type { HostPicture, HostSeat, OwnAnswer, PhonePicture, Seat } from "./protocol.ts";
 import type { Attachment, ConnectionId, HeldAnswer, RoomData, RoomRow, SeatRow } from "./room-data.ts";
 
 /** A socket of a phone seated on a seat. */
-type SeatedPhone = Attachment & { readonly role: { readonly kind: "phone"; readonly seat: Seat; readonly n: number; readonly held: HeldAnswer | null } };
+type SeatedPhone = Attachment & { readonly role: { readonly kind: "phone"; readonly seat: Seat; readonly n: number; readonly held: readonly HeldAnswer[] } };
 
 const isSeated = (attachment: Attachment, seat: Seat): attachment is SeatedPhone => attachment.role.kind === "phone" && attachment.role.seat === seat;
 
@@ -72,18 +72,39 @@ export function openQ(row: RoomRow): string | null {
 }
 
 /**
- * Returns a seat's confirmed answer to the question opened last: the newer of its socket's and its row's (D1).
+ * Returns the questions a room is open or locked on: the show's own, then its `more` ones (a Golden pyramid's).
+ * @param row - the room's row
+ */
+export function openQs(row: RoomRow): readonly string[] {
+  const q = openQ(row);
+  if (q === null || row.show.at !== "question") return [];
+  return [q, ...(row.show.more ?? []).map((question) => question.id)];
+}
+
+/**
+ * Returns a seat's confirmed answer to a question opened last: the newer of its socket's and its row's (D1).
+ * @param room - the room
+ * @param row - the room's row
+ * @param seat - the seat's row
+ * @param q - the question; left out = the show's own
+ */
+export function heldOf(room: RoomData, row: RoomRow, seat: SeatRow, q: string | null = openQ(row)): HeldAnswer | null {
+  const isOn = q !== null && openQs(row).includes(q);
+  const find = (list: readonly HeldAnswer[]): HeldAnswer | null => (isOn ? (list.find((held) => held.opening === row.opening && held.q === q) ?? null) : null);
+  const live = find(seatSocket(room, seat.seat)?.role.held ?? []);
+  const saved = find(seat.saved);
+  if (live !== null && (saved === null || live.n >= saved.n)) return live;
+  return saved;
+}
+
+/**
+ * Returns a seat's confirmed answers to the questions on show, one per question it answered, in the show's order.
  * @param room - the room
  * @param row - the room's row
  * @param seat - the seat's row
  */
-export function heldOf(room: RoomData, row: RoomRow, seat: SeatRow): HeldAnswer | null {
-  const q = openQ(row);
-  const counts = (held: HeldAnswer | null): held is HeldAnswer => held !== null && held.opening === row.opening && held.q === q;
-  const live = seatSocket(room, seat.seat)?.role.held ?? null;
-  const saved = seat.saved;
-  if (counts(live) && (!counts(saved) || live.n >= saved.n)) return live;
-  return counts(saved) ? saved : null;
+export function heldAll(room: RoomData, row: RoomRow, seat: SeatRow): readonly HeldAnswer[] {
+  return openQs(row).flatMap((q) => heldOf(room, row, seat, q) ?? []);
 }
 
 /**
@@ -96,7 +117,7 @@ export function takenHeroes(room: RoomData, except: Seat | null = null): readonl
 }
 
 /**
- * Returns the room's whole picture for the host: seats in play with who is connected, who answered the open question
+ * Returns the room's whole picture for the host: seats in play with who is connected, who answered a question on show
  * (never what), and the last frozen answers.
  * @param room - the room
  * @param row - its row
@@ -108,19 +129,18 @@ export function hostPictureOf(room: RoomData, row: RoomRow, now: number): HostPi
   const picture: HostPicture = { v: row.v, state: row.state, hostN: hostNOf(room, row), now, seats: hostSeats, ...(row.frozen === null ? {} : { frozen: row.frozen }) };
   const q = openQ(row);
   if (row.state !== "open" || q === null) return picture;
-  const answered = seats.filter((seat) => heldOf(room, row, seat) !== null).map((seat) => seat.seat);
+  const answered = seats.filter((seat) => heldAll(room, row, seat).length > 0).map((seat) => seat.seat);
   return { ...picture, open: { q, ends: row.ends, answered } };
 }
 
-/** A seat's own answer as its phone sees it: held while open, frozen once locked. */
-function ownOf(room: RoomData, row: RoomRow, seat: SeatRow, now: number): PhonePicture["own"] {
-  const q = openQ(row);
-  if (q === null) return undefined;
+/** A seat's own answer to one question on show as its phone sees it: held while open, frozen once locked (or none). */
+function ownOf(room: RoomData, row: RoomRow, seat: SeatRow, q: string, now: number): OwnAnswer | undefined {
   if (row.state === "locked") {
-    const given: Given | null = row.frozen?.q === q ? (row.frozen.by[seat.seat] ?? null) : null;
+    const frozen = row.frozen === null ? undefined : [row.frozen, ...(row.frozen.more ?? [])].find((each) => each.q === q);
+    const given: Given | null = frozen?.by[seat.seat] ?? null;
     return { q, given, final: true };
   }
-  const held = heldOf(room, row, seat);
+  const held = heldOf(room, row, seat, q);
   return held === null ? undefined : { q, given: held.given, final: row.ends !== null && now > row.ends };
 }
 
@@ -132,7 +152,9 @@ function ownOf(room: RoomData, row: RoomRow, seat: SeatRow, now: number): PhoneP
  * @param now - the room's clock
  */
 export function phonePictureOf(room: RoomData, row: RoomRow, seat: SeatRow, now: number): PhonePicture {
-  const own = ownOf(room, row, seat, now);
+  const [first, ...more] = openQs(row);
+  const own = first === undefined ? undefined : ownOf(room, row, seat, first, now);
+  const ownMore = more.flatMap((q) => ownOf(room, row, seat, q, now) ?? []);
   const picture: PhonePicture = { v: row.v, state: row.state, now, lang: row.lang, name: seat.name, hero: seat.hero, n: seatNOf(room, seat), show: row.show, ends: row.ends };
-  return own === undefined ? picture : { ...picture, own };
+  return { ...picture, ...(own === undefined ? {} : { own }), ...(ownMore.length === 0 ? {} : { ownMore }) };
 }
