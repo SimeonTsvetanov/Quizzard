@@ -1,5 +1,8 @@
-/* The online host's stylesheet (online ARCHITECTURE §1 `host/`): the lobby and the stage's row of who has answered,
-   drawn after the player's own (class prefix `qp-`, the player's tokens). Imported by the quiz mini-app's
+/* The online host's stylesheet (online ARCHITECTURE §1 `host/`): the lobby, the stage's row of who has answered and the
+   marking view, drawn after the player's own (class prefix `qp-`, the player's tokens). Imported by the quiz mini-app's
    styles/online-host.css, which the app scopes to the mini-app like play.css; loaded with the host's own chunk. */
 @import "./lobby.css";
 @import "./stage.css";
+@import "./marking.css";
+@import "./marking-rows.css";
+@import "./marking-points.css";

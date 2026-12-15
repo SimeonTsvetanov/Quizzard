@@ -9,7 +9,7 @@ import "../styles/online-host.css";
 import { QR_QUIET_ZONE, encodeQr, qrPathData } from "@simeonts/quizzard-core/qr";
 import { type HostMark, type HostUi, type OnlineExtension, type QrCode, audienceExtension, onlineExtension } from "@simeonts/quizzard-quiz-online/host";
 import { type PlayerExtension, soloQuiz } from "@simeonts/quizzard-quiz-player/kit";
-import { Lock, Smartphone, createElement } from "lucide";
+import { KeyRound, Lock, Smartphone, Undo2, Wifi, createElement } from "lucide";
 import { updateHold } from "../dom/update-hold.ts";
 import { slideLabels } from "../format.ts";
 import { quizWords } from "../i18n/translate.ts";
@@ -22,7 +22,7 @@ function qrCode(text: string): QrCode | null {
 }
 
 /** The marks of the screens on paper the player's icons have not (lucide, as the rest of the creator's). */
-const MARKS = { phone: Smartphone, lock: Lock } as const;
+const MARKS = { phone: Smartphone, lock: Lock, undo: Undo2, online: Wifi, pin: KeyRound } as const;
 
 /** Draws a mark, decorative: the words beside it say what it means. */
 function mark(name: HostMark): SVGElement {

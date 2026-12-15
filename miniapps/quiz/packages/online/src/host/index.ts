@@ -2,7 +2,8 @@
  * `@simeonts/quizzard-quiz-online/host` — the host's side of "Play online" (docs/online/ARCHITECTURE.md §1–§3, §6): the
  * `Online` part of a game, the reducer that wraps the player's (`onlineMove`), the room's events (`onlineStep`), one
  * question's points for a phone, the saved part, what the phones are shown (`showOf`) and told (`resultsOf`), the
- * session that speaks to the room, the lobby and the stage's row of who has answered (views/), the bar's face and the
+ * session that speaks to the room, the lobby and the stage's row of who has answered (views/), the marking of the
+ * answers (`markingModel` → `markingStage` / `markingCard`, `checkingStage` for the audience; ON-07a), the bar's face and the
  * lost room's banner — together `onlineExtension`; `audienceExtension` for the room's big screen. Loaded lazily, after
  * "Play online" (or before the player, for a saved game that is online), with its stylesheet (styles/index.css).
  */
@@ -36,6 +37,10 @@ export { AWAY_AGAIN_MS, AWAY_GRACE_MS, type AwayWatch, awayWatch } from "./views
 export { TEAMS_SCREEN, onlineFace } from "./views/face.ts";
 export type { HostMark, HostUi, QrCode } from "./views/host-ui.ts";
 export { type LobbyModel, type LobbyRow, closeText, lobbyModel, pinGroups, typedAddress } from "./views/lobby-model.ts";
+export { type LastMark, type MarkingInput, type MarkingModel, type MarkingRow, type MarkingStep, type MarkingTeam, type RowState, type TeamPoints, isWaiting, markingFace, markingModel } from "./views/marking-model.ts";
+export { type MarkingBlock, type MarkingParts, markingBlock } from "./views/marking.ts";
+export type { AnswerGroup, ItemMember } from "@simeonts/quizzard-quiz-online-core";
+export { type CheckingParts, type MarkingView, type RoomFacts, checkingStage, markingCard, markingStage, roomCard } from "./views/marking-view.ts";
 
 /** The online game's hooks for the player, and the room's events applied with the reducer the player handed in. */
 export interface GameExtension extends Required<Pick<PlayerExtension, "step">> {

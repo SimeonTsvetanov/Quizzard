@@ -1,0 +1,182 @@
+/* The host's marking view (online SPEC B6, O6; screens H4a, H5a–H5c): one question at a time — the round's questions as
+   steps, the question, the right answer on top, then every different answer once as a big row (marking-rows.css), a
+   counter and Undo for the last mark at the foot; once all is marked, each team's points (marking-points.css). One
+   component in em: on the stage (one screen) the canvas gives it the room's sizes, in the host panel (two screens) the
+   page's. Ported from docs/online/screens/src/host-marking.css and host-panel.css. */
+
+/* || Components: marking — the frame */
+.qp-mark {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 0.6em;
+  min-height: 0;
+  color: var(--qp-ink);
+
+  /* All marked: no right answer above the points, so the foot stays at the bottom with three parts. */
+  &[data-points] {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+}
+
+.qp-mark-head {
+  display: grid;
+  gap: 0.3em;
+}
+
+/* The questions of the round as numbered steps: a tick once every answer of a question is marked. */
+.qp-mark-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+
+.qp-mark-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  min-width: 1.9em;
+  height: 1.9em;
+  padding-inline: 0.45em;
+  border-radius: 999px;
+  background: var(--qp-chip);
+  color: var(--qp-dim);
+  font-size: 0.7em;
+  font-weight: 700;
+
+  & svg {
+    width: 1em;
+    height: 1em;
+  }
+
+  &[data-state="done"] {
+    color: var(--qp-right);
+  }
+
+  &[aria-current="step"] {
+    background: var(--qp-fill);
+    color: var(--qp-on-fill);
+  }
+}
+
+.qp-mark-prompt {
+  font-size: 1.05em;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* || Components: marking — the right answer, on top, in the right answer's green */
+.qp-mark-right {
+  display: grid;
+  gap: 0.1em 0.6em;
+  padding: 0.55em 0.8em;
+  border-radius: 0.6em;
+  background: color-mix(in oklch, var(--qp-right) 16%, transparent);
+}
+
+.qp-mark-label {
+  color: var(--qp-dim);
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.qp-mark-right-text {
+  font-size: 1.15em;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  /* A list of names is never broken inside a name ("Бълга-рия"). */
+  hyphens: manual;
+}
+
+/* || Components: marking — the foot: how many are left, the keys (panel only), Undo for the last mark */
+.qp-mark-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em 1em;
+}
+
+.qp-mark-left {
+  color: var(--qp-gold);
+  font-family: var(--qp-display);
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.qp-mark-undo {
+  max-width: 100%;
+  font-size: 0.75em;
+
+  & span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.qp-mark-keys {
+  color: var(--qp-dim);
+  font-size: 0.6em;
+  font-weight: 600;
+}
+
+/* || Components: marking on the stage (one screen) — the view gives it the room's sizes */
+.qp-mark-view {
+  gap: 20px;
+
+  & .qp-view-head .qp-heading {
+    font-size: 48px;
+  }
+
+  & > .qp-mark {
+    flex: 1;
+    font-size: 28px;
+  }
+
+  /* A wide screen shows the different answers two across, so a whole question fits without scrolling. */
+  [data-shape="wide"] & .qp-mark-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-shape="tall"] & > .qp-mark {
+    font-size: 30px;
+  }
+}
+
+/* || Components: marking in the panel (two screens) — the left column, in the page's sizes */
+.qp-mark-card {
+  align-self: stretch;
+
+  & .qp-mark {
+    font-size: 18px;
+  }
+}
+
+/* || Components: the room's card — how many teams are in and its PIN, quiet as the panel's other facts */
+.qp-room-card {
+  gap: 6px;
+}
+
+.qp-room-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+
+  & svg {
+    flex: none;
+    color: var(--qp-right);
+  }
+}
+
+.qp-room-note {
+  color: var(--qp-text-2);
+  font-size: 14px;
+  font-weight: 600;
+}

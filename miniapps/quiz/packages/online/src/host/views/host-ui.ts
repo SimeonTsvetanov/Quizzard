@@ -10,7 +10,7 @@ export interface QrCode {
 }
 
 /** A mark the player's own icons do not have. */
-export type HostMark = "phone" | "lock";
+export type HostMark = "phone" | "lock" | "undo" | "online" | "pin";
 
 /** What the online views need from the page. */
 export interface HostUi {

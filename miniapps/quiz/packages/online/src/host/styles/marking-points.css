@@ -1,0 +1,104 @@
+/* What each team gets for the question, shown once every answer is marked and before "Next" puts it on the board (online
+   SPEC B6, B3; screen H5c): one line a team in the order of the teams, never a ranking (the standings are the board's).
+   And the big screen while the host marks in the panel (H4b): the teams' heroes wait with the room. Ported from
+   docs/online/screens/src/host-points.css and host-stage.css. */
+
+/* || Components: the question's points — in em, as the marking view they end */
+.qp-points-rows {
+  display: grid;
+  align-content: start;
+  gap: 0.4em;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.qp-points-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.2em 0.6em;
+  padding: 0.4em 0.8em;
+  border-radius: 0.6em;
+  background: var(--qp-chip);
+  box-shadow: var(--qp-lift);
+  font-size: 1.1em;
+
+  & .qp-head {
+    margin: 0;
+  }
+
+  /* No hero to show: the name takes the head's column too. */
+  &:not(:has(> .qp-head)) > .qp-points-name {
+    grid-column: 1 / span 2;
+  }
+}
+
+.qp-points-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qp-points-detail {
+  color: var(--qp-dim);
+  font-size: 0.7em;
+  font-weight: 600;
+  white-space: nowrap;
+
+  /* An upright screen has no room for it beside a name: the points say it. */
+  [data-shape="tall"] & {
+    display: none;
+  }
+}
+
+.qp-points-gain {
+  min-width: 2.2em;
+  color: var(--qp-gold);
+  font-family: var(--qp-display);
+  font-weight: 700;
+  text-align: end;
+}
+
+/* || Components: the big screen while the host marks in the panel — the teams' heroes wait with the room (canvas px) */
+.qp-checking {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+
+  & .qp-heading {
+    max-width: 22ch;
+  }
+}
+
+.qp-checking-teams {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px 36px;
+  margin-block-start: 40px;
+
+  & .qp-answered-team {
+    width: 190px;
+    color: var(--qp-ink);
+  }
+
+  & .qh-figure {
+    --qh-size: 180px;
+
+    filter: none;
+    opacity: 1;
+  }
+
+  [data-shape="tall"] & {
+    gap: 16px 20px;
+
+    & .qp-answered-team {
+      width: 150px;
+    }
+
+    & .qh-figure {
+      --qh-size: 120px;
+    }
+  }
+}

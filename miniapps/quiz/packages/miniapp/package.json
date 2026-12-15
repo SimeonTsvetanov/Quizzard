@@ -18,6 +18,10 @@
     "./mascots": {
       "types": "./mascots.d.ts",
       "default": "./src/play/mascots/index.ts"
+    },
+    "./marking-probe": {
+      "types": "./marking-probe.d.ts",
+      "default": "./src/play/marking-probe/index.ts"
     }
   },
   "dependencies": {

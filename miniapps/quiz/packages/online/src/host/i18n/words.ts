@@ -1,5 +1,6 @@
-// The words of the host's online screens (online SPEC O1, O2, O5, O8; screens H2a–H3b, H6): the lobby, who answered,
-// closing the room and the lost connection. One object per language (en.ts, bg.ts, de.ts); `{name}` marks a value.
+// The words of the host's online screens (online SPEC O1, O2, O5, O6, O8; screens H2a–H6): the lobby, who answered,
+// the marking of the answers and its points, the audience's window meanwhile, the room's card, closing the room and the
+// lost connection. One object per language (en.ts, bg.ts, de.ts); `{name}` marks a value.
 
 /** What the host's online screens say, in one language. */
 export interface HostWords {
@@ -58,4 +59,57 @@ export interface HostWords {
   readonly wait: string;
   /** Plays on as a game on this device. */
   readonly byHand: string;
+  /** The marking view's heading while answers wait (H5a, H5b). */
+  readonly markHeading: string;
+  /** Its heading once every answer is marked (H5c). */
+  readonly pointsHeading: string;
+  /** The marking's name for screen readers, and the panel's line under the quiz's name. */
+  readonly marking: string;
+  /** The panel's card over the marking (H4a): `{n}`, `{of}`. */
+  readonly markCard: string;
+  /** The row of the round's questions over the marking. */
+  readonly steps: string;
+  /** After a question's number in that row, for screen readers: its answers are all marked. */
+  readonly stepDone: string;
+  /** Over the right answer. */
+  readonly rightLabel: string;
+  /** Over a list's accepted answers (a Golden pyramid). */
+  readonly rightItems: string;
+  /** ✓ of a row. */
+  readonly markRight: string;
+  /** ✗ of a row. */
+  readonly markWrong: string;
+  /** The row of the teams that gave nothing. */
+  readonly noAnswer: string;
+  /** Under that row. */
+  readonly zeroPoints: string;
+  /** Under a row the app proposes as right (a perfect match). */
+  readonly proposed: string;
+  /** The same under an answer of a list. */
+  readonly proposedItem: string;
+  /** Under a row the app has marked itself (a tapped answer). */
+  readonly byApp: string;
+  /** How many rows still wait for a tap: `{n}`. */
+  readonly left: string;
+  /** The keys of the marking, shown in the host's panel only. */
+  readonly keys: string;
+  /** Undo of the last mark: `{answer}`, `{mark}` (✓ or ✗). */
+  readonly undo: string;
+  /** The teams of a row when every team gave that answer: `{n}`. */
+  readonly allTeams: string;
+  /** Over the points once every answer is marked. */
+  readonly allMarked: string;
+  /** A team's right answers of a list: `{n}`, `{of}`. */
+  readonly itemsRight: string;
+  /** The bar's main button after the marking. */
+  readonly next: string;
+  /** The big screen while the host marks in the panel (H4b). */
+  readonly checking: string;
+  readonly checkingSub: string;
+  /** The panel's card about the room (H4a). */
+  readonly room: string;
+  /** Teams with a phone in the room: `{n}`. */
+  readonly roomOnline: string;
+  /** Until when the room keeps the answers: `{time}`. */
+  readonly roomUntil: string;
 }
