@@ -17,22 +17,24 @@ no existing e2e is edited to make it pass. One builder per task, a code review a
   that name only) and certificate itself when the deploy that names the address runs (STACK §3). So Moni's yes is
   for that one deploy, shown to him first; he said yes in advance on 2026-12-15 and still sees it before it
   runs. Until then the room runs at a `workers.dev` / preview address.
-- Before ON-03: his decision on the repo's install policy for `workerd` (it has a postinstall script; STACK,
-  contradiction 11).
+- Only if ON-03a's install fails with `allowBuilds` untouched: his yes to allowing `workerd`'s install script
+  (one line; STACK, contradiction 11; ARCHITECTURE D2).
 
 ## 0a. The fences — nothing else breaks (Moni, 2026-12-15: "по начин по който нищо друго не би се прецакало")
 
 Every task is checked against these; a task that cannot keep one stops and goes back to Moni.
 
-1. **Own folders.** New code lives in `miniapps/quiz/packages/online-core`, `services/rooms` and the phone page's
-   own entry. Existing files change only where a task names them (ON-04 the game model, ON-05 the teams screen,
-   ON-B5 the update holds, ON-B6 the marking view), and there only by adding.
+1. **Own folders.** New code lives in `miniapps/quiz/packages/online-core`, `miniapps/quiz/packages/online`,
+   `services/rooms` and the phone page's own entry. Existing files change only where [ARCHITECTURE.md](ARCHITECTURE.md)
+   §1–§2 names them (shared configuration, the player's seam, the Play chunk's switch, the CSP), and there only
+   by adding.
 2. **A switch that is off.** Until ON-10 the feature is behind a beta switch that is off for everyone. With it
    off the app draws, stores and requests exactly what it does today: a test asserts no "Play online" in the
    page and no request to the room's address through a whole normal game and a whole game alone.
 3. **No existing test is edited to pass**, no lint rule weakened, no budget raised: Home 65 KB, the quiz's first
    open 75, the player template 150, the exported page's limit. Online code is loaded only after "Play online"
-   is tapped; the exported one-file quiz contains none of it (asserted by size and by a search of the file).
+   is tapped; the exported one-file quiz contains none of it (asserted by a search of the built template at every
+   build, `P/build.ts`, and by today's e2e size limit).
 4. **Saved things keep opening.** Every new field of a game or a quiz is optional; the saved games and quiz
    files of 0.66 are fixtures that must open and play unchanged.
 5. **Own deploy.** The room is deployed by its own workflow, apart from the site's Deploy: a broken server
@@ -75,16 +77,40 @@ Every task is checked against these; a task that cannot keep one stops and goes 
 | **ON-B5** updates | B5 | The update hold for a room (host and phone) in the shell; the version rules in ON-02 / ON-03. | e2e: a new version arrives during a room → no reload until it ends; an old phone page joins a new room → reloads once, then joins. |
 | **ON-B6** marking screen | B6 | The marking view built on playing alone first: the same rows, grouped answers and keys for one team — so it is used and tested by real games before teams exist. | The solo suites green with the new view; axe; Moni's look at it. |
 
-Order: ON-01 → **ON-B1** (Moni's look) → ON-B2, ON-B6, ON-B5 → ON-02 (with B4) → ON-03 → ON-04 (= B3) → ON-05 …
+Order: superseded on 2026-12-15 by §1b (ARCHITECTURE §9). ON-01, ON-B1 and ON-B2 are done.
 
 Gates for Moni (changed by him on 2026-12-15, DECISIONS: "като си готов, ми кажи да го прегледам"): ON-B1 is
 passed — the screens and their ten choices stand as recommended; ON-03 is a report, not a stop (the room works,
 numbers against the free plan); **the stop is after ON-07: a full game on his phone against the preview**; then ON-10.
 
+## 1b. The tasks as they are built (ARCHITECTURE.md §9, adopted 2026-12-15)
+
+The rows of §1 and §1a say what each part is for; [ARCHITECTURE.md](ARCHITECTURE.md) says how it sits in this
+repo, and its §9 table (creates, touches, done when) is the task list that is built. Each task is one session,
+ends with `pnpm verify` green and does nothing with the switch off.
+
+1 **ON-02a** protocol types, guards, limits → 2 **ON-02b** the phone's question, grouping, PIN ∥ 3 **ON-04a** the
+player's seam → 4 **ON-02c** room machine (= B4) ∥ 5 **ON-04b** the online game (= B3) → 6 **ON-03a** Worker, `Gate`,
+config → 7 **ON-03b** the `Room` object ∥ 8 **ON-05a** link, switch, "online off" spec → 9 **ON-03c** preview
+deploy workflow → 10 **ON-05b** lobby and stage ∥ 11 **ON-06a** phone page → 12 **ON-06b** answer pads ∥
+13 **ON-07a** marking view (= B6) → 14 **ON-B5** updates → 15 **ON-07b** marking in the game — **the stop for
+Moni** → 16 **ON-08a**, 17 **ON-08b** → ON-09 → ON-10. "∥" = two worktrees, no file in common.
+
+What changed against §1 / §1a (DECISIONS 2026-12-15):
+- **ON-B6 is its own view on a plain `MarkingModel`, after the phone page** — not built on playing alone first:
+  solo's score screen is pinned by its e2e (fence 3) and the exported file would grow. Offered to playing alone
+  once Moni has seen it.
+- **ON-B5 moves after ON-06a**: before a room and a phone page exist there is nothing to hold.
+- **ON-04 is "the player's seam + the online package"**: the quiz core's model does not change, no `GameAction`
+  is added, `SAVE_VERSION` stays 1; its first half comes before ON-03.
+- **The room's tests and the online e2e run in their own workflows**, outside `pnpm verify` and the site's
+  Deploy (fence 5); the daily cap is 120 rooms.
+- **`/join` is one address** in the room's language (a recorded exception to the languages rule); its budget is
+  set by Moni after ON-06a measures it (proposal: 40 KB first-load JS gzip).
+
 ## 2. Order and size
 
-ON-01 → ON-02 → ON-03 and ON-04 (one after the other: one checkout) → ON-05 → ON-06 → ON-07 → ON-08 → ON-09 →
-ON-10. An honest guess, not a promise: ten tasks of one to three working sessions each, plus Moni's three gates —
+The order is §1b. An honest guess, not a promise: ten tasks of one to three working sessions each, plus Moni's three gates —
 three to five weeks of calendar time.
 
 ## 3. After the first version (each its own spec)

@@ -29,7 +29,8 @@ and shows the written ones to the host to mark. A game without "Play online" pla
   bill. Workers Paid is $5 a month if it is ever needed.
 - **What a day holds** (STACK §8, one game = 12 phones, 40 questions, 3 hours): requests and active time allow
   several hundred games; **rows written are the tight limit: 29–59 games a day** if every answer is a row. So the
-  room writes little (ON-02/ON-03: a target of a few hundred rows a game, measured), and the measuring script
+  room writes little (ARCHITECTURE §4: about 190 rows a game, 622 at worst, by keeping confirmed answers in the
+  connection until the lock — to be measured in ON-03b; the day's cap is 120 rooms), and the measuring script
   reports rows, not only requests.
 - **Open after the stack check** (STACK "Not verified"): whether a deleted room's data stays in Cloudflare's
   30-day point-in-time recovery (decides what Privacy may say about O7); what a room's alarm does when the day's
@@ -55,6 +56,7 @@ and shows the written ones to the host to mark. A game without "Play online" pla
   stay on the big screen.
 - **O4 · The right answers never reach a phone before the reveal.** The room gets a question without its answer;
   the host's device keeps the quiz. After the host shows the answer, the phone shows it too, with the team's own.
+  The room never holds a right answer, also after the reveal: the result is relayed to each phone, not stored.
 - **O5 · The clock is the room's.** The host starts the timer; the room stamps the deadline; phones only count down
   to it and an answer that arrives late is refused by the room, whatever the phone's clock says.
 - **O6 · Scoring.** Tapped answers are scored by the app (as SOLO-SPEC S3). Written answers are the host's to mark
@@ -77,8 +79,10 @@ and shows the written ones to the host to mark. A game without "Play online" pla
 
 - **The site stays on GitHub Pages.** One small server is added on Cloudflare: a Worker with one Durable Object
   class `Room` (SQLite storage, WebSocket Hibernation API, an alarm for O7) at `rooms.quizmage.com`. It holds, per
-  room: the PIN, the teams (name, hero, token), the question on show without its answer, the deadline, the answers.
-  It does not hold the quiz, media, or the game.
+  room: the PIN, the teams (name, hero, token), the question on show without its answer, the deadline, the answers
+  (until the lock in the phone's connection, written when it closes or at the lock — ARCHITECTURE §4, D1).
+  It does not hold the quiz, media, or the game. A second small class `Gate` counts the day's rooms (the cap).
+  How every part sits in this repo: [ARCHITECTURE.md](ARCHITECTURE.md).
 - **The host's device stays the game**: the existing reducer and stage. A new `Transport` over a WebSocket carries
   a narrow set of messages; every message is checked against an allowlist and a schema on both ends.
 - **The game model** gets "answers are given on devices" as its own flag (today: `teams.length === 1`), and
@@ -119,7 +123,7 @@ PLAN §1a, is useful or harmless alone, and ships before the room exists.
   with a room open or a phone inside a room — both hold updates until the room ends. (b) Different versions in one
   room: every message carries the protocol's version; the room fixes it when it is opened; a phone page that is too
   old reloads itself once before joining, never in the middle of a question; the room accepts the previous protocol
-  version, so a release during an evening breaks no game. (c) The server: a room sleeps ten seconds after its last message
+  version, so a release during an evening breaks no game; a phone page newer than its room speaks the room's version. (c) The server: a room sleeps ten seconds after its last message
   and wakes in the newest code at its next one, with its WebSockets still connected (STACK, contradiction 4) — so a
   server release reaches running games. Therefore every server release keeps the stored rows and the previous
   protocol version readable (tested with a room saved by the release before), and none is made during the evening
