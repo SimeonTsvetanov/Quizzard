@@ -51,6 +51,8 @@ export interface Host {
   readonly setBusy: (isBusy: boolean) => void;
   /** Called after the screen saved data (the host may ask for persistent storage once). */
   readonly notifySaved: () => void;
+  /** Holds the host's automatic updates off until the returned release runs (a host without updates holds nothing). */
+  readonly holdUpdates: () => () => void;
   /** Where the screen renders its header buttons (a React portal), in their final place in the header. */
   readonly headerActions: HTMLElement;
   /** Where the screen's overlays (Radix dialogs, alerts) are portalled. */
@@ -81,6 +83,7 @@ export function createHost(context: MiniAppContext, placement: HostPlacement): H
     setTitle: (part) => { shell.setTitle(part); },
     setBusy: (isBusy) => { shell.setBusy(isBusy); },
     notifySaved: () => { storage.notifySaved(); },
+    holdUpdates: () => shell.holdUpdates?.() ?? (() => undefined),
     headerActions: context.slots.headerActions,
     portalContainer: placement.portalContainer,
     root: placement.root,

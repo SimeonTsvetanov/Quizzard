@@ -150,6 +150,20 @@ test.describe("a link with a topic (#/quiz?topic=…)", () => {
     await expect.poll(async () => JSON.parse((await keptWishes(page)) ?? "{}") as { topic?: string }).toMatchObject({ topic: "Movies" });
   });
 
+  // A reload of the same entry — an update at a quiet moment or on a move inside the tool (DECISIONS 2026-12-15), the
+  // phone discarding a hidden page — and the creator's later entries, which keep the address, open nothing again.
+  test("opens the door once: closed, a reload of the same entry does not open it again", async ({ page }) => {
+    await page.goto("./#/quiz?topic=Movies");
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toBeHidden();
+    await page.reload();
+    await expect(screen(page, "library")).toBeVisible();
+    await page.waitForTimeout(1_000); // the door would have opened by now (it does at once on the first load)
+    await expect(dialog(page)).toBeHidden();
+    expect(new URL(page.url()).hash).toBe("#/quiz?topic=Movies");
+  });
+
   test("in Bulgarian it opens the door in Bulgarian with its topic", async ({ page }) => {
     await page.goto(`./?lang=bg#/quiz?topic=${encodeURIComponent("България")}`);
     await expect(firstView(page).topic).toHaveValue("България");

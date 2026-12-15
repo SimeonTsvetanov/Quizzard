@@ -1,7 +1,9 @@
-// A move between screens (Home ↔ a tool, a tool → another) can carry a waiting new version (DECISIONS 2026-12-14):
-// screen.ts passes every move the router makes after the first screen through here, and while a version waits the update
-// code (pwa-moment.ts) may take it — the target then opens in the new version, by a reload at the address the router has
-// already written, instead of in this page. In Home's first load; the taker's code is in the lazy update chunk.
+// A move to another screen can carry a waiting new version (DECISIONS 2026-12-14, 2026-12-15): screen.ts passes every
+// move the router makes after the first screen through here (Home ↔ a tool, a tool → another), and a mini-app its own
+// moves to a screen a reload restores (`context.shell.passMove`: the quiz creator's library → a quiz → a round or a
+// question, and Play). While a version waits the update code (pwa-moment.ts) may take it — the target then opens in the
+// new version, by a reload at the address already written, instead of in this page. In Home's first load; the taker's
+// code is in the lazy update chunk.
 
 /**
  * Takes a move or lets it go: true = taken (the taker either reloads into the new version or calls `proceed` later,

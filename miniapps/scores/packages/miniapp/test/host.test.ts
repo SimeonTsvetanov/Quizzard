@@ -54,6 +54,18 @@ describe("createHost", () => {
     expect(spies.notifySaved).toHaveBeenCalledOnce();
   });
 
+  it("holds the shell's automatic updates through its optional hold, and holds nothing where the shell has none", () => {
+    const { context, element } = fakeContext();
+    const release = vi.fn();
+    const holdUpdates = vi.fn(() => release);
+    const held = createHost({ ...context, shell: { ...context.shell, holdUpdates } }, { language, portalContainer: element("o"), root: element("r") });
+    held.holdUpdates()();
+    expect(holdUpdates).toHaveBeenCalledOnce();
+    expect(release).toHaveBeenCalledOnce();
+    const plain = createHost(context, { language, portalContainer: element("o"), root: element("r") });
+    expect(() => { plain.holdUpdates()(); }).not.toThrow();
+  });
+
   it("reads and follows the shell's resolved theme", () => {
     const { context, element, themeListeners } = fakeContext();
     const host = createHost(context, { language, portalContainer: element("o"), root: element("r") });

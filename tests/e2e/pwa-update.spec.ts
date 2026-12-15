@@ -1,81 +1,23 @@
 import { expect, test, type Page } from "@playwright/test";
-import { app } from "../../app.config.ts";
 import { readFileSync } from "node:fs";
 import { putInLibrary } from "./support/quiz-db.ts";
+import {
+  MOVE_RELOAD_MS, TOOL_QUIET_MS, UPDATING, deployNext, hasReloaded, markPage, oldPageLog, openControlled, otherTabsNote, recordOldPage, seenOlderVersion,
+  setHidden, soonNote, tapNote, updateNote, updateNow, updatedNote, waitForWaiting,
+} from "./support/update.ts";
 
 // Updates go in by themselves at the first natural break (Moni 2026-12-13/14, DECISIONS 2026-12-13, 2026-12-14; the rule:
 // app/src/update-moment.ts): a move between screens (the target opens in the new version), the page out of sight, an
 // untouched start (or the first seconds of a start with a version downloaded before), Home left alone — never while a
-// quiz is played, a window is open or a field has focus; until then a note says it goes in by itself when the person
-// leaves the screen (on Home: in a moment). After an update: "Updated to …" with What's new, no dialog.
+// quiz is played, a window is open or a field has focus; until then a note says it goes in by itself in a moment. After
+// an update: "Updated to …" with What's new, no dialog. Since 2026-12-15 also inside a tool (a move inside it, the start
+// of a game, its screen left alone for TOOL_QUIET_MS; the download note): pwa-update-tools.spec.ts.
 // "Check for updates" needs one tap: a pinned note while it checks and downloads, then the new version goes in.
 // After the code review (DECISIONS 2026-12-13): never by itself while a window is open, not even untouched, and only in
 // the app's only open tab (skip waiting hands every tab to the new worker, whose chunks replace the old ones).
 // The next deploy is the preview seam in app/vite.config.ts (a changed worker; `e2e-slow-install` slows its install).
 
 test.skip(({ browserName }) => browserName !== "chromium", "Service workers are Chromium-only in Playwright");
-
-/** Opens the app and reloads once so the service worker controls the page; nothing is touched. */
-async function openControlled(page: Page, path = "./"): Promise<void> {
-  await page.goto(path);
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
-}
-
-/** Marks this page load: the mark is gone once the page has reloaded. */
-const markPage = (page: Page): Promise<void> => page.evaluate(() => { (window as unknown as { e2eMark?: boolean }).e2eMark = true; });
-const hasReloaded = (page: Page): Promise<boolean> =>
-  page.evaluate(() => (window as unknown as { e2eMark?: boolean }).e2eMark !== true).catch(() => false);
-
-/** Deploys a new worker and asks the browser to look for it now, without waiting for it (it may go in at once). */
-async function deployNext(page: Page, cookies: Record<string, string> = {}): Promise<void> {
-  const url = page.url();
-  await page.context().addCookies([{ name: "e2e-next-deploy", value: String(Date.now()), url }, ...Object.entries(cookies).map(([name, value]) => ({ name, value, url }))]);
-  await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
-}
-
-/** Waits until the new worker is installed and waiting (the page hears of it a moment later). */
-async function waitForWaiting(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting != null), { timeout: 15_000 }).toBe(true);
-}
-
-/** Pretends the person saw an older version last: after the next load the "Updated to …" note is due. */
-const seenOlderVersion = (page: Page): Promise<void> => page.evaluate(() => { localStorage.setItem("quizzard:v1:last-seen-version", JSON.stringify("0.0.1")); });
-
-/** The note while a version waits, whatever it says. */
-const updateNote = (page: Page) => page.locator(".toast").filter({ hasText: "A new version is ready." });
-/** In a tool: it goes in by itself at the next break. */
-const byItselfNote = (page: Page) => updateNote(page).filter({ hasText: "It installs by itself when you leave this screen." });
-/** On Home: Home's quiet time takes it in a moment. */
-const soonNote = (page: Page) => updateNote(page).filter({ hasText: "It installs by itself in a moment." });
-/** Another tab of the app is open: it waits for that tab to close or for the tap. */
-const otherTabsNote = (page: Page) => updateNote(page).filter({ hasText: `Close the other ${app.name} tabs or windows, or tap Update now.` });
-/** Only the tap takes it (the loop guard). */
-const tapNote = (page: Page) => updateNote(page).filter({ hasText: "Tap Update now to install it." });
-const updateNow = (page: Page) => updateNote(page).getByRole("button", { name: "Update now" });
-const updatedNote = (page: Page) => page.locator(".toast").filter({ hasText: `Updated to ${app.version}` });
-/** The note while a move's target loads in the new version. */
-const UPDATING = "Updating to the new version…";
-/**
- * A move that takes the version reloads well within this many ms of the tap (the other tabs are asked for 300 ms): well
- * under Home's quiet time (HOME_QUIET_MS, 5 s), so a reload this soon was the move's, never Home's quiet time.
- */
-const MOVE_RELOAD_MS = 2_500;
-
-/**
- * Logs from now on, in sessionStorage (it survives the reload), what the old page showed: every screen it switched to
- * (`tool=<id>` or `tool=home`) and every note. A move the new version takes must never show its target in the old one.
- */
-async function recordOldPage(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const log = (line: string): void => { sessionStorage.setItem("e2e-old-page", `${sessionStorage.getItem("e2e-old-page") ?? ""}\n${line}`); };
-    const root = document.documentElement;
-    new MutationObserver(() => { log(`tool=${root.dataset["tool"] ?? "home"}`); }).observe(root, { attributes: true, attributeFilter: ["data-tool"] });
-    new MutationObserver(() => { for (const toast of document.querySelectorAll(".toast")) log(`toast=${toast.textContent}`); }).observe(document.body, { childList: true, subtree: true });
-  });
-}
-const oldPageLog = (page: Page): Promise<string> => page.evaluate(() => sessionStorage.getItem("e2e-old-page") ?? "");
 
 /**
  * Taps `target` as a finger does — the focus moves first (from `focused`, which has it), the click comes 120 ms later —
@@ -167,18 +109,6 @@ async function useTeams(page: Page): Promise<void> {
   await teamNames(page).blur();
 }
 
-/**
- * Makes the page report itself hidden or visible, as switching to another app or turning the screen off does. Playwright
- * cannot hide a page, so `visibilityState` is overridden and `visibilitychange` sent; the reload brings a real document.
- */
-async function setHidden(page: Page, isHidden: boolean): Promise<void> {
-  await page.evaluate((hidden) => {
-    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (hidden ? "hidden" : "visible") });
-    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
-    document.dispatchEvent(new Event("visibilitychange"));
-  }, isHidden);
-}
-
 /** Deploys a new version while Home is in use (a key every moment), so that it waits for the next break. */
 async function deployWhileUsingHome(page: Page): Promise<void> {
   await deployNext(page);
@@ -188,12 +118,13 @@ async function deployWhileUsingHome(page: Page): Promise<void> {
   }, { timeout: 15_000, intervals: [250] }).toBe(true);
 }
 
-test("found inside the Answer sheet with text (busy): no note and no reload there; going Home is no break from a busy tool, Home's quiet time takes it", async ({ page }) => {
+test("found inside the Answer sheet with text (busy): no note and no reload there, not even after a tool's quiet time; going Home is no break from a busy tool, Home's quiet time takes it", async ({ page }) => {
+  test.setTimeout(60_000);
   await useAnswerSheet(page);
   await markPage(page);
   await deployNext(page);
   await waitForWaiting(page);
-  await page.waitForTimeout(6_500); // longer than Home's quiet time
+  await page.waitForTimeout(TOOL_QUIET_MS + 1_500); // longer than a tool's quiet time: the sheet being filled holds it (busy)
   expect(await hasReloaded(page)).toBe(false);
   await expect(updateNote(page)).toHaveCount(0);
   await page.locator("[data-home-link]").click();
@@ -201,15 +132,16 @@ test("found inside the Answer sheet with text (busy): no note and no reload ther
   await expect.poll(() => hasReloaded(page), { timeout: 20_000 }).toBe(true);
 });
 
-test("found in a tool the person uses: the note says it goes in by itself, nothing reloads there; going Home takes it, and Home says 'Updated to …'", async ({ page }) => {
+// Changed 2026-12-15: the note said "when you leave this screen"; a tool's quiet time (15 s) now takes it too, after Home's 5 s.
+test("found in a tool the person uses: the note says it goes in in a moment, nothing reloads there within Home's quiet time; going Home takes it, and Home says 'Updated to …'", async ({ page }) => {
   await useQuizEditor(page);
   await seenOlderVersion(page);
   await markPage(page);
   await deployNext(page);
   await waitForWaiting(page);
-  await expect(byItselfNote(page)).toBeVisible();
+  await expect(soonNote(page)).toBeVisible();
   await expect(updateNow(page)).toBeVisible();
-  await page.waitForTimeout(6_500); // longer than Home's quiet time: a tool in use never reloads under the person's hands
+  await page.waitForTimeout(6_500); // longer than Home's quiet time: a tool in use waits longer (TOOL_QUIET_MS)
   expect(await hasReloaded(page)).toBe(false);
   await tapMoveThatTakesIt(page, { focused: '[data-miniapp="quiz"] [data-play-quiz]', target: "[data-home-link]", notShown: "home" });
   await expect(page.locator("[data-view=home]")).toBeVisible();
@@ -239,7 +171,7 @@ test("the page goes out of sight in a tool in use: the version goes in, and the 
   await markPage(page);
   await deployNext(page);
   await waitForWaiting(page);
-  await expect(byItselfNote(page)).toBeVisible();
+  await expect(soonNote(page)).toBeVisible();
   await page.waitForTimeout(1_000);
   expect(await hasReloaded(page)).toBe(false);
   await setHidden(page, true);
@@ -255,7 +187,7 @@ test("a field with focus or a window open holds it, also out of sight; once clos
   await markPage(page);
   await deployNext(page);
   await waitForWaiting(page);
-  await expect(byItselfNote(page)).toBeVisible();
+  await expect(soonNote(page)).toBeVisible();
   await setHidden(page, true);
   await page.waitForTimeout(1_500);
   expect(await hasReloaded(page)).toBe(false);
@@ -270,7 +202,7 @@ test("a field with focus or a window open holds it, also out of sight; once clos
   await setHidden(page, false);
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
-  await page.waitForTimeout(1_000); // closed, visible, in the tool: still no break
+  await page.waitForTimeout(1_000); // closed, visible, in the tool, touched a moment ago: no break yet
   expect(await hasReloaded(page)).toBe(false);
   await setHidden(page, true);
   await expect.poll(() => hasReloaded(page), { timeout: 20_000 }).toBe(true);
@@ -283,7 +215,7 @@ test("Back inside the quiz maker (editor → library) is no move between screens
   await markPage(page);
   await deployNext(page);
   await waitForWaiting(page);
-  await expect(byItselfNote(page)).toBeVisible();
+  await expect(soonNote(page)).toBeVisible();
   await page.goBack();
   await expect(page.locator('[data-miniapp="quiz"]').getByRole("heading", { name: "Your quizzes" })).toBeVisible();
   await page.waitForTimeout(1_500);
@@ -352,28 +284,37 @@ const QUIZ = {
   },
 };
 
-test("found while a quiz is played: nothing at all, not even out of sight, until the game ends; then the note, and Home takes it", async ({ page }) => {
+// Changed 2026-12-15 (DECISIONS "A waiting version also goes in inside a tool"): after the game the quiz's page took it only
+// when the person left for Home; now its quiet time takes it there, at the same address.
+test("found while a quiz is played: nothing at all, not even out of sight or after a tool's quiet time, until the game ends; then the note, and the quiz's page left alone takes it", async ({ page }) => {
+  test.setTimeout(90_000);
   await useQuizEditor(page);
   await page.locator('[data-miniapp="quiz"] [data-play-quiz]').click();
   await expect(page.locator('.qp-stage[data-stage="live"] .qp-view')).toHaveAttribute("data-view", "title");
   await markPage(page);
   await deployNext(page);
   await waitForWaiting(page);
+  await page.waitForTimeout(TOOL_QUIET_MS + 1_500); // on show and left alone: a played quiz is never a quiet moment
+  expect(await hasReloaded(page)).toBe(false);
   await setHidden(page, true);
-  await page.waitForTimeout(6_500);
+  await page.waitForTimeout(1_500);
   expect(await hasReloaded(page)).toBe(false);
   await setHidden(page, false);
   await expect(updateNote(page)).toHaveCount(0);
   await page.goBack(); // on the title Back leaves the game at once
   await expect(page.locator(".qp-stage")).toHaveCount(0);
-  await expect(byItselfNote(page)).toBeVisible();
+  await page.keyboard.press("Shift"); // the person is still there
+  const touchedAt = Date.now();
+  await expect(soonNote(page)).toBeVisible();
   await page.waitForTimeout(1_500);
-  expect(await hasReloaded(page)).toBe(false); // the game is over, the tool is on show: still no reload by itself
-  // The wait also lets the worker in control go idle: right after a game Chromium may hold "skip waiting" for as long as
-  // that worker has work (seen in 1 run of 3–5 without the wait). The page copes (the move happens in it after 5 s, and
-  // the late switch goes in at the next break: the "reload never comes" test); this test is about the game.
-  await page.locator("[data-home-link]").click();
-  await expect.poll(() => hasReloaded(page), { timeout: 20_000 }).toBe(true);
+  expect(await hasReloaded(page)).toBe(false); // the game is over, the quiz's page was touched a moment ago: not yet
+  // Right after a game Chromium may hold "skip waiting" while the worker in control still has work (the "reload never
+  // comes" test): the reload then comes a little later, never before the quiet time.
+  await expect.poll(() => hasReloaded(page), { timeout: 45_000 }).toBe(true);
+  expect(Date.now() - touchedAt).toBeGreaterThan(TOOL_QUIET_MS - 1_000);
+  expect(new URL(page.url()).hash).toBe("#/quiz");
+  await expect(page.locator('[data-miniapp="quiz"] [data-play-quiz]')).toBeVisible(); // the same quiz's page
+  await expect(page.locator(".qp-stage")).toHaveCount(0);
 });
 
 /** Taps Menu → Check for updates. */
@@ -401,10 +342,12 @@ test("two tabs — one untouched on Home, one in the quiz maker: neither reloads
   await expect(teamNames(home)).toBeVisible();
   await home.waitForTimeout(1_000);
   expect(await hasReloaded(home)).toBe(false);
-  // A tap on Update now still puts it in (for every tab); the quiz maker, in use, keeps a note for the version now active.
+  // A tap on Update now still puts it in (for every tab); the quiz maker, in use (a key a moment ago: its quiet time has
+  // not run out), keeps a note for the version now active.
+  await page.keyboard.press("Shift");
   await updateNow(home).click();
   await expect.poll(() => hasReloaded(home), { timeout: 20_000 }).toBe(true);
-  await expect(byItselfNote(page)).toBeVisible();
+  await expect(soonNote(page)).toBeVisible();
   expect(await hasReloaded(page)).toBe(false);
   // Check for updates there takes that version at once: no "latest" that would drop the note and name the old version.
   await checkForUpdates(page);
@@ -462,7 +405,7 @@ test("browser Back from a tool to Home is a move: Home opens in the new version,
   await markPage(page);
   await deployNext(page);
   await waitForWaiting(page);
-  await expect(byItselfNote(page)).toBeVisible();
+  await expect(soonNote(page)).toBeVisible();
   await recordOldPage(page);
   await page.goBack();
   await expect.poll(() => hasReloaded(page), { timeout: 20_000, intervals: [50] }).toBe(true);
@@ -538,7 +481,7 @@ test("a taken move whose reload never comes happens in the page after 5 s; a lat
   await page.keyboard.type("ris");
   await expect(teamNames(page)).toHaveValue("Ana\nBoris");
   // No reload happened, so the loop guard's mark was taken back: the tool says it goes in by itself, and it does at a break.
-  await expect(byItselfNote(page)).toBeVisible();
+  await expect(soonNote(page)).toBeVisible();
   await teamNames(page).blur();
   await setHidden(page, true);
   await expect.poll(() => hasReloaded(page), { timeout: 20_000 }).toBe(true);
@@ -595,7 +538,7 @@ test("an export in progress holds the version off, also out of sight; it ends wi
   await markPage(page);
   await deployNext(page);
   await waitForWaiting(page);
-  await expect(byItselfNote(page)).toBeVisible();
+  await expect(soonNote(page)).toBeVisible();
   // The picture is read slowly, as a big video is on a phone: the export takes about 4 s.
   await page.evaluate(() => {
     Object.defineProperty(Blob.prototype, "arrayBuffer", {

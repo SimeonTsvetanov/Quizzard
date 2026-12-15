@@ -5,6 +5,7 @@ import { readUpdateMoment, watchPage } from "./page-watch.ts";
 import { trackInput } from "./input-track.ts";
 import { holdUpdates, setBusy } from "./state.ts";
 import { showUndo } from "./ui/toast.ts";
+import { HOME_QUIET_MS, TOOL_QUIET_MS } from "./update-moment.ts";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -43,6 +44,26 @@ describe("readUpdateMoment", () => {
 });
 
 describe("watchPage", () => {
+  it("looks again once Home's and a tool's quiet times are over after the last input; a new input starts them again", async () => {
+    vi.useFakeTimers();
+    trackInput();
+    const check = vi.fn();
+    const stop = watchPage(check);
+    window.dispatchEvent(new Event("pointerdown"));
+    await vi.advanceTimersByTimeAsync(HOME_QUIET_MS - 1);
+    expect(check).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(check).toHaveBeenCalledOnce();
+    window.dispatchEvent(new Event("keydown")); // a key before the tool's quiet time: both start again
+    await vi.advanceTimersByTimeAsync(TOOL_QUIET_MS - 1);
+    expect(check).toHaveBeenCalledTimes(2); // Home's, after the key
+    await vi.advanceTimersByTimeAsync(1);
+    expect(check).toHaveBeenCalledTimes(3); // the tool's
+    stop();
+    window.dispatchEvent(new Event("pointerdown"));
+    await vi.advanceTimersByTimeAsync(TOOL_QUIET_MS);
+    expect(check).toHaveBeenCalledTimes(3);
+  });
   it("looks again when the last update hold is released (a hidden page has no other event to wake it)", async () => {
     vi.useFakeTimers();
     const check = vi.fn();

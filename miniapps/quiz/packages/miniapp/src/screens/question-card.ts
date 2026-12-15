@@ -12,7 +12,7 @@ import { canShow } from "../ui-registry.ts";
 import { type ActionLabels, actionRow, openMore } from "./card-actions.ts";
 import { questionName } from "./common.ts";
 import { missingText } from "./missing-note.ts";
-import { type CardPlace, QUESTION_ATTRIBUTE, duplicate, edit, moveTo, moveToRound, placeOf, playFrom, preview, remove } from "./question-moves.ts";
+import { type CardPlace, QUESTION_ATTRIBUTE, duplicate, enterQuestion, moveTo, moveToRound, placeOf, playFrom, preview, remove } from "./question-moves.ts";
 import { roundPlace, thumbProps } from "./slide-props.ts";
 
 export type { CardPlace } from "./question-moves.ts";
@@ -104,7 +104,7 @@ export function questionCard(app: App, place: CardPlace): HTMLElement {
     h("span", { class: "visually-hidden" }, questionName(app, question, index + 1)), h("span", { class: "quiz-thumb", "aria-hidden": "true" }, slide));
   const mark = flag(app, place);
   if (mark) open.append(mark);
-  open.addEventListener("click", () => { edit(app, question.id); });
+  open.addEventListener("click", () => { enterQuestion(app, question.id); });
   return h("li", { class: "quiz-qcard", ...unfinishedMark(mark), [QUESTION_ATTRIBUTE]: question.id, "data-tone": app.ui.kinds.get(question.kind)?.tone ?? "none" }, open, facts(app, place), actions(app, place, false));
 }
 
@@ -126,7 +126,7 @@ export function questionRow(app: App, place: CardPlace): HTMLElement {
     body);
   const mark = flag(app, place);
   if (mark) body.append(mark);
-  open.addEventListener("click", () => { edit(app, question.id); });
+  open.addEventListener("click", () => { enterQuestion(app, question.id); });
   const row = actions(app, place, true);
   const drag = row.querySelector("[data-drag]");
   const more = row.querySelector("[data-more]");

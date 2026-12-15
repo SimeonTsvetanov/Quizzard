@@ -10,7 +10,7 @@ import { backLink, up } from "./common.ts";
 import { skipButton } from "./editor-guide.ts";
 import { shownRoundName } from "./round-name.ts";
 import { playOrder } from "./preview.ts";
-import { type CardPlace, edit, moveToRound } from "./question-moves.ts";
+import { type CardPlace, enterQuestion, moveToRound } from "./question-moves.ts";
 
 /**
  * The question before or after this one in play order, across rounds.
@@ -31,7 +31,7 @@ export function neighbour({ quiz, question }: CardPlace, by: number): string | u
  */
 export function step(app: App, place: CardPlace, by: number): void {
   const next = neighbour(place, by);
-  if (next !== undefined) edit(app, next, "replace", by < 0 ? "[data-editor-previous]" : "[data-editor-next]");
+  if (next !== undefined) enterQuestion(app, next, "replace", by < 0 ? "[data-editor-previous]" : "[data-editor-next]");
 }
 
 /** "‹ ›": the previous and the next question. */

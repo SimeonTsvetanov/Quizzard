@@ -17,10 +17,17 @@ import { openQuiz } from "./open-quiz.ts";
 import { AUDIENCE_PARAM, LIBRARY, SHARED_PARAM, TOPIC_PARAM, createNavigator, readWindowBase, type Route } from "./routes.ts";
 import { openWithTopic, takeShared } from "../screens/ai-door.ts";
 import { createSavedTick } from "./saved-tick.ts";
+import { takeOnce } from "./launch-once.ts";
 import { notePlayable } from "./first-playable.ts";
 import type { App } from "./state.ts";
 
 let deckModule: Promise<typeof Deck> | null = null;
+
+/** Passes a move through the host (contract `shell.passMove`: it may carry a waiting new version), or shows it at once. */
+function passMove(context: MiniAppContext, show: () => void): void {
+  if (context.shell.passMove) context.shell.passMove(show);
+  else show();
+}
 
 /**
  * Loads the screens of a quiz (screens/deck.ts) once and gives them to the mounted creator. The
@@ -162,6 +169,31 @@ async function show(app: App, shows: Shows, route: Route, focus: string | null |
   if (wanted !== undefined && !isStale() && !app.host.contains(document.activeElement)) focusTitle(app);
 }
 
+/** Writes the history entry of a screen: a new one, or the current one. */
+function write(app: App, route: Route, mode: "push" | "replace"): void {
+  if (mode === "push") app.nav.push(route);
+  else app.nav.replace(route);
+}
+
+/** Shows a screen whose entry is written, from the top of the page. */
+function showFromTop(app: App, shows: Shows, route: Route, focus: string | null): void {
+  window.scrollTo({ top: 0 });
+  shows.last = show(app, shows, route, focus);
+}
+
+/**
+ * Shows a screen whose entry is written through the host (`App.open`): it may reload the page into a waiting new version
+ * instead, which lands on that entry. Held while the host decides (a moment, or for good when the reload comes): a show
+ * started meanwhile — Back, another move — wins over the held one.
+ */
+function showThroughHost(app: App, shows: Shows, route: Route, focus: string | null): void {
+  const before = shows.count;
+  passMove(app.context, () => {
+    if (app.signal.aborted || shows.count !== before) return;
+    showFromTop(app, shows, route, focus);
+  });
+}
+
 /** A Back or Forward that stays in the tool: what holds it takes it (a game, the "New quiz" window), else its screen shows. */
 function traversed(app: App, shows: Shows, route: Route, isHistory: boolean): void {
   if (isHistory && (app.view.holdTraverse?.() === true || skipWindowEntries(app))) return;
@@ -191,11 +223,8 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
     view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: "", renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, holdTraverse: null, exported: null, swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: null, adjusted: null, guided: null, handOver: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false },
     route: LIBRARY, library: null, current: null,
     draw: (focus) => { draw(app, focus); },
-    go(route, mode = "push", focus = null) {
-      if (mode === "push") app.nav.push(route); else app.nav.replace(route);
-      window.scrollTo({ top: 0 });
-      shows.last = show(app, shows, route, focus);
-    },
+    go(route, mode = "push", focus = null) { write(app, route, mode); showFromTop(app, shows, route, focus); },
+    open(route, mode = "push", focus = null) { write(app, route, mode); showThroughHost(app, shows, route, focus); },
     async shown() {
       // A show started meanwhile (Back, another go) is waited for too: the screen in place is the newest.
       let waited: Promise<void> | undefined;
@@ -267,9 +296,9 @@ function mountCreator(element: HTMLElement, context: MiniAppContext): Unmount {
   draw(app); // the library's frame at once; its lines follow from storage
   void restoreUnsaved(prefs, app.store, app.env.registries).catch(() => undefined).then(() => { shows.last = show(app, shows, app.nav.route(), undefined); return shows.last; }).then(() => {
     // Opened by the system's share sheet (an installed app on Android): the shared text goes to "Make a quiz with AI";
-    // opened by a topic idea on Home: "Make a quiz with AI" opens with that topic.
+    // opened by a topic idea on Home: "Make a quiz with AI" opens with that topic — once per history entry (launch-once.ts).
     if (context.query.has(SHARED_PARAM)) void takeShared(app);
-    else if (context.query.has(TOPIC_PARAM)) void openWithTopic(app, context.query.get(TOPIC_PARAM) ?? "");
+    else if (context.query.has(TOPIC_PARAM) && takeOnce(TOPIC_PARAM)) void openWithTopic(app, context.query.get(TOPIC_PARAM) ?? "");
   });
   return () => {
     if (signal.aborted) return;

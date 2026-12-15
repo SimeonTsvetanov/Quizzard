@@ -1,11 +1,13 @@
-// How a waiting new version reaches the page (DECISIONS 2026-12-13, 2026-12-14): by itself at the first natural break
-// (pwa-moment.ts), with a pinned note until then that says so — or, where it cannot go in by itself, asks for the tap
-// and says why; at once when "Check for updates" found it. Loaded by pwa.ts only when a new version waits or the check is
-// tapped: Home's first load never needs it, and the worker that still controls the page has it in its precache.
+// How a waiting new version reaches the page (DECISIONS 2026-12-13, 2026-12-14, 2026-12-15): a small note as soon as its
+// download starts, then by itself at the first natural break (pwa-moment.ts), with a pinned note until then that says so
+// — or, where it cannot go in by itself, asks for the tap and says why; at once when "Check for updates" found it. Loaded
+// by pwa.ts only when a new version downloads or waits or the check is tapped: Home's first load never needs it, and the
+// worker that still controls the page has it in its precache.
 import { app } from "./config.ts";
 import { getLanguage, t } from "./i18n/index.ts";
 import { IDLE_EVENT, areUpdatesHeld, isBusy } from "./state.ts";
 import { clearPinned, showToast } from "./ui/toast.ts";
+import { isImmersive } from "./page-state.ts";
 import { type ApplyCause, type ApplyScope, type UpdateNote, applyWhenSafe } from "./pwa-moment.ts";
 import { type ManualRegistration, type ManualResult, type ManualStage, isManualCheckRunning, runManualCheck } from "./pwa-manual.ts";
 import { updateTexts } from "./pwa-update-texts.ts";
@@ -81,7 +83,7 @@ interface WaitingVersion extends VersionTake {
 /** Puts a new version in at the first natural break, showing the note until then; a newer call replaces the older one. */
 function waitForBreak({ apply, abandon, scope, isWaitingFromStart }: WaitingVersion): void {
   stopPending();
-  const update: PendingUpdate = { apply, stop: () => undefined, note: "by-itself", cancelOffer: null };
+  const update: PendingUpdate = { apply, stop: () => undefined, note: "soon", cancelOffer: null };
   pending = update;
   const offer = (note: UpdateNote): void => {
     update.note = note;
@@ -115,6 +117,19 @@ export interface NewVersion extends VersionTake {
 export function onNewVersion({ apply, abandon, waiting, isWaitingFromStart }: NewVersion): void {
   if (isManualCheckRunning() || (waiting !== null && waiting === handledByCheck)) return;
   waitForBreak({ apply, abandon, scope: "all-tabs", isWaitingFromStart });
+}
+
+/**
+ * A check found a new version downloading (pwa.ts, only under a worker that controls the page — never the first install):
+ * one small note says so, so the person knows without opening the menu (DECISIONS 2026-12-15). Never in a played quiz or
+ * while busy, never once the download is over (the next note comes then), and not while "Check for updates" runs: its
+ * own note says the same. A background note over tools too: it never replaces an Undo.
+ * @param worker - the new worker that installs
+ */
+export function onDownloading(worker: Pick<ServiceWorker, "state">): void {
+  if (worker.state !== "installing" || isManualCheckRunning() || isBusy() || isImmersive()) return;
+  // Behind another note it waits, and is dropped once the download is over: the version's own note says the rest.
+  showToast({ message: updateTexts[getLanguage()].downloading, background: true, overTools: true, isCurrent: () => worker.state === "installing" });
 }
 
 /** What "Check for updates" needs once the worker is registered (pwa.ts); `apply` skips waiting and reloads. */

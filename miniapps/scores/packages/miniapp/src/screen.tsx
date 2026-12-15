@@ -55,7 +55,7 @@ export function ScoresScreen({ screen, element, options }: ScoresScreenProps): R
   // Re-renders the whole screen (every t() call in it) when the language changes.
   useHostLanguage();
   const host = useHost();
-  const game = useGameState(host.notifySaved);
+  const game = useGameState(host.notifySaved, host.holdUpdates);
   const [isLeaderboardDialogOpen, setIsLeaderboardDialogOpen] = useState(false);
   // The one Clear session alert: which option it opens with, or null while it is closed.
   const [clearRequest, setClearRequest] = useState<ClearScope | null>(null);

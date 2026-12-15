@@ -77,6 +77,7 @@ function start(element: HTMLElement, context: MiniAppContext, { isRendered }: { 
     last: null,
     lastShuffleCount: null,
     saveTimer: undefined,
+    linkHold: null,
   };
   hydrateIcons(element);
   translateSubtree(element, screen.t);
@@ -92,6 +93,7 @@ function start(element: HTMLElement, context: MiniAppContext, { isRendered }: { 
     // host's "clear my data": a save waits at most 300 ms, and a host clears only after its own
     // confirmation, by which time that save has run; nothing is written after this point.
     flushPendingSave(screen);
+    screen.linkHold?.();
     controller.abort();
     stopLanguage();
     if (isRendered) element.replaceChildren();

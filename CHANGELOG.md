@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.66.1] - 2026-12-15
+### Changed
+- **New versions also install by themselves while a tool is open.** Before, an update waited until you went back to the home screen. Now it goes in when you move inside a tool (in **Quizzes**: from your list to a quiz, a round or a question), when you start a game with **Play** (the game opens as it would have), or when you leave the tool's screen alone for 15 seconds; what you did stays on the screen. As soon as a new version is downloading, a short note says so. Still never while a quiz is played, a task runs, a window is open, you type in a field or a note still offers **Undo**.
+
 ## [0.66.0] - 2026-12-15
 ### Added
 - **Playing a quiz alone, the Golden pyramid is answered on the screen.** Under each of its four questions there is now a field. Tap it and a window opens with the question and one numbered field for each answer it asks for: 1, 2, 3 or 4. Enter takes you to the next field, **Done** closes the window, and what you typed shows in the field ("Rome · Paris"). You can change your answers while the time runs; when it runs out, or you move on, they are final. After the round you mark each answer ✓ or ✗ on the score screen, one point each. An answer that matches a right one exactly is suggested as right, and the same answer typed twice counts once. The answer slides show your answers under the right ones. No more writing on paper.

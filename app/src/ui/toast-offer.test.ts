@@ -68,3 +68,20 @@ describe("the Home offer in a tool", () => {
     expect(modal.querySelector("[data-shell-island]")).toBeNull();
   });
 });
+
+describe("a background note that waited behind another (DECISIONS 2026-12-15: the download note)", () => {
+  it("is dropped when its turn comes if it is no longer true; one that is still true shows", async () => {
+    const { showToast, region } = await freshHome();
+    let isDownloading = true;
+    showToast({ message: "Round deleted", action: { label: "Undo", run: () => undefined } });
+    showToast({ message: "Downloading", background: true, overTools: true, isCurrent: () => isDownloading });
+    expect(region.textContent).toContain("Round deleted"); // it never replaces an Undo
+    isDownloading = false;
+    vi.advanceTimersByTime(6_000); // the Undo ends: the download is over by now
+    expect(region.textContent).not.toContain("Downloading");
+    showToast({ message: "Copied" });
+    showToast({ message: "Downloading", background: true, overTools: true, isCurrent: () => true });
+    vi.advanceTimersByTime(3_000);
+    expect(region.textContent).toContain("Downloading");
+  });
+});

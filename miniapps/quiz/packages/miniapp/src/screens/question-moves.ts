@@ -3,6 +3,7 @@
 // preview it, play from it. Every move reads the question as it is in the quiz right now — a card
 // outlives edits made elsewhere on the screen.
 import { MAX_QUESTIONS_PER_ROUND, type Question, type Quiz, type Round, deleteQuestion, duplicateQuestion, findQuestion, findRound, moveQuestion } from "@simeonts/quizzard-quiz-core";
+import type { Route } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
 import { drawSliding, offerUndo, withQuestion } from "./common.ts";
 import { playQuiz } from "./launch.ts";
@@ -121,9 +122,29 @@ export function preview(app: App, questionId: string): void {
  * @param focus - what to focus there; the screen's title by default
  */
 export function edit(app: App, questionId: string, mode: "push" | "replace" = "push", focus: string | null = null): void {
-  if (!app.current) return;
+  const route = editorRoute(app, questionId);
+  if (route) app.go(route, mode, focus);
+}
+
+/**
+ * Opens the editor on a question at the person's tap — on its card or on the editor's ‹ › —, as {@link edit}: a move the
+ * host may carry a waiting new version on (`App.open`; DECISIONS 2026-12-15) — the question's entry alone restores it
+ * after a reload, and what was typed before the tap is kept by the save that a closing page makes.
+ * @param app - the mounted creator
+ * @param questionId - the question
+ * @param mode - a new history entry (from a card) or the same one (from the editor's own arrows)
+ * @param focus - what to focus there; the screen's title by default
+ */
+export function enterQuestion(app: App, questionId: string, mode: "push" | "replace" = "push", focus: string | null = null): void {
+  const route = editorRoute(app, questionId);
+  if (route) app.open(route, mode, focus);
+}
+
+/** The editor's route of a question in the open quiz; the answers typed under other answer types go with the editor left. */
+function editorRoute(app: App, questionId: string): Route | null {
+  if (!app.current) return null;
   app.view.drafts.clear();
-  app.go({ screen: "editor", quiz: app.current.quiz.id, question: questionId }, mode, focus);
+  return { screen: "editor", quiz: app.current.quiz.id, question: questionId };
 }
 
 /**

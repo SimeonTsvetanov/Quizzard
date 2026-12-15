@@ -11,6 +11,7 @@ import type { App } from "../app/state.ts";
 import { chipPicker, labelButton, textField } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
+import { updateHold } from "../dom/update-hold.ts";
 import { answerChoices, canShow, kindChoices } from "../ui-registry.ts";
 import { mediaPicker } from "../kinds-ui/media-picker.ts";
 import { roundKindName } from "../round-kinds-ui.ts";
@@ -252,9 +253,14 @@ export function editorScreen(app: App, quiz: Quiz): HTMLElement {
   // What the editor starts outside its own elements — a playing clip, the paste listener — ends with it.
   const controller = new AbortController();
   const media = createLocalMedia();
+  // What lives in this editor visit only holds automatic updates off while it is on show (DECISIONS 2026-12-15): the
+  // guide's simple form (a reload shows the full editor and keeps a blank question) and the answers typed under another
+  // answer type (`drafts`: switching back after a reload would find them gone).
+  const releaseHold = guided !== null || app.view.drafts.size > 0 ? updateHold(app.context)() : null;
   app.view.cleanup = () => {
     controller.abort();
     media.stop();
+    releaseHold?.();
     if (guided) leftGuide(app, guided);
   };
   keepBarRoom(screen, AbortSignal.any([controller.signal, app.signal]));

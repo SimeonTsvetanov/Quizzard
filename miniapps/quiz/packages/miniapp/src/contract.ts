@@ -107,6 +107,13 @@ export interface MiniAppContext {
      * is open); unlike `setBusy`, nothing changes for the person. Optional: a host without updates may leave it out.
      */
     holdUpdates?(): () => void;
+    /**
+     * Shows a screen of the mini-app's own whose address it has already written (a history entry that a reload lands on):
+     * `show` draws it in this page — or, while a new version of the host waits, the host reloads the page instead, so the
+     * screen opens in the new version and `show` is not called (or a moment later, when the reload did not come). Only
+     * for a screen that a reload restores whole. Optional: a host without updates may leave it out (then `show` at once).
+     */
+    passMove?(show: () => void): void;
   };
   readonly navigation: { home(): void; open(id: string): void };
   /** Shell-owned elements the mini-app may render into, e.g. its header buttons. */

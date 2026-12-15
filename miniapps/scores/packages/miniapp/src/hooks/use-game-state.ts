@@ -1,7 +1,7 @@
 // React wrapper around the gg-counter-core game transitions: holds the game in a reducer, saves every
 // change to this browser (./storage) and derives the ranking and the last-scored player. All game
 // rules (score history included, SPEC 1.1) live in core.
-import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
   addPlayer as addPlayerToGame,
   adjustScore as adjustScoreInGame,
@@ -144,19 +144,32 @@ function useScoreActions(
 /**
  * Holds the game in a reducer and saves every change to this browser.
  * @param onSaved - called after each change the browser kept (the host may ask for persistent storage once)
+ * @param holdUpdates - holds the host's automatic updates off until the returned release runs: while the browser has
+ *   refused the game, it lives only in this page, and a reload would lose it (Quizmage DECISIONS 2026-12-15)
  */
-export function useGameState(onSaved: () => void): GameStateApi {
+export function useGameState(onSaved: () => void, holdUpdates: () => () => void = () => () => undefined): GameStateApi {
   const [savedGame, setSavedGame] = useState(readGame);
   const [state, dispatch] = useReducer(gameReducer, savedGame);
+  const unsavedHold = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     // because writing back an unchanged load would create the new key and so hide a pre-forge game
     // a stored value that could not be read; every change is saved.
     if (state === savedGame) return;
     const saved = writeGame(state);
-    if (saved.ok) onSaved();
-    else console.error("Failed to persist state", saved.error);
-  }, [state, savedGame, onSaved]);
+    if (saved.ok) {
+      onSaved();
+      unsavedHold.current?.();
+      unsavedHold.current = null;
+      return;
+    }
+    console.error("Failed to persist state", saved.error);
+    unsavedHold.current ??= holdUpdates();
+  }, [state, savedGame, onSaved, holdUpdates]);
+  useEffect(() => () => {
+    unsavedHold.current?.();
+    unsavedHold.current = null;
+  }, []);
 
   const addPlayer = useCallback(
     (name: string, color: string | null = null) => {

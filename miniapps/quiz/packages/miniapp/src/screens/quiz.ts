@@ -18,7 +18,7 @@ import { makeSortable } from "./reorder.ts";
 import { roundPane } from "./round.ts";
 import { roundMarks } from "./round-marks.ts";
 import { shownRoundName } from "./round-name.ts";
-import { ROUND_ATTRIBUTE, copyRound, liveRound, moveRoundTo, openRound, playFromRound, previewRound, removeRound } from "./round-moves.ts";
+import { ROUND_ATTRIBUTE, copyRound, enterRound, liveRound, moveRoundTo, playFromRound, previewRound, removeRound } from "./round-moves.ts";
 import { tiebreakSection } from "./tiebreak-card.ts";
 import { tipBubble } from "./tips.ts";
 
@@ -100,7 +100,7 @@ function roundCard(app: App, quiz: Quiz, round: Round, index: number, last: numb
       h("span", { class: "quiz-round-name", "data-round-card-name": "" }, shownRoundName(app, quiz, round)),
       meta,
       roundMarks(app, round)));
-  open.addEventListener("click", () => { openRound(app, round.id); });
+  open.addEventListener("click", () => { enterRound(app, round.id); });
   return h("li", { class: "quiz-round-card", [ROUND_ATTRIBUTE]: round.id, "data-stack": String(stackOf(round.questions.length)) }, open, roundActions(app, quiz, round, index, last));
 }
 

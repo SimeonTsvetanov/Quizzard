@@ -129,7 +129,7 @@ function card(app: App, line: QuizSummary): HTMLElement {
   const actions = h("div", { class: "quiz-card-actions" });
   if (line.problem === undefined) {
     const open = h("button", { type: "button", class: "quiz-card-open", "data-focus": `quiz:${line.id}` }, mark, body);
-    open.addEventListener("click", () => { app.go({ screen: "quiz", quiz: line.id }); });
+    open.addEventListener("click", () => { app.open({ screen: "quiz", quiz: line.id }); });
     const renameButton = iconButton("pencil", t("library.rename", { name: line.name }));
     renameButton.addEventListener("click", () => {
       app.view.renaming = line.id;

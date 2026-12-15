@@ -20,6 +20,7 @@ function fakeHost(): Host {
     setTitle: () => undefined,
     setBusy: () => undefined,
     notifySaved: () => undefined,
+    holdUpdates: () => () => undefined,
     headerActions: element("header"),
     portalContainer: element("overlays"),
     root: element("root"),

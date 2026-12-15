@@ -31,11 +31,16 @@ function isFieldFocused(): boolean {
   return active instanceof HTMLElement && (active.isContentEditable || active.matches("textarea, select"));
 }
 
+/** Tells whether the screen on show fills the display (a played quiz, the audience window: `[data-immersive]`). */
+export function isImmersive(): boolean {
+  return document.querySelector("[data-outlet] [data-immersive]") !== null;
+}
+
 /** Reads what forbids a reload of this page now. */
 export function readPageSafety(): PageSafety {
   return {
     isBusy: isBusy() || areUpdatesHeld(),
-    isImmersive: document.querySelector("[data-outlet] [data-immersive]") !== null,
+    isImmersive: isImmersive(),
     isScreenReady: document.querySelector('[data-outlet][aria-busy="true"]') === null,
     isAnythingOpen: document.querySelector("dialog[open]") !== null || topMiniAppModal() !== null || isFieldFocused() || hasPendingAction(),
   };

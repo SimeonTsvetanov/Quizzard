@@ -52,6 +52,8 @@ export interface TeamsScreen {
   lastShuffleCount: number | null;
   /** Pending debounced save of the names list (names-input.ts). */
   saveTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Releases the hold of the host's updates while the count differs from the link's `?teams=` (form.ts); null = none. */
+  linkHold: (() => void) | null;
 }
 
 type Nullable<T> = { [K in keyof T]: T[K] | null };

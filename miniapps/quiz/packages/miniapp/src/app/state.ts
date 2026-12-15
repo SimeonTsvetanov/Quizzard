@@ -104,6 +104,12 @@ export interface App {
   draw(focus?: string): void;
   /** Loads what a screen needs and shows it, on a new history entry or in the current one; then focuses `focus` (default: the screen's title). */
   go(route: Route, mode?: "push" | "replace", focus?: string | null): void;
+  /**
+   * As {@link App.go}, for a move a person makes to a screen that already exists and that a reload restores whole (a quiz,
+   * a round, a question, Play): the host may carry a waiting new version on it — it reloads the page, which lands on the
+   * screen (contract `shell.passMove`). Nothing may be handed to the screen in memory.
+   */
+  open(route: Route, mode?: "push" | "replace", focus?: string | null): void;
   /** Settles once the newest screen asked for (by `go` or a move through the history) is drawn. */
   shown(): Promise<void>;
   /**

@@ -33,6 +33,11 @@ export interface ToastOptions {
   readonly background?: boolean;
   /** A `background` note that may show over a tool too ("Updated to …"); other background notes wait for Home. */
   readonly overTools?: boolean;
+  /**
+   * Tells whether a `background` note is still true ("A new version is downloading"): one that waited for another note is
+   * dropped instead of shown once this says false.
+   */
+  readonly isCurrent?: () => boolean;
   /** A ✕ after the action (the install offer): `label` names it, `run` is what closing it means. */
   readonly dismiss?: { readonly label: string; readonly run: () => void };
   /** ms; default PLAIN_MS — toasts with an action last at least ACTION_MIN_MS. */
@@ -198,6 +203,7 @@ function dismissButton({ label, run }: NonNullable<ToastOptions["dismiss"]>): HT
 function showNext(): void {
   const region = currentRegion();
   if (!region || live) return;
+  if (waitingToast?.isCurrent?.() === false) waitingToast = null; // no longer true: it would mislead
   // The note that waited keeps waiting while a tool is open (watchTools); the pinned offer does not.
   const isNoteDue = waitingToast !== null && (!isToolOpen() || waitingToast.overTools === true);
   const next = isNoteDue ? waitingToast : pinnedToast;
@@ -273,7 +279,7 @@ export function showToast(options: ToastOptions): void {
   // when the real one lands (a tiny layout shift on Home when the app finished saving itself for
   // offline use in the first second; CI saw 0.0000129).
   if (options.background && isLoadingFonts()) {
-    void document.fonts.ready.then(() => { showToast(options); });
+    void document.fonts.ready.then(() => { if (options.isCurrent?.() !== false) showToast(options); });
     return;
   }
   const region = currentRegion();

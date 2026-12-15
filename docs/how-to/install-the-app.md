@@ -45,9 +45,17 @@ When you are offline, a small **Offline — still works** label appears in the h
 
 ## Update Quizmage
 
-Quizmage downloads an update in the background and puts it in by itself at the first break in what you are doing: when you go from one screen to another (from the home screen into a tool, from a tool back home, also with the browser's Back button), when you switch to another app or turn the screen off, right after you open Quizmage, or on the home screen after a few seconds without a tap. The screen you were going to opens in the new version; the screen you left comes back with your work on it, including the teams you made in Teams. Until then a note says **A new version is ready. It installs by itself when you leave this screen.** (on the home screen: **It installs by itself in a moment.**), with an **Update now** button if you want it at once.
+Quizmage downloads an update in the background. As soon as the download starts, a short note says **A new version is downloading. It installs by itself.** Then Quizmage puts the update in by itself at the first break in what you are doing:
 
-It never puts an update in by itself while a quiz is played, while a task runs (such as saving a quiz to a file, opening one, or adding pictures or music), while a window or the menu is open, while you are typing in a field, or while a note still offers **Undo**: then it waits for the next break. This holds even when you switch to another app, because the phone may close a page in the background at any time and Quizmage makes sure nothing is lost then. Your data stays saved. If Quizmage updated itself only a few minutes ago, the note says **Tap Update now to install it.** instead, so that a faulty update can never reload the app again and again.
+- when you go from one screen to another: from the home screen into a tool, from a tool back home (also with the browser's Back button), or inside **Quizzes** from your list to a quiz, a round or a question
+- when you start a game with **Play**
+- when you switch to another app or turn the screen off
+- right after you open Quizmage
+- when you leave the screen alone: a few seconds without a tap on the home screen, 15 seconds in a tool
+
+The screen you were going to opens in the new version, and a game you start opens as it would have. A screen you stayed on or left comes back with your work on it: what you typed, the teams you made in **Teams**, the game in **Scores**. Until then a note says **A new version is ready. It installs by itself in a moment.**, with an **Update now** button if you want it at once.
+
+It never puts an update in by itself while a quiz is played, while the **Answer sheet** has answers on it, while a task runs (such as saving a quiz to a file, opening one, or adding pictures or music), while the first question of your first quiz is shown in its simple form or a question shows answers you typed under another answer type, while **Teams** shows another number of teams than the link you opened it with, while **Scores** cannot save the game, while a window or the menu is open, while you are typing in a field, or while a note still offers **Undo**: then it waits for the next break. This holds even when you switch to another app, because the phone may close a page in the background at any time and Quizmage makes sure nothing is lost then. Your data stays saved. If Quizmage updated itself only a few minutes ago, the note says **Tap Update now to install it.** instead, so that a faulty update can never reload the app again and again.
 
 When Quizmage is open in another tab or window that is in use, no tab updates by itself, because that tab could lose what is on its screen. The note then says **Close the other Quizmage tabs or windows, or tap Update now.** A tab you left in the background with nothing open does not hold the update back; it updates itself too.
 

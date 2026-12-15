@@ -30,6 +30,7 @@ const { showToast } = await import("../ui/toast.ts");
 const { confirmAction } = await import("../ui/confirm.ts");
 const { shareText } = await import("../ui/share.ts");
 const { noteDataSaved } = await import("../storage/persist.ts");
+const { setMoveTaker } = await import("../router/move-gate.ts");
 
 const PREFIX = "probe-area:v1:";
 
@@ -222,6 +223,40 @@ describe("update holds", () => {
     expect(areUpdatesHeld()).toBe(false);
     mounted.context.shell.holdUpdates?.();
     expect(areUpdatesHeld()).toBe(false);
+  });
+});
+
+describe("moves inside the mini-app (DECISIONS 2026-12-15)", () => {
+  it("passMove shows the screen at once while no new version waits", () => {
+    const { context } = mount();
+    const show = vi.fn();
+    context.shell.passMove?.(show);
+    expect(show).toHaveBeenCalledOnce();
+  });
+
+  it("passMove goes through the shell's move gate: a waiting version may take the move (the page reloads, nothing shows)", () => {
+    let held: (() => void) | null = null;
+    const stop = setMoveTaker((proceed) => { held = proceed; return true; });
+    const mounted = mount();
+    const show = vi.fn();
+    mounted.context.shell.passMove?.(show);
+    expect(show).not.toHaveBeenCalled();
+    expect(held).not.toBeNull();
+    stop();
+  });
+
+  it("a move held back to this page shows only while the mount lasts; a released context shows nothing", () => {
+    let held: (() => void) | null = null;
+    const stop = setMoveTaker((proceed) => { held = proceed; return true; });
+    const mounted = mount();
+    const show = vi.fn();
+    mounted.context.shell.passMove?.(show);
+    mounted.release();
+    (held as (() => void) | null)?.(); // the reload never came: the move falls back to this page, after the tool was left
+    expect(show).not.toHaveBeenCalled();
+    stop();
+    mounted.context.shell.passMove?.(show);
+    expect(show).not.toHaveBeenCalled();
   });
 });
 

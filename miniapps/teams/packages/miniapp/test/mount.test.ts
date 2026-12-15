@@ -127,6 +127,31 @@ describe("host services", () => {
     unmount();
   });
 
+  it("holds the host's updates while the count differs from the link's (a reload would set it back), not otherwise", async () => {
+    const release = vi.fn<() => void>();
+    const holdUpdates = vi.fn(() => release);
+    const host = fakeHost("teams=4");
+    const context = { ...host.context, shell: { ...host.context.shell, holdUpdates } };
+    const unmount = await teams.mount(element, context);
+    expect(holdUpdates).not.toHaveBeenCalled();
+    click(element, "[data-teams-inc]");
+    click(element, "[data-teams-inc]");
+    expect(holdUpdates).toHaveBeenCalledTimes(1);
+    click(element, "[data-teams-dec]");
+    expect(release).not.toHaveBeenCalled();
+    click(element, "[data-teams-dec]");
+    expect(release).toHaveBeenCalledTimes(1);
+    click(element, "[data-teams-dec]");
+    expect(holdUpdates).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(release).toHaveBeenCalledTimes(2);
+    const plain = fakeHost();
+    const unmountPlain = await teams.mount(element, { ...plain.context, shell: { ...plain.context.shell, holdUpdates } });
+    click(element, "[data-teams-inc]");
+    expect(holdUpdates).toHaveBeenCalledTimes(2);
+    unmountPlain();
+  });
+
   it("Clear offers Undo through the host's toast", async () => {
     const host = fakeHost();
     const unmount = await mount(element, host);

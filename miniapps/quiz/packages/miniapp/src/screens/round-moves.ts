@@ -2,6 +2,7 @@
 // delete it (asks when it has questions, then offers Undo), preview it or play from it. The tiebreak is
 // removed the same way, in its own words.
 import { MAX_ROUNDS, type Quiz, type Round, deleteRound, duplicateRound, isApart, moveRound } from "@simeonts/quizzard-quiz-core";
+import type { Route } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
 import { drawSliding, isWide, offerUndo, up, withRound } from "./common.ts";
 import { shownRoundName } from "./round-name.ts";
@@ -33,11 +34,28 @@ export function liveRound(app: App, roundId: string): { quiz: Quiz; round: Round
  * @param focus - what to focus there; the round's title by default, so the change is announced
  */
 export function openRound(app: App, roundId: string, focus = ROUND_TITLE): void {
+  const move = roundMove(app, roundId);
+  if (move) app.go(move.route, move.mode, focus);
+}
+
+/**
+ * Opens a round at the person's tap on its card, as {@link openRound}: a move the host may carry a waiting new version
+ * on (`App.open`; DECISIONS 2026-12-15) — the round's entry alone restores it after a reload.
+ * @param app - the mounted creator
+ * @param roundId - the round
+ */
+export function enterRound(app: App, roundId: string): void {
+  const move = roundMove(app, roundId);
+  if (move) app.open(move.route, move.mode, ROUND_TITLE);
+}
+
+/** The route and history mode of opening a round (a page on a phone, the right pane on a wide screen). */
+function roundMove(app: App, roundId: string): { readonly route: Route; readonly mode: "push" | "replace" } | null {
   const quiz = app.current?.quiz;
-  if (!quiz) return;
+  if (!quiz) return null;
   app.view.lastRound = roundId;
   const isPane = isWide() || app.route.screen === "round";
-  app.go({ screen: "round", quiz: quiz.id, round: roundId }, isPane && app.nav.depth() >= 1 ? "replace" : "push", focus);
+  return { route: { screen: "round", quiz: quiz.id, round: roundId }, mode: isPane && app.nav.depth() >= 1 ? "replace" : "push" };
 }
 
 /**

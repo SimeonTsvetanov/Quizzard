@@ -6,12 +6,16 @@ import { type ApplyCause, type ApplyScope, MOVE_FALLBACK_MS, type MomentParts, t
 import type { PageMomentState } from "./page-watch.ts";
 import type { MoveTaker } from "./router/move-gate.ts";
 import type { TabPresence } from "./tab-presence.ts";
+import { TOOL_QUIET_MS } from "./update-moment.ts";
 
 const NOW = 1_000_000;
 const quietHome: PageMomentState = {
   isBusy: false, isImmersive: false, isScreenReady: true, isHome: true, isAnythingOpen: false, isHidden: false,
   startedAt: NOW - 600_000, lastInputAt: NOW - 60_000, lastAutoApplyAt: null, now: NOW,
 };
+
+/** A tool the person tapped a second ago: at work, no quiet time over. */
+const atWork: Partial<PageMomentState> = { isHome: false, lastInputAt: NOW - 1_000 };
 
 /**
  * Parts whose state the test changes; `set()` runs the watcher's callback as an event would, `move()` a move between
@@ -71,12 +75,12 @@ describe("applyWhenSafe", () => {
     expect(stop).toHaveBeenCalled();
     expect(stopMoves).toHaveBeenCalled();
   });
-  it("in a tool: the 'by itself' note once; hidden there, it goes in", async () => {
-    const { injected, set, stop } = parts({ isHome: false });
+  it("in a tool at work: the 'in a moment' note once; hidden there, it goes in", async () => {
+    const { injected, set, stop } = parts({ ...atWork });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
     await answered();
-    expect(wait.offer).toHaveBeenCalledExactlyOnceWith("by-itself");
+    expect(wait.offer).toHaveBeenCalledExactlyOnceWith("soon");
     expect(wait.apply).not.toHaveBeenCalled();
     set({ isHidden: true }); // switched to another app inside the tool: a natural break (2026-12-14)
     await answered();
@@ -88,7 +92,7 @@ describe("applyWhenSafe", () => {
     expect(wait.apply).toHaveBeenCalledOnce(); // over: later events do nothing
   });
   it("hidden with a field focused: it waits; the field let go while still hidden, it goes in", async () => {
-    const { injected, set } = parts({ isHome: false, isHidden: true, isAnythingOpen: true });
+    const { injected, set } = parts({ ...atWork, isHidden: true, isAnythingOpen: true });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
     await answered();
@@ -98,7 +102,7 @@ describe("applyWhenSafe", () => {
     expect(wait.apply).toHaveBeenCalledOnce();
   });
   it("a move out of a tool takes the version: the target opens in it, not in this page", async () => {
-    const { injected, move } = parts({ isHome: false });
+    const { injected, move } = parts({ ...atWork });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
     await answered();
@@ -110,7 +114,7 @@ describe("applyWhenSafe", () => {
   });
   it("a move the version took that never reloads the page (the worker went away) happens in this page after a while", async () => {
     vi.useFakeTimers();
-    const { injected, move } = parts({ isHome: false });
+    const { injected, move } = parts({ ...atWork });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
     await vi.advanceTimersByTimeAsync(0);
@@ -130,7 +134,7 @@ describe("applyWhenSafe", () => {
     vi.useRealTimers();
   });
   it("a move out of a busy tool, or with a window open, happens in this page", async () => {
-    const { injected, move, set } = parts({ isHome: false, isBusy: true });
+    const { injected, move, set } = parts({ ...atWork, isBusy: true });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
     await answered();
@@ -141,7 +145,7 @@ describe("applyWhenSafe", () => {
     expect(wait.apply).not.toHaveBeenCalled();
   });
   it("a move while another tab is open: it happens in this page at once after the answer, and the note says why", async () => {
-    const { injected, move } = parts({ isHome: false }, { others: "others" });
+    const { injected, move } = parts({ ...atWork }, { others: "others" });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
     await answered();
@@ -154,7 +158,7 @@ describe("applyWhenSafe", () => {
     expect(injected.mark).not.toHaveBeenCalled(); // no loop-guard mark for an update that did not happen
   });
   it("a move while the tabs are still being asked (a tap's focus change started a check) is held and taken with the answer", async () => {
-    const { injected, move } = parts({ isHome: false, lastInputAt: NOW - 100 });
+    const { injected, move } = parts({ ...atWork, lastInputAt: NOW - 100 });
     const wait = waitFor();
     applyWhenSafe(wait, injected); // its first ask is still out
     const proceed = move();
@@ -165,7 +169,7 @@ describe("applyWhenSafe", () => {
     expect(injected.askTabs).toHaveBeenCalledOnce(); // the running ask's answer served the move
   });
   it("a move held during an ask while another tab is open happens in this page with the answer", async () => {
-    const { injected, move } = parts({ isHome: false }, { others: "others" });
+    const { injected, move } = parts({ ...atWork }, { others: "others" });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
     const proceed = move();
@@ -176,7 +180,7 @@ describe("applyWhenSafe", () => {
     expect(wait.offer).toHaveBeenCalledExactlyOnceWith("other-tabs");
   });
   it("two moves during one ask: only the newer is decided, and the version takes it", async () => {
-    const { injected, move } = parts({ isHome: false });
+    const { injected, move } = parts({ ...atWork });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
     const first = move();
@@ -187,10 +191,10 @@ describe("applyWhenSafe", () => {
     expect(second).not.toHaveBeenCalled();
   });
   it("a reload of this tab only (another tab put the version in): a move takes it at once, no tab asked", async () => {
-    const { injected, move } = parts({ isHome: false }, { others: "others" });
+    const { injected, move } = parts({ ...atWork }, { others: "others" });
     const wait = waitFor("this-tab");
     applyWhenSafe(wait, injected);
-    expect(wait.offer).toHaveBeenCalledExactlyOnceWith("by-itself");
+    expect(wait.offer).toHaveBeenCalledExactlyOnceWith("soon");
     expect(move()).not.toHaveBeenCalled();
     expect(wait.apply).toHaveBeenCalledExactlyOnceWith("move");
     expect(injected.askTabs).not.toHaveBeenCalled();
@@ -216,14 +220,14 @@ describe("applyWhenSafe", () => {
     expect(wait.offer).toHaveBeenCalledOnce();
   });
   it("the note changes its words when the other tab closes while this one is at work", async () => {
-    const { injected, set, closeOthers } = parts({ isHome: false }, { others: "others" });
+    const { injected, set, closeOthers } = parts({ ...atWork }, { others: "others" });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
     await answered();
     closeOthers();
     set({});
     await answered();
-    expect(wait.offer.mock.calls).toEqual([["other-tabs"], ["by-itself"]]);
+    expect(wait.offer.mock.calls).toEqual([["other-tabs"], ["soon"]]);
   });
   it("no BroadcastChannel: only the tap takes it, and the note says so", async () => {
     const { injected, move } = parts({ lastInputAt: null }, { others: "unknown" });
@@ -236,7 +240,7 @@ describe("applyWhenSafe", () => {
     expect(wait.apply).not.toHaveBeenCalled();
   });
   it("a check that comes while the tabs answer is not lost: it runs after the answer", async () => {
-    const { injected, set } = parts({ isHome: false, isAnythingOpen: true });
+    const { injected, set } = parts({ ...atWork, isAnythingOpen: true });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
     set({ isAnythingOpen: false, isHidden: true }); // the window closed and the page went out of sight during the ask
@@ -254,7 +258,8 @@ describe("applyWhenSafe", () => {
     expect(wait.apply).not.toHaveBeenCalled();
     expect(wait.offer).toHaveBeenCalledExactlyOnceWith("soon"); // on Home the quiet time takes it in a moment
   });
-  it("the note follows the screen: Home says 'in a moment', a tool 'when you leave this screen'", async () => {
+  // Changed 2026-12-15: a tool said "when you leave this screen"; its quiet time now takes it in a moment as Home's does.
+  it("the note says 'in a moment' on Home and in a tool alike: moving between them offers it once", async () => {
     const { injected, set } = parts({ lastInputAt: NOW - 100, isAnythingOpen: true });
     const wait = waitFor();
     applyWhenSafe(wait, injected);
@@ -263,11 +268,27 @@ describe("applyWhenSafe", () => {
     await answered();
     set({ isHome: true, isAnythingOpen: true });
     await answered();
-    expect(wait.offer.mock.calls).toEqual([["soon"], ["by-itself"], ["soon"]]);
+    expect(wait.offer.mock.calls).toEqual([["soon"]]);
     expect(wait.apply).not.toHaveBeenCalled();
   });
+  it("a tool left alone for its quiet time takes it at the same address; a tap before that starts the wait again", async () => {
+    const { injected, set } = parts(atWork);
+    const wait = waitFor();
+    applyWhenSafe(wait, injected);
+    await answered();
+    set({ lastInputAt: NOW - TOOL_QUIET_MS + 1 }); // the watch looks again: not quite quiet yet
+    await answered();
+    expect(wait.apply).not.toHaveBeenCalled();
+    set({ lastInputAt: NOW - TOOL_QUIET_MS, isAnythingOpen: true }); // quiet, but a field has the focus
+    await answered();
+    expect(wait.apply).not.toHaveBeenCalled();
+    set({ isAnythingOpen: false });
+    await answered();
+    expect(wait.apply).toHaveBeenCalledExactlyOnceWith("moment");
+    expect(wait.offer).toHaveBeenCalledExactlyOnceWith("soon");
+  });
   it("waiting from the start: a tap in the first second does not hold it back", async () => {
-    const { injected } = parts({ isHome: false, startedAt: NOW - 1_000, lastInputAt: NOW - 200 });
+    const { injected } = parts({ ...atWork, startedAt: NOW - 1_000, lastInputAt: NOW - 200 });
     const wait = waitFor("all-tabs", true);
     applyWhenSafe(wait, injected);
     await answered();
@@ -293,7 +314,7 @@ describe("applyWhenSafe", () => {
     expect(wait.offer).toHaveBeenCalledExactlyOnceWith("tap");
   });
   it("a stopped wait never applies, also when the tabs answer after it stopped; a held move still happens", async () => {
-    const { injected, set, move } = parts({ isBusy: true, isHome: false });
+    const { injected, set, move } = parts({ ...atWork, isBusy: true });
     const wait = waitFor();
     const stopWaiting = applyWhenSafe(wait, injected);
     await answered();

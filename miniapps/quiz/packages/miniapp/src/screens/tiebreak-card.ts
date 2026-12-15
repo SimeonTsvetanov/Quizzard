@@ -14,7 +14,7 @@ import { openMore } from "./card-actions.ts";
 import { roundSummary } from "./common.ts";
 import { roundMarks } from "./round-marks.ts";
 import { shownRoundName } from "./round-name.ts";
-import { ROUND_ATTRIBUTE, liveRound, openRound, previewRound, removeRound } from "./round-moves.ts";
+import { ROUND_ATTRIBUTE, enterRound, liveRound, openRound, previewRound, removeRound } from "./round-moves.ts";
 
 /**
  * Adds the tiebreak — three empty Number questions, named in the quiz's language — and opens it.
@@ -54,7 +54,7 @@ function tiebreakCard(app: App, quiz: Quiz, round: Round, openId: string | undef
       h("span", { class: "quiz-round-name", "data-round-card-name": "" }, shownRoundName(app, quiz, round)),
       h("span", { class: "quiz-card-meta", "data-round-card-meta": "" }, roundSummary(app, round)),
       roundMarks(app, round)));
-  open.addEventListener("click", () => { openRound(app, round.id); });
+  open.addEventListener("click", () => { enterRound(app, round.id); });
   const remove = iconButton("trash", t("tiebreak.remove"), { class: "quiz-danger", "data-delete": "" });
   remove.addEventListener("click", () => { void removeRound(app, round.id); });
   const more = iconButton("more", t("tiebreak.more"), { "data-more": "", "aria-haspopup": "dialog" });

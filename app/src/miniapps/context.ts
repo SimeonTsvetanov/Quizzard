@@ -9,6 +9,7 @@ import { confirmAction, type ConfirmOptions } from "../ui/confirm.ts";
 import { shareText } from "../ui/share.ts";
 import { h } from "../ui/dom.ts";
 import { holdUpdates, setBusy } from "../state.ts";
+import { passMove } from "../router/move-gate.ts";
 import { createPrefs } from "../storage/index.ts";
 import { noteDataSaved } from "../storage/persist.ts";
 import type { Navigation } from "../router/router.ts";
@@ -71,6 +72,8 @@ export function createMiniAppContext(options: ContextOptions): MountedContext {
           release();
         };
       },
+      // A replaced mount shows nothing: the move it held belongs to a screen no longer on show.
+      passMove: (show) => { if (!isReleased) passMove(() => { if (!isReleased) show(); }); },
     },
     navigation: { home: () => { navigation.home(); }, open: (id) => { navigation.open(id); } },
     slots: { headerActions: slot },

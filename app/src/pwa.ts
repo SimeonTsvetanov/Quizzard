@@ -1,8 +1,9 @@
 // src/pwa.ts — service worker registration and update handling (APP-STANDARD §1, pwa → pwa §5).
-// Unlike forge pwa §5, a new version goes in by itself at the first natural break — a move between screens, the page out
-// of sight, a fresh start, a quiet Home — never in the middle of work (Moni 2026-12-13/14, DECISIONS 2026-12-13,
-// 2026-12-14; the rule: update-moment.ts, applied by pwa-moment.ts); until then a note says so, never during a running
-// task. A stale-chunk `vite:preloadError` after a deploy reloads once (not for an optional chunk).
+// Unlike forge pwa §5, a new version goes in by itself at the first natural break — a move between screens or inside a
+// tool, the page out of sight, a fresh start, a screen left alone — never in the middle of work (Moni 2026-12-13/14/15,
+// DECISIONS 2026-12-13, 2026-12-14, 2026-12-15; the rule: update-moment.ts, applied by pwa-moment.ts); a note says when
+// it downloads and until then that it goes in by itself, never during a running task. A stale-chunk `vite:preloadError`
+// after a deploy reloads once (not for an optional chunk).
 import { registerSW } from "virtual:pwa-register";
 import { app } from "./config.ts";
 import { showToast } from "./ui/toast.ts";
@@ -14,7 +15,8 @@ import { type UpdatableRegistration, checkForUpdate } from "./pwa-check.ts";
 import { trackInput } from "./input-track.ts";
 import { joinTabs } from "./tab-presence.ts";
 import { canHandOver } from "./page-state.ts";
-import type { ManualCheckParts, applyAtSafeMoment, checkNow as checkNowWith, onNewVersion } from "./pwa-update.ts";
+import { watchDownloads } from "./pwa-download.ts";
+import type { ManualCheckParts, applyAtSafeMoment, checkNow as checkNowWith, onDownloading, onNewVersion } from "./pwa-update.ts";
 
 export { type UpdatableRegistration, type UpdateCheckOptions, checkForUpdate } from "./pwa-check.ts";
 
@@ -114,6 +116,7 @@ const loadUpdate = (): Promise<UpdateModule | undefined> => loadOptionalChunk("p
 interface UpdateModule {
   readonly applyAtSafeMoment: typeof applyAtSafeMoment;
   readonly onNewVersion: typeof onNewVersion;
+  readonly onDownloading: typeof onDownloading;
   readonly checkNow: typeof checkNowWith;
 }
 
@@ -222,6 +225,8 @@ export function initPwa(legacyNames: readonly string[] = app.legacyCacheNames ??
       if (!registration) return;
       scheduleUpdateChecks(swUrl, registration);
       manual = { swUrl, registration, apply, abandon };
+      const isControlled = (): boolean => navigator.serviceWorker.controller !== null;
+      watchDownloads(registration, { isControlled, onDownload: (worker) => { withUpdate((update) => { update.onDownloading(worker); }); } });
     },
     onRegisterError(error: unknown) {
       console.warn("Service worker registration failed", error);

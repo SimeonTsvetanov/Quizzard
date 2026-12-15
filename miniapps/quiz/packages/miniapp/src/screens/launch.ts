@@ -31,5 +31,7 @@ export function checkUnfinished(app: App, what: Launch, go: () => void): void {
 export function playQuiz(app: App, from?: string): void {
   const quiz = app.current?.quiz;
   if (!quiz) return;
-  checkUnfinished(app, "play", () => { app.go({ screen: "play", quiz: quiz.id, ...(from === undefined ? {} : { from }) }); });
+  // The start of a game is a break: the host may carry a waiting new version on it (DECISIONS 2026-12-15); a reload lands
+  // on Play, which continues a saved game or starts a new one — as it does in this page.
+  checkUnfinished(app, "play", () => { app.open({ screen: "play", quiz: quiz.id, ...(from === undefined ? {} : { from }) }); });
 }

@@ -10,12 +10,12 @@ vi.mock("./i18n/index.ts", () => ({ t: (key: string) => key, getLanguage: () => 
 // The update rule has its own tests (pwa-moment.test.ts): here no break comes, and the note says it goes in by itself.
 vi.mock("./pwa-moment.ts", () => ({
   applyWhenSafe: vi.fn(({ offer }: { offer: (note: string) => void }) => {
-    offer("by-itself");
+    offer("soon");
     return () => undefined;
   }),
 }));
 
-const BY_ITSELF = "A new version is ready. It installs by itself when you leave this screen.";
+const SOON = "A new version is ready. It installs by itself in a moment.";
 const TAP = "A new version is ready. Tap Update now to install it.";
 
 /** How a tab takes a version, with spies. */
@@ -50,7 +50,7 @@ describe("checkNow while a new version already waits", () => {
     const { applyAtSafeMoment, checkNow, showToast, clearPinned } = await fresh();
     const reload = vi.fn();
     applyAtSafeMoment(takeWith(reload), "this-tab");
-    expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: BY_ITSELF, pinned: true }));
+    expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: SOON, pinned: true }));
     expect(showToast.mock.lastCall?.[0].action?.label).toBe("Update now");
     const { parts, registration } = manualParts(null);
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ status: 200 })));
@@ -68,7 +68,7 @@ describe("checkNow while a new version already waits", () => {
     applyAtSafeMoment(takeWith(reload), "this-tab");
     expect(showToast).not.toHaveBeenCalled(); // the note waits for the task
     await checkNow(manualParts(null).parts);
-    expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: BY_ITSELF, pinned: true }));
+    expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: SOON, pinned: true }));
     expect(reload).not.toHaveBeenCalled();
     setBusy(task, false);
   });
@@ -95,7 +95,7 @@ describe("a version 'Check for updates' found", () => {
     await checkNow(parts);
     expect(apply).not.toHaveBeenCalled();
     expect(applyWhenSafe).toHaveBeenLastCalledWith(expect.objectContaining({ scope: "all-tabs" }));
-    expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: BY_ITSELF, pinned: true }));
+    expect(showToast).toHaveBeenLastCalledWith(expect.objectContaining({ message: SOON, pinned: true }));
     await checkNow(parts); // a second tap while it still runs shows the note again
     expect(apply).not.toHaveBeenCalled();
     release();
@@ -182,25 +182,74 @@ describe("the note of a waiting version", () => {
 });
 
 describe("the note's words", () => {
-  it("are the agreed sentences in every language (DECISIONS 2026-12-14, code review)", async () => {
+  // Changed 2026-12-15: "… when you leave this screen" is gone — a tool's quiet time takes it in a moment too.
+  it("are the agreed sentences in every language (DECISIONS 2026-12-14, code review; 2026-12-15)", async () => {
     const { updateTexts } = await import("./pwa-update-texts.ts");
     expect(updateTexts.en.notes).toEqual({
-      soon: "A new version is ready. It installs by itself in a moment.",
-      "by-itself": BY_ITSELF,
+      soon: SOON,
       "other-tabs": "A new version is ready. Close the other Quizmage tabs or windows, or tap Update now.",
       tap: TAP,
     });
     expect(updateTexts.bg.notes).toEqual({
       soon: "Има нова версия. Ще се инсталира сама след малко.",
-      "by-itself": "Има нова версия. Ще се инсталира сама, щом излезете от този екран.",
       "other-tabs": "Има нова версия. Затворете другите раздели или прозорци с Quizmage или натиснете „Обнови сега“.",
       tap: "Има нова версия. Натиснете „Обнови сега“, за да я инсталирате.",
     });
     expect(updateTexts.de.notes).toEqual({
       soon: "Eine neue Version ist bereit. Sie wird gleich automatisch installiert.",
-      "by-itself": "Eine neue Version ist bereit. Sie wird automatisch installiert, sobald du diesen Bildschirm verlässt.",
       "other-tabs": "Eine neue Version ist bereit. Schließ die anderen Quizmage-Tabs oder -Fenster oder tippe auf „Jetzt aktualisieren“.",
       tap: "Eine neue Version ist bereit. Tippe auf „Jetzt aktualisieren“, um sie zu installieren.",
     });
+  });
+});
+
+describe("the note of a download", () => {
+  /** A worker in the given install state. */
+  const worker = (state: ServiceWorkerState) => ({ state });
+  const DOWNLOADING = "A new version is downloading. It installs by itself.";
+  it("says so in the background, over tools too (it never replaces an Undo)", async () => {
+    const { onDownloading, showToast } = await fresh();
+    const installing = { state: "installing" as ServiceWorkerState };
+    onDownloading(installing);
+    expect(showToast).toHaveBeenCalledOnce();
+    const { isCurrent, ...note } = showToast.mock.calls[0]?.[0] ?? { message: "" };
+    expect(note).toEqual({ message: DOWNLOADING, background: true, overTools: true });
+    expect(isCurrent?.()).toBe(true);
+    installing.state = "installed"; // a note that waited behind another is dropped once the download is over
+    expect(isCurrent?.()).toBe(false);
+  });
+  it("says nothing once the download is over (the version's own note comes), while busy or in a played quiz", async () => {
+    const { onDownloading, showToast, setBusy } = await fresh();
+    onDownloading(worker("installed"));
+    const task = Symbol("game");
+    setBusy(task, true);
+    onDownloading(worker("installing"));
+    setBusy(task, false);
+    const outlet = document.createElement("main");
+    outlet.setAttribute("data-outlet", "");
+    const stage = document.createElement("section");
+    stage.setAttribute("data-immersive", "");
+    outlet.append(stage);
+    document.body.append(outlet);
+    onDownloading(worker("installing"));
+    outlet.remove();
+    expect(showToast).not.toHaveBeenCalled();
+  });
+  it("says nothing while 'Check for updates' runs: its own note says the same", async () => {
+    const { onDownloading, checkNow, showToast } = await fresh();
+    const { parts, registration } = manualParts(null);
+    registration.update.mockImplementation(() => new Promise(() => undefined)); // the check is still asking the server
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ status: 200 })));
+    void checkNow(parts);
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    showToast.mockClear();
+    onDownloading(worker("installing"));
+    expect(showToast).not.toHaveBeenCalled();
+  });
+  it("are the agreed sentences in every language (DECISIONS 2026-12-15)", async () => {
+    const { updateTexts } = await import("./pwa-update-texts.ts");
+    expect(updateTexts.en.downloading).toBe(DOWNLOADING);
+    expect(updateTexts.bg.downloading).toBe("Изтегля се нова версия. Ще се инсталира сама.");
+    expect(updateTexts.de.downloading).toBe("Eine neue Version wird heruntergeladen. Sie wird automatisch installiert.");
   });
 });

@@ -17,7 +17,7 @@ vi.mock("./pwa-moment.ts", () => ({
     return () => undefined;
   }),
 }));
-vi.mock("./page-state.ts", () => ({ canHandOver: () => false }));
+vi.mock("./page-state.ts", () => ({ canHandOver: () => false, isImmersive: () => false }));
 vi.mock("./i18n/index.ts", () => ({ t: (key: string) => key, getLanguage: () => "en" }));
 // Whether other tabs are open is asked inside applyWhenSafe (mocked above; tab-presence.test.ts has its own tests).
 vi.mock("./tab-presence.ts", () => ({ joinTabs: vi.fn(), askOtherTabs: vi.fn(() => Promise.resolve("alone")) }));
@@ -29,9 +29,9 @@ const { setBusy } = await import("./state.ts");
 const { applyWhenSafe } = await import("./pwa-moment.ts");
 const { checkForUpdate, controllerChangeAction, shouldReloadAfterPreloadError, initPwa } = pwa;
 
-function registration(installing: boolean): { installing: ServiceWorker | null; update: Mock<() => Promise<void>> } {
-  // because only "is something installing" matters here, not a real ServiceWorker
-  return { installing: installing ? ({} as unknown as ServiceWorker) : null, update: vi.fn(() => Promise.resolve()) };
+function registration(installing: boolean): EventTarget & { installing: ServiceWorker | null; update: Mock<() => Promise<void>> } {
+  // because only "is something installing" (and its install state) matters here, not a real ServiceWorker
+  return Object.assign(new EventTarget(), { installing: installing ? ({ state: "installing" } as unknown as ServiceWorker) : null, update: vi.fn(() => Promise.resolve()) });
 }
 
 function memoryStorage(): Pick<Storage, "getItem" | "setItem"> {
@@ -305,6 +305,29 @@ describe("initPwa: update checks", () => {
     expect(fetchScript).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(pwa.UPDATE_CHECK_INTERVAL_MS);
     expect(fetchScript).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("initPwa: a new version downloading (DECISIONS 2026-12-15)", () => {
+  const DOWNLOADING = "A new version is downloading. It installs by itself.";
+  it("a check finds it under a controlled page: one background note, also over a tool; the same download says it once", async () => {
+    const { options } = start();
+    const found = registration(false);
+    options.onRegisteredSW?.("sw.js", found as unknown as ServiceWorkerRegistration);
+    found.installing = { state: "installing" } as unknown as ServiceWorker;
+    found.dispatchEvent(new Event("updatefound"));
+    found.dispatchEvent(new Event("updatefound"));
+    await loaded();
+    expect(showToast).toHaveBeenCalledOnce();
+    const { isCurrent, ...note } = vi.mocked(showToast).mock.calls[0]?.[0] ?? { message: "" };
+    expect(note).toEqual({ message: DOWNLOADING, background: true, overTools: true });
+    expect(isCurrent).toBeTypeOf("function");
+  });
+  it("the first install (no controller) says nothing", async () => {
+    const { options } = start({ controlled: false });
+    options.onRegisteredSW?.("sw.js", registration(true) as unknown as ServiceWorkerRegistration);
+    await loaded();
+    expect(showToast).not.toHaveBeenCalled();
   });
 });
 

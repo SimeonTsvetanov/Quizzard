@@ -1,7 +1,8 @@
-// Unit tests for update-moment.ts: when a waiting new version may go in by itself (DECISIONS 2026-12-13, 2026-12-14).
+// Unit tests for update-moment.ts: when a waiting new version may go in by itself (DECISIONS 2026-12-13, 2026-12-14,
+// 2026-12-15).
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { AUTO_APPLY_GAP_MS, HOME_QUIET_MS, START_GRACE_MS, decideUpdateMoment, type UpdateMoment, type UpdateMomentState } from "./update-moment.ts";
+import { AUTO_APPLY_GAP_MS, HOME_QUIET_MS, START_GRACE_MS, TOOL_QUIET_MS, decideUpdateMoment, type UpdateMoment, type UpdateMomentState } from "./update-moment.ts";
 
 const NOW = 1_000_000;
 /** Home, nothing open, visible, touched a minute ago, started long ago, no automatic update yet: a safe moment. */
@@ -21,6 +22,18 @@ describe("decideUpdateMoment", () => {
     ["Home with the menu or a sheet open", { isAnythingOpen: true }, "wait"],
     ["Home with a sheet open, hidden", { isAnythingOpen: true, isHidden: true }, "wait"],
     ["a tool the person touched", touchedTool, "wait"],
+    // 2026-12-15: a tool's screen left alone for TOOL_QUIET_MS takes it too (DECISIONS "A waiting version also goes in inside a tool").
+    ["a tool left alone for its quiet time", { isHome: false, lastInputAt: NOW - TOOL_QUIET_MS }, "apply"],
+    ["a tool left alone a second less than its quiet time", { isHome: false, lastInputAt: NOW - TOOL_QUIET_MS + 1_000 }, "wait"],
+    ["a tool left alone for Home's quiet time only", { isHome: false, lastInputAt: NOW - HOME_QUIET_MS }, "wait"],
+    ["a quiet tool with a window open", { isHome: false, lastInputAt: NOW - 60_000, isAnythingOpen: true }, "wait"],
+    ["a quiet tool out of sight with a field in focus or an Undo offered", { isHome: false, lastInputAt: NOW - 60_000, isAnythingOpen: true, isHidden: true }, "wait"],
+    ["a quiet played quiz", { isHome: false, lastInputAt: NOW - 60_000, isImmersive: true }, "wait"],
+    ["a quiet tool while busy or holding updates", { isHome: false, lastInputAt: NOW - 60_000, isBusy: true }, "wait"],
+    ["a quiet tool still loading", { isHome: false, lastInputAt: NOW - 60_000, isScreenReady: false }, "wait"],
+    ["a quiet tool, another tab of the app open", { isHome: false, lastInputAt: NOW - 60_000, isOnlyTab: false }, "wait"],
+    ["a quiet tool within the loop guard's gap", { isHome: false, lastInputAt: NOW - 60_000, lastAutoApplyAt: NOW - 60_000 }, "note-only"],
+    ["Home a second less than its quiet time", { lastInputAt: NOW - HOME_QUIET_MS + 1_000 }, "wait"],
     // 2026-12-14: the first natural break takes it (DECISIONS "Updates go in at the first natural break").
     ["a tool the person touched, hidden", { ...touchedTool, isHidden: true }, "apply"],
     ["a move out of a tool the person touched", { ...touchedTool, isMove: true }, "apply"],
@@ -75,11 +88,21 @@ describe("decideUpdateMoment", () => {
     }));
   });
 
-  it("never applies in a visible tool the person is at work in, unless they move away", () => {
+  // Changed 2026-12-15: "at work" in a tool now means touched within TOOL_QUIET_MS (it used to be any touch since the start).
+  it("never applies in a visible screen the person touched within its quiet time, unless they move away", () => {
     fc.assert(fc.property(anyState, (state) => {
-      const isAtWork = !state.isHome && !state.isHidden && !state.isMove && state.lastInputAt !== null
+      const quietMs = state.isHome ? HOME_QUIET_MS : TOOL_QUIET_MS;
+      const isAtWork = !state.isHidden && !state.isMove && state.lastInputAt !== null && state.now - state.lastInputAt < quietMs
         && (!state.isWaitingFromStart || state.now - state.startedAt >= START_GRACE_MS);
       return !isAtWork || decideUpdateMoment(state) !== "apply";
+    }));
+  });
+
+  it("a safe screen left alone for its quiet time always applies outside the loop guard's gap", () => {
+    fc.assert(fc.property(anyState, fc.integer({ min: 0, max: 600_000 }), (state, extra) => {
+      const quietMs = state.isHome ? HOME_QUIET_MS : TOOL_QUIET_MS;
+      const safe = { ...state, isBusy: false, isImmersive: false, isScreenReady: true, isAnythingOpen: false, isOnlyTab: true, lastAutoApplyAt: null, lastInputAt: NOW - quietMs - extra };
+      return decideUpdateMoment(safe) === "apply";
     }));
   });
 
