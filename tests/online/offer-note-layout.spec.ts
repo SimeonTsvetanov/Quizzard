@@ -24,3 +24,41 @@ test("on an upright phone the offline note stands under the button, inside the s
   expect(held.width, "the note is as wide as the button").toBeCloseTo(box.width, 0);
   await context.close();
 });
+
+// Moni's window on the live site, 2026-12-16: about 1830 × 1900 (an upright desktop window), four teams — the note
+// under the button ran past the stage's lower edge and was cut.
+test("in a large upright window with four teams the whole note is on the stage", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1830, height: 1900 }, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await openTeamsScreen(page);
+  const add = stage(page).locator("[data-add-team]");
+  while ((await stage(page).locator(".qp-team-field").count()) < 4) await add.click();
+  await context.setOffline(true);
+  const note = stage(page).locator('[data-online-note="offline"]');
+  await expect(note).toBeVisible();
+  // The list scrolls inside the stage: what counts is the part of the note its scroller shows.
+  const cut = async (): Promise<number> => note.evaluate((element) => {
+    let box: Element | null = element.parentElement;
+    while (box !== null && !["auto", "scroll"].includes(getComputedStyle(box).overflowY)) box = box.parentElement;
+    const [held, frame] = [element.getBoundingClientRect(), (box ?? document.documentElement).getBoundingClientRect()];
+    return Math.max(0, Math.round(held.bottom - frame.bottom), Math.round(frame.top - held.top));
+  });
+  // One px is the scroller's own rounding of where it stops.
+  await expect.poll(cut, { message: "px of the note outside what its scroller shows" }).toBeLessThanOrEqual(1);
+  // At the list's end its "more below" fade is gone, so nothing lies over the note's last line.
+  await expect(stage(page).locator(".qp-teams-box")).not.toHaveAttribute("data-more");
+  await page.screenshot({ path: test.info().outputPath("upright-window.png") });
+  await context.close();
+});
+
+// Moni on the live site before the room was deployed, 2026-12-16: his laptop was connected, the room server did not
+// answer, and the note said "No internet". A connected device is told the room could not be reached.
+test("a connected device whose request gets no answer is told the room could not be reached, not 'No internet'", async ({ page }) => {
+  await openTeamsScreen(page);
+  await page.route(/\/rooms$/, (route) => route.abort("failed"));
+  await playOnline(page).click();
+  const note = stage(page).locator("[data-online-note]");
+  await expect(note).toHaveAttribute("data-online-note", "unreachable");
+  await expect(note).toHaveText("The room could not be reached. Check the internet connection and try again, or play with points by hand.");
+  await expect(playOnline(page)).not.toHaveAttribute("aria-disabled", "true");
+});

@@ -29,6 +29,9 @@
 .qp-online-note {
   display: flex;
   flex-basis: 100%;
+  /* Brought into sight when drawn (miniapp play/online-note.ts): past the list's own padding, to its very end, so the
+     list's "more below" fade (player styles/scores.css) does not lie over the note's last line. */
+  scroll-margin-block-end: 16px;
   align-items: flex-start;
   gap: 0.6em;
 

@@ -7,7 +7,7 @@ import { CalendarClock, type IconNode, WifiOff, createElement } from "lucide";
 import type { OnlineWords } from "../i18n/online.ts";
 
 /** Why the last tap opened no room; `null` = nothing to say. */
-export type OfferNote = "full" | "busy" | "offline" | "failed" | null;
+export type OfferNote = "full" | "busy" | "offline" | "unreachable" | "failed" | null;
 
 /** What the button shows. */
 export interface OfferLook {
@@ -28,7 +28,7 @@ export function noteFor(look: OfferLook): { readonly kind: Exclude<OfferNote, nu
 }
 
 /** The bubble's mark: the screens on paper show these two; the others are said in words alone. */
-const NOTE_MARKS: Partial<Record<Exclude<OfferNote, null>, IconNode>> = { offline: WifiOff, full: CalendarClock };
+const NOTE_MARKS: Partial<Record<Exclude<OfferNote, null>, IconNode>> = { offline: WifiOff, unreachable: WifiOff, full: CalendarClock };
 
 /** Bubbles drawn so far: each gets an id of its own (the host's stage and panel may both show the button). */
 let notesDrawn = 0;
@@ -78,4 +78,6 @@ export function drawOffer(shown: ShownOffer, look: OfferLook, words: OnlineWords
   button.setAttribute("aria-describedby", id);
   button.after(note);
   shown.note = note;
+  // The teams' list scrolls inside the stage: a note that lands under its lower edge is brought into sight whole.
+  if (note.isConnected) note.scrollIntoView({ block: "nearest" });
 }

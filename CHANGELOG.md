@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.66.4] - 2026-12-16
+### Fixed
+- **Play online (beta): the note under the button says what is true and is shown whole.** A device that is connected to the internet is no longer told "No internet" when the room cannot be reached; it now reads "The room could not be reached…". In an upright window with several teams the note is brought into sight instead of lying under the list's lower edge. Seen only where the beta is switched on.
+
 ## [0.66.3] - 2026-12-16
 ### Fixed
 - **Play online (beta): on a phone the note under the button stays on the screen.** On an upright phone the note that says why a room could not be opened went beside the buttons and was cut by the screen's edge, and the buttons shrank to half their width. It now stands under the button, whole. Seen only where the beta is switched on.

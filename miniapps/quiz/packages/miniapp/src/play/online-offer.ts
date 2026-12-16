@@ -38,18 +38,22 @@ export function isOnlineSave(saved: unknown): boolean {
 }
 
 /** The note for a tap that opened no room; none when the room is open (or the player was left meanwhile). */
-export function noteOf(outcome: OpenOutcome, words: OnlineWords): string | null {
-  const kind = noteKindOf(outcome);
+export function noteOf(outcome: OpenOutcome, words: OnlineWords, isConnected = false): string | null {
+  const kind = noteKindOf(outcome, isConnected);
   return kind === null ? null : words[kind];
 }
 
-/** Which note a tap's outcome shows. */
-function noteKindOf(outcome: OpenOutcome): OfferNote {
+/**
+ * Which note a tap's outcome shows. A request that got no answer is "no internet" only when the device says it is
+ * offline; a device that says it is connected is told the room could not be reached (`isConnected`).
+ */
+function noteKindOf(outcome: OpenOutcome, isConnected: boolean): OfferNote {
   switch (outcome) {
     case "full":
     case "busy":
-    case "offline":
       return outcome;
+    case "offline":
+      return isConnected ? "unreachable" : "offline";
     case "error":
       return "failed";
     case "ok":
@@ -101,9 +105,9 @@ function createOffer(options: OfferOptions, slot: HostSlot): PlayerExtension {
     redraw({ isOpening: true, note: null });
     let note: OfferNote;
     try {
-      note = noteKindOf(await (await slot.load()).open());
+      note = noteKindOf(await (await slot.load()).open(), navigator.onLine);
     } catch {
-      note = "offline"; // because the host's chunk could not be fetched: the connection is gone
+      note = navigator.onLine ? "unreachable" : "offline"; // because the host's chunk could not be fetched
     }
     redraw({ isOpening: false, note });
   };

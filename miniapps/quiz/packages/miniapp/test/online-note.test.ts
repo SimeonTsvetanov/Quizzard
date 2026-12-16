@@ -15,6 +15,10 @@ function offer(): ShownOffer {
 
 const READY: OfferLook = { isOpening: false, isOffline: false, note: null };
 
+// jsdom has no layout: a note brought into sight is counted instead.
+let broughtIntoSight = 0;
+Element.prototype.scrollIntoView = () => { broughtIntoSight += 1; };
+
 describe("the beta mark of 'Play online'", () => {
   it("stands after the label in every language and is part of the button's name", () => {
     for (const words of Object.values(ONLINE_WORDS)) {
@@ -43,5 +47,18 @@ describe("the beta mark of 'Play online'", () => {
     expect(shown.button.querySelector("span")?.textContent).toBe(ONLINE_WORDS.bg.opening);
     drawOffer(shown, READY, ONLINE_WORDS.bg);
     expect(mark?.hidden).toBe(false);
+  });
+});
+
+describe("a note under the button", () => {
+  it("is brought into sight when it is drawn, and says the room could not be reached with a mark of its own", () => {
+    const shown = offer();
+    const before = broughtIntoSight;
+    drawOffer(shown, { ...READY, note: "unreachable" }, ONLINE_WORDS.en);
+    expect(broughtIntoSight).toBe(before + 1);
+    expect(shown.note?.textContent).toBe(ONLINE_WORDS.en.unreachable);
+    expect(shown.note?.getAttribute("role")).toBe("status");
+    expect(shown.note?.querySelector("svg")).not.toBeNull();
+    expect(shown.button.hasAttribute("aria-disabled")).toBe(false);
   });
 });

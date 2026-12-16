@@ -64,6 +64,9 @@ describe("the notes of a tap that opened no room", () => {
     expect(noteOf("full", words)).toBe(words.full);
     expect(noteOf("busy", words)).toBe(words.busy);
     expect(noteOf("offline", words)).toBe(words.offline);
+    // A device that says it is connected is not told "no internet" (Moni 2026-12-16, the room was not deployed yet).
+    expect(noteOf("offline", words, true)).toBe(words.unreachable);
+    expect(noteOf("full", words, true)).toBe(words.full);
     expect(noteOf("error", words)).toBe(words.failed);
     expect(noteOf("ok", words)).toBeNull();
     expect(noteOf("detached", words)).toBeNull();

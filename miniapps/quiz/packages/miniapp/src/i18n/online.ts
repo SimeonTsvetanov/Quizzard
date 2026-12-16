@@ -16,8 +16,10 @@ export interface OnlineWords {
   readonly full: string;
   /** The room server refused more tries from here for a minute. */
   readonly busy: string;
-  /** No connection: the device is offline or the room server did not answer. */
+  /** No connection: the device says it is offline. */
   readonly offline: string;
+  /** The device says it is connected, yet the room server could not be reached (Moni 2026-12-16: "No internet" was not true). */
+  readonly unreachable: string;
   /** Anything else went wrong. */
   readonly failed: string;
 }
@@ -31,6 +33,7 @@ export const ONLINE_WORDS: Readonly<Record<Lang, OnlineWords>> = {
     full: "Online play is full for today — play with points by hand. There is room again tomorrow.",
     busy: "Too many tries. Wait a minute, then try again.",
     offline: "No internet, and Play online needs a connection. Connect, or play with points by hand.",
+    unreachable: "The room could not be reached. Check the internet connection and try again, or play with points by hand.",
     failed: "The room could not be opened. Try again, or play with points by hand.",
   },
   bg: {
@@ -40,6 +43,7 @@ export const ONLINE_WORDS: Readonly<Record<Lang, OnlineWords>> = {
     full: "Онлайн играта е пълна за днес — играйте с точки на ръка. Утре пак има места.",
     busy: "Твърде много опити. Изчакайте минута и опитайте пак.",
     offline: "Няма интернет, а „Играй онлайн“ иска връзка. Свържете се или играйте с точки на ръка.",
+    unreachable: "Няма връзка със стаята. Проверете интернета и опитайте пак или играйте с точки на ръка.",
     failed: "Стаята не можа да се отвори. Опитайте пак или играйте с точки на ръка.",
   },
   de: {
@@ -49,6 +53,7 @@ export const ONLINE_WORDS: Readonly<Record<Lang, OnlineWords>> = {
     full: "Online spielen ist für heute ausgebucht – spielt mit Punkten von Hand. Morgen gibt es wieder Plätze.",
     busy: "Zu viele Versuche. Warte eine Minute und versuch es dann noch einmal.",
     offline: "Kein Internet, und „Online spielen“ braucht eine Verbindung. Verbinde dich oder spielt mit Punkten von Hand.",
+    unreachable: "Der Raum ist nicht erreichbar. Prüf die Internetverbindung und versuch es noch einmal oder spielt mit Punkten von Hand.",
     failed: "Der Raum konnte nicht geöffnet werden. Versuch es noch einmal oder spielt mit Punkten von Hand.",
   },
 };
