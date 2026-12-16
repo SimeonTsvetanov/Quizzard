@@ -2,11 +2,12 @@
 // false as two big halves, the Safe's ten digits. A tap gives the answer at once; the same option tapped again clears it,
 // as the player's slide does (views/solo-slide.ts `tapped`) — and with several right options (`several`) a tap switches
 // that option alone, as check boxes do, and none picked is no answer. The pressed option is the model's answer — the
-// newest on its way, else the one the room holds — never the button's own memory. Closed, a button is `aria-disabled` (a
+// newest on its way, else the one the room holds — never the button's own memory; it looks picked, not right (no tick, no
+// green: pad.css). Closed, a button is `aria-disabled` (a
 // `disabled` one would drop the focus) and its tap does nothing. A double tap on one option counts once: its second tap
 // would take back the answer the first gave.
 import type { Given, PhoneQuestion } from "@simeonts/quizzard-quiz-online-core";
-import { h, icon } from "../dom.ts";
+import { h } from "../dom.ts";
 import type { PadView } from "../states.ts";
 import { type Pad, type PadContext, QUESTION_WORDS_ID } from "./pad.ts";
 import { type ChangeWords, statusLine } from "./status.ts";
@@ -103,8 +104,7 @@ export function optionsPad(context: PadContext): Pad {
   let view: PadView | null = null;
   let lastTap: { readonly button: HTMLButtonElement; readonly at: number } | null = null;
   const buttons = options.map((option) => {
-    const parts = question.type === "digit" ? option.parts : [...option.parts, icon("check", 22)];
-    const button = h("button", { class: "join-option", type: "button", ...(isSeveral ? { role: "checkbox" } : {}), [state]: "false" }, ...parts);
+    const button = h("button", { class: "join-option", type: "button", ...(isSeveral ? { role: "checkbox" } : {}), [state]: "false" }, ...option.parts);
     button.addEventListener("click", (event) => {
       if (view?.isOpen !== true) return;
       const isDoubleTap = lastTap?.button === button && event.timeStamp - lastTap.at < DOUBLE_TAP_MS;

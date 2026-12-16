@@ -4,6 +4,11 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.67.2] - 2026-12-16
+### Changed
+- **Play online (beta): an answer you pick on the phone looks picked, not right.** The option gets a gold ring and its letter turns gold, as when you play alone; before, it turned green with a tick, as if the answer was correct.
+- **Play online (beta): "Save" turns green once your answer is saved**, and goes back to its plain look when you change the words.
+
 ## [0.67.1] - 2026-12-16
 ### Changed
 - **Play online (beta): "Start the game again" asks how.** In a game played online, "Start the game again" and "Play again" now offer **Same teams** (the phones stay in the room and get the quiz again from the start) or **New game** (the room closes at once, the phones are told, and you choose again how to play; "Play online" opens a new room with a new PIN). Before, the game stayed tied to the old room, so after an online game the teams screen showed neither "Play alone" nor "Play online". Seen only where the beta is switched on.

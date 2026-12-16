@@ -6,6 +6,7 @@
 import { type PhoneQuestion, type Result, ANSWER_TEXT_MAX } from "@simeonts/quizzard-quiz-online-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DOUBLE_TAP_MS } from "../src/phone/pads/options.ts";
+import { AUTOSAVE_MS } from "../src/phone/pads/typed.ts";
 import { closePages, openPage, press, settle, titleOf, typeInto } from "./phone-page.ts";
 import { PhoneRoom, ROOM_PIN } from "./phone-room.ts";
 
@@ -77,6 +78,13 @@ describe("tapped pads (P4a, P4b, P4e)", () => {
     expect(option(root, "Mercury").getAttribute("aria-pressed")).toBe("false");
   });
 
+  it("a picked option is marked, not called right: no tick in any option", async () => {
+    const { root, room } = await asked(CHOICE);
+    option(root, "Mercury").click();
+    await settle(room);
+    expect(root.querySelectorAll(".join-option svg")).toHaveLength(0);
+  });
+
   it("true / false and the Safe's digit give their own answers", async () => {
     const tf = await asked(TRUE_FALSE);
     option(tf.root, "False").click();
@@ -111,6 +119,24 @@ describe("written pads (P4c, P4d)", () => {
     await settle(room);
     expect(answers(room)).toEqual([{ type: "open", text: "Bush" }, { type: "open", text: "George Bush" }]);
     expect(status(root)).toBe("Saved. You can change it while the time runs.");
+  });
+
+  it("„Save“ is marked saved only while the room holds what the field shows", async () => {
+    const { root, room } = await asked(OPEN);
+    const isGreen = (): boolean => root.querySelector(".join-entry .join-button")?.hasAttribute("data-saved") ?? false;
+    expect(isGreen()).toBe(false);
+    typeInto(field(root), "Bush");
+    expect(isGreen()).toBe(false);
+    press(root, "Save");
+    expect(isGreen()).toBe(false);
+    await settle(room);
+    expect(isGreen()).toBe(true);
+    typeInto(field(root), "George Bush");
+    expect(isGreen()).toBe(false);
+    // It saves by itself after a pause in typing: green again without a tap.
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    await settle(room);
+    expect(isGreen()).toBe(true);
   });
 
   it("an empty answer or one too long is never sent, and says why", async () => {

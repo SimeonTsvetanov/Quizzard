@@ -55,6 +55,44 @@ test("the tapped pads (P4a, P4b, P4e) fit every phone and pass axe", async () =>
   await checkEveryPhone(page, "P4e");
 });
 
+/** A colour token as the browser paints it on this page. */
+async function painted(token: string): Promise<string> {
+  return phone.page.locator(".join-page").evaluate((page, name) => {
+    const probe = document.createElement("i");
+    probe.style.backgroundColor = `var(${name})`;
+    page.append(probe);
+    const colour = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return colour;
+  }, token);
+}
+
+test("a picked option looks picked, not right; „Save“ is green once saved (Moni 2026-12-16)", async () => {
+  const { page } = phone;
+  await ask(room.host, page, QUESTIONS.choice);
+  await optionButton(page, "Mercury").click();
+  await expectSaved(page);
+  const picked = optionButton(page, "Mercury");
+  await expect(picked.locator("svg")).toHaveCount(0);
+  // The mark is seen: a gold letter and a ring the others do not have; the fill is not the green of a right answer.
+  await expect(picked.locator(".join-option-letter")).toHaveCSS("background-color", await painted("--qp-gold"));
+  await expect(picked).not.toHaveCSS("background-color", await painted("--qp-right"));
+  await expect(picked).not.toHaveCSS("background-color", await painted("--qp-fill"));
+  await expect(picked).toHaveCSS("box-shadow", /inset/);
+  await expect(optionButton(page, "Venus")).not.toHaveCSS("box-shadow", /inset/);
+  await ask(room.host, page, QUESTIONS.open);
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const green = await painted("--qp-right");
+  await expect(save).not.toHaveCSS("background-color", green);
+  await answerField(page).fill("Bush");
+  await save.click();
+  await expectSaved(page);
+  await expect(save).toHaveCSS("background-color", green);
+  await answerField(page).fill("George Bush");
+  await expect(save).not.toHaveCSS("background-color", green);
+  await expect(save).toHaveCSS("background-color", green);
+});
+
 test("the written pads (P4c, P4d) fit every phone, pass axe, and keep question, field and save line above the keyboard", async () => {
   test.setTimeout(120_000);
   const { page } = phone;

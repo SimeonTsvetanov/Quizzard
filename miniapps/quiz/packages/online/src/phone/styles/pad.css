@@ -1,10 +1,10 @@
 /* The answer pads (SPEC O3, §4b), ported from docs/online/screens/src/join-pad.css and join-controls.css: the tapped
    options (a choice with its letters, true / false as two halves, the Safe's ten digits), a written answer with
    „Запиши“ beside its field (a number's unit in the field), and the save line under a pad. The chosen option (each one,
-   when several are right) takes the accent's fill and a tick; nothing has an outline but the focus ring. The Golden
-   pyramid's pad is pyramid.css. */
+   when several are right) is marked with the stage's gold, as in a game played alone (player styles/solo.css) — never a
+   green fill or a tick, which say "right" (Moni 2026-12-16). The Golden pyramid's pad is pyramid.css. */
 @layer components {
-  /* || Components: tapped answers — the chosen one takes the accent's fill and a tick */
+  /* || Components: tapped answers — the chosen one has a gold ring and its letter on gold */
   .join-options {
     display: grid;
     gap: var(--space-2);
@@ -14,7 +14,7 @@
 
   .join-option {
     display: grid;
-    grid-template-columns: var(--space-6) minmax(0, 1fr) var(--space-6);
+    grid-template-columns: var(--space-8) minmax(0, 1fr);
     align-items: center;
     gap: var(--space-3);
     min-height: var(--join-option);
@@ -29,18 +29,17 @@
     overflow-wrap: anywhere;
     transition: transform var(--duration-fast) var(--ease-out);
 
-    & svg {
-      visibility: hidden;
-    }
-
-    /* Picked: a toggle's `aria-pressed`, or a check box's `aria-checked` when several options are right. */
+    /* Picked: a toggle's `aria-pressed`, or a check box's `aria-checked` when several options are right. The clear
+       outline is drawn only in forced colours, where a shadow is not. */
     &:is([aria-pressed="true"], [aria-checked="true"]) {
-      background: var(--qp-fill);
-      box-shadow: none;
-      color: var(--qp-on-fill);
+      outline: var(--focus-ring-width) solid transparent;
+      outline-offset: calc(-1 * var(--focus-ring-width));
+      background: color-mix(in oklab, var(--qp-gold) 16%, var(--qp-chip));
+      box-shadow: inset 0 0 0 var(--focus-ring-width) var(--qp-gold);
 
-      & svg {
-        visibility: visible;
+      & .join-option-letter {
+        background: var(--qp-gold);
+        color: var(--qp-on-gold);
       }
     }
 
@@ -64,6 +63,11 @@
   }
 
   .join-option-letter {
+    display: grid;
+    place-items: center;
+    width: var(--space-8);
+    height: var(--space-8);
+    border-radius: var(--radius-full);
     font-family: var(--font-display);
     font-size: var(--text-md);
   }
@@ -106,6 +110,13 @@
 
     & .join-button[aria-disabled="true"] {
       cursor: default;
+    }
+
+    /* The room holds what the field shows: „Запиши“ turns green; the save line under it says it in words. */
+    & .join-button[data-saved] {
+      background: var(--qp-right);
+      box-shadow: none;
+      color: var(--qp-on-right);
     }
   }
 

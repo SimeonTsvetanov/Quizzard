@@ -11,6 +11,8 @@
     --qp-chip: var(--quiz-stage-chip);
     --qp-edge: var(--quiz-stage-edge);
     --qp-gold: var(--quiz-stage-gold);
+    /* Words on the gold: white on the light theme's, dark on the dark theme's. */
+    --qp-on-gold: var(--quiz-stage-on-accent);
     --qp-fill: var(--quiz-stage-accent);
     --qp-on-fill: var(--quiz-stage-on-accent);
     --qp-right: var(--quiz-stage-right);

@@ -142,6 +142,8 @@ export function typedPad(context: PadContext): Pad {
       if (input.value !== shown && document.activeElement !== input) input.value = shown;
       input.readOnly = !next.isOpen;
       save.setAttribute("aria-disabled", String(!next.isOpen));
+      // Green once the room holds an answer, until the words change.
+      save.toggleAttribute("data-saved", next.status.kind === "saved" && next.status.given !== null);
       status.show(next.status);
     },
     dispose: auto.dispose,
