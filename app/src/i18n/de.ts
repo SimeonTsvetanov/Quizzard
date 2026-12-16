@@ -108,7 +108,7 @@ export const de: Messages = {
       agentsText: "Doku für Agenten: {{a}} und {{b}}",
       privacy: "Datenschutz & deine Daten",
       privacyText:
-        "Alles, was du eingibst, bleibt in diesem Browser auf deinem Gerät. Unter Einstellungen → Deine Daten kannst du es exportieren oder löschen. Ein Export enthält deine Quizze nicht: sichere jedes mit „Quizdatei speichern“.",
+        "Alles, was du eingibst, bleibt in diesem Browser auf deinem Gerät, außer den Teamnamen und Antworten eines Quiz, das du online spielst: Sie gehen durch den Raum dieses Spiels und werden mit ihm gelöscht. Unter Einstellungen → Deine Daten kannst du es exportieren oder löschen. Ein Export enthält deine Quizze nicht: sichere jedes mit „Quizdatei speichern“.",
       privacyLink: "Ganze Datenschutzerklärung lesen",
       privacyLinkInEnglish: "Ganze Datenschutzerklärung lesen (auf Englisch)",
       limits: "Grenzen & Probleme",

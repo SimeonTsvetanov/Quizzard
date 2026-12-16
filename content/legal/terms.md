@@ -3,7 +3,7 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
 ---
 <!-- From the forge template app-shell/templates/legal/terms.md (APP-STANDARD §4, 2026-11-05), filled for Quizmage on 2026-11-22 with GG Counter's and TeamSync's wording where the facts are the same: no API, no MCP, no AI features. Not legal advice. {App} and {email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Terms & Conditions** — Last updated: 7 December 2026
+**Terms & Conditions** — Last updated: 16 December 2026
 
 1. **Free, as is.** {App} is provided free of charge, "as is" and "as available", without
    warranties of any kind, express or implied, including fitness for a particular purpose,
@@ -18,16 +18,20 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
    app or its outputs, including data loss.
 4. **Your content and your data.** You keep all rights to the names and data you use with the
    app. You confirm you have the right to process them. Everything the app saves is stored **only
-   in your browser on this device** — the author cannot see, access, back up or recover it.
+   in your browser on this device** — the author cannot see, access, back up or recover it. A quiz
+   played online is the one exception: while it runs, its team names, answers, points and each question as it is shown also go through
+   that game's room, and they are deleted with the room (see Privacy).
    Clearing your browser data, uninstalling the app, or the browser freeing up space can delete it
    permanently; **Export my data** in Settings saves {App}'s settings and the data of every tool
    (Teams, Scores, Answer sheet) in one file on your device — keep it as your backup. Anyone with access to this device and browser may be able to see
-   it. {App} has no server: nothing you enter is sent to the author unless you choose to submit a
-   problem report or send an email. The pictures, audio and video you add to a quiz, and the quiz
+   it. Apart from the room of a quiz played online, nothing you enter is sent to the author unless
+   you choose to submit a problem report or send an email. The pictures, audio and video you add to a quiz, and the quiz
    files and exported quizzes you make and pass on, are your own responsibility: add and share only
    files you have the right to use (your own, or with the permission of the rights holder).
 5. **Acceptable use.** Don't use the app for unlawful purposes, to infringe others' rights, or in
-   a way that overloads or disrupts the service. The app may be changed or discontinued at any
+   a way that overloads or disrupts the service. In a quiz played online, everyone in the room sees
+   the team names: choose names that do not offend, and the quizmaster may remove a team. **Play
+   online** is a beta: it may be unavailable at times, for example when the day's rooms are used up. The app may be changed or discontinued at any
    time without notice.
 6. **AI.** See the AI notice. The app itself does not use AI.
 7. **Open source.** The source code is available under the MIT License; third-party components

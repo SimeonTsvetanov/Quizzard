@@ -107,7 +107,7 @@ export const en = {
       agents: "For AI agents",
       agentsText: "Agent docs: {{a}} and {{b}}",
       privacy: "Privacy & your data",
-      privacyText: "Everything you enter stays in this browser on your device. See Settings → Your data to export or clear it. An export does not keep your quizzes: save each one with “Save quiz file”.",
+      privacyText: "Everything you enter stays in this browser on your device, except the team names and answers of a quiz you play online, which go through that game's room and are deleted with it. See Settings → Your data to export or clear it. An export does not keep your quizzes: save each one with “Save quiz file”.",
       privacyLink: "Read the full privacy notice",
       // In a language the policy pages are not written in (app.config `policyLanguages`): English is their first one.
       privacyLinkInEnglish: "Read the full privacy notice (in English)",

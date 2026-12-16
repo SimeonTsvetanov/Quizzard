@@ -376,8 +376,8 @@ export default defineConfig({
           // fails if a share picture is precached.
           "screenshots/**",
           ...shareCardGlobIgnores(),
-          // "Play online"'s host (assets/miniapp-quiz-online-host-*.js): fetched only by its tap while the switch is
-          // off for everyone (online PLAN fence 2); `pnpm size` fails if it is precached. ON-10 may precache it again.
+          // "Play online"'s host (assets/miniapp-quiz-online-host-*.js): fetched only by its tap (online PLAN fence 2;
+          // offline there is no room to play in anyway); `pnpm size` fails if it is precached. ON-10 may precache it.
           ...onlineHostGlobIgnores(),
           // Loaded by the worker itself (importScripts); the browser keeps it with the worker.
           SW_HANDOVER_FILE,

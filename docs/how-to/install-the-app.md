@@ -41,7 +41,7 @@ The AI window you copied the instructions from opens again — in its quiz or ro
 
 Open Quizmage once while you are online. It shows **Ready to work offline ✓** on the home screen when the offline copy is complete; if a tool is open then, the message waits until you are back on the home screen. After that, all four tools work without internet, whether you installed Quizmage or not. Your names, players, scores, answers and quizzes are saved on the device either way.
 
-When you are offline, a small **Offline — still works** label appears in the header. Sharing to another app needs that app's own connection, and opening GitHub from **Report a problem** needs internet. So does **Make a quiz with AI**: your assistant runs online, and Quizmage downloads the pictures its answer names from Wikimedia, FlagCDN or the Art Institute of Chicago.
+When you are offline, a small **Offline — still works** label appears in the header. Sharing to another app needs that app's own connection, and opening GitHub from **Report a problem** needs internet. So does **Make a quiz with AI**: your assistant runs online, and Quizmage downloads the pictures its answer names from Wikimedia, FlagCDN or the Art Institute of Chicago. **Play online** needs a connection too, on the big screen and on every phone.
 
 ## Update Quizmage
 

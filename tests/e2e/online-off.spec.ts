@@ -5,8 +5,8 @@ import { precacheUrls } from "../../scripts/precache.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { root, stage, view } from "./support/quiz-ux.ts";
 
-// "Play online" with its switch off — everyone's case until ON-10 (docs/online/PLAN.md fences 2 and 3, ON-05a): a whole
-// team game and a whole game alone look and behave as before. No "Play online" button, no request and no socket to the
+// "Play online" with its switch off — `?online=off` on a device; on for everyone since 0.68.0 (docs/online/PLAN.md fences
+// 2 and 3, ON-05a, DECISIONS 2026-12-16): a whole team game and a whole game alone look and behave as before. No "Play online" button, no request and no socket to the
 // room server (the e2e build's is http://localhost:8787), no script of the online host fetched by the page, and the
 // exported one-file quiz carries nothing of it. The page's own requests are watched; and the service worker precaches no
 // online code either — the online host's chunk (assets/miniapp-quiz-online-host-*.js) is fetched only by "Play online".
@@ -72,9 +72,9 @@ async function nextUntil(page: Page, name: string): Promise<void> {
   await expect(shown(page)).toHaveAttribute("data-view", name);
 }
 
-/** Puts a quiz into the library, opens it and starts Play: the title is on the stage. */
-async function playQuiz(page: Page, file: object): Promise<void> {
-  await page.goto("./#/quiz");
+/** Puts a quiz into the library, opens it and starts Play: the title is on the stage. The switch off unless `address` says. */
+async function playQuiz(page: Page, file: object, address = "./#/quiz?online=off"): Promise<void> {
+  await page.goto(address);
   await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
   await putInLibrary(page, [file]);
   await page.reload();
@@ -113,6 +113,16 @@ test("switch off: a whole game alone plays as before and asks nothing of the roo
   await expect(view(page, "board").locator("[data-board-total]")).toHaveText("1");
   await nextUntil(page, "final");
   await expect(view(page, "final").locator(".qp-heading")).toHaveText("1 of 2 points");
+  await expectNothingOnline(seen);
+});
+
+test("on for everyone: a new device shows 'Play online (Beta)' beside 'Play alone', and asks nothing of the room server until it is tapped", async ({ page }) => {
+  const seen = watch(page);
+  await playQuiz(page, quizFor(2), "./#/quiz");
+  await nextUntil(page, "teams-view");
+  await expect(view(page, "teams-view").locator("[data-play-alone]")).toBeVisible();
+  await expect(page.locator("[data-play-online]")).toBeVisible();
+  await expect(page.locator("[data-play-online]")).toContainText("Play online");
   await expectNothingOnline(seen);
 });
 

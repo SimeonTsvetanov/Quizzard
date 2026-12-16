@@ -4,6 +4,14 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-16
+### Added
+- **Play online (beta) for everyone.** On the teams screen of a quiz, **Play online (Beta)** now stands beside **Play alone** on every device: it opens a room with a PIN and a QR code, and each team plays on its own phone at `quizmage.com/join`. It is free and needs no account. A device can still hide it by opening `quizmage.com/#/quiz?online=off` (and show it again with `?online=on`).
+- **Help and user docs:** a short "Play online (beta)" section in the quiz Help and in "Play a quiz". The join page says under the team form what goes to the game's room, with a link to the Privacy notice.
+
+### Changed
+- **Privacy, Terms and Support** say what a game played online sends to its room, how long the room keeps it (30 minutes after the end, at once when you close it, at most 10 hours) and who runs the rooms. The FAQ answers about your data and about working offline mention online play.
+
 ## [0.67.1] - 2026-12-16
 ### Changed
 - **Play online (beta): "Start the game again" asks how.** In a game played online, "Start the game again" and "Play again" now offer **Same teams** (the phones stay in the room and get the quiz again from the start) or **New game** (the room closes at once, the phones are told, and you choose again how to play; "Play online" opens a new room with a new PIN). Before, the game stayed tied to the old room, so after an online game the teams screen showed neither "Play alone" nor "Play online". Seen only where the beta is switched on.

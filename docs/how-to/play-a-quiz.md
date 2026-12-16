@@ -276,6 +276,19 @@ Your own window becomes the **Host panel**. It has the following cards:
 
 The control bar under the panel is the same as under the stage.
 
+## Play online (beta)
+
+With **Play online**, each team answers on its own phone and the phones show what the big screen shows, so a team can play from another room or another town. It is free and needs no account. It needs an internet connection on the big screen and on every phone.
+
+1. On **Teams**, select **Play online (Beta)** beside **Play alone**. A room opens with a 6-digit PIN and a QR code.
+2. One phone per team opens `quizmage.com/join` and types the PIN, or scans the code. Each team types its name and, if the heroes are on, picks a hero. Up to 12 teams can join; you can rename or remove a team on the big screen.
+3. Select **Start** once at least one team is in. The questions come to the phones; a typed answer saves itself.
+4. Check the typed answers with ✓ and ✗ after each round. Tapped answers are marked by the app.
+
+The points and answers are kept on your device as in any game. When the game ends, the room closes within 30 minutes; **Close the room** closes it at once. A room closes at the latest 10 hours after it opened, and what was in it, the team names and answers, is deleted with it. A small number of rooms can be opened each day: when they are used up, play with points by hand, as before. What leaves your device is listed in [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
+
+When you start the game again, a window asks **Same teams** (the room and the phones stay) or **New game** (the room closes, the phones say so, and **Play online** opens a new room with a new PIN).
+
 ## Related
 
 - [Make a quiz](make-a-quiz.md)

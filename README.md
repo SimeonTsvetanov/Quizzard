@@ -8,7 +8,7 @@
 
 Quizmage (formerly Quizzard) is a free pub quiz toolkit by Simeon Tsvetanov: quiz maker, random team generator, score keeper and answer sheet. No account, works offline.<br />
 Free tools for pub quizzes and game nights — a **quiz maker** that plays on a big screen (write the quiz yourself or let your own AI assistant write it), **random teams**, a **score keeper** and a **team answer sheet**.<br />
-Works offline, needs no account, and everything you enter stays on your device. In English, Bulgarian and German (beta).<br />
+Works offline, needs no account, and everything you enter stays on your device (a quiz played online shares its team names and answers with that game's room while it runs). In English, Bulgarian and German (beta).<br />
 Quizmage was called Quizzard until December 2026: the repository, the package names and the keys of the saved data keep that name.
 
 <p>
@@ -99,7 +99,7 @@ Create and play quizzes: build your own quiz night — by hand or with your own 
 | | |
 |---|---|
 | **Free** | No price, no ads, no "pro" tier. Open source under MIT. |
-| **Private** | No account, no tracking, no cookies. What you type never leaves the browser unless you share it yourself. |
+| **Private** | No account, no tracking, no cookies. What you type never leaves the browser unless you share it yourself or play a quiz online. |
 | **Offline** | After the first visit it works without a connection — also in a basement pub. |
 | **An app, not a web page** | Install it on Android, iPhone or a computer; each tool is one screen made for a phone held in one hand. |
 | **Three languages** | English, Bulgarian and German (beta), switched in Settings. Each has its own address: `quizmage.com`, `quizmage.com/bg/` and `quizmage.com/de/`. |
@@ -159,7 +159,7 @@ flowchart LR
   Quiz -.->|"pictures an AI answer names"| Pictures["Wikipedia · Wikidata → Wikimedia Commons<br/>FlagCDN · Art Institute of Chicago"]
 ```
 
-- **TypeScript, strict.** Vite, pnpm workspace, no backend, hosted on GitHub Pages.
+- **TypeScript, strict.** Vite, pnpm workspace, no backend for your data, hosted on GitHub Pages; a Cloudflare Worker (`services/rooms`) runs the rooms of Play online.
 - **One address per language.** English at `/`, Bulgarian at `/bg/`, German at `/de/`, each with its own static page and a page for each tool, all written by the build from the one `app/index.html`. The address decides the language.
 - **Each tool owns its data.** Separate storage areas in the browser; Settings shows, exports, imports and clears them per tool.
 - **Tested where it matters.** Unit and property tests for the logic on every push, and browser tests of every flow on Chromium, Firefox and WebKit, desktop and phone sizes, on pull requests and on demand.
@@ -191,7 +191,7 @@ Node 24 and pnpm (via Corepack). Contributor notes for people and coding agents 
 
 ## Privacy
 
-Runs in your browser — what you enter never leaves your device unless you share it yourself. No accounts, no tracking, no cookies.
+Runs in your browser — what you enter never leaves your device unless you share it yourself or play a quiz online (then the team names and answers go through that game's room and are deleted with it). No accounts, no tracking, no cookies.
 **Make a quiz with AI** contacts no AI service: you copy the instructions to your assistant and paste its answer back. Only the pictures that answer names are downloaded, from free sources: Wikimedia (Wikipedia, Wikidata, Commons), FlagCDN and the Art Institute of Chicago.
 The site is hosted on GitHub Pages; Cloudflare runs the name `quizmage.com`.
 Details: [Privacy](https://quizmage.com/privacy/) · [Security policy](SECURITY.md).

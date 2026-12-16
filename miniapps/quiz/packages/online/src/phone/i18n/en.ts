@@ -20,6 +20,8 @@ export const en = {
   "team.name": "Team name",
   "team.hint": "This is how the room will see you.",
   "team.count": "{count}/{max}",
+  "team.privacy": "Your team name, hero and answers go to this game's room and are deleted with it.",
+  "team.privacyLink": "Privacy",
   "team.nameMissing": "Type your team's name.",
   "team.heroes": "Pick a hero",
   "team.taken": "Taken",

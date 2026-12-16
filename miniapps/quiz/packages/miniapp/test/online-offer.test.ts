@@ -34,18 +34,19 @@ describe("the switch's flag in the address", () => {
 });
 
 describe("the switch on this device", () => {
-  it("is off until turned on, and off leaves nothing stored", () => {
+  it("is on until turned off, and on again leaves nothing stored", () => {
     const { data, prefs } = fakePrefs();
-    expect(readOnlineSwitch(prefs)).toBe(false);
-    writeOnlineSwitch(prefs, true);
-    expect([readOnlineSwitch(prefs), data.get(ONLINE_SWITCH_KEY)]).toEqual([true, true]);
+    expect(readOnlineSwitch(prefs)).toBe(true);
     writeOnlineSwitch(prefs, false);
-    expect([readOnlineSwitch(prefs), data.size]).toEqual([false, 0]);
+    expect([readOnlineSwitch(prefs), data.get(ONLINE_SWITCH_KEY)]).toEqual([false, false]);
+    writeOnlineSwitch(prefs, true);
+    expect([readOnlineSwitch(prefs), data.size]).toEqual([true, 0]);
   });
 
-  it("is on only for a stored true", () => {
-    expect(readOnlineSwitch(fakePrefs({ [ONLINE_SWITCH_KEY]: "true" }).prefs)).toBe(false);
-    expect(readOnlineSwitch(fakePrefs({ [ONLINE_SWITCH_KEY]: 1 }).prefs)).toBe(false);
+  it("is off only for a stored false; a true kept from the beta stays on", () => {
+    expect(readOnlineSwitch(fakePrefs({ [ONLINE_SWITCH_KEY]: true }).prefs)).toBe(true);
+    expect(readOnlineSwitch(fakePrefs({ [ONLINE_SWITCH_KEY]: "false" }).prefs)).toBe(true);
+    expect(readOnlineSwitch(fakePrefs({ [ONLINE_SWITCH_KEY]: 0 }).prefs)).toBe(true);
   });
 });
 

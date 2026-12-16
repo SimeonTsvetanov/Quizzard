@@ -3,7 +3,7 @@ description: How to get help with {App}: the in-app Help, reporting a problem or
 ---
 <!-- From the forge template app-shell/templates/legal/support.md (app-shell 0.2.0, 2026-11-05), filled for Quizmage on 2026-11-22. Public "Support" page — app stores and Google ask for a support URL. The limits are those of the vendored cores (TeamSync names.ts/teams.ts, GG Counter limits.ts). -->
 
-**Support** — Last updated: 7 December 2026
+**Support** — Last updated: 16 December 2026
 
 - **Help:** the in-app Help explains every tool, installing and working offline: [Open Help]({base}#help)
 - **Report a problem or suggest an idea:** [Report a problem]({base}#report) (opens a pre-filled
@@ -12,5 +12,5 @@ description: How to get help with {App}: the in-app Help, reporting a problem or
 - **LinkedIn:** [Simeon Tsvetanov]({linkedin})
 - **Limits:** Teams takes up to 1,000 names of up to 100 characters and makes 2–10 teams; Scores
   takes up to 50 players with names up to 40 characters and scores from −999,999 to 999,999.
-  Everything runs in your browser (no server, no status page).
+  Everything runs in your browser, except the rooms of a quiz played online; there is no status page.
 - **Support the project:** [Buy me a coffee ☕](https://buymeacoffee.com/simeontsvetanov)

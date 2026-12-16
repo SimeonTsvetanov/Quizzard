@@ -20,6 +20,8 @@ export const de: PhoneTexts = {
   "team.name": "Teamname",
   "team.hint": "So sieht Sie der Saal.",
   "team.count": "{count}/{max}",
+  "team.privacy": "Teamname, Held und Antworten gehen in den Raum dieses Spiels und werden mit ihm gelöscht.",
+  "team.privacyLink": "Datenschutz",
   "team.nameMissing": "Geben Sie den Namen Ihres Teams ein.",
   "team.heroes": "Wählen Sie einen Helden",
   "team.taken": "Vergeben",

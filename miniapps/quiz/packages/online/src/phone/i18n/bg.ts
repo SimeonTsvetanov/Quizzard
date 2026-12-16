@@ -20,6 +20,8 @@ export const bg: PhoneTexts = {
   "team.name": "Име на отбора",
   "team.hint": "Така ще ви вижда залата.",
   "team.count": "{count}/{max}",
+  "team.privacy": "Името, героят и отговорите на отбора отиват в стаята на тази игра и се изтриват с нея.",
+  "team.privacyLink": "Поверителност",
   "team.nameMissing": "Напишете името на отбора си.",
   "team.heroes": "Изберете герой",
   "team.taken": "Зает",

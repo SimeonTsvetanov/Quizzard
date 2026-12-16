@@ -58,7 +58,9 @@ export function teamView(context: ViewContext, screen: Extract<Screen, { kind: "
   });
   const error = h("p", { class: "join-error", role: "alert" });
   const late = h("p", { class: "join-note" }, icon("info"), say("team.late"));
-  const form = h("form", { class: "join-form", id: FORM_ID, novalidate: "" }, nameField(context), picker.element, error, late);
+  // What the room keeps, at the moment it is typed (GDPR Art. 13; legal-reviewer 2026-12-16): the full notice is English.
+  const privacy = h("p", { class: "join-privacy" }, say("team.privacy"), " ", h("a", { href: `${context.home}privacy/`, hreflang: "en" }, say("team.privacyLink")));
+  const form = h("form", { class: "join-form", id: FORM_ID, novalidate: "" }, nameField(context), picker.element, error, late, privacy);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (screen.edit) actions.save();

@@ -1,10 +1,10 @@
 # Privacy and data
 
-Quizmage keeps your names, players, scores and answers on your device and nowhere else. This page explains what it saves, where, and when anything leaves your device. The full legal text is the Privacy notice in the menu (**Menu** > **Privacy**).
+Quizmage keeps your names, players, scores and answers on your device. Only a quiz you play online shares its team names and answers with that game's room while it runs. This page explains what it saves, where, and when anything leaves your device. The full legal text is the Privacy notice in the menu (**Menu** > **Privacy**).
 
-## Everything stays on your device
+## What stays on your device
 
-Quizmage has no server of its own for your data, no accounts, no ads, no tracking, no cookies and no analytics. It loads nothing from other websites, with one exception: the free pictures that an AI assistant's answer names, which Quizmage downloads from Wikimedia, FlagCDN or the Art Institute of Chicago (see [When data leaves your device](#when-data-leaves-your-device)). Your names, players, scores and answers are never put in the page address. Only the number of teams can be, for example `#/teams?teams=4`. The author can't see, back up or recover your data. Use **Export my data** if you want a copy, and enter only names of people who are fine with it.
+Quizmage has no accounts, no ads, no tracking, no cookies and no analytics. It loads nothing from other websites, with one exception (apart from a game you play online): the free pictures that an AI assistant's answer names, which Quizmage downloads from Wikimedia, FlagCDN or the Art Institute of Chicago (see [When data leaves your device](#when-data-leaves-your-device)). Your names, players, scores and answers are never put in the page address. Only the number of teams can be, for example `#/teams?teams=4`. The author can't see, back up or recover your data. Use **Export my data** if you want a copy, and enter only names of people who are fine with it.
 
 Quizmage keeps the following in your browser's local storage on this device:
 
@@ -17,6 +17,8 @@ Quizmage keeps the following in your browser's local storage on this device:
 A photo is scaled down and saved again without the notes the camera wrote into it, such as the place it was taken. When you cut and shrink a clip, your browser makes the smaller file on your device; the clip is not uploaded, and only the cut file is kept.
 
 An exported quiz keeps its game, with the same details, in the local storage of the browser that opens the file, if that browser allows it.
+
+A phone that joined a game played online keeps that game's PIN, its seat and a key, so a reload takes it back in. They are deleted when the room ends while the page is open, or the next time the page is opened after that.
 
 None of this is synced anywhere. **Settings** > **Your data** shows what each tool and Quizmage have saved, with a **Clear** for each tool. **Clear** next to Quizzes deletes every quiz too. To delete only the answers kept from AI assistants, select **Forget answers from earlier AI quizzes** at the end of **More options** in **Make a quiz with AI**, or under the form of another AI window; **Undo** brings them back for a few seconds.
 
@@ -50,6 +52,7 @@ Data leaves your device only in the following cases, and only when you start the
 
   Each of them receives what any web request carries — your IP address and your browser — and the titles, codes or file names asked for, nothing else. Quizmage sends no cookies with these requests. The pictures are kept in your quiz with their author and licence, which the question's editor shows. Every source is listed in [Pictures for a quiz made with AI](../reference/ai-pictures.md).
 - **Quizmage's music:** only when you select **Use Quizmage's music**, Quizmage downloads the songs your quiz needs from its own website on GitHub Pages; no other service is asked. The songs are kept in your quiz with their title, artist and licence.
+- **Play online (beta):** when you open a room with **Play online**, the quiz goes through that game's room at `rooms.quizmage.com` while it runs, so the phones can show it: the quiz's language, each question as it is shown (with its options, time and, after the question, the right answer), the team names and heroes, the teams' answers, the points and the standings. The room is deleted 30 minutes after the game ends, at once when you close it, and at the latest 10 hours after it opened. Your quiz itself, its pictures, audio and video and the games you play alone or with points by hand never go there. The rooms run on Cloudflare; the details are in the Privacy notice.
 - **Hosting:** Quizmage is hosted on GitHub Pages, which logs visitor IP addresses for security. The name `quizmage.com` is registered with Cloudflare, which also answers the lookups of that name; the pages themselves come from GitHub.
 
 Once a text is shared, the app you chose and its privacy terms apply. Nothing is ever shared automatically.

@@ -169,6 +169,18 @@
     }
   }
 
+  /* What the room keeps, with the link to the privacy notice: small, under the form. */
+  .join-privacy {
+    margin: 0;
+    color: var(--qp-dim);
+    font-size: var(--text-sm);
+
+    & a {
+      color: inherit;
+      text-decoration: underline;
+    }
+  }
+
   /* A plain line with its sign: something the team should know, not an error (a late join). */
   .join-note {
     display: flex;

@@ -1,8 +1,8 @@
 // "Play online" offered on the teams screen (online ARCHITECTURE §1 `online-offer.ts`, §6 step 1; SPEC B1; PLAN fences
 // 2 and 3): the beta switch, the button beside "Play alone" with its notes (online-note.ts), and the lazy `import()` of
 // the online host — its own chunk, fetched on the tap, or before the player starts when the saved game is online. With
-// the switch off (everyone, until ON-10) there is no offer: the player gets no extension and nothing online is
-// fetched. Part of the Play chunk, with the button's stylesheet: offline the host's chunk cannot come, the note still must.
+// the switch off (on for everyone since 0.68.0; `?online=off` on a device) there is no offer: the player gets no
+// extension and nothing online is fetched. Part of the Play chunk, with the button's stylesheet: offline the host's chunk cannot come, the note still must.
 import "../styles/online-offer.css";
 import type { OpenOutcome } from "@simeonts/quizzard-quiz-online/host";
 import { type PlayerExtension, type ViewContext, pillButton } from "@simeonts/quizzard-quiz-player/kit";
