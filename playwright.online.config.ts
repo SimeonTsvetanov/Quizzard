@@ -43,7 +43,7 @@ const E2E_RATE_LIMIT = 1_000;
 /**
  * Writes the e2e copy of the room server's config: the committed file with only the two `ratelimits` numbers raised
  * (CREATE 5 and JOIN 30 a minute per address would refuse a suite that opens a room per spec file and many phone
- * sockets, all from one address). Nothing else changes, and no deployed Worker can be switched to these numbers: they
+ * sockets, all from one address) and without its `routes` line. Nothing else changes, and no deployed Worker can be switched to these numbers: they
  * live only in this file, which `wrangler dev -c` reads here; the limit itself is tested in workerd
  * (services/rooms/test) against the committed numbers.
  */
@@ -55,7 +55,11 @@ function writeE2eRoomsConfig(): void {
     return `${head}${String(E2E_RATE_LIMIT)}`;
   });
   if (raised !== 2) throw new Error(`pnpm e2e:online: expected the 2 rate limits of ${ROOMS_CONFIG}, found ${String(raised)}`);
-  writeFileSync(E2E_ROOMS_CONFIG, `// Written by playwright.online.config.ts for the local e2e run only (git-ignored); never deployed.\n${copy}`);
+  // The local server has no domain: the one `routes` line (the custom domain rooms.quizmage.com) is left out of the copy.
+  const lines = copy.split("\n");
+  const local = lines.filter((line) => !/^\s*"routes"\s*:/.test(line));
+  if (lines.length - local.length !== 1) throw new Error(`pnpm e2e:online: expected the one "routes" line of ${ROOMS_CONFIG}, found ${String(lines.length - local.length)}`);
+  writeFileSync(E2E_ROOMS_CONFIG, `// Written by playwright.online.config.ts for the local e2e run only (git-ignored); never deployed.\n${local.join("\n")}`);
 }
 
 // Every run starts with an empty room server: the day's cap is kept in that folder too, so back-to-back runs would be

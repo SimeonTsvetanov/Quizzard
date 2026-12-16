@@ -13,7 +13,9 @@ no existing e2e is edited to make it pass. One builder per task, a code review a
   `CLOUDFLARE_ACCOUNT_ID` (the agent never sees or writes them). The steps were given to him on 2026-12-15.
   ~~Billing page~~ — done 2026-12-15: his screenshot of Billing → Subscriptions shows **Workers Free, Active** and
   nothing else subscribed.
-- Before ON-10: `rooms.quizmage.com` is a Worker Custom Domain — Cloudflare makes its DNS record (proxied, for
+- **Done 2026-12-16 on Moni's "Да, и двете стъпки":** the room deployed to workers.dev (run 49757330010, smoke game
+  passed), then the custom domain added by the deploy that names it (DECISIONS 2026-12-16). As planned before:
+  `rooms.quizmage.com` is a Worker Custom Domain — Cloudflare makes its DNS record (proxied, for
   that name only) and certificate itself when the deploy that names the address runs (STACK §3). So Moni's yes is
   for that one deploy, shown to him first; he said yes in advance on 2026-12-15 and still sees it before it
   runs. Until then the room runs at a `workers.dev` / preview address.
@@ -63,6 +65,7 @@ Every task is checked against these; a task that cannot keep one stops and goes 
 | **ON-06** phone page | `/join`: PIN or QR, name, hero, an answer pad per answer kind (the pyramid's window reused), waiting / final / revealed states, reconnect. Own small page and budget; en, bg, de. | e2e phone profiles 320–430 px, light and dark; axe; first load measured and a budget proposed to Moni. |
 | **ON-07** marking | Score screen for an online round: per question the different answers with their teams, ✓ / ✗ once per answer, proposals, "Next" waits; reveal to phones; the board. | e2e: 3 teams, same and different written answers, a pyramid; unit tests for grouping. |
 | **ON-08** hard edges | Host reload mid-round, phone reload, two phones claiming one team, a team removed mid-question, the room at its cap, the room gone mid-game, clock skew of ±2 minutes on phones, slow network. | A test per case; a written list of what is not covered. |
+| **ON-08c** join from the app (Moni, 2026-12-16) | The app's menu gets **Join a game**: it opens the phone page `/join`, where the room's code is typed. Shown with the public switch of ON-10, not before (fence 2). A scanned QR code of a room opens the installed app where the system does that by itself: check on a real Android phone (an installed app takes links of its scope) and on an iPhone (a Home Screen app does not take links: the QR opens Safari — say so in Help). No change to the manifest unless the phone check asks for one. | An e2e test for the menu entry (switch on: present and leads to `/join`; switch off: absent); the two phone checks written down with the phone and browser versions. |
 | **ON-09** words and law | Privacy, Terms, AI notice check (`legal-reviewer`); quiz Help; user docs page "Play online" with generated pictures; the quiz-maker page's facts (re-read the six Kahoot! sources first, DECISIONS D6); llms.txt and FAQ lines; CHANGELOG. | `compliance-check`, `docs:check`, `seo-check` green; the lawyer list updated. |
 | **ON-10** beta | DNS record on Moni's go; the feature behind a link only Moni has; one real evening with Moni's quiz; fixes. Then the release on his "пускай". | SPEC §8, measured use of the free allowance for that evening. |
 

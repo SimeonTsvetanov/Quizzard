@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROOM_ROWS_MAX } from "@simeonts/quizzard-quiz-online-core";
 import { describe, expect, it } from "vitest";
-import { DAILY_ROWS, ROWS_OUTSIDE_ROOM, checkConfigFile, configProblems, dailyRowsOf, routeKeysIn } from "./check-config.ts";
+import { APPROVED_ROUTES, DAILY_ROWS, ROWS_OUTSIDE_ROOM, checkConfigFile, configProblems, dailyRowsOf, routeKeysIn } from "./check-config.ts";
 
 const SAFE = { name: "quizmage-rooms", vars: { ROOMS_PER_DAY: "90" } };
 
@@ -40,6 +40,39 @@ describe("route keys", () => {
   });
 });
 
+describe("the one approved address (Moni's yes, 2026-12-16)", () => {
+  it("is rooms.quizmage.com as a custom domain, and nothing else", () => {
+    expect(APPROVED_ROUTES).toEqual([{ pattern: "rooms.quizmage.com", custom_domain: true }]);
+  });
+
+  it("passes at the top level, exactly as approved", () => {
+    expect(configProblems({ ...SAFE, routes: [{ pattern: "rooms.quizmage.com", custom_domain: true }] })).toEqual([]);
+    expect(configProblems({ ...SAFE, routes: [{ custom_domain: true, pattern: "rooms.quizmage.com" }] })).toEqual([]);
+  });
+
+  it("fails any other host, a zone route, a second entry, an extra field or a domain that is not custom", () => {
+    const refused = [
+      [{ pattern: "quizmage.com", custom_domain: true }],
+      [{ pattern: "www.quizmage.com", custom_domain: true }],
+      [{ pattern: "rooms.quizmage.com/*", zone_name: "quizmage.com" }],
+      [{ pattern: "rooms.quizmage.com", custom_domain: false }],
+      [{ pattern: "rooms.quizmage.com", custom_domain: true, zone_name: "quizmage.com" }],
+      [{ pattern: "rooms.quizmage.com", custom_domain: true }, { pattern: "quizmage.com", custom_domain: true }],
+      [{ pattern: "rooms.quizmage.com", custom_domain: true }, { pattern: "rooms.quizmage.com", custom_domain: true }],
+      ["rooms.quizmage.com"],
+      [],
+    ];
+    for (const routes of refused) expect(configProblems({ ...SAFE, routes }), JSON.stringify(routes)).not.toEqual([]);
+  });
+
+  it("fails the approved entry anywhere but the top level, and beside another route key", () => {
+    const approved = [{ pattern: "rooms.quizmage.com", custom_domain: true }];
+    expect(configProblems({ ...SAFE, env: { production: { routes: approved } } })).not.toEqual([]);
+    expect(configProblems({ ...SAFE, routes: approved, route: "quizmage.com/*" })).not.toEqual([]);
+    expect(configProblems({ ...SAFE, routes: approved, env: { staging: { route: "a.example/*" } } })).not.toEqual([]);
+  });
+});
+
 describe("the daily rows", () => {
   it("multiplies the daily room cap by the rows a room may cost", () => {
     expect(dailyRowsOf(SAFE)).toBe(90 * (ROOM_ROWS_MAX + ROWS_OUTSIDE_ROOM));
@@ -63,5 +96,6 @@ describe("a config file read as wrangler reads it", () => {
     expect(checkText('{ // a comment\n "vars": { "ROOMS_PER_DAY": "90", },\n "routes": [{ "pattern": "a.example" }], }')).toHaveLength(1);
     expect(checkText('{ "vars": { "ROOMS_PER_DAY": "90" }, "env": { "staging": { "route": "a.example/*" } } }')).toHaveLength(1);
     expect(checkText('{ /* "routes": [] */ "vars": { "ROOMS_PER_DAY": "90" } }')).toEqual([]);
+    expect(checkText('{ "vars": { "ROOMS_PER_DAY": "90" }, "routes": [{ "pattern": "rooms.quizmage.com", "custom_domain": true, }], }')).toEqual([]);
   });
 });

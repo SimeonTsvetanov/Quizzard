@@ -1,7 +1,8 @@
 // The room server of "Play online" (docs/online/ARCHITECTURE.md §5). The `exports` flow (STACK contradiction 9), not the
 // legacy `migrations` / `new_sqlite_classes`: one live entry per Durable Object class. The Worker reaches the classes
 // through the two `durable_objects.bindings` (the `exports` page: "add a binding for the class if your Worker needs to
-// access it through env"). No `routes`: the address rooms.quizmage.com is ON-10, on Moni's go.
+// access it through env"). One address beside workers.dev: the custom domain rooms.quizmage.com (`routes`, Moni's yes
+// of 2026-12-16), the address the site calls (app.config.ts `online.rooms`).
 // Deployed only by .github/workflows/rooms.yml (services/rooms/README.md), never by the site's Deploy.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
@@ -9,10 +10,15 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-15",
   // Written out, not left to the defaults (wrangler 4.173.1 config-schema.json: `workers_dev` defaults to true only while
-  // there are no routes; `preview_urls` to false): the one address is quizmage-rooms.<account>.workers.dev, and no
-  // per-version preview address exists beside it.
+  // there are no routes; `preview_urls` to false): quizmage-rooms.<account>.workers.dev stays (the deploy's first smoke
+  // game runs against it), and no per-version preview address exists beside it.
   "workers_dev": true,
   "preview_urls": false,
+  // The one custom domain, approved by Moni on 2026-12-16 (DECISIONS; README "rooms.quizmage.com"): Cloudflare makes ONE
+  // proxied DNS record `rooms` in the zone quizmage.com and a certificate for this host, and touches nothing else. Exactly
+  // this entry passes the deploy's guard (scripts/check-config.ts `APPROVED_ROUTES`); any other host, a zone route or a
+  // second entry stops rooms.yml. Careful: in CI wrangler replaces an existing record on a named host without asking.
+  "routes": [{ "pattern": "rooms.quizmage.com", "custom_domain": true }],
   "durable_objects": {
     "bindings": [
       { "name": "ROOMS", "class_name": "Room" },
@@ -43,12 +49,4 @@
     // New rooms a UTC day (SPEC O9): 90 × (ROOM_ROWS_MAX 1,000 + 5) = 90,450 rows at most, under the 100,000 a day.
     "ROOMS_PER_DAY": "90"
   }
-  // ---------------------------------------------------------------------------------------------------------------------
-  // ON-10 ONLY, after Moni has seen this change and said yes (online PLAN §0, fence 6). The later step adds this one line:
-  //   "routes": [{ "pattern": "rooms.quizmage.com", "custom_domain": true }]
-  // The deploy that carries it creates ONE new proxied DNS record and a certificate for the host rooms.quizmage.com and
-  // touches nothing else: no other DNS record, no e-mail routing, no other Worker (STACK §3) — provided that host has no
-  // record yet: in CI wrangler replaces one without asking (README "Later"). rooms.yml refuses to deploy while a route
-  // or custom domain key stands anywhere here (scripts/check-config.ts), so that step also edits the workflow, on purpose.
-  // ---------------------------------------------------------------------------------------------------------------------
 }

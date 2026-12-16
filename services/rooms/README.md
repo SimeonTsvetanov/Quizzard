@@ -7,8 +7,9 @@ neither starts, waits for or blocks the other (online PLAN §0a fence 5).
 ## What the workflow does
 - **Every push** to `main` or `claude/**` that touches `services/rooms/**`, `miniapps/quiz/packages/online-core/**` or
   the workflow only **tests**: frozen-lockfile install, the config guard (`pnpm --filter quizmage-rooms check-config`,
-  `scripts/check-config.ts`: no `route`, `routes` or `custom_domain` key at any depth of `wrangler.jsonc`, read with
-  wrangler's own JSONC reader, and `ROOMS_PER_DAY` × (`ROOM_ROWS_MAX` + 5) under 100,000 rows), ESLint,
+  `scripts/check-config.ts`: `routes` at the top level is exactly the approved custom domain `rooms.quizmage.com` and no
+  other `route`, `routes` or `custom_domain` key stands at any depth of `wrangler.jsonc`, read with wrangler's own JSONC
+  reader, and `ROOMS_PER_DAY` × (`ROOM_ROWS_MAX` + 5) under 100,000 rows), ESLint,
   `pnpm rooms:typecheck`, `pnpm rooms:test` (workerd, then the scripts in Node) and `wrangler deploy --dry-run` (builds
   the bundle, uploads nothing).
 - **A deploy** runs only when asked for, after the tests, and only in `SimeonTsvetanov/Quizzard` (never a fork, never a
@@ -25,14 +26,18 @@ neither starts, waits for or blocks the other (online PLAN §0a fence 5).
   against the `*.workers.dev` address wrangler reported (its `WRANGLER_OUTPUT_FILE_PATH` "deploy" line), or the
   repository variable `ROOMS_URL` when there is none. It prints step names, statuses and counts — never a PIN, key or
   token. `create → 201` shows that the `CREATE` rate limit binding works on this plan; `429 rate` or `500` says it does not.
+  A second smoke game then runs against `https://rooms.quizmage.com`, the address the site calls (three tries: a new
+  custom domain needs its DNS record and certificate first).
 
-## What the first deploy creates — and what it does not touch
-Creates, in Moni's account: one Worker `quizmage-rooms`; two Durable Object classes `Room` and `Gate` (SQLite storage);
-two rate-limit namespaces (`1001` CREATE, `1002` JOIN, part of the Worker's settings); the address
-`https://quizmage-rooms.<account subdomain>.workers.dev` (`workers_dev: true`, `preview_urls: false`).
-Does **not** touch: any DNS record, the zone `quizmage.com`, e-mail routing, any other Worker (fence 6). There is no
-`routes` key, so no domain is attached. A smoke run leaves one ended room, wiped by its alarm 30 minutes later, and
-counts 1 of the 90 rooms a day.
+## What a deploy creates — and what it does not touch
+In Moni's account (first deploy 2026-12-16, run 49757330010, to workers.dev only): one Worker `quizmage-rooms`; two
+Durable Object classes `Room` and `Gate` (SQLite storage); two rate-limit namespaces (`1001` CREATE, `1002` JOIN, part
+of the Worker's settings); the address `https://quizmage-rooms.thefollowers.workers.dev` (`workers_dev: true`,
+`preview_urls: false`). Since the deploy that carries `routes` (Moni's yes of 2026-12-16): the Worker Custom Domain
+`rooms.quizmage.com` — one new proxied DNS record `rooms` in the zone `quizmage.com` and a certificate for that host,
+both made by Cloudflare.
+Does **not** touch: any other DNS record, e-mail routing, any other Worker (fence 6). A smoke run leaves one ended room
+per address, wiped by its alarm 30 minutes later; each counts 1 of the 90 rooms a day.
 
 ## Roll back, delete
 - Roll back: `pnpm --filter quizmage-rooms exec wrangler rollback [version-id] --message "<why>"` (versions: `wrangler
@@ -66,15 +71,16 @@ A room adopts new code at its next message, mid-game (STACK contradiction 4). So
 (`room`, `seats`) readable and speaks the previous protocol version too (`SPOKEN_VERSIONS`); a schema change adds,
 never renames or drops. No deploy in the evening hours, when quizzes are played.
 
-## Later: rooms.quizmage.com (ON-10, Moni's yes first)
-`wrangler.jsonc` shows, in a marked comment, the one line ON-10 adds:
-`"routes": [{ "pattern": "rooms.quizmage.com", "custom_domain": true }]`. The deploy carrying it creates one new proxied
-DNS record and a certificate for that host only. Careful: run without a terminal (CI), wrangler 4.173.1 does not ask —
-it sets `override_existing_dns_record` and `override_existing_origin` — so a `rooms` record or another Worker's domain on
-that host would be **replaced**: check the zone has none first. The workflow refuses to deploy while a `route`, `routes` or
-`custom_domain` key stands anywhere in `wrangler.jsonc` (`scripts/check-config.ts`), so that change also edits the guard,
-shown to Moni before it runs. The token then also needs Zone › Workers
-Routes › Write on `quizmage.com` (STACK contradiction 6).
+## rooms.quizmage.com (Moni's yes: 2026-12-16)
+`wrangler.jsonc` carries `"routes": [{ "pattern": "rooms.quizmage.com", "custom_domain": true }]`. Before it was added
+the zone was read: no `rooms` record, no other Worker domain (2026-12-16). Careful with any later change of that line:
+run without a terminal (CI), wrangler 4.173.1 does not ask — it sets `override_existing_dns_record` and
+`override_existing_origin` — so a record or another Worker's domain on a named host would be **replaced**. The guard
+(`scripts/check-config.ts`, `APPROVED_ROUTES`) passes this one entry only; another host, a zone route or a second entry
+stops the workflow, and changing the guard needs Moni's yes first. The token needs Zone › Workers Routes › Write on
+`quizmage.com` (STACK contradiction 6). To take the domain away: remove the `routes` line and the guard's entry, deploy,
+then look in the dashboard (Workers & Pages → quizmage-rooms → Settings → Domains & Routes) and delete the custom domain
+there if it still stands (whether a deploy without the line removes it was not tried).
 
 ## Local
 `pnpm rooms:dev` (port 8787; `ORIGINS` already allows `https://quizmage.com`), then

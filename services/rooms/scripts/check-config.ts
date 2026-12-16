@@ -1,13 +1,17 @@
 // The deploy's guard on wrangler.jsonc (services/rooms/README.md; .github/workflows/rooms.yml, test and deploy jobs):
-// no `route`, `routes` or `custom_domain` key at any depth — the address rooms.quizmage.com is a later, owner-approved
-// change (online PLAN §0a fence 6) — and a daily room cap whose rows stay under the free plan's 100,000. The file is
-// read with wrangler's own JSONC reader, so comments and trailing commas read as wrangler reads them. Exit code 0 or 1.
+// the one address the owner approved (Moni's yes of 2026-12-16, DECISIONS) — `routes` at the top level, exactly
+// {@link APPROVED_ROUTES}: the custom domain rooms.quizmage.com — and no other `route`, `routes` or `custom_domain` key
+// at any depth (online PLAN §0a fence 6: any other address needs his yes and a change here); and a daily room cap whose
+// rows stay under the free plan's 100,000. The file is read with wrangler's own JSONC reader, so comments and trailing
+// commas read as wrangler reads them. Exit code 0 or 1.
 import { fileURLToPath } from "node:url";
 import { ROOM_ROWS_MAX } from "@simeonts/quizzard-quiz-online-core";
 import { experimental_readRawConfig } from "wrangler";
 
 /** Keys that attach the Worker to a domain or a route. */
 export const ROUTE_KEYS: ReadonlySet<string> = new Set(["route", "routes", "custom_domain"]);
+/** The one address the Worker may be attached to: a Worker Custom Domain, which makes its own DNS record and certificate. */
+export const APPROVED_ROUTES: readonly { readonly pattern: string; readonly custom_domain: boolean }[] = [{ pattern: "rooms.quizmage.com", custom_domain: true }];
 /** SQLite rows the account may write a day on the free plan (STACK contradiction 1). */
 export const DAILY_ROWS = 100_000;
 /**
@@ -27,6 +31,27 @@ export function routeKeysIn(value: unknown, path = "$"): readonly string[] {
   return Object.entries(value).flatMap(([key, inner]) => [...(ROUTE_KEYS.has(key) ? [`${path}.${key}`] : []), ...routeKeysIn(inner, `${path}.${key}`)]);
 }
 
+/** Whether a value is exactly one route entry of {@link APPROVED_ROUTES}: its two fields with their values, nothing more. */
+function isApprovedEntry(value: unknown, approved: (typeof APPROVED_ROUTES)[number]): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const keys = Object.keys(value).sort();
+  return keys.length === 2 && keys[0] === "custom_domain" && keys[1] === "pattern"
+    && Reflect.get(value, "pattern") === approved.pattern && Reflect.get(value, "custom_domain") === approved.custom_domain;
+}
+
+/**
+ * Returns the config without its top-level `routes` when that is exactly {@link APPROVED_ROUTES} (the same entries in
+ * the same order, no more and no fewer); anything else is returned as it is, for {@link routeKeysIn} to refuse.
+ * @param config - the parsed config
+ */
+function withoutApprovedRoutes(config: unknown): unknown {
+  if (typeof config !== "object" || config === null || Array.isArray(config)) return config;
+  const routes: unknown = Reflect.get(config, "routes");
+  if (!Array.isArray(routes) || routes.length !== APPROVED_ROUTES.length) return config;
+  if (!APPROVED_ROUTES.every((approved, index) => isApprovedEntry(routes[index], approved))) return config;
+  return Object.fromEntries(Object.entries(config).filter(([key]) => key !== "routes"));
+}
+
 /**
  * Returns the rows a day of rooms may write at most: `ROOMS_PER_DAY` × (`ROOM_ROWS_MAX` + {@link ROWS_OUTSIDE_ROOM}).
  * @param config - the parsed config
@@ -44,7 +69,7 @@ export function dailyRowsOf(config: unknown): number | null {
  * @param config - the parsed config
  */
 export function configProblems(config: unknown): readonly string[] {
-  const routes = routeKeysIn(config).map((at) => `${at}: a route or custom domain needs the owner's yes and a change to rooms.yml (README).`);
+  const routes = routeKeysIn(withoutApprovedRoutes(config)).map((at) => `${at}: only the approved custom domain ${APPROVED_ROUTES.map((route) => route.pattern).join(", ")} may stand here, at the top level; any other route needs the owner's yes and a change to this guard (README).`);
   const rows = dailyRowsOf(config);
   if (rows === null) return [...routes, "vars.ROOMS_PER_DAY: not a whole number."];
   if (rows >= DAILY_ROWS) return [...routes, `vars.ROOMS_PER_DAY: ${String(rows)} rows a day at most, not under ${String(DAILY_ROWS)}.`];
@@ -66,6 +91,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = process.argv[2] ?? fileURLToPath(new URL("../wrangler.jsonc", import.meta.url));
   const problems = checkConfigFile(file);
   for (const problem of problems) process.stdout.write(`::error file=services/rooms/wrangler.jsonc::${problem}\n`);
-  if (problems.length === 0) process.stdout.write("wrangler.jsonc: no route, no custom domain; the daily rows fit.\n");
+  if (problems.length === 0) process.stdout.write("wrangler.jsonc: no address but the approved one; the daily rows fit.\n");
   process.exitCode = problems.length === 0 ? 0 : 1;
 }
