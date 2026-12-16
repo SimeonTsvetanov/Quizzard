@@ -560,20 +560,6 @@
     animation: reveal-anyway 0s 4s forwards;
   }
 
-  /* || Components: the way into a game played online — one button under the tiles; it waits for the cards as the trust
-     line below does, so they never push it on screen. */
-  .launcher-join {
-    margin: var(--space-4) 0 0;
-    text-align: center;
-
-    @media (scripting: enabled) {
-      .launcher:has(.launcher-list[aria-busy="true"]) & {
-        visibility: hidden;
-        animation: reveal-anyway 0s 4s forwards;
-      }
-    }
-  }
-
   /* || Components: launcher trust line — one small, calm line of facts under the tiles (design research 2026-12-05,
      P11). Plain text in the secondary colour, like the greeting's line. */
   .launcher-trust {

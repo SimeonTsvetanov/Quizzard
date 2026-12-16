@@ -13,7 +13,7 @@ You need a quiz in **Quizzes** (a sample quiz works too), an internet connection
 
 ## Join as a team
 
-1. Point your phone's camera at the QR code. Or open Quizmage, select **Join a game (Beta)** on the home screen or in the menu, and type the PIN.
+1. Point your phone's camera at the QR code. Or open Quizmage, open **Quizzes**, select **Join a game (Beta)** at the top, and type the PIN.
 2. Type your team's name and pick a hero.
 3. Select **Join the game** and keep the page open.
 
@@ -40,5 +40,6 @@ The room closes 30 minutes after the end of the game, and at the latest ten hour
 
 - [Play a quiz](play-a-quiz.md)
 - [Heroes](../reference/heroes.md)
+- [Limits](../reference/limits.md#play-online) — every number of Play online in one table
 - [Privacy and data](../about/privacy-and-data.md)
 - [Quizmage user documentation](../index.md)

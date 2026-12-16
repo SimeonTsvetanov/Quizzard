@@ -207,9 +207,9 @@
       display: inline-flex;
     }
 
-    /* "Play a sample quiz", the first way in of an empty library, and "Make a quiz with AI", the last: each the
-       whole row, around the other two. */
-    & > :is(.quiz-samples-open, .quiz-ai-open) {
+    /* "Play a sample quiz", the first way in of an empty library, then "Make a quiz with AI" and "Join a game": each
+       the whole row, around the other two. */
+    & > :is(.quiz-samples-open, .quiz-ai-open, [data-join-game]) {
       grid-column: 1 / -1;
     }
 

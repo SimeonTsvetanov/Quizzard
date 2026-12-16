@@ -3,7 +3,7 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
 ---
 <!-- From the forge template app-shell/templates/legal/terms.md (APP-STANDARD §4, 2026-11-05), filled for Quizmage on 2026-11-22 with GG Counter's and TeamSync's wording where the facts are the same: no API, no MCP, no AI features; Play online added 2026-12-16. Not legal advice. {App} and {email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Terms & Conditions** — Last updated: 16 December 2026
+**Terms & Conditions** — Last updated: 17 December 2026
 
 1. **Free, as is.** {App} is provided free of charge, "as is" and "as available", without
    warranties of any kind, express or implied, including fitness for a particular purpose,
@@ -28,7 +28,8 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
    files and exported quizzes you make and pass on, are your own responsibility: add and share only
    files you have the right to use (your own, or with the permission of the rights holder).
 5. **Play online (Beta).** This way of playing is new and may change, pause or stop. It needs an internet connection, a
-   limited number of rooms can open each day, and a room can end early. Whoever opens a room is
+   limited number of rooms can open each day (90 for everyone, at most 10 from one internet address), and a
+   room can end early. Whoever opens a room is
    responsible for the quiz shown in it and can rename or remove a team; choose a team name that
    everyone in the room can read. The game can go on with points by hand when the connection is lost.
 6. **Acceptable use.** Don't use the app for unlawful purposes, to infringe others' rights, or in

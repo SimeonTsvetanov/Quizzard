@@ -4,6 +4,11 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.68.2] - 2026-12-17
+### Changed
+- **"Join a game (Beta)" is now in Quizzes**, at the top of **Your quizzes**, beside **New quiz**, **Open a quiz file** and **Make a quiz with AI**. It is no longer on the home screen or in the menu.
+- **Every number of Play online in one place:** the Limits page has a "Play online" table (12 teams, 90 rooms a day and 10 from one internet address, 30 minutes after the end, 10 hours at most), and the quiz Help, the README, Terms and Support give the same numbers.
+
 ## [0.68.1] - 2026-12-17
 ### Changed
 - **Play online (beta): one internet address can open at most 10 rooms a day**, so one person cannot use up the day's rooms for everyone. Teams that join are not counted. Privacy says how the address is counted without keeping it.

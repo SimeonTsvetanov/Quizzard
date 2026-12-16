@@ -1,6 +1,6 @@
 # Limits
 
-This page lists the limits of each tool and of import. Each limit is the same in English, Български and Deutsch.
+This page lists the limits of each tool, of Play online and of import. Each limit is the same in English, Български and Deutsch.
 
 ## Teams
 
@@ -187,6 +187,28 @@ Other rules:
 
 Every way to name a picture is in [Pictures for a quiz made with AI](ai-pictures.md).
 
+## Play online
+
+These limits are the same in the quiz Help, the FAQ, [Play online](../how-to/play-online.md) and the Privacy notice.
+
+| Limit | Value |
+|---|---|
+| Teams in one room | 1 to 12, one phone each |
+| PIN | 6 digits |
+| Characters in a team name | 40 |
+| Changes of name or hero | 10 for each team, before the quiz starts |
+| Joins in one room | 48, teams that leave and come back included |
+| Rooms a day | 90 for everyone, at most 10 from one internet address. The day starts at 00:00 UTC. |
+| Tries to open a room | 5 a minute from one internet address |
+| Tries to join | 30 a minute from one internet address |
+| How long a room lasts | Until 30 minutes after the end of the game, at once when the quizmaster closes it, and at most 10 hours after it opened |
+
+Other rules:
+
+- Everything in a room — team names, heroes, answers, points — is deleted when the room closes.
+- A team that joins after the start has 0 points for the rounds already played.
+- An exported quiz has no **Play online**.
+
 ## Import
 
 | Limit | Value |
@@ -203,6 +225,7 @@ A file over a limit is refused before Quizmage writes anything. A real export is
 - [Use the answer sheet](../how-to/use-the-answer-sheet.md)
 - [Make a quiz](../how-to/make-a-quiz.md)
 - [Play a quiz alone](../how-to/play-a-quiz-alone.md)
+- [Play online](../how-to/play-online.md)
 - [Pictures for a quiz made with AI](ai-pictures.md)
 - [Heroes](heroes.md)
 - [Tiebreak questions](tiebreak.md)

@@ -45,6 +45,7 @@ export const bg: Messages = {
     sub_one: "{{count}} куиз на това устройство",
     sub_other: "{{count}} куиза на това устройство",
     new: "Нов куиз",
+    join: "Влез в игра (Beta)",
     newName: "Нов куиз",
     language: "Език на куиза",
     create: "Създай",

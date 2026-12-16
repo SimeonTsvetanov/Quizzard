@@ -40,6 +40,7 @@ export const en = {
     sub_one: "{{count}} quiz on this device",
     sub_other: "{{count}} quizzes on this device",
     new: "New quiz",
+    join: "Join a game (Beta)",
     newName: "New quiz",
     // The "New quiz" window (screens/new-quiz-window.ts): its name field is `nameLabel`, its title `new`.
     language: "Quiz language",

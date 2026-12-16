@@ -47,6 +47,7 @@ export const de: Messages = {
     sub_one: "{{count}} Quiz auf diesem Gerät",
     sub_other: "{{count}} Quizze auf diesem Gerät",
     new: "Neues Quiz",
+    join: "Spiel beitreten (Beta)",
     newName: "Neues Quiz",
     language: "Sprache des Quiz",
     create: "Erstellen",

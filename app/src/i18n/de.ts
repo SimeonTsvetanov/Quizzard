@@ -227,7 +227,6 @@ export const de: Messages = {
       title: "Bereit für den Quizabend?",
       sub: "Wähl ein Tool und leg los.",
       heroPitch: "Quizze erstellen und spielen",
-      join: "Spiel beitreten (Beta)",
       trust:
         "Kostenlos · Ohne Konto · Funktioniert offline · Deine Quizze bleiben auf deinem Gerät",
       toolLinks: "Kostenlose Tools für den Quizabend:",

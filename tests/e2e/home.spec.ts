@@ -403,20 +403,14 @@ test("Settings → Background: the animated scene by default, Simple turns it of
   await expect(page.locator(".scene")).toBeHidden();
 });
 
+// "Join a game (Beta)" is in Quizzes, not on Home or in the menu (Moni 2026-12-17; tests/e2e/quiz-join-link.spec.ts).
 for (const [path, words] of [["./", "Join a game (Beta)"], ["./bg/", "Влез в игра (Beta)"], ["./de/", "Spiel beitreten (Beta)"]] as const) {
-  test(`${path}: "${words}" under the tiles and in the menu opens the page where a team types the PIN`, async ({ page, baseURL }) => {
-    const joinUrl = new URL("join/", baseURL).href;
+  test(`${path}: no "${words}" under the tiles or in the menu`, async ({ page }) => {
     await page.goto(path);
-    const button = page.locator(".launcher-join").getByRole("link", { name: words, exact: true });
-    await expect(button).toBeVisible();
-    expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator("[data-launcher]")).not.toHaveAttribute("aria-busy", "true");
+    await expect(page.getByRole("link", { name: words })).toHaveCount(0);
     await page.locator("[data-menu-open]:visible").first().click();
-    const entry = page.locator("[data-menu]").getByRole("link", { name: words, exact: true });
-    await expect(entry).toBeVisible();
-    expect(await entry.evaluate((link) => (link as HTMLAnchorElement).href)).toBe(joinUrl);
-    await page.keyboard.press("Escape");
-    await button.click();
-    await expect(page).toHaveURL(joinUrl);
-    await expect(page.locator("#join-pin-input")).toBeVisible();
+    await expect(page.locator("dialog[data-menu] [data-action=settings]")).toBeVisible();
+    await expect(page.locator("[data-join-game]")).toHaveCount(0);
   });
 }

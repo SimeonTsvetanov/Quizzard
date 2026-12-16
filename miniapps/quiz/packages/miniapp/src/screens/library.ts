@@ -46,7 +46,16 @@ function headActions(app: App, { isEmpty }: { readonly isEmpty: boolean }): HTML
   create.setAttribute("aria-haspopup", "dialog");
   create.addEventListener("click", () => { openNewQuiz(app); });
   const first = isEmpty ? [samplesButton(app, "button button--primary quiz-samples-open", app.t("samples.open"))] : [];
-  return h("div", { class: "quiz-head-actions" }, ...first, create, openFileButton(app), aiButton(app, "quiz"));
+  return h("div", { class: "quiz-head-actions" }, ...first, create, openFileButton(app), aiButton(app, "quiz"), joinLink(app));
+}
+
+/**
+ * "Join a game" (online PLAN ON-08c; Moni 2026-12-17: in Quizzes, not on Home or in the app menu): a team's phone opens the
+ * join page, where the room's PIN from the big screen is typed. A plain link: the page is the site's own `/join`, told
+ * the app's language (the page would take the browser's).
+ */
+function joinLink(app: App): HTMLElement {
+  return h("a", { class: "button quiz-button", href: new URL(`${import.meta.env.BASE_URL}join/?lang=${app.lang}`, location.origin).href, "data-join-game": "" }, icon("phone"), h("span", {}, app.t("library.join")));
 }
 
 async function rename(app: App, id: string, name: string): Promise<void> {

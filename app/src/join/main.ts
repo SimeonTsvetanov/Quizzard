@@ -15,7 +15,8 @@ if (root !== null) {
     rooms: __QUIZZARD_ROOMS__,
     home: base,
     brand: { name: appName, logo: `${base}logo.svg` },
-    languages: navigator.languages,
+    // Opened from the app ("Join a game" in Quizzes), the page speaks the app's language: `?lang=bg`; else the browser's.
+    languages: [new URLSearchParams(location.search).get("lang") ?? "", ...navigator.languages].filter((lang) => lang !== ""),
     location: {
       hash: location.hash,
       pathname: location.pathname,
