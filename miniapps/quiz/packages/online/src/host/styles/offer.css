@@ -39,6 +39,12 @@
     margin-block-start: 0.1em;
     color: var(--qp-gold);
   }
+
+  /* On an upright screen the row of buttons is a column (player views.css): there a basis is a height, and 100 % of it
+     sent the note into a second column, cut by the screen's edge. Its own height, under the button. */
+  [data-shape="tall"] .qp-teams-view & {
+    flex-basis: auto;
+  }
 }
 
 /* The note says what to do instead, so it takes the place of the screen's hint under the list (the canvas has a fixed

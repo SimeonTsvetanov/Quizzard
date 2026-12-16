@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.66.3] - 2026-12-16
+### Fixed
+- **Play online (beta): on a phone the note under the button stays on the screen.** On an upright phone the note that says why a room could not be opened went beside the buttons and was cut by the screen's edge, and the buttons shrank to half their width. It now stands under the button, whole. Seen only where the beta is switched on.
+
 ## [0.66.2] - 2026-12-16
 ### Added
 - **Groundwork for playing a quiz online.** Soon teams will be able to join a quiz with a PIN or a QR code and answer on their own phones, while the host marks the answers on the stage. The parts for it are in this version, but it is a beta that is still being tested and is not switched on yet: nothing changes in how you make and play quizzes today.
