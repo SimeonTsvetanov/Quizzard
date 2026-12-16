@@ -15,6 +15,8 @@ test("D-10: ✕ in the middle of a game asks first with Cancel focused; on the t
   await control(page, "exit").click();
   await expect(root(page).locator("[data-play-quiz]")).toBeFocused(); // the title: nothing in progress
   await root(page).locator("[data-play-quiz]").click();
+  // The keys go to the game once its first screen is drawn: pressed before, they would be lost.
+  await expect(view(page, "title")).toBeVisible();
   await next(page, 3);
   await control(page, "exit").click();
   await expect(confirm(page).locator("h2")).toHaveText("Leave the game?");
