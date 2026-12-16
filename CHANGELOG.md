@@ -4,6 +4,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.67.0] - 2026-12-16
+### Added
+- **Play online (beta): a team's phone now follows the whole show, so a team can play away from the TV.** Besides the question, the phone shows the start of each round with its rules, "Pens down", every answer as the host reveals it (the right answer, yours, a tick or a cross and the points), the round's points with what comes next, the standings, the break with its clock, the black screen, the tiebreak and, at the end, your team's place. When the host pauses the clock, the phone says "Paused". Seen only where the beta is switched on.
+
+### Changed
+- **Play online (beta): a typed answer saves itself.** You no longer have to tap **Save**: what you typed counts as soon as you stop typing for a moment, leave the field, lock the phone or the time runs out, even if it is only half an answer. While waiting for the quiz, the phone now says the quiz goes on in a moment.
+
 ## [0.66.4] - 2026-12-16
 ### Fixed
 - **Play online (beta): the note under the button says what is true and is shown whole.** A device that is connected to the internet is no longer told "No internet" when the room cannot be reached; it now reads "The room could not be reached…". In an upright window with several teams the note is brought into sight instead of lying under the list's lower edge. Seen only where the beta is switched on.
