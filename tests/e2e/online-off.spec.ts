@@ -120,7 +120,7 @@ test("on, as for everyone: the button is there with its (Beta), and a game playe
   const seen = watch(page);
   await playQuiz(page, quizFor(2), false);
   await nextUntil(page, "teams-view");
-  await expect(view(page, "teams-view").locator("[data-play-online]")).toContainText("Play online (Beta)");
+  await expect(view(page, "teams-view").locator("[data-play-online]")).toHaveText(/^Play online\s*\(Beta\)$/);
   await nextUntil(page, "score");
   await nextUntil(page, "final");
   await expectNothingOnline(seen);

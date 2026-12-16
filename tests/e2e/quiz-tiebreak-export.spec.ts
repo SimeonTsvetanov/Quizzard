@@ -106,8 +106,8 @@ test("the exported file, offline, heroes on: a shootout played to a winner from 
   await expect(shown(host)).toHaveAttribute("data-view", "title");
   await host.keyboard.press("Space");
   await expect(shown(host)).toHaveAttribute("data-view", "teams-view");
-  await switchHeroesOn(host); // the file's game has them off until the host switches them on over the teams (H-15)
-  await expect(shown(host)).toHaveAttribute("data-hero-mode", "end");
+  await switchHeroesOn(host); // the file's game has them on from the start: the teams screen was arrived at with them
+  await expect(shown(host)).toHaveAttribute("data-hero-mode", "play");
   // Teams 1 and 2 level on first place after the one round.
   await setPoints(host, "t1", 2);
   await setPoints(host, "t2", 2);

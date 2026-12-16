@@ -242,7 +242,7 @@ async function aloneFromTeams(page: Page): Promise<void> {
   await page.keyboard.press("Space");
   const teams = view(page, "teams-view");
   await expect(teams.locator("[data-team-name]")).toHaveCount(4);
-  await expect(teams.locator(".qp-hint")).toHaveText("1 to 12 teams. Type each team's name.");
+  await expect(teams.locator(".qp-hint")).toHaveText("1 to 12 teams. Type each team's name. Select a hero to change it.");
   await teams.getByRole("button", { name: "Play alone" }).click();
   await expect(teams.locator("[data-team-name]")).toHaveCount(1);
   await expect(teams.getByRole("note")).toHaveText(NOTE);
@@ -406,6 +406,7 @@ test.describe("Play alone on a phone", () => {
       await openPlayer(page, FOUR_TEAMS);
       await page.keyboard.press("Space");
       const alone = view(page, "teams-view").locator("[data-play-alone]");
+      await expect(view(page, "teams-view").locator(".qh-pick")).toHaveCount(4); // the heroes' arrival draws the screen again
       const box = await alone.boundingBox();
       expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
       await alone.click();
@@ -535,8 +536,8 @@ test("a whole game alone: Play alone from four teams, every answer on the slide,
   await page.keyboard.press("Space");
   const tally = stage(page).locator('[data-view="score"][data-tally]');
   await expect(tally).toBeVisible();
-  for (let press = 0; press < 2; press += 1) await tally.getByRole("button", { name: "One point more for Team 1" }).click();
-  await expect(tally.getByRole("textbox", { name: "Points of Team 1" })).toHaveValue("2");
+  for (let press = 0; press < 2; press += 1) await tally.getByRole("button", { name: /^One point more for / }).click();
+  await expect(tally.getByRole("textbox", { name: /^Points of / })).toHaveValue("2");
   await page.keyboard.press("Space");
   await expect(view(page, "board").locator("[data-board-total]")).toHaveText("13");
 
@@ -545,6 +546,6 @@ test("a whole game alone: Play alone from four teams, every answer on the slide,
   const final = view(page, "final");
   await expect(final.locator(".qp-heading")).toHaveText("13 of 16 points");
   await expect(final.locator("[data-podium-team]")).toHaveCount(1);
-  await expect(final.locator("[data-podium-team]")).toContainText("Team 1");
+  await expect(final.locator("[data-podium-team]")).toContainText(/Quizmage|B[1-3]|Resident|Farty|Horny|Stichy|MonkY|MishiMaus/); // its hero's name
   await axeBothThemes(page, "final");
 });

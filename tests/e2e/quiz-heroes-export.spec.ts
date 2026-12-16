@@ -172,9 +172,9 @@ test("the exported file, offline: the board's scene plays in the file and in the
   await expect(shown(host)).toHaveAttribute("data-view", "title");
   await host.keyboard.press("Space");
   await expect(shown(host)).toHaveAttribute("data-view", "teams-view");
-  await switchHeroesOn(host); // the file's game has them off until the host switches them on over the teams (H-15)
-  // The heroes are inside the file: switched on, they are there at once, nothing is loaded later.
-  await expect(shown(host)).toHaveAttribute("data-hero-mode", "end");
+  await switchHeroesOn(host); // the file's game has them on from the start
+  // The heroes are inside the file: they were there on the title already, so the teams screen was arrived at with them.
+  await expect(shown(host)).toHaveAttribute("data-hero-mode", "play");
   // Round 1: Team 2 scores; the board after it is the heroes' entrance, played once to its end.
   await setPoints(host, "t2:r1", 1);
   await jump(host, "board", 0);

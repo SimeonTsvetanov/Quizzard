@@ -24,10 +24,14 @@ export function showStageTip(app: App, screen: HTMLElement, root: HTMLElement): 
   });
   if (!bubble) return () => undefined;
   screen.append(bubble);
-  const first = viewOn(root);
+  // "" while the player is still to draw (run.ts starts it a moment later when "Play online" is offered): its first
+  // screen is where the game starts, not a move on.
+  let first = viewOn(root);
   const observer = new MutationObserver(() => {
     // The first move on: the bubble is closed as if by its button (the focus stays where the move left it).
-    if (viewOn(root) !== first) bubble.querySelector<HTMLButtonElement>("[data-tip-close]")?.click();
+    const now = viewOn(root);
+    if (first === "") first = now;
+    if (now !== first) bubble.querySelector<HTMLButtonElement>("[data-tip-close]")?.click();
   });
   watch = observer;
   observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-view"] });

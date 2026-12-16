@@ -56,8 +56,6 @@ test("presenter mode: the audience window opened mid-game shows the end state, t
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
   await switchHeroesOn(page);
-  // The heroes' chunk arrives after the switch: the teams are drawn again, in their end state.
-  await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "rules");
   await expect(shown(page)).toHaveAttribute("data-hero-mode", "play");
@@ -84,8 +82,9 @@ test("Heroes on stage in the menu: the Teams screen's setting; off leaves no her
   await play(page);
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+  // On from the start: their chunk may arrive on the title (the teams screen then plays) or here (drawn again: the end).
   await switchHeroesOn(page);
-  await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
+  await expect(shown(page)).toHaveAttribute("data-hero-mode", /^(play|end)$/);
   await page.keyboard.press("KeyM");
   const box = menu(page).getByRole("checkbox", { name: "Heroes on stage" });
   await expect(box).toBeChecked(); // the one setting: on since the Teams screen's switch
