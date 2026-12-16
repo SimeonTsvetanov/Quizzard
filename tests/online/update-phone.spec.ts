@@ -10,8 +10,9 @@ import { NEWER, OLDER, ROOM_SOCKET, byeVersion, isLook, phoneContext, recordLoad
 // §7 "Service worker and updates"): the app's new version, which takes the /join tab's worker over, never reloads a phone
 // with a question open and a typed answer not yet sent; a page older than its room reloads exactly once, with `?v=` and
 // the PIN, then joins — a second `bye version` shows "out of date" and never loops; a seated phone told `bye version`
-// in the middle of a question does not reload; a page newer than its room speaks the room's version. The rooms are real
-// (the local server) with a stand-in host; the versions the real room does not have are written by a route of the test.
+// in the middle of a question does not reload; "Reload" by hand loads every time it is pressed; a page newer than its
+// room speaks the room's version. The rooms are real (the local server) with a stand-in host; the versions the real room
+// does not have are written by a route of the test.
 
 test.skip(({ browserName }) => browserName !== "chromium", "Service workers are Chromium-only in Playwright");
 
@@ -151,6 +152,30 @@ test("a second `bye version` after the reload shows that the page is out of date
       await joinAs(page, "Owls", "duck");
       expect(loads).toHaveLength(3);
     });
+  } finally {
+    await context.close();
+  }
+});
+
+test("„Reload“ pressed again on a page still out of date loads it again, each time asking for the room's version", async ({ browser, baseURL }) => {
+  const context = await phoneContext(browser, baseURL ?? "");
+  try {
+    const page = await context.newPage();
+    // The automatic reload, then a room still newer at every load: the page stays out of date, the team presses twice.
+    const line = await roomOfVersion(page, [NEWER, NEWER + 1, NEWER + 1, NEWER + 1]);
+    const loads = recordLoads(page);
+    await page.goto(`join/#${room.pin}`);
+    await expect(joinTitle(page)).toHaveText(OUTDATED, { timeout: 10_000 });
+    expect(loads).toHaveLength(2);
+    for (const pressed of [1, 2]) {
+      await page.getByRole("button", { name: "Reload" }).click();
+      await expect.poll(() => loads.length).toBe(2 + pressed);
+      await expect(joinTitle(page)).toHaveText(OUTDATED, { timeout: 10_000 });
+      const url = new URL(loads.at(-1) ?? "");
+      expect([url.searchParams.get("v"), new URL(page.url()).hash]).toEqual([String(NEWER + 1), `#${room.pin}`]);
+    }
+    expect(new Set(loads).size).toBe(loads.length);
+    expect(line.tries()).toBe(4);
   } finally {
     await context.close();
   }

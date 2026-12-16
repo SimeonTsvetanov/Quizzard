@@ -1,6 +1,7 @@
 // The frame every screen of /join sits in (docs/online/screens: `.join-page`): the bar (the brand before a team has a
-// seat, then the team's head and name), `<main>` with the banner of P7 above the screen's own body, and the bar of
-// actions in the thumb zone. A screen is built once and changed in place (`update`), so a field keeps its focus.
+// seat, then the team's head and name), `<main>` with the banner of P7 above the screen's own body and the windows a
+// screen opens over it, and the bar of actions in the thumb zone. A screen is built once and changed in place
+// (`update`), so a field keeps its focus.
 import { h, icon } from "../dom.ts";
 import type { PhoneTextKey } from "../i18n/index.ts";
 import type { Screen } from "../screen.ts";
@@ -13,6 +14,8 @@ export interface ViewParts {
   readonly centre: boolean;
   readonly body: readonly Node[];
   readonly actions: readonly Node[];
+  /** Windows over the screen (the pyramid's entry window): beside the body, so the banner of P7 never puts them out of reach. */
+  readonly layers?: readonly Node[];
   /** Changes what changes without a new screen: errors, busy, taken heroes, the clock. */
   readonly update?: (screen: Screen) => void;
   /** Stops what the screen runs (a clock). */
@@ -42,11 +45,13 @@ export function title(text: string): HTMLHeadingElement {
 /**
  * Creates a button of the bar of actions.
  * @param label - its words
- * @param options - `primary` = the accent's fill (the one main action); `form` = the form it submits; `onClick`
+ * @param options - `primary` = the accent's fill (the one main action); `quiet` = words only, no chip (a way out few
+ *   need); `form` = the form it submits; `onClick`
  */
-export function actionButton(label: string, options: { readonly primary?: boolean; readonly form?: string; readonly onClick?: () => void }): HTMLButtonElement {
+export function actionButton(label: string, options: { readonly primary?: boolean; readonly quiet?: boolean; readonly form?: string; readonly onClick?: () => void }): HTMLButtonElement {
   const props: Record<string, string> = { class: "join-button", type: options.form === undefined ? "button" : "submit" };
   if (options.primary === true) props["data-primary"] = "";
+  if (options.quiet === true) props["data-quiet"] = "";
   if (options.form !== undefined) props["form"] = options.form;
   const button = h("button", props, label);
   const { onClick } = options;
@@ -89,7 +94,7 @@ export interface Frame {
 export function drawFrame(root: HTMLElement, parts: ViewParts, options: { readonly brand: Brand; readonly say: Say }): Frame {
   const banner = h("p", { class: "join-banner", role: "status", hidden: "" }, icon("busy", 24), h("span", {}, options.say("lost.title"), h("span", { class: "join-banner-sub" })));
   const body = h("div", { class: "join-body" }, ...parts.body);
-  const main = h("main", { class: "join-main" }, banner, body);
+  const main = h("main", { class: "join-main" }, banner, body, ...(parts.layers ?? []));
   main.toggleAttribute("data-centre", parts.centre);
   const actions = h("div", { class: "join-actions" }, ...parts.actions);
   root.replaceChildren(bar(parts.top, options.brand), main, actions);

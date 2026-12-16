@@ -6,8 +6,8 @@ import { type FinalView, type RevealedView, finalOf, revealedOf } from "./states
 
 /** Why the PIN screen says something under the field. */
 export type PinError = "short" | "wrong" | "offline";
-/** Why the team screen says something under the picker. */
-export type TeamError = "name" | "taken" | "full";
+/** Why the team screen says something under the picker (`offline`: the room is out of reach, the join waits for it). */
+export type TeamError = "name" | "taken" | "full" | "offline";
 
 /** What only the page knows, beside the phone's model. */
 export interface PageState {
@@ -53,6 +53,7 @@ export function screenOf(page: PageState): Screen {
   if (picture === null) {
     if (model.seat !== null) return { kind: "connecting" };
     if (model.lobby === null) return { kind: "pin", error: page.away ? "offline" : page.pinError, busy: true };
+    if (page.away) return { kind: "team", edit: false, late: model.lobby.state !== "lobby", error: "offline", busy: true };
     return { kind: "team", edit: false, late: model.lobby.state !== "lobby", error: page.teamError, busy: model.link === "joining" };
   }
   const lost = model.link !== "on";

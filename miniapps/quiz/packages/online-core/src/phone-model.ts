@@ -19,6 +19,11 @@ export interface PhoneModel {
   readonly seat: Seat | null;
   readonly token: string | null;
   readonly lobby: Extract<PhoneDown, { t: "lobby" }> | null;
+  /**
+   * The hero this phone asked for in its last `join`: while joining, a lobby is the room's refusal only when its `taken`
+   * holds it — else it answers an earlier `look`.
+   */
+  readonly wanted: string | null;
   readonly picture: PhonePicture | null;
   /** The page's monotonic clock when the picture came. */
   readonly at: number;
@@ -63,7 +68,7 @@ export interface PhoneStepped {
  * @param kept - the seat and token kept on the phone
  */
 export function phoneStart(kept: { readonly seat: Seat; readonly token: string } | null = null): PhoneModel {
-  return { link: "off", speak: PROTOCOL, seat: kept?.seat ?? null, token: kept?.token ?? null, lobby: null, picture: null, at: 0, n: 0, answers: [], sending: [], asked: [], results: [], bye: null };
+  return { link: "off", speak: PROTOCOL, seat: kept?.seat ?? null, token: kept?.token ?? null, lobby: null, wanted: null, picture: null, at: 0, n: 0, answers: [], sending: [], asked: [], results: [], bye: null };
 }
 
 const stay = (model: PhoneModel): PhoneStepped => ({ model, send: [] });
@@ -84,7 +89,7 @@ export function phoneModel(model: PhoneModel, input: PhoneInput, local: number):
     case "drop":
       return stay({ ...model, link: "off" });
     case "join":
-      return model.link === "looking" ? { model: { ...model, link: "joining" }, send: [{ t: "join", name: input.name, hero: input.hero }] } : stay(model);
+      return model.link === "looking" ? { model: { ...model, link: "joining", wanted: input.hero }, send: [{ t: "join", name: input.name, hero: input.hero }] } : stay(model);
     case "answer":
       return typed(model, input.q ?? model.answers[0]?.q, input.given);
     case "edit":
@@ -111,8 +116,11 @@ function typed(model: PhoneModel, q: string | undefined, given: Given | null): P
 function heard(model: PhoneModel, frame: Received<PhoneDown>, local: number): PhoneStepped {
   const { message } = frame;
   switch (message.t) {
-    case "lobby":
-      return stay({ ...model, lobby: message, link: model.link === "joining" ? "looking" : model.link });
+    case "lobby": {
+      // The room refuses a taken hero with its lobby; a lobby without that hero taken answers a `look` sent before.
+      const isRefusal = model.link === "joining" && model.wanted !== null && message.taken.includes(model.wanted);
+      return stay({ ...model, lobby: message, link: isRefusal ? "looking" : model.link });
+    }
     case "joined":
       return pictured({ ...model, seat: message.seat, token: message.token, n: 0, answers: [], sending: [] }, message.picture, local);
     case "picture":

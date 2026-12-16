@@ -1,6 +1,7 @@
 // The line under a pad (SPEC §4b; mock-ups P4a–P4f-kb): „Изпраща се…“ until the room confirms, „Записано.“ only for the
-// answer it confirmed (B4), what is typed and not sent, a refusal with the answer that still counts, the time up. A
-// polite live region: it is written only when its words change, so the clock's ticks never make it speak again.
+// answer it confirmed (B4) — a confirmed "no answer" says that none is saved —, what is typed and not sent, a refusal
+// with the answer that still counts, the time up. A polite live region: it is written only when its words change, so the
+// clock's ticks never make it speak again.
 import type { PhoneQuestion } from "@simeonts/quizzard-quiz-online-core";
 import { h, icon, type PhoneIcon } from "../dom.ts";
 import type { PhoneTextKey } from "../i18n/index.ts";
@@ -33,7 +34,9 @@ function lineOf(status: PadStatus, options: StatusOptions): Line {
     case "refused":
       return { state: "refused", mark: "alert", strong: say(status.why === "size" ? "pad.refusedSize" : "pad.refusedShape"), text: counts(status.saved) };
     case "saved":
-      if (items === true && status.given?.type === "list") return { state: "saved", mark: "right", strong: say("pad.savedItems"), text: listLine(status.given.items) };
+      // The room holds "no answer" (the team cleared it): nothing is saved to say „Записано“ about.
+      if (status.given === null) return { state: "none-saved", mark: "info", strong: say("pad.noneSaved"), text: "" };
+      if (items === true && status.given.type === "list") return { state: "saved", mark: "right", strong: say("pad.savedItems"), text: listLine(status.given.items) };
       return { state: "saved", mark: "right", strong: say("pad.saved"), text: say(change) };
     case "timeUp":
       return { state: "time-up", mark: "timeUp", strong: say("pad.timeUp"), text: say("pad.timeUpText") };

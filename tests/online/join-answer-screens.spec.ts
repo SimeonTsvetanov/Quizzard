@@ -126,6 +126,8 @@ test("a choice with several right options: two picks reach the host as `picked` 
   await expect(saveLine(page)).toHaveText("Saved. You can change it while the time runs.");
   await box("C Venus").click();
   await box("B The Moon").click();
+  // Two taps, not a double tap (a second tap within the double-tap time counts once: phone/pads/options.ts).
+  await page.waitForTimeout(500);
   await box("B The Moon").click();
   await expect(saveLine(page)).toHaveText("Saved. You can change it while the time runs.");
   for (const [name, checked] of [["A Mars", true], ["B The Moon", false], ["C Venus", true], ["D The Sun", false]] as const) await expect(box(name)).toHaveAttribute("aria-checked", String(checked));

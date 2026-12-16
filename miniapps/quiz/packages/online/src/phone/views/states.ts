@@ -1,6 +1,7 @@
 // The calm states of /join (SPEC O2, O7, B5; mock-ups P3, P8a, P8b): in the lobby (P3, and the team may change its name
 // or hero there), waiting for the next question, coming back after a reload, removed by the host (P8a: join again as a
 // new team), the game over or the room gone (P8b), the team taken over by another screen, a page too old for its room.
+// From the lobby, the end, a room gone and a removal the team can join another game (a second room in one evening).
 import { h, icon, type PhoneIcon } from "../dom.ts";
 import type { PhoneTextKey } from "../i18n/index.ts";
 import type { Screen } from "../screen.ts";
@@ -39,17 +40,19 @@ function ownHero(context: ViewContext): Node {
  */
 export function stateView(context: ViewContext, screen: Extract<Screen, { kind: "lobby" | "wait" | "end" | "removed" | "gone" | "replaced" | "outdated" | "connecting" }>): ViewParts {
   const { say, actions, home } = context;
+  const another = actionButton(say("another.join"), { onClick: actions.another });
   switch (screen.kind) {
     case "lobby":
-      return calm(context, { figure: ownHero(context), title: "lobby.title", text: "lobby.text", actions: [actionButton(say("lobby.edit"), { onClick: actions.edit })] });
+      // Quiet: in the lobby the team is where it should be — this is for a PIN typed for the wrong room.
+      return calm(context, { figure: ownHero(context), title: "lobby.title", text: "lobby.text", actions: [actionButton(say("lobby.edit"), { onClick: actions.edit }), actionButton(say("another.join"), { quiet: true, onClick: actions.another })] });
     case "wait":
       return calm(context, { figure: ownHero(context), title: "wait.title", text: "wait.text" });
     case "end":
-      return calm(context, { figure: ownHero(context), title: "over.title", text: "over.soon", actions: [homeLink(say("over.home"), home)] });
+      return calm(context, { figure: ownHero(context), title: "over.title", text: "over.soon", actions: [homeLink(say("over.home"), home), another] });
     case "gone":
-      return calm(context, { figure: ownHero(context), title: "over.title", text: "over.gone", actions: [homeLink(say("over.home"), home)] });
+      return calm(context, { figure: ownHero(context), title: "over.title", text: "over.gone", actions: [homeLink(say("over.home"), home), another] });
     case "removed":
-      return calm(context, { figure: sign("removed"), title: "removed.title", text: "removed.text", actions: [actionButton(say("removed.again"), { onClick: actions.again })], top: { kind: "brand" } });
+      return calm(context, { figure: sign("removed"), title: "removed.title", text: "removed.text", actions: [actionButton(say("removed.again"), { onClick: actions.again }), another], top: { kind: "brand" } });
     case "replaced":
       return calm(context, { figure: sign("info"), title: "replaced.title", text: "replaced.text" });
     case "outdated":

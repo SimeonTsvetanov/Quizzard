@@ -48,7 +48,9 @@ export function groupPin(digits: string): string {
  * @param pathname - `location.pathname`
  * @param v - the room's protocol version
  * @param pin - the room's PIN
+ * @param fresh - left out for the page's own reload; "Reload" by hand gives a mark of its own (`&r=`), so the address
+ *   differs from the page's — a browser only jumps to the `#` of the address it is on, it loads nothing
  */
-export function reloadAddress(pathname: string, v: number, pin: string): string {
-  return `${pathname}?v=${String(v)}#${pin}`;
+export function reloadAddress(pathname: string, v: number, pin: string, fresh?: string): string {
+  return `${pathname}?v=${String(v)}${fresh === undefined ? "" : `&r=${fresh}`}#${pin}`;
 }

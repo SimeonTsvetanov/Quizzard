@@ -3,7 +3,8 @@
 // as the player's slide does (views/solo-slide.ts `tapped`) — and with several right options (`several`) a tap switches
 // that option alone, as check boxes do, and none picked is no answer. The pressed option is the model's answer — the
 // newest on its way, else the one the room holds — never the button's own memory. Closed, a button is `aria-disabled` (a
-// `disabled` one would drop the focus) and its tap does nothing.
+// `disabled` one would drop the focus) and its tap does nothing. A double tap on one option counts once: its second tap
+// would take back the answer the first gave.
 import type { Given, PhoneQuestion } from "@simeonts/quizzard-quiz-online-core";
 import { h, icon } from "../dom.ts";
 import type { PadView } from "../states.ts";
@@ -23,6 +24,8 @@ const LETTERS = "ABCDEFGH";
 const SEVERAL_HINT_ID = "join-several";
 /** The Safe's keys in the mock-up's order: 1–9, then 0. */
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0] as const;
+/** A second tap on the same option within this many ms is a double tap, ignored (a phone's double-tap time is ~300 ms). */
+export const DOUBLE_TAP_MS = 400;
 
 /** Whether two answers are the same one. */
 function isSame(one: Given | null, other: Given | null): boolean {
@@ -98,12 +101,15 @@ export function optionsPad(context: PadContext): Pad {
   const isSeveral = question.type === "choice" && question.several === true;
   const state = isSeveral ? "aria-checked" : "aria-pressed";
   let view: PadView | null = null;
+  let lastTap: { readonly button: HTMLButtonElement; readonly at: number } | null = null;
   const buttons = options.map((option) => {
     const parts = question.type === "digit" ? option.parts : [...option.parts, icon("check", 22)];
     const button = h("button", { class: "join-option", type: "button", ...(isSeveral ? { role: "checkbox" } : {}), [state]: "false" }, ...parts);
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
       if (view?.isOpen !== true) return;
-      give(option.tapped(view.given));
+      const isDoubleTap = lastTap?.button === button && event.timeStamp - lastTap.at < DOUBLE_TAP_MS;
+      lastTap = { button, at: event.timeStamp };
+      if (!isDoubleTap) give(option.tapped(view.given));
     });
     return { button, option };
   });

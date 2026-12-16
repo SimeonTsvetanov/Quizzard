@@ -1,6 +1,7 @@
 // The running phone page (online ARCHITECTURE §4, §6 step 2, §7): one socket to the room, every frame through
 // online-core's `phoneModel` (it owns the room's rules), the page's own state beside it (screen.ts), the seat kept for a
 // reload (storage.ts), the one reload for a newer room (SPEC B5), and the screen drawn after every change (render.ts).
+// Its clock is the monotonic one plus the sleep it missed (wake.ts); its texts are fetched again when they fail (retry.ts).
 import { type Lang, PHONE_DOWN_MAX_BYTES, type PhoneInput, type PhoneModel, ROOM_LIFETIME_MS, phoneLeftMs, phoneModel, phoneStart } from "@simeonts/quizzard-quiz-online-core";
 import { type SocketLike, type Transport, socketTransport } from "../link/index.ts";
 import { reloadAddress } from "./address.ts";
@@ -8,6 +9,7 @@ import type { HeroStills } from "./hero-art.ts";
 import { type PhoneTexts, fill, loadTexts } from "./i18n/index.ts";
 import { newerRoomSockets } from "./newer-room.ts";
 import { type Drawn, drawScreen, paintHeroes } from "./render.ts";
+import { loadWithRetry } from "./retry.ts";
 import { type PageState, screenOf } from "./screen.ts";
 import { forgetKeptSeat, hasReloaded, keepSeat, markReloaded } from "./storage.ts";
 import type { ClockReading, Draft, PhoneActions } from "./views/context.ts";
@@ -19,7 +21,7 @@ export interface PageLocation {
   readonly pathname: string;
   /** Loads another address in place of this one (the one reload before joining). */
   replace(url: string): void;
-  /** Puts the PIN in the address, so a reload of the page keeps it. */
+  /** Puts the PIN in the address, so a reload of the page keeps it; an empty PIN takes it out (another game). */
   showPin(pin: string): void;
 }
 
@@ -44,6 +46,8 @@ export interface JoinOptions {
   /** The wall clock in ms (a kept seat's `until`). */
   readonly wall?: (() => number) | undefined;
   readonly loadHeroes?: (() => Promise<HeroStills>) | undefined;
+  /** Fetches a language's texts; left out = the page's own chunks. */
+  readonly loadTexts?: ((lang: Lang) => Promise<PhoneTexts>) | undefined;
 }
 
 /** The page's running state; join.ts makes it, the actions and the socket change it. */
@@ -58,19 +62,43 @@ export interface Run {
   lang: Lang;
   /** The texts on the page, and their language (until a new one has loaded, the old one stays). */
   texts: { readonly lang: Lang; readonly words: PhoneTexts } | null;
+  /** The language whose texts are being fetched (and fetched again after a failure), or `null`. */
+  loading: Lang | null;
   heroes: HeroStills | null;
   drawn: Drawn | null;
   /** A join that waits for the room's lobby on a new socket (after "the room is full", the team tried again). */
   pendingJoin: { readonly name: string; readonly hero: string } | null;
   /** The longest time left seen per question: the clock's whole ring. */
   readonly totals: Map<string, number>;
+  /** The time the monotonic clock did not count while the phone slept, in ms (wake.ts): the page's clock adds it. */
+  sleptMs: number;
+  /** The protocol version of a room that said `bye version` (the reload by hand asks for it), or `null`. */
+  roomVersion: number | null;
+  /** How often the team pressed "Reload": each press asks for an address of its own. */
+  reloads: number;
+}
+
+/** Both of the page's clocks at one moment, in ms. */
+export interface PageClocks {
+  /** The page's clock: monotonic, with the sleep it missed added. */
+  readonly mono: number;
+  /** The wall clock. */
+  readonly wall: number;
 }
 
 /** The `bye` reasons after which the kept seat is dead. */
 const SEAT_GONE: readonly NonNullable<PhoneModel["bye"]>[] = ["none", "removed", "ended", "expired"];
 
-const nowOf = (run: Run): number => (run.options.now ?? (() => performance.now()))();
+const nowOf = (run: Run): number => (run.options.now ?? (() => performance.now()))() + run.sleptMs;
 const wallOf = (run: Run): number => (run.options.wall ?? (() => Date.now()))();
+
+/**
+ * Returns the page's two clocks now.
+ * @param run - the page
+ */
+export function clocksOf(run: Run): PageClocks {
+  return { mono: nowOf(run), wall: wallOf(run) };
+}
 
 /**
  * Opens a socket to the page's room, closing any other; its first frame is the model's (`look`, or `back` with a seat).
@@ -169,6 +197,7 @@ function follow(run: Run, before: PhoneModel, v: number | undefined): void {
 function farewell(run: Run, before: PhoneModel, why: NonNullable<PhoneModel["bye"]>, v: number | undefined): void {
   run.page = { ...run.page, hadSeat: before.seat !== null };
   if (SEAT_GONE.includes(why)) forgetKeptSeat();
+  if (why === "version" && v !== undefined) run.roomVersion = v;
   const isInQuestion = before.picture?.show.at === "question";
   if (why !== "version" || isInQuestion || hasReloaded() || run.page.room === null || v === undefined) return;
   markReloaded(true);
@@ -181,14 +210,18 @@ function farewell(run: Run, before: PhoneModel, why: NonNullable<PhoneModel["bye
  * @param lang - the room's language, or the browser's before a room is known
  */
 export function setLanguage(run: Run, lang: Lang): void {
-  if (lang === run.lang && run.texts !== null) return;
+  if (lang === run.lang && (run.texts?.lang === lang || run.loading === lang)) return;
   run.lang = lang;
-  void loadTexts(lang).then((texts) => {
-    // A newer language asked for meanwhile wins.
-    if (run.lang !== lang) return;
-    run.texts = { lang, words: texts };
-    run.options.onLanguage(lang, texts["page.title"]);
-    render(run);
+  run.loading = lang;
+  // A newer language asked for meanwhile wins; a failed fetch is tried again (the page's own HTML says it is loading).
+  loadWithRetry(() => (run.options.loadTexts ?? loadTexts)(lang), {
+    isWanted: () => run.lang === lang && run.loading === lang,
+    onLoad: (texts) => {
+      run.loading = null;
+      run.texts = { lang, words: texts };
+      run.options.onLanguage(lang, texts["page.title"]);
+      render(run);
+    },
   });
 }
 

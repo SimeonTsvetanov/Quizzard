@@ -53,6 +53,23 @@
       color: var(--qp-on-fill);
     }
 
+    /* A way out few need ("Join another game" in the lobby): its words only, as a link, the target as tall as a chip. */
+    &[data-quiet] {
+      background: none;
+      box-shadow: none;
+      color: var(--qp-dim);
+      font-weight: var(--weight-semibold);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+
+      @media (hover: hover) {
+        &:hover {
+          box-shadow: none;
+          color: var(--qp-ink);
+        }
+      }
+    }
+
     & svg {
       flex: none;
     }

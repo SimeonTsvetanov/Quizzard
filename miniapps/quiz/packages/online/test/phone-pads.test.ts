@@ -5,6 +5,7 @@
 // room would refuse is never sent; a lost connection and a reload in the middle of a question.
 import { type PhoneQuestion, type Result, ANSWER_TEXT_MAX } from "@simeonts/quizzard-quiz-online-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DOUBLE_TAP_MS } from "../src/phone/pads/options.ts";
 import { closePages, openPage, press, settle, titleOf, typeInto } from "./phone-page.ts";
 import { PhoneRoom, ROOM_PIN } from "./phone-room.ts";
 
@@ -68,6 +69,8 @@ describe("tapped pads (P4a, P4b, P4e)", () => {
     expect(option(root, "Mercury").getAttribute("aria-pressed")).toBe("true");
     await settle(room);
     expect(status(root)).toBe("Saved. You can change it while the time runs.");
+    // A tap, not the second half of a double tap (options.ts DOUBLE_TAP_MS).
+    await vi.advanceTimersByTimeAsync(DOUBLE_TAP_MS);
     option(root, "Mercury").click();
     await settle(room);
     expect(answers(room)).toEqual([{ type: "choice", picked: ["b"] }, null]);

@@ -1,9 +1,10 @@
-import { type Browser, type BrowserContext, type Locator, type Page, expect } from "@playwright/test";
+import { type Browser, type BrowserContext, type Locator, type Page, type WebSocketRoute, expect } from "@playwright/test";
 import { openTeamsScreen, playOnline, savedOnline } from "./room-page.ts";
 
 // The phone page /join in the online e2e (online PLAN ON-06a): a room opened by the host's page ("Play online" on the
 // teams screen), phones as pages of their own browser contexts (each phone its own storage), and the page's parts by
-// the words a person reads.
+// the words a person reads. A phone's sockets can run through a route that lets one die quietly, and the page can be
+// told it is hidden and shown again, as a locked and unlocked phone is.
 
 /** A room the host's page opened: its PIN and host key. */
 export interface OpenRoom {
@@ -84,4 +85,77 @@ export function keptSeat(page: Page): Promise<{ readonly pin: string; readonly s
  */
 export function overflowsSideways(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+}
+
+/** The close codes a route may pass on (`close()` refuses 1005 and 1006, which only a browser reports). */
+const passable = (code: number | undefined): code is number => code === 1000 || (code !== undefined && code >= 3000 && code <= 4999);
+
+/** The controls of a phone's sockets to the room, run through a route of the test. */
+export interface PhoneLine {
+  /** How many sockets the page opened to the room. */
+  readonly tries: () => number;
+  /**
+   * Lets the open sockets die quietly, as a locked phone's often do: the room's side is closed (the room sees the team
+   * away), the page's side stays open and hears nothing more — not even a pong — and nothing it sends arrives.
+   */
+  silence(): Promise<void>;
+  /** Closes the open sockets as a lost network does and refuses new ones until {@link PhoneLine.restore}. */
+  cut(): Promise<void>;
+  /** Lets sockets through again. */
+  restore(): void;
+}
+
+/**
+ * Runs the page's sockets to the room through a route that passes everything on until {@link PhoneLine.silence}. The
+ * route applies to sockets opened from now on: open the page (or reload it) after this.
+ * @param page - the phone
+ */
+export async function routePhone(page: Page): Promise<PhoneLine> {
+  const state = { tries: 0, isCut: false, open: [] as { readonly page: WebSocketRoute; readonly room: WebSocketRoute; isSilent: boolean }[] };
+  await page.routeWebSocket(/\/rooms\/\d{6}\/socket$/, (socket) => {
+    state.tries += 1;
+    if (state.isCut) {
+      void socket.close({ code: 4000, reason: "cut" });
+      return;
+    }
+    const room = socket.connectToServer();
+    const line = { page: socket, room, isSilent: false };
+    socket.onMessage((message) => { if (!line.isSilent) room.send(message); });
+    room.onMessage((message) => { if (!line.isSilent) socket.send(message); });
+    socket.onClose(() => { void room.close(); });
+    room.onClose((code, reason) => {
+      if (line.isSilent) return;
+      void socket.close(passable(code) ? { code, reason: reason ?? "" } : {});
+    });
+    state.open.push(line);
+  });
+  return {
+    tries: () => state.tries,
+    silence: async () => {
+      const lines = state.open.splice(0);
+      for (const line of lines) line.isSilent = true;
+      await Promise.all(lines.map((line) => line.room.close()));
+    },
+    cut: async () => {
+      state.isCut = true;
+      const lines = state.open.splice(0);
+      for (const line of lines) line.isSilent = true;
+      await Promise.all(lines.map((line) => Promise.all([line.room.close(), line.page.close({ code: 4000, reason: "cut" })])));
+    },
+    restore: () => { state.isCut = false; },
+  };
+}
+
+/**
+ * Tells the page it is hidden (`false`, a locked phone) or shown again (`true`): its visibility and the
+ * `visibilitychange` event, as a browser gives them.
+ * @param page - the phone
+ * @param shown - whether the page is on the screen
+ */
+export async function showPage(page: Page, shown: boolean): Promise<void> {
+  await page.evaluate((isShown) => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (isShown ? "visible" : "hidden") });
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => !isShown });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, shown);
 }

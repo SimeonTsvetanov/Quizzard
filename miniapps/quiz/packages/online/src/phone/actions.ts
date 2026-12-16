@@ -1,9 +1,11 @@
 // What the team does on /join (SPEC O2, B7): type the PIN and ask the room, join with a name and a hero, change them in
-// the lobby, join again as a new team after a removal, reload a page too old for its room. Each action puts its input
-// through the phone's model (run.ts `step`) or opens the socket; a name is checked as the room keeps it (`cleanName`).
+// the lobby, join again as a new team after a removal, join another game, reload a page too old for its room. Each
+// action puts its input through the phone's model (run.ts `step`) or opens the socket; a name is checked as the room
+// keeps it (`cleanName`).
 import { answerFault, cleanName, phoneStart } from "@simeonts/quizzard-quiz-online-core";
 import { PIN_DIGITS, reloadAddress } from "./address.ts";
-import { type Run, lookAgain, newTeam, openRoom, render, step } from "./run.ts";
+import { type Run, clocksOf, lookAgain, newTeam, openRoom, render, step } from "./run.ts";
+import { forgetKeptSeat } from "./storage.ts";
 import type { PhoneActions } from "./views/context.ts";
 import { heroToPick, takenByOthers } from "./views/heroes.ts";
 
@@ -20,7 +22,10 @@ function teamOf(run: Run, own: string | null): { readonly name: string; readonly
   return { name, hero };
 }
 
-/** "Join the game": now on a live socket; after a full room, on a new socket once the room's lobby is there. */
+/**
+ * "Join the game": now on a live socket; after a full room, on a new socket once the room's lobby is there; while the
+ * connection is down, once it is back (the screen says it is down).
+ */
 function join(run: Run): void {
   const team = teamOf(run, null);
   if (team === null) return;
@@ -30,7 +35,38 @@ function join(run: Run): void {
     render(run);
     return;
   }
+  if (run.page.away) {
+    run.pendingJoin = team;
+    render(run);
+    return;
+  }
   step(run, { type: "join", ...team });
+}
+
+/**
+ * "Join another game": the kept seat is forgotten, the socket closed and the PIN screen shown, its field and the
+ * address's PIN empty. From the lobby the team leaves the room first, so its seat and hero are free again; a game over or
+ * a room gone is left as it is.
+ */
+function another(run: Run): void {
+  if (run.page.model.picture?.show.at === "lobby") step(run, { type: "leave" });
+  forgetKeptSeat();
+  run.transport?.close();
+  run.transport = null;
+  run.pendingJoin = null;
+  run.roomVersion = null;
+  Object.assign(run.draft, { pin: "", hero: null, typed: null });
+  run.page = { model: phoneStart(), room: null, away: false, hadSeat: false, pinError: null, teamError: null, editing: false };
+  run.options.location.showPin("");
+  render(run);
+}
+
+/** "Reload" of a page too old for its room: the room's version, and an address of its own each time it is pressed. */
+function reload(run: Run): void {
+  const room = run.page.room ?? run.draft.pin;
+  run.reloads += 1;
+  const fresh = `${clocksOf(run).wall.toString(36)}${String(run.reloads)}`;
+  run.options.location.replace(reloadAddress(run.options.location.pathname, run.roomVersion ?? run.page.model.speak, room, fresh));
 }
 
 /** "Join" on the PIN screen: six digits, then the room is asked (`look`); fewer digits say so under the field. */
@@ -94,10 +130,8 @@ export function phoneActions(run: Run): PhoneActions {
       newTeam(run);
       render(run);
     },
-    reload: () => {
-      const room = run.page.room ?? run.draft.pin;
-      run.options.location.replace(reloadAddress(run.options.location.pathname, run.page.model.speak, room));
-    },
+    another: () => { another(run); },
+    reload: () => { reload(run); },
     answer: (question, given) => {
       // The room's own rule, asked first (ARCHITECTURE §4): an answer it would refuse is never sent.
       const fault = given === null ? null : answerFault(question, given);

@@ -45,6 +45,8 @@ export interface PhoneActions {
   readonly cancel: () => void;
   /** "Join again" after the host removed the team. */
   readonly again: () => void;
+  /** "Join another game": the PIN screen, the kept seat forgotten (from the lobby, the room left first). */
+  readonly another: () => void;
   /** "Reload" of a page too old for its room. */
   readonly reload: () => void;
   /**

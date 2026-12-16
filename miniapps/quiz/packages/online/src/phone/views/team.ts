@@ -14,7 +14,7 @@ const FORM_ID = "join-team";
 const INPUT_ID = "join-team-name";
 const FOOT_ID = "join-team-foot";
 
-const ERROR_TEXT: Readonly<Record<TeamError, PhoneTextKey>> = { name: "team.nameMissing", taken: "team.heroTaken", full: "team.full" };
+const ERROR_TEXT: Readonly<Record<TeamError, PhoneTextKey>> = { name: "team.nameMissing", taken: "team.heroTaken", full: "team.full", offline: "pin.offline" };
 
 /**
  * Counts a typed name's characters as the room keeps it: trimmed, whole characters as people see them.

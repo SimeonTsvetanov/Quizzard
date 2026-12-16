@@ -22,7 +22,8 @@ export function pinView(context: ViewContext, screen: Extract<Screen, { kind: "p
   const { say, draft, actions } = context;
   const input = h("input", {
     class: "join-input join-input--pin", id: INPUT_ID, name: "pin", inputmode: "numeric", autocomplete: "off", enterkeyhint: "go",
-    maxlength: "7", placeholder: "000 000", "aria-describedby": ERROR_ID,
+    // No `maxlength`: it would cut a paste ("PIN: 482 913") before its digits are picked out; `digitsOf` keeps six.
+    placeholder: "000 000", "aria-describedby": ERROR_ID,
   });
   input.value = groupPin(draft.pin);
   const error = h("p", { class: "join-error", id: ERROR_ID, role: "alert" });

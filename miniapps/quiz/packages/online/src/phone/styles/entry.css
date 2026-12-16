@@ -51,11 +51,14 @@
     overscroll-behavior: contain;
   }
 
-  /* The save line under the fields, outside the scrolling body: with the keyboard up it stays in sight (O10). */
+  /* The save line under the fields, outside the scrolling body: with the keyboard up it stays in sight (O10). Above it,
+     why a list was not sent, or that the connection is lost; with none of them the foot takes no room. */
   .join-dialog-foot {
+    display: grid;
+    gap: var(--space-2);
     padding: 0 var(--space-5) var(--space-4);
 
-    &:has(.join-status:empty) {
+    &:has(.join-status:empty):has(.join-error:empty):has(.join-note[hidden]) {
       padding-block-end: 0;
     }
   }

@@ -1,7 +1,10 @@
-// The phone page in a test (jsdom): started on its own root with the fake room's sockets, a fixed clock, a location that
-// records what the page asks of it, and stand-in hero figures (the real ones are tested in the player). `settle` lets the
-// room's frames and the page's promises (its language chunk) run until nothing is left.
+// The phone page in a test (jsdom): started on its own root with the fake room's sockets, clocks the test moves, a
+// location that records what the page asks of it, and stand-in hero figures (the real ones are tested in the player).
+// `settle` lets the room's frames and the page's promises (its language chunk) run until nothing is left.
+import type { Lang } from "@simeonts/quizzard-quiz-online-core";
 import { vi } from "vitest";
+import type { HeroStills } from "../src/phone/hero-art.ts";
+import type { PhoneTexts } from "../src/phone/i18n/index.ts";
 import { type JoinPage, startJoinPage } from "../src/phone/index.ts";
 import type { PhoneRoom } from "./phone-room.ts";
 
@@ -14,6 +17,8 @@ export interface TestPage {
   readonly languages: string[];
   /** The page's monotonic clock, in ms; a test moves it. */
   readonly clock: { now: number };
+  /** The page's wall clock, in ms (starts at {@link WALL}); a test moves it. */
+  readonly wall: { now: number };
 }
 
 /** The pages a test opened, stopped by {@link closePages}. */
@@ -28,12 +33,32 @@ export function closePages(): void {
 /** The wall clock the page sees, in ms (a kept seat's `until` is counted from it). */
 export const WALL = 1_765_000_000_000;
 
+/** Stand-in hero figures: a span per hero (the real ones are tested in the player). */
+export const STILLS: HeroStills = {
+  createHeroStill: (hero: string) => {
+    const still = document.createElement("span");
+    still.className = "qh-figure qh-still";
+    still.dataset["still"] = hero;
+    return still;
+  },
+};
+
+/** What a page under test can be started with besides its room. */
+export interface PageOptions {
+  readonly hash?: string;
+  readonly languages?: readonly string[];
+  /** Fetches the heroes' chunk; left out = the stand-in figures at once. */
+  readonly loadHeroes?: () => Promise<HeroStills>;
+  /** Fetches a language's texts; left out = the page's own chunks. */
+  readonly loadTexts?: (lang: Lang) => Promise<PhoneTexts>;
+}
+
 /**
  * Starts a page in the document.
  * @param room - the room its sockets reach
- * @param options - the address's hash and the browser's languages
+ * @param options - the address's hash, the browser's languages and the page's chunks
  */
-export function openPage(room: PhoneRoom, options: { readonly hash?: string; readonly languages?: readonly string[] } = {}): TestPage {
+export function openPage(room: PhoneRoom, options: PageOptions = {}): TestPage {
   const root = document.createElement("div");
   root.className = "join-page";
   // Each page in a document of its own, as each phone has: the screens' ids (a button's form) stay apart.
@@ -43,22 +68,16 @@ export function openPage(room: PhoneRoom, options: { readonly hash?: string; rea
   const showPin = vi.fn<(pin: string) => void>();
   const languages: string[] = [];
   const clock = { now: 0 };
+  const wall = { now: WALL };
   const page = startJoinPage({
     root, rooms: "http://localhost:8787", home: "/", brand: { name: "Quizmage", logo: "/logo.svg" }, languages: options.languages ?? ["en-GB"],
     location: { hash: options.hash ?? "", pathname: "/join/", replace, showPin },
     onLanguage: (lang) => { languages.push(lang); },
-    createSocket: room.createSocket, random: () => 0, now: () => clock.now, wall: () => WALL,
-    loadHeroes: () => Promise.resolve({
-      createHeroStill: (hero: string) => {
-        const still = document.createElement("span");
-        still.className = "qh-figure qh-still";
-        still.dataset["still"] = hero;
-        return still;
-      },
-    }),
+    createSocket: room.createSocket, random: () => 0, now: () => clock.now, wall: () => wall.now,
+    loadHeroes: options.loadHeroes ?? (() => Promise.resolve(STILLS)), loadTexts: options.loadTexts,
   });
   open.push(page);
-  return { root, page, replace, showPin, languages, clock };
+  return { root, page, replace, showPin, languages, clock, wall };
 }
 
 /**

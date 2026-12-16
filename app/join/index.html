@@ -20,6 +20,9 @@
   </head>
   <body>
     <div class="join-page" data-join>
+      <!-- Until the first screen is drawn (its texts are fetched, again after a failure): the app's name, no words of
+           any language. The first screen replaces it. -->
+      <p class="join-loading" role="status">%APP_NAME%<span class="join-loading-dots" aria-hidden="true">…</span></p>
       <noscript><p>Play online needs JavaScript.</p></noscript>
     </div>
     <script type="module" src="../src/join/main.ts"></script>

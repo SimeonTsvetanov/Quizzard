@@ -52,18 +52,24 @@ function clockFace(say: Say): { readonly element: HTMLElement; draw(reading: Clo
 interface Answers {
   readonly body: readonly Node[];
   readonly actions: readonly Node[];
+  readonly layers: readonly Node[];
   /** Draws the pads with the room's clock as the page reads it (`null`: none runs). */
   readonly sync: (leftMs: number | null) => void;
   readonly dispose?: (() => void) | undefined;
+}
+
+/** Whether the room is out of reach now: the link is not on (lost, or coming back). */
+function isAway(context: ViewContext): boolean {
+  return context.page().model.link !== "on";
 }
 
 /** One question: the pad of its kind, under its words (the screen's `h1`). */
 function oneQuestion(context: ViewContext, question: PhoneQuestion, refresh: () => void): Answers {
   const { say, page, draft, actions } = context;
   const words = h("h1", { class: "join-q-text", tabindex: "-1" }, question.text);
-  const pad = padFor({ say, question, words, draft, give: (given) => actions.answer(question, given), refresh });
+  const pad = padFor({ say, question, words, draft, give: (given) => actions.answer(question, given), refresh, isAway: () => isAway(context) });
   return {
-    body: pad.body, actions: pad.actions, dispose: pad.dispose,
+    body: pad.body, actions: pad.actions, layers: pad.layers ?? [], dispose: pad.dispose,
     sync: (leftMs) => { pad.update(padViewOf(page().model, { leftMs, isDraft: draft.typed?.q === question.id, q: question.id })); },
   };
 }
@@ -71,9 +77,9 @@ function oneQuestion(context: ViewContext, question: PhoneQuestion, refresh: () 
 /** Several questions on one screen (the Golden pyramid's): each with its field, one save line (pyramid-screen.ts). */
 function severalQuestions(context: ViewContext, first: PhoneQuestion, questions: readonly PhoneQuestion[]): Answers {
   const { say, page, actions } = context;
-  const pad = pyramidScreen({ say, first, questions, give: (question, given) => actions.answer(question, given) });
+  const pad = pyramidScreen({ say, first, questions, give: (question, given) => actions.answer(question, given), isAway: () => isAway(context) });
   return {
-    body: pad.body, actions: pad.actions, dispose: pad.dispose,
+    body: pad.body, actions: pad.actions, layers: pad.layers, dispose: pad.dispose,
     sync: (leftMs) => { pad.update(questions.map((question) => padViewOf(page().model, { leftMs, isDraft: false, q: question.id }))); },
   };
 }
@@ -106,7 +112,7 @@ export function questionView(context: ViewContext, screen: Extract<Screen, { kin
   const { picture } = page().model;
   const top: ViewParts["top"] = picture === null ? { kind: "brand" } : { kind: "team", name: picture.name, hero: picture.hero };
   return {
-    top, centre: false, body: [meta, ...answers.body], actions: [...answers.actions],
+    top, centre: false, body: [meta, ...answers.body], actions: [...answers.actions], layers: answers.layers,
     update: sync,
     dispose: () => {
       clearInterval(timer);

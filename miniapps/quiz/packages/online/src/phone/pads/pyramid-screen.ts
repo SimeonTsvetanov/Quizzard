@@ -18,12 +18,16 @@ export interface ScreenPadContext {
   readonly questions: readonly PhoneQuestion[];
   /** Gives an answer to one of them (`null` clears it); the reason when it was not sent. */
   readonly give: (question: PhoneQuestion, given: Given | null) => AnswerFault | null;
+  /** Whether the room is out of reach now. */
+  readonly isAway: () => boolean;
 }
 
 /** A screen of several questions: its parts, and how it is drawn from each question's pad view. */
 export interface ScreenPad {
   readonly body: readonly Node[];
   readonly actions: readonly Node[];
+  /** The questions' entry windows, over the screen (see `Pad.layers`). */
+  readonly layers: readonly Node[];
   /** Draws every question from its pad view, in the show's order, and the screen's one save line. */
   readonly update: (views: readonly PadView[]) => void;
   readonly dispose: () => void;
@@ -34,14 +38,15 @@ export interface ScreenPad {
  * @param context - the page's words, the questions on show and the `give` action
  */
 export function pyramidScreen(context: ScreenPadContext): ScreenPad {
-  const { say, questions, give } = context;
+  const { say, questions, give, isAway } = context;
   const rows = questions.map((question, place) => {
     const words = h("h2", { class: "join-pyramid-text" }, question.text);
-    return pyramidRow({ say, question, words, place, give: (given) => give(question, given) });
+    return pyramidRow({ say, question, words, place, isAway, give: (given) => give(question, given) });
   });
   const status = statusLine({ say, question: context.first, change: "pad.changeMany" });
   return {
-    body: [h("p", { class: "join-text" }, say("pad.listHintMany")), h("ol", { class: "join-pyramid" }, ...rows.map(({ row }) => row)), ...rows.map(({ dialog }) => dialog)],
+    body: [h("p", { class: "join-text" }, say("pad.listHintMany")), h("ol", { class: "join-pyramid" }, ...rows.map(({ row }) => row))],
+    layers: rows.map(({ dialog }) => dialog),
     actions: [status.element],
     update: (views) => {
       rows.forEach((row, index) => {

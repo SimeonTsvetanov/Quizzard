@@ -18,6 +18,8 @@ export interface PadContext {
   readonly draft: Draft;
   /** Draws the pad again from the model (after the team typed). */
   readonly refresh: () => void;
+  /** Whether the room is out of reach now (a window open over the screen says so; what it sends waits for the room). */
+  readonly isAway: () => boolean;
 }
 
 /** A pad on the question's screen. */
@@ -26,6 +28,8 @@ export interface Pad {
   readonly body: readonly Node[];
   /** In the bar of actions, pinned to the bottom (the pyramid's save line, P4f). */
   readonly actions: readonly Node[];
+  /** Windows over the screen (the pyramid's entry window): outside the screen's body, so they stay in reach under P7. */
+  readonly layers?: readonly Node[];
   /** Draws the pad from the model: the answer shown, the save line, whether it takes a change. */
   readonly update: (view: PadView) => void;
   /** Lets go of what the pad holds open (the pyramid's window). */

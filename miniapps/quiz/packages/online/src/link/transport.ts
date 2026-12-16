@@ -1,8 +1,8 @@
 // The socket under "Play online" (online ARCHITECTURE §1 `link/`, §4): one WebSocket to the room, every frame written
 // with `wrapFrame` and read back with `readFrame` (anything else is dropped), reconnected with backoff and jitter until
 // the room says `bye` or this end closes it. Browser globals live only here; the socket factory and the random source are
-// handed in by tests. While open it pings the room; a socket silent after a ping is taken for lost. Used by the host's
-// session; the phone page (ON-06) reuses it.
+// handed in by tests. While open it pings the room; a socket silent after a ping is taken for lost. A page that comes
+// back (a phone unlocked) asks it to check at once (`wake`). Used by the host's session; the phone page (ON-06) reuses it.
 import { type Direction, KEEPALIVE_EVERY_MS, KEEPALIVE_PING, KEEPALIVE_PONG, KEEPALIVE_WAIT_MS, type Message, type Messages, PROTOCOL, type Received, readFrame, wrapFrame } from "@simeonts/quizzard-quiz-online-core";
 
 /** The part of a browser `WebSocket` the transport uses (a fake in tests). */
@@ -51,6 +51,12 @@ export interface Transport {
   send(message: Message, v?: number): boolean;
   /** Closes the socket for good: no more reconnects, no more calls to the handlers. */
   close(): void;
+  /**
+   * Checks the link at once, for a page that comes back (shown again, out of the back/forward cache, online again): a
+   * lost socket is opened again now, the backoff started over; an open one is pinged and dropped and opened again when
+   * nothing answers within {@link WAKE_WAIT_MS}; one still opening gets the same time to open.
+   */
+  wake(): void;
 }
 
 /** `WebSocket.OPEN`, written out so a fake socket needs no class. */
@@ -61,6 +67,11 @@ export const RECONNECT_BASE_MS = 500;
 export const RECONNECT_CAP_MS = 15_000;
 /** The close code a transport closes its own socket with ("normal closure"). */
 const NORMAL_CLOSE = 1000;
+/**
+ * How long a socket has to answer the ping of {@link Transport.wake}, in ms: a room answers a ping at once, so a socket
+ * silent this long after the page came back died while it slept (a locked phone's socket often dies quietly).
+ */
+export const WAKE_WAIT_MS = 3_000;
 
 /**
  * Returns how long to wait before reconnect number `attempt` (from 0): an exponential backoff capped at
@@ -155,6 +166,32 @@ function receive<D extends Direction>(run: Run<D>, event: MessageEvent): void {
   if (isBye) stop(run);
 }
 
+/** The socket is let go and a new one opened now, with the backoff started over. */
+function renew<D extends Direction>(run: Run<D>): void {
+  const old = run.socket;
+  quiet(run);
+  clearTimeout(run.timer);
+  run.socket = null;
+  run.attempt = 0;
+  if (old !== null) tell(run, "away");
+  old?.close(NORMAL_CLOSE);
+  connect(run);
+}
+
+/** The page came back: see {@link Transport.wake}. */
+function wake<D extends Direction>(run: Run<D>): void {
+  const socket = run.socket;
+  if (run.isStopped) return;
+  if (socket === null) {
+    renew(run);
+    return;
+  }
+  clearTimeout(run.wait);
+  // A socket still opening clears this wait when it opens (`keepAlive`); an open one when anything arrives (`receive`).
+  if (socket.readyState === OPEN) socket.send(KEEPALIVE_PING);
+  run.wait = setTimeout(() => { if (run.socket === socket) renew(run); }, WAKE_WAIT_MS);
+}
+
 /** Opens a socket and wires it. */
 function connect<D extends Direction>(run: Run<D>): void {
   run.timer = undefined;
@@ -197,5 +234,6 @@ export function socketTransport<D extends Direction>(url: string, handlers: Tran
       return true;
     },
     close: () => { stop(run); },
+    wake: () => { wake(run); },
   };
 }

@@ -1,8 +1,9 @@
 // A room for the phone page's tests, run by online-core's own `roomStep` (the idea of fake-room.ts, which serves the host's
 // session): the phone page's sockets are FakeSockets it asks for, the host is a bare connection the test speaks for. Frames
 // wait in a queue until the test lets them through (`settle`), as they would on a network, so nothing answers inside a
-// `send`.
-import { EMPTY_ROOM, type HostUp, type Out, PROTOCOL, type PhoneDown, type RoomData, type RoomEvent, type Show, roomStep, wrapFrame } from "@simeonts/quizzard-quiz-online-core";
+// `send`. A ping is answered with a pong without the room, as the Worker's auto-response does; a socket can die quietly
+// (`silence`): open on the phone's side, gone on the room's, nothing passing either way.
+import { EMPTY_ROOM, type HostUp, KEEPALIVE_PING, KEEPALIVE_PONG, type Out, PROTOCOL, type PhoneDown, type RoomData, type RoomEvent, type Show, roomStep, wrapFrame } from "@simeonts/quizzard-quiz-online-core";
 import { FakeSocket } from "./fake-socket.ts";
 
 /** The room's PIN. */
@@ -27,6 +28,8 @@ export class PhoneRoom {
   /** Every frame the phones sent, as text, in order. */
   readonly fromPhones: string[] = [];
   private readonly conns = new Map<string, FakeSocket>();
+  /** The sockets that died quietly. */
+  private readonly silent = new Set<FakeSocket>();
   private readonly queue: (() => void)[] = [];
   private tokens = 0;
   private hostN = 0;
@@ -47,6 +50,11 @@ export class PhoneRoom {
     const send = socket.send.bind(socket);
     socket.send = (data) => {
       send(data);
+      if (this.silent.has(socket)) return;
+      if (data === KEEPALIVE_PING) {
+        this.queue.push(() => { if (socket.readyState === 1) socket.hear(KEEPALIVE_PONG); });
+        return;
+      }
       this.fromPhones.push(data);
       this.queue.push(() => { this.step({ type: "frame", conn, text: data }); });
     };
@@ -56,6 +64,8 @@ export class PhoneRoom {
       this.queue.push(() => { this.step({ type: "closed", conn }); });
     };
     this.queue.push(() => {
+      // A socket closed or failed before the room took it never opens (as in a browser).
+      if (socket.readyState !== 0) return;
       socket.open();
       this.step({ type: "opened", conn });
     });
@@ -91,6 +101,17 @@ export class PhoneRoom {
     const conn = `phone${String(index + 1)}`;
     socket.drop(1006);
     this.step({ type: "closed", conn });
+  }
+
+  /**
+   * The phone socket number `index` (from 0) dies quietly, as a locked phone's often does: the room lets it go, the
+   * phone's side stays open and hears nothing — not even a pong — and nothing it sends arrives.
+   */
+  silence(index: number): void {
+    const socket = this.sockets[index];
+    if (socket === undefined) throw new Error(`no phone socket ${String(index)}`);
+    this.silent.add(socket);
+    this.step({ type: "closed", conn: `phone${String(index + 1)}` });
   }
 
   /** The live seats' names and heroes. */
@@ -133,7 +154,7 @@ export class PhoneRoom {
   }
 
   private toPhone(socket: FakeSocket, message: PhoneDown): void {
-    this.queue.push(() => { if (socket.readyState === 1) socket.hear(wrapFrame(message)); });
+    this.queue.push(() => { if (socket.readyState === 1 && !this.silent.has(socket)) socket.hear(wrapFrame(message)); });
   }
 }
 

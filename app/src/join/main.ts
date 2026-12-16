@@ -20,7 +20,8 @@ if (root !== null) {
       hash: location.hash,
       pathname: location.pathname,
       replace: (url) => { location.replace(url); },
-      showPin: (pin) => { history.replaceState(null, "", `${location.pathname}${location.search}#${pin}`); },
+      // An empty PIN ("Join another game") takes the `#` out too, so a reload opens the PIN screen.
+      showPin: (pin) => { history.replaceState(null, "", `${location.pathname}${location.search}${pin === "" ? "" : `#${pin}`}`); },
     },
     onLanguage: (lang, title) => {
       document.documentElement.lang = lang;
