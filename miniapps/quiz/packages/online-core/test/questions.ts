@@ -70,10 +70,28 @@ function otherAnswer(answer: Answer): fc.Arbitrary<Answer> {
 }
 
 /**
- * The same question with every secret drawn again — the right answer, the notes, the media, the points, the data —
- * and only what a phone may see kept: its id, prompt and the visible part of its answer.
+ * Whether a question's answer has several right options: the one bit of a right answer a phone gets
+ * (`PhoneQuestion.several`, decision 2026-12-15 — playing alone shows it too).
+ * @param question - a quiz question
+ */
+export function hasSeveral(question: Question): boolean {
+  return isChoiceAnswer(question.answer) && question.answer.correct.length > 1;
+}
+
+/**
+ * The same question with every secret drawn again — the right answer (also how many options are right), the notes, the
+ * media, the points, the data — and only what a phone may see kept: its id, prompt and the visible part of its answer.
+ * @param question - a question of {@link anyQuizQuestion}
+ */
+export function withAnySecrets(question: Question): fc.Arbitrary<Question> {
+  return fc.tuple(otherAnswer(question.answer), anyQuizQuestion).map(([answer, other]) => ({ ...other, id: question.id, prompt: question.prompt, answer }));
+}
+
+/**
+ * The same question with every secret drawn again but {@link hasSeveral}, the one bit a phone is given: a choice keeps
+ * one right option or several, whichever it had.
  * @param question - a question of {@link anyQuizQuestion}
  */
 export function withOtherSecrets(question: Question): fc.Arbitrary<Question> {
-  return fc.tuple(otherAnswer(question.answer), anyQuizQuestion).map(([answer, other]) => ({ ...other, id: question.id, prompt: question.prompt, answer }));
+  return withAnySecrets(question).filter((other) => hasSeveral(other) === hasSeveral(question));
 }

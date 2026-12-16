@@ -448,7 +448,7 @@ const phoneView = (model: PhoneModel): object => ({
   show: model.picture?.show,
   name: model.picture?.name,
   hero: model.picture?.hero,
-  saved: model.answer?.saved ?? null,
+  saved: model.answers.map((answer) => answer.saved),
   sending: model.sending.length,
 });
 
@@ -472,7 +472,7 @@ function checkPhone(sim: Sim, row: RoomRow, phone: Phone): void {
   const seat = sim.room.stored.seats[role.seat];
   if (seat === undefined) throw new Error("a seated socket without its seat");
   const view = phoneAnswerView(phone.model);
-  const q = phone.model.answer?.q;
+  const q = phone.model.answers[0]?.q;
   // (a): "saved" — and (b): "final" — only for exactly what the room holds for this seat.
   if (view !== null && view.state !== "sending") {
     expect(q, "(a) the phone shows an answer to a question the room is not on").toBe(openQ(row));

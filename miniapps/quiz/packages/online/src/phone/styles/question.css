@@ -13,6 +13,13 @@
     font-weight: var(--weight-bold);
   }
 
+  /* A screen of several questions is titled by its round ("Golden pyramid"): read as the screen's heading, drawn as the
+     line it stands in. */
+  .join-q-kind {
+    margin: 0;
+    font: inherit;
+  }
+
   .join-q-text {
     margin: 0;
     font-family: var(--font-sans);

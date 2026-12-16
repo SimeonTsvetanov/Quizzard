@@ -207,3 +207,19 @@ describe("a screen of several questions (a Golden pyramid's)", () => {
     expect(readPhoneDown(picture([own("p2"), own("p3"), own("p4"), own("p5")]))).toBeNull();
   });
 });
+
+describe("a choice with several right options", () => {
+  const show = (q: Readonly<Record<string, unknown>>): unknown => ({ t: "show", n: 1, show: { at: "question", q, clock: null } });
+
+  it("reads `several: true` on a choice, in the host's show and in a phone's picture", () => {
+    const several = { ...QUESTION, several: true };
+    expect(readHostUp(show(several))).toEqual(show(several));
+    const picture = { t: "picture", picture: { v: 1, state: "open", now: 5, lang: "en", name: "Lions", hero: "duck", n: 0, show: { at: "question", q: several, clock: null }, ends: null } };
+    expect(readPhoneDown(picture)).toEqual(picture);
+  });
+
+  it("drops `several` that is not true, and on any type but a choice", () => {
+    for (const several of [false, "true", 1, null]) expect(readHostUp(show({ ...QUESTION, several }))).toBeNull();
+    for (const type of ["trueFalse", "open", "number", "digit", "list"]) expect(readHostUp(show({ id: "q1", no: 1, of: 10, text: "?", type, several: true }))).toBeNull();
+  });
+});

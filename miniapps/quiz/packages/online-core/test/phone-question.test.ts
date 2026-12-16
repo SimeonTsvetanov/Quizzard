@@ -9,11 +9,11 @@ import sample from "../../core/test/fixtures/v1/sample.quiz.json" with { type: "
 import special from "../../core/test/fixtures/v1/special-rounds.quiz.json" with { type: "json" };
 import tiebreak from "../../core/test/fixtures/v1/tiebreak.quiz.json" with { type: "json" };
 import { type NumberedQuestion, type PhoneQuestion, QUESTION_TEXT_MAX, phoneQuestion, readHostUp } from "../src/index.ts";
-import { SECRET_LETTER, anyQuizQuestion, withOtherSecrets } from "./questions.ts";
+import { SECRET_LETTER, anyQuizQuestion, hasSeveral, withAnySecrets, withOtherSecrets } from "./questions.ts";
 
 const placed = (question: Question, no = 3, of = 40): NumberedQuestion => ({ question, no, of });
 const question = (answer: Question["answer"], extra: Partial<Question> = {}): Question => ({ id: "q1", kind: "picture", prompt: "Which?", answer, ...extra });
-const QUESTION_KEYS: ReadonlySet<string> = new Set(["id", "no", "of", "text", "type", "options", "asks", "unit"]);
+const QUESTION_KEYS: ReadonlySet<string> = new Set(["id", "no", "of", "text", "type", "options", "several", "asks", "unit"]);
 
 /** Every key of a phone question and of its options: nothing but the allowlist. */
 function keysOf(phone: PhoneQuestion): string[] {
@@ -32,6 +32,14 @@ describe("phoneQuestion: what each answer type shows", () => {
   it("choice: number, text, type and the options' ids and texts — never which is right", () => {
     const options = [{ id: "a", text: "Sofia" }, { id: "b", text: "Plovdiv" }];
     expect(phoneQuestion(placed(question({ type: "choice", options, correct: ["a"] }, secrets)), 1)).toEqual({ id: "q1", no: 3, of: 40, text: "Which?", type: "choice", options });
+  });
+
+  it("choice with several right options: `several`, and still never which; none right or one is no `several`", () => {
+    const options = [{ id: "a", text: "Sofia" }, { id: "b", text: "Plovdiv" }, { id: "c", text: "Varna" }];
+    const several = phoneQuestion(placed(question({ type: "choice", options, correct: ["a", "c"] }, secrets)), 1);
+    expect(several).toEqual({ id: "q1", no: 3, of: 40, text: "Which?", type: "choice", options, several: true });
+    expect(phoneQuestion(placed(question({ type: "choice", options, correct: ["b", "c", "a"] })), 1)).toEqual(several);
+    for (const correct of [[], ["b"]]) expect(phoneQuestion(placed(question({ type: "choice", options, correct })), 1)).not.toHaveProperty("several");
   });
 
   it("trueFalse, open and digit: the question alone", () => {
@@ -81,6 +89,24 @@ describe("phoneQuestion: no right answer reaches a phone (SPEC O4)", () => {
         fc.integer({ min: 1, max: 60 }),
         ([one, other], asks) => {
           expect(phoneQuestion(placed(other), asks)).toEqual(phoneQuestion(placed(one), asks));
+        },
+      ),
+      { numRuns: 300 },
+    );
+  });
+
+  it("`several` is the only bit of the right answer a phone gets: drawing every secret again changes nothing else", () => {
+    // Property: with the right options drawn again in any number, the phone's question differs at most in `several`, which
+    // says exactly whether more than one option is right (decision 2026-12-15).
+    const withoutSeveral = (phone: PhoneQuestion | null): object | null => (phone === null ? null : Object.fromEntries(Object.entries(phone).filter(([key]) => key !== "several")));
+    fc.assert(
+      fc.property(
+        anyQuizQuestion.chain((one) => fc.tuple(fc.constant(one), withAnySecrets(one))),
+        fc.integer({ min: 1, max: 60 }),
+        ([one, other], asks) => {
+          const [mine, theirs] = [phoneQuestion(placed(one), asks), phoneQuestion(placed(other), asks)];
+          expect(withoutSeveral(theirs)).toEqual(withoutSeveral(mine));
+          if (theirs !== null) expect(theirs.several === true).toBe(hasSeveral(other));
         },
       ),
       { numRuns: 300 },

@@ -48,8 +48,8 @@ export interface PhoneActions {
   /** "Reload" of a page too old for its room. */
   readonly reload: () => void;
   /**
-   * Gives the team's answer to the question on show (`null` clears it): checked with `isGivenFor` first and sent only when
-   * it fits — else nothing is sent and the reason is returned.
+   * Gives the team's answer to a question on show — the show's `q` or one of its `more` (`null` clears it): checked with
+   * `isGivenFor` first and sent only when it fits — else nothing is sent and the reason is returned.
    */
   readonly answer: (question: PhoneQuestion, given: Given | null) => AnswerFault | null;
 }

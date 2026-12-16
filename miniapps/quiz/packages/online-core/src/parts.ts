@@ -2,7 +2,7 @@
 // clock, what a phone shows, a result and the two pictures. A `Given` is checked for shape and size only here; whether
 // it fits the open question is `isGivenFor` (ON-02b).
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
-import { type Check, type Members, between, byTag, count, fields, finite, flag, hero, id, list, literal, moment, nullable, oneOf, optional, seat, text, whole, where, bySeat } from "./fields.ts";
+import { type Check, type Members, between, byTag, count, fields, finite, flag, hero, id, list, literal, moment, nullable, oneOf, optional, seat, text, whole, where, bySeat, yes } from "./fields.ts";
 import { ANSWER_TEXT_MAX, ASKS_MAX, LIST_ITEMS_MAX, MAX_SEATS, NAME_MAX, OPTIONS_MAX, OPTION_TEXT_MAX, QUESTION_NUMBER_MAX, QUESTION_TEXT_MAX, RIGHT_TEXT_MAX, ROOM_LIFETIME_MS, UNIT_MAX } from "./limits.ts";
 import { type Clock, type FrozenQuestion, type FrozenSet, type HostPicture, type HostSeat, ONLINE_LANGUAGES, type OwnAnswer, type PhonePicture, type PhoneQuestion, type Result, type RoomState, type Show } from "./protocol.ts";
 
@@ -35,7 +35,7 @@ export const given: Check<Given> = byTag<Given>("type", GIVEN);
 const option = fields<{ readonly id: string; readonly text: string }>({ id, text: text(OPTION_TEXT_MAX) });
 const questionNumber = whole(1, QUESTION_NUMBER_MAX);
 
-/** Checks a question as a phone sees it; its number is within its count. */
+/** Checks a question as a phone sees it; its number is within its count, and only a choice has several right options. */
 export const phoneQuestion: Check<PhoneQuestion> = where(
   fields<PhoneQuestion>({
     id,
@@ -44,10 +44,11 @@ export const phoneQuestion: Check<PhoneQuestion> = where(
     text: text(QUESTION_TEXT_MAX),
     type: oneOf(GIVEN_TYPES),
     options: optional(list(option, OPTIONS_MAX, 1)),
+    several: optional(yes),
     asks: optional(whole(1, LIST_ITEMS_MAX)),
     unit: optional(text(UNIT_MAX)),
   }),
-  (question) => question.no <= question.of,
+  (question) => question.no <= question.of && (question.several === undefined || question.type === "choice"),
 );
 
 /** Checks the host's clock: none, or running or paused with at most a room's lifetime left. */

@@ -1,10 +1,11 @@
 // Draws the phone page's screen (screen.ts) into its root: a new screen is built and its title takes the focus (a screen
 // reader reads it); the same screen is changed in place, so a field keeps its focus and what was typed. The heroes'
 // figures are put into their slots whenever their chunk is there.
-import { type PhoneModel, phoneAnswerView } from "@simeonts/quizzard-quiz-online-core";
+import type { PhoneModel } from "@simeonts/quizzard-quiz-online-core";
 import { isHeroId } from "@simeonts/quizzard-quiz-player/mascots";
 import type { HeroStills } from "./hero-art.ts";
 import { type Screen, screenKey } from "./screen.ts";
+import { isAnswerInRoom } from "./states.ts";
 import type { ViewContext } from "./views/context.ts";
 import { type Brand, type Frame, type ViewParts, drawFrame, showLost } from "./views/frame.ts";
 import { pinView } from "./views/pin.ts";
@@ -57,10 +58,9 @@ function isLost(screen: Screen): boolean {
   return "lost" in screen && screen.lost;
 }
 
-/** The banner's second line: the answer the room holds, or that the team stays in the room. */
+/** The banner's second line: the answers the room holds, or that the team stays in the room. */
 function lostLine(context: ViewContext, model: PhoneModel): string {
-  const answer = phoneAnswerView(model);
-  return context.say(answer !== null && answer.state !== "sending" ? "lost.saved" : "lost.kept");
+  return context.say(isAnswerInRoom(model) ? "lost.saved" : "lost.kept");
 }
 
 /**

@@ -1,31 +1,15 @@
 // The phone's side of a room as a pure reducer (docs/online/ARCHITECTURE.md §4 "Three answer states", "Running
-// numbers"; SPEC B4): what the room said and what the team did in, the new model and the frames to send out. The
-// phone page (ON-06) draws it and owns the socket; the countdown reads the page's own monotonic clock, never the wall.
+// numbers"; SPEC B4): what the room said and what the team did in, the new model and the frames to send out — one answer
+// state per question on show (phone-answers.ts). The phone page (ON-06) draws it and owns the socket; the countdown reads
+// the page's own monotonic clock, never the wall.
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
-import { type PhoneDown, type PhonePicture, type PhoneQuestion, type PhoneUp, PROTOCOL, type Received, type Result, type Seat, SPOKEN_VERSIONS } from "./protocol.ts";
+import { type Asked, type PhoneAnswer, type PhoneAnswerView, type Sending, answerView, askedOf, changeAnswer, picturedAnswers } from "./phone-answers.ts";
+import { type PhoneDown, type PhonePicture, type PhoneUp, PROTOCOL, type Received, type Result, type Seat, SPOKEN_VERSIONS } from "./protocol.ts";
+
+export type { Asked, PhoneAnswer, PhoneAnswerView, Sending };
 
 /** Where the phone's link is: no socket, asking, joining, coming back, in the room, or told to go. */
 export type PhoneLink = "off" | "looking" | "joining" | "back" | "on" | "gone";
-
-/** An answer sent and not yet answered by the room. */
-export interface Sending {
-  readonly q: string;
-  readonly n: number;
-  readonly given: Given | null;
-}
-
-/** The team's answer to the question on show. */
-export interface PhoneAnswer {
-  readonly q: string;
-  /** The answer the room confirmed last (`null`: none yet). */
-  readonly saved: { readonly given: Given | null } | null;
-  /** The room is locked, its deadline passed, or it refused an answer as late: the saved answer counts. */
-  readonly final: boolean;
-  /** Why the room refused the last answer it refused. */
-  readonly refused: Extract<PhoneDown, { t: "refused" }>["why"] | null;
-  /** The change the room refused as late, when it did (P5b: "did not arrive in time"); the saved answer counts. */
-  readonly late: { readonly given: Given | null } | null;
-}
 
 /** Everything the phone page draws. */
 export interface PhoneModel {
@@ -40,16 +24,20 @@ export interface PhoneModel {
   readonly at: number;
   /** The last running number this phone used. */
   readonly n: number;
-  readonly answer: PhoneAnswer | null;
+  /**
+   * The team's answer to each question on show while the room is open or locked on them, in the show's order: its `q`
+   * first, then its `more` (a Golden pyramid's); none otherwise.
+   */
+  readonly answers: readonly PhoneAnswer[];
   /**
    * Answers sent on this socket and not yet saved or refused, oldest first — of any question: the room may apply one
    * after the question was locked and opened again, and then holds it for the new opening.
    */
   readonly sending: readonly Sending[];
-  /** The last question the room showed, kept while it waits: the one a result after the reveal belongs to. */
-  readonly asked: PhoneQuestion | null;
-  /** The last result the room relayed since that question was shown (a new question clears it). */
-  readonly result: Result | null;
+  /** The questions the room showed last, kept while it waits: those the results after the reveal belong to. */
+  readonly asked: readonly Asked[];
+  /** The results the room relayed since those questions were shown, one per question, the newest (a new show clears them). */
+  readonly results: readonly Result[];
   readonly bye: Extract<PhoneDown, { t: "bye" }>["why"] | null;
 }
 
@@ -58,7 +46,8 @@ export type PhoneInput =
   | { readonly type: "connect" }
   | { readonly type: "drop" }
   | { readonly type: "join"; readonly name: string; readonly hero: string }
-  | { readonly type: "answer"; readonly given: Given | null }
+  /** An answer to question `q` on show (left out: the show's own `q`); `null` clears it. */
+  | { readonly type: "answer"; readonly q?: string; readonly given: Given | null }
   | { readonly type: "edit"; readonly name: string; readonly hero: string }
   | { readonly type: "leave" }
   | { readonly type: "down"; readonly frame: Received<PhoneDown> };
@@ -69,18 +58,12 @@ export interface PhoneStepped {
   readonly send: readonly PhoneUp[];
 }
 
-/** How the answer looks on the phone (ARCHITECTURE §4): sending, saved, or final. */
-export interface PhoneAnswerView {
-  readonly given: Given | null;
-  readonly state: "sending" | "saved" | "final";
-}
-
 /**
  * Returns a phone that is not in a room yet, or one that kept its seat and token (`quizzard:v1:join`).
  * @param kept - the seat and token kept on the phone
  */
 export function phoneStart(kept: { readonly seat: Seat; readonly token: string } | null = null): PhoneModel {
-  return { link: "off", speak: PROTOCOL, seat: kept?.seat ?? null, token: kept?.token ?? null, lobby: null, picture: null, at: 0, n: 0, answer: null, sending: [], asked: null, result: null, bye: null };
+  return { link: "off", speak: PROTOCOL, seat: kept?.seat ?? null, token: kept?.token ?? null, lobby: null, picture: null, at: 0, n: 0, answers: [], sending: [], asked: [], results: [], bye: null };
 }
 
 const stay = (model: PhoneModel): PhoneStepped => ({ model, send: [] });
@@ -103,7 +86,7 @@ export function phoneModel(model: PhoneModel, input: PhoneInput, local: number):
     case "join":
       return model.link === "looking" ? { model: { ...model, link: "joining" }, send: [{ t: "join", name: input.name, hero: input.hero }] } : stay(model);
     case "answer":
-      return typed(model, input.given);
+      return typed(model, input.q ?? model.answers[0]?.q, input.given);
     case "edit":
       return model.link === "on" ? { model, send: [{ t: "edit", name: input.name, hero: input.hero }] } : stay(model);
     case "leave":
@@ -114,12 +97,13 @@ export function phoneModel(model: PhoneModel, input: PhoneInput, local: number):
   }
 }
 
-/** A typed answer: numbered and sent at once when the link is on; kept to send after `back` when it is not. */
-function typed(model: PhoneModel, given: Given | null): PhoneStepped {
-  const { answer } = model;
-  if (answer === null || answer.final || model.picture?.state !== "open") return stay(model);
+/** A typed answer to question `q`: numbered and sent at once when the link is on; kept to send after `back` when it is not. */
+function typed(model: PhoneModel, q: string | undefined, given: Given | null): PhoneStepped {
+  const answer = model.answers.find((each) => each.q === q);
+  if (answer === undefined || answer.final || model.picture?.state !== "open") return stay(model);
   const n = model.n + 1;
-  const next: PhoneModel = { ...model, n, answer: { ...answer, refused: null }, sending: [...model.sending, { q: answer.q, n, given }] };
+  const answers = changeAnswer(model.answers, answer.q, (each) => ({ ...each, refused: null }));
+  const next: PhoneModel = { ...model, n, answers, sending: [...model.sending, { q: answer.q, n, given }] };
   return { model: next, send: model.link === "on" ? [{ t: "answer", q: answer.q, n, given }] : [] };
 }
 
@@ -130,21 +114,15 @@ function heard(model: PhoneModel, frame: Received<PhoneDown>, local: number): Ph
     case "lobby":
       return stay({ ...model, lobby: message, link: model.link === "joining" ? "looking" : model.link });
     case "joined":
-      return pictured({ ...model, seat: message.seat, token: message.token, n: 0, answer: null, sending: [] }, message.picture, local);
+      return pictured({ ...model, seat: message.seat, token: message.token, n: 0, answers: [], sending: [] }, message.picture, local);
     case "picture":
       return pictured(model, message.picture, local);
     case "saved":
       return stay(confirmed(model, message.q, message.n));
-    case "refused": {
-      const sending = model.sending.filter((sent) => sent.n > message.n);
-      const refused = model.sending.find((sent) => sent.n === message.n);
-      const isLate = message.why === "late";
-      return stay(withAnswer({ ...model, sending }, message.q, (answer) => ({
-        ...answer, final: answer.final || isLate, refused: message.why, late: isLate && refused !== undefined ? { given: refused.given } : answer.late,
-      })));
-    }
+    case "refused":
+      return stay(refusedOne(model, message));
     case "result":
-      return stay({ ...model, result: message.result });
+      return stay({ ...model, results: [...model.results.filter((result) => result.q !== message.result.q), message.result] });
     case "bye":
       return stay(farewell(model, message.why, frame.v));
   }
@@ -154,13 +132,24 @@ function heard(model: PhoneModel, frame: Received<PhoneDown>, local: number): Ph
 function confirmed(model: PhoneModel, q: string, n: number): PhoneModel {
   const sent = model.sending.find((sending) => sending.n === n);
   const next = { ...model, sending: model.sending.filter((later) => later.n > n) };
+  if (sent === undefined) return next;
   // A refusal of an older change is past once a newer one is saved (a late one stays: it made the answer final).
-  return sent === undefined ? next : withAnswer(next, q, (answer) => ({ ...answer, saved: { given: sent.given }, refused: answer.refused === "late" ? "late" : null }));
+  return { ...next, answers: changeAnswer(next.answers, q, (answer) => ({ ...answer, saved: { given: sent.given }, refused: answer.refused === "late" ? "late" : null })) };
 }
 
-/** The model with its answer to question `q` changed; unchanged when the answer is to another question. */
-function withAnswer(model: PhoneModel, q: string, change: (answer: PhoneAnswer) => PhoneAnswer): PhoneModel {
-  return model.answer?.q === q ? { ...model, answer: change(model.answer) } : model;
+/**
+ * The model once the room refused running number `n` of question `q`. Late means the room takes no answer on this
+ * screen any more: every answer on show is final then, and the refused change is kept beside the saved one (P5b).
+ */
+function refusedOne(model: PhoneModel, message: Extract<PhoneDown, { t: "refused" }>): PhoneModel {
+  const refused = model.sending.find((sent) => sent.n === message.n);
+  const sending = model.sending.filter((sent) => sent.n > message.n);
+  const isLate = message.why === "late";
+  const isShown = model.answers.some((answer) => answer.q === message.q);
+  const answers = changeAnswer(model.answers, message.q, (answer) => ({
+    ...answer, refused: message.why, late: isLate && refused !== undefined ? { given: refused.given } : answer.late,
+  }));
+  return { ...model, sending, answers: isLate && isShown ? answers.map((answer) => ({ ...answer, final: true })) : answers };
 }
 
 /** A `bye`: the phone leaves the room — except a `version` it can speak, after which it connects again in it. */
@@ -172,40 +161,45 @@ function farewell(model: PhoneModel, why: NonNullable<PhoneModel["bye"]>, v: num
 
 /**
  * A whole picture: it replaces what the phone knew. On a live socket the answers on their way stay on their way; after
- * `back` they were lost with the old socket, and the newest one to the open question above the picture's `n` is sent
- * again.
+ * `back` they were lost with the old socket, and for each open question the newest answer above the picture's `n` is
+ * sent again, in the order of their running numbers.
  */
 function pictured(model: PhoneModel, picture: PhonePicture, local: number): PhoneStepped {
-  const live = picture.state === "open" || picture.state === "locked";
-  const q = live && picture.show.at === "question" ? picture.show.q.id : null;
-  const before = model.answer?.q === q ? model.answer : null;
-  const own = picture.own?.q === q ? picture.own : undefined;
-  const passed = picture.ends !== null && picture.now > picture.ends;
-  const final = picture.state === "locked" || passed || own?.final === true;
-  const answer: PhoneAnswer | null = q === null ? null : { q, saved: own === undefined ? null : { given: own.given }, final, refused: before?.refused ?? null, late: before?.late ?? null };
-  const shown = picture.show.at === "question" ? picture.show.q : model.asked;
-  // A new question: the result of the one before belongs to the past.
-  const result = shown?.id === model.asked?.id ? model.result : null;
-  const next: PhoneModel = { ...model, link: "on", picture, at: local, n: Math.max(model.n, picture.n), answer, asked: shown, result };
+  const answers = picturedAnswers(picture, model.answers);
+  const asked = askedOf(picture.show, answers, model);
+  // A new question: the results of the ones before belong to the past.
+  const results = asked[0]?.question.id === model.asked[0]?.question.id ? model.results : [];
+  const next: PhoneModel = { ...model, link: "on", picture, at: local, n: Math.max(model.n, picture.n), answers, asked, results };
   if (model.link !== "back") return { model: next, send: [] };
-  const last = picture.state === "open" && !final ? model.sending.filter((sent) => sent.q === q && sent.n > picture.n).at(-1) : undefined;
-  if (last === undefined) return { model: { ...next, sending: [] }, send: [] };
-  return { model: { ...next, sending: [last] }, send: [{ t: "answer", q: last.q, n: last.n, given: last.given }] };
+  const isOpen = picture.state === "open";
+  const again = answers.flatMap((answer) => {
+    const last = isOpen && !answer.final ? model.sending.filter((sent) => sent.q === answer.q && sent.n > picture.n).at(-1) : undefined;
+    return last === undefined ? [] : [last];
+  }).sort((one, other) => one.n - other.n);
+  return { model: { ...next, sending: again }, send: again.map(({ q, n, given }) => ({ t: "answer", q, n, given })) };
 }
 
 /**
- * Returns how the team's answer looks: the newest answer on its way ("sending"), else the confirmed one ("saved");
- * once final, the confirmed one counts. The page shows "final" too when {@link phoneLeftMs} reaches 0.
+ * Returns the team's answer to a question on show.
  * @param model - the model
- * @returns `null` when no question is on show or nothing was answered
+ * @param q - the question; left out = the show's own `q`
+ * @returns `null` when that question is not on show
  */
-export function phoneAnswerView(model: PhoneModel): PhoneAnswerView | null {
-  const { answer } = model;
-  if (answer === null) return null;
-  if (answer.final) return { given: answer.saved?.given ?? null, state: "final" };
-  const last = model.sending.filter((sent) => sent.q === answer.q).at(-1);
-  if (last !== undefined) return { given: last.given, state: "sending" };
-  return answer.saved === null ? null : { given: answer.saved.given, state: "saved" };
+export function phoneAnswerOf(model: PhoneModel, q?: string): PhoneAnswer | null {
+  const id = q ?? model.answers[0]?.q;
+  return model.answers.find((answer) => answer.q === id) ?? null;
+}
+
+/**
+ * Returns how the team's answer to a question looks: the newest answer on its way ("sending"), else the confirmed one
+ * ("saved"); once final, the confirmed one counts. The page shows "final" too when {@link phoneLeftMs} reaches 0.
+ * @param model - the model
+ * @param q - the question; left out = the show's own `q`
+ * @returns `null` when that question is not on show or nothing was answered
+ */
+export function phoneAnswerView(model: PhoneModel, q?: string): PhoneAnswerView | null {
+  const answer = phoneAnswerOf(model, q);
+  return answer === null ? null : answerView(answer, model.sending);
 }
 
 /**

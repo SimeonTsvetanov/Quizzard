@@ -1,7 +1,8 @@
 /* The answer pads (SPEC O3, §4b), ported from docs/online/screens/src/join-pad.css and join-controls.css: the tapped
    options (a choice with its letters, true / false as two halves, the Safe's ten digits), a written answer with
-   „Запиши“ beside its field (a number's unit in the field), and the save line under a pad. The chosen option takes the
-   accent's fill and a tick; nothing has an outline but the focus ring. The Golden pyramid's pad is pyramid.css. */
+   „Запиши“ beside its field (a number's unit in the field), and the save line under a pad. The chosen option (each one,
+   when several are right) takes the accent's fill and a tick; nothing has an outline but the focus ring. The Golden
+   pyramid's pad is pyramid.css. */
 @layer components {
   /* || Components: tapped answers — the chosen one takes the accent's fill and a tick */
   .join-options {
@@ -32,7 +33,8 @@
       visibility: hidden;
     }
 
-    &[aria-pressed="true"] {
+    /* Picked: a toggle's `aria-pressed`, or a check box's `aria-checked` when several options are right. */
+    &:is([aria-pressed="true"], [aria-checked="true"]) {
       background: var(--qp-fill);
       box-shadow: none;
       color: var(--qp-on-fill);

@@ -1,7 +1,7 @@
 // Which screen the phone page shows (SPEC O2, O7, O8, B5, B7; the mock-ups P1–P8b of docs/online/screens): a pure
 // function of the phone's model (online-core `phoneModel`, which owns every rule of the room) and of what only the page
 // knows — the PIN typed, whether the socket is away, a team form's error. join.ts keeps that state; views/ draw it.
-import type { PhoneModel, PhoneQuestion } from "@simeonts/quizzard-quiz-online-core";
+import { type PhoneModel, type PhoneQuestion, questionsOn } from "@simeonts/quizzard-quiz-online-core";
 import { type FinalView, type RevealedView, finalOf, revealedOf } from "./states.ts";
 
 /** Why the PIN screen says something under the field. */
@@ -31,8 +31,9 @@ export type Screen =
   | { readonly kind: "connecting" }
   | { readonly kind: "lobby"; readonly lost: boolean }
   | { readonly kind: "wait"; readonly lost: boolean }
-  | { readonly kind: "question"; readonly question: PhoneQuestion; readonly lost: boolean }
-  | { readonly kind: "final"; readonly question: PhoneQuestion; readonly final: FinalView; readonly lost: boolean }
+  /** `questions`: the show's `q`, then its `more` (a Golden pyramid's four on one screen). */
+  | { readonly kind: "question"; readonly questions: readonly PhoneQuestion[]; readonly lost: boolean }
+  | { readonly kind: "final"; readonly final: FinalView; readonly lost: boolean }
   | { readonly kind: "revealed"; readonly revealed: RevealedView; readonly lost: boolean }
   | { readonly kind: "end"; readonly lost: boolean }
   | { readonly kind: "removed" }
@@ -65,7 +66,7 @@ export function screenOf(page: PageState): Screen {
       return { kind: "wait", lost };
     case "question": {
       const final = finalOf(model);
-      return final === null ? { kind: "question", question: show.q, lost } : { kind: "final", question: show.q, final, lost };
+      return final === null ? { kind: "question", questions: questionsOn(show), lost } : { kind: "final", final, lost };
     }
     case "end":
       return { kind: "end", lost };
@@ -101,13 +102,14 @@ export function screenKey(screen: Screen): string {
     case "team":
       return screen.edit ? "team-edit" : "team";
     case "question":
-      return `question:${screen.question.id}`;
+      return `question:${screen.questions.map((question) => question.id).join(",")}`;
     case "final":
       // A late refusal is news of its own (P5b): its screen is built anew and its title read.
-      return `final:${screen.question.id}:${screen.final.late === null ? "" : "late"}`;
+      return `final:${screen.final.answers.map((answer) => answer.question.id).join(",")}:${screen.final.answers.some((answer) => answer.late !== null) ? "late" : ""}`;
     case "revealed":
-      // A new mark or points of the same question change the screen in place (its result is a live region).
-      return `revealed:${screen.revealed.result.q}`;
+      // A new mark, points, or the result of another question of the screen change it in place (each result is a live
+      // region); the screen is built anew only for other questions.
+      return `revealed:${screen.revealed.items.map((item) => item.question?.id ?? item.result?.q ?? "").join(",")}`;
     case "pin":
     case "connecting":
     case "lobby":

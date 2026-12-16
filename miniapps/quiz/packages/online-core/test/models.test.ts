@@ -61,34 +61,34 @@ describe("phoneModel", () => {
     const sent = phoneModel(saved, { type: "answer", given: rome }, 0).model;
     expect(phoneAnswerView(down(sent, { t: "refused", q: "q1", n: 2, why: "shape" }).model)).toEqual({ given: paris, state: "saved" });
     const late = down(sent, { t: "refused", q: "q1", n: 2, why: "late" }).model;
-    expect([phoneAnswerView(late), late.answer?.refused]).toEqual([{ given: paris, state: "final" }, "late"]);
+    expect([phoneAnswerView(late), late.answers[0]?.refused]).toEqual([{ given: paris, state: "final" }, "late"]);
     expect(phoneModel(late, { type: "answer", given: rome }, 0).send).toEqual([]);
   });
 
   it("keeps the change the room refused as late, beside the saved answer that counts (P5b)", () => {
     const saved = down(phoneModel(seated(), { type: "answer", given: paris }, 0).model, { t: "saved", q: "q1", n: 1 }).model;
     const sent = phoneModel(saved, { type: "answer", given: rome }, 0).model;
-    expect(down(sent, { t: "refused", q: "q1", n: 2, why: "late" }).model.answer).toMatchObject({ saved: { given: paris }, final: true, late: { given: rome } });
-    expect(down(sent, { t: "refused", q: "q1", n: 2, why: "shape" }).model.answer?.late).toBeNull();
+    expect(down(sent, { t: "refused", q: "q1", n: 2, why: "late" }).model.answers[0]).toMatchObject({ saved: { given: paris }, final: true, late: { given: rome } });
+    expect(down(sent, { t: "refused", q: "q1", n: 2, why: "shape" }).model.answers[0]?.late).toBeNull();
     const kept = down(down(sent, { t: "refused", q: "q1", n: 2, why: "late" }).model, { t: "picture", picture: { ...PICTURE, state: "locked", n: 1, own: { q: "q1", given: paris, final: true } } }).model;
-    expect(kept.answer?.late).toEqual({ given: rome });
+    expect(kept.answers[0]?.late).toEqual({ given: rome });
   });
 
   it("a newer change saved after an older one was refused for its shape is just saved", () => {
     const two = phoneModel(phoneModel(seated(), { type: "answer", given: paris }, 0).model, { type: "answer", given: rome }, 0).model;
     const refusedOld = down(two, { t: "refused", q: "q1", n: 1, why: "shape" }).model;
-    expect(refusedOld.answer?.refused).toBe("shape");
-    expect(down(refusedOld, { t: "saved", q: "q1", n: 2 }).model.answer).toMatchObject({ saved: { given: rome }, refused: null });
+    expect(refusedOld.answers[0]?.refused).toBe("shape");
+    expect(down(refusedOld, { t: "saved", q: "q1", n: 2 }).model.answers[0]).toMatchObject({ saved: { given: rome }, refused: null });
   });
 
   it("keeps the question asked while the room waits, and a result until the next question", () => {
     const result = { q: "q1", right: "Paris", own: paris, mark: "right", points: 1 } as const;
     const waiting = down(seated(), { t: "picture", picture: { ...PICTURE, state: "idle", show: { at: "wait" }, ends: null } }).model;
-    expect([waiting.asked?.id, waiting.answer]).toEqual(["q1", null]);
+    expect([waiting.asked[0]?.question.id, waiting.answers]).toEqual(["q1", []]);
     const revealed = down(waiting, { t: "result", result }).model;
-    expect(down(revealed, { t: "picture", picture: { ...PICTURE, state: "idle", show: { at: "wait" }, ends: null } }).model.result).toEqual(result);
+    expect(down(revealed, { t: "picture", picture: { ...PICTURE, state: "idle", show: { at: "wait" }, ends: null } }).model.results).toEqual([result]);
     const next = down(revealed, { t: "picture", picture: { ...PICTURE, show: { at: "question", q: { ...Q1, id: "q2" }, clock: null } } }).model;
-    expect([next.asked?.id, next.result]).toEqual(["q2", null]);
+    expect([next.asked[0]?.question.id, next.results]).toEqual(["q2", []]);
   });
 
   it("after `back`, sends again the newest answer the picture does not hold", () => {
@@ -130,7 +130,7 @@ describe("phoneModel", () => {
     expect(phoneModel(seated(), { type: "edit", name: "B", hero: "h" }, 0).send).toEqual([{ t: "edit", name: "B", hero: "h" }]);
     expect(phoneModel(seated(), { type: "leave" }, 0).send).toEqual([{ t: "leave" }]);
     const result = { q: "q1", right: "Paris", own: paris, mark: "right", points: 1 } as const;
-    expect(down(seated(), { t: "result", result }).model.result).toEqual(result);
+    expect(down(seated(), { t: "result", result }).model.results).toEqual([result]);
   });
 });
 

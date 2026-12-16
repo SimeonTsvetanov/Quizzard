@@ -103,7 +103,7 @@ export function phoneActions(run: Run): PhoneActions {
       const fault = given === null ? null : answerFault(question, given);
       if (fault !== null) return fault;
       if (run.draft.typed?.q === question.id) run.draft.typed = null;
-      step(run, { type: "answer", given });
+      step(run, { type: "answer", q: question.id, given });
       return null;
     },
   };

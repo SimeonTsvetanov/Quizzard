@@ -1,8 +1,9 @@
-// How the team's answer stands on the phone (SPEC O3, O5, B4, §4b; online ARCHITECTURE §4 "Three answer states"; mock-ups
-// P4a–P6c): read only from the phone's model (online-core `phoneModel`) and the room's clock as the page counts it, never
-// from what a pad shows. „Записано“ only for the answer the room confirmed; final only by the room; a pad whose clock
-// reached 0 locks itself and waits for the room. Pure: screen.ts picks the screen, the pads draw these.
-import { type Given, type PhoneModel, type PhoneQuestion, type Result, phoneAnswerView } from "@simeonts/quizzard-quiz-online-core";
+// How the team's answers stand on the phone (SPEC O3, O5, B4, §4b; online ARCHITECTURE §4 "Three answer states"; mock-ups
+// P4a–P6c, PLAN ON-06c): read only from the phone's model (online-core `phoneModel`, one answer state per question on
+// show) and the room's clock as the page counts it, never from what a pad shows. „Записано“ only for an answer the room
+// confirmed, and on a screen of several questions only while none is on its way; final only by the room; a pad whose
+// clock reached 0 locks itself and waits for the room. Pure: screen.ts picks the screen, the pads draw these.
+import { type Given, type PhoneModel, type PhoneQuestion, type Result, phoneAnswerOf, phoneAnswerView, questionsOn } from "@simeonts/quizzard-quiz-online-core";
 
 /** An answer the room holds: `given` is `null` when the team cleared its answer. */
 export interface Held {
@@ -33,73 +34,125 @@ export interface PadView {
   readonly isOpen: boolean;
 }
 
-/** The final answer of a question (P5, P5b). */
-export interface FinalView {
+/** One question's final answer (P5, P5b). */
+export interface FinalAnswer {
+  readonly question: PhoneQuestion;
   /** The answer that counts: the one the room holds; `null` = none. */
   readonly own: Given | null;
   /** The change the room refused as late (P5b), else `null`. */
   readonly late: Held | null;
+}
+
+/** The final answers of the screen (P5, P5b): every question on show, in the show's order. */
+export interface FinalView {
+  readonly answers: readonly FinalAnswer[];
   /** The room's clock ran out (else the quizmaster closed the question first). */
   readonly byTime: boolean;
 }
 
-/** The reveal (P6a–P6c): the result the room relayed, and its question when the phone was shown it. */
-export interface RevealedView {
-  readonly result: Result;
+/** One question of the reveal: its result once the room relayed it (`null`: still waiting), and the team's answer. */
+export interface RevealedItem {
+  /** The question, when the phone was shown it. */
   readonly question: PhoneQuestion | null;
+  readonly result: Result | null;
+  /** The team's answer: the result's own, or before it came the one the room held. */
+  readonly own: Given | null;
 }
 
-/** The answer the room holds for the question on show, or `null` when it holds none. */
-function heldOf(model: PhoneModel): Held | null {
-  return model.answer?.saved ?? null;
+/** The reveal (P6a–P6c): one item per question of the screen, or per result when the phone was not shown its question. */
+export interface RevealedView {
+  readonly items: readonly RevealedItem[];
+}
+
+/** The answer the room holds for a question on show, or `null` when it holds none. */
+function heldOf(model: PhoneModel, q?: string): Held | null {
+  return phoneAnswerOf(model, q)?.saved ?? null;
 }
 
 /**
- * Returns how the pad of the question on show stands.
+ * Returns how the pad of a question on show stands.
  * @param model - the phone's model
  * @param options - `leftMs`: the room's clock as the page counts it (`null`: no clock runs); `isDraft`: the pad holds
- * typed words that differ from the answer it shows
+ * typed words that differ from the answer it shows; `q`: the question (left out: the show's own `q`)
  */
-export function padViewOf(model: PhoneModel, options: { readonly leftMs: number | null; readonly isDraft: boolean }): PadView {
-  const shown = phoneAnswerView(model);
+export function padViewOf(model: PhoneModel, options: { readonly leftMs: number | null; readonly isDraft: boolean; readonly q?: string }): PadView {
+  const shown = phoneAnswerView(model, options.q);
+  const answer = phoneAnswerOf(model, options.q);
   const given = shown?.given ?? null;
-  const saved = heldOf(model);
-  const isRoomOpen = model.picture?.state === "open" && model.answer !== null && !model.answer.final;
+  const saved = heldOf(model, options.q);
+  const isRoomOpen = model.picture?.state === "open" && answer !== null && !answer.final;
   if (isRoomOpen && options.leftMs === 0) return { given, status: { kind: "timeUp", saved }, isOpen: false };
-  return { given, status: statusOf(model, shown?.state ?? null, options.isDraft), isOpen: isRoomOpen };
+  return { given, status: statusOf(shown?.state ?? null, { saved, refused: answer?.refused ?? null, isDraft: options.isDraft }), isOpen: isRoomOpen };
 }
 
 /** The line under an open pad: sending first (B4), then what is typed, a refusal, what the room holds. */
-function statusOf(model: PhoneModel, shown: "sending" | "saved" | "final" | null, isDraft: boolean): PadStatus {
-  const saved = heldOf(model);
+function statusOf(shown: "sending" | "saved" | "final" | null, answer: { readonly saved: Held | null; readonly refused: string | null; readonly isDraft: boolean }): PadStatus {
+  const { saved, refused } = answer;
   if (shown === "sending") return { kind: "sending" };
-  if (isDraft) return { kind: "draft", saved };
-  const why = model.answer?.refused;
-  if (why === "shape" || why === "size") return { kind: "refused", why, saved };
+  if (answer.isDraft) return { kind: "draft", saved };
+  if (refused === "shape" || refused === "size") return { kind: "refused", why: refused, saved };
   return saved === null ? { kind: "none" } : { kind: "saved", given: saved.given };
 }
 
+/** Which line a screen of several questions shows first: the clock at 0, anything on its way, typed, refused, saved. */
+const SCREEN_ORDER: readonly PadStatus["kind"][] = ["timeUp", "sending", "draft", "refused", "saved"];
+
 /**
- * Returns the final answer of the question on show, or `null` while it is not final (only the room makes it so).
- * @param model - the phone's model
+ * Returns the one save line of a screen of several questions: „Записано“ only when no answer of the screen is on its
+ * way, typed and not sent, or refused — and at least one is saved.
+ * @param views - each question's pad view, in the show's order
  */
-export function finalOf(model: PhoneModel): FinalView | null {
-  const { answer, picture } = model;
-  if (answer === null || !answer.final || picture === null) return null;
-  const byTime = picture.ends !== null && picture.now >= picture.ends;
-  return { own: heldOf(model)?.given ?? null, late: answer.late, byTime };
+export function screenStatusOf(views: readonly PadView[]): PadStatus {
+  for (const kind of SCREEN_ORDER) {
+    const found = views.find((view) => view.status.kind === kind);
+    if (found !== undefined) return found.status;
+  }
+  return { kind: "none" };
 }
 
 /**
- * Returns the reveal to show: the room relayed a result since the last question was shown, and that question is not
- * open any more (the next one clears it).
+ * Tells whether the room holds the team's answers on show and none is on its way: the line under the banner of P7.
+ * @param model - the phone's model
+ */
+export function isAnswerInRoom(model: PhoneModel): boolean {
+  const views = model.answers.map((answer) => phoneAnswerView(model, answer.q));
+  return views.some((view) => view !== null) && views.every((view) => view?.state !== "sending");
+}
+
+/**
+ * Returns the final answers of the questions on show, or `null` while they are not final (only the room makes them so).
+ * @param model - the phone's model
+ */
+export function finalOf(model: PhoneModel): FinalView | null {
+  const { answers, picture } = model;
+  if (picture === null || answers.length === 0 || !answers.every((answer) => answer.final)) return null;
+  const byTime = picture.ends !== null && picture.now >= picture.ends;
+  const finals = questionsOn(picture.show).flatMap((question) => {
+    const answer = answers.find((each) => each.q === question.id);
+    return answer === undefined ? [] : [{ question, own: answer.saved?.given ?? null, late: answer.late }];
+  });
+  return { answers: finals, byTime };
+}
+
+/**
+ * Returns the reveal to show: the room relayed a result since the screen's questions were shown, and they are not open
+ * any more (the next screen clears it). Each question of the screen is an item, its result once it came; a result of a
+ * question the phone was not shown (it came back later) is an item of its own, without the question's words.
  * @param model - the phone's model
  */
 export function revealedOf(model: PhoneModel): RevealedView | null {
-  const { result, asked, picture } = model;
-  if (result === null || picture === null) return null;
+  const { results, asked, picture } = model;
+  if (results.length === 0 || picture === null) return null;
   const { show } = picture;
-  const isWaiting = show.at === "wait" || (show.at === "question" && show.q.id === result.q && picture.state !== "open");
+  const shown = questionsOn(show).map((question) => question.id);
+  const isWaiting = show.at === "wait" || (show.at === "question" && picture.state !== "open" && results.some((result) => shown.includes(result.q)));
   if (!isWaiting) return null;
-  return { result, question: asked?.id === result.q ? asked : null };
+  const resultOf = (q: string): Result | null => results.find((result) => result.q === q) ?? null;
+  if (!asked.some((each) => resultOf(each.question.id) !== null)) return { items: results.map((result) => ({ question: null, result, own: result.own })) };
+  return {
+    items: asked.map((each) => {
+      const result = resultOf(each.question.id);
+      return { question: each.question, result, own: result === null ? each.own : result.own };
+    }),
+  };
 }

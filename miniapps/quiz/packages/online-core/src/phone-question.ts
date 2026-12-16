@@ -31,7 +31,7 @@ function optionsOf(question: Question): Options | null {
 }
 
 /** What a phone needs of a question's answer. */
-type AnswerPart = Pick<PhoneQuestion, "type" | "options" | "asks" | "unit">;
+type AnswerPart = Pick<PhoneQuestion, "type" | "options" | "several" | "asks" | "unit">;
 
 /** The answer's own part of a phone question: its type with the options, the answers asked for or a unit; `null` when it cannot be answered on a phone. */
 function answerPartOf(question: Question, asks: number): AnswerPart | null {
@@ -39,7 +39,10 @@ function answerPartOf(question: Question, asks: number): AnswerPart | null {
   switch (answer.type) {
     case "choice": {
       const options = optionsOf(question);
-      return options === null ? null : { type: "choice", options };
+      if (options === null) return null;
+      // The one bit of the right answer a phone gets (decision 2026-12-15): playing alone shows it too (the player's
+      // `tapped` switches options when several are right), and without it a team could never pick a right answer.
+      return isChoiceAnswer(answer) && answer.correct.length > 1 ? { type: "choice", options, several: true } : { type: "choice", options };
     }
     case "list":
       return Number.isSafeInteger(asks) && asks >= 1 && asks <= LIST_ITEMS_MAX ? { type: "list", asks } : null;
@@ -58,9 +61,10 @@ function answerPartOf(question: Question, asks: number): AnswerPart | null {
 }
 
 /**
- * Returns a question as a phone sees it (SPEC O3, O4): its number, text, answer type, the options' ids and texts, the
- * answers a list asks for and a number's unit — and nothing else: never which option is right, an accepted text, the
- * number or its tolerance, a list's items, the explanation, the host's note, the points or any media.
+ * Returns a question as a phone sees it (SPEC O3, O4): its number, text, answer type, the options' ids and texts, whether
+ * a choice has several right options (`several`, never which), the answers a list asks for and a number's unit — and
+ * nothing else: never which option is right, an accepted text, the number or its tolerance, a list's items, the
+ * explanation, the host's note, the points or any media.
  * @param placed - the question and its number in the quiz
  * @param asks - how many answers a list asks for (the core's `answersAsked`); read only for a list
  * @returns `null` for a question a phone cannot answer: an answer type without a pad, a list that asks for none, an

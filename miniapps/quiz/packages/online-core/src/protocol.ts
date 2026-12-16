@@ -36,6 +36,11 @@ export interface PhoneQuestion {
   readonly type: Given["type"];
   /** The options to tap, for `choice`. */
   readonly options?: readonly { readonly id: string; readonly text: string }[];
+  /**
+   * A `choice` with more than one right option: a tap switches an option instead of replacing the pick. The one bit of
+   * the right answer a phone gets — playing alone gives it away the same way (the player's `tapped`); left out = one.
+   */
+  readonly several?: true;
   /** How many answers a `list` asks for. */
   readonly asks?: number;
   /** A number's unit, shown beside the field. */

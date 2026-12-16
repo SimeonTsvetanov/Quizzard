@@ -22,4 +22,5 @@ export { ANSWER_ROW_PER_SAVE, type AnswerRows } from "./room-phone.ts";
 export { afterShow, type ShowMove, type ShowPlace } from "./room-show.ts";
 export { hostPictureOf, phonePictureOf } from "./room-view.ts";
 export * from "./phone-model.ts";
+export { questionsOn } from "./phone-answers.ts";
 export * from "./host-model.ts";

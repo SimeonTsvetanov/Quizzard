@@ -1,15 +1,18 @@
 import { type Locator, type Page, expect, test } from "@playwright/test";
 import type { PhoneQuestion } from "../../miniapps/quiz/packages/online-core/src/index.ts";
 import { type AnswerPhone, answerPhone, ask, lockQuestion, reveal, saveLine } from "../online/support/answer-page.ts";
+import { askScreen, lockScreen, screenField, sendResult, writeAnswers } from "../online/support/screen-page.ts";
 import { type HostSocket, standInRoom } from "../online/support/host-socket.ts";
 import { joinTitle } from "../online/support/join-page.ts";
 import { ROOMS } from "../online/support/room-page.ts";
 import { shoot } from "./shoot.ts";
 
-// The real answer screens of /join as the mock-ups show them (online PLAN ON-06b; playwright.join-pictures.config.ts,
+// The real answer screens of /join as the mock-ups show them (online PLAN ON-06b, ON-06c; playwright.join-pictures.config.ts,
 // never part of a suite run): a Bulgarian room with a stand-in host in Node, one phone per scheme at 360 × 740 — P4c and
-// P4f also at 320 × 568, P4c-kb and P4f-kb in the 360 × 407 window the keyboard leaves — every pad (P4a–P4f), the closed
-// question (P5, P5b) and the revealed one (P6a–P6c), in the mock-ups' words and under their file names.
+// P4f also at 320 × 568, P4c-kb and P4f-kb in the 360 × 407 window the keyboard leaves — every pad (P4a–P4e, a choice
+// with several right options as P4a-several, the Golden pyramid's four questions on one screen as P4f), the closed
+// question (P5, P5b; the pyramid's as P5-pyramid) and the revealed one (P6a–P6c; the pyramid's, its results arriving one
+// by one, as P6-pyramid), in the mock-ups' words and under their file names.
 
 const SCHEMES = ["light", "dark"] as const;
 const HEIGHT = 740;
@@ -22,8 +25,16 @@ const Q = {
   open: { id: "p4c", no: 1, of: 12, text: "Кой американски президент обяви „войната срещу тероризма“?", type: "open" },
   number: { id: "p4d", no: 4, of: 12, text: "В коя година е Съединението на България?", type: "number" },
   digit: { id: "p4e", no: 2, of: 4, text: "Колко цвята има българското знаме?", type: "digit" },
-  list: { id: "p4f", no: 3, of: 4, text: "Назовете 3 благородни газа.", type: "list", asks: 3 },
+  several: { id: "p4a-several", no: 6, of: 12, text: "Кои от тези са планети?", type: "choice", several: true, options: [{ id: "a", text: "Марс" }, { id: "b", text: "Луната" }, { id: "c", text: "Венера" }, { id: "d", text: "Слънцето" }] },
 } as const satisfies Readonly<Record<string, PhoneQuestion>>;
+
+/** The mock-up's Golden pyramid: four questions on one screen, question n asking for n answers. */
+const PYRAMID = [
+  "Кой е най-високият връх на Балканския полуостров?",
+  "Назовете 2 държави, през които тече Дунав.",
+  "Назовете 3 благородни газа.",
+  "Назовете 4 от седемте чудеса на древния свят.",
+].map((text, index): PhoneQuestion => ({ id: `p4f-${String(index + 1)}`, no: index + 1, of: 4, text, type: "list", asks: index + 1 }));
 
 /** Joins in Bulgarian: the team's name and hero, „Влез в играта“, the lobby. */
 async function joinInBulgarian(page: Page, name: string, hero: string): Promise<void> {
@@ -87,25 +98,49 @@ async function onePads(phone: AnswerPhone, host: HostSocket, scheme: string): Pr
   await shootSizes(page, "P4e", scheme);
 }
 
-/** P4f and P4f-kb: the pyramid's field with two answers saved, then its window with the third one being typed. */
+/** P4a-several: a choice with two right options, two of its check boxes ticked. */
+async function severalPad(page: Page, host: HostSocket, scheme: string): Promise<void> {
+  await ask(host, page, Q.several, 21.9);
+  await page.getByRole("checkbox", { name: "A Марс" }).click();
+  await page.getByRole("checkbox", { name: "C Венера" }).click();
+  await saved(page);
+  await shootSizes(page, "P4a-several", scheme);
+}
+
+/** P4f and P4f-kb: the pyramid's four questions with three answered, then the third one's window being added to. */
 async function pyramid(page: Page, host: HostSocket, scheme: string): Promise<void> {
-  await ask(host, page, Q.list, 95.9);
-  await page.getByRole("button", { name: "Напишете 3 отговора" }).click();
-  const window = page.getByRole("dialog");
-  await window.getByLabel("Отговор 1").fill("Хелий");
-  await window.getByLabel("Отговор 1").press("Enter");
-  await window.getByLabel("Отговор 2").fill("Неон");
-  await window.getByLabel("Отговор 2").press("Enter");
-  await window.getByRole("button", { name: "Готово" }).click();
+  await askScreen(host, page, PYRAMID, 95.9);
+  await writeAnswers(page, 0, ["Мусала"], "Готово");
+  await writeAnswers(page, 1, ["Германия", "Австрия"], "Готово");
+  await writeAnswers(page, 2, ["Хелий", "Неон"], "Готово");
   await saved(page);
   await shootSizes(page, "P4f", scheme, true);
-  await page.locator(".join-pyramid-field").click();
+  await screenField(page, 2).click();
+  const window = page.locator("dialog[open]");
   await window.getByLabel("Отговор 3").fill("Арго");
   // A field saves itself when it is left: until then the window's line names the answers the room holds.
   await expect(window.locator(".join-status")).toContainText("Хелий, Неон");
   await window.getByLabel("Отговор 3").focus();
   await shootAboveKeyboard(page, `P4f-kb-phone360-${scheme}`);
   await window.getByRole("button", { name: "Готово" }).click();
+  await saved(page);
+}
+
+/** P5-pyramid and P6-pyramid: the four answers locked together, then two results in and two still waiting. */
+async function pyramidClosed(phone: AnswerPhone, host: HostSocket, scheme: string): Promise<void> {
+  const { page, seat } = phone;
+  const [first] = PYRAMID;
+  if (first === undefined) throw new Error("no pyramid");
+  await lockScreen(host, first);
+  await expect(joinTitle(page)).toHaveText("Въпросите са затворени");
+  await shootSizes(page, "P5-pyramid", scheme);
+  host.send({ t: "show", show: { at: "wait" } });
+  const list = (...items: string[]) => ({ type: "list", items }) as const;
+  sendResult(host, seat, { q: "p4f-1", right: "Мусала", own: list("Мусала"), mark: "right", points: 1 });
+  sendResult(host, seat, { q: "p4f-2", right: "Германия · Австрия · Словакия · Унгария · …", own: list("Германия", "Австрия"), mark: "right", points: 2 });
+  sendResult(host, seat, { q: "p4f-3", right: "Хелий · Неон · Аргон · Криптон · Ксенон · Радон", own: list("Хелий", "Неон", "Арго"), mark: "wait", points: null });
+  await expect(page.locator(".join-result").nth(2)).toContainText("Хелий · Неон");
+  await shootSizes(page, "P6-pyramid", scheme);
 }
 
 /** P5, P6a, P5b, P6c, P6b: the time runs out, the late change, and three results. */
@@ -154,7 +189,9 @@ for (const colorScheme of SCHEMES) {
     const phone = await answerPhone(browser, baseURL ?? "", { pin: room.pin, name: TEAM, hero: "stichy", colorScheme, locale: "bg-BG", height: HEIGHT, join: joinInBulgarian });
     try {
       await onePads(phone, room.host, colorScheme);
+      await severalPad(phone.page, room.host, colorScheme);
       await pyramid(phone.page, room.host, colorScheme);
+      await pyramidClosed(phone, room.host, colorScheme);
       await closedAndRevealed(phone, room.host, colorScheme);
     } finally {
       await phone.context.close();

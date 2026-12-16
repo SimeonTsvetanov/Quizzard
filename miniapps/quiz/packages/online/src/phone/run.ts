@@ -1,7 +1,7 @@
 // The running phone page (online ARCHITECTURE §4, §6 step 2, §7): one socket to the room, every frame through
 // online-core's `phoneModel` (it owns the room's rules), the page's own state beside it (screen.ts), the seat kept for a
 // reload (storage.ts), the one reload for a newer room (SPEC B5), and the screen drawn after every change (render.ts).
-import { HOST_FRAME_MAX_BYTES, type Lang, type PhoneInput, type PhoneModel, ROOM_LIFETIME_MS, phoneLeftMs, phoneModel, phoneStart } from "@simeonts/quizzard-quiz-online-core";
+import { type Lang, PHONE_DOWN_MAX_BYTES, type PhoneInput, type PhoneModel, ROOM_LIFETIME_MS, phoneLeftMs, phoneModel, phoneStart } from "@simeonts/quizzard-quiz-online-core";
 import { type SocketLike, type Transport, socketTransport } from "../link/index.ts";
 import { reloadAddress } from "./address.ts";
 import type { HeroStills } from "./hero-art.ts";
@@ -81,6 +81,8 @@ export function openRoom(run: Run): void {
   run.transport = null;
   const room = run.page.room;
   if (room === null) return;
+  // Frames are read up to PHONE_DOWN_MAX_BYTES: the room's largest to a phone, a Golden pyramid's picture with every
+  // field full, is over a host frame (online-core limits.ts).
   const transport: Transport = socketTransport(`${run.options.rooms.replace(/^http/, "ws")}/rooms/${room}/socket`, {
     onOpen: () => { step(run, { type: "connect" }); },
     onMessage: (received) => { step(run, { type: "down", frame: received }, received.v); },
@@ -89,7 +91,7 @@ export function openRoom(run: Run): void {
       if (link === "away") step(run, { type: "drop" });
       else render(run);
     },
-  }, { direction: "phoneDown", maxBytes: HOST_FRAME_MAX_BYTES, random: run.options.random, createSocket: newerRoomSockets(run.options.createSocket, (v) => { if (run.transport === transport) newerRoom(run, v); }) });
+  }, { direction: "phoneDown", maxBytes: PHONE_DOWN_MAX_BYTES, random: run.options.random, createSocket: newerRoomSockets(run.options.createSocket, (v) => { if (run.transport === transport) newerRoom(run, v); }) });
   run.transport = transport;
 }
 
