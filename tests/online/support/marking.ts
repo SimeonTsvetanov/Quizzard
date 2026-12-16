@@ -17,8 +17,27 @@ export const MARK_QUIZ_ID = "online-marking-bg";
 const DEFAULTS = { seconds: 60, points: { value: 1 }, questionKind: "text", answerType: "open" };
 const RIVERS = ["Дунав", "Рейн", "Елба", "Одер", "Висла"];
 
-/** The quiz as the library stores it: q1 written, q2 tapped (2 points), then a Golden pyramid p1–p4 of rivers. */
-export function markQuiz(id = MARK_QUIZ_ID): object {
+/**
+ * Two more rounds, for the marking on a round's score screen (host-side review, finding 3): r3 one by one with a written
+ * u1 (its answer slide is jumped past), r4 with its answers together — no answer slides at all — and two written ones.
+ */
+export const SCORE_ROUNDS: readonly object[] = [
+  { id: "r3", kind: "standard", name: "Столици", defaults: DEFAULTS, questions: [
+    { id: "u1", kind: "text", prompt: "Коя е столицата на Норвегия?", answer: { type: "open", text: "Осло" } },
+  ] },
+  { id: "r4", kind: "standard", name: "Всички отговори накрая", answersTogether: true, defaults: DEFAULTS, questions: [
+    { id: "v1", kind: "text", prompt: "Коя е столицата на Италия?", answer: { type: "open", text: "Рим" } },
+    { id: "v2", kind: "text", prompt: "Коя е столицата на Испания?", answer: { type: "open", text: "Мадрид" } },
+  ] },
+];
+
+/**
+ * The quiz as the library stores it: q1 written, q2 tapped (2 points), then a Golden pyramid p1–p4 of rivers, then the
+ * rounds given.
+ * @param id - the quiz's id
+ * @param more - rounds after those
+ */
+export function markQuiz(id = MARK_QUIZ_ID, more: readonly object[] = []): object {
   return {
     format: "quizzard-quiz", version: 1, media: [],
     quiz: {
@@ -31,6 +50,7 @@ export function markQuiz(id = MARK_QUIZ_ID): object {
         { id: "r2", kind: "pyramid", name: "Златна пирамида", defaults: DEFAULTS, questions: [1, 2, 3, 4].map((n) => ({
           id: `p${String(n)}`, kind: "text", prompt: `Назовете ${String(n)} от големите реки на Европа`, answer: { type: "list", items: RIVERS },
         })) },
+        ...more,
       ],
     },
   };
@@ -54,9 +74,10 @@ export const list = (...items: string[]): Given => ({ type: "list", items });
  * @param origin - the page the room lets in
  * @param teams - the teams, one phone each
  * @param quizId - the quiz's id (a second room in one file needs its own saved game)
+ * @param more - rounds after the quiz's own
  */
-export async function startedRoom(page: Page, origin: string, teams: readonly { readonly name: string; readonly hero: string }[], quizId = MARK_QUIZ_ID): Promise<{ readonly pin: string; readonly phones: SeatedPhone[] }> {
-  await openTeamsScreen(page, markQuiz(quizId));
+export async function startedRoom(page: Page, origin: string, teams: readonly { readonly name: string; readonly hero: string }[], quizId = MARK_QUIZ_ID, more: readonly object[] = []): Promise<{ readonly pin: string; readonly phones: SeatedPhone[] }> {
+  await openTeamsScreen(page, markQuiz(quizId, more));
   const pin = await openRoom(page, quizId);
   const phones: SeatedPhone[] = [];
   for (const team of teams) phones.push(await joinPhone(origin, pin, team));
@@ -117,8 +138,29 @@ export async function answerAndClose(page: Page, phones: readonly SeatedPhone[],
   return questions;
 }
 
+/**
+ * Jumps from the bar's menu to a screen of a round ("Go to"), unfolding the round's tiles when a long game folds them.
+ * @param page - the host's page
+ * @param roundId - the round
+ * @param screen - the screen's kind (`question`, `score`, …): its first tile in the round
+ */
+export async function jumpInMenu(page: Page, roundId: string, screen: string): Promise<void> {
+  await control(page, "menu").click();
+  const part = page.locator(`[data-dialog="menu"] [data-jump-part="${roundId}"]`);
+  const fold = part.locator(`[data-jump-fold="${roundId}"]`);
+  if ((await fold.getAttribute("aria-expanded")) === "false") await fold.click();
+  await part.locator(`[data-jump-screen="${screen}"]`).first().click();
+}
+
 /** The host's marking block on the live stage. */
 export const marking = (page: Page): Locator => stage(page).locator(".qp-mark");
+
+/**
+ * The stage's marking view of one question.
+ * @param page - the host's page
+ * @param prompt - the question's text, as the head of the view shows it
+ */
+export const markingView = (page: Page, prompt: string): Locator => stage(page).locator(".qp-mark-view").filter({ hasText: prompt });
 
 /**
  * Presses Next until the stage shows the marking of question `prompt`'s reveal.
@@ -126,7 +168,7 @@ export const marking = (page: Page): Locator => stage(page).locator(".qp-mark");
  * @param prompt - the question's text, as the head of the reveal shows it
  */
 export async function toMarking(page: Page, prompt: string): Promise<void> {
-  const head = stage(page).locator(".qp-mark-view").filter({ hasText: prompt });
+  const head = markingView(page, prompt);
   await expect(async () => {
     if (!(await head.isVisible())) await control(page, "next").click();
     await expect(head).toBeVisible({ timeout: 3_000 });

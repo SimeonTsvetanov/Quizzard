@@ -2,7 +2,7 @@
 // copied: a package's tests do not reach into another's): `POST /rooms` through a fake fetch, the host's socket as a
 // FakeSocket, phones as bare connections. Frames wait in a queue until the test lets them through (`settle`), as they
 // would on a network, so nothing answers inside a `send`.
-import { EMPTY_ROOM, type HostUp, type Out, PROTOCOL, type PhoneDown, type PhoneUp, type RoomData, type RoomEvent, readFrame, roomStep, wrapFrame } from "@simeonts/quizzard-quiz-online-core";
+import { EMPTY_ROOM, type HostDown, type HostUp, type Out, PROTOCOL, type PhoneDown, type PhoneUp, type RoomData, type RoomEvent, type RoomState, readFrame, roomStep, wrapFrame } from "@simeonts/quizzard-quiz-online-core";
 import type { Fetch } from "../src/link/index.ts";
 import { FakeSocket } from "./fake-socket.ts";
 
@@ -28,6 +28,10 @@ export class FakeRoom {
   readonly fromHost: HostUp[] = [];
   /** How often `POST /rooms` was asked. */
   creates = 0;
+  /** A `show` opens an ended room again (the room's rule once a host may leave its final screen). */
+  reopens = false;
+  /** Every lock reaches the room as a lock of a question it does not have open: acknowledged, never applied nor answered. */
+  losesLocks = false;
   /** Every frame the room sent a phone, with the phone's connection, in order. */
   readonly toPhones: { readonly to: string; readonly message: PhoneDown }[] = [];
   private readonly conns = new Map<string, FakeSocket>();
@@ -53,7 +57,11 @@ export class FakeRoom {
       send(data);
       const read = readFrame(data, "hostUp", 1 << 20);
       if (read !== null) this.fromHost.push(read.message);
-      this.queue.push(() => { this.step({ type: "frame", conn, text: data }); });
+      this.queue.push(() => {
+        if (read?.message.t === "show" && this.reopens) this.reopen();
+        const text = read?.message.t === "lock" && this.losesLocks ? wrapFrame({ ...read.message, q: "lost" }, read.v) : data;
+        this.step({ type: "frame", conn, text });
+      });
     };
     this.queue.push(() => {
       socket.open();
@@ -85,6 +93,32 @@ export class FakeRoom {
     this.room = { ...this.room, sockets: {} };
     this.phones.clear();
     for (const socket of this.sockets) if (socket.readyState === 1) socket.drop(1006);
+  }
+
+  /** Only the host's link is lost (1006): the room sees its socket close, the phones stay in. */
+  cutHost(): void {
+    for (const [conn, socket] of this.conns) {
+      if (socket.readyState !== 1) continue;
+      this.step({ type: "closed", conn });
+      socket.drop(1006);
+    }
+  }
+
+  /** The room sends the host's open socket a frame of its own making, after what is queued. */
+  toHost(message: HostDown): void {
+    const socket = this.sockets.findLast((each) => each.readyState === 1);
+    if (socket !== undefined) this.queue.push(() => { socket.hear(wrapFrame(message)); });
+  }
+
+  /** The room's state now (`null` before it was created or after it was wiped). */
+  get state(): RoomState | null {
+    return this.room.stored.room?.state ?? null;
+  }
+
+  /** An ended room is idle again. */
+  private reopen(): void {
+    const row = this.room.stored.room;
+    if (row?.state === "ended") this.room = { ...this.room, stored: { ...this.room.stored, room: { ...row, state: "idle" } } };
   }
 
   /** The host frames of one kind, in order. */

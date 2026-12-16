@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 import { control, panel, stage } from "../e2e/support/quiz-ux.ts";
 import { type SeatedPhone, axeFindings } from "./support/host.ts";
-import { MARK_TEAMS, answerAndClose, choice, list, markRow, marking, no, open, panelCards, panelRowEdges, resultFor, resultReaching, startedRoom, toMarking, yes } from "./support/marking.ts";
+import { MARK_TEAMS, SCORE_ROUNDS, answerAndClose, asked, choice, give, jumpInMenu, list, markRow, marking, markingView, no, open, panelCards, panelRowEdges, resultFor, resultReaching, startedRoom, toMarking, yes } from "./support/marking.ts";
 import { openAudience } from "./support/room-page.ts";
 
 // Marking in the game (docs/online/PLAN.md ON-07b; SPEC O6, B3; screens H4a, H4b, H5a–H5c), against a real local room
@@ -12,11 +12,16 @@ import { openAudience } from "./support/room-page.ts";
 // after an Undo; a reload of the host's page lands on the same marks; the audience never sees ✓ or ✗ while the host's
 // panel puts the marking card first (beside the big screen and the room; one column at 390 px); the standings are the
 // marks' points, which the view says come with the round's score. Then a game of one team on phones: the marking view,
-// never the answer pads of a game alone.
+// never the answer pads of a game alone; and the marking on a round's score screen (host-side review, finding 3) — after
+// a jump from a question straight to it, and in a round that shows its answers together — one question at a time, the
+// points table once none is left, the phone told as on a reveal.
 
 const PROMPT_Q1 = "Кой американски президент обяви „войната срещу тероризма“?";
 const PROMPT_Q2 = "Коя планета наричаме Червената?";
 const BUSH = "Джордж Буш-младши";
+const PROMPT_U1 = "Коя е столицата на Норвегия?";
+const PROMPT_V1 = "Коя е столицата на Италия?";
+const PROMPT_V2 = "Коя е столицата на Испания?";
 const SOLO_PARTS = '[class^="qp-solo"], [class*=" qp-solo"]';
 
 /** Each team's points in a round of the saved game, by team name. */
@@ -230,12 +235,13 @@ test("three teams: groups marked with one tap, Next held, Undo, results on the p
   }
 });
 
-test("one team on a phone: the marking view on the reveal, never the answer pads of a game alone", async ({ page, baseURL }) => {
-  test.setTimeout(120_000);
+test("one team on a phone: the marking view on the reveal, never the answer pads of a game alone; marking on a round's score screen", async ({ page, baseURL }) => {
+  test.setTimeout(180_000);
   const origin = new URL(baseURL ?? "").origin;
-  const { phones } = await startedRoom(page, origin, [{ name: "Самотните вълци", hero: "wizard" }], "online-marking-one");
+  const { phones } = await startedRoom(page, origin, [{ name: "Самотните вълци", hero: "wizard" }], "online-marking-one", SCORE_ROUNDS);
   const [wolves] = phones;
   if (wolves === undefined) throw new Error("one phone");
+  const next = control(page, "next");
   try {
     await answerAndClose(page, phones, { q1: [open("Буш")] });
     await expect(stage(page).locator(SOLO_PARTS)).toHaveCount(0);
@@ -246,7 +252,47 @@ test("one team on a phone: the marking view on the reveal, never the answer pads
     expect(await resultFor(wolves, "q1")).toMatchObject({ mark: "wait", points: null });
     await yes(markRow(page, "Буш")).click();
     expect(await resultFor(wolves, "q1")).toMatchObject({ own: open("Буш"), mark: "right", points: 1 });
-    await expect(control(page, "next")).not.toHaveAttribute("aria-disabled", "true");
+    await expect(next).not.toHaveAttribute("aria-disabled", "true");
+
+    await test.step("a jump from a question straight to its round's score screen: the marking there, then the points table", async () => {
+      const isAsked = asked(wolves, "u1");
+      await jumpInMenu(page, "r3", "question");
+      await isAsked;
+      give(wolves, "u1", open("осло"));
+      // Held until the room has frozen u1's answers, then on the score screen: nothing to press meanwhile.
+      await jumpInMenu(page, "r3", "score");
+      await expect(markingView(page, PROMPT_U1)).toBeVisible({ timeout: 15_000 });
+      await expect(markRow(page, "осло")).toHaveAttribute("data-mark", "proposed");
+      await expect(marking(page).locator(".qp-mark-step")).toHaveCount(1);
+      await expect(next).toHaveAttribute("aria-disabled", "true");
+      expect(await resultFor(wolves, "u1")).toMatchObject({ own: open("осло"), mark: "wait", points: null });
+      await yes(markRow(page, "осло")).click();
+      expect(await resultFor(wolves, "u1")).toMatchObject({ mark: "right", points: 1 });
+      await expect(stage(page).locator(".qp-mark-view")).toHaveCount(0);
+      await expect(stage(page).locator('[data-view="score"]')).toBeVisible();
+      await expect(next).not.toHaveAttribute("aria-disabled", "true");
+      await expect.poll(() => roundPoints(page, "online-marking-one", "r3"), { timeout: 20_000 }).toEqual({ "Самотните вълци": 1 });
+    });
+
+    await test.step("a round with its answers together: no answer slides; its score screen marks v1, then v2, then the points", async () => {
+      await answerAndClose(page, phones, { v1: [open("Рим")] });
+      await answerAndClose(page, phones, { v2: [open("Барселона")] });
+      await toMarking(page, PROMPT_V1);
+      await expect(marking(page).locator(".qp-mark-step")).toHaveCount(2);
+      await expect(marking(page).locator('.qp-mark-step[aria-current="step"]')).toHaveText(/1/);
+      await expect(next).toHaveAttribute("aria-disabled", "true");
+      expect(await resultFor(wolves, "v1")).toMatchObject({ mark: "wait", points: null });
+      await yes(markRow(page, "Рим")).click();
+      await expect(markingView(page, PROMPT_V2)).toBeVisible();
+      await expect(next).toHaveAttribute("aria-disabled", "true");
+      await no(markRow(page, "Барселона")).click();
+      await expect(stage(page).locator(".qp-mark-view")).toHaveCount(0);
+      await expect(stage(page).locator('[data-view="score"]')).toBeVisible();
+      await expect(next).not.toHaveAttribute("aria-disabled", "true");
+      await resultReaching(wolves, "v1", { mark: "right", points: 1 });
+      await resultReaching(wolves, "v2", { own: open("Барселона"), mark: "wrong", points: 0 });
+      await expect.poll(() => roundPoints(page, "online-marking-one", "r4"), { timeout: 20_000 }).toEqual({ "Самотните вълци": 1 });
+    });
   } finally {
     wolves.phone.close();
   }

@@ -53,7 +53,10 @@ export interface Online {
   readonly undo?: Readonly<Record<string, Solo>>;
   /** What that mark was, for Undo's label („Отмени „Буш“ ✓“): kept and dropped with `undo`. */
   readonly lastMark?: LastMarked;
-  /** The seats the host removed from the lobby: the room is told, and their news is no longer taken (not saved). */
+  /**
+   * The seats whose team the host removed — in the lobby or after Start: the room is told until it no longer lists them,
+   * and their news is no longer taken (a seat the room still lists as in never comes back as a team). Saved.
+   */
   readonly removed?: readonly number[];
 }
 

@@ -1,5 +1,6 @@
 // The marking view's model read from the online game (online SPEC O6, B6; ARCHITECTURE §6 steps 7–9; screens H4a,
-// H5a–H5c): on the reveal of a question the phones answered, the teams it was asked of — those whose answer the room
+// H5a–H5c): on the reveal of a question the phones answered — or on its round's score screen while it has an answer to
+// mark (game/marking.ts `revealedQuestion`) —, the teams it was asked of — those whose answer the room
 // froze, less a team whose round the host keeps by hand — with their sheets for it, the round's questions marked so far,
 // the last mark for Undo, and each team's points for the question once the host has marked all there was to mark. A
 // question whose answers were all tapped keeps its rows: there was nothing to mark. Pure; drawn by marking-stage.ts,
@@ -86,13 +87,15 @@ export function gameMarking(state: GameState, rules: MarkingRules, kicker: strin
 }
 
 /**
- * Returns what the stage's view of a reveal depends on: the marking of question `q` while a team it was asked of is
- * marked from its answers; `null` = the player's own answer slide. Read without the quiz (a view's `structure`).
+ * Returns what the stage's view of a reveal or a score screen depends on: the marking of question `q` while a team it was
+ * asked of is marked from its answers; `null` = the player's own view.
  * @param state - the game
+ * @param quiz - the quiz; left out (a view's `structure` before any view of the game was drawn) only an answer slide is
+ * read
  */
-export function markingKey(state: GameState): string | null {
+export function markingKey(state: GameState, quiz?: SoloQuiz): string | null {
   const online = onlineOf(state);
-  const q = revealedQuestion(state, {});
+  const q = revealedQuestion(state, { quiz });
   const roundId = state.screens[state.index]?.roundId ?? "";
   if (online === undefined || q === undefined) return null;
   return state.teams.some((team) => isMarkedFrom(online, team.id, q, roundId)) ? `online-mark:${q}` : null;

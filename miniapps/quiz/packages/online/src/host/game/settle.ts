@@ -77,14 +77,24 @@ export function withPhase(state: GameState, online: Online, rules: OnlineRules):
   return { ...online, phase };
 }
 
-/** The sheets and seats in step with the game's teams: a team new to it gets an empty sheet, a team gone loses both. */
+/** The seats of the teams that are gone added to the removed ones (the room is told, their news no longer taken). */
+function withRemoved(online: Online, ids: ReadonlySet<string>): Pick<Online, "removed"> {
+  const gone = Object.entries(online.seats).filter(([teamId]) => !ids.has(teamId)).map(([, seat]) => seat);
+  const removed = [...new Set([...(online.removed ?? []), ...gone])];
+  return removed.length === 0 ? {} : { removed };
+}
+
+/**
+ * The sheets and seats in step with the game's teams: a team new to it gets an empty sheet, a team gone loses both and
+ * its seat is kept as removed.
+ */
 function withTeams(state: GameState, online: Online, isRestart: boolean): Online {
   const ids = new Set(state.teams.map((team) => team.id));
   const sheets = Object.fromEntries(state.teams.map((team): [string, Solo] => [team.id, isRestart ? EMPTY_SHEET : sheetOf(online, team.id)]));
   const seats = Object.fromEntries(Object.entries(online.seats).filter(([teamId]) => ids.has(teamId)));
   const open = online.open === undefined ? undefined : { ...online.open, answered: online.open.answered.filter((id) => ids.has(id)) };
   const kept = isRestart ? without(online, "open", "pending", "undo") : online;
-  return { ...kept, sheets, seats, ...(open === undefined || isRestart ? {} : { open }) };
+  return { ...kept, sheets, seats, ...withRemoved(online, ids), ...(open === undefined || isRestart ? {} : { open }) };
 }
 
 /** The team's sheet with a round kept by hand (its points were typed): no longer recomputed from marks. */

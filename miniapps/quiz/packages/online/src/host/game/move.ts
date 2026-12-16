@@ -1,10 +1,10 @@
 // A player's move in an online game (online ARCHITECTURE §3, §6 steps 3, 6, 8): the reducer the extension wraps. Start
-// on the teams screen turns the lobby into teams; a move that would leave a question the phones still answer — in any
+// on the teams screen turns the lobby into teams, and no other move leaves the lobby but Back; a move that would leave a question the phones still answer — in any
 // direction — waits for the room's frozen answers; "next" stays while a team has an answer to mark — on a question's
 // reveal (marking.ts) or its round's score screen, as alone;
 // everything else is the player's own move, then settled per team (settle.ts). Pure.
 import type { GameAction, GameState, Step } from "@simeonts/quizzard-quiz-player/kit";
-import { EMPTY_SHEET, type Online, type OnlineRules, TEAM_COLOURS, onlineOf, withOnline, without } from "./model.ts";
+import { EMPTY_SHEET, type Online, type OnlineRules, TEAM_COLOURS, onlineOf, withOnline } from "./model.ts";
 import { isRevealHeld } from "./marking.ts";
 import { askedAt, settleOnline, unmarkedTeams } from "./settle.ts";
 
@@ -30,6 +30,16 @@ function held(state: GameState, online: Online, action: GameAction): GameState {
   const pending: GameAction = action.type === "tick" ? { type: "next" } : action;
   const timer = action.type === "tick" ? { ...state.timer, status: "done" as const, leftMs: 0, cueMs: 0 } : state.timer;
   return withOnline({ ...state, timer }, { ...online, phase: "locking", pending: online.pending ?? pending });
+}
+
+/**
+ * Whether a move leaves the lobby without Start: while the room waits for its teams, every move off the teams screen
+ * but Back would leave the default teams playing and the phones in the lobby (a jump from the menu, "Start the game
+ * again"). Back asks first and closes the room (index.ts); a game left in the lobby elsewhere (an older save) may go
+ * back to the teams screen.
+ */
+function leavesLobby(before: GameState, after: GameState, action: GameAction): boolean {
+  return onlineOf(before)?.phase === "lobby" && action.type !== "back" && after.index !== before.index && after.screens[after.index]?.screen !== TEAMS_SCREEN;
 }
 
 /** The press of "next" refused while an answer waits for its mark (alone: solo-step.ts `nudge`); the timer just stops. */
@@ -61,7 +71,8 @@ function startTeams(state: GameState, online: Online, rules: OnlineRules): GameS
   // the first team the colour the default team left free, and its hero would change colour at Start.
   const teams = game.teams.map((team, index) => ({ ...team, colour: index % TEAM_COLOURS }));
   const sheets = Object.fromEntries(teams.map((team) => [team.id, EMPTY_SHEET]));
-  return withOnline({ ...game, teams }, { ...without(online, "removed"), phase: "play", lobby: [], seats, sheets });
+  // The seats removed in the lobby stay removed: the room may not have taken the removal yet.
+  return withOnline({ ...game, teams }, { ...online, phase: "play", lobby: [], seats, sheets });
 }
 
 /**
@@ -81,6 +92,8 @@ export function moveOnline(state: GameState, online: Online, action: GameAction,
   }
   const after = rules.inner(before, action, rules.kinds, rules.quiz);
   if (after === before) return before;
+  // The refusal's nudge is the lobby's hint (views/lobby-model.ts): "Press Start first".
+  if (leavesLobby(before, after, action)) return { ...before, soloNudge: (before.soloNudge ?? 0) + 1 };
   const isMoved = after.index !== before.index;
   const now = onlineOf(before) ?? online;
   if (isMoved && leavesOpen(before, now, action, rules)) return held(before, now, action);

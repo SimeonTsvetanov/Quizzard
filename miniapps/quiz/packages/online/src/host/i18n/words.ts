@@ -59,6 +59,13 @@ export interface HostWords {
   readonly wait: string;
   /** Plays on as a game on this device. */
   readonly byHand: string;
+  /** The room did not answer a lock, sent twice (the link is on). */
+  readonly stuckTitle: string;
+  readonly stuckText: string;
+  /** Sends the show and the lock once more. */
+  readonly tryAgain: string;
+  /** The lobby's hint after a move off it was held: Start is the way on. */
+  readonly startFirst: string;
   /** The marking view's heading while answers wait (H5a, H5b). */
   readonly markHeading: string;
   /** Its heading once every answer is marked (H5c). */

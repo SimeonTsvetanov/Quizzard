@@ -2,7 +2,7 @@
 // teams — the kicker, the heading and the count over the arriving teams, the way in (QR code, address, PIN) beside
 // them, and a line under them. The host renames and removes teams in it; the room's big screen (the audience's window,
 // or the host's own stage while presenting is off) shows the same without those controls. Start is the bar's (face.ts).
-import { type DrawnView, type ViewContext, h } from "@simeonts/quizzard-quiz-player/kit";
+import { type DrawnView, type GameState, type ViewContext, h } from "@simeonts/quizzard-quiz-player/kit";
 import { type Online, onlineOf } from "../game/model.ts";
 import { type HostWords, fill, hostWords } from "../i18n/index.ts";
 import type { HostUi } from "./host-ui.ts";
@@ -53,14 +53,14 @@ interface LobbyBody {
   readonly count: HTMLElement;
   readonly box: HTMLElement;
   readonly hint: HTMLElement;
-  sync(online: Online): void;
+  sync(state: GameState, online: Online): void;
 }
 
 /** Draws the parts every lobby has, and how they follow the room. */
 function lobbyBody(context: ViewContext, ui: HostUi, online: Online, isEditable: boolean): LobbyBody {
   const words = hostWords(context.env.lang);
   const parts: ListParts = { env: context.env, ui, words, isEditable };
-  let model = lobbyModel(online, words);
+  let model = lobbyModel(online, words, context.state);
   // Polite: each team that comes is said once, never over what the host is doing.
   const count = h("p", { class: "qp-lobby-count", role: "status" }, model.count);
   const list = lobbyList(parts, model.rows);
@@ -68,8 +68,8 @@ function lobbyBody(context: ViewContext, ui: HostUi, online: Online, isEditable:
   const box = h("div", { class: "qp-teams-box" }, model.rows.length === 0 ? empty : list.element);
   drawnCount += 1;
   const hint = h("p", { class: "qp-hint", id: `qp-lobby-hint-${String(drawnCount)}` }, model.hint);
-  const sync = (now: Online): void => {
-    model = lobbyModel(now, words);
+  const sync = (state: GameState, now: Online): void => {
+    model = lobbyModel(now, words, state);
     // Live: set only when it changes, so each team that comes is said once.
     if (count.textContent !== model.count) count.textContent = model.count;
     if (hint.textContent !== model.hint) hint.textContent = model.hint;
@@ -105,7 +105,7 @@ export function lobbyStage(context: ViewContext, ui: HostUi): DrawnView {
   const element = h("div", { class: "qp-view qp-lobby-view", "data-view": "lobby" }, top, body.box, joinPlate(lobbyModel(online, words), online, words, ui), body.hint);
   return {
     element,
-    sync: (state) => { const now = onlineOf(state); if (now !== undefined) body.sync(now); },
+    sync: (state) => { const now = onlineOf(state); if (now !== undefined) body.sync(state, now); },
     destroy: () => { if (isEditable) forget(body.hint); },
   };
 }
@@ -126,7 +126,7 @@ export function lobbyPanel(context: ViewContext, ui: HostUi): DrawnView {
   const element = h("div", { class: "qp-lobby-panel", "data-lobby-panel": "" }, where, body.count, body.box, body.hint);
   return {
     element,
-    sync: (state) => { const now = onlineOf(state); if (now !== undefined) body.sync(now); },
+    sync: (state) => { const now = onlineOf(state); if (now !== undefined) body.sync(state, now); },
     destroy: () => { forget(body.hint); },
   };
 }

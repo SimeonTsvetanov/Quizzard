@@ -1,6 +1,7 @@
 // The lobby as data (online SPEC O1, O2; screens H2a, H2b): the teams in the order they joined, the count, the hint
 // under them, the PIN in two groups and the address the room reads. Pure; drawn by lobby.ts.
 import { MAX_SEATS } from "@simeonts/quizzard-quiz-online-core";
+import type { GameState } from "@simeonts/quizzard-quiz-player/kit";
 import { type HostWords, fill } from "../i18n/index.ts";
 import { type Online, TEAM_COLOURS } from "../game/model.ts";
 
@@ -49,17 +50,24 @@ export function typedAddress(joinUrl: string): string {
   return joinUrl.replace(/^[a-z]+:\/\//i, "").replace(/[#?].*$/, "");
 }
 
+/** The line under the teams: why Start waits; once a move off the lobby was held, that Start is the way on. */
+function hintOf(rows: readonly LobbyRow[], words: HostWords, isNudged: boolean): string {
+  if (rows.length === 0) return words.startHint;
+  return isNudged ? words.startFirst : words.teamsHint;
+}
+
 /**
  * Returns what the lobby shows for an online game.
  * @param online - the online part, in the lobby
  * @param words - the host's words in the game's language
+ * @param game - the game's refused presses (`soloNudge`, game/move.ts); left out = none
  */
-export function lobbyModel(online: Online, words: HostWords): LobbyModel {
+export function lobbyModel(online: Online, words: HostWords, game?: Pick<GameState, "soloNudge">): LobbyModel {
   const rows = online.lobby.map((entry, index): LobbyRow => ({ ...entry, colour: index % TEAM_COLOURS, n: index + 1 }));
   return {
     rows,
     count: fill(words.count, { n: rows.length, max: MAX_SEATS }),
-    hint: rows.length === 0 ? words.startHint : words.teamsHint,
+    hint: hintOf(rows, words, (game?.soloNudge ?? 0) > 0),
     canStart: rows.length > 0,
     address: typedAddress(online.joinUrl),
     pin: pinGroups(online.pin),

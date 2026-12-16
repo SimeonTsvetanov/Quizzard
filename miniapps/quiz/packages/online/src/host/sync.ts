@@ -8,8 +8,13 @@ import { type Online, onlineOf } from "./game/model.ts";
 import { resultsOf } from "./game/results.ts";
 import { isSameShown, lockOf, phoneQuestionOf, showOf, shownKeyOf } from "./game/show.ts";
 import { type Live, applyAll, hold, release, send } from "./live.ts";
+import { awaitLock, retryLock, stopLockWait } from "./lock-wait.ts";
 
-/** The show: sent when it differs from what the room shows; the final screen also ends the room (once). */
+/**
+ * The show: sent when it differs from what the room shows. The final screen also ends the room, once while it stays on
+ * show; a show of anything else opens an ended room again (the room's rule), so reaching the final screen again — after
+ * "Back to where I was", Back or a jump — ends it again. The phones meanwhile show what the stage shows.
+ */
 function syncShow(live: Live, state: GameState): void {
   const show = showOf(state, live.options.quiz);
   if (show === null) return;
@@ -18,22 +23,49 @@ function syncShow(live: Live, state: GameState): void {
     send(live, { t: "show", show });
     live.shown = key;
   }
-  if (show.at === "end" && !live.ended) {
+  if (show.at !== "end") live.ended = false;
+  else if (!live.ended) {
     send(live, { t: "end" });
     live.ended = true;
   }
 }
 
+/** The show and the lock go out again: what the room shows and has locked is taken as not known. */
+function resend(live: Live): void {
+  live.shown = null;
+  live.locked = null;
+  sync(live);
+}
+
 /**
- * The lock: the room freezes the answers of the question the game stopped taking. A question no phone can answer was
- * never asked of them, so it freezes empty at once, here.
+ * The lock: the room freezes the answers of the question the game stopped taking, and the answers are waited for
+ * (lock-wait.ts). A question no phone can answer was never asked of them, so it freezes empty at once, here. Nothing to
+ * lock forgets the last lock: the same question asked again — after "Start the game again" — is locked again.
  */
 function syncLock(live: Live, state: GameState): void {
   const q = lockOf(state);
-  if (q === null || q === live.locked) return;
-  live.locked = q;
-  if (phoneQuestionOf(live.options.quiz, q) === null) applyAll(live, [{ type: "frozen", q, by: {} }]);
-  else send(live, { t: "lock", q });
+  if (q === null) {
+    live.locked = null;
+    stopLockWait(live);
+    return;
+  }
+  if (q !== live.locked) {
+    live.locked = q;
+    if (phoneQuestionOf(live.options.quiz, q) === null) {
+      applyAll(live, [{ type: "frozen", q, by: {} }]);
+      return;
+    }
+    send(live, { t: "lock", q });
+  }
+  awaitLock(live, q, () => { resend(live); });
+}
+
+/**
+ * "Try again" on the banner of an unanswered lock: the show and the lock go out once more.
+ * @param live - the attached player's link
+ */
+export function retryShowAndLock(live: Live): void {
+  if (live.model.link === "on") retryLock(live, () => { resend(live); });
 }
 
 /** Each seat's result, when it is new or changed; as few frames as the size limit allows. */
@@ -91,6 +123,7 @@ function syncSeats(live: Live, state: GameState, online: Online): void {
 
 /** The room is let go: `close` when it can still be reached, the socket shut, the update hold ended. */
 function leave(live: Live): void {
+  stopLockWait(live);
   if (live.transport !== null) {
     if (live.model.link === "on") send(live, { t: "close" });
     live.transport.close();
@@ -111,8 +144,12 @@ export function sync(live: Live): void {
     return;
   }
   hold(live);
-  // Away, nothing is queued: the room's picture after the reconnect says what it has, and this runs again then.
-  if (live.model.link !== "on") return;
+  // Away, nothing is queued: the room's picture after the reconnect says what it has, and this runs again then. The
+  // lost room's banner speaks meanwhile, not the wait for a lock.
+  if (live.model.link !== "on") {
+    stopLockWait(live);
+    return;
+  }
   syncSeats(live, state, online);
   syncShow(live, state);
   syncLock(live, state);

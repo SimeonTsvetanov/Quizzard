@@ -33,6 +33,7 @@ export { type ResultLabels, type ResultRules, type SeatResults, resultsOf } from
 export { type ShownKey, isSameShown, lockOf, phoneQuestionOf, pictureKeyOf, showOf, shownKeyOf } from "./game/show.ts";
 export type { SessionOptions } from "./live.ts";
 export { HOST_DOWN_MAX_BYTES, type OpenOutcome, type Session, createSession } from "./session.ts";
+export { LOCK_WAIT_MS } from "./lock-wait.ts";
 export { HOST_WORDS, type HostWords, fill, hostWords } from "./i18n/index.ts";
 export { type AnsweredModel, type AnsweredTeam, answeredModel } from "./views/answered-model.ts";
 export { AWAY_AGAIN_MS, AWAY_GRACE_MS, type AwayWatch, awayWatch } from "./views/away.ts";
@@ -106,7 +107,8 @@ export function onlineExtension(options: OnlineOptions): OnlineExtension {
   });
   const words = hostWords(options.lang);
   const ui: HostUi = { ...pageUi(options), act: (action) => { session.act([action]); } };
-  const parts = (attached: ExtensionHost): ChromeParts => ({ host: attached, words, ui, act: (action) => { session.act([action]); }, exit: options.exit });
+  const stall = { onStall: (listener: (isStalled: boolean) => void) => session.onStall(listener), retry: () => { session.retry(); } };
+  const parts = (attached: ExtensionHost): ChromeParts => ({ host: attached, words, ui, act: (action) => { session.act([action]); }, exit: options.exit, stall });
   return {
     step: (inner) => {
       const wrapped = game.step(inner);

@@ -190,14 +190,16 @@ describe("Start", () => {
     expect(onlineOf(play)?.phase).not.toBe("lobby");
   });
 
-  it("is not 'next' inside the quiz: a menu jump then 'next' moves on and keeps the default teams with their points", () => {
+  it("is never reached inside the quiz: a menu jump from the lobby is held, the game stays on the teams screen", () => {
+    // Host-side review, finding 6 (was: the jump went through and the default teams played with the phones in the lobby).
     const table = tableOf(FILE);
-    const inQuiz = goTo(table, lobby(table, ["Owls"]), "question", "q1");
-    const scored = table.move(inQuiz, { type: "setScore", roundId: "r1", teamId: teamAt(inQuiz, 0), value: 4 });
-    const on = table.move(scored, { type: "next" });
-    expect(on.index).toBe(scored.index + 1);
-    expect(on.teams).toEqual(scored.teams);
-    expect(on.scores).toEqual(scored.scores);
-    expect(onlineOf(on)).toMatchObject({ phase: "lobby", lobby: [{ seat: 1, name: "Owls" }], seats: {} });
+    const waiting = lobby(table, ["Owls"]);
+    const held = goTo(table, waiting, "question", "q1");
+    expect(held.index).toBe(waiting.index);
+    expect(held.teams).toEqual(waiting.teams);
+    expect(onlineOf(held)).toMatchObject({ phase: "lobby", lobby: [{ seat: 1, name: "Owls" }], seats: {} });
+    const play = table.move(held, { type: "next" });
+    expect(play.teams.map((team) => team.name)).toEqual(["Owls"]);
+    expect(onlineOf(play)?.phase).toBe("play");
   });
 });

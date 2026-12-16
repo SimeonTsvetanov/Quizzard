@@ -1,6 +1,7 @@
 // The host's window around the online views (online SPEC O1, O8, B1; screens H2c, H3b, H6): leaving the lobby asks
 // first and closes the room; the lost connection's banner after a few seconds away, with "Wait" and "Go on with points
-// by hand"; the lock on the bar's "Close the question". Uses the player's own dialog (`confirmDialog`); host only —
+// by hand", and the same banner when the room does not answer a lock, with "Try again"; the lock on the bar's "Close
+// the question". Uses the player's own dialog (`confirmDialog`); host only —
 // the audience's window has none of it.
 import { type ExtensionHost, type GameAction, confirmDialog } from "@simeonts/quizzard-quiz-player/kit";
 import { type OnlineAction, onlineOf } from "../game/model.ts";
@@ -20,6 +21,16 @@ export interface ChromeParts {
   readonly act: (action: OnlineAction) => void;
   /** Leaves Play at once (the creator's own exit); left out = ✕ is left to the player. */
   readonly exit?: (() => void) | undefined;
+  /** The room's silence after a lock (the session's); left out = no banner for it. */
+  readonly stall?: StallParts | undefined;
+}
+
+/** What the banner of an unanswered lock needs from the session. */
+export interface StallParts {
+  /** Follows whether the host should be told; returns the stop. */
+  readonly onStall: (listener: (isStalled: boolean) => void) => () => void;
+  /** "Try again": the show and the lock go out once more. */
+  readonly retry: () => void;
 }
 
 /**
@@ -108,6 +119,38 @@ function watchLink(parts: ChromeParts): () => void {
   };
 }
 
+/**
+ * The banner of a lock the room did not answer, sent twice with the link on (host/lock-wait.ts): the lost room's banner
+ * with its own words — "Try again" sends the show and the lock once more, the other button plays on by hand; it goes when
+ * the answers come.
+ */
+function watchStall(parts: ChromeParts): () => void {
+  const stall = parts.stall;
+  if (stall === undefined) return () => undefined;
+  let shown: HTMLDialogElement | null = null;
+  const show = (): void => {
+    const root = hostRoot();
+    if (root === null || shown !== null) return;
+    const { words } = parts;
+    const asked = confirmDialog({ root, title: words.stuckTitle, text: words.stuckText, confirm: words.byHand, cancel: words.tryAgain, isMild: true });
+    // Because confirmDialog appends its dialog at once: kept to close it if the answers come first.
+    const dialog = root.lastElementChild instanceof HTMLDialogElement ? root.lastElementChild : null;
+    shown = dialog;
+    void asked.then((isByHand) => {
+      if (shown !== dialog) return; // closed because the answers came
+      shown = null;
+      if (isByHand) parts.act({ type: "byHand" });
+      else stall.retry();
+    });
+  };
+  const hide = (): void => {
+    const dialog = shown;
+    shown = null;
+    dialog?.close();
+  };
+  return stall.onStall((isStalled) => { if (isStalled) show(); else hide(); });
+}
+
 /** The bar's "Close the question" with the lock of the screens on paper (H3b): the player's icons have none. */
 function watchLock(parts: ChromeParts): () => void {
   const mark = parts.ui.mark;
@@ -127,6 +170,6 @@ function watchLock(parts: ChromeParts): () => void {
  * @returns the cleanup
  */
 export function attachChrome(parts: ChromeParts): () => void {
-  const stops = [watchExit(parts), watchLink(parts), watchLock(parts)];
+  const stops = [watchExit(parts), watchLink(parts), watchStall(parts), watchLock(parts)];
   return () => { for (const stop of stops) stop(); };
 }

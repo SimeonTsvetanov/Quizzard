@@ -1,5 +1,6 @@
 // The marking in the game (online SPEC O6, B6, §4b; ARCHITECTURE §6 steps 7–9; screens H4a, H4b, H5a–H5c): the answer
-// slide of a question the phones answered becomes the marking view. With one screen the host marks on the stage (the room
+// slide of a question the phones answered becomes the marking view, and so does a round's score screen while one of its
+// questions has an answer to mark (a round with its answers together, or a jump past the answer slides). With one screen the host marks on the stage (the room
 // sees it, without the keys' line); with the audience's window open the host marks in the panel — the card with the keys'
 // line, beside the room's card — while the big screen, and the panel's preview of it, says "The quizmaster is checking the
 // answers" until nothing waits, then shows the points. A tap is a `mark` of the online game; the view follows the game.
@@ -18,12 +19,30 @@ import { teamFigure } from "./parts.ts";
 /** The quiz as the solo moves read it, once per game (as the player's own views build it: the stage's language). */
 const QUIZZES = new WeakMap<PlayEnv, SoloQuiz>();
 
-function quizOf(env: PlayEnv): SoloQuiz {
+/**
+ * Returns the quiz of a player's game as the solo moves read it.
+ * @param env - the player's environment
+ */
+export function quizOf(env: PlayEnv): SoloQuiz {
   const known = QUIZZES.get(env);
   if (known !== undefined) return known;
   const made = soloQuiz(env.file.quiz, env.lang);
   QUIZZES.set(env, made);
   return made;
+}
+
+/**
+ * The quiz of the game one player's online views last drew: a view's `structure` is read with the game alone, and which
+ * question a score screen marks needs the quiz. Empty until a view of the game was drawn.
+ */
+export interface QuizMemo {
+  quiz: SoloQuiz | undefined;
+}
+
+/** The marking's key, with the quiz noted for the views' structure. */
+function keyOf(context: ViewContext, memo: QuizMemo): string | null {
+  memo.quiz = quizOf(context.env);
+  return markingKey(context.state, memo.quiz);
 }
 
 /** "Round 2/5 · History", as the stage's kicker reads (the rounds played that have questions). */
@@ -129,24 +148,27 @@ function hostPanel(env: PlayEnv, first: MarkingModel, ui: HostUi, state: ViewCon
 }
 
 /**
- * Returns the answer slide's view with the marking in an online game: the stage and the panel draw the marking of a
- * question the phones answered; any other answer slide, and every one outside an online game, is the player's own.
- * @param entry - the player's answer view
+ * Returns the answer slide's view, or a round's score screen's, with the marking in an online game: the stage and the
+ * panel draw the marking of a question the phones answered — on a score screen each one with an answer still to mark, in
+ * turn, then the player's own points table; any other such screen, and every one outside an online game, is the
+ * player's own.
+ * @param entry - the player's answer or score view
  * @param ui - the page's marks and, in the host's window, the way a tap reaches the game
+ * @param memo - the quiz of the game last drawn, for the view's structure
  */
-export function withMarking(entry: ViewEntry, ui: HostUi): ViewEntry {
+export function withMarking(entry: ViewEntry, ui: HostUi, memo: QuizMemo): ViewEntry {
   return {
     ...entry,
     stage: (context) => {
-      const model = markingKey(context.state) === null ? null : modelOf(context.env, context.state);
+      const model = keyOf(context, memo) === null ? null : modelOf(context.env, context.state);
       if (model === null) return entry.stage(context);
       if (context.canEdit && ui.act !== undefined) return following(context.env, markingStage(model, partsOf(context.env, ui, model.questionId)));
       return watching(context.env, model, ui);
     },
     panel: (context) => {
-      const model = markingKey(context.state) === null || ui.act === undefined ? null : modelOf(context.env, context.state);
+      const model = keyOf(context, memo) === null || ui.act === undefined ? null : modelOf(context.env, context.state);
       return model === null ? (entry.panel?.(context) ?? null) : hostPanel(context.env, model, ui, context.state);
     },
-    structure: (state) => markingKey(state) ?? entry.structure?.(state) ?? "",
+    structure: (state) => markingKey(state, memo.quiz) ?? entry.structure?.(state) ?? "",
   };
 }

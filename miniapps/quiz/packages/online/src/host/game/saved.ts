@@ -48,6 +48,19 @@ function readLobby(value: unknown): readonly LobbySeat[] {
   }).slice(0, MAX_SEATS);
 }
 
+/**
+ * How many removed seats a saved game may hold: a seat is numbered per join and joins are rate-limited, so an evening
+ * removes far fewer; a longer list did not come from this app.
+ */
+const REMOVED_MAX = 500;
+
+/** The seats whose team the host removed: each a seat, once. */
+function readRemoved(value: unknown): { readonly removed?: readonly number[] } {
+  if (!Array.isArray(value)) return {};
+  const removed = [...new Set(value.filter(isSeat))].slice(0, REMOVED_MAX);
+  return removed.length === 0 ? {} : { removed };
+}
+
 /** Team id → seat for the game's teams, a seat once. */
 function readSeats(value: unknown, teamIds: ReadonlySet<string>): Readonly<Record<string, number>> {
   if (!isRecord(value)) return {};
@@ -99,6 +112,7 @@ function readOnline(value: Readonly<Record<string, unknown>>, state: GameState, 
     seats: readSeats(value["seats"], teamIds),
     sheets: Object.fromEntries(state.teams.map((team) => [team.id, readSheet(Object.hasOwn(sheets, team.id) ? sheets[team.id] : undefined, quiz)])),
     ...open,
+    ...readRemoved(value["removed"]),
     // A held move waits for the open question's answers: without that question it would wait for good.
     ...(open.open === undefined ? {} : readPending(value["pending"], state.screens.length)),
   };
@@ -106,8 +120,9 @@ function readOnline(value: Readonly<Record<string, unknown>>, state: GameState, 
 
 /** The online part as it is stored: without the link (a reload starts away) and Undo, with the host key. */
 function writeOnline(online: Online, key: string | null): Record<string, unknown> {
-  const { v, pin, joinUrl, lang, phase, lobby, seats, sheets, open, pending } = online;
-  return { v, pin, joinUrl, lang, phase, lobby, seats, sheets, ...(open === undefined ? {} : { open }), ...(pending === undefined ? {} : { pending }), ...(key === null ? {} : { key }) };
+  const { v, pin, joinUrl, lang, phase, lobby, seats, sheets, open, pending, removed } = online;
+  const optional = { ...(open === undefined ? {} : { open }), ...(pending === undefined ? {} : { pending }), ...(removed === undefined ? {} : { removed }) };
+  return { v, pin, joinUrl, lang, phase, lobby, seats, sheets, ...optional, ...(key === null ? {} : { key }) };
 }
 
 /**

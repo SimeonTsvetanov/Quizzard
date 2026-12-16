@@ -1,30 +1,50 @@
 // Where and how the host marks in an online game (SPEC O6; ARCHITECTURE §6 steps 7–9): on the reveal of a question the
-// phones answered — its answer slide — as well as on its round's score screen, where a game alone marks. Playing alone
+// phones answered — its answer slide — as well as on its round's score screen, where a game alone marks (there one
+// question at a time, the first with an answer still to mark: a round with its answers together has no answer slides). Playing alone
 // takes marks only on the score screen (`markingRound`), so a mark on the reveal is made on the team's game alone shown at
 // its round's score screen and only its sheet is kept: the solo code judges and writes it, unchanged, and the points still
 // come when the score screen is reached (SPEC B3). The same view of the game says which teams still have an answer of the
 // question to mark (`unmarkedHere`, asked per team, and a perfect match not yet confirmed), which holds "next" on the
 // reveal. Pure; used by online.ts, move.ts and the views.
 import type { AnswerGroup } from "@simeonts/quizzard-quiz-online-core";
-import { type GameAction, type GameState, type PlacedQuestion, type Solo, answersOf, judge, judgeItems, scoreIndex, screenKinds, soloMark, unmarkedHere, withSolo } from "@simeonts/quizzard-quiz-player/kit";
-import { type OnlineAction, type OnlineRules, asTeam, onlineOf, sheetOf } from "./model.ts";
+import { type GameAction, type GameState, type PlacedQuestion, type Solo, type SoloQuiz, answersOf, judge, judgeItems, scoreIndex, screenKinds, soloMark, unmarkedHere, withSolo } from "@simeonts/quizzard-quiz-player/kit";
+import { type Online, type OnlineAction, type OnlineRules, asTeam, onlineOf, sheetOf } from "./model.ts";
 
 /** What marking reads: the quiz and the screen kinds (never the player's reducer). */
 export type MarkRules = Pick<OnlineRules, "quiz" | "kinds">;
 
+/** Whether some team's sheet has made the answers to `q` final: the phones were asked it. */
+function isAsked(state: GameState, online: Online, q: string): boolean {
+  return state.teams.some((team) => sheetOf(online, team.id).locked?.includes(q) === true);
+}
+
 /**
- * Returns the question whose reveal is on show and which the phones answered: an answer slide (never the tiebreak's) of a
- * question whose answers some team's sheet has made final.
+ * The first question of the score screen's round that the phones answered and that still has an answer to mark: a round
+ * that shows its answers together has no answer slides, and a jump from a question to the score screen passes them.
+ */
+function scoreQuestion(state: GameState, online: Online, rules: MarkRules): string | undefined {
+  const screen = state.screens[state.index];
+  const kind = screen === undefined ? undefined : (rules.kinds ?? screenKinds).get(screen.screen);
+  if (screen?.roundId === undefined || screen.shootout === true || kind?.isScoreEntry !== true) return undefined;
+  const round = rules.quiz.rounds.get(screen.roundId);
+  return round?.questions.find((question) => isAsked(state, online, question.id) && unmarkedOn(state, question.id, rules).length > 0)?.id;
+}
+
+/**
+ * Returns the question whose answers the host marks on the screen on show, which the phones answered: on an answer slide
+ * (never the tiebreak's), its question once some team's sheet has made its answers final; on a round's score screen, the
+ * first of the round's questions with an answer still to mark (then the next, …; none = the points table).
  * @param state - the game
- * @param rules - the quiz and the screen kinds
+ * @param rules - the screen kinds and the quiz; without the quiz only an answer slide is read (a view's structure)
  * @returns `undefined` on any other screen, and in a game that is not online
  */
-export function revealedQuestion(state: GameState, rules: Pick<OnlineRules, "kinds">): string | undefined {
+export function revealedQuestion(state: GameState, rules: Pick<OnlineRules, "kinds"> & { readonly quiz?: SoloQuiz | undefined }): string | undefined {
   const online = onlineOf(state);
   const screen = state.screens[state.index];
-  const q = screen?.questionId;
-  if (online === undefined || screen === undefined || q === undefined || screen.shootout === true || (rules.kinds ?? screenKinds).get(screen.screen)?.isAnswer !== true) return undefined;
-  return state.teams.some((team) => sheetOf(online, team.id).locked?.includes(q) === true) ? q : undefined;
+  if (online === undefined || screen === undefined || screen.shootout === true) return undefined;
+  const q = screen.questionId;
+  if ((rules.kinds ?? screenKinds).get(screen.screen)?.isAnswer === true) return q !== undefined && isAsked(state, online, q) ? q : undefined;
+  return rules.quiz === undefined ? undefined : scoreQuestion(state, online, { quiz: rules.quiz, kinds: rules.kinds });
 }
 
 /**

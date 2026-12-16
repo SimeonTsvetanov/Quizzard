@@ -58,6 +58,19 @@ export interface Live {
   readonly seats: Map<number, string | null>;
   /** The release of the update hold while a room is open. */
   release: (() => void) | null;
+  /** The wait for the room's answers to the question locked last (lock-wait.ts); `null` = none. */
+  lockWait: LockWait | null;
+  /** Whether the host has been told that the room does not answer the lock. */
+  stalled: boolean;
+  /** Tells the session's listeners when {@link Live.stalled} changes. */
+  readonly onStall: (isStalled: boolean) => void;
+}
+
+/** A wait for the room's answers to a lock: the question, whether the lock went out again, and the timer if one runs. */
+export interface LockWait {
+  readonly q: string;
+  readonly resent: boolean;
+  readonly timer: ReturnType<typeof setTimeout> | null;
 }
 
 /**
@@ -65,9 +78,10 @@ export interface Live {
  * @param host - the running player
  * @param options - the session's options
  * @param game - the online game's reducer and key
+ * @param onStall - told when the room stops or starts answering a lock again
  */
-export function newLive(host: ExtensionHost, options: SessionOptions, game: SessionGame): Live {
-  return { host, options, game, transport: null, model: HOST_START, v: PROTOCOL, shown: null, locked: null, ended: false, results: new Map(), seats: new Map(), release: null };
+export function newLive(host: ExtensionHost, options: SessionOptions, game: SessionGame, onStall: (isStalled: boolean) => void): Live {
+  return { host, options, game, transport: null, model: HOST_START, v: PROTOCOL, shown: null, locked: null, ended: false, results: new Map(), seats: new Map(), release: null, lockWait: null, stalled: false, onStall };
 }
 
 /**

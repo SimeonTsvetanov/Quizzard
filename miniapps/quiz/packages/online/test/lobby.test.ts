@@ -83,7 +83,10 @@ describe("the host's rename and remove in the lobby", () => {
     game = table.move(game, { type: "next" });
     expect(game.teams.map((team) => team.name)).toEqual(["Cats"]);
     expect(online(game)).toMatchObject({ phase: "play" });
-    expect(online(game).removed).toBeUndefined();
+    // Kept after Start (host-side review, finding 4): the room may list the seat as in until it took the removal.
+    expect(online(game).removed).toEqual([1]);
+    game = table.apply(game, { type: "seat", seat: 1, name: "Owls", hero: "wizard", state: "in" });
+    expect(game.teams.map((team) => team.name)).toEqual(["Cats"]);
   });
 
   it("keeps each team in the colour the lobby showed it in once Start is pressed", () => {

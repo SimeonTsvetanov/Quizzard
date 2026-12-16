@@ -29,9 +29,12 @@ function lobbyOf(state: GameState, online: Online, next: Online): GameState {
   return next === online ? state : withOnline(state, next);
 }
 
-/** A phone after Start: a seat the game does not know joins late — today's `addTeam`, an empty sheet, the seat (B7). */
+/**
+ * A phone after Start: a seat the game does not know joins late — today's `addTeam`, an empty sheet, the seat (B7). A
+ * seat whose team the host removed is not one: the room may list it until it has taken the removal.
+ */
 function lateSeat(state: GameState, online: Online, action: Of<"seat">, rules: OnlineRules): GameState {
-  if (action.state !== "in" || teamOfSeat(online, action.seat) !== undefined) return state;
+  if (action.state !== "in" || teamOfSeat(online, action.seat) !== undefined || online.removed?.includes(action.seat) === true) return state;
   const added = rules.inner(state, { type: "addTeam", name: action.name, hero: action.hero }, rules.kinds, rules.quiz);
   const team = added.teams.at(-1);
   if (added === state || team === undefined) return state;

@@ -9,7 +9,8 @@ import { type CreateResult, createRoom, socketTransport } from "../link/index.ts
 import { type OnlineAction, onlineOf } from "./game/model.ts";
 import { pictureKeyOf, shownKeyOf } from "./game/show.ts";
 import { type Live, type SessionGame, type SessionOptions, applyAll, flush, hold, newLive, release } from "./live.ts";
-import { forgetResults, sync } from "./sync.ts";
+import { stopLockWait } from "./lock-wait.ts";
+import { forgetResults, retryShowAndLock, sync } from "./sync.ts";
 
 /**
  * The longest frame the room sends the host: a picture or a frozen set carries at most one phone frame's answer per seat
@@ -28,6 +29,13 @@ export interface Session {
   open(): Promise<OpenOutcome>;
   /** Applies the host's online choices (rename, remove, close, by hand) to the attached player's game; none attached = nothing. */
   act(actions: readonly OnlineAction[]): void;
+  /**
+   * Follows whether a held move waits on a room that does not answer its lock (lock-wait.ts): `true` once the host should
+   * be told, `false` once that is over. Returns the stop.
+   */
+  onStall(listener: (isStalled: boolean) => void): () => void;
+  /** "Try again": the show and the lock go out once more to the attached player's room. */
+  retry(): void;
 }
 
 /** The room's whole picture as the online game's events: link on, its seats, who answered, the frozen set. */
@@ -135,9 +143,11 @@ async function openRoom(live: Live, isCurrent: () => boolean): Promise<OpenOutco
  */
 export function createSession(options: SessionOptions, game: SessionGame): Session {
   let current: Live | null = null;
+  const stallListeners = new Set<(isStalled: boolean) => void>();
+  const tellStall = (isStalled: boolean): void => { for (const listener of stallListeners) listener(isStalled); };
   return {
     attach(host) {
-      const live = newLive(host, options, game);
+      const live = newLive(host, options, game, tellStall);
       current = live;
       const stop = host.onChange(() => { sync(live); });
       if (onlineOf(host.getState()) !== undefined) {
@@ -147,6 +157,7 @@ export function createSession(options: SessionOptions, game: SessionGame): Sessi
       return () => {
         stop();
         if (current === live) current = null;
+        stopLockWait(live);
         live.transport?.close();
         live.transport = null;
         release(live);
@@ -158,6 +169,13 @@ export function createSession(options: SessionOptions, game: SessionGame): Sessi
     },
     act(actions) {
       if (current !== null) applyAll(current, actions);
+    },
+    onStall(listener) {
+      stallListeners.add(listener);
+      return () => { stallListeners.delete(listener); };
+    },
+    retry() {
+      if (current !== null) retryShowAndLock(current);
     },
   };
 }
