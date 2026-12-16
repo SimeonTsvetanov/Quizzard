@@ -107,7 +107,7 @@ export const en = {
       agents: "For AI agents",
       agentsText: "Agent docs: {{a}} and {{b}}",
       privacy: "Privacy & your data",
-      privacyText: "Everything you enter stays in this browser on your device. See Settings → Your data to export or clear it. An export does not keep your quizzes: save each one with “Save quiz file”.",
+      privacyText: "Everything you enter stays in this browser on your device; only in a game played online do team names and answers pass through our room server, until the room is deleted. See Settings → Your data to export or clear it. An export does not keep your quizzes: save each one with “Save quiz file”.",
       privacyLink: "Read the full privacy notice",
       // In a language the policy pages are not written in (app.config `policyLanguages`): English is their first one.
       privacyLinkInEnglish: "Read the full privacy notice (in English)",
@@ -209,6 +209,8 @@ export const en = {
       title: "Ready for quiz night?",
       sub: "Pick a tool and play.",
       heroPitch: "Create and play quizzes",
+      // The button under the tiles and the menu's entry: the phone page of a game played online (docs/online, /join).
+      join: "Join a game (Beta)",
       // The trust line under the tiles (design research 2026-12-05, P11); every claim checked against content/legal/privacy.md.
       // A no-break space before each "·", so a wrapped line never starts with one.
       trust: "Free\u00A0· No account\u00A0· Works offline\u00A0· Your quizzes stay on your device",

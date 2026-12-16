@@ -4,6 +4,15 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-16
+### Added
+- **Play online (Beta) is here for everyone.** In a quiz, press **Play** and then **Play online (Beta)** on the Teams screen: the stage shows a PIN and a QR code, and up to 12 teams answer on their own phones, without an account. Tapped answers are scored for you, you mark each different typed answer once, and the phones follow the whole show. It needs internet.
+- **Join a game (Beta)**: a button on the home screen and in the menu opens the page where a team types the PIN.
+
+### Changed
+- **The heroes are on from the start of a new game**, in the app and in an exported quiz. If you switched them off on this device, they stay off; **Heroes** on the Teams screen changes it.
+- **Privacy and Terms** say what a game played online sends, who sees it and when it is deleted, and a team reads it in short before it joins. A quiz played any other way still sends nothing.
+
 ## [0.67.2] - 2026-12-16
 ### Changed
 - **Play online (beta): an answer you pick on the phone looks picked, not right.** The option gets a gold ring and its letter turns gold, as when you play alone; before, it turned green with a tick, as if the answer was correct.

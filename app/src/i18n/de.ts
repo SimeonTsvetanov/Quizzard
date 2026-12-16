@@ -108,7 +108,7 @@ export const de: Messages = {
       agentsText: "Doku für Agenten: {{a}} und {{b}}",
       privacy: "Datenschutz & deine Daten",
       privacyText:
-        "Alles, was du eingibst, bleibt in diesem Browser auf deinem Gerät. Unter Einstellungen → Deine Daten kannst du es exportieren oder löschen. Ein Export enthält deine Quizze nicht: sichere jedes mit „Quizdatei speichern“.",
+        "Alles, was du eingibst, bleibt in diesem Browser auf deinem Gerät; nur bei einem Online-Spiel laufen Teamnamen und Antworten über unseren Raum-Server, bis der Raum gelöscht wird. Unter Einstellungen → Deine Daten kannst du es exportieren oder löschen. Ein Export enthält deine Quizze nicht: sichere jedes mit „Quizdatei speichern“.",
       privacyLink: "Ganze Datenschutzerklärung lesen",
       privacyLinkInEnglish: "Ganze Datenschutzerklärung lesen (auf Englisch)",
       limits: "Grenzen & Probleme",
@@ -227,6 +227,7 @@ export const de: Messages = {
       title: "Bereit für den Quizabend?",
       sub: "Wähl ein Tool und leg los.",
       heroPitch: "Quizze erstellen und spielen",
+      join: "Spiel beitreten (Beta)",
       trust:
         "Kostenlos · Ohne Konto · Funktioniert offline · Deine Quizze bleiben auf deinem Gerät",
       toolLinks: "Kostenlose Tools für den Quizabend:",

@@ -16,6 +16,9 @@ import { ToolPageError, checkToolPages, parseToolPage, type ToolPage } from "./t
 const app: AppConfig = config;
 /** The beta mark as the lists write it, in any of the app's languages. */
 const MARK = /\((beta|Beta|бета)\)/;
+/** "Play online" is in beta whatever the languages are: its buttons' own names are no mark of a language. */
+const ONLINE_NAMES = /(Play online|Join a game|Играй онлайн|Влез в игра|Online spielen|Spiel beitreten) \(Beta\)/g;
+const withoutOnline = (text: string): string => text.replace(ONLINE_NAMES, "");
 const UNFILLED = /\{[Ll]anguages\}/;
 
 const PICTURE: ToolPagePicture = { light: "/quiz-maker/stage-light.webp", dark: "/quiz-maker/stage-dark.webp", width: 1280, height: 800 };
@@ -83,14 +86,14 @@ describe("every page, FAQ and JSON-LD follows betaLanguages", () => {
 
   it('with betaLanguages ["de"] every one of them says beta, and leaves no token behind', () => {
     for (const [name, text] of outputs({ ...app, betaLanguages: ["de"] })) {
-      if (!isFirstLoadOnly(name)) expect(text, name).toMatch(MARK);
+      if (!isFirstLoadOnly(name)) expect(withoutOnline(text), name).toMatch(MARK);
       expect(text, name).not.toMatch(UNFILLED);
     }
   });
 
   it("with betaLanguages [] none of them does", () => {
     for (const [name, text] of outputs({ ...app, betaLanguages: [] })) {
-      expect(text, name).not.toMatch(MARK);
+      expect(withoutOnline(text), name).not.toMatch(MARK);
       expect(text, name).not.toMatch(UNFILLED);
     }
   });

@@ -1,9 +1,9 @@
 ---
 description: How {App} handles your data: what stays in your browser, what leaves your device and only when you choose, the hosts involved and your GDPR rights.
 ---
-<!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no API, no AI service (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
+<!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no AI service; since 2026-12-16 one server of our own, only for "Play online" (services/rooms) (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 14 December 2026
+**Privacy** — Last updated: 16 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -11,9 +11,10 @@ description: How {App} handles your data: what stays in your browser, what leave
 - **In the browser:** {App} and its tools (Teams, Scores, Answer sheet and Quizzes) run
   entirely on your device. Names,
   players and scores are not uploaded anywhere, and they are never put in the page address (only
-  the number of teams can be, e.g. `#/teams?teams=4`). There is no server of our own, and the app
-  loads no fonts, scripts, images or trackers from third parties. The one exception: free pictures
-  (Wikimedia, FlagCDN, the Art Institute of Chicago), fetched only when an AI assistant's answer names them (see below).
+  the number of teams can be, e.g. `#/teams?teams=4`). The app
+  loads no fonts, scripts, images or trackers from third parties. Two exceptions, both only when you
+  use them: a quiz played with **Play online** goes through a small server of ours (see "Play online" below), and free pictures
+  (Wikimedia, FlagCDN, the Art Institute of Chicago) are fetched when an AI assistant's answer names them (see below).
 - **Stored on your device only:** everything below is kept in your browser's local storage on this
   device; the quizzes you make with Quizzes are kept in your browser's IndexedDB database
   on this device. Nothing is kept in cookies or the browser's private file storage.
@@ -71,7 +72,12 @@ description: How {App} handles your data: what stays in your browser, what leave
     still has one, or clear the site data of `simeontsvetanov.github.io` in your browser — that also
     deletes the data of the author's other apps on that address.
 
-  None of this leaves your device or is synced anywhere. **Settings → Your data** shows what
+  - **Play online:** the device of the quizmaster keeps, with the saved game, the room's PIN and its secret key, the
+    teams' names and heroes and their answers; a team's phone keeps the PIN, its seat and a secret
+    token, so it comes back to the same room after a reload, until the room has ended (ten hours at most). If
+    you open Quizzes with `?online=off` in the address, the choice to hide **Play online** is kept too.
+
+  Apart from a game played online (below), none of this leaves your device or is synced anywhere. **Settings → Your data** shows what
   each tool and {App} itself have saved, with a **Clear** for each tool; **Export my data** and
   **Import data** cover {App}'s settings and the tools' data in one file (not the quizzes in
   Quizzes), and **Clear my data** deletes all of it, the quizzes included. Clearing this site's data in your browser removes everything
@@ -81,6 +87,21 @@ description: How {App} handles your data: what stays in your browser, what leave
   **Keep data on this device** in Settings → Storage, the app asks the browser to keep this site's
   storage persistent (`navigator.storage.persist()`), so it is not cleared automatically when space
   runs low. Clearing this site's data removes both.
+- **Play online (Beta):** only when a quizmaster presses **Play online**, or a team joins such a
+  game at `quizmage.com/join`. The devices then talk to our room server at `rooms.quizmage.com`, which
+  runs at Cloudflare. A quiz played any other way sends nothing.
+  - **What passes through the room:** each team's name and hero, its answers, the question on show
+    (its text and options, without the right answer), the round's name and rules, the clock and, after
+    the reveal, the right answer, the points and the standings, which are passed on to the phones. The quiz
+    itself and its pictures, audio and video stay on the quizmaster's device. No account, email address or phone
+    number is asked for; a team name does not have to be a real name.
+  - **Who sees it:** the quizmaster and whoever looks at the stage see the team names and the answers; the
+    phones in the same room see the team names in the standings. Rooms are not listed anywhere.
+  - **How long:** the room is deleted with everything in it 30 minutes after the game ends, and at the latest ten hours after it was
+    opened. Cloudflare's storage can keep a technical recovery history for up to 30 days; we do not use it.
+  - **IP address:** like any server, the room server receives your IP address. It is used only to
+    limit how many rooms and connections one address can open in a minute, and we do not store it. Our log holds only event
+    names and counts (for example "room opened"), never a PIN, a name, an answer or an address.
 - **Make a quiz with AI:** {App} does not contact any AI service. You copy the instructions to
   an assistant of your choice and paste its answer back; the text is read and checked on your
   device. **Copy and open** opens the assistant's own website in a new tab; for ChatGPT the
@@ -151,21 +172,23 @@ description: How {App} handles your data: what stays in your browser, what leave
 
 ## When data reaches us (GDPR Art. 13)
 
-This applies only to an email you send to one of our addresses at `quizmage.com` and to a GitHub
+This applies to a game played with **Play online**, to an email you send to one of our addresses at `quizmage.com` and to a GitHub
 issue you submit.
 
 - **Controller:** Simeon Tsvetanov, Bulgaria — {privacy email}.
 - **What and why (purpose):** your message, your email address and any technical details you
-  included — to answer you and to fix the problem you report.
-- **Legal basis:** legitimate interest in answering the messages people send and in keeping
-  {App} working (Art. 6(1)(f) GDPR).
-- **Recipients:** Cloudflare (receives an email sent to an address at `quizmage.com` and forwards
+  included — to answer you and to fix the problem you report. For **Play online**: the team name, hero and
+  answers and the IP address — to run the game you joined and to protect the server from misuse.
+- **Legal basis:** legitimate interest in answering the messages people send, in running the game people
+  ask for, in protecting the server and in keeping {App} working (Art. 6(1)(f) GDPR).
+- **Recipients:** Cloudflare (runs the room server of **Play online** for us, as a processor; receives an email sent to an address at `quizmage.com` and forwards
   it to the contact mailbox) and Google (provider of that mailbox); for issues, GitHub, which hosts
   and publishes them under its own privacy statement.
 - **Transfers outside the EU:** Cloudflare, Google and GitHub may process this data in the USA. Each
   states that it takes part in the EU–US Data Privacy Framework (Commission adequacy decision of
   10 July 2023); see their privacy statements.
-- **Retention:** emails are deleted at the latest one month after the conversation ends. Public
+- **Retention:** a room of **Play online** is deleted 30 minutes after the game ends, at the latest ten hours after it
+  was opened (see above). Emails are deleted at the latest one month after the conversation ends. Public
   GitHub issues stay public until we delete them; you can edit your text on GitHub at any time or
   ask us at {privacy email} to delete the issue.
 - **Your rights:** access, rectification, erasure, restriction, objection and data portability —

@@ -36,7 +36,7 @@ export async function chooseCards(context: BrowserContext): Promise<void> {
 /**
  * The names of a new game's teams under {@link fixedCast} once {@link switchHeroesOn} switched the heroes on, in order
  * (12 = the most a game has): today team 1 "Quizmage" (the wizard) … team 12 "Resident (2)". Drawn by the player's own code,
- * so a new mascot (mascots.ts) changes them here too. With the heroes off (a new game's default) they are "Team 1" ….
+ * so a new mascot (mascots.ts) changes them here too. With the heroes off they are "Team 1" ….
  */
 export const FIXED_CAST: readonly string[] = firstTeams(12, String, () => 0).map((team) => team.name);
 
@@ -51,8 +51,8 @@ export function castName(n: number): string {
 }
 
 /**
- * Switches the heroes on with the host's switch "Heroes" over the teams (H-15, DECISIONS 2026-12-01: a new game has
- * them off unless this device's last game had them on): the one way the specs that play with heroes turn them on. The Teams screen must be on show — on the live
+ * Switches the heroes on with the host's switch "Heroes" over the teams (H-15; since 2026-12-16 a new
+ * game has them on unless this device keeps them off, so there is often nothing to switch): the one way the specs that play with heroes turn them on. The Teams screen must be on show — on the live
  * stage, or in the host panel while presenting (`scope`); it waits until the heroes stand in the list. Before the game
  * starts, the teams' default names become their heroes' ({@link castName} under {@link fixedCast}).
  * @param page - the page

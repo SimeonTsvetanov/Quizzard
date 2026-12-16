@@ -413,20 +413,18 @@ export async function playSavedGame(page: Page, game: object, screen: string, nt
 
 /**
  * Plays the sample quiz as a new game and goes on to the teams screen with `count` teams (4 at the start, more through Add team).
- * A new game starts with the heroes off (H-15); `heroes` turns them on through the Heroes switch, as a host does.
+ * A new game starts with the heroes on; without `heroes` the Heroes switch turns them off, as a host does.
  */
 async function toTeamsScreen(page: Page, count: number, heroes: boolean): Promise<void> {
   await seedQuiz(page);
   await fixCast(page);
   await page.locator(`${quizRoot} .quiz-card-open`).first().click();
   await page.locator(`${quizRoot} [data-play-quiz]`).click();
-  await page.locator(`${stage} [data-view="title"]`).waitFor(); // no heroes to wait for: a new game starts without them
+  await page.locator(`${stage} [data-view="title"]`).waitFor(); 
   await page.keyboard.press("Space");
   await page.locator(`${stage} [data-view="teams-view"]`).waitFor();
-  if (heroes) {
-    await page.locator(`${stage} input[data-heroes-switch]`).check();
-    await page.locator(`${stage} .qh-pick`).first().waitFor();
-  }
+  await page.locator(`${stage} input[data-heroes-switch]`).setChecked(heroes);
+  if (heroes) await page.locator(`${stage} .qh-pick`).first().waitFor();
   for (let teams = 4; teams < count; teams += 1) await page.locator(`${stage} [data-add-team]`).click();
   await page.waitForTimeout(800); // the added teams' wave is over
   await settle(page);

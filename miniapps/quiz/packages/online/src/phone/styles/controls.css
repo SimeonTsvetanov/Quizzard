@@ -188,6 +188,19 @@
     }
   }
 
+  /* What happens to the team's name and answers, with the way to the privacy notice: small, under the form. */
+  .join-legal {
+    margin: 0;
+    color: var(--qp-dim);
+    font-size: var(--text-sm);
+    line-height: var(--leading-tight);
+
+    & a {
+      color: var(--qp-ink);
+      text-underline-offset: 0.2em;
+    }
+  }
+
   /* || Components: a form of several fields (the team's name and hero), spaced as the screen's own parts */
   .join-form {
     display: grid;

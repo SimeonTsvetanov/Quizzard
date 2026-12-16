@@ -1,7 +1,7 @@
 // How the host's player holds its heroes (heroes PLAN §1.5, §3.1): the cast is asked for when the game
 // has them on, the screen is drawn again when their code arrives, and a load that fails is told to the
 // host once (the screen drawn again, so the Teams screen's switch says it too) — the screens go on without
-// heroes. The host's last choice is kept on this device for the next new game (H-15). Kept out of player.ts,
+// heroes. A new game has them on (Moni 2026-12-16) unless the host last switched them off on this device (H-15). Kept out of player.ts,
 // which has no room left.
 import type { GameState } from "../game/state.ts";
 import { type Cast, createCast } from "../hero-cast.ts";
@@ -31,7 +31,7 @@ export interface Redrawable {
 /** The heroes of the host's player. */
 export interface HeroesWiring {
   readonly cast: Cast;
-  /** Whether a new game starts with the heroes on: they are here to be had and the host's last choice was on. */
+  /** Whether a new game starts with the heroes on: they are here to be had and the host's last choice was not off. */
   chosen(): boolean;
   /**
    * Asks for the heroes when a game has them on (the game a player starts or goes on with, and every move after),
@@ -61,9 +61,9 @@ export function wireHeroes({ source, t, notify, shown, choice }: HeroesWiringOpt
     cast,
     chosen() {
       try {
-        return source !== undefined && choice?.load() === true;
+        return source !== undefined && choice?.load() !== false;
       } catch {
-        return false; // no storage here (a page opened from a file, private browsing): off, as on a new device
+        return true; // no storage here (a page opened from a file, private browsing): on, as on a new device
       }
     },
     follow(state) {
@@ -73,7 +73,7 @@ export function wireHeroes({ source, t, notify, shown, choice }: HeroesWiringOpt
         try {
           choice?.save(isOn);
         } catch {
-          // Not kept: the next new game starts with the heroes off.
+          // Not kept: the next new game starts with the heroes as this device last kept them.
         }
       }
       last = isOn;

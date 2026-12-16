@@ -64,6 +64,8 @@ export function teamView(context: ViewContext, screen: Extract<Screen, { kind: "
     if (screen.edit) actions.save();
     else actions.join();
   });
+  // Where a team gives its name it reads what happens to it; the notice opens beside the page, so the room is not left.
+  const privacy = h("p", { class: "join-legal" }, say("team.privacy"), " ", h("a", { href: `${context.home}privacy/`, target: "_blank", rel: "noopener" }, say("team.privacyLink")));
   const primary = actionButton(say(screen.edit ? "team.save" : "team.join"), { primary: true, form: FORM_ID });
   const update = (next: Screen): void => {
     if (next.kind !== "team") return;
@@ -80,5 +82,5 @@ export function teamView(context: ViewContext, screen: Extract<Screen, { kind: "
   const cancel = screen.edit ? [actionButton(say("team.cancel"), { onClick: actions.cancel })] : [];
   const { picture } = page().model;
   const top: ViewParts["top"] = screen.edit && picture !== null ? { kind: "team", name: picture.name, hero: picture.hero } : { kind: "brand" };
-  return { top, centre: false, body: [intro, form], actions: [primary, ...cancel], update };
+  return { top, centre: false, body: [intro, form, ...(screen.edit ? [] : [privacy])], actions: [primary, ...cancel], update };
 }

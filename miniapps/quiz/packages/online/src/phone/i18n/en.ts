@@ -19,6 +19,8 @@ export const en = {
   "team.title": "Your team",
   "team.name": "Team name",
   "team.hint": "This is how the room will see you.",
+  "team.privacy": "Your name and answers go to the quizmaster and are deleted with the room.",
+  "team.privacyLink": "Privacy",
   "team.count": "{count}/{max}",
   "team.nameMissing": "Type your team's name.",
   "team.heroes": "Pick a hero",

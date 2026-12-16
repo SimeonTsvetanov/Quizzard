@@ -1,6 +1,6 @@
 # Heroes
 
-This page lists the heroes of the quiz player, the switch that turns them on, how a team gets its hero, and what the heroes do on each screen. To switch heroes on or off or to choose one, see [Play a quiz](../how-to/play-a-quiz.md#play-with-heroes).
+This page lists the heroes of the quiz player, the switch that turns them on and off, how a team gets its hero, and what the heroes do on each screen. To switch heroes on or off or to choose one, see [Play a quiz](../how-to/play-a-quiz.md#play-with-heroes).
 
 ## The ten heroes
 
@@ -28,19 +28,19 @@ Each team also has a team colour, shown as a ring under its hero and in its smal
 
 ## The Heroes switch
 
-The heroes are optional. The following table lists where the switch is.
+A new game has the heroes on. The following table lists where the switch is.
 
 | Place | Label | Notes |
 |---|---|---|
 | Top of **Teams**, on the stage and in the host panel | **Heroes**, with the hint "Each team gets a hero on stage." | The audience window and the previews do not have it. |
 | The player's menu | **Heroes on stage** | The same setting: both always show the same value. |
 
-- **Default:** off. A game starts with 4 teams named "Team 1" to "Team 4", with no hero buttons and no small heads.
-- **Remembered:** the last choice is kept on this device and used for the next game you start. A game you saved keeps its own setting.
+- **Default:** on. A game starts with 4 teams, each with a hero and its hero's name.
+- **Remembered:** if you switch the heroes off, the choice is kept on this device and used for the next game you start. A game you saved keeps its own setting.
 - **Switching on on Teams:** every team gets its hero, and a name you never typed becomes the hero's name, for example "Team 2" becomes "Resident". A name you typed stays, unless it reads like "Team 2".
 - **Switching off on Teams:** the names that follow a hero go back to "Team 1", "Team 2" and so on. A name you typed stays. Switching on again brings back the same heroes.
 - **During the game:** the switch changes only the stage. No name changes. Names follow the switch only on the title screen and on **Teams**.
-- **Exported quiz:** the one-file quiz starts with the heroes off too, and has the same switch on its **Teams** screen.
+- **Exported quiz:** the one-file quiz starts with the heroes on too, and has the same switch on its **Teams** screen.
 
 ## How a team gets its hero
 
@@ -142,7 +142,7 @@ The tiebreak plays after the last **Leaderboard** when two or more teams are lev
 - **Next:** **Next**, **Back** or a jump in the menu ends a scene at once and moves on.
 - **Audience window:** while it is open, the scene plays in the audience window. The host panel shows the same screen with the heroes standing still in their end positions.
 - **Reduced motion:** when your device asks for reduced motion, a scene shows its end at once with a short fade, and no confetti falls. The heroes stand still.
-- **Off by default:** every screen in this page shows the heroes only when the switch is on; with it off the screens are drawn without them.
+- **Switched off:** every screen in this page shows the heroes only when the switch is on; with it off the screens are drawn without them.
 - **Offline:** the heroes are part of Quizmage and of an exported quiz file. They need no internet.
 - **Not loaded:** if the heroes cannot be loaded, the screens are shown without them, and the switches **Heroes** and **Heroes on stage** say "Heroes did not load. Reload the page when online."
 - **Where they never are:** the title, the rules, the questions (also the tiebreak questions), the answers of the rounds, the Golden pyramid, the Safe, the black screen, the menu and the own screens of Quizzes (the editor and the preview).

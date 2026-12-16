@@ -82,7 +82,7 @@ Other rules:
 | Pictures, audio and video of one quiz | 250 MB together, files with the answer included. A file with the answer has the limits of its kind. |
 | Teams in a game | 1 to 12; a game starts with 4; one team plays alone |
 | Characters in a team name | 40 |
-| Heroes | 10, in 8 families; a team has one when the heroes are on (off to start with), and teams can share a hero |
+| Heroes | 10, in 8 families; a team has one when the heroes are on (as they are to start with), and teams can share a hero |
 | Team colours | 12, one for each team of a game |
 | Places on the hero stage | 5, and more when the team on place 5 shares a place of the podium: every team level with it stands on that block; the list beside it shows every team |
 | Points of a team in one round | 0 to 999 in halves (2.3 is counted as 2.5, and a line over the field says so); a Golden pyramid 0 to 10, a Safe 0 to 5 digits plus the bonus, a round without answers up to its prize or most points |

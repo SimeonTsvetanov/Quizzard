@@ -17,7 +17,7 @@ import { newGame, quizFile } from "./helpers.ts";
 const api: HeroesApi = { figure: () => { throw new Error("not drawn here"); }, teams: () => { throw new Error("not drawn here"); }, scene: () => undefined };
 const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 0); });
 const t = createTranslator("en");
-/** A new game with the heroes switched on (a new game has them off, H-15). */
+/** A game with the heroes on (the core's own new game has them off; the host's player turns them on, `chosen`). */
 const on = (): GameState => ({ ...newGame(), heroes: true });
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -42,7 +42,7 @@ function menuFor(state: GameState, hasFailed = false): { box: HTMLInputElement; 
 }
 
 describe("the menu's switch Heroes on stage", () => {
-  it("is off for a new game (H-15), with its name and hint", () => {
+  it("is off for a game without them, with its name and hint", () => {
     const { box } = menuFor(newGame());
     expect(box.checked).toBe(false);
     expect(box.closest(".qp-menu-option")?.textContent).toBe(`${t("menu.heroes")}${t("menu.heroesHint")}`);
@@ -130,14 +130,14 @@ describe("the device's choice of the heroes (H-15)", () => {
     return { load: () => kept, save: vi.fn((next: unknown) => { kept = next; }) };
   }
 
-  it("a new game starts with them on only when the device keeps exactly true and the heroes are to be had", () => {
+  it("a new game starts with them on unless the device keeps exactly false, where the heroes are to be had", () => {
     const source = (): Promise<HeroesApi> => Promise.resolve(api);
     const chosen = (choice: Parameters<typeof wireHeroes>[0]["choice"], from: typeof source | undefined = source): boolean => wireHeroes({ source: from, t, shown: () => ({ redraw: () => undefined }), choice }).chosen();
-    expect(chosen(memory(true))).toBe(true);
-    for (const kept of [null, false, "true", 1, {}]) expect(chosen(memory(kept))).toBe(false);
-    expect(chosen(undefined)).toBe(false);
+    expect(chosen(memory(false))).toBe(false);
+    for (const kept of [null, true, "false", 0, {}]) expect(chosen(memory(kept))).toBe(true);
+    expect(chosen(undefined)).toBe(true);
     expect(wireHeroes({ source: undefined, t, shown: () => ({ redraw: () => undefined }), choice: memory(true) }).chosen()).toBe(false);
-    expect(chosen({ load: () => { throw new Error("no storage"); }, save: () => undefined })).toBe(false);
+    expect(chosen({ load: () => { throw new Error("no storage"); }, save: () => undefined })).toBe(true);
   });
 
   it("keeps a change of the switch, not the game a player starts or goes on with", () => {
@@ -180,15 +180,15 @@ describe("the host's player and the device's choice (H-15)", () => {
     // The heroes never arrive: only the choice is looked at here.
     const player = createPlayer({ root, file: quizFile([1]), heroes: () => new Promise<HeroesApi>(() => undefined), heroesChoice: { load: () => kept, save } });
     try {
-      expect(player.getState().heroes).toBeUndefined();
+      expect(player.getState().heroes).toBe(true); // a new device: on from the start, and nothing is kept for it
       player.dispatch({ type: "restart" }); // no points: at once, with Undo
-      player.dispatch({ type: "setHeroes", value: true, teamName: "Team {{n}}" });
-      expect(save.mock.calls).toEqual([[true]]);
+      player.dispatch({ type: "setHeroes", value: false, teamName: "Team {{n}}" });
+      expect(save.mock.calls).toEqual([[false]]);
       root.querySelector<HTMLButtonElement>("[data-undo]")?.click();
-      expect(player.getState().heroes).toBeUndefined();
-      expect(save.mock.calls).toEqual([[true], [false]]);
+      expect(player.getState().heroes).toBe(true);
+      expect(save.mock.calls).toEqual([[false], [true]]);
       player.dispatch({ type: "next" });
-      expect(save.mock.calls).toEqual([[true], [false]]);
+      expect(save.mock.calls).toEqual([[false], [true]]);
     } finally {
       player.destroy();
       vi.unstubAllGlobals();

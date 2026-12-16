@@ -39,14 +39,13 @@ describe("QUIZ_HEROES_SCREENS", () => {
     }
   });
 
-  it("moves on the stage by keyboard only, the heroes switched on (a new game has them off) by the one click that lets the focus go", () => {
+  it("moves on the stage by keyboard only, the heroes on from the start, switched off on the plain teams screen by the one click that lets the focus go", () => {
     for (const { name, actions } of QUIZ_HEROES_SCREENS) {
       const play = actions.findIndex((action) => action["click"] === "[data-play-quiz]");
       const clicks = actions.slice(play + 1).filter((action) => "click" in action);
-      expect(clicks, name).toEqual(name === "quiz:teams" ? [] : [{ click: "input[data-heroes-switch]" }]);
-      // The heroes' chunk comes before the next key or the check.
-      const switched = actions.findIndex((action) => action["click"] === "input[data-heroes-switch]");
-      if (name !== "quiz:teams") expect(actions[switched + 1], name).toEqual({ wait: 900 });
+      expect(clicks, name).toEqual(name === "quiz:teams" ? [{ click: "input[data-heroes-switch]" }] : []);
+      // On the teams screen the heroes' chunk comes before the next key, the click or the check.
+      expect(actions.slice(play + 1).filter((action) => "press" in action || "wait" in action).slice(1, 3), name).toEqual([{ press: "Space" }, { wait: 900 }]);
     }
   });
 
@@ -79,10 +78,10 @@ describe("QUIZ_TIEBREAK_SCREENS", () => {
     }
   });
 
-  it("switches the heroes on, makes two teams level, then moves on the stage by keyboard only, the opening played to its end", () => {
+  it("makes two teams level with the heroes on, then moves on the stage by keyboard only, the opening played to its end", () => {
     for (const { name, actions } of QUIZ_TIEBREAK_SCREENS) {
       const stage = actions.slice(onStage(actions) + 1);
-      expect(stage.filter((action) => "click" in action), name).toEqual([{ click: "input[data-heroes-switch]" }]);
+      expect(stage.filter((action) => "click" in action), name).toEqual([]);
       expect(stage.filter((action) => action["fill"] === '[data-cell^="t1:"]' || action["fill"] === '[data-cell^="t2:"]').map((action) => action["text"]), name).toEqual(["1", "1"]);
     }
     const opening = QUIZ_TIEBREAK_SCREENS.find(({ name }) => name === "quiz:tiebreak-opening");

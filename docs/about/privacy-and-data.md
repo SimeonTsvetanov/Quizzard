@@ -1,10 +1,10 @@
 # Privacy and data
 
-Quizmage keeps your names, players, scores and answers on your device and nowhere else. This page explains what it saves, where, and when anything leaves your device. The full legal text is the Privacy notice in the menu (**Menu** > **Privacy**).
+Quizmage keeps your names, players, scores and answers on your device. Only a quiz you play online sends something to a server of Quizmage, and it is deleted after the game. This page explains what it saves, where, and when anything leaves your device. The full legal text is the Privacy notice in the menu (**Menu** > **Privacy**).
 
-## Everything stays on your device
+## What stays on your device
 
-Quizmage has no server of its own for your data, no accounts, no ads, no tracking, no cookies and no analytics. It loads nothing from other websites, with one exception: the free pictures that an AI assistant's answer names, which Quizmage downloads from Wikimedia, FlagCDN or the Art Institute of Chicago (see [When data leaves your device](#when-data-leaves-your-device)). Your names, players, scores and answers are never put in the page address. Only the number of teams can be, for example `#/teams?teams=4`. The author can't see, back up or recover your data. Use **Export my data** if you want a copy, and enter only names of people who are fine with it.
+Quizmage has no accounts, no ads, no tracking, no cookies and no analytics. Its only server runs the rooms of [Play online](#when-data-leaves-your-device). It loads nothing from other websites, with one exception: the free pictures that an AI assistant's answer names, which Quizmage downloads from Wikimedia, FlagCDN or the Art Institute of Chicago (see [When data leaves your device](#when-data-leaves-your-device)). Your names, players, scores and answers are never put in the page address. Only the number of teams can be, for example `#/teams?teams=4`. The author can't see, back up or recover your data. Use **Export my data** if you want a copy, and enter only names of people who are fine with it.
 
 Quizmage keeps the following in your browser's local storage on this device:
 
@@ -35,6 +35,8 @@ So Quizmage works without internet, your browser keeps a copy of the app's own f
 ## When data leaves your device
 
 Data leaves your device only in the following cases, and only when you start them:
+
+- **Play online (Beta):** when you select **Play online**, or join such a game on `quizmage.com/join`, the team names, heroes, answers, the question on show without its right answer, and after the reveal the right answer and the points pass through Quizmage's room server, which runs at Cloudflare. The quiz itself and its pictures, audio and video stay on the quizmaster's device. The room and everything in it are deleted 30 minutes after the game ends, and at the latest ten hours after it opened; Cloudflare's storage can keep a technical recovery history for up to 30 days, which Quizmage does not use. The server uses your IP address only to limit how many rooms and connections one address opens, and does not store it. A team's phone keeps the PIN and a secret token until the room ends, so it finds its seat again after a reload.
 
 - **Share and Copy in Teams:** the teams (the names in each team) and a last line with a link to Quizmage go to the app you choose, to WhatsApp or to the clipboard. The number after "Quizmage" in that line only counts shuffles of the same list on this device.
 - **Share in Scores:** the leaderboard (player names, scores, the date and time, and a link) goes the same way.

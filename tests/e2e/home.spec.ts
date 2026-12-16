@@ -402,3 +402,21 @@ test("Settings → Background: the animated scene by default, Simple turns it of
   await expect(page.locator("html")).toHaveAttribute("data-backdrop", "simple");
   await expect(page.locator(".scene")).toBeHidden();
 });
+
+for (const [path, words] of [["./", "Join a game (Beta)"], ["./bg/", "Влез в игра (Beta)"], ["./de/", "Spiel beitreten (Beta)"]] as const) {
+  test(`${path}: "${words}" under the tiles and in the menu opens the page where a team types the PIN`, async ({ page, baseURL }) => {
+    const joinUrl = new URL("join/", baseURL).href;
+    await page.goto(path);
+    const button = page.locator(".launcher-join").getByRole("link", { name: words, exact: true });
+    await expect(button).toBeVisible();
+    expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await page.locator("[data-menu-open]:visible").first().click();
+    const entry = page.locator("[data-menu]").getByRole("link", { name: words, exact: true });
+    await expect(entry).toBeVisible();
+    expect(await entry.evaluate((link) => (link as HTMLAnchorElement).href)).toBe(joinUrl);
+    await page.keyboard.press("Escape");
+    await button.click();
+    await expect(page).toHaveURL(joinUrl);
+    await expect(page.locator("#join-pin-input")).toBeVisible();
+  });
+}

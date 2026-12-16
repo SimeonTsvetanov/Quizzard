@@ -2,11 +2,11 @@ import { pathToFileURL } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { castName, fixedCast, openQuiz, openQuizAgain, panel, play, pubNight, root, stage, switchHeroesOn } from "./support/quiz-ux.ts";
 
-// The heroes are optional (H-15, DECISIONS 2026-12-01): a new game starts with them off — "Team 1" … "Team 4", no
-// hero, no picker, no head — and the host's switch "Heroes" over the teams (the menu's "Heroes on stage", one setting)
+// The heroes are optional (H-15, DECISIONS 2026-12-01; on from the start since 2026-12-16): where this device keeps them
+// off a new game has "Team 1" … "Team 4", no hero, no picker, no head — and the host's switch "Heroes" over the teams (the menu's "Heroes on stage", one setting)
 // switches them on: every team gets its hero, a name never typed becomes the hero's and a typed one stays; off
 // again before the game starts, those names are "Team N" again and the cast is kept. The choice is the game's (a
-// reload keeps it) and this device's for the next new game. The exported file starts with them off too.
+// reload keeps it) and this device's for the next new game. The exported file starts with them on too.
 
 const shown = (page: Page): Locator => stage(page).locator(".qp-view");
 const menu = (page: Page): Locator => page.locator('[data-dialog="menu"]');
@@ -18,15 +18,39 @@ const fieldValues = (scope: Locator): Promise<string[]> => scope.locator("[data-
 const TEAMS = ["Team 1", "Team 2", "Team 3", "Team 4"];
 const CAST = [1, 2, 3, 4].map(castName);
 
-/** Plays Pub night (4 teams) to its Teams screen, the cast fixed (support/quiz-ux.ts). */
+/** Makes the device one whose host last switched the heroes off; a later choice of the test stays. */
+async function heroesOffHere(page: Page): Promise<void> {
+  await page.context().addInitScript(() => {
+    const key = "quizzard-quiz:v1:play.heroes";
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, "false");
+  });
+}
+
+/** Plays Pub night (4 teams) to its Teams screen on a device that keeps the heroes off, the cast fixed (support/quiz-ux.ts). */
 async function toTeams(page: Page): Promise<void> {
+  await heroesOffHere(page);
   await fixedCast(page.context());
   await play(page);
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
 }
 
-test("a new game has the heroes off: Team 1–4, no hero, no picker, no head — the switch off, with its hint", async ({ page }) => {
+test("a new device: a new game has the heroes on from its title, each team its hero's name; nothing is kept until the host switches", async ({ page }) => {
+  await fixedCast(page.context());
+  await play(page);
+  await expect(shown(page)).toHaveAttribute("data-hero-mode", "end");
+  await page.keyboard.press("Space");
+  await expect(heroSwitch(shown(page))).toBeChecked();
+  await expect(shown(page).locator(".qh-pick")).toHaveCount(4);
+  await expect.poll(() => fieldValues(shown(page))).toEqual(CAST);
+  const kept = (): Promise<string | null> => page.evaluate(() => localStorage.getItem("quizzard-quiz:v1:play.heroes"));
+  expect(await kept()).toBeNull();
+  await heroSwitch(shown(page)).uncheck();
+  await expect.poll(() => fieldValues(shown(page))).toEqual(TEAMS);
+  expect(await kept()).toBe("false");
+});
+
+test("a device that keeps the heroes off: Team 1–4, no hero, no picker, no head — the switch off, with its hint", async ({ page }) => {
   await toTeams(page);
   await expect.poll(() => fieldValues(shown(page))).toEqual(TEAMS);
   await expect(heroSwitch(shown(page))).not.toBeChecked();
@@ -118,6 +142,7 @@ test("presenter mode: the host panel's switch turns the heroes on in the room's 
 });
 
 test("in Bulgarian: „Отбор 1“ … with the heroes off, „Герои“ switches them on and off", async ({ page }) => {
+  await heroesOffHere(page);
   await fixedCast(page.context());
   await play(page, pubNight({ language: "bg" }));
   await page.keyboard.press("Space");
@@ -132,7 +157,7 @@ test("in Bulgarian: „Отбор 1“ … with the heroes off, „Герои“
   await expect.poll(() => fieldValues(shown(page))).toEqual(bg);
 });
 
-test("the exported file starts with the heroes off, and its own Teams screen switches them on", async ({ page, browser }, testInfo) => {
+test("the exported file starts with the heroes on, and its own Teams screen switches them off", async ({ page, browser }, testInfo) => {
   await openQuiz(page);
   const download = page.waitForEvent("download");
   await root(page).locator("[data-export]").click();
@@ -145,11 +170,11 @@ test("the exported file starts with the heroes off, and its own Teams screen swi
   await expect(shown(host)).toHaveAttribute("data-view", "title");
   await host.keyboard.press("Space");
   await expect(shown(host)).toHaveAttribute("data-view", "teams-view");
+  await expect.poll(() => fieldValues(shown(host))).toEqual(CAST);
+  await heroSwitch(shown(host)).uncheck();
   await expect.poll(() => fieldValues(shown(host))).toEqual(TEAMS);
   await expect(anyHero(host)).toHaveCount(0);
-  await switchHeroesOn(host);
-  await expect.poll(() => fieldValues(shown(host))).toEqual(CAST);
   // The file's own choice for its next new game, kept in this browser.
-  expect(await host.evaluate(() => localStorage.getItem("quizzard-play-heroes"))).toBe("true");
+  expect(await host.evaluate(() => localStorage.getItem("quizzard-play-heroes"))).toBe("false");
   await context.close();
 });

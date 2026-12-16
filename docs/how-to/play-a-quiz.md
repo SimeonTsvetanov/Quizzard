@@ -1,6 +1,6 @@
 # Play a quiz
 
-This guide shows you how to run a quiz with **Quizzes** — a sample quiz or one you made: in Quizmage itself, with or without heroes for the teams, with tiebreak questions when teams finish level, on a TV or projector from one exported file, and with a second window for the audience. To make the quiz first, see [Make a quiz](make-a-quiz.md).
+This guide shows you how to run a quiz with **Quizzes** — a sample quiz or one you made: in Quizmage itself, with or without heroes for the teams, with the teams answering on their phones, with tiebreak questions when teams finish level, on a TV or projector from one exported file, and with a second window for the audience. To make the quiz first, see [Make a quiz](make-a-quiz.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/stage-dark.png">
@@ -24,7 +24,7 @@ Quizzes comes with six ready-made quizzes to try a game without typing anything:
 
 1. Open the quiz and select **Play**. To start in the middle, select the three dots (**More**) on a round or a question and then **Play from this round** or **Play from here**.
 2. On the title screen, select **Start**. The hint above the control bar names the button by its own words; on a narrow phone, where the button shows no words, the hint shows the button's own mark.
-3. On **Teams**, enter each team's name, or keep "Team 1" to "Team 4" (a long name is drawn smaller so that it fits; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 1 to 12 teams and starts with 4 teams. To play by yourself, select **Play alone**; see [Play a quiz alone](play-a-quiz-alone.md). If you want a hero for each team, see [Turn the heroes on](#turn-the-heroes-on).
+3. On **Teams**, enter each team's name, or keep the names of their heroes (a long name is drawn smaller so that it fits; see [Long names](../reference/heroes.md#long-names)). **Add team** adds a team; a game takes 1 to 12 teams and starts with 4 teams. To play by yourself, select **Play alone**; see [Play a quiz alone](play-a-quiz-alone.md). To let the teams answer on their phones, select **Play online (Beta)**; see [Play online](play-online.md). To play without heroes, see [Turn the heroes off](#turn-the-heroes-off).
 4. Select **Next** to go on. Each round shows its rules, its questions with their timer, the **Answers** one by one, the **Scores** and the **Leaderboard**. The game ends with the **Final result**, after a tiebreak when first place is shared. To send the result to someone, select **Share result** under it; see [Share the result](#share-the-result).
 5. To leave, select the cross (**Back to the quiz**). In the middle of a game it asks first: **Leave the game?** with **Cancel** selected. The browser's or the phone's Back does the same; a second Back while it asks leaves, and when the menu or another window of the game is open, Back closes that first. An exported quiz has no Back of its own. The game is saved, and **Play** continues where you left it. A sample quiz's game is not kept: the question says so, and **Play** starts the sample from the beginning.
 
@@ -140,20 +140,20 @@ The following rules apply while you play:
 
 ## Play with heroes
 
-The heroes are optional. A game starts without them: the teams are "Team 1" to "Team 4". With the heroes on, every team has a hero. The heroes act out the game: they appear beside the team names, take their places on the podium after each round, face each other in a tie and play the award ceremony at the end. The ten heroes and the rules of the draw are in [Heroes](../reference/heroes.md).
+A new game starts with the heroes on: every team has a hero. You can switch them off at any time. The heroes act out the game: they appear beside the team names, take their places on the podium after each round, face each other in a tie and play the award ceremony at the end. The ten heroes and the rules of the draw are in [Heroes](../reference/heroes.md).
 
 ### Turn the heroes on
 
-To give every team a hero, follow these steps:
+The heroes are on unless you switched them off on this device. To bring them back, follow these steps:
 
 1. On **Teams**, select the **Heroes** switch. It is at the top, under the title.
 2. Optional: to change a team's name, select its field and type.
 
-Each team has a hero drawn at random, and a name you never typed becomes its hero's name, for example "Resident". A name you typed stays. Quizmage remembers the choice on this device, so the next game you start has the heroes on too. The host panel and an exported quiz have the same switch on their **Teams** screen; the audience window does not.
+Each team has a hero drawn at random, and a name you never typed becomes its hero's name, for example "Resident". A name you typed stays. Quizmage remembers the choice on this device for the next game you start. The host panel and an exported quiz have the same switch on their **Teams** screen; the audience window does not.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/teams-default-dark.png">
-  <img src="../images/play-a-quiz/teams-default-light.png" alt="The Teams screen at the start of a game: the Heroes switch is off, and the four teams are named Team 1 to Team 4." width="640">
+  <img src="../images/play-a-quiz/teams-default-light.png" alt="The Teams screen without heroes: the Heroes switch is off, and the four teams are named Team 1 to Team 4." width="640">
 </picture>
 
 <picture>
@@ -243,7 +243,7 @@ The menu has the following parts, from top to bottom. On a phone or tablet witho
 - **Mute** turns off the music, the clips and the sound when time is up, in this window and in the audience window. It is the first switch on every device.
 - **Questions run by themselves** starts the timer with each question and goes on to the next one when time is up. Turn it off to do both yourself.
 - **Sound when time is up** plays a soft sound when a question's time runs out. It is off until you turn it on.
-- **Heroes on stage** turns the heroes on or off. It is off to start with, and is the same setting as **Heroes** on **Teams**.
+- **Heroes on stage** turns the heroes on or off. It is on to start with, and is the same setting as **Heroes** on **Teams**.
 - **Pause the room** has **Black screen** and **Break · 5 min**, **Break · 10 min** and **Break · 15 min**, which count down on the stage. While a break runs, **End the break** ends it. The timer and the clip wait meanwhile.
 - **Scores**, **Open audience window**, **Full screen** and **Back to the quiz**. On a phone or tablet a line says that the audience window is for a second screen, such as a TV.
 - **Language** switches the stage, the buttons and the menu between **English**, **Български** and **Deutsch (Beta)**, whatever language the quiz is in. The questions stay as you wrote them. The game stays where it is, and Quizmage remembers the choice for that quiz.

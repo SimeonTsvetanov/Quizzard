@@ -6,7 +6,7 @@ This page lists the home screen, the header, every option in **Settings**, every
 
 The home screen has one card for each tool. **Quizzes** is the large card at the top, with "Create and play quizzes" and **Open**. Under it, **Teams**, **Scores** and **Answer sheet** are three smaller cards in one row. On a phone a small card shows the tool's icon and name; on a wider screen it also shows one line about the tool and **Open**. The whole card opens the tool. The tool you opened last, other than Quizzes, is the first of the small cards the next time you open Quizmage.
 
-Under the cards, in a browser (not in the installed app), **How it works** shows a quiz night in three steps, each with a picture of the app: **Make**, **Play** and **Score**. The frequently asked questions follow it.
+Under the cards, **Join a game (Beta)** opens the page where a team types the PIN of a game played online; see [Play online](../how-to/play-online.md). Below it, in a browser (not in the installed app), **How it works** shows a quiz night in three steps, each with a picture of the app: **Make**, **Play** and **Score**. The frequently asked questions follow it.
 
 In a browser (not in the installed app), a line **Free tools for quiz night:** links to a page for each tool. On a phone it is under the name **Quizmage**; on a computer it is in the footer of the home screen. The following table lists the pages. Each exists in every language: the Bulgarian ones start with `/bg/` and the German ones with `/de/`, for example `https://quizmage.com/de/quiz-maker/`.
 
@@ -61,6 +61,7 @@ The menu has four groups. The following table lists the entries in the order of 
 | Help & settings | **Help** | Opens the help with one section open and the titles of the others; select a title to open it. Inside a tool, the section of that tool comes first and is the open one. In the browser, **About this tool** next to each tool opens its page on quizmage.com (that page needs a connection; the installed app does not show the link). Works offline. |
 | Help & settings | **Settings** | Opens [Settings](#settings). |
 | Help & settings | **What's new** | Lists the changes of recent versions. The list is in English; in another language its first line says so. After an update, the note **Updated to** opens it too. |
+| App | **Join a game (Beta)** | Opens the page where a team types the PIN of a game played online. Needs a connection. |
 | App | **Share app** | Shares the name and address of Quizmage with the share sheet, or opens a window with **WhatsApp** and **Copy**. |
 | App | **Install app** | Opens **Install the app** with the steps for your browser, and your browser's own install window where it has one. Reads **Installed ✓** when installed. |
 | App | **Check for updates** | Asks for an update right away. If there is one, it shows **Downloading the new version…** until it is downloaded (at most two minutes; a slower download goes in later), then Quizmage reloads into it; if not, it says **You have the latest version** with the version number. With the note **A new version is ready** already waiting, it reloads into that update. While a task runs (such as saving a quiz to a file), the update waits for it to end. Needs internet. |
@@ -82,7 +83,7 @@ The menu of the quiz player (select **Menu** or press M while you play a quiz) h
 | **Mute** | Turns off every sound of the game: the music, the clips and the sound when time is up, in this window and in the audience window. A small crossed-out speaker named **Sound off** shows while it is on. On a bar 900 pixels wide or more, the **Mute** button does the same. | Off |
 | **Questions run by themselves** | Starts the timer with each question and goes on to the next one when time is up. | On |
 | **Sound when time is up** | Plays a soft sound in this window when a question's time runs out. | Off |
-| **Heroes on stage** | Gives each team a hero that acts out the standings, the tie, the tiebreak and the award ceremony. Off, every screen is drawn without heroes and a team you add is called "Team 5", and so on. It is the same setting as **Heroes** on **Teams**. See [Heroes](heroes.md#the-heroes-switch). | Off |
+| **Heroes on stage** | Gives each team a hero that acts out the standings, the tie, the tiebreak and the award ceremony. Off, every screen is drawn without heroes and a team you add is called "Team 5", and so on. It is the same setting as **Heroes** on **Teams**. See [Heroes](heroes.md#the-heroes-switch). | On |
 
 The rest of the player's menu is described in [Play a quiz](../how-to/play-a-quiz.md#the-menu).
 
