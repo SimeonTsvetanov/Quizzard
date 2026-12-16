@@ -10,8 +10,8 @@ import { type RoomData, type RoomStepped, rowsOf, type StoreOp } from "./room-da
  * The most SQLite rows one room may write in its life, its own deletion included; a step that would pass it ends the
  * room instead (`bye ended`, everything deleted).
  * @remarks
- * `ROOMS_PER_DAY` (wrangler.jsonc, 90) × (this + 5 rows outside the room's count: its two tables and the gate's counter)
- * = 90,450, under 100,000 (services/rooms/scripts/check-config.ts refuses more). Measured with `pnpm rooms:measure`
+ * `ROOMS_PER_DAY` (wrangler.jsonc, 90) × (this + 7 rows outside the room's count: its two tables and the gate's counters)
+ * = 90,630, under 100,000 (services/rooms/scripts/check-config.ts refuses more). Measured with `pnpm rooms:measure`
  * (12 teams × 40 questions, with the stage's screens the phones mirror since PLAN ON-08d — each answer, and a round's
  * opening, "Pens down", points and leaderboard every 10 questions): 222 rows with no phone dropping, 262 with one a
  * question, 702 with every phone dropping inside every question — about 5 rows a question plus 1 for each phone that

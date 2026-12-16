@@ -43,10 +43,18 @@
     "logs": { "enabled": true, "invocation_logs": false },
     "traces": { "enabled": false }
   },
+  // E-mail to the owner only (src/alert.ts): free to a verified destination address of the account, from the routing domain.
+  // No `destination_address` here — this file is public; the address is the secret ALERT_TO, and the account's plan sends
+  // to verified addresses only.
+  "send_email": [{ "name": "ALERT", "allowed_sender_addresses": ["rooms@quizmage.com"] }],
   "vars": {
     // The pages allowed to open a room or a socket, separated by spaces or commas (a browser check, not a secret).
     "ORIGINS": "https://quizmage.com",
-    // New rooms a UTC day (SPEC O9): 90 × (ROOM_ROWS_MAX 1,000 + 5) = 90,450 rows at most, under the 100,000 a day.
-    "ROOMS_PER_DAY": "90"
+    // New rooms a UTC day (SPEC O9): 90 × (ROOM_ROWS_MAX 1,000 + 7) = 90,630 rows at most, under the 100,000 a day.
+    "ROOMS_PER_DAY": "90",
+    // New rooms one address (an IPv6 /64) may open a UTC day: a pub or a mobile network can share one, so not lower.
+    "ROOMS_PER_ADDRESS": "10",
+    // The owner gets an e-mail at this many rooms and at the last one (src/alert.ts).
+    "ROOMS_ALERT_AT": "70"
   }
 }

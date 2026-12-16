@@ -73,6 +73,7 @@ export async function resetGate(): Promise<void> {
   await runInDurableObject(env.GATE.getByName(GATE_NAME), (_instance, state) => {
     state.storage.sql.exec("CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, rooms INTEGER NOT NULL)");
     state.storage.sql.exec("DELETE FROM days");
+    state.storage.sql.exec("DROP TABLE IF EXISTS openers");
   });
 }
 

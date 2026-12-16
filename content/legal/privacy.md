@@ -3,7 +3,7 @@ description: How {App} handles your data: what stays in your browser, what leave
 ---
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no AI service; since 2026-12-16 one server of our own, only for "Play online" (services/rooms) (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 16 December 2026
+**Privacy** — Last updated: 17 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -100,7 +100,9 @@ description: How {App} handles your data: what stays in your browser, what leave
   - **How long:** the room is deleted with everything in it 30 minutes after the game ends, and at the latest ten hours after it was
     opened. Cloudflare's storage can keep a technical recovery history for up to 30 days; we do not use it.
   - **IP address:** like any server, the room server receives your IP address. It is used only to
-    limit how many rooms and connections one address can open in a minute, and we do not store it. Our log holds only event
+    limit how many rooms and connections one address can open in a minute and how many rooms in a day. For the
+    daily limit the server keeps, only for a device that opens a room, a code made from the address with a random key that changes every day
+    (a salted hash), not the address itself; the code and the key are deleted when the first room of a later day is opened. Our log holds only event
     names and counts (for example "room opened"), never a PIN, a name, an answer or an address.
 - **Make a quiz with AI:** {App} does not contact any AI service. You copy the instructions to
   an assistant of your choice and paste its answer back; the text is read and checked on your

@@ -16,9 +16,10 @@ export const APPROVED_ROUTES: readonly { readonly pattern: string; readonly cust
 export const DAILY_ROWS = 100_000;
 /**
  * Rows a room costs outside its own count (`ROOM_ROWS_MAX` counts what online-core writes): creating its two tables, 2
- * rows each in workerd (scripts/play-game.ts `TABLE_ROWS`), and the gate's count of the room.
+ * rows each in workerd (scripts/play-game.ts `TABLE_ROWS`), and the gate's count of the room, of its opener and that
+ * opener's deletion on a later day.
  */
-export const ROWS_OUTSIDE_ROOM = 5;
+export const ROWS_OUTSIDE_ROOM = 7;
 
 /**
  * Returns where a route key stands in a parsed config, at any depth (`$.env.production.routes`).

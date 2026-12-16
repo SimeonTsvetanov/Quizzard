@@ -32,6 +32,45 @@ describe("the cap through POST /rooms", () => {
   });
 });
 
+describe("the cap per address (2 in the test project)", () => {
+  it("the 3rd room of one address → 503 full, while another address still opens", async () => {
+    const address = "203.0.113.7";
+    expect([(await postRoom({ address })).status, (await postRoom({ address })).status]).toEqual([201, 201]);
+    const third = await postRoom({ address });
+    expect(third.status).toBe(503);
+    expect(await third.json()).toEqual({ error: "full" });
+    expect((await postRoom()).status).toBe(201);
+  });
+
+  it("a refused address spends nothing of the day, and the next day it opens again", async () => {
+    const opener = { address: "203.0.113.8", limit: 1 };
+    expect(await gate().take(5, LATE, opener)).toEqual({ ok: true, rooms: 1 });
+    expect(await gate().take(5, LATE, opener)).toEqual({ ok: false, rooms: 1, isAddressFull: true });
+    expect(await gate().take(5, LATE, { ...opener, address: "203.0.113.9" })).toEqual({ ok: true, rooms: 2 });
+    expect(await gate().take(5, LATE + 1, opener)).toEqual({ ok: true, rooms: 1 });
+  });
+
+  it("two calls at once of one address do not both take its last room", async () => {
+    const opener = { address: "203.0.113.10", limit: 1 };
+    const answers = await Promise.all([gate().take(5, LATE, opener), gate().take(5, LATE, opener)]);
+    expect(answers.filter(({ ok }) => ok)).toHaveLength(1);
+  });
+
+  it("keeps no address: a salted hash, another one each day, the old day's gone", async () => {
+    const opener = { address: "203.0.113.11", limit: 3 };
+    const kept = (): Promise<string[]> => runInDurableObject(gate(), (_gate, state) => state.storage.sql.exec<{ who: string }>("SELECT who FROM openers").toArray().map(({ who }) => who));
+    await gate().take(5, LATE, opener);
+    const [first] = await kept();
+    expect(first).not.toContain("203.0.113");
+    await gate().take(5, LATE + 1, opener);
+    const next = await kept();
+    expect(next).toHaveLength(1);
+    expect(next[0]).not.toBe(first);
+    const salts = await runInDurableObject(gate(), (_gate, state) => state.storage.sql.exec("SELECT day FROM salts").toArray());
+    expect(salts).toEqual([{ day: "2026-12-16" }]);
+  });
+});
+
 describe("Gate.take", () => {
   it("counts up to the limit, then says full without counting", async () => {
     expect(await gate().take(2, LATE)).toEqual({ ok: true, rooms: 1 });

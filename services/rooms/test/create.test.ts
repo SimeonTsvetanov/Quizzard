@@ -97,11 +97,14 @@ describe("logs", () => {
     await postRoom({ address });
     await postRoom({ address });
     await postRoom({ address });
+    // This address has had its two rooms; another one takes the day's last, and the next is told the day is full.
+    await postRoom();
+    await postRoom();
     await openSocket(opened.pin, { address });
     await send("GET", "/rooms", { address });
     const secrets = [opened.pin, opened.key, await hashSecret(opened.key), address, "example.com", "a-body-secret"];
     const events = lines.map((line) => /"event":"([a-z-]+)"/.exec(line)?.[1]);
-    expect(events).toEqual(expect.arrayContaining(["room-opened", "origin-refused", "rooms-full"]));
+    expect(events).toEqual(expect.arrayContaining(["room-opened", "origin-refused", "address-full", "rooms-full"]));
     for (const line of lines) {
       for (const secret of secrets) expect(line).not.toContain(secret);
       const entry: Record<string, unknown> = JSON.parse(line) as Record<string, unknown>; // because each line is ours: JSON

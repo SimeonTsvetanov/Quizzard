@@ -10,7 +10,7 @@ export default defineConfig({
       remoteBindings: false,
       wrangler: { configPath: "./wrangler.jsonc" },
       // A cap small enough to reach in a test file, and a second page to read a list of origins.
-      miniflare: { bindings: { ROOMS_PER_DAY: "3", ORIGINS: "https://quizmage.com, http://localhost:4273" } },
+      miniflare: { bindings: { ROOMS_PER_DAY: "3", ROOMS_PER_ADDRESS: "2", ROOMS_ALERT_AT: "2", ORIGINS: "https://quizmage.com, http://localhost:4273" } },
     }),
   ],
   test: {

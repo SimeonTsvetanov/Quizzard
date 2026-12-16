@@ -9,7 +9,7 @@ neither starts, waits for or blocks the other (online PLAN §0a fence 5).
   the workflow only **tests**: frozen-lockfile install, the config guard (`pnpm --filter quizmage-rooms check-config`,
   `scripts/check-config.ts`: `routes` at the top level is exactly the approved custom domain `rooms.quizmage.com` and no
   other `route`, `routes` or `custom_domain` key stands at any depth of `wrangler.jsonc`, read with wrangler's own JSONC
-  reader, and `ROOMS_PER_DAY` × (`ROOM_ROWS_MAX` + 5) under 100,000 rows), ESLint,
+  reader, and `ROOMS_PER_DAY` × (`ROOM_ROWS_MAX` + 7) under 100,000 rows), ESLint,
   `pnpm rooms:typecheck`, `pnpm rooms:test` (workerd, then the scripts in Node) and `wrangler deploy --dry-run` (builds
   the bundle, uploads nothing).
 - **A deploy** runs only when asked for, after the tests, and only in `SimeonTsvetanov/Quizzard` (never a fork, never a
@@ -53,16 +53,26 @@ per address, wiped by its alarm 30 minutes later; each counts 1 of the 90 rooms 
   write `ROOM_ROWS_MAX` = 1,000 in its life, its deletion included. A step that would pass it is not applied: every phone
   hears `bye ended`, the host `bye expired`, everything is deleted and one `room-over-budget` line is logged (rows, seats).
   `pnpm rooms:measure`: 166 / 206 / 646 rows for 12 teams × 40 questions with no phone, one phone, every phone dropping
-  inside each question. `ROOMS_PER_DAY` = 90 × (1,000 + 5 outside the count: two tables, the gate) = 90,450 rows a day.
+  inside each question. `ROOMS_PER_DAY` = 90 × (1,000 + 7 outside the count: two tables, the gate's counts) = 90,630 rows a day.
 - **Cheap writes are bounded**: the host's socket 120 frames per 10 s (a phone's 20); a name or hero changes at most 10
   times a seat, and a change to the same value writes nothing; a room takes 48 joins in its life, and a seat left in the
   lobby is taken again by the next join instead of piling up; an answer that would make a phone's attachment larger than
   16,384 bytes is refused (`size`).
-- **Per address**: `CREATE` 5 and `JOIN` 30 a minute, keyed by the IPv4 address or the IPv6 /64 (`src/address.ts`).
+- **Per address**: `CREATE` 5 and `JOIN` 30 a minute, keyed by the IPv4 address or the IPv6 /64 (`src/address.ts`), and
+  `ROOMS_PER_ADDRESS` = 10 new rooms a UTC day. The gate keeps a SHA-256 of the address with a random salt of that day;
+  both are deleted at the first room of a later day. Past it the host reads the same "full for today". Phones that join are not
+  counted. People behind one address (a pub, a mobile network) share the ten.
 
-### Before public launch
-- One address (or /64) can still take all of a day's rooms, 5 a minute: decide on a per-address daily quota (in the
-  gate) or Cloudflare Turnstile on `POST /rooms` before the address is published.
+### The e-mail to the owner
+At `ROOMS_ALERT_AT` = 70 rooms and at the day's last one the Worker mails the owner the count (`src/alert.ts`), through the
+`send_email` binding `ALERT`, from `rooms@quizmage.com`: free to a verified destination address of the account. The address
+is the Worker's secret `ALERT_TO` (dashboard: quizmage-rooms → Settings → Variables and Secrets; or `wrangler secret put
+ALERT_TO`), never in this repository; without it nothing is sent. Logs: `alert-sent` / `alert-failed`. To follow the count
+by hand: the dashboard's Logs, `room-opened` with `roomsToday`.
+
+### After the public launch (0.68.0)
+- Someone with many addresses can still take a day's rooms: Cloudflare Turnstile on `POST /rooms` is the next step if
+  the logs show it.
 - A seated phone that reconnects and answers again inside an open question writes a row each time (bounded by `JOIN`
   and the room's rows, so it can end that room, not the day): watch `room-over-budget` in the logs after launch.
 

@@ -6,6 +6,11 @@
 export const LOG_EVENTS = [
   "room-opened",
   "rooms-full",
+  // One address has opened its rooms of the day (`ROOMS_PER_ADDRESS`).
+  "address-full",
+  // The e-mail to the owner that the day's rooms run low (alert.ts).
+  "alert-sent",
+  "alert-failed",
   "pins-taken",
   "create-limited",
   "join-limited",

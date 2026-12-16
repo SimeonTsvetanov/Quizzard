@@ -1,7 +1,7 @@
 // The rate-limit key of a connecting address (docs/online/ARCHITECTURE.md §5 "Before any object is touched"): an IPv4
 // address as it is, an IPv6 address by its /64 prefix — one home or phone gets a whole /64, so a full address would give
-// it unlimited keys — and anything unreadable one shared key. Used by the Worker for `CREATE` and `JOIN`; a key only:
-// never stored, never logged.
+// it unlimited keys — and anything unreadable one shared key. Used by the Worker for `CREATE` and `JOIN`; never
+// logged, and stored only as the gate's salted hash of the day (gate.ts).
 
 /** The key every address that cannot be read shares (the header missing, or not an IP address). */
 export const SHARED_KEY = "address-unreadable";

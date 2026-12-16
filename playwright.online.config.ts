@@ -77,7 +77,7 @@ export default defineConfig({
   webServer: [
     { command: `pnpm -F app preview --port ${String(APP_PORT)} --strictPort`, port: APP_PORT, reuseExistingServer: !process.env["CI"], env: { QUIZZARD_E2E: "1" } },
     {
-      command: `pnpm -F quizmage-rooms dev -c wrangler.e2e.jsonc --port ${String(ROOMS_PORT)} --persist-to "${ROOMS_STATE}" --var ORIGINS:http://localhost:${String(APP_PORT)}`,
+      command: `pnpm -F quizmage-rooms dev -c wrangler.e2e.jsonc --port ${String(ROOMS_PORT)} --persist-to "${ROOMS_STATE}" --var ORIGINS:http://localhost:${String(APP_PORT)} ROOMS_PER_ADDRESS:${String(E2E_RATE_LIMIT)}`,
       port: ROOMS_PORT,
       // Never another server on that port: it would not let this page in (ORIGINS) or would run other code.
       reuseExistingServer: false,

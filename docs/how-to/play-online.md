@@ -32,7 +32,7 @@ Answers that the teams tapped are scored for you. For typed answers, the score s
 - **A phone loses the connection or is reloaded:** open the same page again. The phone comes back to its team.
 - **You reload your own window:** the game and the room come back.
 - **The room can't be reached:** go on with points by hand. No points are lost.
-- **"Online play is full for today":** a limited number of rooms can open each day. Play with points by hand, or try again tomorrow.
+- **"Online play is full for today":** 90 rooms can open each day, at most 10 of them from one internet address (a venue's Wi-Fi is one address). Play with points by hand, or try again tomorrow. The day starts at 00:00 UTC.
 
 The room closes 30 minutes after the end of the game, and at the latest ten hours after you opened it. Everything in it is then deleted; see [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device). An exported quiz has no **Play online**.
 

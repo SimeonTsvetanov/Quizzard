@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.68.1] - 2026-12-17
+### Changed
+- **Play online (beta): one internet address can open at most 10 rooms a day**, so one person cannot use up the day's rooms for everyone. Teams that join are not counted. Privacy says how the address is counted without keeping it.
+
 ## [0.68.0] - 2026-12-16
 ### Added
 - **Play online (Beta) is here for everyone.** In a quiz, press **Play** and then **Play online (Beta)** on the Teams screen: the stage shows a PIN and a QR code, and up to 12 teams answer on their own phones, without an account. Tapped answers are scored for you, you mark each different typed answer once, and the phones follow the whole show. It needs internet.
