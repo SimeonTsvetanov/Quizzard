@@ -3,8 +3,8 @@
 // state per question on show (phone-answers.ts). The phone page (ON-06) draws it and owns the socket; the countdown reads
 // the page's own monotonic clock, never the wall.
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
-import { type Asked, type PhoneAnswer, type PhoneAnswerView, type Sending, answerView, askedOf, changeAnswer, picturedAnswers } from "./phone-answers.ts";
-import { type PhoneDown, type PhonePicture, type PhoneUp, PROTOCOL, type Received, type Result, type Seat, SPOKEN_VERSIONS } from "./protocol.ts";
+import { type Asked, type PhoneAnswer, type PhoneAnswerView, type Sending, answerView, askedOf, changeAnswer, picturedAnswers, questionsOn } from "./phone-answers.ts";
+import { type PhoneDown, type PhonePicture, type PhoneQuestion, type PhoneUp, PROTOCOL, type Received, type Result, type Seat, SPOKEN_VERSIONS } from "./protocol.ts";
 
 export type { Asked, PhoneAnswer, PhoneAnswerView, Sending };
 
@@ -41,8 +41,13 @@ export interface PhoneModel {
   readonly sending: readonly Sending[];
   /** The questions the room showed last, kept while it waits: those the results after the reveal belong to. */
   readonly asked: readonly Asked[];
-  /** The results the room relayed since those questions were shown, one per question, the newest (a new show clears them). */
+  /**
+   * The results the room relayed in this round, one per question, the newest: the reveal of a question and the round's
+   * points screen read them (Moni 2026-12-16). A round's opening, the lobby or the end clears them.
+   */
   readonly results: readonly Result[];
+  /** The questions the room showed in this round, newest last: the round's points screen writes the team's answers with them. */
+  readonly seen: readonly PhoneQuestion[];
   readonly bye: Extract<PhoneDown, { t: "bye" }>["why"] | null;
 }
 
@@ -68,10 +73,16 @@ export interface PhoneStepped {
  * @param kept - the seat and token kept on the phone
  */
 export function phoneStart(kept: { readonly seat: Seat; readonly token: string } | null = null): PhoneModel {
-  return { link: "off", speak: PROTOCOL, seat: kept?.seat ?? null, token: kept?.token ?? null, lobby: null, wanted: null, picture: null, at: 0, n: 0, answers: [], sending: [], asked: [], results: [], bye: null };
+  return { link: "off", speak: PROTOCOL, seat: kept?.seat ?? null, token: kept?.token ?? null, lobby: null, wanted: null, picture: null, at: 0, n: 0, answers: [], sending: [], asked: [], results: [], seen: [], bye: null };
 }
 
 const stay = (model: PhoneModel): PhoneStepped => ({ model, send: [] });
+
+/** The shows that start the phone afresh: the questions asked and their results before them are forgotten. */
+const FRESH_SHOWS: readonly PhonePicture["show"]["at"][] = ["lobby", "round", "end"];
+
+/** The most results (and questions seen) a phone keeps: more than any round asks (a round has at most 50 questions). */
+const RESULTS_KEPT = 64;
 
 /**
  * Applies one input to the phone's model.
@@ -130,7 +141,7 @@ function heard(model: PhoneModel, frame: Received<PhoneDown>, local: number): Ph
     case "refused":
       return stay(refusedOne(model, message));
     case "result":
-      return stay({ ...model, results: [...model.results.filter((result) => result.q !== message.result.q), message.result] });
+      return stay({ ...model, results: [...model.results.filter((result) => result.q !== message.result.q), message.result].slice(-RESULTS_KEPT) });
     case "bye":
       return stay(farewell(model, message.why, frame.v));
   }
@@ -174,10 +185,13 @@ function farewell(model: PhoneModel, why: NonNullable<PhoneModel["bye"]>, v: num
  */
 function pictured(model: PhoneModel, picture: PhonePicture, local: number): PhoneStepped {
   const answers = picturedAnswers(picture, model.answers);
-  const asked = askedOf(picture.show, answers, model);
-  // A new question: the results of the ones before belong to the past.
-  const results = asked[0]?.question.id === model.asked[0]?.question.id ? model.results : [];
-  const next: PhoneModel = { ...model, link: "on", picture, at: local, n: Math.max(model.n, picture.n), answers, asked, results };
+  const isFresh = FRESH_SHOWS.includes(picture.show.at);
+  // A round's opening (and the lobby, the end) starts afresh: the questions and results before belong to the past.
+  const asked = isFresh ? [] : askedOf(picture.show, answers, model);
+  const results = isFresh ? [] : model.results;
+  const shown = questionsOn(picture.show);
+  const seen = isFresh ? [] : [...model.seen.filter((question) => !shown.some((each) => each.id === question.id)), ...shown].slice(-RESULTS_KEPT);
+  const next: PhoneModel = { ...model, link: "on", picture, at: local, n: Math.max(model.n, picture.n), answers, asked, results, seen };
   if (model.link !== "back") return { model: next, send: [] };
   const isOpen = picture.state === "open";
   const again = answers.flatMap((answer) => {

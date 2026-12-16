@@ -12,6 +12,7 @@ import { pinView } from "./views/pin.ts";
 import { finalView } from "./views/final.ts";
 import { questionView } from "./views/question.ts";
 import { revealedView } from "./views/revealed.ts";
+import { stageView } from "./views/stage.ts";
 import { stateView } from "./views/states.ts";
 import { teamView } from "./views/team.ts";
 
@@ -41,6 +42,16 @@ function viewOf(context: ViewContext, screen: Screen): ViewParts {
       return finalView(context, screen);
     case "revealed":
       return revealedView(context, screen);
+    case "round":
+    case "answers":
+    case "answer":
+    case "task":
+    case "score":
+    case "board":
+    case "break":
+    case "black":
+    case "tiebreak":
+      return stageView(context, screen);
     case "connecting":
     case "lobby":
     case "wait":

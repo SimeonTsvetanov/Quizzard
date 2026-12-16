@@ -194,7 +194,7 @@ describe("the game (waiting, a question)", () => {
     const { root, clock } = await joined(room);
     room.show({ at: "wait" });
     await settle(room);
-    expect(titleOf(root)).toBe("The next question is coming");
+    expect(titleOf(root)).toBe("The quiz goes on in a moment");
     room.show({ at: "question", q: { id: "q3", no: 3, of: 10, text: "What is the capital of Bulgaria?", type: "open" }, clock: { run: true, leftMs: 20_000 } });
     await settle(room);
     expect(root.querySelector(".join-q-meta")?.textContent).toContain("Question 3 of 10");

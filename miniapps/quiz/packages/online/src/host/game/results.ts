@@ -4,7 +4,7 @@
 // the round on show and only once the stage has revealed the question, so no frame carries a right answer earlier.
 // The session sends a seat's result again when it changes (a mark, an Undo). Pure.
 import type { Result, Seat } from "@simeonts/quizzard-quiz-online-core";
-import { rightText } from "@simeonts/quizzard-quiz-online-core";
+import { RESULT_TEXT_MAX, cutText, rightText } from "@simeonts/quizzard-quiz-online-core";
 import { type GameState, type PlacedQuestion, type Solo, type SoloQuiz, questionMarks, screenKinds } from "@simeonts/quizzard-quiz-player/kit";
 import { waitsForHost } from "./marking.ts";
 import { type Kinds, onlineOf, sheetOf } from "./model.ts";
@@ -53,7 +53,10 @@ function resultOf(state: GameState, placed: PlacedQuestion, teamId: string, rule
   const id = placed.question.id;
   const own = Object.hasOwn(sheet.answers, id) ? (sheet.answers[id] ?? null) : null;
   const mark = markOf(placed, sheet, rules);
-  return { q: id, right, own, mark, points: mark === "wait" ? null : questionPoints(state, rules.quiz, teamId, id) };
+  // Its number and words ride along, so the round's points screen on the phone can list every question (Moni 2026-12-16).
+  const no = [...rules.quiz.questions.keys()].indexOf(id) + 1;
+  const text = cutText(placed.question.prompt, RESULT_TEXT_MAX);
+  return { q: id, right, own, mark, points: mark === "wait" ? null : questionPoints(state, rules.quiz, teamId, id), ...(no > 0 ? { no } : {}), text };
 }
 
 /**

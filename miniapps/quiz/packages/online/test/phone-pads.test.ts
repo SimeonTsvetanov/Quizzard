@@ -101,12 +101,12 @@ describe("written pads (P4c, P4d)", () => {
     const input = field(root);
     expect([input.getAttribute("inputmode"), input.getAttribute("enterkeyhint"), input.getAttribute("autocomplete"), input.maxLength]).toEqual(["text", "send", "off", ANSWER_TEXT_MAX]);
     typeInto(input, "Bush");
-    expect(status(root)).toBe("Not saved yet. Press “Save” to send it.");
+    expect(status(root)).toBe("Not saved yet. It saves by itself in a moment — or press “Save”.");
     press(root, "Save");
     await settle(room);
     expect(status(root)).toBe("Saved. You can change it while the time runs.");
     typeInto(input, "George Bush");
-    expect(status(root)).toBe("Not saved yet. Press “Save” to send it. The saved answer counts: Bush");
+    expect(status(root)).toBe("Not saved yet. It saves by itself in a moment — or press “Save”. The saved answer counts: Bush");
     press(root, "Save");
     await settle(room);
     expect(answers(room)).toEqual([{ type: "open", text: "Bush" }, { type: "open", text: "George Bush" }]);

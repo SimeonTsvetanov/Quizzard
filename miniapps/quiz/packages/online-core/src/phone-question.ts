@@ -3,7 +3,7 @@
 // never ride along. Used by the host's device when it shows a question; the room and the phones only read the result.
 import { type Question, isChoiceAnswer, isNumberAnswer } from "@simeonts/quizzard-quiz-core/play";
 import { ID_MAX, LIST_ITEMS_MAX, OPTIONS_MAX, OPTION_TEXT_MAX, QUESTION_NUMBER_MAX, QUESTION_TEXT_MAX, UNIT_MAX, cutText, fitsText } from "./limits.ts";
-import type { PhoneQuestion } from "./protocol.ts";
+import type { PhoneHead, PhoneQuestion } from "./protocol.ts";
 
 /**
  * A question of the host's quiz with its number in the quiz. The player's `PlacedQuestion` (round, question, place in
@@ -75,4 +75,16 @@ export function phoneQuestion(placed: NumberedQuestion, asks: number): PhoneQues
   if (!isId(question.id) || !isNumber(no) || !isNumber(of) || no > of) return null;
   const part = answerPartOf(question, asks);
   return part === null ? null : { id: question.id, no, of, text: cutText(question.prompt, QUESTION_TEXT_MAX), ...part };
+}
+
+/**
+ * Returns a question's head as a phone shows it around the questions (an answer on the big screen, a task): its number
+ * and words only — never how it is answered or its answer.
+ * @param placed - the question with its number in the quiz and the quiz's count
+ * @returns `null` for an id or a number a frame cannot carry
+ */
+export function phoneHead(placed: NumberedQuestion): PhoneHead | null {
+  const { question, no, of } = placed;
+  if (!isId(question.id) || !isNumber(no) || !isNumber(of) || no > of) return null;
+  return { id: question.id, no, of, text: cutText(question.prompt, QUESTION_TEXT_MAX) };
 }

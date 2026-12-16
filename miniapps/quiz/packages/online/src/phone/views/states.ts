@@ -15,9 +15,9 @@ function teamTop(context: ViewContext): ViewParts["top"] {
 }
 
 /** A centred state: a sign or the team's hero, a title, a line, its actions. */
-function calm(context: ViewContext, parts: { readonly figure: Node; readonly title: PhoneTextKey; readonly text: PhoneTextKey; readonly actions?: readonly Node[]; readonly top?: ViewParts["top"] }): ViewParts {
+function calm(context: ViewContext, parts: { readonly figure: Node; readonly title: PhoneTextKey; readonly text: PhoneTextKey; readonly more?: readonly Node[]; readonly actions?: readonly Node[]; readonly top?: ViewParts["top"] }): ViewParts {
   const { say } = context;
-  return { top: parts.top ?? teamTop(context), centre: true, body: [parts.figure, title(say(parts.title)), h("p", { class: "join-text" }, say(parts.text))], actions: parts.actions ?? [] };
+  return { top: parts.top ?? teamTop(context), centre: true, body: [parts.figure, title(say(parts.title)), ...(parts.more ?? []), h("p", { class: "join-text" }, say(parts.text))], actions: parts.actions ?? [] };
 }
 
 /** A state's sign: a mark on a round chip. */
@@ -47,8 +47,12 @@ export function stateView(context: ViewContext, screen: Extract<Screen, { kind: 
       return calm(context, { figure: ownHero(context), title: "lobby.title", text: "lobby.text", actions: [actionButton(say("lobby.edit"), { onClick: actions.edit }), actionButton(say("another.join"), { quiet: true, onClick: actions.another })] });
     case "wait":
       return calm(context, { figure: ownHero(context), title: "wait.title", text: "wait.text" });
-    case "end":
-      return calm(context, { figure: ownHero(context), title: "over.title", text: "over.soon", actions: [homeLink(say("over.home"), home), another] });
+    case "end": {
+      // The team's place, once the podium is on show.
+      const { mine } = screen;
+      const place = mine === null ? [] : [h("p", { class: "join-place" }, say("over.place", { place: mine.place, of: screen.of, points: new Intl.NumberFormat(context.lang, { maximumFractionDigits: 2 }).format(mine.total) }))];
+      return calm(context, { figure: ownHero(context), title: "over.title", text: "over.soon", more: place, actions: [homeLink(say("over.home"), home), another] });
+    }
     case "gone":
       return calm(context, { figure: ownHero(context), title: "over.title", text: "over.gone", actions: [homeLink(say("over.home"), home), another] });
     case "removed":

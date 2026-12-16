@@ -274,6 +274,27 @@ describe("the host's numbered frames", () => {
     expect(shell.last("p1")).not.toHaveProperty("picture.own");
   });
 
+  it("the screens around the questions leave the room idle; a break's running clock gets its deadline too", () => {
+    const { shell, send } = playing();
+    shell.now = 3_000;
+    send({ t: "show", show: { at: "break", clock: { run: true, leftMs: 600_000 } } });
+    expect(shell.room.stored.room).toMatchObject({ state: "idle", ends: 603_000 });
+    expect(shell.last("p1")).toMatchObject({ t: "picture", picture: { state: "idle", ends: 603_000, show: { at: "break" } } });
+    send({ t: "show", show: { at: "break", clock: { run: false, leftMs: 590_000 } } });
+    expect(shell.room.stored.room).toMatchObject({ state: "idle", ends: null });
+    const round = { no: 1, of: 2, name: "Capitals", kind: "standard" };
+    send({ t: "show", show: { at: "score", round, teams: [{ seat: 1, name: "Lions", hero: "banana-nerd", total: 3, place: 1, round: 3 }] } });
+    expect(shell.last("p2")).toMatchObject({ t: "picture", picture: { state: "idle", ends: null, show: { at: "score", round } } });
+  });
+
+  it("`end` keeps the podium's standings the host showed", () => {
+    const { shell, send } = playing();
+    const teams = [{ seat: 1, name: "Lions", hero: "banana-nerd", total: 3, place: 1 }];
+    send({ t: "show", show: { at: "end", teams } });
+    send({ t: "end" });
+    expect(shell.last("p1")).toMatchObject({ t: "picture", picture: { state: "ended", show: { at: "end", teams } } });
+  });
+
   it("relays results to each seat and stores none", () => {
     const { shell, send } = playing();
     const writes = shell.store.length;

@@ -81,14 +81,19 @@ describe("phoneModel", () => {
     expect(down(refusedOld, { t: "saved", q: "q1", n: 2 }).model.answers[0]).toMatchObject({ saved: { given: rome }, refused: null });
   });
 
-  it("keeps the question asked while the room waits, and a result until the next question", () => {
+  it("keeps the question asked while the room waits, and the round's results until the next round opens (Moni 2026-12-16)", () => {
     const result = { q: "q1", right: "Paris", own: paris, mark: "right", points: 1 } as const;
     const waiting = down(seated(), { t: "picture", picture: { ...PICTURE, state: "idle", show: { at: "wait" }, ends: null } }).model;
     expect([waiting.asked[0]?.question.id, waiting.answers]).toEqual(["q1", []]);
     const revealed = down(waiting, { t: "result", result }).model;
     expect(down(revealed, { t: "picture", picture: { ...PICTURE, state: "idle", show: { at: "wait" }, ends: null } }).model.results).toEqual([result]);
     const next = down(revealed, { t: "picture", picture: { ...PICTURE, show: { at: "question", q: { ...Q1, id: "q2" }, clock: null } } }).model;
-    expect([next.asked[0]?.question.id, next.results]).toEqual(["q2", []]);
+    expect([next.asked[0]?.question.id, next.results]).toEqual(["q2", [result]]);
+    // Every question of the round stays known: the round's points screen writes the team's answers with their words.
+    expect(next.seen.map((question) => question.id)).toEqual(["q1", "q2"]);
+    const round = { no: 2, of: 3, name: "Music", kind: "standard" };
+    const opened = down(next, { t: "picture", picture: { ...PICTURE, state: "idle", show: { at: "round", round }, ends: null } }).model;
+    expect([opened.asked, opened.results, opened.seen]).toEqual([[], [], []]);
   });
 
   it("after `back`, sends again the newest answer the picture does not hold", () => {

@@ -32,7 +32,7 @@ describe("the final screen visited and left", () => {
     // "Back to where I was": the whole game put back.
     player.adopt(before);
     room.settle();
-    expect(shownPlaces(room).at(-1)).toBe("wait");
+    expect(shownPlaces(room).at(-1)).toBe("round"); // the round's rules screen, as the stage shows it (Moni 2026-12-16)
     expect(room.state).toBe("idle");
 
     jumpTo(made, "question", "q1");

@@ -97,7 +97,7 @@ describe("the screen", () => {
   it("shows the room's picture, dimmed while the link is not on, and the team form while it edits", () => {
     expect(screenOf(page({ link: "on", picture: picture({ at: "lobby" }) }))).toEqual({ kind: "lobby", lost: false });
     expect(screenOf(page({ link: "back", picture: picture({ at: "wait" }) }))).toEqual({ kind: "wait", lost: true });
-    expect(screenOf(page({ link: "on", picture: picture({ at: "end" }) }))).toEqual({ kind: "end", lost: false });
+    expect(screenOf(page({ link: "on", picture: picture({ at: "end" }) }))).toEqual({ kind: "end", mine: null, of: 0, lost: false });
     expect(screenOf(page({ link: "on", picture: picture({ at: "lobby" }) }, { editing: true }))).toMatchObject({ kind: "team", edit: true });
     expect(screenOf(page({ link: "back", picture: picture({ at: "lobby" }) }, { editing: true }))).toEqual({ kind: "lobby", lost: true });
   });

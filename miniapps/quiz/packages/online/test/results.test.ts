@@ -31,12 +31,12 @@ describe("resultsOf", () => {
     const results = resultsOf(shown, RULES);
     expect([...results.keys()]).toEqual(["q1"]);
     expect(results.get("q1")).toEqual({
-      1: { q: "q1", right: "Paris", own: { type: "open", text: "Paris" }, mark: "wait", points: null },
-      2: { q: "q1", right: "Paris", own: { type: "open", text: "Lyon" }, mark: "wait", points: null },
+      1: { q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Paris" }, mark: "wait", points: null },
+      2: { q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Lyon" }, mark: "wait", points: null },
     });
     const [owls] = shown.teams.map((team) => team.id);
     const confirmed = table.apply(shown, { type: "mark", q: "q1", teams: [owls ?? ""], right: true });
-    expect(resultsOf(confirmed, RULES).get("q1")?.[1]).toEqual({ q: "q1", right: "Paris", own: { type: "open", text: "Paris" }, mark: "right", points: 1 });
+    expect(resultsOf(confirmed, RULES).get("q1")?.[1]).toEqual({ q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Paris" }, mark: "right", points: 1 });
   });
 
   it("adds the mark and the points once the host marked, for every revealed question", () => {
@@ -48,8 +48,8 @@ describe("resultsOf", () => {
     const results = resultsOf(game, RULES);
     expect([...results.keys()]).toEqual(["q1", "q2"]);
     expect(results.get("q2")).toEqual({
-      1: { q: "q2", right: "True", own: { type: "trueFalse", value: true }, mark: "right", points: 2 },
-      2: { q: "q2", right: "True", own: { type: "trueFalse", value: false }, mark: "wrong", points: 0 },
+      1: { q: "q2", no: 2, text: "?", right: "True", own: { type: "trueFalse", value: true }, mark: "right", points: 2 },
+      2: { q: "q2", no: 2, text: "?", right: "True", own: { type: "trueFalse", value: false }, mark: "wrong", points: 0 },
     });
   });
 

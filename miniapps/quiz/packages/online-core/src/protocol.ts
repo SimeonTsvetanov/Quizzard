@@ -51,6 +51,47 @@ export interface PhoneQuestion {
 export type Clock = { readonly run: boolean; readonly leftMs: number } | null;
 
 /**
+ * A question's head as a phone shows it on the screens around the questions (Moni 2026-12-16: a team may play away from
+ * the big screen): its number and words, never how it is answered.
+ */
+export interface PhoneHead {
+  readonly id: string;
+  readonly no: number;
+  readonly of: number;
+  readonly text: string;
+}
+
+/** A round as a phone shows it: its place among the rounds that give points, its name, its kind and its own rules text. */
+export interface PhoneRound {
+  readonly no: number;
+  readonly of: number;
+  readonly name: string;
+  /** The round kind's id (`standard`, `pyramid`, `safe`, `laugh`, `task`, …): the phone says what kind of round it is. */
+  readonly kind: string;
+  /** The round's own text shown before it; left out for none. */
+  readonly rules?: string;
+  /** The numbers of its first and last question in the quiz: the results the round's points screen lists. */
+  readonly from?: number;
+  readonly to?: number;
+}
+
+/**
+ * One team on a phone's leaderboard. Every team of the game is listed, also one without a phone (`seat` left out): the
+ * standings are on the big screen for everyone anyway.
+ */
+export interface PhoneStanding {
+  readonly seat?: Seat;
+  readonly name: string;
+  readonly hero: string;
+  /** Points so far (up to the round the board follows). */
+  readonly total: number;
+  /** Place from 1; teams level on points share a place. */
+  readonly place: number;
+  /** The points of the round on show alone; left out where the screen has no round. */
+  readonly round?: number;
+}
+
+/**
  * What a phone shows. A screen that asks several questions at once (the Golden pyramid's) shows the first as `q` and the
  * others in `more`, in their order (at most `ASKS_MAX − 1`, never `q` again): a phone answers each by its id, and the
  * room is open, locked and frozen on them together. Left out = only `q`.
@@ -58,8 +99,28 @@ export type Clock = { readonly run: boolean; readonly leftMs: number } | null;
 export type Show =
   | { readonly at: "lobby" }
   | { readonly at: "wait" }
-  | { readonly at: "question"; readonly q: PhoneQuestion; readonly more?: readonly PhoneQuestion[]; readonly clock: Clock }
-  | { readonly at: "end" };
+  /** `paused`: the host paused the question's time (the phone says so; answers are still taken). */
+  | { readonly at: "question"; readonly q: PhoneQuestion; readonly more?: readonly PhoneQuestion[]; readonly clock: Clock; readonly paused?: true }
+  /** A round begins: its name, kind and rules. */
+  | { readonly at: "round"; readonly round: PhoneRound }
+  /** "Pens down": the round's answers come next. */
+  | { readonly at: "answers"; readonly round: PhoneRound }
+  /** One question's answer on the big screen, with the right answer as text (the stage shows it to everyone). */
+  | { readonly at: "answer"; readonly q: PhoneHead; readonly right: string }
+  /** A question no phone answers (a task, a tiebreak question): its words and time, done in the room. */
+  | { readonly at: "task"; readonly q: PhoneHead; readonly clock: Clock; readonly paused?: true; readonly tiebreak?: true }
+  /** The round's points: each team's, with what comes next. */
+  | { readonly at: "score"; readonly round: PhoneRound; readonly teams: readonly PhoneStanding[]; readonly next?: PhoneRound }
+  /** The leaderboard after a round, with what comes next. */
+  | { readonly at: "board"; readonly round?: PhoneRound; readonly teams: readonly PhoneStanding[]; readonly next?: PhoneRound }
+  /** A break, with its countdown. */
+  | { readonly at: "break"; readonly clock: Clock }
+  /** The big screen is black: eyes on the quizmaster. */
+  | { readonly at: "black" }
+  /** First place is shared and is being settled: the teams level on it. */
+  | { readonly at: "tiebreak"; readonly teams: readonly PhoneStanding[] }
+  /** The quiz is over; `teams`: the final standings, once the podium is on show. */
+  | { readonly at: "end"; readonly teams?: readonly PhoneStanding[] };
 
 /** A seat's own answer to a question on show, as its phone's picture carries it: held while open, frozen once locked. */
 export interface OwnAnswer {
@@ -87,6 +148,9 @@ export interface Result {
   readonly own: Given | null;
   readonly mark: "right" | "wrong" | "wait";
   readonly points: number | null;
+  /** The question's number in the quiz and its words (cut), so the round's points screen can list it; left out = not sent. */
+  readonly no?: number;
+  readonly text?: string;
 }
 
 /** A seat as the host's picture lists it. */

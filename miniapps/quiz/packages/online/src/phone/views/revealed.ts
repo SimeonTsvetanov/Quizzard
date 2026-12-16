@@ -33,17 +33,31 @@ function answerRow(label: string, words: string): HTMLElement {
   return h("div", { class: "join-answer" }, h("dt", {}, label), h("dd", {}, words));
 }
 
+/** What a result card draws: the result once it came, the team's answer, and the right answer before the result. */
+export interface CardItem {
+  readonly result: Result | null;
+  readonly own: Given | null;
+  /** The right answer when the big screen shows it before the team's result came. */
+  readonly right?: string;
+}
+
 /** The card's content: the verdict, the right answer once known, the team's own, the points. */
-function cardParts(item: { readonly result: Result | null; readonly own: Given | null }, question: PhoneQuestion | null, say: Say, lang: string): readonly Node[] {
+function cardParts(item: CardItem, question: PhoneQuestion | null, say: Say, lang: string): readonly Node[] {
   const { result } = item;
   const verdict = VERDICTS[result?.mark ?? "wait"];
+  const right = result?.right ?? item.right;
   const own = answerRow(say("pad.label"), givenWords(item.own, question, say));
-  const answers = h("dl", { class: "join-answers" }, ...(result === null ? [own] : [answerRow(say("result.rightAnswer"), result.right), own]));
+  const answers = h("dl", { class: "join-answers" }, ...(right === undefined ? [own] : [answerRow(say("result.rightAnswer"), right), own]));
   return [h("p", { class: "join-verdict" }, icon(verdict.mark, 28), say(verdict.words)), answers, pointsLine(result, say, lang)];
 }
 
-/** A card that draws one question's result and changes in place, speaking only when its result changed. */
-function resultCard(question: PhoneQuestion | null, context: ViewContext, className: string): { readonly card: HTMLElement; draw(item: RevealedItem): void } {
+/**
+ * Creates a card that draws one question's result and changes in place, speaking only when its result changed.
+ * @param question - the question as the phone was shown it (its options' words), or `null`
+ * @param context - the page's words and language
+ * @param className - the card's class (`join-result`, or the compact one under a question of several)
+ */
+export function resultCard(question: PhoneQuestion | null, context: Pick<ViewContext, "say" | "lang">, className: string): { readonly card: HTMLElement; draw(item: CardItem): void } {
   const { say, lang } = context;
   const card = h("section", { class: className, "aria-label": say("result.label"), "aria-live": "polite" });
   let drawn = "";
@@ -51,7 +65,7 @@ function resultCard(question: PhoneQuestion | null, context: ViewContext, classN
     card,
     draw(item) {
       // Only a changed result is written: the region speaks once per mark, not at every frame of the room.
-      const key = JSON.stringify([item.result, item.own]);
+      const key = JSON.stringify([item.result, item.own, item.right ?? null]);
       if (key === drawn) return;
       drawn = key;
       card.dataset["verdict"] = VERDICTS[item.result?.mark ?? "wait"].tone;

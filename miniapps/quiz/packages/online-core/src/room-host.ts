@@ -99,7 +99,10 @@ function show(room: RoomData, row: RoomRow, shown: Show, now: number, effects: E
   const move = afterShow({ state: row.state, q: openQ(row) }, shown);
   if (row.state === "ended" && move.state === "ended") return room;
   let { ends } = row;
-  if (move.state !== "locked") ends = shown.at === "question" && shown.clock?.run === true ? now + Math.round(shown.clock.leftMs) : null;
+  if (move.state !== "locked") {
+    const running = "clock" in shown && shown.clock?.run === true ? shown.clock : null;
+    ends = running === null ? null : now + Math.round(running.leftMs);
+  }
   const until = row.state === "ended" ? row.lifetimeEnd : row.until;
   const next = putRoom(room, { ...row, state: move.state, show: shown, ends, until, opening: row.opening + (move.opens ? 1 : 0) }, effects);
   pictureToPhones(next, effects, now);
@@ -176,7 +179,9 @@ function seatChange(room: RoomData, message: Extract<HostUp, { t: "seat" }>, now
 function end(room: RoomData, row: RoomRow, now: number, effects: Effects): RoomData {
   if (row.state === "ended") return room;
   const until = Math.min(row.lifetimeEnd, now + ROOM_AFTER_END_MS);
-  const next = putRoom(room, { ...row, state: "ended", show: { at: "end" }, ends: null, until }, effects);
+  // The end the host showed (with the final standings) stays; any other show becomes a bare end.
+  const shown: Show = row.show.at === "end" ? row.show : { at: "end" };
+  const next = putRoom(room, { ...row, state: "ended", show: shown, ends: null, until }, effects);
   effects.store.push({ op: "setAlarm", at: until });
   pictureToPhones(next, effects, now);
   return next;

@@ -16,7 +16,7 @@ import { awaitLock, retryLock, stopLockWait } from "./lock-wait.ts";
  * "Back to where I was", Back or a jump — ends it again. The phones meanwhile show what the stage shows.
  */
 function syncShow(live: Live, state: GameState): void {
-  const show = showOf(state, live.options.quiz);
+  const show = showOf(state, live.options.quiz, { labels: live.options.labels });
   if (show === null) return;
   const key = shownKeyOf(show);
   if (live.shown === null || !isSameShown(live.shown, key)) {

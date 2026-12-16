@@ -3,8 +3,8 @@
 // it fits the open question is `isGivenFor` (ON-02b).
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
 import { type Check, type Members, between, byTag, count, fields, finite, flag, hero, id, list, literal, moment, nullable, oneOf, optional, seat, text, whole, where, bySeat, yes } from "./fields.ts";
-import { ANSWER_TEXT_MAX, ASKS_MAX, LIST_ITEMS_MAX, MAX_SEATS, NAME_MAX, OPTIONS_MAX, OPTION_TEXT_MAX, QUESTION_NUMBER_MAX, QUESTION_TEXT_MAX, RIGHT_TEXT_MAX, ROOM_LIFETIME_MS, UNIT_MAX } from "./limits.ts";
-import { type Clock, type FrozenQuestion, type FrozenSet, type HostPicture, type HostSeat, ONLINE_LANGUAGES, type OwnAnswer, type PhonePicture, type PhoneQuestion, type Result, type RoomState, type Show } from "./protocol.ts";
+import { ANSWER_TEXT_MAX, ASKS_MAX, LIST_ITEMS_MAX, MAX_SEATS, NAME_MAX, OPTIONS_MAX, OPTION_TEXT_MAX, POINTS_MAX, QUESTION_NUMBER_MAX, QUESTION_TEXT_MAX, RESULT_TEXT_MAX, RIGHT_TEXT_MAX, ROOM_LIFETIME_MS, ROUND_KIND_MAX, ROUND_NAME_MAX, ROUND_NUMBER_MAX, ROUND_RULES_MAX, UNIT_MAX } from "./limits.ts";
+import { type Clock, type FrozenQuestion, type FrozenSet, type HostPicture, type HostSeat, ONLINE_LANGUAGES, type OwnAnswer, type PhoneHead, type PhonePicture, type PhoneQuestion, type PhoneRound, type PhoneStanding, type Result, type RoomState, type Show } from "./protocol.ts";
 
 /** Checks a room's state. */
 export const roomState: Check<RoomState> = oneOf(["lobby", "idle", "open", "locked", "ended"]);
@@ -64,15 +64,46 @@ type QuestionShow = Extract<Show, { at: "question" }>;
 
 /** A question on show, with the others the screen asks: each id once. */
 const questionShow: Check<QuestionShow> = where(
-  fields<QuestionShow>({ at: literal("question"), q: phoneQuestion, more: optional(list(phoneQuestion, MORE_MAX, 1)), clock }),
+  fields<QuestionShow>({ at: literal("question"), q: phoneQuestion, more: optional(list(phoneQuestion, MORE_MAX, 1)), clock, paused: optional(yes) }),
   (shown) => isEachOnce([shown.q.id, ...(shown.more ?? []).map((question) => question.id)]),
 );
+
+/** Checks a question's head: its number within its count and its words. */
+const phoneHead: Check<PhoneHead> = where(
+  fields<PhoneHead>({ id, no: questionNumber, of: questionNumber, text: text(QUESTION_TEXT_MAX) }),
+  (head) => head.no <= head.of,
+);
+
+const roundNumber = whole(1, ROUND_NUMBER_MAX);
+
+/** Checks a round as a phone shows it: its number within its count. */
+const phoneRound: Check<PhoneRound> = where(
+  fields<PhoneRound>({ no: roundNumber, of: roundNumber, name: text(ROUND_NAME_MAX), kind: text(ROUND_KIND_MAX, 1), rules: optional(text(ROUND_RULES_MAX)), from: optional(questionNumber), to: optional(questionNumber) }),
+  (round) => round.no <= round.of && (round.from ?? 1) <= (round.to ?? QUESTION_NUMBER_MAX),
+);
+
+const points = between(-POINTS_MAX, POINTS_MAX);
+
+/** Checks one team of a phone's leaderboard. */
+const phoneStanding: Check<PhoneStanding> = fields<PhoneStanding>({ seat: optional(seat), name, hero, total: points, place: whole(1, MAX_SEATS), round: optional(points) });
+
+/** Every team of a game, at most once each. */
+const standingList = list(phoneStanding, MAX_SEATS);
 
 const SHOW: Members<Show, "at"> = {
   lobby: fields({ at: literal("lobby") }),
   wait: fields({ at: literal("wait") }),
   question: questionShow,
-  end: fields({ at: literal("end") }),
+  round: fields({ at: literal("round"), round: phoneRound }),
+  answers: fields({ at: literal("answers"), round: phoneRound }),
+  answer: fields({ at: literal("answer"), q: phoneHead, right: text(RIGHT_TEXT_MAX) }),
+  task: fields<Extract<Show, { at: "task" }>>({ at: literal("task"), q: phoneHead, clock, paused: optional(yes), tiebreak: optional(yes) }),
+  score: fields<Extract<Show, { at: "score" }>>({ at: literal("score"), round: phoneRound, teams: standingList, next: optional(phoneRound) }),
+  board: fields<Extract<Show, { at: "board" }>>({ at: literal("board"), round: optional(phoneRound), teams: standingList, next: optional(phoneRound) }),
+  break: fields({ at: literal("break"), clock }),
+  black: fields({ at: literal("black") }),
+  tiebreak: fields({ at: literal("tiebreak"), teams: standingList }),
+  end: fields<Extract<Show, { at: "end" }>>({ at: literal("end"), teams: optional(standingList) }),
 };
 
 /** Checks what a phone shows. */
@@ -85,6 +116,8 @@ export const result: Check<Result> = fields<Result>({
   own: nullable(given),
   mark: oneOf(["right", "wrong", "wait"]),
   points: nullable(finite),
+  no: optional(questionNumber),
+  text: optional(text(RESULT_TEXT_MAX)),
 });
 
 const frozenQuestion = fields<FrozenQuestion>({ q: id, by: bySeat(given) });

@@ -81,7 +81,7 @@ describe("a screen of several questions", () => {
     expect([locked.send, states(locked.model)]).toEqual([[], ["final", "final", "final", "final"]]);
   });
 
-  it("keeps the questions and the answers while the room waits; results come one per question; a new screen clears them", () => {
+  it("keeps the questions and the answers while the room waits; results come one per question and stay for the round (Moni 2026-12-16)", () => {
     const own = (q: string, given: Given | null) => ({ q, given, final: true });
     const locked = down(seated(), { t: "picture", picture: { ...PICTURE, state: "locked", own: own("p1", list("Musala")), ownMore: [own("p2", list("Danube"))] } }).model;
     const waiting = down(locked, { t: "picture", picture: { ...PICTURE, state: "idle", show: { at: "wait" } } }).model;
@@ -92,7 +92,7 @@ describe("a screen of several questions", () => {
     const two = down(one, { t: "result", result: result("p2", "wrong") }).model;
     expect(two.results).toEqual([result("p1", "right"), result("p2", "wrong")]);
     const next = down(two, { t: "picture", picture: { ...PICTURE, show: { at: "question", q: { ...P1, id: "q9" }, clock: null } } }).model;
-    expect([next.asked.map((each) => each.question.id), next.results]).toEqual([["q9"], []]);
+    expect([next.asked.map((each) => each.question.id), next.results]).toEqual([["q9"], [result("p1", "right"), result("p2", "wrong")]]);
   });
 });
 

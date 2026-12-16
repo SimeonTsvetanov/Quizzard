@@ -135,6 +135,16 @@ export function finalOf(model: PhoneModel): FinalView | null {
 }
 
 /**
+ * Returns the final answers of the questions the room showed last, while it waits after them (the stage stays on the
+ * closed question): the team still sees what it gave. `null` when no question was shown since the round began.
+ * @param model - the phone's model
+ */
+export function waitedOf(model: PhoneModel): FinalView | null {
+  if (model.asked.length === 0) return null;
+  return { answers: model.asked.map((each) => ({ question: each.question, own: each.own, late: null })), byTime: false };
+}
+
+/**
  * Returns the reveal to show: the room relayed a result since the screen's questions were shown, and they are not open
  * any more (the next screen clears it). Each question of the screen is an item, its result once it came; a result of a
  * question the phone was not shown (it came back later) is an item of its own, without the question's words.
@@ -148,7 +158,11 @@ export function revealedOf(model: PhoneModel): RevealedView | null {
   const isWaiting = show.at === "wait" || (show.at === "question" && picture.state !== "open" && results.some((result) => shown.includes(result.q)));
   if (!isWaiting) return null;
   const resultOf = (q: string): Result | null => results.find((result) => result.q === q) ?? null;
-  if (!asked.some((each) => resultOf(each.question.id) !== null)) return { items: results.map((result) => ({ question: null, result, own: result.own })) };
+  const isAnyResult = asked.some((each) => resultOf(each.question.id) !== null);
+  // Results stay through the round (its points screen lists them): a wait after a question shows its final answers
+  // until its own result comes, never the round's older results.
+  if (!isAnyResult && asked.length > 0) return null;
+  if (!isAnyResult) return { items: results.map((result) => ({ question: null, result, own: result.own })) };
   return {
     items: asked.map((each) => {
       const result = resultOf(each.question.id);

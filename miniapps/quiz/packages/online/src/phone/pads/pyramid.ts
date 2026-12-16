@@ -1,11 +1,12 @@
 // The Golden pyramid's pad on the phone (SPEC O3, §4b; SOLO-SPEC §8; mock-ups P4f, P4f-kb): the player's field under a
 // question — a button that looks like a text field, "Write 3 answers" while empty — opens the entry window: one numbered
 // field per answer asked for, „Готово“ in the window's head so it stays above an open keyboard. The fields save
-// themselves: a field left (blur), „Готово“, Enter on the last field or Esc sends the whole list when it changed. The
-// window repeats its question's save line ("Записано: Хелий, Неон"); a list the room would refuse keeps it open with the
-// reason, and with the connection lost it stays in reach and says so (what it sends waits for the room, run.ts). Words
-// a window was closed on without sending come back when it opens again. A question alone (a list outside the pyramid's
-// screen) gets its pad here, the save line pinned to the bottom bar; a screen of several is pyramid-screen.ts.
+// themselves: a pause in typing, a field left (blur), „Готово“, Enter on the last field or Esc sends the whole list when
+// it changed. The window repeats its question's save line ("Записано: Хелий, Неон"); a list the room would refuse keeps
+// it open with the reason, and with the connection lost it stays in reach and says so (what it sends waits for the room,
+// run.ts). Words a window was closed on without sending come back when it opens again. A question alone (a list outside
+// the pyramid's screen) gets its pad here, the save line pinned to the bottom bar; a screen of several is
+// pyramid-screen.ts.
 import { ANSWER_TEXT_MAX, type AnswerFault, type Given, type PhoneQuestion } from "@simeonts/quizzard-quiz-online-core";
 import { h, icon } from "../dom.ts";
 import type { PhoneTextKey } from "../i18n/index.ts";
@@ -13,6 +14,7 @@ import type { PadView } from "../states.ts";
 import type { Say } from "../views/frame.ts";
 import type { Pad, PadContext } from "./pad.ts";
 import { type StatusLine, statusLine } from "./status.ts";
+import { AUTOSAVE_MS } from "./typed.ts";
 import { listLine } from "./words.ts";
 
 /** The answers a list holds, one per field (missing ones empty). */
@@ -158,10 +160,22 @@ function wireWindow(context: RowContext, entry: EntryWindow, field: HTMLButtonEl
     state.unsent = changedItems(entry, state, asks);
     field.focus();
   });
+  // The words save themselves after a pause in typing too (Moni 2026-12-16), not only when a field is left.
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const sendNow = (): void => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    sendItems(context, entry, state);
+  };
   for (const input of inputs) {
-    input.addEventListener("input", () => { entry.fault.replaceChildren(); });
-    input.addEventListener("blur", () => { sendItems(context, entry, state); });
+    input.addEventListener("input", () => {
+      entry.fault.replaceChildren();
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(sendNow, AUTOSAVE_MS);
+    });
+    input.addEventListener("blur", sendNow);
   }
+  dialog.addEventListener("close", () => { if (timer !== null) clearTimeout(timer); });
 }
 
 /**

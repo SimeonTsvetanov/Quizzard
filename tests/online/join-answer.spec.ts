@@ -64,14 +64,12 @@ test("every answer type: answer, saved, locked, final, revealed — and a change
     await lockAndReveal(page, seat, QUESTIONS.trueFalse, { given: { type: "trueFalse", value: false }, words: "False", right: "False" });
   });
 
-  await test.step("an open answer, changed and saved again before the lock (P4c)", async () => {
+  await test.step("an open answer that saves itself, changed and saved again before the lock (P4c; Moni 2026-12-16)", async () => {
     await ask(room.host, page, QUESTIONS.open);
+    // Typed and never saved by hand: a pause in typing saves it.
     await answerField(page).fill("Bush");
-    await expect(saveLine(page)).toHaveText("Not saved yet. Press “Save” to send it.");
-    await answerField(page).press("Enter");
     await expectSaved(page);
     await answerField(page).fill("George Bush");
-    await expect(saveLine(page)).toHaveText("Not saved yet. Press “Save” to send it. The saved answer counts: Bush");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expectSaved(page);
     await lockAndReveal(page, seat, QUESTIONS.open, { given: { type: "open", text: "George Bush" }, words: "George Bush", right: "George W. Bush" });

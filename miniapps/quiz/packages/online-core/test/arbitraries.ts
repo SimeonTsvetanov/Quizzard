@@ -17,13 +17,22 @@ import {
   OPTIONS_MAX,
   OPTION_TEXT_MAX,
   type PhoneDown,
+  type PhoneHead,
   type PhonePicture,
   type PhoneQuestion,
+  type PhoneRound,
+  type PhoneStanding,
+  POINTS_MAX,
   type PhoneUp,
   QUESTION_NUMBER_MAX,
   QUESTION_TEXT_MAX,
+  RESULT_TEXT_MAX,
   RIGHT_TEXT_MAX,
   ROOM_LIFETIME_MS,
+  ROUND_KIND_MAX,
+  ROUND_NAME_MAX,
+  ROUND_NUMBER_MAX,
+  ROUND_RULES_MAX,
   type Result,
   type RoomState,
   type Seat,
@@ -80,11 +89,50 @@ export const anyClock: fc.Arbitrary<Clock> = fc.option(fc.record({ run: fc.boole
 const othersOf = <T>(items: fc.Arbitrary<T>, idOf: (item: T) => string): fc.Arbitrary<readonly [T, readonly T[]]> =>
   fc.tuple(items, fc.uniqueArray(items, { maxLength: ASKS_MAX - 1, selector: idOf })).map(([first, others]) => [first, others.filter((other) => idOf(other) !== idOf(first))] as const);
 
+/** Any question head: its number within its count. */
+const anyHead: fc.Arbitrary<PhoneHead> = fc
+  .record({ id: anyId, no: fc.integer({ min: 1, max: QUESTION_NUMBER_MAX }), more: fc.nat({ max: QUESTION_NUMBER_MAX }), text: textOf(QUESTION_TEXT_MAX) })
+  .map(({ more, ...head }) => ({ ...head, of: Math.min(QUESTION_NUMBER_MAX, head.no + more) }));
+
+/** Any round: its number within its count, its first question at or before its last. */
+const anyRound: fc.Arbitrary<PhoneRound> = fc
+  .record(
+    {
+      no: fc.integer({ min: 1, max: ROUND_NUMBER_MAX }),
+      more: fc.nat({ max: ROUND_NUMBER_MAX }),
+      name: textOf(ROUND_NAME_MAX),
+      kind: textOf(ROUND_KIND_MAX, 1),
+      rules: textOf(ROUND_RULES_MAX),
+      span: fc.tuple(fc.integer({ min: 1, max: QUESTION_NUMBER_MAX }), fc.nat({ max: QUESTION_NUMBER_MAX })),
+    },
+    { requiredKeys: ["no", "more", "name", "kind"] },
+  )
+  .map(({ more, span, ...round }) => ({ ...round, of: Math.min(ROUND_NUMBER_MAX, round.no + more), ...(span === undefined ? {} : { from: span[0], to: Math.min(QUESTION_NUMBER_MAX, span[0] + span[1]) }) }));
+
+const anyPoints = fc.integer({ min: -POINTS_MAX, max: POINTS_MAX }).map(noMinusZero);
+
+const anyStanding: fc.Arbitrary<PhoneStanding> = fc.record(
+  { seat: anySeat, name: anyName, hero: anyHero, total: anyPoints, place: fc.integer({ min: 1, max: MAX_SEATS }), round: anyPoints },
+  { requiredKeys: ["name", "hero", "total", "place"] },
+);
+const anyStandings = fc.array(anyStanding, { maxLength: MAX_SEATS });
+const maybe = <T>(value: fc.Arbitrary<T>): fc.Arbitrary<T | undefined> => fc.option(value, { nil: undefined });
+
 export const anyShow: fc.Arbitrary<Show> = fc.oneof(
   fc.constant({ at: "lobby" as const }),
   fc.constant({ at: "wait" as const }),
-  fc.tuple(othersOf(anyQuestion, (question) => question.id), anyClock).map(([[q, more], clock]): Show => ({ at: "question", q, ...(more.length === 0 ? {} : { more }), clock })),
+  fc.tuple(othersOf(anyQuestion, (question) => question.id), anyClock, fc.boolean()).map(([[q, more], clock, paused]): Show => ({ at: "question", q, ...(more.length === 0 ? {} : { more }), clock, ...(paused ? { paused: true as const } : {}) })),
+  anyRound.map((round): Show => ({ at: "round", round })),
+  anyRound.map((round): Show => ({ at: "answers", round })),
+  fc.tuple(anyHead, textOf(RIGHT_TEXT_MAX)).map(([q, right]): Show => ({ at: "answer", q, right })),
+  fc.tuple(anyHead, anyClock, fc.boolean(), fc.boolean()).map(([q, clock, paused, tiebreak]): Show => ({ at: "task", q, clock, ...(paused ? { paused: true as const } : {}), ...(tiebreak ? { tiebreak: true as const } : {}) })),
+  fc.tuple(anyRound, anyStandings, maybe(anyRound)).map(([round, teams, next]): Show => ({ at: "score", round, teams, ...(next === undefined ? {} : { next }) })),
+  fc.tuple(maybe(anyRound), anyStandings, maybe(anyRound)).map(([round, teams, next]): Show => ({ at: "board", ...(round === undefined ? {} : { round }), teams, ...(next === undefined ? {} : { next }) })),
+  anyClock.map((clock): Show => ({ at: "break", clock })),
+  fc.constant({ at: "black" as const }),
+  anyStandings.map((teams): Show => ({ at: "tiebreak", teams })),
   fc.constant({ at: "end" as const }),
+  anyStandings.map((teams): Show => ({ at: "end", teams })),
 );
 
 /** What a lock froze: one question's answers, and the others' on show. */
@@ -92,13 +140,18 @@ const anyFrozen: fc.Arbitrary<FrozenSet> = othersOf(fc.record({ q: anyId, by: by
 
 const anyOwn = fc.record({ q: anyId, given: fc.option(anyGiven, { nil: null }), final: fc.boolean() });
 
-export const anyResult: fc.Arbitrary<Result> = fc.record({
-  q: anyId,
-  right: textOf(RIGHT_TEXT_MAX),
-  own: fc.option(anyGiven, { nil: null }),
-  mark: fc.constantFrom("right", "wrong", "wait"),
-  points: fc.option(fc.double({ noNaN: true, noDefaultInfinity: true }).map(noMinusZero), { nil: null }),
-});
+export const anyResult: fc.Arbitrary<Result> = fc.record(
+  {
+    q: anyId,
+    right: textOf(RIGHT_TEXT_MAX),
+    own: fc.option(anyGiven, { nil: null }),
+    mark: fc.constantFrom("right", "wrong", "wait"),
+    points: fc.option(fc.double({ noNaN: true, noDefaultInfinity: true }).map(noMinusZero), { nil: null }),
+    no: fc.integer({ min: 1, max: QUESTION_NUMBER_MAX }),
+    text: textOf(RESULT_TEXT_MAX),
+  },
+  { requiredKeys: ["q", "right", "own", "mark", "points"] },
+);
 
 const anyHostPicture: fc.Arbitrary<HostPicture> = fc.record(
   {

@@ -174,7 +174,7 @@ describe("the team's name and hero (P2)", () => {
     typeInto(nameField(root), "Late owls");
     press(root, "Join the game");
     await settle(room);
-    expect(titleOf(root)).toBe("The next question is coming");
+    expect(titleOf(root)).toBe("The quiz goes on in a moment");
   });
 
   it("says the room is full, and tries again on a new socket when asked", async () => {

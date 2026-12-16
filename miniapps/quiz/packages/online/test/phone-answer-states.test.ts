@@ -6,7 +6,7 @@
 import { type Given, type PhoneDown, type PhoneModel, type PhonePicture, type PhoneQuestion, type PhoneUp, PROTOCOL, phoneModel, phoneStart } from "@simeonts/quizzard-quiz-online-core";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { finalOf, padViewOf, revealedOf, screenStatusOf } from "../src/phone/states.ts";
+import { finalOf, padViewOf, revealedOf, screenStatusOf, waitedOf } from "../src/phone/states.ts";
 
 const Q: PhoneQuestion = { id: "q1", no: 3, of: 12, text: "Capital?", type: "open" };
 const PICTURE: PhonePicture = { v: PROTOCOL, state: "open", now: 1_000, lang: "en", name: "Owls", hero: "duck", n: 0, show: { at: "question", q: Q, clock: { run: true, leftMs: 30_000 } }, ends: 31_000 };
@@ -86,7 +86,17 @@ describe("revealedOf", () => {
 
   it("not while the question is still open; a result of another question has no words", () => {
     expect(revealedOf(down(seated(), { t: "result", result }))).toBeNull();
-    expect(revealedOf(down(waiting(seated()), { t: "result", result: { ...result, q: "q0" } }))?.items).toEqual([{ result: { ...result, q: "q0" }, question: null, own: paris }]);
+    // Results stay through the round (Moni 2026-12-16): an older one never covers the final answer of the question just
+    // asked; with no question asked since the round began, it is shown without words.
+    expect(revealedOf(down(waiting(seated()), { t: "result", result: { ...result, q: "q0" } }))).toBeNull();
+    const afresh = down(down(seated(), { t: "picture", picture: { ...PICTURE, state: "idle", show: { at: "round", round: { no: 1, of: 2, name: "r1", kind: "standard" } }, ends: null } }), { t: "result", result: { ...result, q: "q0" } });
+    expect(revealedOf(waiting(afresh))?.items).toEqual([{ result: { ...result, q: "q0" }, question: null, own: paris }]);
+  });
+
+  it("a wait after the question shows its final answer until its result comes", () => {
+    const saved = down(typed(seated(), paris), { t: "saved", q: "q1", n: 1 });
+    expect(waitedOf(waiting(saved))).toEqual({ answers: [{ question: Q, own: paris, late: null }], byTime: false });
+    expect(waitedOf(waiting(down(seated(), { t: "picture", picture: { ...PICTURE, state: "idle", show: { at: "round", round: { no: 1, of: 2, name: "r1", kind: "standard" } }, ends: null } })))).toBeNull();
   });
 });
 

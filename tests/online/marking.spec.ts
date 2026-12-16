@@ -65,9 +65,9 @@ test("three teams: groups marked with one tap, Next held, Undo, results on the p
       await expect(markRow(page, BUSH).locator(".qp-mark-names")).toContainText("MonkY");
       await expect(left).toHaveText("Остават 2");
       await expect(next).toHaveAttribute("aria-disabled", "true");
-      expect(await resultFor(brains, "q1")).toEqual({ q: "q1", right: BUSH, own: open(BUSH), mark: "wait", points: null });
-      expect(await resultFor(monky, "q1")).toEqual({ q: "q1", right: BUSH, own: open("джордж  буш-младши "), mark: "wait", points: null });
-      expect(await resultFor(beer, "q1")).toEqual({ q: "q1", right: BUSH, own: open("Бил Клинтън"), mark: "wait", points: null });
+      expect(await resultFor(brains, "q1")).toEqual({ q: "q1", no: 1, text: PROMPT_Q1, right: BUSH, own: open(BUSH), mark: "wait", points: null });
+      expect(await resultFor(monky, "q1")).toEqual({ q: "q1", no: 1, text: PROMPT_Q1, right: BUSH, own: open("джордж  буш-младши "), mark: "wait", points: null });
+      expect(await resultFor(beer, "q1")).toEqual({ q: "q1", no: 1, text: PROMPT_Q1, right: BUSH, own: open("Бил Клинтън"), mark: "wait", points: null });
       // A press anyway (aria-disabled leaves it pressable): the game stays on the reveal.
       await next.click({ force: true });
       await expect(marking(page).locator(".qp-mark-row")).toHaveCount(2);
@@ -127,9 +127,9 @@ test("three teams: groups marked with one tap, Next held, Undo, results on the p
       await expect(marking(page).locator(".qp-mark-fixed")).not.toHaveCount(0);
       await expect(marking(page).locator(".qp-mark-yes")).toHaveCount(0);
       await expect(next).not.toHaveAttribute("aria-disabled", "true");
-      expect(await resultFor(brains, "q2")).toEqual({ q: "q2", right: "Марс", own: choice("a"), mark: "right", points: 2 });
-      expect(await resultFor(monky, "q2")).toEqual({ q: "q2", right: "Марс", own: choice("b"), mark: "wrong", points: 0 });
-      expect(await resultFor(beer, "q2")).toEqual({ q: "q2", right: "Марс", own: choice("a"), mark: "right", points: 2 });
+      expect(await resultFor(brains, "q2")).toEqual({ q: "q2", no: 2, text: PROMPT_Q2, right: "Марс", own: choice("a"), mark: "right", points: 2 });
+      expect(await resultFor(monky, "q2")).toEqual({ q: "q2", no: 2, text: PROMPT_Q2, right: "Марс", own: choice("b"), mark: "wrong", points: 0 });
+      expect(await resultFor(beer, "q2")).toEqual({ q: "q2", no: 2, text: PROMPT_Q2, right: "Марс", own: choice("a"), mark: "right", points: 2 });
     });
 
     await test.step("the round's points enter the standings on its score screen: the marks' points", async () => {

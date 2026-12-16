@@ -121,6 +121,18 @@ export const RIGHT_MAX_BYTES = 4_096;
 export const ASKS_MAX = PYRAMID_QUESTIONS;
 /** The highest question number; a quiz has at most 20 rounds of 50 questions. */
 export const QUESTION_NUMBER_MAX = 9_999;
+/** The highest round number a phone is told; a quiz has at most 20 rounds (the quiz core's `MAX_ROUNDS`). */
+export const ROUND_NUMBER_MAX = 99;
+/** The longest round name, in characters: the quiz core's `ROUND_NAME_MAX`. */
+export const ROUND_NAME_MAX = 60;
+/** The longest round rules text, in characters: the quiz core's `RULES_MAX`. */
+export const ROUND_RULES_MAX = 600;
+/** The longest round kind id. */
+export const ROUND_KIND_MAX = 40;
+/** The longest question text a result carries for the round's points screen, in characters. */
+export const RESULT_TEXT_MAX = 200;
+/** The most points a total on a phone's board may show, either way: far above anything a game adds up. */
+export const POINTS_MAX = 1_000_000;
 
 /**
  * Tells whether a text is at most `max` characters long, counted as the quiz core's `cut` counts them (what a person

@@ -1,6 +1,7 @@
 // The measuring game (docs/online/ARCHITECTURE.md §4 "Rows written", §8 ON-03): 12 teams × 40 questions against the real
-// `Room` in workerd — answers, locks, results, drops and late joins, the end and the wipe — three times: no socket
-// dropped, one a question, every phone every question. A Vitest file run by `pnpm rooms:measure` (vitest.measure.config.ts),
+// `Room` in workerd — answers, locks, results, drops and late joins, the stage's screens around the questions (PLAN
+// ON-08d: each answer, and per round of 10 its opening, "Pens down", its points and the leaderboard), the end and the
+// wipe — three times: no socket dropped, one a question, every phone every question. A Vitest file run by `pnpm rooms:measure` (vitest.measure.config.ts),
 // because the rows are counted inside the object; it prints one `game-measured` line per game through src/log.ts.
 import type { Seat } from "@simeonts/quizzard-quiz-online-core";
 import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
@@ -13,6 +14,8 @@ import { resetGate } from "../test/support.ts";
 
 const TEAMS = 12;
 const QUESTIONS = 40;
+/** Questions a round: each round adds its opening, "Pens down", its points and its leaderboard. */
+const ROUND_QUESTIONS = 10;
 /** Incoming WebSocket messages are billed 20 to one request (STACK §2). */
 const MESSAGES_PER_REQUEST = 20;
 /**
@@ -81,7 +84,20 @@ async function playQuestion(game: Game, no: number, drops: Drops): Promise<void>
   for (const team of dropped) game.teams[game.teams.indexOf(team)] = await comeBack(game.pin, team, game.n.get(team.seat) ?? 0);
   game.drops += dropped.length;
   await hostMove(game, { t: "show", show: { at: "wait" } });
+  // The question's answer on the big screen, as the phones mirror it.
+  await hostMove(game, { t: "show", show: { at: "answer", q: { id: q.id, no: q.no, of: q.of, text: q.text }, right: "Paris" } });
   game.clock.now += 30_000;
+}
+
+/** The stage's screens of a round around its questions: its opening before the first, the rest after the last. */
+async function roundScreens(game: Game, no: number): Promise<void> {
+  const round = { no: Math.ceil(no / ROUND_QUESTIONS), of: QUESTIONS / ROUND_QUESTIONS, name: "Round", kind: "standard" };
+  if (no % ROUND_QUESTIONS === 1) await hostMove(game, { t: "show", show: { at: "round", round } });
+  if (no % ROUND_QUESTIONS !== 0) return;
+  const teams = game.teams.map((team, place) => ({ seat: team.seat, name: `Team ${String(team.seat)}`, hero: "duck", total: no, place: place + 1, round: ROUND_QUESTIONS }));
+  await hostMove(game, { t: "show", show: { at: "answers", round } });
+  await hostMove(game, { t: "show", show: { at: "score", round, teams } });
+  await hostMove(game, { t: "show", show: { at: "board", round, teams } });
 }
 
 function droppedTeams(game: Game, no: number, drops: Drops): readonly Seated[] {
@@ -132,7 +148,9 @@ async function measure(drops: Drops): Promise<RoomRows> {
   const before = { ...traffic };
   const game = await lobby(useClock());
   for (let no = 1; no <= QUESTIONS; no += 1) {
+    if (no % ROUND_QUESTIONS === 1) await roundScreens(game, no);
     await playQuestion(game, no, drops);
+    if (no % ROUND_QUESTIONS === 0) await roundScreens(game, no);
     await changes(game, no);
   }
   const rows = await finish(game);

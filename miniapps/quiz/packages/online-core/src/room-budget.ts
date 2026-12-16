@@ -12,10 +12,12 @@ import { type RoomData, type RoomStepped, rowsOf, type StoreOp } from "./room-da
  * @remarks
  * `ROOMS_PER_DAY` (wrangler.jsonc, 90) × (this + 5 rows outside the room's count: its two tables and the gate's counter)
  * = 90,450, under 100,000 (services/rooms/scripts/check-config.ts refuses more). Measured with `pnpm rooms:measure`
- * (12 teams × 40 questions): 162 rows with no phone dropping, 202 with one a question, 642 with every phone dropping
- * inside every question — about 3 rows a question plus 1 for each phone that drops after it answered. So 1,000 holds a
- * 60-question game in that worst case (about 940) and about 300 questions with no drops; 750 (× 120 rooms) would end a
- * 50-question game whose phones all drop every question.
+ * (12 teams × 40 questions, with the stage's screens the phones mirror since PLAN ON-08d — each answer, and a round's
+ * opening, "Pens down", points and leaderboard every 10 questions): 222 rows with no phone dropping, 262 with one a
+ * question, 702 with every phone dropping inside every question — about 5 rows a question plus 1 for each phone that
+ * drops after it answered (162, 202 and 642 before ON-08d). So 1,000 holds a 55-question game in that worst case (about
+ * 965) and about 180 questions with no drops; 750 (× 120 rooms) would end a 40-question game whose phones all drop every
+ * question.
  */
 export const ROOM_ROWS_MAX = 1_000;
 /**

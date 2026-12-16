@@ -57,8 +57,8 @@ function resultsTo(room: FakeRoom, conn: string): readonly Result[] {
   return room.toPhones.flatMap((sent) => (sent.to === conn && sent.message.t === "result" ? [sent.message.result] : []));
 }
 
-const paris = (mark: Result["mark"], points: number | null): Result => ({ q: "q1", right: "Paris", own: { type: "open", text: "Paris" }, mark, points });
-const lyon = (mark: Result["mark"], points: number | null): Result => ({ q: "q1", right: "Paris", own: { type: "open", text: "Lyon" }, mark, points });
+const paris = (mark: Result["mark"], points: number | null): Result => ({ q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Paris" }, mark, points });
+const lyon = (mark: Result["mark"], points: number | null): Result => ({ q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Lyon" }, mark, points });
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
@@ -98,8 +98,8 @@ describe("the phones' results while the host marks", () => {
     player.dispatch({ type: "next" });
     room.settle();
     expect(player.getState().screens[player.getState().index]?.questionId).toBe("q2");
-    expect(resultsTo(room, "p1").at(-1)).toEqual({ q: "q2", right: "True", own: { type: "trueFalse", value: true }, mark: "right", points: 2 });
-    expect(resultsTo(room, "p2").at(-1)).toEqual({ q: "q2", right: "True", own: null, mark: "wrong", points: 0 });
+    expect(resultsTo(room, "p1").at(-1)).toEqual({ q: "q2", no: 2, text: "?", right: "True", own: { type: "trueFalse", value: true }, mark: "right", points: 2 });
+    expect(resultsTo(room, "p2").at(-1)).toEqual({ q: "q2", no: 2, text: "?", right: "True", own: null, mark: "wrong", points: 0 });
   });
 
   it("a phone that comes back after the reveal is told its results again; one that replaced its socket too", async () => {

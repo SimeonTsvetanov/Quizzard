@@ -8,10 +8,10 @@ import { NEWER, OLDER, ROOM_SOCKET, byeVersion, isLook, phoneContext, recordLoad
 
 // The phone page /join and updates during a room (online PLAN ON-B5; SPEC B5 (a), (b); ARCHITECTURE §4 "Version (B5)",
 // §7 "Service worker and updates"): the app's new version, which takes the /join tab's worker over, never reloads a phone
-// with a question open and a typed answer not yet sent; a page older than its room reloads exactly once, with `?v=` and
-// the PIN, then joins — a second `bye version` shows "out of date" and never loops; a seated phone told `bye version`
-// in the middle of a question does not reload; "Reload" by hand loads every time it is pressed; a page newer than its
-// room speaks the room's version. The rooms are real (the local server) with a stand-in host; the versions the real room
+// with a question open and an answer typed in (it saves itself, Moni 2026-12-16); a page older than its room reloads
+// exactly once, with `?v=` and the PIN, then joins — a second `bye version` shows "out of date" and never loops; a seated
+// phone told `bye version` in the middle of a question does not reload; "Reload" by hand loads every time it is pressed;
+// a page newer than its room speaks the room's version. The rooms are real (the local server) with a stand-in host; the versions the real room
 // does not have are written by a route of the test.
 
 test.skip(({ browserName }) => browserName !== "chromium", "Service workers are Chromium-only in Playwright");
@@ -69,10 +69,10 @@ test("the app's update with a question open: the /join tab keeps its seat, its q
     await joinAs(join, "Owls", "duck");
     const seat = (await keptSeat(join))?.seat ?? 0;
 
-    await test.step("a question is open and the team types an answer without sending it", async () => {
+    await test.step("a question is open and the team types an answer without pressing Save: it saves itself", async () => {
       await ask(room.host, join, QUESTIONS.open);
       await answerField(join).fill("George Bush");
-      await expect(saveLine(join)).toHaveText("Not saved yet. Press “Save” to send it.");
+      await expect(saveLine(join)).toHaveText("Saved. You can change it while the time runs.");
     });
 
     const loads = recordLoads(join);
@@ -93,12 +93,12 @@ test("the app's update with a question open: the /join tab keeps its seat, its q
       expect(loads).toEqual([]);
       await expect(joinTitle(join)).toHaveText(QUESTIONS.open.text);
       await expect(answerField(join)).toHaveValue("George Bush");
-      await expect(saveLine(join)).toHaveText("Not saved yet. Press “Save” to send it.");
+      await expect(saveLine(join)).toHaveText("Saved. You can change it while the time runs.");
       expect((await keptSeat(join))?.seat).toBe(seat);
     });
 
-    await test.step("nothing reached the room: the lock freezes no answer of the team", async () => {
-      expect((await lockQuestion(room.host, QUESTIONS.open))[seat]).toBeUndefined();
+    await test.step("the room holds the team's answer: the lock freezes it", async () => {
+      expect((await lockQuestion(room.host, QUESTIONS.open))[seat]).toEqual({ type: "open", text: "George Bush" });
     });
   } finally {
     await context.close();

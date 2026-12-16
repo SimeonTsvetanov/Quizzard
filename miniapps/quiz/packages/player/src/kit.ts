@@ -16,6 +16,8 @@ export { playedRounds } from "@simeonts/quizzard-quiz-core/play";
 export { judge, judgeItems, type Given, type Judgement, type Question } from "@simeonts/quizzard-quiz-core/play";
 export { takesAnswer, unmarkedHere } from "./game/solo-screen.ts";
 export { isSolo, type GameAction, type GameScreen, type GameState, type Solo, type Team } from "./game/state.ts";
+export { leaders, roundIds, standings, type Standing } from "./game/scores.ts";
+export { finalStandingsOf } from "./game/shootout.ts";
 // Through the render entry, as the creator imports it: an extension's lazy chunk that reached only part of it would cut
 // the creator's first-open chunks in two (online ARCHITECTURE §2 "Cost").
 export { h, icon, type StageIcon } from "./render/index.ts";

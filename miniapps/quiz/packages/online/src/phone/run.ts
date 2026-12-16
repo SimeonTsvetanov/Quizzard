@@ -225,14 +225,34 @@ export function setLanguage(run: Run, lang: Lang): void {
   });
 }
 
-/** The room's clock now: what is left and the whole ring, or `null` when no clock runs on an open question. */
+/**
+ * What is left of a task's or a break's time by the deadline the room stamped (a question's counts only while the room
+ * is open on it: online-core `phoneLeftMs`); `null` while it stands still — then the host's time left is shown.
+ */
+function stampedLeft(model: PhoneModel, local: number): number | null {
+  const { picture } = model;
+  if (picture?.ends == null) return null;
+  return Math.max(0, picture.ends - picture.now - (local - model.at));
+}
+
+/** The key the clock's whole ring is kept under for a break: one break at a time. */
+const BREAK_CLOCK = "break";
+
+/**
+ * The room's clock now: what is left and the whole ring — of an open question, a task or a break —, or `null` when no
+ * clock runs. A running clock counts down from the room's `ends`; a paused one shows the time the host left on it.
+ */
 function clockNow(run: Run): ClockReading | null {
   const { model } = run.page;
-  const show = model.picture?.show;
-  if (show?.at !== "question" || show.clock === null || model.picture?.state !== "open") return null;
-  const leftMs = phoneLeftMs(model, nowOf(run)) ?? show.clock.leftMs;
-  const totalMs = Math.max(run.totals.get(show.q.id) ?? 0, show.clock.leftMs, leftMs);
-  run.totals.set(show.q.id, totalMs);
+  const { picture } = model;
+  const show = picture?.show;
+  if (show?.at !== "break") run.totals.delete(BREAK_CLOCK);
+  if (picture == null || show === undefined || !("clock" in show) || show.clock === null) return null;
+  if (show.at === "question" && picture.state !== "open") return null;
+  const leftMs = (show.at === "question" ? phoneLeftMs(model, nowOf(run)) : stampedLeft(model, nowOf(run))) ?? show.clock.leftMs;
+  const id = show.at === "break" ? BREAK_CLOCK : show.q.id;
+  const totalMs = Math.max(run.totals.get(id) ?? 0, show.clock.leftMs, leftMs);
+  run.totals.set(id, totalMs);
   return { leftMs, totalMs };
 }
 

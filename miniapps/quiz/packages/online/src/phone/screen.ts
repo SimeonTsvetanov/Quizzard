@@ -1,8 +1,8 @@
 // Which screen the phone page shows (SPEC O2, O7, O8, B5, B7; the mock-ups P1–P8b of docs/online/screens): a pure
 // function of the phone's model (online-core `phoneModel`, which owns every rule of the room) and of what only the page
 // knows — the PIN typed, whether the socket is away, a team form's error. join.ts keeps that state; views/ draw it.
-import { type PhoneModel, type PhoneQuestion, questionsOn } from "@simeonts/quizzard-quiz-online-core";
-import { type FinalView, type RevealedView, finalOf, revealedOf } from "./states.ts";
+import { type Given, type PhoneHead, type PhoneModel, type PhoneQuestion, type PhoneRound, type PhoneStanding, type Result, questionsOn } from "@simeonts/quizzard-quiz-online-core";
+import { type FinalView, type RevealedView, finalOf, revealedOf, waitedOf } from "./states.ts";
 
 /** Why the PIN screen says something under the field. */
 export type PinError = "short" | "wrong" | "offline";
@@ -31,15 +31,91 @@ export type Screen =
   | { readonly kind: "connecting" }
   | { readonly kind: "lobby"; readonly lost: boolean }
   | { readonly kind: "wait"; readonly lost: boolean }
-  /** `questions`: the show's `q`, then its `more` (a Golden pyramid's four on one screen). */
-  | { readonly kind: "question"; readonly questions: readonly PhoneQuestion[]; readonly lost: boolean }
+  /** `questions`: the show's `q`, then its `more` (a Golden pyramid's four on one screen); `paused`: its time stands still. */
+  | { readonly kind: "question"; readonly questions: readonly PhoneQuestion[]; readonly paused: boolean; readonly lost: boolean }
   | { readonly kind: "final"; readonly final: FinalView; readonly lost: boolean }
   | { readonly kind: "revealed"; readonly revealed: RevealedView; readonly lost: boolean }
-  | { readonly kind: "end"; readonly lost: boolean }
+  /** A round begins (its name, kind and rules), or its answers come next ("Pens down"). */
+  | { readonly kind: "round" | "answers"; readonly round: PhoneRound; readonly lost: boolean }
+  /** One question's answer on the big screen, with the team's result once the room relayed it. */
+  | { readonly kind: "answer"; readonly answer: AnswerView; readonly lost: boolean }
+  /** A question done in the room (a task, a tiebreak question), with its time. */
+  | { readonly kind: "task"; readonly head: PhoneHead; readonly tiebreak: boolean; readonly paused: boolean; readonly lost: boolean }
+  /** The round's points: the team's results of the round, each team's points, what comes next. */
+  | { readonly kind: "score"; readonly score: ScoreView; readonly lost: boolean }
+  /** The leaderboard after a round, with what comes next. */
+  | { readonly kind: "board"; readonly board: BoardView; readonly lost: boolean }
+  /** A break with its countdown (`paused`: it stands still). */
+  | { readonly kind: "break"; readonly paused: boolean; readonly lost: boolean }
+  | { readonly kind: "black"; readonly lost: boolean }
+  /** First place is shared: the teams level on it, and whether this team is one of them. */
+  | { readonly kind: "tiebreak"; readonly teams: readonly PhoneStanding[]; readonly isIn: boolean; readonly lost: boolean }
+  /** The game is over; `mine`: the team's own line of the final standings, once the podium is on show. */
+  | { readonly kind: "end"; readonly mine: PhoneStanding | null; readonly of: number; readonly lost: boolean }
   | { readonly kind: "removed" }
   | { readonly kind: "gone" }
   | { readonly kind: "replaced" }
   | { readonly kind: "outdated" };
+
+/** One answer on the big screen as the phone shows it. */
+export interface AnswerView {
+  readonly head: PhoneHead;
+  /** The right answer as the stage shows it. */
+  readonly right: string;
+  /** The question as the phone was shown it (its options' words), or `null`. */
+  readonly question: PhoneQuestion | null;
+  /** The team's result once the room relayed it, else `null`. */
+  readonly result: Result | null;
+  /** The team's answer: the result's own, or before it came the one the room held. */
+  readonly own: Given | null;
+  /** The phone was shown the question (or has its result): else it says the team did not answer it here. */
+  readonly isAsked: boolean;
+}
+
+/** The round's points screen. */
+export interface ScoreView {
+  readonly round: PhoneRound;
+  /** The team's results of the round's questions, in their order, each with its question when the phone was shown it. */
+  readonly results: readonly ScoredQuestion[];
+  readonly teams: readonly PhoneStanding[];
+  /** The team's own line, or `null` when the host's game has no line for its seat. */
+  readonly mine: PhoneStanding | null;
+  readonly next: PhoneRound | null;
+}
+
+/** One result on the round's points screen. */
+export interface ScoredQuestion {
+  readonly result: Result;
+  readonly question: PhoneQuestion | null;
+}
+
+/** The leaderboard screen. */
+export interface BoardView {
+  readonly round: PhoneRound | null;
+  readonly teams: readonly PhoneStanding[];
+  readonly next: PhoneRound | null;
+}
+
+/** The team's own line among the standings: the one with its seat. */
+function mineOf(model: PhoneModel, teams: readonly PhoneStanding[]): PhoneStanding | null {
+  return model.seat === null ? null : (teams.find((team) => team.seat === model.seat) ?? null);
+}
+
+/** One answer of the big screen with what the phone knows of it. */
+function answerViewOf(model: PhoneModel, head: PhoneHead, right: string): AnswerView {
+  const result = model.results.find((each) => each.q === head.id) ?? null;
+  const asked = model.asked.find((each) => each.question.id === head.id) ?? null;
+  const question = asked?.question ?? model.seen.find((each) => each.id === head.id) ?? null;
+  return { head, right: result?.right ?? right, question, result, own: result === null ? (asked?.own ?? null) : result.own, isAsked: result !== null || asked !== null };
+}
+
+/** The team's results of a round, in the quiz's order: those of its questions when it says which, else all kept. */
+function roundResults(model: PhoneModel, round: PhoneRound): readonly ScoredQuestion[] {
+  const { from, to } = round;
+  const inRound = (result: Result): boolean => from === undefined || to === undefined || (result.no !== undefined && result.no >= from && result.no <= to);
+  const results = [...model.results.filter(inRound)].sort((one, other) => (one.no ?? 0) - (other.no ?? 0));
+  return results.map((result) => ({ result, question: model.seen.find((question) => question.id === result.q) ?? null }));
+}
 
 /**
  * Returns the screen for the page's state.
@@ -63,14 +139,34 @@ export function screenOf(page: PageState): Screen {
   switch (show.at) {
     case "lobby":
       return page.editing && !lost ? { kind: "team", edit: true, late: false, error: page.teamError, busy: false } : { kind: "lobby", lost };
-    case "wait":
-      return { kind: "wait", lost };
+    case "wait": {
+      // The question just closed: its final answers stay until the next screen.
+      const final = waitedOf(model);
+      return final === null ? { kind: "wait", lost } : { kind: "final", final, lost };
+    }
     case "question": {
       const final = finalOf(model);
-      return final === null ? { kind: "question", questions: questionsOn(show), lost } : { kind: "final", final, lost };
+      return final === null ? { kind: "question", questions: questionsOn(show), paused: show.paused === true, lost } : { kind: "final", final, lost };
     }
+    case "round":
+    case "answers":
+      return { kind: show.at, round: show.round, lost };
+    case "answer":
+      return { kind: "answer", answer: answerViewOf(model, show.q, show.right), lost };
+    case "task":
+      return { kind: "task", head: show.q, tiebreak: show.tiebreak === true, paused: show.paused === true, lost };
+    case "score":
+      return { kind: "score", score: { round: show.round, results: roundResults(model, show.round), teams: show.teams, mine: mineOf(model, show.teams), next: show.next ?? null }, lost };
+    case "board":
+      return { kind: "board", board: { round: show.round ?? null, teams: show.teams, next: show.next ?? null }, lost };
+    case "break":
+      return { kind: "break", paused: show.clock !== null && !show.clock.run, lost };
+    case "black":
+      return { kind: "black", lost };
+    case "tiebreak":
+      return { kind: "tiebreak", teams: show.teams, isIn: mineOf(model, show.teams) !== null, lost };
     case "end":
-      return { kind: "end", lost };
+      return { kind: "end", mine: mineOf(model, show.teams ?? []), of: show.teams?.length ?? 0, lost };
   }
 }
 
@@ -111,11 +207,30 @@ export function screenKey(screen: Screen): string {
       // A new mark, points, or the result of another question of the screen change it in place (each result is a live
       // region); the screen is built anew only for other questions.
       return `revealed:${screen.revealed.items.map((item) => item.question?.id ?? item.result?.q ?? "").join(",")}`;
+    case "round":
+    case "answers":
+      return `${screen.kind}:${String(screen.round.no)}`;
+    case "answer":
+      // Its result comes later and changes the card in place.
+      return `answer:${screen.answer.head.id}`;
+    case "task":
+      // Paused or not changes in place.
+      return `task:${screen.head.id}`;
+    case "score":
+      // Points the quizmaster corrects, or a result that comes late, draw the screen anew.
+      return `score:${JSON.stringify(screen.score)}`;
+    case "board":
+      return `board:${JSON.stringify(screen.board)}`;
+    case "tiebreak":
+      return `tiebreak:${JSON.stringify(screen.teams)}`;
+    case "end":
+      return `end:${screen.mine === null ? "" : JSON.stringify(screen.mine)}`;
+    case "break":
+    case "black":
     case "pin":
     case "connecting":
     case "lobby":
     case "wait":
-    case "end":
     case "removed":
     case "gone":
     case "replaced":
