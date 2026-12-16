@@ -5,8 +5,9 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 ## [Unreleased]
 
 ## [0.67.1] - 2026-12-16
-### Fixed
-- **Play online (beta): "Play again" after an online game starts a new game.** Before, the game stayed tied to the old room: the teams screen showed only the phones' teams, without "Play alone" or "Play online". Now the old room closes, the team names stay, and you choose again how to play; "Play online" opens a new room with a new PIN. Seen only where the beta is switched on.
+### Changed
+- **Play online (beta): "Start the game again" asks how.** In a game played online, "Start the game again" and "Play again" now offer **Same teams** (the phones stay in the room and get the quiz again from the start) or **New game** (the room closes at once, the phones are told, and you choose again how to play; "Play online" opens a new room with a new PIN). Before, the game stayed tied to the old room, so after an online game the teams screen showed neither "Play alone" nor "Play online". Seen only where the beta is switched on.
+- **Play online (beta): a phone whose room the quizmaster closed early says so**, and how to join the next game with its new PIN.
 
 ## [0.67.0] - 2026-12-16
 ### Added

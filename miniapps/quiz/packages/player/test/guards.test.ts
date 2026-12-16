@@ -120,6 +120,28 @@ describe("guarded dispatch", () => {
     expect(player.strip.element.hidden).toBe(true);
   });
 
+  it("starting again online always asks, between the same teams (Undo as alone) and a new game (no Undo: the room is gone)", async () => {
+    const online: GameState = { ...step(newGame(), { type: "next" }), online: { v: 1 } };
+    const moves: GameAction[] = [];
+    for (const [button, made, hasUndo] of [["other", { type: "restart" }, true], ["ok", { type: "restart", fresh: true }, false], ["cancel", null, false]] as const) {
+      const root = document.createElement("div");
+      document.body.replaceChildren(root);
+      const env = createEnv({ file: quizFile([2, 1]), dispatch: () => undefined });
+      const strip = createUndoStrip("Undo");
+      root.append(strip.element);
+      let state = online;
+      guarded({ root, env, undo: strip, getState: () => state, move: (action) => { moves.push(action); state = step(state, action); }, replace: (next) => { state = next; } })({ type: "restart" });
+      const dialog = root.querySelector("dialog");
+      expect(dialog?.textContent).toContain("You play online");
+      expect([...(dialog?.querySelectorAll("button") ?? [])].map((each) => each.textContent)).toEqual(["Cancel", "Same teams", "New game"]);
+      root.querySelector<HTMLElement>(`[data-confirm="${button}"]`)?.click();
+      await settle();
+      expect(moves.at(-1) ?? null).toEqual(made);
+      expect(strip.element.hidden).toBe(!hasUndo);
+      moves.length = 0;
+    }
+  });
+
   it("skipping the tiebreak questions moves on to the tie screen at once; one Undo brings back the marks and the screen", () => {
     const tied = step(step(tiebreakGame([1], [tiebreakQuestion(1, 1989), tiebreakQuestion(2, 206)]), { type: "setScore", roundId: "r1", teamId: "t1", value: 3 }), { type: "setScore", roundId: "r1", teamId: "t2", value: 3 });
     const answer = step(step(tied, { type: "jump", index: screenNames(tied).indexOf("shootout-answer tb1") }), { type: "shootMark", questionId: "tb1", teamId: "t1", value: 1990 });

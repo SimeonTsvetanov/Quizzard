@@ -133,6 +133,8 @@ export const en = {
   "removed.again": "Join again",
   "over.title": "The game is over",
   "over.gone": "Thank you for playing! The room is closed and everything in it — names and answers — is deleted.",
+  "over.closedTitle": "The quizmaster closed the room",
+  "over.closed": "Everything in it — names and answers — is deleted. If a new game starts, ask for its PIN and join with it.",
   "over.soon": "Thank you for playing! The room closes within 30 minutes and everything in it — names and answers — is deleted.",
   "over.home": "Go to Quizmage",
   "another.join": "Join another game",

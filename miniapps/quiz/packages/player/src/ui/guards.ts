@@ -7,7 +7,7 @@
 import { roundIds, roundScore, total } from "../game/scores.ts";
 import { type GameAction, type GameState, isSolo } from "../game/state.ts";
 import type { PlayEnv } from "../views/context.ts";
-import { confirmDialog } from "./confirm.ts";
+import { choiceDialog, confirmDialog } from "./confirm.ts";
 import type { UndoStrip } from "./undo.ts";
 
 /** What the guards need from the player. */
@@ -67,15 +67,42 @@ const playAlone: Guard = (options, action) => {
   return true;
 };
 
+/**
+ * "Start the game again" in a game played online (Moni 2026-12-16) always asks, between the same teams in the same room
+ * (the phones stay; Undo as alone) and a new game: the room closes at once, its phones are told, and the teams screen
+ * offers "Play alone" and "Play online" again. A new game has no Undo: its room is gone.
+ */
+function restartOnline(options: GuardOptions, run: (action: GameAction) => void): void {
+  const { env, root, getState, move } = options;
+  const stake = pointsAtStake(getState());
+  const cleared = stake.points > 0 ? `${env.t("confirm.restartText", { count: stake.teams, points: env.labels.points(stake.points) })} ` : "";
+  void choiceDialog({
+    root,
+    title: env.t("confirm.restartTitle"),
+    text: `${cleared}${env.t("confirm.restartOnlineText")}`,
+    other: env.t("confirm.restartSame"),
+    confirm: env.t("confirm.restartNew"),
+    cancel: env.t("confirm.cancel"),
+  }).then((choice) => {
+    if (choice === "other") run({ type: "restart" });
+    else if (choice === "confirm") move({ type: "restart", fresh: true });
+  });
+}
+
 const restart: Guard = (options, action) => {
   if (action.type !== "restart") return false;
   const { env, root, undo, getState, move, replace } = options;
   const before = getState();
   const stake = pointsAtStake(before);
-  const run = (): void => {
-    move(action);
+  const offer = (made: GameAction): void => {
+    move(made);
     if (getState() !== before) undo.offer(env.t(stake.points > 0 ? "undo.cleared" : "undo.restarted"), () => { replace(before); });
   };
+  if (typeof __QP_STANDALONE__ === "undefined" && before.online !== undefined && action.fresh !== true) {
+    restartOnline(options, offer);
+    return true;
+  }
+  const run = (): void => { offer(action); };
   if (stake.points <= 0) {
     run();
     return true;

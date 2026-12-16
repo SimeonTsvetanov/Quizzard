@@ -133,6 +133,8 @@ export const de: PhoneTexts = {
   "removed.again": "Wieder einsteigen",
   "over.title": "Das Spiel ist vorbei",
   "over.gone": "Danke fürs Spielen! Der Raum ist geschlossen und alles darin — Namen und Antworten — ist gelöscht.",
+  "over.closedTitle": "Die Spielleitung hat den Raum geschlossen",
+  "over.closed": "Alles darin — Namen und Antworten — ist gelöscht. Wenn ein neues Spiel beginnt, fragen Sie nach der PIN und treten Sie damit bei.",
   "over.soon": "Danke fürs Spielen! Der Raum schließt in spätestens 30 Minuten und alles darin — Namen und Antworten — wird gelöscht.",
   "over.home": "Zu Quizmage",
   "another.join": "In ein anderes Spiel einsteigen",

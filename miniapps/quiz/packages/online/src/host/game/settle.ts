@@ -4,7 +4,7 @@
 // for that team only (SPEC B3), which question the phones answer, and how long Undo of a mark lasts. Pure; used by
 // move.ts and online.ts.
 import { type GameAction, type GameState, type Solo, screenKinds, takesAnswer, unmarkedHere, withLocks, withSoloPoints } from "@simeonts/quizzard-quiz-player/kit";
-import { EMPTY_SHEET, type Online, type OnlineRules, type Phase, asTeam, fold, onlineOf, sheetOf, withOnline, without } from "./model.ts";
+import { EMPTY_SHEET, type Online, type OnlineRules, type Phase, asTeam, fold, onlineOf, sheetOf, without } from "./model.ts";
 
 /**
  * Returns the game with every team's answers made final where the move passed them and its points written where its
@@ -126,14 +126,6 @@ export function withUndoChecked(before: GameState, after: GameState, online: Onl
   return isKept ? online : without(online, "undo");
 }
 
-/** The podium (the player's `PLAYER_SCREENS.final`): on show, the room has been told the game ended. */
-const FINAL_SCREEN = "final";
-
-/** Whether the game is on its last screen, the podium. */
-function isAtEnd(state: GameState): boolean {
-  return state.screens[state.index]?.screen === FINAL_SCREEN;
-}
-
 /**
  * Returns what a player's move settles in an online game: the sheets follow the teams (all emptied by "Start the game
  * again", as alone), a round whose points the host typed for a team is kept by hand for that team, every team's game
@@ -147,9 +139,6 @@ function isAtEnd(state: GameState): boolean {
 export function settleOnline(before: GameState, after: GameState, action: GameAction, rules: OnlineRules): GameState {
   const online = onlineOf(after);
   if (online === undefined) return after;
-  // "Play again" once the game reached its end is a new game (Moni 2026-12-16): the room is let go (sync.ts closes it)
-  // and the teams screen offers "Play alone" and "Play online" again. Earlier, "Start the game again" keeps the room.
-  if (action.type === "restart" && isAtEnd(before)) return withOnline(after, undefined);
   let kept = withTeams(after, online, action.type === "restart");
   if (action.type === "setScore") kept = withTypedRound(kept, action.teamId, action.roundId);
   const settled = withTeamsSettled({ ...after, online: kept }, before.index, rules);

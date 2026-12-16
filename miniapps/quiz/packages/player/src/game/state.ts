@@ -251,7 +251,8 @@ export type GameAction =
    * Golden pyramid's question, §8 P4), from 0; left out for a question answered alone.
    */
   | { readonly type: "soloMark"; readonly questionId: string; readonly right: boolean; readonly item?: number }
-  | { readonly type: "restart" };
+  /** "Start the game again"; `fresh` in a game played online: a new game without its room (the online step drops it). */
+  | { readonly type: "restart"; readonly fresh?: boolean };
 
 /**
  * Whether the game is played alone: exactly one team (S1), on this device — a one-team game played online is not

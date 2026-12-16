@@ -84,6 +84,9 @@ function startTeams(state: GameState, online: Online, rules: OnlineRules): GameS
  * @returns the next game, or the same object when the move changes nothing
  */
 export function moveOnline(state: GameState, online: Online, action: GameAction, rules: OnlineRules): GameState {
+  // "New game" of "Start the game again" (Moni 2026-12-16): the player's restart without the online part, from any
+  // screen, the lobby too — sync.ts then closes the room and its phones are told; the teams screen offers the choice again.
+  if (action.type === "restart" && action.fresh === true) return withOnline(rules.inner(state, action, rules.kinds, rules.quiz), undefined);
   let before = state;
   if (online.phase === "lobby" && action.type === "next" && state.screens[state.index]?.screen === TEAMS_SCREEN) {
     // Nobody joined: Start waits (the default teams would play no phone).

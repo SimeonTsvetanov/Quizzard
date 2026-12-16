@@ -96,7 +96,8 @@ describe("„Join another game“", () => {
     const first = await joined(room);
     room.host({ t: "close" });
     await settle(room);
-    expect(titleOf(first.root)).toBe("The game is over");
+    // Closed before the end (Moni 2026-12-16): the phone says the quizmaster closed it, and how to join the next game.
+    expect(titleOf(first.root)).toBe("The quizmaster closed the room");
     expect(buttonLabels(first.root)).toContain(ANOTHER);
     closePages();
     localStorage.clear();

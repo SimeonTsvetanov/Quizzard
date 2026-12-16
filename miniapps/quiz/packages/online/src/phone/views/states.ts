@@ -54,6 +54,7 @@ export function stateView(context: ViewContext, screen: Extract<Screen, { kind: 
       return calm(context, { figure: ownHero(context), title: "over.title", text: "over.soon", more: place, actions: [homeLink(say("over.home"), home), another] });
     }
     case "gone":
+      if (screen.early) return calm(context, { figure: ownHero(context), title: "over.closedTitle", text: "over.closed", actions: [another, homeLink(say("over.home"), home)] });
       return calm(context, { figure: ownHero(context), title: "over.title", text: "over.gone", actions: [homeLink(say("over.home"), home), another] });
     case "removed":
       return calm(context, { figure: sign("removed"), title: "removed.title", text: "removed.text", actions: [actionButton(say("removed.again"), { onClick: actions.again }), another], top: { kind: "brand" } });

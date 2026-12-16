@@ -110,10 +110,10 @@ test("a team away from the big screen follows every screen of the stage on its p
       await expect(phone.locator(".join-place")).toHaveText("Вашият отбор: 1 място от 1, 3 точки");
     });
 
-    await test.step("„Play again“ on the podium is a new game: the old room goes, „Play online“ opens a new one", async () => {
+    await test.step("„Play again“ → „New game“ on the podium: the old room goes, „Play online“ opens a new one", async () => {
       await control(page, "next").click();
       const dialog = page.getByRole("alertdialog", { name: "Да започне ли играта отначало?" });
-      await dialog.getByRole("button", { name: "Започни отначало" }).click();
+      await dialog.getByRole("button", { name: "Нова игра" }).click();
       await expect(shown(page)).toHaveAttribute("data-view", "title");
       await page.keyboard.press("Space");
       await expect(shown(page)).toHaveAttribute("data-view", "teams-view");

@@ -53,7 +53,8 @@ export type Screen =
   /** The game is over; `mine`: the team's own line of the final standings, once the podium is on show. */
   | { readonly kind: "end"; readonly mine: PhoneStanding | null; readonly of: number; readonly lost: boolean }
   | { readonly kind: "removed" }
-  | { readonly kind: "gone" }
+  /** The room is gone; `early`: the host closed it before the end (Back in the lobby, points by hand, a new game). */
+  | { readonly kind: "gone"; readonly early: boolean }
   | { readonly kind: "replaced" }
   | { readonly kind: "outdated" };
 
@@ -174,12 +175,15 @@ export function screenOf(page: PageState): Screen {
 function farewellScreen(page: PageState, why: NonNullable<PhoneModel["bye"]>): Screen {
   switch (why) {
     case "none":
-      return page.hadSeat ? { kind: "gone" } : { kind: "pin", error: "wrong", busy: false };
+      return page.hadSeat ? { kind: "gone", early: false } : { kind: "pin", error: "wrong", busy: false };
     case "removed":
       return { kind: "removed" };
     case "ended":
+      // Closed by the host while the stage showed anything but the end: Back in the lobby, "Play on with points by hand",
+      // or "New game" of "Start the game again" (Moni 2026-12-16) — the team may join the next game with its PIN.
+      return { kind: "gone", early: page.model.picture !== null && page.model.picture.show.at !== "end" };
     case "expired":
-      return { kind: "gone" };
+      return { kind: "gone", early: false };
     case "replaced":
       return { kind: "replaced" };
     case "version":

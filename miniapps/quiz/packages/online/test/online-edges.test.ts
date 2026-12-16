@@ -204,22 +204,31 @@ describe("Start", () => {
   });
 });
 
-describe("'Play again' on the podium (Moni 2026-12-16)", () => {
-  it("is a new game without the room: the teams stay, the online part goes, so the offers come back", () => {
+describe("'Start the game again' online (Moni 2026-12-16)", () => {
+  it("'New game' drops the room from any screen, the podium and the lobby too: the teams stay, the points go", () => {
     const table = tableOf(FILE);
     const game = started(table, FILE, ["Owls"]);
     const podium = table.move(game, { type: "jump", index: game.screens.findIndex((each) => each.screen === "final") });
-    expect(onlineOf(podium)).toBeDefined();
-    const again = table.move(podium, { type: "restart" });
-    expect(again.index).toBe(0);
-    expect(onlineOf(again)).toBeUndefined();
-    expect(again.teams.map((team) => team.name)).toEqual(["Owls"]);
-    expect(again.scores).toEqual({});
+    const open = goTo(table, game, "question", "q1");
+    const lobby = table.apply(onTeamsScreen(table, gameOf(FILE, 2)), { type: "opened", pin: "1", joinUrl: "u", lang: "en" });
+    for (const before of [podium, open, lobby]) {
+      expect(onlineOf(before)).toBeDefined();
+      const fresh = table.move(before, { type: "restart", fresh: true });
+      expect(fresh.index).toBe(0);
+      expect(onlineOf(fresh)).toBeUndefined();
+      expect(fresh.teams.map((team) => team.name)).toEqual(before.teams.map((team) => team.name));
+      expect(fresh.scores).toEqual({});
+    }
   });
 
-  it("is not what 'Start the game again' does before the end: the room and its phones stay", () => {
+  it("'Same teams' keeps the room and its phones, on the podium as before the end", () => {
     const table = tableOf(FILE);
-    const open = goTo(table, started(table, FILE, ["Owls"]), "question", "q1");
-    expect(onlineOf(table.move(open, { type: "restart" }))).toBeDefined();
+    const game = started(table, FILE, ["Owls"]);
+    const podium = table.move(game, { type: "jump", index: game.screens.findIndex((each) => each.screen === "final") });
+    for (const before of [podium, goTo(table, game, "question", "q1")]) {
+      const again = table.move(before, { type: "restart" });
+      expect(again.index).toBe(0);
+      expect(onlineOf(again)?.seats).toEqual(onlineOf(before)?.seats);
+    }
   });
 });
