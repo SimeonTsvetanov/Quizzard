@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.67.1] - 2026-12-16
+### Fixed
+- **Play online (beta): "Play again" after an online game starts a new game.** Before, the game stayed tied to the old room: the teams screen showed only the phones' teams, without "Play alone" or "Play online". Now the old room closes, the team names stay, and you choose again how to play; "Play online" opens a new room with a new PIN. Seen only where the beta is switched on.
+
 ## [0.67.0] - 2026-12-16
 ### Added
 - **Play online (beta): a team's phone now follows the whole show, so a team can play away from the TV.** Besides the question, the phone shows the start of each round with its rules, "Pens down", every answer as the host reveals it (the right answer, yours, a tick or a cross and the points), the round's points with what comes next, the standings, the break with its clock, the black screen, the tiebreak and, at the end, your team's place. When the host pauses the clock, the phone says "Paused". Seen only where the beta is switched on.

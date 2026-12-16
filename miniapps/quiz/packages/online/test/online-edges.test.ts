@@ -203,3 +203,23 @@ describe("Start", () => {
     expect(onlineOf(play)?.phase).toBe("play");
   });
 });
+
+describe("'Play again' on the podium (Moni 2026-12-16)", () => {
+  it("is a new game without the room: the teams stay, the online part goes, so the offers come back", () => {
+    const table = tableOf(FILE);
+    const game = started(table, FILE, ["Owls"]);
+    const podium = table.move(game, { type: "jump", index: game.screens.findIndex((each) => each.screen === "final") });
+    expect(onlineOf(podium)).toBeDefined();
+    const again = table.move(podium, { type: "restart" });
+    expect(again.index).toBe(0);
+    expect(onlineOf(again)).toBeUndefined();
+    expect(again.teams.map((team) => team.name)).toEqual(["Owls"]);
+    expect(again.scores).toEqual({});
+  });
+
+  it("is not what 'Start the game again' does before the end: the room and its phones stay", () => {
+    const table = tableOf(FILE);
+    const open = goTo(table, started(table, FILE, ["Owls"]), "question", "q1");
+    expect(onlineOf(table.move(open, { type: "restart" }))).toBeDefined();
+  });
+});

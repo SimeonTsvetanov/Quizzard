@@ -3,7 +3,7 @@ import { control, stage } from "../e2e/support/quiz-ux.ts";
 import { openRoom, toQuestion } from "./support/host.ts";
 import { heroButton, joinTitle, openJoinPhone } from "./support/join-page.ts";
 import { markQuiz, markRow, toMarking, yes } from "./support/marking.ts";
-import { openTeamsScreen } from "./support/room-page.ts";
+import { openTeamsScreen, playOnline, shown } from "./support/room-page.ts";
 
 // The stage's screens on a real phone page (docs/online/PLAN.md ON-08d; Moni 2026-12-16: a team may play away from the
 // big screen and must know what happens): the host's page and one /join phone, a Bulgarian quiz, the real local room.
@@ -108,6 +108,19 @@ test("a team away from the big screen follows every screen of the stage on its p
       await page.locator('[data-dialog="menu"] [data-jump="end"]').click();
       await expect(joinTitle(phone)).toHaveText("Играта свърши", { timeout: 20_000 });
       await expect(phone.locator(".join-place")).toHaveText("Вашият отбор: 1 място от 1, 3 точки");
+    });
+
+    await test.step("„Play again“ on the podium is a new game: the old room goes, „Play online“ opens a new one", async () => {
+      await control(page, "next").click();
+      const dialog = page.getByRole("alertdialog", { name: "Да започне ли играта отначало?" });
+      await dialog.getByRole("button", { name: "Започни отначало" }).click();
+      await expect(shown(page)).toHaveAttribute("data-view", "title");
+      await page.keyboard.press("Space");
+      await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
+      await expect(stage(page).locator(".qp-team")).toHaveCount(1);
+      await expect(playOnline(page)).toBeVisible();
+      const again = await openRoom(page, QUIZ_ID);
+      expect(again).not.toBe(pin);
     });
   } catch (error) {
     // What the phone showed when a step failed: its screen goes with the report.
