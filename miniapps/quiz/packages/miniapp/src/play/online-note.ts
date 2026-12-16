@@ -39,6 +39,16 @@ export interface ShownOffer {
   note: HTMLElement | null;
 }
 
+/** The button's beta mark, after its label ("Play online (Beta)"; Moni 2026-12-16): made once, kept through redraws. */
+function betaMark(button: HTMLButtonElement, label: HTMLElement | null, words: OnlineWords): HTMLElement {
+  const drawn = button.querySelector<HTMLElement>(".qp-online-beta");
+  if (drawn) return drawn;
+  const mark = h("span", { class: "qp-online-beta" }, words.beta);
+  if (label) label.after(mark);
+  else button.append(mark);
+  return mark;
+}
+
 /**
  * Draws a button and its bubble as the look says: the bubble follows the button, `aria-describedby` names it.
  * @param shown - the button as drawn, and its bubble
@@ -49,6 +59,7 @@ export function drawOffer(shown: ShownOffer, look: OfferLook, words: OnlineWords
   const { button } = shown;
   const label = button.querySelector("span");
   if (label) label.textContent = look.isOpening ? words.opening : words.play;
+  betaMark(button, label, words).hidden = look.isOpening;
   button.toggleAttribute("aria-busy", look.isOpening);
   const said = noteFor(look);
   if (look.isOpening || said?.off === true) button.setAttribute("aria-disabled", "true");

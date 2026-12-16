@@ -13,6 +13,17 @@
   }
 }
 
+/* The beta mark after the label ("Play online (Beta)"): smaller and in the stage's dim ink, so the label stays the
+   button's word. Gone while the room opens (`hidden`). */
+.qp-online-beta {
+  color: var(--qp-dim);
+  font-size: 0.75em;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
 /* || Components: why it cannot start — the solo note's bubble (player views/bubble.ts) with a mark before the words.
    It comes with the button in the row of buttons (the player's seam adds there), so it takes a line of its own. */
 .qp-online-note {

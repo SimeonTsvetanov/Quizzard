@@ -8,6 +8,8 @@ import type { Lang } from "../contract.ts";
 export interface OnlineWords {
   /** The button, beside "Play alone". */
   readonly play: string;
+  /** The mark beside the button's label while "Play online" is in beta: the app's one spelling, as on a beta language. */
+  readonly beta: string;
   /** The button while the room opens. */
   readonly opening: string;
   /** The day's rooms are used up (SPEC O9). */
@@ -24,6 +26,7 @@ export interface OnlineWords {
 export const ONLINE_WORDS: Readonly<Record<Lang, OnlineWords>> = {
   en: {
     play: "Play online",
+    beta: "(Beta)",
     opening: "Opening the room…",
     full: "Online play is full for today — play with points by hand. There is room again tomorrow.",
     busy: "Too many tries. Wait a minute, then try again.",
@@ -32,6 +35,7 @@ export const ONLINE_WORDS: Readonly<Record<Lang, OnlineWords>> = {
   },
   bg: {
     play: "Играй онлайн",
+    beta: "(Beta)",
     opening: "Отваряне на стаята…",
     full: "Онлайн играта е пълна за днес — играйте с точки на ръка. Утре пак има места.",
     busy: "Твърде много опити. Изчакайте минута и опитайте пак.",
@@ -40,6 +44,7 @@ export const ONLINE_WORDS: Readonly<Record<Lang, OnlineWords>> = {
   },
   de: {
     play: "Online spielen",
+    beta: "(Beta)",
     opening: "Raum wird geöffnet …",
     full: "Online spielen ist für heute ausgebucht – spielt mit Punkten von Hand. Morgen gibt es wieder Plätze.",
     busy: "Zu viele Versuche. Warte eine Minute und versuch es dann noch einmal.",

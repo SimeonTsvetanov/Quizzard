@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.66.2] - 2026-12-16
+### Added
+- **Groundwork for playing a quiz online.** Soon teams will be able to join a quiz with a PIN or a QR code and answer on their own phones, while the host marks the answers on the stage. The parts for it are in this version, but it is a beta that is still being tested and is not switched on yet: nothing changes in how you make and play quizzes today.
+
 ## [0.66.1] - 2026-12-15
 ### Changed
 - **New versions also install by themselves while a tool is open.** Before, an update waited until you went back to the home screen. Now it goes in when you move inside a tool (in **Quizzes**: from your list to a quiz, a round or a question), when you start a game with **Play** (the game opens as it would have), or when you leave the tool's screen alone for 15 seconds; what you did stays on the screen. As soon as a new version is downloading, a short note says so. Still never while a quiz is played, a task runs, a window is open, you type in a field or a note still offers **Undo**.
