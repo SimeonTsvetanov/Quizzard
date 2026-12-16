@@ -37,8 +37,32 @@ export const HOST_FRAME_MAX_BYTES = 16_384;
 export const PHONE_DOWN_MAX_BYTES = 32_768;
 /** How many frames a phone's socket may send per {@link FRAME_WINDOW_MS} (SPEC O9). */
 export const PHONE_FRAMES_PER_WINDOW = 20;
-/** The window a phone's frames are counted in, in ms. */
+/**
+ * How many frames the host's socket may send per {@link FRAME_WINDOW_MS}; one more closes it (`rate`), as a phone's.
+ * @remarks
+ * The measured game (services/rooms/scripts/play-game.ts) sends 4 host frames a question; an honest question needs at
+ * most about 3 + 2 a seat (`show`, `lock`, a clock change; a `result` per seat at the reveal and with the points): 27
+ * for 12 seats, 65 for 30. A host back after a long time away re-sends its outbox at once: past the allowance it is
+ * closed, reconnects and goes on from the room's picture, so every connection moves it forward.
+ */
+export const HOST_FRAMES_PER_WINDOW = 120;
+/** The window a socket's frames are counted in, in ms. */
 export const FRAME_WINDOW_MS = 10_000;
+/**
+ * The largest attachment a socket may carry, in bytes as the runtime serializes it (STACK §5; workerd says "A WebSocket
+ * 'attachment' cannot be larger than 16384 bytes", measured 2026-12-16: a two-byte string costs 2 bytes a UTF-16 unit, a
+ * Latin-1 one 1). The room refuses an answer (`size`) that would make a phone's attachment larger, never throws.
+ */
+export const ATTACHMENT_MAX_BYTES = 16_384;
+
+/**
+ * Tells whether a value certainly fits a socket attachment: twice the UTF-16 units of its JSON (the runtime spends at most
+ * 2 bytes a unit on a string, and no more than JSON on keys and numbers) is at most {@link ATTACHMENT_MAX_BYTES}.
+ * @param value - what the shell serializes (the connection id with the machine's attachment)
+ */
+export function fitsAttachment(value: unknown): boolean {
+  return 2 * JSON.stringify(value).length <= ATTACHMENT_MAX_BYTES;
+}
 /** Bad frames (unknown, oversized, malformed, the other role's) in a row that close a socket. */
 export const BAD_FRAMES_TO_CLOSE = 5;
 

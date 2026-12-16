@@ -32,7 +32,7 @@ function endingBy(until: number): (stepped: RoomStepped) => RoomStepped {
   return (stepped) => {
     const row = stepped.room.stored.room;
     if (row === null || row.until <= until) return stepped;
-    const capped = { ...row, until };
+    const capped = { ...row, until, lifetimeEnd: Math.min(row.lifetimeEnd, until) };
     const store = stepped.store.map((op): StoreOp => {
       if (op.op === "putRoom") return { op: "putRoom", row: capped };
       return op.op === "setAlarm" ? { op: "setAlarm", at: until } : op;

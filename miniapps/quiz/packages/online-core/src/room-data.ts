@@ -32,8 +32,13 @@ export interface RoomRow {
   /** SHA-256 of the host key, as the shell writes it; the key itself is never kept. */
   readonly keyHash: string;
   readonly created: number;
-  /** When the room is gone: `created + ROOM_LIFETIME_MS`, moved once by `end` to `ROOM_AFTER_END_MS` later. */
+  /** When the room is gone: {@link RoomRow.lifetimeEnd}, brought forward by `end` to `ROOM_AFTER_END_MS` later. */
   readonly until: number;
+  /**
+   * The latest the room may live: `until` as it was created. A `show` after `end` puts `until` back to it; `end` never
+   * moves `until` past it. A row written before it existed reads as `created + ROOM_LIFETIME_MS`.
+   */
+  readonly lifetimeEnd: number;
   readonly lang: Lang;
   readonly state: RoomState;
   /** The last host frame written to this row; the host's socket holds the newer number between writes. */
@@ -45,9 +50,18 @@ export interface RoomRow {
   readonly opening: number;
   /** The answers of the last lock. */
   readonly frozen: Frozen | null;
+  /**
+   * Rows written for this row and the alarm since the room was created, this write included (room-budget.ts); with the
+   * seats' own counts, what the room has spent of `ROOM_ROWS_MAX`. A row written before it existed reads as 0.
+   */
+  readonly written: number;
 }
 
-/** One row of the `seats` table. A removed seat stays as an empty, dead row so its number is never given again. */
+/**
+ * One row of the `seats` table. A seat the host removed, or that left after the lobby, stays as an empty, dead row so its
+ * number is never given again (the host keeps that team's history); one that left in the lobby is `free`, and the next
+ * join in the lobby takes it.
+ */
 export interface SeatRow {
   readonly seat: Seat;
   readonly name: string;
@@ -62,6 +76,14 @@ export interface SeatRow {
    * a row written as one answer (before a screen asked several) as a list of it.
    */
   readonly saved: readonly HeldAnswer[];
+  /** Rows written for this seat, this write included (room-budget.ts). Counts survive a reuse of the row. */
+  readonly written: number;
+  /** How many times its name or hero changed (`SEAT_RENAMES_MAX`); survives a reuse of the row. */
+  readonly renames: number;
+  /** How many joins took this row: 1, more when a seat left in the lobby was taken again (`ROOM_JOINS_MAX`). */
+  readonly joins: number;
+  /** Left in the lobby: dead (`gone`), and the next join in the lobby takes it. */
+  readonly free: boolean;
 }
 
 /** Who a socket is: nobody yet, the host (once its key is checked) or a phone (seated once joined or back). */
@@ -120,12 +142,18 @@ export type Out =
   /** Draw a seat token, hash it, then hand in a `minted` event. */
   | { readonly kind: "mint"; readonly to: ConnectionId; readonly for: MintFor };
 
+/**
+ * Why a room is wiped: its time is up, the host gave up (`ended`), or it would have written more than its rows allow
+ * (`spent`, room-budget.ts).
+ */
+export type WipeWhy = "expired" | "ended" | "spent";
+
 /** A write to SQLite or the alarm. `deleteAll` is the storage's `deleteAll()` and `deleteAlarm()`. */
 export type StoreOp =
   | { readonly op: "putRoom"; readonly row: RoomRow }
   | { readonly op: "putSeat"; readonly row: SeatRow }
   | { readonly op: "setAlarm"; readonly at: number }
-  | { readonly op: "deleteAll"; readonly rows: number };
+  | { readonly op: "deleteAll"; readonly rows: number; readonly why: WipeWhy };
 
 /** What one step returns. */
 export interface RoomStepped {
@@ -138,11 +166,19 @@ export interface RoomStepped {
 export const EMPTY_ROOM: RoomData = { stored: { room: null, seats: {} }, sockets: {} };
 
 /**
- * Counts the rows a step's writes cost against the daily allowance (ARCHITECTURE §4 "Rows written"): a row put is one,
+ * Counts the rows one write costs against the daily allowance (ARCHITECTURE §4 "Rows written"): a row put is one,
  * setting the alarm is one, deleting everything is one per row deleted (how Cloudflare counts `deleteAll()`: not
- * verified, STACK:174).
+ * verified, STACK:174). The one rule: {@link rowsWritten} and the room's own count (room-budget.ts) both use it.
+ * @param op - one write
+ */
+export function rowsOf(op: StoreOp): number {
+  return op.op === "deleteAll" ? op.rows : 1;
+}
+
+/**
+ * Counts the rows a step's writes cost against the daily allowance, by {@link rowsOf}.
  * @param store - the writes of one or more steps
  */
 export function rowsWritten(store: readonly StoreOp[]): number {
-  return store.reduce((sum, op) => sum + (op.op === "deleteAll" ? op.rows : 1), 0);
+  return store.reduce((sum, op) => sum + rowsOf(op), 0);
 }

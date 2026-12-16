@@ -153,7 +153,7 @@ export function roomStep(room: RoomData, event: RoomEvent, now: number): { room:
   { "name": "quizmage-rooms", "main": "src/worker.ts", "compatibility_date": "2026-12-15",
     "exports": { "Room": { "type": "durable-object", "storage": "sqlite" }, "Gate": { "type": "durable-object", "storage": "sqlite" } },
     "ratelimits": [{ "name": "CREATE", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }, { "name": "JOIN", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }],
-    "vars": { "ORIGINS": "https://quizmage.com", "ROOMS_PER_DAY": "120" }
+    "vars": { "ORIGINS": "https://quizmage.com", "ROOMS_PER_DAY": "90" }
     /* ON-10, on Moni's go: "routes": [{ "pattern": "rooms.quizmage.com", "custom_domain": true }] */ }
   ```
   Found in ON-03a: `exports` alone gives the Worker no handle on a class — `durable_objects.bindings` (`ROOMS` → `Room`, `GATE` → `Gate`) are added beside it. Until the Custom Domain step the room is deployed with `wrangler deploy` to its `workers.dev` address by `.github/workflows/rooms.yml` — tests on every push that touches the room, a deploy only when asked (a manual run, or a commit that carries the deploy marker; `services/rooms/README.md`); `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are Moni's Actions secrets and no builder sees them. The site's `deploy.yml` is not touched (fence 5).
@@ -241,7 +241,7 @@ Each is one session, ends with `pnpm verify` green (and `pnpm rooms:test` / `pnp
 | D3 | `/join`: one address in the room's language — or `/join`, `/bg/join`, `/de/join` | One address (the QR code stays `quizmage.com/join#PIN`); the exception is recorded |
 | D4 | The marking view apart from playing alone (change 1) | Yes |
 | D5 | The phone page's budget | 40 KB first-load JS, set after ON-06a's measurement |
-| D6 | Room tests and online e2e outside `pnpm verify`, in their own workflows; 120 rooms a day | Yes: the site's verify and Deploy never need workerd (fence 5) |
+| D6 | Room tests and online e2e outside `pnpm verify`, in their own workflows; 90 rooms a day, each with a budget of 1,000 rows written (90,450 a day at most, under the free 100,000; DECISIONS 2026-12-16) | Yes: the site's verify and Deploy never need workerd (fence 5) |
 
 Risks
 1. `EXTENSIBLE` may not fold across modules under terser, and the template grows. The build check fails at once; the fallback is the `typeof __QP_STANDALONE__` test written into each use.

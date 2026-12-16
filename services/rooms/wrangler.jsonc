@@ -40,15 +40,15 @@
   "vars": {
     // The pages allowed to open a room or a socket, separated by spaces or commas (a browser check, not a secret).
     "ORIGINS": "https://quizmage.com",
-    // New rooms a UTC day (SPEC O9; ARCHITECTURE §4 "Rows written": 100,000 rows ÷ 622 a game ≈ 160 → 120).
-    "ROOMS_PER_DAY": "120"
+    // New rooms a UTC day (SPEC O9): 90 × (ROOM_ROWS_MAX 1,000 + 5) = 90,450 rows at most, under the 100,000 a day.
+    "ROOMS_PER_DAY": "90"
   }
   // ---------------------------------------------------------------------------------------------------------------------
   // ON-10 ONLY, after Moni has seen this change and said yes (online PLAN §0, fence 6). The later step adds this one line:
   //   "routes": [{ "pattern": "rooms.quizmage.com", "custom_domain": true }]
   // The deploy that carries it creates ONE new proxied DNS record and a certificate for the host rooms.quizmage.com and
   // touches nothing else: no other DNS record, no e-mail routing, no other Worker (STACK §3) — provided that host has no
-  // record yet: in CI wrangler replaces one without asking (README "Later"). rooms.yml refuses to deploy while a "routes"
-  // key stands at the start of a line here, so that step also edits the workflow, on purpose.
+  // record yet: in CI wrangler replaces one without asking (README "Later"). rooms.yml refuses to deploy while a route
+  // or custom domain key stands anywhere here (scripts/check-config.ts), so that step also edits the workflow, on purpose.
   // ---------------------------------------------------------------------------------------------------------------------
 }

@@ -1,7 +1,7 @@
 // The loop around online-core's `roomStep` (docs/online/ARCHITECTURE.md §5 "Room"): hand an event in, write the rows,
 // write back the changed attachments, send and close, then answer the machine's requests (`hash` → SHA-256, `mint` → a
 // new seat token) as new events — until the machine is quiet. Used by the `Room` Durable Object for every entry.
-import { PROTOCOL, type CloseWhy, type Out, type RoomData, type RoomEvent, type RoomStepped, roomStep, rowsWritten, wrapFrame } from "@simeonts/quizzard-quiz-online-core";
+import { PROTOCOL, type CloseWhy, type Out, type RoomData, type RoomEvent, type RoomStepped, roomStep, rowsSpent, rowsWritten, wrapFrame } from "@simeonts/quizzard-quiz-online-core";
 import { log } from "./log.ts";
 import { hashSecret, newSecret } from "./secret.ts";
 import { type Attached, closeFor, saveAttachments, sendTo, socketOf, socketsOf, tagOf } from "./sockets.ts";
@@ -68,18 +68,24 @@ export class RoomRunner {
       shaping = undefined;
       this.data = stepped.room;
       this.machineRows += rowsWritten(stepped.store);
-      await this.applyStore(stepped);
+      await this.applyStore(before, stepped);
       saveAttachments(this.ctx, before.sockets, stepped.room.sockets);
       const version = stepped.room.stored.room?.v ?? before.stored.room?.v ?? PROTOCOL;
       queue.push(...(await this.perform(stepped.out, version)));
     }
   }
 
-  /** Writes a step's rows, logging a wipe with the rows this instance wrote and the seats it had. */
-  private async applyStore(stepped: RoomStepped): Promise<void> {
+  /**
+   * Writes a step's rows, logging a wipe with the rows this instance wrote and the seats it had; a room that used up its
+   * rows is logged once more, with every row it wrote in its life (its own count, and the wipe).
+   */
+  private async applyStore(before: RoomData, stepped: RoomStepped): Promise<void> {
     await this.store.apply(stepped.store);
     for (const op of stepped.store) {
-      if (op.op === "deleteAll") log("room-wiped", { rows: this.store.rowsTotal, seats: Math.max(0, op.rows - 1) });
+      if (op.op !== "deleteAll") continue;
+      const seats = Math.max(0, op.rows - 1);
+      if (op.why === "spent") log("room-over-budget", { rows: rowsSpent(before.stored) + op.rows, seats });
+      log("room-wiped", { rows: this.store.rowsTotal, seats });
     }
   }
 

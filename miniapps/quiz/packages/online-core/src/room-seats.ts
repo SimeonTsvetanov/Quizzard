@@ -2,6 +2,7 @@
 // shell drew its token, seated again at `back` once the shell hashed it, a seat taken out of play, and the rules for a
 // seat's name and hero. Parts of `roomStep`, used by the phone's and the host's frames.
 import { HERO_COUNT, MAX_SEATS } from "./limits.ts";
+import { ROOM_JOINS_MAX, joinsSpent } from "./room-budget.ts";
 import { cleanName, uniqueName } from "./names.ts";
 import type { PhoneDown, Seat } from "./protocol.ts";
 import type { ConnectionId, MintFor, RoomData, RoomRow, SeatRow } from "./room-data.ts";
@@ -58,15 +59,37 @@ export function lobbyOf(room: RoomData, row: RoomRow): PhoneDown {
 }
 
 /**
- * Returns the room with a seat out of play (removed by the host, or left): its row emptied and its token dead, the
- * host told; its number is never given again. A confirmed answer of it no longer counts.
+ * Returns the room with a seat out of play (removed by the host, or left after the lobby): its row emptied and its token
+ * dead, the host told; its number is never given again, so the host keeps that team's history. A confirmed answer of it
+ * no longer counts.
  * @param room - the room
  * @param seat - the seat's row
  * @param effects - the step's effects
  */
 export function retireSeat(room: RoomData, seat: SeatRow, effects: Effects): RoomData {
   seatToHost(room, seat, effects, "gone");
-  return putSeat(room, { seat: seat.seat, name: "", hero: "", tokenHash: "", gone: true, n: seat.n, saved: [] }, effects);
+  return putSeat(room, { ...seat, name: "", hero: "", tokenHash: "", gone: true, saved: [] }, effects);
+}
+
+/**
+ * Returns the room with a seat whose phone left in the lobby, before any game: retired as {@link retireSeat} does, and
+ * free — the next join in the lobby takes the row, so a join-and-leave loop does not pile up dead rows. The host has no
+ * team of it yet (its lobby drops a seat that is `gone`).
+ * @param room - the room, in the lobby
+ * @param seat - the seat's row
+ * @param effects - the step's effects
+ */
+export function freeSeat(room: RoomData, seat: SeatRow, effects: Effects): RoomData {
+  seatToHost(room, seat, effects, "gone");
+  return putSeat(room, { ...seat, name: "", hero: "", tokenHash: "", gone: true, free: true, saved: [] }, effects);
+}
+
+/** The row a new join takes: in the lobby the lowest free one (its counts kept), else the next number never given. */
+function seatForJoin(room: RoomData, row: RoomRow): Pick<SeatRow, "seat" | "written" | "renames" | "joins"> {
+  const rows = Object.values(room.stored.seats);
+  const free = row.state === "lobby" ? rows.filter((taken) => taken.free).sort((a, b) => a.seat - b.seat)[0] : undefined;
+  if (free !== undefined) return { seat: free.seat, written: free.written, renames: free.renames, joins: free.joins + 1 };
+  return { seat: Math.max(0, ...rows.map((taken) => taken.seat)) + 1, written: 0, renames: 0, joins: 1 };
 }
 
 /**
@@ -84,16 +107,17 @@ export function joinSeat(room: RoomData, conn: ConnectionId, minted: { readonly 
   if (attachment?.role.kind !== "phone" || attachment.role.seat !== null) return room;
   if (row === null) return byePhone(room, conn, effects, "none");
   if (row.state === "ended") return byePhone(room, conn, effects, "ended");
-  if (liveSeats(room).length >= MAX_SEATS) return byePhone(room, conn, effects, "busy");
+  if (liveSeats(room).length >= MAX_SEATS || joinsSpent(room.stored) >= ROOM_JOINS_MAX) return byePhone(room, conn, effects, "busy");
   if (isHeroRefused(room, minted.for.hero, null)) {
     toPhone(effects, conn, lobbyOf(room, row));
     return room;
   }
-  const seat = Math.max(0, ...Object.values(room.stored.seats).map((taken) => taken.seat)) + 1;
-  const seatRow: SeatRow = { seat, name: seatName(room, minted.for.name, null), hero: minted.for.hero, tokenHash: minted.tokenHash, gone: false, n: 0, saved: [] };
+  const taken = seatForJoin(room, row);
+  // A reused row starts again at 0: no answer is given in the lobby, and the new team's phone numbers its own.
+  const seatRow: SeatRow = { ...taken, name: seatName(room, minted.for.name, null), hero: minted.for.hero, tokenHash: minted.tokenHash, gone: false, free: false, n: 0, saved: [] };
   let next = putSeat(room, seatRow, effects);
-  next = withSocket(next, conn, { ...attachment, role: { kind: "phone", seat, n: 0, held: [] } });
-  toPhone(effects, conn, { t: "joined", seat, token: minted.token, picture: phonePictureOf(next, row, seatRow, now) });
+  next = withSocket(next, conn, { ...attachment, role: { kind: "phone", seat: seatRow.seat, n: 0, held: [] } });
+  toPhone(effects, conn, { t: "joined", seat: seatRow.seat, token: minted.token, picture: phonePictureOf(next, row, seatRow, now) });
   seatToHost(next, seatRow, effects, "in");
   return next;
 }

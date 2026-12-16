@@ -2,9 +2,11 @@
 // token drawn or hashed by the shell first, then room-seats.ts), edit in the lobby, answer, leave. Parts of `roomStep`;
 // a phone's frame is already read and allowed for its role.
 import { answerFault } from "./given.ts";
+import { fitsAttachment } from "./limits.ts";
 import type { PhoneQuestion, PhoneUp, Seat } from "./protocol.ts";
 import type { ConnectionId, HeldAnswer, RoomData, RoomRow, SeatRow } from "./room-data.ts";
-import { byePhone, isHeroRefused, lobbyOf, retireSeat, seatName } from "./room-seats.ts";
+import { SEAT_RENAMES_MAX } from "./room-budget.ts";
+import { byePhone, freeSeat, isHeroRefused, lobbyOf, retireSeat, seatName } from "./room-seats.ts";
 import { shutSocket } from "./room-sockets.ts";
 import { heldAll, openQ } from "./room-view.ts";
 import { type Effects, pictureToSeat, putSeat, seatToHost, toHost, toPhone, withSocket } from "./room-write.ts";
@@ -60,8 +62,10 @@ function seatedFrame(room: RoomData, conn: ConnectionId, seat: Seat, message: Ex
       return answer(room, conn, seatRow, message, now, effects);
     case "edit":
       return edit(room, seatRow, message, now, effects);
-    case "leave":
-      return shutSocket(retireSeat(room, seatRow, effects), conn, effects, "left");
+    case "leave": {
+      const out = room.stored.room?.state === "lobby" ? freeSeat(room, seatRow, effects) : retireSeat(room, seatRow, effects);
+      return shutSocket(out, conn, effects, "left");
+    }
   }
 }
 
@@ -95,16 +99,25 @@ function answer(room: RoomData, conn: ConnectionId, seat: SeatRow, message: Extr
   const held: HeldAnswer = { opening: row.opening, q, n, given };
   // Only this opening's answers to the other questions stay beside it: at most one per question on show.
   const kept = role.held.filter((other) => other.opening === row.opening && other.q !== q);
-  let next = withSocket(room, conn, { ...attachment, role: { ...role, n, held: [...kept, held] } });
+  const attached = { ...attachment, role: { ...role, n, held: [...kept, held] } };
+  // The shell serializes `{ conn, attachment }`; an attachment the runtime cannot take would throw and lose the answer.
+  if (!fitsAttachment({ conn, attachment: attached })) {
+    toPhone(effects, conn, { t: "refused", q, n, why: "size" });
+    return room;
+  }
+  let next = withSocket(room, conn, attached);
   if (ANSWER_ROW_PER_SAVE === "perSave") next = putSeat(next, { ...seat, n, saved: heldAll(next, row, seat) }, effects);
   toPhone(effects, conn, { t: "saved", q, n });
   if (first) toHost(next, effects, { t: "answered", q: openQ(row) ?? q, seat: seat.seat });
   return next;
 }
 
-/** A new name or hero, in the lobby only; the phone gets its picture either way. */
+/**
+ * A new name or hero, in the lobby only and up to {@link SEAT_RENAMES_MAX} changes; one that changes nothing writes
+ * nothing. The phone gets its picture either way.
+ */
 function edit(room: RoomData, seat: SeatRow, message: Extract<PhoneUp, { t: "edit" }>, now: number, effects: Effects): RoomData {
-  if (room.stored.room?.state !== "lobby") {
+  if (room.stored.room?.state !== "lobby" || seat.renames >= SEAT_RENAMES_MAX) {
     pictureToSeat(room, seat.seat, effects, now);
     return room;
   }
@@ -112,7 +125,7 @@ function edit(room: RoomData, seat: SeatRow, message: Extract<PhoneUp, { t: "edi
   const name = seatName(room, message.name, seat.seat);
   let next = room;
   if (hero !== seat.hero || name !== seat.name) {
-    const changed = { ...seat, name, hero };
+    const changed = { ...seat, name, hero, renames: seat.renames + 1 };
     next = putSeat(room, changed, effects);
     seatToHost(next, changed, effects, "in");
   }

@@ -1,7 +1,9 @@
 // The room server's Worker (docs/online/ARCHITECTURE.md §5): `OPTIONS *`, `POST /rooms`, `GET /rooms/:pin/socket`, else
 // 404 — no route lists rooms. Before any Durable Object is touched: the `Origin` allowlist, the PIN's shape and the rate
-// limits, keyed by the connecting address, which is used as a key and nothing else (never stored, never logged).
+// limits, keyed by the connecting address (an IPv6 one by its /64, address.ts), which is used as a key and nothing else
+// (never stored, never logged).
 import { isPin } from "@simeonts/quizzard-quiz-online-core";
+import { rateKeyOf } from "./address.ts";
 import { createRoom } from "./create.ts";
 import { allowedOrigin, failure, preflight, readOrigins, withCors } from "./http.ts";
 import { log } from "./log.ts";
@@ -11,9 +13,9 @@ export { Room } from "./room-object.ts";
 
 const SOCKET_PATH = /^\/rooms\/([^/]*)\/socket$/;
 
-/** The rate-limit key of a request: Cloudflare's connecting address (always set behind Cloudflare). */
+/** The rate-limit key of a request: Cloudflare's connecting address (always set behind Cloudflare), by `rateKeyOf`. */
 function addressOf(request: Request): string {
-  return request.headers.get("CF-Connecting-IP") ?? "unknown";
+  return rateKeyOf(request.headers.get("CF-Connecting-IP"));
 }
 
 async function openRoom(request: Request, env: Env, origin: string | null): Promise<Response> {

@@ -4,6 +4,7 @@
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
 import { ROOM_AFTER_END_MS } from "./limits.ts";
 import type { FrozenQuestion, HostUp, Seat, Show } from "./protocol.ts";
+import { SEAT_RENAMES_MAX } from "./room-budget.ts";
 import type { ConnectionId, Frozen, RoomData, RoomRow } from "./room-data.ts";
 import { retireSeat, seatName } from "./room-seats.ts";
 import { afterShow } from "./room-show.ts";
@@ -13,7 +14,8 @@ import { type Effects, pictureToPhones, pictureToSeat, putRoom, putSeat, seatToH
 
 /**
  * Makes a socket the host once the shell hashed its key: a second host connection replaces the first (`bye replaced`);
- * a wrong key is closed. The host gets the whole picture.
+ * a wrong key hears `bye expired` and is closed — a saved game whose PIN another room now holds stops reconnecting, and
+ * learns nothing but that its room is gone. The host gets the whole picture.
  * @param room - the room
  * @param conn - the socket that sent `host`
  * @param hash - the key's hash
@@ -24,11 +26,10 @@ export function hostReady(room: RoomData, conn: ConnectionId, hash: string, now:
   const row = room.stored.room;
   const attachment = room.sockets[conn];
   if (attachment?.role.kind !== "host" || attachment.role.ready) return room;
-  if (row === null) {
+  if (hash !== row?.keyHash) {
     effects.out.push({ kind: "host", to: conn, message: { t: "bye", why: "expired" } });
-    return shutSocket(room, conn, effects, "bye");
+    return shutSocket(room, conn, effects, row === null ? "bye" : "key");
   }
-  if (hash !== row.keyHash) return shutSocket(room, conn, effects, "key");
   const hostN = hostNOf(room, row);
   const older = hostConn(room);
   let next = room;
@@ -89,27 +90,40 @@ function applyHost(room: RoomData, row: RoomRow, message: Applied, now: number, 
   }
 }
 
-/** A `show`: opens a question (stamping its deadline from the host's clock), changes the clock, or goes back to idle. */
+/**
+ * A `show`: opens a question (stamping its deadline from the host's clock), changes the clock, or goes back to idle. A
+ * show of anything but the end after `end` puts the room back in play until its lifetime's end (the host went back from
+ * the final screen); the alarm `end` brought forward then comes early and is set again (room.ts).
+ */
 function show(room: RoomData, row: RoomRow, shown: Show, now: number, effects: Effects): RoomData {
-  if (row.state === "ended") return room;
   const move = afterShow({ state: row.state, q: openQ(row) }, shown);
+  if (row.state === "ended" && move.state === "ended") return room;
   let { ends } = row;
   if (move.state !== "locked") ends = shown.at === "question" && shown.clock?.run === true ? now + Math.round(shown.clock.leftMs) : null;
-  const next = putRoom(room, { ...row, state: move.state, show: shown, ends, opening: row.opening + (move.opens ? 1 : 0) }, effects);
+  const until = row.state === "ended" ? row.lifetimeEnd : row.until;
+  const next = putRoom(room, { ...row, state: move.state, show: shown, ends, until, opening: row.opening + (move.opens ? 1 : 0) }, effects);
   pictureToPhones(next, effects, now);
   return next;
 }
 
 /**
  * A `lock`: freezes the confirmed answers of the open question and of every other question on show (a Golden pyramid's,
- * in `more`); sent again when the room is already locked on it.
+ * in `more`). A lock the room cannot apply still gets an `answers`, so the host moves on instead of waiting: a locked
+ * room sends the set it froze (a lock sent again, or one of another question — the room holds no answers to that one);
+ * any other room — idle, ended, or open on another question — none for `q`: answers belong to an opening of the
+ * question on show, and the host's own `show` of `q` never arrived. That empty set is written as the room's last lock, so
+ * the host's picture after a reconnect says the same (SPEC B4).
  */
 function lock(room: RoomData, row: RoomRow, q: string, now: number, effects: Effects): RoomData {
-  if (row.state === "locked" && row.frozen?.q === q) {
+  if (row.state === "locked" && row.frozen !== null) {
     toHost(room, effects, { t: "answers", ...row.frozen });
     return room;
   }
-  if (row.state !== "open" || openQ(row) !== q) return room;
+  if (row.state !== "open" || openQ(row) !== q) {
+    const none: Frozen = { q, by: {} };
+    toHost(room, effects, { t: "answers", ...none });
+    return putRoom(room, { ...row, frozen: none }, effects);
+  }
   const [, ...others] = openQs(row);
   const more = others.map((other) => frozenOf(room, row, other));
   const frozen: Frozen = { ...frozenOf(room, row, q), ...(more.length === 0 ? {} : { more }) };
@@ -129,7 +143,10 @@ function frozenOf(room: RoomData, row: RoomRow, q: string): FrozenQuestion {
   return { q, by };
 }
 
-/** The host renames or removes a seat; a removed seat's phone is told and closed. */
+/**
+ * The host renames or removes a seat; a removed seat's phone is told and closed. A rename past the seat's
+ * {@link SEAT_RENAMES_MAX} changes is not written: the host hears the seat as it is, so its lobby shows the name again.
+ */
 function seatChange(room: RoomData, message: Extract<HostUp, { t: "seat" }>, now: number, effects: Effects): RoomData {
   const seat = room.stored.seats[message.seat];
   if (seat === undefined || seat.gone) return room;
@@ -143,17 +160,22 @@ function seatChange(room: RoomData, message: Extract<HostUp, { t: "seat" }>, now
   if (message.name === undefined) return room;
   const name = seatName(room, message.name, seat.seat);
   if (name === seat.name) return room;
-  const changed = { ...seat, name };
+  const state = seatConn(room, seat.seat) === null ? "away" : "in";
+  if (seat.renames >= SEAT_RENAMES_MAX) {
+    seatToHost(room, seat, effects, state);
+    return room;
+  }
+  const changed = { ...seat, name, renames: seat.renames + 1 };
   const next = putSeat(room, changed, effects);
-  seatToHost(next, changed, effects, seatConn(next, seat.seat) === null ? "away" : "in");
+  seatToHost(next, changed, effects, state);
   pictureToSeat(next, seat.seat, effects, now);
   return next;
 }
 
-/** `end`: the room is ended and is gone thirty minutes later — the alarm moves once. */
+/** `end`: the room is ended and is gone thirty minutes later, never after its lifetime's end — the alarm moves. */
 function end(room: RoomData, row: RoomRow, now: number, effects: Effects): RoomData {
   if (row.state === "ended") return room;
-  const until = Math.min(row.until, now + ROOM_AFTER_END_MS);
+  const until = Math.min(row.lifetimeEnd, now + ROOM_AFTER_END_MS);
   const next = putRoom(room, { ...row, state: "ended", show: { at: "end" }, ends: null, until }, effects);
   effects.store.push({ op: "setAlarm", at: until });
   pictureToPhones(next, effects, now);

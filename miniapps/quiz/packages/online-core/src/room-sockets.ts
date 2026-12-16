@@ -3,7 +3,7 @@
 // rule, the rate limit and bad frames in a row. Parts of `roomStep`.
 import { isFields } from "./fields.ts";
 import { readFrame } from "./guards.ts";
-import { BAD_FRAMES_TO_CLOSE, FRAME_WINDOW_MS, HOST_FRAME_MAX_BYTES, PHONE_FRAMES_PER_WINDOW, PHONE_FRAME_MAX_BYTES, fitsBytes } from "./limits.ts";
+import { BAD_FRAMES_TO_CLOSE, FRAME_WINDOW_MS, HOST_FRAMES_PER_WINDOW, HOST_FRAME_MAX_BYTES, PHONE_FRAMES_PER_WINDOW, PHONE_FRAME_MAX_BYTES, fitsBytes } from "./limits.ts";
 import { type HostUp, ONLINE_MARK, type PhoneUp, SPOKEN_VERSIONS } from "./protocol.ts";
 import type { Attachment, ConnectionId, RoomData, SocketRole } from "./room-data.ts";
 import { closeSocket, type Effects, putRoom, putSeat, seatToHost, withSocket } from "./room-write.ts";
@@ -114,15 +114,16 @@ export function readUp(text: string, role: SocketRole): ReadUp {
 }
 
 /**
- * Counts a frame of a socket that is not the host's in its rate window (SPEC O9).
+ * Counts a frame in its socket's rate window (SPEC O9): the host's socket has its own, larger allowance; a phone's, or
+ * a socket whose role its first frame has not fixed yet, the phone's.
  * @param attachment - the socket's attachment
  * @param now - the room's clock
  * @returns the new attachment, or `null` when the socket sent more than its window allows
  */
 export function countFrame(attachment: Attachment, now: number): Attachment | null {
-  if (attachment.role.kind === "host") return attachment;
   if (now - attachment.since >= FRAME_WINDOW_MS) return { ...attachment, since: now, frames: 1 };
-  return attachment.frames >= PHONE_FRAMES_PER_WINDOW ? null : { ...attachment, frames: attachment.frames + 1 };
+  const allowed = attachment.role.kind === "host" ? HOST_FRAMES_PER_WINDOW : PHONE_FRAMES_PER_WINDOW;
+  return attachment.frames >= allowed ? null : { ...attachment, frames: attachment.frames + 1 };
 }
 
 /**

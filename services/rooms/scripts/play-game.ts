@@ -7,7 +7,7 @@ import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { log } from "../src/log.ts";
 import type { RoomRows } from "../src/room-object.ts";
-import { type Host, type Seated, type TestClock, comeBack, hostIn, joinTeam, openRoom, question, roomStub, useClock } from "../test/room-flow.ts";
+import { type Host, type Seated, type TestClock, comeBack, hostIn, joinTeam, openRoom, question, roomStub, tablesOf, useClock } from "../test/room-flow.ts";
 import { traffic } from "../test/socket.ts";
 import { resetGate } from "../test/support.ts";
 
@@ -107,9 +107,20 @@ async function changes(game: Game, no: number): Promise<void> {
   }
 }
 
-/** The end, then the alarm thirty minutes later wipes the room; returns the rows the object counted. */
+/** The rows the room counted in its own tables (online-core's room-budget.ts): the room row's and every seat row's. */
+async function ownCount(pin: string): Promise<number> {
+  const tables = await tablesOf(pin);
+  return [...(tables["room"] ?? []), ...(tables["seats"] ?? [])].reduce((sum, row) => sum + Number(row["written"]), 0);
+}
+
+/**
+ * The end, then the alarm thirty minutes later wipes the room; returns the rows the object counted. Before the wipe, the
+ * room's own count must be what online-core's `rowsWritten` counted for every step: the budget reads that count.
+ */
 async function finish(game: Game): Promise<RoomRows> {
   await hostMove(game, { t: "end" });
+  const counted = await runInDurableObject(roomStub(game.pin), (room) => room.rows.machine);
+  expect(await ownCount(game.pin)).toBe(counted);
   const stub = roomStub(game.pin);
   game.clock.now = (await runInDurableObject(stub, (_room, state) => state.storage.getAlarm())) ?? game.clock.now;
   await runDurableObjectAlarm(stub);

@@ -104,7 +104,7 @@ What changed against §1 / §1a (DECISIONS 2026-12-15):
 - **ON-04 is "the player's seam + the online package"**: the quiz core's model does not change, no `GameAction`
   is added, `SAVE_VERSION` stays 1; its first half comes before ON-03.
 - **The room's tests and the online e2e run in their own workflows**, outside `pnpm verify` and the site's
-  Deploy (fence 5); the daily cap is 120 rooms.
+  Deploy (fence 5); the daily cap is 90 rooms, each with a budget of 1,000 rows written (DECISIONS 2026-12-16).
 - **`/join` is one address** in the room's language (a recorded exception to the languages rule); its budget is
   set by Moni after ON-06a measures it (proposal: 40 KB first-load JS gzip).
 

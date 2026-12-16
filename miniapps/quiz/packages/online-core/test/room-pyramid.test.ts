@@ -55,9 +55,12 @@ describe("a screen of several questions", () => {
     const off = (q: string, given: Given | null) => ({ q, given, final: true });
     expect(shell.last("p1")).toMatchObject({ t: "picture", picture: { own: off("p1", list("Danube")), ownMore: [off("p2", null), off("p3", null), off("p4", list("Elbe"))] } });
     expect(shell.last("p2")).toMatchObject({ t: "picture", picture: { own: off("p1", null), ownMore: [off("p2", null), off("p3", null), off("p4", null)] } });
+    const writes = shell.store.length;
     send({ t: "lock", q: "p2" });
     send({ t: "lock", q: "p1" });
-    expect(shell.sent("host").filter((message) => message.t === "answers")).toHaveLength(2);
+    // A lock sent again, or of another question on that screen, gets the set the room froze — and writes nothing.
+    expect(shell.sent("host").filter((message) => message.t === "answers")).toEqual([1, 2, 3].map(() => ({ t: "answers", ...frozen })));
+    expect(shell.store.length).toBe(writes);
   });
 
   it("while open a phone's picture gives the answers it gave, and the host's picture counts a seat that answered any", () => {

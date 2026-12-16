@@ -12,6 +12,8 @@ export const LOG_EVENTS = [
   "origin-refused",
   // A room deleted (its time up, its alarm, or the host gave up), with the rows its instance wrote and its seats.
   "room-wiped",
+  // A room ended because its next step would have written more than ROOM_ROWS_MAX, with its rows and seats.
+  "room-over-budget",
   "socket-bad-frames",
   "socket-flooding",
   "host-key-refused",

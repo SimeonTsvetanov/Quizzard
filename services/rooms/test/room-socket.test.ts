@@ -18,12 +18,12 @@ describe("the host", () => {
     expect(room.picture).toMatchObject({ v: 1, state: "lobby", hostN: 0, seats: [] });
   });
 
-  it("with a wrong key is closed (1008), told nothing", async () => {
+  it("with a wrong key hears `bye expired` and is closed (1008): a saved game whose PIN is another room's stops", async () => {
     const opened = await openRoom();
     const host = await Client.open(opened.pin, "host");
     host.send({ t: "host", key: "A".repeat(22) });
     expect(await host.whenClosed()).toEqual({ code: 1008, reason: "key" });
-    expect(host.got).toEqual([]);
+    expect(host.got).toEqual([{ t: "bye", why: "expired" }]);
   });
 
   it("a second host socket with the key replaces the first (bye replaced)", async () => {

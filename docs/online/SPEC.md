@@ -30,7 +30,7 @@ and shows the written ones to the host to mark. A game without "Play online" pla
 - **What a day holds** (STACK §8, one game = 12 phones, 40 questions, 3 hours): requests and active time allow
   several hundred games; **rows written are the tight limit: 29–59 games a day** if every answer is a row. So the
   room writes little (ARCHITECTURE §4: about 190 rows a game, 622 at worst, by keeping confirmed answers in the
-  connection until the lock — to be measured in ON-03b; the day's cap is 120 rooms), and the measuring script
+  connection until the lock — to be measured in ON-03b; the day's cap is 90 rooms, each with a budget of 1,000 rows written — DECISIONS 2026-12-16), and the measuring script
   reports rows, not only requests.
 - **Open after the stack check** (STACK "Not verified"): whether a deleted room's data stays in Cloudflare's
   30-day point-in-time recovery (decides what Privacy may say about O7); what a room's alarm does when the day's

@@ -3,6 +3,9 @@
 # A push that touches the room only TESTS it. A deploy runs only when asked for deliberately: a manual run with
 # "deploy" ticked (once this file is on main), or a push whose head commit message carries the marker [deploy rooms].
 # Never on pull requests, never from a fork. The deploy goes to the workers.dev address only (wrangler.jsonc).
+# The deploy job runs in the GitHub environment "rooms" (created on its first use): once the owner has made himself its
+# required reviewer in the repository settings, every deploy waits for his approval in GitHub before it starts. The
+# Cloudflare secrets may stay repository secrets or move into that environment; both work.
 # Actions pinned to full SHAs (tag in comment), as in ci.yml.
 name: Rooms
 on:
@@ -41,14 +44,11 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Fence 6 (Cloudflare: only adding): the address rooms.quizmage.com is a later, owner-approved change. A line that
-      # starts with a "routes"/"route" key in wrangler.jsonc stops the run here and in the deploy job.
-      - name: Only workers.dev (no route or custom domain in wrangler.jsonc)
-        run: |
-          if grep -nE '^[[:space:]]*"routes?"[[:space:]]*:' services/rooms/wrangler.jsonc; then
-            echo "::error file=services/rooms/wrangler.jsonc::A route or custom domain is configured; it needs the owner's yes and a change to rooms.yml (README)."
-            exit 1
-          fi
+      # Fence 6 (Cloudflare: only adding): the address rooms.quizmage.com is a later, owner-approved change. A "route",
+      # "routes" or "custom_domain" key anywhere in wrangler.jsonc (read as JSONC by wrangler's own reader), or a daily
+      # room cap whose rows reach the free 100,000, stops the run here and in the deploy job (scripts/check-config.ts).
+      - name: Only workers.dev, rows within the day (wrangler.jsonc)
+        run: pnpm --filter quizmage-rooms check-config
       - run: pnpm exec eslint services/rooms
       - run: pnpm rooms:typecheck
       - run: pnpm rooms:test
@@ -66,6 +66,8 @@ jobs:
        (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy rooms]')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # A person approves every deploy: the environment's required reviewer (set by the owner in the repository settings).
+    environment: rooms
     # One deploy at a time, never cancelled half-way; a newer one waits for it.
     concurrency:
       group: rooms-deploy
@@ -80,12 +82,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Only workers.dev (no route or custom domain in wrangler.jsonc)
-        run: |
-          if grep -nE '^[[:space:]]*"routes?"[[:space:]]*:' services/rooms/wrangler.jsonc; then
-            echo "::error file=services/rooms/wrangler.jsonc::A route or custom domain is configured; it needs the owner's yes and a change to rooms.yml (README)."
-            exit 1
-          fi
+      - name: Only workers.dev, rows within the day (wrangler.jsonc)
+        run: pnpm --filter quizmage-rooms check-config
       # The pinned wrangler of services/rooms (no third-party action). The two secrets reach this one step only, as
       # environment variables wrangler reads itself; the version message is the commit, for `wrangler rollback`.
       # WRANGLER_OUTPUT_FILE_PATH: wrangler appends one JSON line per command; the "deploy" line lists the targets.

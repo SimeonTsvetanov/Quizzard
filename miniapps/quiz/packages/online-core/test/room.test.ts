@@ -63,7 +63,7 @@ describe("creation and expiry", () => {
     const out = shell.step({ type: "opened", conn: "late" });
     expect(out.filter((item) => item.kind === "phone")).toEqual([expect.objectContaining({ message: { t: "bye", why: "expired" } }), expect.objectContaining({ message: { t: "bye", why: "expired" } })]);
     expect(out).toContainEqual({ kind: "host", to: "host", message: { t: "bye", why: "expired" } });
-    expect(shell.store.at(-1)).toEqual({ op: "deleteAll", rows: 3 });
+    expect(shell.store.at(-1)).toEqual({ op: "deleteAll", rows: 3, why: "expired" });
     expect(shell.room.stored).toEqual({ room: null, seats: {} });
     expect(Object.keys(shell.room.sockets)).toEqual(["late"]);
   });
@@ -71,10 +71,11 @@ describe("creation and expiry", () => {
   it("wipes at the alarm, and an early alarm sets it again", () => {
     const shell = makeShell();
     shell.step({ type: "alarm" });
-    expect(shell.store.at(-1)).toEqual({ op: "setAlarm", at: 1_000 + ROOM_LIFETIME_MS });
+    // The room row is written with it: it carries the room's count of rows, the alarm's among them.
+    expect(shell.store.slice(-2)).toMatchObject([{ op: "setAlarm", at: 1_000 + ROOM_LIFETIME_MS }, { op: "putRoom", row: { written: 4 } }]);
     shell.now = 1_000 + ROOM_LIFETIME_MS;
     shell.step({ type: "alarm" });
-    expect(shell.store.at(-1)).toEqual({ op: "deleteAll", rows: 1 });
+    expect(shell.store.at(-1)).toEqual({ op: "deleteAll", rows: 1, why: "expired" });
   });
 
   it("a PIN drawn again wipes what it finds", () => {

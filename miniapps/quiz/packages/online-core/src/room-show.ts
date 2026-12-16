@@ -18,12 +18,13 @@ export interface ShowMove {
 /**
  * Returns where a host's `show` takes the room: a question opens (`open`), unless the room is already open or locked on
  * that same question — then it stays where it is and only the clock changes; anything else is `idle`, except that a
- * lobby shown again stays the lobby. An ended room stays ended.
+ * lobby shown again stays the lobby. An ended room shown the end again stays ended; shown anything else, it is back in
+ * play (the host went back from the final screen).
  * @param place - where the room is
  * @param show - what the host shows now
  */
 export function afterShow(place: ShowPlace, show: Show): ShowMove {
-  if (place.state === "ended") return { state: "ended", opens: false };
+  if (place.state === "ended" && show.at === "end") return { state: "ended", opens: false };
   if (show.at === "question") {
     const same = (place.state === "open" || place.state === "locked") && place.q === show.q.id;
     return same ? { state: place.state, opens: false } : { state: "open", opens: true };

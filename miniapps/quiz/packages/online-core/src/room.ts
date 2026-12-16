@@ -3,6 +3,7 @@
 // reads the rows, keeps the attachments on its sockets, hashes and draws secrets, and does what comes out — nothing else.
 import { SPOKEN_VERSIONS } from "./protocol.ts";
 import { ROOM_LIFETIME_MS } from "./limits.ts";
+import { countRows, isOverBudget } from "./room-budget.ts";
 import type { ConnectionId, RoomData, RoomEvent, RoomRow, RoomStepped } from "./room-data.ts";
 import { hostFrame, hostReady } from "./room-host.ts";
 import { phoneFrame } from "./room-phone.ts";
@@ -12,7 +13,10 @@ import { type Effects, putRoom, wipe, withSocket } from "./room-write.ts";
 
 /**
  * Applies one event to a room. Every event first wipes a room whose time is up (its alarm may never have run), then
- * acts on what is left. Pure: the same room, event and clock always give the same result.
+ * acts on what is left; the rows it writes are counted into the room (room-budget.ts), and a step that would take the
+ * room past `ROOM_ROWS_MAX` is not applied: the room ends instead, as it was before the step (`spent`: every phone hears
+ * `bye ended`, the host `bye expired`, everything is deleted). Pure: the same room, event and clock always give the same
+ * result.
  * @param room - the room as it is (rows and attachments)
  * @param event - what happened
  * @param now - the room's clock, in ms
@@ -23,7 +27,10 @@ export function roomStep(room: RoomData, event: RoomEvent, now: number): RoomSte
   const effects: Effects = { out: [], store: [] };
   const row = room.stored.room;
   const alive = row === null || now < row.until ? room : wipe(room, effects, "expired");
-  return { room: apply(alive, event, now, effects), out: effects.out, store: effects.store };
+  const stepped = countRows(alive, { room: apply(alive, event, now, effects), out: effects.out, store: effects.store });
+  if (!isOverBudget(stepped.room.stored)) return stepped;
+  const spent: Effects = { out: [], store: [] };
+  return { room: wipe(alive, spent, "spent"), out: spent.out, store: spent.store };
 }
 
 /** One event on a room that is not past its time. */
@@ -54,7 +61,7 @@ function create(room: RoomData, event: Extract<RoomEvent, { type: "created" }>, 
   if (!SPOKEN_VERSIONS.includes(event.v)) return room;
   const fresh = room.stored.room === null ? room : wipe(room, effects, "expired");
   const until = now + ROOM_LIFETIME_MS;
-  const row: RoomRow = { v: event.v, keyHash: event.keyHash, created: now, until, lang: event.lang, state: "lobby", hostN: 0, show: { at: "lobby" }, ends: null, opening: 0, frozen: null };
+  const row: RoomRow = { v: event.v, keyHash: event.keyHash, created: now, until, lifetimeEnd: until, lang: event.lang, state: "lobby", hostN: 0, show: { at: "lobby" }, ends: null, opening: 0, frozen: null, written: 0 };
   const next = putRoom(fresh, row, effects);
   effects.store.push({ op: "setAlarm", at: until });
   return next;

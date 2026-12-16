@@ -7,7 +7,8 @@
   "license": "MIT",
   "scripts": {
     "dev": "wrangler dev",
-    "test": "vitest run",
+    "test": "vitest run && vitest run --config vitest.node.config.ts",
+    "check-config": "node scripts/check-config.ts",
     "measure": "vitest run --config vitest.measure.config.ts",
     "types": "wrangler types --strict-vars=false",
     "typecheck": "wrangler types --strict-vars=false --check && tsc -p tsconfig.json && tsc -p tsconfig.node.json"

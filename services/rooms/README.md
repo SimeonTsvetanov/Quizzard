@@ -6,13 +6,22 @@ neither starts, waits for or blocks the other (online PLAN §0a fence 5).
 
 ## What the workflow does
 - **Every push** to `main` or `claude/**` that touches `services/rooms/**`, `miniapps/quiz/packages/online-core/**` or
-  the workflow only **tests**: frozen-lockfile install, a check that `wrangler.jsonc` names no route, ESLint,
-  `pnpm rooms:typecheck`, `pnpm rooms:test` (workerd) and `wrangler deploy --dry-run` (builds the bundle, uploads nothing).
+  the workflow only **tests**: frozen-lockfile install, the config guard (`pnpm --filter quizmage-rooms check-config`,
+  `scripts/check-config.ts`: no `route`, `routes` or `custom_domain` key at any depth of `wrangler.jsonc`, read with
+  wrangler's own JSONC reader, and `ROOMS_PER_DAY` × (`ROOM_ROWS_MAX` + 5) under 100,000 rows), ESLint,
+  `pnpm rooms:typecheck`, `pnpm rooms:test` (workerd, then the scripts in Node) and `wrangler deploy --dry-run` (builds
+  the bundle, uploads nothing).
 - **A deploy** runs only when asked for, after the tests, and only in `SimeonTsvetanov/Quizzard` (never a fork, never a
   pull request): a push whose **head** commit message contains `[deploy rooms]` (the push must touch one of the paths
   above), or, once the file is on `main`, Actions → Rooms → Run workflow with **deploy** ticked. Deploys never overlap.
-- The deploy runs the pinned `wrangler deploy` with the Actions secrets `CLOUDFLARE_API_TOKEN` and
-  `CLOUDFLARE_ACCOUNT_ID` (on that one step only), then the **smoke game** (`pnpm rooms:smoke`, `scripts/smoke.ts`)
+- **A person approves every deploy.** The deploy job runs in the GitHub environment `rooms`, which GitHub creates on the
+  job's first run. Once Moni has set it up — Settings → Environments → `rooms`: himself as **required reviewer**, and
+  **deployment branches** limited to `main` (and `claude/**` if a branch should deploy) — every deploy waits in the run's
+  page until he approves it. Until he has, the environment has no rule and the deploy does not wait: set it up before the
+  first `[deploy rooms]`. Agents cannot change repository settings and never do.
+- The deploy runs the pinned `wrangler deploy` with the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (on
+  that one step only). They may stay repository secrets or move into the `rooms` environment's secrets (then only a job in
+  that environment can read them); the workflow reads them the same way either way. then the **smoke game** (`pnpm rooms:smoke`, `scripts/smoke.ts`)
   against the `*.workers.dev` address wrangler reported (its `WRANGLER_OUTPUT_FILE_PATH` "deploy" line), or the
   repository variable `ROOMS_URL` when there is none. It prints step names, statuses and counts — never a PIN, key or
   token. `create → 201` shows that the `CREATE` rate limit binding works on this plan; `429 rate` or `500` says it does not.
@@ -23,7 +32,7 @@ two rate-limit namespaces (`1001` CREATE, `1002` JOIN, part of the Worker's sett
 `https://quizmage-rooms.<account subdomain>.workers.dev` (`workers_dev: true`, `preview_urls: false`).
 Does **not** touch: any DNS record, the zone `quizmage.com`, e-mail routing, any other Worker (fence 6). There is no
 `routes` key, so no domain is attached. A smoke run leaves one ended room, wiped by its alarm 30 minutes later, and
-counts 1 of the 120 rooms a day.
+counts 1 of the 90 rooms a day.
 
 ## Roll back, delete
 - Roll back: `pnpm --filter quizmage-rooms exec wrangler rollback [version-id] --message "<why>"` (versions: `wrangler
@@ -32,6 +41,25 @@ counts 1 of the 120 rooms a day.
 - Delete everything: `pnpm --filter quizmage-rooms exec wrangler delete` (the Worker and its Durable Objects with every
   stored room), then check Workers & Pages in the dashboard that nothing named `quizmage-rooms` is left.
 - These two run from a machine with Moni's own login (`wrangler login`), never from an agent's session.
+
+## What one room, one address and one day may cost
+- **Rows, the tight limit** (STACK contradiction 1: 100,000 a day for the whole account; over it every room breaks until
+  00:00 UTC). A room counts every row it writes into the rows it writes anyway (online-core `room-budget.ts`) and may
+  write `ROOM_ROWS_MAX` = 1,000 in its life, its deletion included. A step that would pass it is not applied: every phone
+  hears `bye ended`, the host `bye expired`, everything is deleted and one `room-over-budget` line is logged (rows, seats).
+  `pnpm rooms:measure`: 166 / 206 / 646 rows for 12 teams × 40 questions with no phone, one phone, every phone dropping
+  inside each question. `ROOMS_PER_DAY` = 90 × (1,000 + 5 outside the count: two tables, the gate) = 90,450 rows a day.
+- **Cheap writes are bounded**: the host's socket 120 frames per 10 s (a phone's 20); a name or hero changes at most 10
+  times a seat, and a change to the same value writes nothing; a room takes 48 joins in its life, and a seat left in the
+  lobby is taken again by the next join instead of piling up; an answer that would make a phone's attachment larger than
+  16,384 bytes is refused (`size`).
+- **Per address**: `CREATE` 5 and `JOIN` 30 a minute, keyed by the IPv4 address or the IPv6 /64 (`src/address.ts`).
+
+### Before public launch
+- One address (or /64) can still take all of a day's rooms, 5 a minute: decide on a per-address daily quota (in the
+  gate) or Cloudflare Turnstile on `POST /rooms` before the address is published.
+- A seated phone that reconnects and answers again inside an open question writes a row each time (bounded by `JOIN`
+  and the room's rows, so it can end that room, not the day): watch `room-over-budget` in the logs after launch.
 
 ## Releasing without breaking a game
 A room adopts new code at its next message, mid-game (STACK contradiction 4). So every release keeps the stored rows
@@ -43,8 +71,9 @@ never renames or drops. No deploy in the evening hours, when quizzes are played.
 `"routes": [{ "pattern": "rooms.quizmage.com", "custom_domain": true }]`. The deploy carrying it creates one new proxied
 DNS record and a certificate for that host only. Careful: run without a terminal (CI), wrangler 4.173.1 does not ask —
 it sets `override_existing_dns_record` and `override_existing_origin` — so a `rooms` record or another Worker's domain on
-that host would be **replaced**: check the zone has none first. The workflow refuses to deploy while a `routes` key is
-set, so that change also edits `rooms.yml`, shown to Moni before it runs. The token then also needs Zone › Workers
+that host would be **replaced**: check the zone has none first. The workflow refuses to deploy while a `route`, `routes` or
+`custom_domain` key stands anywhere in `wrangler.jsonc` (`scripts/check-config.ts`), so that change also edits the guard,
+shown to Moni before it runs. The token then also needs Zone › Workers
 Routes › Write on `quizmage.com` (STACK contradiction 6).
 
 ## Local

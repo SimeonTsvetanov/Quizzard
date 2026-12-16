@@ -1,7 +1,8 @@
 // Changing a room inside one step (docs/online/ARCHITECTURE.md §5 "Room"): new rows and attachments as new objects,
 // and the sends, closes and row writes the step collects for its shell. Only `roomStep`'s parts use it.
 import type { HostDown, PhoneDown, Seat } from "./protocol.ts";
-import { type Attachment, type CloseWhy, type ConnectionId, EMPTY_ROOM, type Out, type RoomData, type RoomRow, type SeatRow, type StoreOp } from "./room-data.ts";
+import { wipeRows } from "./room-budget.ts";
+import { type Attachment, type CloseWhy, type ConnectionId, EMPTY_ROOM, type Out, type RoomData, type RoomRow, type SeatRow, type StoreOp, type WipeWhy } from "./room-data.ts";
 import { hostConn, phonePictureOf, seatConn } from "./room-view.ts";
 
 /** What one step collects; filled in order and handed back as it is. */
@@ -115,16 +116,17 @@ export function pictureToPhones(room: RoomData, effects: Effects, now: number): 
  * Wipes the room (SPEC O7): every socket hears why and is closed, every row is deleted with the alarm.
  * @param room - the room
  * @param effects - the step's effects
- * @param why - `expired` (its time is up) or `ended` (the host closed it; the host itself hears nothing more)
+ * @param why - `expired` (its time is up), `ended` (the host closed it; the host itself hears nothing more) or `spent`
+ * (its rows are used up: phones hear `bye ended`, the host `bye expired` — the protocol's word for a room that is gone)
  * @returns the empty room
  */
-export function wipe(room: RoomData, effects: Effects, why: "expired" | "ended"): RoomData {
+export function wipe(room: RoomData, effects: Effects, why: WipeWhy): RoomData {
   for (const [to, attachment] of Object.entries(room.sockets)) {
-    if (attachment.role.kind !== "host") toPhone(effects, to, { t: "bye", why });
-    else if (why === "expired") effects.out.push({ kind: "host", to, message: { t: "bye", why } });
+    if (attachment.role.kind !== "host") toPhone(effects, to, { t: "bye", why: why === "expired" ? "expired" : "ended" });
+    else if (why !== "ended") effects.out.push({ kind: "host", to, message: { t: "bye", why: "expired" } });
     closeSocket(effects, to, "bye");
   }
-  const rows = (room.stored.room === null ? 0 : 1) + Object.keys(room.stored.seats).length;
-  if (rows > 0) effects.store.push({ op: "deleteAll", rows });
+  const rows = wipeRows(room.stored);
+  if (rows > 0) effects.store.push({ op: "deleteAll", rows, why });
   return EMPTY_ROOM;
 }

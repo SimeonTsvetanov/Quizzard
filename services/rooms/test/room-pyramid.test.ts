@@ -4,7 +4,7 @@
 import { evictDurableObject } from "cloudflare:test";
 import type { HeldAnswer, PhoneQuestion } from "@simeonts/quizzard-quiz-online-core";
 import { beforeEach, describe, expect, it } from "vitest";
-import { savedOf, savedText } from "../src/store.ts";
+import { savedOf, savedText } from "../src/store-rows.ts";
 import { hostIn, joinTeam, openRoom, roomStub, tablesOf, useClock } from "./room-flow.ts";
 import { resetGate } from "./support.ts";
 
