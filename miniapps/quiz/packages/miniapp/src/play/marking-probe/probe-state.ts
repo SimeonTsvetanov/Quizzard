@@ -47,7 +47,8 @@ const rowOf = (model: MarkingModel, group: AnswerGroup): MarkingModel["rows"][nu
 function modelOf(probe: ProbeCase, now: Marks): MarkingModel {
   const input: MarkingInput = { ...probe.input, ...now };
   const first = markingModel(input);
-  if (first.left > 0) return first;
+  // As the game (online `gameMarking`): rows no mark of the host's touched stay, so a ticked match can still be changed.
+  if (first.left > 0 || first.rows.every((row) => row.isFixed || row.isMatch)) return first;
   const points = Object.fromEntries(input.teams.map((team) => [team.id, first.rows.filter((row) => row.state === "right" && row.teams.includes(team)).length * probe.worth]));
   return markingModel({ ...input, points });
 }

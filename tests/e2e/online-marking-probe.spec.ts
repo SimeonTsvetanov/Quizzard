@@ -3,8 +3,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { watchCsp } from "./support/csp.ts";
 
 // The host's marking view of "Play online" (docs/online/PLAN.md ON-07a = ON-B6), on the probe page of the e2e build
-// (app/test/probe/marking.html; never in app/dist): fixture games, no room. A proposal confirmed or flipped, a wrong
-// answer, Undo, "N left" down to 0 and the points in place of the rows; the same by the keys of the host's panel; the
+// (app/test/probe/marking.html; never in app/dist): fixture games, no room. A row per team, a perfect match ticked and flipped, a wrong
+// answer, Undo, "Left to mark: N" down to none and the points in place of the rows; the same by the keys of the host's panel; the
 // audience's window meanwhile; no horizontal overflow at 320, 390 and 1280; WCAG 2.2 AA (axe) on H5a–H5c in both themes.
 test.use({ serviceWorkers: "block" });
 
@@ -42,38 +42,52 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
-test("taps: a proposal flipped, undone and confirmed, the rest wrong; at 0 left the points, and Next", async ({ page }) => {
+/** The row of one team, by its whole name. */
+function teamRow(page: Page, team: string): Locator {
+  return page.locator(".qp-mark-row").filter({ has: page.locator(".qp-mark-names").filter({ hasText: new RegExp(`^${team}$`) }) });
+}
+
+const TODO = (n: number): string => `Left to mark: ${String(n)}`;
+const DONE = "Every answer is marked";
+
+test("taps: a row per team, a ticked match flipped and undone, the rest wrong; with nothing left the points, and Next", async ({ page }) => {
   const violations = await watchCsp(page);
   const errors = watchErrors(page);
   await open(page, { kase: "bush" });
   const left = page.locator(".qp-mark-left");
   const next = page.locator('[data-control="next"]');
   await expect(left).toHaveAttribute("role", "status");
-  await expect(left).toHaveText("3 left");
+  await expect(page.locator(".qp-mark-hint")).toHaveText("Mark every answer: ✓ right or ✗ wrong");
+  await expect(left).toHaveText(TODO(2));
   await expect(page.locator(".qp-mark-keys")).toHaveCount(0);
   await expect(next).toHaveAttribute("aria-disabled", "true");
-  const bush = row(page, "George Bush");
-  // "george  bush " is the same answer: one row, both teams, proposed by the app (a perfect match).
-  await expect(bush).toHaveAttribute("data-mark", "proposed");
-  await expect(bush.locator(".qp-mark-names")).toContainText("MonkY");
-  await expect(bush.locator(".qp-mark-note")).toHaveText("Matches the right answer: press ✓");
-  await no(bush).click();
-  await expect(bush).toHaveAttribute("data-mark", "wrong");
-  await expect(no(bush)).toHaveAttribute("aria-pressed", "true");
-  await expect(left).toHaveText("2 left");
+  // "george  bush " is the same answer as "George Bush", yet each team has its own row; both are ticked by the app.
+  await expect(page.locator(".qp-mark-row")).toHaveCount(5);
+  const monky = teamRow(page, "MonkY");
+  await expect(monky).toHaveAttribute("data-mark", "right");
+  await expect(monky).toHaveAttribute("data-match", "");
+  await expect(yes(monky)).toHaveAttribute("aria-pressed", "true");
+  await expect(monky.locator(".qp-mark-note")).toHaveText("Matches the right answer: marked right");
+  await expect(row(page, "Bush").locator(".qp-mark-note")).toHaveText("Waits for your mark");
+  await no(monky).click();
+  await expect(monky).toHaveAttribute("data-mark", "wrong");
+  await expect(no(monky)).toHaveAttribute("aria-pressed", "true");
+  await expect(teamRow(page, "Умните глави")).toHaveAttribute("data-mark", "right");
+  await expect(left).toHaveText(TODO(2));
   const undo = page.locator(".qp-mark-undo");
-  await expect(undo).toContainText("George Bush");
+  await expect(undo).toContainText("george");
   await undo.click();
-  await expect(bush).toHaveAttribute("data-mark", "proposed");
-  await expect(left).toHaveText("3 left");
-  await yes(bush).click();
+  await expect(monky).toHaveAttribute("data-match", "");
+  await expect(left).toHaveText(TODO(2));
   await no(row(page, "Bush")).click();
+  await expect(left).toHaveText(TODO(1));
   await no(row(page, "Clinton")).click();
-  await expect(left).toHaveText("0 left");
+  await expect(left).toHaveText(DONE);
   await expect(page.locator(".qp-mark-prompt")).toHaveText("Everything is marked. The points go to the standings with the round’s scores.");
   await expect(page.locator(".qp-mark-rows")).toBeHidden();
   await expect(page.locator(".qp-points-row")).toHaveCount(5);
   await expect(page.locator('.qp-points-row[data-team="t4"] .qp-points-gain')).toHaveText("+1");
+  await expect(page.locator('.qp-points-row[data-team="t2"] .qp-points-gain')).toHaveText("+1");
   await expect(page.locator('.qp-points-row[data-team="t5"] .qp-points-detail')).toHaveText("Wrong");
   await expect(next).not.toHaveAttribute("aria-disabled");
   await next.click();
@@ -82,7 +96,7 @@ test("taps: a proposal flipped, undone and confirmed, the rest wrong; at 0 left 
   await undo.click();
   await expect(page.locator(".qp-mark-rows")).toBeVisible();
   await expect(row(page, "Clinton")).toHaveAttribute("data-mark", "open");
-  await expect(left).toHaveText("1 left");
+  await expect(left).toHaveText(TODO(1));
   expect(violations).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -90,10 +104,7 @@ test("taps: a proposal flipped, undone and confirmed, the rest wrong; at 0 left 
 test("keys of the host's panel: Enter ✓, Delete ✗, ↑ ↓ rows, Z undoes; the focus moves to what still waits", async ({ page }) => {
   await open(page, { kase: "bush", view: "panel" });
   await expect(page.locator(".qp-mark-keys")).toHaveText("Keys: ↑ ↓ row · Enter ✓ · Delete ✗ · Z undoes");
-  await yes(row(page, "George Bush")).focus();
-  await page.keyboard.press("Enter");
-  await expect(row(page, "George Bush")).toHaveAttribute("data-mark", "right");
-  await expect(yes(row(page, "Bush"))).toBeFocused();
+  await yes(row(page, "Bush")).focus();
   await page.keyboard.press("Delete");
   await expect(row(page, "Bush")).toHaveAttribute("data-mark", "wrong");
   await expect(yes(row(page, "Clinton"))).toBeFocused();
@@ -101,42 +112,50 @@ test("keys of the host's panel: Enter ✓, Delete ✗, ↑ ↓ rows, Z undoes; t
   await expect(yes(row(page, "George Bush Jr."))).toBeFocused();
   await page.keyboard.press("z");
   await expect(row(page, "Bush")).toHaveAttribute("data-mark", "open");
-  await expect(page.locator(".qp-mark-left")).toHaveText("2 left");
+  await expect(page.locator(".qp-mark-left")).toHaveText(TODO(2));
   await yes(row(page, "Bush")).focus();
-  await page.keyboard.press("Delete");
+  await page.keyboard.press("Enter");
+  await expect(row(page, "Bush")).toHaveAttribute("data-mark", "right");
   await expect(yes(row(page, "Clinton"))).toBeFocused();
   await page.keyboard.press("Delete");
-  await expect(page.locator(".qp-mark-left")).toHaveText("0 left");
+  await expect(page.locator(".qp-mark-left")).toHaveText(DONE);
   await expect(page.locator(".qp-mark-prompt")).toBeFocused();
   await expect(page.locator(".qp-points-row")).toHaveCount(5);
 });
 
-test("a Golden pyramid: one row per item with its teams, the app's proposals among them", async ({ page }) => {
+test("a Golden pyramid: a row per team and answer, the app's ticks among them", async ({ page }) => {
   await open(page, { kase: "pyramid" });
   await expect(page.locator(".qp-mark-rows")).toHaveAttribute("data-many", "");
   await expect(page.locator(".qp-mark-right")).toContainText("Germany, Austria, Slovakia, Hungary, Croatia, Serbia, Bulgaria, Romania, Moldova, Ukraine");
+  await expect(page.locator(".qp-mark-row")).toHaveCount(20);
   const bulgaria = row(page, "Bulgaria");
-  await expect(bulgaria).toHaveAttribute("data-mark", "right");
-  await expect(bulgaria.locator(".qp-mark-heads > *")).toHaveCount(5);
-  await expect(row(page, "Austria")).toHaveAttribute("data-mark", "proposed");
+  await expect(bulgaria).toHaveCount(5);
+  await expect(bulgaria.first()).toHaveAttribute("data-mark", "right");
+  await expect(bulgaria.first()).not.toHaveAttribute("data-match", "");
+  await expect(bulgaria.first().locator(".qp-mark-heads > *")).toHaveCount(1);
+  const austria = row(page, "Austria").first();
+  await expect(austria).toHaveAttribute("data-match", "");
   await expect(row(page, "Wallachia")).toHaveAttribute("data-mark", "open");
-  await yes(row(page, "Austria")).click();
-  await expect(row(page, "Austria")).toHaveAttribute("data-mark", "right");
+  await no(austria).click();
+  await expect(austria).toHaveAttribute("data-mark", "wrong");
+  await expect(row(page, "Austria").last()).toHaveAttribute("data-match", "");
 });
 
-test("tapped answers are the app's, a missing one is never markable; a number is only proposed", async ({ page }) => {
+test("tapped answers are the app's, a missing one is never markable; a number that matches is ticked", async ({ page }) => {
   for (const kase of ["choice", "truefalse", "digit"]) {
     await open(page, { kase });
     await expect(page.locator(".qp-mark-row .qp-mark-yes")).toHaveCount(0);
-    await expect(page.locator(".qp-mark-left")).toHaveText("0 left");
+    await expect(page.locator(".qp-mark-left")).toHaveText(DONE);
   }
   await open(page, { kase: "mixed" });
   const none = page.locator('.qp-mark-row[data-mark="none"]');
-  await expect(none.locator(".qp-mark-answer")).toHaveText("No answer");
+  await expect(none).toHaveCount(2);
+  await expect(none.first().locator(".qp-mark-answer")).toHaveText("No answer");
   await expect(none.getByRole("button")).toHaveCount(0);
-  await expect(row(page, "Paris")).toHaveAttribute("data-mark", "proposed");
+  await expect(row(page, "Paris")).toHaveAttribute("data-match", "");
+  await expect(page.locator(".qp-mark-row[data-match]")).toHaveCount(3);
   await open(page, { kase: "number" });
-  await expect(row(page, "2925")).toHaveAttribute("data-mark", "proposed");
+  await expect(row(page, "2925").first()).toHaveAttribute("data-match", "");
 });
 
 test("the audience's window meanwhile: the quizmaster checks, every team that answered", async ({ page }) => {
