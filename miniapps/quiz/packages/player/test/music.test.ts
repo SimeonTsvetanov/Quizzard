@@ -205,4 +205,34 @@ describe("music in a break", () => {
     expect(again.last().currentTime).toBe(42.5);
     reloaded.destroy();
   });
+
+  it("plays between two rounds too — the answers ahead, the points, the standings — as one stretch with the breaks", () => {
+    const game = gameOf(twoSongs());
+    const names = game.screens.map((screen, index) => (screen.interval ? at({ ...game, index }) : null)).filter((name) => name !== null);
+    expect(names).toEqual(["answers r1", "score r1", "board r1"]);
+    const indexOf = (name: string): number => game.screens.findIndex((_screen, index) => at({ ...game, index }) === name);
+    const audio = fakeAudio();
+    const music = createMusic(urlOf, songsOf(twoSongs()), { create: audio.create });
+    music.update({ ...game, index: indexOf("answers r1") });
+    expect(audio.made).toEqual(["blob:song"]);
+    expect(audio.last().paused).toBe(false);
+    audio.last().currentTime = 12;
+    // The answer slides are the host's to read: no music under them, and the points go on where it stopped.
+    music.update({ ...game, index: indexOf("answers r1") + 1 });
+    expect(audio.last().paused).toBe(true);
+    expect(music.breakPlace()).toEqual({ song: "song", ms: 12_000 });
+    music.update({ ...game, index: indexOf("score r1") });
+    expect(audio.last()).toMatchObject({ paused: false, currentTime: 12 });
+    // From the points to the standings and into a break started there it is one song, never started again.
+    const made = audio.made.length;
+    music.update({ ...game, index: indexOf("board r1") });
+    music.update(run({ ...game, index: indexOf("board r1") }, { type: "break", minutes: 5 }));
+    expect(audio.made.length).toBe(made);
+    expect(audio.last().paused).toBe(false);
+    // A quiz without songs stays silent there.
+    const silent = fakeAudio();
+    createMusic(urlOf, [], { create: silent.create }).update({ ...game, index: indexOf("score r1") });
+    expect(silent.made).toEqual([]);
+    music.destroy();
+  });
 });

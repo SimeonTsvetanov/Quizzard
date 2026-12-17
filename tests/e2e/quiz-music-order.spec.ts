@@ -65,3 +65,41 @@ test("a question longer than its song moves on to the quiz's next different song
   await page.keyboard.press("Escape");
   expect(errors).toEqual([]);
 });
+
+test("the quiz's songs play between the rounds too: while the answers are announced and on the score screen", async ({ page }) => {
+  test.slow();
+  await page.goto("./#/quiz");
+  await expect(root(page).getByRole("heading", { name: "Your quizzes" })).toBeVisible();
+  await putInLibrary(page, [QUIZ], SONGS.map((id) => ({ quizId: "order-quiz", id, mime: "audio/mpeg", base64: MP3.toString("base64") })));
+  await page.reload();
+  // The music's audio elements are never on the page: each one made is kept, to ask whether one is playing.
+  await page.evaluate(() => {
+    const made: HTMLMediaElement[] = [];
+    Object.assign(window, { quizMusicMade: made });
+    const play = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "play")?.value as (this: HTMLMediaElement) => Promise<void>;
+    HTMLMediaElement.prototype.play = function patched(this: HTMLMediaElement): Promise<void> {
+      if (!this.isConnected && !made.includes(this)) made.push(this);
+      return play.call(this);
+    };
+  });
+  const playing = (): Promise<boolean> => page.evaluate(() => (window as unknown as { quizMusicMade: HTMLMediaElement[] }).quizMusicMade.some((audio) => !audio.paused));
+  await root(page).locator(".quiz-card button").first().click();
+  await root(page).locator("[data-play-quiz]").click();
+  await expect(stage(page).locator('[data-view="title"]')).toBeVisible();
+  const reach = async (view: string): Promise<void> => {
+    for (let press = 0; press < 20 && !(await stage(page).locator(`[data-view="${view}"]`).isVisible()); press += 1) {
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(150);
+    }
+    await expect(stage(page).locator(`[data-view="${view}"]`)).toBeVisible();
+  };
+  await reach("answers");
+  await expect.poll(playing).toBe(true);
+  // The answer slides are the host's to read: silent.
+  await page.keyboard.press("Space");
+  await expect(stage(page).locator('[data-view="answers"]')).toBeHidden();
+  await expect.poll(playing).toBe(false);
+  await reach("score");
+  await expect.poll(playing).toBe(true);
+  await page.keyboard.press("Escape");
+});

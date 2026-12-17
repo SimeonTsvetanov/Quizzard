@@ -51,6 +51,8 @@ export interface GameScreen {
   readonly manual?: true;
   /** The id of the sound that plays while this screen's time runs (a question's music); left out for none. */
   readonly music?: string;
+  /** A screen between two rounds (`ScreenKind.isInterval`): the quiz's songs play on it as in a break. Left out = not one. */
+  readonly interval?: true;
   /** A screen of the shootout (the tiebreak questions, TIEBREAK-PLAN §5): played only while first place is shared. */
   readonly shootout?: true;
   /** On the answer screen of a closest-number tiebreak question: the right number. Left out = right/wrong marks. */

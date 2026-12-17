@@ -399,7 +399,9 @@ to the quiz. Decisions: DECISIONS 2026-12-02 "Quizmage's music".
   of that list after it starts at once (the first after the last), until the time is up — never the same song twice
   in a row; only a quiz with one song repeats it. Time up brings back the question's own song at its start. A break
   plays the same order and goes on where the previous break stopped (same song, same moment), saved with the game
-  so it survives a reload. Every song fades in over its first second and out over its last; pause rests at once.
+  so it survives a reload. The screens between two rounds play it too (Moni 2026-12-17; `ScreenKind.isInterval`: the
+  round's answers ahead, its points or tally, the standings; not the answer slides), as one stretch with the breaks,
+  resting under a curtain that is not a running break. Every song fades in over its first second and out over its last; pause rests at once.
 
 ### 13.2 Acceptance criteria
 | # | Criterion |

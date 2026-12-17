@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.71.0] - 2026-12-17
+### Added
+- **Music between the rounds.** A quiz that has music now plays its songs also while you mark and count: on the screen that announces a round's answers, on the round's score screen (the marking of an online game too) and on the leaderboard. Not while the answers are shown one by one. It goes on where the last break or score screen stopped, plays from the quizmaster's screen only, and **Mute** silences it. A quiz without music stays as it was.
+
 ## [0.70.1] - 2026-12-17
 ### Changed
 - **Play online (beta): the end of a round says "The round is over"** and names the round that comes after the answers: its name, or "Round 3/4" for a round without one, with its number of questions in brackets: "After the answers: Music (8 questions)". On the phones and on the big screen. This replaces "Thumbs off the phones" of 0.70.0.

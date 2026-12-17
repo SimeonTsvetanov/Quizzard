@@ -86,6 +86,8 @@ Enter each team's points with the field or the plus and minus buttons. On a phon
 
 To start a break from the score screen, select **5 min**, **10 min** or **15 min** next to **Break**. During a break the stage shows the countdown, the standings so far (in one list, also with many teams) and the answers of the round that ended. If the quiz has music, the break plays its songs one after the other, never the same song twice in a row; pausing the break rests the music, and it stops when the break ends. The next break goes on where the last one stopped, with the same song at the same moment, also after you reload the page.
 
+The same songs play between two rounds, so the room is never silent while you mark and count: on the screen that announces a round's answers, on the round's score screen and on the leaderboard. They do not play while you show the answers one by one. It is one stretch of music with the breaks: each of these screens goes on where the last one stopped. **Mute** silences it like every other sound of the stage.
+
 In a game with one team, you answer on the slide and Quizmage counts the points instead; see [Play a quiz alone](play-a-quiz-alone.md).
 
 ## Play the special rounds

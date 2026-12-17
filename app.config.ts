@@ -342,7 +342,7 @@ export const app = {
   about: "{name} (formerly {formerName}) is a free pub quiz toolkit by {author}: quiz maker, random team generator, score keeper and answer sheet. No account, works offline.",
   url: "https://quizmage.com/",
   repo: "https://github.com/SimeonTsvetanov/Quizzard",
-  version: "0.70.1",
+  version: "0.71.0",
   languages: ["en", "bg", "de"],
   // German is Claude's text, not yet read by a native speaker (SPEC D3): marked until a person has (PLAN G-06).
   betaLanguages: ["de"],

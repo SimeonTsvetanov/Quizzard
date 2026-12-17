@@ -3,7 +3,9 @@
 // at the question's own song when the time is up or was never started. It plays in the host's own window,
 // also while an audience window shows the stage: a sound has no picture to show there, and the host's
 // window is the one the browser lets play without a tap. A break has music too when the quiz has any,
-// resting while the break is paused and gone when it ends. Which song follows which (music-order.ts,
+// resting while the break is paused and gone when it ends; so have the screens between two rounds (`interval`:
+// the round's answers ahead, its points, the standings — Moni 2026-12-17), so the room is never silent while the
+// host marks and counts: one stretch of music with the breaks, going on where the last one stopped. Which song follows which (music-order.ts,
 // Moni 2026-12-02): a song that ends is followed at once by the next different song of the quiz, under a
 // question and in a break alike, never the same one twice in a row; a break goes on where the last one
 // stopped. Every song fades in and out over a second (music-deck.ts); reduced motion has no say over sound.
@@ -54,10 +56,14 @@ export function songsOf(file: QuizFile): readonly string[] {
   return [...new Set(ids)];
 }
 
-/** Whether a break is counting down: the time for its music. */
+/**
+ * Whether the breaks' music has its time: a break is counting down, or the screen is one between two rounds
+ * (resting there under any other curtain, as a question's music does).
+ */
 function breakOf(state: GameState): { readonly isPaused: boolean } | null {
   const { curtain } = state;
-  return curtain?.kind === "break" && curtain.leftMs > 0 ? { isPaused: curtain.paused === true } : null;
+  if (curtain?.kind === "break" && curtain.leftMs > 0) return { isPaused: curtain.paused === true };
+  return state.screens[state.index]?.interval === true ? { isPaused: curtain !== null } : null;
 }
 
 /**

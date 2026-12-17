@@ -83,7 +83,7 @@ function screenOf(place: PlayerScreen, { round, questions, media, rounds, kinds 
   const ownSong = kind?.isQuestion === true && ofScreen.media !== "clip" && question?.music && media.get(question.music.id)?.type === "audio" ? question.music.id : undefined;
   // A round's own timed screen (the pyramid's questions together) plays the first song its questions have.
   const song = ownSong ?? (kind?.roundSeconds ? round.questions.map((one) => one.music?.id).find((id) => id !== undefined && media.get(id)?.type === "audio") : undefined);
-  return { ...place, seconds, steps: kind?.steps ?? 0, ...(kind?.upright ? { upright: true as const } : {}), ...ofScreen, ...(leads ? { clipFirst: true as const } : {}), ...(song === undefined ? {} : { music: song }), ...(round.manualAdvance === true ? { manual: true as const } : {}), ...(stay > 0 ? { silent: true as const } : {}) };
+  return { ...place, seconds, steps: kind?.steps ?? 0, ...(kind?.upright ? { upright: true as const } : {}), ...ofScreen, ...(leads ? { clipFirst: true as const } : {}), ...(song === undefined ? {} : { music: song }), ...(kind?.isInterval ? { interval: true as const } : {}), ...(round.manualAdvance === true ? { manual: true as const } : {}), ...(stay > 0 ? { silent: true as const } : {}) };
 }
 
 /** A round's screens with their timer, reveals and media; a round without questions has nothing to play. */

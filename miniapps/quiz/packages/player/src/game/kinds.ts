@@ -32,6 +32,11 @@ export interface ScreenKind extends RegistryEntry {
   readonly noMedia?: true;
   /** The round's points are entered here: a solo game marks its typed answers here, and holds "next" until they are (game/solo-screen.ts `unmarkedHere`). */
   readonly isScoreEntry?: true;
+  /**
+   * A screen between two rounds, where the room waits while the host talks, marks or counts: the quiz's songs
+   * play on it as in a break (ui/music.ts, Moni 2026-12-17).
+   */
+  readonly isInterval?: true;
 }
 
 /** A fresh registry with the screens of a standard round and the player's own. */
@@ -42,16 +47,16 @@ export function createScreenKinds(): Registry<ScreenKind> {
     { id: STANDARD_SCREENS.rules },
     { id: STANDARD_SCREENS.question, seconds: effectiveSeconds, isQuestion: true },
     { id: PYRAMID_SCREENS.all, roundSeconds: pyramidSeconds, asksRound: true },
-    { id: STANDARD_SCREENS.answers },
+    { id: STANDARD_SCREENS.answers, isInterval: true },
     // One press shows the answer's slide whole (Moni 2026-11-26): the answer comes in by itself a moment after the question (styles/clock.css).
     { id: STANDARD_SCREENS.answer, isAnswer: true },
     // A Safe whose answers are not shown one by one: the whole code on one slide.
     { id: SAFE_SCREENS.code },
     // The round's answers in one list, then the points entry: two parts on an upright screen, one screen on a wide one.
-    { id: STANDARD_SCREENS.score, steps: 1, upright: true, isScoreEntry: true },
+    { id: STANDARD_SCREENS.score, steps: 1, upright: true, isScoreEntry: true, isInterval: true },
     // A round without answers: the points alone, in one part on any screen.
-    { id: TASK_SCREENS.tally, isScoreEntry: true },
-    { id: STANDARD_SCREENS.board },
+    { id: TASK_SCREENS.tally, isScoreEntry: true, isInterval: true },
+    { id: STANDARD_SCREENS.board, isInterval: true },
     // The shootout (TIEBREAK-PLAN §5.2): only while first place is shared and not skipped; a question until one before it decided it.
     { id: SHOOTOUT_SCREENS.intro, isSkipped: (state) => !isShootoutLive(state) },
     { id: SHOOTOUT_SCREENS.question, seconds: effectiveSeconds, isQuestion: true, isSkipped: (state, screen) => !isShootoutQuestionShown(state, screen) },
