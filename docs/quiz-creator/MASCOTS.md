@@ -1,8 +1,8 @@
 # Mascots — how to add a hero
 
-The heroes of the quiz player ("Heroes on stage", 0.42.0) are mascots drawn on one shared rig: ten now, in eight
-families (wizard, banana ×3, alien, duck, unicorn, bear, monkey, rat; Stichy joined in 0.43.0, MonkY and MishiMaus
-on 2026-12-14). A mascot is declared in **one place**: `miniapps/quiz/packages/player/src/mascots.ts` (DECISIONS 2026-11-30). Everything else
+The heroes of the quiz player ("Heroes on stage", 0.42.0) are mascots drawn on one shared rig: twelve now, in ten
+families (wizard, banana ×3, alien, duck, unicorn, bear, monkey, rat, dragon, cow; Stichy joined in 0.43.0, MonkY and
+MishiMaus on 2026-12-14, Drago and Presteak on 2026-12-17). A mascot is declared in **one place**: `miniapps/quiz/packages/player/src/mascots.ts` (DECISIONS 2026-11-30). Everything else
 derives from that list: the hero ids (`HeroId`, `HERO_IDS`, `isHeroId`), the families of the random cast
 (`game/cast.ts`), the default team names (`game/team-names.ts`), the picker's order, the heroes' catalogue and
 its art (`heroes/catalogue.ts` finds `heroes/art/<id>.svg` by the id), and the tests that loop over heroes. What

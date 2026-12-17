@@ -123,7 +123,7 @@ function keptParts(teams: readonly TeamDraft[]): readonly { hero?: HeroId; colou
 /**
  * Gives every team a hero and a distinct colour: kept where already valid, else filled in team order — the
  * hero the fewest teams have (ties in catalogue order, no randomness: a reload gives the same) and the colour of
- * {@link nextColour} — so a game saved before heroes existed gets team i → `HERO_IDS[i % 10]`, colour i. A colour
+ * {@link nextColour} — so a game saved before heroes existed gets team i → `HERO_IDS[i % HERO_IDS.length]`, colour i. A colour
  * that an earlier team already holds is given anew.
  * @param teams - the teams in their order (at most 12 for distinct colours)
  * @returns new team objects; the input is not changed

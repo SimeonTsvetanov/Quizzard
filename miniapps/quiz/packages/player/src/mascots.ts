@@ -78,6 +78,23 @@ export const MASCOTS = [
     cup: { selector: ".ch-head", dx: 0 },
     root: { "--fx-ox": "34px", "--ch-wave-x": "-38px", "--ch-wave-y": "-34px" },
   },
+  // A chubby baby dragon that breathes fire: its sparks are fireballs from its mouth, where the mouth is when the cast
+  // leans the head forward (x 122, y 148), moved back over the body and down to it. Its tail and wings are plain art
+  // that moves with the body. The trophy floats over its big head; its short arm waves a little lifted.
+  {
+    id: "dragon", family: "dragon", name: "Drago",
+    cup: { selector: ".ch-head", dx: 0 },
+    root: { "--fx-ox": "114px", "--fx-oy": "20px", "--ch-wave-x": "-38px", "--ch-wave-y": "-34px" },
+  },
+  // An upright spotted cow with a big udder that bulges out in front: its sparks are milk splashes squirted from the
+  // udder's right teat, where the cast leans it (x 127, y 226), low and right of the body: moved back over it and up
+  // to it. Its tail is plain art that moves with the body; the hoof holds a daisy. The trophy floats over its big
+  // head; its short arm waves a little lifted.
+  {
+    id: "cow", family: "cow", name: "Presteak",
+    cup: { selector: ".ch-head", dx: 0 },
+    root: { "--fx-ox": "97px", "--fx-oy": "-54px", "--ch-wave-x": "-38px", "--ch-wave-y": "-34px" },
+  },
 ] as const satisfies readonly Mascot[];
 
 /** The id of a hero a team can have. */

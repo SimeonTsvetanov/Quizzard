@@ -16,6 +16,8 @@ export const de: HeroWords = {
     bear: "bewirft {{b}} mit Plüschherzen",
     monkey: "schleudert mit dem Schweif Bananen auf {{b}}",
     rat: "bewirft {{b}} mit Käse",
+    dragon: "speit Feuer auf {{b}}",
+    cow: "spritzt Milch auf {{b}}",
   },
   scene: {
     magic: "{{a}} {{magic}} und holt sich den {{place}}",

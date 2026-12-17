@@ -61,6 +61,21 @@
   .r-t{fill:var(--c-hat)}.r-td{fill:var(--c-hatd)}
   .r-tl{stroke:var(--qh-rat-pink);stroke-width:5.5}.r-st{stroke:var(--qh-rat-d);stroke-width:2.5;stroke-dasharray:3 5}
 
+  /* || Drago (a baby dragon; the crest, the wings and the bandana take the team colour). Its fireballs are .g-o/.g-y */
+  .g-f{fill:var(--qh-dragon)}.g-d{fill:var(--qh-dragon-d)}.g-l{fill:var(--qh-dragon-l)}.g-b{fill:var(--qh-dragon-belly)}
+  .g-h{fill:var(--qh-dragon-horn)}.g-k{fill:var(--qh-dragon-pink);opacity:.7}.g-p{fill:var(--qh-dragon-pink)}.g-n{fill:var(--qh-dragon-nose)}
+  .g-o{fill:var(--qh-fire)}.g-y{fill:var(--qh-fire-l)}.g-ts{fill:var(--qh-dragon-toast)}.g-t{fill:var(--c-hat)}
+  .g-tl{stroke:var(--qh-dragon);stroke-width:9}.g-bl{stroke:var(--qh-dragon-belly-d);stroke-width:2.5}.g-hl{stroke:var(--qh-dragon-horn-d);stroke-width:2.5}
+  .g-wl{stroke:var(--c-hatd);stroke-width:2.5}.g-ml{stroke:var(--qh-dragon-d);stroke-width:2.5}.g-sk{stroke:var(--qh-wood);stroke-width:3.5}
+
+  /* || Presteak (an upright cow with a big udder; the collar and the ear tag take the team colour).
+     Its milk splashes are .k-mk (white with a light-blue rim, seen on light paper too); the daisy's petals are .s-w. */
+  .k-f{fill:var(--qh-cow)}.k-d{fill:var(--qh-cow-d)}.k-s{fill:var(--qh-cow-spot)}.k-p{fill:var(--qh-cow-pink)}
+  .k-n{fill:var(--qh-cow-pink-d)}.k-k{fill:var(--qh-cow-pink-d);opacity:.5}.k-h{fill:var(--qh-cow-horn)}.k-g{fill:var(--qh-cow-grass)}
+  .k-u{fill:var(--qh-udder)}.k-ud{fill:var(--qh-udder-d)}.k-ul{fill:var(--qh-udder-l)}
+  .k-mk{fill:var(--qh-milk);stroke:var(--qh-milk-d)}.k-ml{fill:var(--qh-milk-l)}.k-t{fill:var(--c-hat)}.k-td{fill:var(--c-hatd)}
+  .k-tl{stroke:var(--qh-cow);stroke-width:5.5}.k-gs{stroke:var(--qh-cow-grass);stroke-width:3.5}.k-mh{stroke:var(--qh-milk-l);stroke-width:2.5}
+
   /* || Shared optional parts: .ch-turn (the duck), .ch-tail (MonkY) and .ch-horn (the unicorn) */
   /* .ch-turn: a wrapper group around .ch-all with the same pivot. In "cast" it hops and mirrors the whole
      character (its back faces the target), squeezes, and hops back; .ch-all inside is mirrored with it. */

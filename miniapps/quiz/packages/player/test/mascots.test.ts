@@ -9,11 +9,11 @@ import { HERO_IDS, MASCOTS, isHeroId, mascotOf } from "../src/mascots.ts";
 const ART_DIR = new URL("../src/heroes/art/", import.meta.url);
 
 describe("the mascots", () => {
-  it("are the ten heroes with their names (Moni, 2026-11-30; the duck is Farty and Stichy joins, 2026-12-01; MonkY and MishiMaus join, 2026-12-14): the same in every language", () => {
+  it("are the twelve heroes with their names (Moni, 2026-11-30; the duck is Farty and Stichy joins, 2026-12-01; MonkY and MishiMaus join, 2026-12-14; Drago and Presteak join, 2026-12-17): the same in every language", () => {
     expect(MASCOTS.map((mascot) => `${mascot.id} ${mascot.family} ${mascot.name}`)).toEqual([
       "wizard wizard Quizmage", "banana-nerd banana B1", "banana-grump banana B2", "banana-goof banana B3",
       "alien alien Resident", "duck duck Farty", "unicorn unicorn Horny", "stichy bear Stichy",
-      "monkey monkey MonkY", "rat rat MishiMaus",
+      "monkey monkey MonkY", "rat rat MishiMaus", "dragon dragon Drago", "cow cow Presteak",
     ]);
   });
 
@@ -26,7 +26,7 @@ describe("the mascots", () => {
   it("give the hero ids, the lookups and the heroes' catalogue", () => {
     expect(HERO_IDS).toEqual(MASCOTS.map((mascot) => mascot.id));
     expect(HERO_IDS.every(isHeroId)).toBe(true);
-    for (const value of ["", "Wizard", "dragon", "__proto__", "toString", 3, null, undefined, {}]) expect(isHeroId(value)).toBe(false);
+    for (const value of ["", "Wizard", "griffin", "__proto__", "toString", 3, null, undefined, {}]) expect(isHeroId(value)).toBe(false);
     for (const mascot of MASCOTS) expect(mascotOf(mascot.id)).toBe(mascot);
     expect(Object.keys(HEROES)).toEqual(HERO_IDS);
     expect(HERO_IDS.filter((id) => HEROES[id].grumpy)).toEqual(["banana-grump"]);

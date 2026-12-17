@@ -70,6 +70,8 @@ export const en: HeroWords = {
     bear: "throw stitched hearts at {{b}}",
     monkey: "fling bananas at {{b}} with their tail",
     rat: "throw cheese at {{b}}",
+    dragon: "breathe fire at {{b}}",
+    cow: "squirt milk at {{b}}",
   },
   scene: {
     magic: "{{a}} {{magic}} and take {{place}}",

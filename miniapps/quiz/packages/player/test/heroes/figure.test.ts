@@ -35,8 +35,8 @@ afterEach(() => {
 });
 
 describe("the team colour", () => {
-  it("paint.css gives it to the wizard's hat, the nerd's bow tie, the alien's suit, the duck's cap, the unicorn's bow, Stichy's patch, bow tie and heart, MonkY's sash and bead and MishiMaus's scarf and ear patch", () => {
-    expect(TEAM_PAINT.sort()).toEqual([".a-s", ".a-sd", ".b-t", ".c-hat", ".c-hatd", ".d-c", ".l-c", ".l-cs", ".m-t", ".m-td", ".r-t", ".r-td", ".s-t", ".s-td", ".u-t"]);
+  it("paint.css gives it to the wizard's hat, the nerd's bow tie, the alien's suit, the duck's cap, the unicorn's bow, Stichy's patch, bow tie and heart, MonkY's sash and bead, MishiMaus's scarf and ear patch, Drago's wings and crown and Presteak's ear tag and collar", () => {
+    expect(TEAM_PAINT.sort()).toEqual([".a-s", ".a-sd", ".b-t", ".c-hat", ".c-hatd", ".d-c", ".g-t", ".g-wl", ".k-t", ".k-td", ".l-c", ".l-cs", ".m-t", ".m-td", ".r-t", ".r-td", ".s-t", ".s-td", ".u-t"]);
   });
 
   it.each(IDS)("%s shows its team's colour: on a part of its art, or on the ring only (grump, goof)", (hero) => {

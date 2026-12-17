@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.72.0] - 2026-12-17
+### Added
+- **Two new heroes: Drago and Presteak.** Drago is a chubby baby dragon who breathes fire; Presteak is a black-and-white cow standing on two legs who squirts milk from her udder. Twelve heroes now for up to twelve teams, so every team of a new game gets a hero of its own. They are in **Choose a hero**, in the random draw, and on the phones of an online game.
+
 ## [0.71.0] - 2026-12-17
 ### Added
 - **Music between the rounds.** A quiz that has music now plays its songs also while you mark and count: on the screen that announces a round's answers, on the round's score screen (the marking of an online game too) and on the leaderboard. Not while the answers are shown one by one. It goes on where the last break or score screen stopped, plays from the quizmaster's screen only, and **Mute** silences it. A quiz without music stays as it was.

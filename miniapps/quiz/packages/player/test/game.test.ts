@@ -306,7 +306,7 @@ describe("heroes", () => {
     const changed = step(game, { type: "setHero", teamId: "t2", hero: "unicorn" });
     expect(castOf(changed.teams)).toEqual(["wizard 0", "unicorn 1", "banana-grump 2"]);
     expect(step(changed, { type: "setHero", teamId: "t2", hero: "unicorn" })).toBe(changed);
-    for (const hero of ["dragon", "", "__proto__", "Wizard"]) expect(step(game, { type: "setHero", teamId: "t1", hero })).toBe(game);
+    for (const hero of ["griffin", "", "__proto__", "Wizard"]) expect(step(game, { type: "setHero", teamId: "t1", hero })).toBe(game);
     expect(step(game, { type: "setHero", teamId: "t9", hero: "duck" })).toBe(game);
   });
 
@@ -347,16 +347,17 @@ describe("heroes", () => {
 
   it("an added team without a drawn hero (or with an unknown one) gets the draw's first candidate: a new family first", () => {
     let game = play(newGame([1], 3), { type: "setHero", teamId: "t1", hero: "duck" }, { type: "removeTeam", teamId: "t2" });
-    game = play(game, { type: "addTeam", name: "Late" }, { type: "addTeam", name: "Later", hero: "dragon" });
+    game = play(game, { type: "addTeam", name: "Late" }, { type: "addTeam", name: "Later", hero: "griffin" });
     expect(castOf(game.teams)).toEqual(["duck 0", "banana-grump 2", "wizard 1", "alien 3"]);
   });
 
-  it("twelve teams wear twelve different colours; past ten the heroes repeat, fewest uses and new families first", () => {
+  it("twelve teams wear twelve different colours and the twelve heroes, new families first (one hero per team, 2026-12-17); a 13th is refused", () => {
     let game = newGame([1], 2);
     for (let n = 0; n < 10; n += 1) game = step(game, { type: "addTeam", name: `New ${String(n)}` });
     expect(new Set(game.teams.map((team) => team.colour)).size).toBe(12);
-    expect(castOf(game.teams).slice(2, 10)).toEqual(["alien 2", "duck 3", "unicorn 4", "stichy 5", "monkey 6", "rat 7", "banana-grump 8", "banana-goof 9"]);
-    expect(castOf(game.teams).slice(10)).toEqual(["wizard 10", "alien 11"]);
+    expect(castOf(game.teams).slice(2)).toEqual(["alien 2", "duck 3", "unicorn 4", "stichy 5", "monkey 6", "rat 7", "dragon 8", "cow 9", "banana-grump 10", "banana-goof 11"]);
+    expect(new Set(game.teams.map((team) => team.hero)).size).toBe(12);
+    expect(step(game, { type: "addTeam", name: "One too many" })).toBe(game);
   });
 
   it("restart keeps every team's hero and colour and the heroes switch", () => {

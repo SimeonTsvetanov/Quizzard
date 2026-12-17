@@ -151,14 +151,18 @@ describe("seats and tokens", () => {
     expect(rowsWritten(shell.store)).toBe(4);
   });
 
-  it("refuses a taken hero while free ones are left, and allows it once every hero is taken", () => {
+  it("refuses a taken hero to every join, the last seat's too: as many heroes as seats, so no two teams share one (2026-12-17)", () => {
+    expect(HERO_COUNT).toBe(MAX_SEATS);
     const shell = makeShell();
     joinTeam(shell, "p1", "A", "hero-1");
     shell.step({ type: "opened", conn: "p2" });
     shell.frame("p2", { t: "join", name: "B", hero: "hero-1" });
     expect(shell.last("p2")).toEqual({ t: "lobby", lang: "en", taken: ["hero-1"], state: "lobby" });
-    for (let index = 2; index <= HERO_COUNT; index += 1) joinTeam(shell, `x${String(index)}`, "X", `hero-${String(index)}`);
-    expect(joinTeam(shell, "p11", "Y", "hero-1").seat).toBe(HERO_COUNT + 1);
+    for (let index = 2; index < HERO_COUNT; index += 1) joinTeam(shell, `x${String(index)}`, "X", `hero-${String(index)}`);
+    shell.step({ type: "opened", conn: "last" });
+    shell.frame("last", { t: "join", name: "Y", hero: "hero-1" });
+    expect(shell.last("last")).toMatchObject({ t: "lobby", taken: Array.from({ length: HERO_COUNT - 1 }, (_, index) => `hero-${String(index + 1)}`) });
+    expect(joinTeam(shell, "last", "Y", `hero-${String(HERO_COUNT)}`).seat).toBe(HERO_COUNT);
   });
 
   it("a full room says `bye busy`; an ended room `bye ended`; a late join is allowed (B7)", () => {

@@ -546,6 +546,6 @@ test("a whole game alone: Play alone from four teams, every answer on the slide,
   const final = view(page, "final");
   await expect(final.locator(".qp-heading")).toHaveText("13 of 16 points");
   await expect(final.locator("[data-podium-team]")).toHaveCount(1);
-  await expect(final.locator("[data-podium-team]")).toContainText(/Quizmage|B[1-3]|Resident|Farty|Horny|Stichy|MonkY|MishiMaus/); // its hero's name
+  await expect(final.locator("[data-podium-team]")).toContainText(/Quizmage|B[1-3]|Resident|Farty|Horny|Stichy|MonkY|MishiMaus|Drago|Presteak/); // its hero's name
   await axeBothThemes(page, "final");
 });

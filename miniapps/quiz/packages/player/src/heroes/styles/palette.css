@@ -90,6 +90,35 @@
     --qh-cheese: #ffcb3d;
     --qh-cheese-d: #e39a12;
 
+    /* Drago, the baby dragon that breathes fire. */
+    --qh-dragon: #6dd47e;
+    --qh-dragon-d: #3ea65a;
+    --qh-dragon-l: #c8f3bc;
+    --qh-dragon-belly: #ffe7a3;
+    --qh-dragon-belly-d: #e2b65a;
+    --qh-dragon-horn: #fff0d2;
+    --qh-dragon-horn-d: #d9b77e;
+    --qh-dragon-pink: #ff9cad;
+    --qh-dragon-nose: #2f7d45;
+    --qh-dragon-toast: #d9904a;
+    --qh-fire: #ff7a1a;
+    --qh-fire-l: #ffd33d;
+
+    /* Presteak, the spotted cow that squirts milk from its udder. */
+    --qh-cow: #fbf8f1;
+    --qh-cow-d: #ddd6ca;
+    --qh-cow-spot: #2b2830;
+    --qh-cow-pink: #f9b3c2;
+    --qh-cow-pink-d: #e5809a;
+    --qh-cow-horn: #f4e2b8;
+    --qh-cow-grass: #5fb846;
+    --qh-udder: #ff9db5;
+    --qh-udder-d: #ec7594;
+    --qh-udder-l: #ffd6e1;
+    --qh-milk: #fdfeff;
+    --qh-milk-d: #8fb3d6;
+    --qh-milk-l: #cfe6fb;
+
     /* The hero stage (stage.css): gold, silver and bronze blocks with their number, lit from above. */
     --qh-block-1: #ffd968;
     --qh-block-1-d: #e0a92a;

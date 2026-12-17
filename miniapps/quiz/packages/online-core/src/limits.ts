@@ -101,7 +101,7 @@ export const ROOM_AFTER_END_MS = 30 * 60 * 1000;
  * How many heroes a team can pick from: the player's mascots (test/limits.test.ts pins it). A hero another team has is
  * refused while fewer than this many are taken; with more teams than heroes, a hero may be picked twice (SPEC O2).
  */
-export const HERO_COUNT = 10;
+export const HERO_COUNT = 12;
 
 /** The length of a host key or a seat token: 16 random bytes in base64url, without padding. */
 export const SECRET_LENGTH = 22;

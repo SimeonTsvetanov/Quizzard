@@ -30,8 +30,8 @@ describe("the registered mascots", () => {
   });
 
   it("a drawing no mascot names, a family without words or a class painted twice fails the registry", () => {
-    const stray = checkRegistry(REPO, { ...ARTS, "dragon.svg": STICHY.svg }).at(-1)?.findings ?? [];
-    expect(stray.map((finding) => finding.message)).toEqual([expect.stringContaining("dragon.svg is no mascot's")]);
+    const stray = checkRegistry(REPO, { ...ARTS, "griffin.svg": STICHY.svg }).at(-1)?.findings ?? [];
+    expect(stray.map((finding) => finding.message)).toEqual([expect.stringContaining("griffin.svg is no mascot's")]);
     const words = checkRegistry({ ...REPO, words: WITHOUT_STICHY.words }, ARTS).at(-1)?.findings ?? [];
     expect(words.map((finding) => finding.rule)).toEqual(PLAYER_LANGUAGES.map(() => "words")); // one per language without them
     const twice = checkRegistry({ ...REPO, paint: `${REPO.paint}\n.s-f{fill:var(--qh-ink)}`, palette: `${REPO.palette}\n:root{--qh-ink:#000}` }, ARTS).at(-1)?.findings ?? [];
