@@ -4,6 +4,7 @@
 // proportions on a projector, a laptop or a phone. It shows the view of the game's screen (looked
 // up in the views registry and drawn by its screen slot, ui/screen-slot.ts), the timer dial and the
 // cue between questions.
+import { EXTENSIBLE } from "../game/extensible.ts";
 import { CUE_MS, type GameState } from "../game/state.ts";
 import { h } from "../render/h.ts";
 import { icon } from "../render/icons.ts";
@@ -72,7 +73,8 @@ function showCue(cue: HTMLElement, env: PlayEnv, state: GameState): void {
   const isShown = status === "cue" || status === "done";
   cue.hidden = !isShown;
   if (!isShown) return;
-  const comes = (state.screens[state.index + 1]?.seconds ?? 0) > 0 ? env.t("stage.nextCue") : env.t("stage.endCue");
+  const ends = (): string => (EXTENSIBLE ? env.extension?.endCue?.(state, env.lang) : null) ?? env.t("stage.endCue");
+  const comes = (state.screens[state.index + 1]?.seconds ?? 0) > 0 ? env.t("stage.nextCue") : ends();
   cue.firstElementChild?.replaceChildren(status === "cue" ? `${env.t("stage.timeUp")} · ${comes}` : env.t("stage.timeUp"));
   cue.style.setProperty("--qp-cue", String(status === "cue" ? 1 - cueMs / CUE_MS : 0));
   cue.setAttribute("data-status", status);

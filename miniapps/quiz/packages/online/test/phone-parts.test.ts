@@ -70,6 +70,10 @@ describe("the languages", () => {
     expect(fill(en["question.where"], { no: 3, of: 10 })).toBe("Question 3 of 10");
   });
 
+  it("says thumbs off before a round's answers: a phone has no pens to put down (Moni 2026-12-17)", () => {
+    expect([en["answers.title"], bg["answers.title"], de["answers.title"]]).toEqual(["Thumbs off!", "Пръстите от екрана!", "Finger weg vom Handy!"]);
+  });
+
   it("writes Bulgarian as the mock-ups do (the polite plural)", () => {
     expect(bg["pin.title"]).toBe("Влезте в играта");
     expect(bg["team.taken"]).toBe("Зает");

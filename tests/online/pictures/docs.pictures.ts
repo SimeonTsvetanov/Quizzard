@@ -136,7 +136,7 @@ for (const theme of THEMES) {
     }
     await expect(stage(page)).toContainText(/Everyone has answered|2 of 2/);
 
-    // The score screen of the typed question: one row for each different answer.
+    // The score screen of the typed question: one row for each team.
     await expect(async () => {
       const rows = stage(page).locator(".qp-mark-row");
       if (!(await stage(page).getByText("Which river flows through Paris?").isVisible()) || (await rows.count()) === 0) await control(page, "next").click();

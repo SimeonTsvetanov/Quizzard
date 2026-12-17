@@ -1,8 +1,8 @@
 // Marking in the game (ON-07b; SPEC O6, B3; ARCHITECTURE §6 steps 7–9): the host marks on the reveal of a question the
 // phones answered, through solo's own `soloMark` on each team's game alone; a tap marks a whole row in one step (a
 // pyramid's row each team in its own place) and one Undo takes it back with its label; "next" waits on the reveal until
-// every written answer is marked — a proposed one too — and never for tapped answers; the points reach the board at the
-// round's score screen, as alone.
+// every written answer that is no perfect match is marked — a perfect match is right from the start (Moni 2026-12-17) and
+// waits for no tap — and never for tapped answers; the points reach the board at the round's score screen, as alone.
 import { isSolo } from "@simeonts/quizzard-quiz-player/kit";
 import { describe, expect, it } from "vitest";
 import { isRevealHeld, markOfGroup, onlineOf, questionPoints, revealedQuestion, sheetOf, unmarkedOn } from "../src/host/index.ts";
@@ -53,31 +53,44 @@ describe("a mark on the reveal", () => {
 });
 
 describe("'next' on the reveal", () => {
-  it("waits while a written answer is unmarked — a proposed one too — and goes once all are", () => {
+  it("waits while a written answer that is no perfect match is unmarked — never for a perfect match — and goes once all are", () => {
     const game = atReveal(table, NAMES, R1, "q1");
     const [owls, cats, dogs] = teamIds(game);
-    expect(unmarkedOn(game, "q1", table)).toEqual([owls, cats, dogs]);
+    // Owls' and Cats' "Paris" are the app's right; only Dogs' "Lyon" is the host's to mark.
+    expect(unmarkedOn(game, "q1", table)).toEqual([dogs]);
     expect(isRevealHeld(game, table)).toBe(true);
     const refused = table.move(game, { type: "next" });
     expect([refused.index, refused.soloNudge]).toEqual([game.index, 1]);
+    // A mark on a perfect match is taken, and frees nothing: "Lyon" still waits.
+    const matched = table.apply(game, { type: "mark", q: "q1", teams: [owls ?? ""], right: false });
+    expect(sheet(matched, owls).marks).toEqual({ q1: false });
+    expect(unmarkedOn(matched, "q1", table)).toEqual([dogs]);
+    expect(table.move(matched, { type: "next" }).index).toBe(game.index);
     const some = table.apply(game, { type: "mark", q: "q1", teams: [dogs ?? ""], right: false });
-    expect(unmarkedOn(some, "q1", table)).toEqual([owls, cats]);
-    expect(table.move(some, { type: "next" }).index).toBe(game.index);
+    expect(unmarkedOn(some, "q1", table)).toEqual([]);
+    expect(isRevealHeld(some, table)).toBe(false);
+    expect(table.move(some, { type: "next" }).index).toBe(game.index + 1);
     const all = table.apply(some, { type: "mark", q: "q1", teams: [owls ?? "", cats ?? ""], right: true });
     expect(table.move(all, { type: "next" }).index).toBe(game.index + 1);
     // Back is never held, as alone.
     expect(table.move(game, { type: "back" }).index).toBe(game.index - 1);
   });
 
-  it("is free on the reveal of tapped answers; a typed number is written — even its perfect match waits for a tap", () => {
+  it("is free on the reveal of tapped answers; a typed number is written — its perfect match is free, another number waits", () => {
     const tapped = atReveal(table, NAMES, R1, "q2");
     expect(unmarkedOn(tapped, "q2", table)).toEqual([]);
     expect(table.move(tapped, { type: "next" }).index).toBe(tapped.index + 1);
     const number = atReveal(table, NAMES, R1, "q3");
     const [owls, cats] = teamIds(number);
-    // Owls' 42 is proposed right, Cats' 41 is open, Dogs gave nothing (the app's wrong).
-    expect(unmarkedOn(number, "q3", table)).toEqual([owls, cats]);
+    // Owls' 42 is right from the start, Cats' 41 is open, Dogs gave nothing (the app's wrong).
+    expect(unmarkedOn(number, "q3", table)).toEqual([cats]);
     expect(table.move(number, { type: "next" }).index).toBe(number.index);
+    // With the perfect match alone nothing waits: Next goes, and the points count it without a tap.
+    const matched = atReveal(table, NAMES, { ...R1, q3: { 1: { type: "number", text: "42" } } }, "q3");
+    expect(unmarkedOn(matched, "q3", table)).toEqual([]);
+    expect(isRevealHeld(matched, table)).toBe(false);
+    expect(table.move(matched, { type: "next" }).index).toBe(matched.index + 1);
+    expect(questionPoints(matched, table.quiz, owls ?? "", "q3")).toBe(1);
   });
 
   it("is free for a team whose round's points were typed by hand", () => {
@@ -108,9 +121,16 @@ describe("a Golden pyramid's row", () => {
     expect(undone.scores).toEqual(game.scores);
   });
 
-  it("holds 'next' on its reveal until every written answer of it is marked", () => {
+  it("holds 'next' on its reveal until every written answer of it that is no perfect match is marked", () => {
     const game = atReveal(table, NAMES, P2, "p2");
+    const [owls, cats] = teamIds(game);
     expect(isRevealHeld(game, table)).toBe(true);
+    expect(unmarkedOn(game, "p2", table)).toEqual([owls, cats]);
+    // "x" and "y" are all that waits: every "Danube" and "Rhine" is an accepted answer, right from the start.
+    const x = table.apply(game, { type: "mark", q: "p2", teams: [owls ?? ""], right: false, slots: { [owls ?? ""]: 1 } });
+    expect(unmarkedOn(x, "p2", table)).toEqual([cats]);
+    const y = table.apply(x, { type: "mark", q: "p2", teams: [cats ?? ""], right: false, slots: { [cats ?? ""]: 0 } });
+    expect(isRevealHeld(y, table)).toBe(false);
     expect(markOfGroup("p2", { kind: "none", teams: ["x"] }, true, "")).toBeNull();
   });
 });

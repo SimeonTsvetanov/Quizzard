@@ -60,9 +60,9 @@ and shows the written ones to the host to mark. A game without "Play online" pla
 - **O5 · The clock is the room's.** The host starts the timer; the room stamps the deadline; phones only count down
   to it and an answer that arrives late is refused by the room, whatever the phone's clock says.
 - **O6 · Scoring.** Tapped answers are scored by the app (as SOLO-SPEC S3). Written answers are the host's to mark
-  (S4): the score screen lists, per question, **the different answers given, each once with the teams that gave
-  it**, ✓ / ✗; a perfect match is proposed as right. One tap marks every team with that answer. "Next" waits until
-  every written answer is marked (S6). Points go to the board as today. Laugh and Task rounds, bonus points and the
+  (S4): the score screen lists, per question, **every team's answer in a row of its own, one under the other** (Moni
+  2026-12-17: the same answer of two teams is never folded into one row), ✓ / ✗; a perfect match comes ticked right
+  and the host may change it. "Next" waits until every other written answer is marked (S6). Points go to the board as today. Laugh and Task rounds, bonus points and the
   tiebreak stay by hand.
 - **O7 · The room ends** ten hours after it was opened (five until Moni's change of 2026-12-15), or thirty minutes
   after the final — the host ending the quiz closes it — whichever is first;
@@ -132,8 +132,8 @@ PLAN §1a, is useful or harmless alone, and ships before the room exists.
 - **B6 · The host's screen for marking.** Two cases, as today's host panel: with the audience's window open the
   host marks in the **panel** (private) and the big screen shows "The quizmaster is checking the answers" with the
   teams' heroes; with one screen the marking is on that screen. The marking view: one question at a time, the right
-  answer on top, the different answers as big rows (the teams' heroes on each), ✓ / ✗ with keys and touch, "all the
-  same → one tap", a counter "3 left", Undo for the last mark, and the points each team gets shown before "Next".
+  answer on top, the line "Mark every answer: ✓ right or ✗ wrong · Left to mark: 3", a row per team (its hero, its
+  name, its answer; a row that waits carries a gold edge), ✓ / ✗ with keys and touch, Undo for the last mark, and the points each team gets shown before "Next".
   During a question the stage shows who has answered (a hero lights up — never what they wrote) and "everyone
   answered" lets the host close the question early.
 - **B7 · People and names.** A team that joins late starts with 0 for the rounds played. The same name twice gets

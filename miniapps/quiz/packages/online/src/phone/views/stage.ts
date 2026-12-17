@@ -57,10 +57,10 @@ function roundView(context: ViewContext, round: PhoneRound): ViewParts {
   return { top: teamTop(context), centre: true, body: [ownHero(context), h("div", { class: "join-intro" }, ...parts)], actions: [] };
 }
 
-/** "Pens down": the round's answers come next. */
+/** "Thumbs off!" (the room's "Pens down"): the round's answers come next; the team's hero looks on. */
 function answersView(context: ViewContext, round: PhoneRound): ViewParts {
   const { say } = context;
-  return { top: teamTop(context), centre: true, body: [h("span", { class: "join-sign" }, icon("edit", 40)), roundKicker(say, round), title(say("answers.title")), line(say("answers.text", { no: round.no }))], actions: [] };
+  return { top: teamTop(context), centre: true, body: [ownHero(context), roundKicker(say, round), title(say("answers.title")), line(say("answers.text", { no: round.no }))], actions: [] };
 }
 
 /** One answer on the big screen: the question, the right answer, and the team's result as it comes. */
@@ -114,13 +114,16 @@ const MARKS: Readonly<Record<Result["mark"], { readonly mark: PhoneIcon; readonl
   wait: { mark: "waiting", words: "result.wait" },
 };
 
-/** One of the team's results on the round's points screen: its number and words, ✓ or ✗, the answers, the points. */
-function resultRow(context: ViewContext, scored: ScoredQuestion): HTMLLIElement {
+/**
+ * One of the team's results on the round's points screen: its number in the round and words, ✓ or ✗, the answers, the
+ * points. A result carries its number in the quiz; `first` is that of the round's first question.
+ */
+function resultRow(context: ViewContext, scored: ScoredQuestion, first: number): HTMLLIElement {
   const { say, lang } = context;
   const { result, question } = scored;
   const { mark, words } = MARKS[result.mark];
   const points = result.mark === "wait" || result.points === null ? "" : pointsWords(result.points, lang);
-  const head = h("p", { class: "join-line-head" }, h("span", { class: "join-line-mark", "data-verdict": mark, role: "img", "aria-label": say(words) }, icon(mark, 20)), h("span", { class: "join-line-text" }, result.no === undefined ? (result.text ?? "") : `${String(result.no)}. ${result.text ?? ""}`), h("strong", { class: "join-line-points" }, points));
+  const head = h("p", { class: "join-line-head" }, h("span", { class: "join-line-mark", "data-verdict": mark, role: "img", "aria-label": say(words) }, icon(mark, 20)), h("span", { class: "join-line-text" }, result.no === undefined ? (result.text ?? "") : `${String(Math.max(1, result.no - first + 1))}. ${result.text ?? ""}`), h("strong", { class: "join-line-points" }, points));
   const answers = h("dl", { class: "join-line-answers" },
     h("div", {}, h("dt", {}, say("result.rightAnswer")), h("dd", {}, result.right)),
     h("div", {}, h("dt", {}, say("pad.label")), h("dd", {}, givenWords(result.own, question, say))));
@@ -141,7 +144,7 @@ function mineCard(context: ViewContext, mine: PhoneStanding, of: number): HTMLEl
 function scoreView(context: ViewContext, screen: Extract<Screen, { kind: "score" }>): ViewParts {
   const { say } = context;
   const { round, results, mine, teams, next } = screen.score;
-  const list = results.length === 0 ? [line(say(!ASKED_KINDS.includes(round.kind) ? "score.hall" : "score.none"))] : [h("ol", { class: "join-lines" }, ...results.map((result) => resultRow(context, result)))];
+  const list = results.length === 0 ? [line(say(!ASKED_KINDS.includes(round.kind) ? "score.hall" : "score.none"))] : [h("ol", { class: "join-lines" }, ...results.map((result) => resultRow(context, result, round.from ?? 1)))];
   return {
     top: teamTop(context), centre: false,
     body: [roundKicker(say, round), title(say("score.title", { no: round.no })), ...(mine === null ? [] : [mineCard(context, mine, teams.length)]), ...list, nextLine(say, next)],

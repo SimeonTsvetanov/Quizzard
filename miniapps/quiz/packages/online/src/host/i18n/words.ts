@@ -90,7 +90,7 @@ export interface HostWords {
   readonly noAnswer: string;
   /** Under that row. */
   readonly zeroPoints: string;
-  /** Under a row the app proposes as right (a perfect match). */
+  /** Under a row the app has ticked as right (a perfect match); the host may still change it. */
   readonly proposed: string;
   /** The same under an answer of a list. */
   readonly proposedItem: string;
@@ -98,12 +98,20 @@ export interface HostWords {
   readonly byApp: string;
   /** How many rows still wait for a tap: `{n}`. */
   readonly left: string;
+  /** After "Time is up" when the round's answers come next: the room's "Pens down…" for teams that answer on phones. */
+  readonly endCue: string;
+  /** Under "Answers" before a round's answers, in place of "Pens down — here is what was right". */
+  readonly answersSub: string;
+  /** Over the rows while one waits: what the host does with them. */
+  readonly markHint: string;
+  /** Under a row that waits for the host's ✓ or ✗. */
+  readonly markWaits: string;
+  /** In place of the count once no row waits. */
+  readonly markDone: string;
   /** The keys of the marking, shown in the host's panel only. */
   readonly keys: string;
   /** Undo of the last mark: `{answer}`, `{mark}` (✓ or ✗). */
   readonly undo: string;
-  /** The teams of a row when every team gave that answer: `{n}`. */
-  readonly allTeams: string;
   /**
    * Over the points once every answer is marked. They reach the standings on the round's score screen in every round
    * kind (a standard round, a Golden pyramid, the Safe's count as a whole) — never with the "Next" that leaves the reveal.

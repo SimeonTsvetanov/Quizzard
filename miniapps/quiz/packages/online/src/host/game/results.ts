@@ -1,5 +1,5 @@
 // What each phone is told after the reveal (online ARCHITECTURE §6 steps 7–9, SPEC O4): per seat, the right answer as
-// text, what the team gave, its mark — "wait" while the host still has to mark it, a perfect match until he confirmed it —
+// text, what the team gave, its mark — "wait" while the host still has to mark it (a perfect match is right at once) —
 // and the question's points. Only for
 // the round on show and only once the stage has revealed the question, so no frame carries a right answer earlier.
 // The session sends a seat's result again when it changes (a mark, an Undo). Pure.
@@ -37,8 +37,8 @@ function isRevealed(state: GameState, placed: PlacedQuestion, kinds: Kinds): boo
 }
 
 /**
- * A team's mark of one question as its phone shows it: right, wrong, or "wait" while an answer of it is unmarked — also a
- * perfect match the host has not confirmed yet (marking.ts `waitsForHost`).
+ * A team's mark of one question as its phone shows it: right, wrong, or "wait" while an answer of it still waits for the
+ * host (marking.ts `waitsForHost`; a perfect match waits for nobody).
  */
 function markOf(placed: PlacedQuestion, sheet: Solo, rules: ResultRules): Result["mark"] {
   const marks = questionMarks(placed.round, placed.index, sheet, rules.quiz.rules);

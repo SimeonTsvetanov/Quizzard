@@ -101,7 +101,7 @@ export const de: PhoneTexts = {
   "round.safe": "Der Tresor: Jede Antwort ist eine Ziffer des Codes.",
   "round.laugh": "Bring die Spielleitung zum Lachen: eine Aufgabe im Raum. Die Spielleitung vergibt die Punkte.",
   "round.task": "Eine Aufgabe im Raum. Die Spielleitung vergibt die Punkte.",
-  "answers.title": "Stifte weg",
+  "answers.title": "Finger weg vom Handy!",
   "answers.text": "Jetzt kommen die richtigen Antworten von Runde {no}, eine nach der anderen. Mit jeder kommt Ihr Ergebnis.",
   "answer.where": "Antwort auf Frage {no} von {of}",
   "answer.notAsked": "Ihr Team hat diese Frage nicht auf diesem Handy beantwortet.",

@@ -1,6 +1,7 @@
 // The host's marking view (online SPEC O6, B6; ARCHITECTURE §6 steps 7–9; screens H4a, H5a–H5c), drawn from a plain
-// `MarkingModel`: one question at a time — the round's questions as steps, the question, the right answer on top, each
-// different answer once as a big row with ✓ / ✗ for all of its teams, "3 left" and Undo at the foot; once nothing
+// `MarkingModel`: one question at a time — the round's questions as steps, the question, the right answer on top, what
+// to do with the rows and how many still wait ("Mark every answer… · Left to mark: 3"), every team's answer as a row of
+// its own with ✓ / ✗, Undo at the foot; once nothing
 // waits, each team's points for the question in place of the rows. It changes nothing itself: a tap or a key is an
 // intent (`onMark`, `onUndo`) and the game answers with a new model (`update`). Keys: ↑ ↓ between rows, Enter or Space
 // ✓ (the focused button), Delete ✗, Z Undo — said on screen only in the host's panel (SPEC §4b).
@@ -22,7 +23,7 @@ export interface MarkingParts {
   /** The keys' line under the rows: the host's panel only. */
   readonly showKeys?: boolean;
   /**
-   * The host marks every team of a row; a list's answer marks each team in its own place (`ItemMember.slot`). `text` is
+   * The host marks the team of a row; a list's answer in its own place (`ItemMember.slot`). `text` is
    * the row's answer as shown ("" = no answer), for Undo's label.
    */
   readonly onMark?: ((group: AnswerGroup, right: boolean, text: string) => void) | undefined;
@@ -58,6 +59,8 @@ interface Parts {
   readonly rightLabel: HTMLElement;
   readonly rightText: HTMLElement;
   readonly list: HTMLOListElement;
+  readonly todo: HTMLElement;
+  readonly hint: HTMLElement;
   readonly points: HTMLOListElement;
   readonly left: HTMLElement;
   readonly undoText: HTMLElement;
@@ -73,19 +76,22 @@ function frame(parts: MarkingParts, id: string): { element: HTMLElement; drawn: 
     rightLabel: h("span", { class: "qp-mark-label" }),
     rightText: h("span", { class: "qp-mark-right-text" }),
     list: h("ol", { class: "qp-mark-rows" }),
+    todo: h("p", { class: "qp-mark-todo" }),
+    hint: h("span", { class: "qp-mark-hint" }),
     points: h("ol", { class: "qp-points-rows" }),
-    // Polite: "2 left" is said after the mark the host just made.
+    // Polite: "Left to mark: 2" is said after the mark the host just made.
     left: h("span", { class: "qp-mark-left", role: "status" }),
     undoText: h("span", {}),
     undo: h("button", { type: "button", class: "qp-button qp-mark-undo" }),
   };
+  drawn.todo.append(drawn.hint, drawn.left);
   drawn.undo.append(...(parts.mark ? [parts.mark("undo")] : []), drawn.undoText);
   const keys = parts.showKeys === true ? [h("p", { class: "qp-mark-keys" }, words.keys)] : [];
   const element = h("section", { class: "qp-mark", "aria-labelledby": id, "data-marking": "" },
     h("header", { class: "qp-mark-head" }, drawn.steps, drawn.prompt),
     h("div", { class: "qp-mark-right" }, drawn.rightLabel, drawn.rightText),
-    drawn.list, drawn.points,
-    h("footer", { class: "qp-mark-foot" }, drawn.left, ...keys, drawn.undo));
+    drawn.todo, drawn.list, drawn.points,
+    h("footer", { class: "qp-mark-foot" }, ...keys, drawn.undo));
   return { element, drawn };
 }
 
@@ -117,12 +123,14 @@ function show(drawn: Parts, model: MarkingModel, parts: MarkingParts): void {
   setText(drawn.rightLabel, model.isList ? words.rightItems : words.rightLabel);
   setText(drawn.rightText, model.right);
   drawn.list.toggleAttribute("data-many", model.isList);
-  for (const part of [drawn.rightText.parentElement, drawn.list]) if (part) part.hidden = isPoints;
+  for (const part of [drawn.rightText.parentElement, drawn.list, drawn.todo]) if (part) part.hidden = isPoints;
+  drawn.todo.toggleAttribute("data-done", model.left === 0);
+  setText(drawn.hint, model.left > 0 ? words.markHint : "");
   drawn.points.hidden = !isPoints;
   const pointsKey = JSON.stringify(model.points?.map((each) => [each.team.id, each.team.name, each.right, each.isNone, each.gain]) ?? null);
   if (model.points !== null && drawn.points.dataset["drawn"] !== pointsKey) drawPoints(drawn.points, model.points, parts);
   drawn.points.dataset["drawn"] = pointsKey;
-  setText(drawn.left, fill(words.left, { n: model.left }));
+  setText(drawn.left, model.left > 0 ? fill(words.left, { n: model.left }) : words.markDone);
   const { undo } = model;
   drawn.undo.hidden = undo === null || parts.onUndo === undefined;
   if (undo !== null) setText(drawn.undoText, fill(words.undo, { answer: undo.text === "" ? words.noAnswer : undo.text, mark: undo.right ? "✓" : "✗" }));
@@ -172,7 +180,7 @@ export function markingBlock(first: MarkingModel, parts: MarkingParts): MarkingB
   };
   const drawRows = (): void => {
     rows.clear();
-    for (const row of model.rows) rows.set(row.key, drawRow(row, { words, head: parts.head, total: model.teams.length, isList: model.isList, onTap }));
+    for (const row of model.rows) rows.set(row.key, drawRow(row, { words, head: parts.head, isList: model.isList, onTap }));
     drawn.list.replaceChildren(...[...rows.values()].map((row) => row.element));
   };
   const update = (next: MarkingModel): void => {

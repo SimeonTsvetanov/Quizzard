@@ -64,7 +64,7 @@ export interface MarkingModel {
   readonly isList: boolean;
   readonly teams: readonly MarkingTeam[];
   readonly rows: readonly MarkingRow[];
-  /** The rows still waiting for a tap (open or proposed). */
+  /** The rows still waiting for a tap. */
   readonly left: number;
   /** The mark Undo takes back; `null` = nothing to undo. */
   readonly undo: LastMark | null;

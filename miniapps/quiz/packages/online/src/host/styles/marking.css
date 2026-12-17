@@ -1,13 +1,13 @@
 /* The host's marking view (online SPEC B6, O6; screens H4a, H5a–H5c): one question at a time — the round's questions as
-   steps, the question, the right answer on top, then every different answer once as a big row (marking-rows.css), a
-   counter and Undo for the last mark at the foot; once all is marked, each team's points (marking-points.css). One
+   steps, the question, the right answer on top, what to do and how many rows wait, then every team's answer as a row of
+   its own (marking-rows.css), Undo for the last mark at the foot; once all is marked, each team's points (marking-points.css). One
    component in em: on the stage (one screen) the canvas gives it the room's sizes, in the host panel (two screens) the
    page's (marking-panel.css). Ported from docs/online/screens/src/host-marking.css. */
 
 /* || Components: marking — the frame */
 .qp-mark {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   gap: 0.6em;
   min-height: 0;
   color: var(--qp-ink);
@@ -92,7 +92,32 @@
   hyphens: manual;
 }
 
-/* || Components: marking — the foot: how many are left, the keys (panel only), Undo for the last mark */
+/* || Components: marking — what to do with the rows, and how many still wait: the one loud line of the view */
+.qp-mark-todo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2em 1em;
+  padding: 0.4em 0.8em;
+  border-radius: 0.6em;
+  background: color-mix(in oklch, var(--qp-gold) 18%, transparent);
+  font-weight: 700;
+
+  &[data-done] {
+    background: color-mix(in oklch, var(--qp-right) 16%, transparent);
+  }
+}
+
+.qp-mark-hint {
+  font-size: 0.85em;
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* || Components: marking — the foot: the keys (panel only), Undo for the last mark */
 .qp-mark-foot {
   display: flex;
   flex-wrap: wrap;
@@ -104,8 +129,12 @@
 .qp-mark-left {
   color: var(--qp-gold);
   font-family: var(--qp-display);
-  font-size: 1em;
+  font-size: 0.95em;
   font-weight: 700;
+
+  [data-done] > & {
+    color: var(--qp-right);
+  }
 }
 
 .qp-mark-undo {
@@ -136,11 +165,6 @@
   & > .qp-mark {
     flex: 1;
     font-size: 28px;
-  }
-
-  /* A wide screen shows the different answers two across, so a whole question fits without scrolling. */
-  [data-shape="wide"] & .qp-mark-rows {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   [data-shape="tall"] & > .qp-mark {

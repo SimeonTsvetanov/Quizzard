@@ -15,6 +15,7 @@ import { onlineStep } from "./game/online.ts";
 import { type SavedOptions, readHostKey, savedPart } from "./game/saved.ts";
 import type { SessionOptions } from "./live.ts";
 import { type OpenOutcome, createSession } from "./session.ts";
+import { onlineOf } from "./game/model.ts";
 import { hostWords } from "./i18n/index.ts";
 import { type ChromeParts, askCloseRoom, attachChrome, isInLobby, leaveLobby } from "./views/chrome.ts";
 import { onlineFace } from "./views/face.ts";
@@ -74,7 +75,7 @@ export function gameExtension(options: SavedOptions): GameExtension {
 }
 
 /** What the player gets for a game that may be played online, the tap of "Play online", and the page's Back. */
-export interface OnlineExtension extends Required<Pick<PlayerExtension, "step" | "saved" | "attach" | "views" | "face">> {
+export interface OnlineExtension extends Required<Pick<PlayerExtension, "step" | "saved" | "attach" | "views" | "face" | "endCue">> {
   /** Opens a room for the attached player's game (the button's tap). Never throws. */
   open(): Promise<OpenOutcome>;
   /**
@@ -141,6 +142,7 @@ export function onlineExtension(options: OnlineOptions): OnlineExtension {
     },
     views: (views) => onlineViews(views, ui),
     face: (state) => onlineFace(state, words, { quiz: options.quiz, labels: options.labels }),
+    endCue: onlineEndCue,
     open: () => session.open(),
     leave: () => (host !== null && isInLobby(host.getState()) ? askCloseRoom(parts(host)) : null),
   };
@@ -151,12 +153,17 @@ function pageUi(options: Omit<HostUi, "act">): Omit<HostUi, "act"> {
   return { ...(options.qr === undefined ? {} : { qr: options.qr }), ...(options.mark === undefined ? {} : { mark: options.mark }) };
 }
 
+/** "Thumbs off the phones…" after "Time is up" in an online game, where no team holds a pen; else the player's own. */
+function onlineEndCue(state: GameState, lang: string): string | null {
+  return onlineOf(state) === undefined ? null : hostWords(lang).endCue;
+}
+
 /**
  * Returns the extension of the audience's window of an online game: the same lobby and row of who has answered as the
  * host's stage, without the host's controls (only `views` is used there).
  * @param ui - the page's QR code and marks
  */
-export function audienceExtension(ui: Omit<HostUi, "act">): Pick<PlayerExtension, "views"> {
+export function audienceExtension(ui: Omit<HostUi, "act">): Pick<PlayerExtension, "views" | "endCue"> {
   const shown = pageUi(ui);
-  return { views: (views) => onlineViews(views, shown) };
+  return { views: (views) => onlineViews(views, shown), endCue: onlineEndCue };
 }

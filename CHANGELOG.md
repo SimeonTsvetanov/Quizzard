@@ -4,6 +4,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-17
+### Changed
+- **Play online (beta): marking the typed answers is clearer.** Every team's answer has a row of its own, one under the other: the team, what it typed, **✓** and **✗**. Two teams that gave the same answer are no longer put in one row. A line above the rows says what to do and how many answers are left to mark, and a row that still waits has a gold edge and says "Waits for your mark".
+- **Play online (beta): an answer that is the same as the right one is marked right for you.** Before, you had to confirm it with **✓**. Press **✗** on it if you disagree.
+- **Play online (beta): the phone numbers the questions as the big screen does**, within the round: "Question 2 of 8", in every round. Before, it counted through the whole quiz.
+- **Play online (beta): "Thumbs off the phones" in place of "Pens down"** at the end of a round, on the big screen and on the phones, where the team's hero now stands in place of a pencil. A game without phones still says "Pens down".
+
 ## [0.69.0] - 2026-12-17
 ### Added
 - **Play online (beta): pictures in the guide.** "Play online" in the user documentation now shows each step with a picture, with numbers on the controls the steps name: the **Play online (Beta)** button, the waiting screen with its QR code and PIN, the team's page on the phone, a question on the phone and on the stage, marking the answers, and a team's points after a round.

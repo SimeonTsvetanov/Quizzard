@@ -4,7 +4,7 @@
 // a round's opening, "Answers", each answer, a task, the round's points, the leaderboard, a break, the black screen, the
 // tiebreak and the podium. Also the question whose answers the room must freeze now (`lock`). Pure.
 import { ASKS_MAX, type Clock, type HostPicture, type PhoneHead, type PhoneQuestion, type PhoneRound, type PhoneStanding, ROUND_KIND_MAX, ROUND_NAME_MAX, ROUND_RULES_MAX, type Show, cutText, phoneHead, phoneQuestion, rightText } from "@simeonts/quizzard-quiz-online-core";
-import { type GameState, type SoloQuiz, type Standing, TIEBREAK_KIND, answersOf, finalStandingsOf, leaders, roundIds, standings } from "@simeonts/quizzard-quiz-player/kit";
+import { type GameState, type PlacedQuestion, type SoloQuiz, type Standing, answersOf, finalStandingsOf, leaders, roundIds, standings } from "@simeonts/quizzard-quiz-player/kit";
 import { type Online, onlineOf } from "./model.ts";
 import type { ResultLabels } from "./results.ts";
 import { askedAt } from "./settle.ts";
@@ -32,17 +32,19 @@ export interface ShowWords {
 }
 
 /**
- * How many questions the phones count ("Question 3 of 15"): those of the rounds that give points — a tiebreak's are
- * asked only when first place is shared, so they are not among them. Never less than the question's own number.
+ * A question's place as a phone says it ("Question 3 of 8"): its number in its own round and how many the round has — the
+ * numbers the big screen shows (Moni 2026-12-17). The results keep the number in the quiz (results.ts), which says which
+ * round's points screen lists them.
  */
-function questionsOf(quiz: SoloQuiz, no: number): number {
-  const counted = [...quiz.questions.values()].filter((placed) => placed.round.kind !== TIEBREAK_KIND).length;
-  return Math.max(no, counted);
+function placeOf(placed: PlacedQuestion): { readonly no: number; readonly of: number } {
+  const { questions } = placed.round;
+  const no = Math.max(1, questions.findIndex((question) => question.id === placed.question.id) + 1);
+  return { no, of: Math.max(no, questions.length) };
 }
 
 /**
- * Returns a question of the quiz as a phone sees it: its number in the quiz (all rounds, in order), its text and how it
- * is answered — never its answer (online-core `phoneQuestion`).
+ * Returns a question of the quiz as a phone sees it: its number in its round, its text and how it is answered — never
+ * its answer (online-core `phoneQuestion`).
  * @param quiz - the quiz
  * @param questionId - the question
  * @returns `null` for a question a phone cannot answer (or one the quiz does not have)
@@ -50,16 +52,14 @@ function questionsOf(quiz: SoloQuiz, no: number): number {
 export function phoneQuestionOf(quiz: SoloQuiz, questionId: string): PhoneQuestion | null {
   const placed = quiz.questions.get(questionId);
   if (placed === undefined) return null;
-  const no = [...quiz.questions.keys()].indexOf(questionId) + 1;
-  return phoneQuestion({ question: placed.question, no, of: questionsOf(quiz, no) }, answersOf(placed, quiz));
+  return phoneQuestion({ question: placed.question, ...placeOf(placed) }, answersOf(placed, quiz));
 }
 
 /** A question's head as the phones show it around the questions; `null` for one the quiz does not have. */
 function headOf(quiz: SoloQuiz, questionId: string | undefined): PhoneHead | null {
   const placed = questionId === undefined ? undefined : quiz.questions.get(questionId);
-  if (placed === undefined || questionId === undefined) return null;
-  const no = [...quiz.questions.keys()].indexOf(questionId) + 1;
-  return phoneHead({ question: placed.question, no, of: questionsOf(quiz, no) });
+  if (placed === undefined) return null;
+  return phoneHead({ question: placed.question, ...placeOf(placed) });
 }
 
 /** The host's timer as the room needs it: none on a screen without one, else running or not with the time left. */

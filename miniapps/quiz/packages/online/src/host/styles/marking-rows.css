@@ -1,9 +1,9 @@
-/* The marking view's rows (online SPEC O6, B6; screens H5a, H5b): each different answer once, the heads of the teams that
-   gave it, ✓ / ✗ for all of them in one tap; a perfect match comes proposed (a ring on ✓), a mark the host set stays
-   visible, the app's own mark is a sign, not a button. In em, as the frame in marking.css that holds them. Ported from
+/* The marking view's rows (online SPEC O6, B6; screens H5a, H5b): a team and its answer in a row of its own, one under
+   the other, with ✓ / ✗; a row that waits for the host carries a gold edge and says so, a perfect match comes ticked
+   right, a mark the host set stays visible, the app's own mark is a sign, not a button. In em, as the frame in marking.css that holds them. Ported from
    docs/online/screens/src/host-mark-rows.css. */
 
-/* || Components: marking — one row per different answer */
+/* || Components: marking — one row per team's answer */
 .qp-mark-rows {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -20,10 +20,10 @@
 
 .qp-mark-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "answer buttons" "teams buttons" "note note";
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+  grid-template-areas: "teams answer buttons" "teams note buttons";
   align-items: center;
-  gap: 0.15em 0.6em;
+  gap: 0.1em 0.8em;
   padding: 0.45em 0.5em 0.45em 0.8em;
   border-radius: 0.6em;
   background: var(--qp-chip);
@@ -32,6 +32,17 @@
   &:is([data-mark="right"], [data-mark="wrong"], [data-mark="none"]) {
     background: color-mix(in oklch, var(--qp-chip) 55%, transparent);
     box-shadow: none;
+  }
+
+  /* Still to mark: the gold of "Left to mark" down its leading edge. */
+  &[data-mark="open"] {
+    box-shadow: var(--qp-lift), inset 0.25em 0 0 var(--qp-gold);
+  }
+
+  /* A list's rows stand two across: the team over its answer. */
+  [data-many] > & {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "teams buttons" "answer buttons" "note note";
   }
 }
 
@@ -51,20 +62,13 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  color: var(--qp-dim);
-  font-size: 0.72em;
-  font-weight: 600;
+  font-size: 0.85em;
+  font-weight: 700;
 }
 
-/* The heads overlap a little, like a group photo; twelve of them wrap rather than push the names out. */
 .qp-mark-heads {
   display: flex;
-  flex-wrap: wrap;
-  min-width: 0;
-
-  & .qp-head {
-    margin-inline-end: -0.25em;
-  }
+  flex: none;
 }
 
 .qp-mark-names {
@@ -98,12 +102,6 @@
   color: var(--color-on-danger);
 }
 
-/* A perfect match is proposed, not given: its ✓ carries a ring in the right answer's green until it is pressed. */
-[data-mark="proposed"] .qp-mark-yes {
-  box-shadow: inset 0 0 0 3px var(--qp-right);
-  color: var(--qp-right);
-}
-
 /* The app's own mark (a tapped answer, no answer): a sign where the buttons would be. */
 .qp-mark-fixed {
   display: grid;
@@ -133,8 +131,12 @@
     display: none;
   }
 
+  [data-mark="open"] > & {
+    color: var(--qp-gold);
+  }
+
   [data-mark="none"] > &,
-  [data-mark="right"] > &,
+  [data-mark="right"]:not([data-match]) > &,
   [data-mark="wrong"] > & {
     color: var(--qp-dim);
   }

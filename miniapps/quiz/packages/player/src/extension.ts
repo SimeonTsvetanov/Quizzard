@@ -58,6 +58,11 @@ export interface PlayerExtension {
   /** The bar's main button for this game; `null` = the player's own face. */
   face?(state: GameState): ExtensionFace | null;
   /**
+   * What the stage says after "Time is up" when a round's answers come next, in place of "Pens down…" (a game the teams
+   * answer without pens); `null` = the player's own words. Asked in the host's window and in the audience's.
+   */
+  endCue?(state: GameState, lang: string): string | null;
+  /**
    * Called once the player has started (its game chosen and drawn). A language change starts a new player with the
    * same options: the old one's cleanup runs, then `attach` again.
    * @returns the cleanup, run when the player is destroyed or handed over

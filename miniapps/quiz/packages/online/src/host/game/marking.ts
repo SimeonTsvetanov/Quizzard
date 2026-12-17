@@ -4,10 +4,10 @@
 // takes marks only on the score screen (`markingRound`), so a mark on the reveal is made on the team's game alone shown at
 // its round's score screen and only its sheet is kept: the solo code judges and writes it, unchanged, and the points still
 // come when the score screen is reached (SPEC B3). The same view of the game says which teams still have an answer of the
-// question to mark (`unmarkedHere`, asked per team, and a perfect match not yet confirmed), which holds "next" on the
+// question to mark (`unmarkedHere`, asked per team; a perfect match is the app's "right" and waits for no tap), which holds "next" on the
 // reveal. Pure; used by online.ts, move.ts and the views.
 import type { AnswerGroup } from "@simeonts/quizzard-quiz-online-core";
-import { type GameAction, type GameState, type PlacedQuestion, type Solo, type SoloQuiz, answersOf, judge, judgeItems, scoreIndex, screenKinds, soloMark, unmarkedHere, withSolo } from "@simeonts/quizzard-quiz-player/kit";
+import { type GameAction, type GameState, type Judgement, type PlacedQuestion, type Solo, type SoloQuiz, answersOf, judge, judgeItems, scoreIndex, screenKinds, soloMark, unmarkedHere, withSolo } from "@simeonts/quizzard-quiz-player/kit";
 import { type Online, type OnlineAction, type OnlineRules, asTeam, onlineOf, sheetOf } from "./model.ts";
 
 /** What marking reads: the quiz and the screen kinds (never the player's reducer). */
@@ -102,15 +102,17 @@ function waitsForTap(sheet: Solo, placed: PlacedQuestion, rules: MarkRules): boo
   const { question } = placed;
   const id = question.id;
   const given = Object.hasOwn(sheet.answers, id) ? sheet.answers[id] : undefined;
-  if (question.answer.type !== "list") return !judge(question, given, rules.quiz.rules).fixed && typeof (Object.hasOwn(sheet.marks, id) ? sheet.marks[id] : undefined) !== "boolean";
+  // A perfect match is the app's own "right" until the host says otherwise (Moni 2026-12-17): it waits for no tap.
+  const isOpen = (judged: Judgement, mark: boolean | null | undefined): boolean => !judged.fixed && judged.proposed !== "right" && typeof mark !== "boolean";
+  if (question.answer.type !== "list") return isOpen(judge(question, given, rules.quiz.rules), Object.hasOwn(sheet.marks, id) ? sheet.marks[id] : undefined);
   const own = sheet.itemMarks !== undefined && Object.hasOwn(sheet.itemMarks, id) ? sheet.itemMarks[id] : undefined;
-  return judgeItems(question, given, answersOf(placed, rules.quiz)).some((judged, slot) => !judged.fixed && typeof own?.[slot] !== "boolean");
+  return judgeItems(question, given, answersOf(placed, rules.quiz)).some((judged, slot) => isOpen(judged, own?.[slot]));
 }
 
 /**
  * Whether a team's answer to a question waits for the host: it is marked from its answers (asked, the round neither kept
- * by hand nor closed) and an answer the core does not fix — a written one, also a perfect match, which the core only
- * proposes right — has no mark of the host's; a list's answers each in its place.
+ * by hand nor closed) and a written answer that is no perfect match has no mark of the host's; a list's answers each in
+ * its place. A perfect match counts as right from the start (the core proposes it, the points count it), so it waits for nobody.
  * @param sheet - the team's sheet
  * @param placed - the question
  * @param rules - the quiz
@@ -121,8 +123,7 @@ export function waitsForHost(sheet: Solo, placed: PlacedQuestion, rules: MarkRul
 
 /**
  * Returns the teams with an answer to `q` that still needs the host's mark: the question solo asks (`unmarkedHere`, of
- * each team's game alone at its round's score screen) — and, unlike alone, a perfect match the core only proposes, which
- * the host confirms with a tap (SPEC O6: "a perfect match is proposed as right"; the view's "3 left" counts it). A team
+ * each team's game alone at its round's score screen), and what a sheet says the same way (`waitsForHost`). A team
  * whose round is kept by hand, or closed, has none.
  * @param state - the online game
  * @param q - the question
@@ -132,7 +133,6 @@ export function unmarkedOn(state: GameState, q: string, rules: MarkRules): reado
   const online = onlineOf(state);
   const placed = rules.quiz.questions.get(q);
   if (online === undefined || placed === undefined) return [];
-  // Solo's own question first; what it leaves out (a proposal not yet confirmed) is the host's too.
   return state.teams.filter((team) => waitsForHost(sheetOf(online, team.id), placed, rules) || unmarkedHere(aloneAtScore(state, team.id, placed.round.id, rules), rules.quiz, rules.kinds).includes(q)).map((team) => team.id);
 }
 
@@ -147,8 +147,8 @@ export function isRevealHeld(state: GameState, rules: MarkRules): boolean {
 }
 
 /**
- * Returns the host's tap on ✓ or ✗ of a row of the marking view as one `mark`: every team of the row, a list's answer in
- * each team's own place; `null` for the row of no answer, which the app marks.
+ * Returns the host's tap on ✓ or ✗ of a row of the marking view as one `mark`: the row's team, a list's answer in
+ * its own place; `null` for the row of no answer, which the app marks.
  * @param q - the question
  * @param group - the row's teams (online-core `groupAnswers`)
  * @param right - ✓ or ✗

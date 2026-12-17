@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The stage's screens on the phone (Moni 2026-12-16: a team may play away from the big screen and must know what
-// happens): a round's opening, "Pens down", each answer with the team's result as it comes, the round's points with
-// every result (✓ or ✗, the right answer, its own, the points) and what comes next, the leaderboard, a break with its
+// happens): a round's opening, "Thumbs off!" (the room's "Pens down") with the team's hero, each answer with the team's result as it comes, the round's points with
+// every result (numbered within the round; ✓ or ✗, the right answer, its own, the points) and what comes next, the leaderboard, a break with its
 // countdown, the black screen, a task, the tiebreak, the end with the team's place, the paused question — and the
 // answer typed and never saved that still counts.
 import type { PhoneRound, PhoneStanding, Result } from "@simeonts/quizzard-quiz-online-core";
@@ -34,6 +34,14 @@ async function joined(room: PhoneRoom): Promise<ReturnType<typeof openPage>> {
 
 const ROUND: PhoneRound = { no: 1, of: 2, name: "Capitals", kind: "standard", rules: "Write the city only.", from: 1, to: 2 };
 const NEXT: PhoneRound = { no: 2, of: 2, name: "Music", kind: "standard" };
+/** A written question as a phone is asked it. */
+interface Asked {
+  readonly id: string;
+  readonly no: number;
+  readonly of: number;
+  readonly text: string;
+  readonly type: "open";
+}
 const Q1 = { id: "q1", no: 1, of: 3, text: "Capital of France?", type: "open" } as const;
 const Q2 = { id: "q2", no: 2, of: 3, text: "Capital of Italy?", type: "open" } as const;
 const OWLS: PhoneStanding = { seat: 1, name: "Owls", hero: "duck", total: 1, place: 2, round: 1 };
@@ -49,7 +57,7 @@ const field = (root: HTMLElement): HTMLInputElement => {
 const answers = (room: PhoneRoom): unknown[] => room.sent("answer").map((frame) => frame["given"]);
 
 /** The team answers question `q` with `answer` and presses „Запиши“; the room locks it. */
-async function answered(room: PhoneRoom, root: HTMLElement, q: typeof Q1 | typeof Q2, answer: string): Promise<void> {
+async function answered(room: PhoneRoom, root: HTMLElement, q: Asked, answer: string): Promise<void> {
   room.show({ at: "question", q, clock: { run: true, leftMs: 30_000 } });
   await settle(room);
   typeInto(field(root), answer);
@@ -59,11 +67,11 @@ async function answered(room: PhoneRoom, root: HTMLElement, q: typeof Q1 | typeo
   await settle(room);
 }
 
-const result = (q: typeof Q1 | typeof Q2, right: string, own: string, mark: Result["mark"], points: number | null): Result =>
+const result = (q: Asked, right: string, own: string, mark: Result["mark"], points: number | null): Result =>
   ({ q: q.id, no: q.no, text: q.text, right, own: { type: "open", text: own }, mark, points });
 
 describe("the stage's screens on the phone", () => {
-  it("a round's opening: where it is, its name, its rules; „Pens down“ before its answers", async () => {
+  it("a round's opening: where it is, its name, its rules; „Thumbs off!“ with the team's hero before its answers", async () => {
     const room = new PhoneRoom();
     const { root } = await joined(room);
     room.show({ at: "round", round: ROUND });
@@ -74,8 +82,11 @@ describe("the stage's screens on the phone", () => {
     expect(text(root)).toContain("Get ready: the first question comes here.");
     room.show({ at: "answers", round: ROUND });
     await settle(room);
-    expect(titleOf(root)).toBe("Pens down");
+    expect(titleOf(root)).toBe("Thumbs off!");
     expect(text(root)).toContain("The right answers of round 1 come now, one by one.");
+    // No pens on a phone: the team's own hero looks on, not a pencil sign.
+    expect(root.querySelector(".join-body .join-figure")).not.toBeNull();
+    expect(root.querySelector(".join-body .join-sign")).toBeNull();
   });
 
   it("a round played in the room says so and promises no question", async () => {
@@ -144,6 +155,25 @@ describe("the stage's screens on the phone", () => {
     expect(lines[1]?.textContent).toContain("Your answerMilan");
     expect(lines[1]?.querySelector("[role=img]")?.getAttribute("aria-label")).toBe("Wrong");
     expect(root.querySelector(".join-next")?.textContent).toBe("Next: round 2 of 2 — Music");
+  });
+
+  it("the points of a later round number its questions from 1, whatever their number in the quiz", async () => {
+    const room = new PhoneRoom();
+    const { root } = await joined(room);
+    // Round 2 holds the quiz's questions 4 and 5: a phone asks them as 1 and 2 of 2, their results carry 4 and 5.
+    const round: PhoneRound = { no: 2, of: 2, name: "Music", kind: "standard", from: 4, to: 5 };
+    const first: Asked = { ...Q1, id: "q4", no: 1, of: 2 };
+    const second: Asked = { ...Q2, id: "q5", no: 2, of: 2 };
+    room.show({ at: "round", round });
+    await settle(room);
+    await answered(room, root, first, "Paris");
+    await answered(room, root, second, "Milan");
+    room.host({ t: "result", to: { 1: { ...result(first, "Paris", "Paris", "right", 1), no: 4 } } });
+    room.host({ t: "result", to: { 1: { ...result(second, "Rome", "Milan", "wrong", 0), no: 5 } } });
+    room.show({ at: "score", round, teams: [CATS, OWLS] });
+    await settle(room);
+    const heads = [...root.querySelectorAll<HTMLElement>(".join-line .join-line-text")].map((line) => line.textContent);
+    expect(heads).toEqual(["1. Capital of France?", "2. Capital of Italy?"]);
   });
 
   it("the leaderboard: every team by place, the team's own marked; the last round says so", async () => {

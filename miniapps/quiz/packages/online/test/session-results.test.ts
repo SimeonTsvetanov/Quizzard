@@ -1,6 +1,7 @@
 // What each phone is told while the host marks (ON-07b; ARCHITECTURE §6 steps 7–9; SPEC O4, O6), through the session and a
-// room run by online-core's `roomStep`: at the reveal "wait" for a written answer — a perfect match too —, after each
-// mark (and its Undo, and points typed by hand) only the seats it changed, in the frames `resultFrames` makes; a tapped
+// room run by online-core's `roomStep`: at the reveal "wait" for a written answer — but a perfect match is right with its
+// points at once —, after each mark (and its Undo, and points typed by hand) only the seats it changed (none for a ✓ on
+// a perfect match), in the frames `resultFrames` makes; a tapped
 // question's result at once; and a phone that comes back after the reveal — its socket closed, or replaced by a newer one
 // — is told its results again (the room keeps none).
 import type { Result } from "@simeonts/quizzard-quiz-online-core";
@@ -64,11 +65,15 @@ beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe("the phones' results while the host marks", () => {
-  it("wait at the reveal; after each mark, Undo and points by hand only the seats it changed, in resultFrames' frames", async () => {
+  it("at the reveal a perfect match is right, another answer waits; after each mark and Undo only the seats it changed, in resultFrames' frames", async () => {
     const { room, act, owls, cats } = await onReveal();
-    expect(room.sent("result").map((frame) => frame.to)).toEqual([{ 1: paris("wait", null), 2: lyon("wait", null) }]);
+    expect(room.sent("result").map((frame) => frame.to)).toEqual([{ 1: paris("right", 1), 2: lyon("wait", null) }]);
     const steps: [OnlineAction, Readonly<Record<number, Result>>][] = [
-      [{ type: "mark", q: "q1", teams: [owls], right: true, text: "Paris" }, { 1: paris("right", 1) }],
+      // The host's ✗ on the perfect match, and its Undo back to the app's right.
+      [{ type: "mark", q: "q1", teams: [owls], right: false, text: "Paris" }, { 1: paris("wrong", 0) }],
+      [{ type: "undoMark" }, { 1: paris("right", 1) }],
+      // His ✓ on it changes nothing the phone was told: no frame.
+      [{ type: "mark", q: "q1", teams: [owls], right: true, text: "Paris" }, {}],
       [{ type: "mark", q: "q1", teams: [cats], right: false, text: "Lyon" }, { 2: lyon("wrong", 0) }],
       [{ type: "undoMark" }, { 2: lyon("wait", null) }],
       [{ type: "mark", q: "q1", teams: [cats], right: true, text: "Lyon" }, { 2: lyon("right", 1) }],
@@ -78,8 +83,9 @@ describe("the phones' results while the host marks", () => {
       act(action);
       const frames = room.sent("result").slice(before);
       expect(frames).toEqual(resultFrames(changed, frames[0]?.n ?? 0));
+      expect(frames.length > 0).toBe(Object.keys(changed).length > 0);
     }
-    expect(resultsTo(room, "p1")).toEqual([paris("wait", null), paris("right", 1)]);
+    expect(resultsTo(room, "p1")).toEqual([paris("right", 1), paris("wrong", 0), paris("right", 1)]);
     expect(resultsTo(room, "p2")).toEqual([lyon("wait", null), lyon("wrong", 0), lyon("wait", null), lyon("right", 1)]);
   });
 

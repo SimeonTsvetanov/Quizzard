@@ -37,6 +37,24 @@ describe("the host's words", () => {
     for (const words of Object.values(HOST_WORDS)) expect(words.allMarked).not.toContain(words.next);
   });
 
+  it("say that every answer must be marked, how many are left, and that a perfect match is marked right already (Moni 2026-12-17)", () => {
+    const en = hostWords("en");
+    expect([en.markHint, fill(en.left, { n: 3 }), en.markWaits, en.markDone]).toEqual(["Mark every answer: ✓ right or ✗ wrong", "Left to mark: 3", "Waits for your mark", "Every answer is marked"]);
+    expect([en.proposed, en.proposedItem]).toEqual(["Matches the right answer: marked right", "Matches: marked right"]);
+    const bg = hostWords("bg");
+    expect([bg.markHint, fill(bg.left, { n: 3 }), bg.markWaits, bg.markDone]).toEqual(["Оценете всеки отговор: ✓ верен или ✗ грешен", "Остават за оценяване: 3", "Чака вашата оценка", "Всички отговори са оценени"]);
+    expect(fill(hostWords("de").left, { n: 3 })).toBe("Noch zu bewerten: 3");
+    // A row holds one team: no word for "all teams" is left.
+    for (const words of Object.values(HOST_WORDS)) expect(Object.keys(words)).not.toContain("allTeams");
+  });
+
+  it("tell teams on phones to take their thumbs off, where the room says pens down", () => {
+    expect([hostWords("en").endCue, hostWords("bg").endCue, hostWords("de").endCue]).toEqual(["Thumbs off the phones…", "Пръстите от телефоните…", "Finger weg vom Handy …"]);
+    expect([hostWords("en").answersSub, hostWords("bg").answersSub, hostWords("de").answersSub]).toEqual([
+      "Thumbs off the phones — here is what was right", "Пръстите от телефоните — ето кое беше вярно", "Finger weg vom Handy – das war richtig",
+    ]);
+  });
+
   it("fills every placeholder it is given and leaves an unknown one as it is", () => {
     expect(fill("{n} of {max} {x}", { n: 1, max: 12 })).toBe("1 of 12 {x}");
   });

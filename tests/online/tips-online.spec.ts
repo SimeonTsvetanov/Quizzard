@@ -19,7 +19,7 @@ test("a first online game: the tip at \"Play online\", then the tip at the first
   await expect(tip(page, "online")).toHaveCount(0);
   await answerAndClose(page, phones, { q1: [open("Буш"), open("Клинтън")] });
   await toMarking(page, PROMPT_Q1);
-  await expect(tip(page, "marking")).toHaveText("Mark each answer ✓ or ✗. Every team that gave it gets the points.");
+  await expect(tip(page, "marking")).toHaveText("Mark each answer ✓ or ✗. One that is the same as the right answer already has ✓.");
   await expect(page.locator('[data-miniapp="quiz"] [data-tip]')).toHaveCount(1);
   // Escape closes it; the marking stays as it was.
   await page.keyboard.press("Escape");

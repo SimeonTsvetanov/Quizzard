@@ -1,6 +1,7 @@
 // The marking view's model in the game (ON-07b; SPEC O6, B6; screens H4a, H5a–H5c): read from the online game on the
-// reveal of a question the phones answered — its rows grouped, "left" counting a proposal too, the round's steps, Undo's
-// label, the points once everything is marked (a question all tapped keeps its rows), and the bar's face from it.
+// reveal of a question the phones answered — a row per team's answer, a perfect match ticked right and not counted in
+// "left", the round's steps, Undo's label, the points once the host marked all there was (a question with no mark of his
+// keeps its rows: all tapped, or every written answer a perfect match), and the bar's face from it.
 import { describe, expect, it } from "vitest";
 import { gameMarking, hostWords, markingKey, onlineFace } from "../src/host/index.ts";
 import { type Answers, MARK_FILE, atReveal, list, open, teamIds } from "./marking-quiz.ts";
@@ -18,13 +19,39 @@ const R1: Answers = {
 };
 
 describe("gameMarking", () => {
-  it("groups the answers of the reveal on show: the perfect match proposed, both rows waiting, the round's steps", () => {
+  it("gives each team's answer of the reveal on show its own row: the perfect matches ticked, only the other waiting, the round's steps", () => {
     const game = atReveal(table, NAMES, R1, "q1");
     const model = gameMarking(game, RULES, "Round 1/3 · History");
-    expect(model).toMatchObject({ questionId: "q1", kicker: "Round 1/3 · History", no: 1, of: 3, right: "Paris", isList: false, left: 2, undo: null, points: null });
-    expect(model?.rows.map((row) => [row.text, row.teams.map((team) => team.name), row.state])).toEqual([["Paris", ["Owls", "Cats"], "proposed-right"], ["Lyon", ["Dogs"], "open"]]);
-    // q2 was tapped, so nothing of it is left; q3 still waits.
-    expect(model?.steps).toEqual([{ n: 1, state: "current" }, { n: 2, state: "done" }, { n: 3, state: "todo" }]);
+    expect(model).toMatchObject({ questionId: "q1", kicker: "Round 1/3 · History", no: 1, of: 3, right: "Paris", isList: false, left: 1, undo: null, points: null });
+    // Owls and Cats wrote the same answer: two rows, one under the other, never one row of two teams.
+    expect(model?.rows.map((row) => [row.text, row.teams.map((team) => team.name), row.state, row.isMatch])).toEqual([
+      ["Paris", ["Owls"], "right", true], ["paris", ["Cats"], "right", true], ["Lyon", ["Dogs"], "open", false],
+    ]);
+    // q2 was tapped and q3's one answer is a perfect match: nothing of them is left.
+    expect(model?.steps).toEqual([{ n: 1, state: "current" }, { n: 2, state: "done" }, { n: 3, state: "done" }]);
+    // A written answer of q3 that is no match keeps its step open.
+    const more = gameMarking(atReveal(table, NAMES, { ...R1, q3: { 1: { type: "number", text: "42" }, 2: { type: "number", text: "41" } } }, "q1"), RULES, "");
+    expect(model?.rows).toEqual(more?.rows);
+    expect(more?.steps).toEqual([{ n: 1, state: "current" }, { n: 2, state: "done" }, { n: 3, state: "todo" }]);
+  });
+
+  it("keeps the rows of a question whose written answers are all perfect matches, until the host marks one", () => {
+    const game = atReveal(table, NAMES, { q1: { 1: open("Paris"), 2: open("PARIS") } }, "q1");
+    const [owls] = teamIds(game);
+    const model = gameMarking(game, RULES, "");
+    // Nothing waits, yet no mark is the host's: the rows stay so he can still press ✗; the points are not shown.
+    expect(model).toMatchObject({ left: 0, undo: null, points: null });
+    expect(model?.rows.map((row) => [row.text, row.teams.map((team) => team.name), row.state, row.isMatch, row.isFixed])).toEqual([
+      ["Paris", ["Owls"], "right", true, false], ["PARIS", ["Cats"], "right", true, false], ["", ["Dogs"], "wrong", false, true],
+    ]);
+    expect(onlineFace(game, WORDS, RULES)).toEqual({ icon: "right", text: "Next", off: false });
+    const wrong = table.apply(game, { type: "mark", q: "q1", teams: [owls ?? ""], right: false, text: "Paris" });
+    const marked = gameMarking(wrong, RULES, "");
+    expect(marked).toMatchObject({ left: 0, undo: { text: "Paris", right: false } });
+    expect(marked?.rows.map((row) => [row.state, row.isMatch])).toEqual([["wrong", false], ["right", true], ["wrong", false]]);
+    expect(marked?.points?.map((each) => [each.team.name, each.right, each.gain])).toEqual([["Owls", 0, 0], ["Cats", 1, 1], ["Dogs", 0, 0]]);
+    // Undo: the match is the app's again, and the rows are back.
+    expect(gameMarking(table.apply(wrong, { type: "undoMark" }), RULES, "")).toEqual(model);
   });
 
   it("names the last mark for Undo, and shows each team's points once nothing waits", () => {
@@ -48,14 +75,15 @@ describe("gameMarking", () => {
     expect(safe?.left).toBe(0);
   });
 
-  it("a Golden pyramid's question: a row per different answer, each team in it once", () => {
+  it("a Golden pyramid's question: a row per team per written answer, in the order written", () => {
     const game = atReveal(table, NAMES, { p2: { 1: list("Danube", "x"), 2: list("y", "danube"), 3: list("Rhine", "Danube") } }, "p2");
     const model = gameMarking(game, RULES, "");
     expect(model?.isList).toBe(true);
     expect(model?.rows.map((row) => [row.text, row.teams.map((team) => team.name), row.state])).toEqual([
-      ["Danube", ["Owls", "Cats", "Dogs"], "proposed-right"], ["x", ["Owls"], "open"], ["y", ["Cats"], "open"], ["Rhine", ["Dogs"], "proposed-right"],
+      ["Danube", ["Owls"], "right"], ["x", ["Owls"], "open"], ["y", ["Cats"], "open"], ["danube", ["Cats"], "right"], ["Rhine", ["Dogs"], "right"], ["Danube", ["Dogs"], "right"],
     ]);
-    expect(model?.left).toBe(4);
+    expect(model?.rows.map((row) => row.isMatch)).toEqual([true, false, false, true, true, true]);
+    expect(model?.left).toBe(2);
   });
 
   it("is none outside a reveal the phones answered, and leaves out a team whose round's points were typed", () => {

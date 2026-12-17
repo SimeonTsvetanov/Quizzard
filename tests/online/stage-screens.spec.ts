@@ -2,13 +2,13 @@ import { type Page, expect, test } from "@playwright/test";
 import { control, stage } from "../e2e/support/quiz-ux.ts";
 import { openRoom, toQuestion } from "./support/host.ts";
 import { heroButton, joinTitle, openJoinPhone } from "./support/join-page.ts";
-import { markQuiz, markRow, toMarking, yes } from "./support/marking.ts";
+import { markQuiz, markRow, toMarking } from "./support/marking.ts";
 import { openTeamsScreen, playOnline, shown } from "./support/room-page.ts";
 
 // The stage's screens on a real phone page (docs/online/PLAN.md ON-08d; Moni 2026-12-16: a team may play away from the
 // big screen and must know what happens): the host's page and one /join phone, a Bulgarian quiz, the real local room.
-// The round's opening, a question that saves the typed answer by itself, the pause, the next question, "Pens down",
-// each answer with the team's result as the host marks it, the round's points with ✓ for each answer and what comes
+// The round's opening, a question that saves the typed answer by itself, the pause, the next question, "Thumbs off!",
+// each answer with the team's result with it (a perfect match waits for no mark), the round's points with ✓ for each answer and what comes
 // next, the black screen, the leaderboard and the end with the team's place.
 
 const QUIZ_ID = "online-stage-bg";
@@ -70,21 +70,21 @@ test("a team away from the big screen follows every screen of the stage on its p
       await expect(paused).toBeHidden();
     });
 
-    await test.step("the tapped question (Next closes the first one, and may go on to it at once), then „Pens down“", async () => {
+    await test.step("the tapped question (Next closes the first one, and may go on to it at once), then „Thumbs off!“", async () => {
       await nextUntil(page, phone, "Коя планета наричаме Червената?");
       await phone.locator(".join-option").filter({ hasText: "Марс" }).click();
       await expect(saveLine(phone)).toContainText("Записано.");
       await control(page, "next").click();
-      await nextUntil(page, phone, "Химикалките долу");
+      await nextUntil(page, phone, "Пръстите от екрана!");
     });
 
-    await test.step("each answer: the right one at once, the team's result as the host marks it", async () => {
+    await test.step("each answer: the right one at once, the team's result with it (a perfect match waits for no mark)", async () => {
       await toMarking(page, PROMPT_Q1);
       await expect(joinTitle(phone)).toHaveText(PROMPT_Q1);
       const card = phone.locator(".join-result");
-      await expect(card).toContainText("Чака проверка");
+      // The answer is the right one to the letter: the app ticks it, the phone has its point with the reveal.
       await expect(card).toContainText(`Верен отговор${BUSH}`);
-      await yes(markRow(page, BUSH)).click();
+      await expect(markRow(page, BUSH)).toHaveAttribute("data-match", "");
       await expect(card).toHaveAttribute("data-verdict", "right");
       await expect(card.locator(".join-points strong")).toHaveText("+1");
     });

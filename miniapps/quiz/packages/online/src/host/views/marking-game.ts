@@ -81,8 +81,9 @@ export function gameMarking(state: GameState, rules: MarkingRules, kicker: strin
     labels: rules.labels, kicker, teams, done, last, ...sheetsFor(online, teams, q),
   };
   const model = markingModel(input);
-  // The points once the host marked all there was: a question all tapped keeps its rows (nothing was marked).
-  if (model.left > 0 || model.rows.every((row) => row.isFixed)) return model;
+  // The points once the host marked all there was. A question with no mark of the host's keeps its rows: all tapped, or
+  // every written answer a perfect match the app ticked — which the host can still change there.
+  if (model.left > 0 || model.rows.every((row) => row.isFixed || row.isMatch)) return model;
   return markingModel({ ...input, points: Object.fromEntries(teams.map((team) => [team.id, questionPoints(state, rules.quiz, team.id, q)])) });
 }
 

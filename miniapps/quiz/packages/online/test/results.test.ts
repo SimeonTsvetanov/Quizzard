@@ -1,5 +1,6 @@
 // What each phone is told after the reveal: nothing before the stage showed the answer, then per seat the right answer,
-// its own, "wait" while unmarked, its mark and points once marked.
+// its own, "wait" while unmarked — never for a perfect match, which is right with its points at once —, its mark and
+// points once marked.
 import type { GameState } from "@simeonts/quizzard-quiz-player";
 import { describe, expect, it } from "vitest";
 import { resultsOf } from "../src/host/index.ts";
@@ -25,18 +26,22 @@ describe("resultsOf", () => {
     expect(resultsOf(game, RULES).size).toBe(0);
   });
 
-  it("tells each seat the right answer and its own once the answer slide is on, 'wait' while unmarked", () => {
-    // "Paris" is only proposed right until the host confirms it (ON-07b); "Lyon" waits for the host's mark.
+  it("tells each seat the right answer and its own once the answer slide is on: a perfect match right at once, 'wait' while unmarked", () => {
+    // "Paris" is a perfect match, right from the start (Moni 2026-12-17); "Lyon" waits for the host's mark.
     const shown = goTo(table, played(table), "answer", "q1");
     const results = resultsOf(shown, RULES);
     expect([...results.keys()]).toEqual(["q1"]);
     expect(results.get("q1")).toEqual({
-      1: { q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Paris" }, mark: "wait", points: null },
+      1: { q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Paris" }, mark: "right", points: 1 },
       2: { q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Lyon" }, mark: "wait", points: null },
     });
     const [owls] = shown.teams.map((team) => team.id);
+    // The host's ✓ on the match changes nothing a phone is told; his ✗ takes the mark and the points back.
     const confirmed = table.apply(shown, { type: "mark", q: "q1", teams: [owls ?? ""], right: true });
-    expect(resultsOf(confirmed, RULES).get("q1")?.[1]).toEqual({ q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Paris" }, mark: "right", points: 1 });
+    expect(resultsOf(confirmed, RULES).get("q1")).toEqual(results.get("q1"));
+    const refused = table.apply(shown, { type: "mark", q: "q1", teams: [owls ?? ""], right: false });
+    expect(resultsOf(refused, RULES).get("q1")?.[1]).toEqual({ q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Paris" }, mark: "wrong", points: 0 });
+    expect(resultsOf(refused, RULES).get("q1")?.[2]).toEqual(results.get("q1")?.[2]);
   });
 
   it("adds the mark and the points once the host marked, for every revealed question", () => {

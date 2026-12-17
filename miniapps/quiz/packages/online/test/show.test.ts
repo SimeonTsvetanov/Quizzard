@@ -2,7 +2,8 @@
 // difference is a new `show` frame, so a reconnection replays nothing.
 import type { HostPicture } from "@simeonts/quizzard-quiz-online-core";
 import { describe, expect, it } from "vitest";
-import { type ShownKey, isSameShown, lockOf, phoneQuestionOf, pictureKeyOf, showOf, shownKeyOf } from "../src/host/index.ts";
+import { type ShownKey, isSameShown, lockOf, phoneQuestionOf, pictureKeyOf, resultsOf, showOf, shownKeyOf } from "../src/host/index.ts";
+import { MARK_FILE, atReveal } from "./marking-quiz.ts";
 import { gameOf, quizFile } from "./quiz.ts";
 import { FILE, LABELS, ROUNDS, goTo } from "./two-questions.ts";
 import { started, tableOf } from "./walk.ts";
@@ -21,13 +22,14 @@ describe("showOf", () => {
     expect(showOf(game, table.quiz)).toEqual({ at: "round", round: R1 });
     const q1 = goTo(table, game, "question", "q1");
     const shown = showOf(q1, table.quiz);
-    expect(shown).toMatchObject({ at: "question", q: { id: "q1", no: 1, of: 3 } });
+    // Its number in its own round, of the round's two questions: the quiz has three.
+    expect(shown).toMatchObject({ at: "question", q: { id: "q1", no: 1, of: 2 } });
     const running = showOf({ ...q1, timer: { ...q1.timer, status: "running", totalMs: 10_000, leftMs: 4_200.4 } }, table.quiz);
     expect(running).toMatchObject({ clock: { run: true, leftMs: 4_200 } });
     expect(showOf({ ...q1, timer: { ...q1.timer, status: "paused", totalMs: 10_000, leftMs: -3 } }, table.quiz)).toMatchObject({ clock: { run: false, leftMs: 0 } });
     expect(showOf({ ...q1, timer: { ...q1.timer, totalMs: 0 } }, table.quiz)).toMatchObject({ clock: null });
     const q2 = table.apply(table.move(q1, { type: "next" }), { type: "frozen", q: "q1", by: {} });
-    expect(showOf(q2, table.quiz)).toMatchObject({ at: "question", q: { id: "q2", no: 2 } });
+    expect(showOf(q2, table.quiz)).toMatchObject({ at: "question", q: { id: "q2", no: 2, of: 2 } });
     const answered = table.apply(table.move(q2, { type: "next" }), { type: "frozen", q: "q2", by: {} });
     expect(showOf(answered, table.quiz)).toEqual({ at: "answers", round: R1 });
     expect(showOf(goTo(table, answered, "final"), table.quiz)).toEqual({ at: "end", teams: [{ seat: 1, name: "Owls", hero: "wizard", total: 0, place: 1 }] });
@@ -37,7 +39,8 @@ describe("showOf", () => {
     const q3 = goTo(table, started(table, FILE, ["Owls"]), "question", "q3");
     expect(phoneQuestionOf(table.quiz, "q3")).toBeNull();
     expect(phoneQuestionOf(table.quiz, "nope")).toBeNull();
-    expect(showOf(q3, table.quiz)).toEqual({ at: "task", q: { id: "q3", no: 3, of: 3, text: "?" }, clock: { run: false, leftMs: 10_000 } });
+    // The quiz's third question is the first and only one of its round.
+    expect(showOf(q3, table.quiz)).toEqual({ at: "task", q: { id: "q3", no: 1, of: 1, text: "?" }, clock: { run: false, leftMs: 10_000 } });
     expect(showOf(table.move(q3, { type: "timerStart" }), table.quiz)).toMatchObject({ at: "task", clock: { run: true } });
     expect(showOf({ ...q3, timer: { ...q3.timer, status: "paused" } }, table.quiz)).toMatchObject({ at: "task", paused: true, clock: { run: false } });
   });
@@ -47,13 +50,36 @@ describe("showOf", () => {
 describe("a quiz with tiebreak questions", () => {
   const withTiebreak = tableOf(quizFile([...ROUNDS, { id: "tb", kind: "tiebreak", name: "Tiebreak", defaults: { seconds: 10, points: { value: 1 }, questionKind: "text", answerType: "open" }, questions: [{ id: "tq", kind: "text", prompt: "?", answer: { type: "number", value: 7 } }] }]));
 
-  it("counts only the questions of the rounds that give points: \"Question 1 of 3\", never of 4", () => {
-    expect(phoneQuestionOf(withTiebreak.quiz, "q1")).toMatchObject({ no: 1, of: 3 });
-    expect(phoneQuestionOf(withTiebreak.quiz, "q2")).toMatchObject({ no: 2, of: 3 });
+  it("counts a question in its own round: \"Question 1 of 2\", never of the quiz's 3 or 4", () => {
+    expect(phoneQuestionOf(withTiebreak.quiz, "q1")).toMatchObject({ no: 1, of: 2 });
+    expect(phoneQuestionOf(withTiebreak.quiz, "q2")).toMatchObject({ no: 2, of: 2 });
   });
 
-  it("a tiebreak question's own number still fits its count (the room refuses a question past it)", () => {
-    expect(phoneQuestionOf(withTiebreak.quiz, "tq")).toMatchObject({ no: 4, of: 4 });
+  it("a tiebreak question is counted in the tiebreak alone, its number within its count (the room refuses a question past it)", () => {
+    expect(phoneQuestionOf(withTiebreak.quiz, "tq")).toMatchObject({ no: 1, of: 1 });
+  });
+});
+
+describe("a question's number on the phones (Moni 2026-12-17)", () => {
+  // r1: q1–q3; r2 (a Golden pyramid): p1–p4; r3 (a Safe): s1, s2.
+  const marks = tableOf(MARK_FILE);
+
+  it("is its place in its round, of the round's questions, as the big screen shows: a round's first question is 1 again", () => {
+    const places = ["q1", "q3", "p1", "p4", "s1", "s2"].map((id) => {
+      const asked = phoneQuestionOf(marks.quiz, id);
+      return [id, asked?.no, asked?.of];
+    });
+    expect(places).toEqual([["q1", 1, 3], ["q3", 3, 3], ["p1", 1, 4], ["p4", 4, 4], ["s1", 1, 2], ["s2", 2, 2]]);
+  });
+
+  it("is the same on the open question and on its answer; a result keeps the number in the quiz", () => {
+    const game = started(marks, MARK_FILE, ["Owls"]);
+    expect(showOf(goTo(marks, game, "question", "s1"), marks.quiz)).toMatchObject({ at: "question", q: { id: "s1", no: 1, of: 2 } });
+    expect(showOf(goTo(marks, game, "answer", "s2"), marks.quiz, { labels: LABELS })).toEqual({ at: "answer", q: { id: "s2", no: 2, of: 2, text: "Second digit?" }, right: "3" });
+    // s1 is the quiz's eighth question: the phone's score list takes the round's first number off it (stage.ts).
+    const revealed = atReveal(marks, ["Owls"], { s1: { 1: { type: "digit", digit: 7 } } }, "s1");
+    expect(resultsOf(revealed, { quiz: marks.quiz, labels: LABELS }).get("s1")?.[1]).toMatchObject({ q: "s1", no: 8, mark: "right" });
+    expect(showOf(goTo(marks, revealed, "score", "r3"), marks.quiz)).toMatchObject({ at: "score", round: { no: 3, from: 8, to: 9 } });
   });
 });
 
@@ -68,7 +94,7 @@ describe("showOf mirrors every screen of the stage (Moni 2026-12-16)", () => {
     expect(showOf(goTo(table, game, "rules", "r1"), table.quiz)).toEqual({ at: "round", round: R1 });
     expect(showOf(goTo(table, game, "answers", "r1"), table.quiz)).toEqual({ at: "answers", round: R1 });
     const answer = goTo(table, game, "answer", "q2");
-    expect(showOf(answer, table.quiz, { labels: LABELS })).toEqual({ at: "answer", q: { id: "q2", no: 2, of: 3, text: "?" }, right: "True" });
+    expect(showOf(answer, table.quiz, { labels: LABELS })).toEqual({ at: "answer", q: { id: "q2", no: 2, of: 2, text: "?" }, right: "True" });
     // Without the words of "True" and "False" the answer is not put in words: the phone waits.
     expect(showOf(answer, table.quiz)).toEqual({ at: "wait" });
     const owls = game.teams[0]?.id ?? "";

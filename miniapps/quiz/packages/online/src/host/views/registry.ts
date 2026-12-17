@@ -5,6 +5,7 @@
 // game, are the player's own, untouched.
 import type { DrawnView, PlayerExtension, ViewContext, ViewEntry } from "@simeonts/quizzard-quiz-player/kit";
 import { onlineOf } from "../game/model.ts";
+import { hostWords } from "../i18n/index.ts";
 import { answeredRow } from "./answered.ts";
 import { TEAMS_SCREEN } from "./face.ts";
 import type { HostUi } from "./host-ui.ts";
@@ -22,6 +23,9 @@ const ASKING_VIEWS: ReadonlySet<string> = new Set(["question", "pyramid"]);
  * `.score`).
  */
 const MARKING_VIEWS: ReadonlySet<string> = new Set(["answer", "score"]);
+
+/** The "Answers" divider before a round's answers (the player's `answersView`). */
+const ANSWERS_VIEW = "answers";
 
 /** Whether a game is online and in its lobby. */
 function isLobby(context: Pick<ViewContext, "state">): boolean {
@@ -57,6 +61,20 @@ function withAnswered(entry: ViewEntry): ViewEntry {
   };
 }
 
+/** "Answers" before a round's answers: in an online game its line speaks of phones, not pens. */
+function withPhonesDown(entry: ViewEntry): ViewEntry {
+  return {
+    ...entry,
+    stage: (context) => {
+      const view = entry.stage(context);
+      const sub = onlineOf(context.state) === undefined ? null : view.element.querySelector(".qp-sub");
+      if (sub !== null) sub.textContent = hostWords(context.env.lang).answersSub;
+      return view;
+    },
+    structure: (state) => `${onlineOf(state) === undefined ? "" : "online:"}${entry.structure?.(state) ?? ""}`,
+  };
+}
+
 /**
  * Returns the player's views with "Play online" in them; the registry handed in stays as it is.
  * @param views - the player's registry
@@ -72,6 +90,7 @@ export function onlineViews(views: Views, ui: HostUi): Views {
     if (entry.id === TEAMS_SCREEN) made = withLobby(entry, ui);
     else if (ASKING_VIEWS.has(entry.id)) made = withAnswered(entry);
     else if (MARKING_VIEWS.has(entry.id)) made = withMarking(entry, ui, memo);
+    else if (entry.id === ANSWERS_VIEW) made = withPhonesDown(entry);
     wrapped.set(entry, made);
     return made;
   };

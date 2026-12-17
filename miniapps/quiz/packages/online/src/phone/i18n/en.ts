@@ -101,7 +101,7 @@ export const en = {
   "round.safe": "The Safe: every answer is one digit of the code.",
   "round.laugh": "Make the quizmaster laugh: a task done in the room. The quizmaster gives the points.",
   "round.task": "A task done in the room. The quizmaster gives the points.",
-  "answers.title": "Pens down",
+  "answers.title": "Thumbs off!",
   "answers.text": "The right answers of round {no} come now, one by one. Your result comes with each.",
   "answer.where": "Answer to question {no} of {of}",
   "answer.notAsked": "Your team did not answer this question on this phone.",

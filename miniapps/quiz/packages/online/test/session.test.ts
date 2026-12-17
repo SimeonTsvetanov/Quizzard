@@ -131,9 +131,9 @@ describe("the host's session", () => {
     player.dispatch({ type: "jump", index: indexOf(player.getState(), "answer", "q1") });
     player.dispatch({ type: "setSound", value: true });
     room.settle();
-    // "Paris" is only proposed right until the host confirms it (ON-07b).
+    // "Paris" is a perfect match: right with its points at once, with no tap of the host's (Moni 2026-12-17).
     expect(room.sent("result").map((frame) => frame.to)).toEqual([{
-      1: { q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Paris" }, mark: "wait", points: null },
+      1: { q: "q1", no: 1, text: "?", right: "Paris", own: { type: "open", text: "Paris" }, mark: "right", points: 1 },
       2: { q: "q1", no: 1, text: "?", right: "Paris", own: null, mark: "wrong", points: 0 },
     }]);
   });

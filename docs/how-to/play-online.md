@@ -60,7 +60,7 @@ The big screen shows the same question and which teams have answered:
 
 ## Mark the answers
 
-Answers that the teams tapped are scored for you. For typed answers, the score screen lists each different answer once, with the teams that gave it. Mark it ✓ or ✗ and the points go to all of them. Rounds without answers, such as **Make the quizmaster laugh**, and the tiebreak are scored by hand.
+Answers that the teams tapped are scored for you. For typed answers, the screen lists every team's answer in a row of its own, one under the other. An answer that is the same as the right one is already marked ✓. Mark each of the others ✓ or ✗: the line above the rows says how many are left. Rounds without answers, such as **Make the quizmaster laugh**, and the tiebreak are scored by hand.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/marking-dark.png">
@@ -69,8 +69,8 @@ Answers that the teams tapped are scored for you. For typed answers, the score s
 
 On the picture:
 
-1. One row for each different answer, with the teams that gave it.
-2. **✓** gives the points, **✗** gives none. An answer that matches the right one says so; you still confirm it.
+1. One row for each team: its name and what it typed. A row with a gold edge still waits for your mark.
+2. **✓** gives the points, **✗** gives none. An answer that matches the right one is marked ✓ for you; press ✗ if you disagree.
 3. **Next** works once every answer is marked.
 
 After each round a team sees its own points, its answers beside the right ones, and its place:
