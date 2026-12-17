@@ -64,9 +64,10 @@ export const PLAYER_TEMPLATE_BUDGET_KB = 150;
  * apart by app/vite.mascots.config.ts so the app's own budgets never see it. 107.1 KB measured + headroom, rounded up.
  * 115 until the German texts of the stage and the heroes (DECISIONS 2026-12-10, Moni: 116.7 KB measured);
  * 118 until MonkY, MishiMaus and the tail's place rule in the validator (118.3 KB measured; 125 gives the next
- * heroes room, under Moni's "raise the limit for future updates" of 2026-12-14, DECISIONS).
+ * heroes room, under Moni's "raise the limit for future updates" of 2026-12-14, DECISIONS); 135 since Drago and Presteak
+ * (125.2 KB measured, DECISIONS 2026-12-17).
  */
-export const MASCOTS_PAGE_BUDGET_KB = 125;
+export const MASCOTS_PAGE_BUDGET_KB = 135;
 
 /** The playground page's folder inside the build. */
 export const MASCOTS_PAGE_DIR = "mascots";
