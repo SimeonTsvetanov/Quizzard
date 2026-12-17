@@ -70,8 +70,10 @@ describe("the languages", () => {
     expect(fill(en["question.where"], { no: 3, of: 10 })).toBe("Question 3 of 10");
   });
 
-  it("says thumbs off before a round's answers: a phone has no pens to put down (Moni 2026-12-17)", () => {
-    expect([en["answers.title"], bg["answers.title"], de["answers.title"]]).toEqual(["Thumbs off!", "Пръстите от екрана!", "Finger weg vom Handy!"]);
+  it("says the round is over before its answers, with no word of pens or phones (Moni 2026-12-17)", () => {
+    expect([en["answers.title"], bg["answers.title"], de["answers.title"]]).toEqual(["The round is over", "Край на рунда", "Die Runde ist vorbei"]);
+    expect(fill(bg["answers.next"], { round: "История (8 въпроса)" })).toBe("След отговорите: История (8 въпроса)");
+    expect(fill(bg["score.next"], { round: fill(bg["next.round"], { no: 3, of: 4 }) })).toBe("Следва: Рунд 3/4");
   });
 
   it("writes Bulgarian as the mock-ups do (the polite plural)", () => {

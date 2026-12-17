@@ -95,7 +95,7 @@ const SHOW: Members<Show, "at"> = {
   wait: fields({ at: literal("wait") }),
   question: questionShow,
   round: fields({ at: literal("round"), round: phoneRound }),
-  answers: fields({ at: literal("answers"), round: phoneRound }),
+  answers: fields<Extract<Show, { at: "answers" }>>({ at: literal("answers"), round: phoneRound, next: optional(phoneRound) }),
   answer: fields({ at: literal("answer"), q: phoneHead, right: text(RIGHT_TEXT_MAX) }),
   task: fields<Extract<Show, { at: "task" }>>({ at: literal("task"), q: phoneHead, clock, paused: optional(yes), tiebreak: optional(yes) }),
   score: fields<Extract<Show, { at: "score" }>>({ at: literal("score"), round: phoneRound, teams: standingList, next: optional(phoneRound) }),

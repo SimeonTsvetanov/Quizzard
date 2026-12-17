@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The stage's screens on the phone (Moni 2026-12-16: a team may play away from the big screen and must know what
-// happens): a round's opening, "Thumbs off!" (the room's "Pens down") with the team's hero, each answer with the team's result as it comes, the round's points with
+// happens): a round's opening, "The round is over" with the team's hero and the round that follows, each answer with the team's result as it comes, the round's points with
 // every result (numbered within the round; ✓ or ✗, the right answer, its own, the points) and what comes next, the leaderboard, a break with its
 // countdown, the black screen, a task, the tiebreak, the end with the team's place, the paused question — and the
 // answer typed and never saved that still counts.
@@ -71,7 +71,7 @@ const result = (q: Asked, right: string, own: string, mark: Result["mark"], poin
   ({ q: q.id, no: q.no, text: q.text, right, own: { type: "open", text: own }, mark, points });
 
 describe("the stage's screens on the phone", () => {
-  it("a round's opening: where it is, its name, its rules; „Thumbs off!“ with the team's hero before its answers", async () => {
+  it("a round's opening: where it is, its name, its rules; then „The round is over“ with the team's hero and the round after the answers", async () => {
     const room = new PhoneRoom();
     const { root } = await joined(room);
     room.show({ at: "round", round: ROUND });
@@ -80,13 +80,30 @@ describe("the stage's screens on the phone", () => {
     expect(text(root)).toContain("Round 1 of 2");
     expect(text(root)).toContain("Write the city only.");
     expect(text(root)).toContain("Get ready: the first question comes here.");
-    room.show({ at: "answers", round: ROUND });
+    room.show({ at: "answers", round: ROUND, next: { no: 2, of: 2, name: "Music", kind: "standard", from: 3, to: 10 } });
     await settle(room);
-    expect(titleOf(root)).toBe("Thumbs off!");
+    expect(titleOf(root)).toBe("The round is over");
     expect(text(root)).toContain("The right answers of round 1 come now, one by one.");
+    // The round after the answers by its name, with its questions in brackets.
+    expect(root.querySelector(".join-next")?.textContent).toBe("After the answers: Music (8 questions)");
     // No pens on a phone: the team's own hero looks on, not a pencil sign.
     expect(root.querySelector(".join-body .join-figure")).not.toBeNull();
     expect(root.querySelector(".join-body .join-sign")).toBeNull();
+  });
+
+  it("names a round without a name by its number, counts one question as one, and says when it was the last round", async () => {
+    const room = new PhoneRoom();
+    const { root } = await joined(room);
+    room.show({ at: "answers", round: ROUND, next: { no: 3, of: 4, name: " ", kind: "standard", from: 9, to: 9 } });
+    await settle(room);
+    expect(root.querySelector(".join-next")?.textContent).toBe("After the answers: Round 3/4 (1 question)");
+    // A round whose questions were not said (an older host) has no brackets.
+    room.show({ at: "answers", round: { ...ROUND, no: 2 }, next: { no: 3, of: 4, name: "Music", kind: "standard" } });
+    await settle(room);
+    expect(root.querySelector(".join-next")?.textContent).toBe("After the answers: Music");
+    room.show({ at: "answers", round: { ...ROUND, no: 2, of: 2 } });
+    await settle(room);
+    expect(root.querySelector(".join-next")?.textContent).toBe("That was the last round.");
   });
 
   it("a round played in the room says so and promises no question", async () => {
@@ -154,7 +171,7 @@ describe("the stage's screens on the phone", () => {
     expect(lines[1]?.textContent).toContain("Right answerRome");
     expect(lines[1]?.textContent).toContain("Your answerMilan");
     expect(lines[1]?.querySelector("[role=img]")?.getAttribute("aria-label")).toBe("Wrong");
-    expect(root.querySelector(".join-next")?.textContent).toBe("Next: round 2 of 2 — Music");
+    expect(root.querySelector(".join-next")?.textContent).toMatch(/^Next: Music( \(\d+ questions?\))?$/);
   });
 
   it("the points of a later round number its questions from 1, whatever their number in the quiz", async () => {

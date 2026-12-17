@@ -3,9 +3,9 @@
 // reveal of such a question — or its round's score screen while an answer waits for a mark — is the host's marking
 // (marking-stage.ts). Every other view, and these outside an online
 // game, are the player's own, untouched.
-import type { DrawnView, PlayerExtension, ViewContext, ViewEntry } from "@simeonts/quizzard-quiz-player/kit";
+import { type DrawnView, type PlayerExtension, type ViewContext, type ViewEntry, h, roundIds } from "@simeonts/quizzard-quiz-player/kit";
 import { onlineOf } from "../game/model.ts";
-import { hostWords } from "../i18n/index.ts";
+import { fill, hostWords } from "../i18n/index.ts";
 import { answeredRow } from "./answered.ts";
 import { TEAMS_SCREEN } from "./face.ts";
 import type { HostUi } from "./host-ui.ts";
@@ -61,14 +61,34 @@ function withAnswered(entry: ViewEntry): ViewEntry {
   };
 }
 
-/** "Answers" before a round's answers: in an online game its line speaks of phones, not pens. */
-function withPhonesDown(entry: ViewEntry): ViewEntry {
+/** The line that names the round after the answers: its name or "Round 3/4", its questions in brackets; or "the last round". */
+function nextRoundLine(context: ViewContext): string {
+  const { env, state, round } = context;
+  const words = hostWords(env.lang);
+  const ids = roundIds(state);
+  const at = round === undefined ? -1 : ids.indexOf(round.id);
+  const next = at === -1 ? undefined : env.file.quiz.rounds.find((each) => each.id === ids[at + 1]);
+  if (next === undefined) return words.answersLast;
+  const count = next.questions.length;
+  const name = next.name.trim() === "" ? fill(words.roundNumbered, { no: at + 2, of: ids.length }) : next.name.trim();
+  const questions = fill(new Intl.PluralRules(env.lang).select(count) === "one" ? words.questionsOne : words.questionsOther, { n: count });
+  return fill(words.answersNext, { round: count === 0 ? name : `${name} (${questions})` });
+}
+
+/**
+ * "Answers" before a round's answers: in an online game its line says the round is over — no team holds a pen — and a
+ * second line names the round that comes after the answers.
+ */
+function withRoundOver(entry: ViewEntry): ViewEntry {
   return {
     ...entry,
     stage: (context) => {
       const view = entry.stage(context);
       const sub = onlineOf(context.state) === undefined ? null : view.element.querySelector(".qp-sub");
-      if (sub !== null) sub.textContent = hostWords(context.env.lang).answersSub;
+      if (sub !== null) {
+        sub.textContent = hostWords(context.env.lang).answersSub;
+        sub.after(h("p", { class: "qp-sub", "data-next-round": "" }, nextRoundLine(context)));
+      }
       return view;
     },
     structure: (state) => `${onlineOf(state) === undefined ? "" : "online:"}${entry.structure?.(state) ?? ""}`,
@@ -90,7 +110,7 @@ export function onlineViews(views: Views, ui: HostUi): Views {
     if (entry.id === TEAMS_SCREEN) made = withLobby(entry, ui);
     else if (ASKING_VIEWS.has(entry.id)) made = withAnswered(entry);
     else if (MARKING_VIEWS.has(entry.id)) made = withMarking(entry, ui, memo);
-    else if (entry.id === ANSWERS_VIEW) made = withPhonesDown(entry);
+    else if (entry.id === ANSWERS_VIEW) made = withRoundOver(entry);
     wrapped.set(entry, made);
     return made;
   };

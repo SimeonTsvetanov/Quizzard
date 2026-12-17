@@ -167,7 +167,8 @@ function screenShow(state: GameState, online: Online, quiz: SoloQuiz, words: Sho
     case SCREENS.answers:
     case SCREENS.code: {
       const round = roundOf(state, quiz, screen.roundId);
-      return round === null ? { at: "wait" } : { at: "answers", round };
+      const next = nextOf(state, quiz, screen.roundId);
+      return round === null ? { at: "wait" } : { at: "answers", round, ...(next === null ? {} : { next }) };
     }
     case SCREENS.answer:
       return answerOf(state, quiz, words);

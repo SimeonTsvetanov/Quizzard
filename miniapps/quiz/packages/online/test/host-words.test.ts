@@ -48,11 +48,14 @@ describe("the host's words", () => {
     for (const words of Object.values(HOST_WORDS)) expect(Object.keys(words)).not.toContain("allTeams");
   });
 
-  it("tell teams on phones to take their thumbs off, where the room says pens down", () => {
-    expect([hostWords("en").endCue, hostWords("bg").endCue, hostWords("de").endCue]).toEqual(["Thumbs off the phones…", "Пръстите от телефоните…", "Finger weg vom Handy …"]);
+  it("say the round is over where the room says pens down, and name the round after the answers (Moni 2026-12-17)", () => {
+    expect([hostWords("en").endCue, hostWords("bg").endCue, hostWords("de").endCue]).toEqual(["The round is over…", "Край на рунда…", "Die Runde ist vorbei …"]);
     expect([hostWords("en").answersSub, hostWords("bg").answersSub, hostWords("de").answersSub]).toEqual([
-      "Thumbs off the phones — here is what was right", "Пръстите от телефоните — ето кое беше вярно", "Finger weg vom Handy – das war richtig",
+      "The round is over — here is what was right", "Рундът свърши — ето кое беше вярно", "Die Runde ist vorbei – das war richtig",
     ]);
+    const bg = hostWords("bg");
+    expect(fill(bg.answersNext, { round: `${fill(bg.roundNumbered, { no: 3, of: 4 })} (${fill(bg.questionsOther, { n: 8 })})` })).toBe("След отговорите: Рунд 3/4 (8 въпроса)");
+    expect(fill(bg.questionsOne, { n: 1 })).toBe("1 въпрос");
   });
 
   it("fills every placeholder it is given and leaves an unknown one as it is", () => {

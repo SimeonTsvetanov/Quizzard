@@ -31,7 +31,7 @@ describe("showOf", () => {
     const q2 = table.apply(table.move(q1, { type: "next" }), { type: "frozen", q: "q1", by: {} });
     expect(showOf(q2, table.quiz)).toMatchObject({ at: "question", q: { id: "q2", no: 2, of: 2 } });
     const answered = table.apply(table.move(q2, { type: "next" }), { type: "frozen", q: "q2", by: {} });
-    expect(showOf(answered, table.quiz)).toEqual({ at: "answers", round: R1 });
+    expect(showOf(answered, table.quiz)).toEqual({ at: "answers", round: R1, next: R2 });
     expect(showOf(goTo(table, answered, "final"), table.quiz)).toEqual({ at: "end", teams: [{ seat: 1, name: "Owls", hero: "wizard", total: 0, place: 1 }] });
   });
 
@@ -92,7 +92,7 @@ describe("showOf mirrors every screen of the stage (Moni 2026-12-16)", () => {
 
   it("a round's opening, Answers, each answer with its right answer as text, then the points and the board", () => {
     expect(showOf(goTo(table, game, "rules", "r1"), table.quiz)).toEqual({ at: "round", round: R1 });
-    expect(showOf(goTo(table, game, "answers", "r1"), table.quiz)).toEqual({ at: "answers", round: R1 });
+    expect(showOf(goTo(table, game, "answers", "r1"), table.quiz)).toEqual({ at: "answers", round: R1, next: R2 });
     const answer = goTo(table, game, "answer", "q2");
     expect(showOf(answer, table.quiz, { labels: LABELS })).toEqual({ at: "answer", q: { id: "q2", no: 2, of: 2, text: "?" }, right: "True" });
     // Without the words of "True" and "False" the answer is not put in words: the phone waits.

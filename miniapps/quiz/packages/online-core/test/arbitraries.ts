@@ -123,7 +123,7 @@ export const anyShow: fc.Arbitrary<Show> = fc.oneof(
   fc.constant({ at: "wait" as const }),
   fc.tuple(othersOf(anyQuestion, (question) => question.id), anyClock, fc.boolean()).map(([[q, more], clock, paused]): Show => ({ at: "question", q, ...(more.length === 0 ? {} : { more }), clock, ...(paused ? { paused: true as const } : {}) })),
   anyRound.map((round): Show => ({ at: "round", round })),
-  anyRound.map((round): Show => ({ at: "answers", round })),
+  fc.tuple(anyRound, maybe(anyRound)).map(([round, next]): Show => ({ at: "answers", round, ...(next === undefined ? {} : { next }) })),
   fc.tuple(anyHead, textOf(RIGHT_TEXT_MAX)).map(([q, right]): Show => ({ at: "answer", q, right })),
   fc.tuple(anyHead, anyClock, fc.boolean(), fc.boolean()).map(([q, clock, paused, tiebreak]): Show => ({ at: "task", q, clock, ...(paused ? { paused: true as const } : {}), ...(tiebreak ? { tiebreak: true as const } : {}) })),
   fc.tuple(anyRound, anyStandings, maybe(anyRound)).map(([round, teams, next]): Show => ({ at: "score", round, teams, ...(next === undefined ? {} : { next }) })),

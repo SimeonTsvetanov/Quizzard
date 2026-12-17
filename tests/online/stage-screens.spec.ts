@@ -7,7 +7,7 @@ import { openTeamsScreen, playOnline, shown } from "./support/room-page.ts";
 
 // The stage's screens on a real phone page (docs/online/PLAN.md ON-08d; Moni 2026-12-16: a team may play away from the
 // big screen and must know what happens): the host's page and one /join phone, a Bulgarian quiz, the real local room.
-// The round's opening, a question that saves the typed answer by itself, the pause, the next question, "Thumbs off!",
+// The round's opening, a question that saves the typed answer by itself, the pause, the next question, "The round is over",
 // each answer with the team's result with it (a perfect match waits for no mark), the round's points with ✓ for each answer and what comes
 // next, the black screen, the leaderboard and the end with the team's place.
 
@@ -70,12 +70,14 @@ test("a team away from the big screen follows every screen of the stage on its p
       await expect(paused).toBeHidden();
     });
 
-    await test.step("the tapped question (Next closes the first one, and may go on to it at once), then „Thumbs off!“", async () => {
+    await test.step("the tapped question (Next closes the first one, and may go on to it at once), then „The round is over“", async () => {
       await nextUntil(page, phone, "Коя планета наричаме Червената?");
       await phone.locator(".join-option").filter({ hasText: "Марс" }).click();
       await expect(saveLine(phone)).toContainText("Записано.");
       await control(page, "next").click();
-      await nextUntil(page, phone, "Пръстите от екрана!");
+      await nextUntil(page, phone, "Край на рунда");
+      await expect(phone.locator(".join-next")).toHaveText("След отговорите: Златна пирамида (4 въпроса)");
+      await expect(stage(page).locator(".qp-sub")).toHaveText(["Рундът свърши — ето кое беше вярно", "След отговорите: Златна пирамида (4 въпроса)"]);
     });
 
     await test.step("each answer: the right one at once, the team's result with it (a perfect match waits for no mark)", async () => {
@@ -94,7 +96,7 @@ test("a team away from the big screen follows every screen of the stage on its p
       await expect(phone.locator(".join-line")).toHaveCount(2);
       await expect(phone.locator(".join-line[data-verdict=right]")).toHaveCount(2);
       await expect(phone.locator(".join-tally")).toContainText("+3");
-      await expect(phone.locator(".join-next")).toHaveText("Следва: рунд 2 от 2 — Златна пирамида");
+      await expect(phone.locator(".join-next")).toHaveText("Следва: Златна пирамида (4 въпроса)");
       await control(page, "black").click();
       await expect(joinTitle(phone)).toHaveText("Вниманието към водещия");
       await control(page, "black").click();

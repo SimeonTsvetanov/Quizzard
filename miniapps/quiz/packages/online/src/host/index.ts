@@ -153,7 +153,7 @@ function pageUi(options: Omit<HostUi, "act">): Omit<HostUi, "act"> {
   return { ...(options.qr === undefined ? {} : { qr: options.qr }), ...(options.mark === undefined ? {} : { mark: options.mark }) };
 }
 
-/** "Thumbs off the phones…" after "Time is up" in an online game, where no team holds a pen; else the player's own. */
+/** "The round is over…" after "Time is up" in an online game, where no team holds a pen; else the player's own. */
 function onlineEndCue(state: GameState, lang: string): string | null {
   return onlineOf(state) === undefined ? null : hostWords(lang).endCue;
 }

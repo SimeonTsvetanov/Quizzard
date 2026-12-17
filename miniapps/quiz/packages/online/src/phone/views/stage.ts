@@ -39,9 +39,20 @@ function roundKicker(say: Say, round: PhoneRound): HTMLElement {
   return h("p", { class: "join-kicker" }, say("round.where", { no: round.no, of: round.of }));
 }
 
-/** "Next: round 3 of 4 — Music", or that it was the last round. */
-function nextLine(say: Say, next: PhoneRound | null): HTMLElement {
-  return h("p", { class: "join-next" }, icon("info"), next === null ? say("score.last") : say("score.next", { no: next.no, of: next.of, name: next.name }));
+/** A round as the "next" line names it: its name, or "Round 3/4" for one without, and in brackets how many questions. */
+function roundWords(context: ViewContext, round: PhoneRound): string {
+  const { say, lang } = context;
+  const name = round.name.trim() === "" ? say("next.round", { no: round.no, of: round.of }) : round.name.trim();
+  if (round.from === undefined || round.to === undefined) return name;
+  const count = round.to - round.from + 1;
+  return `${name} (${say(new Intl.PluralRules(lang).select(count) === "one" ? "next.count.one" : "next.count.other", { n: count })})`;
+}
+
+/** "Next: Music (8 questions)" — after a round's answers when `after` — or that it was the last round. */
+function nextLine(context: ViewContext, next: PhoneRound | null, after = false): HTMLElement {
+  const { say } = context;
+  const words = next === null ? say("score.last") : say(after ? "answers.next" : "score.next", { round: roundWords(context, next) });
+  return h("p", { class: "join-next" }, icon("info"), words);
 }
 
 /** A round's opening: where it is, its name, what its kind means, its own rules. */
@@ -57,10 +68,11 @@ function roundView(context: ViewContext, round: PhoneRound): ViewParts {
   return { top: teamTop(context), centre: true, body: [ownHero(context), h("div", { class: "join-intro" }, ...parts)], actions: [] };
 }
 
-/** "Thumbs off!" (the room's "Pens down"): the round's answers come next; the team's hero looks on. */
-function answersView(context: ViewContext, round: PhoneRound): ViewParts {
+/** The round is over: its answers come next, and after them the round named here; the team's hero looks on. */
+function answersView(context: ViewContext, screen: Extract<Screen, { kind: "answers" }>): ViewParts {
   const { say } = context;
-  return { top: teamTop(context), centre: true, body: [ownHero(context), roundKicker(say, round), title(say("answers.title")), line(say("answers.text", { no: round.no }))], actions: [] };
+  const { round, next } = screen;
+  return { top: teamTop(context), centre: true, body: [ownHero(context), roundKicker(say, round), title(say("answers.title")), line(say("answers.text", { no: round.no })), nextLine(context, next, true)], actions: [] };
 }
 
 /** One answer on the big screen: the question, the right answer, and the team's result as it comes. */
@@ -147,7 +159,7 @@ function scoreView(context: ViewContext, screen: Extract<Screen, { kind: "score"
   const list = results.length === 0 ? [line(say(!ASKED_KINDS.includes(round.kind) ? "score.hall" : "score.none"))] : [h("ol", { class: "join-lines" }, ...results.map((result) => resultRow(context, result, round.from ?? 1)))];
   return {
     top: teamTop(context), centre: false,
-    body: [roundKicker(say, round), title(say("score.title", { no: round.no })), ...(mine === null ? [] : [mineCard(context, mine, teams.length)]), ...list, nextLine(say, next)],
+    body: [roundKicker(say, round), title(say("score.title", { no: round.no })), ...(mine === null ? [] : [mineCard(context, mine, teams.length)]), ...list, nextLine(context, next)],
     actions: [],
   };
 }
@@ -174,7 +186,7 @@ function boardView(context: ViewContext, screen: Extract<Screen, { kind: "board"
   const { say } = context;
   const { round, teams, next } = screen.board;
   const after = round === null ? [] : [h("p", { class: "join-kicker" }, say("board.after", { no: round.no, of: round.of }))];
-  return { top: teamTop(context), centre: false, body: [...after, title(say("board.title")), standingsList(context, teams), nextLine(say, next)], actions: [] };
+  return { top: teamTop(context), centre: false, body: [...after, title(say("board.title")), standingsList(context, teams), nextLine(context, next)], actions: [] };
 }
 
 /** A break: its countdown big, and whether it stands still. */
@@ -207,7 +219,7 @@ export function stageView(context: ViewContext, screen: Extract<Screen, { kind: 
     case "round":
       return roundView(context, screen.round);
     case "answers":
-      return answersView(context, screen.round);
+      return answersView(context, screen);
     case "answer":
       return answerView(context, screen.answer);
     case "task":

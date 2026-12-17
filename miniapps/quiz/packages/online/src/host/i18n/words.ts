@@ -98,10 +98,19 @@ export interface HostWords {
   readonly byApp: string;
   /** How many rows still wait for a tap: `{n}`. */
   readonly left: string;
-  /** After "Time is up" when the round's answers come next: the room's "Pens down…" for teams that answer on phones. */
+  /** After "Time is up" when the round's answers come next: in place of the room's "Pens down…" for teams that answer on phones. */
   readonly endCue: string;
   /** Under "Answers" before a round's answers, in place of "Pens down — here is what was right". */
   readonly answersSub: string;
+  /** Under it: the round after the answers, `{round}` = its name or {@link roundNumbered}, with its questions in brackets. */
+  readonly answersNext: string;
+  /** The same line after the last round. */
+  readonly answersLast: string;
+  /** A round without a name: `{no}`, `{of}`. */
+  readonly roundNumbered: string;
+  /** How many questions a round has: `{n}`, for one and for more. */
+  readonly questionsOne: string;
+  readonly questionsOther: string;
   /** Over the rows while one waits: what the host does with them. */
   readonly markHint: string;
   /** Under a row that waits for the host's ✓ or ✗. */

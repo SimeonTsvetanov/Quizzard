@@ -103,8 +103,8 @@ export type Show =
   | { readonly at: "question"; readonly q: PhoneQuestion; readonly more?: readonly PhoneQuestion[]; readonly clock: Clock; readonly paused?: true }
   /** A round begins: its name, kind and rules. */
   | { readonly at: "round"; readonly round: PhoneRound }
-  /** "Pens down": the round's answers come next. */
-  | { readonly at: "answers"; readonly round: PhoneRound }
+  /** The round is over and its answers come next; `next`: the round after it (left out = it was the last, or not said). */
+  | { readonly at: "answers"; readonly round: PhoneRound; readonly next?: PhoneRound }
   /** One question's answer on the big screen, with the right answer as text (the stage shows it to everyone). */
   | { readonly at: "answer"; readonly q: PhoneHead; readonly right: string }
   /** A question no phone answers (a task, a tiebreak question): its words and time, done in the room. */

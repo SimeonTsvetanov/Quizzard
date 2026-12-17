@@ -4,6 +4,11 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.70.1] - 2026-12-17
+### Changed
+- **Play online (beta): the end of a round says "The round is over"** and names the round that comes after the answers: its name, or "Round 3/4" for a round without one, with its number of questions in brackets: "After the answers: Music (8 questions)". On the phones and on the big screen. This replaces "Thumbs off the phones" of 0.70.0.
+- **Play online (beta): "Next:" on the phone reads the same way** after a round's points and on the leaderboard: "Next: Music (8 questions)".
+
 ## [0.70.0] - 2026-12-17
 ### Changed
 - **Play online (beta): marking the typed answers is clearer.** Every team's answer has a row of its own, one under the other: the team, what it typed, **✓** and **✗**. Two teams that gave the same answer are no longer put in one row. A line above the rows says what to do and how many answers are left to mark, and a row that still waits has a gold edge and says "Waits for your mark".

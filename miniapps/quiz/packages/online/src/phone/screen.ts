@@ -35,8 +35,10 @@ export type Screen =
   | { readonly kind: "question"; readonly questions: readonly PhoneQuestion[]; readonly paused: boolean; readonly lost: boolean }
   | { readonly kind: "final"; readonly final: FinalView; readonly lost: boolean }
   | { readonly kind: "revealed"; readonly revealed: RevealedView; readonly lost: boolean }
-  /** A round begins (its name, kind and rules), or its answers come next ("Pens down"). */
-  | { readonly kind: "round" | "answers"; readonly round: PhoneRound; readonly lost: boolean }
+  /** A round begins: its name, kind and rules. */
+  | { readonly kind: "round"; readonly round: PhoneRound; readonly lost: boolean }
+  /** A round is over and its answers come next; `next`: the round after it, `null` = none (or not said). */
+  | { readonly kind: "answers"; readonly round: PhoneRound; readonly next: PhoneRound | null; readonly lost: boolean }
   /** One question's answer on the big screen, with the team's result once the room relayed it. */
   | { readonly kind: "answer"; readonly answer: AnswerView; readonly lost: boolean }
   /** A question done in the room (a task, a tiebreak question), with its time. */
@@ -150,8 +152,9 @@ export function screenOf(page: PageState): Screen {
       return final === null ? { kind: "question", questions: questionsOn(show), paused: show.paused === true, lost } : { kind: "final", final, lost };
     }
     case "round":
+      return { kind: "round", round: show.round, lost };
     case "answers":
-      return { kind: show.at, round: show.round, lost };
+      return { kind: "answers", round: show.round, next: show.next ?? null, lost };
     case "answer":
       return { kind: "answer", answer: answerViewOf(model, show.q, show.right), lost };
     case "task":
@@ -212,8 +215,9 @@ export function screenKey(screen: Screen): string {
       // region); the screen is built anew only for other questions.
       return `revealed:${screen.revealed.items.map((item) => item.question?.id ?? item.result?.q ?? "").join(",")}`;
     case "round":
+      return `round:${String(screen.round.no)}`;
     case "answers":
-      return `${screen.kind}:${String(screen.round.no)}`;
+      return `answers:${String(screen.round.no)}:${screen.next === null ? "" : `${String(screen.next.no)}:${screen.next.name}`}`;
     case "answer":
       // Its result comes later and changes the card in place.
       return `answer:${screen.answer.head.id}`;
