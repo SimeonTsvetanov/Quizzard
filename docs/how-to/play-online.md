@@ -7,9 +7,27 @@ You need a quiz in **Quizzes** (a sample quiz works too), an internet connection
 ## Open a room
 
 1. Open the quiz, select **Play**, then **Start**.
-2. On **Teams**, select **Play online (Beta)**. The stage shows a PIN of six digits and a QR code.
+2. On **Teams**, select **Play online (Beta)** (1 in the picture). The stage shows a PIN of six digits and a QR code.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/offer-dark.png">
+  <img src="../images/play-online/offer-light.png" alt="The Teams screen of the stage. Marked 1: the Play online (Beta) button, beside Add team and Play alone." width="640">
+</picture>
+
 3. Wait until the teams are in. Each team appears with its name and hero. You can rename or remove a team.
-4. Start the quiz.
+4. Select **Start**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/lobby-dark.png">
+  <img src="../images/play-online/lobby-light.png" alt="The stage waiting for the teams. Marked 1: the QR code. 2: the address and the PIN. 3: the teams that joined. 4: the Start button." width="640">
+</picture>
+
+On the picture:
+
+1. The QR code a team scans with its phone's camera.
+2. The address and the PIN for a team that types them instead.
+3. The teams that are in. Type in a field to rename a team; **✕** removes it.
+4. **Start** begins the quiz. It works once one team is in.
 
 ## Join as a team
 
@@ -17,15 +35,50 @@ You need a quiz in **Quizzes** (a sample quiz works too), an internet connection
 2. Type your team's name and pick a hero.
 3. Select **Join the game** and keep the page open.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/join-dark.png">
+  <img src="../images/play-online/join-light.png" alt="The Your team page on a phone. Marked 1: the Team name field. 2: the heroes to pick from. 3: the Join the game button." width="390">
+</picture>
+
 One phone plays for one team, and up to 12 teams can play. A team does not need an account or the installed app. A team that joins after the start has 0 points for the rounds already played.
 
 ## Answer on the phone
 
 Each question comes to the phone with its clock. Tap an answer, or type it: a typed answer saves itself, and **Save** turns green when it is saved. You can change the answer until the time is up or the quizmaster moves on. The answer you picked has a gold ring; whether it is right shows only after the quizmaster reveals it. Pictures, audio and video play on the big screen.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/answer-dark.png">
+  <img src="../images/play-online/answer-light.png" alt="A question on a phone with its clock and four answers. Mars has a gold ring, and a note says the answer is saved." width="390">
+</picture>
+
+The big screen shows the same question and which teams have answered:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/question-dark.png">
+  <img src="../images/play-online/question-light.png" alt="The stage with the same question, its four answers and the clock. At the bottom: Everyone has answered, with a tick on each team." width="640">
+</picture>
+
 ## Mark the answers
 
 Answers that the teams tapped are scored for you. For typed answers, the score screen lists each different answer once, with the teams that gave it. Mark it ✓ or ✗ and the points go to all of them. Rounds without answers, such as **Make the quizmaster laugh**, and the tiebreak are scored by hand.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/marking-dark.png">
+  <img src="../images/play-online/marking-light.png" alt="The Answers and points screen. Marked 1: an answer a team typed. 2: its Right and Wrong buttons. 3: the Next button." width="640">
+</picture>
+
+On the picture:
+
+1. One row for each different answer, with the teams that gave it.
+2. **✓** gives the points, **✗** gives none. An answer that matches the right one says so; you still confirm it.
+3. **Next** works once every answer is marked.
+
+After each round a team sees its own points, its answers beside the right ones, and its place:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/play-online/points-dark.png">
+  <img src="../images/play-online/points-light.png" alt="Round 1: your points on a phone. Points this round +2, total 2, place 1 of 2, then each question with the right answer and the team's own." width="390">
+</picture>
 
 ## When something goes wrong
 

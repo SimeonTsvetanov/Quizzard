@@ -12,6 +12,8 @@ export const deTips = {
     ready: "Öffne {{round}}, um weitere Fragen hinzuzufügen.",
     readyPane: "Bereit zum Spielen. Mehr Fragen mit „{{add}}“.",
     stage: "„Weiter“ geht vor, ‹ zurück. Im „Menü“ ist jeder Bildschirm.",
+    online: "Teams mit Handys? „Online spielen“ schickt ihnen jede Frage.",
+    marking: "Markiere jede Antwort mit ✓ oder ✗. Jedes Team mit dieser Antwort bekommt die Punkte.",
     tv: "Am Fernseher? Nach „Spielen“: Menü → „Fenster fürs Publikum öffnen“.",
     export: "„Export“ macht aus dem Quiz eine Datei zum Aufheben oder Verschicken.",
     undo: "Aus Versehen gelöscht? Tippe auf „Rückgängig“.",

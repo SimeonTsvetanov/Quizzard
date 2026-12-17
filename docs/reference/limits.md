@@ -200,7 +200,7 @@ These limits are the same in the quiz Help, the FAQ, [Play online](../how-to/pla
 | Joins in one room | 48, teams that leave and come back included |
 | Rooms a day | 90 for everyone, at most 10 from one internet address. The day starts at 00:00 UTC. |
 | Tries to open a room | 5 a minute from one internet address |
-| Tries to join | 30 a minute from one internet address |
+| Tries to join | 60 a minute from one internet address |
 | How long a room lasts | Until 30 minutes after the end of the game, at once when the quizmaster closes it, and at most 10 hours after it opened |
 
 Other rules:

@@ -100,7 +100,7 @@ function taskView(context: ViewContext, screen: Extract<Screen, { kind: "task" }
   paused.show(screen.paused);
   return {
     top: teamTop(context), centre: false,
-    body: [h("div", { class: "join-q-meta" }, h("span", {}, say("question.where", { no: head.no, of: head.of })), clock.element), paused.element, h("h1", { class: "join-q-text", tabindex: "-1" }, head.text), line(say(screen.tiebreak ? "task.tiebreak" : "task.text"))],
+    body: [h("div", { class: "join-q-meta" }, h("span", {}, screen.tiebreak ? say("tiebreak.title") : say("question.where", { no: head.no, of: head.of })), clock.element), paused.element, h("h1", { class: "join-q-text", tabindex: "-1" }, head.text), line(say(screen.tiebreak ? "task.tiebreak" : "task.text"))],
     actions: [],
     update: (next) => { if (next.kind === "task") paused.show(next.paused); },
     dispose: clock.dispose,
@@ -141,7 +141,7 @@ function mineCard(context: ViewContext, mine: PhoneStanding, of: number): HTMLEl
 function scoreView(context: ViewContext, screen: Extract<Screen, { kind: "score" }>): ViewParts {
   const { say } = context;
   const { round, results, mine, teams, next } = screen.score;
-  const list = results.length === 0 ? [line(say("score.none"))] : [h("ol", { class: "join-lines" }, ...results.map((result) => resultRow(context, result)))];
+  const list = results.length === 0 ? [line(say(!ASKED_KINDS.includes(round.kind) ? "score.hall" : "score.none"))] : [h("ol", { class: "join-lines" }, ...results.map((result) => resultRow(context, result)))];
   return {
     top: teamTop(context), centre: false,
     body: [roundKicker(say, round), title(say("score.title", { no: round.no })), ...(mine === null ? [] : [mineCard(context, mine, teams.length)]), ...list, nextLine(say, next)],

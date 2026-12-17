@@ -74,6 +74,8 @@ export async function resetGate(): Promise<void> {
     state.storage.sql.exec("CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, rooms INTEGER NOT NULL)");
     state.storage.sql.exec("DELETE FROM days");
     state.storage.sql.exec("DROP TABLE IF EXISTS openers");
+    // Because a test with the real clock leaves today's salt behind, and a test with a set clock then finds two days.
+    state.storage.sql.exec("DROP TABLE IF EXISTS salts");
   });
 }
 

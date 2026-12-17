@@ -112,6 +112,7 @@ export const de: PhoneTexts = {
   "score.total": "Gesamt",
   "score.place": "Platz (von {of})",
   "score.none": "In dieser Runde hat keine Ihrer Antworten dieses Handy erreicht.",
+  "score.hall": "Diese Runde wurde im Raum gespielt: Die Spielleitung hat die Punkte vergeben.",
   "score.next": "Als Nächstes: Runde {no} von {of} — {name}",
   "score.last": "Das war die letzte Runde.",
   "board.title": "Tabelle",

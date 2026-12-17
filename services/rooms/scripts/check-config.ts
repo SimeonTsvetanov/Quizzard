@@ -1,12 +1,14 @@
 // The deploy's guard on wrangler.jsonc (services/rooms/README.md; .github/workflows/rooms.yml, test and deploy jobs):
 // the one address the owner approved (Moni's yes of 2026-12-16, DECISIONS) — `routes` at the top level, exactly
 // {@link APPROVED_ROUTES}: the custom domain rooms.quizmage.com — and no other `route`, `routes` or `custom_domain` key
-// at any depth (online PLAN §0a fence 6: any other address needs his yes and a change here); and a daily room cap whose
-// rows stay under the free plan's 100,000. The file is read with wrangler's own JSONC reader, so comments and trailing
+// at any depth (online PLAN §0a fence 6: any other address needs his yes and a change here); and limits that read
+// (src/caps.ts: a number or "off"), with a daily room cap whose rows stay under the plan's (`vars.PLAN_DAILY_ROWS`: the
+// free plan's 100,000; "off" on a paid plan). The file is read with wrangler's own JSONC reader, so comments and trailing
 // commas read as wrangler reads them. Exit code 0 or 1.
 import { fileURLToPath } from "node:url";
 import { ROOM_ROWS_MAX } from "@simeonts/quizzard-quiz-online-core";
 import { experimental_readRawConfig } from "wrangler";
+import { readCap } from "../src/caps.ts";
 
 /** Keys that attach the Worker to a domain or a route. */
 export const ROUTE_KEYS: ReadonlySet<string> = new Set(["route", "routes", "custom_domain"]);
@@ -53,16 +55,41 @@ function withoutApprovedRoutes(config: unknown): unknown {
   return Object.fromEntries(Object.entries(config).filter(([key]) => key !== "routes"));
 }
 
+/** A variable of the parsed config, when it is a text. */
+function varOf(config: unknown, name: string): string | undefined {
+  const vars: unknown = typeof config === "object" && config !== null ? Reflect.get(config, "vars") : undefined;
+  const text: unknown = typeof vars === "object" && vars !== null ? Reflect.get(vars, name) : undefined;
+  return typeof text === "string" ? text : undefined;
+}
+
+/** Reads a limit of the config as the Worker does (src/caps.ts): a number, `Infinity` for "off", `null` for anything else. */
+function capOf(config: unknown, name: string): number | null {
+  try {
+    return readCap(varOf(config, name), name);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Returns the rows a day of rooms may write at most: `ROOMS_PER_DAY` × (`ROOM_ROWS_MAX` + {@link ROWS_OUTSIDE_ROOM}).
  * @param config - the parsed config
- * @returns the rows, or `null` when `vars.ROOMS_PER_DAY` is not a whole number from 0 up
+ * @returns the rows (`Infinity` with the cap "off"), or `null` when `vars.ROOMS_PER_DAY` is missing, or neither a whole number from 0 up nor "off"
  */
 export function dailyRowsOf(config: unknown): number | null {
-  const vars: unknown = typeof config === "object" && config !== null ? Reflect.get(config, "vars") : undefined;
-  const text: unknown = typeof vars === "object" && vars !== null ? Reflect.get(vars, "ROOMS_PER_DAY") : undefined;
-  const rooms = typeof text === "string" ? Number(text) : Number.NaN;
-  return Number.isInteger(rooms) && rooms >= 0 ? rooms * (ROOM_ROWS_MAX + ROWS_OUTSIDE_ROOM) : null;
+  // Because a config without the variable is a mistake here, though the Worker would read it as "off".
+  const rooms = varOf(config, "ROOMS_PER_DAY") === undefined ? null : capOf(config, "ROOMS_PER_DAY");
+  return rooms === null ? null : rooms * (ROOM_ROWS_MAX + ROWS_OUTSIDE_ROOM);
+}
+
+/**
+ * Returns the rows the account's plan lets it write a day: `vars.PLAN_DAILY_ROWS` — {@link DAILY_ROWS} on the free plan
+ * (also when left out: the careful reading), "off" on a paid plan, which bills rows instead of stopping at a number.
+ * @param config - the parsed config
+ * @returns the rows (`Infinity` for "off"), or `null` when the variable is neither
+ */
+export function planRowsOf(config: unknown): number | null {
+  return varOf(config, "PLAN_DAILY_ROWS") === undefined ? DAILY_ROWS : capOf(config, "PLAN_DAILY_ROWS");
 }
 
 /**
@@ -70,11 +97,15 @@ export function dailyRowsOf(config: unknown): number | null {
  * @param config - the parsed config
  */
 export function configProblems(config: unknown): readonly string[] {
-  const routes = routeKeysIn(withoutApprovedRoutes(config)).map((at) => `${at}: only the approved custom domain ${APPROVED_ROUTES.map((route) => route.pattern).join(", ")} may stand here, at the top level; any other route needs the owner's yes and a change to this guard (README).`);
+const routes = routeKeysIn(withoutApprovedRoutes(config)).map((at) => `${at}: only the approved custom domain ${APPROVED_ROUTES.map((route) => route.pattern).join(", ")} may stand here, at the top level; any other route needs the owner's yes and a change to this guard (README).`);
+  const limits = ["ROOMS_PER_ADDRESS", "ROOMS_ALERT_AT"].flatMap((name) => (capOf(config, name) === null ? [`vars.${name}: neither a whole number nor "off".`] : []));
   const rows = dailyRowsOf(config);
-  if (rows === null) return [...routes, "vars.ROOMS_PER_DAY: not a whole number."];
-  if (rows >= DAILY_ROWS) return [...routes, `vars.ROOMS_PER_DAY: ${String(rows)} rows a day at most, not under ${String(DAILY_ROWS)}.`];
-  return routes;
+  const plan = planRowsOf(config);
+  if (rows === null) return [...routes, ...limits, 'vars.ROOMS_PER_DAY: neither a whole number nor "off".'];
+  if (plan === null) return [...routes, ...limits, 'vars.PLAN_DAILY_ROWS: neither a whole number nor "off".'];
+  // Because a plan that stops at a number of rows a day needs a number of rooms a day under it; "off" needs a plan without one.
+  if (Number.isFinite(plan) && rows >= plan) return [...routes, ...limits, `vars.ROOMS_PER_DAY: ${Number.isFinite(rows) ? String(rows) : "unlimited"} rows a day at most, not under the plan's ${String(plan)} (vars.PLAN_DAILY_ROWS).`];
+  return [...routes, ...limits];
 }
 
 /**

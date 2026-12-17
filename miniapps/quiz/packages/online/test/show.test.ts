@@ -3,8 +3,8 @@
 import type { HostPicture } from "@simeonts/quizzard-quiz-online-core";
 import { describe, expect, it } from "vitest";
 import { type ShownKey, isSameShown, lockOf, phoneQuestionOf, pictureKeyOf, showOf, shownKeyOf } from "../src/host/index.ts";
-import { gameOf } from "./quiz.ts";
-import { FILE, LABELS, goTo } from "./two-questions.ts";
+import { gameOf, quizFile } from "./quiz.ts";
+import { FILE, LABELS, ROUNDS, goTo } from "./two-questions.ts";
 import { started, tableOf } from "./walk.ts";
 
 const table = tableOf(FILE);
@@ -44,6 +44,19 @@ describe("showOf", () => {
 });
 
 /** Round 1 of the two-question quiz as a phone sees it. */
+describe("a quiz with tiebreak questions", () => {
+  const withTiebreak = tableOf(quizFile([...ROUNDS, { id: "tb", kind: "tiebreak", name: "Tiebreak", defaults: { seconds: 10, points: { value: 1 }, questionKind: "text", answerType: "open" }, questions: [{ id: "tq", kind: "text", prompt: "?", answer: { type: "number", value: 7 } }] }]));
+
+  it("counts only the questions of the rounds that give points: \"Question 1 of 3\", never of 4", () => {
+    expect(phoneQuestionOf(withTiebreak.quiz, "q1")).toMatchObject({ no: 1, of: 3 });
+    expect(phoneQuestionOf(withTiebreak.quiz, "q2")).toMatchObject({ no: 2, of: 3 });
+  });
+
+  it("a tiebreak question's own number still fits its count (the room refuses a question past it)", () => {
+    expect(phoneQuestionOf(withTiebreak.quiz, "tq")).toMatchObject({ no: 4, of: 4 });
+  });
+});
+
 const R1 = { no: 1, of: 2, name: "r1", kind: "standard", from: 1, to: 2 };
 /** Round 2 (a laugh round). */
 const R2 = { no: 2, of: 2, name: "r2", kind: "laugh", from: 3, to: 3 };

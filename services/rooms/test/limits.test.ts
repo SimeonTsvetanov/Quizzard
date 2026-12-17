@@ -1,4 +1,4 @@
-// The rate limits (SPEC O9; docs/online/ARCHITECTURE.md §5): CREATE 5 and JOIN 30 a minute per connecting address,
+// The rate limits (SPEC O9; docs/online/ARCHITECTURE.md §5): CREATE 5 and JOIN 60 a minute per connecting address,
 // checked in the Worker before any object is touched. The local runtime simulates the binding.
 import { describe, expect, it } from "vitest";
 import { freshAddress, openSocket, postRoom, withinOneMinute } from "./support.ts";
@@ -29,11 +29,11 @@ describe("rate limits", () => {
     expect(await last.json()).toEqual({ error: "rate" });
   });
 
-  it("JOIN: the 31st socket request from one address in a minute → 429; another address goes on", async () => {
-    const { statuses, other } = await withinOneMinute(() => statusesOf(31, (address) => openSocket("135790", { address })));
+  it("JOIN: the 61st socket request from one address in a minute → 429; another address goes on", async () => {
+    const { statuses, other } = await withinOneMinute(() => statusesOf(61, (address) => openSocket("135790", { address })));
     // 101: the Room accepts a socket for any PIN (ON-03b); a PIN without a room is told `bye none` at its first frame.
-    expect(statuses.slice(0, 30)).toEqual(Array.from({ length: 30 }, () => 101));
-    expect(statuses[30]).toBe(429);
+    expect(statuses.slice(0, 60)).toEqual(Array.from({ length: 60 }, () => 101));
+    expect(statuses[60]).toBe(429);
     expect(other).toBe(101);
   });
 

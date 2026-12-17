@@ -174,6 +174,18 @@ describe("the stage's screens on the phone", () => {
     expect(text(root)).toContain("The break is paused");
   });
 
+  it("the points of a round played in the room say who gave them; a round of questions says that none arrived", async () => {
+    const room = new PhoneRoom();
+    const { root } = await joined(room);
+    room.show({ at: "score", round: { no: 2, of: 2, name: "Jokes", kind: "laugh", from: 3, to: 3 }, teams: [CATS, OWLS] });
+    await settle(room);
+    expect(text(root)).toContain("This round was played in the room: the quizmaster gave the points.");
+    expect(text(root)).not.toContain("No answers of yours");
+    room.show({ at: "score", round: ROUND, teams: [CATS, OWLS], next: NEXT });
+    await settle(room);
+    expect(text(root)).toContain("No answers of yours reached this phone in this round.");
+  });
+
   it("the black screen, a task with its time, the tiebreak and the end with the team's place", async () => {
     const room = new PhoneRoom();
     const { root } = await joined(room);
@@ -185,6 +197,13 @@ describe("the stage's screens on the phone", () => {
     expect(titleOf(root)).toBe("Tell a joke");
     expect(root.querySelector<HTMLElement>(".join-paused")?.hidden).toBe(false);
     expect(root.querySelector("[role=timer]")?.textContent).toBe("5:00");
+    expect(root.querySelector(".join-q-meta")?.textContent).toContain("Question 3 of 3");
+    // A tiebreak question is none of the quiz's numbered questions: the phone names the tiebreak instead.
+    room.show({ at: "task", q: { id: "tq", no: 4, of: 4, text: "How many?" }, clock: null, tiebreak: true });
+    await settle(room);
+    expect(root.querySelector(".join-q-meta")?.textContent).toContain("Tiebreak");
+    expect(root.querySelector(".join-q-meta")?.textContent).not.toContain("Question");
+    expect(text(root)).toContain("Tiebreak question: answer the quizmaster in the room.");
     room.show({ at: "tiebreak", teams: [{ ...OWLS, place: 1 }, CATS] });
     await settle(room);
     expect(text(root)).toContain("Your team is level on first place.");

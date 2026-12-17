@@ -4,6 +4,17 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-12-17
+### Added
+- **Play online (beta): pictures in the guide.** "Play online" in the user documentation now shows each step with a picture, with numbers on the controls the steps name: the **Play online (Beta)** button, the waiting screen with its QR code and PIN, the team's page on the phone, a question on the phone and on the stage, marking the answers, and a team's points after a round.
+- **Play online (beta): two tips from the wizard**, each shown once per device: on the Teams screen, what **Play online** does; at the first answers to mark, what to do with them. **Show the tips again** in Help brings them back.
+
+### Changed
+- **Play online (beta): the phone counts only the quiz's own questions.** "Question 3 of 15" no longer counts the tiebreak questions, and a tiebreak question says "Tiebreak" in place of a number.
+- **Play online (beta): a round played in the room says so on the phone.** After **Make the quizmaster laugh** or a task round the phone says that the quizmaster gave the points; before, it said that no answer of the team had arrived.
+- **Play online (beta), Bulgarian:** the phone says „Дузпи“ as the stage does (it said „Тайбрек“), and „Разсмей куизмастъра“ in the round's own words.
+- **Play online (beta): up to 60 tries to join a minute from one internet address** (30 before), so a full room of 12 phones on one venue Wi-Fi gets back in at once after the network drops.
+
 ## [0.68.2] - 2026-12-17
 ### Changed
 - **"Join a game (Beta)" is now in Quizzes**, at the top of **Your quizzes**, beside **New quiz**, **Open a quiz file** and **Make a quiz with AI**. It is no longer on the home screen or in the menu.

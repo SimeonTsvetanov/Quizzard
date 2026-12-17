@@ -4,6 +4,7 @@
 // (never logged; the gate keeps only a salted hash of it for the day, gate.ts).
 import { isPin } from "@simeonts/quizzard-quiz-online-core";
 import { rateKeyOf } from "./address.ts";
+import { readCaps } from "./caps.ts";
 import { createRoom } from "./create.ts";
 import { allowedOrigin, failure, preflight, readOrigins, withCors } from "./http.ts";
 import { log } from "./log.ts";
@@ -18,14 +19,19 @@ function addressOf(request: Request): string {
   return rateKeyOf(request.headers.get("CF-Connecting-IP"));
 }
 
+/** Asks a per-minute rate limit for the address; with `RATE_LIMITS` "off" (caps.ts) nothing is asked and every call passes. */
+async function isUnderRate(env: Env, limit: RateLimit, address: string): Promise<boolean> {
+  if (!readCaps(env).hasRateLimits) return true;
+  return (await limit.limit({ key: address })).success;
+}
+
 async function openRoom(request: Request, env: Env, origin: string | null, after: (work: Promise<void>) => void): Promise<Response> {
   if (origin === null) {
     log("origin-refused");
     return failure(403, "origin");
   }
   const address = addressOf(request);
-  const { success } = await env.CREATE.limit({ key: address });
-  if (!success) {
+  if (!(await isUnderRate(env, env.CREATE, address))) {
     log("create-limited");
     return failure(429, "rate");
   }
@@ -39,8 +45,7 @@ async function openSocket(request: Request, env: Env, origin: string | null, pin
   }
   if (!isPin(pin)) return failure(400, "pin");
   if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return failure(426, "upgrade");
-  const { success } = await env.JOIN.limit({ key: addressOf(request) });
-  if (!success) {
+  if (!(await isUnderRate(env, env.JOIN, addressOf(request)))) {
     log("join-limited");
     return failure(429, "rate");
   }

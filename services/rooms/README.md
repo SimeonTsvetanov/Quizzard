@@ -58,10 +58,33 @@ per address, wiped by its alarm 30 minutes later; each counts 1 of the 90 rooms 
   times a seat, and a change to the same value writes nothing; a room takes 48 joins in its life, and a seat left in the
   lobby is taken again by the next join instead of piling up; an answer that would make a phone's attachment larger than
   16,384 bytes is refused (`size`).
-- **Per address**: `CREATE` 5 and `JOIN` 30 a minute, keyed by the IPv4 address or the IPv6 /64 (`src/address.ts`), and
+- **Per address**: `CREATE` 5 and `JOIN` 60 a minute (a full room is 12 phones and the host behind one pub address), keyed by the IPv4 address or the IPv6 /64 (`src/address.ts`), and
   `ROOMS_PER_ADDRESS` = 10 new rooms a UTC day. The gate keeps a SHA-256 of the address with a random salt of that day;
   both are deleted at the first room of a later day. Past it the host reads the same "full for today". Phones that join are not
   counted. People behind one address (a pub, a mobile network) share the ten.
+
+### Changing or removing a limit (for example on a paid plan)
+Every limit that follows the Cloudflare plan is one line of `wrangler.jsonc`, read by one module (`src/caps.ts`). A value
+is a whole number from 0 up, or `"off"` for no limit. No code changes; push with `[deploy rooms]` in the commit message.
+
+| What | Where in `wrangler.jsonc` | Now | To remove it |
+|---|---|---|---|
+| Rows the plan allows a day (only the deploy's guard reads it) | `vars.PLAN_DAILY_ROWS` | `"100000"` (Workers Free) | `"off"` on a paid plan |
+| New rooms a day, everyone together | `vars.ROOMS_PER_DAY` | `"90"` | `"off"` (the guard lets it through only with `PLAN_DAILY_ROWS` `"off"`) |
+| New rooms a day from one address | `vars.ROOMS_PER_ADDRESS` | `"10"` | `"off"` |
+| The owner's e-mail at a count | `vars.ROOMS_ALERT_AT` | `"70"` | `"off"` (the e-mail at the day's last room stays while `ROOMS_PER_DAY` is a number) |
+| Tries to open a room, per address | `ratelimits` → `CREATE` → `limit` | 5 in 60 s | `vars.RATE_LIMITS` `"off"` (both rate limits) |
+| Tries to join, per address | `ratelimits` → `JOIN` → `limit` | 60 in 60 s | the same switch |
+
+On a paid plan the usual change is two lines: `PLAN_DAILY_ROWS` `"off"`, and `ROOMS_PER_DAY` a higher number (or `"off"`).
+A number that the plan cannot carry stops the deploy (`pnpm -F quizmage-rooms check-config`), never a running game.
+
+After a change of a number people read, change the texts too — `scripts/limit-texts.test.ts` fails until they say the
+same: the quiz Help (en, bg, de), the site README, Terms, Support, `docs/reference/limits.md`, `docs/how-to/play-online.md`.
+
+The limits of ONE room are the game's own, not the plan's, and live in `miniapps/quiz/packages/online-core/src/limits.ts`
+(12 teams, 40 characters, 48 joins, `ROOM_ROWS_MAX` 1,000 rows, 10 hours): the phone, the host and the Worker read the same
+constants, so a change there is a site release and a room deploy together.
 
 ### The e-mail to the owner
 At `ROOMS_ALERT_AT` = 70 rooms and at the day's last one the Worker mails the owner the count (`src/alert.ts`), through the

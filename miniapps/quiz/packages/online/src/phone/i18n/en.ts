@@ -112,6 +112,7 @@ export const en = {
   "score.total": "Total",
   "score.place": "Place (of {of})",
   "score.none": "No answers of yours reached this phone in this round.",
+  "score.hall": "This round was played in the room: the quizmaster gave the points.",
   "score.next": "Next: round {no} of {of} — {name}",
   "score.last": "That was the last round.",
   "board.title": "Standings",

@@ -14,6 +14,7 @@
     "scripts/smoke.ts",
     "scripts/smoke-socket.ts",
     "scripts/check-config.ts",
-    "scripts/check-config.test.ts"
+    "scripts/check-config.test.ts",
+    "scripts/limit-texts.test.ts"
   ]
 }

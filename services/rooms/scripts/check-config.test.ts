@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROOM_ROWS_MAX } from "@simeonts/quizzard-quiz-online-core";
 import { describe, expect, it } from "vitest";
-import { APPROVED_ROUTES, DAILY_ROWS, ROWS_OUTSIDE_ROOM, checkConfigFile, configProblems, dailyRowsOf, routeKeysIn } from "./check-config.ts";
+import { APPROVED_ROUTES, DAILY_ROWS, ROWS_OUTSIDE_ROOM, checkConfigFile, configProblems, dailyRowsOf, planRowsOf, routeKeysIn } from "./check-config.ts";
 
 const SAFE = { name: "quizmage-rooms", vars: { ROOMS_PER_DAY: "90" } };
 
@@ -84,6 +84,23 @@ describe("the daily rows", () => {
     const rooms = Math.ceil(DAILY_ROWS / (ROOM_ROWS_MAX + ROWS_OUTSIDE_ROOM));
     expect(configProblems({ vars: { ROOMS_PER_DAY: String(rooms) } })).toHaveLength(1);
     expect(configProblems({ vars: { ROOMS_PER_DAY: String(rooms - 1) } })).toEqual([]);
+  });
+
+  it("\"off\" for the rooms a day passes only on a plan without a daily row limit", () => {
+    expect(dailyRowsOf({ vars: { ROOMS_PER_DAY: "off" } })).toBe(Number.POSITIVE_INFINITY);
+    expect(planRowsOf({})).toBe(DAILY_ROWS);
+    expect(planRowsOf({ vars: { PLAN_DAILY_ROWS: "off" } })).toBe(Number.POSITIVE_INFINITY);
+    expect(configProblems({ vars: { ROOMS_PER_DAY: "off" } })).toHaveLength(1);
+    expect(configProblems({ vars: { ROOMS_PER_DAY: "off", PLAN_DAILY_ROWS: String(DAILY_ROWS) } })).toHaveLength(1);
+    expect(configProblems({ vars: { ROOMS_PER_DAY: "off", PLAN_DAILY_ROWS: "off" } })).toEqual([]);
+    expect(configProblems({ vars: { ROOMS_PER_DAY: "5000", PLAN_DAILY_ROWS: "off" } })).toEqual([]);
+    expect(configProblems({ vars: { ROOMS_PER_DAY: "90", PLAN_DAILY_ROWS: "many" } })).toHaveLength(1);
+  });
+
+  it("every other limit is a whole number or \"off\"", () => {
+    expect(configProblems({ vars: { ROOMS_PER_DAY: "90", ROOMS_PER_ADDRESS: "off", ROOMS_ALERT_AT: "off" } })).toEqual([]);
+    expect(configProblems({ vars: { ROOMS_PER_DAY: "90", ROOMS_PER_ADDRESS: "ten" } })).toHaveLength(1);
+    expect(configProblems({ vars: { ROOMS_PER_DAY: "90", ROOMS_ALERT_AT: "-1" } })).toHaveLength(1);
   });
 });
 

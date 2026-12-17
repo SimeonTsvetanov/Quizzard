@@ -43,9 +43,10 @@ const screenTips = new WeakMap<App, ScreenTip>();
  * for the first time when this device has not seen it, no other tip had this visit of the screen and no
  * modal is open. Seen from the moment it shows: leaving the screen without closing it counts.
  */
-function claim(app: App, id: BubbleTip): ScreenTip | null {
+function claim(app: App, id: BubbleTip, follows: boolean): ScreenTip | null {
   const current = screenTips.get(app);
-  if (current?.route === app.route) return current.id === id && current.isOpen ? current : null;
+  // One tip a visit of a screen — but the stage is many screens on one route: there a tip may follow a closed one.
+  if (current?.route === app.route && (current.id === id || current.isOpen || !follows)) return current.id === id && current.isOpen ? current : null;
   const { prefs } = app.context.storage;
   if (!isTipsOn() || hasSeenTip(prefs, id) || document.querySelector("dialog[open]") !== null) return null;
   markTipSeen(prefs, id);
@@ -67,6 +68,8 @@ export interface TipBubbleOptions {
   readonly onClose?: () => void;
   /** What fills the words' `{{…}}` (a round's name). */
   readonly values?: Readonly<Record<string, string | number>>;
+  /** Whether it may show after another tip of this visit was closed (the stage: one route, many screens). */
+  readonly follows?: boolean;
   /** The key of its words when the tip says something else in another layout (`tips.<id>` otherwise). */
   readonly words?: TextKey;
 }
@@ -122,7 +125,7 @@ function drawBubble(app: App, tip: ShownTip, options: TipBubbleOptions): HTMLEle
  * @param options - where it stands and where the focus goes when it is closed
  */
 export function tipBubble(app: App, id: BubbleTip, options: TipBubbleOptions): HTMLElement | null {
-  const tip = claim(app, id);
+  const tip = claim(app, id, options.follows === true);
   return tip ? drawBubble(app, tip, options) : null;
 }
 

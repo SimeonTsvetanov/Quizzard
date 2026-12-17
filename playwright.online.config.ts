@@ -42,7 +42,7 @@ const E2E_RATE_LIMIT = 1_000;
 
 /**
  * Writes the e2e copy of the room server's config: the committed file with only the two `ratelimits` numbers raised
- * (CREATE 5 and JOIN 30 a minute per address would refuse a suite that opens a room per spec file and many phone
+ * (CREATE 5 and JOIN 60 a minute per address would refuse a suite that opens a room per spec file and many phone
  * sockets, all from one address) and without its `routes` line. Nothing else changes, and no deployed Worker can be switched to these numbers: they
  * live only in this file, which `wrangler dev -c` reads here; the limit itself is tested in workerd
  * (services/rooms/test) against the committed numbers.

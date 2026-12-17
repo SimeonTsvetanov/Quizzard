@@ -21,7 +21,7 @@ export interface GateAnswer {
 export interface Opener {
   /** The connecting address as the rate limits key it (`rateKeyOf`); hashed here, never stored. */
   readonly address: string;
-  /** Rooms one address may open a day (`ROOMS_PER_ADDRESS`). */
+  /** Rooms one address may open a day (`ROOMS_PER_ADDRESS`); `Infinity` = no cap. */
   readonly limit: number;
 }
 
@@ -52,7 +52,7 @@ export class Gate extends DurableObject<Env> {
   /**
    * Counts one more room for the day of `now`, unless the day already has `limit` rooms or the opener has used up its
    * own; nothing is counted then.
-   * @param limit - rooms allowed a day (`ROOMS_PER_DAY`)
+   * @param limit - rooms allowed a day (`ROOMS_PER_DAY`); `Infinity` = no cap (caps.ts "off"): the day is still counted
    * @param now - milliseconds since the epoch; the caller's clock
    * @param opener - who opens it; left out = only the day's cap (a Worker of the version before, during a deploy)
    * @returns `ok` and the day's count including this room, or not `ok` and the count as it stands
