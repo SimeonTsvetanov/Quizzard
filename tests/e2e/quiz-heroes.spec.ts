@@ -137,13 +137,19 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await expect(option(page, "Quizmage")).toHaveAttribute("aria-pressed", "true");
   await expect(option(page, "Quizmage")).toBeFocused();
   await axe(page, "hero picker");
-  // A hero another team has is never blocked; the default name follows the hero, with the lowest free number.
-  await option(page, "Resident").click();
+  // A hero another team has is taken (Moni 2026-12-18): greyed out, its team named by number, and a press does nothing.
+  const taken = picker(page).locator('[data-hero="alien"]');
+  await expect(taken).toHaveAttribute("aria-disabled", "true");
+  await expect(taken).toContainText("taken by Team 3");
+  await taken.click({ force: true });
+  await expect(picker(page)).toBeVisible();
+  // A free one is chosen; the default name follows the hero.
+  await option(page, "Horny").click();
   await expect(picker(page)).toHaveCount(0);
   await expect(buttons.first()).toBeFocused(); // a pointer click let the focus go: the dialog gives it back to its opener
-  await expect(buttons.first()).toHaveAttribute("aria-label", "1. Resident (2). Change hero");
+  await expect(buttons.first()).toHaveAttribute("aria-label", "1. Horny. Change hero");
   // The team's other button follows its new name (WCAG 4.1.2).
-  await expect(shown(page).getByRole("button", { name: "Remove Resident (2)", exact: true })).toHaveCount(1);
+  await expect(shown(page).getByRole("button", { name: "Remove Horny", exact: true })).toHaveCount(1);
   // Escape after a pointer open gives the focus back as well.
   await page.locator(".qp-heading").click();
   await buttons.nth(2).click();
@@ -152,7 +158,7 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await expect(picker(page)).toHaveCount(0);
   await expect(buttons.nth(2)).toBeFocused();
   await expect(buttons.first()).toHaveAttribute("data-was", ""); // swapped inside the same button
-  expect(await heroKeys(shown(page))).toEqual(["alien:0", "banana-nerd:1", "alien:2"]);
+  expect(await heroKeys(shown(page))).toEqual(["unicorn:0", "banana-nerd:1", "alien:2"]);
   // The keyboard: Escape changes nothing and gives the focus back.
   await buttons.nth(1).focus();
   await page.keyboard.press("Enter");
@@ -181,14 +187,14 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await page.keyboard.press("Space");
   await expect(picker(page)).toHaveCount(0);
   await expect(buttons.nth(1)).toBeFocused();
-  expect(await heroKeys(shown(page))).toEqual(["alien:0", "wizard:1", "alien:2"]);
-  await expect.poll(() => fieldValues(shown(page))).toEqual(["Resident (2)", "Quizmage", "Resident"]);
+  expect(await heroKeys(shown(page))).toEqual(["unicorn:0", "wizard:1", "alien:2"]);
+  await expect.poll(() => fieldValues(shown(page))).toEqual(["Horny", "Quizmage", "Resident"]);
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view"); // Space in the picker never moved the game on
   // The choice is the game's: kept over a reload.
   await page.reload();
   await expect(shown(page)).toHaveAttribute("data-view", "teams-view");
-  await expect.poll(() => heroKeys(shown(page))).toEqual(["alien:0", "wizard:1", "alien:2"]);
-  await expect.poll(() => fieldValues(shown(page))).toEqual(["Resident (2)", "Quizmage", "Resident"]);
+  await expect.poll(() => heroKeys(shown(page))).toEqual(["unicorn:0", "wizard:1", "alien:2"]);
+  await expect.poll(() => fieldValues(shown(page))).toEqual(["Horny", "Quizmage", "Resident"]);
 });
 
 test("Teams screen: a team added waves hello, alone; a renamed one waves once its name has settled", async ({ page }) => {
@@ -257,12 +263,14 @@ test("a new game: four teams named after random heroes of four families; a new h
   await heroButtons(shown(page)).first().click();
   await option(page, other?.name ?? "").click();
   await expect(names.first()).toHaveValue(other?.name ?? "");
-  // A typed name stays when its hero changes — to one another team has, which the picker never blocks.
+  // A typed name stays when its hero changes (to another free hero: the one team 1 took is taken now, Moni 2026-12-18).
+  const second = MASCOTS.find((mascot) => !heroes.includes(mascot.id) && mascot.id !== other?.id);
   await names.nth(1).fill("Owls");
   await page.keyboard.press("Enter");
   await heroButtons(shown(page)).nth(1).click();
-  await option(page, other?.name ?? "").click();
-  await expect(heroButtons(shown(page)).nth(1)).toHaveAttribute("aria-label", `2. Hero of Owls: ${other?.name ?? ""}. Change`);
+  await expect(picker(page).locator(`[data-hero="${other?.id ?? ""}"]`)).toHaveAttribute("aria-disabled", "true");
+  await option(page, second?.name ?? "").click();
+  await expect(heroButtons(shown(page)).nth(1)).toHaveAttribute("aria-label", `2. Hero of Owls: ${second?.name ?? ""}. Change`);
   await expect(names.nth(1)).toHaveValue("Owls");
   // The cast and the names are the game's: kept over a reload.
   const kept = await fieldValues(shown(page));
