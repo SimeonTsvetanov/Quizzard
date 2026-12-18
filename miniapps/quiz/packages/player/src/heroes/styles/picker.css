@@ -80,6 +80,21 @@
     }
   }
 
+  /* A hero another team has (Moni 2026-12-18): dimmed and still, its tag naming the team; the press does nothing.
+     The name and tag keep full contrast for reading; only the figure and the button's fill step back. */
+  .qh-choice[data-taken] {
+    cursor: not-allowed;
+
+    & .qh-figure {
+      opacity: 0.35;
+      filter: grayscale(1);
+    }
+
+    & .qh-choice-name {
+      opacity: 0.75;
+    }
+  }
+
   .qh-choice-name {
     display: grid;
     gap: 2px;

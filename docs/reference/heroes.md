@@ -50,7 +50,9 @@ A new game has the heroes on. The following table lists where the switch is.
 - The first teams get heroes of different kinds: a wizard, a banana, an alien, a duck, a unicorn, a bear, a monkey, a rat, a dragon and a cow. At most one banana is among them.
 - The other two bananas come next. With twelve heroes and at most twelve teams, every team of a new game has a hero of its own.
 - **Add team** draws a hero by the same rule against the teams already there.
-- Any number of teams can have the same hero. **Choose a hero** never blocks one.
+- Every team has a hero of its own. In **Choose a hero**, a hero another team has is greyed out with "taken by" and that team's name, and selecting it does nothing. To give it to this team, first give the other team another hero.
+- The number of teams can never pass the number of heroes: 12 heroes, at most 12 teams.
+- A game saved before 18 December 2026 may still have two teams with the same hero. It keeps them; either team can move to a free hero.
 - A team's name is its hero's name, for example "Resident". If another team has that name, it gets a number: "Resident (2)", then "Resident (3)". Removing a team never renames the others.
 - A name you never typed follows the hero when you change it. A name you typed stays.
 - A game saved before heroes existed gets heroes by the order of its teams, and its names stay.

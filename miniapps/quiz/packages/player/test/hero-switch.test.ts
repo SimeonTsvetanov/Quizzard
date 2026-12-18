@@ -80,10 +80,12 @@ describe("switching the heroes on and off before the game starts", () => {
     expect(names(renamed)).toEqual(["Team 1", "Owls", "Foxes", "Team 4"]);
   });
 
-  it("a name a hero gave a team follows its hero; two teams with one hero are numbered", () => {
-    const game = play(fresh(), { type: "setHero", teamId: "t3", hero: "wizard" }, heroesOn());
-    expect(names(game)).toEqual(["Quizmage", "B1", "Quizmage (2)", "Farty"]);
+  it("a name a hero gave a team follows its hero; two teams with one hero (a game saved before 2026-12-18) are numbered", () => {
+    const on = play(fresh(), heroesOn());
+    expect(step(on, { type: "setHero", teamId: "t3", hero: "wizard" })).toBe(on); // taken: refused
+    const game = { ...on, teams: on.teams.map((team) => (team.id === "t3" ? { ...team, hero: "wizard" as const, name: "Quizmage (2)" } : team)) };
     expect(names(step(game, heroesOff()))).toEqual(["Team 1", "Team 2", "Team 3", "Team 4"]);
+    expect(names(step(step(game, heroesOff()), heroesOn()))).toEqual(["Quizmage", "B1", "Quizmage (2)", "Farty"]);
   });
 
   it("off: a team whose number another team's name holds takes the lowest free one", () => {

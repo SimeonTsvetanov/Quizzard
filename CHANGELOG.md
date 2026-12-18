@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.73.0] - 2026-12-18
+### Changed
+- **Every team has a hero of its own.** In **Choose a hero**, a hero another team already has is greyed out with "taken by" and that team's name, and cannot be chosen. The number of teams never passes the number of heroes (12 and 12 now): more teams will come with more heroes. A game saved earlier with two teams on one hero keeps them.
+
 ## [0.72.0] - 2026-12-17
 ### Added
 - **Two new heroes: Drago and Presteak.** Drago is a chubby baby dragon who breathes fire; Presteak is a black-and-white cow standing on two legs who squirts milk from her udder. Twelve heroes now for up to twelve teams, so every team of a new game gets a hero of its own. They are in **Choose a hero**, in the random draw, and on the phones of an online game.

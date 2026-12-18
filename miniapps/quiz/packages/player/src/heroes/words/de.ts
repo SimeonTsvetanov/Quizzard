@@ -49,6 +49,6 @@ export const de: HeroWords = {
     share: "{{list}} teilen sich den Sieg",
   },
   shootout: { line: "Stechen! {{list}} treten an die Linie." },
-  picker: { title: "Wähle einen Helden", button: "{{n}}. Held von {{team}}: {{hero}}. Ändern", short: "{{n}}. {{team}}. Helden ändern", team: "Team {{n}}", current: "gewählt", hint: "Tippe auf einen Helden, um ihn zu ändern." },
+  picker: { title: "Wähle einen Helden", button: "{{n}}. Held von {{team}}: {{hero}}. Ändern", short: "{{n}}. {{team}}. Helden ändern", team: "Team {{n}}", current: "gewählt", taken: "vergeben an {{team}}", hint: "Tippe auf einen Helden, um ihn zu ändern." },
   and: " und ",
 };

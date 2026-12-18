@@ -2,7 +2,9 @@
 // families and names, the heroes' catalogue and its art all derive from it, and a drawing in art/ that no mascot
 // names (or a mascot without a drawing) fails here.
 import { readdirSync } from "node:fs";
+import { MAX_TEAMS } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
+import { TEAM_COLOUR_COUNT } from "../src/game/cast.ts";
 import { HEROES } from "../src/heroes/catalogue.ts";
 import { HERO_IDS, MASCOTS, isHeroId, mascotOf } from "../src/mascots.ts";
 
@@ -36,5 +38,12 @@ describe("the mascots", () => {
     const files = readdirSync(ART_DIR).filter((file) => file.endsWith(".svg")).map((file) => file.slice(0, -".svg".length));
     expect([...files].sort()).toEqual([...HERO_IDS].sort());
     for (const id of HERO_IDS) expect(HEROES[id].art, id).toMatch(/^<svg class="ch"/);
+  });
+});
+
+describe("the team limit", () => {
+  it("never passes the heroes (Moni 2026-12-18: every team a hero of its own) nor the team colours: more teams need more heroes first", () => {
+    expect(MAX_TEAMS).toBeLessThanOrEqual(HERO_IDS.length);
+    expect(MAX_TEAMS).toBeLessThanOrEqual(TEAM_COLOUR_COUNT);
   });
 });

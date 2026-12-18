@@ -3,7 +3,7 @@
 // picker; a choice closes the dialog first and then makes the move, and sync() swaps the figure inside the
 // same button, so the focus stays on it. The figures stand still; on a live stage one hero at a time waves:
 // a team just added, a hero just changed, a name the host stopped typing 600 ms ago (not one per key).
-import type { HeroTeam, TeamsHeroes, TeamsHeroesOptions } from "../../hero-types.ts";
+import type { HeroId, HeroTeam, TeamsHeroes, TeamsHeroesOptions } from "../../hero-types.ts";
 import { h, releaseAfterPointer } from "../../render/h.ts";
 import { HEROES_MARK } from "../mark.ts";
 import { createPicker } from "../picker.ts";
@@ -100,9 +100,15 @@ function openPicker(list: List, slot: Slot): void {
   const team = teams[index];
   if (team === undefined || options.openDialog === undefined) return;
   const look = heroOf(team, index);
+  // The heroes the other teams have, each with the first team's name as the picker says it.
+  const taken = new Map<HeroId, string>();
+  teams.forEach((other, at) => {
+    const hero = heroOf(other, at).hero;
+    if (other !== team && !taken.has(hero)) taken.set(hero, shownName(list, other.name, at));
+  });
   let close = (): void => undefined;
   const picker = createPicker({
-    lang: options.lang, label: shownName(list, team.name, index), current: look.hero, colour: look.colour,
+    lang: options.lang, label: shownName(list, team.name, index), current: look.hero, colour: look.colour, taken,
     onChoose: (hero) => {
       // Closed first: the dialog gives the focus back to the hero button (its opener, also after a pointer click, which
     // let the focus go), and the move then keeps it there (sync swaps the figure inside the same button).

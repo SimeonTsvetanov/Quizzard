@@ -45,28 +45,32 @@ describe("names follow heroes until typed", () => {
     expect(names(game)).toEqual(["Quizmage", "B1", "Horny", "Farty"]);
   });
 
-  it("takes the lowest free number when another team has that hero, and frees its own", () => {
-    let game = step(heroGame(), { type: "setHero", teamId: "t3", hero: "banana-nerd" });
-    expect(names(game)).toEqual(["Quizmage", "B1", "B1 (2)", "Farty"]);
-    game = step(game, { type: "setHero", teamId: "t2", hero: "duck" });
-    expect(names(game)).toEqual(["Quizmage", "Farty (2)", "B1 (2)", "Farty"]);
-    game = step(game, { type: "removeTeam", teamId: "t4" });
-    expect(names(game)).toEqual(["Quizmage", "Farty (2)", "B1 (2)"]);
+  it("a hero another team has is refused; a pair from a game saved before 2026-12-18 parts with each its own name", () => {
+    const fresh = heroGame();
+    expect(step(fresh, { type: "setHero", teamId: "t3", hero: "banana-nerd" })).toBe(fresh);
+    // Saved when two teams could share B1: the second is "B1 (2)". Either may move to a free hero; its name follows.
+    let game = deepFreeze({ ...fresh, teams: fresh.teams.map((team) => (team.id === "t3" ? { ...team, hero: "banana-nerd" as const, name: "B1 (2)" } : team)) });
+    game = step(game, { type: "setHero", teamId: "t2", hero: "unicorn" });
+    expect(names(game)).toEqual(["Quizmage", "Horny", "B1 (2)", "Farty"]);
+    game = step(game, { type: "setHero", teamId: "t3", hero: "alien" });
+    expect(names(game)).toEqual(["Quizmage", "Horny", "Resident", "Farty"]);
   });
 
   it("never touches a typed name, nor an old \"Team 1\" one", () => {
     let game = step(heroGame(), { type: "setTeamName", teamId: "t1", name: "Owls" });
-    game = step(game, { type: "setHero", teamId: "t1", hero: "alien" });
-    expect(game.teams[0]).toMatchObject({ name: "Owls", hero: "alien" });
+    game = step(game, { type: "setHero", teamId: "t1", hero: "unicorn" });
+    expect(game.teams[0]).toMatchObject({ name: "Owls", hero: "unicorn" });
     const plain = deepFreeze(createGame(quizFile([1], 2), { teamName: (n) => `Team ${String(n)}` }));
     expect(step(plain, { type: "setHero", teamId: "t1", hero: "duck" }).teams[0]).toMatchObject({ name: "Team 1", hero: "duck" });
   });
 
-  it("a host who picks the same hero for all twelve teams gets B1, B1 (2) … B1 (12)", () => {
-    let game = heroGame(12);
-    for (const team of game.teams) game = step(game, { type: "setHero", teamId: team.id, hero: "banana-nerd" });
-    expect(game.teams.every((team) => team.hero === "banana-nerd")).toBe(true);
-    expect([...names(game)].sort()).toEqual(["B1", ...Array.from({ length: 11 }, (_, index) => `B1 (${String(index + 2)})`)].sort());
+  it("with twelve teams no run of hero changes ever gives two teams one hero (Moni 2026-12-18), and names stay unique", () => {
+    const teamIds = Array.from({ length: 12 }, (_, index) => `t${String(index + 1)}`);
+    fc.assert(fc.property(fc.array(fc.record({ teamId: fc.constantFrom(...teamIds), hero: fc.constantFrom(...HERO_IDS) }), { maxLength: 40 }), (moves) => {
+      const game = moves.reduce((now, move) => step(now, { type: "setHero", ...move }), heroGame(12));
+      expect(new Set(game.teams.map((team) => team.hero)).size).toBe(12);
+      expect(new Set(names(game)).size).toBe(12);
+    }));
   });
 
   it("an old save's \"Big Quizzard\" (the duck's name before Farty, 2026-12-01) is kept as a typed name: never renamed", () => {

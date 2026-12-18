@@ -310,9 +310,14 @@ describe("heroes", () => {
     expect(step(game, { type: "setHero", teamId: "t9", hero: "duck" })).toBe(game);
   });
 
-  it("two teams may share a hero: the colour tells them apart", () => {
-    const game = step(newGame([1]), { type: "setHero", teamId: "t2", hero: "wizard" });
-    expect(castOf(game.teams)).toEqual(["wizard 0", "wizard 1", "banana-grump 2"]);
+  it("a hero another team has is refused (Moni 2026-12-18: every team a hero of its own); a saved pair may still part", () => {
+    const game = newGame([1]);
+    expect(step(game, { type: "setHero", teamId: "t2", hero: "wizard" })).toBe(game);
+    // A game saved when two teams could share a hero keeps the pair; either team may move to a free hero, not to a taken one.
+    const paired = { ...game, teams: game.teams.map((team) => (team.id === "t2" ? { ...team, hero: "wizard" as const } : team)) };
+    expect(castOf(paired.teams)).toEqual(["wizard 0", "wizard 1", "banana-grump 2"]);
+    expect(step(paired, { type: "setHero", teamId: "t2", hero: "banana-grump" })).toBe(paired);
+    expect(castOf(step(paired, { type: "setHero", teamId: "t2", hero: "duck" }).teams)).toEqual(["wizard 0", "duck 1", "banana-grump 2"]);
   });
 
   it("setHeroes (H-15): a new game has them off (left out); on is kept as true, off leaves it out; the same value changes nothing", () => {

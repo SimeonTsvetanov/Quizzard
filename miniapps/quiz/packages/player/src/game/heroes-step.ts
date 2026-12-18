@@ -6,17 +6,29 @@ import { PLAYER_SCREENS, TEAM_NAME_MAX, type GameAction, type GameState, type Te
 import { TEAM_NAME_WORDS, freeNumberedName, heroTeamName, isHeroName, isNumberedName } from "./team-names.ts";
 
 /**
- * Gives a team another hero; an unknown team, an unknown hero or the hero it has already → the same state. A name
- * the team's old hero gave it (never typed) becomes the new hero's ("B2" → "Resident"); a typed name stays.
+ * Gives a team another hero; an unknown team, an unknown hero, the hero it has already or a hero another team has
+ * (Moni 2026-12-18: every team a hero of its own; the picker shows it taken) → the same state. A name the team's old
+ * hero gave it (never typed) becomes the new hero's ("B2" → "Resident"); a typed name stays.
  * @param state - the game; never changed
  * @param action - the team and the id of its new hero
  */
 export function setHero(state: GameState, { teamId, hero }: Extract<GameAction, { type: "setHero" }>): GameState {
   const team = state.teams.find((candidate) => candidate.id === teamId);
-  if (!team || !isHeroId(hero) || team.hero === hero) return state;
+  if (!team || !isHeroId(hero) || team.hero === hero || isTakenBy(state.teams, team, hero)) return state;
   const others = state.teams.flatMap((candidate) => (candidate === team ? [] : [candidate.name]));
   const name = isHeroName(team.name, team.hero) ? heroTeamName(hero, others) : team.name;
   return { ...state, teams: state.teams.map((candidate) => (candidate === team ? { ...team, hero, name } : candidate)) };
+}
+
+/**
+ * Whether another team than `team` has `hero`: the picker shows it taken and `setHero` refuses it. A game saved when
+ * heroes could be shared keeps its pairs; a team of such a pair may still move to a free hero.
+ * @param teams - the game's teams
+ * @param team - the team that would take the hero
+ * @param hero - the hero
+ */
+export function isTakenBy(teams: readonly Pick<Team, "hero">[], team: Pick<Team, "hero">, hero: string): boolean {
+  return teams.some((other) => other !== team && other.hero === hero);
 }
 
 /** Whether the game has not started yet: the screen on show is the title or the Teams screen (H-15). */

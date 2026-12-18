@@ -124,7 +124,7 @@ describe("the host's list", () => {
     const group = dialog.shown();
     expect(group?.getAttribute("role")).toBe("group");
     expect(group?.getAttribute("aria-label")).toBe("Foxes");
-    expect(options(group).map((option) => option.textContent)).toEqual(["Quizmage", "B1", "B2", "B3", "Residentchosen", "Farty", "Horny", "Stichy", "MonkY", "MishiMaus", "Drago", "Presteak"]);
+    expect(options(group).map((option) => option.textContent)).toEqual(["Quizmagetaken by Owls", "B1", "B2taken by Bears", "B3", "Residentchosen", "Farty", "Horny", "Stichy", "MonkY", "MishiMaus", "Drago", "Presteak"]);
     expect(options(group).map((option) => option.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "false", "true", "false", "false", "false", "false", "false", "false", "false"]);
     expect(document.activeElement).toBe(options(group)[4]);
   });
@@ -140,6 +140,21 @@ describe("the host's list", () => {
     expect(order).toEqual(["close", "setHero t1 duck"]);
     heroes.sync([{ ...TEAMS[0], id: "t1", name: "Owls", hero: "duck", colour: 0 }, ...TEAMS.slice(1)]);
     expect(heroes.slots[0]?.getAttribute("aria-label")).toBe("1. Hero of Owls: Farty. Change");
+  });
+
+  it("shows another team's hero taken — dimmed, its team named, still a focus stop — and a press on it does nothing (Moni 2026-12-18)", () => {
+    const dialog = fakeDialog();
+    const choose = vi.fn();
+    list({ canEdit: true, openDialog: dialog.open, choose }).slots[1]?.click();
+    const all = options(dialog.shown());
+    expect(all.map((option) => option.hasAttribute("data-taken"))).toEqual([true, false, true, ...Array.from({ length: 9 }, () => false)]);
+    expect(all[0]?.getAttribute("aria-disabled")).toBe("true");
+    expect(all[4]?.hasAttribute("aria-disabled")).toBe(false); // its own hero is chosen, never taken
+    all[0]?.click();
+    expect(choose).not.toHaveBeenCalled();
+    expect(dialog.close).not.toHaveBeenCalled();
+    all[1]?.click();
+    expect(choose).toHaveBeenCalledWith({ type: "setHero", teamId: "t2", hero: "banana-nerd" });
   });
 
   it("opens nothing where no dialog can open", () => {

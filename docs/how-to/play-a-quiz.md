@@ -167,11 +167,11 @@ Each team has a hero drawn at random, and a name you never typed becomes its her
 
 To give a team another hero, follow these steps. The heroes must be on.
 
-1. On **Teams**, select the hero of the team. The **Choose a hero** window opens with the twelve heroes, and the team's own is marked "chosen".
+1. On **Teams**, select the hero of the team. The **Choose a hero** window opens with the twelve heroes, and the team's own is marked "chosen". The heroes of the other teams are greyed out and marked "taken by" with the team's name.
 2. Select the hero you want. With a keyboard, use the arrow keys to move between the heroes, and Enter or Space to choose.
 3. Optional: to close the window without a change, select the cross or press Esc.
 
-The window closes and the team has the hero you chose. If you never typed the team's name, the name becomes the hero's name. A name you typed stays. Several teams can have the same hero. The host panel's list of teams has the same hero buttons, and the audience window shows the change at once.
+The window closes and the team has the hero you chose. If you never typed the team's name, the name becomes the hero's name. A name you typed stays. A hero another team has is greyed out with "taken by" and that team's name, and cannot be chosen, so every team has a hero of its own. The host panel's list of teams has the same hero buttons, and the audience window shows the change at once.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/picker-dark.png">

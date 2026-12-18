@@ -54,7 +54,7 @@ export interface HeroWords {
    * `{{hero}}`; `short` when the team bears its hero's name), the name of a team left without one, the chosen option's
    * tag, the hint under the list.
    */
-  readonly picker: { readonly title: string; readonly button: string; readonly short: string; readonly team: string; readonly current: string; readonly hint: string };
+  readonly picker: { readonly title: string; readonly button: string; readonly short: string; readonly team: string; readonly current: string; readonly taken: string; readonly hint: string };
   /** The word before the last item of a list ("Owls, Foxes and Bears"), with its spaces. */
   readonly and: string;
 }
@@ -103,6 +103,6 @@ export const en: HeroWords = {
     share: "{{list}} share the win",
   },
   shootout: { line: "Tiebreak! {{list}} step up to the line." },
-  picker: { title: "Choose a hero", button: "{{n}}. Hero of {{team}}: {{hero}}. Change", short: "{{n}}. {{team}}. Change hero", team: "Team {{n}}", current: "chosen", hint: "Select a hero to change it." },
+  picker: { title: "Choose a hero", button: "{{n}}. Hero of {{team}}: {{hero}}. Change", short: "{{n}}. {{team}}. Change hero", team: "Team {{n}}", current: "chosen", taken: "taken by {{team}}", hint: "Select a hero to change it." },
   and: " and ",
 };
