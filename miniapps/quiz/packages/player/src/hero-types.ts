@@ -197,6 +197,13 @@ export interface SceneView {
 export interface SceneHeroes {
   /** Fits the view with its heroes to the stage; a scene starts on a layout of its own choosing. */
   readonly layout?: () => void;
+  /**
+   * Puts the heroes back at their least size before the view fits its own parts, so a view never draws its texts
+   * smaller for heroes that grew in the layout before; layout() grows them again into the room left.
+   */
+  readonly reset?: () => void;
+  /** Grows the heroes again from their least size into the room the view leaves now, its texts as they are. */
+  readonly regrow?: () => void;
   /** Stops the scene, its timers and animations. */
   readonly destroy?: () => void;
 }

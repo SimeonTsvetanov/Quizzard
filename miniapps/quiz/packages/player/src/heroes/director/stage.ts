@@ -29,8 +29,13 @@ export type { HeroStage, HeroStageOptions, RunResult } from "./stage-api.ts";
 const TAIL_HOLD_MS = 1600;
 /** The cross-fade that replaces a scene under reduced motion. */
 const FADE_MS = 250;
-/** The places a stage's heroes are sized for; more shrink them (`--qh-crowd`, styles/stage.css). */
+/**
+ * The places a stage's heroes are sized for; more shrink them (`--qh-crowd`, styles/stage.css), fewer leave each a
+ * wider slot (`--qh-room`, read by the board's stage: its heroes may be that much larger, Moni 2026-12-18).
+ */
 const DRAWN_FOR = 5;
+/** The most a stage of few places widens a hero's share of the width (one team: a hero is not drawn as a giant). */
+const ROOM_MAX = 2;
 /** Below this height of a hero on the screen, in px, its name tag is too small to read (a phone; styles/stage.css). */
 const SMALL_ACTOR_PX = 80;
 
@@ -53,8 +58,9 @@ interface Director {
   waiting: Scene | null;
   running: Scene | null;
   tail: Scene | null;
-  /** The width of the settled layout; null before it. */
+  /** The width and the actor's height of the settled layout; null before it. */
   settledWidth: number | null;
+  settledActor: number | null;
   isDestroyed: boolean;
 }
 
@@ -65,7 +71,9 @@ function createDirector(options: HeroStageOptions): Director {
   const places = placesOn(options.places);
   element.append(ground, gauge);
   // More places than the five a stage is drawn for (H-14): smaller heroes, so each still has a slot of its own.
-  if (places > DRAWN_FOR) element.style.setProperty("--qh-crowd", ((DRAWN_FOR + 2 * WING) / (places + 2 * WING)).toFixed(3));
+  const share = (DRAWN_FOR + 2 * WING) / (places + 2 * WING);
+  if (places > DRAWN_FOR) element.style.setProperty("--qh-crowd", share.toFixed(3));
+  else element.style.setProperty("--qh-room", Math.min(ROOM_MAX, share).toFixed(3));
   const ranks = options.ranks ?? [];
   const state: StageState = {
     element,
@@ -81,7 +89,7 @@ function createDirector(options: HeroStageOptions): Director {
     ranks,
     isRunning: false,
   };
-  return { state, ground, gauge, timers: new Set(), waiting: null, running: null, tail: null, settledWidth: null, isDestroyed: false };
+  return { state, ground, gauge, timers: new Set(), waiting: null, running: null, tail: null, settledWidth: null, settledActor: null, isDestroyed: false };
 }
 
 /** Runs a task after `ms`, unless the timers are cleared first. */
@@ -195,7 +203,10 @@ function skip(director: Director): void {
   }
 }
 
-/** Measures the stage; the first width starts a waiting scene, a later different one skips to the end. */
+/**
+ * Measures the stage; the first size starts a waiting scene, a later different one (its width, or its heroes' height:
+ * they grow into the room the view leaves them) skips to the end.
+ */
 function layout(director: Director): void {
   const { state } = director;
   const width = state.element.clientWidth;
@@ -204,11 +215,15 @@ function layout(director: Director): void {
   state.geometry = measure(state.model, { width, height: state.element.clientHeight, actor: director.gauge.offsetHeight, ground: director.ground.offsetHeight });
   state.element.style.setProperty("--qh-slot", `${state.geometry.slot.toFixed(1)}px`);
   // On the real screen (the canvas is scaled): a hero this small has a name tag too small to read; it is left out.
-  state.element.toggleAttribute("data-small", director.gauge.getBoundingClientRect().height < SMALL_ACTOR_PX);
+  // A grown hero's tag keeps the size of its least height (`--qh-grow` on the view, styles/board.css): that one counts.
+  const grow = parseFloat(getComputedStyle(state.element).getPropertyValue("--qh-grow")) || 1;
+  state.element.toggleAttribute("data-small", director.gauge.getBoundingClientRect().height / grow < SMALL_ACTOR_PX);
   placeBlocks(director.state);
-  if (director.settledWidth !== null && width !== director.settledWidth) {
+  const actor = state.geometry.actor;
+  if (director.settledWidth !== null && (width !== director.settledWidth || actor !== director.settledActor)) {
     // Never drawn at a stale scale: the scene ends, everybody stands at the new places.
     director.settledWidth = width;
+    director.settledActor = actor;
     skip(director);
     applyOrder(state, state.shown);
     return;
@@ -216,6 +231,7 @@ function layout(director: Director): void {
   for (const actor of state.actors.values()) if (actor.s !== null && actor.move === null) snap(state, actor, actor.s);
   if (director.settledWidth !== null) return;
   director.settledWidth = width;
+  director.settledActor = actor;
   const { waiting } = director;
   director.waiting = null;
   if (waiting !== null) start(director, waiting);

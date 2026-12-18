@@ -3,8 +3,10 @@
    (the player's `.qp-head` crop, styles/heads.css). The figures come later than the page (their own chunk, loaded while
    the PIN is typed): each slot keeps its size until its figure is there, so nothing moves. */
 @layer components {
-  /* || Components: the hero picker — ten figures, five across */
+  /* || Components: the hero picker — every hero, five across, each as large as its column allows (Moni 2026-12-18:
+     a hero shows more): the grid is the container its figures are measured in. */
   .join-heroes {
+    container-type: inline-size;
     display: grid;
     gap: var(--space-2);
     min-width: 0;
@@ -16,11 +18,12 @@
   .join-heroes-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--space-2);
+    gap: var(--space-2) var(--space-1);
   }
 
+  /* A figure 1.12 of its column high (its box is 200/240 of that wide: within the column), from the old 52 px up to 80. */
   .join-hero {
-    --join-hero-size: calc(var(--space-12) + var(--space-1));
+    --join-hero-size: clamp(calc(var(--space-12) + var(--space-1)), calc((100cqi - 4 * var(--space-1)) / 5 * 1.12), calc(var(--space-16) + var(--space-4)));
 
     display: grid;
     justify-items: center;
@@ -75,8 +78,8 @@
     position: relative;
     display: inline-block;
     flex: none;
-    width: calc(var(--text-2xl) * 1.2);
-    height: calc(var(--text-2xl) * 1.2);
+    width: calc(var(--text-2xl) * 1.5);
+    height: calc(var(--text-2xl) * 1.5);
     margin-inline-end: calc(var(--text-2xl) * 0.35);
     overflow: hidden;
     border-radius: 50%;
@@ -93,13 +96,14 @@
     }
   }
 
-  /* || Components: the team's hero, big, for the screens with nothing to do but wait */
+  /* || Components: the team's hero, big, for the screens with nothing to do but wait: a third of a tall screen's
+     height (up to 240 px), never smaller than the old 160 px. */
   .join-figure {
     display: block;
     block-size: var(--join-figure-size);
     aspect-ratio: 200 / 240;
 
-    --join-figure-size: calc(var(--space-16) * 2.5);
+    --join-figure-size: clamp(calc(var(--space-16) * 2.5), 30dvh, calc(var(--space-16) * 3.75));
 
     & .qh-figure {
       --qh-size: var(--join-figure-size);

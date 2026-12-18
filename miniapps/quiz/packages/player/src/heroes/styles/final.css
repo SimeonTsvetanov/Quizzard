@@ -7,6 +7,7 @@
   /* || Components: tiebreak with heroes — a hero at the top of each card, the crown on the winner's. */
   .qp-tie[data-heroes] {
     --qh-fit: 1;
+    --qh-grow: 1;
   }
 
   .qh-tie-hero {
@@ -14,13 +15,15 @@
     display: grid;
     justify-items: center;
 
+    /* Its least size, smaller to fit (`--qh-fit`), larger into the room the cards leave (`--qh-grow`, set by TS). */
     & > .qh-figure {
-      --qh-size: calc(3.4em * var(--qh-fit));
+      --qh-size: calc(3.4em * var(--qh-fit) * var(--qh-grow));
     }
 
-    /* Seven level teams or more stand in rows (views/tie.ts `ROWS_FROM`): a hero as high as its row. */
+    /* Seven level teams or more stand in rows (views/tie.ts `ROWS_FROM`): a hero as high as its row, taller while
+       the rows still fit without scrolling. */
     .qp-tie-cards[data-rows] & > .qh-figure {
-      --qh-size: 1.6em;
+      --qh-size: calc(1.6em * min(1.5, var(--qh-grow)));
     }
 
     /* The crown sits on the head of the picked winner only; it keeps the gold of a winner's crown. */
@@ -44,6 +47,7 @@
   /* || Components: final with heroes — heroes on the podium and before the names below it, the caption, the props. */
   .qp-final[data-heroes] {
     --qh-fit: 1;
+    --qh-grow: 1;
 
     /* The confetti (z-index -1) is painted under every part of the view; between letters and through the dark
        theme's see-through surfaces it still shows, which is why it falls only a few times (scenes/ceremony-fx.ts). */
@@ -66,25 +70,26 @@
     }
   }
 
+  /* Each place's least size, grown into the room the final leaves (`--qh-grow`, set by TS; Moni 2026-12-18). */
   .qp-podium-mark > .qh-figure {
-    --qh-size: 120px;
+    --qh-size: calc(120px * var(--qh-grow));
 
     /* A podium without points hides its marks (the player's rule), not its heroes. */
     visibility: visible;
 
     /* The mark's team holds the rank (views/final.ts: team > mark > figure). */
     [data-rank="1"] > .qp-podium-mark > & {
-      --qh-size: 170px;
+      --qh-size: calc(170px * var(--qh-grow));
     }
 
     /* Teams level on a step stand side by side: a smaller hero each (H-14) — winners still no smaller than a
        hero of 2nd or 3rd place alone. */
     .qp-podium-step:not([data-count="1"]) & {
-      --qh-size: 110px;
+      --qh-size: calc(110px * var(--qh-grow));
     }
 
     .qp-podium-step[data-rank="1"]:not([data-count="1"]) & {
-      --qh-size: 130px;
+      --qh-size: calc(130px * var(--qh-grow));
     }
   }
 

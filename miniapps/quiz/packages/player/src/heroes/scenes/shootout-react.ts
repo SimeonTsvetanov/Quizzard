@@ -8,6 +8,7 @@ import type { HeroMode, HeroShootout, HeroTeam, SceneHeroes } from "../../hero-t
 import { heroOf } from "../../game/cast.ts";
 import { type Figure, createFigure } from "../rig/figure.ts";
 import { type AnimationName, play, prefersReducedMotion, stopAnimation } from "../rig/play.ts";
+import { growReset, growUp, overflows } from "./fit.ts";
 import { createTimers } from "./start.ts";
 
 /** What the heroes of an answer are drawn from. */
@@ -19,6 +20,18 @@ export interface ShootoutReactionsOptions {
   readonly shootout: HeroShootout;
   /** The answer view's root, with a `[data-shoot-team]` row per level team. */
   readonly root: HTMLElement;
+}
+
+/** The most a shootout's heroes grow (`--qh-grow`) into the room its body leaves (Moni 2026-12-18: the accent). */
+export const SHOOT_GROW_MAX = 1.5;
+
+/**
+ * Whether anything of a shootout view is lost: its body taller than its box, or an answer's rows than theirs (twelve
+ * rows on a phone scroll, and their heroes keep their least size then).
+ * @param root - the view's root, in the page
+ */
+export function isShootCut(root: HTMLElement): boolean {
+  return overflows(root.querySelector<HTMLElement>(".qp-shoot-body")) || overflows(root.querySelector<HTMLElement>(".qp-shoot-rows"));
 }
 
 /** A cheer or a sulk lasts this long. */
@@ -75,6 +88,10 @@ export function createShootoutReactions(options: ShootoutReactionsOptions): Scen
   }
   if (mode !== "still" && shootout.winner !== undefined) pose(shootout.winner, "cheer");
   return {
+    // The view draws its body smaller (views/shootout-parts.ts) with the heroes at their least size; they grow into what is left.
+    reset: () => { growReset(root); },
+    layout: () => { growUp(root, () => isShootCut(root), SHOOT_GROW_MAX); },
+    regrow: () => { growUp(root, () => isShootCut(root), SHOOT_GROW_MAX); },
     destroy() {
       timers.clear();
       for (const figure of figures.values()) stopAnimation(figure.art);

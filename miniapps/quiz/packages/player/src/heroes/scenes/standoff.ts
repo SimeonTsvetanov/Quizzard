@@ -10,7 +10,7 @@ import { h } from "../../render/h.ts";
 import { type Figure, createFigure } from "../rig/figure.ts";
 import { type AnimationName, play, prefersReducedMotion, stopAnimation } from "../rig/play.ts";
 import { heroOf } from "../../game/cast.ts";
-import { fitDown, overflows } from "./fit.ts";
+import { fitDown, growReset, growUp, overflows } from "./fit.ts";
 import { createTimers, sceneStart } from "./start.ts";
 
 /** What the standoff is drawn from. */
@@ -31,6 +31,8 @@ const CHEER_MS = 1600;
 /** The smallest the heroes are drawn at against their normal size (`--qh-fit`), and the step down to it. */
 const FIT_MIN = 0.4;
 const FIT_STEP = 0.05;
+/** The most the heroes grow (`--qh-grow`) into the room the cards leave (Moni 2026-12-18: the heroes are the accent). */
+const GROW_MAX = 1.8;
 
 /** One level team's hero. */
 interface Contender {
@@ -79,6 +81,15 @@ function isCut(root: HTMLElement): boolean {
   return overflows(root) || overflows(cards) || (cards !== null && childrenSpill(cards));
 }
 
+/**
+ * Grows the heroes into the room the cards leave; not on a low stage (a phone on its side): there taller cards reach
+ * under the Undo strip over the bar, which then steps the heading down and the cards would scroll.
+ */
+function grow(root: HTMLElement): void {
+  if (root.closest("[data-compact]") === null) growUp(root, () => isCut(root), GROW_MAX);
+  else growReset(root);
+}
+
 /** What a hero does at rest: with a winner picked, the winner cheers and the others sulk; before that all sulk. */
 function restPose(state: HeroGame, id: string): AnimationName {
   return state.winner === id ? "cheer" : "sulk";
@@ -123,8 +134,12 @@ export function createStandoff(options: StandoffOptions): SceneHeroes {
   const start = sceneStart(isArrival, standoff);
   if (mode !== "still" && !isArrival) settle();
   return {
+    // The view draws its cards smaller (views/tie.ts) with the heroes at their least size; they grow into what is left.
+    reset: () => { growReset(root); },
+    regrow: () => { grow(root); },
     layout() {
       fitDown(root, () => isCut(root), FIT_MIN, FIT_STEP);
+      grow(root);
       face(contenders);
       start.layout();
     },

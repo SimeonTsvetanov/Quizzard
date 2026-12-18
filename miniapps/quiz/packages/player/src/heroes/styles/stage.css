@@ -11,6 +11,11 @@
   /* || Components: hero stage */
   .qh-stage {
     --qh-crowd: 1;
+    /* Above 1 when fewer than five places share the stage (TS): each hero's slot is that much wider. */
+    --qh-room: 1;
+    /* The height the heroes' texts (name tag, points, "+N") are sized by: --h, or where the heroes grow, their
+       least size, so the texts keep the size they had (the board, Moni 2026-12-18). */
+    --qh-text-h: var(--h);
     --h: min(8.25rem, 16.5cqi);
     /* An actor's height: --h, smaller in a crowd (the stage keeps its height, blocks and numbers). */
     --qh-unit: calc(var(--h) * var(--qh-crowd));
@@ -157,7 +162,7 @@
     background: var(--quiz-stage-sheet);
     box-shadow: var(--quiz-stage-lift);
     color: var(--qp-ink);
-    font-size: max(9px, calc(var(--h) * 0.095));
+    font-size: max(9px, calc(var(--qh-text-h) * var(--qh-crowd) * 0.095));
     font-weight: 700;
     line-height: 1.25;
     text-overflow: ellipsis;
@@ -193,7 +198,7 @@
      its tag (a phone) the number alone, larger, takes the tag's spot. Hidden while it flies or fights, like the tag. */
   .qh-points {
     position: absolute;
-    inset-block-start: calc(100% - var(--h) * 0.05 + 2px + max(9px, calc(var(--h) * 0.095)) * 1.25 + 4px);
+    inset-block-start: calc(100% - var(--h) * 0.05 + 2px + max(9px, calc(var(--qh-text-h) * var(--qh-crowd) * 0.095)) * 1.25 + 4px);
     inset-inline-start: 50%;
     max-inline-size: calc(var(--qh-slot) - 4px);
     overflow: hidden;
@@ -202,7 +207,7 @@
     background: var(--quiz-stage-sheet);
     box-shadow: var(--quiz-stage-lift);
     color: var(--qp-dim);
-    font-size: max(9px, calc(var(--h) * 0.095));
+    font-size: max(9px, calc(var(--qh-text-h) * var(--qh-crowd) * 0.095));
     font-variant-numeric: tabular-nums;
     font-weight: 700;
     line-height: 1.25;

@@ -15,6 +15,8 @@ import { type Figure, createFigure } from "../rig/figure.ts";
 import { play, prefersReducedMotion, stopAnimation } from "../rig/play.ts";
 import { andList, fill, teamName, textOf, wordsOf } from "../words/fill.ts";
 import { statusLine } from "../../render/status-line.ts";
+import { growReset, growUp } from "./fit.ts";
+import { isShootCut } from "./shootout-react.ts";
 import { type Timers, createTimers, sceneStart } from "./start.ts";
 
 /** What the opening's heroes are drawn from. */
@@ -46,6 +48,8 @@ const CAPTION_MAX = 3;
 /** How small a hero stands on the block, and how far it hops on stepping off it (of its height). */
 const SQUEEZED = 0.8;
 const HOP = 0.08;
+/** The opening's heroes grow further than an answer's: the line is the screen's picture (Moni 2026-12-18). */
+const OPENING_GROW_MAX = 2;
 
 /** One level team's hero and where it stands on the block (px off its mark). */
 interface Marcher {
@@ -161,7 +165,11 @@ export function createShootoutIntro(options: ShootoutIntroOptions): SceneHeroes 
   if (!isPlaying) marchers.forEach((_one, index) => { settle(marchers, index, mode === "still"); });
   if (mode === "play" && !isPlaying) root.dataset["scene"] = "done";
   return {
+    // The view draws its body smaller (views/shootout-parts.ts) with the heroes at their least size; they grow into what is left.
+    reset: () => { growReset(root); },
+    regrow: () => { growUp(root, () => isShootCut(root), OPENING_GROW_MAX); },
     layout() {
+      growUp(root, () => isShootCut(root), OPENING_GROW_MAX);
       if (isPlaying && root.dataset["scene"] === undefined) squeeze(marchers, block);
       start.layout();
     },

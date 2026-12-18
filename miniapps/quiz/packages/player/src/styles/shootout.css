@@ -29,6 +29,40 @@
     align-items: center;
     width: 100%;
   }
+
+  /* With heroes on a wide stage the tracker stands beside the heroes' line, not under it: the height it frees
+     goes to the heroes, which grow into it (heroes/scenes/shootout.ts; Moni 2026-12-18: the heroes are the accent). */
+  &[data-heroes] .qp-shoot-body:has(> .qh-shoot) {
+    display: grid;
+    grid-template-areas: "rules rules" "stage tracker" "caption tracker";
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    align-content: safe center;
+    justify-items: center;
+    column-gap: 2em;
+
+    & > .qp-shoot-rules {
+      grid-area: rules;
+    }
+
+    & > .qh-shoot {
+      grid-area: stage;
+    }
+
+    & > .qh-shoot-caption {
+      grid-area: caption;
+    }
+
+    & > .qp-shoot-tracker {
+      grid-area: tracker;
+      align-self: center;
+      justify-self: start;
+    }
+
+    [data-shape="tall"] & {
+      display: flex;
+    }
+  }
 }
 
 .qp-shoot-rules {

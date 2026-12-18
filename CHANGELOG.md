@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.74.0] - 2026-12-18
+### Changed
+- **Bigger heroes.** The heroes grow into the room each screen leaves, as large as fits: on the leaderboard (with 4 teams about 1.5× as tall), at the start of a tiebreak (about 2×, the names and marks now beside them on a wide screen), on the tie screen, on the final podium (the winner about 1.6×), beside the teams and in the host's hero buttons. Names, points and captions keep their size. With more teams they shrink only as much as they must to fit. **Play online:** the heroes on the phone are bigger too, when picking one and while waiting.
+
 ## [0.73.0] - 2026-12-18
 ### Changed
 - **Every team has a hero of its own.** In **Choose a hero**, a hero another team already has is greyed out with "taken by" and that team's name, and cannot be chosen. The number of teams never passes the number of heroes (12 and 12 now): more teams will come with more heroes. A game saved earlier with two teams on one hero keeps them.

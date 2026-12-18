@@ -68,9 +68,20 @@ function withHeroes(view: DrawnView, context: ViewContext): DrawnView {
   const heroes = api.scene(context, view, mode);
   const layout = heroes?.layout;
   if (layout === undefined) return { ...view, ...heroes };
-  // The view's own fit first (the shootout's), then the heroes measure what it left them.
+  // The view's own fit first (the shootout's, the tie's), its heroes at their least size, then the heroes measure
+  // what it left them and grow into it.
   const fit = view.layout;
-  return { ...view, ...heroes, layout: () => { withEntranceDone(view.element, () => { fit?.(); layout(); }); } };
+  const reset = heroes?.reset;
+  const layoutAll = (): void => { withEntranceDone(view.element, () => { reset?.(); fit?.(); layout(); }); };
+  // A heading can change its height while the view keeps its own (the Undo strip steps a tie's heading down,
+  // styles/confirm.css): the heroes may have grown into the room it takes back, so they grow again from their least
+  // size (the view's texts keep their fit: its list scrolls then, as it always did), and its lists are marked again.
+  const regrow = heroes?.regrow;
+  const head = view.element.querySelector(":scope > .qp-view-head");
+  const observer = regrow !== undefined && head !== null && typeof ResizeObserver === "function" ? new ResizeObserver(() => { regrow(); fitNames(view.element); }) : null;
+  if (head !== null) observer?.observe(head);
+  const destroy = heroes?.destroy ?? view.destroy;
+  return { ...view, ...heroes, layout: layoutAll, destroy: () => { observer?.disconnect(); destroy?.(); } };
 }
 
 /** Gives a drawn view the fit of its teams' names, after its own layout (and its heroes'): views/name-fit.ts. */

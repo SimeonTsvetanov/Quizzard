@@ -16,7 +16,7 @@ import { play, prefersReducedMotion, stopAnimation } from "../rig/play.ts";
 import { heroOf } from "../../game/cast.ts";
 import { type Confetti, type Trophy, createConfetti, popTrophy, standingTrophy, trophyIn } from "./ceremony-fx.ts";
 import { type CeremonyRole, ceremonyCaption, ceremonyRoles } from "./ceremony-plan.ts";
-import { SLACK, fitDown, overflows } from "./fit.ts";
+import { SLACK, fitDown, growReset, growUp, overflows } from "./fit.ts";
 import { createTimers, sceneStart } from "./start.ts";
 
 /** What the ceremony is drawn from. */
@@ -42,6 +42,8 @@ const CLAP_GAP_MS = 120;
 /** The smallest the final's parts are drawn at against their normal size (`--qh-fit`), and the step down to it. */
 const FIT_MIN = 0.5;
 const FIT_STEP = 0.05;
+/** The most the podium's heroes grow (`--qh-grow`) into the room the final leaves (Moni 2026-12-18: the accent). */
+const GROW_MAX = 1.6;
 
 /** One team's hero in the ceremony. */
 interface Actor {
@@ -84,12 +86,24 @@ function isCut(root: HTMLElement): boolean {
   return overflows(root) || overflows(root.querySelector<HTMLElement>(".qp-rest"));
 }
 
+/** Whether a podium's hero has grown wider than its team's place (on a shared step it would stand over its neighbour). */
+function isHeroWide(root: HTMLElement): boolean {
+  return [...root.querySelectorAll<HTMLElement>(".qp-podium-team")].some((team) => {
+    const figure = team.querySelector(".qh-figure")?.getBoundingClientRect();
+    const box = team.getBoundingClientRect();
+    return figure !== undefined && (figure.left < box.left - SLACK || figure.right > box.right + SLACK);
+  });
+}
+
 /**
  * Draws the final's parts smaller together (`--qh-fit`, 1 down to {@link FIT_MIN}; styles/final.css zooms every part
- * but the confetti) while anything of it is lost: a hero on the podium is taller than the mark it replaces.
+ * but the confetti) while anything of it is lost: a hero on the podium is taller than the mark it replaces. Then the
+ * podium's heroes grow (`--qh-grow`) as far as nothing is lost at that size.
  */
 function fitCeremony(root: HTMLElement): void {
+  growReset(root);
   fitDown(root, () => isCut(root), FIT_MIN, FIT_STEP);
+  growUp(root, () => isCut(root) || isHeroWide(root), GROW_MAX);
 }
 
 /** The ceremony of a final with points: its trophy, its confetti and its timers. */
@@ -159,13 +173,15 @@ export function createCeremony(options: CeremonyOptions): SceneHeroes {
   const { lang, mode, lines, root } = options;
   const actors = placeFigures(options);
   root.setAttribute("data-heroes", "");
-  if (!lines.some((line) => line.total > 0)) return { layout: () => { fitCeremony(root); } };
+  const reset = (): void => { growReset(root); };
+  if (!lines.some((line) => line.total > 0)) return { reset, layout: () => { fitCeremony(root); } };
   const caption = h("p", { class: "qh-caption", "data-qh": HEROES_MARK, "aria-hidden": "true" });
   showCaption({ caption }, ceremonyCaption(lang, lines, actors.map((actor) => actor.role)));
   root.querySelector(".qp-final-body")?.after(caption);
   const run = createCeremonyRun(actors, root, mode === "play");
   const start = sceneStart(mode === "play", () => { run.play(); });
   return {
+    reset,
     layout() {
       fitCeremony(root);
       run.layout();

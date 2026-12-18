@@ -46,7 +46,9 @@
   display: grid;
   /* A shared step is as wide as its teams' steps would be. */
   flex: var(--qp-count, 1);
-  grid-template-rows: auto var(--qp-block);
+  /* With heroes the block gives up the height its heroes grow by (`--qh-grow`, heroes/scenes/ceremony.ts; Moni
+     2026-12-18: the heroes are the accent): the step keeps about its height. Without them it is 1. */
+  grid-template-rows: auto calc(var(--qp-block) / var(--qh-grow, 1));
   gap: 16px;
   max-width: calc(400px * var(--qp-count, 1));
   min-width: 0;
@@ -57,6 +59,11 @@
     --qp-block: 330px;
 
     order: 2;
+  }
+
+  /* A shared win's block holds the trophy over its number: it keeps its height. */
+  &[data-rank="1"]:not([data-count="1"]) {
+    grid-template-rows: auto var(--qp-block);
   }
 
   &[data-rank="2"] {

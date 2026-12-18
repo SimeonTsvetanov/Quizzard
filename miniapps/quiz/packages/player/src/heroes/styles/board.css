@@ -4,13 +4,19 @@
    two columns; on an upright stage everything is one column. Sizes are canvas px (the canvas is scaled as a
    whole, and a wide canvas is at least 900 high, a phone on its side included), and the stage's size depends on
    the width of its pane only: the board's fit (`--qh-fit`, set by TS) draws the head and the list smaller,
-   never the stage, whose width a running scene is measured against. */
+   never the stage, whose size a running scene is measured against. Then the stage grows (`--qh-grow`, set by TS,
+   1 = the least size): its column widens and its heroes get taller, as far as the list and the caption still fit
+   at the size the fit left them (Moni 2026-12-18: the heroes are the accent, the texts keep their size); across,
+   a hero never takes more than its slot (`--qh-room` > 1 when fewer than five places share the stage). */
 @layer components {
   /* || Components: board with heroes */
   .qp-board[data-heroes] {
     --qh-fit: 1;
+    --qh-grow: 1;
 
     & > .qp-view-head {
+      position: relative;
+      z-index: 1;
       zoom: var(--qh-fit);
     }
   }
@@ -20,7 +26,8 @@
     flex: 1;
     grid-template-areas: ". list" "stage list" "caption list" ". list";
     grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    /* The stage's column: 1.1 parts to the list's 1 at the least size, wider as the stage grows. */
+    grid-template-columns: minmax(0, calc((100% - 56px) * min(0.64, 1.1 / 2.1 * var(--qh-grow)))) minmax(0, 1fr);
     gap: 12px 56px;
     min-block-size: 0;
 
@@ -60,25 +67,39 @@
 
   /* The box the stage stands in: the stage's actors are measured in its width (`cqi`). */
   .qh-pane {
+    /* How far the stage's top may reach up under the head (TS: from the grid's top to the head's, canvas px). */
+    --qh-tuck: 0px;
+
     grid-area: stage;
     min-inline-size: 0;
     container-type: inline-size;
 
+    /* The stage's top, one actor high, holds only the flights over the hero on block 1 (the highest standing hero
+       and its "+N" end 1.1 actors below it): it reaches up under the head, which is drawn over it, so the pane, the
+       box every fit check measures, starts where a standing hero can reach (Moni 2026-12-18). */
     & > .qh-stage {
-      --h: min(132px, 16.5cqi);
+      margin-block-start: calc(-1 * min(var(--h), var(--qh-tuck)));
+    }
+
+    /* An actor's height: its least size, grown; never wider than its slot (16.5cqi is 0.89 of a slot of five). */
+    & > .qh-stage {
+      --qh-least: 132px;
+      /* The heroes grow, their texts keep their size: the one of an actor's least size. */
+      --qh-text-h: min(var(--qh-least), 16.5cqi);
+      --h: min(calc(var(--qh-least) * var(--qh-grow)), calc(16.5cqi * var(--qh-room)));
     }
 
     [data-layout="top"] > & > .qh-stage {
-      --h: min(64px, 16.5cqi);
+      --qh-least: 64px;
     }
 
     [data-shape="tall"] & > .qh-stage {
-      --h: min(132px, 16.5cqi);
+      --qh-least: 132px;
     }
 
     /* Upright with nine teams and more: a lower stage, so the list keeps its type size. */
     [data-shape="tall"] [data-layout="top"] > & > .qh-stage {
-      --h: min(132px, 12cqi);
+      --qh-least: min(132px, 12cqi);
     }
   }
 
@@ -94,7 +115,7 @@
     background: var(--qp-medal);
     box-shadow: var(--quiz-stage-lift);
     color: var(--qp-on-medal);
-    font-size: max(12px, calc(var(--h) * 0.14), var(--qp-least));
+    font-size: max(12px, calc(var(--qh-text-h) * var(--qh-crowd) * 0.14), var(--qp-least));
     font-weight: 800;
     line-height: 1.3;
     white-space: nowrap;

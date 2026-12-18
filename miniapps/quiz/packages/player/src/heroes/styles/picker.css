@@ -11,9 +11,10 @@
     inline-size: 1.24em;
     block-size: 1.24em;
 
-    /* Taller than the badge it replaces, anchored at its foot: the head rises into the line's padding. */
+    /* Taller than the badge it replaces, anchored at its foot: the head rises into the line's padding (Moni
+       2026-12-18: the heroes are the accent — 145 % before). */
     & .qh-figure {
-      --qh-size: 145%;
+      --qh-size: 165%;
 
       position: absolute;
       inset-block-end: -10%;
@@ -48,9 +49,9 @@
     /* The player's own short ease (brand.css): the exported page has no other duration tokens. */
     transition: scale 160ms var(--qp-ease);
 
-    /* A little taller than the button, like the badge's hero: the head rises into the line's padding. */
+    /* Taller than the button, like the badge's hero: the head rises into the line's padding (125 % before). */
     & .qh-figure {
-      --qh-size: 125%;
+      --qh-size: 145%;
     }
 
     @media (hover: hover) {
