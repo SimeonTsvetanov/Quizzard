@@ -23,6 +23,11 @@ describe("what the AI windows remember", () => {
     expect(readWishes(prefs({ "ai.wishes": [1, 2] })).audience).toBe("friends");
   });
 
+  it("keeps any time per question the quiz allows, listed or typed under Custom…", () => {
+    for (const seconds of [5, 75, 120, 600]) expect(readWishes(prefs({ "ai.wishes": { seconds } })).seconds).toBe(seconds);
+    for (const seconds of [4, 601, 12.5, "90"]) expect(readWishes(prefs({ "ai.wishes": { seconds } })).seconds).toBe(30);
+  });
+
   it("keeps only what a form shows; the rest stays as it was", () => {
     const store = prefs();
     writeWishes(store, { topic: "Space", rounds: 5 });

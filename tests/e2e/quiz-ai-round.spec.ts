@@ -135,6 +135,44 @@ test.describe("AI: Add a round with AI", () => {
     expect(await safeSettings(page)).toEqual([60, 7]);
   });
 
+  test("Custom… takes any time in the limits: typed seconds for a question, minutes for a whole round, and kept for the next time", async ({ page }) => {
+    await openQuiz(page, withTiebreak(OWN));
+    await openRoundJob(page);
+    // The list now reaches 10 minutes; Custom… opens a field that brings an odd time inside the limits.
+    const standard = block(page, "standard");
+    await expect(standard.locator("[data-ai-round-seconds] option").last()).toHaveText("Custom…");
+    await expect(standard.locator("[data-ai-round-seconds] option").nth(-2)).toHaveText("10 min");
+    const typed = standard.locator("[data-ai-round-seconds-custom]");
+    await expect(typed).toBeHidden();
+    await standard.locator("[data-ai-round-seconds]").selectOption("custom");
+    await expect(typed).toHaveValue("30");
+    await typed.fill("9000");
+    await typed.blur();
+    await expect(typed).toHaveValue("600");
+    await choose(page, "task");
+    const task = block(page, "task");
+    await task.locator("[data-ai-round-seconds]").selectOption("custom");
+    await task.locator("[data-ai-round-seconds-custom]").fill("7.5");
+    await task.locator("[data-ai-round-seconds-custom]").blur();
+    expect(await copyPrompt(page)).toContain("a task the teams do in 7.5 minutes");
+    await page.keyboard.press("Escape");
+    await openRoundJob(page);
+    await expect(block(page, "task").locator("[data-ai-round-seconds-custom]")).toHaveValue("7.5");
+    await choose(page, "safe");
+    await block(page, "safe").locator("[data-ai-round-seconds]").selectOption("custom");
+    await block(page, "safe").locator("[data-ai-round-seconds-custom]").fill("75");
+    await block(page, "safe").locator("[data-ai-round-seconds-custom]").blur();
+    await noPictures(page);
+    await copyPrompt(page);
+    const digits = [1, 2, 3, 4, 5].map((digit) => ({ q: `Digit ${String(digit)}?`, digit }));
+    await field(page).fill(fence([{ type: "safe", name: "The safe", questions: digits }, { type: "tiebreak", questions: NEW }]));
+    await make(page).click();
+    await expect(dialog(page)).toBeHidden();
+    await expect.poll(() => safeSettings(page)).toEqual([75, 3]);
+    await openRoundJob(page);
+    await expect(block(page, "standard").locator("[data-ai-round-seconds-custom]")).toHaveValue("600");
+  });
+
   test("a standard round on a quiz with 3 hand-written tiebreak questions: those stay first, 3 more come after; Undo takes back exactly those", async ({ page }) => {
     await openQuiz(page, withTiebreak(OWN));
     await openRoundJob(page);

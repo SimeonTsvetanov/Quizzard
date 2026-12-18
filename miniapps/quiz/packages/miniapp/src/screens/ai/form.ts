@@ -8,7 +8,7 @@ import type { App } from "../../app/state.ts";
 import { h } from "../../dom/h.ts";
 import { type KeptWishes, NEW_QUESTIONS, PER_ROUND, POINTS, SECONDS, SPECIALS, readCount, readWishes, writeCount, writeWishes } from "../../storage/ai-prefs.ts";
 import { quizLanguageSelect } from "../quiz-language.ts";
-import { aboutFields, answerTicks, field, group, nearest, numbers, secondsWords, select, tick } from "./form-controls.ts";
+import { aboutFields, answerTicks, field, group, nearest, numbers, select, tick, timeChoice } from "./form-controls.ts";
 import type { StatusLine } from "./status.ts";
 
 /** Which parts the form has: a new quiz, questions for a round, tiebreak questions (no kinds of answer, no pictures). */
@@ -48,12 +48,12 @@ function sizeFields(app: App, target: FormTarget, start: KeptWishes, room: FormR
   const counts = isCount ? NEW_QUESTIONS.filter((n) => n <= room.questions) : PER_ROUND;
   const wanted = room.start ?? (target === "questions" ? readCount(app.context.storage.prefs) : start.perRound);
   const per = select(numbers(counts), String(nearest(counts, wanted)), "data-ai-per-round");
-  const seconds = select(numbers(SECONDS, (n) => secondsWords(app, n)), String(start.seconds), "data-ai-seconds");
+  const seconds = timeChoice(app, SECONDS, start.seconds, "data-ai-seconds");
   const points = select(numbers(POINTS), String(start.points), "data-ai-points");
   const fields = isCount
     ? [field(t(target === "tiebreak" ? "ai.tiebreakCount" : "ai.count"), per)]
-    : [field(t("ai.rounds"), rounds), field(t("ai.perRound"), per), field(t("ai.seconds"), seconds), field(t("ai.points"), points)];
-  return { fields, read: () => ({ rounds: Number(rounds.value), perRound: Number(per.value), seconds: Number(seconds.value), points: Number(points.value) }) };
+    : [field(t("ai.rounds"), rounds), field(t("ai.perRound"), per), field(t("ai.seconds"), seconds.element), field(t("ai.points"), points)];
+  return { fields, read: () => ({ rounds: Number(rounds.value), perRound: Number(per.value), seconds: seconds.seconds(), points: Number(points.value) }) };
 }
 
 /** The quiz's own name and language (a new quiz only). */

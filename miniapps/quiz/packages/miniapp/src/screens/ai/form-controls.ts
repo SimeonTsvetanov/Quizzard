@@ -1,8 +1,10 @@
 // The controls the AI forms are made of (form.ts, round-form.ts): a label above its control, a list, a tick with its ⓘ,
 // a group of ticks, the kinds of answer, and the fields every form has — what about, for whom, how hard.
+import { MAX_SECONDS, MIN_SECONDS, clamp } from "@simeonts/quizzard-quiz-core";
 import type { AnswerChoice, AudienceChoice, DifficultyChoice, QuizWishes } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import { h } from "../../dom/h.ts";
+import { parseNumber } from "../../format.ts";
 import { icon } from "../../dom/icons.ts";
 import { ANSWERS, AUDIENCES, DIFFICULTIES, type KeptWishes } from "../../storage/ai-prefs.ts";
 import type { StatusLine } from "./status.ts";
@@ -47,6 +49,60 @@ export const numbers = (values: readonly number[], words: (n: number) => string 
 /** How a time reads in the list: seconds, or minutes from one minute on. */
 export function secondsWords(app: App, n: number): string {
   return n >= 60 ? app.t("ai.minutesValue", { n: (n / 60).toLocaleString(app.lang, { maximumFractionDigits: 1 }) }) : app.t("ai.secondsValue", { n });
+}
+
+/** The value of the list's "Custom…" option. */
+const CUSTOM = "custom";
+
+/** A time list with "Custom…" and the field it opens; `seconds` gives the time chosen or typed. */
+export interface TimeChoice {
+  /** The list, and under it the field (shown only for "Custom…"). */
+  readonly element: HTMLElement;
+  /** The list itself: what a label points at. */
+  readonly list: HTMLSelectElement;
+  seconds(): number;
+}
+
+/** How a {@link timeChoice} reads what is typed: seconds per question, or minutes of a whole round in half minutes. */
+export type TimeUnit = "seconds" | "minutes";
+
+/**
+ * A time list with "Custom…" at its end, which opens a field for any time in the quiz's limits (Moni 2026-12-18: two
+ * minutes was too short a ceiling). A kept time that is not on the list starts on "Custom…" with that time typed. What is
+ * typed outside the limits is brought inside them when the field is left, and the field shows the time kept.
+ * @param app - gives the translator and the language
+ * @param choices - the listed times, in seconds
+ * @param value - the time shown first, in seconds
+ * @param hook - the list's test hook; the field gets `<hook>-custom`
+ * @param unit - seconds (5–600) or minutes (0.5–10, in half minutes)
+ */
+export function timeChoice(app: App, choices: readonly number[], value: number, hook: string, unit: TimeUnit = "seconds"): TimeChoice {
+  const { t } = app;
+  const step = unit === "minutes" ? 30 : 1;
+  const least = unit === "minutes" ? step : MIN_SECONDS;
+  const fit = (seconds: number): number => clamp(Math.round(seconds / step) * step, least, MAX_SECONDS);
+  const words = (seconds: number): string => (unit === "minutes" ? (seconds / 60).toLocaleString(app.lang, { maximumFractionDigits: 1 }) : String(seconds));
+  const isListed = choices.includes(value);
+  const list = select([...numbers(choices, (n) => secondsWords(app, n)), [CUSTOM, t("ai.timeCustom")]], isListed ? String(value) : CUSTOM, hook);
+  const limits = unit === "minutes" ? t("ai.timeCustomMinutes", { min: words(least), max: words(MAX_SECONDS) }) : t("ai.timeCustomSeconds", { min: MIN_SECONDS, max: MAX_SECONDS });
+  const input = h("input", { type: "text", inputmode: unit === "minutes" ? "decimal" : "numeric", class: "quiz-input quiz-number quiz-ai-time-input", maxlength: "4", autocomplete: "off", enterkeyhint: "done", "aria-label": limits, [`${hook}-custom`]: "" });
+  let kept = fit(value);
+  input.value = words(kept);
+  const typed = h("span", { class: "quiz-ai-time-custom" }, input, h("span", { class: "quiz-unit", "aria-hidden": "true" }, t(unit === "minutes" ? "unit.minutesShort" : "unit.secondsShort")), h("span", { class: "quiz-hint quiz-ai-time-limits", "aria-hidden": "true" }, limits));
+  const show = (): void => { typed.hidden = list.value !== CUSTOM; };
+  list.addEventListener("change", () => {
+    // Opening the field starts it on the time the list showed, so nothing jumps.
+    if (list.value === CUSTOM) input.value = words(kept);
+    else kept = Number(list.value);
+    show();
+  });
+  input.addEventListener("change", () => {
+    const number = parseNumber(input.value);
+    if (number !== null) kept = fit(unit === "minutes" ? number * 60 : number);
+    input.value = words(kept);
+  });
+  show();
+  return { element: h("span", { class: "quiz-ai-time" }, list, typed), list, seconds: () => (list.value === CUSTOM ? kept : Number(list.value)) };
 }
 
 /** The kinds of answer, named as the editor names them: at least one stays ticked, and the form says why when the last is unticked. */

@@ -109,8 +109,11 @@
     container-type: inline-size;
   }
 
+  /* A control with its label sits at the top of its row: a time's "Custom…" field makes its row taller, and the list
+     beside it keeps its own height. */
   .quiz-ai-control {
     display: grid;
+    align-content: start;
     gap: var(--space-1);
     min-width: 0;
   }
@@ -132,6 +135,34 @@
 
   .quiz-ai-extra {
     resize: vertical;
+  }
+
+  /* A time list and, under "Custom…", its field: the number, its unit and the limits (form-controls.ts timeChoice). */
+  .quiz-ai-time {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .quiz-ai-time-custom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .quiz-ai-time-input {
+    width: 6ch;
+    min-width: 0;
+    text-align: center;
+  }
+
+  .quiz-ai-time-limits {
+    flex-basis: 100%;
   }
 
   .quiz-ai-group {

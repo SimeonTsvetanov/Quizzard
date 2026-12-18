@@ -42,9 +42,19 @@ describe("what Add a round with AI remembers", () => {
 
   it("keeps a value only when it is one of the setting's choices", () => {
     const start = defaults("standard");
-    expect(checkedSettings({ questions: 8, seconds: 7, points: "2" }, start)).toEqual({ ...start, questions: 8 });
+    expect(checkedSettings({ questions: 8, seconds: 4, points: "2" }, start)).toEqual({ ...start, questions: 8 });
     expect(checkedSettings({ bonus: 99, seconds: 45 }, defaults("safe"))).toEqual({ ...defaults("safe"), seconds: 45 });
-    expect(checkedSettings({ kind: "task", seconds: 30 }, defaults("laugh"))).toEqual(defaults("laugh"));
+    expect(checkedSettings({ kind: "task", seconds: 45 }, defaults("laugh"))).toEqual(defaults("laugh"));
+  });
+
+  it("keeps a time typed under Custom… when the quiz allows it", () => {
+    // Each question's time: any whole second from 5 s to 10 min.
+    expect(checkedSettings({ seconds: 7 }, defaults("standard"))).toEqual({ ...defaults("standard"), seconds: 7 });
+    expect(checkedSettings({ seconds: 600 }, defaults("pyramid"))).toEqual({ kind: "pyramid", seconds: 600 });
+    for (const odd of [4, 601, 7.5, "60", null]) expect(checkedSettings({ seconds: odd }, defaults("safe"))).toEqual(defaults("safe"));
+    // A one-screen round's time: half minutes from 30 s to 10 min.
+    expect(checkedSettings({ seconds: 450 }, defaults("task"))).toEqual({ ...defaults("task"), seconds: 450 });
+    for (const odd of [0, 45, 630]) expect(checkedSettings({ seconds: odd }, defaults("laugh"))).toEqual(defaults("laugh"));
   });
 
   it("gives back the kind and every kind's settings it kept", () => {

@@ -127,7 +127,7 @@ The form of **Make a quiz with AI**, **Write questions with AI** and **Write tie
 | **Questions per round** | 3, 4, 5, 6, 7, 8, 10, 12, 15 or 20 | 6 |
 | **New questions** (**Write questions with AI**) | 1 to 6, 8, 10, 12, 15 or 20, and no more than the round has room for | 5 |
 | **New tiebreak questions** (**Write tiebreak questions with AI**) | 1 to 5, and no more than the tiebreak has room for | The number the quiz lacks to have 5; 3 when it has 5 |
-| **Time per question** | 10, 15, 20, 30 or 45 s, 1, 1.5 or 2 min | 30 s |
+| **Time per question** | 10, 15, 20, 30 or 45 s, 1, 1.5, 2, 3, 4, 5 or 10 min, or **Custom…**: any whole number of seconds from 5 to 600 | 30 s |
 | **Points per question** | 1, 2, 3 or 5 | 1 |
 | **Kinds of answer** | **Open answer**, **Multiple choice**, **True / false**; at least one | All three |
 | **Special rounds** | **Golden pyramid**, **Safe**, **Make the quizmaster laugh**, **Free game** | None |
@@ -142,7 +142,8 @@ Other rules:
 - **Make a quiz with AI** always asks for 5 tiebreak questions, each answered with one number. An answer with fewer than asked is listed as a problem; **Make it as it is** tops the tiebreak up to 5 with empty questions, which **Write tiebreak questions with AI** fills later. **Write questions with AI** asks for none.
 - **Write tiebreak questions with AI** has only **Topic**, **Who plays**, **Difficulty**, **New tiebreak questions** and **Anything else? (optional)**: no kinds of answer and no pictures. The questions are in the language of the quiz.
 - **Write questions with AI** has no rounds, time, points or special rounds: the assistant is told the round's own time and points.
-- The form keeps every other choice for the next time.
+- The form keeps every other choice for the next time, a time typed under **Custom…** too.
+- **Custom…** is the last choice of each time list. It opens a field under the list: seconds for **Time per question**, minutes for **Time for the round** (`7.5` or `7,5` is 7 and a half minutes). A time outside the limits is brought inside them when you leave the field, for example 9000 seconds becomes 600.
 - With no standard round and no special round, Quizmage says "Choose at least one round."
 - With **Pictures from free sources** ticked, an answer with fewer than half of the pictures that were asked for is listed as a problem; **Make it as it is** takes it anyway.
 - The pictures of a quiz made with AI count towards its 250 MB, like any picture.
@@ -153,11 +154,11 @@ Other rules:
 
 | Kind of round | Its settings | To start with |
 |---|---|---|
-| **Standard** (the first) | **Questions** 3, 4, 5, 6, 7, 8, 10, 12, 15 or 20; **Time per question** 10 s to 2 min; **Points per question** 1, 2, 3 or 5; **Kinds of answer**; **Pictures from free sources** | 6 questions, 30 s, 1 point, all three kinds, pictures ticked |
-| **Golden pyramid** | 4 questions that ask for 1, 2, 3 and 4 answers; **Time per question** 10 s to 2 min | 1 min |
-| **Safe** | 5 questions, each answered with one digit; **Time per question** 10 s to 2 min; **Bonus for all 5 digits** 0 to 20; **Pictures from free sources** | 45 s, bonus 3 |
-| **Make the quizmaster laugh** | No questions; **Time for the round** 1 to 10 min; **Points for first place** and **Points for second place** 0 to 20 | 5 min, 3 and 1 |
-| **Free game** | No questions; the assistant writes the task; **Time for the round** 1 to 10 min; **Most points for a team** 0 to 20 | 3 min, 3 points |
+| **Standard** (the first) | **Questions** 3, 4, 5, 6, 7, 8, 10, 12, 15 or 20; **Time per question** 10 s to 10 min, or **Custom…** 5 to 600 s; **Points per question** 1, 2, 3 or 5; **Kinds of answer**; **Pictures from free sources** | 6 questions, 30 s, 1 point, all three kinds, pictures ticked |
+| **Golden pyramid** | 4 questions that ask for 1, 2, 3 and 4 answers; **Time per question** 10 s to 10 min, or **Custom…** 5 to 600 s | 1 min |
+| **Safe** | 5 questions, each answered with one digit; **Time per question** 10 s to 10 min, or **Custom…** 5 to 600 s; **Bonus for all 5 digits** 0 to 20; **Pictures from free sources** | 45 s, bonus 3 |
+| **Make the quizmaster laugh** | No questions; **Time for the round** 1 to 10 min, or **Custom…** 0.5 to 10 min in half minutes; **Points for first place** and **Points for second place** 0 to 20 | 5 min, 3 and 1 |
+| **Free game** | No questions; the assistant writes the task; **Time for the round** 1 to 10 min, or **Custom…** 0.5 to 10 min in half minutes; **Most points for a team** 0 to 20 | 3 min, 3 points |
 
 - Every time it also asks for 3 more tiebreak questions, after the ones the quiz has: they fill its empty tiebreak questions first, then go after the others. With room for fewer (50 at most), it asks for those; with none, for none. A quiz without tiebreak questions gets them.
 - Every question of a standard round plays with the **Time per question** and **Points per question** chosen; a time or points the assistant gives one question are not used. A standard round keeps at most the **Questions** chosen: the first ones.

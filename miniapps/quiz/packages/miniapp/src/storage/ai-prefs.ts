@@ -2,7 +2,7 @@
 // give prompts to — each read back through a check, so a broken or hand-made value never reaches a form —
 // and which job a prompt was last given for, so an answer shared back from another app goes to that job.
 // The main entry, not the draft door: the eager AI buttons (screens/ai-door.ts) read the last job through this file.
-import { type QuizLang, isQuizLang } from "@simeonts/quizzard-quiz-core";
+import { MAX_SECONDS, MIN_SECONDS, type QuizLang, isQuizLang } from "@simeonts/quizzard-quiz-core";
 import type { AnswerChoice, AudienceChoice, DifficultyChoice, QuizWishes, SpecialChoice } from "@simeonts/quizzard-quiz-core/draft";
 
 /** The mini-app's own small preferences (contract `storage.prefs`). */
@@ -22,7 +22,8 @@ export const ANSWERS: readonly AnswerChoice[] = ["open", "choice", "trueFalse"];
 export const SPECIALS: readonly SpecialChoice[] = ["pyramid", "safe", "laugh", "task"];
 export const PER_ROUND: readonly number[] = [3, 4, 5, 6, 7, 8, 10, 12, 15, 20];
 export const NEW_QUESTIONS: readonly number[] = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
-export const SECONDS: readonly number[] = [10, 15, 20, 30, 45, 60, 90, 120];
+/** Times per question the lists offer, in seconds; any other whole time from 5 s to 10 min is typed under "Custom…". */
+export const SECONDS: readonly number[] = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 600];
 export const POINTS: readonly number[] = [1, 2, 3, 5];
 export const ASSISTANTS = ["chatgpt", "gemini", "claude", "other"] as const;
 export type Assistant = (typeof ASSISTANTS)[number];
@@ -36,6 +37,12 @@ const DEFAULTS: KeptWishes = { topic: "", audience: "friends", difficulty: "medi
 function oneOf<T>(value: unknown, allowed: readonly T[], fallback: T): T {
   return allowed.find((one) => one === value) ?? fallback;
 }
+
+/**
+ * A time per question as the forms keep it: a whole number of seconds the quiz allows (5 s to 10 min), listed or typed.
+ * @param value - the kept value
+ */
+export const isQuestionTime = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= MIN_SECONDS && value <= MAX_SECONDS;
 
 /** The allowed values a stored list holds, or the fallback when it is no list. */
 function someOf<T>(value: unknown, allowed: readonly T[], fallback: readonly T[]): T[] {
@@ -61,7 +68,7 @@ export function readWishes(prefs: Prefs): KeptWishes {
     rounds: oneOf(raw["rounds"], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], DEFAULTS.rounds),
     perRound: oneOf(raw["perRound"], PER_ROUND, DEFAULTS.perRound),
     answers: answers.length > 0 ? answers : DEFAULTS.answers,
-    seconds: oneOf(raw["seconds"], SECONDS, DEFAULTS.seconds),
+    seconds: isQuestionTime(raw["seconds"]) ? raw["seconds"] : DEFAULTS.seconds,
     points: oneOf(raw["points"], POINTS, DEFAULTS.points),
     specials: someOf(raw["specials"], SPECIALS, DEFAULTS.specials),
     pictures: typeof raw["pictures"] === "boolean" ? raw["pictures"] : DEFAULTS.pictures,

@@ -12,8 +12,8 @@ import { icon } from "../../dom/icons.ts";
 import type { TextKey } from "../../i18n/translate.ts";
 import { roundKindUis } from "../../round-kinds-ui.ts";
 import { readWishes, writeWishes } from "../../storage/ai-prefs.ts";
-import { ROUND_FIELDS, type KeptRound, checkedSettings, readRoundPrefs, writeRoundPrefs } from "../../storage/ai-round-prefs.ts";
-import { aboutFields, answerTicks, field, nearest, numbers, secondsWords, select, tick } from "./form-controls.ts";
+import { ROUND_FIELDS, type KeptRound, checkedSettings, isRoundTimed, readRoundPrefs, writeRoundPrefs } from "../../storage/ai-round-prefs.ts";
+import { aboutFields, answerTicks, field, nearest, numbers, select, tick, timeChoice } from "./form-controls.ts";
 import type { StatusLine } from "./status.ts";
 
 /** The form on screen, and the round it asks for now. */
@@ -57,13 +57,19 @@ function kindNote(app: App, kind: RoundChoice): HTMLElement[] {
 function kindBlock(app: App, start: RoundSettings): KindBlock {
   const fields = ROUND_FIELDS[start.kind];
   const values = new Map(Object.entries(start).flatMap(([key, value]) => (typeof value === "number" ? [[key, value] as const] : [])));
+  // The time has "Custom…" for any time in the limits; the other settings are lists of their whole range.
   const lists = Object.entries(fields).map(([key, choices]) => {
-    const words = key === "seconds" ? (n: number): string => secondsWords(app, n) : String;
-    const list = select(numbers(choices, words), String(nearest(choices, values.get(key) ?? 0)), `data-ai-round-${key}`);
-    return { key, list, element: field(app.t(LABELS[start.kind][key] ?? "ai.seconds"), list) };
+    const hook = `data-ai-round-${key}`;
+    const label = app.t(LABELS[start.kind][key] ?? "ai.seconds");
+    if (key === "seconds") {
+      const time = timeChoice(app, choices, start.seconds, hook, isRoundTimed(start.kind) ? "minutes" : "seconds");
+      return { key, read: () => time.seconds(), element: field(label, time.element) };
+    }
+    const list = select(numbers(choices), String(nearest(choices, values.get(key) ?? 0)), hook);
+    return { key, read: () => Number(list.value), element: field(label, list) };
   });
   const element = h("div", { class: "quiz-ai-round-block", "data-ai-round-kind": start.kind }, ...kindNote(app, start.kind), h("div", { class: "quiz-ai-grid" }, ...lists.map((one) => one.element)));
-  return { element, read: () => checkedSettings(Object.fromEntries(lists.map((one) => [one.key, Number(one.list.value)])), start) };
+  return { element, read: () => checkedSettings(Object.fromEntries(lists.map((one) => [one.key, one.read()])), start) };
 }
 
 /** The kinds as a group of choices: icon, name and its sentence, the one chosen tinted. */
