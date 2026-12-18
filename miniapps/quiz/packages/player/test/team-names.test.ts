@@ -49,7 +49,7 @@ describe("names follow heroes until typed", () => {
     const fresh = heroGame();
     expect(step(fresh, { type: "setHero", teamId: "t3", hero: "banana-nerd" })).toBe(fresh);
     // Saved when two teams could share B1: the second is "B1 (2)". Either may move to a free hero; its name follows.
-    let game = deepFreeze({ ...fresh, teams: fresh.teams.map((team) => (team.id === "t3" ? { ...team, hero: "banana-nerd" as const, name: "B1 (2)" } : team)) });
+    let game: GameState = deepFreeze({ ...fresh, teams: fresh.teams.map((team) => (team.id === "t3" ? { ...team, hero: "banana-nerd" as const, name: "B1 (2)" } : team)) });
     game = step(game, { type: "setHero", teamId: "t2", hero: "unicorn" });
     expect(names(game)).toEqual(["Quizmage", "Horny", "B1 (2)", "Farty"]);
     game = step(game, { type: "setHero", teamId: "t3", hero: "alien" });

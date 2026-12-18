@@ -175,7 +175,7 @@ The window closes and the team has the hero you chose. If you never typed the te
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/picker-dark.png">
-  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the heroes and their names; Quizmage is marked chosen." width="480">
+  <img src="../images/play-a-quiz/picker-light.png" alt="The Choose a hero window with the twelve heroes and their names; Quizmage is marked chosen, and B1, Resident and Stichy are greyed out as taken by Team 2, Team 3 and Team 4." width="480">
 </picture>
 
 ### Watch the heroes

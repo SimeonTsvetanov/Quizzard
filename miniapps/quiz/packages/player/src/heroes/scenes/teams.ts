@@ -100,11 +100,13 @@ function openPicker(list: List, slot: Slot): void {
   const team = teams[index];
   if (team === undefined || options.openDialog === undefined) return;
   const look = heroOf(team, index);
-  // The heroes the other teams have, each with the first team's name as the picker says it.
+  // The heroes the other teams have, each with the first team's name as the picker says it — "Team 2" when the team
+  // bears its hero's name ("taken by B1" under B1 would say nothing).
   const taken = new Map<HeroId, string>();
   teams.forEach((other, at) => {
     const hero = heroOf(other, at).hero;
-    if (other !== team && !taken.has(hero)) taken.set(hero, shownName(list, other.name, at));
+    const name = isHeroName(other.name, hero) ? textOf(fill(words.picker.team, { n: at + 1 })) : shownName(list, other.name, at);
+    if (other !== team && !taken.has(hero)) taken.set(hero, name);
   });
   let close = (): void => undefined;
   const picker = createPicker({

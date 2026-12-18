@@ -157,6 +157,13 @@ describe("the host's list", () => {
     expect(choose).toHaveBeenCalledWith({ type: "setHero", teamId: "t2", hero: "banana-nerd" });
   });
 
+  it("names a team that bears its hero's name by its number: \"taken by Team 2\", not \"taken by B1\"", () => {
+    const dialog = fakeDialog();
+    const teams: readonly HeroTeam[] = [{ id: "t1", name: "Owls", hero: "wizard", colour: 0 }, { id: "t2", name: "B1", hero: "banana-nerd", colour: 1 }];
+    list({ canEdit: true, openDialog: dialog.open, teams }).slots[0]?.click();
+    expect(options(dialog.shown())[1]?.textContent).toBe("B1taken by Team 2");
+  });
+
   it("opens nothing where no dialog can open", () => {
     const { slots } = list({ canEdit: true });
     expect(() => slots[0]?.click()).not.toThrow();
