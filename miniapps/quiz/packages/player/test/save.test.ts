@@ -118,7 +118,7 @@ describe("the saved game", () => {
     }
   });
 
-  it("a game saved before heroes existed gets them by team order: team i → hero i % 12, colour i", () => {
+  it("a game saved before heroes existed gets them by team order: team i → hero i % 13, colour i (twelve teams: the first twelve heroes)", () => {
     const fresh = newGame([1], 12);
     const old = { ...toSaved(fresh), teams: withoutHeroes(fresh.teams).map((team, index) => ({ ...team, name: `Old ${String(index)}` })) };
     const game = restore(fresh, JSON.parse(JSON.stringify(old)));

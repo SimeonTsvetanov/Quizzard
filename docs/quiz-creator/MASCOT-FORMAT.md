@@ -87,7 +87,7 @@ Whole numbers or `.5` for coordinates keep it small: every mascot is shipped in 
 - A filled shape has a **paint class** that sets `fill` (and `.ns` for no outline: `class="s-f ns"`). A seam or a
   coloured line has a class that sets `stroke` (and may set `stroke-width`, `stroke-dasharray`, `opacity`).
 - **Reuse** any class of `paint.css` (`.ns`, `.l-w` = white line, `.c-ink` = ink …). A new colour is a new class with
-  the mascot's own prefix (Stichy `s-`; taken: `c- b- a- d- u- l- s- m- r-`), reading a new token `--qh-…` (best
+  the mascot's own prefix (Stichy `s-`; taken: `c- b- a- d- u- l- s- m- r- g- k- v-`), reading a new token `--qh-…` (best
   `--qh-<family>-…`) with `var()`. Never a literal colour in the paint, never a class or token that another mascot
   already defines.
 - **The paint format, exactly:** plain rules `.class{…}`, one class per rule; only `fill`, `stroke`, `stroke-width`,
@@ -239,7 +239,7 @@ on one shared animation rig; the app animates the parts by their class names, so
 
 THE NEW MASCOT
 - Description: <what it looks like, its character, what it holds, what its magic throws>
-- Family: <one lowercase word, e.g. "robot"; a known family: wizard, banana, alien, duck, unicorn, bear, monkey, rat>
+- Family: <one lowercase word, e.g. "robot"; a known family: wizard, banana, alien, duck, unicorn, bear, monkey, rat, dragon, cow, beaver>
 - Name: <a proper name, 1–14 characters, the same in every language>
 
 THE EXAMPLE
@@ -272,7 +272,7 @@ RULES FOR THE DRAWING (file <id>.svg)
 7. At most 9,000 characters and 160 elements. Use whole numbers or .5. One tag per line.
 
 RULES FOR THE COLOURS
-- Name new paint classes with a two-letter prefix of your own (not c-, b-, a-, d-, u-, l-, s-, m-, r-), e.g. k-f, k-d.
+- Name new paint classes with a two-letter prefix of your own (not c-, b-, a-, d-, u-, l-, s-, m-, r-, g-, k-, v-), e.g. x-f, x-d.
 - Each class reads one token: .k-f{fill:var(--qh-robot)}; a line: .k-st{stroke:var(--qh-robot-d);stroke-width:3}.
 - Tokens are named --qh-<family>-… and hold one hex colour each, in :root.
 - The team's colour is var(--c-hat) and its darker shade var(--c-hatd): use them on what should show the team

@@ -12,8 +12,8 @@ import { castOf } from "./helpers.ts";
 const drafts = (count: number): { id: string; name: string }[] => Array.from({ length: count }, (_, index) => ({ id: `t${String(index + 1)}`, name: `Team ${String(index + 1)}` }));
 
 describe("the cast", () => {
-  it("knows the twelve heroes in catalogue order and twelve colours — as many as the catalogue paints", () => {
-    expect(HERO_IDS).toEqual(["wizard", "banana-nerd", "banana-grump", "banana-goof", "alien", "duck", "unicorn", "stichy", "monkey", "rat", "dragon", "cow"]);
+  it("knows the thirteen heroes in catalogue order and twelve colours — one per team of a quiz (at most 12), so a hero sits out", () => {
+    expect(HERO_IDS).toEqual(["wizard", "banana-nerd", "banana-grump", "banana-goof", "alien", "duck", "unicorn", "stichy", "monkey", "rat", "dragon", "cow", "beaver"]);
     expect(TEAM_COLOUR_COUNT).toBe(12);
     expect(TEAM_COLOURS).toHaveLength(TEAM_COLOUR_COUNT);
   });
@@ -31,12 +31,13 @@ describe("the cast", () => {
     expect(nextColour(Array.from({ length: 11 }, (_, colour) => ({ colour })))).toBe(11);
   });
 
-  it("first teams without a draw get the prototype's pairs; twelve teams are the twelve heroes, a 13th list entry is the wizard again", () => {
+  it("first teams without a draw get the prototype's pairs; twelve teams are the first twelve heroes, a 13th list entry is Bóbr Curvy, a 14th the wizard again", () => {
     expect(castOf(firstTeams(12, String))).toEqual(["wizard 0", "banana-nerd 1", "banana-grump 2", "banana-goof 3", "alien 4", "duck 5", "unicorn 6", "stichy 7", "monkey 8", "rat 9", "dragon 10", "cow 11"]);
     const twelve = firstTeams(12, String);
     expect(twelve.map((team) => team.colour)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    expect(twelve.map((team) => team.hero)).toEqual([...HERO_IDS]);
-    expect(castTeams(drafts(13)).at(-1)?.hero).toBe("wizard");
+    expect(twelve.map((team) => team.hero)).toEqual(HERO_IDS.slice(0, 12));
+    expect(castTeams(drafts(13)).at(-1)?.hero).toBe("beaver");
+    expect(castTeams(drafts(14)).at(-1)?.hero).toBe("wizard");
   });
 
   it("castTeams keeps valid heroes and colours and fills the rest by the same rule", () => {
@@ -74,7 +75,7 @@ describe("the cast", () => {
     }));
   });
 
-  it("an old list without heroes gets team i → hero i % 12, colour i", () => {
-    expect(castOf(castTeams(drafts(12)))).toEqual(drafts(12).map((_, index) => `${HERO_IDS[index % 12] ?? ""} ${String(index)}`));
+  it("an old list without heroes gets team i → hero i % 13, colour i", () => {
+    expect(castOf(castTeams(drafts(12)))).toEqual(drafts(12).map((_, index) => `${HERO_IDS[index % 13] ?? ""} ${String(index)}`));
   });
 });

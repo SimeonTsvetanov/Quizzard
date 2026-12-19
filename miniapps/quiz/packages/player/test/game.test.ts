@@ -356,11 +356,11 @@ describe("heroes", () => {
     expect(castOf(game.teams)).toEqual(["duck 0", "banana-grump 2", "wizard 1", "alien 3"]);
   });
 
-  it("twelve teams wear twelve different colours and the twelve heroes, new families first (one hero per team, 2026-12-17); a 13th is refused", () => {
+  it("twelve teams wear twelve different colours and twelve different heroes, new families first, a banana left over (one hero per team, 2026-12-17); a 13th is refused", () => {
     let game = newGame([1], 2);
     for (let n = 0; n < 10; n += 1) game = step(game, { type: "addTeam", name: `New ${String(n)}` });
     expect(new Set(game.teams.map((team) => team.colour)).size).toBe(12);
-    expect(castOf(game.teams).slice(2)).toEqual(["alien 2", "duck 3", "unicorn 4", "stichy 5", "monkey 6", "rat 7", "dragon 8", "cow 9", "banana-grump 10", "banana-goof 11"]);
+    expect(castOf(game.teams).slice(2)).toEqual(["alien 2", "duck 3", "unicorn 4", "stichy 5", "monkey 6", "rat 7", "dragon 8", "cow 9", "beaver 10", "banana-grump 11"]);
     expect(new Set(game.teams.map((team) => team.hero)).size).toBe(12);
     expect(step(game, { type: "addTeam", name: "One too many" })).toBe(game);
   });

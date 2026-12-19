@@ -133,7 +133,7 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await buttons.first().click();
   await expect(picker(page)).toBeVisible();
   await expect(picker(page).getByRole("heading")).toHaveText("Choose a hero");
-  await expect(picker(page).getByRole("group", { name: "Quizmage" }).getByRole("button")).toHaveCount(12);
+  await expect(picker(page).getByRole("group", { name: "Quizmage" }).getByRole("button")).toHaveCount(13);
   await expect(option(page, "Quizmage")).toHaveAttribute("aria-pressed", "true");
   await expect(option(page, "Quizmage")).toBeFocused();
   await axe(page, "hero picker");
@@ -169,7 +169,7 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await page.keyboard.press("ArrowLeft");
   await expect(option(page, "Quizmage")).toBeFocused();
   await page.keyboard.press("ArrowLeft"); // round the end
-  await expect(option(page, "Presteak")).toBeFocused();
+  await expect(option(page, "Bóbr Curvy")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(picker(page)).toHaveCount(0);
   await expect(buttons.nth(1)).toBeFocused();
@@ -180,7 +180,7 @@ test("Teams screen: a hero stands in place of each number; the host picks one wi
   await page.keyboard.press("Enter");
   await expect(picker(page)).toHaveCount(0);
   await expect(buttons.nth(1)).toBeFocused();
-  await expect(buttons.nth(1)).toHaveAttribute("aria-label", "2. Presteak. Change hero");
+  await expect(buttons.nth(1)).toHaveAttribute("aria-label", "2. Bóbr Curvy. Change hero");
   // Space chooses too.
   await page.keyboard.press("Space");
   await page.keyboard.press("Home");

@@ -46,7 +46,7 @@ and shows the written ones to the host to mark. A game without "Play online" pla
 - **O1 · Start.** The teams screen gets **Play online** next to "Play alone". It opens a room and shows a **PIN of
   6 digits** and a **QR code** (`quizmage.com/join#<PIN>`). No account, for the host or for a team.
 - **O2 · Join.** On `/join` a team enters the PIN (or scans), writes a **team name** (40 characters, as today) and
-  picks a **hero** (one not taken yet while free ones are left: twelve heroes, up to twelve teams). It appears on the host's lobby with its hero. 1–12 teams (`MAX_TEAMS`). The host
+  picks a **hero** (one not taken yet: thirteen heroes, up to twelve teams, so a free one is always left). It appears on the host's lobby with its hero. 1–12 teams (`MAX_TEAMS`). The host
   can rename or remove a team. One phone per team in the first version; the same phone gets back in after a reload
   or a lost connection (a token kept on the phone for the room's life).
 - **O3 · Answering.** When a question is on the stage, the phone shows the question's text and the answer in its

@@ -119,6 +119,18 @@
     --qh-milk-d: #8fb3d6;
     --qh-milk-l: #cfe6fb;
 
+    /* Bóbr Curvy, the curvy beaver who winks and throws flowers from her fan. */
+    --qh-beaver: #a8683c;
+    --qh-beaver-d: #7f4a27;
+    --qh-beaver-l: #f0c896;
+    --qh-beaver-nose: #5a2f1c;
+    --qh-beaver-tail: #6b4330;
+    --qh-beaver-tail-l: #9a6c50;
+    --qh-beaver-pink: #ff92a8;
+    --qh-beaver-gold: #f2c14e;
+    --qh-lipstick: #e3194f;
+    --qh-satin: #2a2230;
+
     /* The hero stage (stage.css): gold, silver and bronze blocks with their number, lit from above. */
     --qh-block-1: #ffd968;
     --qh-block-1-d: #e0a92a;

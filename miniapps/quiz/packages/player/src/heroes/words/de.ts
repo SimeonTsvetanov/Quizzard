@@ -18,6 +18,7 @@ export const de: HeroWords = {
     rat: "bewirft {{b}} mit Käse",
     dragon: "speit Feuer auf {{b}}",
     cow: "spritzt Milch auf {{b}}",
+    beaver: "zwinkert und bewirft {{b}} mit Blümchen",
   },
   scene: {
     magic: "{{a}} {{magic}} und holt sich den {{place}}",

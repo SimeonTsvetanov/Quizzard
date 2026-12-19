@@ -2,7 +2,7 @@
 
 This page lists the heroes of the quiz player, the switch that turns them on and off, how a team gets its hero, and what the heroes do on each screen. To switch heroes on or off or to choose one, see [Play a quiz](../how-to/play-a-quiz.md#play-with-heroes).
 
-## The twelve heroes
+## The thirteen heroes
 
 Every hero has a name that is the same in English, Български and Deutsch. The following table lists them in the order of **Choose a hero**.
 
@@ -20,10 +20,11 @@ Every hero has a name that is the same in English, Български and Deutsc
 | MishiMaus | A plush rat with two big front teeth | Throws cheese |
 | Drago | A chubby baby dragon with little wings and a marshmallow on a stick | Breathes fire |
 | Presteak | A black-and-white cow standing on two legs, with a cowbell and a big udder in front | Squirts milk from its udder |
+| Bóbr Curvy | A curvy beaver who winks, with a headscarf tied in a bow, a bra top, braces, shorts and boots, a fan in her paw and a big flat tail | Throws flowers from her fan with a wink |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/play-a-quiz/picker-dark.png">
-  <img src="../images/play-a-quiz/picker-light.png" alt="Choose a hero: the twelve heroes; Quizmage is chosen, and B1, Resident and Stichy are greyed out as taken by other teams." width="640">
+  <img src="../images/play-a-quiz/picker-light.png" alt="Choose a hero: the thirteen heroes; Quizmage is chosen, and B1, Resident and Stichy are greyed out as taken by other teams." width="640">
 </picture>
 
 Each team also has a team colour, shown as a ring under its hero and in its small head. Most heroes also take it in a hat, a cap or clothes, so the same hero looks a little different on each team; B2 and B3 show it in the ring only. A game has 12 team colours, one for each team, so no two teams of a game share one.
@@ -47,11 +48,11 @@ A new game has the heroes on. The following table lists where the switch is.
 ## How a team gets its hero
 
 - With the heroes on, each team gets a hero drawn at random on your device. The draw is made once, when the game starts, so switching the heroes off and on again shows the same ones.
-- The first teams get heroes of different kinds: a wizard, a banana, an alien, a duck, a unicorn, a bear, a monkey, a rat, a dragon and a cow. At most one banana is among them.
-- The other two bananas come next. With twelve heroes and at most twelve teams, every team of a new game has a hero of its own.
+- The first teams get heroes of different kinds: a wizard, a banana, an alien, a duck, a unicorn, a bear, a monkey, a rat, a dragon, a cow and a beaver. At most one banana is among them.
+- The other two bananas come next. With thirteen heroes and at most twelve teams, every team of a new game has a hero of its own, and at least one hero stays free.
 - **Add team** draws a hero by the same rule against the teams already there.
 - Every team has a hero of its own. In **Choose a hero**, a hero another team has is greyed out with "taken by" and that team's name, and selecting it does nothing. To give it to this team, first give the other team another hero.
-- The number of teams can never pass the number of heroes: 12 heroes, at most 12 teams.
+- The number of teams can never pass the number of heroes: 13 heroes, at most 12 teams.
 - A game saved before 18 December 2026 may still have two teams with the same hero. It keeps them; either team can move to a free hero.
 - A team's name is its hero's name, for example "Resident". If another team has that name, it gets a number: "Resident (2)", then "Resident (3)". Removing a team never renames the others.
 - A name you never typed follows the hero when you change it. A name you typed stays.

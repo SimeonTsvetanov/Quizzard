@@ -76,6 +76,16 @@
   .k-mk{fill:var(--qh-milk);stroke:var(--qh-milk-d)}.k-ml{fill:var(--qh-milk-l)}.k-t{fill:var(--c-hat)}.k-td{fill:var(--c-hatd)}
   .k-tl{stroke:var(--qh-cow);stroke-width:5.5}.k-gs{stroke:var(--qh-cow-grass);stroke-width:3.5}.k-mh{stroke:var(--qh-milk-l);stroke-width:2.5}
 
+  /* || Bóbr Curvy (a curvy beaver in a headscarf, a bra top, braces, shorts and boots, who winks; the headscarf, the
+     top and the fan's ribs take the team colour). Her flowers are .v-p, .v-r and .s-w petals; her flat tail is the
+     rig's .ch-tail and sways. */
+  .v-f{fill:var(--qh-beaver)}.v-d{fill:var(--qh-beaver-d)}.v-l{fill:var(--qh-beaver-l)}.v-n{fill:var(--qh-beaver-nose)}
+  .v-tl{fill:var(--qh-beaver-tail)}.v-tx{stroke:var(--qh-beaver-tail-l);stroke-width:2.5}.v-p{fill:var(--qh-beaver-pink)}
+  .v-b{fill:var(--qh-beaver-pink);opacity:.6}.v-r{fill:var(--qh-lipstick)}.v-rt{stroke:var(--qh-lipstick);stroke-width:3}
+  .v-k{fill:var(--qh-satin)}
+  .v-gd{fill:var(--qh-beaver-gold)}.v-gs{stroke:var(--qh-beaver-gold);stroke-width:3}.v-al{stroke:var(--qh-beaver);stroke-width:8}
+  .v-t{fill:var(--c-hat)}.v-td{fill:var(--c-hatd)}.v-s{stroke:var(--c-hatd);stroke-width:3}
+
   /* || Shared optional parts: .ch-turn (the duck), .ch-tail (MonkY) and .ch-horn (the unicorn) */
   /* .ch-turn: a wrapper group around .ch-all with the same pivot. In "cast" it hops and mirrors the whole
      character (its back faces the target), squeezes, and hops back; .ch-all inside is mirrored with it. */

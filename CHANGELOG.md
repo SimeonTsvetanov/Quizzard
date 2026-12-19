@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.76.0] - 2026-12-19
+### Added
+- **A new hero: Bóbr Curvy.** A curvy beaver who winks, with a headscarf tied in a bow, a fan in her paw and a big flat tail that sways; she throws flowers from her fan. Thirteen heroes now for up to twelve teams, so every team still gets a hero of its own and one hero stays free. She is in **Choose a hero**, in the random draw, and on the phones of an online game.
+
 ## [0.75.0] - 2026-12-18
 ### Changed
 - **Longer and custom times in the AI windows.** In **Add a round with AI** and **Make a quiz with AI**, **Time per question** now goes up to 10 minutes (3, 4, 5 and 10 min added), and the last choice, **Custom…**, opens a field for any time from 5 seconds to 10 minutes. **Time for the round** of **Make the quizmaster laugh** and **Free game** has **Custom…** too, in minutes (half minutes, up to 10). A typed time is kept for the next time.

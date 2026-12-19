@@ -72,6 +72,7 @@ export const en: HeroWords = {
     rat: "throw cheese at {{b}}",
     dragon: "breathe fire at {{b}}",
     cow: "squirt milk at {{b}}",
+    beaver: "throw flowers at {{b}} with a wink",
   },
   scene: {
     magic: "{{a}} {{magic}} and take {{place}}",

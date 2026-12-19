@@ -15,6 +15,7 @@ export const bg: HeroWords = {
     rat: "замеря {{b}} със сирене",
     dragon: "бълва огън по {{b}}",
     cow: "пръска {{b}} с мляко",
+    beaver: "намига и замеря {{b}} с цветенца",
   },
   scene: {
     magic: "{{a}} {{magic}} и взема {{place}}",

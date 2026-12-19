@@ -31,9 +31,9 @@ const FAMILIES = new Set(MASCOTS.map((mascot) => mascot.family));
 const uses = (heroes: readonly HeroId[]): number[] => HERO_IDS.map((hero) => heroes.filter((one) => one === hero).length);
 
 describe("drawHero", () => {
-  it("draws from ten families and twelve heroes (Stichy's bear joins, 2026-12-01; MonkY's monkey and MishiMaus's rat, 2026-12-14; Drago's dragon and Presteak's cow, 2026-12-17)", () => {
-    expect([...FAMILIES]).toEqual(["wizard", "banana", "alien", "duck", "unicorn", "bear", "monkey", "rat", "dragon", "cow"]);
-    expect(HERO_IDS).toHaveLength(12);
+  it("draws from eleven families and thirteen heroes (Stichy's bear joins, 2026-12-01; MonkY's monkey and MishiMaus's rat, 2026-12-14; Drago's dragon and Presteak's cow, 2026-12-17; Bóbr Curvy's beaver, 2026-12-19)", () => {
+    expect([...FAMILIES]).toEqual(["wizard", "banana", "alien", "duck", "unicorn", "bear", "monkey", "rat", "dragon", "cow", "beaver"]);
+    expect(HERO_IDS).toHaveLength(13);
   });
 
   it("gives the first teams heroes of different families (one banana at most) until every family has one", () => {
@@ -44,7 +44,7 @@ describe("drawHero", () => {
     }));
   });
 
-  it("gives the other bananas only after every family has a hero: twelve teams are the twelve heroes", () => {
+  it("gives the other bananas only after every family has a hero: thirteen draws (one more than a quiz has teams) are the thirteen heroes", () => {
     fc.assert(fc.property(draws, (numbers) => {
       const heroes = cast(HERO_IDS.length, sequence(numbers));
       expect(heroes.slice(0, FAMILIES.size).map(familyOf).sort()).toEqual([...FAMILIES].sort());
@@ -53,8 +53,8 @@ describe("drawHero", () => {
     }));
   });
 
-  it("past twelve teams (a draw against more teams than a quiz has) repeats the heroes with the fewest uses: no hero twice before every hero once more", () => {
-    fc.assert(fc.property(draws, fc.integer({ min: 13, max: 30 }), (numbers, count) => {
+  it("past thirteen draws (more than a quiz has teams) repeats the heroes with the fewest uses: no hero twice before every hero once more", () => {
+    fc.assert(fc.property(draws, fc.integer({ min: 14, max: 30 }), (numbers, count) => {
       const counted = uses(cast(count, sequence(numbers)));
       expect(Math.max(...counted) - Math.min(...counted)).toBeLessThanOrEqual(1);
       expect(counted.every((times) => times >= 1)).toBe(true);
@@ -63,15 +63,15 @@ describe("drawHero", () => {
 
   it("draws a family first, so every family is about as likely for the first team (the bananas are not three times as likely)", () => {
     const counts = new Map<string, number>();
-    for (let n = 0; n < 1200; n += 1) {
-      const family = familyOf(drawHero([], sequence([n / 1200, 0.5])));
+    for (let n = 0; n < 1100; n += 1) {
+      const family = familyOf(drawHero([], sequence([n / 1100, 0.5])));
       counts.set(family, (counts.get(family) ?? 0) + 1);
     }
-    expect([...counts.values()]).toEqual([120, 120, 120, 120, 120, 120, 120, 120, 120, 120]);
+    expect([...counts.values()]).toEqual(Array.from({ length: 11 }, () => 100));
   });
 
   it("against any teams (the host changed heroes by hand, \"Add team\"): while a family has no team, the drawn hero is of such a family", () => {
-    fc.assert(fc.property(fc.array(fc.constantFrom(...HERO_IDS), { maxLength: 12 }), draws, (existing, numbers) => {
+    fc.assert(fc.property(fc.array(fc.constantFrom(...HERO_IDS), { maxLength: 13 }), draws, (existing, numbers) => {
       const used = new Set(existing.map(familyOf));
       const hero = drawHero(existing.map((one) => ({ hero: one })), sequence(numbers));
       expect(HERO_IDS).toContain(hero);
@@ -79,8 +79,8 @@ describe("drawHero", () => {
     }));
   });
 
-  it("with `() => 0` takes the first candidate in catalogue order: Quizmage, B1, Resident, Farty, Horny, Stichy, MonkY, MishiMaus, Drago, Presteak, B2, B3", () => {
-    expect(cast(12, () => 0)).toEqual(["wizard", "banana-nerd", "alien", "duck", "unicorn", "stichy", "monkey", "rat", "dragon", "cow", "banana-grump", "banana-goof"]);
+  it("with `() => 0` takes the first candidate in catalogue order: Quizmage, B1, Resident, Farty, Horny, Stichy, MonkY, MishiMaus, Drago, Presteak, Bóbr Curvy, B2, B3", () => {
+    expect(cast(13, () => 0)).toEqual(["wizard", "banana-nerd", "alien", "duck", "unicorn", "stichy", "monkey", "rat", "dragon", "cow", "beaver", "banana-grump", "banana-goof"]);
   });
 });
 
@@ -97,19 +97,21 @@ describe("a new game with a random cast", () => {
     }));
   });
 
-  it("with 12 teams: the twelve heroes once each, named after them, twelve colours (one hero per team since 2026-12-17)", () => {
+  it("with 12 teams: twelve of the thirteen heroes once each (B3 sits out), named after them, twelve colours (one hero per team since 2026-12-17)", () => {
     const teams = teamsOf(12, () => 0);
-    expect(teams.map((team) => team.name)).toEqual(["Quizmage", "B1", "Resident", "Farty", "Horny", "Stichy", "MonkY", "MishiMaus", "Drago", "Presteak", "B2", "B3"]);
+    expect(teams.map((team) => team.name)).toEqual(["Quizmage", "B1", "Resident", "Farty", "Horny", "Stichy", "MonkY", "MishiMaus", "Drago", "Presteak", "Bóbr Curvy", "B2"]);
     expect(new Set(teams.map((team) => team.hero)).size).toBe(12);
     expect(new Set(teams.map((team) => team.colour)).size).toBe(12);
   });
 
-  it("with 12 teams: every name unique, every colour distinct, each hero exactly once", () => {
+  it("with 12 teams: every name unique, every colour distinct, no hero twice, every family in play (only a banana sits out)", () => {
     fc.assert(fc.property(draws, (numbers) => {
       const teams = teamsOf(12, sequence(numbers));
       expect(new Set(teams.map((team) => team.name)).size).toBe(12);
       expect(new Set(teams.map((team) => team.colour)).size).toBe(12);
-      expect(uses(teams.map((team) => team.hero)).every((times) => times === 1)).toBe(true);
+      expect(uses(teams.map((team) => team.hero)).every((times) => times <= 1)).toBe(true);
+      expect(new Set(teams.map((team) => familyOf(team.hero))).size).toBe(FAMILIES.size);
+      expect(HERO_IDS.filter((hero) => !teams.some((team) => team.hero === hero)).map(familyOf)).toEqual(["banana"]);
     }));
   });
 

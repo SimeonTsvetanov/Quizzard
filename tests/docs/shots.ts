@@ -386,8 +386,9 @@ export function heroGame(round1: readonly number[], round2: readonly number[]): 
 
 /**
  * Fixes a new game's random cast: every draw gives 0 (the first candidate), but the fourth team's family draw (the 7th number) gives 0.3, so its
- * hero is Stichy, not the duck: the bear is the third of the seven families left (duck, unicorn, bear, monkey, rat, dragon, cow since
- * 2026-12-17; 0.5, the middle of five, drew it from 2026-12-14 on; 0.99, the last one, from 2026-12-01 on). The docs' seeded numbers would draw others.
+ * hero is Stichy, not the duck: the bear is the third of the eight families left (duck, unicorn, bear, monkey, rat, dragon, cow, beaver since
+ * 2026-12-19: 0.3 × 8 = 2.4, still the third; seven families from 2026-12-17; 0.5, the middle of five, drew it from 2026-12-14 on; 0.99, the
+ * last one, from 2026-12-01 on). The docs' seeded numbers would draw others.
  */
 async function fixCast(page: Page): Promise<void> {
   await page.evaluate(() => {

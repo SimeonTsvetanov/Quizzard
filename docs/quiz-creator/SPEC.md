@@ -279,9 +279,9 @@ Plan, tasks and review logs: `HEROES-PLAN.md`; how to add a hero: `MASCOTS.md`. 
 the standings, and more places where heroes show.
 
 ### 11.1 Rules
-- **Twelve heroes in ten families**, declared once in `player/src/mascots.ts`: Quizmage (wizard), B1, B2, B3 (bananas), Resident (alien),
-  Farty (duck; "Big Quizzard" before 0.43.0), Horny (unicorn), Stichy (bear), MonkY (monkey), MishiMaus (rat; both 2026-12-14), Drago (dragon) and Presteak (cow; both 2026-12-17: twelve heroes for the
-  twelve teams). Names
+- **Thirteen heroes in eleven families**, declared once in `player/src/mascots.ts`: Quizmage (wizard), B1, B2, B3 (bananas), Resident (alien),
+  Farty (duck; "Big Quizzard" before 0.43.0), Horny (unicorn), Stichy (bear), MonkY (monkey), MishiMaus (rat; both 2026-12-14), Drago (dragon), Presteak (cow; both 2026-12-17) and Bóbr Curvy (beaver; 2026-12-19: thirteen heroes for at most
+  twelve teams, so one always stays free). Names
   are proper names, the same in English, Bulgarian and German.
   B2 always claps sourly.
 - **Cast.** A team has a `hero` and a `colour` (0–11, distinct in a game). A new game has the quiz's `settings.teams` teams (default 4); each hero is drawn at random on the

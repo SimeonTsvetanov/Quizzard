@@ -95,6 +95,15 @@ export const MASCOTS = [
     cup: { selector: ".ch-head", dx: 0 },
     root: { "--fx-ox": "97px", "--fx-oy": "-54px", "--ch-wave-x": "-38px", "--ch-wave-y": "-34px" },
   },
+  // A curvy beaver who winks: a headscarf tied in a bow, a bra top, braces, shorts and boots, a fan in her raised paw
+  // and the other paw on her hip. Her sparks are flowers thrown from the fan, moved back over the body. Her flat tail
+  // is the rig's tail part, so it sways behind her. The trophy floats over her head; her paw on the hip waves a
+  // little lifted.
+  {
+    id: "beaver", family: "beaver", name: "Bóbr Curvy", parts: ["tail"],
+    cup: { selector: ".ch-head", dx: 0 },
+    root: { "--fx-ox": "90px", "--fx-oy": "36px", "--ch-wave-x": "-38px", "--ch-wave-y": "-34px" },
+  },
 ] as const satisfies readonly Mascot[];
 
 /** The id of a hero a team can have. */

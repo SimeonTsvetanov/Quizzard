@@ -1,8 +1,8 @@
 # Mascots — how to add a hero
 
-The heroes of the quiz player ("Heroes on stage", 0.42.0) are mascots drawn on one shared rig: twelve now, in ten
-families (wizard, banana ×3, alien, duck, unicorn, bear, monkey, rat, dragon, cow; Stichy joined in 0.43.0, MonkY and
-MishiMaus on 2026-12-14, Drago and Presteak on 2026-12-17). A mascot is declared in **one place**: `miniapps/quiz/packages/player/src/mascots.ts` (DECISIONS 2026-11-30). Everything else
+The heroes of the quiz player ("Heroes on stage", 0.42.0) are mascots drawn on one shared rig: thirteen now, in eleven
+families (wizard, banana ×3, alien, duck, unicorn, bear, monkey, rat, dragon, cow, beaver; Stichy joined in 0.43.0, MonkY and
+MishiMaus on 2026-12-14, Drago and Presteak on 2026-12-17, Bóbr Curvy on 2026-12-19). A mascot is declared in **one place**: `miniapps/quiz/packages/player/src/mascots.ts` (DECISIONS 2026-11-30). Everything else
 derives from that list: the hero ids (`HeroId`, `HERO_IDS`, `isHeroId`), the families of the random cast
 (`game/cast.ts`), the default team names (`game/team-names.ts`), the picker's order, the heroes' catalogue and
 its art (`heroes/catalogue.ts` finds `heroes/art/<id>.svg` by the id), and the tests that loop over heroes. What
@@ -144,3 +144,7 @@ MishiMaus, the plush rat that joined with him, has a tail too, but drawn as plai
 leaves from his paw, so his tail has nothing to do on its own, and a part the rig animated would only cost size. Both are
 new families (`monkey`, `rat`), so `heroes/words/en.ts`, `bg.ts` and `de.ts` have their magic, and the random cast counts
 eight families. Their paint classes have the prefixes `m-` and `r-`.
+
+Bóbr Curvy, the beaver (2026-12-19), is the second hero with the `tail` part: her big flat tail sways behind her on the
+rig's animation, while her flowers leave from the fan in her raised paw. Her family `beaver` is new (words in `en.ts`,
+`bg.ts` and `de.ts`), and her paint classes have the prefix `v-`.
