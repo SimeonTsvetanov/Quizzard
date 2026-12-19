@@ -9,8 +9,8 @@ import type { Team } from "./state.ts";
 /** A source of random numbers in [0, 1): `Math.random` in the host's window, a fixed one in tests. */
 export type Random = () => number;
 
-/** How many team colours there are (one per team of a game: a quiz has at most 12 teams). */
-export const TEAM_COLOUR_COUNT = 12;
+/** How many team colours there are (one per team of a game: a quiz has at most 13 teams). */
+export const TEAM_COLOUR_COUNT = 13;
 
 /** A team as it may come from storage or an older build: its hero and colour may be missing or wrong. */
 export interface TeamDraft {
@@ -21,7 +21,7 @@ export interface TeamDraft {
 }
 
 /**
- * Tells whether a value is a team colour: a whole number 0–11.
+ * Tells whether a value is a team colour: a whole number 0–12.
  * @param value - anything
  */
 export function isTeamColour(value: unknown): value is number {
@@ -31,7 +31,7 @@ export function isTeamColour(value: unknown): value is number {
 /** What a view needs to draw a team's hero. */
 export interface TeamHero {
   readonly hero: HeroId;
-  /** 0–11: an index into the heroes' team colours. */
+  /** 0–12: an index into the heroes' team colours. */
   readonly colour: number;
 }
 
@@ -60,7 +60,7 @@ export function heroOf(team: { readonly hero?: unknown; readonly colour?: unknow
 /** The option the fewest teams have; ties go to the first in `options`' order. */
 function leastUsed<T>(options: readonly T[], taken: readonly T[]): T {
   const uses = (option: T): number => taken.filter((one) => one === option).length;
-  // Safe: both callers pass a non-empty list (the heroes, twelve colours).
+  // Safe: both callers pass a non-empty list (the heroes, thirteen colours).
   return options.reduce((best, option) => (uses(option) < uses(best) ? option : best), options[0] as T);
 }
 
@@ -103,7 +103,7 @@ export function drawHero(teams: readonly Pick<Team, "hero">[], random: Random): 
 }
 
 /**
- * Returns the colour a new team gets: the lowest one nobody has (with 12 teams taken, the least-used one).
+ * Returns the colour a new team gets: the lowest one nobody has (with 13 teams taken, the least-used one).
  * @param teams - the game's teams so far
  */
 export function nextColour(teams: readonly Pick<Team, "colour">[]): number {
@@ -125,7 +125,7 @@ function keptParts(teams: readonly TeamDraft[]): readonly { hero?: HeroId; colou
  * hero the fewest teams have (ties in catalogue order, no randomness: a reload gives the same) and the colour of
  * {@link nextColour} — so a game saved before heroes existed gets team i → `HERO_IDS[i % HERO_IDS.length]`, colour i. A colour
  * that an earlier team already holds is given anew.
- * @param teams - the teams in their order (at most 12 for distinct colours)
+ * @param teams - the teams in their order (at most 13 for distinct colours)
  * @returns new team objects; the input is not changed
  */
 export function castTeams(teams: readonly TeamDraft[]): readonly Team[] {

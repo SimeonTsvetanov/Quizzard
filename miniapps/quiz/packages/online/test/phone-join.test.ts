@@ -179,17 +179,17 @@ describe("the team's name and hero (P2)", () => {
 
   it("says the room is full, and tries again on a new socket when asked", async () => {
     const room = new PhoneRoom();
-    for (let team = 1; team <= 12; team += 1) await joined(room, `Team ${String(team)}`, "duck");
+    for (let team = 1; team <= 13; team += 1) await joined(room, `Team ${String(team)}`, "duck");
     const { root } = await onTeamScreen(room);
-    typeInto(nameField(root), "Thirteenth");
+    typeInto(nameField(root), "Fourteenth");
     press(root, "Join the game");
     await settle(room);
-    expect(root.querySelector(".join-error")?.textContent).toBe("The room is full: 12 teams are playing.");
+    expect(root.querySelector(".join-error")?.textContent).toBe("The room is full: 13 teams are playing.");
     const sockets = room.sockets.length;
     press(root, "Join the game");
     await settle(room);
     expect(room.sockets.length).toBe(sockets + 1);
-    expect(root.querySelector(".join-error")?.textContent).toBe("The room is full: 12 teams are playing.");
+    expect(root.querySelector(".join-error")?.textContent).toBe("The room is full: 13 teams are playing.");
   });
 });
 

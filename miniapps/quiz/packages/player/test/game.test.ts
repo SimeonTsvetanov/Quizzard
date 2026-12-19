@@ -275,7 +275,7 @@ describe("teams", () => {
     expect(step(game, { type: "setTeamName", teamId: "nope", name: "x" })).toBe(game);
   });
 
-  it("adds teams with new ids up to 12 and removes them down to 1 (SOLO-SPEC S1)", () => {
+  it("adds teams with new ids up to 13 and removes them down to 1 (SOLO-SPEC S1)", () => {
     let game = newGame([1], 3);
     for (let n = 0; n < 20; n += 1) game = step(game, { type: "addTeam", name: `New ${String(n)}` });
     expect(game.teams).toHaveLength(MAX_TEAMS);
@@ -356,12 +356,12 @@ describe("heroes", () => {
     expect(castOf(game.teams)).toEqual(["duck 0", "banana-grump 2", "wizard 1", "alien 3"]);
   });
 
-  it("twelve teams wear twelve different colours and twelve different heroes, new families first, a banana left over (one hero per team, 2026-12-17); a 13th is refused", () => {
+  it("thirteen teams wear thirteen different colours and the thirteen heroes, new families first, the other bananas last (one hero per team, 2026-12-17; thirteen teams since 0.77.0); a 14th is refused", () => {
     let game = newGame([1], 2);
-    for (let n = 0; n < 10; n += 1) game = step(game, { type: "addTeam", name: `New ${String(n)}` });
-    expect(new Set(game.teams.map((team) => team.colour)).size).toBe(12);
-    expect(castOf(game.teams).slice(2)).toEqual(["alien 2", "duck 3", "unicorn 4", "stichy 5", "monkey 6", "rat 7", "dragon 8", "cow 9", "beaver 10", "banana-grump 11"]);
-    expect(new Set(game.teams.map((team) => team.hero)).size).toBe(12);
+    for (let n = 0; n < 11; n += 1) game = step(game, { type: "addTeam", name: `New ${String(n)}` });
+    expect(new Set(game.teams.map((team) => team.colour)).size).toBe(13);
+    expect(castOf(game.teams).slice(2)).toEqual(["alien 2", "duck 3", "unicorn 4", "stichy 5", "monkey 6", "rat 7", "dragon 8", "cow 9", "beaver 10", "banana-grump 11", "banana-goof 12"]);
+    expect(new Set(game.teams.map((team) => team.hero)).size).toBe(13);
     expect(step(game, { type: "addTeam", name: "One too many" })).toBe(game);
   });
 

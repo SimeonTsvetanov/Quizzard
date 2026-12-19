@@ -51,7 +51,7 @@
   gap: 12px;
   font-size: 0.74em;
 
-  &:is([data-count="7"], [data-count="8"], [data-count="9"], [data-count="10"], [data-count="11"], [data-count="12"]) {
+  &:is([data-count="7"], [data-count="8"], [data-count="9"], [data-count="10"], [data-count="11"], [data-count="12"], [data-count="13"]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     font-size: 0.8em;
   }
@@ -151,7 +151,7 @@
   }
 }
 
-/* The count under the heading: "5 of 12 teams". */
+/* The count under the heading: "5 of 13 teams". */
 .qp-lobby-count {
   color: var(--qp-dim);
   font-size: max(32px, var(--qp-least));

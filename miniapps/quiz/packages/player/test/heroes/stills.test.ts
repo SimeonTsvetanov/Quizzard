@@ -67,6 +67,7 @@ describe("a hero still", () => {
   });
 
   it("refuses a colour that does not exist", () => {
-    expect(() => createHeroStill("duck", 12)).toThrow(RangeError);
+    expect(() => createHeroStill("duck", 13)).toThrow(RangeError);
+    expect(() => createHeroStill("duck", 12)).not.toThrow();
   });
 });

@@ -151,7 +151,7 @@ describe("seats and tokens", () => {
     expect(rowsWritten(shell.store)).toBe(4);
   });
 
-  it("refuses a taken hero to every join, the last seat's too: at least as many heroes as seats (13 for 12 since 2026-12-19), so no two teams share one", () => {
+  it("refuses a taken hero to every join, the last seat's too: at least as many heroes as seats (13 for 13 since 0.77.0), so no two teams share one", () => {
     expect(HERO_COUNT).toBeGreaterThanOrEqual(MAX_SEATS);
     const shell = makeShell();
     joinTeam(shell, "p1", "A", "hero-1");

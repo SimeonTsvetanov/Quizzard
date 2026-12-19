@@ -1,6 +1,6 @@
 // The marking probe's cases (e2e build only: app/test/probe/marking.html; online PLAN ON-07a): the questions of the
 // screens on paper (H4a, H5a–H5c — the same answers, teams and marks), every tapped answer type, case and spacing
-// variants with "no answer", twelve teams in one row, 300-character answers. Plain data in en, bg and de.
+// variants with "no answer", thirteen teams (the most) in one row, 300-character answers. Plain data in en, bg and de.
 import type { Answer, Given, Question } from "@simeonts/quizzard-quiz-core/play";
 import type { LastMark, MarkingInput, MarkingTeam } from "@simeonts/quizzard-quiz-online/host";
 
@@ -8,7 +8,7 @@ import type { LastMark, MarkingInput, MarkingTeam } from "@simeonts/quizzard-qui
 export type ProbeLang = "en" | "bg" | "de";
 
 /** The cases, by the id in `?case=`. */
-export const CASE_IDS = ["bush", "pyramid", "points", "mixed", "choice", "truefalse", "digit", "number", "twelve", "long"] as const;
+export const CASE_IDS = ["bush", "pyramid", "points", "mixed", "choice", "truefalse", "digit", "number", "thirteen", "long"] as const;
 export type CaseId = (typeof CASE_IDS)[number];
 
 /** A case: the marking's input without the marks, the marks it starts with, a right answer's points. */
@@ -43,8 +43,8 @@ const SIX: readonly MarkingTeam[] = [...FIVE, { id: "t6", name: "Сови", hero
 
 const HEROES = ["wizard", "alien", "duck", "unicorn", "stichy", "monkey", "rat"] as const;
 
-/** Twelve teams, the heroes over again in the twelve team colours. */
-const TWELVE: readonly MarkingTeam[] = Array.from({ length: 12 }, (_, index) => ({ id: `t${String(index + 1)}`, name: `Отбор ${String(index + 1)}`, hero: HEROES[index % HEROES.length] ?? "wizard", colour: index }));
+/** Thirteen teams (the most a game has), the heroes over again in the thirteen team colours. */
+const THIRTEEN: readonly MarkingTeam[] = Array.from({ length: 13 }, (_, index) => ({ id: `t${String(index + 1)}`, name: `Отбор ${String(index + 1)}`, hero: HEROES[index % HEROES.length] ?? "wizard", colour: index }));
 
 const question = (id: string, prompt: string, answer: Answer): Question => ({ id, kind: "text", prompt, answer });
 const open = (text: string): Given => ({ type: "open", text });
@@ -98,8 +98,8 @@ export function probeCase(id: CaseId, lang: ProbeLang): ProbeCase {
       return tapped(t, id, t.digit, { type: "digit", digit: 7 }, [{ type: "digit", digit: 7 }, { type: "digit", digit: 3 }, { type: "digit", digit: 7 }, { type: "digit", digit: 0 }, { type: "digit", digit: 7 }]);
     case "number":
       return tapped(t, id, t.height, { type: "number", value: 2925 }, [{ type: "number", text: "2925" }, { type: "number", text: "2 925" }, { type: "number", text: "2900" }, { type: "number", text: "2925" }]);
-    case "twelve":
-      return { input: base(t, question("paris12", t.capital, { type: "open", text: "Paris" }), TWELVE, byTeam(TWELVE, TWELVE.map((_, index) => open(index % 2 === 0 ? "Paris" : "paris")))), marks: {}, itemMarks: {}, worth: 1 };
+    case "thirteen":
+      return { input: base(t, question("paris13", t.capital, { type: "open", text: "Paris" }), THIRTEEN, byTeam(THIRTEEN, THIRTEEN.map((_, index) => open(index % 2 === 0 ? "Paris" : "paris")))), marks: {}, itemMarks: {}, worth: 1 };
     case "long":
       return { input: base(t, question("long", t.capital, { type: "open", text: "Paris" }), FIVE, byTeam(FIVE, [open(long("Paris, the city of light on the Seine")), open(long("Ville-Lumière")), open("Paris"), open(long("Париж")), null])), marks: {}, itemMarks: {}, worth: 1 };
   }

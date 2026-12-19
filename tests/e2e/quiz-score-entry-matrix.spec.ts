@@ -8,7 +8,7 @@ import { switchHeroesOn } from "./support/quiz-ux.ts";
 // narrow column, every name 0 px wide, the column heads off to one side. Score entry had been checked only after a
 // standard round (quiz-names.spec.ts), and that check skipped a name of no width. Here every kind of round that asks the
 // host for points — standard, Golden pyramid, Safe (digits, with what they give), "Make the quizmaster laugh", the free
-// game and the tiebreak's answer — with 2, 4, 7, 8 and 12 teams at five window sizes on the stage, and in the host panel:
+// game and the tiebreak's answer — with 2, 4, 7, 8 and 13 teams at five window sizes on the stage, and in the host panel:
 // every team's head and name show whole (never 0 px), on the same line as its controls, inside the window or a list that
 // scrolls, and each column of teams has its heads ("This round" over the controls, "Total" ending with the totals). The
 // teams are a new game's fixed cast (`firstTeams(…, () => 0)`): "Quizmage", "B1", "Resident" … as Moni had them.
@@ -228,7 +228,7 @@ async function expectEntry(scope: Locator, count: number, where: string, hasHero
 }
 
 const SIZES = [[1000, 474], [1280, 720], [1920, 1080], [390, 844], [844, 390]] as const;
-const COUNTS = [2, 4, 7, 8, 12] as const;
+const COUNTS = [2, 4, 7, 8, 13] as const;
 
 for (const [width, height] of SIZES) {
   test.describe(`${String(width)} × ${String(height)}`, () => {
@@ -253,7 +253,7 @@ for (const [width, height] of [[1000, 474], [1280, 720], [1920, 1080]] as const)
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the check sets its own window sizes: the Chromium project runs it");
     test.use({ viewport: { width, height }, reducedMotion: "reduce" });
 
-    for (const count of [2, 8, 12] as const) {
+    for (const count of [2, 8, 13] as const) {
       test(`${String(count)} teams: the host panel's score entry of every round kind names every team beside its controls`, async ({ page, context }) => {
         test.slow();
         await playSaved(page, count);
@@ -338,13 +338,13 @@ for (const heroes of [false, true]) {
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the check sets its own window sizes: the Chromium project runs it");
     test.use({ reducedMotion: "reduce" });
 
-    test("390 × 844, 12 teams with 40-character names: every name whole at 13 px or more in every score entry and the tiebreak", async ({ page }) => {
+    test("390 × 844, 13 teams with 40-character names: every name whole at 13 px or more in every score entry and the tiebreak", async ({ page }) => {
       test.slow();
       await page.setViewportSize({ width: 390, height: 844 });
-      await playSaved(page, 12, { name: longName, heroes });
+      await playSaved(page, 13, { name: longName, heroes });
       for (const [nth, kind] of KIND_OF_ENTRY.entries()) {
         await openEntry(page, nth);
-        await expectReadable(shown(page), 12, kind, heroes);
+        await expectReadable(shown(page), 13, kind, heroes);
       }
     });
 
@@ -360,13 +360,13 @@ for (const heroes of [false, true]) {
     });
 
     for (const [width, height] of [[1000, 474], [844, 390], [1280, 720], [390, 844]] as const) {
-      test(`${String(width)} × ${String(height)}, 12 teams level: the tiebreak's answer and the tie screen readable, buttons 24 px or more`, async ({ page }) => {
+      test(`${String(width)} × ${String(height)}, 13 teams level: the tiebreak's answer and the tie screen readable, buttons 24 px or more`, async ({ page }) => {
         await page.setViewportSize({ width, height });
-        await playSaved(page, 12, { heroes });
+        await playSaved(page, 13, { heroes });
         await openEntry(page, KIND_OF_ENTRY.indexOf("tiebreak"));
-        await expectReadable(shown(page), 12, "tiebreak", heroes);
+        await expectReadable(shown(page), 13, "tiebreak", heroes);
         await openTie(page);
-        await expectReadable(shown(page), 12, "tie", heroes);
+        await expectReadable(shown(page), 13, "tie", heroes);
       });
     }
 

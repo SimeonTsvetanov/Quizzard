@@ -1,4 +1,4 @@
-// The measuring game (docs/online/ARCHITECTURE.md §4 "Rows written", §8 ON-03): 12 teams × 40 questions against the real
+// The measuring game (docs/online/ARCHITECTURE.md §4 "Rows written", §8 ON-03): 13 teams (the most) × 40 questions against the real
 // `Room` in workerd — answers, locks, results, drops and late joins, the stage's screens around the questions (PLAN
 // ON-08d: each answer, and per round of 10 its opening, "Pens down", its points and the leaderboard), the end and the
 // wipe — three times: no socket dropped, one a question, every phone every question. A Vitest file run by `pnpm rooms:measure` (vitest.measure.config.ts),
@@ -12,7 +12,7 @@ import { type Host, type Seated, type TestClock, comeBack, hostIn, joinTeam, ope
 import { traffic } from "../test/socket.ts";
 import { resetGate } from "../test/support.ts";
 
-const TEAMS = 12;
+const TEAMS = 13;
 const QUESTIONS = 40;
 /** Questions a round: each round adds its opening, "Pens down", its points and its leaderboard. */
 const ROUND_QUESTIONS = 10;
@@ -50,7 +50,7 @@ async function join(game: Game, name: string): Promise<void> {
   game.n.set(team.seat, 0);
 }
 
-/** The lobby: twelve teams join, six of them change their name. */
+/** The lobby: every team joins, six of them change their name. */
 async function lobby(clock: TestClock): Promise<Game> {
   const opened = await openRoom();
   const game: Game = { pin: opened.pin, host: await hostIn(opened), clock, teams: [], n: new Map(), heroes: 0, drops: 0 };

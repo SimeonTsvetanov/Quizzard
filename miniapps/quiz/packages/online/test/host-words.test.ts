@@ -27,7 +27,7 @@ describe("the host's words", () => {
     expect([bg.waiting, bg.start, bg.closeQuestion, bg.closeTitle, bg.closeRoom, bg.lostTitle, bg.wait, bg.byHand]).toEqual([
       "Чакаме отборите", "Започни", "Затвори въпроса", "Да се затвори ли стаята?", "Затвори стаята", "Връзката със стаята прекъсна", "Изчакай", "Продължи с точки на ръка",
     ]);
-    expect(fill(bg.count, { n: 5, max: 12 })).toBe("5 от 12 отбора");
+    expect(fill(bg.count, { n: 5, max: 13 })).toBe("5 от 13 отбора");
   });
 
   it("say that marked points reach the standings with the round's score, never with Next (H5c)", () => {

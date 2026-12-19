@@ -86,14 +86,14 @@ describe("the heroes' stylesheets", () => {
 });
 
 describe("the team colours", () => {
-  it("are twelve distinct pairs of hex colours", () => {
-    expect(TEAM_COLOURS).toHaveLength(12);
-    expect(new Set(TEAM_COLOURS.map(({ main }) => main.toLowerCase())).size).toBe(12);
+  it("are thirteen distinct pairs of hex colours", () => {
+    expect(TEAM_COLOURS).toHaveLength(13);
+    expect(new Set(TEAM_COLOURS.map(({ main }) => main.toLowerCase())).size).toBe(13);
     for (const { main, dark } of TEAM_COLOURS) expect([main, dark].every((colour) => /^#[0-9A-F]{6}$/.test(colour))).toBe(true);
   });
 
-  it("start with the prototype's pairs and the five new colours of the plan", () => {
-    expect(TEAM_COLOURS.map(({ main }) => main)).toEqual(["#4E8FE0", "#E5484D", "#D9A520", "#F7D046", "#8EE06B", "#5CC8FF", "#FF8FC8", "#7C5CFF", "#FF8A3D", "#1FB5A8", "#B07A4F", "#C8CED9"]);
+  it("start with the prototype's pairs and the five new colours of the plan, and end with the thirteenth team's magenta (0.77.0)", () => {
+    expect(TEAM_COLOURS.map(({ main }) => main)).toEqual(["#4E8FE0", "#E5484D", "#D9A520", "#F7D046", "#8EE06B", "#5CC8FF", "#FF8FC8", "#7C5CFF", "#FF8A3D", "#1FB5A8", "#B07A4F", "#C8CED9", "#DB2BC6"]);
   });
 
   it("colour 0 is the default of a figure in the palette", () => {

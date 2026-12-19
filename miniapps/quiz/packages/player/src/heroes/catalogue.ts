@@ -1,5 +1,5 @@
 // The heroes as the rig draws them: each mascot of mascots.ts (the one place a hero is declared) with its art,
-// `art/<id>.svg`, found by its id; and the twelve team colours. Nothing here names a hero: a new mascot needs
+// `art/<id>.svg`, found by its id; and the thirteen team colours. Nothing here names a hero: a new mascot needs
 // its line in mascots.ts and its drawing in art/ (docs/quiz-creator/MASCOTS.md).
 import type { HeroId } from "../hero-types.ts";
 import { MASCOTS, type Mascot, type RootProperty } from "../mascots.ts";
@@ -34,9 +34,10 @@ export interface TeamColour {
 }
 
 /**
- * The twelve team colours, one per team of a game (a quiz has at most 12 teams). The first seven are the
- * prototype's pairs (team 1 blue … team 7 pink); the last five are new. Each dark side is the main shade
- * 0.13 darker in OKLCH (the prototype's own violet pair is kept). Data, not CSS: the art takes them through
+ * The thirteen team colours, one per team of a game (a quiz has at most 13 teams). The first seven are the
+ * prototype's pairs (team 1 blue … team 7 pink); the next five came with the heroes, magenta with the thirteenth
+ * team (0.77.0, DECISIONS 2026-12-19). Each dark side is the main shade 0.13 darker in OKLCH (the prototype's own
+ * violet pair is kept; magenta's leaves the sRGB range and is cut to it). Data, not CSS: the art takes them through
  * custom properties set per figure.
  */
 export const TEAM_COLOURS: readonly TeamColour[] = [
@@ -52,12 +53,13 @@ export const TEAM_COLOURS: readonly TeamColour[] = [
   { main: "#1FB5A8", dark: "#008B80" }, // teal
   { main: "#B07A4F", dark: "#85552D" }, // brown
   { main: "#C8CED9", dark: "#9FA5AF" }, // silver
+  { main: "#DB2BC6", dark: "#AD009C" }, // magenta
 ];
 
 /**
  * Returns team colour `index`.
- * @param index - 0–11; a team's `colour` (heroOf() resolves a missing or bad one before a figure is drawn)
- * @throws {@link RangeError} when the index is not one of the twelve
+ * @param index - 0–12; a team's `colour` (heroOf() resolves a missing or bad one before a figure is drawn)
+ * @throws {@link RangeError} when the index is not one of the thirteen
  */
 export function teamColour(index: number): TeamColour {
   const colour = TEAM_COLOURS[index];

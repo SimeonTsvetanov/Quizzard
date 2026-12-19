@@ -28,7 +28,7 @@ export const en = {
   "team.takenLabel": "{hero} — taken",
   "team.heroTaken": "Another team has just taken this hero — pick another one.",
   "team.late": "The game has already started: you join with 0 points for the rounds played.",
-  "team.full": "The room is full: 12 teams are playing.",
+  "team.full": "The room is full: 13 teams are playing.",
   "team.join": "Join the game",
   "team.save": "Save",
   "team.cancel": "Cancel",

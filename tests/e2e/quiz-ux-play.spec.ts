@@ -79,18 +79,18 @@ test.describe("on a phone", () => {
     expect(await page.locator(".app-header").evaluate((element) => getComputedStyle(element).visibility)).toBe("visible");
   });
 
-  test("M9: twelve team names are readable and editable on a 360 px phone — one column that scrolls", async ({ page }) => {
+  test("M9: thirteen team names are readable and editable on a 360 px phone — one column that scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    await play(page, pubNight({ settings: { teams: 12 } }));
+    await play(page, pubNight({ settings: { teams: 13 } }));
     await next(page);
     const fields = view(page, "teams-view").locator(".qp-team-field");
     // The heroes' code arrives after the first draw and draws the list again: measure the list it leaves.
-    await expect(view(page, "teams-view").locator(".qh-pick")).toHaveCount(12);
-    await expect(fields).toHaveCount(12);
+    await expect(view(page, "teams-view").locator(".qh-pick")).toHaveCount(13);
+    await expect(fields).toHaveCount(13);
     const widths = await fields.evaluateAll((list) => list.map((field) => Math.round(field.getBoundingClientRect().width)));
     expect(Math.min(...widths)).toBeGreaterThanOrEqual(180);
     expect(new Set(widths).size).toBe(1); // equal rows
-    const last = fields.nth(11);
+    const last = fields.nth(12);
     await last.scrollIntoViewIfNeeded();
     await last.fill("The Quizzy Rascals");
     await expect(last).toHaveValue("The Quizzy Rascals");

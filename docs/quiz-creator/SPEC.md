@@ -154,7 +154,7 @@ play; JPEG, PNG, GIF, SVG and WebP are listed for all versions of Chrome, Edge, 
 
 - **One file:** the player's code and styles, the quiz as data, each media file embedded and turned back into a
   playable file when the page opens. No network. Strict Content-Security-Policy inside the file.
-- **Flow** (after the reference quiz): title → team names (1–12, default 4, "Team 1" …; one team plays alone, §14; the heroes are off for a new game
+- **Flow** (after the reference quiz): title → team names (1–13, default 4, "Team 1" …; one team plays alone, §14; the heroes are off for a new game
   unless the host's last game on this device had them on — 0.44.0, DECISIONS 2026-12-01; with the heroes on — 0.42.0,
   DECISIONS 2026-11-30 — each team has a random hero, the first ones from different families, and its hero's name as its
   name: "Quizmage", "B1", "Resident" …, numbered "B1 (2)" when taken; a name the host never typed follows a changed
@@ -281,7 +281,7 @@ the standings, and more places where heroes show.
 ### 11.1 Rules
 - **Thirteen heroes in eleven families**, declared once in `player/src/mascots.ts`: Quizmage (wizard), B1, B2, B3 (bananas), Resident (alien),
   Farty (duck; "Big Quizzard" before 0.43.0), Horny (unicorn), Stichy (bear), MonkY (monkey), MishiMaus (rat; both 2026-12-14), Drago (dragon), Presteak (cow; both 2026-12-17) and Bóbr Curvy (beaver; 2026-12-19: thirteen heroes for at most
-  twelve teams, so one always stays free). Names
+  thirteen teams since 0.77.0, a hero and a colour of its own for each). Names
   are proper names, the same in English, Bulgarian and German.
   B2 always claps sourly.
 - **Cast.** A team has a `hero` and a `colour` (0–11, distinct in a game). A new game has the quiz's `settings.teams` teams (default 4); each hero is drawn at random on the
@@ -317,7 +317,7 @@ the standings, and more places where heroes show.
 | H5 | Small heads show in points entry, the board's rows, the Scores table and the break and cover no text; the head hops on +1 (not under reduced motion). |
 | H6 | "Heroes on stage" off: no hero element anywhere, kept over a reload; on again brings them back. |
 | H7 | The exported file plays the heroes offline with no request and no policy violation, and its audience window shows them. |
-| H8 | No part of a scene covers text at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 4, 8 and 12 teams and 40-character names; axe finds no serious problem on the heroes' screens in both themes. |
+| H8 | No part of a scene covers text at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 4, 8 and 13 teams and 40-character names; axe finds no serious problem on the heroes' screens in both themes. |
 | H9 | The heroes' block stays within its own budget (`PLAYER_HEROES_BUDGET_KB` 100 since 2026-12-14, measured 54.2 KB gzip with ten heroes; 51 and 50.9 KB in 0.43.0, with the shootout scenes, Stichy and the shared places) and the player template within 88 KB (80 KB until the tiebreak's shootout, 84 until Stichy, DECISIONS 2026-12-01; 87 until the music's song order, DECISIONS 2026-12-02); the first load of Home and of the creator contain no hero code. |
 | H10 | (0.44.0) A new game has the heroes off — "Team 1" … "Team 4", no hero, picker or head — in the app and in the exported file. "Heroes" on the Teams screen (stage and host panel) switches them on: each team its hero, untyped names its hero's; off before the start gives "Team N" back, typed names stay, on again the same cast. The choice is kept over a reload and for this device's next new game; EN and BG (`quiz-heroes-switch.spec.ts`, `test/hero-switch.test.ts`). |
 
@@ -366,7 +366,7 @@ going to the shootout. The format is in `FORMAT.md`; the user docs are `docs/ref
 | TB6 | The host panel types numbers that reach the room's window as they come in, without losing the caret; the audience window and the previews follow the skip rules (`quiz-tiebreak.spec.ts`). |
 | TB7 | The heroes march to the line once, react at the reveal and crown the winner; no hero element with the heroes off; reduced motion shows the end (`quiz-heroes-shootout.spec.ts`). |
 | TB8 | The exported file plays a shootout offline with the heroes on, with no request and no policy violation (`quiz-tiebreak-export.spec.ts`); axe finds no serious problem on the shootout's screens in both themes; the walk visits every shootout screen at five sizes. |
-| TB9 | Every default team name (longest "Resident (12)") and an old save's "Big Quizzard (12)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–12 teams and in the host panel (`quiz-names.spec.ts`). |
+| TB9 | Every default team name (longest "Resident (13)") and an old save's "Big Quizzard (13)" shows whole on every screen at 1280 × 720, 1920 × 1080, 390 × 844 and 844 × 390 with 2–13 teams and in the host panel (`quiz-names.spec.ts`). |
 | TB10 | The player template stays within 150 KB gzip and the text-only exported page within 717,000 characters (DECISIONS 2026-12-14, Moni's "промени границата на 150!"; 100 KB and 478,000 until then, DECISIONS 2026-12-12; 477,000 until then, DECISIONS 2026-12-11, playing alone and the quick mute; 473,000 until then, DECISIONS 2026-12-10, German; 96 KB and 462,000 until then, DECISIONS 2026-12-09, playing alone; 88 KB and 433,000 until then, DECISIONS 2026-12-02; 87 KB and 430,500 until the music's song order; 420,000 until H-14). |
 
 ## 13. Quizmage's music (0.46.0, 2026-12-02)
@@ -420,7 +420,7 @@ to the quiz. Decisions: DECISIONS 2026-12-02 "Quizmage's music".
 A game with **exactly one team** is played alone: the person answers on the slide (taps an option, types a written
 answer), the app scores the picked answers, and after each round the person marks every typed answer right or wrong.
 The rules (S1–S12), the score screen, saved games and the exported file are in [SOLO-SPEC.md](SOLO-SPEC.md); the
-build's decisions in DECISIONS 2026-12-08 (SO-01 … SO-05). A game takes **1–12 teams** (`MIN_TEAMS` 1, was 2); a game
+build's decisions in DECISIONS 2026-12-08 (SO-01 … SO-05). A game takes **1–13 teams** (12 until 0.77.0) (`MIN_TEAMS` 1, was 2); a game
 with two or more teams plays as before. Since 0.66.0 (2026-12-15, SOLO-SPEC §8, replacing S9 for it) a **Golden
 pyramid** alone is answered on the screen too: a field under each question opens a window with one numbered field per
 answer asked for, and each answer is marked on its own (1 point); Laugh and Task rounds keep their points entry.

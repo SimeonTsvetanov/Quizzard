@@ -53,10 +53,10 @@ export const MAX_OPTIONS = 8;
 /** Fewest teams of a game: one team plays alone (SOLO-SPEC S1; was 2 until 0.57.0). */
 export const MIN_TEAMS = 1;
 /**
- * Most teams of a game (SPEC §6). Never more than the player's heroes or team colours (12 each), so every team has a hero
- * of its own (Moni 2026-12-18; player/test/mascots.test.ts holds it): to raise it, add heroes and colours first.
+ * Most teams of a game (SPEC §6; 12 until 0.77.0). Never more than the player's heroes or team colours (13 each), so every
+ * team has a hero of its own (Moni 2026-12-18; player/test/mascots.test.ts holds it): to raise it, add heroes and colours first.
  */
-export const MAX_TEAMS = 12;
+export const MAX_TEAMS = 13;
 /** Teams of a new quiz (SPEC §6). */
 export const DEFAULT_TEAMS = 4;
 

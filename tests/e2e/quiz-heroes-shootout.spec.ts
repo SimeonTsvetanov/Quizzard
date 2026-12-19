@@ -8,7 +8,7 @@ import { switchHeroesOn } from "./support/quiz-ux.ts";
 // at the reveal the teams that scored cheer and the others sulk for a moment, a team knocked out trudges once; the
 // winner cheers on with the crown over its hero, and holds the trophy on the podium. The room's window plays it too.
 // With the heroes off no heroes' element is drawn. The fit: nothing overlaps or leaves the canvas at four stage
-// sizes with 2, 3, 6 and 12 level teams of 40-character names, also in the middle of the march.
+// sizes with 2, 3, 6 and 13 level teams of 40-character names, also in the middle of the march.
 const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
 const stage = (page: Page) => page.locator('.qp-stage[data-stage="live"]');
 const shown = (page: Page) => stage(page).locator(".qp-view");
@@ -215,7 +215,7 @@ const misplaced = (page: Page): Promise<string[]> => shown(page).evaluate((view)
     const [inner, outer] = [box(figure), place === null ? undefined : box(place)];
     if (place !== null && !inside(inner, outer)) problems.push(`a hero is outside its ${place.className}: ${JSON.stringify([inner, outer])}`);
   }
-  // Twelve rows on an upright phone scroll rather than shrink below the stage's least readable size (M-01c, DECISIONS
+  // Thirteen rows on an upright phone scroll rather than shrink below the stage's least readable size (M-01c, DECISIONS
   // 2026-12-01): then the list must stand inside the canvas, and its rows are reached by scrolling it.
   const scrolled = (part: Element): boolean => {
     const list = part.closest(".qp-shoot-rows");
@@ -234,7 +234,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the fit sets its own window sizes: the Chromium project runs it");
     test.use({ viewport: { width, height } });
 
-    for (const count of [2, 3, 6, 12]) {
+    for (const count of [2, 3, 6, 13]) {
       test(`${String(count)} level teams with 40-character names: nothing overlaps or leaves the canvas, also in the middle of the march`, async ({ page }) => {
         const names = Array.from({ length: count }, (_unused, index) => longName(index));
         await toBoard(page, savedGame(names, names.map(() => 5)));

@@ -50,8 +50,8 @@ function refused(state: GameState, action: GameAction): GameState {
 
 /**
  * Start (ARCHITECTURE §3 Teams): a team per phone in the lobby, in the order they joined, in place of the default teams.
- * Today's `addTeam` and `removeTeam` do it, so the game never has no team (`MIN_TEAMS` = 1) and never a thirteenth
- * (`MAX_TEAMS` = 12): all default teams but one go first, then the first phone's team comes, then the last default
+ * Today's `addTeam` and `removeTeam` do it, so the game never has no team (`MIN_TEAMS` = 1) and never a fourteenth
+ * (`MAX_TEAMS` = 13): all default teams but one go first, then the first phone's team comes, then the last default
  * team goes, then the other phones' teams come. A removed default team's points go with it, as today.
  */
 function startTeams(state: GameState, online: Online, rules: OnlineRules): GameState {

@@ -236,8 +236,8 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the fit sets its own window sizes: the Chromium project runs it");
     test.use({ viewport: { width, height }, reducedMotion: "reduce" });
 
-    // 6 and 12 level (H-14 review): the cards are drawn smaller until the heading, the cards and the hint all fit.
-    for (const level of [4, 6, 12]) {
+    // 6 and 13 level (H-14 review): the cards are drawn smaller until the heading, the cards and the hint all fit.
+    for (const level of [4, 6, 13]) {
       test(`a tie of ${String(level)} with 40-character names: nothing overlaps or leaves the canvas`, async ({ page }) => {
         const names = Array.from({ length: Math.max(6, level) }, (_unused, index) => longName(index));
         await playSaved(page, savedGame(names, names.map((_name, index) => (index < level ? 8 : 1))));
@@ -246,15 +246,15 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await expect(shown(page).locator(".qp-tie-card")).toHaveCount(level);
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/tie-${String(width)}x${String(height)}-${String(level)}.png` });
         expect(await layoutProblems(page, ":scope > .qp-view-head, :scope > .qp-hint, .qp-tie-card", ".qp-tie-card", ".qp-tie-cards")).toEqual([]);
-        // The cards scroll only on a phone: twelve upright, six or more on its side; a TV's or a laptop's never do.
-        const tieScrolls = (width === 390 && level === 12) || (width === 844 && level >= 6);
+        // The cards scroll only on a phone: thirteen upright, six or more on its side; a TV's or a laptop's never do.
+        const tieScrolls = (width === 390 && level === 13) || (width === 844 && level >= 6);
         expect(await scrolling(page)).toEqual(tieScrolls ? ["qp-tie-cards"] : []);
         await everyRowReached(page, ".qp-tie-card");
       });
     }
 
     // Shared places (H-14): 2, 3 or 6 teams level on one place stand together on its step.
-    for (const [label, points] of [["2 level on 1st", [9, 9, 5, 3, 1]], ["3 level on 2nd", [9, 5, 5, 5, 1]], ["6 level on 1st", [7, 7, 7, 7, 7, 7, 2]], ["12 level", Array.from({ length: 12 }, () => 4)]] as const) {
+    for (const [label, points] of [["2 level on 1st", [9, 9, 5, 3, 1]], ["3 level on 2nd", [9, 5, 5, 5, 1]], ["6 level on 1st", [7, 7, 7, 7, 7, 7, 2]], ["13 level", Array.from({ length: 13 }, () => 4)]] as const) {
       test(`a final with ${label}, 40-character names: one step per place, nothing overlaps or leaves the canvas`, async ({ page }) => {
         const names = points.map((_points, index) => longName(index));
         await playSaved(page, savedGame(names, points));
@@ -268,7 +268,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
       });
     }
 
-    for (const count of [5, 12]) {
+    for (const count of [5, 13]) {
       test(`a final of ${String(count)} teams with 40-character names: nothing overlaps or leaves the canvas`, async ({ page }) => {
         const names = Array.from({ length: count }, (_unused, index) => longName(index));
         await playSaved(page, savedGame(names, names.map((_name, index) => 2 * (count - index))));
@@ -276,8 +276,8 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await expect(shown(page)).toHaveAttribute("data-scene", "done");
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/final-${String(width)}x${String(height)}-${String(count)}.png` });
         expect(await layoutProblems(page, ":scope > .qp-view-head, .qp-podium-team, .qp-podium-block, .qp-rest-line, :scope > .qh-caption, :scope > .qp-final-foot", ".qp-podium-step", ".qp-podium")).toEqual([]);
-        // The rest of the places scroll only on a phone on its side with twelve teams.
-        expect(await scrolling(page)).toEqual(width === 844 && count === 12 ? ["qp-rest"] : []);
+        // The rest of the places scroll only on a phone on its side with thirteen teams.
+        expect(await scrolling(page)).toEqual(width === 844 && count === 13 ? ["qp-rest"] : []);
         await everyRowReached(page, ".qp-rest-line");
       });
     }

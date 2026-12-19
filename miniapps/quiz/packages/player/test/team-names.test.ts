@@ -64,6 +64,12 @@ describe("names follow heroes until typed", () => {
     expect(step(plain, { type: "setHero", teamId: "t1", hero: "duck" }).teams[0]).toMatchObject({ name: "Team 1", hero: "duck" });
   });
 
+  it("with thirteen teams every hero is in play: no change of hero is taken, whoever asks for whichever", () => {
+    const full = heroGame(13);
+    expect(new Set(full.teams.map((team) => team.hero))).toEqual(new Set(HERO_IDS));
+    for (const team of full.teams) for (const hero of HERO_IDS) expect(step(full, { type: "setHero", teamId: team.id, hero }).teams.map((one) => one.hero)).toEqual(full.teams.map((one) => one.hero));
+  });
+
   it("with twelve teams no run of hero changes ever gives two teams one hero (Moni 2026-12-18), and names stay unique", () => {
     const teamIds = Array.from({ length: 12 }, (_, index) => `t${String(index + 1)}`);
     fc.assert(fc.property(fc.array(fc.record({ teamId: fc.constantFrom(...teamIds), hero: fc.constantFrom(...HERO_IDS) }), { maxLength: 40 }), (moves) => {

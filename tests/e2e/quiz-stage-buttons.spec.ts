@@ -10,7 +10,7 @@ import { looks, press, sticksOut } from "./support/press.ts";
 // field and "No answer", Skip, the tie screen's − / + and Winner, the score entry's steppers, and the host panel's marks —
 // is pressed with a real pointer at its centre (support/press.ts: the control must be what is drawn there; a tap on the
 // phone project), and what the host sees must change: the toggle's look, the circle filled, the points. 2, 3, 5, 8 and
-// 12 teams at Moni's size and four more, heroes on and off, English and Bulgarian.
+// 12 and 13 teams at Moni's size and four more, heroes on and off, English and Bulgarian.
 const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
 const stage = (page: Page) => page.locator('.qp-stage[data-stage="live"]');
 const shown = (page: Page) => stage(page).locator(".qp-view");
@@ -34,8 +34,8 @@ const quizFile = (language: "en" | "bg"): object => ({
   },
 });
 
-/** Moni's teams, then more up to twelve. */
-const NAMES = ["Бангинзъ", "Stichy", "B2", "Мелончело на очи", "B3", "Owls", "Foxes", "Bears", "Long Team Name Number Nine", "Wolves", "Hawks", "Otters"];
+/** Moni's teams, then more up to thirteen. */
+const NAMES = ["Бангинзъ", "Stichy", "B2", "Мелончело на очи", "B3", "Owls", "Foxes", "Bears", "Long Team Name Number Nine", "Wolves", "Hawks", "Otters", "Badgers"];
 
 /** A saved game on the title screen: `count` teams level on 3 points (all of them shoot), the heroes on or off. */
 function savedGame(count: number, heroes: boolean): object {
@@ -122,7 +122,7 @@ async function marksEveryTeam(page: Page, count: number): Promise<void> {
   await expect(view.locator('[data-shoot-right="t1"]')).toHaveAttribute("aria-pressed", "true");
 }
 
-const COUNTS = [2, 3, 5, 8, 12] as const;
+const COUNTS = [2, 3, 5, 8, 12, 13] as const;
 /** Moni's stage (1000 × 471 under the bar), the matrix's low laptop, a laptop, a full-HD screen; the phone's two ways. */
 const WIDE_SIZES = [[1000, 532], [1000, 474], [1280, 720], [1920, 1080]] as const;
 const PHONE_SIZES = [[390, 844], [844, 390]] as const;

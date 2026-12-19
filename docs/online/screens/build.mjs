@@ -18,7 +18,7 @@ const PLAYER = join(ROOT, "miniapps", "quiz", "packages", "player");
 /** Lucide, the player's own icon set, resolved from the player package (no dependency of its own). */
 const lucide = await import(pathToFileURL(createRequire(join(PLAYER, "package.json")).resolve("lucide")).href);
 
-/** The twelve team colours, read from the heroes' catalogue (data in TS; the file cannot be imported as is). */
+/** The team colours, read from the heroes' catalogue (data in TS; the file cannot be imported as is). */
 const TEAM_COLOURS = [...readFileSync(join(PLAYER, "src", "heroes", "catalogue.ts"), "utf8").matchAll(/\{ main: "(#[0-9A-F]{6})", dark: "(#[0-9A-F]{6})" \}/g)].map((m) => ({ main: m[1], dark: m[2] }));
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };

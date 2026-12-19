@@ -46,7 +46,7 @@ and shows the written ones to the host to mark. A game without "Play online" pla
 - **O1 · Start.** The teams screen gets **Play online** next to "Play alone". It opens a room and shows a **PIN of
   6 digits** and a **QR code** (`quizmage.com/join#<PIN>`). No account, for the host or for a team.
 - **O2 · Join.** On `/join` a team enters the PIN (or scans), writes a **team name** (40 characters, as today) and
-  picks a **hero** (one not taken yet: thirteen heroes, up to twelve teams, so a free one is always left). It appears on the host's lobby with its hero. 1–12 teams (`MAX_TEAMS`). The host
+  picks a **hero** (one not taken yet: thirteen heroes, up to thirteen teams, so a team that can still join always finds a free one). It appears on the host's lobby with its hero. 1–13 teams (`MAX_TEAMS`; 12 until 0.77.0). The host
   can rename or remove a team. One phone per team in the first version; the same phone gets back in after a reload
   or a lost connection (a token kept on the phone for the room's life).
 - **O3 · Answering.** When a question is on the stage, the phone shows the question's text and the answer in its
@@ -155,7 +155,7 @@ PLAN §1a, is useful or harmless alone, and ships before the room exists.
   is in the bar; the default teams go when a room opens; a removed team may join again as a new team; after the
   reveal the phone shows this question's points only; the marking keys are shown in the host's panel only;
   marking on one screen is seen by the room. The phone speaks in the formal plural, as the rest of the app.
-- A Golden pyramid question with twelve teams gives many different answers: the marking rows take two columns on
+- A Golden pyramid question with thirteen teams gives many different answers: the marking rows take two columns on
   a desktop and scroll on a phone.
 
 ## 5. Not in the first version

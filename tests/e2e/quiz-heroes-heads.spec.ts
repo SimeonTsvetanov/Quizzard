@@ -237,21 +237,21 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the fit sets its own window sizes: the Chromium project runs it");
     test.use({ viewport: { width, height } });
 
-    test("12 teams with 40-character names: every head inside its row, over no other part and no text — score entry, board, break", async ({ page }) => {
-      const names = Array.from({ length: 12 }, (_unused, index) => longName(index));
-      await playSaved(page, savedGame(names, names.map((_name, index) => 12 - index)));
+    test("13 teams with 40-character names: every head inside its row, over no other part and no text — score entry, board, break", async ({ page }) => {
+      const names = Array.from({ length: 13 }, (_unused, index) => longName(index));
+      await playSaved(page, savedGame(names, names.map((_name, index) => 13 - index)));
       const look = async (name: string): Promise<void> => {
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/heads-${name}-${String(width)}x${String(height)}.png` });
       };
       await toPoints(page);
       await settle(page);
       const scoreRows = shown(page).locator(".qp-score-row");
-      await expect(heads(scoreRows)).toHaveCount(12);
+      await expect(heads(scoreRows)).toHaveCount(13);
       expect(await headProblems(scoreRows, ".qp-score-entry, .qp-score-value, .qp-score-total")).toEqual([]);
       await look("score");
       await jump(page, "board");
       const boardRows = shown(page).locator(".qp-board-row");
-      await expect(heads(boardRows)).toHaveCount(12);
+      await expect(heads(boardRows)).toHaveCount(13);
       await expect(shown(page).locator(".qh-stage")).toHaveAttribute("data-scene", "done", { timeout: 15_000 });
       await settle(page);
       expect(await headProblems(boardRows, ".qp-board-rank, .qp-board-bar, .qp-board-gain, .qp-board-total, .qp-board-move")).toEqual([]);
@@ -260,7 +260,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
       await page.keyboard.press("KeyM");
       await menu(page).locator('[data-break="5"]').click();
       const breakRows = stage(page).locator("[data-break-team]");
-      await expect(heads(breakRows)).toHaveCount(12);
+      await expect(heads(breakRows)).toHaveCount(13);
       await settle(page);
       // A row of the break narrower than 7em on a wide stage may leave its head out (styles/heads.css).
       expect(await headProblems(breakRows, ".qp-break-rank > [aria-hidden], .qp-break-name, .qp-break-points", width > height)).toEqual([]);

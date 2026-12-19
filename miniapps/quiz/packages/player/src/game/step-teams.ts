@@ -25,7 +25,7 @@ export const setTeamName = (state: GameState, { teamId, name }: Extract<GameActi
   return { ...state, teams: state.teams.map((candidate) => (candidate === team ? { ...team, name: cleaned } : candidate)) };
 };
 
-/** Adds a team with the next free number, its hero and colour; never a thirteenth. */
+/** Adds a team with the next free number, its hero and colour; never a fourteenth. */
 export const addTeam = (state: GameState, { name, hero }: Extract<GameAction, { type: "addTeam" }>): GameState => {
   if (state.teams.length >= MAX_TEAMS) return state;
   let number = state.nextTeam;

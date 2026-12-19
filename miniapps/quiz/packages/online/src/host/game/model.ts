@@ -13,7 +13,7 @@ export type Kinds = typeof screenKinds;
  * and `revealed` (the last question's answers are in).
  */
 /** How many team colours the heroes have (the player's `TEAM_COLOUR_COUNT`): a team's colour is its place among them. */
-export const TEAM_COLOURS = 12;
+export const TEAM_COLOURS = 13;
 
 export type Phase = "lobby" | "play" | "open" | "locking" | "revealed";
 

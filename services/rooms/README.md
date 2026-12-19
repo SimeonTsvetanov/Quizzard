@@ -52,13 +52,13 @@ per address, wiped by its alarm 30 minutes later; each counts 1 of the 90 rooms 
   00:00 UTC). A room counts every row it writes into the rows it writes anyway (online-core `room-budget.ts`) and may
   write `ROOM_ROWS_MAX` = 1,000 in its life, its deletion included. A step that would pass it is not applied: every phone
   hears `bye ended`, the host `bye expired`, everything is deleted and one `room-over-budget` line is logged (rows, seats).
-  `pnpm rooms:measure`: 166 / 206 / 646 rows for 12 teams × 40 questions with no phone, one phone, every phone dropping
-  inside each question. `ROOMS_PER_DAY` = 90 × (1,000 + 7 outside the count: two tables, the gate's counts) = 90,630 rows a day.
+  `pnpm rooms:measure`: 224 / 264 / 744 rows for 13 teams × 40 questions with no phone, one phone, every phone dropping
+  inside each question (2026-12-19; 222 / 262 / 702 for 12 teams). `ROOMS_PER_DAY` = 90 × (1,000 + 7 outside the count: two tables, the gate's counts) = 90,630 rows a day.
 - **Cheap writes are bounded**: the host's socket 120 frames per 10 s (a phone's 20); a name or hero changes at most 10
-  times a seat, and a change to the same value writes nothing; a room takes 48 joins in its life, and a seat left in the
+  times a seat, and a change to the same value writes nothing; a room takes 52 joins in its life, and a seat left in the
   lobby is taken again by the next join instead of piling up; an answer that would make a phone's attachment larger than
   16,384 bytes is refused (`size`).
-- **Per address**: `CREATE` 5 and `JOIN` 60 a minute (a full room is 12 phones and the host behind one pub address), keyed by the IPv4 address or the IPv6 /64 (`src/address.ts`), and
+- **Per address**: `CREATE` 5 and `JOIN` 60 a minute (a full room is 13 phones and the host behind one pub address), keyed by the IPv4 address or the IPv6 /64 (`src/address.ts`), and
   `ROOMS_PER_ADDRESS` = 10 new rooms a UTC day. The gate keeps a SHA-256 of the address with a random salt of that day;
   both are deleted at the first room of a later day. Past it the host reads the same "full for today". Phones that join are not
   counted. People behind one address (a pub, a mobile network) share the ten.
@@ -83,7 +83,7 @@ After a change of a number people read, change the texts too — `scripts/limit-
 same: the quiz Help (en, bg, de), the site README, Terms, Support, `docs/reference/limits.md`, `docs/how-to/play-online.md`.
 
 The limits of ONE room are the game's own, not the plan's, and live in `miniapps/quiz/packages/online-core/src/limits.ts`
-(12 teams, 40 characters, 48 joins, `ROOM_ROWS_MAX` 1,000 rows, 10 hours): the phone, the host and the Worker read the same
+(13 teams, 40 characters, 52 joins, `ROOM_ROWS_MAX` 1,000 rows, 10 hours): the phone, the host and the Worker read the same
 constants, so a change there is a site release and a room deploy together.
 
 ### The e-mail to the owner

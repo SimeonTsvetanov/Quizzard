@@ -1,5 +1,5 @@
 // The heroes as still pictures, for pages that show a hero but never move one (`@simeonts/quizzard-quiz-player/hero-stills`;
-// the phone page /join, online ARCHITECTURE §7): the ten drawings of art/ and the twelve team colours from catalogue.ts,
+// the phone page /join, online ARCHITECTURE §7): the ten drawings of art/ and the thirteen team colours from catalogue.ts,
 // read by art/markup.ts — the same data and the same reader as the rig's figures, without the rig, the director or the
 // scenes. A still is what rig/figure.ts draws in mode "still" (`.qh-figure.qh-still`: a ring, the art), not marked as
 // heroes' code (`data-qh`): nothing of the rig is in it. Its stylesheets are imported here, so a page that loads this
@@ -29,7 +29,7 @@ function artOf(hero: HeroId): Art {
  * Creates a still hero figure: its art in a team colour, standing on a ring of that colour, with no animation at all
  * (`.qh-figure.qh-still`, sized by the page with `--qh-size`). Hidden from screen readers: the page names the hero.
  * @param hero - the hero
- * @param colour - a team colour, 0–11 (an index into {@link TEAM_COLOURS})
+ * @param colour - a team colour, 0–12 (an index into {@link TEAM_COLOURS})
  * @throws {@link RangeError} when the colour does not exist
  */
 export function createHeroStill(hero: HeroId, colour: number): HTMLSpanElement {

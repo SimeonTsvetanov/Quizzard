@@ -106,11 +106,11 @@ function levelOf(rank: number): number {
 /** Default places on the stage (heroes PLAN §3.4: V = 5). */
 const DEFAULT_PLACES = 5;
 /** Most places a stage can have: the quiz core's MAX_TEAMS (a game never has more teams; heroes import nothing of the core). */
-const MOST_PLACES = 12;
+const MOST_PLACES = 13;
 
 /**
- * Returns the places a plan uses, a whole number 1–12: rounded down; 0, not a number or not finite → 5
- * (the default); below 0 → 1; above 12 → 12.
+ * Returns the places a plan uses, a whole number 1–13: rounded down; 0, not a number or not finite → 5
+ * (the default); below 0 → 1; above 13 → 13.
  * @param places - the places asked for (PlanOptions.V)
  */
 export function placesOn(places: number | undefined): number {

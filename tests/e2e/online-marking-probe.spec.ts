@@ -166,10 +166,10 @@ test("the audience's window meanwhile: the quizmaster checks, every team that an
 });
 
 for (const width of [320, 390, 1280]) {
-  test(`no horizontal overflow at ${String(width)} px: 12 teams, 300-character answers, the points`, async ({ page }) => {
+  test(`no horizontal overflow at ${String(width)} px: 13 teams, 300-character answers, the points`, async ({ page }) => {
     await page.setViewportSize({ width, height: width > 800 ? 800 : 844 });
     for (const view of ["stage", "panel"] as const) {
-      for (const kase of ["bush", "pyramid", "points", "twelve", "long"]) {
+      for (const kase of ["bush", "pyramid", "points", "thirteen", "long"]) {
         await open(page, { kase, view, lang: "bg" });
         const spill = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(spill, `${kase} ${view}`).toBeLessThanOrEqual(0);

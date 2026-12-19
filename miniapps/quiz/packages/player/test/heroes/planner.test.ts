@@ -147,7 +147,7 @@ describe("plan()", () => {
     expect(steps(plan([], []))).toBe("settle");
   });
 
-  it("places default to 5; 0, not a number or not finite counts as 5; below 0 → 1, above 12 → 12; fractions round down", () => {
+  it("places default to 5; 0, not a number or not finite counts as 5; below 0 → 1, above 13 → 13; fractions round down", () => {
     expect(plan(["a"], ["a"]).V).toBe(5);
     expect(plan(["a"], ["a"], { V: 0 }).V).toBe(5);
     expect(plan(["a"], ["a"], { V: 0.5 }).V).toBe(5);
@@ -156,9 +156,9 @@ describe("plan()", () => {
     expect(plan(["a"], ["a"], { V: Number.NEGATIVE_INFINITY }).V).toBe(5);
     expect(plan(["a"], ["a"], { V: -3 }).V).toBe(1);
     expect(plan(["a"], ["a"], { V: 3.9 }).V).toBe(3);
-    expect(plan(["a"], ["a"], { V: 99 }).V).toBe(12);
+    expect(plan(["a"], ["a"], { V: 99 }).V).toBe(13);
     expect(planEntrance(["a"], Number.POSITIVE_INFINITY).V).toBe(5);
-    expect(planEntrance(["a"], 1e9).V).toBe(12);
+    expect(planEntrance(["a"], 1e9).V).toBe(13);
   });
 
   it("refuses a repeated id or lists that do not hold the same teams", () => {

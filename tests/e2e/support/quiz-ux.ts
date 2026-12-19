@@ -35,14 +35,14 @@ export async function chooseCards(context: BrowserContext): Promise<void> {
 
 /**
  * The names of a new game's teams under {@link fixedCast} once {@link switchHeroesOn} switched the heroes on, in order
- * (12 = the most a game has): today team 1 "Quizmage" (the wizard) … team 12 "Resident (2)". Drawn by the player's own code,
+ * (13 = the most a game has): today team 1 "Quizmage" (the wizard) … team 13 "B3". Drawn by the player's own code,
  * so a new mascot (mascots.ts) changes them here too. With the heroes off they are "Team 1" ….
  */
-export const FIXED_CAST: readonly string[] = firstTeams(12, String, () => 0).map((team) => team.name);
+export const FIXED_CAST: readonly string[] = firstTeams(13, String, () => 0).map((team) => team.name);
 
 /**
  * Team `n`'s name under {@link fixedCast} (1 = the first team): specs read team names through it, never as words.
- * @param n - the team's number, 1–12
+ * @param n - the team's number, 1–13
  */
 export function castName(n: number): string {
   const name = FIXED_CAST[n - 1];

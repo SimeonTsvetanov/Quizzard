@@ -80,11 +80,12 @@ describe("the lobby and Start", () => {
     expect(game.index).toBe(lobby.index + 1);
   });
 
-  it("twelve phones with three default teams give twelve teams (never a thirteenth, never none); a thirteenth phone waits outside", () => {
+  it("thirteen phones with three default teams give thirteen teams, each in a colour of its own (never a fourteenth, never none); a fourteenth phone waits outside", () => {
     const table = tableOf(FILE);
-    const names = Array.from({ length: 13 }, (_, index) => `P${String(index + 1)}`);
+    const names = Array.from({ length: 14 }, (_, index) => `P${String(index + 1)}`);
     const game = started(table, FILE, names, 3);
-    expect(game.teams.map((team) => team.name)).toEqual(names.slice(0, 12));
+    expect(game.teams.map((team) => team.name)).toEqual(names.slice(0, 13));
+    expect(game.teams.map((team) => team.colour)).toEqual(Array.from({ length: 13 }, (_, index) => index));
   });
 
   it("one phone makes a one-team online game, which is never solo — only its game alone is", () => {

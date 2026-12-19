@@ -13,7 +13,7 @@ const TEAM_1 = castName(1);
 const TEAM_2 = castName(2);
 const TEAM_3 = castName(3);
 const TEAM_4 = castName(4);
-const TEAM_12 = castName(12);
+const TEAM_13 = castName(13);
 
 // Quiz creator, slice 2 (docs/quiz-creator SPEC F9, F11, §6; AC6, AC9, AC11): the quiz played in the
 // app ("Play"), exported to one HTML file and played from disk with the network off, the audience
@@ -610,7 +610,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1920, height: 1080
   test.describe(`on a ${String(viewport.width)} × ${String(viewport.height)} screen`, () => {
     test.use({ viewport });
 
-    test("nothing of any screen of the game leaves the stage, with twelve teams and long texts", async ({ page }) => {
+    test("nothing of any screen of the game leaves the stage, with thirteen teams and long texts", async ({ page }) => {
       test.slow(); // every screen of four rounds, the special rounds' included
       const long = "Which of these long statements about the history of the world is the one that is actually true, according to most historians?";
       const crowded = {
@@ -618,7 +618,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1920, height: 1080
         quiz: {
           ...QUIZ.quiz,
           name: "The Great Big End-of-Year Championship Quiz",
-          settings: { teams: 12 },
+          settings: { teams: 13 },
           rounds: [{
             ...QUIZ.quiz.rounds[0],
             name: "History, geography and everything in between",
@@ -636,7 +636,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1920, height: 1080
        * What is wrong with the stage's view as it is drawn: `outside` — every piece of text and every
        * control that sticks out of the stage; `covered` — every control with something else lying over
        * it (a list running under the box beside it). What a list that scrolls inside the stage hides
-       * (score entry for twelve teams on an upright phone) is neither: only the part of an element its
+       * (score entry for thirteen teams on an upright phone) is neither: only the part of an element its
        * scrolling ancestors let through is measured.
        */
       const problems = () => page.evaluate(() => {
@@ -677,8 +677,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1920, height: 1080
         if (name === "score" && screens.indexOf("score") === screens.length - 1) {
           await toPointsEntry(page);
           await more(view(page, "score"), TEAM_3).click();
-          await more(view(page, "score"), TEAM_12).click(); // the last row can be reached (scrolled to, on an upright phone)
-          await expect(view(page, "score").locator('[data-score-total="t12"]')).toHaveText("1");
+          await more(view(page, "score"), TEAM_13).click(); // the last row can be reached (scrolled to, on an upright phone)
+          await expect(view(page, "score").locator('[data-score-total="t13"]')).toHaveText("1");
         }
         expect(await problems(), `${name} (move ${String(moves)})`).toEqual({ outside: [], covered: [] });
         expect(await page.evaluate(() => [document.documentElement.scrollWidth - window.innerWidth, document.documentElement.scrollHeight - window.innerHeight])).toEqual([0, 0]);
@@ -686,7 +686,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1920, height: 1080
         await page.keyboard.press("KeyT"); // a running timer would move the game on its own
         await next(page);
       }
-      expect(new Set(screens)).toEqual(new Set(["title", "teams-view", "rules", "slide-view", "pyramid", "answers", "score", "board", "tie", "final"])); // teams 3 and 12 are level: the tiebreak too
+      expect(new Set(screens)).toEqual(new Set(["title", "teams-view", "rules", "slide-view", "pyramid", "answers", "score", "board", "tie", "final"])); // teams 3 and 13 are level: the tiebreak too
       // The bar's controls are real-size targets on every screen.
       const targets = await page.locator(".qp-bar button:visible").evaluateAll((buttons) => buttons.map((button) => Math.min(button.getBoundingClientRect().width, button.getBoundingClientRect().height)));
       expect(Math.min(...targets)).toBeGreaterThanOrEqual(44);

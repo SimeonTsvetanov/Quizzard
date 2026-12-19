@@ -44,7 +44,7 @@ test("the exported page draws every hero in every team colour, idle and waving, 
     const api = (window as unknown as { QuizzardHeroes: { heroes: Api } }).QuizzardHeroes.heroes;
     const row = document.createElement("div");
     document.body.append(row);
-    const figures = Array.from({ length: 12 }, (_, colour) => api.figure({ hero: ids[colour % ids.length] ?? "wizard", colour, mode: colour < ids.length ? "idle" : "still" }));
+    const figures = Array.from({ length: 13 }, (_, colour) => api.figure({ hero: ids[colour % ids.length] ?? "wizard", colour, mode: colour < ids.length ? "idle" : "still" }));
     row.append(...figures.map((figure) => figure.element));
     const running = document.getAnimations().length;
     await Promise.all(figures.slice(0, 3).map((figure) => figure.wave()));
@@ -60,11 +60,11 @@ test("the exported page draws every hero in every team colour, idle and waving, 
       origin: getComputedStyle(row.querySelector(".ch-all") ?? row).transformOrigin,
     };
   }, HERO_IDS);
-  expect(drawn.roots).toBe(12);
+  expect(drawn.roots).toBe(13);
   expect(drawn.running).toBeGreaterThan(0); // idle figures breathe: the heroes' stylesheet is applied
   expect(drawn.display).toBe("inline-block");
   expect(drawn.ink).toBe("rgb(5, 13, 18)");
-  expect(drawn.hats).toEqual(["#4E8FE0", "#E5484D", "#D9A520", "#F7D046", "#8EE06B", "#5CC8FF", "#FF8FC8", "#7C5CFF", "#FF8A3D", "#1FB5A8", "#B07A4F", "#C8CED9"]);
+  expect(drawn.hats).toEqual(["#4E8FE0", "#E5484D", "#D9A520", "#F7D046", "#8EE06B", "#5CC8FF", "#FF8FC8", "#7C5CFF", "#FF8A3D", "#1FB5A8", "#B07A4F", "#C8CED9", "#DB2BC6"]);
   expect(drawn.styled).toBeGreaterThan(0);
   expect(drawn.origin).toBe("88px 228px"); // the wizard's pivot, from its drawing's style
   expect(violations).toEqual([]);

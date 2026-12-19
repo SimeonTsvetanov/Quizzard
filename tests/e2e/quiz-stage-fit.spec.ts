@@ -48,7 +48,7 @@ const HEROES = ["wizard", "duck", "alien", "unicorn", "stichy", "banana-goof"];
 /** A saved game on the title screen: `count` teams, each a point behind the one before (or all level). */
 function savedGame(count: number, name: (index: number) => string, level: boolean): object {
   const teams = Array.from({ length: count }, (_unused, index) => ({ id: `t${String(index + 1)}`, name: name(index), hero: HEROES[index % HEROES.length], colour: index }));
-  const scores = { r1: Object.fromEntries(teams.map((team, index) => [team.id, level ? 5 : 12 - index])) };
+  const scores = { r1: Object.fromEntries(teams.map((team, index) => [team.id, level ? 5 : 13 - index])) };
   return { v: 1, index: 0, step: 0, teams, nextTeam: count + 1, scores, bonus: {}, winner: null, auto: false, timer: { status: "idle", totalMs: 0, leftMs: 0, cueMs: 0 } };
 }
 
@@ -155,9 +155,9 @@ test.describe("a bar button never shows a cut label (D-01, E-01)", () => {
 
 test.describe("a list taller than its screen scrolls under its heading, above the bar (D-02, D-03, D-06)", () => {
   for (const heroes of [false, true]) {
-    test(`twelve teams at 320×568, heroes ${heroes ? "on" : "off"}: the board, the final's places and the score entry`, async ({ page }) => {
+    test(`thirteen teams at 320×568, heroes ${heroes ? "on" : "off"}: the board, the final's places and the score entry`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 });
-      await playSaved(page, { count: 12, heroes });
+      await playSaved(page, { count: 13, heroes });
       await jumpTo(page, /^board/);
       await expectScrollsInPlace(page, shown(page).locator(".qp-board-rows"), shown(page).locator(".qp-view-head"));
       await jumpTo(page, /^final/);
@@ -169,9 +169,9 @@ test.describe("a list taller than its screen scrolls under its heading, above th
     });
   }
 
-  test("twelve teams on a phone on its side (740×360): two columns of score entry that scroll (D-07, C-15)", async ({ page }) => {
+  test("thirteen teams on a phone on its side (740×360): two columns of score entry that scroll (D-07, C-15)", async ({ page }) => {
     await page.setViewportSize({ width: 740, height: 360 });
-    await playSaved(page, { count: 12, name: longName });
+    await playSaved(page, { count: 13, name: longName });
     await toEntry(page);
     const rows = shown(page).locator(".qp-score-rows");
     await expect(rows).toBeVisible();
@@ -181,7 +181,7 @@ test.describe("a list taller than its screen scrolls under its heading, above th
 
   test("the field with the focus stays in view when the window gets shorter (a phone's keyboard, C-15)", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    await playSaved(page, { count: 12 });
+    await playSaved(page, { count: 13 });
     await toEntry(page);
     const rows = shown(page).locator(".qp-score-rows");
     const field = rows.locator("input").nth(5);
@@ -197,7 +197,7 @@ test.describe("a list taller than its screen scrolls under its heading, above th
 
 test("long names use the room there is on a TV: two lines, one size for a list, whole (C-01)", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await playSaved(page, { count: 12, name: longName });
+  await playSaved(page, { count: 13, name: longName });
   for (const [screen, names] of [[/^score/, ".qp-score-name"], [/^board/, ".qp-board-name"], [/^final/, ".qp-rest-name"]] as const) {
     await jumpTo(page, screen);
     const found = await shown(page).locator(names).evaluateAll((all) => all.map((name) => ({ cut: name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + parseFloat(getComputedStyle(name).fontSize) / 4, size: getComputedStyle(name).fontSize, title: name.getAttribute("title") })));
@@ -295,7 +295,7 @@ test("a game opened again: the strip covers neither the slide's top line nor a c
 });
 
 test("'Play alone' is never under the logo (D-04)", async ({ page }) => {
-  for (const [width, height, count] of [[320, 568, 4], [740, 360, 12]] as const) {
+  for (const [width, height, count] of [[320, 568, 4], [740, 360, 13]] as const) {
     await page.setViewportSize({ width, height });
     await playSaved(page, { count });
     const alone = shown(page).locator("[data-play-alone]");

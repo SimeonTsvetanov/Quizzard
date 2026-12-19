@@ -27,7 +27,7 @@ Every hero has a name that is the same in English, Български and Deutsc
   <img src="../images/play-a-quiz/picker-light.png" alt="Choose a hero: the thirteen heroes; Quizmage is chosen, and B1, Resident and Stichy are greyed out as taken by other teams." width="640">
 </picture>
 
-Each team also has a team colour, shown as a ring under its hero and in its small head. Most heroes also take it in a hat, a cap or clothes, so the same hero looks a little different on each team; B2 and B3 show it in the ring only. A game has 12 team colours, one for each team, so no two teams of a game share one.
+Each team also has a team colour, shown as a ring under its hero and in its small head. Most heroes also take it in a hat, a cap or clothes, so the same hero looks a little different on each team; B2 and B3 show it in the ring only. A game has 13 team colours, one for each team, so no two teams of a game share one.
 
 ## The Heroes switch
 
@@ -49,10 +49,10 @@ A new game has the heroes on. The following table lists where the switch is.
 
 - With the heroes on, each team gets a hero drawn at random on your device. The draw is made once, when the game starts, so switching the heroes off and on again shows the same ones.
 - The first teams get heroes of different kinds: a wizard, a banana, an alien, a duck, a unicorn, a bear, a monkey, a rat, a dragon, a cow and a beaver. At most one banana is among them.
-- The other two bananas come next. With thirteen heroes and at most twelve teams, every team of a new game has a hero of its own, and at least one hero stays free.
+- The other two bananas come next. With thirteen heroes and at most thirteen teams, every team of a new game has a hero of its own. A game of thirteen teams has every hero in it.
 - **Add team** draws a hero by the same rule against the teams already there.
-- Every team has a hero of its own. In **Choose a hero**, a hero another team has is greyed out with "taken by" and that team's name, and selecting it does nothing. To give it to this team, first give the other team another hero.
-- The number of teams can never pass the number of heroes: 13 heroes, at most 12 teams.
+- Every team has a hero of its own. In **Choose a hero**, a hero another team has is greyed out with "taken by" and that team's name, and selecting it does nothing. To give it to this team, first give the other team another hero. In a game of thirteen teams no hero is free, so a team can change its hero only after a team is removed.
+- The number of teams can never pass the number of heroes: 13 heroes, at most 13 teams.
 - A game saved before 18 December 2026 may still have two teams with the same hero. It keeps them; either team can move to a free hero.
 - A team's name is its hero's name, for example "Resident". If another team has that name, it gets a number: "Resident (2)", then "Resident (3)". Removing a team never renames the others.
 - A name you never typed follows the hero when you change it. A name you typed stays.
@@ -64,7 +64,7 @@ A new game has the heroes on. The following table lists where the switch is.
 
 A team's name is drawn smaller when it is too long for its place:
 
-- Every hero's name shows in full on every screen, also a numbered one such as "Resident (12)", with 2 to 12 teams, on a computer, a TV and a phone. This covers the team name fields on **Teams**, the points entry, the break, the **Leaderboard** list and the heroes' name tags, the tiebreak screens, **A tie for first place** and the final screen.
+- Every hero's name shows in full on every screen, also a numbered one such as "Resident (12)", with 2 to 13 teams, on a computer, a TV and a phone. This covers the team name fields on **Teams**, the points entry, the break, the **Leaderboard** list and the heroes' name tags, the tiebreak screens, **A tie for first place** and the final screen.
 - A name you type yourself can be up to 40 characters long. A list of teams (the points entry, the **Leaderboard**, the tiebreak's rows, **A tie for first place**, the places under the podium, the break) shows all its names the same way. When a name is too long for its line, every name in the list can take more lines, and a line only breaks between words. If that is not enough, all the names in the list are drawn smaller together, so every row looks the same. On the **Leaderboard** the bars then make room for the names, and the points stay in one column.
 - If a single word still does not fit, the points entry on a phone held upright, the tiebreak's rows and **A tie for first place** give each name a line of its own over its buttons. Only after that is a word too long for any line split, with a hyphen where it breaks. As a last step a row grows as tall as its name needs.
 - Names in a list are never drawn smaller than about 13 pixels. On the podium a name can take three lines.

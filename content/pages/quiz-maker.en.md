@@ -7,7 +7,7 @@ button: Open the quiz maker
 route: #/quiz
 picture: play-a-quiz/stage
 pictureAlt: A question of the round History on a big screen: "Which river flows through Paris?", with 30 seconds on the timer and 1 point.
-lastUpdated: 2026-12-09
+lastUpdated: 2026-12-20
 ---
 
 ## How to make and run a pub quiz
@@ -27,7 +27,7 @@ lastUpdated: 2026-12-09
 | Kinds of round | Standard, Golden pyramid, Safe, Make the quizmaster laugh and Free game |
 | Time and points | 5 to 600 seconds and 0 to 100 points for a question |
 | Pictures, audio and video | Up to 250 MB for one quiz: a picture or a sound up to 15 MB, a video up to 50 MB |
-| Teams in a game | 1 to 12 |
+| Teams in a game | 1 to 13 |
 | Playing alone | One team: tap or type your answers on the slide; tapped answers are scored for you, typed ones you mark right or wrong after each round |
 | Where quizzes are kept | In this browser on your device; Save quiz file makes a copy |
 | Without internet | Works offline after the first visit; Export to play makes one HTML file that plays in any browser |
@@ -41,7 +41,7 @@ Facts as published on 9 December 2026.
 |---|---|---|
 | Account to host | None | Needed, unless the game's creator has turned on guest hosting (certain plans) |
 | Account to join | None | Usually none |
-| How people take part | One screen, up to 12 teams; no player devices needed: answers on paper, aloud or in the Answer sheet on a team's phone. With Play online (Beta) each team answers on its own phone | Usually each player joins on their own device; a "Classic unplugged" mode runs on one shared screen and the host enters the group's answer; free Kahoot! Go plan (personal use, friends and family): up to 10 participants |
+| How people take part | One screen, up to 13 teams; no player devices needed: answers on paper, aloud or in the Answer sheet on a team's phone. With Play online (Beta) each team answers on its own phone | Usually each player joins on their own device; a "Classic unplugged" mode runs on one shared screen and the host enters the group's answer; free Kahoot! Go plan (personal use, friends and family): up to 10 participants |
 | Host a live game without internet | Yes, after the first visit; making a quiz with AI and Play online need internet | No: live games and multiplayer require an internet connection (offline: self-study and solo only, in the app) |
 | Price | Free, open source (MIT) | Free plan (Kahoot! Go); paid Kahoot!+ plans |
 

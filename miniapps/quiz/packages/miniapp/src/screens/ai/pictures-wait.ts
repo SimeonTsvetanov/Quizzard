@@ -10,7 +10,7 @@ import { h } from "../../dom/h.ts";
 import type { AiWindow } from "./window.ts";
 
 /** The number of team colours a hero can wear (heroes/catalogue.ts `TEAM_COLOURS`). */
-const COLOURS = 12;
+const COLOURS = 13;
 
 /** The wait over an AI window while its pictures download. */
 export interface PicturesWait {

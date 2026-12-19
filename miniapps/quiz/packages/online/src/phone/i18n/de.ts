@@ -28,7 +28,7 @@ export const de: PhoneTexts = {
   "team.takenLabel": "{hero} — vergeben",
   "team.heroTaken": "Ein anderes Team hat diesen Helden gerade genommen — wählen Sie einen anderen.",
   "team.late": "Das Spiel läuft schon: Sie steigen mit 0 Punkten für die gespielten Runden ein.",
-  "team.full": "Der Raum ist voll: 12 Teams spielen.",
+  "team.full": "Der Raum ist voll: 13 Teams spielen.",
   "team.join": "Ins Spiel",
   "team.save": "Speichern",
   "team.cancel": "Abbrechen",

@@ -1,5 +1,5 @@
 // The game's reducer: `step(state, action)` gives the next state and never changes its input. Moves
-// that cannot be made (back on the first screen, a thirteenth team, a score for an unknown round)
+// that cannot be made (back on the first screen, a fourteenth team, a score for an unknown round)
 // return the SAME state object, so callers can tell with `next === state`. Screens are asked from
 // the screen-kind registry; nothing here names one. Moving to a screen is in move.ts, the shootout's
 // moves in shootout-step.ts, the solo moves and rules in solo-step.ts, the timer and the clip in step-time.ts, the teams

@@ -336,7 +336,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the fit sets its own window sizes: the Chromium project runs it");
     test.use({ viewport: { width, height }, reducedMotion: "reduce" });
 
-    for (const [count, colorScheme] of [[2, "dark"], [6, "light"], [12, "dark"]] as const) {
+    for (const [count, colorScheme] of [[2, "dark"], [6, "light"], [13, "dark"]] as const) {
       test(`${String(count)} level teams with 40-character names (${colorScheme}): the opening and the host's answer screen fit, every field on the stage`, async ({ page }) => {
         await page.emulateMedia({ colorScheme });
         const names = Array.from({ length: count }, (_unused, index) => longName(index));
@@ -348,9 +348,9 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
         await expect(answerView(page).locator("[data-shoot-field]")).toHaveCount(count);
         if (process.env["LOOK"]) await page.screenshot({ path: `${process.env["LOOK"]}/shootout-${String(count)}-${String(width)}x${String(height)}.png` });
         expect(await outside(page)).toEqual([]);
-        // Only a phone's rows of six or twelve long names scroll; a TV's or a laptop's never do.
+        // Only a phone's rows of six or thirteen long names scroll; a TV's or a laptop's never do.
         expect(await scrolling(page)).toEqual(width < 900 && count >= 6 ? ["qp-shoot-rows"] : []);
-        // Rows that do not fit (twelve on an upright phone; whole long names on a phone on its side) scroll rather than
+        // Rows that do not fit (thirteen on an upright phone; whole long names on a phone on its side) scroll rather than
         // shrink below the stage's least readable size or cut a name (M-01c, DECISIONS 2026-12-01 and 2026-12-11): every
         // field is on the stage, reached by scrolling the list as the host does.
         for (const field of await answerView(page).locator("[data-shoot-field]").all()) {

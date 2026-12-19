@@ -12,11 +12,11 @@ import { type RoomData, type RoomStepped, rowsOf, type StoreOp } from "./room-da
  * @remarks
  * `ROOMS_PER_DAY` (wrangler.jsonc, 90) × (this + 7 rows outside the room's count: its two tables and the gate's counters)
  * = 90,630, under 100,000 (services/rooms/scripts/check-config.ts refuses more). Measured with `pnpm rooms:measure`
- * (12 teams × 40 questions, with the stage's screens the phones mirror since PLAN ON-08d — each answer, and a round's
- * opening, "Pens down", points and leaderboard every 10 questions): 222 rows with no phone dropping, 262 with one a
- * question, 702 with every phone dropping inside every question — about 5 rows a question plus 1 for each phone that
- * drops after it answered (162, 202 and 642 before ON-08d). So 1,000 holds a 55-question game in that worst case (about
- * 965) and about 180 questions with no drops; 750 (× 120 rooms) would end a 40-question game whose phones all drop every
+ * (13 teams × 40 questions since 0.77.0, with the stage's screens the phones mirror since PLAN ON-08d — each answer, and a
+ * round's opening, "Pens down", points and leaderboard every 10 questions): 224 rows with no phone dropping, 264 with one
+ * a question, 744 with every phone dropping inside every question — about 5 rows a question plus 1 for each phone that
+ * drops after it answered (222, 262 and 702 with 12 teams; 162, 202 and 642 before ON-08d). So 1,000 holds a 54-question
+ * game in that worst case (about 996) and about 180 questions with no drops; 750 (× 120 rooms) would end a 40-question game whose phones all drop every
  * question.
  */
 export const ROOM_ROWS_MAX = 1_000;
@@ -27,7 +27,7 @@ export const ROOM_ROWS_MAX = 1_000;
 export const SEAT_RENAMES_MAX = 10;
 /**
  * The most joins one room takes in its life, a seat left in the lobby and taken again included; later joins hear
- * `bye busy`. Four times the seats: a full room, teams that leave and join again, late teams. It bounds a join-and-leave
+ * `bye busy`. Four times the seats (52): a full room, teams that leave and join again, late teams. It bounds a join-and-leave
  * loop to 2 rows a join.
  */
 export const ROOM_JOINS_MAX = 4 * MAX_SEATS;

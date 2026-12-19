@@ -43,8 +43,9 @@ describe("the saved game", () => {
     }
     const twice = { ...toSaved(fresh), teams: [{ id: "t1", name: "A" }, { id: "t1", name: "B" }] };
     expect(restore(fresh, twice)).toBe(fresh);
-    const thirteen = { ...toSaved(fresh), teams: Array.from({ length: 13 }, (_, index) => ({ id: `t${String(index)}`, name: "x" })) };
-    expect(restore(fresh, thirteen)).toBe(fresh);
+    const teamsOf = (count: number): object => ({ ...toSaved(fresh), teams: Array.from({ length: count }, (_, index) => ({ id: `t${String(index)}`, name: "x" })) });
+    expect(restore(fresh, teamsOf(14))).toBe(fresh);
+    expect(restore(fresh, teamsOf(13)).teams).toHaveLength(13);
   });
 
   it("fits a saved game to a quiz that was edited since: the place stays inside the list, scores of rounds and teams that are gone are dropped", () => {
@@ -118,12 +119,12 @@ describe("the saved game", () => {
     }
   });
 
-  it("a game saved before heroes existed gets them by team order: team i → hero i % 13, colour i (twelve teams: the first twelve heroes)", () => {
-    const fresh = newGame([1], 12);
+  it("a game saved before heroes existed gets them by team order: team i → hero i % 13, colour i (thirteen teams: the thirteen heroes)", () => {
+    const fresh = newGame([1], 13);
     const old = { ...toSaved(fresh), teams: withoutHeroes(fresh.teams).map((team, index) => ({ ...team, name: `Old ${String(index)}` })) };
     const game = restore(fresh, JSON.parse(JSON.stringify(old)));
     expect(game.teams.map((team) => team.name)).toEqual(old.teams.map((team) => team.name));
-    expect(castOf(game.teams)).toEqual(["wizard 0", "banana-nerd 1", "banana-grump 2", "banana-goof 3", "alien 4", "duck 5", "unicorn 6", "stichy 7", "monkey 8", "rat 9", "dragon 10", "cow 11"]);
+    expect(castOf(game.teams)).toEqual(["wizard 0", "banana-nerd 1", "banana-grump 2", "banana-goof 3", "alien 4", "duck 5", "unicorn 6", "stichy 7", "monkey 8", "rat 9", "dragon 10", "cow 11", "beaver 12"]);
   });
 
   it("an unknown hero falls back; a bad or duplicate colour is given anew; the game still opens", () => {

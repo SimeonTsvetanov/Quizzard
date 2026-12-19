@@ -471,6 +471,14 @@
   [data-split] & .qp-score-row {
     --qp-row: max(var(--qp-need), min(80px, calc(100cqh / var(--qp-rows, 4))));
   }
+
+  /* Rows that cannot go lower than a finger needs and still do not fit (thirteen teams under a pyramid's answers in
+     a 1280 × 720 window): the list starts at its first row and scrolls, with the lists' cue (views/more-cue.ts) —
+     centred, its first rows would stand cut over the column heads (0.77.0). */
+  &[data-scrolls] {
+    align-content: start;
+    overflow-y: auto;
+  }
 }
 
 .qp-score-row {

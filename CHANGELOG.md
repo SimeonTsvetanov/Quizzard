@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.77.0] - 2026-12-20
+### Changed
+- **Up to 13 teams in a game** (it was 12), so all thirteen heroes can play at once. Every team still has a hero and a colour of its own: the thirteenth team colour is magenta. With thirteen teams every hero is in the game, so a team can change its hero only after a team is removed. **Play online (Beta)** takes 13 phones in a room too.
+
 ## [0.76.0] - 2026-12-19
 ### Added
 - **A new hero: Bóbr Curvy.** A curvy beaver who winks, with a headscarf tied in a bow, a fan in her paw and a big flat tail that sways; she throws flowers from her fan. Thirteen heroes now for up to twelve teams, so every team still gets a hero of its own and one hero stays free. She is in **Choose a hero**, in the random draw, and on the phones of an online game.

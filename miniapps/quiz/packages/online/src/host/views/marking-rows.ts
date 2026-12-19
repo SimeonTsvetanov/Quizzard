@@ -13,7 +13,7 @@ export interface MarkingTeam {
   readonly id: string;
   readonly name: string;
   readonly hero: string;
-  /** Its colour among the heroes' twelve. */
+  /** Its colour among the heroes' thirteen. */
   readonly colour: number;
 }
 

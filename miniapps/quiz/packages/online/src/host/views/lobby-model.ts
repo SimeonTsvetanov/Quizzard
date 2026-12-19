@@ -10,7 +10,7 @@ export interface LobbyRow {
   readonly seat: number;
   readonly name: string;
   readonly hero: string;
-  /** Its colour among the heroes' twelve: by its place, kept at Start (game/move.ts). */
+  /** Its colour among the heroes' thirteen: by its place, kept at Start (game/move.ts). */
   readonly colour: number;
   /** Its place, from 1. */
   readonly n: number;
@@ -19,7 +19,7 @@ export interface LobbyRow {
 /** What the lobby shows. */
 export interface LobbyModel {
   readonly rows: readonly LobbyRow[];
-  /** "5 of 12 teams". */
+  /** "5 of 13 teams". */
   readonly count: string;
   /** The line under the teams: why Start waits, or what the host can do. */
   readonly hint: string;

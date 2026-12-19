@@ -99,14 +99,14 @@ test("the motion switch pauses every animation of the page", async ({ page }) =>
   await expect(figure.locator("*").first()).not.toHaveCSS("animation-play-state", /^paused/);
 });
 
-test("plays the real scenes on a fake game of 2–12 teams, each again on Play again", async ({ page }) => {
+test("plays the real scenes on a fake game of 2–13 teams, each again on Play again", async ({ page }) => {
   await open(page, "scenes");
   const stage = page.locator("[data-lab-stage] .qp-stage");
   await expect(stage.locator('[data-hero-mode="play"]')).toBeVisible();
   await expect(stage.locator(".qp-board-row")).toHaveCount(4);
-  await page.locator("[data-lab-count]").selectOption("12");
-  await expect(page.locator("[data-lab-teams] select")).toHaveCount(12);
-  await expect(stage.locator(".qp-board-row")).toHaveCount(12);
+  await page.locator("[data-lab-count]").selectOption("13");
+  await expect(page.locator("[data-lab-teams] select")).toHaveCount(13);
+  await expect(stage.locator(".qp-board-row")).toHaveCount(13);
   await page.locator("[data-lab-count]").selectOption("2");
   await page.locator("[data-lab-teams] select").nth(1).selectOption("unicorn");
   await expect(stage.locator(".qp-board-row").nth(1)).toContainText("Horny");

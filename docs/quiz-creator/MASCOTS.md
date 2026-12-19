@@ -82,9 +82,9 @@ An unlisted developer page, `https://quizmage.com/mascots/` (locally after `pnpm
 manifest. Everything on it comes from `MASCOTS` and the rig's `ANIMATIONS`, so a new mascot shows there with nothing
 else to add:
 
-- `#gallery` every mascot (name, family, id) in idle, in any of the twelve team colours;
+- `#gallery` every mascot (name, family, id) in idle, in any of the thirteen team colours;
 - `#animations` one mascot in one animation: play, replay, 0.25× and a frame scrub (reduced motion: the end pose);
-- `#scenes` the player's real stage, views and scenes on a small fake game of 1–12 teams with the mascots you pick:
+- `#scenes` the player's real stage, views and scenes on a small fake game of 1–13 teams with the mascots you pick:
   first points, a place swap (push first or magic first), level on one block, the tie standoff, the award ceremony
   and the tiebreak march, each with **Play again**;
 - `#sheet` all mascots × all animations frozen at one moment (10–100 %), to check a new one at a glance;

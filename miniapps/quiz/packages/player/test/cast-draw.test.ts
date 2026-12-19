@@ -104,6 +104,21 @@ describe("a new game with a random cast", () => {
     expect(new Set(teams.map((team) => team.colour)).size).toBe(12);
   });
 
+  it("with 13 teams: every hero once, the bananas B2 and B3 last, named after them, thirteen colours (thirteen teams since 0.77.0)", () => {
+    const teams = teamsOf(13, () => 0);
+    expect(teams.map((team) => team.name)).toEqual(["Quizmage", "B1", "Resident", "Farty", "Horny", "Stichy", "MonkY", "MishiMaus", "Drago", "Presteak", "Bóbr Curvy", "B2", "B3"]);
+    expect(teams.map((team) => team.colour)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+
+  it("with 13 teams, whatever the draw: every hero in play once, every name unique, every colour distinct", () => {
+    fc.assert(fc.property(draws, (numbers) => {
+      const teams = teamsOf(13, sequence(numbers));
+      expect(new Set(teams.map((team) => team.hero))).toEqual(new Set(HERO_IDS));
+      expect(new Set(teams.map((team) => team.name)).size).toBe(13);
+      expect(new Set(teams.map((team) => team.colour)).size).toBe(13);
+    }));
+  });
+
   it("with 12 teams: every name unique, every colour distinct, no hero twice, every family in play (only a banana sits out)", () => {
     fc.assert(fc.property(draws, (numbers) => {
       const teams = teamsOf(12, sequence(numbers));

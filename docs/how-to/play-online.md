@@ -40,7 +40,7 @@ On the picture:
   <img src="../images/play-online/join-light.png" alt="The Your team page on a phone. Marked 1: the Team name field. 2: the heroes to pick from. 3: the Join the game button." width="390">
 </picture>
 
-One phone plays for one team, and up to 12 teams can play. A team does not need an account or the installed app. A team that joins after the start has 0 points for the rounds already played.
+One phone plays for one team, and up to 13 teams can play. A team does not need an account or the installed app. A team that joins after the start has 0 points for the rounds already played.
 
 ## Answer on the phone
 

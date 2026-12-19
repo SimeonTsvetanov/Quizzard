@@ -31,7 +31,7 @@
   },
   // Per connecting address, counted per Cloudflare location and approximate (STACK §4); the strict limits are the daily
   // cap and the room's own. To change one, edit its `limit` (the `period` is 10 or 60 seconds); `vars.RATE_LIMITS` "off"
-  // switches both off without touching these lines. JOIN is 60: a full room is 12 phones and the host on one pub Wi-Fi —
+  // switches both off without touching these lines. JOIN is 60: a full room is 13 phones and the host on one pub Wi-Fi —
   // one address — and after a network drop all of them come back at once, some more than once (DECISIONS 2026-12-17).
   "ratelimits": [
     { "name": "CREATE", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },

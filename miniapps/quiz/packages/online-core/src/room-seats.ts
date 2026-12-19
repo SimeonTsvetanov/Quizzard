@@ -26,7 +26,8 @@ export function byePhone(room: RoomData, conn: ConnectionId, effects: Effects, w
 }
 
 /**
- * Tells whether a hero is taken while free ones are left (with more teams than heroes, one may be picked twice).
+ * Tells whether a hero is taken while free ones are left (only with more teams than heroes could one be picked twice:
+ * never today, `HERO_COUNT` ≥ `MAX_SEATS`).
  * @param room - the room
  * @param hero - the hero asked for
  * @param except - a seat whose own hero does not count (an `edit`)

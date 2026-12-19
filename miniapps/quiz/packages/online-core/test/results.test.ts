@@ -1,5 +1,5 @@
 // After the reveal (ARCHITECTURE §6 steps 7, 9; limits.ts HOST_FRAME_MAX_BYTES): the right answer in the core's own
-// words, cut to the protocol's limits, and the results of up to twelve seats split into host frames that each fit.
+// words, cut to the protocol's limits, and the results of up to thirteen seats split into host frames that each fit.
 import { type Given, MAX_TEAMS, type Question, type RevealLabels } from "@simeonts/quizzard-quiz-core/play";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -86,7 +86,7 @@ describe("resultFrames", () => {
     expect(resultFrames({}, 7)).toEqual([]);
   });
 
-  it("splits twelve large results into frames that each fit, numbered one after another, seats in order", () => {
+  it("splits thirteen large results into frames that each fit, numbered one after another, seats in order", () => {
     const large: Result = { ...small, right: "€".repeat(RIGHT_TEXT_MAX), own: { type: "list", items: Array.from({ length: 4 }, () => "€".repeat(300)) } };
     const to = Object.fromEntries(Array.from({ length: MAX_TEAMS }, (_, index) => [index + 1, large]));
     const frames = resultFrames(to, 3);
@@ -102,7 +102,7 @@ describe("resultFrames", () => {
     expect(() => resultFrames({ 1: small, 2: huge }, 0)).toThrow(RangeError);
   });
 
-  it("any results of up to twelve seats: every frame fits and reads back, every seat once, numbers from n0", () => {
+  it("any results of up to thirteen seats: every frame fits and reads back, every seat once, numbers from n0", () => {
     // Property: a right answer from rightText and an own answer isGivenFor accepted always fit, whatever the characters.
     fc.assert(
       fc.property(anyResults, fc.nat({ max: 1_000_000 }), (to: Record<Seat, Result>, n0) => {

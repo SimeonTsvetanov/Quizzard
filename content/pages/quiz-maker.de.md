@@ -7,7 +7,7 @@ button: Quiz-Maker öffnen
 route: #/quiz
 picture: stage-de
 pictureAlt: Eine Frage der Runde „Geschichte“ auf einem großen Bildschirm: „Welcher Fluss fließt durch Paris?“, mit 30 Sek. auf dem Timer, 1 Punkt und der Schaltfläche „Weiter“.
-lastUpdated: 2026-12-10
+lastUpdated: 2026-12-20
 ---
 
 ## So erstellst und leitest du ein Kneipenquiz
@@ -27,7 +27,7 @@ lastUpdated: 2026-12-10
 | Rundenarten | Standardrunde, Goldene Pyramide, Der Tresor, Lachrunde und Freies Spiel |
 | Zeit und Punkte | 5–600 Sek. und 0–100 Punkte für eine Frage |
 | Bilder, Ton und Video | Bis zu 250 MB für ein Quiz: ein Bild oder ein Ton bis zu 15 MB, ein Video bis zu 50 MB |
-| Teams in einem Spiel | 1–12 |
+| Teams in einem Spiel | 1–13 |
 | Allein spielen | Ein Team: Tippe deine Antworten auf der Folie an oder gib sie ein; angetippte Antworten werden für dich gewertet, eingegebene markierst du nach jeder Runde als richtig oder falsch |
 | Wo die Quizze gespeichert sind | In diesem Browser auf deinem Gerät; „Quizdatei speichern“ macht eine Kopie |
 | Ohne Internet | Funktioniert nach dem ersten Besuch offline; „Zum Spielen exportieren“ macht eine einzige HTML-Datei, die sich in jedem Browser spielen lässt |
@@ -41,7 +41,7 @@ Angaben, wie sie am 9. Dezember 2026 veröffentlicht waren.
 |---|---|---|
 | Konto zum Leiten | Keines | Nötig, außer die Person, die das Spiel erstellt hat, hat das Leiten als Gast eingeschaltet (bei bestimmten Plänen) |
 | Konto zum Beitreten | Keines | In der Regel keines |
-| Wie man mitspielt | Ein Bildschirm, bis zu 12 Teams; keine Geräte der Spieler nötig: Antworten auf Papier, mündlich oder im „Antwortbogen“ auf dem Handy eines Teams. Mit „Online spielen (Beta)“ antwortet jedes Team auf seinem eigenen Handy | In der Regel tritt jede Person mit dem eigenen Gerät bei; ein Modus „Classic unplugged“ läuft auf einem gemeinsamen Bildschirm, und wer das Spiel leitet, gibt die Antwort der Gruppe ein; kostenloser Plan Kahoot! Go (private Nutzung, Freunde und Familie): bis zu 10 Teilnehmende |
+| Wie man mitspielt | Ein Bildschirm, bis zu 13 Teams; keine Geräte der Spieler nötig: Antworten auf Papier, mündlich oder im „Antwortbogen“ auf dem Handy eines Teams. Mit „Online spielen (Beta)“ antwortet jedes Team auf seinem eigenen Handy | In der Regel tritt jede Person mit dem eigenen Gerät bei; ein Modus „Classic unplugged“ läuft auf einem gemeinsamen Bildschirm, und wer das Spiel leitet, gibt die Antwort der Gruppe ein; kostenloser Plan Kahoot! Go (private Nutzung, Freunde und Familie): bis zu 10 Teilnehmende |
 | Live-Spiel ohne Internet leiten | Ja, nach dem ersten Besuch; ein Quiz mit KI zu erstellen und „Online spielen“ brauchen Internet | Nein: Live-Spiele und Multiplayer brauchen eine Internetverbindung (offline: nur Selbststudium und Solo, in der App) |
 | Preis | Kostenlos, Open Source (MIT) | Kostenloser Plan (Kahoot! Go); kostenpflichtige Pläne (Kahoot!+) |
 

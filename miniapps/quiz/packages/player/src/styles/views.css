@@ -102,10 +102,16 @@
   }
 
   /* Seven and more: three across. */
-  &:is([data-count="7"], [data-count="8"], [data-count="9"], [data-count="10"], [data-count="11"], [data-count="12"]) {
+  &:is([data-count="7"], [data-count="8"], [data-count="9"], [data-count="10"], [data-count="11"], [data-count="12"], [data-count="13"]) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px 24px;
     font-size: 1em;
+  }
+
+  /* Thirteen on the host's list are five rows: smaller, so the buttons under the list stay in view (0.77.0). */
+  [data-shape="wide"]:not([data-compact]) &[data-count="13"]:has(.qp-team-field) {
+    gap: 10px 24px;
+    font-size: 0.72em;
   }
 
   /* A low screen, where a row is as high as a finger needs: more columns, fewer rows. */
@@ -117,7 +123,7 @@
 
   /* Four across for names only: a host's name field a quarter of a phone wide cuts a hero's name ("Big Quizz…"),
      so the host's list stays three across and scrolls (.qp-teams-box below). */
-  [data-compact][data-shape="wide"] &:is([data-count="9"], [data-count="10"], [data-count="11"], [data-count="12"]):not(:has(.qp-team-field)) {
+  [data-compact][data-shape="wide"] &:is([data-count="9"], [data-count="10"], [data-count="11"], [data-count="12"], [data-count="13"]):not(:has(.qp-team-field)) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
@@ -128,9 +134,9 @@
   }
 
   /* An upright screen with seven teams and more, as the audience sees it (names only): two across,
-     so twelve rows fit. The host's own list keeps one column — a name field half a phone wide shows
+     so thirteen rows fit. The host's own list keeps one column — a name field half a phone wide shows
      "Team" of "Team 10" — and scrolls inside the stage instead (.qp-teams-box below). */
-  [data-shape="tall"] &:is([data-count="7"], [data-count="8"], [data-count="9"], [data-count="10"], [data-count="11"], [data-count="12"]):not(:has(.qp-team-field)) {
+  [data-shape="tall"] &:is([data-count="7"], [data-count="8"], [data-count="9"], [data-count="10"], [data-count="11"], [data-count="12"], [data-count="13"]):not(:has(.qp-team-field)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     font-size: 0.8em;
@@ -202,7 +208,7 @@
   color: var(--qp-dim);
 }
 
-/* "Add team" and "Play alone" side by side (SOLO-SPEC S1); either may be missing (twelve teams, one team). */
+/* "Add team" and "Play alone" side by side (SOLO-SPEC S1); either may be missing (thirteen teams, one team). */
 .qp-teams-actions {
   display: flex;
   flex-wrap: wrap;
@@ -256,6 +262,15 @@
 .qp-teams-view .qp-teams-box {
   flex: 1;
   align-content: center;
+
+  /* The host's list with its buttons, higher than its place (a touch screen's finger-high rows, twelve and thirteen
+     teams): it starts at its first row and scrolls inside the stage — centred, the first row stood cut (0.77.0). */
+  [data-shape="wide"]:not([data-compact]) &:has(.qp-team-field) {
+    align-content: safe center;
+    margin-inline: -8px;
+    padding-inline: 8px;
+    overflow-y: auto;
+  }
 }
 
 [data-compact][data-shape="wide"] .qp-teams-view {

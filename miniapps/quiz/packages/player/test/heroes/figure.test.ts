@@ -56,7 +56,8 @@ describe("the team colour", () => {
   });
 
   it("a colour that does not exist is a bug: RangeError", () => {
-    expect(() => createHeroArt("wizard", 12)).toThrow(RangeError);
+    expect(() => createHeroArt("wizard", 13)).toThrow(RangeError);
+    expect(() => createHeroArt("wizard", 12)).not.toThrow();
     expect(() => createHeroArt("wizard", -1)).toThrow(RangeError);
   });
 });

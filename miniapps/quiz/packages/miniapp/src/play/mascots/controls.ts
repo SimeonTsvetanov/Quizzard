@@ -1,4 +1,4 @@
-// The /mascots playground's controls: a labelled select, a set of radio chips and the twelve team colours. Native
+// The /mascots playground's controls: a labelled select, a set of radio chips and the thirteen team colours. Native
 // inputs (arrows, labels and names work without script), text in as text. English only: the page is a developer's
 // tool, unlisted (DECISIONS 2026-12-01).
 import { h } from "../../dom/h.ts";
@@ -47,12 +47,12 @@ export function chipGroup(legend: string, choices: readonly Choice[], value: str
 }
 
 /** The colours' names, for their labels (catalogue.ts `TEAM_COLOURS` order). */
-const COLOUR_NAMES = ["blue", "red", "gold", "yellow", "green", "sky", "pink", "violet", "orange", "teal", "brown", "silver"];
+const COLOUR_NAMES = ["blue", "red", "gold", "yellow", "green", "sky", "pink", "violet", "orange", "teal", "brown", "silver", "magenta"];
 
 /**
- * The twelve team colours as radio swatches.
+ * The thirteen team colours as radio swatches.
  * @param lab - the heroes' lab (its team colours)
- * @param value - the chosen colour, 0–11
+ * @param value - the chosen colour, 0–12
  * @param onChange - called with the new colour
  */
 export function colourGroup(lab: HeroesChunk["lab"], value: number, onChange: (colour: number) => void): HTMLFieldSetElement {

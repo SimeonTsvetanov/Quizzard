@@ -47,8 +47,8 @@ const GAMES = 10_000;
 /** The seed of the first game; game `i` uses `SEED + i`, printed when it fails. */
 const SEED = 20_261_215;
 const KEY = secretOf("K", 7);
-/** More heroes than seats, so every phone can join; the room refuses a taken one while free ones are left. */
-const HEROES = Array.from({ length: 12 }, (_, index) => `h-${String(index)}`);
+/** As many heroes as seats (HERO_COUNT), so every phone can join; the room refuses a taken one while free ones are left. */
+const HEROES = Array.from({ length: 13 }, (_, index) => `h-${String(index)}`);
 const NAMES = ["Lions", "Lions", "Tigers", "  ", "Owls"];
 // The test's report: the package's types know no host (no DOM, no Node), so the one function used is declared here.
 declare const console: { warn: (message: string) => void };
@@ -538,13 +538,13 @@ describe("the same picture (B4)", () => {
   });
 });
 
-/** A whole evening by script (g): 12 teams × 40 questions; `drops` = phones whose socket closes inside each question. */
+/** A whole evening by script (g): 13 teams × 40 questions; `drops` = phones whose socket closes inside each question. */
 function scriptedRows(drops: number): number {
   const sim = newSim(1);
   sim.phones.length = 0;
   sim.host.link = newLink(sim);
   hostInput(sim, { type: "connect", key: KEY });
-  for (let id = 0; id < 12; id += 1) sim.phones.push({ id, model: phoneStart(), link: null });
+  for (let id = 0; id < 13; id += 1) sim.phones.push({ id, model: phoneStart(), link: null });
   const settle = (): void => {
     drain(sim);
   };
@@ -574,12 +574,12 @@ function scriptedRows(drops: number): number {
   return sim.rows.reduce((sum, rows) => sum + rows, 0);
 }
 
-describe("rows written for 12 teams × 40 questions (g)", () => {
+describe("rows written for 13 teams × 40 questions (g)", () => {
   it("reports the typical and the worst case, to compare with ARCHITECTURE §4 (about 190, ceiling 622)", () => {
     const none = scriptedRows(0);
     const typical = scriptedRows(1);
-    const worst = scriptedRows(12);
-    console.warn(`rows written, 12 teams × 40 questions: no drops ${String(none)}, one drop per question ${String(typical)}, every phone drops in every question ${String(worst)}`);
+    const worst = scriptedRows(13);
+    console.warn(`rows written, 13 teams × 40 questions: no drops ${String(none)}, one drop per question ${String(typical)}, every phone drops in every question ${String(worst)}`);
     expect(none).toBeLessThan(typical);
     expect(typical).toBeLessThan(worst);
   });

@@ -1,4 +1,4 @@
-// The lobby (online SPEC O1, O2, B7; screens H2a, H2b): what it shows for no team, one and twelve, a 40-character name,
+// The lobby (online SPEC O1, O2, B7; screens H2a, H2b): what it shows for no team, one and thirteen, a 40-character name,
 // the PIN in two groups, the address as typed, what closing the room says — and the host's rename and remove there,
 // which Start and a late frame of a removed seat respect.
 import type { GameState } from "@simeonts/quizzard-quiz-player";
@@ -38,13 +38,13 @@ describe("the lobby's model", () => {
     expect(model).toMatchObject({ count: `1 от ${String(MAX_SEATS)} отбора`, canStart: true, hint: BG.teamsHint });
   });
 
-  it("with twelve teams, each with a 40-character name kept whole, and a thirteenth phone left out", () => {
+  it("with thirteen teams, each with a 40-character name kept whole and a colour of its own, and a fourteenth phone left out", () => {
     const names = Array.from({ length: MAX_SEATS + 1 }, (_unused, index) => `${String(index + 1).padStart(2, "0")}${LONG}`.slice(0, NAME_MAX));
     const model = lobbyModel(online(lobbyWith(tableOf(FILE), names)), BG);
     expect(model.rows).toHaveLength(MAX_SEATS);
     expect(model.rows.map((row) => row.name)).toEqual(names.slice(0, MAX_SEATS));
     expect(model.rows.every((row) => row.name.length === NAME_MAX)).toBe(true);
-    expect(model.rows.map((row) => row.colour)).toEqual(Array.from({ length: MAX_SEATS }, (_unused, index) => index % 12));
+    expect(model.rows.map((row) => row.colour)).toEqual(Array.from({ length: 13 }, (_unused, index) => index));
     expect(model.count).toBe(`${String(MAX_SEATS)} от ${String(MAX_SEATS)} отбора`);
   });
 

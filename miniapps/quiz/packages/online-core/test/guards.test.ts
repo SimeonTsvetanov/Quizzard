@@ -96,7 +96,7 @@ describe("readHostUp", () => {
     expect(readHostUp({ t: "show", n: 1, show: { at: "stage" } })).toBeNull();
   });
 
-  it("drops a seat map with more than 12 seats or a key that is no seat", () => {
+  it("drops a seat map with more than 13 seats or a key that is no seat", () => {
     const result = { q: "q1", right: "Paris", own: null, mark: "wait", points: null };
     expect(readHostUp({ t: "result", n: 1, to: Object.fromEntries(Array.from({ length: MAX_SEATS + 1 }, (_, index) => [String(index + 1), result])) })).toBeNull();
     for (const key of ["0", "01", "-1", "1.5", "a", "1e3"]) expect(readHostUp({ t: "result", n: 1, to: { [key]: result } })).toBeNull();

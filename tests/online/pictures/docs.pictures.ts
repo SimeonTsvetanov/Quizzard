@@ -110,7 +110,7 @@ for (const theme of THEMES) {
     if (first === undefined || second === undefined) throw new Error("Two phones play.");
 
     const lobby = stage(page).locator('[data-view="lobby"]');
-    await expect(lobby).toContainText("2 of 12 teams");
+    await expect(lobby).toContainText("2 of 13 teams");
     await sayLiveAddress(page);
     await mark(page, [lobby.locator("svg, canvas, img").last(), lobby.getByText(pin.slice(0, 3)).last(), lobby.locator("input").first(), control(page, "next")]);
     await shoot(page, "lobby", theme);

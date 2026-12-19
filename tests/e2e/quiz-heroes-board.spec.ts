@@ -323,13 +323,13 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
   test.describe(`${String(width)} × ${String(height)}`, () => {
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the board's fit sets its own window sizes: the Chromium project runs it");
     test.use({ viewport: { width, height } });
-    // Shared places (H-14): 2, 3, 6 or 12 teams level on a place stand together on its block — past place 5 too
+    // Shared places (H-14): 2, 3, 6 or 13 teams level on a place stand together on its block — past place 5 too
     // (the stage has a place for each, its heroes smaller).
     const SHARED = [
       { label: "2 level on 1st", r1: [5, 4, 3, 2, 1], r2: [0, 1, 0, 0, 0], level: { rank: "1", count: 2 }, places: 5 },
       { label: "3 level on 2nd", r1: [9, 5, 4, 3, 1], r2: [0, 0, 1, 2, 0], level: { rank: "2", count: 3 }, places: 5 },
       { label: "6 level on 1st", r1: [6, 5, 4, 3, 2, 1, 0, 0], r2: [0, 1, 2, 3, 4, 5, 0, 0], level: { rank: "1", count: 6 }, places: 6 },
-      { label: "12 level on 1st", r1: Array.from({ length: 12 }, () => 1), r2: Array.from({ length: 12 }, () => 1), level: { rank: "1", count: 12 }, places: 12 },
+      { label: "13 level on 1st", r1: Array.from({ length: 13 }, () => 1), r2: Array.from({ length: 13 }, () => 1), level: { rank: "1", count: 13 }, places: 13 },
     ] as const;
     for (const { label, r1, r2, level, places: onStage } of SHARED) {
       test(`${label}, 40-character names: together on one block, points on every hero, no text over another`, async ({ page }) => {
@@ -346,7 +346,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
       });
     }
 
-    for (const count of [4, 8, 12]) {
+    for (const count of [4, 8, 13]) {
       test(`${String(count)} teams with 40-character names: nothing overlaps or leaves the canvas, at a flight's peak and in the end state`, async ({ page }) => {
         const names = Array.from({ length: count }, (_unused, index) => longName(index));
         // Round 1 ranks the teams in entry order; round 2 sends the last two to the top.
@@ -376,7 +376,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
 test.describe("390 × 844 on a slow network", () => {
   test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the board's fit sets its own window sizes: the Chromium project runs it");
   test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
-  for (const count of [8, 12]) {
+  for (const count of [8, 13]) {
     test(`${String(count)} teams with 40-character names: the list stays whole after every caption and in the end state`, async ({ page }) => {
       await page.route("**/*", async (route) => {
         await new Promise((resolve) => setTimeout(resolve, 200));

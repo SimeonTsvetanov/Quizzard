@@ -242,7 +242,7 @@ async function aloneFromTeams(page: Page): Promise<void> {
   await page.keyboard.press("Space");
   const teams = view(page, "teams-view");
   await expect(teams.locator("[data-team-name]")).toHaveCount(4);
-  await expect(teams.locator(".qp-hint")).toHaveText("1 to 12 teams. Type each team's name. Select a hero to change it.");
+  await expect(teams.locator(".qp-hint")).toHaveText("1 to 13 teams. Type each team's name. Select a hero to change it.");
   await teams.getByRole("button", { name: "Play alone" }).click();
   await expect(teams.locator("[data-team-name]")).toHaveCount(1);
   await expect(teams.getByRole("note")).toHaveText(NOTE);

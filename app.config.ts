@@ -342,7 +342,7 @@ export const app = {
   about: "{name} (formerly {formerName}) is a free pub quiz toolkit by {author}: quiz maker, random team generator, score keeper and answer sheet. No account, works offline.",
   url: "https://quizmage.com/",
   repo: "https://github.com/SimeonTsvetanov/Quizzard",
-  version: "0.76.0",
+  version: "0.77.0",
   languages: ["en", "bg", "de"],
   // German is Claude's text, not yet read by a native speaker (SPEC D3): marked until a person has (PLAN G-06).
   betaLanguages: ["de"],
@@ -430,7 +430,7 @@ export const app = {
     { q: "Does Quizmage work offline?", a: "Yes. After the first visit it works without a connection, also when installed. Only two things need one: the AI windows (for your assistant, and to download the pictures its answer names) and Play online." },
     { q: "Is Quizmage available in other languages?", a: "Yes. The app is in {languages}; choose the language in Settings." },
     { q: "Can I make and run my own pub quiz with Quizmage?", a: "Yes. Open Quizzes, add rounds of five kinds (Standard, Golden pyramid, Safe, Make the quizmaster laugh, Free game) and write questions with open, multiple-choice or true/false answers, pictures, audio or video — or press “Make a quiz with AI”, type a topic, choose who plays, copy the instructions to your own assistant (ChatGPT, Gemini, Claude or another) and paste its answer back: Quizmage checks it and makes the quiz. Select Play to run it on a TV or projector with a timer, points per team, a leaderboard and breaks, from a host panel with an audience window. Every team gets a hero that acts out the standings and the award ceremony (you can switch them off). With Play online (Beta) the teams answer on their own phones. Or select Export to play to get one HTML file that plays offline in any browser." },
-    { q: "Can teams answer on their own phones?", a: "Yes, with Play online (Beta). Open a quiz in Quizzes, select Play and press “Play online (Beta)” on the Teams screen: it shows a PIN and a QR code. Each team scans the code, or opens Quizzes, presses “Join a game (Beta)” and types the PIN, then picks a name and a hero. There is no account, up to 12 teams can play with one phone each, and it needs internet. Tapped answers are scored for you and you mark the typed ones." },
+    { q: "Can teams answer on their own phones?", a: "Yes, with Play online (Beta). Open a quiz in Quizzes, select Play and press “Play online (Beta)” on the Teams screen: it shows a PIN and a QR code. Each team scans the code, or opens Quizzes, presses “Join a game (Beta)” and types the PIN, then picks a name and a hero. There is no account, up to 13 teams can play with one phone each, and it needs internet. Tapped answers are scored for you and you mark the typed ones." },
     { q: "Can I play a quiz alone?", a: "Yes. Open a quiz in Quizzes, select Play and keep one team, or press “Play alone” on the Teams screen. Tap or type your answers on the slide: the ones you tap are scored for you, and you mark typed ones ✓ or ✗ after each round. The end shows your points out of all there were. The sample quizzes and an exported quiz file play alone too, also on a phone." },
   ],
   l10n: {

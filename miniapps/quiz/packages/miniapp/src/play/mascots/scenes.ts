@@ -1,5 +1,5 @@
 // The scenes of the /mascots playground: the player's real stage (its views and the heroes' director and scenes,
-// not a copy) on a small fake game of 1–12 teams (core MIN_TEAMS, MAX_TEAMS) whose mascots are picked here. Each
+// not a copy) on a small fake game of 1–13 teams (core MIN_TEAMS, MAX_TEAMS) whose mascots are picked here. Each
 // scene is played by drawing the screen before it and then its own screen, as the live stage does when the host
 // moves on (heroes PLAN §3.1); "Play again" does it once more.
 import { MAX_TEAMS, MIN_TEAMS } from "@simeonts/quizzard-quiz-core/play";

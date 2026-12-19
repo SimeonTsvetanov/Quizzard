@@ -22,7 +22,7 @@ export const PHONE_FRAME_MAX_BYTES = 4_096;
 /**
  * The largest frame the host's device may send to the room, in UTF-8 bytes of its text, measured before `JSON.parse`.
  * @remarks
- * **Results are split by seat (ON-02b).** A `result` to twelve seats can be larger: `resultFrames` puts as many seats
+ * **Results are split by seat (ON-02b).** A `result` to thirteen seats can be larger: `resultFrames` puts as many seats
  * in each frame as fit, every frame with its own running number. One seat alone always fits: its `right` is cut to
  * {@link RIGHT_MAX_BYTES} by `rightText`, and its `own` answer was accepted by `isGivenFor`, so it is smaller than a
  * phone frame.
@@ -41,8 +41,8 @@ export const PHONE_FRAMES_PER_WINDOW = 20;
  * How many frames the host's socket may send per {@link FRAME_WINDOW_MS}; one more closes it (`rate`), as a phone's.
  * @remarks
  * The measured game (services/rooms/scripts/play-game.ts) sends 4 host frames a question; an honest question needs at
- * most about 3 + 2 a seat (`show`, `lock`, a clock change; a `result` per seat at the reveal and with the points): 27
- * for 12 seats, 65 for 30. A host back after a long time away re-sends its outbox at once: past the allowance it is
+ * most about 3 + 2 a seat (`show`, `lock`, a clock change; a `result` per seat at the reveal and with the points): 29
+ * for 13 seats, 65 for 30. A host back after a long time away re-sends its outbox at once: past the allowance it is
  * closed, reconnects and goes on from the room's picture, so every connection moves it forward.
  */
 export const HOST_FRAMES_PER_WINDOW = 120;
@@ -99,8 +99,9 @@ export const ROOM_LIFETIME_MS = 10 * 60 * 60 * 1000;
 export const ROOM_AFTER_END_MS = 30 * 60 * 1000;
 /**
  * How many heroes a team can pick from: the player's mascots (test/limits.test.ts pins it). A hero another team has is
- * refused while fewer than this many are taken: with more heroes than seats (`MAX_SEATS`) a free one is always left, so
- * a hero is never picked twice (SPEC O2).
+ * refused while fewer than this many are taken: with as many heroes as seats (`MAX_SEATS`; test/room.test.ts holds
+ * `HERO_COUNT` ≥ `MAX_SEATS`) a team that may still come in always finds a free one, so a hero is never picked twice
+ * (SPEC O2). Only a full room has every hero taken, and then nobody joins and a seat's `edit` can only keep its own.
  */
 export const HERO_COUNT = 13;
 

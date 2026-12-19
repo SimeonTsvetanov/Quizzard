@@ -46,15 +46,15 @@ describe("the teams screen (S1, S7)", () => {
     return { root: drawn.element, actions, sync: () => undefined };
   };
 
-  it("one team: no remove button, no \"Play alone\", \"Add team\", the hint \"1 to 12\" and the bubble as a note, every time", () => {
+  it("one team: no remove button, no \"Play alone\", \"Add team\", the hint \"1 to 13\" and the bubble as a note, every time", () => {
     const { root } = teamsOf(1);
     expect(root.querySelectorAll("[data-team-remove], [data-play-alone]")).toHaveLength(0);
     expect(root.querySelector("[data-add-team]")).not.toBeNull();
-    expect(root.querySelector(".qp-hint")?.textContent).toBe("1 to 12 teams. Type each team's name.");
+    expect(root.querySelector(".qp-hint")?.textContent).toBe("1 to 13 teams. Type each team's name.");
     const note = root.querySelector("[data-solo-note]");
     expect([note?.getAttribute("role"), note?.className, note?.textContent]).toEqual(["note", "qp-bubble", "Playing alone: tap or type your answer on the screen. Tapped answers are scored for you. Typed answers you mark right or wrong yourself after the round."]);
     expect(teamsOf(1, "bg").root.querySelector("[data-solo-note]")?.textContent).toBe("Играете сами: натиснете или напишете отговора си на екрана. Натиснатите отговори се точкуват сами. Написаните отбелязвате сами като верни или грешни след рунда.");
-    expect(teamsOf(1, "bg").root.querySelector(".qp-hint")?.textContent).toBe("От 1 до 12 отбора. Напишете името на всеки отбор.");
+    expect(teamsOf(1, "bg").root.querySelector(".qp-hint")?.textContent).toBe("От 1 до 13 отбора. Напишете името на всеки отбор.");
   });
 
   it("two teams: each can be removed; \"Play alone\" beside \"Add team\" makes the move; no bubble", () => {
@@ -67,9 +67,10 @@ describe("the teams screen (S1, S7)", () => {
     expect(teamsOf(2, "bg").root.querySelector("[data-play-alone]")?.textContent).toBe("Играй сам");
   });
 
-  it("twelve teams: \"Play alone\" without \"Add team\"", () => {
-    const { root } = teamsOf(12);
-    expect(root.querySelectorAll("[data-team-remove]")).toHaveLength(12);
+  it("thirteen teams: \"Play alone\" without \"Add team\"; twelve still have it", () => {
+    expect(texts(teamsOf(12).root, ".qp-teams-actions > button")).toEqual(["Add team", "Play alone"]);
+    const { root } = teamsOf(13);
+    expect(root.querySelectorAll("[data-team-remove]")).toHaveLength(13);
     expect(texts(root, ".qp-teams-actions > button")).toEqual(["Play alone"]);
   });
 });

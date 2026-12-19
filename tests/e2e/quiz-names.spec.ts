@@ -5,11 +5,11 @@ import { switchHeroesOn } from "./support/quiz-ux.ts";
 // Long team names (TB-11, DECISIONS 2026-12-01): every default hero name reads in full on every screen of the
 // player that names the teams — the teams list (its fields), score entry, the break's standings, the board and its
 // heroes' name tags, the scores table (S), the tiebreak's opening and answer rows, the tie screen and the final — at 1280 × 720,
-// 1920 × 1080, 390 × 844 and 844 × 390 with 2 to 12 teams, and in the host panel of presenter mode. A name is cut
+// 1920 × 1080, 390 × 844 and 844 × 390 with 2 to 13 teams, and in the host panel of presenter mode. A name is cut
 // when its text reaches past its box (`scrollWidth > clientWidth`); a name that does not fit is drawn smaller
-// (views/name-fit.ts). Each game here has only ducks named "Big Quizzard", "Big Quizzard (2)" … "Big Quizzard (12)":
+// (views/name-fit.ts). Each game here has only ducks named "Big Quizzard", "Big Quizzard (2)" … "Big Quizzard (13)":
 // the duck's default names before it became Farty (DECISIONS 2026-12-01), longer than every default name now
-// ("Resident (12)"), and what a save from 0.42 still carries (kept as typed names). Every team has the same points: the
+// ("Resident (13)"), and what a save from 0.42 still carries (kept as typed names). Every team has the same points: the
 // board after the last round leads into the tiebreak with all of them. Games are seeded as saved games.
 const root = (page: Page) => page.locator('[data-miniapp="quiz"]');
 const stage = (page: Page) => page.locator('.qp-stage[data-stage="live"]');
@@ -127,7 +127,7 @@ async function walk(page: Page, count: number): Promise<void> {
   await expect(shown(page)).toHaveAttribute("data-view", "tie");
   await settle(page);
   await expectWhole(shown(page), NAME.tie, count, "tie");
-  // (On a phone twelve rows reach below the stage: the button is pressed where it is.)
+  // (On a phone thirteen rows reach below the stage: the button is pressed where it is.)
   await shown(page).locator('[data-pick-winner="t1"]').dispatchEvent("click");
   await page.keyboard.press("Space");
   await expect(shown(page)).toHaveAttribute("data-view", "final");
@@ -141,7 +141,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080], [390, 844], [844, 390]
     // The scenes show their end at once: the names are the same, the walk is quicker.
     test.use({ viewport: { width, height }, reducedMotion: "reduce" });
 
-    for (let count = 2; count <= 12; count += 1) {
+    for (let count = 2; count <= 13; count += 1) {
       test(`${String(count)} teams: every default name whole on every screen`, async ({ page }) => {
         test.slow();
         await playSaved(page, count);
@@ -156,8 +156,8 @@ for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
     test.skip(({ isMobile, browserName }) => isMobile || browserName !== "chromium", "the check sets its own window sizes: the Chromium project runs it");
     test.use({ viewport: { width, height } });
 
-    test("12 teams: the host panel's teams fields and score entry show every default name whole", async ({ page, context }) => {
-      await playSaved(page, 12);
+    test("13 teams: the host panel's teams fields and score entry show every default name whole", async ({ page, context }) => {
+      await playSaved(page, 13);
       await jump(page, "teams");
       const opened = context.waitForEvent("page");
       await page.keyboard.press("KeyM");
@@ -166,12 +166,12 @@ for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
       const controls = panel(page).locator(".qp-host-controls");
       await expect(shown(audience)).toHaveAttribute("data-view", "teams-view");
       await settle(page);
-      await expectWhole(controls, NAME.teams, 12, "panel: teams");
+      await expectWhole(controls, NAME.teams, 13, "panel: teams");
       await page.keyboard.press("KeyM");
       await menu(page).locator('[data-jump-screen="score"]').first().click();
-      await expect(controls.locator(NAME.score)).toHaveCount(12);
+      await expect(controls.locator(NAME.score)).toHaveCount(13);
       await settle(page);
-      await expectWhole(controls, NAME.score, 12, "panel: score entry");
+      await expectWhole(controls, NAME.score, 13, "panel: score entry");
       await audience.close();
     });
   });
