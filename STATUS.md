@@ -1,6 +1,6 @@
 # STATUS — Quizzard
 
-**Updated:** 2026-12-19 · **Phase:** 3 Build — **0.76.0 released 2026-12-19** (CI 50544058616 green; no room deploy): a thirteenth hero, Bóbr Curvy (beaver: winks and throws flowers from her fan), last in "Choose a hero"; still at most 12 teams. **In work on the branch: 0.77.0, up to 13 teams** (a 13th team colour, stage layouts, room seats — needs a deliberate `[deploy rooms]`, not in the evening). Before it: 0.75.0 (2026-12-18), the AI forms' time lists reach 10 min and end with "Custom…".
+**Updated:** 2026-12-20 · **Phase:** 3 Build — **0.77.0 released 2026-12-20** (CI 50554591166 green; room deployed with it): up to 13 teams in a game (was 12), a thirteenth team colour (magenta), 13 seats in an online room; every page and text says 13. Not looked at by eye: the online lobby with 13 phones, the phone standings with 13 teams; no real phone or TV. Before it: 0.76.0 (2026-12-19), the thirteenth hero Bóbr Curvy; 0.75.0 (2026-12-18), AI time lists to 10 min with "Custom…".
 
 ## Done
 - Old code in branch `legacy-2025`. Spec and plan approved by Moni (2026-11-22). Brand in `brand/` (logo A, palette C Emerald).
