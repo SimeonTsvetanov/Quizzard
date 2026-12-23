@@ -75,6 +75,10 @@ async function run(base: URL): Promise<void> {
 
   const get = await ask(base, "/mcp");
   check(get.status === 405, "GET /mcp", String(get.status));
+  const beside = await ask(base, "/mcp/anything", RPC);
+  check(beside.status === 404, "POST /mcp/anything (only /mcp is the endpoint)", String(beside.status));
+  // Where the relay lives at https, every answer tells the browser to keep to it. (Locally it lives at http.)
+  if (base.protocol === "https:") check((get.headers.get("Strict-Transport-Security") ?? "").startsWith("max-age="), "Strict-Transport-Security", "on the answer");
   const stranger = await ask(base, "/mcp", { ...RPC, headers: { ...RPC.headers, Origin: "https://example.com" } });
   check(stranger.status === 403, "POST /mcp from a page that is not listed", String(stranger.status));
 
@@ -83,6 +87,10 @@ async function run(base: URL): Promise<void> {
   const html = await page.text();
   const policy = page.headers.get("Content-Security-Policy") ?? "";
   check(page.status === 400 && page.headers.get("Location") === null && html.includes("<title>This sign-in request cannot be used</title>") && policy.startsWith("default-src 'none'") && policy.includes("frame-ancestors 'none'") && !/<script/i.test(html), "GET /authorize for an unknown client", `${String(page.status)}, our page under its policy, no redirect`);
+
+  // A form posted from another site is refused before anything is read of it: no code is looked at, nothing counted.
+  const crossed = await ask(base, "/authorize", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "Sec-Fetch-Site": "cross-site" }, body: "handle=smoke&code=AAAAAAAA&decision=approve" });
+  check(crossed.status === 403 && crossed.headers.get("Location") === null, "POST /authorize from another site", String(crossed.status));
 
   const link = await ask(base, `/link?device=${"A".repeat(43)}`, { headers: { Origin: "https://example.com" } });
   check(link.status === 403, "GET /link from a page that is not listed", String(link.status));

@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DESK_NAME } from "../src/desk.ts";
 import { hashSecret } from "../src/secret.ts";
-import { STRANGER, codeFor, freshAddress, newKey, openPage, postCode, postPage, register, resetDay, send, setDay, useClock } from "./support.ts";
+import { STRANGER, codeFor, freshAddress, newKey, openPage, postCode, postPage, register, resetDay, send, setDay, typeCode, useClock } from "./support.ts";
 
 beforeEach(resetDay);
 
@@ -38,9 +38,9 @@ describe("asking for a code", () => {
     const device = await hashSecret(key);
     expect((await codesKept()).filter((row) => row["device"] === device)).toHaveLength(1);
     const assistant = await register();
-    const page = await openPage(assistant);
-    expect((await postPage(page, assistant, { code: first, decision: "approve" })).status).toBe(200);
-    expect((await postPage(page, assistant, { code: second, decision: "approve" })).status).toBe(302);
+    const again = await typeCode(await openPage(assistant), assistant, first);
+    expect(again.response.status).toBe(200);
+    expect((await postPage(again, assistant, { code: second, decision: "approve" })).status).toBe(302);
   });
 
   it("refuses a stranger's page, a body that is not { v, key }, and another version", async () => {
@@ -91,9 +91,11 @@ describe("typing a code", () => {
     const clock = useClock();
     const code = await codeFor(newKey());
     const assistant = await register();
-    const page = await openPage(assistant);
     clock.now += CODE_TTL_MS;
-    expect((await postPage(page, assistant, { code, decision: "approve" })).status).toBe(200);
+    // The page is opened after the code's time: a page as old as the code has ended with it (test/audit.test.ts).
+    const again = await typeCode(await openPage(assistant), assistant, code);
+    expect(again.response.status).toBe(200);
+    expect(again.html).toContain("That code is not right, or its time is up.");
   });
 
   it("five wrong codes from one address, then a wait — also for the right code; ten minutes later it goes on", async () => {
@@ -101,11 +103,11 @@ describe("typing a code", () => {
     const key = newKey();
     const code = await codeFor(key);
     const assistant = await register();
-    const page = await openPage(assistant);
+    let page = await openPage(assistant);
     for (let n = 1; n <= CODE_TRIES; n += 1) {
-      const wrong = await postPage(page, assistant, { code: "AAAAAAAA", decision: "approve" });
-      expect(wrong.status).toBe(200);
-      expect(await wrong.text()).toContain(`Tries left: <strong>${String(CODE_TRIES - n)}</strong>`);
+      page = await typeCode(page, assistant, "AAAAAAAA");
+      expect(page.response.status).toBe(200);
+      expect(page.html).toContain(`Tries left: <strong>${String(CODE_TRIES - n)}</strong>`);
     }
     const waiting = await postPage(page, assistant, { code, decision: "approve" });
     expect(waiting.status).toBe(429);

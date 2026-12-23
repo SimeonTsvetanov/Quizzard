@@ -1,6 +1,6 @@
 // Arbitraries shared by the link's tests: valid frames of each direction, built field by field from the limits.
 import fc from "fast-check";
-import { type AppUp, CALL_ID_MAX, DEVICE_KEY_LENGTH, type Json, type JsonObject, type LinkTool, type RelayDown, TOOL_NAME_MAX } from "../src/index.ts";
+import { ASSISTANT_NAME_MAX, type AllowedLink, type AppUp, CALL_ID_MAX, DEVICE_KEY_LENGTH, type Json, type JsonObject, LINKS_MAX, LINK_ID_MAX, LINK_ID_MIN, type LinkTool, type RelayDown, TOOL_NAME_MAX, shownName } from "../src/index.ts";
 
 const BASE64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const LOWER = "abcdefghijklmnopqrstuvwxyz";
@@ -35,21 +35,33 @@ export const tool: fc.Arbitrary<LinkTool> = fc.record({
   hints: fc.record({ readOnly: fc.boolean(), asksPerson: fc.boolean(), returnsUserText: fc.boolean() }),
 });
 
+/** A sign-in's id. */
+export const linkId = chars(BASE64URL, LINK_ID_MIN, LINK_ID_MAX);
+const hostName = fc.constantFrom("claude.ai", "chatgpt.com", "localhost:3118", "[::1]:8080");
+/** A name as the relay sends it: any text, made showable. */
+export const assistantName = fc.string({ maxLength: ASSISTANT_NAME_MAX * 2, unit: "binary" }).map(shownName);
+const ask = { link: linkId, host: hostName, name: assistantName, verified: fc.boolean() };
+/** A sign-in the person allowed. */
+export const allowedLink: fc.Arbitrary<AllowedLink> = fc.record({ ...ask, since: fc.nat() });
+
 /** A frame of the app. */
 export const appUp: fc.Arbitrary<AppUp> = fc.oneof(
   fc.record({ t: fc.constant("hello" as const), key: deviceKey, tools: fc.uniqueArray(tool, { maxLength: 4, selector: (one) => one.name }) }),
   fc.record({ t: fc.constant("result" as const), id: callId, ok: fc.boolean(), text: fc.string({ maxLength: 200 }) }),
   fc.record({ t: fc.constant("result" as const), id: callId, ok: fc.boolean(), text: fc.string({ maxLength: 200 }), data: jsonObject }),
+  fc.record({ t: fc.constantFrom("allow" as const, "refuse" as const, "drop" as const), link: linkId }),
   fc.constant({ t: "bye" as const }),
 );
 
 /** A frame of the relay. */
 export const relayDown: fc.Arbitrary<RelayDown> = fc.oneof(
   fc.constant({ t: "welcome" as const }),
-  fc.record({ t: fc.constant("linked" as const), host: fc.constantFrom("claude.ai", "chatgpt.com", "localhost:3118", "[::1]:8080") }),
+  fc.record({ t: fc.constant("asking" as const), ...ask }),
+  fc.record({ t: fc.constant("links" as const), links: fc.uniqueArray(allowedLink, { maxLength: LINKS_MAX, selector: (one) => one.link }) }),
+  fc.record({ t: fc.constant("linked" as const), host: hostName }),
   fc.record({ t: fc.constant("call" as const), id: callId, name: toolName, input: jsonObject }),
   fc.record({ t: fc.constant("cancel" as const), id: callId }),
-  fc.record({ t: fc.constant("bye" as const), why: fc.constantFrom("version" as const, "replaced" as const, "disconnected" as const, "budget" as const) }),
+  fc.record({ t: fc.constant("bye" as const), why: fc.constantFrom("version" as const, "replaced" as const, "disconnected" as const, "budget" as const, "silent" as const) }),
 );
 
 // The package is compiled without the DOM's or Node's types (it runs in a page and in a Worker): the tests name the one

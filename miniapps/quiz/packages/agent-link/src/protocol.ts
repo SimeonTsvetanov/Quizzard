@@ -54,7 +54,30 @@ export type ByeWhy =
   /** The device was forgotten ("Disconnect"): its sign-ins are revoked. */
   | "disconnected"
   /** The relay's day is used up. */
-  | "budget";
+  | "budget"
+  /** The app let three calls in a row run out of time: the relay stops waiting for it. A reload makes a new link. */
+  | "silent";
+
+/**
+ * An assistant's sign-in for this device, as the relay tells the app about it. Nothing here is proof of who the
+ * assistant is but `host`, and `name` only together with `verified`.
+ */
+export interface LinkAsk {
+  /** The sign-in's id: random, made by the relay, the handle for `allow`, `refuse` and `drop`. */
+  readonly link: string;
+  /** The host the sign-in went back to (`claude.ai`): the one thing the relay checked for every client. */
+  readonly host: string;
+  /** What the client calls itself, cut to `ASSISTANT_NAME_MAX` and without control, format or bidi characters; may be empty. */
+  readonly name: string;
+  /** `true`: the client named itself by a web address the relay read its name from. `false`: the name is its own claim. */
+  readonly verified: boolean;
+}
+
+/** A sign-in the person allowed. */
+export interface AllowedLink extends LinkAsk {
+  /** When the code was typed, in ms since the epoch. */
+  readonly since: number;
+}
 
 /** The app's first frame: who it is and what it offers. */
 export interface Hello {
@@ -77,13 +100,29 @@ export interface Result {
 }
 
 /** What the app sends the relay. */
-export type AppUp = Hello | Result | { readonly t: "bye" };
+export type AppUp =
+  | Hello
+  | Result
+  /** The person allows the sign-in the relay asked about: its assistant may call tools from now on. */
+  | { readonly t: "allow"; readonly link: string }
+  /** The person refuses the sign-in the relay asked about: it is ended. */
+  | { readonly t: "refuse"; readonly link: string }
+  /** The person ends one sign-in they allowed before. */
+  | { readonly t: "drop"; readonly link: string }
+  | { readonly t: "bye" };
 
 /** What the relay sends the app. */
 export type RelayDown =
   /** The `hello` was taken: calls may come. */
   | { readonly t: "welcome" }
-  /** An assistant signed in with this device's code; `host` is where its sign-in went back to (`claude.ai`). */
+  /**
+   * Someone typed this device's code at the sign-in page: until the app answers `allow` or `refuse` with this `link`,
+   * that assistant gets no tool. Sent when it happens and again after every `welcome`, for ten minutes; then it ends.
+   */
+  | ({ readonly t: "asking" } & LinkAsk)
+  /** The sign-ins the person allowed, all of them: sent after every `welcome` and whenever the list changes. */
+  | { readonly t: "links"; readonly links: readonly AllowedLink[] }
+  /** The app's `allow` was taken: the assistant whose sign-in went back to `host` may call tools now. */
   | { readonly t: "linked"; readonly host: string }
   /** Run a tool and answer with a `result` of the same `id`. */
   | { readonly t: "call"; readonly id: string; readonly name: string; readonly input: JsonObject }

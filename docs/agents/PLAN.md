@@ -9,7 +9,14 @@ Each task ends green (`pnpm verify`) and deployable. One builder per task, a cod
   `agents.quizmage.com` (a Worker Custom Domain: Cloudflare makes that one DNS record and certificate itself; no
   existing record is touched). **No KV namespace** (AG-06, 2026-12-23): the sign-in's records live in the relay's own
   Durable Object, so there is nothing to create by hand and no new permission on the token; what a deploy creates is
-  listed in `services/agents/README.md`. Before the first deploy the `rooms` environment's reviewer rule must be on.
+  listed in `services/agents/README.md`. **Before the first deploy, in GitHub** (the security review of 2026-12-23;
+  only the owner can): Settings → Environments → `rooms` → **Required reviewers** on (himself), and **Deployment
+  branches and tags** = "Selected branches": `main` only. The workflow also deploys from `main` alone
+  (`github.ref == 'refs/heads/main'`), but the environment is what holds the Cloudflare token: without these two
+  settings any branch that can change a workflow file could ask for it.
+- **Decide how the account is kept from a flood** (§4, "Anonymous floods"): one free rate-limiting rule on the
+  `quizmage.com` zone, or the paid plan with a spending limit. Until then the relay shares the free plan's 100,000
+  Worker requests a day with the rooms and has nothing in front of it.
 - **After the first deploy, by hand** (no test can do it): add `https://agents.quizmage.com/mcp` as a custom connector
   in Claude (and ChatGPT) and sign in with a code from the app.
 - **Chrome's WebMCP origin trial** (before AG-09 is released, not before): sign in at
@@ -55,26 +62,44 @@ AG-01 → AG-02 → AG-03 → G1 → AG-04 (door A can be released alone here, b
 → G2 → AG-08 → AG-09 → AG-10 → AG-11. AG-05/06 can start beside AG-02/03 (other folders).
 Size: AG-01–04 about three working days; AG-05–07 about four; reviews, texts and release about two.
 
-## 3. The day's budget (measured in AG-06 on 2026-12-23, in workerd: `pnpm agents:measure`)
+## 3. The day's budget (measured again after the security review, 2026-12-23, in workerd: `pnpm agents:measure`)
 | | Worker requests | Durable Object requests | Rows written |
 |---|---|---|---|
-| The app's link (socket, `hello`) | 1 | 2 | 5 (1 + an allowance of 4 for the device's own) |
-| A pairing code | 1 | 1 | 2 |
-| An assistant's sign-in | 4 (+ 2 discovery) | 14 | 14 |
+| The app's link (socket, `hello`) | 1 | 2 | 9 (the day's count 1, the address's and the device's 2, an allowance of 6 for the device's own: tools, counts, the alarm) |
+| A pairing code | 1 | 1 | 4 |
+| An assistant's sign-in, with the person's `allow` in the app | 4 (+ 2 discovery) | 15 | 23 (an allowance of 4 for the device's own in it) |
 | One call or tool list | 1 | 2.09 | 0.04 |
-| A token refresh (hourly while in use) | 1 | 4 | 4 |
+| A token refresh (hourly while in use) | 1 | 5 | 6 |
+
+Rows went up with the review's first finding: every record with an end (a code, a client, a grant, a token) is now
+two rows, the record and its entry in an index on `expires` — the price of clearing what is over, and of listing a
+device's grants, without reading the whole table (before: a full scan on every write; 4,003 rows read for one write
+beside 2,000 records, now at most 8). A whole session is 36 rows (was 21); `check-config` counts 40.
 
 A call is **two** Durable Object requests, not one: the token's record is read from the desk, then the device is
 asked (plus the app's answer at 1/20 and a block of calls at 1/25). A session of 60 calls is about 70 Worker and 145
-Durable Object requests and about 25 rows; 50 such people a day about 3,500 / 7,300 / 1,250.
+Durable Object requests and about 40 rows; 50 such people a day about 3,500 / 7,300 / 2,000.
 The first caps of this plan (300 connections × 2,000 calls) did **not** fit the free plan beside the rooms: 600,000
 calls a day. The caps as built (`services/agents/wrangler.jsonc`, each a number or "off"):
-`ROWS_PER_DAY` 9,000 (a hard budget kept in the desk: the rooms reserve 90,630 of 100,000) · `LINKS_PER_DAY` 300 ·
-`CALLS_PER_DAY` 10,000 for everyone · `CALLS_PER_LINK` 2,000 per device · `CODE_TRIES` 5.
+`ROWS_PER_DAY` 9,000 (a hard budget kept in the desk: the rooms reserve 90,630 of 100,000; at 36 rows a session it is
+reached after about 250 whole sessions, before `LINKS_PER_DAY`) · `LINKS_PER_DAY` 300 (an app that reconnects
+within ten minutes of a counted link is not counted again, up to 20 times; its rows are) · `CALLS_PER_DAY` 10,000 for
+everyone · `CALLS_PER_LINK` 2,000 per device · `CODE_TRIES` 5 — and since the review: `LINKS_PER_ADDRESS` 30 and
+`LINKS_PER_DEVICE` 30 a day · `WAIT_SECONDS_PER_DAY` 20,000 (the time calls may keep devices awake waiting for the
+app, everyone together; charged when a call is admitted, given back for what it did not use) ·
+`REGISTRATIONS_PER_DAY` 200 · `WRONG_CODES_PER_DAY` 500. Each a number or "off"; `check-config` refuses `CODE_TRIES`
+or `RATE_LIMITS` "off" and any other `ORIGINS`/`MCP_ORIGINS` in the deployed config.
 `check-config` adds both Workers' days: rows 90,630 + 9,000 = 99,630; Worker requests 8,190 (90 games × 91) + 2,400
-+ 10,000 = 20,590; Durable Object requests 36,990 (90 × 411) + 7,200 + 22,000 = 66,190 — each under 100,000. It fails
-when a cap of either service moves the sum past the plan. Not in any cap, as for the rooms: requests refused at the
-door (a made-up token costs one look at the desk); per-minute rate limits slow them.
++ 10,000 = 20,590; Durable Object requests 36,990 (90 × 411) + 7,200 + 22,000 = 66,190 — each under 100,000; and
+Durable Object duration 990 (90 games × 11 GB-s, the rooms' own estimate at 50 ms a handler, docs/online/STACK.md) +
+2,560 (20,000 s of waiting × 0.128 GB) + 187 (the relay's 29,200 object requests × 50 ms × 0.128, an estimate) =
+3,737 GB-s, under 13,000. It fails when a cap of either service moves a sum past the plan. Not in any cap, as for the
+rooms: requests refused at the door (a made-up token costs one look at the desk); per-minute rate limits slow them
+(§4, "Anonymous floods").
+**A waiting call keeps its timer** (not an alarm): the Worker's request to the device is itself in flight until the
+answer, and an object with a request in flight cannot hibernate whatever the timer is made of. So the wait is capped
+instead of hidden: `WAIT_SECONDS_PER_DAY`, a link that lets three calls in a row time out is closed, and a socket
+that says no `hello` in ten seconds is closed by an alarm (it holds nothing awake meanwhile).
 
 ## 4. Risks
 - **Sign-in differences between clients** (Claude, ChatGPT; client registration by CIMD or DCR): tested in AG-06
@@ -85,3 +110,24 @@ door (a made-up token costs one look at the desk); per-minute rate limits slow t
 - **Prompt injection through quiz text** (a quiz file from someone else): user text is marked untrusted; removing
   things asks the person; tools cannot reach anything outside the Quiz creator.
 - **Free plan shared with the rooms:** fence 4; the relay's cap is cut first, never the rooms'.
+- **Anonymous floods can end the account's day — Moni's decision, not yet taken.** Every request that reaches the
+  Worker counts against the account's 100,000 Worker requests a day, also one the relay refuses at once (no token, a
+  stranger's origin, over a per-minute limit: the limit is asked *inside* the Worker). The caps bound rows, Durable
+  Object requests and awake time; nothing in the code can bound requests that only hit the Worker. 100,000 requests are
+  about 70 a minute for a day, or a few minutes of a script; when they are used up the rooms' Worker stops answering
+  too (Cloudflare error 1027) until 00:00 UTC. The rooms have the same exposure today. Two ways out:
+  1. **One free rate-limiting rule on the `quizmage.com` zone** (Security → Security rules → Rate limiting rules): by
+     IP, for `agents.quizmage.com` (and the rooms' host), block for the plan's 10 seconds when an address passes N
+     requests in 10 seconds. Cloudflare's free plan has exactly **one** such rule, a 10 s period and a 10 s block
+     [F7]. Checked 2026-12-23: Workers pricing says "Only requests that hit a Worker will count against your limits and
+     your bill" [F8], and the WAF's custom and rate-limiting phases are evaluated before a request is handed on
+     [F9]; that a request **blocked** by such a rule does not count as a Worker request is what those two say
+     together — Cloudflare's pages do not say it in one sentence, so it is to be confirmed on the first day by
+     comparing Security Events with the Worker's request count. It stops one address, not many.
+  2. **Workers Paid ($5 a month) with a spending limit**: no daily stop (10 million requests a month included), and
+     the limit keeps a flood from becoming a bill [F10]. `PLAN_DAILY_*` then go to "off" or to the new numbers.
+  Until one is chosen the risk is accepted as it is for the rooms.
+- **A typed code is not the last word** (the security review, finding 5): someone who talks a person into typing
+  their code on the attacker's own sign-in page gets a token that reaches nothing until the person also presses
+  Allow in the app, which shows the host the sign-in went back to and says when a name was not checked. What is left
+  is a person who allows a host they do not know; the app's text for that question is the other builder's (AG-08).

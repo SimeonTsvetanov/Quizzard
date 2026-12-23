@@ -23,6 +23,8 @@ interface Result {
 
 /** Marks only the assistant's code has: its sheet, and a tool of the catalogue. */
 const AGENT_CODE = ["data-agent-sheet", "open_in_app"];
+/** The relay of the e2e build (app/build/e2e-agents.ts). */
+const RELAY = "localhost:8789";
 
 const entry = (page: Page): Locator => root(page).locator("[data-agent-open]");
 const sheet = (page: Page): Locator => root(page).locator("dialog[data-agent-sheet]");
@@ -82,6 +84,11 @@ test.describe("the switch off", () => {
   test("shows nothing of it and fetches none of its code — in the library, a quiz and a game", async ({ page }) => {
     const found: string[] = [];
     const reads: Promise<void>[] = [];
+    // Fence 2 for the relay (AG-07; the e2e build's is http://localhost:8789): no request to it and no socket at all.
+    const relay: string[] = [];
+    const sockets: string[] = [];
+    page.on("request", (request) => { if (request.url().includes(RELAY)) relay.push(request.url()); });
+    page.on("websocket", (socket) => { sockets.push(socket.url()); });
     page.on("response", (response) => {
       if (!/\.m?js(\?|$)/.test(response.url())) return;
       if (response.url().includes("miniapp-quiz-agent")) found.push(response.url());
@@ -114,6 +121,10 @@ test.describe("the switch off", () => {
     expect(await page.evaluate((key) => localStorage.getItem(key), "quizzard-quiz:v1:agent.switch")).toBeNull();
     await Promise.all(reads);
     expect(found).toEqual([]);
+    // Nothing went to the relay: not with the switch on and no door open, and not with it off.
+    expect(relay).toEqual([]);
+    expect(sockets).toEqual([]);
+    expect(await page.evaluate((key) => localStorage.getItem(key), "quizzard-quiz:v1:agent.remote")).toBeNull();
   });
 });
 
@@ -154,9 +165,12 @@ test.describe("the switch on", () => {
     await expect(sheet(page).locator("[data-agent-door]")).toHaveCount(2);
     await expect(sheet(page).locator('[data-agent-door="browser"]')).toContainText("In this browser (WebMCP)");
     await expect(sheet(page).locator('[data-agent-door="remote"]')).toContainText("Claude, ChatGPT and others (MCP)");
-    // The browser's way is built (AG-04) and says what it can do in this browser; the other one comes with AG-07.
+    // Both ways are built (AG-04, AG-07): the browser's says what it can do in this browser, the other one waits for "Connect".
     await expect(sheet(page).locator('[data-agent-door="browser"]')).not.toContainText("Coming in a later version");
-    await expect(sheet(page).locator('[data-agent-door="remote"]')).toContainText("Coming in a later version");
+    await expect(sheet(page).locator('[data-agent-door="remote"]')).not.toContainText("Coming in a later version");
+    await expect(sheet(page).locator('[data-agent-door="remote"] [data-agent-remote]')).toHaveAttribute("data-agent-remote", "off");
+    await expect(sheet(page).locator('[data-agent-door="remote"]')).toContainText("An assistant outside this browser, such as Claude or ChatGPT");
+    await expect(sheet(page).locator('[data-agent-door="remote"]').getByRole("button")).toHaveText(["Connect"]);
     await expect(sheet(page).locator("[data-agent-disconnect]")).toBeHidden();
     await expect(sheet(page).locator("[data-agent-log-empty]")).toBeVisible();
     await expect(banner(page)).toBeHidden();

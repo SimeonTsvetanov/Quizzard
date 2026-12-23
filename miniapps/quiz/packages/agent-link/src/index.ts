@@ -7,4 +7,5 @@
 export * from "./protocol.ts";
 export * from "./limits.ts";
 export * from "./code.ts";
-export { readAppUp, readFrame, readRelayDown, versionOf } from "./guards.ts";
+export * from "./name.ts";
+export { isLinkId, readAppUp, readFrame, readRelayDown, versionOf } from "./guards.ts";

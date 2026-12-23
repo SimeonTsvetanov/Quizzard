@@ -82,17 +82,18 @@ export function appTools(): LinkTool[] {
 /** Empties the desk's day (counts, wrong tries), so a test starts with the whole day's caps. */
 export async function resetDay(): Promise<void> {
   await runInDurableObject(env.DESK.getByName(DESK_NAME), (_instance, state) => {
-    state.storage.sql.exec("DELETE FROM days");
+    state.storage.sql.exec("DELETE FROM tally");
     state.storage.sql.exec("DELETE FROM tries");
+    state.storage.sql.exec("DELETE FROM takers");
   });
 }
 
 /** Sets the desk's counts of the current day (made first if needed). */
-export async function setDay(counts: { readonly links?: number; readonly calls?: number; readonly rows?: number }): Promise<void> {
+export async function setDay(counts: { readonly links?: number; readonly calls?: number; readonly rows?: number; readonly wait?: number; readonly wrong?: number; readonly registrations?: number }): Promise<void> {
   const desk = env.DESK.getByName(DESK_NAME);
   await desk.counts(Date.now());
   await runInDurableObject(desk, (_instance, state) => {
-    for (const [name, value] of Object.entries(counts)) state.storage.sql.exec(`UPDATE days SET ${name} = ?`, value);
+    for (const [name, value] of Object.entries(counts)) state.storage.sql.exec(`UPDATE tally SET ${name} = ?`, value);
   });
 }
 
@@ -152,12 +153,24 @@ export class App {
    * Opens the app's link: the socket, its `hello` and the relay's `welcome`.
    * @param key - the device key
    * @param tools - the tools it offers; the real catalogue unless given
+   * @param sender - origin and address of the page
    */
-  static async open(key: string, tools: LinkTool[] = appTools()): Promise<App> {
-    const app = await App.socket(await hashSecret(key));
+  static async open(key: string, tools: LinkTool[] = appTools(), sender: Sender = {}): Promise<App> {
+    const app = await App.socket(await hashSecret(key), sender);
     app.send({ t: "hello", key, tools });
     await app.nextOf("welcome");
     return app;
+  }
+
+  /**
+   * Plays the person in the app: waits for the relay's question about a sign-in and allows it.
+   * @returns the question
+   */
+  async allow(): Promise<DownOf<"asking">> {
+    const asking = await this.nextOf("asking");
+    this.send({ t: "allow", link: asking.link });
+    await this.nextOf("links");
+    return asking;
   }
 
   /** Sends a message in its envelope. */
@@ -273,22 +286,34 @@ export interface Page {
   readonly path: string;
 }
 
-/** Opens the sign-in page. */
-export async function openPage(assistant: Assistant, headers: Record<string, string> = {}): Promise<Page> {
-  const path = await authorizePath(assistant);
-  const response = await send("GET", path, { origin: null, address: assistant.address }, { headers });
-  const html = await response.text();
+/** Reads a sign-in page out of an answer: its form's handle and the cookies a browser would keep of it. */
+export async function pageOf(response: Response, path: string): Promise<Page> {
+  const html = await response.clone().text();
   const handle = /name="handle" value="([^"]*)"/.exec(html)?.[1] ?? "";
-  const cookie = response.headers.getSetCookie().map((value) => value.split(";")[0] ?? "").join("; ");
+  // A cookie the answer takes back (the handle that was just used) is not kept.
+  const cookie = response.headers.getSetCookie().filter((value) => !/max-age=0/i.test(value)).map((value) => value.split(";")[0] ?? "").join("; ");
   return { response, html, handle, cookie, path };
 }
 
-/** Posts the page's form. */
-export function postPage(page: Page, assistant: Assistant, fields: Record<string, string>): Promise<Response> {
+/** Opens the sign-in page. */
+export async function openPage(assistant: Assistant, headers: Record<string, string> = {}): Promise<Page> {
+  const path = await authorizePath(assistant);
+  return pageOf(await send("GET", path, { origin: null, address: assistant.address }, { headers }), path);
+}
+
+/** Posts the page's form, as the browser that opened the page does. */
+export function postPage(page: Page, assistant: Assistant, fields: Record<string, string>, headers: Record<string, string> = {}): Promise<Response> {
   return send("POST", page.path, { origin: BASE, address: assistant.address }, {
     body: new URLSearchParams({ handle: page.handle, ...fields }).toString(),
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Cookie: page.cookie },
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Cookie: page.cookie, "Sec-Fetch-Site": "same-origin", ...headers },
   });
+}
+
+/**
+ * Posts the page's form and reads the page that comes back (after a code that was not taken, it has a new handle).
+ */
+export async function typeCode(page: Page, assistant: Assistant, code: string): Promise<Page> {
+  return pageOf(await postPage(page, assistant, { code, decision: "approve" }), page.path);
 }
 
 /** What the token endpoint answered. */
@@ -320,11 +345,12 @@ export async function signIn(code: string): Promise<Tokens & { readonly assistan
   return { ...(await response.json<Tokens>()), assistant };
 }
 
-/** A device with an open app and a signed-in assistant. */
+/** A device with an open app and an assistant that signed in with its code and was allowed in the app. */
 export async function linked(): Promise<{ key: string; app: App; token: string; tokens: Tokens & { readonly assistant: Assistant } }> {
   const key = newKey();
   const app = await App.open(key);
   const tokens = await signIn(await codeFor(key));
+  await app.allow();
   return { key, app, token: tokens.access_token, tokens };
 }
 
@@ -378,7 +404,7 @@ export interface ListedTool {
   readonly title?: string;
   readonly description?: string;
   readonly inputSchema: Record<string, unknown>;
-  readonly annotations?: { readonly readOnlyHint?: boolean; readonly destructiveHint?: boolean; readonly openWorldHint?: boolean };
+  readonly annotations?: { readonly readOnlyHint?: boolean; readonly destructiveHint?: boolean; readonly idempotentHint?: boolean; readonly openWorldHint?: boolean };
 }
 
 /** Lists the tools. */

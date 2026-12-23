@@ -1,7 +1,9 @@
 // A session of an assistant in one mounted creator (agents SPEC §4a, PLAN AG-02): the catalogue of tools over the
 // creator's real workspace, the queue that applies one call at a time, and the list of what was done. A door — the
 // browser's own assistant (WebMCP, AG-04) or the relay for MCP clients (AG-07) — starts the session and calls `run`;
-// the person ends it with "Disconnect". A creator has one session at a time: a second door joins the one running.
+// the person ends it with "Disconnect". A creator has one session at a time: a second door joins the one running,
+// "Disconnect" ends it for every door, and a door that stops alone ("Stop" on its row) ends it only when it was the
+// last one (`joinSession`, `leaveSession`).
 // What an assistant may ask of the app is bounded here: an input over the catalogue's limit is refused before it
 // waits, only so many calls wait, a call the caller cancelled does not run, and after the person said no to a delete
 // the deletes that were already waiting behind it are refused too (SPEC R1).
@@ -90,6 +92,8 @@ export interface AgentState {
   readonly log: LogEntry[];
   /** The session running, or `null`. */
   session: AgentSession | null;
+  /** The doors that hold the session open, by name; `""` stands for whoever started it without one. Empty while none runs. */
+  readonly doors: Set<string>;
   /** Settles when every call taken so far has ended — of this session and of the ones before it: the next call's turn. */
   turn: Promise<void>;
   /** How many calls were taken and have not ended. */
@@ -127,6 +131,7 @@ export function createAgentState(app: App, services: AgentServices): AgentState 
     }),
     log: [],
     session: null,
+    doors: new Set(),
     turn: Promise.resolve(),
     calls: 0,
     sheet: null,
@@ -249,6 +254,13 @@ function createCalls({ app, state, workspace, isActive, hasEnded, record }: Call
   };
 }
 
+/** A session that ended is the creator's no longer, and no door holds it. */
+function release(state: AgentState, session: AgentSession): void {
+  if (state.session !== session) return;
+  state.session = null;
+  state.doors.clear();
+}
+
 /**
  * Starts the assistant's session in a mounted creator, or gives the one that is running.
  * @param app - a mounted creator with "Connect an assistant" on (agent.ts `connectAgent`)
@@ -304,7 +316,7 @@ export function startAgentSession(app: App): AgentSession {
       isActive = false;
       ended.abort();
       calls.release();
-      if (state.session === session) state.session = null;
+      release(state, session);
       for (const listener of [...stopped]) listener();
       stopped.clear();
       logged.clear();
@@ -316,4 +328,29 @@ export function startAgentSession(app: App): AgentSession {
   state.session = session;
   tellChanged(state);
   return session;
+}
+
+/**
+ * A door joins the creator's session, starting it when none runs: the session then lasts while a door holds it.
+ * @param state - what "Connect an assistant" keeps for the creator
+ * @param door - the door's name
+ */
+export function joinSession(state: AgentState, door: string): AgentSession {
+  // A session that runs with no door named was started by somebody else, who holds it too.
+  if (state.session !== null && state.doors.size === 0) state.doors.add("");
+  const session = startAgentSession(state.app);
+  if (session.isActive) state.doors.add(door);
+  return session;
+}
+
+/**
+ * A door leaves the session ("Stop" on its row, or it failed): the other doors go on, and the session ends when this
+ * was the last one. A door that had not joined changes nothing.
+ * @param state - what "Connect an assistant" keeps for the creator
+ * @param door - the door's name
+ */
+export function leaveSession(state: AgentState, door: string): void {
+  if (!state.doors.delete(door)) return;
+  if (state.doors.size === 0) state.session?.stop();
+  else tellChanged(state);
 }

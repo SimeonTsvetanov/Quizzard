@@ -3,9 +3,10 @@
 // switch is on, so nobody's first open carries them (PLAN fence 2) — as the words of "Play online" travel with Play
 // (i18n/online.ts). Bulgarian and German in the creator's register: buttons are short imperatives, sentences polite.
 import type { Lang } from "../contract.ts";
+import { REMOTE_WORDS, type RemoteWords } from "./agent-remote.ts";
 
 /** What the menu line, the sheet, the banner, the app's question and the list of what was done say. */
-export interface AgentWords {
+export interface AgentWords extends RemoteWords {
   /** The line in the Quiz creator's menu, and the sheet's title. */
   readonly open: string;
   /** The mark beside it while this is a beta: the app's one spelling. */
@@ -18,8 +19,6 @@ export interface AgentWords {
   readonly doorBrowser: string;
   /** An assistant outside the browser (MCP). */
   readonly doorRemote: string;
-  /** Under a way to connect that is not built yet. */
-  readonly later: string;
   /** The browser's door while it is off: what turning it on gives the browser's assistant. */
   readonly browserOff: string;
   /** The button that turns the browser's door on. */
@@ -79,7 +78,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     stateOn: "An assistant is connected.",
     doorBrowser: "In this browser (WebMCP)",
     doorRemote: "Claude, ChatGPT and others (MCP)",
-    later: "Coming in a later version",
+    ...REMOTE_WORDS.en,
     browserOff: "The assistant built into this browser gets the tools to make and change your quizzes.",
     browserTurnOn: "Let the assistant in",
     browserStarting: "Connecting…",
@@ -144,7 +143,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     stateOn: "Свързан е асистент.",
     doorBrowser: "В този браузър (WebMCP)",
     doorRemote: "Claude, ChatGPT и други (MCP)",
-    later: "Очаквайте в следваща версия",
+    ...REMOTE_WORDS.bg,
     browserOff: "Вграденият в този браузър асистент получава инструментите, с които прави и променя куизовете ви.",
     browserTurnOn: "Пусни асистента",
     browserStarting: "Свързване…",
@@ -209,7 +208,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     stateOn: "Ein Assistent ist verbunden.",
     doorBrowser: "In diesem Browser (WebMCP)",
     doorRemote: "Claude, ChatGPT und andere (MCP)",
-    later: "Kommt in einer späteren Version",
+    ...REMOTE_WORDS.de,
     browserOff: "Der in diesen Browser eingebaute Assistent bekommt die Werkzeuge, mit denen er deine Quizze erstellt und ändert.",
     browserTurnOn: "Assistenten hereinlassen",
     browserStarting: "Verbinden …",

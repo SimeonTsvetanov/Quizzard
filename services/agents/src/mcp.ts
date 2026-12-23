@@ -4,12 +4,14 @@
 // server built per request with its two handlers set on the SDK's low-level server (`McpServer.server`, the SDK's own
 // door for this) — the tool list is one device's, read at that moment, and a call's input is checked by the app, which
 // answers in its own sentences, not by a copy of the schemas here. The bearer token was
-// checked before this file runs (oauth.ts); what it names is the device.
+// checked before this file runs (oauth.ts); what it names is the device and one sign-in for it. Only a sign-in the
+// person allowed in the app gets the tools: one that still waits gets the status tool, which says so; one the device
+// does not know gets nothing, and the caller is told to end it (`isUnknown`).
 import { type CallToolResult, McpServer, type Tool, createMcpHandler } from "@modelcontextprotocol/server";
-import { CALL_INPUT_MAX_BYTES, type LinkTool } from "@simeonts/quizzard-quiz-agent-link";
+import { CALL_INPUT_MAX_BYTES, type LinkTool, TOOL_DESCRIPTION_MAX } from "@simeonts/quizzard-quiz-agent-link";
 import type { CallAnswer, Device, Offered } from "./device.ts";
 import { log } from "./log.ts";
-import { BAD_INPUT, INSTRUCTIONS, LIMITS, NOT_OPEN, SERVER_NAME, SERVER_TITLE, STATUS_DESCRIPTION, STATUS_TOOL, TIMEOUT, open } from "./words.ts";
+import { BAD_INPUT, INSTRUCTIONS, LIMITS, NOT_OPEN, SERVER_NAME, SERVER_TITLE, STATUS_DESCRIPTION, STATUS_TOOL, TIMEOUT, USER_TEXT_NOTE, open, waiting } from "./words.ts";
 
 /** The relay's version in the handshake. */
 const SERVER_VERSION = "0.1.0";
@@ -24,19 +26,41 @@ const STATUS: Tool = {
   annotations: { title: "Is Quizmage open?", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
 
+/** Tools that write over what was there: their names start so (`update_quiz`, `update_round`, `update_question`). */
+const OVERWRITES = "update_";
+/** Tools that only change what the app shows; calling one twice shows the same. */
+const SHOWS = "open_";
+
+/** A tool's description as an assistant reads it: with the note about people's text when its answer holds some, within the link's length. */
+function describe(tool: LinkTool): string {
+  if (!tool.hints.returnsUserText) return tool.description;
+  const room = TOOL_DESCRIPTION_MAX - USER_TEXT_NOTE.length - 1;
+  return `${tool.description.length > room ? tool.description.slice(0, room).trimEnd() : tool.description} ${USER_TEXT_NOTE}`;
+}
+
 /**
- * Writes one of the app's tools as MCP lists it. `destructiveHint` is true only for a tool that changes things and asks
- * the person first (the catalogue's `remove_item`); `openWorldHint` is false: a tool reaches the person's quizzes only.
+ * Writes one of the app's tools as MCP lists it, with every hint said, none left to a client's default (MCP's default
+ * for a tool that changes things is "destructive"):
+ * - `readOnlyHint`: the app's own word.
+ * - `destructiveHint`: true for a tool that asks the person before it removes (`remove_item`) and for one that writes
+ *   over existing text (`update_*`); false for one that only adds, moves or shows.
+ * - `idempotentHint`: true where calling it again with the same input changes nothing more — reading, writing the
+ *   same values over (`update_*`), showing (`open_*`); false for adding, moving and removing.
+ * - `openWorldHint`: false; a tool reaches the person's quizzes in the app and nothing else.
+ * The app sends only three hints (agent-link `LinkToolHints`), so the two rules by name are this file's; a tool named
+ * otherwise gets the careful reading (not idempotent; destructive only when it asks).
  * @param tool - a tool as the app offered it in its `hello`
  */
 export function listed(tool: LinkTool): Tool {
+  const { readOnly, asksPerson } = tool.hints;
+  const overwrites = !readOnly && tool.name.startsWith(OVERWRITES);
   return {
     name: tool.name,
     title: tool.title,
-    description: tool.description,
+    description: describe(tool),
     // Safe: agent-link read it as a JSON object with `type: "object"`, which is the SDK's type for an input schema.
     inputSchema: tool.inputSchema as Tool["inputSchema"],
-    annotations: { title: tool.title, readOnlyHint: tool.hints.readOnly, destructiveHint: !tool.hints.readOnly && tool.hints.asksPerson, openWorldHint: false },
+    annotations: { title: tool.title, readOnlyHint: readOnly, destructiveHint: !readOnly && (asksPerson || overwrites), idempotentHint: readOnly || overwrites || tool.name.startsWith(SHOWS), openWorldHint: false },
   };
 }
 
@@ -44,7 +68,9 @@ export function listed(tool: LinkTool): Tool {
 function toolsOf(offered: Offered): readonly LinkTool[] {
   if (offered.tools === null) return [];
   // Safe: the text is what the device kept of a `hello` that agent-link's reader checked field by field.
-  return JSON.parse(offered.tools) as readonly LinkTool[];
+  const tools = JSON.parse(offered.tools) as readonly LinkTool[];
+  // The relay's own tool keeps its name: an app cannot put another in its place.
+  return tools.filter((tool) => tool.name !== STATUS_TOOL);
 }
 
 function sentence(text: string, isError: boolean): CallToolResult {
@@ -53,6 +79,7 @@ function sentence(text: string, isError: boolean): CallToolResult {
 
 /** The status tool's answer. */
 function status(offered: Offered): CallToolResult {
+  if (offered.state === "pending") return sentence(waiting(offered.isOpen), false);
   if (offered.limit !== undefined) return sentence(LIMITS[offered.limit], true);
   return offered.isOpen ? sentence(open(toolsOf(offered).length), false) : sentence(NOT_OPEN, false);
 }
@@ -62,7 +89,8 @@ function status(offered: Offered): CallToolResult {
  * as JSON text, for a client that reads only text), a refusal as `isError`.
  * @param answer - what the device answered
  */
-export function resultOf(answer: CallAnswer): CallToolResult {
+export function resultOf(answer: Exclude<CallAnswer, { readonly kind: "unknown" }>): CallToolResult {
+  if (answer.kind === "pending") return sentence(waiting(), true);
   if (answer.kind === "absent") return sentence(NOT_OPEN, true);
   if (answer.kind === "timeout") return sentence(TIMEOUT, true);
   if (answer.kind === "limit") return sentence(LIMITS[answer.why], true);
@@ -73,23 +101,43 @@ export function resultOf(answer: CallAnswer): CallToolResult {
   return { content: [{ type: "text", text: answer.text }, { type: "text", text: answer.data }], structuredContent, isError: !answer.ok };
 }
 
+/** What a request found out about its token's sign-in. */
+interface Seen {
+  /** The device does not know the sign-in. */
+  isUnknown: boolean;
+}
+
+/** Thrown inside a handler when the device does not know the token's sign-in; the request is then answered 401. */
+const UNKNOWN_MESSAGE = "This connection was ended in Quizmage.";
+
 /**
  * Makes the MCP server of one request for one device.
  * @param device - the device the token names
+ * @param link - the id of the token's sign-in
+ * @param seen - where a handler notes that the device does not know the sign-in
  */
-function serverFor(device: DurableObjectStub<Device>): McpServer {
+function serverFor(device: DurableObjectStub<Device>, link: string, seen: Seen): McpServer {
   const mcpServer = new McpServer({ name: SERVER_NAME, title: SERVER_TITLE, version: SERVER_VERSION }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS });
   const { server } = mcpServer;
+  const look = async (): Promise<Offered> => {
+    const offered = await device.offered(link, Date.now());
+    if (offered.state !== "unknown") return offered;
+    seen.isUnknown = true;
+    throw new Error(UNKNOWN_MESSAGE);
+  };
   server.setRequestHandler("tools/list", async () => {
-    const offered = await device.offered(Date.now());
+    const offered = await look();
     // A limit is an error of the request, not a shorter list: a client must not take it for "the app closed".
     if (offered.limit !== undefined) throw new Error(LIMITS[offered.limit]);
     return { tools: [STATUS, ...toolsOf(offered).map(listed)] };
   });
   server.setRequestHandler("tools/call", async (request) => {
     const { name } = request.params;
-    if (name === STATUS_TOOL) return status(await device.offered(Date.now()));
-    return resultOf(await device.call(name, JSON.stringify(request.params.arguments ?? {}), Date.now()));
+    if (name === STATUS_TOOL) return status(await look());
+    const answer = await device.call(link, name, JSON.stringify(request.params.arguments ?? {}), Date.now());
+    if (answer.kind !== "unknown") return resultOf(answer);
+    seen.isUnknown = true;
+    throw new Error(UNKNOWN_MESSAGE);
   });
   return mcpServer;
 }
@@ -98,9 +146,12 @@ function serverFor(device: DurableObjectStub<Device>): McpServer {
  * Answers an MCP request for a device.
  * @param request - a request to /mcp whose bearer token was accepted
  * @param device - the device the token names
+ * @param link - the id of the token's sign-in
+ * @returns the answer, and whether the device said it does not know the sign-in (the caller then ends the token)
  */
-export async function serveMcp(request: Request, device: DurableObjectStub<Device>): Promise<Response> {
-  const handler = createMcpHandler(() => serverFor(device), {
+export async function serveMcp(request: Request, device: DurableObjectStub<Device>, link: string): Promise<{ readonly response: Response; readonly isUnknown: boolean }> {
+  const seen: Seen = { isUnknown: false };
+  const handler = createMcpHandler(() => serverFor(device, link, seen), {
     legacy: "stateless",
     // One JSON body per request of the 2026-07-28 revision: the relay sends no progress. (A 2025-era request is answered
     // by the SDK as a one-message event stream, which every such client reads.)
@@ -111,7 +162,11 @@ export async function serveMcp(request: Request, device: DurableObjectStub<Devic
     logger: SILENT,
   });
   try {
-    return await handler.fetch(request);
+    const answered = await handler.fetch(request);
+    // Read to its end before it is passed on: a body that is still a stream would run the handlers after this returns,
+    // and `seen` is read only when they are done. An answer is small: a tool list, or one result.
+    const body = await answered.arrayBuffer();
+    return { response: new Response(answered.status === 204 || answered.status === 304 ? null : body, answered), isUnknown: seen.isUnknown };
   } finally {
     await handler.close();
   }

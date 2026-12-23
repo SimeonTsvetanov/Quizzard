@@ -1,11 +1,13 @@
 // A whole session against a running relay (`pnpm agents:dev`; README "Trying it locally"), as both ends really are:
 // the app's side is the real tool catalogue over agent-tools' fake workspace, behind a real socket; the assistant's side
 // is the official MCP client SDK with its own OAuth flow (discovery, registration, PKCE, tokens) — only the browser is
-// played by this script: it opens the sign-in page, reads the form and types the code.
+// played by this script: it opens the sign-in page, reads the form and types the code — and the person in the app, who
+// is asked about the sign-in and allows it ({@link SessionOptions.decide}: a test can answer otherwise).
 //   node scripts/try-client.ts [base address]      (default http://localhost:8788)
 // Prints step names and counts only — never the key, the code or a token. Exit code 0 or 1.
+import { fileURLToPath } from "node:url";
 import { Client, type OAuthClientInformationMixed, type OAuthClientMetadata, type OAuthClientProvider, type OAuthDiscoveryState, type OAuthTokens, StreamableHTTPClientTransport, UnauthorizedError } from "@modelcontextprotocol/client";
-import { type AppUp, DEVICE_KEY_BYTES, type Json, PROTOCOL, RELAY_FRAME_MAX_BYTES, type RelayDown, base64url, deviceKeyFrom, readFrame, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
+import { type AllowedLink, type AppUp, DEVICE_KEY_BYTES, type Json, type LinkAsk, PROTOCOL, RELAY_FRAME_MAX_BYTES, type RelayDown, base64url, deviceKeyFrom, readFrame, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
 import { TOOLS, runTool } from "@simeonts/quizzard-quiz-agent-tools";
 import { fakeWorkspace } from "@simeonts/quizzard-quiz-agent-tools/fake";
 
@@ -15,7 +17,7 @@ const SITE_ORIGIN = "https://quizmage.com";
 const CALLBACK = "http://localhost:53682/callback";
 const RUN_MS = 60_000;
 
-function say(line: string): void {
+function sayOut(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
@@ -31,8 +33,36 @@ async function sha256(text: string): Promise<string> {
   return base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))));
 }
 
+/** What the person in the app answers when the relay asks about a sign-in. */
+export type Decision = "allow" | "refuse";
+
+/** How a session is played. */
+export interface SessionOptions {
+  /**
+   * The person in the app: called with the relay's question (`asking`: the sign-in's id, the host it went back to, the
+   * name the assistant gave itself and whether that name was read from its own web address). Allows when left out.
+   */
+  readonly decide?: (ask: LinkAsk) => Decision | Promise<Decision>;
+  /** Where the steps are written; the process's output when left out. */
+  readonly say?: (line: string) => void;
+}
+
+/** The app's side of a session. */
+interface AppSide {
+  readonly close: () => void;
+  readonly calls: () => number;
+  /** The relay's question about the sign-in, when it comes. */
+  readonly asked: Promise<LinkAsk>;
+  /** The relay's word that a sign-in was allowed: the host it went back to. */
+  readonly linked: Promise<string>;
+  /** The sign-ins the relay last listed as allowed. */
+  readonly links: () => readonly AllowedLink[];
+  /** Answers the relay's question. */
+  readonly answer: (decision: Decision, link: string) => void;
+}
+
 /** The app's side: a socket that says hello with the real catalogue and answers calls with the real tools. */
-async function openApp(base: URL, key: string): Promise<{ readonly close: () => void; readonly calls: () => number; readonly linked: Promise<string> }> {
+async function openApp(base: URL, key: string): Promise<AppSide> {
   const address = new URL(`/link?device=${await sha256(key)}`, base);
   address.protocol = base.protocol === "https:" ? "wss:" : "ws:";
   // Node's WebSocket takes request headers in its second argument (undici); a browser sets `Origin` itself.
@@ -44,11 +74,18 @@ async function openApp(base: URL, key: string): Promise<{ readonly close: () => 
   const linked = new Promise<string>((resolve) => {
     onLinked = resolve;
   });
+  let onAsked: (ask: LinkAsk) => void = () => undefined;
+  const asked = new Promise<LinkAsk>((resolve) => {
+    onAsked = resolve;
+  });
+  let links: readonly AllowedLink[] = [];
   const send = (message: AppUp): void => {
     ws.send(wrapFrame(message, PROTOCOL));
   };
   const take = async (message: RelayDown): Promise<void> => {
     if (message.t === "linked") onLinked(message.host);
+    if (message.t === "links") ({ links } = message);
+    if (message.t === "asking") onAsked({ link: message.link, host: message.host, name: message.name, verified: message.verified });
     if (message.t !== "call") return;
     calls += 1;
     const result = await runTool(message.name, message.input, workspace);
@@ -72,7 +109,7 @@ async function openApp(base: URL, key: string): Promise<{ readonly close: () => 
       reject(new TryError("the link could not be opened (is `pnpm agents:dev` running?)"));
     });
   });
-  return { close: () => { ws.close(1000, "done"); }, calls: () => calls, linked };
+  return { close: () => { ws.close(1000, "done"); }, calls: () => calls, asked, linked, links: () => links, answer: (decision, link) => { send({ t: decision, link }); } };
 }
 
 async function askCode(base: URL, key: string): Promise<string> {
@@ -150,7 +187,96 @@ class Memory implements OAuthClientProvider {
   }
 }
 
-async function run(base: URL): Promise<void> {
+const RPC_HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+
+/** A bare tools/list with a token, outside the SDK: only its status is of interest. */
+async function statusWith(mcpUrl: URL, token: string | undefined): Promise<number> {
+  return (await fetch(mcpUrl, { method: "POST", headers: { ...RPC_HEADERS, Authorization: `Bearer ${token ?? ""}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) })).status;
+}
+
+/** One session's ends: the app, the assistant's memory and how it connects. */
+interface Session {
+  readonly base: URL;
+  readonly mcpUrl: URL;
+  readonly key: string;
+  readonly memory: Memory;
+  readonly app: AppSide;
+  readonly say: (line: string) => void;
+  readonly connect: (mode: "legacy" | "auto") => Promise<Client>;
+}
+
+/**
+ * A typed code is not enough: until the person allows the sign-in in the app, its token reaches one tool, which says
+ * so. Then the person answers.
+ * @returns whether the sign-in was allowed
+ */
+async function answerInApp(session: Session, client: Client, ask: LinkAsk, decide: NonNullable<SessionOptions["decide"]>): Promise<boolean> {
+  const { app, say } = session;
+  const waiting = await client.listTools();
+  const told = JSON.stringify((await client.callTool({ name: "quizmage_status", arguments: {} })).content);
+  const early = await client.callTool({ name: "get_guide", arguments: {} });
+  if (waiting.tools.length !== 1 || !told.includes("waiting for the person to allow") || early.isError !== true || app.calls() !== 0) throw new TryError("a sign-in the app has not allowed reached the app's tools");
+  say("pass  before the app allows → 1 tool, which says it is waiting; a call is refused and the app ran nothing");
+  const decision = await decide(ask);
+  app.answer(decision, ask.link);
+  if (decision === "refuse") {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const ended = await statusWith(session.mcpUrl, session.memory.tokens()?.access_token);
+    if (ended !== 401) throw new TryError(`refused in the app, then /mcp → ${String(ended)}`);
+    say("pass  refused in the app → the token → 401");
+    return false;
+  }
+  const host = await app.linked;
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  if (app.links().length !== 1 || app.links()[0]?.link !== ask.link) throw new TryError("the relay did not list the allowed sign-in");
+  say(`pass  allowed in the app → the app heard: signed in from ${host}; 1 sign-in listed`);
+  return true;
+}
+
+/** The assistant works, over both protocol generations; then the app closes and "Disconnect" ends the sign-in. */
+async function work(session: Session, client: Client): Promise<void> {
+  const { app, say, mcpUrl, memory } = session;
+  const { tools } = await client.listTools();
+  if (tools.length !== TOOLS.length + 1) throw new TryError(`tools/list → ${String(tools.length)} tools`);
+  say(`pass  tools/list → ${String(tools.length)} tools (protocol ${client.getNegotiatedProtocolVersion() ?? "unknown"})`);
+  const guide = await client.callTool({ name: "get_guide", arguments: {} });
+  const list = await client.callTool({ name: "list_quizzes", arguments: {} });
+  if (guide.isError === true || list.isError === true) throw new TryError("a read was refused");
+  const wrong = await client.callTool({ name: "get_quiz", arguments: { quiz: "no-such-quiz" } });
+  if (wrong.isError !== true) throw new TryError("a wrong id was not refused");
+  say(`pass  tools/call → 2 answers, 1 refusal the assistant can read; the app ran ${String(app.calls())} calls`);
+
+  // The same with the 2026-07-28 revision, which the SDK's client finds by asking the server first.
+  const modern = await session.connect("auto");
+  const again = await modern.listTools();
+  const guideAgain = await modern.callTool({ name: "get_guide", arguments: {} });
+  if (again.tools.length !== tools.length || guideAgain.isError === true) throw new TryError("the newer protocol revision answered differently");
+  say(`pass  the same over protocol ${modern.getNegotiatedProtocolVersion() ?? "unknown"} → ${String(again.tools.length)} tools, 1 answer`);
+  await modern.close();
+
+  // The app closes: one tool is left, and it says what to do.
+  app.close();
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const after = await client.listTools();
+  const status = await client.callTool({ name: "quizmage_status", arguments: {} });
+  if (after.tools.length !== 1) throw new TryError(`after the app closed: ${String(after.tools.length)} tools`);
+  say(`pass  app closed → 1 tool; it says: ${JSON.stringify(status.content).slice(0, 80)}…`);
+
+  // Disconnect ends the sign-in.
+  const forgotten = await fetch(new URL("/link/forget", session.base), { method: "POST", headers: { Origin: SITE_ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ v: PROTOCOL, key: session.key }) });
+  const stale = await statusWith(mcpUrl, memory.tokens()?.access_token);
+  if (forgotten.status !== 200 || stale !== 401) throw new TryError(`forget → ${String(forgotten.status)}, then /mcp → ${String(stale)}`);
+  say("pass  forget → 200, the old token → 401");
+}
+
+/**
+ * Plays a whole session against a running relay.
+ * @param base - the relay's address
+ * @param options - who plays the person in the app, and where the steps are written
+ * @throws when a step fails, with the step in the message
+ */
+export async function runSession(base: URL, options: SessionOptions = {}): Promise<void> {
+  const say = options.say ?? sayOut;
   const key = must(deviceKeyFrom(crypto.getRandomValues(new Uint8Array(DEVICE_KEY_BYTES))), "no device key");
   const mcpUrl = new URL("/mcp", base);
   const memory = new Memory();
@@ -167,64 +293,39 @@ async function run(base: URL): Promise<void> {
   const authorizeUrl = must(memory.authorizeUrl, "the SDK was given no sign-in address");
   say(`pass  discovery, registration → sign-in page at ${authorizeUrl.pathname}`);
 
-  // 2. The person opens the app, gets a code and types it.
+  // 2. The person opens the app, gets a code and types it; the app is asked about the sign-in.
   const app = await openApp(base, key);
   say(`pass  app link → welcome (${String(TOOLS.length)} tools offered)`);
   const typed = await typeCode(authorizeUrl, await askCode(base, key));
   say(`pass  code typed → redirect with a code; page policy starts "${typed.page.slice(0, 18)}"`);
   await first.finishAuth(typed.back);
-  say(`pass  token → the app heard: signed in from ${await app.linked}`);
+  const ask = await app.asked;
+  say(`pass  token → the app is asked: allow ${ask.host}? (name ${ask.verified ? "read from its address" : "not checked"})`);
 
-  // 3. The assistant works.
+  // 3. The person answers in the app; 4. the assistant works.
+  const session: Session = { base, mcpUrl, key, memory, app, say, connect };
   const client = await connect("legacy");
-  const { tools } = await client.listTools();
-  if (tools.length !== TOOLS.length + 1) throw new TryError(`tools/list → ${String(tools.length)} tools`);
-  say(`pass  tools/list → ${String(tools.length)} tools (protocol ${client.getNegotiatedProtocolVersion() ?? "unknown"})`);
-  const guide = await client.callTool({ name: "get_guide", arguments: {} });
-  const list = await client.callTool({ name: "list_quizzes", arguments: {} });
-  if (guide.isError === true || list.isError === true) throw new TryError("a read was refused");
-  const wrong = await client.callTool({ name: "get_quiz", arguments: { quiz: "no-such-quiz" } });
-  if (wrong.isError !== true) throw new TryError("a wrong id was not refused");
-  say(`pass  tools/call → 2 answers, 1 refusal the assistant can read; the app ran ${String(app.calls())} calls`);
-
-  // The same with the 2026-07-28 revision, which the SDK's client finds by asking the server first.
-  const modern = await connect("auto");
-  const again = await modern.listTools();
-  const guideAgain = await modern.callTool({ name: "get_guide", arguments: {} });
-  if (again.tools.length !== tools.length || guideAgain.isError === true) throw new TryError("the newer protocol revision answered differently");
-  say(`pass  the same over protocol ${modern.getNegotiatedProtocolVersion() ?? "unknown"} → ${String(again.tools.length)} tools, 1 answer`);
-  await modern.close();
-
-  // 4. The app closes: one tool is left, and it says what to do.
-  app.close();
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  const after = await client.listTools();
-  const status = await client.callTool({ name: "quizmage_status", arguments: {} });
-  if (after.tools.length !== 1) throw new TryError(`after the app closed: ${String(after.tools.length)} tools`);
-  say(`pass  app closed → 1 tool; it says: ${JSON.stringify(status.content).slice(0, 80)}…`);
-
-  // 5. Disconnect ends the sign-in.
-  const forgotten = await fetch(new URL("/link/forget", base), { method: "POST", headers: { Origin: SITE_ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ v: PROTOCOL, key }) });
-  const stale = await fetch(mcpUrl, { method: "POST", headers: { Authorization: `Bearer ${memory.tokens()?.access_token ?? ""}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
-  if (forgotten.status !== 200 || stale.status !== 401) throw new TryError(`forget → ${String(forgotten.status)}, then /mcp → ${String(stale.status)}`);
-  say("pass  forget → 200, the old token → 401");
+  if (await answerInApp(session, client, ask, options.decide ?? ((): Decision => "allow"))) await work(session, client);
+  else app.close();
   await client.close();
 }
 
-const base = new URL(process.argv[2] ?? "http://localhost:8788");
-const timer = setTimeout(() => {
-  say(`FAIL  nothing finished in ${String(RUN_MS / 1000)} s`);
-  process.exit(1);
-}, RUN_MS);
-let code = 1;
-try {
-  await run(base);
-  say("try-client: a whole session passed.");
-  code = 0;
-} catch (error) {
-  const other = error instanceof Error ? `${error.name}: ${error.message}` : "unknown error";
-  say(`FAIL  ${error instanceof TryError ? error.message : other}`);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const base = new URL(process.argv[2] ?? "http://localhost:8788");
+  const timer = setTimeout(() => {
+    sayOut(`FAIL  nothing finished in ${String(RUN_MS / 1000)} s`);
+    process.exit(1);
+  }, RUN_MS);
+  let code = 1;
+  try {
+    await runSession(base);
+    sayOut("try-client: a whole session passed.");
+    code = 0;
+  } catch (error) {
+    const other = error instanceof Error ? `${error.name}: ${error.message}` : "unknown error";
+    sayOut(`FAIL  ${error instanceof TryError ? error.message : other}`);
+  }
+  clearTimeout(timer);
+  // Because a socket or a keep-alive connection left open would hold the process.
+  process.exit(code);
 }
-clearTimeout(timer);
-// Because a socket or a keep-alive connection left open would hold the process.
-process.exit(code);

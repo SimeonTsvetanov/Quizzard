@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@simeonts/quizzard-core": "workspace:^",
+    "@simeonts/quizzard-quiz-agent-link": "workspace:^",
     "@simeonts/quizzard-quiz-agent-tools": "workspace:^",
     "@simeonts/quizzard-quiz-core": "workspace:^",
     "@simeonts/quizzard-quiz-online": "workspace:^",

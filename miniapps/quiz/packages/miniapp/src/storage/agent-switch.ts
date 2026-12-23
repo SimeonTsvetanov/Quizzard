@@ -13,6 +13,13 @@ export const AGENT_SWITCH_KEY = "agent.switch";
 /** Key of "the browser's own assistant was let in" (`quizzard-quiz:v1:agent.browser`, storage/agent-door.ts): `true` = on. */
 export const AGENT_BROWSER_KEY = "agent.browser";
 
+/**
+ * Key of what the door for assistants outside the browser keeps (`quizzard-quiz:v1:agent.remote`, storage/agent-door.ts):
+ * the device's key, whether the door is on, and the keys whose sign-ins are still to be ended at the relay. It outlives
+ * the switch going off until the relay has been told (app/mount.ts asks the assistant's chunk to tell it).
+ */
+export const AGENT_REMOTE_KEY = "agent.remote";
+
 /** The launch parameter that turns the switch on or off on this device: `#/quiz?agent=on`, `#/quiz?agent=off`. */
 export const AGENT_PARAM = "agent";
 

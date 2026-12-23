@@ -3,8 +3,9 @@
 // (no schema library: the app's lazy chunk and the Worker stay small). Never throws.
 import { isDeviceKey } from "./code.ts";
 import { BAD, type Check, type Checked, flag, isFields, json, jsonObject, list, literal, matching, oneOf, optional, strict, text } from "./fields.ts";
-import { CALL_ID_MAX, CALL_INPUT_MAX_BYTES, HOST_MAX, RESULT_MAX_BYTES, RESULT_TEXT_MAX, TOOLS_MAX, TOOL_DESCRIPTION_MAX, TOOL_NAME_MAX, TOOL_SCHEMA_MAX_BYTES, TOOL_TITLE_MAX, fitsBytes } from "./limits.ts";
-import { type AppUp, type Direction, LINK_MARK, type LinkSchema, type LinkTool, type LinkToolHints, type Messages, type Received, type RelayDown, SPOKEN_VERSIONS } from "./protocol.ts";
+import { CALL_ID_MAX, CALL_INPUT_MAX_BYTES, HOST_MAX, LINKS_MAX, LINK_ID_MAX, LINK_ID_MIN, RESULT_MAX_BYTES, RESULT_TEXT_MAX, TOOLS_MAX, TOOL_DESCRIPTION_MAX, TOOL_NAME_MAX, TOOL_SCHEMA_MAX_BYTES, TOOL_TITLE_MAX, fitsBytes } from "./limits.ts";
+import { shownName } from "./name.ts";
+import { type AllowedLink, type AppUp, type Direction, LINK_MARK, type LinkSchema, type LinkTool, type LinkToolHints, type Messages, type Received, type RelayDown, SPOKEN_VERSIONS } from "./protocol.ts";
 
 /** The envelope's keys: on every frame, read by {@link readFrame} itself. */
 const ENVELOPE = ["mark", "v"] as const;
@@ -18,6 +19,27 @@ const deviceKey: Check<string> = (value) => (typeof value === "string" && isDevi
 const toolName = matching(TOOL_NAME);
 const callId = matching(CALL_ID);
 const host: Check<string> = (value) => (typeof value === "string" && value.length >= 1 && value.length <= HOST_MAX && HOST.test(value) ? value : BAD);
+
+const LINK_ID = new RegExp(`^[A-Za-z0-9_-]{${String(LINK_ID_MIN)},${String(LINK_ID_MAX)}}$`);
+const linkId = matching(LINK_ID);
+
+/**
+ * Tells whether a text has the shape of a sign-in's id (`link`): 16 to 43 base64url characters.
+ * @param text - any text
+ */
+export function isLinkId(text: string): boolean {
+  return LINK_ID.test(text);
+}
+const assistantName: Check<string> = (value) => (typeof value === "string" && value === shownName(value) ? value : BAD);
+/** A moment in ms since the epoch. */
+const moment: Check<number> = (value) => (typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : BAD);
+const allowedLink = strict<AllowedLink>({ link: linkId, host, name: assistantName, verified: flag, since: moment });
+/** A list of allowed sign-ins whose ids are all different. */
+const allowedLinks: Check<readonly AllowedLink[]> = (value) => {
+  const checked = list(allowedLink, LINKS_MAX)(value);
+  if (checked === BAD) return BAD;
+  return new Set(checked.map((one) => one.link)).size === checked.length ? checked : BAD;
+};
 
 const hints = strict<LinkToolHints>({ readOnly: flag, asksPerson: flag, returnsUserText: flag });
 
@@ -40,15 +62,20 @@ type Readers<M extends { readonly t: string }> = { readonly [T in M["t"]]: Check
 const APP_UP: Readers<AppUp> = {
   hello: strict({ t: literal("hello"), key: deviceKey, tools }, ENVELOPE),
   result: strict<Extract<AppUp, { t: "result" }>>({ t: literal("result"), id: callId, ok: flag, text: text(RESULT_TEXT_MAX), data: optional(json(RESULT_MAX_BYTES)) }, ENVELOPE),
+  allow: strict({ t: literal("allow"), link: linkId }, ENVELOPE),
+  refuse: strict({ t: literal("refuse"), link: linkId }, ENVELOPE),
+  drop: strict({ t: literal("drop"), link: linkId }, ENVELOPE),
   bye: strict({ t: literal("bye") }, ENVELOPE),
 };
 
 const RELAY_DOWN: Readers<RelayDown> = {
   welcome: strict({ t: literal("welcome") }, ENVELOPE),
+  asking: strict<Extract<RelayDown, { t: "asking" }>>({ t: literal("asking"), link: linkId, host, name: assistantName, verified: flag }, ENVELOPE),
+  links: strict({ t: literal("links"), links: allowedLinks }, ENVELOPE),
   linked: strict({ t: literal("linked"), host }, ENVELOPE),
   call: strict({ t: literal("call"), id: callId, name: toolName, input: jsonObject(CALL_INPUT_MAX_BYTES) }, ENVELOPE),
   cancel: strict({ t: literal("cancel"), id: callId }, ENVELOPE),
-  bye: strict({ t: literal("bye"), why: oneOf(["version", "replaced", "disconnected", "budget"]) }, ENVELOPE),
+  bye: strict({ t: literal("bye"), why: oneOf(["version", "replaced", "disconnected", "budget", "silent"]) }, ENVELOPE),
 };
 
 /** Picks the reader of a message by its `t`; a `t` that is not one of the union's is BAD. */

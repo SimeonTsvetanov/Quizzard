@@ -1,9 +1,9 @@
 # Agents — the relay of "Connect an assistant" (services/agents, Cloudflare Worker `quizmage-agents`), apart from the
 # site's CI and Deploy and from the room server's workflow (agents PLAN §0a fence 4): none starts or waits for another.
 # Runbook: services/agents/README.md.
-# A push that touches the relay only TESTS it. A deploy runs only when asked for deliberately: a manual run with
-# "deploy" ticked (once this file is on main), or a push whose head commit message carries the marker [deploy agents].
-# Never on pull requests, never from a fork. The deploy goes to the one custom domain the owner approved on 2026-12-23,
+# A push that touches the relay only TESTS it. A deploy runs only when asked for deliberately and only from main: a
+# manual run on main with "deploy" ticked, or a push to main whose head commit message carries the marker
+# [deploy agents]. Never from another branch, never on pull requests, never from a fork. The deploy goes to the one custom domain the owner approved on 2026-12-23,
 # agents.quizmage.com (wrangler.jsonc; scripts/check-config.ts refuses any other, and a workers.dev address beside it).
 # The deploy job runs in the GitHub environment "rooms", as the room server's: its required reviewer approves every
 # deploy, and the Cloudflare secrets are the same two.
@@ -64,10 +64,13 @@ jobs:
 
   deploy:
     needs: test
-    # Only the owner's repository (a fork's push runs with the fork's secrets and must never deploy), and only when asked.
+    # Only the owner's repository (a fork's push runs with the fork's secrets and must never deploy), only from main
+    # (a `claude/**` branch is tested here, never deployed: what goes to Cloudflare has been merged), and only when asked.
+    # The environment says the same a second time (PLAN §0: Deployment branches = main, Required reviewers on).
     # contains() ignores case (GitHub's expression rules), so "[Deploy agents]" counts too.
     if: >-
       github.repository == 'SimeonTsvetanov/Quizzard' &&
+      github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_dispatch' && inputs.deploy) ||
        (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy agents]')))
     runs-on: ubuntu-latest

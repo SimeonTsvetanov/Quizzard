@@ -6,14 +6,20 @@ export const PAGE_LANGUAGES = ["en", "bg", "de"] as const;
 /** One of {@link PAGE_LANGUAGES}. */
 export type PageLanguage = (typeof PAGE_LANGUAGES)[number];
 
-/** Every text of the page. `{host}`, `{name}`, `{left}`, `{minutes}` are filled in (escaped) by page.ts. */
+/** Every text of the page. `{name}`, `{domain}`, `{left}`, `{minutes}` are filled in (escaped) by page.ts. */
 export interface PageTexts {
   readonly title: string;
   readonly heading: string;
-  /** Who asks: `{name}` is the assistant's own name for itself, `{host}` where the sign-in goes back to. */
+  /** Stands above the host the sign-in goes back to, which is shown large and by itself. */
+  readonly goesTo: string;
+  /** Who asks, for a client that registered a name: `{name}` is only what it calls itself, and the text says so. */
   readonly asks: string;
-  /** Shown instead of `asks` when the client named itself by a web address: `{name}` and its checked `{domain}`. */
+  /** Shown instead of `asks` for a client that registered no name. */
+  readonly asksNameless: string;
+  /** Shown instead of `asks` when the client named itself by a web address: `{name}` as read there, and its checked `{domain}`. */
   readonly asksFrom: string;
+  /** Where a code may be typed, and where never (a code read out to a stranger's page would connect the stranger). */
+  readonly only: string;
   readonly local: string;
   readonly may: string;
   readonly mayList: readonly string[];
@@ -38,8 +44,11 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
   en: {
     title: "Connect an assistant — Quizmage",
     heading: "Connect an assistant to Quizmage",
-    asks: "{name} wants to work with the quizzes on your device. After you connect, you go back to {host}.",
-    asksFrom: "{name} ({domain}) wants to work with the quizzes on your device. After you connect, you go back to {host}.",
+    goesTo: "After you connect, this page sends you back to:",
+    asks: "The assistant there calls itself “{name}” — name not checked. It wants to work with the quizzes on your device.",
+    asksNameless: "The assistant there gave no name. It wants to work with the quizzes on your device.",
+    asksFrom: "{name}, as published at {domain}, wants to work with the quizzes on your device.",
+    only: "Type the code only on a page your own assistant opened just now, never from a link someone sent you.",
     local: "This request comes from a program on this computer. Go on only if you started it yourself.",
     may: "While Quizmage is open on your device, the assistant can:",
     mayList: ["read your quizzes, and the text in them", "create and change quizzes, rounds and questions", "remove something only after you say yes in Quizmage"],
@@ -61,8 +70,11 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
   bg: {
     title: "Свързване на асистент — Quizmage",
     heading: "Свържете асистент с Quizmage",
-    asks: "{name} иска да работи с куизовете на Вашето устройство. След свързването се връщате в {host}.",
-    asksFrom: "{name} ({domain}) иска да работи с куизовете на Вашето устройство. След свързването се връщате в {host}.",
+    goesTo: "След свързването тази страница Ви връща на:",
+    asks: "Асистентът там се нарича „{name}“ — името не е проверено. Иска да работи с куизовете на Вашето устройство.",
+    asksNameless: "Асистентът там не е посочил име. Иска да работи с куизовете на Вашето устройство.",
+    asksFrom: "{name}, както е публикувано на {domain}, иска да работи с куизовете на Вашето устройство.",
+    only: "Въвеждайте кода само на страница, която Вашият асистент току-що е отворил, никога от връзка, изпратена от друг.",
     local: "Заявката идва от програма на този компютър. Продължете само ако Вие сте я стартирали.",
     may: "Докато Quizmage е отворен на Вашето устройство, асистентът може:",
     mayList: ["да чете куизовете Ви и текста в тях", "да създава и променя куизове, рундове и въпроси", "да изтрива само след като потвърдите в Quizmage"],
@@ -84,8 +96,11 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
   de: {
     title: "Assistenten verbinden — Quizmage",
     heading: "Einen Assistenten mit Quizmage verbinden",
-    asks: "{name} möchte mit den Quizzen auf deinem Gerät arbeiten. Nach dem Verbinden kommst du zurück zu {host}.",
-    asksFrom: "{name} ({domain}) möchte mit den Quizzen auf deinem Gerät arbeiten. Nach dem Verbinden kommst du zurück zu {host}.",
+    goesTo: "Nach dem Verbinden schickt dich diese Seite zurück zu:",
+    asks: "Der Assistent dort nennt sich „{name}“ – Name nicht geprüft. Er möchte mit den Quizzen auf deinem Gerät arbeiten.",
+    asksNameless: "Der Assistent dort hat keinen Namen angegeben. Er möchte mit den Quizzen auf deinem Gerät arbeiten.",
+    asksFrom: "{name}, wie auf {domain} veröffentlicht, möchte mit den Quizzen auf deinem Gerät arbeiten.",
+    only: "Gib den Code nur auf einer Seite ein, die dein eigener Assistent gerade eben geöffnet hat, nie über einen Link, den dir jemand geschickt hat.",
     local: "Diese Anfrage kommt von einem Programm auf diesem Computer. Mach nur weiter, wenn du es selbst gestartet hast.",
     may: "Solange Quizmage auf deinem Gerät geöffnet ist, kann der Assistent:",
     mayList: ["deine Quizze und ihren Text lesen", "Quizze, Runden und Fragen anlegen und ändern", "etwas erst löschen, nachdem du in Quizmage zugestimmt hast"],

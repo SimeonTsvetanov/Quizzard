@@ -3,12 +3,12 @@
 // the sheet's row "In this browser" gets a button; turning it on starts the creator's session and hands the browser
 // every tool of the catalogue under ONE `AbortSignal`. All of them or none: when the browser refuses one, the signal
 // is aborted and the row says so. "Stop", "Disconnect" and the creator's end abort the signal, which is how a tool
-// is taken back. The API changed in most browser versions of 2026: everything that names it is in this file, and a
+// is taken back. "Stop" ends this door only: a session the other door (remote.ts) also holds goes on for that one. The API changed in most browser versions of 2026: everything that names it is in this file, and a
 // browser without it (or with another shape) gets one honest line, never an error.
 import { RESULT_MAX, type InputSchema, type Tool, type ToolResult } from "@simeonts/quizzard-quiz-agent-tools";
 import { h } from "../dom/h.ts";
 import { readBrowserDoor, writeBrowserDoor } from "../storage/agent-door.ts";
-import { type AgentSession, type AgentState, CANCELLED, agentWords, startAgentSession, tellChanged } from "./session.ts";
+import { type AgentSession, type AgentState, CANCELLED, agentWords, joinSession, leaveSession, tellChanged } from "./session.ts";
 
 /** A tool as `registerTool` takes it. */
 export interface WebMcpTool {
@@ -40,16 +40,18 @@ export interface BrowserDoor {
   readonly status: BrowserDoorStatus;
   /** Starts the session and hands the browser the catalogue; settles when the browser took all of it or refused. */
   turnOn(): Promise<void>;
-  /** Takes the tools back, ends the session and forgets the door on this device. */
+  /** Takes the tools back, forgets the door on this device and leaves the session, which ends when no other door holds it. */
   stop(): void;
 }
 
 /** What a call answers when the app broke while running it (the session itself answers every refusal in words). */
-const BROKE = "The tool failed inside the app; it is not known whether anything was changed. Read the quiz again before you go on.";
+export const BROKE = "The tool failed inside the app; it is not known whether anything was changed. Read the quiz again before you go on.";
 /** Added in the place of data that would take an answer over the catalogue's limit. */
-const DATA_LEFT_OUT = "(The data was left out: the answer was too large. Ask for less at a time.)";
+export const DATA_LEFT_OUT = "(The data was left out: the answer was too large. Ask for less at a time.)";
 
 const DOORS = new WeakMap<AgentState, BrowserDoor>();
+/** This door's name among the doors that hold a session (session.ts `joinSession`). */
+const DOOR = "browser";
 
 /**
  * The browser's WebMCP API, or `null` where there is none in the shape this door knows.
@@ -126,8 +128,7 @@ export function connectBrowserDoor(state: AgentState, host: object = document): 
       const controller = new AbortController();
       registered = controller;
       status = "starting";
-      const joined = state.session !== null;
-      const session = startAgentSession(app);
+      const session = joinSession(state, DOOR);
       // "Disconnect" (the sheet's, the banner's) and the creator's end; only a person's own stop forgets the door.
       session.onStop(() => {
         if (registered !== controller) return;
@@ -138,10 +139,10 @@ export function connectBrowserDoor(state: AgentState, host: object = document): 
         await Promise.all(session.tools.map(async (tool) => { await context.registerTool(webMcpTool(tool, session), { signal: controller.signal }); }));
       } catch {
         if (registered !== controller) return;
-        // All or none: the tools the browser did take are taken back, and a session this door started ends with it.
+        // All or none: the tools the browser did take are taken back, and a session only this door held ends with it.
         writeBrowserDoor(prefs, false);
         end("failed");
-        if (!joined) session.stop();
+        leaveSession(state, DOOR);
         return;
       }
       if (registered !== controller) return;
@@ -151,10 +152,9 @@ export function connectBrowserDoor(state: AgentState, host: object = document): 
     },
     stop() {
       if (status === "absent") return;
-      const session = registered === null ? null : state.session;
       writeBrowserDoor(prefs, false);
       end("off");
-      session?.stop();
+      leaveSession(state, DOOR);
     },
   };
   DOORS.set(state, door);

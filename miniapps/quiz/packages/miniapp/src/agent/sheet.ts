@@ -7,6 +7,7 @@ import { AppWindow, Bot, type IconNode, createElement } from "lucide";
 import { iconButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import type { AgentWords } from "../i18n/agent.ts";
+import { remoteDoorBody } from "./remote-row.ts";
 import { type AgentState, type LogEntry, agentWords } from "./session.ts";
 import { browserDoorBody } from "./webmcp.ts";
 
@@ -21,18 +22,13 @@ export interface Door {
   body(state: AgentState): Node;
 }
 
-/** A way that is not built yet says so. */
-function later(state: AgentState): Node {
-  return h("p", { class: "quiz-agent-door-text" }, agentWords(state.app).later);
-}
-
 /**
  * The ways to connect, in the order the sheet lists them: the browser's own assistant (WebMCP, webmcp.ts), then
- * assistants outside it (MCP, AG-07), which puts its own `body` here.
+ * assistants outside it (MCP through the relay, remote-row.ts).
  */
 export const DOORS: Door[] = [
   { id: "browser", icon: AppWindow, name: (words) => words.doorBrowser, body: browserDoorBody },
-  { id: "remote", icon: Bot, name: (words) => words.doorRemote, body: later },
+  { id: "remote", icon: Bot, name: (words) => words.doorRemote, body: remoteDoorBody },
 ];
 
 function mark(node: IconNode): SVGElement {

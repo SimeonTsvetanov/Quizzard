@@ -6,7 +6,11 @@
 // 2. limits that read (src/caps.ts: a whole number or "off"), no invocation logs (PLAN §0a fence 5);
 // 3. BOTH Workers' days together under the account's plan (PLAN §0a fence 4): the rooms' reserved rows plus the relay's
 //    `ROWS_PER_DAY`, and the requests a full day of rooms and of the relay's caps makes, against `PLAN_DAILY_ROWS` and
-//    `PLAN_DAILY_REQUESTS` (the free plan's 100,000 each; "off" on a paid plan).
+//    `PLAN_DAILY_REQUESTS` (the free plan's 100,000 each; "off" on a paid plan); and the time Durable Objects are awake
+//    (the relay's waiting calls at `WAIT_SECONDS_PER_DAY`, its handlers, and an estimate for the rooms) against
+//    `PLAN_DAILY_GB_SECONDS` (13,000);
+// 4. what must not be loosened in a deployed config (the security review of 2026-12-23): `ORIGINS` and `MCP_ORIGINS`
+//    exactly as approved, `CODE_TRIES` a number and `RATE_LIMITS` "on" ("off" is for the measuring tests only).
 // Read with wrangler's own JSONC reader. Exit code 0 or 1.
 import { fileURLToPath } from "node:url";
 import { experimental_readRawConfig } from "wrangler";
@@ -18,14 +22,27 @@ import { COST } from "./cost.ts";
 export const APPROVED_ROUTES: readonly { readonly pattern: string; readonly custom_domain: boolean }[] = [{ pattern: "agents.quizmage.com", custom_domain: true }];
 /** What the free plan allows a day, for rows written and for requests (Workers and Durable Objects each). */
 export const FREE_PLAN_DAILY = 100_000;
+/** What the free plan allows a day of Durable Object duration, in GB-s. */
+export const FREE_PLAN_DAILY_GB_SECONDS = 13_000;
+/** The pages that may open the app's routes, and the browser pages that may call /mcp (none): a change needs the owner's yes and a change here. */
+export const APPROVED_ORIGINS = { ORIGINS: "https://quizmage.com", MCP_ORIGINS: "" } as const;
 /**
  * What one online game costs the rooms' Worker in requests, at the most careful reading (docs/online/STACK.md §"What a
  * game costs": 91 Worker requests; 411 Durable Object requests if keep-alive pings counted). A full day of rooms is
  * `ROOMS_PER_DAY` games.
  */
-export const ROOM_COST = { workerRequests: 91, objectRequests: 411 } as const;
+export const ROOM_COST = {
+  workerRequests: 91,
+  objectRequests: 411,
+  /**
+   * GB-s of one game — the rooms' own estimate, not a measurement (docs/online/STACK.md §"What a game costs": about
+   * 1,770 handler runs; 2.3 GB-s at 10 ms each, 11 at 50 ms). It holds while rooms hibernate between messages; a room
+   * that never slept would be 1,382.
+   */
+  gbSeconds: 11,
+} as const;
 /** The relay's limits the guard reads; each must be a whole number or "off". */
-const CAPS = ["ROWS_PER_DAY", "LINKS_PER_DAY", "CALLS_PER_DAY", "CALLS_PER_LINK", "CODE_TRIES"] as const;
+const CAPS = ["ROWS_PER_DAY", "LINKS_PER_DAY", "CALLS_PER_DAY", "CALLS_PER_LINK", "LINKS_PER_ADDRESS", "LINKS_PER_DEVICE", "WAIT_SECONDS_PER_DAY", "REGISTRATIONS_PER_DAY", "CODE_TRIES", "WRONG_CODES_PER_DAY"] as const;
 
 function field(value: unknown, name: string): unknown {
   return typeof value === "object" && value !== null ? Reflect.get(value, name) : undefined;
@@ -48,8 +65,8 @@ function capOf(config: unknown, name: string): number | null {
 }
 
 /** What the plan allows a day: the variable, or the free plan's number when it is left out (the careful reading). */
-function planOf(config: unknown, name: string): number | null {
-  return varOf(config, name) === undefined ? FREE_PLAN_DAILY : capOf(config, name);
+function planOf(config: unknown, name: string, free: number = FREE_PLAN_DAILY): number | null {
+  return varOf(config, name) === undefined ? free : capOf(config, name);
 }
 
 function isApprovedEntry(value: unknown, approved: (typeof APPROVED_ROUTES)[number]): boolean {
@@ -82,13 +99,17 @@ export function configProblems(config: unknown): readonly string[] {
   const limits = CAPS.flatMap((name) => (capOf(config, name) === null ? [`vars.${name}: missing, or neither a whole number nor "off".`] : []));
   let switches: readonly string[] = [];
   try {
-    readSwitch(varOf(config, "RATE_LIMITS"), "RATE_LIMITS");
+    // Because the per-minute limits are what slows a flood at the door: "off" is for the measuring tests, never deployed.
+    if (!readSwitch(varOf(config, "RATE_LIMITS"), "RATE_LIMITS")) switches = ['vars.RATE_LIMITS: must be "on" in a deployed config.'];
   } catch {
     switches = ['vars.RATE_LIMITS: neither "on" nor "off".'];
   }
+  // Because a pairing code is eight characters: without a count of wrong tries it can be guessed.
+  const tries = capOf(config, "CODE_TRIES") === Infinity ? ['vars.CODE_TRIES: must be a number in a deployed config, not "off".'] : [];
+  const origins = (["ORIGINS", "MCP_ORIGINS"] as const).flatMap((name) => (varOf(config, name) === APPROVED_ORIGINS[name] ? [] : [`vars.${name}: must be exactly "${APPROVED_ORIGINS[name]}"; another page that may reach the relay needs the owner's yes and a change to this guard.`]));
   const url = varOf(config, "PUBLIC_URL");
   const origin = url === `https://${APPROVED_ROUTES[0]?.pattern ?? ""}` ? [] : ["vars.PUBLIC_URL: must be https:// and the approved custom domain, with nothing after it."];
-  return [...routes, ...missing, ...addresses, ...logs, ...limits, ...switches, ...origin];
+  return [...routes, ...missing, ...addresses, ...logs, ...limits, ...switches, ...tries, ...origins, ...origin];
 }
 
 /** What a full day of both Workers costs at most, by their caps. */
@@ -96,6 +117,8 @@ export interface DayCost {
   readonly rows: number;
   readonly workerRequests: number;
   readonly objectRequests: number;
+  /** GB-s of Durable Object duration: the rooms' estimate, the relay's waiting calls at their cap, and its handlers. */
+  readonly gbSeconds: number;
 }
 
 /**
@@ -108,8 +131,8 @@ export interface DayCost {
 export function dayCostOf(agents: unknown, rooms: unknown): DayCost | null {
   const roomRows = dailyRowsOf(rooms);
   const roomsPerDay = field(field(rooms, "vars"), "ROOMS_PER_DAY");
-  const [rows, links, calls] = [capOf(agents, "ROWS_PER_DAY"), capOf(agents, "LINKS_PER_DAY"), capOf(agents, "CALLS_PER_DAY")];
-  if (roomRows === null || typeof roomsPerDay !== "string" || rows === null || links === null || calls === null) return null;
+  const [rows, links, calls, wait] = [capOf(agents, "ROWS_PER_DAY"), capOf(agents, "LINKS_PER_DAY"), capOf(agents, "CALLS_PER_DAY"), capOf(agents, "WAIT_SECONDS_PER_DAY")];
+  if (roomRows === null || typeof roomsPerDay !== "string" || rows === null || links === null || calls === null || wait === null) return null;
   const games = readCap(roomsPerDay, "ROOMS_PER_DAY");
   // `0 * Infinity` is NaN: a cap of 0 costs nothing whatever the other factor.
   const times = (count: number, each: number): number => (count === 0 ? 0 : count * each);
@@ -117,6 +140,9 @@ export function dayCostOf(agents: unknown, rooms: unknown): DayCost | null {
     rows: roomRows + rows,
     workerRequests: times(games, ROOM_COST.workerRequests) + times(links, COST.linkWorkerRequests) + times(calls, COST.callWorkerRequests),
     objectRequests: times(games, ROOM_COST.objectRequests) + times(links, COST.linkObjectRequests) + times(calls, COST.callObjectRequests),
+    // Waiting is the large part: a device's object is awake for as long as a call waits for the app. The rest is every
+    // Durable Object request of the relay at a handler's length.
+    gbSeconds: times(games, ROOM_COST.gbSeconds) + times(wait, COST.objectGb) + (times(links, COST.linkObjectRequests) + times(calls, COST.callObjectRequests)) * COST.handlerSeconds * COST.objectGb,
   };
 }
 
@@ -130,6 +156,8 @@ export function budgetProblems(agents: unknown, rooms: unknown): readonly string
   const planRequests = planOf(agents, "PLAN_DAILY_REQUESTS");
   if (planRows === null) return ['vars.PLAN_DAILY_ROWS: neither a whole number nor "off".'];
   if (planRequests === null) return ['vars.PLAN_DAILY_REQUESTS: neither a whole number nor "off".'];
+  const planDuration = planOf(agents, "PLAN_DAILY_GB_SECONDS", FREE_PLAN_DAILY_GB_SECONDS);
+  if (planDuration === null) return ['vars.PLAN_DAILY_GB_SECONDS: neither a whole number nor "off".'];
   const cost = dayCostOf(agents, rooms);
   if (cost === null) return ["The day's cost cannot be added up: a cap of the relay or ROOMS_PER_DAY of services/rooms/wrangler.jsonc does not read."];
   const problems: string[] = [];
@@ -137,6 +165,7 @@ export function budgetProblems(agents: unknown, rooms: unknown): readonly string
   if (Number.isFinite(planRows) && cost.rows >= planRows) problems.push(`vars.ROWS_PER_DAY: with the rooms' reserved rows the day may write ${shown(cost.rows)} rows, not under the plan's ${String(planRows)} (vars.PLAN_DAILY_ROWS). The rooms come first: lower ROWS_PER_DAY.`);
   if (Number.isFinite(planRequests) && cost.workerRequests >= planRequests) problems.push(`vars.CALLS_PER_DAY / LINKS_PER_DAY: with a full day of rooms the day may make ${shown(cost.workerRequests)} Worker requests, not under the plan's ${String(planRequests)} (vars.PLAN_DAILY_REQUESTS).`);
   if (Number.isFinite(planRequests) && cost.objectRequests >= planRequests) problems.push(`vars.CALLS_PER_DAY / LINKS_PER_DAY: with a full day of rooms the day may make ${shown(cost.objectRequests)} Durable Object requests, not under the plan's ${String(planRequests)} (vars.PLAN_DAILY_REQUESTS).`);
+  if (Number.isFinite(planDuration) && cost.gbSeconds >= planDuration) problems.push(`vars.WAIT_SECONDS_PER_DAY: with a full day of rooms (an estimate of ${String(ROOM_COST.gbSeconds)} GB-s a game) the day may keep Durable Objects awake for ${shown(cost.gbSeconds)} GB-s, not under the plan's ${String(planDuration)} (vars.PLAN_DAILY_GB_SECONDS).`);
   return problems;
 }
 
@@ -164,6 +193,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const roomsFile = process.argv[3] ?? fileURLToPath(new URL("../../rooms/wrangler.jsonc", import.meta.url));
   const problems = checkConfigFiles(agentsFile, roomsFile);
   for (const problem of problems) process.stdout.write(`::error file=services/agents/wrangler.jsonc::${problem}\n`);
-  if (problems.length === 0) process.stdout.write("wrangler.jsonc: the approved address only; with the rooms, the day's rows and requests stay under the plan.\n");
+  if (problems.length === 0) process.stdout.write("wrangler.jsonc: the approved address only; with the rooms, the day's rows, requests and awake time stay under the plan.\n");
   process.exitCode = problems.length === 0 ? 0 : 1;
 }

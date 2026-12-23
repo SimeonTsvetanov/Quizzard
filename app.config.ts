@@ -167,6 +167,14 @@ export interface AppConfig {
    * build's `__QUIZZARD_ROOMS__`). Nothing requests it before "Play online" is pressed (PLAN fence 2).
    */
   readonly online?: { readonly rooms: string };
+  /**
+   * "Connect an assistant" (docs/agents/SPEC.md §4a–§4b): `relay` = the origin of the relay that passes an assistant's
+   * calls to the open Quiz creator, the one constant its address comes from — the CSP's `connect-src` (with its WebSocket
+   * twin, {@link relaySources}), the quiz tool's socket and requests (the build's `__QUIZZARD_AGENTS__`) and the
+   * connector address a person is shown (`<relay>/mcp`). `"off"` = no relay: nothing is added to the CSP and the row
+   * "Claude, ChatGPT and others" says it is not available. Nothing requests it while the beta switch is off (PLAN fence 2).
+   */
+  readonly agents?: { readonly relay: string };
   /** `wasm: true` adds 'wasm-unsafe-eval' to script-src — only when the build ships .wasm (engineering → security §1). */
   readonly csp?: { readonly wasm?: boolean; /** Origins the app fetches from besides its own (CSP connect-src). */ readonly connect?: readonly string[] };
   /**
@@ -331,6 +339,18 @@ export function roomsSources(origin: string): readonly [string, string] {
   return [origin, origin.replace(/^http/, "ws")];
 }
 
+/**
+ * Returns the `connect-src` sources of the relay of "Connect an assistant": its origin (the pairing code, "forget")
+ * and the same host over WebSocket (the open app's link); none when the relay is "off".
+ * @param relay - the relay's origin, or "off"
+ */
+export function relaySources(relay: string): readonly string[] {
+  return relay === "off" ? [] : roomsSources(relay);
+}
+
+/** The relay of "Connect an assistant" (docs/agents; a page requests it only with the beta switch on and its door on). "off" = none. */
+const AGENTS_RELAY = "https://agents.quizmage.com";
+
 /** The room server of "Play online" (public since 0.68.0; a page requests it only after "Play online" or in a room). */
 const ROOMS_ORIGIN = "https://rooms.quizmage.com";
 
@@ -391,9 +411,11 @@ export const app = {
   // "Make a quiz with AI" fetches the pictures an assistant named, only when its answer names any: Wikipedia
   // (en, bg) and Wikidata lead to Wikimedia Commons (its API and file hosts); country flags from FlagCDN; public-domain
   // artworks from the Art Institute of Chicago (DECISIONS 2026-11-28, 2026-11-29; privacy "Pictures for a quiz made with AI").
-  // Last, the room server of "Play online" (online ARCHITECTURE §7): its origin and its WebSocket twin.
-  csp: { connect: ["https://commons.wikimedia.org", "https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://en.wikipedia.org", "https://bg.wikipedia.org", "https://de.wikipedia.org", "https://www.wikidata.org", "https://flagcdn.com", "https://api.artic.edu", "https://www.artic.edu", ...roomsSources(ROOMS_ORIGIN)] },
+  // Then the room server of "Play online" (online ARCHITECTURE §7): its origin and its WebSocket twin. Last, the same
+  // two for the relay of "Connect an assistant" (docs/agents/SPEC.md §6).
+  csp: { connect: ["https://commons.wikimedia.org", "https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://en.wikipedia.org", "https://bg.wikipedia.org", "https://de.wikipedia.org", "https://www.wikidata.org", "https://flagcdn.com", "https://api.artic.edu", "https://www.artic.edu", ...roomsSources(ROOMS_ORIGIN), ...relaySources(AGENTS_RELAY)] },
   online: { rooms: ROOMS_ORIGIN },
+  agents: { relay: AGENTS_RELAY },
   modes: { urlParams: [] },
   help: {
     steps: [

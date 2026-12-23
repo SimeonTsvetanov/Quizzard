@@ -1,7 +1,7 @@
 // The link's readers (docs/agents/PLAN.md AG-05): what each direction accepts, and every way a frame is refused — an
 // unknown `t`, an unknown key, a wrong type, a size over its limit, the other direction's frame, a foreign envelope.
 import { describe, expect, it } from "vitest";
-import { APP_FRAME_MAX_BYTES, type AppUp, CALL_INPUT_MAX_BYTES, HELLO_MAX_BYTES, JSON_DEPTH_MAX, LINK_MARK, type LinkTool, PROTOCOL, RELAY_FRAME_MAX_BYTES, RESULT_TEXT_MAX, type RelayDown, SPOKEN_VERSIONS, TOOLS_MAX, TOOL_DESCRIPTION_MAX, TOOL_SCHEMA_MAX_BYTES, TOOL_TITLE_MAX, readAppUp, readFrame, readRelayDown, versionOf, wrapFrame } from "../src/index.ts";
+import { APP_FRAME_MAX_BYTES, ASSISTANT_NAME_MAX, type AppUp, CALL_INPUT_MAX_BYTES, HELLO_MAX_BYTES, JSON_DEPTH_MAX, LINKS_MAX, LINK_MARK, type LinkTool, PROTOCOL, RELAY_FRAME_MAX_BYTES, RESULT_TEXT_MAX, type RelayDown, SPOKEN_VERSIONS, TOOLS_MAX, TOOL_DESCRIPTION_MAX, TOOL_SCHEMA_MAX_BYTES, TOOL_TITLE_MAX, readAppUp, readFrame, readRelayDown, versionOf, wrapFrame } from "../src/index.ts";
 import { encodedLength } from "./arbitraries.ts";
 
 const KEY = "AAAAAAAAAAAAAAAAAAAAAA";
@@ -15,10 +15,13 @@ const TOOL: LinkTool = {
 };
 const HELLO: AppUp = { t: "hello", key: KEY, tools: [TOOL] };
 const RESULT: AppUp = { t: "result", id: "c1", ok: true, text: "Done.", data: { id: "q1", rounds: [1, 2] } };
+const LINK = "L".repeat(16);
+const ASKING: RelayDown = { t: "asking", link: LINK, host: "claude.ai", name: "Claude", verified: true };
+const ALLOWED = { link: LINK, host: "claude.ai", name: "Claude", verified: true, since: 1_800_000_000_000 };
 const CALL: RelayDown = { t: "call", id: "c1", name: "get_quiz", input: { quizId: "q1" } };
 
 describe("readAppUp", () => {
-  it.each<AppUp>([HELLO, { t: "hello", key: KEY, tools: [] }, RESULT, { t: "result", id: "c1", ok: false, text: "" }, { t: "bye" }])("accepts %j as a fresh, equal object", (message) => {
+  it.each<AppUp>([HELLO, { t: "hello", key: KEY, tools: [] }, RESULT, { t: "result", id: "c1", ok: false, text: "" }, { t: "allow", link: LINK }, { t: "refuse", link: LINK }, { t: "drop", link: "l".repeat(43) }, { t: "bye" }])("accepts %j as a fresh, equal object", (message) => {
     const read = readAppUp(message);
     expect(read).toEqual(message);
     expect(read).not.toBe(message);
@@ -45,6 +48,12 @@ describe("readAppUp", () => {
     ["a result whose text is too long", { ...RESULT, text: "x".repeat(RESULT_TEXT_MAX + 1) }],
     ["a result whose data is not JSON", { ...RESULT, data: () => 1 }],
     ["a result whose data holds NaN", { ...RESULT, data: [Number.NaN] }],
+    ["an allow without a link", { t: "allow" }],
+    ["an allow whose link is no id", { t: "allow", link: "x" }],
+    ["an allow whose link is longer than an id", { t: "allow", link: "L".repeat(44) }],
+    ["a refuse with more", { t: "refuse", link: LINK, why: "phishing" }],
+    ["a drop of a list", { t: "drop", link: [LINK] }],
+    ["the relay's asking", ASKING],
     ["null", null],
     ["a list", [HELLO]],
     ["a text", "hello"],
@@ -102,7 +111,7 @@ describe("a tool in hello", () => {
 });
 
 describe("readRelayDown", () => {
-  it.each<RelayDown>([{ t: "welcome" }, { t: "linked", host: "claude.ai" }, { t: "linked", host: "localhost:3118" }, CALL, { t: "cancel", id: "c1" }, { t: "bye", why: "version" }, { t: "bye", why: "replaced" }, { t: "bye", why: "disconnected" }, { t: "bye", why: "budget" }])(
+  it.each<RelayDown>([{ t: "welcome" }, { t: "linked", host: "claude.ai" }, { t: "linked", host: "localhost:3118" }, CALL, { t: "cancel", id: "c1" }, { t: "bye", why: "version" }, { t: "bye", why: "replaced" }, { t: "bye", why: "disconnected" }, { t: "bye", why: "budget" }, { t: "bye", why: "silent" }, ASKING, { ...ASKING, name: "", verified: false }, { t: "links", links: [] }, { t: "links", links: [ALLOWED, { ...ALLOWED, link: "M".repeat(16), name: "Асистент 😀" }] }])(
     "accepts %j",
     (message) => {
       expect(readRelayDown(message)).toEqual(message);
@@ -120,6 +129,23 @@ describe("readRelayDown", () => {
     ["a linked with a host in capitals", { t: "linked", host: "Claude.AI" }],
     ["a linked with a path", { t: "linked", host: "claude.ai/x" }],
     ["a welcome with more", { t: "welcome", calls: 3 }],
+    ["an asking whose link is too short to be random", { ...ASKING, link: "short" }],
+    ["an asking whose link has another alphabet", { ...ASKING, link: `${"L".repeat(15)}!` }],
+    ["an asking without the checked flag", { t: "asking", link: LINK, host: "claude.ai", name: "Claude" }],
+    ["an asking with a name longer than a line", { ...ASKING, name: "N".repeat(ASSISTANT_NAME_MAX + 1) }],
+    ["an asking whose name turns the text around (U+202E)", { ...ASKING, name: "ia.edualc\u202E Claude" }],
+    ["an asking whose name hides a character (U+200B)", { ...ASKING, name: "Clau\u200Bde" }],
+    ["an asking whose name has a control character", { ...ASKING, name: "Claude\u0007" }],
+    ["an asking whose name has a line break", { ...ASKING, name: "Claude\nclaude.ai" }],
+    ["an asking with a host in capitals", { ...ASKING, host: "Claude.AI" }],
+    ["an asking with an unknown key", { ...ASKING, grant: "g" }],
+    ["links that are no list", { t: "links", links: { [LINK]: ALLOWED } }],
+    ["more links than a device keeps", { t: "links", links: Array.from({ length: LINKS_MAX + 1 }, (_one, index) => ({ ...ALLOWED, link: `${"L".repeat(15)}${String(index)}` })) }],
+    ["two links of one id", { t: "links", links: [ALLOWED, ALLOWED] }],
+    ["a link without its moment", { t: "links", links: [{ link: LINK, host: "claude.ai", name: "Claude", verified: true }] }],
+    ["a link whose moment is no whole number", { t: "links", links: [{ ...ALLOWED, since: 1.5 }] }],
+    ["a link with a state the app is not told", { t: "links", links: [{ ...ALLOWED, state: "pending" }] }],
+    ["the app's allow", { t: "allow", link: LINK }],
   ])("refuses %s", (_what, raw) => {
     expect(readRelayDown(raw)).toBeNull();
   });

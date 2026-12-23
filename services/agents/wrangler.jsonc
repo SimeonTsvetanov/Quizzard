@@ -31,14 +31,18 @@
   // Per key and Cloudflare location, approximate; the strict limits are the day's caps below. `vars.RATE_LIMITS` "off"
   // switches all of them off. Keys: the connecting address (LINK, AUTHORIZE, REGISTER, MCP), and for CODE the address and the
   // device, each on its own. AUTHORIZE counts the page opened and a code posted alike: a person mistypes a few times, a guesser is slowed down.
-  // REGISTER and MCP are high because assistants call from their makers' clouds, many people behind one address; MCP
-  // only slows a flood of calls with made-up tokens, each of which costs a look at the desk.
+  // MCP and TOKEN are high because assistants call from their makers' clouds, many people behind one address; MCP only
+  // slows a flood of calls with made-up tokens, each of which costs a look at the desk. REGISTER is low: Claude and
+  // ChatGPT name themselves by a web address and never register, and the day has its own cap (REGISTRATIONS_PER_DAY).
+  // TOKEN_URL counts only token requests that name their client by a web address, which the sign-in library fetches.
   "ratelimits": [
     { "name": "LINK", "namespace_id": "2001", "simple": { "limit": 30, "period": 60 } },
     { "name": "CODE", "namespace_id": "2002", "simple": { "limit": 5, "period": 60 } },
     { "name": "AUTHORIZE", "namespace_id": "2003", "simple": { "limit": 12, "period": 60 } },
-    { "name": "REGISTER", "namespace_id": "2004", "simple": { "limit": 30, "period": 60 } },
-    { "name": "MCP", "namespace_id": "2005", "simple": { "limit": 300, "period": 60 } }
+    { "name": "REGISTER", "namespace_id": "2004", "simple": { "limit": 10, "period": 60 } },
+    { "name": "MCP", "namespace_id": "2005", "simple": { "limit": 300, "period": 60 } },
+    { "name": "TOKEN", "namespace_id": "2006", "simple": { "limit": 60, "period": 60 } },
+    { "name": "TOKEN_URL", "namespace_id": "2007", "simple": { "limit": 20, "period": 60 } }
   ],
   // Our own lines only (src/log.ts: event names and counts): no invocation logs — they carry request URLs and headers,
   // the bearer token and CF-Connecting-IP among them — and no traces (PLAN §0a fence 5).
@@ -65,6 +69,8 @@
     // 100,000 on Workers Free). "off" on a paid plan. Only the guard reads them.
     "PLAN_DAILY_ROWS": "100000",
     "PLAN_DAILY_REQUESTS": "100000",
+    // Durable Object duration a day, in GB-s (Workers Free: 13,000; an object has 128 MB, so one awake second is 0.128).
+    "PLAN_DAILY_GB_SECONDS": "13000",
     // Rows the relay may write a UTC day, all of it together (sign-ins, codes, counts): past it nothing new is written —
     // no new sign-in, code or link; open links and signed-in assistants go on. The rooms reserve 90,630 of the 100,000.
     "ROWS_PER_DAY": "9000",
@@ -74,8 +80,20 @@
     "CALLS_PER_DAY": "10000",
     // The same, for one device.
     "CALLS_PER_LINK": "2000",
+    // App sockets one connecting address may take a UTC day (a home, a phone; an office shares one), and links one
+    // device may open: a page that reconnects without end, or a stranger, cannot use up everyone's LINKS_PER_DAY.
+    "LINKS_PER_ADDRESS": "30",
+    "LINKS_PER_DEVICE": "30",
+    // Seconds a UTC day that calls may keep devices awake while they wait for the app's answer, all devices together: a
+    // device's object cannot sleep while a call waits (up to CALL_TIMEOUT_MS each), and awake time is the plan's GB-s.
+    // Charged when a call is admitted, given back for what it did not use. 20,000 s = 2,560 GB-s.
+    "WAIT_SECONDS_PER_DAY": "20000",
+    // Clients that may register themselves a UTC day (each is a record kept 30 days).
+    "REGISTRATIONS_PER_DAY": "200",
     // Wrong pairing codes one address may type in ten minutes before it waits.
     "CODE_TRIES": "5",
+    // Wrong pairing codes everyone together may type a UTC day; past it no code is looked at until 00:00 UTC.
+    "WRONG_CODES_PER_DAY": "500",
     // The per-minute `ratelimits` above: "on" or "off".
     "RATE_LIMITS": "on"
   }

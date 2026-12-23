@@ -219,3 +219,53 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Door B's row (agent/remote-row.ts): the three steps, and the address and the code a person copies. */
+@layer components {
+  .quiz-agent-steps {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    font-size: var(--text-sm);
+
+    & > li {
+      padding-inline-start: var(--space-1);
+    }
+
+    & > li > * {
+      display: block;
+    }
+
+    & > li > * + * {
+      margin-block-start: var(--space-2);
+    }
+  }
+
+  .quiz-agent-steps > li > .quiz-agent-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .quiz-agent-copy-value {
+    min-width: 0;
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  .quiz-agent-copy-value--address {
+    font-size: var(--text-sm);
+  }
+
+  /* The code is read off this screen and typed on another: large, spaced, and never broken in two. */
+  .quiz-agent-copy-value--code {
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-semibold);
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}

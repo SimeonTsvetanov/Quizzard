@@ -51,7 +51,7 @@ describe("opening the link", () => {
     app.send({ t: "bye" });
     await app.untilClosed();
     // The pong is not a frame of the link: the reader gives null for it.
-    expect(app.got).toEqual([{ t: "welcome" }, null]);
+    expect(app.got).toEqual([{ t: "welcome" }, { t: "links", links: [] }, null]);
   });
 });
 
@@ -93,7 +93,8 @@ describe("what the socket refuses", () => {
 
   it("a flood of frames", async () => {
     const app = await App.open(newKey());
-    for (let n = 0; n < APP_FRAMES_PER_WINDOW + 1; n += 1) app.send({ t: "result", id: `none${String(n)}`, ok: true, text: "x" });
+    // Frames that are good in themselves (an answer about a sign-in this device does not keep): nobody asked for them.
+    for (let n = 0; n < APP_FRAMES_PER_WINDOW + 1; n += 1) app.send({ t: "allow", link: `none-none-none-${String(n).padStart(3, "0")}` });
     expect(await app.untilClosed()).toEqual({ code: CLOSE.flooding, reason: "rate" });
   });
 

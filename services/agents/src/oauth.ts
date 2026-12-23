@@ -2,11 +2,11 @@
 // registration (dynamic, and client-id metadata documents), PKCE, tokens bound to /mcp, refresh — with ONE thing of our
 // own, the /authorize page (authorize.ts), where the person types the code the app shows. There are no accounts: the
 // "user" of a grant is a device, named by the SHA-256 of its key. The library's records live in the desk (kv.ts).
-import { OAuthProvider, type OAuthProviderOptions, getOAuthApi } from "@cloudflare/workers-oauth-provider";
-import { isDeviceHash } from "@simeonts/quizzard-quiz-agent-link";
+import { GrantType, OAuthError, OAuthProvider, type OAuthProviderOptions, getOAuthApi } from "@cloudflare/workers-oauth-provider";
+import { isDeviceHash, isLinkId } from "@simeonts/quizzard-quiz-agent-link";
 import { authorize } from "./authorize.ts";
 import { DESK_NAME } from "./desk.ts";
-import { failure } from "./http.ts";
+import { failure, json } from "./http.ts";
 import { DeskKv } from "./kv.ts";
 import { log } from "./log.ts";
 import { serveMcp } from "./mcp.ts";
@@ -19,15 +19,52 @@ export const AUTHORIZE_PATH = "/authorize";
 export const TOKEN_PATH = "/oauth/token";
 /** Where a client registers itself (RFC 7591). */
 export const REGISTER_PATH = "/oauth/register";
+/**
+ * The largest body of a registration: a name, a few redirect addresses, the grant and response types. (The sign-in
+ * library would read up to 1 MiB and keep it for the registration's whole life.)
+ */
+export const REGISTER_BODY_MAX_BYTES = 8_192;
+/** The largest body of a token request: a code or refresh token, a verifier and, for some clients, a signed assertion (the library reads 16 KB of one). */
+export const TOKEN_BODY_MAX_BYTES = 24_576;
 /** The one thing a sign-in allows: to work with the quizzes of the device whose code was typed. */
 export const SCOPE = "quizzes";
 /** Grants read in one page while a device is forgotten. */
 const GRANTS_PAGE = 100;
+/**
+ * How long a client that registered itself is kept, in seconds: the life of a refresh token (the library's 30 days),
+ * not the library's 90. The library renews a registration that is still used past half of this, so a working assistant
+ * never loses its own.
+ */
+export const CLIENT_TTL_SECONDS = 2_592_000;
+/** The longest name a client may register with, in UTF-16 units (the page shows 60 of them). */
+export const CLIENT_NAME_MAX = 200;
 
-/** What a token carries: the device it was signed in for. */
+/** What a token carries: the device it was signed in for, and which sign-in it was. */
 export interface Signed {
   /** The SHA-256 of the device key. */
   readonly device: string;
+  /** The sign-in's id: the device must have it in its list (allowed by the person in the app) for the token to reach anything. */
+  readonly link: string;
+}
+
+/** What a grant keeps beside its props, readable without a token: which sign-in it is, so that one can be ended by its id. */
+export interface GrantNote {
+  readonly link: string;
+}
+
+/** Reads what a token carries; `null` when it is not a device and a sign-in's id. */
+function signedOf(props: unknown): Signed | null {
+  if (typeof props !== "object" || props === null) return null;
+  const device: unknown = Reflect.get(props, "device");
+  const link: unknown = Reflect.get(props, "link");
+  return typeof device === "string" && isDeviceHash(device) && typeof link === "string" && isLinkId(link) ? { device, link } : null;
+}
+
+/** The 401 of a token whose sign-in the device does not know: as the library answers a token it does not know. */
+function deadToken(origin: string): Response {
+  const response = json(401, { error: "invalid_token", error_description: "Invalid access token" });
+  response.headers.set("WWW-Authenticate", `Bearer realm="OAuth", resource_metadata="${origin}/.well-known/oauth-protected-resource${MCP_PATH}", error="invalid_token", error_description="Invalid access token"`);
+  return response;
 }
 
 /** The Worker's bindings as the library sees them: with its storage, and its own helpers once it has run. */
@@ -58,11 +95,17 @@ function optionsFor(origin: string): OAuthProviderOptions<AuthEnv> {
     apiRoute: MCP_PATH,
     apiHandler: {
       // The library checked the bearer token and its audience before this runs; `ctx.props` is what the sign-in stored.
-      fetch: (request, env, ctx) => {
-        // Safe: `props` is written only by authorize.ts, as a `Signed`; its shape is checked again here.
-        const device = (ctx.props as Partial<Signed> | undefined)?.device;
-        if (typeof device !== "string" || !isDeviceHash(device)) return failure(401, "device");
-        return serveMcp(request, env.DEVICES.getByName(device));
+      fetch: async (request, env, ctx) => {
+        // `props` is written only by authorize.ts, as a `Signed`; its shape is checked again here.
+        const signed = signedOf(ctx.props);
+        if (signed === null) return deadToken(origin);
+        const served = await serveMcp(request, env.DEVICES.getByName(signed.device), signed.link);
+        if (!served.isUnknown) return served.response;
+        // The device does not know this sign-in (refused, dropped, forgotten, never allowed in time): whatever the
+        // library still keeps of it — a refresh in flight can write a grant back — ends here, at first sight.
+        await revokeLink(env, signed.device, signed.link);
+        log("link-unknown");
+        return deadToken(origin);
       },
     },
     defaultHandler: {
@@ -77,6 +120,22 @@ function optionsFor(origin: string): OAuthProviderOptions<AuthEnv> {
     // private address: compatibility flag `global_fetch_strictly_public`) and keeps no copy of one that failed.
     clientIdMetadataDocumentEnabled: true,
     clientIdMetadataDocumentFallback: false,
+    clientRegistrationTTL: CLIENT_TTL_SECONDS,
+    // A name is shown to a person: one line is enough, and a longer one is a mistake or an attempt.
+    clientRegistrationCallback: ({ clientMetadata }) => {
+      const name = clientMetadata["client_name"];
+      if (name !== undefined && (typeof name !== "string" || name.length > CLIENT_NAME_MAX)) return { code: "invalid_client_metadata", description: `client_name must be a text of at most ${String(CLIENT_NAME_MAX)} characters`, status: 400 };
+      return undefined;
+    },
+    // Before a refresh token is changed for new tokens: the device must still know the sign-in. `invalid_grant` makes
+    // the library revoke the grant, so a dropped assistant cannot keep refreshing.
+    tokenExchangeCallback: async ({ grantType, props, env }) => {
+      if (grantType !== GrantType.REFRESH_TOKEN) return;
+      const signed = signedOf(props);
+      if (signed !== null && (await env.DEVICES.getByName(signed.device).knows(signed.link, Date.now()))) return;
+      log("link-unknown");
+      throw new OAuthError("invalid_grant", { description: "This sign-in was ended in Quizmage" });
+    },
     // Because the library's own warning quotes the error's description, which can quote what a client sent.
     onError: ({ status }) => {
       log("oauth-error", { status });
@@ -101,6 +160,30 @@ export function serveSignIn(request: Request, env: AuthEnv, ctx: ExecutionContex
     providers.set(origin, provider);
   }
   return provider.fetch(request, env, ctx);
+}
+
+/**
+ * Ends one sign-in of a device: the grants that carry its id, and their tokens.
+ * @param env - the Worker's bindings with the library's storage
+ * @param device - the SHA-256 of the device key
+ * @param link - the sign-in's id
+ * @returns how many grants were ended
+ */
+export async function revokeLink(env: AuthEnv, device: string, link: string): Promise<number> {
+  const api = getOAuthApi(optionsFor(publicOrigin(env)), env);
+  let revoked = 0;
+  let cursor: string | undefined;
+  do {
+    const page = await api.listUserGrants(device, { limit: GRANTS_PAGE, ...(cursor === undefined ? {} : { cursor }) });
+    for (const grant of page.items) {
+      // Safe: `metadata` is written only by authorize.ts, as a `GrantNote`; anything else is not this sign-in's.
+      if ((grant.metadata as Partial<GrantNote> | null | undefined)?.link !== link) continue;
+      await api.revokeGrant(grant.id, device);
+      revoked += 1;
+    }
+    cursor = page.cursor;
+  } while (cursor !== undefined);
+  return revoked;
 }
 
 /**

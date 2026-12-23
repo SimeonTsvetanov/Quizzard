@@ -5,7 +5,7 @@
 // (`MENU_LANGUAGES`) those on show and its beta marks (`MENU_BETA_LANGUAGES`) app.config `betaLanguages`.
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { APP_LANGUAGES, app, textsOf } from "../app.config.ts";
+import { APP_LANGUAGES, app, relaySources, textsOf } from "../app.config.ts";
 import { QUIZ_LANGUAGES } from "../miniapps/quiz/packages/core/src/languages.ts";
 import { PICTURE_WIKIS } from "../miniapps/quiz/packages/core/src/draft/pictures.ts";
 import { MENU_BETA_LANGUAGES, MENU_LANGUAGES, PLAYER_LANGUAGES } from "../miniapps/quiz/packages/player/src/hero-types.ts";
@@ -71,6 +71,15 @@ describe("the packages' language lists", () => {
 
   it("every Wikipedia a quiz's pictures come from is in the CSP's connect-src", () => {
     for (const wiki of PICTURE_WIKIS) expect(app.csp.connect).toContain(`https://${wiki}.wikipedia.org`);
+  });
+
+  it("the assistants' relay is in the CSP's connect-src, for its requests and for its socket, and nowhere when it is off", () => {
+    const relay = new URL(app.agents.relay);
+    expect(relay.protocol).toBe("https:");
+    expect(app.csp.connect).toEqual(expect.arrayContaining([`https://${relay.host}`, `wss://${relay.host}`]));
+    expect(relaySources("https://agents.example")).toEqual(["https://agents.example", "wss://agents.example"]);
+    expect(relaySources("http://localhost:8789")).toEqual(["http://localhost:8789", "ws://localhost:8789"]);
+    expect(relaySources("off")).toEqual([]);
   });
 
   it("every Wikipedia a quiz's pictures come from is named in Privacy (\"Pictures for a quiz made with AI\")", () => {

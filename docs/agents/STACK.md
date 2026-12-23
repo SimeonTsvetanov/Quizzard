@@ -127,6 +127,36 @@ What was checked on the day the relay was written; where it differs from "Cloudf
   then points at the real domain. `pnpm agents:dev` passes `--local-upstream localhost:8788` and `PUBLIC_URL`.
 - **Measured in workerd (`pnpm agents:measure`):** PLAN §3.
 
+## After the security review (2026-12-23)
+- **Rows read are bounded (measured in workerd with the SQL cursor's `rowsRead`):** a write beside 2,000 live records
+  reads at most 8 rows (was 4,003: the sweep of ended records had no index), and a list of one device's grants reads
+  what it returns (was the whole table: `substr`). The price is in rows written: a record with an end is two rows, the
+  record and its entry in the partial index on `expires`. A session went from 21 rows to 36; `scripts/cost.ts` says 40.
+- **Duration (GB-s) is now counted, not only "expected".** Cloudflare bills a Durable Object for wall-clock time while
+  it runs or is idle but cannot hibernate; an object that is idle and may hibernate is not billed, also before it is
+  put to sleep [F11]. A request still being processed prevents hibernation, as does a `setTimeout` [F12]. So a call
+  that waits for the app is billed for its whole wait (128 MB: 0.128 GB-s a second), whatever it waits with — the
+  relay keeps the timer and caps the waiting: `WAIT_SECONDS_PER_DAY` 20,000 = 2,560 GB-s a day at most, of 13,000.
+  A socket waiting for its `hello` and a sign-in waiting for the person hold no timer: one alarm ends them.
+  An alarm run is one Durable Object request and setting one is one row written — assumed from the pricing page's
+  list ("alarm invocations"), not measured.
+- **The sign-in library already caches client-id metadata documents** (Cache API, `workers-oauth-provider:cimd:v2`,
+  by the document's own `Cache-Control`): the relay adds no cache of its own. A token request that names its client
+  by a web address has its own, lower, per-minute limit (`TOKEN_URL`), because a miss is an outbound fetch.
+- **The library reads a registration body up to 1 MiB and its default client life is 90 days**: the Worker refuses a
+  body over 8 KB (and a token request over 24 KB) before the library sees it, a `client_name` over 200 characters is
+  refused, and a registered client lives 30 days — the refresh token's life; the library renews a client that is
+  used at half its life.
+- **The library's own `console.warn` lines quote a `client_id` address.** From the Worker's start `console.warn` is
+  one fixed line (`library-warning`, `src/log.ts`).
+- **`approveConsent` uses the page's handle up**, also when the code typed with it is then wrong: the page shown
+  again carries a new handle (`beginConsent` with the request the library returned). What it buys: a form is checked
+  (this browser's cookie, a page still good) before a code is looked at or a wrong try counted.
+- **Seven rate-limit namespaces** now (2001–2007); that the free plan takes that many `ratelimits` bindings is still
+  not verified (below).
+- **Free plan, rate limiting rules:** 1 rule, counting period 10 s, block 10 s, by IP [F7]. Whether a request such a
+  rule blocks counts as a Worker request: PLAN §4.
+
 ## Not verified
 - Gemini in Chrome calling WebMCP tools for ordinary users; WebMCP in Chrome on Android and in an installed PWA.
 - The Chrome origin trial's last version and end date, and whether a meta-tag token is enough.
@@ -134,10 +164,13 @@ What was checked on the day the relay was written; where it differs from "Cloudf
 - ChatGPT custom MCP on Free/Plus/Pro, its limits, and whether it speaks 2026-07-28.
 - Whether Claude's phone apps can add a connector or only use one added on the web.
 - Tool-count limits in Claude and ChatGPT; any message size limit in the MCP spec.
-- That a Durable Object awaiting the app's answer stays awake on real Cloudflare, and what the wait costs in GB-s.
+- What a waiting call really costs in GB-s on Cloudflare: the rule is read [F11][F12] and the wait is capped, the bill
+  itself is not measured (workerd has none). The 50 ms a handler in `check-config`'s sum is an estimate.
+- That a request blocked by a zone's rate-limiting rule is not counted as a Worker request (PLAN §4): read from two
+  pages together, not said in one, not tried.
 - A real sign-in from Claude and from ChatGPT against the deployed relay (their callback addresses, their client-id
   metadata documents fetched from the Worker, their refresh behaviour); the `ratelimits` bindings on this plan for
-  five namespaces; how rows are billed for the device's key-value writes (the relay counts an allowance of 4 a link).
+  seven namespaces; how rows are billed for the device's key-value writes (the relay counts an allowance of 4 a link).
 - Whether a browser other than Chrome applies `form-action` to the redirect after the sign-in form (the page allows
   the assistant's callback origin there; without it Chrome blocks the redirect).
 
@@ -176,4 +209,10 @@ What was checked on the day the relay was written; where it differs from "Cloudf
 - [F4] https://developers.cloudflare.com/durable-objects/platform/pricing/
 - [F5] https://developers.cloudflare.com/durable-objects/best-practices/websockets/
 - [F6] https://developers.cloudflare.com/workers/wrangler/configuration/ ("Automatic provisioning")
+- [F7] https://developers.cloudflare.com/waf/rate-limiting-rules/ ("Availability": Free — 1 rule, 10 s period, 10 s mitigation; read 2026-12-23)
+- [F8] https://developers.cloudflare.com/workers/platform/pricing/ ("Fine Print": "Only requests that hit a Worker will count against your limits and your bill."; read 2026-12-23)
+- [F9] https://developers.cloudflare.com/waf/reference/phases/ (custom rules, then rate limiting rules, then managed rules; the page does not name Workers; read 2026-12-23)
+- [F10] https://developers.cloudflare.com/workers/platform/spend-management/ (read 2026-12-23)
+- [F11] https://developers.cloudflare.com/durable-objects/platform/pricing/ ("Compute billing"; "When does a Durable Object incur duration charges?"; read 2026-12-23)
+- [F12] https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/ (the conditions for hibernation; read 2026-12-23)
 - [O3] https://developers.openai.com/apps-sdk/build/auth

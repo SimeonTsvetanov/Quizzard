@@ -26,9 +26,11 @@ const E2E_PAGE = join(import.meta.dirname, "app/test/dist/index.html");
  */
 function checkBuiltRoomsPort(): void {
   if (!existsSync(E2E_PAGE)) throw new Error(`pnpm e2e:online: no e2e build (${E2E_PAGE}); run \`pnpm build\` first`);
-  const built = /connect-src[^;"]*\bhttp:\/\/localhost:(\d+)/.exec(readFileSync(E2E_PAGE, "utf8"))?.[1] ?? "none";
-  if (built !== String(ROOMS_PORT)) {
-    throw new Error(`pnpm e2e:online: the e2e build talks to the room server on port ${built}, this run starts it on ${String(ROOMS_PORT)}; build again with E2E_ROOMS_PORT=${String(ROOMS_PORT)} (or run with E2E_ROOMS_PORT=${built})`);
+  // Every local server the page may talk to: the room server's, and since AG-07 the assistants' relay's too (app/build/e2e-agents.ts).
+  const connect = /connect-src[^;"]*/.exec(readFileSync(E2E_PAGE, "utf8"))?.[0] ?? "";
+  const built = [...connect.matchAll(/\bhttp:\/\/localhost:(\d+)/g)].map((match) => match[1] ?? "");
+  if (!built.includes(String(ROOMS_PORT))) {
+    throw new Error(`pnpm e2e:online: the e2e build talks to local servers on port ${built.join(", ") || "none"}, this run starts the room server on ${String(ROOMS_PORT)}; build again with E2E_ROOMS_PORT=${String(ROOMS_PORT)}`);
   }
 }
 checkBuiltRoomsPort();

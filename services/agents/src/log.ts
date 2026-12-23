@@ -12,6 +12,17 @@ export const LOG_EVENTS = [
   "link-bad-frames",
   "link-flooding",
   "link-key-refused",
+  // The app let three calls in a row run out of time.
+  "link-silent",
+  // One address has taken its links of the day (`LINKS_PER_ADDRESS`).
+  "links-address-full",
+  // A sign-in the person allowed, refused or dropped in the app; one nobody answered in ten minutes; and a token whose
+  // sign-in its device does not know (its grant is ended).
+  "link-allowed",
+  "link-refused",
+  "link-dropped",
+  "link-unanswered",
+  "link-unknown",
   "origin-refused",
   "code-issued",
   "code-limited",
@@ -21,6 +32,13 @@ export const LOG_EVENTS = [
   "signed-in",
   "sign-in-failed",
   "register-limited",
+  // A registration's body was larger than a client's few lines.
+  "register-too-large",
+  "token-limited",
+  // A request over plain http to a relay that lives at https.
+  "http-refused",
+  // A library wrote a warning: only that it did, never its text (it can quote what a client sent).
+  "library-warning",
   "mcp-limited",
   "device-forgotten",
   // The day's rows are used up: nothing new is written.
@@ -58,4 +76,15 @@ export function log(event: LogEvent, counts: LogCounts = {}): void {
     if (value !== undefined && Number.isFinite(value)) line[name] = value;
   }
   console.log(JSON.stringify(line));
+}
+
+/**
+ * Makes every `console.warn` of the Worker one fixed line (`library-warning`): that there was a warning, never what it
+ * said. The libraries warn with it, and the sign-in library's warnings quote a client's `client_id` address, which a
+ * client chooses freely (the security review of 2026-12-23). Nothing else of `console` is touched.
+ */
+export function quietWarnings(): void {
+  console.warn = (): void => {
+    log("library-warning");
+  };
 }

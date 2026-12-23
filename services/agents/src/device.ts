@@ -1,89 +1,42 @@
 // The Durable Object `Device`, one per device (its name is the SHA-256 of the device key; the key itself is only ever in
-// a `hello` frame): it holds the open app's WebSocket with the Hibernation API, remembers the tools that app offers,
-// passes each call to the app and matches the answer by its id. Kept in storage: the tool list (names, descriptions and
-// schemas — the app's own words, never a quiz's) and the day's count of calls. A call's input and answer pass through
-// memory only (docs/agents/PLAN.md §0a fence 5). No timers but a call's own wait: an idle object sleeps.
-import { APP_FRAMES_PER_WINDOW, APP_FRAME_MAX_BYTES, type AppUp, BAD_FRAMES_TO_CLOSE, CALLS_PER_WINDOW, CALL_WINDOW_MS, CLOSE, FRAME_WINDOW_MS, KEEPALIVE, NO_WINDOW, PENDING_CALLS_MAX, PROTOCOL, RELAY_FRAME_MAX_BYTES, type RateWindow, type RelayDown, SPOKEN_VERSIONS, WAITING_SOCKETS_MAX, countIn, fitsBytes, isDeviceHash, readFrame, readRelayDown, versionOf, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
+// a `hello` frame): it holds the open app's WebSocket with the Hibernation API, remembers the tools that app offers and
+// the assistants' sign-ins the person allowed, passes each call to the app and matches the answer by its id.
+// Kept in storage: the tool list (names, descriptions and schemas — the app's own words, never a quiz's), the sign-ins
+// (an id, a host, a name, a moment), the day's count of calls and of links. A call's input and answer pass through memory
+// only (docs/agents/PLAN.md §0a fence 5).
+// A typed code alone reaches nothing (the security review of 2026-12-23): the sign-in it makes waits here until the app
+// answers `allow`, for ten minutes; a token whose sign-in is not in this object's list is refused, whatever the sign-in
+// library still keeps of it — so "Disconnect", which empties the list first, cannot lose to a refresh in flight.
+// Timers: a call's own wait, which is counted against the day's waiting time (the object cannot sleep meanwhile), and
+// one alarm for what must end by itself — a socket without a `hello`, a sign-in nobody answered. An idle object sleeps.
+import { type AppUp, APP_FRAMES_PER_WINDOW, APP_FRAME_MAX_BYTES, BAD_FRAMES_TO_CLOSE, CALLS_PER_WINDOW, CALL_WINDOW_MS, CLOSE, FRAME_SLACK, FRAME_WINDOW_MS, HELLO_WAIT_MS, KEEPALIVE, type LinkAsk, NO_WINDOW, PENDING_CALLS_MAX, type RateWindow, SPOKEN_VERSIONS, countIn, isDeviceHash, readFrame, readRelayDown, versionOf } from "@simeonts/quizzard-quiz-agent-link";
 import { DurableObject } from "cloudflare:workers";
+import type { CallAnswer, Offered } from "./answer.ts";
+import { Budget } from "./budget.ts";
 import { readCallTimeout, readCaps } from "./caps.ts";
-import { DESK_NAME, utcDay } from "./desk.ts";
+import { DESK_NAME, RELINK_FREE_MAX, RELINK_WINDOW_MS, utcDay } from "./desk.ts";
 import { log } from "./log.ts";
-import { hashSecret, newId } from "./secret.ts";
+import { revokeLink, storageFor } from "./oauth.ts";
+import { hashSecret } from "./secret.ts";
+import { SignIns } from "./sign-ins.ts";
+import { type Attached, type Opened, attachedOf, callFrame, countTimeout, end, endOldestWaiting, owe, say } from "./socket.ts";
 
-/** How many calls a device asks the desk for at a time: one request and two rows per block, not per call. */
-export const CALL_BLOCK = 25;
+export type { CallAnswer, Offered } from "./answer.ts";
+export type { LinkState } from "./sign-ins.ts";
 
-/** What became of a call, as the Worker gets it; `data` is JSON text, so nothing of an answer is read here. */
-export type CallAnswer =
-  | { readonly kind: "result"; readonly ok: boolean; readonly text: string; readonly data: string | null }
-  /** No app is connected, or it went away before it answered. */
-  | { readonly kind: "absent" }
-  | { readonly kind: "timeout" }
-  /** Too many calls: in ten seconds (`rate`), waiting at once (`busy`), today for this device (`device`) or for everyone (`day`). */
-  | { readonly kind: "limit"; readonly why: "rate" | "busy" | "device" | "day" }
-  /** The name or the input cannot be sent as a call (not a tool's name, not an object, too large). */
-  | { readonly kind: "input" };
-
-/** What the device offers an assistant now. */
-export interface Offered {
-  /** An app is connected. */
-  readonly isOpen: boolean;
-  /** The connected app's tools as the JSON text of a `LinkTool[]`; `null` when no app is connected. */
-  readonly tools: string | null;
-  /** Set when there were too many calls in ten seconds, or the day's calls are used up, for this device or for everyone. */
-  readonly limit?: "rate" | "device" | "day";
-}
-
-/** What a socket carries through hibernation. */
-interface Attached {
-  /** `waiting`: no `hello` yet. `app`: the device's app. */
-  readonly role: "waiting" | "app";
-  /** The device this object was reached as: a `hello` must hold the key of this hash. */
-  readonly device: string;
-  readonly frames: RateWindow;
-  /** Bad frames in a row. */
-  readonly bad: number;
-  /** When the socket was accepted, in ms: the oldest waiting one goes first. */
-  readonly at: number;
-  /** The app's socket only: the day's calls as they stand, so that they outlive the object's sleep without a row written. */
-  readonly calls?: Counts;
-}
-
-/** The day's calls of this device: `n` passed on, `lease` more it may pass before it asks the desk again. */
-interface Counts {
-  readonly day: string;
-  readonly n: number;
-  readonly lease: number;
-}
-
-function attachedOf(ws: WebSocket): Attached | null {
-  // Safe: only `attach` below writes an attachment, and it writes an `Attached` or null.
-  return ws.deserializeAttachment() as Attached | null;
-}
-
-function say(ws: WebSocket, message: RelayDown): void {
-  try {
-    ws.send(wrapFrame(message));
-  } catch {
-    // Because the socket may have closed since it was looked up: there is no one to tell.
-  }
-}
-
-function end(ws: WebSocket, code: number, reason: string): void {
-  ws.serializeAttachment(null);
-  try {
-    ws.close(code, reason);
-  } catch {
-    // Because a socket that is already closed needs no closing.
-  }
-}
+/** Ids of calls whose time was up that are remembered, so that a late answer is not taken for a made-up one. */
+const LATE_MAX = 32;
 
 /** The Durable Object behind one device. */
 export class Device extends DurableObject<Env> {
   private readonly pending = new Map<string, (answer: CallAnswer) => void>();
+  /** When each waiting call was sent, in ms. */
+  private readonly sent = new Map<string, number>();
+  /** Ids of calls whose time was up, newest last: their answers may still come. Lost when the object sleeps. */
+  private readonly late = new Set<string>();
   private window: RateWindow = NO_WINDOW;
-  private counts: Counts | null = null;
-  private leasing: Promise<boolean> | null = null;
+  private readonly budget: Budget;
+  private readonly signIns: SignIns;
   /** Sockets whose `hello` is being looked at: a second one sent meanwhile is a bad frame, not a second link. */
   private readonly greeting = new WeakSet<WebSocket>();
 
@@ -94,26 +47,24 @@ export class Device extends DurableObject<Env> {
    */
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    this.budget = new Budget(ctx, env);
+    this.signIns = new SignIns(ctx.storage);
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(KEEPALIVE.ping, KEEPALIVE.pong));
   }
 
   /**
-   * Accepts the app's socket (the Worker has checked the origin, the device's shape and the rate): it waits for its
-   * `hello`. More waiting sockets than a few close the oldest.
+   * Accepts the app's socket (the Worker has checked the origin, the device's shape, the rate and the day's links): it
+   * waits for its `hello`, for a few seconds. More waiting sockets than a few close the oldest.
    * @param request - the upgrade the Worker forwarded, with `?device=` the SHA-256 this object is named by
    */
-  override fetch(request: Request): Response {
+  override async fetch(request: Request): Promise<Response> {
     const device = new URL(request.url).searchParams.get("device") ?? "";
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket" || !isDeviceHash(device)) return Response.json({ error: "upgrade" }, { status: 426 });
-    const waiting = this.ctx
-      .getWebSockets()
-      .map((ws) => ({ ws, attached: attachedOf(ws) }))
-      .filter((socket) => socket.attached?.role === "waiting")
-      .sort((a, b) => (a.attached?.at ?? 0) - (b.attached?.at ?? 0));
-    for (const old of waiting.slice(0, Math.max(0, waiting.length - WAITING_SOCKETS_MAX + 1))) end(old.ws, CLOSE.bye, "waiting");
+    endOldestWaiting(this.ctx.getWebSockets());
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ role: "waiting", device, frames: NO_WINDOW, bad: 0, at: Date.now() } satisfies Attached);
+    server.serializeAttachment({ role: "waiting", device, frames: NO_WINDOW, bad: 0, at: Date.now(), got: 0, owed: 0, timeouts: 0 } satisfies Attached);
+    await this.schedule(Date.now());
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -125,12 +76,16 @@ export class Device extends DurableObject<Env> {
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const attached = attachedOf(ws);
     if (attached === null) return;
+    // A socket is owed nothing but answers: one that sends more than it was asked for, and a few, is closed for good.
+    const got = attached.got + 1;
     const counted = countIn(attached.frames, Date.now(), APP_FRAMES_PER_WINDOW, FRAME_WINDOW_MS);
-    if (!counted.ok) {
+    if (!counted.ok || got > attached.owed + FRAME_SLACK) {
       log("link-flooding");
       this.dropped(ws, attached, CLOSE.flooding, "rate");
       return;
     }
+    // Counted before anything is awaited, so that frames that arrive together each see the ones before.
+    ws.serializeAttachment({ ...attached, frames: counted.window, got } satisfies Attached);
     const text = typeof message === "string" ? message : "";
     const v = versionOf(text, APP_FRAME_MAX_BYTES);
     if (v !== null && !SPOKEN_VERSIONS.includes(v)) {
@@ -139,15 +94,16 @@ export class Device extends DurableObject<Env> {
       return;
     }
     const frame = readFrame(text, "appUp", APP_FRAME_MAX_BYTES);
-    if (frame === null || !(await this.take(ws, attached, frame.message))) {
-      if (attached.bad + 1 >= BAD_FRAMES_TO_CLOSE) {
-        log("link-bad-frames");
-        this.dropped(ws, attached, CLOSE.badFrames, "frames");
-      } else if (attachedOf(ws) !== null) ws.serializeAttachment({ ...attached, frames: counted.window, bad: attached.bad + 1 } satisfies Attached);
-      return;
-    }
+    const isGood = frame !== null && (await this.take(ws, attached, frame.message));
+    // Read again: the frame's own work (a `hello`, a call that was sent meanwhile) may have written the attachment.
     const now = attachedOf(ws);
-    if (now !== null) ws.serializeAttachment({ ...now, frames: counted.window, bad: 0 } satisfies Attached);
+    if (now === null) return;
+    if (isGood) {
+      if (now.bad !== 0) ws.serializeAttachment({ ...now, bad: 0 } satisfies Attached);
+    } else if (now.bad + 1 >= BAD_FRAMES_TO_CLOSE) {
+      log("link-bad-frames");
+      this.dropped(ws, now, CLOSE.badFrames, "frames");
+    } else ws.serializeAttachment({ ...now, bad: now.bad + 1 } satisfies Attached);
   }
 
   /**
@@ -173,24 +129,44 @@ export class Device extends DurableObject<Env> {
   }
 
   /**
-   * What the device offers an assistant now; counted as one of the day's calls.
+   * Ends what must end by itself: sockets that said no `hello` in time, and sign-ins nobody answered in ten minutes
+   * (their grants are revoked). Sets itself again while something of either kind is left.
+   */
+  override async alarm(): Promise<void> {
+    const now = Date.now();
+    for (const ws of this.ctx.getWebSockets()) {
+      const attached = attachedOf(ws);
+      if (attached?.role === "waiting" && now - attached.at >= HELLO_WAIT_MS) end(ws, CLOSE.bye, "hello");
+    }
+    const over = this.signIns.expire(now);
+    for (const link of over) await this.revoke(link);
+    if (over.length > 0) log("link-unanswered", { dropped: over.length });
+    await this.schedule(now);
+  }
+
+  /**
+   * What the device offers an assistant now; counted as one of the day's calls when it is passed the tools.
+   * @param link - the id of the token's sign-in
    * @param now - milliseconds since the epoch; the caller's clock
    */
-  async offered(now: number): Promise<Offered> {
-    const admitted = await this.admit(now);
+  async offered(link: string, now: number): Promise<Offered> {
+    const admitted = await this.admit(link, now, false);
     const isOpen = this.app() !== null;
-    if (admitted !== "ok") return { isOpen, tools: null, limit: admitted };
-    return { isOpen, tools: isOpen ? (this.ctx.storage.kv.get<string>("tools") ?? "[]") : null };
+    if (admitted === "unknown" || admitted === "pending") return { state: admitted, isOpen, tools: null };
+    if (admitted !== "ok") return { state: "allowed", isOpen, tools: null, limit: admitted };
+    return { state: "allowed", isOpen, tools: isOpen ? (this.ctx.storage.kv.get<string>("tools") ?? "[]") : null };
   }
 
   /**
    * Passes a call to the app and waits for its answer, at most `CALL_TIMEOUT_MS`.
+   * @param link - the id of the token's sign-in
    * @param name - the tool's name
    * @param input - the call's input as JSON text
    * @param now - milliseconds since the epoch; the caller's clock
    */
-  async call(name: string, input: string, now: number): Promise<CallAnswer> {
-    const admitted = await this.admit(now);
+  async call(link: string, name: string, input: string, now: number): Promise<CallAnswer> {
+    const admitted = await this.admit(link, now, true);
+    if (admitted === "unknown" || admitted === "pending") return { kind: admitted };
     if (admitted !== "ok") return { kind: "limit", why: admitted };
     const app = this.app();
     if (app === null) {
@@ -200,52 +176,117 @@ export class Device extends DurableObject<Env> {
     if (this.pending.size >= PENDING_CALLS_MAX) return { kind: "limit", why: "busy" };
     const frame = callFrame(name, input);
     if (frame === null) return { kind: "input" };
-    return new Promise<CallAnswer>((resolve) => {
+    const limit = readCallTimeout(this.env.CALL_TIMEOUT_MS);
+    const started = Date.now();
+    const answer = await new Promise<CallAnswer>((resolve) => {
       const timer = setTimeout(() => {
         this.pending.delete(frame.id);
         log("call-timeout");
         say(app, { t: "cancel", id: frame.id });
+        this.timedOut(app, frame.id);
         resolve({ kind: "timeout" });
-      }, readCallTimeout(this.env.CALL_TIMEOUT_MS));
-      this.pending.set(frame.id, (answer) => {
+      }, limit);
+      this.pending.set(frame.id, (result) => {
         clearTimeout(timer);
         this.pending.delete(frame.id);
-        resolve(answer);
+        resolve(result);
       });
+      this.sent.set(frame.id, started);
       try {
         app.send(frame.text);
+        owe(app, 1);
       } catch {
         // Because the socket closed between the lookup and the send: the app is not there.
         this.pending.get(frame.id)?.({ kind: "absent" });
       }
     });
+    // What the call did not use of the wait it was admitted with stays with the device for its next calls. (When the
+    // app went meanwhile, `gone` has already taken this call's part and given the rest back.)
+    if (this.sent.delete(frame.id)) this.budget.spend(Math.min(limit, Math.max(0, Date.now() - started)));
+    return answer;
   }
 
   /**
-   * Tells the app an assistant signed in with its code.
-   * @param host - where the sign-in went back to
+   * Keeps a sign-in that someone made with this device's code, and asks the app about it: until the app answers
+   * `allow`, its token gets no tool; unanswered, it ends in ten minutes. A ninth sign-in ends the oldest (a waiting one
+   * before an allowed one).
+   * @param device - the SHA-256 of the device key, as the grant names its user
+   * @param ask - the sign-in's id, where it went back to, and what the client calls itself
+   * @param now - milliseconds since the epoch; the caller's clock
    */
-  linked(host: string): void {
+  async asked(device: string, ask: LinkAsk, now: number): Promise<void> {
+    const message = readRelayDown({ t: "asking", ...ask });
+    if (message?.t !== "asking" || !isDeviceHash(device)) return;
+    const ended = this.signIns.add(message, now);
+    if (this.ctx.storage.kv.get<string>("device") !== device) this.ctx.storage.kv.put("device", device);
+    await this.schedule(now);
     const app = this.app();
-    const message = readRelayDown({ t: "linked", host });
-    if (app !== null && message !== null) say(app, message);
+    if (app !== null) {
+      say(app, message);
+      owe(app, 1);
+      if (ended.some(([, one]) => one.state === "allowed")) this.sayLinks(app);
+    }
+    for (const [link] of ended) await this.revoke(link);
   }
 
-  /** Forgets the device ("Disconnect"): every socket is told and closed, waiting calls end, what was kept is deleted. */
+  /**
+   * Whether a sign-in is still in the device's list (waiting or allowed): asked before its token is refreshed.
+   * @param link - the sign-in's id
+   * @param now - milliseconds since the epoch; the caller's clock
+   */
+  knows(link: string, now: number): boolean {
+    return this.signIns.stateOf(link, now) !== "unknown";
+  }
+
+  /**
+   * Forgets the device ("Disconnect"). The list of sign-ins goes first and for good: whatever a refresh in flight still
+   * writes into the sign-in library's records, its token names a sign-in this device no longer knows. Then every socket
+   * is told and closed, waiting calls end, and what was kept is deleted.
+   */
   async forget(): Promise<void> {
+    this.signIns.clear();
+    const counts = this.budget.reset();
     for (const ws of this.ctx.getWebSockets()) {
       say(ws, { t: "bye", why: "disconnected" });
       end(ws, CLOSE.bye, "disconnected");
     }
     this.failPending();
-    this.counts = null;
     this.window = NO_WINDOW;
+    this.late.clear();
+    await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
+    if (counts !== null && counts.wait > 0) await this.env.DESK.getByName(DESK_NAME).returnWait(counts.wait, counts.day, Date.now());
   }
 
   /** The device's app socket, when one is open. */
   private app(): WebSocket | null {
     return this.ctx.getWebSockets().find((ws) => attachedOf(ws)?.role === "app") ?? null;
+  }
+
+  /** Ends the grant of a sign-in in the sign-in library's records. */
+  private async revoke(link: string): Promise<void> {
+    const device = this.ctx.storage.kv.get<string>("device") ?? this.ctx.getWebSockets().map((ws) => attachedOf(ws)?.device).find((hash) => hash !== undefined);
+    if (device !== undefined) await revokeLink({ ...this.env, OAUTH_KV: storageFor(this.env) }, device, link);
+  }
+
+  /** Sends the app the sign-ins the person allowed. */
+  private sayLinks(app: WebSocket): void {
+    const links = this.signIns.allowed();
+    say(app, { t: "links", links });
+    owe(app, links.length);
+  }
+
+  /**
+   * Sets the alarm to the next moment something must end by itself — a socket's time to say `hello`, a waiting
+   * sign-in's ten minutes — unless it is already set to then or sooner. (An alarm is a row written: no more than needed.)
+   */
+  private async schedule(now: number): Promise<void> {
+    const sockets = this.ctx.getWebSockets().map((ws) => attachedOf(ws)).flatMap((attached) => (attached?.role === "waiting" ? [attached.at + HELLO_WAIT_MS] : []));
+    const moments = [...sockets, ...this.signIns.ends()];
+    if (moments.length === 0) return;
+    const next = Math.max(now, Math.min(...moments));
+    const set = await this.ctx.storage.getAlarm();
+    if (set === null || set > next) await this.ctx.storage.setAlarm(next);
   }
 
   /** Acts on a checked frame; `false` = a frame that has no place here (counted as bad). */
@@ -263,28 +304,69 @@ export class Device extends DurableObject<Env> {
         this.greeting.delete(ws);
       }
     }
-    if (message.t !== "result") return false;
-    // An answer nobody waits for (its call's time was up) is dropped: it is not a bad frame.
-    this.pending.get(message.id)?.({ kind: "result", ok: message.ok, text: message.text, data: message.data === undefined ? null : JSON.stringify(message.data) });
+    if (message.t === "hello") return false;
+    if (message.t === "result") return this.result(ws, message);
+    return this.answer(ws, message);
+  }
+
+  /**
+   * Takes the answer to a call: one that waits gets it; one whose time was just up is dropped quietly; an answer to
+   * a call that was never sent is a bad frame.
+   */
+  private result(ws: WebSocket, message: Extract<AppUp, { t: "result" }>): boolean {
+    const waiting = this.pending.get(message.id);
+    if (waiting === undefined) return this.late.delete(message.id);
+    const attached = attachedOf(ws);
+    if (attached !== null && attached.timeouts !== 0) ws.serializeAttachment({ ...attached, timeouts: 0 } satisfies Attached);
+    waiting({ kind: "result", ok: message.ok, text: message.text, data: message.data === undefined ? null : JSON.stringify(message.data) });
     return true;
   }
 
-  /** Takes a `hello`: the key must be this device's, the day must have a link left; an older app socket is replaced. */
+  /** Takes the person's answer about a sign-in: allow a waiting one, refuse it, or drop one they allowed before. */
+  private async answer(ws: WebSocket, message: Extract<AppUp, { t: "allow" | "refuse" | "drop" }>): Promise<boolean> {
+    // An id this device does not keep (its ten minutes were up, or it is another device's): nothing to do, nothing to tell.
+    if (message.t === "allow") {
+      const allowed = this.signIns.allow(message.link, Date.now());
+      if (allowed === undefined) return true;
+      log("link-allowed");
+      say(ws, { t: "linked", host: allowed.host });
+      this.sayLinks(ws);
+      return true;
+    }
+    const removed = this.signIns.remove(message.link);
+    if (removed === undefined) return true;
+    log(message.t === "refuse" ? "link-refused" : "link-dropped");
+    if (removed.state === "allowed") this.sayLinks(ws);
+    await this.revoke(message.link);
+    return true;
+  }
+
+  /**
+   * Takes a `hello`: the key must be this device's, and the device must have a link left of its day; an older app
+   * socket is replaced. The app is then told what it allowed and asked about every sign-in that still waits.
+   */
   private async hello(ws: WebSocket, attached: Attached, message: Extract<AppUp, { t: "hello" }>): Promise<boolean> {
     if ((await hashSecret(message.key)) !== attached.device) {
       log("link-key-refused");
       end(ws, CLOSE.badFrames, "key");
       return true;
     }
-    const taken = await this.env.DESK.getByName(DESK_NAME).takeLink(Date.now());
-    if (!taken.ok) {
-      log(taken.why === "links" ? "links-full" : "rows-full");
+    const now = Date.now();
+    const day = utcDay(now);
+    // Counted here, where the key was shown, and kept by the device itself: nobody else can use up a device's links.
+    // An app that reconnects within a short while of a counted link is the same link, as at the desk.
+    const opened = this.ctx.storage.kv.get<Opened>("opened");
+    const today = opened?.day === day ? opened : { day, n: 0, at: 0, free: 0 };
+    const isAgain = now - today.at < RELINK_WINDOW_MS && today.free < RELINK_FREE_MAX;
+    if (!isAgain && today.n >= readCaps(this.env).linksPerDevice) {
+      log("links-full");
       say(ws, { t: "bye", why: "budget" });
       end(ws, CLOSE.bye, "budget");
       return true;
     }
+    this.ctx.storage.kv.put("opened", (isAgain ? { ...today, free: today.free + 1 } : { day, n: today.n + 1, at: now, free: 0 }) satisfies Opened);
     // The day's calls so far, from the app that is replaced or from storage, go on with this socket.
-    const calls = this.restore(utcDay(Date.now()));
+    const calls = this.budget.restore(day);
     for (const other of this.ctx.getWebSockets()) {
       if (other === ws || attachedOf(other)?.role !== "app") continue;
       log("link-replaced");
@@ -294,10 +376,25 @@ export class Device extends DurableObject<Env> {
     this.failPending();
     const tools = JSON.stringify(message.tools);
     if (this.ctx.storage.kv.get<string>("tools") !== tools) this.ctx.storage.kv.put("tools", tools);
-    ws.serializeAttachment({ ...attached, role: "app", calls } satisfies Attached);
+    ws.serializeAttachment({ ...(attachedOf(ws) ?? attached), role: "app", calls } satisfies Attached);
     say(ws, { t: "welcome" });
-    log("link-opened", { linksToday: taken.links, tools: message.tools.length });
+    this.sayLinks(ws);
+    const waiting = this.signIns.waiting(now);
+    for (const ask of waiting) say(ws, { t: "asking", ...ask });
+    owe(ws, waiting.length);
+    log("link-opened", { tools: message.tools.length });
     return true;
+  }
+
+  /** Counts a call whose time was up: three in a row end the link, so that an app that hangs keeps nothing awake. */
+  private timedOut(app: WebSocket, id: string): void {
+    this.late.add(id);
+    for (const old of [...this.late].slice(0, Math.max(0, this.late.size - LATE_MAX))) this.late.delete(old);
+    const attached = countTimeout(app);
+    if (attached === null) return;
+    log("link-silent");
+    say(app, { t: "bye", why: "silent" });
+    this.dropped(app, attached, CLOSE.bye, "silent");
   }
 
   /** Closes a socket from this side and does what its going asks for. */
@@ -306,12 +403,19 @@ export class Device extends DurableObject<Env> {
     this.gone(attached);
   }
 
-  /** An app socket that is gone: its waiting calls end as "absent", and the day's count is kept for the next link. */
+  /**
+   * An app socket that is gone: its waiting calls end as "absent", the waiting time it was handed and did not use goes
+   * back to the desk, and the day's count is kept for the next link.
+   */
   private gone(attached: Attached): void {
     if (attached.role !== "app") return;
+    const now = Date.now();
+    const full = readCallTimeout(this.env.CALL_TIMEOUT_MS);
+    // What the calls that end with the app have waited so far is used; `call` finds them gone from `sent` and adds nothing.
+    const used = [...this.sent.values()].reduce((sum, started) => sum + Math.min(full, Math.max(0, now - started)), 0);
+    this.sent.clear();
     this.failPending();
-    const calls = this.counts ?? attached.calls;
-    if (calls !== undefined && calls.n + calls.lease > 0) this.ctx.storage.kv.put("calls", calls);
+    this.budget.close(attached.calls, used, now);
   }
 
   private failPending(): void {
@@ -319,74 +423,21 @@ export class Device extends DurableObject<Env> {
   }
 
   /**
-   * The day's calls as they stand: from memory, else from the app's socket (it outlives the object's sleep), else from
-   * what the last app left in storage when it went.
+   * Admits one call or tool list. First the ten-second window; then the token's sign-in, which the person must have
+   * allowed in the app; then — while an app is connected, so that the call costs more than this answer — one of the
+   * day's calls and, for a call that will wait for the app, a full wait of the day's waiting time beside the full waits
+   * of the calls already waiting. The desk is asked a block at a time. With no app there is nothing to pass on and
+   * nothing is counted: the answer is the one sentence.
    */
-  private restore(day: string): Counts {
-    if (this.counts?.day === day) return this.counts;
-    const app = this.app();
-    const carried = [app === null ? undefined : attachedOf(app)?.calls, this.ctx.storage.kv.get<Counts>("calls")].find((calls) => calls?.day === day);
-    this.counts = carried ?? { day, n: 0, lease: 0 };
-    return this.counts;
-  }
-
-  /** Keeps the day's calls in memory and on the app's socket. */
-  private keep(counts: Counts): void {
-    this.counts = counts;
-    const app = this.app();
-    const attached = app === null ? null : attachedOf(app);
-    if (app !== null && attached !== null) app.serializeAttachment({ ...attached, calls: counts } satisfies Attached);
-  }
-
-  /** Asks the desk for a block of the day's calls; `false` when the day has none left. */
-  private async lease(day: string, perLink: number, now: number): Promise<boolean> {
-    const granted = await this.env.DESK.getByName(DESK_NAME).takeCalls(Math.min(CALL_BLOCK, perLink - this.restore(day).n), now);
-    if (granted <= 0) return false;
-    const counts = this.restore(day);
-    this.keep({ ...counts, lease: counts.lease + granted });
-    return true;
-  }
-
-  /**
-   * Admits one call or tool list: not too many in ten seconds, and — while an app is connected, so that the call costs
-   * more than this answer — one of the day's calls, for which the desk is asked a block at a time. With no app there is
-   * nothing to pass on and nothing is counted: the answer is the one sentence.
-   */
-  private async admit(now: number): Promise<"ok" | "rate" | "device" | "day"> {
+  private async admit(link: string, now: number, waits: boolean): Promise<"ok" | "rate" | "device" | "day" | "pending" | "unknown"> {
     const counted = countIn(this.window, now, CALLS_PER_WINDOW, CALL_WINDOW_MS);
     this.window = counted.window;
     if (!counted.ok) return "rate";
+    const state = this.signIns.stateOf(link, now);
+    if (state !== "allowed") return state;
     if (this.app() === null) return "ok";
-    const day = utcDay(now);
-    const perLink = readCaps(this.env).callsPerLink;
-    // Calls that arrive together wait for ONE block, so they never ask the desk for more than they use.
-    while (this.restore(day).lease <= 0) {
-      if (this.restore(day).n >= perLink) return "device";
-      this.leasing ??= this.lease(day, perLink, now).finally(() => {
-        this.leasing = null;
-      });
-      if (!(await this.leasing)) {
-        log("calls-full");
-        return "day";
-      }
-    }
-    const counts = this.restore(day);
-    this.keep({ day, n: counts.n + 1, lease: counts.lease - 1 });
-    return "ok";
+    const taken = await this.budget.take(utcDay(now), () => (waits ? this.pending.size + 1 : 0), now);
+    if (taken === "day") log("calls-full");
+    return taken;
   }
-}
-
-/** Writes a `call` frame with a new id; `null` when the name or the input cannot be one. */
-function callFrame(name: string, input: string): { readonly id: string; readonly text: string } | null {
-  if (!fitsBytes(input, RELAY_FRAME_MAX_BYTES)) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(input);
-  } catch {
-    // Because an input that is not JSON cannot be a call.
-    return null;
-  }
-  const id = newId();
-  const message = readRelayDown({ t: "call", id, name, input: parsed });
-  return message === null ? null : { id, text: wrapFrame(message, PROTOCOL) };
 }

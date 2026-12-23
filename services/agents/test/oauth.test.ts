@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DESK_NAME } from "../src/desk.ts";
 import { hashSecret } from "../src/secret.ts";
-import { App, BASE, CALLBACK, SITE, STRANGER, authorizePath, codeFor, freshAddress, linked, listTools, mcp, newKey, openPage, postPage, postToken, register, resetDay, send, setDay, signIn } from "./support.ts";
+import { App, BASE, CALLBACK, SITE, STRANGER, authorizePath, codeFor, freshAddress, linked, listTools, mcp, newKey, openPage, postPage, postToken, register, resetDay, send, setDay, signIn, typeCode } from "./support.ts";
 
 beforeEach(resetDay);
 
@@ -56,8 +56,9 @@ describe("the sign-in page", () => {
     expect(page.response.headers.get("Cache-Control")).toBe("no-store");
     expect(page.cookie).toMatch(/^__Host-/);
     expect(page.html).toContain('<html lang="en">');
-    expect(page.html).toContain("<strong>assistant.example</strong>");
-    expect(page.html).toContain("Test &lt;b&gt;assistant&lt;/b&gt;");
+    // Where the sign-in goes back to stands by itself, large, before the name the client gave itself.
+    expect(page.html).toContain('<p class="host"><bdi>assistant.example</bdi></p>');
+    expect(page.html).toContain("calls itself “<bdi>Test &lt;b&gt;assistant&lt;/b&gt;</bdi>” — name not checked");
     expect(page.html).not.toContain("<b>assistant");
     expect(page.html).not.toMatch(/<script|<img|<link|javascript:|\son[a-z]+=/i);
     expect(page.html).toContain('<label for="code">Connection code</label>');
@@ -88,14 +89,16 @@ describe("the sign-in page", () => {
     const code = await codeFor(key);
     const assistant = await register();
     const page = await openPage(assistant);
-    const wrong = await postPage(page, assistant, { code: "ZZZZZZZZ", decision: "approve" });
-    expect(wrong.status).toBe(200);
-    const html = await wrong.text();
-    expect(html).toContain('<p class="bad" id="problem" role="alert">That code is not right, or its time is up.');
-    expect(html).toContain('aria-invalid="true"');
-    expect(html).toContain(`name="handle" value="${page.handle}"`);
-    expect(wrong.headers.get("Content-Security-Policy")).toContain("default-src 'none'");
-    const right = await postPage(page, assistant, { code, decision: "approve" });
+    const wrong = await typeCode(page, assistant, "ZZZZZZZZ");
+    expect(wrong.response.status).toBe(200);
+    expect(wrong.html).toContain('<p class="bad" id="problem" role="alert">That code is not right, or its time is up.');
+    expect(wrong.html).toContain('aria-invalid="true"');
+    // The handle that was posted is used up (it was checked before the code was looked at): the page has a new one.
+    expect(wrong.handle).not.toBe("");
+    expect(wrong.handle).not.toBe(page.handle);
+    expect(wrong.response.headers.get("Content-Security-Policy")).toContain("default-src 'none'");
+    expect((await postPage(page, assistant, { code, decision: "approve" })).status).toBe(400);
+    const right = await postPage(wrong, assistant, { code, decision: "approve" });
     expect(right.status).toBe(302);
     const back = new URL(right.headers.get("Location") ?? "");
     expect(back.origin + back.pathname).toBe(CALLBACK);
@@ -142,7 +145,8 @@ describe("a client that names itself by a metadata document (Claude, ChatGPT)", 
     const page = await openPage(assistant);
     expect(page.response.status).toBe(200);
     expect(asked).toEqual([CLIENT_ID]);
-    expect(page.html).toContain("<strong>Example Assistant</strong> (<strong>assistant.example</strong>)");
+    expect(page.html).toContain("<bdi>Example Assistant</bdi>, as published at <bdi>assistant.example</bdi>, wants to work");
+    expect(page.html).not.toContain("name not checked");
     const posted = await postPage(page, assistant, { code: await codeFor(key), decision: "approve" });
     expect(posted.status).toBe(302);
     const code = new URL(posted.headers.get("Location") ?? "").searchParams.get("code") ?? "";
@@ -162,12 +166,15 @@ describe("a client that names itself by a metadata document (Claude, ChatGPT)", 
 });
 
 describe("tokens", () => {
-  it("the whole dance: register, page, code, token, /mcp — and the app hears that an assistant signed in", async () => {
+  it("the whole dance: register, page, code, token, the app's allow, /mcp", async () => {
     const key = newKey();
     const app = await App.open(key);
     const tokens = await signIn(await codeFor(key));
     expect(tokens.token_type.toLowerCase()).toBe("bearer");
     expect(tokens.expires_in).toBe(3600);
+    const asking = await app.nextOf("asking");
+    expect(asking).toMatchObject({ host: "assistant.example", verified: false });
+    app.send({ t: "allow", link: asking.link });
     expect(await app.nextOf("linked")).toEqual({ t: "linked", host: "assistant.example" });
     expect((await listTools(tokens.access_token)).length).toBeGreaterThan(1);
   });
@@ -184,8 +191,10 @@ describe("tokens", () => {
     const assistant = await register();
     const elsewhere = (await authorizePath(assistant)).replace(encodeURIComponent(`${BASE}/mcp`), encodeURIComponent("https://other.example/mcp"));
     const response = await send("GET", elsewhere, { origin: null });
-    expect(response.status).toBe(302);
-    expect(new URL(response.headers.get("Location") ?? "").searchParams.get("error")).toBe("invalid_target");
+    // Our own page, not the redirect the sign-in library offers: nobody pressed a button (test/audit.test.ts).
+    expect(response.status).toBe(400);
+    expect(response.headers.get("Location")).toBeNull();
+    expect(await response.text()).toContain("This sign-in request cannot be used");
   });
 
   it("a code is changed for a token once, and only with its verifier", async () => {
@@ -212,7 +221,7 @@ describe("tokens", () => {
 
   it("keeps no token, code or key in the clear", async () => {
     const { key, tokens } = await linked();
-    const dump = await runInDurableObject(env.DESK.getByName(DESK_NAME), (_desk, state) => JSON.stringify(["kv", "codes", "tries", "days"].map((table) => state.storage.sql.exec(`SELECT * FROM ${table}`).toArray())));
+    const dump = await runInDurableObject(env.DESK.getByName(DESK_NAME), (_desk, state) => JSON.stringify(["kv", "codes", "tries", "tally", "takers"].map((table) => state.storage.sql.exec(`SELECT * FROM ${table}`).toArray())));
     expect(dump).toContain(await hashSecret(key));
     for (const secret of [key, tokens.access_token, tokens.refresh_token]) expect(dump).not.toContain(secret);
   });

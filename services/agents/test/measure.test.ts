@@ -7,13 +7,14 @@ import { CALLS_PER_WINDOW, CODE_TRIES } from "@simeonts/quizzard-quiz-agent-link
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import { DESK_NAME, Desk } from "../src/desk.ts";
-import { CALL_BLOCK, Device } from "../src/device.ts";
+import { CALL_BLOCK } from "../src/budget.ts";
+import { Device } from "../src/device.ts";
 import { log } from "../src/log.ts";
 import { COST } from "../scripts/cost.ts";
-import { App, callTool, codeFor, listTools, newKey, openPage, postPage, postToken, register, signIn, traffic, useClock } from "./support.ts";
+import { App, callTool, codeFor, listTools, newKey, openPage, postToken, register, signIn, traffic, typeCode, useClock } from "./support.ts";
 
-const DESK_METHODS = ["counts", "takeLink", "takeCalls", "issueCode", "redeemCode", "forgetCodes", "kvGet", "kvPut", "kvDelete", "kvList"] as const;
-const DEVICE_METHODS = ["fetch", "offered", "call", "linked", "forget"] as const;
+const DESK_METHODS = ["counts", "takeLink", "takeCalls", "returnWait", "issueCode", "redeemCode", "forgetCodes", "kvGet", "kvPut", "kvDelete", "kvList"] as const;
+const DEVICE_METHODS = ["fetch", "alarm", "offered", "call", "asked", "knows", "forget"] as const;
 
 /** Counts every call of the two objects' public methods: each is one Durable Object request. */
 function meter(): { objects: number } {
@@ -80,6 +81,8 @@ describe("what a session costs, with every cap off", () => {
       token = tokens.access_token;
       refresh = tokens.refresh_token;
       client = tokens.assistant.clientId;
+      // The person's yes in the app: a frame of the socket, and the device's note of it.
+      await app?.allow();
     });
     const list = await spent(async () => {
       expect((await listTools(token)).length).toBe(15);
@@ -98,6 +101,13 @@ describe("what a session costs, with every cap off", () => {
     const perCall = { worker: calling.worker / calls, objects: calling.objects / calls + calling.frames / calls / 20, rows: calling.rows / calls };
     const session = { worker: link.worker + pairing.worker + signing.worker, objects: link.objects + pairing.objects + signing.objects + link.frames / 20, rows: link.rows + pairing.rows + signing.rows };
 
+    // Written before the comparisons, so that a session that costs more than COST says what it costs.
+    log("session-measured", { requests: session.worker, calls: Math.round(session.objects * 100) / 100, rows: session.rows });
+    log("session-measured", { requests: perCall.worker, calls: Math.round(perCall.objects * 1000) / 1000, rows: Math.round(perCall.rows * 1000) / 1000 });
+    log("session-measured", { requests: refreshing.worker, calls: refreshing.objects, rows: refreshing.rows });
+    log("session-measured", { requests: link.worker, calls: link.objects, rows: link.rows });
+    log("session-measured", { requests: pairing.worker, calls: pairing.objects, rows: pairing.rows });
+    log("session-measured", { requests: signing.worker, calls: signing.objects, rows: signing.rows });
     // What scripts/check-config.ts counts with is at least what was measured.
     expect(session.worker).toBeLessThanOrEqual(COST.linkWorkerRequests);
     expect(session.objects).toBeLessThanOrEqual(COST.linkObjectRequests);
@@ -111,12 +121,6 @@ describe("what a session costs, with every cap off", () => {
     expect(signing.worker).toBe(4);
 
     vi.restoreAllMocks();
-    log("session-measured", { requests: session.worker, calls: Math.round(session.objects * 100) / 100, rows: session.rows });
-    log("session-measured", { requests: perCall.worker, calls: Math.round(perCall.objects * 1000) / 1000, rows: Math.round(perCall.rows * 1000) / 1000 });
-    log("session-measured", { requests: refreshing.worker, calls: refreshing.objects, rows: refreshing.rows });
-    log("session-measured", { requests: link.worker, calls: link.objects, rows: link.rows });
-    log("session-measured", { requests: pairing.worker, calls: pairing.objects, rows: pairing.rows });
-    log("session-measured", { requests: signing.worker, calls: signing.objects, rows: signing.rows });
     app?.close();
   });
 
@@ -124,15 +128,21 @@ describe("what a session costs, with every cap off", () => {
     const clock = useClock();
     const key = newKey();
     for (let n = 0; n < 8; n += 1) (await App.open(newKey())).close();
-    await App.open(key);
+    const app = await App.open(key);
     const token = (await signIn(await codeFor(key))).access_token;
+    await app.allow();
     for (let n = 0; n < 130; n += 1) {
       if (n % CALLS_PER_WINDOW === 0) clock.now += 10_000;
       expect((await callTool(token, "get_guide")).isError ?? false).toBe(false);
     }
     const assistant = await register();
-    const page = await openPage(assistant);
-    for (let n = 0; n < CODE_TRIES + 3; n += 1) expect((await postPage(page, assistant, { code: "AAAAAAAA", decision: "approve" })).status).toBe(200);
+    let page = await openPage(assistant);
+    for (let n = 0; n < CODE_TRIES + 3; n += 1) {
+      page = await typeCode(page, assistant, "AAAAAAAA");
+      expect(page.response.status).toBe(200);
+    }
+    // More registrations than the tests' day allows (vitest.config.ts).
+    for (let n = 0; n < 14; n += 1) await register();
     expect((await env.DESK.getByName(DESK_NAME).counts(Date.now())).links).toBeGreaterThan(8);
   });
 });

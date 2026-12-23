@@ -3,7 +3,7 @@
 // A browser check, not a secret: CORS headers go only to the pages in `ORIGINS`.
 
 /** Every error the app's routes answer, as `{ error }`. */
-export type ErrorCode = "not-found" | "origin" | "upgrade" | "body" | "version" | "rate" | "full" | "device" | "method";
+export type ErrorCode = "not-found" | "origin" | "upgrade" | "body" | "version" | "rate" | "full" | "device" | "method" | "https";
 
 /** How long a browser may keep a preflight's answer, in seconds. */
 const PREFLIGHT_MAX_AGE = "86400";
@@ -73,5 +73,54 @@ export function withCors(response: Response, origin: string | null): Response {
   const copy = new Response(response.body, response);
   copy.headers.append("Vary", "Origin");
   if (origin !== null) copy.headers.set("Access-Control-Allow-Origin", origin);
+  return copy;
+}
+
+/**
+ * Reads a request's body as text, giving up as soon as it is larger than allowed: a body is never held whole in memory
+ * before its size is known, whatever `Content-Length` says or leaves out.
+ * @param request - the request; its body is used up
+ * @param maxBytes - the most bytes
+ * @returns the text; `null` when the body is larger
+ */
+export async function readLimited(request: Request, maxBytes: number): Promise<string | null> {
+  if (Number(request.headers.get("Content-Length") ?? "0") > maxBytes) return null;
+  if (request.body === null) return "";
+  // Safe: a request's body is a stream of bytes.
+  const reader = request.body.getReader() as ReadableStreamDefaultReader<Uint8Array>;
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  for (;;) {
+    const step = await reader.read();
+    if (step.done) break;
+    const { value } = step;
+    bytes += value.byteLength;
+    if (bytes > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const whole = new Uint8Array(bytes);
+  let at = 0;
+  for (const chunk of chunks) {
+    whole.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return new TextDecoder().decode(whole);
+}
+
+/** A year, as browsers are told to keep to https. */
+const HSTS = "max-age=31536000; includeSubDomains";
+
+/**
+ * Adds `Strict-Transport-Security` to an answer. A switching (101) response is returned as it is.
+ * @param response - any answer of the Worker
+ */
+export function withHsts(response: Response): Response {
+  if (response.status === 101) return response;
+  // because a response from a library or a Durable Object may have immutable headers, it is copied first
+  const copy = new Response(response.body, response);
+  copy.headers.set("Strict-Transport-Security", HSTS);
   return copy;
 }

@@ -1,13 +1,15 @@
 // The relay's one page: the sign-in at /authorize (docs/agents/SPEC.md §4b). Plain HTML, no script, no picture, no
 // request to anywhere; every value that came from the assistant (its name, its domain, the host it goes back to) is
-// escaped. The page's own policy lets it post only to itself and — because Chrome applies `form-action` to the redirect
+// escaped and stands in a `<bdi>`, so that it cannot turn the words around it. What a person can rely on comes first
+// and large: the host the sign-in goes back to. A name a client registered is only what it calls itself, and the page
+// says so (the security review of 2026-12-23: "Claude (claude.ai)" is a name anyone can register). The page's own policy lets it post only to itself and — because Chrome applies `form-action` to the redirect
 // that follows a post — to where the sign-in goes back.
 import { CODE_LENGTH } from "@simeonts/quizzard-quiz-agent-link";
 import { PAGE_TEXTS, type PageLanguage } from "./page-texts.ts";
 
 /** What the sign-in page shows of the request. */
 export interface Asking {
-  /** The assistant's own name for itself; never trusted, always shown with `host`. */
+  /** The assistant's own name for itself, made showable (agent-link `shownName`); may be empty. Never trusted, always shown after `host`. */
   readonly name: string;
   /** The checked domain of a client that named itself by a web address. */
   readonly domain: string | null;
@@ -39,11 +41,14 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (character) => ESCAPES[character] ?? "");
 }
 
-/** Fills `{name}` places with escaped values and escapes the rest. */
-function fill(template: string, values: Readonly<Record<string, string>>): string {
+/**
+ * Fills `{name}` places with escaped values and escapes the rest. A value stands in the element given: `bdi` for
+ * anything a client sent (its direction stays its own), `strong` for the page's own numbers.
+ */
+function fill(template: string, values: Readonly<Record<string, string>>, element: "bdi" | "strong"): string {
   return template
     .split(/(\{[a-z]+\})/)
-    .map((piece) => (/^\{[a-z]+\}$/.test(piece) ? `<strong>${escapeHtml(values[piece.slice(1, -1)] ?? "")}</strong>` : escapeHtml(piece)))
+    .map((piece) => (/^\{[a-z]+\}$/.test(piece) ? `<${element}>${escapeHtml(values[piece.slice(1, -1)] ?? "")}</${element}>` : escapeHtml(piece)))
     .join("");
 }
 
@@ -57,6 +62,9 @@ h1{font-size:1.375rem;line-height:1.25;margin:0 0 1rem}
 p,ul{margin:0 0 1rem}
 ul{padding-inline-start:1.25rem}
 .soft{color:var(--soft);font-size:.9375rem}
+.to{margin-bottom:.25rem}
+.host{font-size:1.5rem;line-height:1.25;font-weight:700;overflow-wrap:anywhere;margin-bottom:1rem}
+.warn{border-inline-start-color:var(--bad);font-weight:600}
 .note{border-inline-start:.25rem solid var(--line);padding-inline-start:.75rem}
 .bad{color:var(--bad);font-weight:600}
 label{display:block;font-weight:600;margin-bottom:.375rem}
@@ -94,8 +102,8 @@ ${body}
 
 function problemText(language: PageLanguage, problem: CodeProblem): string {
   const texts = PAGE_TEXTS[language];
-  if (problem.kind === "wrong") return fill(texts.wrong, { left: String(problem.left) });
-  if (problem.kind === "wait") return fill(texts.wait, { minutes: String(Math.max(1, Math.ceil(problem.seconds / 60))) });
+  if (problem.kind === "wrong") return fill(texts.wrong, { left: String(problem.left) }, "strong");
+  if (problem.kind === "wait") return fill(texts.wait, { minutes: String(Math.max(1, Math.ceil(problem.seconds / 60))) }, "strong");
   return escapeHtml(problem.kind === "limited" ? texts.limited : texts.full);
 }
 
@@ -109,10 +117,16 @@ function problemText(language: PageLanguage, problem: CodeProblem): string {
  */
 export function signInPage(language: PageLanguage, asking: Asking, handle: string, nonce: string, problem: CodeProblem | null): string {
   const texts = PAGE_TEXTS[language];
-  const values = { name: asking.name, host: asking.host, domain: asking.domain ?? "" };
+  const values = { name: asking.name, domain: asking.domain ?? "" };
+  // Who asks, in the words that are true of it: a name read from the client's own web address, a name it only gave
+  // itself, or none.
+  const unchecked = asking.name === "" ? texts.asksNameless : texts.asks;
+  const who = asking.domain === null ? unchecked : texts.asksFrom;
   const error = problem === null ? "" : `<p class="bad" id="problem" role="alert">${problemText(language, problem)}</p>\n`;
   const body = `<h1>${escapeHtml(texts.heading)}</h1>
-<p>${fill(asking.domain === null ? texts.asks : texts.asksFrom, values)}</p>
+<p class="soft to">${escapeHtml(texts.goesTo)}</p>
+<p class="host"><bdi>${escapeHtml(asking.host)}</bdi></p>
+<p>${fill(who, values, "bdi")}</p>
 ${asking.isLocal ? `<p class="note">${escapeHtml(texts.local)}</p>\n` : ""}<p>${escapeHtml(texts.may)}</p>
 <ul>${texts.mayList.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
 <form method="post">
@@ -120,6 +134,7 @@ ${asking.isLocal ? `<p class="note">${escapeHtml(texts.local)}</p>\n` : ""}<p>${
 ${error}<label for="code">${escapeHtml(texts.label)}</label>
 <input id="code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="${String(CODE_LENGTH + 4)}" required autofocus aria-describedby="${problem === null ? "hint" : "problem hint"}"${problem === null ? "" : ' aria-invalid="true"'}>
 <p class="soft" id="hint">${escapeHtml(texts.hint)}</p>
+<p class="note warn">${escapeHtml(texts.only)}</p>
 <div class="buttons">
 <button class="go" type="submit" name="decision" value="approve">${escapeHtml(texts.connect)}</button>
 <button type="submit" name="decision" value="deny" formnovalidate>${escapeHtml(texts.cancel)}</button>

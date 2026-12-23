@@ -27,6 +27,16 @@ export const RESULT_TEXT_MAX = 20_000;
 export const CALL_ID_MAX = 36;
 /** Longest host in a `linked` frame (a DNS name). */
 export const HOST_MAX = 253;
+/** Longest id of a sign-in (`link`); the relay makes 16 characters. */
+export const LINK_ID_MAX = 43;
+/** Shortest id of a sign-in: 96 random bits as base64url. */
+export const LINK_ID_MIN = 16;
+/** Longest name of an assistant in an `asking` or `links` frame, in UTF-16 units; the relay cuts a longer one. */
+export const ASSISTANT_NAME_MAX = 60;
+/** The most sign-ins a device keeps, waiting and allowed together: one more ends the oldest. */
+export const LINKS_MAX = 8;
+/** How long a sign-in waits for the app's `allow`, in ms; then it is ended. */
+export const PENDING_LINK_MS = 600_000;
 /** How deep a JSON value in a frame may nest. */
 export const JSON_DEPTH_MAX = 32;
 
@@ -44,6 +54,12 @@ export const APP_FRAMES_PER_WINDOW = 120;
 export const FRAME_WINDOW_MS = 10_000;
 /** Bad frames (unknown, oversized, malformed) in a row that close a socket. */
 export const BAD_FRAMES_TO_CLOSE = 5;
+/** Frames a socket may send beyond the ones the relay asked for (a `result` per `call`, an answer per `asking`); one more closes it. */
+export const FRAME_SLACK = 20;
+/** How long a socket may wait before its `hello`, in ms; then the relay closes it. */
+export const HELLO_WAIT_MS = 10_000;
+/** Calls in a row that run out of time before the relay ends the link (`bye silent`). */
+export const TIMEOUTS_TO_CLOSE = 3;
 /** Sockets of one device that may wait for their `hello` at once; one more closes the oldest. */
 export const WAITING_SOCKETS_MAX = 2;
 

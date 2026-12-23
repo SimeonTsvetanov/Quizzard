@@ -3,6 +3,7 @@
 // tests/e2e run against it (playwright.config.ts); app/dist stays production-only.
 import { fileURLToPath } from "node:url";
 import { build, defineConfig, mergeConfig, type Plugin } from "vite";
+import { E2E_AGENTS, localAgents } from "../build/e2e-agents.ts";
 import { E2E_ROOMS, localRooms } from "../build/e2e-rooms.ts";
 import { miniAppCssPlugin, type MiniAppPackage } from "../build/miniapp-presets.ts";
 import base, { SHELL_STYLES } from "../vite.config.ts";
@@ -45,4 +46,4 @@ function probePage(): Plugin {
   };
 }
 
-export default defineConfig(mergeConfig(base, { mode: "e2e", build: { outDir: "test/dist" }, define: { __QUIZZARD_ROOMS__: JSON.stringify(E2E_ROOMS) }, plugins: [probeEntries(), miniAppCssPlugin([CSS_PROBE], SHELL_STYLES), localRooms(), probePage()] }));
+export default defineConfig(mergeConfig(base, { mode: "e2e", build: { outDir: "test/dist" }, define: { __QUIZZARD_ROOMS__: JSON.stringify(E2E_ROOMS), __QUIZZARD_AGENTS__: JSON.stringify(E2E_AGENTS) }, plugins: [probeEntries(), miniAppCssPlugin([CSS_PROBE], SHELL_STYLES), localRooms(), localAgents(), probePage()] }));

@@ -10,10 +10,12 @@ import { h } from "../dom/h.ts";
 import { mountBanner } from "./banner.ts";
 import type { AgentServices } from "./desk.ts";
 import { type AgentState, agentWords, createAgentState, startAgentSession } from "./session.ts";
+import { resumeRemoteDoor } from "./remote.ts";
 import { openAgentSheet } from "./sheet.ts";
 import { resumeBrowserDoor } from "./webmcp.ts";
 
 export type { AgentServices } from "./desk.ts";
+export { forgetRemoteDoor } from "./remote.ts";
 export { type AgentSession, type LogEntry, startAgentSession } from "./session.ts";
 export { DOORS, type Door } from "./sheet.ts";
 
@@ -45,6 +47,8 @@ export function connectAgent(app: App, services: AgentServices): void {
   if (app.route.screen === "library") state.keeper.redraw();
   // The browser's own assistant, where the person let it in before on this device (webmcp.ts).
   resumeBrowserDoor(state);
+  // An assistant outside the browser, where its door was on before on this device (remote.ts).
+  resumeRemoteDoor(state);
   if (import.meta.env.MODE === "e2e") {
     Reflect.set(globalThis, E2E_DOOR, {
       start: (): void => { startAgentSession(app); },

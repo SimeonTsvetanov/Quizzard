@@ -4,6 +4,8 @@
 // day's budget is kept: every row the relay writes is counted here, and past `ROWS_PER_DAY` nothing new is written
 // (docs/agents/PLAN.md §0a fence 4: the rooms share the account's 100,000 rows a day; the relay is cut first).
 // Nothing of a quiz ever reaches this object. The clock is an argument, so tests can turn the day.
+// What a stranger can make it READ is bounded too (the account has 5,000,000 rows read a day): every statement finds its
+// rows by a key or an index — the sign-in records by a range of their key, the expired ones by the index on their end.
 import { CODE_TRIES_WINDOW_MS } from "@simeonts/quizzard-quiz-agent-link";
 import { DurableObject } from "cloudflare:workers";
 import { readCaps } from "./caps.ts";
@@ -12,16 +14,31 @@ import { hashSecret, newId } from "./secret.ts";
 /** The name of the one `Desk` object every Worker asks. */
 export const DESK_NAME = "desk";
 /**
- * Rows a link may write in its own `Device` object, counted here when the link is taken (the desk cannot see them): the
- * tool list when it changed and the day's calls when the socket closes — and, the first time a device is seen, what
- * making its table costs (an allowance of 2, as the rooms measured for a table in workerd).
+ * Rows a link may write in its own `Device` object, counted here when the socket is taken (the desk cannot see them):
+ * the alarm that ends a socket without a `hello`, the device's count of the day's links, the tool list when it changed
+ * and the day's calls when the socket closes — and, the first time a device is seen, what making its table costs (an
+ * allowance of 2, as the rooms measured for a table in workerd).
  */
-export const LINK_ROWS = 4;
+export const LINK_ROWS = 6;
+/** For how long after a counted link a device's next links are not counted again (an app that reconnects), in ms. */
+export const RELINK_WINDOW_MS = 600_000;
+/** How many links of a device go uncounted in that time; past it the next one is counted, and the time starts again. */
+export const RELINK_FREE_MAX = 20;
+/**
+ * Rows a sign-in may write in its device's object, counted here when its code is taken: the question kept for the app,
+ * the alarm that ends it unanswered, the answer, and its removal one day.
+ */
+export const SIGN_IN_ROWS = 4;
 /** Rows a block of calls costs: the day's count here (the device keeps its own on the app's socket, not in a row). */
 const LEASE_ROWS = 1;
 /** Expired sign-in records deleted before a new one is written: old rows go as new ones come. */
 const SWEEP = 8;
 const MS = 1_000;
+const DAY_MS = 86_400_000;
+/** The prefix of a registered client's record in the sign-in library's storage. */
+const CLIENT_PREFIX = "client:";
+/** A text that sorts after every key with a given prefix, when put behind the prefix. */
+const LAST = "\u{10FFFF}";
 
 /** A UTC day's counts. */
 export interface DayCounts {
@@ -32,6 +49,20 @@ export interface DayCounts {
   readonly calls: number;
   /** Rows written by the relay, the devices' share included. */
   readonly rows: number;
+  /** Milliseconds devices may be kept awake by waiting calls, as handed out and not given back. */
+  readonly wait: number;
+  /** Wrong pairing codes typed, everyone together. */
+  readonly wrong: number;
+  /** Clients that registered themselves. */
+  readonly registrations: number;
+}
+
+/** What the desk hands a device for its next calls. */
+export interface Leased {
+  /** Calls it may pass on. */
+  readonly calls: number;
+  /** Milliseconds its calls may wait for the app. */
+  readonly wait: number;
 }
 
 /** What the desk says to a typed code. */
@@ -40,11 +71,13 @@ export type Redeemed =
   | { readonly kind: "ok"; readonly device: string }
   /** No such code, or its time is up; `left` more tries before the address waits. */
   | { readonly kind: "wrong"; readonly left: number }
-  /** Too many wrong codes from this address: the code was not looked at. */
-  | { readonly kind: "wait"; readonly seconds: number };
+  /** Too many wrong codes, from this address or today from everyone: the code was not looked at. */
+  | { readonly kind: "wait"; readonly seconds: number }
+  /** The day's rows are used up: no sign-in can be kept, so the code was not looked at. */
+  | { readonly kind: "full" };
 
 /** What the desk says to a new link. */
-export type LinkTaken = { readonly ok: true; readonly links: number } | { readonly ok: false; readonly why: "links" | "rows" };
+export type LinkTaken = { readonly ok: true; readonly links: number } | { readonly ok: false; readonly why: "links" | "rows" | "address" };
 
 /** One key of a list of sign-in records. */
 export interface KvKey {
@@ -82,10 +115,16 @@ export class Desk extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const sql = ctx.storage.sql;
-    sql.exec("CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, links INTEGER NOT NULL, calls INTEGER NOT NULL, rows INTEGER NOT NULL, salt TEXT NOT NULL) WITHOUT ROWID");
+    // `tally`, not the `days` of the first draft: a local store of that draft keeps its table, and this one starts clean.
+    sql.exec("CREATE TABLE IF NOT EXISTS tally (day TEXT PRIMARY KEY, links INTEGER NOT NULL, calls INTEGER NOT NULL, rows INTEGER NOT NULL, wait INTEGER NOT NULL, wrong INTEGER NOT NULL, registrations INTEGER NOT NULL, salt TEXT NOT NULL) WITHOUT ROWID");
+    sql.exec("CREATE TABLE IF NOT EXISTS takers (who TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL DEFAULT 0, free INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID");
     sql.exec("CREATE TABLE IF NOT EXISTS codes (hash TEXT PRIMARY KEY, device TEXT NOT NULL, until INTEGER NOT NULL) WITHOUT ROWID");
+    sql.exec("CREATE INDEX IF NOT EXISTS codes_device ON codes (device)");
+    sql.exec("CREATE INDEX IF NOT EXISTS codes_until ON codes (until)");
     sql.exec("CREATE TABLE IF NOT EXISTS tries (who TEXT PRIMARY KEY, start INTEGER NOT NULL, n INTEGER NOT NULL) WITHOUT ROWID");
     sql.exec("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires INTEGER, meta TEXT) WITHOUT ROWID");
+    // Only records that end are in it: the sweep reads the oldest ends and nothing else.
+    sql.exec("CREATE INDEX IF NOT EXISTS kv_expires ON kv (expires) WHERE expires IS NOT NULL");
   }
 
   /** Runs a statement that writes and returns the rows it wrote. */
@@ -100,17 +139,17 @@ export class Desk extends DurableObject<Env> {
   private today(now: number): DayRow {
     const sql = this.ctx.storage.sql;
     const day = utcDay(now);
-    const kept = sql.exec<DayRow>("SELECT day, links, calls, rows, salt FROM days WHERE day = ?", day).toArray()[0];
+    const kept = sql.exec<DayRow>("SELECT day, links, calls, rows, wait, wrong, registrations, salt FROM tally WHERE day = ?", day).toArray()[0];
     if (kept !== undefined) return kept;
-    const cleared = this.write("DELETE FROM days WHERE day < ?", day) + this.write("DELETE FROM tries");
-    const row = { day, links: 0, calls: 0, rows: cleared + 1, salt: newId() };
-    sql.exec("INSERT INTO days (day, links, calls, rows, salt) VALUES (?, 0, 0, ?, ?)", day, row.rows, row.salt);
+    const cleared = this.write("DELETE FROM tally WHERE day < ?", day) + this.write("DELETE FROM tries") + this.write("DELETE FROM takers");
+    const row = { day, links: 0, calls: 0, rows: cleared + 1, wait: 0, wrong: 0, registrations: 0, salt: newId() };
+    sql.exec("INSERT INTO tally (day, links, calls, rows, wait, wrong, registrations, salt) VALUES (?, 0, 0, ?, 0, 0, 0, ?)", day, row.rows, row.salt);
     return row;
   }
 
   /** Adds rows to the day's count; the count's own row is one of them. */
   private charge(day: string, rows: number): void {
-    this.ctx.storage.sql.exec("UPDATE days SET rows = rows + ? WHERE day = ?", rows + 1, day);
+    this.ctx.storage.sql.exec("UPDATE tally SET rows = rows + ? WHERE day = ?", rows + 1, day);
   }
 
   /** Whether the day's rows are used up (`ROWS_PER_DAY`). */
@@ -123,34 +162,73 @@ export class Desk extends DurableObject<Env> {
    * @param now - milliseconds since the epoch; the caller's clock
    */
   counts(now: number): DayCounts {
-    const { day, links, calls, rows } = this.today(now);
-    return { day, links, calls, rows };
+    const { day, links, calls, rows, wait, wrong, registrations } = this.today(now);
+    return { day, links, calls, rows, wait, wrong, registrations };
   }
 
   /**
-   * Counts one more link (an app's socket whose `hello` was right), unless the day has its links or its rows.
+   * Counts one more link (an app's socket, taken before its device's object is asked), unless the day has its links or
+   * its rows, or the address has its own of the day. The address and the device are kept only as SHA-256 with the
+   * day's salt. A device that took a link a short while ago takes its next ones without a count ({@link RELINK_WINDOW_MS},
+   * at most {@link RELINK_FREE_MAX}): an app on a poor connection opens its socket again and again, and that is one
+   * link of the day, not twenty. Their rows are still counted.
+   * @param address - the connecting address as the rate limits key it; never stored
+   * @param device - the SHA-256 of the device key the socket was asked for
    * @param now - milliseconds since the epoch; the caller's clock
    */
-  takeLink(now: number): LinkTaken {
+  async takeLink(address: string, device: string, now: number): Promise<LinkTaken> {
+    const who = await hashSecret(`${this.today(now).salt}|link|${address}`);
+    const which = await hashSecret(`${this.today(now).salt}|device|${device}`);
+    // No `await` below: the object runs one call at a time, so reading and counting cannot interleave.
+    const sql = this.ctx.storage.sql;
     const day = this.today(now);
-    if (day.links >= readCaps(this.env).linksPerDay) return { ok: false, why: "links" };
+    const caps = readCaps(this.env);
     if (this.isFull(day)) return { ok: false, why: "rows" };
-    this.ctx.storage.sql.exec("UPDATE days SET links = links + 1, rows = rows + ? WHERE day = ?", LINK_ROWS + 1, day.day);
+    const before = sql.exec<{ at: number; free: number }>("SELECT at, free FROM takers WHERE who = ?", which).toArray()[0];
+    if (before !== undefined && now - before.at < RELINK_WINDOW_MS && before.free < RELINK_FREE_MAX) {
+      const again = this.write("UPDATE takers SET free = free + 1 WHERE who = ?", which);
+      sql.exec("UPDATE tally SET rows = rows + ? WHERE day = ?", LINK_ROWS + again + 1, day.day);
+      return { ok: true, links: day.links };
+    }
+    if (day.links >= caps.linksPerDay) return { ok: false, why: "links" };
+    const taken = sql.exec<{ n: number }>("SELECT n FROM takers WHERE who = ?", who).toArray()[0]?.n ?? 0;
+    if (taken >= caps.linksPerAddress) return { ok: false, why: "address" };
+    const counted =
+      this.write("INSERT INTO takers (who, n) VALUES (?, 1) ON CONFLICT (who) DO UPDATE SET n = n + 1", who) +
+      this.write("INSERT INTO takers (who, n, at, free) VALUES (?, 1, ?, 0) ON CONFLICT (who) DO UPDATE SET n = n + 1, at = excluded.at, free = 0", which, now);
+    sql.exec("UPDATE tally SET links = links + 1, rows = rows + ? WHERE day = ?", LINK_ROWS + counted + 1, day.day);
     return { ok: true, links: day.links + 1 };
   }
 
   /**
-   * Hands a device a block of calls for the day, as many as are left of `CALLS_PER_DAY`.
-   * @param want - how many the device asks for
+   * Hands a device a block of the day's calls and of the day's waiting time, as much as is left of `CALLS_PER_DAY` and
+   * `WAIT_SECONDS_PER_DAY`. The waiting time is charged here, before a call waits: what a device does not use it gives
+   * back ({@link Desk.returnWait}).
+   * @param wantCalls - how many calls the device asks for; 0 when it needs waiting time only
+   * @param wantWait - how many milliseconds of waiting it asks for
    * @param now - milliseconds since the epoch; the caller's clock
-   * @returns how many it may pass on: `want`, fewer, or 0 when the day's calls or rows are used up
+   * @returns what it may use: as asked, less, or nothing when the day's calls, waiting time or rows are used up
    */
-  takeCalls(want: number, now: number): number {
+  takeCalls(wantCalls: number, wantWait: number, now: number): Leased {
     const day = this.today(now);
-    const granted = Math.min(want, readCaps(this.env).callsPerDay - day.calls);
-    if (!(granted > 0) || this.isFull(day)) return 0;
-    this.ctx.storage.sql.exec("UPDATE days SET calls = calls + ?, rows = rows + ? WHERE day = ?", granted, LEASE_ROWS, day.day);
-    return granted;
+    const caps = readCaps(this.env);
+    const calls = Math.max(0, Math.min(wantCalls, caps.callsPerDay - day.calls));
+    const wait = Math.max(0, Math.min(wantWait, caps.waitMsPerDay - day.wait));
+    if ((calls <= 0 && wait <= 0) || this.isFull(day)) return { calls: 0, wait: 0 };
+    this.ctx.storage.sql.exec("UPDATE tally SET calls = calls + ?, wait = wait + ?, rows = rows + ? WHERE day = ?", calls, wait, LEASE_ROWS, day.day);
+    return { calls, wait };
+  }
+
+  /**
+   * Takes back waiting time a device was handed and did not use (its app went, or it was forgotten).
+   * @param wait - milliseconds
+   * @param day - the UTC day they were handed out on; another day's are nothing to give back
+   * @param now - milliseconds since the epoch; the caller's clock
+   */
+  returnWait(wait: number, day: string, now: number): void {
+    const today = this.today(now);
+    if (today.day !== day || !(wait > 0)) return;
+    this.ctx.storage.sql.exec("UPDATE tally SET wait = max(0, wait - ?), rows = rows + ? WHERE day = ?", Math.floor(wait), LEASE_ROWS, today.day);
   }
 
   /**
@@ -164,7 +242,8 @@ export class Desk extends DurableObject<Env> {
   issueCode(device: string, codeHash: string, until: number, now: number): boolean {
     const day = this.today(now);
     if (this.isFull(day)) return false;
-    const gone = this.write("DELETE FROM codes WHERE device = ? OR until <= ?", device, now);
+    // Two statements, each by its own index: an `OR` of the two could read the whole table.
+    const gone = this.write("DELETE FROM codes WHERE device = ?", device) + this.write("DELETE FROM codes WHERE until <= ?", now);
     this.charge(day.day, gone + this.write("INSERT OR REPLACE INTO codes (hash, device, until) VALUES (?, ?, ?)", codeHash, device, until));
     return true;
   }
@@ -180,21 +259,25 @@ export class Desk extends DurableObject<Env> {
     // No `await` below: the object runs one call at a time, so reading and counting cannot interleave.
     const sql = this.ctx.storage.sql;
     const day = this.today(now);
-    const limit = readCaps(this.env).codeTries;
+    const caps = readCaps(this.env);
+    const limit = caps.codeTries;
+    // A sign-in writes its records: with the day's rows used up none can be kept, and a guess could not be counted.
+    if (this.isFull(day)) return { kind: "full" };
+    // Everyone's wrong codes of the day: past them no code is looked at until the day turns (00:00 UTC).
+    if (day.wrong >= caps.wrongCodesPerDay) return { kind: "wait", seconds: Math.ceil((DAY_MS - (now % DAY_MS)) / MS) };
     const tried = sql.exec<{ start: number; n: number }>("SELECT start, n FROM tries WHERE who = ?", who).toArray()[0];
     const counted = tried !== undefined && now - tried.start < CODE_TRIES_WINDOW_MS && now >= tried.start ? tried : null;
     if (counted !== null && counted.n >= limit) return { kind: "wait", seconds: Math.ceil((counted.start + CODE_TRIES_WINDOW_MS - now) / MS) };
     const code = sql.exec<{ device: string; until: number }>("SELECT device, until FROM codes WHERE hash = ?", codeHash).toArray()[0];
     if (code !== undefined && now < code.until) {
-      this.charge(day.day, this.write("DELETE FROM codes WHERE hash = ?", codeHash));
+      // With the code go the rows its sign-in will write in the device's own object.
+      this.charge(day.day, this.write("DELETE FROM codes WHERE hash = ?", codeHash) + SIGN_IN_ROWS);
       return { kind: "ok", device: code.device };
     }
     const n = (counted?.n ?? 0) + 1;
-    // Past the day's rows a wrong code is still refused, only not counted: a guesser cannot spend the rooms' rows.
-    if (!this.isFull(day)) {
-      const gone = this.write("DELETE FROM tries WHERE start <= ?", now - CODE_TRIES_WINDOW_MS);
-      this.charge(day.day, gone + this.write("INSERT OR REPLACE INTO tries (who, start, n) VALUES (?, ?, ?)", who, counted?.start ?? now, n));
-    }
+    const gone = this.write("DELETE FROM tries WHERE start <= ?", now - CODE_TRIES_WINDOW_MS);
+    const written = gone + this.write("INSERT OR REPLACE INTO tries (who, start, n) VALUES (?, ?, ?)", who, counted?.start ?? now, n);
+    sql.exec("UPDATE tally SET wrong = wrong + 1, rows = rows + ? WHERE day = ?", written + 1, day.day);
     return { kind: "wrong", left: Math.max(0, limit - n) };
   }
 
@@ -231,8 +314,14 @@ export class Desk extends DurableObject<Env> {
   kvPut(key: string, value: string, expires: number | null, meta: string | null, now: number): boolean {
     const day = this.today(now);
     if (this.isFull(day)) return false;
-    const gone = this.write("DELETE FROM kv WHERE key IN (SELECT key FROM kv WHERE expires IS NOT NULL AND expires <= ? LIMIT ?)", Math.floor(now / MS), SWEEP);
-    this.charge(day.day, gone + this.write("INSERT OR REPLACE INTO kv (key, value, expires, meta) VALUES (?, ?, ?, ?)", key, value, expires, meta));
+    const sql = this.ctx.storage.sql;
+    // A client that registers itself is a new record under `client:`; a renewal writes over the one that is there.
+    const isRegistration = key.startsWith(CLIENT_PREFIX) && sql.exec("SELECT 1 FROM kv WHERE key = ?", key).toArray().length === 0;
+    if (isRegistration && day.registrations >= readCaps(this.env).registrationsPerDay) return false;
+    // By the index on `expires`: the few oldest ends are read, never the table.
+    const gone = this.write("DELETE FROM kv WHERE key IN (SELECT key FROM kv WHERE expires IS NOT NULL AND expires <= ? ORDER BY expires LIMIT ?)", Math.floor(now / MS), SWEEP);
+    const written = gone + this.write("INSERT OR REPLACE INTO kv (key, value, expires, meta) VALUES (?, ?, ?, ?)", key, value, expires, meta);
+    sql.exec("UPDATE tally SET registrations = registrations + ?, rows = rows + ? WHERE day = ?", isRegistration ? 1 : 0, written + 1, day.day);
     return true;
   }
 
@@ -254,10 +343,12 @@ export class Desk extends DurableObject<Env> {
    * @param now - milliseconds since the epoch; the caller's clock
    */
   kvList(prefix: string, limit: number, after: string | null, now: number): KvPage {
+    // A range of the primary key: what is read is the page, not the table. `after` is a key of the page before.
+    const from = after !== null && after >= prefix ? after : prefix;
     const rows = this.ctx.storage.sql
       .exec<{ key: string; expires: number | null; meta: string | null }>(
-        "SELECT key, expires, meta FROM kv WHERE substr(key, 1, ?) = ? AND key > ? AND (expires IS NULL OR expires > ?) ORDER BY key LIMIT ?",
-        prefix.length, prefix, after ?? "", Math.floor(now / MS), limit + 1,
+        `SELECT key, expires, meta FROM kv WHERE key ${from === after ? ">" : ">="} ? AND (? = '' OR key < ?) AND (expires IS NULL OR expires > ?) ORDER BY key LIMIT ?`,
+        from, prefix, `${prefix}${LAST}`, Math.floor(now / MS), limit + 1,
       )
       .toArray();
     const keys = rows.slice(0, limit).map((row): KvKey => ({ name: row.key, expires: row.expires, meta: row.meta }));

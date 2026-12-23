@@ -2,7 +2,7 @@
 // app's socket, `POST /link/code` asks for a pairing code, `POST /link/forget` is "Disconnect". The device key travels
 // in a `hello` frame or a request's body, never in an address; the socket's address carries only its SHA-256, which
 // names the device's Durable Object.
-import { CODE_TTL_MS, PROTOCOL, isDeviceHash, isDeviceKey } from "@simeonts/quizzard-quiz-agent-link";
+import { CLOSE, CODE_TTL_MS, PROTOCOL, isDeviceHash, isDeviceKey, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
 import { rateKeyOf } from "./address.ts";
 import { readCaps } from "./caps.ts";
 import { DESK_NAME } from "./desk.ts";
@@ -61,7 +61,27 @@ export async function openLink(request: Request, env: Env): Promise<Response> {
     log("link-limited");
     return failure(429, "rate");
   }
-  return env.DEVICES.getByName(device).fetch(request);
+  // Counted before the device's object is asked, by the connecting address: a socket costs a request and rows there
+  // whether a `hello` ever follows or not, and one address gets only so many a day (`LINKS_PER_ADDRESS`).
+  const taken = await env.DESK.getByName(DESK_NAME).takeLink(addressOf(request), device, Date.now());
+  if (taken.ok) return env.DEVICES.getByName(device).fetch(request);
+  log(REFUSED_EVENT[taken.why]);
+  return refusedSocket();
+}
+
+/** What is logged when the day has no link left for a socket. */
+const REFUSED_EVENT = { rows: "rows-full", address: "links-address-full", links: "links-full" } as const;
+
+/**
+ * A socket that only says why there is no link today and closes: a browser shows a page nothing of a refused upgrade,
+ * so the app is told in a frame, as it is told everything else. No Durable Object is asked for it.
+ */
+function refusedSocket(): Response {
+  const { 0: client, 1: server } = new WebSocketPair();
+  server.accept();
+  server.send(wrapFrame({ t: "bye", why: "budget" }));
+  server.close(CLOSE.bye, "budget");
+  return new Response(null, { status: 101, webSocket: client });
 }
 
 /**
@@ -102,9 +122,13 @@ export async function forgetDevice(request: Request, env: AuthEnv): Promise<Resp
   if (key instanceof Response) return key;
   if (!(await isUnderRate(env, env.CODE, addressOf(request)))) return failure(429, "rate");
   const device = await hashSecret(key);
-  const grants = await revokeDevice(env, device);
-  await env.DESK.getByName(DESK_NAME).forgetCodes(device, Date.now());
+  // The order is the point (the security review of 2026-12-23: a refresh in flight wrote its grant back after the
+  // grants were deleted, and its token went on working). First the device forgets every sign-in it allowed: from then on
+  // no token of this device reaches anything, whatever is written later. Then the waiting code, so that no new sign-in
+  // starts; the grants last — one that comes back is ended when its token is next seen (oauth.ts).
   await env.DEVICES.getByName(device).forget();
+  await env.DESK.getByName(DESK_NAME).forgetCodes(device, Date.now());
+  const grants = await revokeDevice(env, device);
   log("device-forgotten", { grants });
   return json(200, { ok: true });
 }
