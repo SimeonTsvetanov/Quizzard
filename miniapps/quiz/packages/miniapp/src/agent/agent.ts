@@ -11,6 +11,7 @@ import { mountBanner } from "./banner.ts";
 import type { AgentServices } from "./desk.ts";
 import { type AgentState, agentWords, createAgentState, startAgentSession } from "./session.ts";
 import { openAgentSheet } from "./sheet.ts";
+import { resumeBrowserDoor } from "./webmcp.ts";
 
 export type { AgentServices } from "./desk.ts";
 export { type AgentSession, type LogEntry, startAgentSession } from "./session.ts";
@@ -42,6 +43,8 @@ export function connectAgent(app: App, services: AgentServices): void {
   app.agent = { entry: () => entryButton(state) };
   // The library drawn before this code arrived gets its line now.
   if (app.route.screen === "library") state.keeper.redraw();
+  // The browser's own assistant, where the person let it in before on this device (webmcp.ts).
+  resumeBrowserDoor(state);
   if (import.meta.env.MODE === "e2e") {
     Reflect.set(globalThis, E2E_DOOR, {
       start: (): void => { startAgentSession(app); },

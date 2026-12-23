@@ -20,6 +20,20 @@ export interface AgentWords {
   readonly doorRemote: string;
   /** Under a way to connect that is not built yet. */
   readonly later: string;
+  /** The browser's door while it is off: what turning it on gives the browser's assistant. */
+  readonly browserOff: string;
+  /** The button that turns the browser's door on. */
+  readonly browserTurnOn: string;
+  /** While the browser takes the tools. */
+  readonly browserStarting: string;
+  /** The browser's door while it is on. */
+  readonly browserOn: string;
+  /** The button that turns the browser's door off again. */
+  readonly browserStop: string;
+  /** The browser refused the tools: nothing is connected. */
+  readonly browserFailed: string;
+  /** The browser has no way to hand a page's tools to its assistant: one line, with what works today (agents STACK). */
+  readonly browserAbsent: string;
   readonly disconnect: string;
   /** The toast after "Disconnect". */
   readonly disconnected: string;
@@ -43,10 +57,14 @@ export interface AgentWords {
   readonly askTiebreak: string;
   /** The same for a whole quiz; `{{name}}` = its name. */
   readonly askQuiz: string;
-  /** What each tool does, by its name in the catalogue. */
+  /** What each tool did, by its name in the catalogue: the line of a call that was done. */
   readonly tools: Readonly<Record<string, string>>;
-  /** A call of a tool this version has no words for. */
+  /** A call of a tool this version has no words for, when it was done. */
   readonly toolOther: string;
+  /** What each tool was asked to do: the line of a call that was not done (never the past tense for what did not happen). */
+  readonly toolsAsked: Readonly<Record<string, string>>;
+  /** A call of a tool this version has no words for, when it was not done. */
+  readonly toolOtherAsked: string;
 }
 
 /** The words in every language of the creator; the same keys in each (test/agent-words.test.ts). */
@@ -60,6 +78,13 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     doorBrowser: "In this browser (WebMCP)",
     doorRemote: "Claude, ChatGPT and others (MCP)",
     later: "Coming in a later version",
+    browserOff: "The assistant built into this browser gets the tools to make and change your quizzes.",
+    browserTurnOn: "Let the assistant in",
+    browserStarting: "Connecting…",
+    browserOn: "This browser's assistant can work here now. Ask it to make or change a quiz.",
+    browserStop: "Stop",
+    browserFailed: "The browser did not accept the tools, so nothing is connected. Try again.",
+    browserAbsent: "This browser cannot give tools to its assistant yet. Opera can today; Chrome and Edge are still testing it.",
     disconnect: "Disconnect",
     disconnected: "The assistant is disconnected",
     banner: "An assistant is connected",
@@ -90,6 +115,23 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       open_in_app: "Showed something on your screen",
     },
     toolOther: "Used a tool",
+    toolsAsked: {
+      get_guide: "Read the quiz format",
+      list_quizzes: "List your quizzes",
+      get_quiz: "Read a quiz",
+      get_round: "Read a round",
+      check_quiz: "Check what is missing",
+      create_quiz: "Make a quiz",
+      add_round: "Add a round",
+      add_questions: "Add questions",
+      update_question: "Change a question",
+      update_round: "Change a round",
+      update_quiz: "Change a quiz's settings",
+      move_item: "Move a round or a question",
+      remove_item: "Remove an item",
+      open_in_app: "Show something on your screen",
+    },
+    toolOtherAsked: "Use a tool",
   },
   bg: {
     open: "Свържи асистент",
@@ -100,6 +142,13 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     doorBrowser: "В този браузър (WebMCP)",
     doorRemote: "Claude, ChatGPT и други (MCP)",
     later: "Очаквайте в следваща версия",
+    browserOff: "Вграденият в този браузър асистент получава инструментите, с които прави и променя куизовете ви.",
+    browserTurnOn: "Пусни асистента",
+    browserStarting: "Свързване…",
+    browserOn: "Асистентът на този браузър вече може да работи тук. Поискайте му да направи или промени куиз.",
+    browserStop: "Спри",
+    browserFailed: "Браузърът не прие инструментите и нищо не е свързано. Опитайте отново.",
+    browserAbsent: "Този браузър още не може да даде инструменти на своя асистент. Opera вече може; Chrome и Edge още го изпробват.",
     disconnect: "Прекъсни връзката",
     disconnected: "Връзката с асистента е прекъсната",
     banner: "Свързан е асистент",
@@ -130,6 +179,23 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       open_in_app: "Показа нещо на екрана ви",
     },
     toolOther: "Използва инструмент",
+    toolsAsked: {
+      get_guide: "Четене на формата на куиза",
+      list_quizzes: "Преглед на списъка с куизове",
+      get_quiz: "Четене на куиз",
+      get_round: "Четене на рунд",
+      check_quiz: "Проверка какво липсва",
+      create_quiz: "Създаване на куиз",
+      add_round: "Добавяне на рунд",
+      add_questions: "Добавяне на въпроси",
+      update_question: "Промяна на въпрос",
+      update_round: "Промяна на рунд",
+      update_quiz: "Промяна на настройките на куиз",
+      move_item: "Преместване на рунд или въпрос",
+      remove_item: "Премахване на елемент",
+      open_in_app: "Показване на нещо на екрана ви",
+    },
+    toolOtherAsked: "Използване на инструмент",
   },
   de: {
     open: "Assistenten verbinden",
@@ -140,6 +206,13 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     doorBrowser: "In diesem Browser (WebMCP)",
     doorRemote: "Claude, ChatGPT und andere (MCP)",
     later: "Kommt in einer späteren Version",
+    browserOff: "Der in diesen Browser eingebaute Assistent bekommt die Werkzeuge, mit denen er deine Quizze erstellt und ändert.",
+    browserTurnOn: "Assistenten hereinlassen",
+    browserStarting: "Verbinden …",
+    browserOn: "Der Assistent dieses Browsers kann jetzt hier arbeiten. Bitte ihn, ein Quiz zu erstellen oder zu ändern.",
+    browserStop: "Stoppen",
+    browserFailed: "Der Browser hat die Werkzeuge nicht angenommen, also ist nichts verbunden. Versuch es noch einmal.",
+    browserAbsent: "Dieser Browser kann seinem Assistenten noch keine Werkzeuge geben. Opera kann es schon; Chrome und Edge testen es noch.",
     disconnect: "Verbindung trennen",
     disconnected: "Der Assistent ist getrennt",
     banner: "Ein Assistent ist verbunden",
@@ -170,6 +243,23 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       open_in_app: "Etwas auf deinem Bildschirm gezeigt",
     },
     toolOther: "Ein Werkzeug benutzt",
+    toolsAsked: {
+      get_guide: "Quizformat lesen",
+      list_quizzes: "Deine Quizze auflisten",
+      get_quiz: "Ein Quiz lesen",
+      get_round: "Eine Runde lesen",
+      check_quiz: "Prüfen, was fehlt",
+      create_quiz: "Ein Quiz erstellen",
+      add_round: "Eine Runde hinzufügen",
+      add_questions: "Fragen hinzufügen",
+      update_question: "Eine Frage ändern",
+      update_round: "Eine Runde ändern",
+      update_quiz: "Quiz-Einstellungen ändern",
+      move_item: "Runde oder Frage verschieben",
+      remove_item: "Etwas entfernen",
+      open_in_app: "Etwas auf deinem Bildschirm zeigen",
+    },
+    toolOtherAsked: "Ein Werkzeug benutzen",
   },
 };
 

@@ -22,6 +22,19 @@ describe("the words of Connect an assistant", () => {
     }
   });
 
+  it("names every tool a second way for a call that was not done: what was asked, never what happened", () => {
+    const names = TOOLS.map((tool) => tool.name).sort();
+    for (const lang of LANGUAGES) {
+      const { tools, toolsAsked, toolOther, toolOtherAsked } = AGENT_WORDS[lang];
+      expect(Object.keys(toolsAsked).sort(), lang).toEqual(names);
+      for (const text of Object.values(toolsAsked)) expect(text.trim()).not.toBe("");
+      expect(toolOtherAsked, lang).not.toBe(toolOther);
+      // The tools that change something say so differently when nothing was changed.
+      for (const tool of TOOLS.filter((one) => !one.hints.readOnly)) expect(toolsAsked[tool.name], `${lang}.${tool.name}`).not.toBe(tools[tool.name]);
+    }
+    expect([AGENT_WORDS.en.tools["remove_item"], AGENT_WORDS.en.toolsAsked["remove_item"]]).toEqual(["Removed something", "Remove an item"]);
+  });
+
   it("asks with the name of what would be deleted, whatever the name holds", () => {
     for (const lang of LANGUAGES) {
       for (const key of ["askRound", "askQuiz"] as const) expect(AGENT_WORDS[lang][key], `${lang}.${key}`).toContain("{{name}}");

@@ -100,7 +100,7 @@ test.describe("the switch off", () => {
 });
 
 test.describe("the switch on", () => {
-  test("the creator's own menu has the line; its sheet says what this is, that nothing is connected and that both ways come later", async ({ page }) => {
+  test("the creator's own menu has the line; its sheet says what this is, that nothing is connected, and names both ways", async ({ page }) => {
     await openWithAgent(page);
     await expect(entry(page)).toHaveText("Connect an assistant (Beta)");
     // Never in the app's menu or on Home.
@@ -111,7 +111,9 @@ test.describe("the switch on", () => {
     await expect(sheet(page).locator("[data-agent-door]")).toHaveCount(2);
     await expect(sheet(page).locator('[data-agent-door="browser"]')).toContainText("In this browser (WebMCP)");
     await expect(sheet(page).locator('[data-agent-door="remote"]')).toContainText("Claude, ChatGPT and others (MCP)");
-    for (const door of await sheet(page).locator("[data-agent-door]").all()) await expect(door).toContainText("Coming in a later version");
+    // The browser's way is built (AG-04) and says what it can do in this browser; the other one comes with AG-07.
+    await expect(sheet(page).locator('[data-agent-door="browser"]')).not.toContainText("Coming in a later version");
+    await expect(sheet(page).locator('[data-agent-door="remote"]')).toContainText("Coming in a later version");
     await expect(sheet(page).locator("[data-agent-disconnect]")).toBeHidden();
     await expect(sheet(page).locator("[data-agent-log-empty]")).toBeVisible();
     await expect(banner(page)).toBeHidden();
@@ -322,4 +324,179 @@ test.describe("the sheet and the banner", () => {
       }
     });
   }
+});
+
+// Door A (docs/agents/PLAN.md AG-04): the browser's own assistant gets the tools through WebMCP. The runner's Chromium
+// has no `document.modelContext`, so a stand-in of today's shape is put on the page before the app starts: it keeps
+// what the app registers, drops a tool when its signal is aborted, and lets the test call a tool as an assistant would.
+test.describe("the browser's own assistant (WebMCP)", () => {
+  /** What the stand-in for the browser tells the test. */
+  interface FakeBrowser {
+    names(): string[];
+    annotations(name: string): unknown;
+    call(name: string, input: unknown): Promise<unknown>;
+  }
+
+  const door = (page: Page): Locator => sheet(page).locator('[data-agent-door="browser"]');
+  const toggle = (page: Page): Locator => door(page).locator("[data-agent-browser-toggle]");
+  const registered = (page: Page): Promise<string[]> => page.evaluate(() => (globalThis as unknown as { fakeWebMcp: FakeBrowser }).fakeWebMcp.names());
+  const call = (page: Page, name: string, input: object): Promise<unknown> =>
+    page.evaluate(([tool, value]) => (globalThis as unknown as { fakeWebMcp: FakeBrowser }).fakeWebMcp.call(tool, value), [name, input] as const);
+
+  /** Puts `document.modelContext` on every page this test opens, as Chrome has it: `registerTool(tool, { signal })` answers with a Promise. */
+  async function withBrowserApi(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+      interface Given { readonly name: string; readonly annotations: unknown; execute(input: unknown, options: { signal: AbortSignal }): Promise<unknown> }
+      const tools = new Map<string, Given>();
+      Object.defineProperty(document, "modelContext", {
+        configurable: true,
+        value: {
+          registerTool: (tool: Given, options: { signal: AbortSignal }): Promise<void> => new Promise((resolve, reject) => {
+            if (options.signal.aborted || tools.has(tool.name)) {
+              reject(new DOMException("not registered", "InvalidStateError"));
+              return;
+            }
+            tools.set(tool.name, tool);
+            options.signal.addEventListener("abort", () => { tools.delete(tool.name); }, { once: true });
+            resolve();
+          }),
+        },
+      });
+      const fake: FakeBrowser = {
+        names: () => [...tools.keys()],
+        annotations: (name) => tools.get(name)?.annotations,
+        call: (name, input) => tools.get(name)?.execute(input, { signal: new AbortController().signal }) ?? Promise.reject(new Error(`no tool ${name}`)),
+      };
+      Object.defineProperty(globalThis, "fakeWebMcp", { configurable: true, value: fake });
+    });
+  }
+
+  test("turned on in the sheet, the browser holds every tool; create_quiz through it makes a quiz; Stop takes the tools back", async ({ page }) => {
+    await withBrowserApi(page);
+    await openWithAgent(page);
+    expect(await registered(page)).toEqual([]);
+    await entry(page).click();
+    await expect(door(page).locator("[data-agent-browser]")).toHaveAttribute("data-agent-browser", "off");
+    await expect(toggle(page)).toHaveText("Let the assistant in");
+    await expect(door(page)).not.toContainText("Coming in a later version");
+
+    await toggle(page).click();
+    await expect(door(page).locator("[data-agent-browser]")).toHaveAttribute("data-agent-browser", "on");
+    await expect(toggle(page)).toHaveText("Stop");
+    await expect(toggle(page)).toBeFocused();
+    await expect(sheet(page).locator("[data-agent-state]")).toHaveText("An assistant is connected.");
+    await expect(banner(page)).toBeVisible();
+    const names = await registered(page);
+    expect(names).toHaveLength(14);
+    expect(names).toEqual(expect.arrayContaining(["get_guide", "create_quiz", "remove_item", "open_in_app"]));
+    expect(await page.evaluate(() => (globalThis as unknown as { fakeWebMcp: FakeBrowser }).fakeWebMcp.annotations("remove_item"))).toEqual({ readOnlyHint: false, consequentialHint: true, untrustedContentHint: false });
+    expect(await page.evaluate(() => (globalThis as unknown as { fakeWebMcp: FakeBrowser }).fakeWebMcp.annotations("get_round"))).toEqual({ readOnlyHint: true, consequentialHint: false, untrustedContentHint: true });
+    // Every target of the row is at least 44 px, and the sheet has no serious accessibility problem with the door on.
+    const box = await toggle(page).boundingBox();
+    expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    const axe = await new AxeBuilder({ page }).include('[data-miniapp="quiz"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(axe.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => violation.id)).toEqual([]);
+    await page.keyboard.press("Escape");
+
+    // The assistant's call: the answer is text it can read, and the quiz is in the library at once.
+    const answer = await call(page, "create_quiz", { quiz: { name: "Capitals", rounds: [{ name: "Europe", questions: [{ q: "The capital of France?", a: "Paris" }] }] } });
+    expect(typeof answer).toBe("string");
+    expect(answer).toMatch(/^The quiz was made.*\n\{.*"quizId"/s);
+    await expect(root(page).locator(".quiz-card")).toHaveCount(2);
+    await expect(root(page).locator(".quiz-card").filter({ hasText: "Capitals" })).toBeVisible();
+    expect((await stored(page)).map((file) => file.quiz.name).sort()).toEqual(["Capitals", "Pub night"]);
+    // A tool that cannot do its work answers with why; it does not throw.
+    expect(await call(page, "update_quiz", { quizId: "no such quiz", name: "X" })).toMatch(/no such quiz/);
+
+    await entry(page).click();
+    await expect(logLines(page)).toHaveCount(2);
+    await expect(logLines(page).last()).toContainText("Made a quiz");
+    await toggle(page).click();
+    await expect(door(page).locator("[data-agent-browser]")).toHaveAttribute("data-agent-browser", "off");
+    await expect(toggle(page)).toHaveText("Let the assistant in");
+    await expect(toggle(page)).toBeFocused();
+    expect(await registered(page)).toEqual([]);
+    await expect(sheet(page).locator("[data-agent-state]")).toHaveText("No assistant is connected.");
+    await expect(banner(page)).toBeHidden();
+    expect(await page.evaluate((key) => localStorage.getItem(key), "quizzard-quiz:v1:agent.browser")).toBeNull();
+  });
+
+  test("the device remembers the door: a reload registers the tools again without a tap; Disconnect forgets it", async ({ page }) => {
+    await withBrowserApi(page);
+    await openWithAgent(page);
+    await entry(page).click();
+    await toggle(page).click();
+    await expect(toggle(page)).toHaveText("Stop");
+    expect(await page.evaluate((key) => localStorage.getItem(key), "quizzard-quiz:v1:agent.browser")).toBe("true");
+
+    await page.reload();
+    await expect(banner(page)).toBeVisible();
+    await expect.poll(async () => (await registered(page)).length).toBe(14);
+    await entry(page).click();
+    await expect(door(page).locator("[data-agent-browser]")).toHaveAttribute("data-agent-browser", "on");
+    await page.keyboard.press("Escape");
+
+    // "Disconnect" on the banner ends this door too, and the next visit starts with nothing connected.
+    await banner(page).locator("[data-agent-disconnect]").click();
+    await expect(banner(page)).toBeHidden();
+    expect(await registered(page)).toEqual([]);
+    await page.reload();
+    await expect(entry(page)).toBeVisible();
+    await entry(page).click();
+    await expect(door(page).locator("[data-agent-browser]")).toHaveAttribute("data-agent-browser", "off");
+    expect(await registered(page)).toEqual([]);
+    await expect(banner(page)).toBeHidden();
+  });
+
+  test("with the beta switch off nothing is registered, even on a device that remembered the door", async ({ page }) => {
+    await withBrowserApi(page);
+    await openWithAgent(page);
+    await entry(page).click();
+    await toggle(page).click();
+    await expect(toggle(page)).toHaveText("Stop");
+    await page.goto("about:blank");
+    await page.goto("./#/quiz?agent=off");
+    await expect(root(page).locator(".quiz-card")).toHaveCount(1);
+    await expect(entry(page)).toHaveCount(0);
+    expect(await registered(page)).toEqual([]);
+    expect(await page.evaluate((key) => localStorage.getItem(key), "quizzard-quiz:v1:agent.browser")).toBeNull();
+    // On again: the door is off until the person turns it on.
+    await page.goto("about:blank");
+    await page.goto("./#/quiz?agent=on");
+    await expect(entry(page)).toBeVisible();
+    await expect(banner(page)).toBeHidden();
+    expect(await registered(page)).toEqual([]);
+  });
+
+  test("a browser without the API gets one honest line and no button", async ({ page }) => {
+    await openWithAgent(page);
+    expect(await page.evaluate(() => "modelContext" in document)).toBe(false);
+    await entry(page).click();
+    await expect(door(page).locator("[data-agent-browser]")).toHaveAttribute("data-agent-browser", "absent");
+    await expect(door(page)).toContainText("This browser cannot give tools to its assistant yet. Opera can today; Chrome and Edge are still testing it.");
+    await expect(door(page).locator("button")).toHaveCount(0);
+    await expect(banner(page)).toBeHidden();
+  });
+});
+
+test.describe("the list of what the assistant did", () => {
+  test("a call that was not done reads as what was asked, never as something that happened", async ({ page }) => {
+    await openWithAgent(page);
+    await start(page);
+    const refused = run(page, "remove_item", { quizId: "ux-quiz", what: "round", id: "r2" });
+    await confirmSheet(page).locator("button[value=cancel]").click();
+    await refused;
+    await run(page, "update_quiz", { quizId: "no such quiz", name: "X" });
+    await run(page, "update_round", { quizId: "ux-quiz", roundId: "r2", name: "Songs" });
+    await entry(page).click();
+    await expect(logLines(page)).toHaveCount(3);
+    await expect(logLines(page).nth(0)).toContainText("Changed a round");
+    await expect(logLines(page).nth(0)).toContainText("Done");
+    await expect(logLines(page).nth(1)).toContainText("Change a quiz's settings");
+    await expect(logLines(page).nth(1)).toContainText("Not done");
+    await expect(logLines(page).nth(2)).toContainText("Remove an item");
+    await expect(logLines(page).nth(2)).toContainText("Not done: you said no");
+    await expect(sheet(page)).not.toContainText("Removed something");
+    await expect(sheet(page)).not.toContainText("Changed a quiz's settings");
+  });
 });

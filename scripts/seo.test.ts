@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { app as config, pageTitle, textsOf, type AppConfig } from "../app.config.ts";
 import { withLanguagesFilled } from "./languages-phrase.ts";
 import { llmsFullTxt, llmsTxt, privacySummary } from "./llms.ts";
-import { OG_IMAGE, alternateLinks, alternates, checkPageTitles, homeCardFile, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, ogImageUrl, ogLocale, ogLocaleAlternates, perAppRobotsTxt, siteVerificationTag, sitemapXml, structuredData, toolCardFile, toolCardUrl, toolPageUrl } from "./seo.ts";
+import { OG_IMAGE, alternateLinks, alternates, checkPageTitles, fillHeadLine, homeCardFile, indexNowKey, indexNowRequest, languagePath, languageUrl, lastUpdatedDate, latestReleaseDate, ogImageUrl, ogLocale, ogLocaleAlternates, originTrialTag, perAppRobotsTxt, siteVerificationTag, sitemapXml, structuredData, toolCardFile, toolCardUrl, toolPageUrl } from "./seo.ts";
 import { sitePaths } from "./site-pages.ts";
 
 const app: AppConfig = config;
@@ -212,6 +213,36 @@ describe("siteVerificationTag", () => {
     expect(siteVerificationTag({ ...app, seo: {} })).toBe("");
     expect(siteVerificationTag({ ...app, seo: { googleVerification: "  " } })).toBe("");
     expect(siteVerificationTag({ ...app, seo: { googleVerification: 'a"b' } })).toBe('<meta name="google-site-verification" content="a&quot;b" />');
+  });
+});
+
+describe("originTrialTag (agents PLAN AG-04)", () => {
+  const template = readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
+
+  it("is empty without a token and an escaped origin-trial meta tag with one", () => {
+    expect(originTrialTag({})).toBe("");
+    expect(originTrialTag({ webmcpOriginTrialToken: "" })).toBe("");
+    expect(originTrialTag({ webmcpOriginTrialToken: "  " })).toBe("");
+    expect(originTrialTag({ webmcpOriginTrialToken: ' Ab+/c="d ' })).toBe('<meta http-equiv="origin-trial" content="Ab+/c=&quot;d" />');
+  });
+
+  it("has one place in the app's page, which leaves no line behind while there is no token", () => {
+    expect(template.match(/^ *%APP_ORIGIN_TRIAL%$/gm)).toHaveLength(1);
+    const page = fillHeadLine(template, "%APP_ORIGIN_TRIAL%", originTrialTag({ webmcpOriginTrialToken: "" }));
+    expect(page).not.toContain("origin-trial");
+    expect(page).not.toContain("%APP_ORIGIN_TRIAL%");
+    expect(page.split("\n")).toHaveLength(template.split("\n").length - 1);
+  });
+
+  it("is written into the head of the app's page while there is a token, whatever the token holds", () => {
+    const page = fillHeadLine(template, "%APP_ORIGIN_TRIAL%", originTrialTag({ webmcpOriginTrialToken: "Tok$&en==" }));
+    expect(page).toContain('\n    <meta http-equiv="origin-trial" content="Tok$&amp;en==" />\n');
+    expect(page.indexOf("origin-trial")).toBeLessThan(page.indexOf("</head>"));
+    expect(page).not.toContain("%APP_ORIGIN_TRIAL%");
+  });
+
+  it("is not set yet: Moni registers the site for the trial later", () => {
+    expect(originTrialTag(config)).toBe("");
   });
 });
 

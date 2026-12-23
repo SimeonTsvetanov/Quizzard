@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin, type Rolldown } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { app as config, languageChoiceName, pageTitle, roomsSources, type AppConfig, type AppLang } from "../app.config.ts";
-import { OG_IMAGE, alternateLinks, escapeHtml, languagePath, ogImageUrl, ogLocale, ogLocaleAlternates, siteVerificationTag, structuredData } from "../scripts/seo.ts";
+import { OG_IMAGE, alternateLinks, escapeHtml, fillHeadLine, languagePath, ogImageUrl, ogLocale, ogLocaleAlternates, originTrialTag, siteVerificationTag, structuredData } from "../scripts/seo.ts";
 import { shareCardGlobIgnores, toolPageGlobIgnores } from "../scripts/precache.ts";
 import { onlineHostGlobIgnores } from "../scripts/precache-online.ts";
 import { homeCard, shareCardAlt } from "../scripts/share-cards.ts";
@@ -129,7 +129,8 @@ export function appHtml(page: "app" | "mascots" | "join" = "app"): Plugin {
       // Vite's dev server injects inline <style> tags; allow them ONLY in dev. Production keeps style-src 'self'.
       const dev = ctx.server !== undefined;
       // Replacer functions everywhere config text goes in: "$&", "$'" in a string would be expanded.
-      return html
+      // Chrome's WebMCP origin trial (docs/agents/PLAN.md §0): one meta tag while app.config holds a token, nothing otherwise.
+      return fillHeadLine(html, "%APP_ORIGIN_TRIAL%", originTrialTag(app))
         .replace("style-src 'self'", dev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'")
         // Least privilege: WebAssembly compilation only for apps that ship .wasm (security §1).
         .replace("script-src 'self'", () => (app.csp?.wasm ? "script-src 'self' 'wasm-unsafe-eval'" : "script-src 'self'"))

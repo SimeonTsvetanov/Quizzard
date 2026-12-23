@@ -24,6 +24,11 @@ before the task that depends on them.
   budgets: description 500 characters, parameter description 150, names 30, output 1.5K. No `requestUserInteraction`
   in the shipped API: confirmation is the agent's or browser's job on `consequentialHint`. [W2, W10]
 - **Testing:** DevTools → Application → WebMCP → pick a tool → "Run tool". [W11]
+  Playwright's Chromium 158.0.8127.88 (tried 2026-12-23, AG-04): no API by default and none with
+  `--enable-features=WebMCPTesting`; `--enable-features=WebMCP` (or `--enable-blink-features=WebMCP`) gives
+  `document.modelContext` with `registerTool`, `getTools()`, `executeTool(tool, input)` and the events `toolchange`,
+  `toolactivated`, `toolcancel`. A listed tool has `name`, `title`, `description`, `inputSchema`, `annotations`
+  (with `debugging`), `window`, `origin`; a second tool of the same name is refused ("Duplicate tool name").
 - **Open in the spec:** binary input and output, streaming, service-worker tools (a proposal). [W1, W12]
 - **Bridge to desktop MCP clients:** `@mcp-b/webmcp-local-relay` (stdio MCP server, WebSocket on 127.0.0.1:9333, the
   tab must be open, default allows any page: restrict with `--widget-origin`). Not tried; not part of the plan. [W13]

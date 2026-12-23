@@ -189,6 +189,27 @@ export function siteVerificationTag(app: AppConfig & SeoSettings): string {
 }
 
 /**
+ * Returns the `origin-trial` meta tag of Chrome's WebMCP origin trial, or "" when no token is configured
+ * (app.config `webmcpOriginTrialToken`; docs/agents/PLAN.md §0). A meta tag, not a header: GitHub Pages sets none.
+ */
+export function originTrialTag(app: Pick<AppConfig, "webmcpOriginTrialToken">): string {
+  const token = app.webmcpOriginTrialToken?.trim();
+  return token ? `<meta http-equiv="origin-trial" content="${escapeHtml(token)}" />` : "";
+}
+
+/**
+ * Puts a head tag in the place of its placeholder line in the page's template; with no tag the whole line goes, so
+ * the page has no empty line.
+ * @param html - the template (app/index.html)
+ * @param placeholder - the line's mark, such as `%APP_ORIGIN_TRIAL%`
+ * @param tag - the tag, or ""
+ */
+export function fillHeadLine(html: string, placeholder: string, tag: string): string {
+  // A replacer function: "$&" in a token would be expanded in a string.
+  return html.replace(new RegExp(`^ *${placeholder}\n`, "m"), () => (tag ? `    ${tag}\n` : ""));
+}
+
+/**
  * Returns the JSON-LD items of the app's page in one language: WebApplication (entity data, never ratings), FAQPage
  * (kept as data only; its text equals the visible FAQ) and the author's Person — seo-geo §5. The first language's page,
  * the site's home, also carries WebSite: the site name in results is read only there. One graph (geo §4): the app is

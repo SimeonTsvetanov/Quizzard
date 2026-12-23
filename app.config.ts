@@ -175,6 +175,13 @@ export interface AppConfig {
    * the deploy workflow sends the sitemap's URLs with it (scripts/indexnow.ts). Omit what is unused.
    */
   readonly seo?: { readonly googleVerification?: string; readonly indexNowKey?: string };
+  /**
+   * The token of Chrome's WebMCP origin trial for this site's origin (docs/agents/PLAN.md §0: Moni registers it). It is
+   * public: when not empty the build writes it into the app's pages as `<meta http-equiv="origin-trial">`
+   * (scripts/seo.ts `originTrialTag`), which lets "Connect an assistant" hand its tools to Chrome's own assistant.
+   * Empty or left out: no tag.
+   */
+  readonly webmcpOriginTrialToken?: string;
   readonly faq: readonly { readonly q: string; readonly a: string }[]; // 5–10 (11 by the owner's order: DECISIONS 2026-12-12; 12 with the former name, 2026-12-14), also FAQPage JSON-LD
   readonly shortcuts?: readonly { readonly name: string; readonly url: string }[];
   /**
@@ -375,6 +382,8 @@ export const app = {
   // verification token of Moni's Google account. It proves ownership of whatever address serves it, so the same
   // account can add https://quizmage.com/ in Search Console without a new token.
   seo: { googleVerification: "iV0XiTpnAw_U3AGR_IPF40DAbr0Et18Bjg3kLA0HTW8", indexNowKey: "a3905b048649476e212bbe57ecb2d6a2" },
+  // Empty until Moni registers quizmage.com for Chrome's WebMCP origin trial (docs/agents/PLAN.md §0).
+  webmcpOriginTrialToken: "",
   analytics: { umami: false },
   storage: { tiers: ["prefs", "indexeddb"], stores: ["theme", "language", "dismissed prompts", "report draft", "quizzes"] },
   limits: {},

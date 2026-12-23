@@ -8,6 +8,7 @@ import { iconButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import type { AgentWords } from "../i18n/agent.ts";
 import { type AgentState, type LogEntry, agentWords } from "./session.ts";
+import { browserDoorBody } from "./webmcp.ts";
 
 /** One way to connect an assistant: a row of the sheet. */
 export interface Door {
@@ -26,11 +27,11 @@ function later(state: AgentState): Node {
 }
 
 /**
- * The ways to connect, in the order the sheet lists them. The door of the browser's own assistant (WebMCP, AG-04)
- * and the door of assistants outside it (MCP, AG-07) put their own `body` here.
+ * The ways to connect, in the order the sheet lists them: the browser's own assistant (WebMCP, webmcp.ts), then
+ * assistants outside it (MCP, AG-07), which puts its own `body` here.
  */
 export const DOORS: Door[] = [
-  { id: "browser", icon: AppWindow, name: (words) => words.doorBrowser, body: later },
+  { id: "browser", icon: AppWindow, name: (words) => words.doorBrowser, body: browserDoorBody },
   { id: "remote", icon: Bot, name: (words) => words.doorRemote, body: later },
 ];
 
@@ -42,7 +43,9 @@ function mark(node: IconNode): SVGElement {
 function logLine(entry: LogEntry, state: AgentState): HTMLElement {
   const words = agentWords(state.app);
   const time = h("time", { class: "quiz-agent-log-time", datetime: entry.at }, new Intl.DateTimeFormat(state.app.lang, { hour: "2-digit", minute: "2-digit" }).format(new Date(entry.at)));
-  const what = h("span", { class: "quiz-agent-log-what" }, words.tools[entry.tool] ?? words.toolOther);
+  // A call that was not done reads as what was asked, never as something that happened.
+  const title = entry.outcome === "done" ? (words.tools[entry.tool] ?? words.toolOther) : (words.toolsAsked[entry.tool] ?? words.toolOtherAsked);
+  const what = h("span", { class: "quiz-agent-log-what" }, title);
   if (entry.quiz !== undefined && entry.quiz.trim() !== "") what.append(" · ", h("span", { class: "quiz-agent-log-quiz" }, entry.quiz));
   return h("li", { class: "quiz-agent-log-line", "data-agent-log-line": entry.outcome }, time, what, h("span", { class: "quiz-agent-log-outcome" }, words[entry.outcome]));
 }
@@ -81,9 +84,14 @@ export function openAgentSheet(state: AgentState): void {
   const dialog = h("dialog", { class: "quiz-sheet quiz-sheet--form quiz-agent-sheet", "aria-labelledby": heading.id, "data-agent-sheet": "" }, h("div", { class: "quiz-sheet-head" }, heading, closeButton), body);
   const draw = (): void => {
     // "Disconnect" leaves the sheet when it is pressed: the focus stays in the sheet, on its title.
-    const hadFocus = body.contains(document.activeElement);
+    // A control that is drawn again in another state (a door's button) keeps the focus by its `data-agent-keep` name.
+    const focused = document.activeElement;
+    const hadFocus = body.contains(focused);
+    const kept = hadFocus && focused instanceof HTMLElement ? focused.dataset["agentKeep"] : undefined;
     body.replaceChildren(...content(state));
-    if (hadFocus && !body.contains(document.activeElement)) heading.focus();
+    if (!hadFocus || body.contains(document.activeElement)) return;
+    const again = kept === undefined ? null : [...body.querySelectorAll<HTMLElement>("[data-agent-keep]")].find((element) => element.dataset["agentKeep"] === kept);
+    (again ?? heading).focus();
   };
   const close = (): void => { dialog.close(); };
   closeButton.addEventListener("click", close);

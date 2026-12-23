@@ -10,6 +10,9 @@ type Prefs = MiniAppContext["storage"]["prefs"];
 /** Key of the switch inside the mini-app's storage area (`quizzard-quiz:v1:agent.switch`): `true` = on. */
 export const AGENT_SWITCH_KEY = "agent.switch";
 
+/** Key of "the browser's own assistant was let in" (`quizzard-quiz:v1:agent.browser`, storage/agent-door.ts): `true` = on. */
+export const AGENT_BROWSER_KEY = "agent.browser";
+
 /** The launch parameter that turns the switch on or off on this device: `#/quiz?agent=on`, `#/quiz?agent=off`. */
 export const AGENT_PARAM = "agent";
 
@@ -22,14 +25,14 @@ export function readAgentSwitch(prefs: Prefs): boolean {
 }
 
 /**
- * Turns the switch on or off on this device; off takes the key away, so a device that never had it on and one turned
- * off store the same: nothing.
+ * Turns the switch on or off on this device; off takes the key away — and what a door remembered with it — so a
+ * device that never had it on and one turned off store the same: nothing.
  * @param prefs - the area's preferences
  * @param isOn - on or off
  */
 export function writeAgentSwitch(prefs: Prefs, isOn: boolean): void {
   if (isOn) prefs.set(AGENT_SWITCH_KEY, true);
-  else prefs.remove(AGENT_SWITCH_KEY);
+  else for (const key of [AGENT_SWITCH_KEY, AGENT_BROWSER_KEY]) prefs.remove(key);
 }
 
 /**
