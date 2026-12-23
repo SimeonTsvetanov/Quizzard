@@ -1,0 +1,143 @@
+# Agents (an AI assistant works in Quizmage through tools) — SPEC
+
+Status: **draft for Moni, 2026-12-23. Not approved, no app code yet.** Facts and sources: [STACK.md](STACK.md).
+Source: Moni, 2026-12-21 and 2026-12-23: an agent with access should do everything a person can do in the app, from
+making quizzes to hosting them as the quizmaster; first goal: it makes and changes quizzes through a direct link to
+the app (not only through the pasted prompt), adds video and audio from the person's computer or phone and cuts
+them. He asked for both ways: **WebMCP** (the browser's own agent) and **ordinary MCP** (Claude, ChatGPT and others).
+Replaces: DECISIONS 2026-11-28 ("not through a server, an MCP endpoint…; MCP stays not in v1") for the Quiz creator.
+"Make a quiz with AI" (the pasted draft) stays as it is: it works on every plan and phone, with no connection.
+
+## 1. What it is
+
+A person opens Quizmage, turns on "Connect an assistant" and their AI assistant gets a set of **tools**: list my
+quizzes, read one, make a quiz, add a round, change a question, check what is missing. The assistant calls a tool, the
+open app does the work with the same code a tap would run, and the person sees the change on the screen at once.
+
+- **One list of tools, two doors.** The tools are written once (name, description, input, what they do). Door A hands
+  them to the browser (WebMCP). Door B hands them to a remote MCP server that passes each call to the open app.
+- **The app stays the only place where quizzes live** (IndexedDB on the device). No account, no copy on a server.
+- **The app must be open** while the assistant works. A closed app answers "Quizmage is not open".
+
+## 2. Facts checked on 2026-12-23 (details and sources in STACK.md)
+
+| Fact | Consequence |
+|---|---|
+| WebMCP is a Community Group draft; Chrome 149+ and Edge 150+ run origin trials; Opera's built-in AI calls page tools since 2026-12-10; Mozilla positive (no build yet); WebKit opposed. Not confirmed: Gemini in Chrome for ordinary users, Chrome on Android. | Door A reaches few people today. It is cheap (no server) and grows by itself. Never the only door. |
+| The WebMCP API changed in most Chrome versions of 2026 (`navigator.modelContext` removed in 152). | One small adapter file, feature-detected, covered by a test with a fake `document.modelContext`. |
+| MCP's current revision is 2026-07-28: stateless Streamable HTTP; authorization is optional. | Door B is one POST endpoint. |
+| Claude accepts a custom connector by URL on every plan (Free: one), with "No sign-in" or OAuth; calls come from Anthropic's cloud, also for the phone apps. ChatGPT accepts custom MCP servers on the web with OAuth or no authentication (plans below Business not confirmed). | Door B must be a public HTTPS server: a new Worker. A phone can use it through Claude. |
+| Cloudflare: `createMcpHandler` (package `agents` 0.38.1) serves 2026-07-28 and older clients on one route; `McpAgent` is frozen. Free plan: 100,000 Worker requests and 100,000 Durable Object requests a day, shared by the whole account (the rooms too). | A second Worker beside `quizmage-rooms`, with its own daily budget in one config module. |
+| Claude waits 240 s for a tool and takes about 150,000 characters back; Claude Code 25,000 tokens. | A tool answers within 30 s; reading a quiz is by round, never the whole file with media. |
+| Files: binary input is an open question in WebMCP; MCP's file extension is experimental and needs Anthropic's approval; an assistant in claude.ai cannot read the person's disk. | Step 2 (media) is built around "the person picks the file, the assistant says what to do with it" and web links. |
+
+## 3. Rules (proposed)
+
+- **R1 The person is in charge.** Nothing is connected until they press "Connect an assistant". While connected the
+  app shows a line that cannot be missed ("An assistant is connected · Disconnect") and a list of what it did.
+- **R2 What a person can undo, the assistant can do at once; what a person is asked about, the assistant is asked
+  about too.** Deleting a quiz or a round asks the person in the app (the same sheet as today), not the assistant.
+- **R3 The same rules as a tap.** Tools call the core's operations (`ops.ts`, `question-ops.ts`, `draft/`): the same
+  limits, the same checks, the same saving. No second code path that can drift.
+- **R4 Tools answer in sentences an assistant can act on.** The core's operations return the same quiz when they do
+  nothing; a tool says why ("The round has 50 questions, the most there can be").
+- **R5 Few, wide tools.** About twelve, not sixty: every tool costs the assistant attention.
+- **R6 Text a person typed is untrusted for the assistant.** Tools that return quiz text mark it so
+  (`untrustedContentHint`), and descriptions never contain user text.
+- **R7 Nothing is kept on the server.** The relay passes a call and its answer and forgets them. No quiz text in logs.
+- **R8 Behind a switch, and every limit in one place.** Beta, off by default; daily budgets read from one module,
+  each accepting "off" (LEARNINGS 2026-12-17).
+- **R9 The offline promise holds.** The app works as today with the switch off or with no network.
+
+## 4. How it is built (proposed)
+
+```
+ assistant in the browser ──WebMCP──┐
+                                    ├─▶ tools (one catalogue) ─▶ core ops ─▶ app.change() ─▶ IndexedDB + screen
+ Claude / ChatGPT ─MCP─▶ relay ─ws──┘
+```
+
+### 4a. Building blocks
+- **`miniapps/quiz/packages/agent-tools`** (new, pure, no DOM): the catalogue. Each tool = name, title, description,
+  input schema, hints (read-only / asks the person / returns user text) and a function over a small `Workspace`
+  interface (list, read, change the open quiz, create, ask the person). Unit-tested with a fake workspace.
+- **Workspace in the creator** (`miniapp/src/agent/`): the real one. Uses `app.change` + `app.draw` for the open quiz
+  and the store for the others; never redraws the Play screen; holds app updates while a call runs
+  (`update-hold.ts`). Created in `mountCreator`, removed on its abort signal. Loaded lazily, only when the switch is on
+  (the quiz's first open has 0.9 KB left of its 75 KB budget).
+- **Door A, WebMCP adapter**: when `document.modelContext` exists, registers the catalogue; unregisters with an
+  `AbortSignal` on disconnect. `consequentialHint` on tools that ask the person.
+- **Door B, relay** (`services/agents`, Worker `quizmage-agents`, `agents.quizmage.com`): `/mcp` served by
+  `createMcpHandler`; one Durable Object per connection holds the app's WebSocket (hibernating) and matches each call
+  to its answer by an id. Origin allowlist, rate limits and a daily budget as in the rooms. Own workflow, own
+  `[deploy agents]` marker. The rooms Worker is not touched.
+- **The app's side of door B**: a WebSocket to the relay while connected; reconnects quietly; the protocol's frames
+  live in a small shared package with a version number, as `online-core` does.
+
+### 4b. Connecting Claude or ChatGPT (door B)
+Recommended: **sign-in with a code.** The person adds the connector once (URL `https://agents.quizmage.com/mcp`).
+The assistant's "Connect" opens our page, which asks for the code the app shows ("Connect an assistant" → 8
+characters, good for 10 minutes). The server gives the assistant a token tied to that device. From then on the
+assistant works whenever the app is open on that device; "Disconnect" in the app ends the token.
+- Why not the code as a tool argument (simpler, no sign-in page): the code would sit in the chat, every call would
+  carry it, and the assistant can lose it. Kept as the fallback if a client cannot do the sign-in.
+- The sign-in is OAuth 2.1 by `@cloudflare/workers-oauth-provider`; there is still no account: the "user" is a
+  random id of the device. Stored on the server: that id, the token's hash and its dates. Nothing of the quizzes.
+
+### 4c. The tools of step 1 (texts, rounds, settings, pictures by name)
+| Tool | Does | Kind |
+|---|---|---|
+| `get_guide` | The quiz format and its limits (today's `draftGuide()`) | reads |
+| `list_quizzes` | Names, ids, sizes, what is unfinished | reads |
+| `get_quiz` / `get_round` | Outline of a quiz; one round with its questions | reads, user text |
+| `check_quiz` | What is missing before it can be played (`missingParts`) | reads |
+| `create_quiz` | A whole quiz from the draft format (as "Make a quiz with AI") | changes |
+| `add_round` | One round of any kind from the draft format | changes |
+| `add_questions` | Questions into a round | changes |
+| `update_question` | Text, answer, options, time, points, explanation, note, picture by name | changes |
+| `update_round` / `update_quiz` | Name, rules, time, points, order; quiz name, language, teams | changes |
+| `move_item` | A question or a round to another place | changes |
+| `remove_item` | A question (at once, with Undo in the app); a round or a quiz (asks the person) | changes, asks |
+| `open_in_app` | Shows a quiz, round or question on the person's screen | changes the view |
+
+Answers use the draft format's shapes and its problem list (path, rule, numbers), so an assistant that knows one
+knows the other.
+
+## 5. Not in step 1
+- **Step 2, media:** audio and video. A link the app can fetch; or the assistant asks, the person picks the file in
+  the app, and the assistant cuts it ("from 0:12 to 0:40") — needs a cut without the dialog (`cutClip` exists,
+  its only caller is the dialog). Music pack, playlists.
+- **Step 3, quizmaster:** the game's actions (next, reveal, timer, points, marks) as tools, with the rule of who
+  decides a doubtful answer. A SPEC of its own.
+- Later: Teams, Scores and Answer sheet as tools; a listing in Claude's and ChatGPT's directories (needs the
+  sign-in of §4b and a review by them); WebMCP in a service worker (a proposal only); export and `.quiz` files.
+- Never: a copy of the quizzes on our server; an assistant that works with the app closed.
+
+## 6. What changes in what Quizmage promises
+- `ai-notice.md` says "{App} itself never talks to that assistant" and `privacy.md` says it "does not contact any
+  AI service": both stay true with the switch off and need a new paragraph for the switch on (what passes through
+  the relay, that it is not stored, who the assistant's maker is: the person's own choice). `legal-reviewer` checks
+  the EU AI Act side (the app still has no AI of its own) before release; the lawyer list grows by one line.
+- `privacy.md` gets the relay as a recipient (Cloudflare, as the rooms), with retention "in transit only" and the
+  token record. FAQ in `app.config.ts`, `llms.txt` and `service.json` say that an MCP door exists
+  (`scripts/seo.test.ts` asserts today that they never do: the test changes with the decision).
+- CSP `connect-src` gains `https://` and `wss://agents.quizmage.com`.
+
+## 7. Moni decides (my recommendation first)
+1. **Door B connects by sign-in with a code** (§4b) — or the simpler code-in-chat first.
+2. **A second Worker `quizmage-agents` on `agents.quizmage.com`** — or inside the rooms Worker (cheaper to build,
+   but a mistake there can stop Play online).
+3. **Step 1 is beta behind a switch, on per device** (`#/quiz?agent=on`), as Play online started.
+4. **Chrome's WebMCP origin trial**: Moni registers quizmage.com with his Google account (steps in PLAN §0) — or
+   door A works only for people who turn on a browser flag, and in Opera.
+5. **Order: step 1 → step 2 → step 3**, each a release of its own.
+
+## 8. Done when (step 1)
+- With the switch on, in Claude (web and phone) connected by §4b: "make me a 3-round quiz about Bulgaria, then
+  make question 2 of round 1 harder" changes the open app while the person watches, and survives a reload.
+- The same catalogue runs through WebMCP in Chrome with the testing flag (DevTools → Application → WebMCP → Run tool)
+  and in Opera's built-in AI.
+- Deleting a round through a tool shows the app's own question; "Disconnect" ends door A and door B at once.
+- With the switch off: no request to the relay, no tool registered, sizes inside today's budgets.
+- A day's use by 50 people stays inside the free plan with the rooms' share untouched (numbers in PLAN).
+- Tried on a real phone and a real computer by Moni; legal texts updated; `pnpm verify`, e2e and CI green.
