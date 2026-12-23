@@ -69,7 +69,10 @@ describe("the sign-in page", () => {
     const assistant = await register();
     const en = (await openPage(assistant)).html;
     expect(en).toContain("goes to the company that runs it, under that company&#39;s terms");
-    expect(en).toContain("does not store them; it keeps only what the connection needs.");
+    // Changed on purpose 2026-12-23 (the legal review, L1): "does not store them; it keeps only what the connection
+    // needs" was no longer true of a quiz made while Quizmage is closed.
+    expect(en).toContain("does not store them, with one exception: a new quiz made while Quizmage is closed waits encrypted for your device for at most 7 days. Otherwise it keeps only what the connection needs.");
+    expect(en).toContain("<li>make a new quiz also while Quizmage is closed: it is added by itself when you next open Quizzes on this device</li>");
     expect(en).toContain('<a href="https://quizmage.com/privacy/" rel="noopener">Read the privacy notice</a>');
     // The footer before said "Your quizzes stay on your device … keeps none of them", and the list "remove something only after you say yes".
     expect(en).not.toContain("stay on your device");
@@ -78,7 +81,11 @@ describe("the sign-in page", () => {
     expect(bg).toContain("отива при компанията, която го управлява");
     expect(bg).toContain("да премахва въпрос веднага; да изтрива рунд или цял куиз само след като потвърдите в Quizmage");
     expect(bg).toContain('href="https://quizmage.com/privacy/"');
+    expect(bg).toContain("с едно изключение: нов куиз, направен при затворен Quizmage, чака шифрован за Вашето устройство най-много 7 дни.");
+    expect(bg).toContain("да направи нов куиз и при затворен Quizmage");
     const de = (await openPage(assistant, { "Accept-Language": "de" })).html;
+    expect(de).toContain("mit einer Ausnahme: Ein neues Quiz, das bei geschlossenem Quizmage entsteht, wartet verschlüsselt höchstens 7 Tage auf dein Gerät.");
+    expect(de).toContain("ein neues Quiz auch bei geschlossenem Quizmage erstellen");
     expect(de).toContain("geht an das Unternehmen, das ihn betreibt");
     expect(de).toContain("eine Frage sofort entfernen; eine Runde oder ein ganzes Quiz erst löschen, nachdem du in Quizmage zugestimmt hast");
   });

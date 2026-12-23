@@ -249,8 +249,9 @@ describe("create_quiz with the app closed", () => {
     const desk = env.DESK.getByName(DESK_NAME);
     const before = (await desk.counts(Date.now())).rows;
     await callTool(token, "create_quiz", { quiz: QUIZ });
-    // The sealed quiz, the list and the alarm in the device; the day's count of kept quizzes and the day's row here.
-    expect((await desk.counts(Date.now())).rows - before).toBe(5);
+    // The sealed quiz, the list and the alarm in the device; the day's count of kept quizzes, this device's own count
+    // of them (changed on purpose 2026-12-23, the inbox's review: 5 before a device had its share) and the day's row here.
+    expect((await desk.counts(Date.now())).rows - before).toBe(6);
   });
 });
 

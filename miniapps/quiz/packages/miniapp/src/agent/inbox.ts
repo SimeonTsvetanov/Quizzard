@@ -1,21 +1,26 @@
 // The inbox on the app's side (agents SPEC §4d): the quizzes an assistant made with `create_quiz` while Quizmage was
 // closed. The relay kept each one sealed to this device's key (storage/agent-inbox.ts) and hands them over after the
-// `welcome` of a link. Each is opened here, read AGAIN with the same check a live `create_quiz` gets — the relay is
-// not believed —, its pictures are fetched by name, and it is kept through the session's own workspace, in the queue
-// of the assistant's calls. Then the relay is told `took` and deletes its copy; a quiz that cannot be opened or read
-// is `dropped`. One that cannot be kept right now (no network for its pictures, a full device, a call running into
-// the session's end) stays at the relay and is tried again — a little later, and at every new link. Nothing is added
-// while a game is on the stage: it waits until the game ends.
-// A picture that does not exist cannot be fixed by an assistant that is not there: the quiz is kept without it, and
-// the line that tells the person says so.
-import { type InboxItem, SEAL_INFO, fromBase64url, readSealed, sealSalt, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
-import type { Question, Quiz } from "@simeonts/quizzard-quiz-core";
+// `welcome` of a link. Each is opened here and read AGAIN with the same check a live `create_quiz` gets — the relay
+// is not believed. Its pictures are fetched by name BEFORE its turn in the queue of the assistant's calls, so a live
+// call never waits for them, a few at a time and within one bounded wait: nobody is there to send the quiz again, so
+// a picture that does not exist, a source that is slow and a device that is offline all end the same way — the quiz
+// is kept without the pictures that could not be had, and the line that tells the person says so. Then it is kept
+// through the session's own workspace, in the queue, under an id made from the item's id: a page that was closed
+// between keeping it and telling the relay finds it there and does not add it twice. The relay is told `took` and
+// deletes its copy; a quiz that cannot be opened or read is `dropped`. One that cannot be kept right now (a full
+// device, a call running into the session's end) stays at the relay and is tried again — a little later, and at
+// every new link. Nothing is added while a game is on the stage: it waits until the game ends. Nothing is added
+// after "Stop" either, or for an assistant the person disconnected meanwhile: that is looked at again when the
+// quiz's turn comes.
+import { INBOX_PICTURES_MAX, type InboxItem, SEAL_INFO, fromBase64url, readSealed, sealSalt, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
+import type { MediaEntry, Question, Quiz } from "@simeonts/quizzard-quiz-core";
 import type { PendingPicture } from "@simeonts/quizzard-quiz-core/draft";
-import { type ToolResult, isFailure, readNewQuiz } from "@simeonts/quizzard-quiz-agent-tools";
+import { type NewQuiz, type ToolResult, isFailure, readNewQuiz } from "@simeonts/quizzard-quiz-agent-tools";
 import { withName } from "../i18n/agent.ts";
+import { type PictureOutcome, fetchPictures } from "../screens/ai/pictures.ts";
 import type { InboxPair, InboxStore } from "../storage/agent-inbox.ts";
 import { type AgentState, type Arrived, agentWords, tellChanged } from "./session.ts";
-import type { CallWorkspace } from "./workspace.ts";
+import { namesOf } from "./workspace.ts";
 
 /** How often a waiting quiz looks whether the game on the stage has ended, in ms. */
 export const GAME_CHECK_MS = 1_000;
@@ -23,12 +28,36 @@ export const GAME_CHECK_MS = 1_000;
 export const RETRY_MS = 30_000;
 /** How often it is tried again on one link; after that it waits for the next link. */
 export const RETRIES = 3;
+/** How long the pictures of one waiting quiz may take to fetch, all of them together, in ms; the rest is left out. */
+export const INBOX_PICTURES_WAIT_MS = 60_000;
+/** How many pictures are asked for at a time: what was fetched before a source failed is kept. */
+export const PICTURES_AT_A_TIME = 8;
 
-/** What became of one waiting quiz: kept, never to be kept, or not now. */
-type Outcome = { readonly kind: "kept"; readonly arrived: Arrived } | { readonly kind: "refused" } | { readonly kind: "later" };
+/** What became of one waiting quiz at its turn: kept now, added before (by another tab, or this one a moment ago), or not now. */
+type Outcome = { readonly kind: "kept"; readonly arrived: Arrived } | { readonly kind: "taken" } | { readonly kind: "later" };
 
 const LATER: Outcome = { kind: "later" };
-const REFUSED: Outcome = { kind: "refused" };
+
+/** A quiz that is read and whose pictures are fetched: what its turn in the queue keeps. */
+interface Ready {
+  readonly quiz: Quiz;
+  readonly entries: readonly MediaEntry[];
+  readonly files: ReadonlyMap<string, Blob>;
+  /** Pictures it named are not there. */
+  readonly isShort: boolean;
+}
+
+/**
+ * The id of the quiz a waiting item becomes: always the same for the same item, in the shape of the creator's own ids.
+ * @param itemId - the item's id at the relay
+ */
+export async function quizIdOf(itemId: string): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`quizmage-inbox:${itemId}`)));
+  // The version and variant bits of a random UUID, so that it reads as one wherever ids are looked at.
+  const marks = new Map([[6, [0x0f, 0x40]], [8, [0x3f, 0x80]]]);
+  const hex = [...hash.slice(0, 16)].map((byte, index) => ((byte & (marks.get(index)?.[0] ?? 0xff)) | (marks.get(index)?.[1] ?? 0)).toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 /**
  * Opens a sealed text with the device's pair (the format is agent-link `seal.ts`).
@@ -71,18 +100,38 @@ function without(quiz: Quiz, pictures: readonly PendingPicture[], gone: Readonly
   return { quiz: { ...quiz, rounds: quiz.rounds.map((round) => ({ ...round, questions: round.questions.map((question) => withoutGone(question, gone)) })) }, pictures: pictures.filter((picture) => !gone.has(picture.id)) };
 }
 
-/** Keeps a read quiz; pictures that do not exist are left out, first the ones the fetch named, then — when it names more — all. */
-async function keep(workspace: CallWorkspace, read: { readonly quiz: Quiz; readonly pictures: readonly PendingPicture[] }): Promise<Outcome> {
-  let { quiz, pictures } = read;
-  for (let round = 0; round < 3; round += 1) {
-    const kept = await workspace.create(quiz, pictures);
-    if (kept.ok) return { kind: "kept", arrived: { quizId: quiz.id, name: workspace.nameOf(quiz.id) ?? quiz.name, isShort: pictures.length < read.pictures.length } };
-    if (kept.reason !== "pictures") return kept.reason === "gone" ? REFUSED : LATER;
-    const paths = new Set(kept.issues.map((issue) => issue.path));
-    const named = pictures.filter((picture) => paths.has(picture.path)).map((picture) => picture.id);
-    ({ quiz, pictures } = without(quiz, pictures, new Set(round === 0 && named.length > 0 ? named : pictures.map((picture) => picture.id))));
+/** What fetching for a waiting quiz needs beside the quiz. */
+interface Fetching {
+  readonly fetch: typeof fetchPictures;
+  readonly wait: number;
+  /** The creator ended, the link closed or the door was stopped. */
+  readonly isOff: () => boolean;
+}
+
+/**
+ * The pictures of a read quiz, fetched a few at a time within one wait. Whatever goes wrong — a picture that does not
+ * exist, a slow or unreachable source, a full device — ends the fetching and leaves the rest out: the quiz is ready
+ * with what was had. More pictures than {@link INBOX_PICTURES_MAX} (the relay refuses such a quiz) are not asked for.
+ */
+async function withPictures(state: AgentState, read: NewQuiz, { fetch, wait, isOff }: Fetching): Promise<Ready> {
+  const clock = new AbortController();
+  const timer = setTimeout(() => { clock.abort(); }, wait);
+  const signal = AbortSignal.any([state.app.signal, clock.signal]);
+  const ended = new Promise<PictureOutcome>((resolve) => { signal.addEventListener("abort", () => { resolve({ ok: false, reason: "stopped" }); }, { once: true }); });
+  const wanted = read.pictures.slice(0, INBOX_PICTURES_MAX);
+  const entries: MediaEntry[] = [];
+  const files = new Map<string, Blob>();
+  for (let from = 0; from < wanted.length && !signal.aborted && !isOff(); from += PICTURES_AT_A_TIME) {
+    const used = entries.reduce((sum, entry) => sum + entry.bytes, 0);
+    // Raced with the wait: a fetch that does not end on its signal must not keep the quiz.
+    const got = await Promise.race([fetch(wanted.slice(from, from + PICTURES_AT_A_TIME), used, signal, () => undefined).catch((): PictureOutcome => ({ ok: false, reason: "stopped" })), ended]);
+    if (!got.ok) break;
+    entries.push(...got.entries);
+    for (const [id, blob] of got.files) files.set(id, blob);
   }
-  return LATER;
+  clearTimeout(timer);
+  const gone = new Set(read.pictures.filter((picture) => !files.has(picture.id)).map((picture) => picture.id));
+  return { quiz: without(read.quiz, read.pictures, gone).quiz, entries, files, isShort: gone.size > 0 };
 }
 
 /** What the inbox needs of the door. */
@@ -91,32 +140,51 @@ export interface InboxParts {
   readonly store: InboxStore;
   /** Sends a frame over the link; `false` when it is down. */
   readonly send: (frame: string) => boolean;
+  /** Fetches the pictures a quiz named; the creator's own fetcher when left out. */
+  readonly fetch?: typeof fetchPictures | undefined;
+  /** How long one quiz's pictures may take, in ms; {@link INBOX_PICTURES_WAIT_MS} when left out. */
+  readonly picturesWait?: number | undefined;
 }
 
 /** The inbox of one door. */
 export interface Inbox {
   /** The relay handed waiting quizzes over. */
   take(items: readonly InboxItem[]): void;
-  /** The link closed: nothing is tried again by itself until the next one hands the quizzes over anew. */
+  /** The link closed or the door was stopped: nothing more is added, and nothing is tried again by itself until the next link hands the quizzes over anew. */
   stop(): void;
+  /** The person disconnected one assistant: what it left waiting and is not yet added is not added (the relay deletes its copies). */
+  endOf(link: string): void;
 }
 
-/** One waiting quiz through the session: read again, kept, and written into the list of what was done. */
-async function deliver(state: AgentState, input: unknown): Promise<Outcome> {
-  const { session, app } = state;
+/** What one waiting quiz's turn in the queue looks at again before it keeps anything. */
+interface Turn {
+  readonly item: InboxItem;
+  readonly store: InboxStore;
+  /** The creator ended, the link closed, the door was stopped, or the item's assistant was disconnected. */
+  readonly isOff: () => boolean;
+}
+
+/** One waiting quiz through the session's queue: looked at again, kept, and written into the list of what was done. */
+async function deliver(state: AgentState, input: unknown, ready: Ready, { item, store, isOff }: Turn): Promise<Outcome> {
+  const { session } = state;
   if (session === null) return LATER;
   let outcome: Outcome = LATER;
   const answer = (ok: boolean, text: string, quizId?: string): ToolResult => (ok ? { ok, text, ...(quizId === undefined ? {} : { data: { quizId } }) } : { ok, text });
   await session.run("create_quiz", input, {
     work: async (workspace) => {
+      // Its turn has come, perhaps long after it was handed over: "Stop" and "Disconnect" count from the moment they were pressed.
+      if (isOff()) return answer(false, "Not added.");
       if (state.keeper.isPlaying()) return answer(false, "A game is on.");
-      const read = await readNewQuiz(input, workspace, { registries: app.env.registries });
-      if (isFailure(read)) {
-        outcome = REFUSED;
-        return read;
+      const { quiz } = ready;
+      if (await store.wasTaken(item.id)) {
+        outcome = { kind: "taken" };
+        return answer(false, "Not added.");
       }
-      outcome = await keep(workspace, read);
-      return outcome.kind === "kept" ? answer(true, "Added.", outcome.arrived.quizId) : answer(false, "Not added.");
+      // Kept by a page that was closed before it could say so: the quiz is there under this item's own id.
+      const before = await workspace.read(quiz.id);
+      const kept = before ? { ok: true as const } : await workspace.keepNew(quiz, ready.entries, ready.files);
+      if (kept.ok) outcome = { kind: "kept", arrived: { quizId: quiz.id, name: before?.quiz.name ?? workspace.nameOf(quiz.id) ?? quiz.name, isShort: ready.isShort, host: item.host } };
+      return kept.ok ? answer(true, "Added.", quiz.id) : answer(false, "Not added.");
     },
   });
   return outcome;
@@ -141,67 +209,86 @@ async function opened(store: InboxStore, item: InboxItem): Promise<unknown> {
 }
 
 /**
+ * A waiting quiz before its turn in the queue: opened, read again, its pictures fetched. `"taken"` when it was added
+ * here before, `"unreadable"` when it cannot be opened or is no quiz (it is dropped), `"off"` when the door went off.
+ */
+async function prepared(state: AgentState, item: InboxItem, parts: Fetching & { readonly store: InboxStore }): Promise<{ readonly input: unknown; readonly ready: Ready } | "taken" | "unreadable" | "off"> {
+  const { app } = state;
+  if (await parts.store.wasTaken(item.id)) return "taken";
+  const input = await opened(parts.store, item);
+  if (input === undefined) return "unreadable";
+  if (!(await afterGame(state, parts.isOff))) return "off";
+  const read = await readNewQuiz(input, { now: () => new Date().toISOString(), ids: app.env.ids, language: app.lang, names: namesOf(app) }, { registries: app.env.registries });
+  if (isFailure(read)) {
+    // Because the list of what was done names it as not done: the same call, refused by the same reading.
+    await state.session?.run("create_quiz", input, { work: () => Promise.resolve(read) });
+    return "unreadable";
+  }
+  return { input, ready: await withPictures(state, { ...read, quiz: { ...read.quiz, id: await quizIdOf(item.id) } }, parts) };
+}
+
+/**
  * The inbox of a door.
  * @param parts - the creator's state, the device's inbox storage and the link's `send`
  */
-export function createInbox({ state, store, send }: InboxParts): Inbox {
+export function createInbox({ state, store, send, fetch = fetchPictures, picturesWait = INBOX_PICTURES_WAIT_MS }: InboxParts): Inbox {
   const { app } = state;
   /** Counts the links: what an earlier one left waiting is not tried again by a timer. */
   let link = 0;
+  /** The assistants the person disconnected on this link. */
+  const ended = new Set<string>();
   /** The quizzes being worked on, by id: handed over twice, a quiz is still added once. */
   const running = new Set<string>();
+  /** Settles when the quiz before is done with: one after the other, in the order they were made. */
+  let line: Promise<void> = Promise.resolve();
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const settle = (t: "took" | "dropped", id: string): void => { send(wrapFrame({ t, id })); };
-
-  const one = async (item: InboxItem, mine: number, tries: number): Promise<void> => {
-    const isOff = (): boolean => app.signal.aborted || mine !== link;
-    if (await store.wasTaken(item.id)) {
-      settle("took", item.id);
-      return;
-    }
-    const input = await opened(store, item);
-    if (input === undefined) {
-      settle("dropped", item.id);
-      return;
-    }
-    if (!(await afterGame(state, isOff))) return;
-    const outcome = await deliver(state, input);
-    if (outcome.kind === "refused") {
-      settle("dropped", item.id);
-      return;
-    }
-    if (outcome.kind === "later") {
-      if (isOff() || tries >= RETRIES) return;
-      const timer = setTimeout(() => {
-        timers.delete(timer);
-        if (!isOff()) start(item, mine, tries + 1);
-      }, RETRY_MS);
-      timers.add(timer);
-      return;
-    }
+  /** A quiz that is in the library: remembered, taken off the relay and told of. */
+  const added = async (item: InboxItem, arrived: Arrived): Promise<void> => {
     await store.noteTaken(item.id);
     settle("took", item.id);
-    state.arrived.push(outcome.arrived);
-    app.context.shell.toast(withName(agentWords(app).inboxMade, outcome.arrived.name));
+    state.arrived.push(arrived);
+    await store.keepLines(state.arrived);
+    app.context.shell.toast(withName(agentWords(app).inboxMade, arrived.name));
     tellChanged(state);
+  };
+
+  const one = async (item: InboxItem, mine: number, tries: number): Promise<void> => {
+    const isOff = (): boolean => app.signal.aborted || mine !== link || (item.link !== undefined && ended.has(item.link));
+    const made = await prepared(state, item, { store, fetch, wait: picturesWait, isOff });
+    if (made === "taken" || made === "unreadable") settle(made === "taken" ? "took" : "dropped", item.id);
+    if (typeof made === "string" || isOff() || !(await afterGame(state, isOff))) return;
+    const outcome = await deliver(state, made.input, made.ready, { item, store, isOff });
+    if (outcome.kind === "kept") await added(item, outcome.arrived);
+    if (outcome.kind === "taken") settle("took", item.id);
+    if (outcome.kind !== "later" || isOff() || tries >= RETRIES) return;
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      if (!isOff()) start(item, mine, tries + 1);
+    }, RETRY_MS);
+    timers.add(timer);
   };
   /** Works on a quiz unless it is being worked on already. */
   function start(item: InboxItem, mine: number, tries: number): void {
     if (running.has(item.id)) return;
     running.add(item.id);
     // Because nothing here may break the door: a quiz that failed in a way nobody foresaw waits for the next link.
-    void one(item, mine, tries).catch(() => undefined).then(() => { running.delete(item.id); });
+    line = line.then(() => one(item, mine, tries)).catch(() => undefined).then(() => { running.delete(item.id); });
   }
   return {
     take(items) {
       const mine = link;
-      // One after the other, in the order they were made: the session's queue keeps that order.
+      // One after the other; each takes its turn in the session's queue once its pictures are there.
       for (const item of items) start(item, mine, 0);
     },
     stop() {
       link += 1;
+      ended.clear();
       for (const timer of timers) clearTimeout(timer);
       timers.clear();
+    },
+    endOf(assistant) {
+      ended.add(assistant);
     },
   };
 }

@@ -128,7 +128,7 @@ async function submit(oauth: OAuthHelpers, request: Request, env: AuthEnv, langu
     const approved = await oauth.approveConsent(request, handle, { scope: [SCOPE] });
     const address = rateKeyOf(request.headers.get("CF-Connecting-IP"));
     const code = readCode(form.get("code") ?? "");
-    const redeemed = await env.DESK.getByName(DESK_NAME).redeemCode(code === null ? "" : await hashSecret(code), address, Date.now());
+    const redeemed = await env.DESK.getByName(DESK_NAME).redeemCode(code === null ? "" : await hashSecret(code), address, Date.now(), approved.request.clientId);
     if (redeemed.kind !== "ok") {
       if (redeemed.kind === "wait") log("code-waiting", { seconds: redeemed.seconds });
       else if (redeemed.kind === "wrong") log("code-wrong", { left: redeemed.left });

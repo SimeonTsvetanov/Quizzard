@@ -6,10 +6,12 @@
 import { type InboxItem, SEAL_INFO, SEAL_NONCE_BYTES, base64url, fromBase64url, isInboxKey, sealSalt, writeSealed } from "@simeonts/quizzard-quiz-agent-link";
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it, vi } from "vitest";
-import { GAME_CHECK_MS, openSealed } from "../src/agent/inbox.ts";
+import { GAME_CHECK_MS, PICTURES_AT_A_TIME, openSealed, quizIdOf } from "../src/agent/inbox.ts";
 import { mountNotice } from "../src/agent/inbox-notice.ts";
 import { AGENT_WORDS } from "../src/i18n/agent.ts";
-import { type InboxStore, inboxStore } from "../src/storage/agent-inbox.ts";
+import type { PictureOutcome, fetchPictures } from "../src/screens/ai/pictures.ts";
+import { INBOX_DB_NAME, type InboxStore, inboxStore } from "../src/storage/agent-inbox.ts";
+import { fakeApp } from "./agent-app.ts";
 import { type Made, connected, row, settle, stubDialogs } from "./agent-remote-door.ts";
 
 const DRAFT = { quiz: { name: "Capitals", language: "en", rounds: [{ name: "Europe", questions: [{ q: "The capital of France?", a: "Paris" }, { q: "The capital of Italy?", a: "Rome" }] }] } };
@@ -34,15 +36,19 @@ async function seal(text: string, recipient: string, id: string): Promise<string
 
 const idOf = (number: number): string => `inbox${String(number).padStart(17, "0")}`;
 
+/** What `withInbox` can be given: the device's storage of an earlier visit, a creator, and how pictures are fetched. */
+type Given = Parameters<typeof connected>[0] & { readonly factory?: IDBFactory };
+
 /** A door that is on, over a device that can keep an inbox pair, with the library's lines mounted. */
-async function withInbox(): Promise<Made & { readonly inbox: InboxStore; readonly publicKey: string; readonly opened: unknown[]; item(input: unknown, number?: number): Promise<InboxItem> }> {
-  const inbox = inboxStore(new IDBFactory());
-  const made = await connected({ inbox });
+async function withInbox(given: Given = {}): Promise<Made & { readonly inbox: InboxStore; readonly factory: IDBFactory; readonly publicKey: string; readonly opened: unknown[]; item(input: unknown, number?: number, from?: Pick<InboxItem, "link" | "host">): Promise<InboxItem> }> {
+  const factory = given.factory ?? new IDBFactory();
+  const inbox = inboxStore(factory);
+  const made = await connected({ ...given, inbox });
   const opened: unknown[] = [];
   Object.assign(made.fake.app, { open: (route: unknown) => { opened.push(route); } });
-  mountNotice(made.state);
+  mountNotice(made.state, inbox);
   const publicKey = made.relay.last().framesOf("hello")[0]?.inboxKey ?? "";
-  return { ...made, inbox, publicKey, opened, item: async (input, number = 1) => ({ id: idOf(number), sealed: await seal(JSON.stringify(input), publicKey, idOf(number)), since: made.relay.now }) };
+  return { ...made, inbox, factory, publicKey, opened, item: async (input, number = 1, from = {}) => ({ id: idOf(number), sealed: await seal(JSON.stringify(input), publicKey, idOf(number)), since: made.relay.now, ...from }) };
 }
 
 /** The names of the quizzes in the library. */
@@ -246,5 +252,169 @@ describe("the library's line", () => {
     made.state.app.host.replaceChildren(document.createElement("section"));
     await vi.waitFor(() => { expect(made.line()).toBeNull(); });
     expect(made.state.notice).toBeNull();
+  });
+});
+
+// The review of 2026-12-23 (S3, S4, S7, S8). Each of these failed on the code before it, but the two marked "holds".
+describe("after the inbox's review", () => {
+  const WITH_PICTURE = { quiz: { name: "Towers", language: "en", rounds: [{ name: "Europe", questions: [{ q: "Which tower is this?", a: "The Eiffel Tower", picture: "Eiffel Tower" }] }] } };
+  /** A quiz whose every question names a picture. */
+  const pictured = (count: number): unknown => ({ quiz: { name: "Many", language: "en", rounds: [{ name: "One", questions: Array.from({ length: count }, (_, n) => ({ q: `Question ${String(n)}?`, a: "Yes", picture: `Article ${String(n)}` })) }] } });
+  /** A fetcher that hands every picture it is asked for over as a three-byte file. */
+  const found: typeof fetchPictures = (pictures) => Promise.resolve({ ok: true, issues: [], entries: pictures.map((one) => ({ id: one.id, type: "image", mime: "image/jpeg", name: "p.jpg", bytes: 3, width: 4, height: 3 })), files: new Map(pictures.map((one) => [one.id, new Blob(["abc"], { type: "image/jpeg" })])) });
+  /** A fetcher that answers only when the test says so (or its signal ends it). */
+  function held(): { readonly fetch: typeof fetchPictures; readonly asked: number[]; release(): void } {
+    const waiting: (() => void)[] = [];
+    const asked: number[] = [];
+    return {
+      asked,
+      fetch: (pictures, used, signal, progress) => new Promise<PictureOutcome>((resolve) => {
+        asked.push(pictures.length);
+        waiting.push(() => { void found(pictures, used, signal, progress).then(resolve); });
+        signal.addEventListener("abort", () => { resolve({ ok: false, reason: "stopped" }); }, { once: true });
+      }),
+      release: () => { for (const go of waiting.splice(0)) go(); },
+    };
+  }
+
+  it("S7: Stop stops the quizzes that already wait for their turn — also while another door keeps the session", async () => {
+    const pictures = held();
+    const made = await withInbox({ pictures: { fetch: pictures.fetch } });
+    // Another door (the browser's own assistant) holds the same session: Stop here does not end it.
+    const { joinSession } = await import("../src/agent/session.ts");
+    joinSession(made.state, "browser");
+    const socket = made.relay.last();
+    socket.say({ t: "inbox", items: [await made.item(WITH_PICTURE, 1), await made.item(DRAFT, 2)] });
+    await vi.waitFor(() => { expect(pictures.asked).toEqual([1]); });
+    made.door.stop();
+    expect(made.state.session).not.toBeNull();
+    pictures.release();
+    await settle();
+    await settle();
+    expect(await names(made)).toEqual([]);
+    expect(socket.framesOf("took")).toEqual([]);
+    expect(made.state.arrived).toEqual([]);
+  });
+
+  it("S7: a quiz gets its id from the item, so a page closed between keeping it and telling the relay does not add it twice", async () => {
+    expect(await quizIdOf(idOf(1))).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u);
+    expect(await quizIdOf(idOf(1))).toBe(await quizIdOf(idOf(1)));
+    expect(await quizIdOf(idOf(2))).not.toBe(await quizIdOf(idOf(1)));
+    const made = await withInbox();
+    const socket = made.relay.last();
+    // The page dies right after the quiz is stored: the id is not remembered as taken, and the relay hears nothing.
+    const noteTaken = made.inbox.noteTaken.bind(made.inbox);
+    Object.assign(made.inbox, { noteTaken: () => Promise.reject(new Error("the page was closed")) });
+    socket.say({ t: "inbox", items: [await made.item(DRAFT)] });
+    await vi.waitFor(async () => { expect(await names(made)).toEqual(["Capitals"]); });
+    await settle();
+    expect(socket.framesOf("took")).toEqual([]);
+    expect((await made.fake.store.list()).map((line) => line.id)).toEqual([await quizIdOf(idOf(1))]);
+    // The next link: the relay hands the same item over again, and the quiz is there under the item's own id.
+    Object.assign(made.inbox, { noteTaken });
+    socket.say({ t: "inbox", items: [await made.item(DRAFT)] });
+    await vi.waitFor(() => { expect(socket.framesOf("took")).toEqual([{ t: "took", id: idOf(1) }]); });
+    expect(await names(made)).toEqual(["Capitals"]);
+    expect(made.state.arrived.map((one) => one.name)).toEqual(["Capitals"]);
+  });
+
+  it("S3: Disconnect next to one assistant stops what that assistant left waiting; another assistant's quiz is added", async () => {
+    const pictures = held();
+    const made = await withInbox({ pictures: { fetch: pictures.fetch } });
+    const socket = made.relay.last();
+    socket.say({ t: "inbox", items: [await made.item(WITH_PICTURE, 1, { link: "sign-in-number-one", host: "claude.ai" }), await made.item(DRAFT, 2, { link: "sign-in-number-two", host: "chatgpt.com" })] });
+    await vi.waitFor(() => { expect(pictures.asked).toEqual([1]); });
+    made.door.drop("sign-in-number-one");
+    pictures.release();
+    await vi.waitFor(() => { expect(socket.framesOf("took")).toEqual([{ t: "took", id: idOf(2) }]); });
+    expect(await names(made)).toEqual(["Capitals"]);
+    expect(made.state.app.host.querySelector("[data-agent-arrived] p")?.textContent).toBe("chatgpt.com made a quiz while Quizmage was closed: Capitals");
+  });
+
+  it("S4: pictures are fetched before the quiz's turn — a live call is answered meanwhile — and a slow source ends in a quiz without them", async () => {
+    const pictures = held();
+    const made = await withInbox({ pictures: { fetch: pictures.fetch, picturesWait: 500 } });
+    const socket = made.relay.last();
+    socket.say({ t: "inbox", items: [await made.item(WITH_PICTURE)] });
+    await vi.waitFor(() => { expect(pictures.asked).toEqual([1]); });
+    socket.say({ t: "call", id: "live-call-1", name: "list_quizzes", input: {} });
+    await vi.waitFor(() => { expect(socket.framesOf("result").map((frame) => [frame.id, frame.ok])).toEqual([["live-call-1", true]]); });
+    expect(socket.framesOf("took")).toEqual([]);
+    // The source never answers: after the wait the quiz is kept as a text quiz, once, and is not tried again.
+    await vi.waitFor(() => { expect(socket.framesOf("took")).toEqual([{ t: "took", id: idOf(1) }]); });
+    const stored = await made.fake.store.get(await quizIdOf(idOf(1)));
+    if (!stored.ok) throw new Error("the quiz is not in the library");
+    expect(stored.quiz.rounds[0]?.questions.map((question) => [question.kind, question.media])).toEqual([["text", undefined]]);
+    expect(made.state.arrived[0]?.isShort).toBe(true);
+    expect(pictures.asked).toEqual([1]);
+  });
+
+  it("S4: what was fetched before a source failed is kept, and no more pictures are asked for than a waiting quiz may name", async () => {
+    const asked: number[] = [];
+    const fetch: typeof fetchPictures = (list, used, signal, progress) => {
+      asked.push(list.length);
+      return asked.length === 1 ? found(list, used, signal, progress) : Promise.resolve({ ok: false, reason: "offline" });
+    };
+    const made = await withInbox({ pictures: { fetch } });
+    const socket = made.relay.last();
+    socket.say({ t: "inbox", items: [await made.item(pictured(PICTURES_AT_A_TIME + 2), 1), await made.item(pictured(45), 2)] });
+    await vi.waitFor(() => { expect(socket.framesOf("took")).toHaveLength(2); });
+    const stored = await made.fake.store.get(await quizIdOf(idOf(1)));
+    if (!stored.ok) throw new Error("the quiz is not in the library");
+    expect(stored.media).toHaveLength(PICTURES_AT_A_TIME);
+    expect(stored.quiz.rounds[0]?.questions.map((question) => question.kind)).toEqual([...Array.from({ length: PICTURES_AT_A_TIME }, () => "picture"), "text", "text"]);
+    expect(made.state.arrived.map((one) => one.isShort)).toEqual([true, true]);
+    expect(asked).toEqual([PICTURES_AT_A_TIME, 2, PICTURES_AT_A_TIME]);
+  });
+
+  it("S4: a waiting quiz names at most forty pictures here too (the relay refuses more): the rest is left out", async () => {
+    const asked: number[] = [];
+    const made = await withInbox({ pictures: { fetch: (list, ...rest) => { asked.push(list.length); return found(list, ...rest); } } });
+    const socket = made.relay.last();
+    socket.say({ t: "inbox", items: [await made.item(pictured(45))] });
+    await vi.waitFor(() => { expect(socket.framesOf("took")).toHaveLength(1); });
+    expect(asked.reduce((sum, one) => sum + one, 0)).toBe(40);
+    const stored = await made.fake.store.get(await quizIdOf(idOf(1)));
+    expect(stored.ok && stored.media.length).toBe(40);
+    expect(made.state.arrived[0]?.isShort).toBe(true);
+  });
+
+  it("S8: after a reload the library still says which quiz came and from whom, until Open, Remove or Close", async () => {
+    const factory = new IDBFactory();
+    const first = await withInbox({ factory });
+    first.relay.last().say({ t: "inbox", items: [await first.item(DRAFT, 1, { link: "sign-in-number-one", host: "claude.ai" })] });
+    await vi.waitFor(() => { expect(first.relay.last().framesOf("took")).toHaveLength(1); });
+    expect(await first.inbox.lines()).toEqual([{ quizId: await quizIdOf(idOf(1)), name: "Capitals", isShort: false, host: "claude.ai" }]);
+    // The next visit: a new page over the same device (its storage) and the same library.
+    const page = fakeApp();
+    const kept = await first.fake.store.get(await quizIdOf(idOf(1)));
+    if (!kept.ok) throw new Error("the quiz is not in the library");
+    await page.store.put(kept.quiz, []);
+    const again = await withInbox({ factory, fake: page });
+    again.fake.app.library = await again.fake.store.list();
+    again.state.app.host.append(document.createElement("section"));
+    await vi.waitFor(() => { expect(again.state.app.host.querySelector("[data-agent-arrived] p")?.textContent).toBe("claude.ai made a quiz while Quizmage was closed: Capitals"); });
+    // Stop ends the pair, not the line: the quiz is in the library and the person has not been told for good.
+    again.door.stop();
+    await again.inbox.clear();
+    expect(await again.inbox.lines()).toHaveLength(1);
+    expect((await factory.databases()).map((one) => one.name)).toEqual([INBOX_DB_NAME]);
+    again.state.app.host.querySelector<HTMLButtonElement>("[data-agent-arrived-close]")?.click();
+    await vi.waitFor(async () => { expect(await again.inbox.lines()).toEqual([]); });
+    const third = await withInbox({ factory });
+    await settle();
+    expect(third.state.arrived).toEqual([]);
+    // With no line left, Stop takes the whole database away, as before.
+    third.door.stop();
+    await third.inbox.clear();
+    expect(await factory.databases()).toEqual([]);
+  });
+
+  it("S8 holds: a device that never had an inbox gets no database from the lines' reading", async () => {
+    const factory = new IDBFactory();
+    const store = inboxStore(factory);
+    expect(await store.lines()).toEqual([]);
+    await store.keepLines([]);
+    expect(await factory.databases()).toEqual([]);
   });
 });

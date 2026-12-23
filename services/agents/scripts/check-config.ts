@@ -44,7 +44,7 @@ export const ROOM_COST = {
   gbSeconds: 11,
 } as const;
 /** The relay's limits the guard reads; each must be a whole number or "off". */
-const CAPS = ["ROWS_PER_DAY", "LINKS_PER_DAY", "CALLS_PER_DAY", "CALLS_PER_LINK", "LINKS_PER_ADDRESS", "LINKS_PER_DEVICE", "WAIT_SECONDS_PER_DAY", "REGISTRATIONS_PER_DAY", "CODE_TRIES", "WRONG_CODES_PER_DAY", "INBOX_PER_DAY"] as const;
+const CAPS = ["ROWS_PER_DAY", "LINKS_PER_DAY", "CALLS_PER_DAY", "CALLS_PER_LINK", "LINKS_PER_ADDRESS", "LINKS_PER_DEVICE", "WAIT_SECONDS_PER_DAY", "REGISTRATIONS_PER_DAY", "CODE_TRIES", "WRONG_CODES_PER_DAY", "INBOX_PER_DAY", "INBOX_PER_DEVICE"] as const;
 
 function field(value: unknown, name: string): unknown {
   return typeof value === "object" && value !== null ? Reflect.get(value, name) : undefined;

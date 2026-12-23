@@ -208,6 +208,14 @@ function placeOf(values: IssueValues, words: IssueWords): string {
   return place === "" ? "" : `${place.charAt(0).toUpperCase()}${place.slice(1)}: `;
 }
 
+/** The most a message quotes of one value the draft sent, in UTF-16 units: enough to find it, never the whole draft back. */
+export const QUOTE_MAX = 120;
+
+/** A value as a message quotes it: a long one is cut, with "…" — a draft's own text never fills the answer about it. */
+function clipped(value: string): string {
+  return value.length <= QUOTE_MAX ? value : `${value.slice(0, QUOTE_MAX).replace(/[\uD800-\uDBFF]$/u, "")}…`;
+}
+
 /**
  * An issue as one sentence that names the place, the rule and the fix.
  * @param issue - the issue
@@ -215,15 +223,16 @@ function placeOf(values: IssueValues, words: IssueWords): string {
  */
 export function issueText(issue: DraftIssue, lang: IssueLang = "en"): string {
   const words = WORDS[lang];
-  const show = issue.values["show"];
-  const artist = issue.values["artist"];
+  const quoted = Object.fromEntries(Object.entries(issue.values).map(([name, value]) => [name, typeof value === "string" ? clipped(value) : value]));
+  const show = quoted["show"];
+  const artist = quoted["artist"];
   const values = {
-    ...issue.values,
+    ...quoted,
     ...(typeof show === "string" ? { show: words.shows[show] ?? show } : {}),
     ...(artist === undefined ? {} : { artist: artist === "" ? "" : ` (${String(artist)})` }),
   };
   const rule = issue.code === "number-out-of-range" && issue.values["decimals"] !== undefined ? words.decimalRange : words.rules[issue.code];
-  return `${placeOf(values, words)}${fill(rule, values)} (${issue.path === "" ? "quiz" : issue.path})`;
+  return `${placeOf(values, words)}${fill(rule, values)} (${issue.path === "" ? "quiz" : clipped(issue.path)})`;
 }
 
 /**

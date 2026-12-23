@@ -16,7 +16,7 @@ new quiz made while the app is closed, kept sealed to the device for at most 7 d
 | `POST /link/code` `{ v, key }` | the site | a pairing code: 8 characters, 10 minutes, one sign-in → `201 { code, until }` |
 | `POST /link/forget` `{ v, key }` | the site | "Disconnect": ends every assistant's sign-in for the device, its code and its link; works for a key whose app is gone, and twice |
 | `GET /.well-known/oauth-protected-resource/mcp`, `GET /.well-known/oauth-authorization-server` | assistants | discovery (the sign-in library) |
-| `POST /oauth/register`, `POST /oauth/token` | assistants | client registration (RFC 7591; a body up to 8 KB, a name up to 200 characters, kept 180 days) and tokens, refresh included (a body up to 24 KB) |
+| `POST /oauth/register`, `POST /oauth/token` | assistants | client registration (RFC 7591; a body up to 8 KB, a name up to 200 characters, kept 1 day unless a sign-in is completed with it, then 180 days) and tokens, refresh included (a body up to 24 KB) |
 | `GET`/`POST /authorize` | a person's browser | our page: the host the sign-in goes back to, what the assistant calls itself, and a field for the code. A form posted from another site (`Sec-Fetch-Site: cross-site`) → 403 |
 | `POST /mcp` | assistants, with a bearer token | MCP (Streamable HTTP, 2026-07-28 and 2025-era clients); `GET`/`DELETE` → 405; a browser `Origin` not in `MCP_ORIGINS` → 403 |
 
@@ -50,7 +50,7 @@ schemas; sizes checked by `agent-link`), never a quiz. What is gated is `tools/c
 |---|---|---|
 | waits for the person's yes | status + catalogue | tool error "waiting for the person to allow it … press "Let it in"", nothing sent to the app |
 | allowed, app open | status + catalogue | passed to the app |
-| allowed, app closed, the device has an inbox key | status + the last catalogue | `get_guide`: the guide · `create_quiz`: checked, sealed, kept ("Saved. It is waiting …") or its problems · `list_quizzes`: "not open" and how many wait · any other: "This needs Quizmage open …" |
+| allowed, app closed, the device has an inbox key | status + the last catalogue | `get_guide`: the guide · `create_quiz`: checked, sealed, kept ("Saved. It is waiting …") or its problems (also: more than 40 pictures, five waiting, this device's 10 of the day) · `list_quizzes`: "not open" and how many wait · any other: "This needs Quizmage open …" |
 | allowed, app closed, no inbox key (an app before 2026-12-23, a browser that cannot keep the key) | status + the last catalogue | `get_guide`: the guide · any other: tool error "Quizmage is not open on the connected device. …" |
 | refused, dropped, timed out, "Disconnect" | 401 | 401 |
 
@@ -79,9 +79,9 @@ Fails the test job and the deploy job when:
 - **both Workers' days together** pass the plan: it reads `services/rooms/wrangler.jsonc` too (and changes nothing
   there) and adds the rooms' reserved rows (`ROOMS_PER_DAY` × 1,007) to `ROWS_PER_DAY` and to the rows the desk does not
   count on the day — what devices write when their own alarms end them on a later day (`LINKS_PER_DAY` × 6) and the
-  desk's alarm (2), and what a quiz kept for a closed app writes on the day it goes (`INBOX_PER_DAY` × 3): 90,630 + 7,200 + 1,800 + 300 + 2 = 99,932 today — and a full day of rooms' requests
+  desk's alarm (2), and what a quiz kept for a closed app writes on the day it goes (`INBOX_PER_DAY` × 4): 90,630 + 7,200 + 1,800 + 320 + 2 = 99,952 today — and a full day of rooms' requests
   to `LINKS_PER_DAY` × a link's cost + `CALLS_PER_DAY` × a call's cost + the alarms' own runs, against `PLAN_DAILY_ROWS` and
-  `PLAN_DAILY_REQUESTS` (Durable Object requests today: 36,990 + 8,400 + 22,000 + 3,000 + 400 for the kept quizzes + 2 = 70,792); and the time Durable Objects are awake — `WAIT_SECONDS_PER_DAY` × 0.128 GB, the relay's
+  `PLAN_DAILY_REQUESTS` (Durable Object requests today: 36,990 + 8,400 + 22,000 + 3,000 + 320 for the kept quizzes + 2 = 70,712); and the time Durable Objects are awake — `WAIT_SECONDS_PER_DAY` × 0.128 GB, the relay's
   handlers at an estimated 50 ms each, and the rooms' own estimate of 11 GB-s a game — against
   `PLAN_DAILY_GB_SECONDS` (13,000). Today: 3,764 GB-s. The costs are in `scripts/cost.ts`, and `test/measure.test.ts`
   fails when a session costs more requests or rows.
@@ -101,7 +101,8 @@ All in `wrangler.jsonc` `vars`, read by `src/caps.ts`; each is a whole number fr
 | `REGISTRATIONS_PER_DAY` | 200 | clients that may register themselves a day; past it `/oauth/register` → 503 (Claude and ChatGPT name themselves by a web address and never register) |
 | `CODE_TRIES` | 5 | wrong codes one address may type in 10 minutes. The guard refuses "off" |
 | `WRONG_CODES_PER_DAY` | 500 | wrong codes everyone together may type a day; past it no code is looked at until 00:00 UTC |
-| `INBOX_PER_DAY` | 100 | new quizzes kept for closed apps a day, everyone together (SPEC §4d); past it `create_quiz` with the app closed answers that today's free limit is reached. Each also takes 5 of `ROWS_PER_DAY`. 122 is the most the guard accepts beside today's other caps |
+| `INBOX_PER_DAY` | 80 | new quizzes kept for closed apps a day, everyone together (SPEC §4d); past it `create_quiz` with the app closed answers that today's free limit is reached. Only a quiz that is kept is counted. Each also takes 6 of `ROWS_PER_DAY`. 91 is the most the guard accepts beside today's other caps (100 until a device had its own share: its count is one more row a quiz) |
+| `INBOX_PER_DEVICE` | 10 | one device's share of them a day, so that no device uses up everyone's day; past it the assistant is told to open Quizmage or try tomorrow |
 | `RATE_LIMITS` | on | the per-minute `ratelimits` bindings (LINK, CODE, AUTHORIZE, REGISTER 10, MCP, TOKEN 60, TOKEN_URL 20 — the last for token requests that name their client by a web address). The guard refuses "off" |
 | `PLAN_DAILY_ROWS`, `PLAN_DAILY_REQUESTS`, `PLAN_DAILY_GB_SECONDS` | 100000, 100000, 13000 | what the plan allows; only the guard reads them. `"off"` on a paid plan |
 
@@ -166,7 +167,11 @@ can answer otherwise (`"refuse"`: the token must then be 401).
 The deployed relay reads frames strictly: a `hello` with a field it does not know is refused. The inbox added
 `inboxKey` to `hello`, so **the relay is deployed before the site** that sends it (an app of before sends no key, is
 answered as before and gets no `inbox` frame; it also ignores a relay frame it does not know). The same order holds
-for any later field the app sends.
+for any later field the app sends. A field the RELAY adds goes the other way round: since the review of 2026-12-23
+an `inbox` item also carries `link` and `host`, and an app reads frames as strictly — so **the site that knows
+them is deployed before the relay that sends them** (an app built before them would refuse the whole `inbox` frame;
+the quiz would wait, and be added by the first newer app within its 7 days). The first inbox was never deployed
+without them, so today both go out together: the site first.
 
 ## Roll back, delete
 As the room server (services/rooms/README.md), with `--filter quizmage-agents`: `wrangler rollback`, `wrangler delete`
@@ -177,9 +182,10 @@ assistant must connect again.
 Everything has an end that needs nobody to come back (storage limitation); each object has one alarm for it.
 - `Desk`: pairing codes as SHA-256 with their end (10 minutes; deleted when used or replaced); wrong tries under a
   salted hash of the address (10 minutes; the salt changes daily), and the day's links per address and per device the same way;
-  the sign-in library's records — clients (180 days for a registered one, renewed by
+  the sign-in library's records — clients (a registered one 1 day until somebody completes a sign-in with it — `UNUSED_CLIENT_SECONDS`, the desk
+  writes that end in the place of the library's — then 180 days, renewed by
   the library while it is used), grants and tokens, hashed or encrypted by the library (access 1 hour; a grant and its
-  refresh token 180 days from the code's exchange and then **180 days from each refresh**, `refreshTokenIdleTTL`; 30 until 2026-12-23); the day's counts, and how many quizzes were kept for closed apps that day (a number).
+  refresh token 180 days from the code's exchange and then **180 days from each refresh**, `refreshTokenIdleTTL`; 30 until 2026-12-23 — and never past 365 days from the sign-in, `SIGN_IN_MAX_SECONDS`: the token callback hands each refresh the smaller of the two and refuses one after the year); the day's counts, and how many quizzes were kept for closed apps that day, in all and for each device under a salted hash (numbers).
   **The desk's alarm** rings at the start of each UTC day while a day's count is kept (and else when the next record
   ends): it deletes the ended day's counts, address hashes and wrong tries, and every code and sign-in record whose
   time is up — at most 500 records a run, then again a minute later. A day's first step does the same, as before.
@@ -196,10 +202,13 @@ Everything has an end that needs nobody to come back (storage limitation); each 
   Nothing new is stored for it: the moments are read from the day's count of links and from the app's socket.
 - `Device`, the inbox (`src/inbox.ts`, SPEC §4d — the one place where something of a quiz is stored): the public
   inbox key of the app's last `hello` (inside the day's count of links: no row of its own); `inbox`, the list of what
-  waits (an id and a moment each); and `inbox:<id>`, one **sealed** quiz each — the `create_quiz` input encrypted to
+  waits (an id, a moment and the sign-in that made it each); and `inbox:<id>`, one **sealed** quiz each — the `create_quiz` input encrypted to
   that public key (`src/seal.ts`), which nothing on the server can open. At most 5 per device; each is deleted when
   the app answers `took` or `dropped`, 7 days after it was made (the device's alarm), when a `hello` brings another
-  key, at "Disconnect" and with the record. `test/fence.test.ts` searches storage and logs for a marked quiz and
+  key, when the sign-in that made it leaves the device's list (`drop`, `refuse`, pushed out, its grant over), at
+  "Disconnect" and with the record. One quiz is kept at a time, the desk is asked last (`takeInbox`: the day's and
+  this device's count; given back by `returnInbox` when the sign-in or the key ended meanwhile), and what is over
+  is deleted before the list is read (`test/inbox-guard.test.ts`). `test/fence.test.ts` searches storage and logs for a marked quiz and
   finds only sealed bytes.
 - Logs: event names and numbers only (`src/log.ts`: for the inbox `inbox-kept`, `-refused`, `-full`, `-day-full`,
-  `-taken`, `-unreadable`, `-expired` and a count); no invocation logs.
+  `-device-full`, `-ended`, `-taken`, `-unreadable`, `-expired` and a count); no invocation logs.

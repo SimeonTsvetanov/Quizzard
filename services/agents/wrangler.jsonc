@@ -74,8 +74,8 @@
     "PLAN_DAILY_GB_SECONDS": "13000",
     // Rows the relay may write a UTC day, all of it together (sign-ins, codes, counts): past it nothing new is written —
     // no new sign-in, code or link; open links and signed-in assistants go on. The rooms reserve 90,630 of the 100,000,
-    // and 2,102 stand beside this number for rows the desk does not count on the day: what devices write when their
-    // alarms end them on a later day (LINKS_PER_DAY × 6), what they delete when a kept quiz goes (INBOX_PER_DAY × 3)
+    // and 2,122 stand beside this number for rows the desk does not count on the day: what devices write when their
+    // alarms end them on a later day (LINKS_PER_DAY × 6), what is deleted when a kept quiz goes (INBOX_PER_DAY × 4)
     // and the desk's own alarm (scripts/cost.ts). 9,000 until then.
     "ROWS_PER_DAY": "7200",
     // App sockets taken a UTC day, all devices together ("connections a day").
@@ -99,9 +99,11 @@
     // Wrong pairing codes everyone together may type a UTC day; past it no code is looked at until 00:00 UTC.
     "WRONG_CODES_PER_DAY": "500",
     // New quizzes kept for closed apps a UTC day, all devices together (the inbox, SPEC §4d): each is a sealed copy of
-    // up to 350 KB kept at most 7 days, 4 rows counted in ROWS_PER_DAY when it is kept and 3 more beside it when it
+    // up to 350 KB kept at most 7 days, 6 rows counted in ROWS_PER_DAY when it is kept and 4 more beside it when it
     // goes on a later day (scripts/cost.ts `inboxEndRows`). Past it create_quiz with the app closed answers "tomorrow".
-    "INBOX_PER_DAY": "100",
+    "INBOX_PER_DAY": "80",
+    // One device's share of them (the review of 2026-12-23): no device uses up everyone's day alone.
+    "INBOX_PER_DEVICE": "10",
     // The per-minute `ratelimits` above: "on" or "off".
     "RATE_LIMITS": "on"
   }

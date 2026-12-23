@@ -14,12 +14,12 @@ import { type FakeApp, fakeApp } from "./agent-app.ts";
 import { type FakeRelay, fakeRelay } from "./agent-relay.ts";
 
 /** A fake creator with "Connect an assistant" on, a fake relay, and door B over it. */
-function make(given: { readonly fake?: FakeApp; readonly relay?: FakeRelay; readonly inbox?: InboxStore } = {}) {
+function make(given: { readonly fake?: FakeApp; readonly relay?: FakeRelay; readonly inbox?: InboxStore; readonly pictures?: RemoteEnv["pictures"] } = {}) {
   const fake = given.fake ?? fakeApp();
   Object.assign(fake.app, { host: document.createElement("div"), draw: () => { fake.redraws += 1; } });
   const state = createAgentState(fake.app, { freeName, takeGame });
   const relay = given.relay ?? fakeRelay();
-  const env: RemoteEnv = { relay: relay.origin, fetch: relay.fetch, createSocket: relay.createSocket, random: () => 0, now: () => relay.now, isOnline: () => relay.online, isVisible: () => relay.visible, inbox: given.inbox };
+  const env: RemoteEnv = { relay: relay.origin, fetch: relay.fetch, createSocket: relay.createSocket, random: () => 0, now: () => relay.now, isOnline: () => relay.online, isVisible: () => relay.visible, inbox: given.inbox, pictures: given.pictures };
   const door = connectRemoteDoor(state, env);
   const prefs = fake.app.context.storage.prefs;
   return { fake, state, relay, env, door, prefs, memory: () => readRemoteDoor(prefs) };

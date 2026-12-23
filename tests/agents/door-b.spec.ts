@@ -91,7 +91,7 @@ test("Connect shows the code and the three steps; an assistant signs in with it,
       "Let this assistant in?",
       HOST,
       NAME_LINE,
-      "It will be able to read, make and change your quizzes while Quizmage is open here. Say yes only if you just connected it yourself. What it reads goes to the company that runs it.",
+      "It will be able to read, make and change your quizzes while Quizmage is open here. With Quizmage closed it can still make a new quiz, which is added by itself when you next open Quizzes here. Say yes only if you just connected it yourself. What it reads goes to the company that runs it.",
     ]);
     await expect(question(page).getByRole("button", { name: "Refuse" })).toBeFocused();
     await expect(row(page).locator("[data-agent-code]")).toHaveCount(0);

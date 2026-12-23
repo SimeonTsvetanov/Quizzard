@@ -13,9 +13,11 @@ export const COST = {
    */
   linkObjectRequests: 28,
   /**
-   * Rows written for the same: 38 measured (the link 10, the code 4, the sign-in 24). The sign-in library's records are
+   * Rows written for the same: 40 measured (the link 10, the code 4, the sign-in 26). The sign-in library's records are
    * most of them, and each is two rows since 2026-12-23: the record and its entry in the index on `expires`, which is
-   * what lets the desk clear what is over without reading the whole table.
+   * what lets the desk clear what is over without reading the whole table. Two of the sign-in's are the registration
+   * of a client that registered itself, which gets its 180 days at its first sign-in (38 for Claude and ChatGPT, which
+   * name themselves by a web address and are never stored).
    */
   linkRows: 40,
   /** Requests to the Worker for one call or tool list. */
@@ -47,17 +49,19 @@ export const COST = {
    */
   inboxObjectRequests: 4,
   /**
-   * Rows written for one kept quiz, all counted in the day's rows when it is kept: 5 measured (the sealed quiz, the
-   * list of what waits and the alarm in the device; the day's count of kept quizzes and the day's row at the desk).
+   * Rows written for one kept quiz, all counted in the day's rows when it is kept: 6 measured (the sealed quiz, the
+   * list of what waits and the alarm in the device; the day's count of kept quizzes, this device's own count of them
+   * and the day's row at the desk). 5 until a device had its own share of the day (2026-12-23).
    */
-  inboxRows: 5,
+  inboxRows: 6,
   /**
    * Rows a device writes when a kept quiz goes, on a LATER day than the one it was counted on: the sealed quiz deleted
    * and the list written (handed over, or `dropped`), and the alarm set again when the alarm did it. Every kept quiz
    * goes once, within seven days, so a day sees about as many as a day's kept quizzes: the guard adds `INBOX_PER_DAY`
-   * × this to the day's rows.
+   * × this to the day's rows. The fourth row is the device's own count of the day (`INBOX_PER_DEVICE`), which the
+   * desk's alarm deletes the day after: one for each quiz when every quiz came from another device.
    */
-  inboxEndRows: 3,
+  inboxEndRows: 4,
   /**
    * Seconds a device's object is awake to read, check and seal one quiz — an estimate, not a measurement: one second,
    * twenty times a plain handler, for a quiz of the largest size (200,000 characters) read by the format's check.

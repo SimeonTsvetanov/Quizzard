@@ -86,24 +86,25 @@ Durable Object requests and about 40 rows; 50 such people a day about 3,500 / 7,
 The first caps of this plan (300 connections × 2,000 calls) did **not** fit the free plan beside the rooms: 600,000
 calls a day. The caps as built (`services/agents/wrangler.jsonc`, each a number or "off"):
 `ROWS_PER_DAY` 7,200 (a hard budget kept in the desk: the rooms reserve 90,630 of 100,000, and 1,802 stand beside it
-for what devices write when they end by themselves on a later day; at 38 rows a session it is
-reached after about 190 whole sessions, before `LINKS_PER_DAY`; 9,000 and 36 rows until records ended by themselves) · `LINKS_PER_DAY` 300 (an app that reconnects
+for what devices write when they end by themselves on a later day; at 38 to 40 rows a session it is
+reached after about 180 whole sessions, before `LINKS_PER_DAY`; 9,000 and 36 rows until records ended by themselves) · `LINKS_PER_DAY` 300 (an app that reconnects
 within ten minutes of a counted link is not counted again, up to 20 times; its rows are) · `CALLS_PER_DAY` 10,000 for
 everyone · `CALLS_PER_LINK` 2,000 per device · `CODE_TRIES` 5 — and since the review: `LINKS_PER_ADDRESS` 30 and
 `LINKS_PER_DEVICE` 30 a day · `WAIT_SECONDS_PER_DAY` 20,000 (the time calls may keep devices awake waiting for the
 app, everyone together; charged when a call is admitted, given back for what it did not use) ·
-`REGISTRATIONS_PER_DAY` 200 · `WRONG_CODES_PER_DAY` 500 · since the inbox: `INBOX_PER_DAY` 100 (quizzes kept for
-closed apps in a day, everyone together; their 5 rows each come out of `ROWS_PER_DAY`, counted at the desk, and 3
-more stand beside it for the day each one goes; 122 would be the most that fits, and no other cap was lowered). Each a number or "off"; `check-config` refuses `CODE_TRIES`
+`REGISTRATIONS_PER_DAY` 200 · `WRONG_CODES_PER_DAY` 500 · since the inbox: `INBOX_PER_DAY` 80 (quizzes kept for
+closed apps in a day, everyone together; their 6 rows each come out of `ROWS_PER_DAY`, counted at the desk, and 4
+more stand beside it for the day each one goes; 91 would be the most that fits, and no other cap was lowered; 100, 5
+and 3 until the review of 2026-12-23 gave a device its own share, `INBOX_PER_DEVICE` 10, whose count is one more row). Each a number or "off"; `check-config` refuses `CODE_TRIES`
 or `RATE_LIMITS` "off" and any other `ORIGINS`/`MCP_ORIGINS` in the deployed config.
-`check-config` adds both Workers' days: rows 90,630 + 7,200 + 1,800 (300 devices' own ends × 6) + 300 (100 kept
-quizzes' ends × 3) + 2 (the desk's alarm) = 99,932; Worker requests 8,190 (90 games × 91) + 2,400
-+ 10,000 + 100 = 20,690; Durable Object requests 36,990 (90 × 411) + 8,400 (300 × 28) + 22,000 + 3,000 (the devices' alarms)
-+ 400 (100 kept quizzes × 4) + 2 = 70,792 — each under 100,000; and
+`check-config` adds both Workers' days: rows 90,630 + 7,200 + 1,800 (300 devices' own ends × 6) + 320 (80 kept
+quizzes' ends × 4) + 2 (the desk's alarm) = 99,952; Worker requests 8,190 (90 games × 91) + 2,400
++ 10,000 + 80 = 20,670; Durable Object requests 36,990 (90 × 411) + 8,400 (300 × 28) + 22,000 + 3,000 (the devices' alarms)
++ 320 (80 kept quizzes × 4) + 2 = 70,712 — each under 100,000; and
 Durable Object duration 990 (90 games × 11 GB-s, the rooms' own estimate at 50 ms a handler, docs/online/STACK.md) +
-2,560 (20,000 s of waiting × 0.128 GB) + 217 (the relay's 33,802 object requests × 50 ms × 0.128, an estimate) +
-13 (100 kept quizzes × 1 s of checking and sealing × 0.128, an estimate) =
-3,780 GB-s, under 13,000. (Before the inbox: 99,632 rows, 20,590 and 70,392 requests, 3,764 GB-s.) It fails when a cap of either service moves a sum past the plan. Not in any cap, as for the
+2,560 (20,000 s of waiting × 0.128 GB) + 216 (the relay's 33,722 object requests × 50 ms × 0.128, an estimate) +
+11 (80 kept quizzes × 1 s of checking and sealing × 0.128, an estimate) =
+3,777 GB-s, under 13,000. (Before the inbox: 99,632 rows, 20,590 and 70,392 requests, 3,764 GB-s.) It fails when a cap of either service moves a sum past the plan. Not in any cap, as for the
 rooms: requests refused at the door (a made-up token costs one look at the desk); per-minute rate limits slow them
 (§4, "Anonymous floods").
 **A waiting call keeps its timer** (not an alarm): the Worker's request to the device is itself in flight until the

@@ -171,6 +171,32 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 /**
+ * How many UTF-16 units of a text are looked at for one character as people see it. A letter with its accents, a flag
+ * or a family emoji is at most a dozen; a text with more per character is not one a person typed.
+ */
+const UNITS_PER_CHARACTER = 32;
+
+/**
+ * The first characters of a text as people see them — an emoji or an accented letter is one. Only the start of a long
+ * text is looked at, and no further than asked: cutting a 200,000-character text to a name costs what the name costs.
+ * @param text - the text
+ * @param most - how many characters are wanted at most
+ * @returns the characters, and whether the text has more after them
+ */
+function firstCharacters(text: string, most: number): { readonly characters: readonly string[]; readonly hasMore: boolean } {
+  const room = (most + 1) * UNITS_PER_CHARACTER;
+  const head = text.length > room ? text.slice(0, room) : text;
+  const characters: string[] = [];
+  for (const part of new Intl.Segmenter().segment(head)) {
+    if (characters.length === most) return { characters, hasMore: true };
+    characters.push(part.segment);
+  }
+  if (head.length === text.length) return { characters, hasMore: false };
+  // The text was longer than what was looked at: the last character may be cut in half there, so it is left out.
+  return { characters: characters.slice(0, -1), hasMore: true };
+}
+
+/**
  * Cuts a text to its longest allowed length, counted in characters as people see them — an emoji or
  * an accented letter is never cut in half.
  * @param text - the text as typed
@@ -178,8 +204,8 @@ export function clamp(value: number, min: number, max: number): number {
  */
 export function cut(text: string, max: number): string {
   if (text.length <= max) return text;
-  const characters = Array.from(new Intl.Segmenter().segment(text), (part) => part.segment);
-  return characters.slice(0, max).join("");
+  const { characters, hasMore } = firstCharacters(text, max);
+  return hasMore ? characters.join("") : text;
 }
 
 /**
@@ -191,8 +217,8 @@ export function cut(text: string, max: number): string {
  */
 export function cutAtWord(text: string, max: number): string {
   if (text.length <= max) return text;
-  const characters = Array.from(new Intl.Segmenter().segment(text), (part) => part.segment);
-  if (characters.length <= max) return text;
+  const { characters, hasMore } = firstCharacters(text, max);
+  if (!hasMore) return text;
   if (max <= 1) return characters.slice(0, max).join("");
   const kept = characters.slice(0, max - 1).join("");
   // The last space, when it leaves at least half of the room: a long single word is cut where it must be.

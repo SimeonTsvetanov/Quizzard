@@ -20,6 +20,8 @@ export class Budget {
   private readonly env: Env;
   private counts: Counts | null = null;
   private leasing: Promise<boolean> | null = null;
+  /** Calls answered while no app was connected, in memory only: no row is written for them, so the count ends when the object sleeps. */
+  private closed = { day: "", n: 0 };
 
   /**
    * @param ctx - the device's state
@@ -53,6 +55,20 @@ export class Budget {
     }
     const counts = this.restore(day);
     this.keep({ ...counts, n: counts.n + 1, lease: counts.lease - 1 });
+    return "ok";
+  }
+
+  /**
+   * Counts a call or tool list that comes while no app is connected against the device's calls of the day
+   * (`CALLS_PER_LINK`), beside the ones its app took: an assistant that asks a closed app again and again is told to
+   * stop for the day. Kept in memory — a count that survives the object's sleep would be a row per call.
+   * @param day - the UTC day
+   * @returns "ok", or "device" when the device has had its calls of the day
+   */
+  takeClosed(day: string): "ok" | "device" {
+    if (this.closed.day !== day) this.closed = { day, n: 0 };
+    if (this.restore(day).n + this.closed.n >= readCaps(this.env).callsPerLink) return "device";
+    this.closed.n += 1;
     return "ok";
   }
 
@@ -102,6 +118,7 @@ export class Budget {
   reset(): Counts | null {
     const counts = this.counts ?? this.onSocket() ?? this.ctx.storage.kv.get<Counts>("calls") ?? null;
     this.counts = null;
+    this.closed = { day: "", n: 0 };
     return counts;
   }
 

@@ -13,7 +13,7 @@ export interface Kept {
   readonly name: string;
   readonly verified: boolean;
   readonly state: "pending" | "allowed";
-  /** When the code was typed, in ms. */
+  /** When the code was typed, in ms: also the start of the sign-in's longest life (oauth.ts `SIGN_IN_MAX_SECONDS`). */
   readonly since: number;
 }
 
@@ -30,12 +30,16 @@ function isLive(kept: Kept, now: number): boolean {
 /** A device's sign-ins, by their id, in the device's own storage. */
 export class SignIns {
   private readonly storage: DurableObjectStorage;
+  private readonly onEnd: (links: readonly string[]) => void;
 
   /**
    * @param storage - the device's storage
+   * @param onEnd - told the ids that leave the list, however they leave it (ended or refused by the person, pushed
+   * out by a ninth, their ten minutes or their grant over): what a sign-in left behind in the device ends with it
    */
-  constructor(storage: DurableObjectStorage) {
+  constructor(storage: DurableObjectStorage, onEnd: (links: readonly string[]) => void = () => undefined) {
     this.storage = storage;
+    this.onEnd = onEnd;
   }
 
   /**
@@ -141,13 +145,12 @@ export class SignIns {
   /**
    * Takes several sign-ins out of the list in one write (their grants have ended).
    * @param over - their ids
-   * @returns how many were kept until now
+   * @returns the ids that were kept until now
    */
-  drop(over: readonly string[]): number {
+  drop(over: readonly string[]): readonly string[] {
     const links = this.all();
-    const left = Object.entries(links).filter(([id]) => !over.includes(id));
-    const gone = Object.keys(links).length - left.length;
-    if (gone > 0) this.keep(Object.fromEntries(left));
+    const gone = Object.keys(links).filter((id) => over.includes(id));
+    if (gone.length > 0) this.keep(Object.fromEntries(Object.entries(links).filter(([id]) => !over.includes(id))));
     return gone;
   }
 
@@ -166,7 +169,9 @@ export class SignIns {
   }
 
   private keep(links: Links): void {
+    const gone = Object.keys(this.all()).filter((link) => !Object.hasOwn(links, link));
     if (Object.keys(links).length === 0) this.storage.kv.delete("links");
     else this.storage.kv.put("links", links);
+    if (gone.length > 0) this.onEnd(gone);
   }
 }

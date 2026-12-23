@@ -39,8 +39,8 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
 6. **Connect an assistant (Beta).** This is new, is off unless you switch it on for a device, and may change, be limited,
    pause or stop at any time. It needs an internet connection and works only while {App} is open on your device; the one exception is a new quiz, which an
    assistant can also make while {App} is closed and which is added when you next open it (at most 5 waiting, each for 7 days). Free daily
-   limits apply and can change: today at most 300 connections, 10,000 assistant calls and 100 such waiting quizzes for everyone together, and 30
-   connections and 2,000 calls for one device; when a limit is reached it works again the next day (00:00 UTC). You choose
+   limits apply and can change: today at most 300 connections, 10,000 assistant calls and 80 such waiting quizzes for everyone together, and 30
+   connections, 2,000 calls and 10 such quizzes for one device; when a limit is reached it works again the next day (00:00 UTC). You choose
    the assistant, and your use of it is covered by its provider's own terms; to the extent the law allows, the author is not responsible for what an assistant you chose
    does or writes. You are responsible for what you ask it to do and for whom you let in: allow a sign-in only when you
    started it yourself, and type the code only on a page your own assistant opened. Check what it made before you play.

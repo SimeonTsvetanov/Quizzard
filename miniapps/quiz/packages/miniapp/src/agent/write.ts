@@ -231,16 +231,13 @@ export async function replaceQuiz(desk: Desk, quiz: Quiz, list: readonly Pending
 }
 
 /**
- * `Workspace.create`: a new quiz kept in the library (it is not opened).
+ * Keeps a new quiz in the library (it is not opened) with pictures that are fetched already.
  * @param desk - the workspace
  * @param quiz - the new quiz
- * @param list - pictures to fetch first
+ * @param got - its pictures: their descriptions and files
  */
-export async function createQuiz(desk: Desk, quiz: Quiz, list: readonly PendingPicture[]): Promise<WriteOutcome> {
+export async function keepNewQuiz(desk: Desk, quiz: Quiz, got: Pick<Pictures, "entries" | "files">): Promise<WriteOutcome> {
   const { app } = desk;
-  if (desk.isStopped()) return refuse(desk);
-  const got = await pictures(desk, list, 0);
-  if (!got.ok) return got;
   if (desk.isStopped() || app.signal.aborted) return refuse(desk);
   // A name no other quiz has, as "Make a quiz with AI" names its quiz: from the library as it is now.
   app.library = await app.store.list().catch(() => "error" as const);
@@ -255,6 +252,18 @@ export async function createQuiz(desk: Desk, quiz: Quiz, list: readonly PendingP
   seen(desk, named);
   await refreshLibrary(desk);
   return { ok: true };
+}
+
+/**
+ * `Workspace.create`: a new quiz kept in the library, its pictures fetched first.
+ * @param desk - the workspace
+ * @param quiz - the new quiz
+ * @param list - pictures to fetch first
+ */
+export async function createQuiz(desk: Desk, quiz: Quiz, list: readonly PendingPicture[]): Promise<WriteOutcome> {
+  if (desk.isStopped()) return refuse(desk);
+  const got = await pictures(desk, list, 0);
+  return got.ok ? keepNewQuiz(desk, quiz, got) : got;
 }
 
 /** Leaves the open quiz for the library, as the quiz's own way up does; `false` when the screen did not follow. */

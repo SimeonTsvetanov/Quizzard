@@ -8,7 +8,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DESK_NAME, type Desk } from "../src/desk.ts";
 import { hashSecret } from "../src/secret.ts";
-import { App, BASE, CALLBACK, callTool, codeFor, freshAddress, listTools, mcp, newKey, openPage, postToken, register, resetDay, send, setDay, signIn, useClock } from "./support.ts";
+import { App, BASE, CALLBACK, authorizePath, callTool, codeFor, freshAddress, listTools, mcp, newKey, openPage, postToken, register, resetDay, send, setDay, signIn, typeCode, useClock } from "./support.ts";
 
 beforeEach(resetDay);
 
@@ -181,12 +181,35 @@ describe("finding 4: what registering a client may store", () => {
   });
 
   // Changed on purpose 2026-12-23: it was thirty days; a sign-in now lives 180 days without a refresh, and its client's
-  // registration must not end before it.
-  it("keeps a registration 180 days, the life of a sign-in without a refresh", async () => {
-    const assistant = await register();
-    const ends = await runInDurableObject(desk(), (_instance, state) => state.storage.sql.exec<{ expires: number }>("SELECT expires FROM kv WHERE key = ?", `client:${assistant.clientId}`).one().expires);
-    expect(ends - Math.floor(Date.now() / 1000)).toBeLessThanOrEqual(180 * 86_400);
-    expect(ends - Math.floor(Date.now() / 1000)).toBeGreaterThan(179 * 86_400);
+  // registration must not end before it. Changed again the same day (the legal review): a registration nobody signed
+  // in with is free to make and holds a name a stranger chose, so it ends after one day; the 180 days start with the
+  // first sign-in.
+  it("keeps a registration one day until somebody signs in with it, then 180 days, the life of a sign-in without a refresh", async () => {
+    const endOf = (clientId: string): Promise<number> => runInDurableObject(desk(), (_instance, state) => state.storage.sql.exec<{ expires: number }>("SELECT expires FROM kv WHERE key = ?", `client:${clientId}`).one().expires);
+    const seconds = (): number => Math.floor(Date.now() / 1000);
+    const unused = await register();
+    expect((await endOf(unused.clientId)) - seconds()).toBeLessThanOrEqual(86_400);
+    expect((await endOf(unused.clientId)) - seconds()).toBeGreaterThan(86_400 - 60);
+    // A wrong code is no sign-in: the registration keeps its day.
+    await typeCode(await openPage(unused), unused, "AAAAAAAA");
+    expect((await endOf(unused.clientId)) - seconds()).toBeLessThanOrEqual(86_400);
+    const key = newKey();
+    const app = await App.open(key);
+    const used = (await signIn(await codeFor(key))).assistant;
+    expect((await endOf(used.clientId)) - seconds()).toBeLessThanOrEqual(180 * 86_400);
+    expect((await endOf(used.clientId)) - seconds()).toBeGreaterThan(179 * 86_400);
+    app.close();
+  });
+
+  it("an unused registration is gone after its day: the sign-in page no longer knows the client, and the desk's alarm deletes the record", async () => {
+    const clock = useClock();
+    const unused = await register();
+    expect((await send("GET", await authorizePath(unused), { origin: null, address: unused.address })).status).toBe(200);
+    clock.now += 86_400_000 + 1_000;
+    expect((await send("GET", await authorizePath(unused), { origin: null, address: unused.address })).status).toBeGreaterThanOrEqual(400);
+    expect(await runInDurableObject(desk(), (_instance, state) => state.storage.sql.exec("SELECT 1 FROM kv WHERE key = ?", `client:${unused.clientId}`).toArray().length)).toBe(1);
+    await runDurableObjectAlarm(desk());
+    expect(await runInDurableObject(desk(), (_instance, state) => state.storage.sql.exec("SELECT 1 FROM kv WHERE key = ?", `client:${unused.clientId}`).toArray().length)).toBe(0);
   });
 
   it("the day takes so many registrations (REGISTRATIONS_PER_DAY 12 in tests), then answers 503", async () => {

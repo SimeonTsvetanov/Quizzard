@@ -38,6 +38,12 @@ export const SIGN_IN_ROWS = 5;
 export const INBOX_ROWS = 3;
 /** The name the day's kept quizzes are counted under in `takers`; the others there are hashes of 43 characters. */
 const INBOX_TAKER = "inbox";
+/**
+ * How long a client that registered itself is kept before anybody signed in with it, in seconds: one day. A
+ * registration is free to make and holds a name a stranger chose; one that led to a sign-in is kept as long as the
+ * sign-in library asks (oauth.ts `CLIENT_TTL_SECONDS`).
+ */
+export const UNUSED_CLIENT_SECONDS = 86_400;
 /** Rows a block of calls costs: the day's count here (the device keeps its own on the app's socket, not in a row). */
 const LEASE_ROWS = 1;
 /** Expired sign-in records deleted before a new one is written: old rows go as new ones come. */
@@ -264,6 +270,49 @@ export class Desk extends DurableObject<Env> {
   }
 
   /**
+   * Takes one of the day's quizzes kept for closed apps — of everyone's (`INBOX_PER_DAY`) and of this device's own
+   * share (`INBOX_PER_DEVICE`: one device cannot use up the day for all) — and counts the rows the device writes for
+   * it ({@link INBOX_ROWS}). Both counts are rows of `takers`, cleared with the day: everyone's under a name no hash
+   * has, the device's under its SHA-256 with the day's salt. The device asks only for a quiz it is about to keep, one
+   * at a time, and gives back what it could not keep after all ({@link Desk.returnInbox}).
+   * @param device - the SHA-256 of the device key
+   * @param now - milliseconds since the epoch; the caller's clock
+   * @returns "ok", or what is used up: the day's rows, the day's quizzes, or this device's quizzes of the day
+   */
+  async takeInbox(device: string, now: number): Promise<"ok" | "rows" | "day" | "device"> {
+    const which = await this.inboxTaker(device, now);
+    // No `await` below: the object runs one call at a time, so reading and counting cannot interleave.
+    const day = this.today(now);
+    if (this.isFull(day)) return "rows";
+    const caps = readCaps(this.env);
+    const taken = (who: string): number => this.ctx.storage.sql.exec<{ n: number }>("SELECT n FROM takers WHERE who = ?", who).toArray()[0]?.n ?? 0;
+    if (taken(which) >= caps.inboxPerDevice) return "device";
+    if (taken(INBOX_TAKER) >= caps.inboxPerDay) return "day";
+    const count = "INSERT INTO takers (who, n) VALUES (?, 1) ON CONFLICT (who) DO UPDATE SET n = n + 1";
+    this.charge(day.day, INBOX_ROWS + this.write(count, INBOX_TAKER) + this.write(count, which));
+    return "ok";
+  }
+
+  /**
+   * Takes back a quiz that was counted and not kept after all (its sign-in or its key ended while the device asked).
+   * @param device - the SHA-256 of the device key
+   * @param day - the UTC day it was counted on; another day's is nothing to give back
+   * @param now - milliseconds since the epoch; the caller's clock
+   */
+  async returnInbox(device: string, day: string, now: number): Promise<void> {
+    if (utcDay(now) !== day) return;
+    const which = await this.inboxTaker(device, now);
+    const back = "UPDATE takers SET n = n - 1 WHERE who = ? AND n > 0";
+    const written = this.write(back, INBOX_TAKER) + this.write(back, which);
+    if (written > 0) this.charge(this.today(now).day, written);
+  }
+
+  /** The name a device's kept quizzes of the day are counted under: its SHA-256 with the day's salt. */
+  private inboxTaker(device: string, now: number): Promise<string> {
+    return hashSecret(`${this.today(now).salt}|inbox|${device}`);
+  }
+
+  /**
    * Hands a device a block of the day's calls and of the day's waiting time, as much as is left of `CALLS_PER_DAY` and
    * `WAIT_SECONDS_PER_DAY`. The waiting time is charged here, before a call waits: what a device does not use it gives
    * back ({@link Desk.returnWait}).
@@ -272,22 +321,6 @@ export class Desk extends DurableObject<Env> {
    * @param now - milliseconds since the epoch; the caller's clock
    * @returns what it may use: as asked, less, or nothing when the day's calls, waiting time or rows are used up
    */
-  /**
-   * Takes one of the day's quizzes kept for closed apps (`INBOX_PER_DAY`), and counts the rows the device writes for it
-   * ({@link INBOX_ROWS}). The count is a row of `takers` under a name no hash has, cleared with the day.
-   * @param now - milliseconds since the epoch; the caller's clock
-   * @returns "ok", or what is used up: the day's rows, or the day's quizzes
-   */
-  takeInbox(now: number): "ok" | "rows" | "day" {
-    const day = this.today(now);
-    if (this.isFull(day)) return "rows";
-    const sql = this.ctx.storage.sql;
-    const taken = sql.exec<{ n: number }>("SELECT n FROM takers WHERE who = ?", INBOX_TAKER).toArray()[0]?.n ?? 0;
-    if (taken >= readCaps(this.env).inboxPerDay) return "day";
-    this.charge(day.day, INBOX_ROWS + this.write("INSERT INTO takers (who, n) VALUES (?, 1) ON CONFLICT (who) DO UPDATE SET n = n + 1", INBOX_TAKER));
-    return "ok";
-  }
-
   takeCalls(wantCalls: number, wantWait: number, now: number): Leased {
     const day = this.today(now);
     const caps = readCaps(this.env);
@@ -332,8 +365,9 @@ export class Desk extends DurableObject<Env> {
    * @param codeHash - the SHA-256 of what was typed
    * @param address - the connecting address as the rate limits key it; hashed here with the day's salt, never stored
    * @param now - milliseconds since the epoch; the caller's clock
+   * @param clientId - the client that signs in with the code: a registration that led to a sign-in is kept on ({@link UNUSED_CLIENT_SECONDS})
    */
-  async redeemCode(codeHash: string, address: string, now: number): Promise<Redeemed> {
+  async redeemCode(codeHash: string, address: string, now: number, clientId = ""): Promise<Redeemed> {
     const who = await hashSecret(`${this.today(now).salt}|${address}`);
     // No `await` below: the object runs one call at a time, so reading and counting cannot interleave.
     const sql = this.ctx.storage.sql;
@@ -349,8 +383,10 @@ export class Desk extends DurableObject<Env> {
     if (counted !== null && counted.n >= limit) return { kind: "wait", seconds: Math.ceil((counted.start + CODE_TRIES_WINDOW_MS - now) / MS) };
     const code = sql.exec<{ device: string; until: number }>("SELECT device, until FROM codes WHERE hash = ?", codeHash).toArray()[0];
     if (code !== undefined && now < code.until) {
-      // With the code go the rows its sign-in will write in the device's own object.
-      this.charge(day.day, this.write("DELETE FROM codes WHERE hash = ?", codeHash) + SIGN_IN_ROWS);
+      // With the code go the rows its sign-in will write in the device's own object. The client's registration, when
+      // it has one that was not used yet, now lasts as long as the sign-in library stamped it to.
+      const kept = this.write("UPDATE kv SET expires = json_extract(value, '$.registrationExpiresAt') WHERE key = ? AND expires IS NOT NULL AND json_extract(value, '$.registrationExpiresAt') > expires", `${CLIENT_PREFIX}${clientId}`);
+      this.charge(day.day, this.write("DELETE FROM codes WHERE hash = ?", codeHash) + SIGN_IN_ROWS + kept);
       return { kind: "ok", device: code.device };
     }
     const n = (counted?.n ?? 0) + 1;
@@ -399,9 +435,24 @@ export class Desk extends DurableObject<Env> {
     if (isRegistration && day.registrations >= readCaps(this.env).registrationsPerDay) return false;
     // By the index on `expires`: the few oldest ends are read, never the table.
     const gone = this.write("DELETE FROM kv WHERE key IN (SELECT key FROM kv WHERE expires IS NOT NULL AND expires <= ? ORDER BY expires LIMIT ?)", Math.floor(now / MS), SWEEP);
-    const written = gone + this.write("INSERT OR REPLACE INTO kv (key, value, expires, meta) VALUES (?, ?, ?, ?)", key, value, expires, meta);
+    const written = gone + this.write("INSERT OR REPLACE INTO kv (key, value, expires, meta) VALUES (?, ?, ?, ?)", key, value, key.startsWith(CLIENT_PREFIX) ? this.clientEnd(key, expires, isRegistration, now) : expires, meta);
     sql.exec("UPDATE tally SET registrations = registrations + ?, rows = rows + ? WHERE day = ?", isRegistration ? 1 : 0, written + 1, day.day);
     return true;
+  }
+
+  /**
+   * When a client's registration ends. A new one ends after {@link UNUSED_CLIENT_SECONDS} unless the library asks for
+   * less: nobody has signed in with it. One written again keeps that short end until a sign-in was made with it
+   * ({@link Desk.redeemCode} sets the end the library stamped into the record); from then on the library's end holds.
+   */
+  private clientEnd(key: string, expires: number | null, isRegistration: boolean, now: number): number | null {
+    const at = Math.floor(now / MS);
+    const soon = expires === null ? at + UNUSED_CLIENT_SECONDS : Math.min(expires, at + UNUSED_CLIENT_SECONDS);
+    if (isRegistration) return soon;
+    const kept = this.ctx.storage.sql.exec<{ expires: number | null; stamped: number | null }>("SELECT expires, json_extract(value, '$.registrationExpiresAt') AS stamped FROM kv WHERE key = ?", key).toArray()[0];
+    if (kept === undefined || kept.expires === null || typeof kept.stamped !== "number" || kept.expires >= kept.stamped) return expires;
+    // Not used yet: its short end stays (one whose time was up and is written anew starts its day again).
+    return kept.expires > at ? Math.min(kept.expires, expires ?? kept.expires) : soon;
   }
 
   /**

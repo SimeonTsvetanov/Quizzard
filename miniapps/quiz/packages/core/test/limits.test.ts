@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as core from "../src/index.ts";
 
 const MB = 1024 * 1024;
@@ -80,6 +80,31 @@ describe("clamp and cut", () => {
       if (length(text) <= max) expect(short).toBe(text);
       else expect(text.startsWith(short.replace(/…$/u, ""))).toBe(true);
     }));
+  });
+
+  it("cut and cutAtWord look only at the start of a very long text (the inbox's review, S9: 199,000 characters cost 42 ms)", () => {
+    const seen: number[] = [];
+    const segmenter = new Intl.Segmenter();
+    const real = segmenter.segment.bind(segmenter);
+    const spy = vi.spyOn(Intl.Segmenter.prototype, "segment").mockImplementation((input: string) => {
+      seen.push(input.length);
+      return real(input);
+    });
+    try {
+      const long = "word ".repeat(39_800);
+      expect(long).toHaveLength(199_000);
+      expect(core.cutAtWord(long, 80)).toBe(`${"word ".repeat(14)}word…`);
+      expect(core.cut(long, 80)).toBe("word ".repeat(16));
+      expect(core.cutAtWord(`x${"🎵".repeat(99_000)}`, 5)).toBe("x🎵🎵🎵…");
+      // A text of few, endless characters (marks piled on one letter) is cut inside what was looked at, never returned whole.
+      const piled = `a${"\u0301".repeat(150_000)} b`;
+      expect(core.cut(piled, 10).length).toBeLessThan(400);
+      expect(core.cutAtWord(piled, 10).length).toBeLessThan(400);
+      // Never the whole text: at most a few dozen units for each character asked for.
+      expect(Math.max(...seen)).toBeLessThanOrEqual(81 * 32);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

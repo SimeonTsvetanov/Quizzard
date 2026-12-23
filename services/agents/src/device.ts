@@ -57,8 +57,9 @@ export class Device extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.budget = new Budget(ctx, env);
-    this.signIns = new SignIns(ctx.storage);
-    this.inbox = new Inbox(ctx.storage, env, { app: () => this.app(), schedule: (now) => this.schedule(now) });
+    // A sign-in that leaves the list — ended, refused, pushed out, its grant over — takes what it left waiting with it.
+    this.signIns = new SignIns(ctx.storage, (links) => { this.inbox.endOf(links); });
+    this.inbox = new Inbox(ctx.storage, env, this.signIns, { app: () => this.app(), schedule: (now) => this.schedule(now) });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(KEEPALIVE.ping, KEEPALIVE.pong));
   }
 
@@ -154,7 +155,7 @@ export class Device extends DurableObject<Env> {
     const app = this.app();
     const looked = await look({ app, sockets: this.ctx.getWebSockets().length, signIns: this.signIns, storage: this.ctx.storage, env: this.env }, now);
     if (looked.next === null) return;
-    if (app !== null && looked.dropped > 0) sayLinks(app, this.signIns.allowed());
+    if (app !== null && looked.dropped.length > 0) sayLinks(app, this.signIns.allowed());
     await this.schedule(now, looked.next);
   }
 
@@ -189,7 +190,7 @@ export class Device extends DurableObject<Env> {
     if (admitted === "unknown" || admitted === "pending") return { kind: admitted };
     if (admitted !== "ok") return { kind: "limit", why: admitted };
     const app = this.app();
-    if (app === null) return this.inbox.closed(name, input, now);
+    if (app === null) return this.inbox.closed(link, name, input, now);
     if (this.pending.size >= PENDING_CALLS_MAX) return { kind: "limit", why: "busy" };
     const frame = callFrame(name, input);
     if (frame === null) return { kind: "input" };
@@ -247,12 +248,14 @@ export class Device extends DurableObject<Env> {
   }
 
   /**
-   * Whether a sign-in is still in the device's list (waiting or allowed): asked before its token is refreshed.
+   * Since when a sign-in is in the device's list (waiting or allowed), in ms: asked before its token is refreshed,
+   * which also needs its age (oauth.ts: a sign-in has a longest life).
    * @param link - the sign-in's id
    * @param now - milliseconds since the epoch; the caller's clock
+   * @returns `null` when the device does not know the sign-in (any more)
    */
-  knows(link: string, now: number): boolean {
-    return this.signIns.stateOf(link, now) !== "unknown";
+  since(link: string, now: number): number | null {
+    return this.signIns.stateOf(link, now) === "unknown" ? null : (this.signIns.get(link)?.since ?? null);
   }
 
   /**
@@ -440,8 +443,9 @@ export class Device extends DurableObject<Env> {
    * Admits one call or tool list. First the ten-second window; then the token's sign-in, which the person must have
    * allowed in the app; then — while an app is connected, so that the call costs more than this answer — one of the
    * day's calls and, for a call that will wait for the app, a full wait of the day's waiting time beside the full waits
-   * of the calls already waiting. The desk is asked a block at a time. With no app there is nothing to pass on and
-   * nothing is counted here: the answer is a sentence, or a quiz for the inbox, which the desk counts (`keep`).
+   * of the calls already waiting. The desk is asked a block at a time. With no app there is nothing to pass on: the
+   * call is counted in memory against the device's calls of the day (no row, no request to the desk), and the answer
+   * is a sentence, or a quiz for the inbox, which the desk counts (`keep`).
    */
   private async admit(link: string, now: number, waits: boolean): Promise<"ok" | "rate" | "device" | "day" | "pending" | "unknown"> {
     const counted = countIn(this.window, now, CALLS_PER_WINDOW, CALL_WINDOW_MS);
@@ -449,7 +453,7 @@ export class Device extends DurableObject<Env> {
     if (!counted.ok) return "rate";
     const state = this.signIns.stateOf(link, now);
     if (state !== "allowed") return state;
-    if (this.app() === null) return "ok";
+    if (this.app() === null) return this.budget.takeClosed(utcDay(now));
     const taken = await this.budget.take(utcDay(now), () => (waits ? this.pending.size + 1 : 0), now);
     if (taken === "day") log("calls-full");
     return taken;

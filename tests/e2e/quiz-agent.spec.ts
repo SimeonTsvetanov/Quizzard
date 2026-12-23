@@ -298,6 +298,10 @@ test.describe("the switch on", () => {
     const waiting = run(page, "update_quiz", { quizId: "ux-quiz", name: "Changed after the end" });
     const other = confirmSheet(page).locator("button[value=other]");
     await expect(other).toHaveText("Disconnect the assistant");
+    // The question fades in: its contrast is measured once it stands, as a person reads it. Measured mid-fade the grey
+    // text over the white sheet read as 4.35:1 (#78787d, the half-shown colour) — only when the machine was busy
+    // enough for the check to land inside the fade, which is why the test failed with the whole file and passed alone.
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((one) => one.finished.catch(() => undefined))));
     expect((await new AxeBuilder({ page }).include("dialog.alert[open]").analyze()).violations).toEqual([]);
     await other.click();
     await expect(confirmSheet(page)).toHaveCount(0);

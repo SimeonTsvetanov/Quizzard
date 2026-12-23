@@ -60,7 +60,7 @@ const tools: Check<readonly LinkTool[]> = (value) => {
 
 const inboxKey: Check<string> = (value) => (typeof value === "string" && isInboxKey(value) ? value : BAD);
 const sealed: Check<string> = (value) => (typeof value === "string" && value.length <= INBOX_SEALED_MAX && isSealed(value) ? value : BAD);
-const inboxItem = strict<InboxItem>({ id: callId, sealed, since: moment });
+const inboxItem = strict<InboxItem>({ id: callId, sealed, since: moment, link: optional(linkId), host: optional(host) });
 /** A list of waiting quizzes whose ids are all different. */
 const inboxItems: Check<readonly InboxItem[]> = (value) => {
   const checked = list(inboxItem, INBOX_MAX)(value);

@@ -85,7 +85,9 @@ export interface RemoteWords {
   readonly remoteClosed: string;
   /** The library's line and the toast for a quiz made while Quizmage was closed; `{{name}}` = the quiz's name. */
   readonly inboxMade: string;
-  /** Added to that line when pictures the quiz named were not found. */
+  /** The same line when the relay said where the assistant is signed in from; `{{host}}` = that host (`claude.ai`). */
+  readonly inboxMadeBy: string;
+  /** Added to that line when pictures the quiz named could not be had (not found, a slow source, no network). */
   readonly inboxShort: string;
   /** The line's buttons: open the quiz, delete it (with the library's Undo). */
   readonly inboxOpen: string;
@@ -118,7 +120,7 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteAskTitle: "Let this assistant in?",
     remoteAskName: "It calls itself “{{name}}” — the name is not checked.",
     remoteAskKnown: "It is registered as “{{name}}”.",
-    remoteAskText: "It will be able to read, make and change your quizzes while Quizmage is open here. Say yes only if you just connected it yourself. What it reads goes to the company that runs it.",
+    remoteAskText: "It will be able to read, make and change your quizzes while Quizmage is open here. With Quizmage closed it can still make a new quiz, which is added by itself when you next open Quizzes here. Say yes only if you just connected it yourself. What it reads goes to the company that runs it.",
     remoteAskAllow: "Let it in",
     remoteAskRefuse: "Refuse",
     remotePending: "An assistant is waiting to be let in:",
@@ -144,7 +146,8 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteUnavailable: "Not available in this version.",
     remoteClosed: "With Quizmage closed, your assistant can still make a new quiz. It is added the next time you open Quizmage here.",
     inboxMade: "Your assistant made a quiz while Quizmage was closed: {{name}}",
-    inboxShort: "Some pictures were not found and were left out.",
+    inboxMadeBy: "{{host}} made a quiz while Quizmage was closed: {{name}}",
+    inboxShort: "Some pictures could not be loaded and were left out.",
     inboxOpen: "Open",
     inboxRemove: "Remove",
     inboxLog: "Made a quiz (while closed)",
@@ -171,7 +174,7 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteAskTitle: "Да пусна ли този асистент?",
     remoteAskName: "Нарича се „{{name}}“ — името не е проверено.",
     remoteAskKnown: "Регистриран е като „{{name}}“.",
-    remoteAskText: "Ще може да чете, прави и променя куизовете ви, докато Quizmage е отворен тук. Пуснете го само ако току-що сте го свързали сами. Това, което прочете, отива при компанията, която го управлява.",
+    remoteAskText: "Ще може да чете, прави и променя куизовете ви, докато Quizmage е отворен тук. И при затворен Quizmage може да направи нов куиз, който се добавя сам, щом отворите Куизове тук. Пуснете го само ако току-що сте го свързали сами. Това, което прочете, отива при компанията, която го управлява.",
     remoteAskAllow: "Пусни го",
     remoteAskRefuse: "Откажи",
     remotePending: "Асистент чака да го пуснете:",
@@ -197,7 +200,8 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteUnavailable: "Не е налично в тази версия.",
     remoteClosed: "И при затворен Quizmage асистентът може да направи нов куиз. Той се добавя, щом отворите Quizmage тук.",
     inboxMade: "Асистентът ви направи куиз, докато Quizmage беше затворен: {{name}}",
-    inboxShort: "Някои снимки не бяха намерени и са пропуснати.",
+    inboxMadeBy: "{{host}} направи куиз, докато Quizmage беше затворен: {{name}}",
+    inboxShort: "Някои снимки не можаха да се заредят и са пропуснати.",
     inboxOpen: "Отвори",
     inboxRemove: "Премахни",
     inboxLog: "Направи куиз (при затворен Quizmage)",
@@ -224,7 +228,7 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteAskTitle: "Diesen Assistenten hereinlassen?",
     remoteAskName: "Er nennt sich „{{name}}“ – der Name ist nicht geprüft.",
     remoteAskKnown: "Er ist als „{{name}}“ registriert.",
-    remoteAskText: "Er kann deine Quizze lesen, erstellen und ändern, solange Quizmage hier geöffnet ist. Sag nur Ja, wenn du ihn gerade selbst verbunden hast. Was er liest, geht an das Unternehmen, das ihn betreibt.",
+    remoteAskText: "Er kann deine Quizze lesen, erstellen und ändern, solange Quizmage hier geöffnet ist. Auch bei geschlossenem Quizmage kann er ein neues Quiz erstellen; es wird von selbst hinzugefügt, wenn du Quizze hier das nächste Mal öffnest. Sag nur Ja, wenn du ihn gerade selbst verbunden hast. Was er liest, geht an das Unternehmen, das ihn betreibt.",
     remoteAskAllow: "Hereinlassen",
     remoteAskRefuse: "Ablehnen",
     remotePending: "Ein Assistent wartet darauf, hereingelassen zu werden:",
@@ -250,7 +254,8 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteUnavailable: "In dieser Version nicht verfügbar.",
     remoteClosed: "Auch bei geschlossenem Quizmage kann dein Assistent ein neues Quiz erstellen. Es wird hinzugefügt, sobald du Quizmage hier öffnest.",
     inboxMade: "Dein Assistent hat ein Quiz erstellt, während Quizmage geschlossen war: {{name}}",
-    inboxShort: "Einige Bilder wurden nicht gefunden und weggelassen.",
+    inboxMadeBy: "{{host}} hat ein Quiz erstellt, während Quizmage geschlossen war: {{name}}",
+    inboxShort: "Einige Bilder konnten nicht geladen werden und wurden weggelassen.",
     inboxOpen: "Öffnen",
     inboxRemove: "Entfernen",
     inboxLog: "Ein Quiz erstellt (Quizmage war geschlossen)",

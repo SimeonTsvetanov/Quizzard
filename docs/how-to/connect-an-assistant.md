@@ -126,14 +126,14 @@ A phone's browser stops a page as soon as you switch to another app, so while yo
 
 1. Connect the assistant once, as described above, with **Quizzes** open on the phone.
 2. Switch to your assistant and ask for a new quiz. The assistant answers that the quiz is saved and is waiting.
-3. Open **Quizzes** on the same phone. The quiz is added to your list, and a line says **Your assistant made a quiz while Quizmage was closed** with the quiz's name.
-4. Select **Open** to see the quiz, or **Remove** to delete it. **Undo** brings a removed quiz back.
+3. Open **Quizzes** on the same phone. The quiz is added to your list, and a line names the assistant and the quiz, for example **claude.ai made a quiz while Quizmage was closed: Capitals**.
+4. Select **Open** to see the quiz, or **Remove** to delete it. **Undo** brings a removed quiz back. The line stays, also after you reload the page, until you select one of them or close it.
 
 Good to know:
 
 - Ask for the whole quiz in one go. To change it afterwards, open it in **Quizzes** and edit it yourself, or ask the assistant while Quizmage is open on a computer.
-- A waiting quiz is kept for 7 days, and 5 can wait at a time. Until you open Quizzes it is stored encrypted so that only your device can read it; see [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
-- Pictures the assistant named are downloaded when the quiz is added. If one cannot be found, the quiz is added without it and the line says so.
+- A waiting quiz is kept for 7 days, and 5 can wait at a time. **Disconnect** next to an assistant also deletes the quizzes that assistant left waiting. Until you open Quizzes it is stored encrypted so that only your device can read it; see [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
+- Pictures the assistant named are downloaded when the quiz is added, without another tap. Such a quiz can name up to 40 pictures. If a picture cannot be found or does not arrive within a minute, the quiz is added without it and the line says so.
 - If a game is being played when you open Quizmage, the quiz is added after the game ends.
 - The same works on a computer whenever Quizmage is closed.
 
@@ -183,10 +183,10 @@ Further down, **What the assistant did** lists every call, the newest first. The
 ## Limits
 
 - Quizmage must stay open in **Quizzes** on the device, in one tab, for everything except a new quiz ([On a phone](#on-a-phone)). A call waits up to 30 seconds for the app.
-- The server that passes the calls on is free and has daily limits: 300 connections, 10,000 calls and 100 quizzes made while Quizmage is closed for everyone together, and 30 connections and 2,000 calls for one device. The day starts at 00:00 UTC. See [Limits](../reference/limits.md#connect-an-assistant).
+- The server that passes the calls on is free and has daily limits: 300 connections, 10,000 calls and 80 quizzes made while Quizmage is closed for everyone together, and 30 connections, 2,000 calls and 10 such quizzes for one device. The day starts at 00:00 UTC. See [Limits](../reference/limits.md#connect-an-assistant).
 - What the assistant reads of your quizzes goes to the company that runs the assistant, under its terms. Quizmage's server passes the calls on and does not store them, except a new quiz made while Quizmage is closed, which waits there encrypted for your device for at most 7 days; otherwise it keeps only what the connection needs. See [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
-- Do not connect an assistant to quizzes that hold other people's personal data, above all children's names, unless you are allowed to share it with that company. Assistants have their own minimum age; follow it.
-- If you never select **Disconnect**, Quizmage's server forgets this device by itself, at most 180 days after it was last connected or, if an assistant still had access then, when that access has run out. Clearing your browser's data does not tell the server: select **Disconnect** first.
+- Do not connect an assistant to quizzes that hold other people's personal data, above all children's names, unless you are allowed to share it with that company. Do not ask an assistant to write other people's personal data, above all children's names, into a quiz either, unless you are allowed to: a quiz made while Quizmage is closed is also kept, encrypted, at our relay for up to 7 days. Assistants have their own minimum age; follow it.
+- If you never select **Disconnect**, Quizmage's server forgets this device by itself, at most 180 days after it was last connected or, if an assistant still had access then, when that access has run out. An assistant's access ends at the latest 365 days after you let it in; connect it again with a new code then. Clearing your browser's data does not tell the server: select **Disconnect** first.
 
 ## When something goes wrong
 

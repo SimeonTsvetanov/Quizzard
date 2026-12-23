@@ -41,17 +41,17 @@ function restsAt(storage: DurableObjectStorage, now: number): number {
  * @param storage - the device's storage
  * @param env - the Worker's bindings
  * @param now - milliseconds since the epoch
- * @returns how many left, and when to look again: when the next grant ends, at most `DEVICE_IDLE_DAYS` from now
+ * @returns the sign-ins that left, and when to look again: when the next grant ends, at most `DEVICE_IDLE_DAYS` from now
  */
-export async function sift(signIns: SignIns, storage: DurableObjectStorage, env: Env, now: number): Promise<{ readonly dropped: number; readonly next: number }> {
+export async function sift(signIns: SignIns, storage: DurableObjectStorage, env: Env, now: number): Promise<{ readonly dropped: readonly string[]; readonly next: number }> {
   const idle = now + DEVICE_IDLE_MS;
   const allowed = signIns.allowed();
   const device = storage.kv.get<string>("device");
-  if (allowed.length === 0 || device === undefined) return { dropped: 0, next: idle };
+  if (allowed.length === 0 || device === undefined) return { dropped: [], next: idle };
   const live = await liveLinks({ ...env, OAUTH_KV: storageFor(env) }, device);
   // Only what was allowed before the desk was asked: a sign-in allowed meanwhile is not judged by an older answer.
   const dropped = signIns.drop(allowed.filter((one) => !live.has(one.link)).map((one) => one.link));
-  if (dropped > 0) log("link-ended", { dropped });
+  if (dropped.length > 0) log("link-ended", { dropped: dropped.length });
   const ends = allowed.flatMap((one) => {
     const end = live.get(one.link);
     return end === undefined || end === null ? [] : [Math.max(end + 1_000, now + SIFT_AGAIN_MS)];
@@ -77,12 +77,12 @@ export interface DeviceRecord {
  * (an object with empty storage is gone).
  * @param record - the device's socket, sign-ins, storage and bindings
  * @param now - milliseconds since the epoch
- * @returns how many sign-ins left the list, and when to look next — `null` when the record was deleted
+ * @returns the sign-ins that left the list, and when to look next — `null` when the record was deleted
  */
-export async function look(record: DeviceRecord, now: number): Promise<{ readonly dropped: number; readonly next: number | null }> {
+export async function look(record: DeviceRecord, now: number): Promise<{ readonly dropped: readonly string[]; readonly next: number | null }> {
   const { app, signIns, storage } = record;
   const check = app === null ? undefined : attachedOf(app)?.check;
-  if (check !== undefined && now < check) return { dropped: 0, next: check };
+  if (check !== undefined && now < check) return { dropped: [], next: check };
   const sifted = await sift(signIns, storage, record.env, now);
   if (app !== null) {
     const attached = attachedOf(app);

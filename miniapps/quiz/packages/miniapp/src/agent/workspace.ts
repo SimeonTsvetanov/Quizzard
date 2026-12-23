@@ -2,8 +2,8 @@
 // Reading here; the changes in write.ts; what the parts share in desk.ts. It also asks the person with the app's own
 // question before something is deleted (SPEC R2) — worded so that it is clear the ASSISTANT asks — and shows a quiz,
 // a round or a question with the creator's own routes. Nothing is asked or shown over a game.
-import { isApart } from "@simeonts/quizzard-quiz-core";
-import { type ConfirmAnswer, type ConfirmAsk, type OpenTarget, type Workspace, summaryOf } from "@simeonts/quizzard-quiz-agent-tools";
+import { type MediaEntry, type Quiz, isApart } from "@simeonts/quizzard-quiz-core";
+import { type ConfirmAnswer, type ConfirmAsk, type OpenTarget, type Workspace, type WriteOutcome, summaryOf } from "@simeonts/quizzard-quiz-agent-tools";
 import type { Route } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
 import { withName } from "../i18n/agent.ts";
@@ -11,7 +11,7 @@ import { quizWords } from "../i18n/translate.ts";
 import { fetchPictures } from "../screens/ai/pictures.ts";
 import { shownRoundName } from "../screens/round-name.ts";
 import { CONFIRM_WAIT_MS, type CallNote, type Desk, PICTURES_WAIT_MS, type WorkspaceParts, seen, startWait, storedQuiz } from "./desk.ts";
-import { createQuiz, removeQuiz, replaceQuiz } from "./write.ts";
+import { createQuiz, keepNewQuiz, removeQuiz, replaceQuiz } from "./write.ts";
 
 export type { AgentServices, CallNote, WorkspaceParts } from "./desk.ts";
 
@@ -28,6 +28,8 @@ export interface CallWorkspace extends Workspace {
   readonly note: CallNote;
   /** The name of a quiz a call touched, by its id. */
   nameOf(quizId: string): string | undefined;
+  /** Keeps a new quiz whose pictures are fetched already (the inbox fetches them before its turn in the queue). */
+  keepNew(quiz: Quiz, entries: readonly MediaEntry[], files: ReadonlyMap<string, Blob>): Promise<WriteOutcome>;
 }
 
 /** Nobody was asked, or nobody answered: noted for the list. */
@@ -116,8 +118,11 @@ function reading(desk: Desk): Pick<Workspace, "list" | "read"> {
   };
 }
 
-/** The words for what an assistant leaves out, in the app's language. */
-function namesOf(app: App): Workspace["names"] {
+/**
+ * The words for what an assistant leaves out, in the app's language.
+ * @param app - the mounted creator
+ */
+export function namesOf(app: App): Workspace["names"] {
   return {
     get quiz() {
       return app.t("library.newName");
@@ -155,6 +160,7 @@ export function createWorkspace(app: App, parts: WorkspaceParts): CallWorkspace 
     ...reading(desk),
     replace: (quiz, pictures = []) => replaceQuiz(desk, quiz, pictures),
     create: (quiz, pictures = []) => createQuiz(desk, quiz, pictures),
+    keepNew: (quiz, entries, files) => keepNewQuiz(desk, quiz, { entries, files }),
     remove: (quizId) => removeQuiz(desk, quizId),
     confirm: (ask) => confirm(desk, ask),
     open: (target) => show(desk, target),

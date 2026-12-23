@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { watchCsp } from "../e2e/support/csp.ts";
 import { putInLibrary } from "../e2e/support/quiz-db.ts";
@@ -19,8 +20,25 @@ const question = (page: Page): Locator => page.locator("dialog[data-agent-ask-di
 const arrived = (page: Page): Locator => root(page).locator("[data-agent-arrived]");
 const card = (page: Page, name: string): Locator => root(page).locator(".quiz-card").filter({ hasText: name });
 
-const MADE = "Your assistant made a quiz while Quizmage was closed: ";
+const banner = (page: Page): Locator => root(page).locator("[data-agent-banner]");
+
+/** Where the test assistant is signed in from, as the row lists it: the library's line names it. */
+let host = "";
+/** The library's line for a quiz of that name. */
+const madeLine = (name: string): string => `${host} made a quiz while Quizmage was closed: ${name}`;
 const CAPITALS = { name: "Capitals", language: "en", rounds: [{ name: "Asia", questions: [{ q: "Whose flag is this?", a: "Japan", picture: { flag: "jp" } }, { q: "The capital of Japan?", a: "Tokyo" }] }] };
+
+/** What the question about a sign-in says of a closed Quizmage, in each language (S2 of the inbox's review). */
+const CLOSED_TOO = {
+  en: "With Quizmage closed it can still make a new quiz, which is added by itself when you next open Quizzes here.",
+  bg: "И при затворен Quizmage може да направи нов куиз, който се добавя сам, щом отворите Куизове тук.",
+  de: "Auch bei geschlossenem Quizmage kann er ein neues Quiz erstellen; es wird von selbst hinzugefügt, wenn du Quizze hier das nächste Mal öffnest.",
+} as const;
+
+/** Waits until nothing fades or slides any more: a box and a contrast are measured as a person sees them. */
+async function settled(page: Page): Promise<void> {
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((one) => one.finished.catch(() => undefined))));
+}
 
 /** FlagCDN as the page sees it in this run: the list of its codes and one picture for every flag. */
 async function fakeFlags(context: BrowserContext): Promise<void> {
@@ -45,6 +63,8 @@ async function connected(page: Page): Promise<Assistant> {
   const assistant = await signIn(code);
   await question(page).getByRole("button", { name: "Let it in" }).click();
   await expect(row(page).locator("[data-agent-link]")).toHaveCount(1);
+  host = (await row(page).locator("[data-agent-link-host]").textContent()) ?? "";
+  expect(host).not.toBe("");
   return assistant;
 }
 
@@ -102,7 +122,7 @@ test("with the tab closed create_quiz is kept and the other tools say what they 
   await test.step("opened again: the quiz is in the library with its flag, the line says who made it and when, and the relay holds nothing more", async () => {
     await expect(card(again, "Capitals")).toBeVisible();
     await expect(arrived(again)).toHaveCount(1);
-    await expect(arrived(again).locator("p")).toHaveText(`${MADE}Capitals`);
+    await expect(arrived(again).locator("p")).toHaveText(madeLine("Capitals"));
     await expect(arrived(again).getByRole("button")).toHaveText(["Open", "Remove", ""]);
     const kept = (await stored(again)).find((file) => file.quiz.name === "Capitals");
     expect(kept?.quiz.rounds[0]?.questions.map((one) => one.kind)).toEqual(["picture", "text"]);
@@ -117,17 +137,25 @@ test("with the tab closed create_quiz is kept and the other tools say what they 
     await again.keyboard.press("Escape");
   });
 
-  await test.step("a reload adds nothing twice: the relay's copy is gone", async () => {
+  await test.step("a reload adds nothing twice — the relay's copy is gone — and the line is still there: it stays until Open, Remove or its close button", async () => {
     await again.reload();
     await expect(card(again, "Capitals")).toHaveCount(1);
     await expect(root(again).locator(".quiz-card")).toHaveCount(2);
+    await expect(arrived(again).locator("p")).toHaveText(madeLine("Capitals"));
+    await arrived(again).locator("[data-agent-arrived-close]").click();
+    await expect(arrived(again)).toHaveCount(0);
+    await again.reload();
+    await expect(card(again, "Capitals")).toHaveCount(1);
+    await expect(entry(again)).toBeVisible();
+    await expect(arrived(again)).toHaveCount(0);
   });
 
   await test.step("a second quiz made while closed: Open shows it and the line goes", async () => {
     await closeApp(again, claude);
     expect((await claude.call("create_quiz", { quiz: { ...CAPITALS, name: "Flags" } })).isError).toBe(false);
     const third = await openAgain(context);
-    await expect(arrived(third).locator("p")).toHaveText(`${MADE}Flags`);
+    await expect(arrived(third)).toHaveCount(1);
+    await expect(arrived(third).locator("p")).toHaveText(madeLine("Flags"));
     await arrived(third).getByRole("button", { name: "Open" }).click();
     await expect(root(third).locator('[data-screen="quiz"]')).toBeVisible();
     await expect(root(third)).toContainText("Flags");
@@ -147,7 +175,7 @@ test.describe("on a phone", () => {
 
     const again = await openAgain(context);
     await expect(card(again, "Rivers")).toBeVisible();
-    await expect(arrived(again).locator("p")).toHaveText(`${MADE}Rivers`);
+    await expect(arrived(again).locator("p")).toHaveText(madeLine("Rivers"));
     // The line fits the phone: nothing of it is wider than the screen.
     const box = await arrived(again).boundingBox();
     expect(box && box.x >= 0 && box.x + box.width <= 360).toBe(true);
@@ -159,4 +187,49 @@ test.describe("on a phone", () => {
     await expect(card(again, "Rivers")).toBeVisible();
     expect((await stored(again)).map((file) => file.quiz.name).sort()).toEqual(["Pub night", "Rivers"]);
   });
+});
+
+// The inbox's review of 2026-12-23 (S2) and the banner that hid its own words in Bulgarian.
+test.describe("on a phone, in each language", () => {
+  test.use({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
+
+  for (const [lang, folder] of [["en", ""], ["bg", "bg/"], ["de", "de/"]] as const) {
+    test(`${lang}: the banner's words are never under its button, and the question about a sign-in fits the screen and passes axe`, async ({ page }) => {
+      await page.goto(`./${folder}#/quiz?agent=on`);
+      await expect(entry(page)).toBeVisible();
+      await entry(page).click();
+      await row(page).locator('[data-agent-remote-button="toggle"]').click();
+      await expect(body(page)).toHaveAttribute("data-agent-remote", "on");
+      const code = (await row(page).locator("[data-agent-code]").textContent()) ?? "";
+      const claude = (assistant = await signIn(code));
+      await expect(question(page)).toBeVisible();
+      await settled(page);
+      // What a yes gives is said before the yes, also for a closed Quizmage (S2), and the whole question is on the screen.
+      await expect(question(page)).toContainText(CLOSED_TOO[lang]);
+      const asked = await question(page).boundingBox();
+      expect(asked && asked.x >= 0 && asked.y >= 0 && asked.x + asked.width <= 360 && asked.y + asked.height <= 640, JSON.stringify(asked)).toBe(true);
+      for (const button of await question(page).getByRole("button").all()) await expect(button).toBeInViewport({ ratio: 1 });
+      expect((await new AxeBuilder({ page }).include("dialog[data-agent-ask-dialog][open]").analyze()).violations).toEqual([]);
+      await question(page).screenshot({ path: test.info().outputPath(`ask-${lang}-360x640.png`) });
+      await question(page).locator('[data-agent-ask="allow"]').click();
+      await expect(row(page).locator("[data-agent-link]")).toHaveCount(1);
+      await page.keyboard.press("Escape");
+      await expect(sheet(page)).toBeHidden();
+      await expect(banner(page)).toBeVisible();
+      await settled(page);
+      const words = await banner(page).locator(".quiz-agent-banner-text").boundingBox();
+      const button = await banner(page).getByRole("button").boundingBox();
+      const around = await banner(page).boundingBox();
+      if (!words || !button || !around) throw new Error("the banner has no box");
+      const apart = words.x + words.width <= button.x || button.x + button.width <= words.x || words.y + words.height <= button.y || button.y + button.height <= words.y;
+      expect(apart, JSON.stringify({ words, button })).toBe(true);
+      // Nothing of the words is cut off or outside the banner, and the banner is inside the screen.
+      expect(await banner(page).locator(".quiz-agent-banner-text").evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+      expect(words.x >= around.x && words.x + words.width <= around.x + around.width && around.x >= 0 && around.x + around.width <= 360).toBe(true);
+      // The toast about the new assistant lies over the banner for a few seconds: the picture is taken without it.
+      await expect(page.locator("[data-toasts] > *")).toHaveCount(0, { timeout: 15_000 });
+      await page.screenshot({ path: test.info().outputPath(`banner-${lang}-360x640.png`) });
+      expect((await claude.call("quizmage_status")).isError).toBe(false);
+    });
+  }
 });

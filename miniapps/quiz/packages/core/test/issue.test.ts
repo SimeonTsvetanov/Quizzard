@@ -70,3 +70,19 @@ describe("the issues in German", () => {
     expect(text).toBe("Das Quiz braucht genau 5 Stichfragen in \"tiebreak\", jede mit \"q\" und \"number\"; es hat 3. (tiebreak)");
   });
 });
+
+describe("what a message quotes of the draft (the inbox's review, S9)", () => {
+  it("cuts a long value and a long path: a draft's own text never fills the answer about it", () => {
+    const long = "b".repeat(190_000);
+    for (const lang of QUIZ_LANGUAGES) {
+      const text = issueText({ level: "fixed", path: `rounds[0].${long}`, code: "language-unknown", values: { value: long, used: "en" } }, lang === "de" ? "de" : "en");
+      expect(text.length).toBeLessThan(600);
+      expect(text).toContain(`${"b".repeat(120)}…`);
+    }
+    // A short value is quoted whole, and a cut never ends in half a character.
+    expect(issueText({ level: "fixed", path: "language", code: "language-unknown", values: { value: "Klingon", used: "en" } })).toContain("Klingon");
+    const cut = issueText({ level: "fixed", path: "language", code: "language-unknown", values: { value: `${"a".repeat(119)}🎵${"a".repeat(50)}`, used: "en" } });
+    expect(cut).toContain(`${"a".repeat(119)}…`);
+    expect(cut).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/u);
+  });
+});

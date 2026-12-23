@@ -14,6 +14,7 @@ import { AGENT_WORDS, type AgentWords } from "../i18n/agent.ts";
 import { type ScreenKeeper, createScreenKeeper } from "./screen.ts";
 import type { AgentServices, CallNote } from "./desk.ts";
 import { type CallWorkspace, createWorkspace } from "./workspace.ts";
+import type { ArrivedLine } from "../storage/agent-inbox.ts";
 
 /** Most calls the list of what was done keeps; older ones are dropped. */
 export const LOG_MAX = 200;
@@ -126,14 +127,8 @@ export interface AgentState {
   readonly changed: Set<() => void>;
 }
 
-/** A quiz that was added from the inbox. */
-export interface Arrived {
-  readonly quizId: string;
-  /** Its name in the library (a name another quiz had got a number). */
-  readonly name: string;
-  /** Pictures it named could not be found: it was added without them. */
-  readonly isShort: boolean;
-}
+/** A quiz that was added from the inbox (kept with the inbox's own storage: its line is there again after a reload). */
+export type Arrived = ArrivedLine;
 
 /**
  * What a running session amounts to for the person: `connected` — an assistant was let in (or the session was started

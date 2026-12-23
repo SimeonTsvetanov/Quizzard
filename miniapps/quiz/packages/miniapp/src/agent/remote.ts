@@ -18,7 +18,7 @@ import { type AllowedLink, CODE_TTL_MS, DEVICE_KEY_BYTES, type LinkAsk, deviceKe
 import { TOOLS, type ToolResult } from "@simeonts/quizzard-quiz-agent-tools";
 import { type RemoteDoorMemory, endedRemoteDoor, readRemoteDoor, writeRemoteDoor } from "../storage/agent-door.ts";
 import { type InboxStore, inboxStore } from "../storage/agent-inbox.ts";
-import { type Inbox, createInbox } from "./inbox.ts";
+import { type Inbox, type InboxParts, createInbox } from "./inbox.ts";
 import { type CodeResult, type Fetch, forgetDevice, requestCode } from "./remote-desk.ts";
 import { type LinkEnv, type LinkHandlers, type RemoteLink, linkAddress, openLink, resultFrame } from "./remote-link.ts";
 import { type SignIns, createSignIns } from "./remote-links.ts";
@@ -88,6 +88,8 @@ export interface RemoteEnv extends LinkEnv {
   readonly randomBytes?: ((length: number) => Uint8Array) | undefined;
   /** What the inbox keeps on this device (storage/agent-inbox.ts). */
   readonly inbox?: InboxStore | undefined;
+  /** How the inbox fetches a waiting quiz's pictures, and for how long (inbox.ts); the creator's own fetcher and wait when left out. */
+  readonly pictures?: Pick<InboxParts, "fetch" | "picturesWait"> | undefined;
 }
 
 /** The area's preferences. */
@@ -367,8 +369,7 @@ export function connectRemoteDoor(state: AgentState, env: RemoteEnv = {}): Remot
     state, prefs: state.app.context.storage.prefs, relay, env, fetcher: env.fetch ?? ((input, init) => fetch(input, init)), now: env.now ?? Date.now,
     status: relay === null ? "unavailable" : "off", code: NONE, isActive: false, link: null, run: 0, wantsCode: false, expiry: undefined, calls: new Map(), watched: new WeakSet(),
     links: createSignIns({
-      state,
-      now: env.now ?? Date.now,
+      state, now: env.now ?? Date.now,
       isOn: () => door.status === "on",
       send: (frame) => door.link?.send(frame) === true,
       // The device remembers only whether somebody is let in: a press on "Connect" then needs no code.
@@ -377,7 +378,7 @@ export function connectRemoteDoor(state: AgentState, env: RemoteEnv = {}): Remot
         if (door.isActive && kept.key !== null && kept.host !== host) writeRemoteDoor(door.prefs, { ...kept, host });
       },
     }),
-    store, inbox: createInbox({ state, store, send: (frame) => door.link?.send(frame) === true }), hasInbox: false,
+    store, inbox: createInbox({ state, store, send: (frame) => door.link?.send(frame) === true, ...env.pictures }), hasInbox: false,
   };
   // A session another door starts while this one is still connecting is watched too: "Disconnect" ends both.
   state.changed.add(() => { if (door.isActive) watch(door); });
@@ -399,7 +400,8 @@ export function connectRemoteDoor(state: AgentState, env: RemoteEnv = {}): Remot
     askCode: () => { void askCode(door); },
     allow: (link) => { door.links.answer("allow", link); },
     refuse: (link) => { door.links.answer("refuse", link); },
-    drop: (link) => { door.links.drop(link); },
+    // What that assistant left waiting and is not yet added is not added: the relay deletes its copies with the sign-in.
+    drop: (link) => { door.links.drop(link); door.inbox.endOf(link); },
     ask: () => { door.links.ask(); },
     stop() {
       if (door.relay === null) return;

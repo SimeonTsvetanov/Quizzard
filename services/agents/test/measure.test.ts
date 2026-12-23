@@ -13,8 +13,8 @@ import { log } from "../src/log.ts";
 import { COST } from "../scripts/cost.ts";
 import { App, appTools, callTool, codeFor, inboxKeys, listTools, newKey, openPage, postToken, register, signIn, traffic, typeCode, useClock } from "./support.ts";
 
-const DESK_METHODS = ["counts", "takeLink", "takeCalls", "returnWait", "issueCode", "redeemCode", "forgetCodes", "takeInbox", "kvGet", "kvPut", "kvDelete", "kvList"] as const;
-const DEVICE_METHODS = ["fetch", "alarm", "offered", "call", "asked", "knows", "forget"] as const;
+const DESK_METHODS = ["counts", "takeLink", "takeCalls", "returnWait", "issueCode", "redeemCode", "forgetCodes", "takeInbox", "returnInbox", "kvGet", "kvPut", "kvDelete", "kvList"] as const;
+const DEVICE_METHODS = ["fetch", "alarm", "offered", "call", "asked", "since", "forget"] as const;
 
 /** Counts every call of the two objects' public methods: each is one Durable Object request. */
 function meter(): { objects: number } {

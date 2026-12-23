@@ -100,6 +100,15 @@ describe("the inbox on the link", () => {
     expect(readAppUp({ t: "inbox", items: [item] })).toBeNull();
   });
 
+  it("an item may name the sign-in that made it and where that one is signed in from — and nothing else", () => {
+    const from = { ...item, link: "sign-in-number-one", host: "claude.ai" };
+    expect(readRelayDown({ t: "inbox", items: [from] })).toEqual({ t: "inbox", items: [from] });
+    expect(readRelayDown({ t: "inbox", items: [{ ...item, link: "sign-in-number-one" }] })).not.toBeNull();
+    for (const wrong of [{ ...item, link: "" }, { ...item, link: 5 }, { ...item, host: "" }, { ...item, host: "<b>claude.ai</b>" }, { ...from, name: "Claude" }]) {
+      expect(readRelayDown({ t: "inbox", items: [wrong] })).toBeNull();
+    }
+  });
+
   it("the largest sealed quiz fits one inbox frame, and one byte more does not", () => {
     const largest = writeSealed({ point: point(), nonce, body: new Uint8Array(CALL_INPUT_MAX_BYTES + SEAL_TAG_BYTES) }, base64url) ?? "";
     expect(largest.length).toBe(INBOX_SEALED_MAX);

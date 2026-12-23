@@ -51,11 +51,14 @@ export const LOG_EVENTS = [
   "call-absent",
   // The inbox (a new quiz made while the app is closed): kept sealed; refused by the format's check; five already wait;
   // the day's quizzes are used up; handed to the app and deleted; unreadable for the app and deleted; seven days old
-  // and deleted by the alarm. Counts only: how many wait, how many went.
+  // and deleted by the alarm; this device's share of the day is used up; the sign-in that made it ended (while the
+  // call was on its way, or later with quizzes still waiting). Counts only: how many wait, how many went.
   "inbox-kept",
   "inbox-refused",
   "inbox-full",
   "inbox-day-full",
+  "inbox-device-full",
+  "inbox-ended",
   "inbox-taken",
   "inbox-unreadable",
   "inbox-expired",

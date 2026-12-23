@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DESK_NAME } from "../src/desk.ts";
 import { DEVICE_IDLE_DAYS } from "../src/idle.ts";
-import { REFRESH_IDLE_SECONDS } from "../src/oauth.ts";
+import { REFRESH_IDLE_SECONDS, SIGN_IN_MAX_SECONDS } from "../src/oauth.ts";
 import { hashSecret } from "../src/secret.ts";
 import { App, type Tokens, callTool, codeFor, linked, mcp, newKey, openPage, postToken, register, resetDay, typeCode, useClock } from "./support.ts";
 
@@ -113,6 +113,32 @@ describe("a grant lives 180 days from its last refresh", () => {
     expect((await refreshed(third, tokens.assistant.clientId)).status).toBeGreaterThanOrEqual(400);
     app.close();
   });
+
+  // The inbox's review of 2026-12-23 (S10): refreshing renewed a sign-in for ever. It now ends a year after the code
+  // was typed, however often it was used.
+  it("a sign-in that is refreshed again and again still ends 365 days after the code was typed", async () => {
+    expect(SIGN_IN_MAX_SECONDS).toBe(365 * 86_400);
+    const clock = useClock();
+    const started = clock.now;
+    const { key, app, tokens } = await linked();
+    let held: Tokens = tokens;
+    for (const day of [100, 200, 300]) {
+      clock.now = started + day * DAY_MS;
+      const answer = await refreshed(held, tokens.assistant.clientId);
+      expect(answer.status).toBe(200);
+      held = await answer.json<Tokens>();
+    }
+    // Day 300's refresh was given the 65 days that were left, not 180.
+    const grantEnds = await runInDurableObject(desk(), (_desk, state) => state.storage.sql.exec<{ expires: number }>("SELECT max(expires) AS expires FROM kv WHERE key >= 'grant:' AND key < 'grant;'").one().expires);
+    const signedAt = await runInDurableObject(await deviceOf(key), (_device, state) => Object.values(state.storage.kv.get<Record<string, { since: number }>>("links") ?? {})[0]?.since ?? 0);
+    expect(grantEnds * 1_000 - signedAt).toBeLessThanOrEqual(365 * DAY_MS);
+    expect(grantEnds * 1_000 - signedAt).toBeGreaterThan(364 * DAY_MS);
+    expect((await callTool(held.access_token, "get_guide")).isError ?? false).toBe(false);
+    clock.now = signedAt + 365 * DAY_MS + MINUTE_MS;
+    expect((await refreshed(held, tokens.assistant.clientId)).status).toBeGreaterThanOrEqual(400);
+    expect((await mcp(held.access_token, "tools/list")).status).toBe(401);
+    app.close();
+  });
 });
 
 describe("a device nobody uses any more", () => {
@@ -216,6 +242,11 @@ describe("the desk clears what is over by its own alarm", () => {
     expect(days).toEqual([{ day: new Date(clock.now).toISOString().slice(0, 10), rows: expect.any(Number) as number }]);
     expect(days[0]?.rows).toBeGreaterThanOrEqual(5);
 
+    // The next day the registration nobody signed in with is a day old and goes (changed on purpose 2026-12-23, the
+    // legal review: it was kept 180 days) — counted on the day the alarm deletes it.
+    clock.now += DAY_MS;
+    expect(await runDurableObjectAlarm(desk())).toBe(true);
+    expect(await runInDurableObject(desk(), (_desk, state) => state.storage.sql.exec("SELECT 1 FROM kv WHERE key = ?", `client:${assistant.clientId}`).toArray().length)).toBe(0);
     // A day nobody used: its count goes too, and no new one is made.
     clock.now += DAY_MS;
     expect(await runDurableObjectAlarm(desk())).toBe(true);

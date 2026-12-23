@@ -45,6 +45,14 @@ export const CLIENT_NAME_MAX = 200;
  * (idle.ts `DEVICE_IDLE_DAYS`).
  */
 export const REFRESH_IDLE_SECONDS = 15_552_000;
+/**
+ * The longest a sign-in lives however often it is refreshed, in seconds: 365 days from the moment the code was typed.
+ * The library's `refreshTokenIdleTTL` alone would let a sign-in that is used go on for ever; the callback below
+ * hands each refresh the smaller of the 180 idle days and what is left of the year, and refuses a refresh past it.
+ */
+export const SIGN_IN_MAX_SECONDS = 31_536_000;
+/** The shortest life the library takes for a refresh, in seconds (Cloudflare KV's minimum). */
+const REFRESH_MIN_SECONDS = 60;
 
 /** What a token carries: the device it was signed in for, and which sign-in it was. */
 export interface Signed {
@@ -136,14 +144,24 @@ function optionsFor(origin: string): OAuthProviderOptions<AuthEnv> {
       if (name !== undefined && (typeof name !== "string" || name.length > CLIENT_NAME_MAX)) return { code: "invalid_client_metadata", description: `client_name must be a text of at most ${String(CLIENT_NAME_MAX)} characters`, status: 400 };
       return undefined;
     },
-    // Before a refresh token is changed for new tokens: the device must still know the sign-in. `invalid_grant` makes
-    // the library revoke the grant, so a dropped assistant cannot keep refreshing.
+    // Before a refresh token is changed for new tokens: the device must still know the sign-in, and the sign-in must
+    // be younger than its longest life. `invalid_grant` makes the library revoke the grant, so a dropped assistant
+    // cannot keep refreshing.
     tokenExchangeCallback: async ({ grantType, props, env }) => {
-      if (grantType !== GrantType.REFRESH_TOKEN) return;
+      if (grantType !== GrantType.REFRESH_TOKEN) return undefined;
       const signed = signedOf(props);
-      if (signed !== null && (await env.DEVICES.getByName(signed.device).knows(signed.link, Date.now()))) return;
-      log("link-unknown");
-      throw new OAuthError("invalid_grant", { description: "This sign-in was ended in Quizmage" });
+      const now = Date.now();
+      const since = signed === null ? null : await env.DEVICES.getByName(signed.device).since(signed.link, now);
+      if (since === null) {
+        log("link-unknown");
+        throw new OAuthError("invalid_grant", { description: "This sign-in was ended in Quizmage" });
+      }
+      const left = Math.floor((since - now) / 1_000) + SIGN_IN_MAX_SECONDS;
+      if (left < REFRESH_MIN_SECONDS) {
+        log("link-ended");
+        throw new OAuthError("invalid_grant", { description: "This sign-in is a year old: connect again in Quizmage" });
+      }
+      return { refreshTokenIdleTTL: Math.min(REFRESH_IDLE_SECONDS, left) };
     },
     // Because the library's own warning quotes the error's description, which can quote what a client sent.
     onError: ({ status }) => {

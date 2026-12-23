@@ -4,6 +4,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.79.0] - 2026-12-24
+### Added
+- **Connect an assistant (Beta): a new quiz also with Quizmage closed.** Made for phones, where the browser stops the page when you switch to the assistant: ask Claude or ChatGPT for a quiz at any time, and it is added the next time you open **Quizzes** on that device, with a line that says who made it and **Open** / **Remove**. Until then it waits encrypted for your device, for at most 7 days, at most 5 at a time. Changing a quiz that already exists still needs Quizmage open, best on a computer beside the assistant.
+### Changed
+- **A connected assistant stays connected for 180 days without use** (it was 30), at most a year in all.
+- **Let this assistant in?** and the sign-in page say what an assistant can do while Quizmage is closed. Privacy, Terms and AI notice follow.
+
 ## [0.78.0] - 2026-12-23
 ### Added
 - **Connect an assistant (Beta), off until you switch it on.** An AI assistant can read, make and change your quizzes in the Quiz creator while Quizmage is open: through the browser's own assistant where the browser offers page tools, or Claude, ChatGPT and others with a code from the app. No assistant gets in before you answer **Let this assistant in?**; deleting a round or a quiz always asks you; **Disconnect** ends it at once. The beta is switched on per device with the address `quizmage.com/#/quiz?agent=on` and is not in the menus otherwise. The way for Claude and ChatGPT starts working when its server is switched on. Guide: **Connect an assistant** in the docs.

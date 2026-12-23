@@ -101,6 +101,13 @@ export interface InboxItem {
   readonly sealed: string;
   /** When the assistant made it, in ms since the epoch. */
   readonly since: number;
+  /**
+   * The sign-in of the assistant that made it (the `link` of the relay's `links`): when the person ends that
+   * assistant, the app adds nothing more of it. Left out by a relay of before 2026-12-23.
+   */
+  readonly link?: string;
+  /** Where that assistant's sign-in went back to (`claude.ai`), for the line that tells the person who made the quiz. */
+  readonly host?: string;
 }
 
 /** The app's answer to a `call`. */

@@ -26,6 +26,12 @@ export const CALL_INPUT_MAX_BYTES = 262_144;
 export const INBOX_MAX = 5;
 /** How long a waiting quiz is kept at the relay, in ms: 7 days; then the device's alarm deletes it. */
 export const INBOX_KEEP_MS = 604_800_000;
+/**
+ * The most pictures a quiz made while the app is closed may name. The app fetches them when it adds the quiz, with
+ * nobody waiting who could be told that it took too long: a live `create_quiz` has 25 s for its pictures and answers
+ * "too long, send fewer" — the same amount, said before the quiz is kept instead of after.
+ */
+export const INBOX_PICTURES_MAX = 40;
 /** The length of the app's public inbox key in a `hello`: an uncompressed P-256 point, 65 bytes, as base64url. */
 export const INBOX_KEY_LENGTH = 87;
 /** What sealing adds to a waiting quiz, in bytes: the version, the sender's one-time point, the nonce and the tag (seal.ts). */

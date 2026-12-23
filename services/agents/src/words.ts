@@ -1,6 +1,7 @@
 // What the relay says to an assistant itself (the app's tools answer in their own sentences): English, because its
 // reader is the assistant, which tells the person in the person's language (as agent-tools does, DECISIONS 2026-12-23).
 // Never text a person typed.
+import { INBOX_PICTURES_MAX, RESULT_TEXT_MAX } from "@simeonts/quizzard-quiz-agent-link";
 
 /** The name of the relay's own tool, the one that also works with no app connected and before the person's yes. */
 export const STATUS_TOOL = "quizmage_status";
@@ -56,6 +57,31 @@ export function saved(rounds: number, questions: number, notes: string): string 
 
 /** Five quizzes already wait for this device. */
 export const INBOX_FULL = "Five quizzes are already waiting; they are added when Quizmage is opened on the connected device. Nothing was saved by this call: ask the person to open quizmage.com → Quiz creator first.";
+
+/** This device has had its share of the day's quizzes kept for a closed app (`INBOX_PER_DEVICE`). */
+export const INBOX_DEVICE_FULL = "This device has had today's new quizzes for a closed Quizmage. Nothing was saved by this call. With Quizmage open (quizmage.com → Quiz creator) create_quiz works at once and without this limit; otherwise try again tomorrow.";
+
+/**
+ * A quiz for a closed app names more pictures than the app fetches with nobody waiting (agent-link `INBOX_PICTURES_MAX`).
+ * @param named - how many pictures the quiz names
+ */
+export function tooManyPictures(named: number): string {
+  return (
+    `Nothing was saved: this quiz names ${String(named)} pictures, and a quiz made while Quizmage is closed can name at most ${String(INBOX_PICTURES_MAX)} (they are fetched when it is added, with nobody waiting for them). ` +
+    `Send the whole quiz again with at most ${String(INBOX_PICTURES_MAX)} "picture" and "answerPicture" fields; the others can be added with update_question once Quizmage is open.`
+  );
+}
+
+const CUT_NOTE = "\n(The answer was too long and was cut.)";
+
+/**
+ * A sentence of a closed app's answer, never longer than an open app's answer may be (agent-link `RESULT_TEXT_MAX`):
+ * what it quotes of the input is cut where the list of problems is long.
+ * @param text - the sentence
+ */
+export function fitted(text: string): string {
+  return text.length <= RESULT_TEXT_MAX ? text : `${text.slice(0, RESULT_TEXT_MAX - CUT_NOTE.length)}${CUT_NOTE}`;
+}
 
 /** A tool that needs the app, called while it is closed. */
 export const NEEDS_OPEN =
