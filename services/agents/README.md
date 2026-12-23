@@ -170,8 +170,10 @@ answered as before and gets no `inbox` frame; it also ignores a relay frame it d
 for any later field the app sends. A field the RELAY adds goes the other way round: since the review of 2026-12-23
 an `inbox` item also carries `link` and `host`, and an app reads frames as strictly — so **the site that knows
 them is deployed before the relay that sends them** (an app built before them would refuse the whole `inbox` frame;
-the quiz would wait, and be added by the first newer app within its 7 days). The first inbox was never deployed
-without them, so today both go out together: the site first.
+the quiz would wait, and be added by the first newer app within its 7 days). No app and no relay with an inbox was ever
+deployed without them (live until 0.79.0: a relay and an app with no inbox at all), so for 0.79.0 the first rule decides:
+**the relay first**, then the site. One push to `main` starts both, and the site does not wait for the relay's Approve:
+until the Approve, door B of the new site cannot link (the old relay refuses its `hello`).
 
 ## Roll back, delete
 As the room server (services/rooms/README.md), with `--filter quizmage-agents`: `wrangler rollback`, `wrangler delete`
