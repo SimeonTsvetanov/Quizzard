@@ -13,6 +13,8 @@ export interface AgentWords extends RemoteWords {
   readonly beta: string;
   /** One line of what this is. */
   readonly intro: string;
+  /** The link under it to the user guide (docs/how-to/connect-an-assistant.md); the guide is in English, and the other languages say so. */
+  readonly guide: string;
   readonly stateOff: string;
   readonly stateOn: string;
   /** The browser's own assistant (WebMCP). */
@@ -74,6 +76,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     open: "Connect an assistant",
     beta: "(Beta)",
     intro: "Your AI assistant makes and changes quizzes right here, while you watch.",
+    guide: "Guide: how to connect an assistant and what it can do",
     stateOff: "No assistant is connected.",
     stateOn: "An assistant is connected.",
     doorBrowser: "In this browser (WebMCP)",
@@ -139,6 +142,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     open: "Свържи асистент",
     beta: "(Beta)",
     intro: "Вашият ИИ асистент прави и променя куизове направо тук, докато гледате.",
+    guide: "Ръководство: как се свързва асистент и какво може (на английски)",
     stateOff: "Няма свързан асистент.",
     stateOn: "Свързан е асистент.",
     doorBrowser: "В този браузър (WebMCP)",
@@ -204,6 +208,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     open: "Assistenten verbinden",
     beta: "(Beta)",
     intro: "Dein KI-Assistent erstellt und ändert Quizze direkt hier, während du zusiehst.",
+    guide: "Anleitung: einen Assistenten verbinden und was er kann (auf Englisch)",
     stateOff: "Kein Assistent ist verbunden.",
     stateOn: "Ein Assistent ist verbunden.",
     doorBrowser: "In diesem Browser (WebMCP)",

@@ -1,0 +1,188 @@
+# Connect an assistant
+
+This guide shows you how to let your own AI assistant make and change quizzes in **Quizzes** while you watch. **Connect an assistant** is in beta and is switched off: you switch it on for one device, as the first section shows. To have an assistant write a quiz without any connection, see [Make a quiz](make-a-quiz.md): **Make a quiz with AI** works with every assistant and on every phone.
+
+You need Quizmage open in a browser, an internet connection, and an assistant that can use it: the one built into your browser, or one that takes a connector by its address, such as Claude or ChatGPT. Quizmage has no AI of its own and no account.
+
+## Switch the beta on
+
+1. Open `https://quizmage.com/#/quiz?agent=on` on the device where your quizzes are. Quizmage remembers the choice in that browser.
+2. In **Your quizzes**, select **Connect an assistant (Beta)** (1 in the picture).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/menu-dark.png">
+  <img src="../images/connect-an-assistant/menu-light.png" alt="Your quizzes with one quiz. Marked 1: the Connect an assistant (Beta) button, under Join a game (Beta)." width="640">
+</picture>
+
+The window lists two ways to connect:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/ways-dark.png">
+  <img src="../images/connect-an-assistant/ways-light.png" alt="The Connect an assistant window. Marked 1: In this browser (WebMCP). 2: Claude, ChatGPT and others (MCP). 3: its Connect button." width="640">
+</picture>
+
+On the picture:
+
+1. **In this browser (WebMCP)** is for the assistant built into your browser. Most browsers cannot do this yet; the row then says so.
+2. **Claude, ChatGPT and others (MCP)** is for an assistant outside the browser. It works in every browser, also on a phone.
+3. **Connect** starts that way.
+
+To switch the beta off again, open `https://quizmage.com/#/quiz?agent=off`. That also ends every connection of this device.
+
+## Connect Claude
+
+The steps in Claude are Claude's own and can change. They were read from Claude's help pages on 23 December 2026; Claude's free plan takes one custom connector.
+
+1. In Quizmage, select **Connect** under **Claude, ChatGPT and others (MCP)**. The row shows an address and a code of 8 characters.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/code-dark.png">
+  <img src="../images/connect-an-assistant/code-light.png" alt="The row Claude, ChatGPT and others (MCP) with three steps. Marked 1: the connector's address. 2: the code. 3: the line Good for 10 more minutes." width="640">
+</picture>
+
+2. In Claude, open **Settings**, then **Connectors**, and select **Add custom connector**.
+3. Paste the address (1 in the picture), `https://agents.quizmage.com/mcp`, and add the connector.
+4. Select **Connect** on that connector. Claude opens Quizmage's sign-in page.
+5. Check that the page names `claude.ai` (1 in the next picture), type the code from Quizmage (2) and select **Connect** (3).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/sign-in-dark.png">
+  <img src="../images/connect-an-assistant/sign-in-light.png" alt="The page Connect an assistant to Quizmage. Marked 1: claude.ai, where the page sends you back to. 2: the Connection code field. 3: the Connect button." width="640">
+</picture>
+
+6. Go back to Quizmage. It asks **Let this assistant in?** Check the address at the top, then select **Let it in**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/ask-dark.png">
+  <img src="../images/connect-an-assistant/ask-light.png" alt="The question Let this assistant in? Marked 1: claude.ai. 2: the name the assistant gave itself. 3: Refuse. 4: Let it in." width="640">
+</picture>
+
+On the picture:
+
+1. The web address the sign-in went back to. This is the one thing Quizmage checked: for Claude it is `claude.ai`.
+2. The name the assistant gave itself. "The name is not checked" means anyone could have typed that name, so go by the address. An assistant whose name was read from its own website shows "It is registered as" instead.
+3. **Refuse** ends the sign-in. Nothing was read or changed.
+4. **Let it in** lets this assistant work. The button takes a press a moment after the question appears, so a stray tap allows nothing.
+
+7. In Claude, ask for what you want, for example "Make me a quiz of three rounds about Europe in Quizmage".
+
+The code is good for 10 minutes and for one sign-in. If you close the question without an answer, the assistant waits: the row keeps **Refuse** and **Let it in**, and the line at the top of **Quizzes** has an **Answer** button, until you answer or 10 minutes pass. Until you select **Let it in**, the assistant can do nothing.
+
+Next time, open **Quizzes** on the same device and the assistant can work again; you need no other code. An assistant that has not been used for 30 days has to connect again.
+
+## Connect ChatGPT or another assistant
+
+Any assistant that takes a remote MCP server by its address can connect the same way: give it `https://agents.quizmage.com/mcp`, start its sign-in, type the code, and select **Let it in** in Quizmage.
+
+- **ChatGPT:** on the web, ChatGPT has **Add custom MCP server**. Its help page named the Business, Enterprise and Edu plans on 23 December 2026; whether other plans have it is not confirmed. ChatGPT may ask you to confirm each change before it makes it.
+- **Other assistants:** look for "custom connector", "remote MCP server" or "MCP" in the assistant's settings. The address in the question is then the assistant's own, and an assistant that runs on your computer shows an address that starts with `localhost` or `127.0.0.1`.
+
+Neither has been tried against Quizmage yet (23 December 2026). If an assistant cannot finish the sign-in, use **Make a quiz with AI** instead.
+
+## Connect the assistant of your browser
+
+1. In the **Connect an assistant** window, find **In this browser (WebMCP)**.
+2. Select **Let the assistant in**. The row then says "This browser's assistant can work here now. Ask it to make or change a quiz."
+3. Ask the browser's assistant, in its own panel, for what you want.
+
+Nothing passes through a server of Quizmage this way, and there is no code. **Stop** on the row ends it.
+
+Which browsers can do this, on 23 December 2026:
+
+| Browser | State |
+|---|---|
+| Opera (One, GX, Air, Neon) | Its built-in assistant can use a page's tools since 10 December 2026. |
+| Chrome, Edge | Still testing it. In an ordinary Chrome or Edge the row says "This browser cannot give tools to its assistant yet." |
+| Firefox, Safari | Not yet. |
+
+## What an assistant can do
+
+It works in **Quizzes** only, with the same rules and limits as your own taps ([Limits](../reference/limits.md)).
+
+| It can | In detail |
+|---|---|
+| Read | List your quizzes; read a quiz's outline, and a round with its questions, answers, explanations and host notes; check what a quiz still lacks before it can be played. |
+| Make | Make a whole quiz; add a round of any of the five kinds; add questions to a standard round or to the tiebreak. |
+| Change | A question's text, answer, options, explanation, host note, time and points; a round's name, rules, time and points; a quiz's name, language and number of teams. |
+| Add a picture | Only a free picture it names, the same way as in [Pictures for a quiz made with AI](../reference/ai-pictures.md). Quizmage downloads it. |
+| Move | A round to another place; a question to another place or another round. |
+| Remove | One question. A round or a whole quiz only after you say yes; see [Stay in charge](#stay-in-charge). |
+| Show | Open a quiz, a round or a question on your screen. |
+
+It cannot, in this beta:
+
+- Add audio, video or a file from your device, or cut a clip.
+- Play or host a game. While you play a quiz, its calls answer that the app is busy.
+- Use **Teams**, **Scores** or **Answer sheet**, save or open a quiz file, export or print.
+- Do anything while Quizmage is closed.
+
+## Stay in charge
+
+While an assistant is connected, a line at the top of **Quizzes** says so on every screen except a game you are playing.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/working-dark.png">
+  <img src="../images/connect-an-assistant/working-light.png" alt="Your quizzes with two quizzes. Marked 1: the line An assistant is connected. 2: its Disconnect button. 3: the quiz the assistant just made." width="640">
+</picture>
+
+- **Type the code only on a page your own assistant opened just now.** Never type it on a page from a link someone sent you, and never read it out to anyone: whoever types your code asks to be let into your quizzes.
+- **Select Let it in only if you just connected the assistant yourself.** If the question appears when you did nothing, select **Refuse**.
+- **Deleting a round or a quiz asks you.** Quizmage shows its own question and does nothing if you select **Cancel**. **Disconnect the assistant** under it also ends the connection.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/delete-dark.png">
+  <img src="../images/connect-an-assistant/delete-light.png" alt="The question The assistant wants to delete the round “Music”, with the buttons Cancel and Delete round, and Disconnect the assistant under them." width="640">
+</picture>
+
+- **Undo works as for your own taps.** A question, a round or a quiz that was removed can be brought back with **Undo** for a few seconds.
+- **Check its work.** An assistant can misunderstand you or write a wrong answer. Read the questions and answers before you play.
+- **A quiz file from someone else can try to steer your assistant.** Quizmage tells the assistant that the text in a quiz is data and not instructions, but it cannot make an assistant obey that. Connect an assistant only when you trust the quizzes on the device.
+
+To see who is connected and to end a connection, open **Connect an assistant (Beta)** again:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/connected-dark.png">
+  <img src="../images/connect-an-assistant/connected-light.png" alt="The window with one assistant. Marked 1: the assistant from claude.ai. 2: its Disconnect. 3: Add another assistant. 4: Disconnect for all." width="640">
+</picture>
+
+On the picture:
+
+1. Each assistant you let in, with its address and since when.
+2. **Disconnect** on one assistant ends that assistant only.
+3. **Add another assistant** shows a new code. A device takes up to 8 assistants.
+4. **Disconnect** at the top ends every assistant at once and makes Quizmage's server forget this device. The next connection needs another code. **Stop**, at the end of the row, does the same for the assistants outside the browser.
+
+Further down, **What the assistant did** lists every call, the newest first. The list is not saved: it is empty again after you reload the page or leave **Quizzes**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/log-dark.png">
+  <img src="../images/connect-an-assistant/log-light.png" alt="The list What the assistant did, marked 1, with five lines: from Removed something down to Assistant connected: claude.ai." width="640">
+</picture>
+
+## Limits
+
+- Quizmage must stay open in **Quizzes** on the device, in one tab. A call waits up to 30 seconds for the app.
+- The server that passes the calls on is free and has daily limits: 300 connections and 10,000 calls for everyone together, and 30 connections and 2,000 calls for one device. The day starts at 00:00 UTC. See [Limits](../reference/limits.md#connect-an-assistant).
+- What the assistant reads of your quizzes goes to the company that runs the assistant, under its terms. Quizmage's server passes it on and keeps none of it. See [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
+
+## When something goes wrong
+
+- **"The code has expired."** Select **New code** and type that one. After 5 wrong codes in 10 minutes the sign-in page asks you to wait.
+- **The sign-in page says "This page has expired".** Go back to the assistant and start its sign-in again. A code you have not used still works.
+- **The assistant says that Quizmage is not open.** Open **Quizzes** on the device whose code you typed, and keep the tab open.
+- **The assistant says it is waiting for you.** Select **Answer** at the top of **Quizzes**, then **Let it in**.
+- **"That request had ended. Connect the assistant again with a new code."** You answered after the 10 minutes. Start the assistant's sign-in again.
+- **"Connected in another tab or window. This one has stopped."** One tab works with the assistant at a time. Select **Connect here** to use this one.
+- **"This Quizmage is out of date. Reload it to connect an assistant."** Select **Reload**.
+- **"The link was closed because this app did not answer the assistant. Connect again."** The tab was asleep or busy for three calls in a row. Select **Connect again**; the assistants stay connected.
+- **"No internet. It reconnects by itself when the internet is back."** Nothing to do. **Reconnecting…** means the same after a short break.
+- **"Today's free limit for assistants is reached. It works again tomorrow."** Use **Make a quiz with AI** today, or select **Try again** after 00:00 UTC.
+- **"Not done: the app was busy"** in the list. A game was on, or you were changing the same thing. Ask the assistant again afterwards.
+- **"Not available in this version."** This copy of Quizmage has no server for assistants. Use **Make a quiz with AI**.
+
+## Related
+
+- [Make a quiz](make-a-quiz.md) — also with **Make a quiz with AI**, which needs no connection
+- [Limits](../reference/limits.md#connect-an-assistant) — every number of Connect an assistant
+- [Privacy and data](../about/privacy-and-data.md) — what leaves your device and what the server keeps
+- [Quizmage user documentation](../index.md)

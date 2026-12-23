@@ -1,9 +1,9 @@
 ---
 description: How {App} handles your data: what stays in your browser, what leaves your device and only when you choose, the hosts involved and your GDPR rights.
 ---
-<!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no AI service; since 2026-12-16 one server of our own, only for "Play online" (services/rooms) (the AI windows only copy and paste text; DECISIONS 2026-11-28). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
+<!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no AI service; since 2026-12-16 one server of our own, only for "Play online" (services/rooms) (the AI windows only copy and paste text; DECISIONS 2026-11-28); since 2026-12-23 a second one, the relay of "Connect an assistant" (services/agents), reached only on a device with that beta switched on — every retention there was read from services/agents/src and wrangler.jsonc that day (docs/agents/PLAN.md AG-08). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 17 December 2026
+**Privacy** — Last updated: 23 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -12,12 +12,14 @@ description: How {App} handles your data: what stays in your browser, what leave
   entirely on your device. Names,
   players and scores are not uploaded anywhere, and they are never put in the page address (only
   the number of teams can be, e.g. `#/teams?teams=4`). The app
-  loads no fonts, scripts, images or trackers from third parties. Two exceptions, both only when you
-  use them: a quiz played with **Play online** goes through a small server of ours (see "Play online" below), and free pictures
-  (Wikimedia, FlagCDN, the Art Institute of Chicago) are fetched when an AI assistant's answer names them (see below).
+  loads no fonts, scripts, images or trackers from third parties. Three exceptions, each only when you
+  use it: a quiz played with **Play online** goes through a small server of ours (see "Play online" below), an AI assistant
+  you connect yourself reads and changes your quizzes (see "Connect an assistant" below), and free pictures
+  (Wikimedia, FlagCDN, the Art Institute of Chicago) are fetched when an AI assistant names them (see below).
 - **Stored on your device only:** everything below is kept in your browser's local storage on this
   device; the quizzes you make with Quizzes are kept in your browser's IndexedDB database
-  on this device. Nothing is kept in cookies or the browser's private file storage.
+  on this device. {App} keeps nothing in cookies or the browser's private file storage (the one cookie of the sign-in
+  page of **Connect an assistant** is set by our relay, not by the app; see below).
   - **{App} itself:** your settings (theme, background and language), whether the app
     already asked the browser to keep its data, the tool you opened last, the last
     version whose "What's new" you saw, dismissed prompts (when you last closed the offer to
@@ -76,8 +78,15 @@ description: How {App} handles your data: what stays in your browser, what leave
     teams' names and heroes and their answers; a team's phone keeps the PIN, its seat and a secret
     token, so it comes back to the same room after a reload, until the room has ended (ten hours at most). If
     you open Quizzes with `?online=off` in the address, the choice to hide **Play online** is kept too.
+  - **Connect an assistant (Beta):** nothing, unless you open Quizzes with `?agent=on` in the address: then the choice
+    to show **Connect an assistant** is kept. Once you connect an assistant, local storage also keeps whether the
+    browser's own assistant was let in, and for assistants outside the browser a random key of this device (a
+    secret that is never shown and is sent only to our relay), whether that connection is on and the web address the
+    first connected assistant came from (such as `claude.ai`). **Disconnect** deletes them; if there is no internet
+    at that moment, the old key (up to five of them) waits there until the relay has been told to forget it.
+    **What the assistant did** is a list in the page's memory only: it is gone when you leave Quizzes or reload.
 
-  Apart from a game played online (below), none of this leaves your device or is synced anywhere. **Settings → Your data** shows what
+  Apart from a game played online and an assistant you connect yourself (both below), none of this leaves your device or is synced anywhere. **Settings → Your data** shows what
   each tool and {App} itself have saved, with a **Clear** for each tool; **Export my data** and
   **Import data** cover {App}'s settings and the tools' data in one file (not the quizzes in
   Quizzes), and **Clear my data** deletes all of it, the quizzes included. Clearing this site's data in your browser removes everything
@@ -104,6 +113,54 @@ description: How {App} handles your data: what stays in your browser, what leave
     daily limit the server keeps, only for a device that opens a room, a code made from the address with a random key that changes every day
     (a salted hash), not the address itself; the code and the key are deleted when the first room of a later day is opened. Our log holds only event
     names and counts (for example "room opened"), never a PIN, a name, an answer or an address.
+- **Connect an assistant (Beta):** off for everyone. It exists only on a device where the beta was switched on
+  (by opening Quizzes with `?agent=on` in the address), and nothing is connected until you press **Let the assistant
+  in** or **Connect** there yourself. An AI assistant you chose then gets tools to read, make and change the quizzes
+  in Quizzes while {App} is open on this device. {App} has no AI of its own and chooses no assistant for you.
+  - **What an assistant can read and where it goes:** the names of your quizzes and, for a quiz it reads, its rounds
+    and their rules, the questions with their answers, options, explanations and your host notes, and the names of the
+    pictures, audio and video in it — not the files themselves. **What the assistant reads goes to the company that
+    runs that assistant** (for example Anthropic for Claude, OpenAI for ChatGPT, or the maker of your browser) and is
+    handled under **their** terms and privacy policy, as is everything you type to it. {App} does not control what
+    they keep, for how long, or what they use it for. Connect an assistant only to quizzes you would also paste into it.
+  - **In this browser (WebMCP):** the page gives the tools to the assistant built into your browser. Nothing passes
+    through a server of ours.
+  - **Claude, ChatGPT and others (MCP):** the assistant's calls reach the open app through our relay at
+    `agents.quizmage.com`, which runs at Cloudflare. Each call (which tool, and what it sends, such as the text of a
+    new question) and the app's answer (such as a round's questions) **pass through the relay in memory only: they
+    are not stored and not written to a log.** No account, email address or phone number is asked for.
+  - **What the relay keeps about this device:** when you press **Connect**, your browser makes a random key; the relay
+    keeps only a code made from it (its SHA-256 hash), never the key. Under that code it keeps the list of tools your
+    app offers (the app's own descriptions, never anything of a quiz), how many connections and calls the device made
+    today, and for each assistant that signed in with your code: a random number, the web address its sign-in went
+    back to (such as `claude.ai`), the name the assistant gave itself, whether that name was checked, and when. A
+    sign-in you have not answered is ended after 10 minutes. The rest stays until you end it: **Disconnect** next to
+    one assistant removes that assistant and ends its access; **Disconnect** or **Stop** for the whole connection
+    deletes everything the relay keeps about the device at once. The relay does not delete this record by itself: if
+    you clear your browser's data without pressing **Disconnect**, the record stays there, and nobody can use it or
+    tell whose it was once the key is gone.
+  - **The code:** the 8 characters the app shows are kept at the relay only as a hash, are good for 10 minutes and
+    for one sign-in, and are deleted when they are used or when you ask for a new code; a code nobody used is cleared
+    the next time the relay hands out a code after its 10 minutes.
+  - **The sign-in:** the page where you type the code is our relay's. It keeps the sign-in request (which assistant
+    asks and where it goes back to), encrypted, for 10 minutes, and sets **one cookie** in your browser for those 10
+    minutes: a random value that ties the page to the browser that opened it, so that nobody else can finish your
+    sign-in. It is needed for the sign-in and is not used to recognise you later. After the sign-in the relay keeps a
+    record of the permission and of the assistant's access tokens — the tokens only as hashes, what they stand for
+    encrypted, tied to the code of the device key: an access token for 1 hour, the permission and the token that
+    renews it for 30 days from the last renewal. So the record lasts while the assistant keeps working and at most 30
+    days after it last renewed its access, unless you disconnect it earlier. An assistant that registers itself with
+    the relay also leaves its name and the addresses its sign-in may go back to; they are kept for 30 days and longer
+    while it is still used. Records whose time is over are cleared a few at a time as new ones are written.
+  - **IP address:** like any server, the relay receives the IP address of your device (the app's connection and the
+    sign-in page) and of the assistant's servers (its calls). It is used only for limits: how many requests one
+    address makes in a minute, how many connections it opens in a day and how many wrong codes it types in 10 minutes.
+    For the daily limit and the wrong codes the relay keeps a code made from the address with a random key that
+    changes every day (a salted hash), not the address itself; a device's connections of the day are counted the same
+    way. These codes and the day's totals (numbers only) are deleted the first time the relay is used on a later day.
+  - **Logs and backups:** our log holds only fixed event names and counts (for example "link opened"), never a code,
+    a key, a token, an address, a call or anything of a quiz. Cloudflare's storage can keep a technical recovery
+    history for up to 30 days; we do not use it.
 - **Make a quiz with AI:** {App} does not contact any AI service. You copy the instructions to
   an assistant of your choice and paste its answer back; the text is read and checked on your
   device. **Copy and open** opens the assistant's own website in a new tab; for ChatGPT the
@@ -121,7 +178,7 @@ description: How {App} handles your data: what stays in your browser, what leave
   deletes only them (**Undo** brings them back for a few seconds). **Clear** next to Quizzes in
   **Settings → Your data** deletes them too, together with all your quizzes.
 - **Pictures for a quiz made with AI:** only when an assistant's answer that names pictures is
-  pasted or shared into an AI window, {App} fetches them itself, from free sources only:
+  pasted or shared into an AI window, or an assistant you connected names a picture for a question, {App} fetches them itself, from free sources only:
   - **Wikimedia** (run by the Wikimedia Foundation): Wikipedia (en.wikipedia.org, bg.wikipedia.org,
     de.wikipedia.org) and Wikidata (www.wikidata.org) for the pictures of the articles named, then
     Wikimedia Commons (commons.wikimedia.org, thumb.wikimedia.org, upload.wikimedia.org) for the files,
@@ -152,7 +209,8 @@ description: How {App} handles your data: what stays in your browser, what leave
   device's share menu or the clipboard; **Share app** sends the name and the link of {App}. The text goes to the app you
   choose in your device's share menu, to WhatsApp, or to the clipboard, and is then covered by that
   app's own privacy terms. Nothing is ever shared automatically.
-- **No accounts, no ads, no tracking, no cookies, no analytics.**
+- **No accounts, no ads, no tracking, no analytics.** No cookies either, with one exception: the sign-in page of
+  **Connect an assistant** sets one short-lived cookie that the sign-in needs (see above).
 - **Problem reports:** **Report a problem** never sends anything by itself. **Open on GitHub**
   opens GitHub's "new issue" page with your text filled in; the text is part of that page's
   address, so GitHub receives it when the page opens, and it becomes a **public** issue only when
@@ -174,23 +232,28 @@ description: How {App} handles your data: what stays in your browser, what leave
 
 ## When data reaches us (GDPR Art. 13)
 
-This applies to a game played with **Play online**, to an email you send to one of our addresses at `quizmage.com` and to a GitHub
+This applies to a game played with **Play online**, to an assistant you connect through our relay (**Connect an assistant**), to an email you send to one of our addresses at `quizmage.com` and to a GitHub
 issue you submit.
 
 - **Controller:** Simeon Tsvetanov, Bulgaria — {privacy email}.
 - **What and why (purpose):** your message, your email address and any technical details you
   included — to answer you and to fix the problem you report. For **Play online**: the team name, hero and
-  answers and the IP address — to run the game you joined and to protect the server from misuse.
-- **Legal basis:** legitimate interest in answering the messages people send, in running the game people
-  ask for, in protecting the server and in keeping {App} working (Art. 6(1)(f) GDPR).
-- **Recipients:** Cloudflare (runs the room server of **Play online** for us, as a processor; receives an email sent to an address at `quizmage.com` and forwards
+  answers and the IP address — to run the game you joined and to protect the server from misuse. For **Connect an
+  assistant**: the IP address, the code of your device's key, the sign-in records and, in passing, the assistant's
+  calls and the app's answers — to carry your assistant's calls to your open app and to protect the relay from misuse.
+- **Legal basis:** legitimate interest in answering the messages people send, in running the game and the connection people
+  ask for, in protecting the servers and in keeping {App} working (Art. 6(1)(f) GDPR).
+- **Recipients:** Cloudflare (runs the room server of **Play online** and the relay of **Connect an assistant** for us, as a processor; receives an email sent to an address at `quizmage.com` and forwards
   it to the contact mailbox) and Google (provider of that mailbox); for issues, GitHub, which hosts
-  and publishes them under its own privacy statement.
+  and publishes them under its own privacy statement. The company that runs an assistant you connect is not
+  a recipient we choose and does not work for us: you choose it, and it receives what the assistant reads under its own terms.
 - **Transfers outside the EU:** Cloudflare, Google and GitHub may process this data in the USA. Each
   states that it takes part in the EU–US Data Privacy Framework (Commission adequacy decision of
   10 July 2023); see their privacy statements.
 - **Retention:** a room of **Play online** is deleted 30 minutes after the game ends, at the latest ten hours after it
-  was opened (see above). Emails are deleted at the latest one month after the conversation ends. Public
+  was opened (see above). For **Connect an assistant** nothing of a call or a quiz is kept; the code lasts 10 minutes, the
+  sign-in records at most 30 days after the assistant last renewed its access, and the record of the device until you press
+  **Disconnect** (see above). Emails are deleted at the latest one month after the conversation ends. Public
   GitHub issues stay public until we delete them; you can edit your text on GitHub at any time or
   ask us at {privacy email} to delete the issue.
 - **Your rights:** access, rectification, erasure, restriction, objection and data portability —

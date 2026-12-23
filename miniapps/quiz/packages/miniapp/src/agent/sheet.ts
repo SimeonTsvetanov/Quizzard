@@ -31,6 +31,13 @@ export const DOORS: Door[] = [
   { id: "remote", icon: Bot, name: (words) => words.doorRemote, body: remoteDoorBody },
 ];
 
+/**
+ * The user guide of "Connect an assistant" (docs/how-to/connect-an-assistant.md, English) as GitHub shows it. The
+ * creator's Help is one fixed text for everyone (help.ts); while this is a beta behind its switch, the way to its
+ * guide is here, in the assistant's own chunk, so nobody's Help or first open carries it (agents PLAN AG-09).
+ */
+export const GUIDE_URL = "https://github.com/SimeonTsvetanov/Quizzard/blob/main/docs/how-to/connect-an-assistant.md";
+
 function mark(node: IconNode): SVGElement {
   return createElement(node, { width: 20, height: 20, "stroke-width": 1.75, "aria-hidden": "true" });
 }
@@ -63,7 +70,8 @@ function content(state: AgentState): HTMLElement[] {
   const log = state.log.length === 0
     ? h("p", { class: "quiz-hint", "data-agent-log-empty": "" }, words.logEmpty)
     : h("ol", { class: "quiz-agent-log", reversed: "", "aria-labelledby": heading.id, "data-agent-log": "" }, ...state.log.toReversed().map((entry) => logLine(entry, state)));
-  return [h("p", { class: "quiz-sheet-text" }, words.intro), h("div", { class: "quiz-agent-status" }, status, disconnect), doors, heading, log];
+  const guide = h("p", { class: "quiz-hint" }, h("a", { href: GUIDE_URL, target: "_blank", rel: "noopener noreferrer", "data-agent-guide": "" }, words.guide));
+  return [h("p", { class: "quiz-sheet-text" }, words.intro), guide, h("div", { class: "quiz-agent-status" }, status, disconnect), doors, heading, log];
 }
 
 /**

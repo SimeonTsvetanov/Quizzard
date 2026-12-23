@@ -24,6 +24,7 @@
     "e2e:online": "playwright test -c playwright.online.config.ts",
     "e2e:agents": "playwright test -c playwright.agents.config.ts",
     "docs:images:online": "playwright test -c tests/online/pictures/playwright.config.ts docs.pictures.ts --trace off",
+    "docs:images:agents": "playwright test -c tests/agents/pictures/playwright.config.ts docs.pictures.ts --trace off",
     "screenshots": "pnpm build && playwright test -c playwright.screenshots.config.ts",
     "format": "prettier --write .",
     "rooms:test": "pnpm -F quizmage-rooms test",

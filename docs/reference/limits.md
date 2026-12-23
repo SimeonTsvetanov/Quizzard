@@ -1,6 +1,6 @@
 # Limits
 
-This page lists the limits of each tool, of Play online and of import. Each limit is the same in English, Български and Deutsch.
+This page lists the limits of each tool, of Play online, of Connect an assistant and of import. Each limit is the same in English, Български and Deutsch.
 
 ## Teams
 
@@ -209,6 +209,29 @@ Other rules:
 - Everything in a room — team names, heroes, answers, points — is deleted when the room closes.
 - A team that joins after the start has 0 points for the rounds already played.
 - An exported quiz has no **Play online**.
+
+## Connect an assistant
+
+**Connect an assistant** is in beta and switched off until you switch it on for a device ([Connect an assistant](../how-to/connect-an-assistant.md)). These limits are the same in that guide, the Terms and the Privacy notice. An assistant's changes also keep every limit of [Quizzes](#quizzes).
+
+| Limit | Value |
+|---|---|
+| Code | 8 characters, good for 10 minutes and for one sign-in |
+| Wrong codes | 5 in 10 minutes from one internet address, and 500 a day for everyone |
+| Time to answer **Let this assistant in?** | 10 minutes |
+| Assistants connected to one device | 8 |
+| How long an assistant stays connected | Until you select **Disconnect**, and at most 30 days after it last renewed its access |
+| Time a call waits for the app | 30 seconds. After 3 calls in a row without an answer, the link closes until you select **Connect again**. |
+| Connections a day | 300 for everyone; 30 from one device and 30 from one internet address |
+| Calls a day | 10,000 for everyone; 2,000 for one device |
+| Tabs | One tab of one device works with the assistants at a time |
+
+Other rules:
+
+- The day starts at 00:00 UTC. A tab that reconnects within 10 minutes is not counted again.
+- The limits can change while this is a beta.
+- The browser's own assistant (**In this browser (WebMCP)**) uses no server of Quizmage and has none of the daily limits.
+- Nothing of a call or of a quiz is kept on the server; see [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
 
 ## Import
 

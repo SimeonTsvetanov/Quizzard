@@ -6,6 +6,16 @@ import { Client, type OAuthClientInformationMixed, type OAuthClientMetadata, typ
 
 /** Where the test assistant's sign-in goes back to: nothing listens there, the helper reads the redirect itself. */
 const CALLBACK = "http://localhost:53682/callback";
+/** What the test assistant calls itself when it registers. */
+const NAME = "Quizmage e2e assistant";
+
+/** Who a test assistant says it is; the specs use the defaults. */
+export interface Identity {
+  /** The address its sign-in goes back to; the relay shows its host. Nothing is ever fetched from it. */
+  readonly callback?: string;
+  /** The name it registers with. */
+  readonly name?: string;
+}
 
 /** The local relay (playwright.agents.config.ts sets the address for the run). */
 export const RELAY = process.env["E2E_AGENTS_URL"] ?? "http://localhost:8789";
@@ -26,13 +36,20 @@ class Memory implements OAuthClientProvider {
   private kept: OAuthTokens | undefined;
   private verifier = "";
   private discovery: OAuthDiscoveryState | undefined;
+  private readonly callback: string;
+  private readonly name: string;
+
+  constructor(identity: Identity = {}) {
+    this.callback = identity.callback ?? CALLBACK;
+    this.name = identity.name ?? NAME;
+  }
 
   get redirectUrl(): string {
-    return CALLBACK;
+    return this.callback;
   }
 
   get clientMetadata(): OAuthClientMetadata {
-    return { client_name: "Quizmage e2e assistant", redirect_uris: [CALLBACK], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"] };
+    return { client_name: this.name, redirect_uris: [this.callback], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"] };
   }
 
   clientInformation(): OAuthClientInformationMixed | undefined {
@@ -99,19 +116,46 @@ export interface Assistant {
   close(): Promise<void>;
 }
 
+/** A sign-in that was started: the assistant was refused and sent to the relay's sign-in page. */
+export interface Started {
+  /** The address of the sign-in page, as the assistant would open it in the person's browser. */
+  readonly authorizeUrl: URL;
+  /**
+   * Fetches the token once the page has sent the person back.
+   * @param back - what the redirect to the assistant carries (`code`, `state`)
+   */
+  finish(back: URLSearchParams): Promise<Assistant>;
+}
+
 /**
- * Signs a test assistant in at the relay with the code the app shows, the way an MCP client does: it is refused
- * first, sent to the sign-in page, the code is typed there, and the token is fetched.
+ * Starts a test assistant's sign-in the way an MCP client does: it is refused first and sent to the sign-in page.
+ * Whoever calls this types the code there — {@link signIn} by `fetch`, the docs pictures in a real page.
+ * @param identity - who the assistant says it is; the specs' defaults when left out
+ * @throws when the relay does not send it to the sign-in page
+ */
+export async function startSignIn(identity: Identity = {}): Promise<Started> {
+  const mcpUrl = new URL("/mcp", RELAY);
+  const memory = new Memory(identity);
+  const first = new StreamableHTTPClientTransport(mcpUrl, { authProvider: memory });
+  const refused = await new Client({ name: "quizmage-e2e", version: "0.1.0" }).connect(first).then(() => null, (error: unknown) => error);
+  if (!(refused instanceof UnauthorizedError) || memory.authorizeUrl === null) throw new Error("an assistant without a token was not sent to the sign-in page");
+  return { authorizeUrl: memory.authorizeUrl, finish: (back) => signedIn(mcpUrl, memory, first, back) };
+}
+
+/**
+ * Signs a test assistant in at the relay with the code the app shows: the sign-in is started, the code is typed at
+ * the sign-in page by `fetch`, and the token is fetched.
  * @param code - the pairing code as the app shows it (`ABCD-EFGH`)
  * @throws when a step of the sign-in fails
  */
 export async function signIn(code: string): Promise<Assistant> {
-  const mcpUrl = new URL("/mcp", RELAY);
-  const memory = new Memory();
-  const first = new StreamableHTTPClientTransport(mcpUrl, { authProvider: memory });
-  const refused = await new Client({ name: "quizmage-e2e", version: "0.1.0" }).connect(first).then(() => null, (error: unknown) => error);
-  if (!(refused instanceof UnauthorizedError) || memory.authorizeUrl === null) throw new Error("an assistant without a token was not sent to the sign-in page");
-  await first.finishAuth(await typeCode(memory.authorizeUrl, code));
+  const started = await startSignIn();
+  return started.finish(await typeCode(started.authorizeUrl, code));
+}
+
+/** The assistant once its sign-in page sent the person back: the token is fetched and a client connected with it. */
+async function signedIn(mcpUrl: URL, memory: Memory, first: StreamableHTTPClientTransport, back: URLSearchParams): Promise<Assistant> {
+  await first.finishAuth(back);
   const client = new Client({ name: "quizmage-e2e", version: "0.1.0" });
   await client.connect(new StreamableHTTPClientTransport(mcpUrl, { authProvider: memory }));
   return {
