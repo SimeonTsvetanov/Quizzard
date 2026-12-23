@@ -28,7 +28,7 @@ export function writeBrowserDoor(prefs: Prefs, isOn: boolean): void {
   else prefs.remove(AGENT_BROWSER_KEY);
 }
 
-/** Most keys that wait to be forgotten at the relay; an older one gives way (its sign-in ends by itself in 30 days). */
+/** Most keys that wait to be forgotten at the relay; an older one gives way (its sign-in ends by itself in 180 days). */
 export const FORGET_MAX = 5;
 
 /**

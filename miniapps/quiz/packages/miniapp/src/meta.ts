@@ -7,7 +7,8 @@ import { LANGUAGES, type MiniAppMeta } from "./contract.ts";
  * @remarks `storage`: quizzes (and later their media files) live in the IndexedDB database
  * `quizzard-quiz` (storage/db.ts names the same one). Under the localStorage prefix only `unsaved`
  * is written: the change that was not stored yet when the page went away, moved into the database
- * at the next start (storage/rescue.ts). No OPFS folder.
+ * at the next start (storage/rescue.ts). `quizzard-quiz-agent` holds what the inbox of "Connect an
+ * assistant" keeps (storage/agent-inbox.ts), only on a device that connected one. No OPFS folder.
  */
 export const meta: MiniAppMeta = {
   contract: 1,
@@ -18,5 +19,5 @@ export const meta: MiniAppMeta = {
   icon: "miniapps/quiz.svg",
   languages: LANGUAGES,
   status: "ready",
-  storage: { prefix: "quizzard-quiz:v1:", databases: ["quizzard-quiz"] },
+  storage: { prefix: "quizzard-quiz:v1:", databases: ["quizzard-quiz", "quizzard-quiz-agent"] },
 };

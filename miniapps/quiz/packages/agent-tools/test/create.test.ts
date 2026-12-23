@@ -2,7 +2,7 @@ import { MAX_QUESTIONS_PER_ROUND, MAX_ROUNDS, type Quiz, removeTiebreak } from "
 import { DRAFT_EXAMPLE } from "@simeonts/quizzard-quiz-core/draft";
 import { describe, expect, it } from "vitest";
 import { FAKE_NOW, fakeWorkspace } from "../src/fake.ts";
-import type { JsonObject } from "../src/index.ts";
+import { INPUT_MAX, type JsonObject, isFailure, readNewQuiz, runTool } from "../src/index.ts";
 import { call, dataOf, draftQuestions, exampleQuiz, exampleWorkspace, refusalOf, textIn } from "./helpers.ts";
 
 const PYRAMID = DRAFT_EXAMPLE.rounds[1];
@@ -270,5 +270,28 @@ describe("add_questions", () => {
     const quiz = await exampleQuiz();
     const workspace = fakeWorkspace({ quizzes: [quiz], refuses: "gone" });
     expect(refusalOf(await call(workspace, "add_questions", { quizId: quiz.id, roundId: quiz.rounds[0]?.id, questions: draftQuestions(1) }))).toContain("the quiz is no longer in the app");
+  });
+});
+
+describe("readNewQuiz: the check of create_quiz without keeping anything", () => {
+  const side = fakeWorkspace();
+
+  it("reads a quiz as the tool does, counts its questions and keeps nothing", async () => {
+    const read = await readNewQuiz({ quiz: { name: "Capitals", rounds: [{ name: "One", questions: [{ q: "Capital of France?", a: "Paris" }, { q: "Capital of Italy?", a: "Rome", image: "Colosseum" }] }] } }, side);
+    if (isFailure(read)) throw new Error(read.text);
+    expect(read.quiz.name).toBe("Capitals");
+    expect(read.questions).toBe(2);
+    expect(read.pictures).toHaveLength(1);
+    expect(await side.list()).toEqual([]);
+  });
+
+  it("refuses with the tool's own sentences: a problem in the draft, an unknown field, no quiz, an input too large", async () => {
+    const bad = { quiz: { name: "Capitals", rounds: [{ name: "One", questions: [{ a: "Paris" }] }] } };
+    const fromTool = await runTool("create_quiz", bad, fakeWorkspace());
+    expect(await readNewQuiz(bad, side)).toEqual(fromTool);
+    expect(fromTool.ok).toBe(false);
+    for (const input of [{ quiz: {}, more: 1 }, {}, null, "text", { quiz: { name: "x".repeat(INPUT_MAX) } }]) {
+      expect(await readNewQuiz(input, side)).toEqual(await runTool("create_quiz", input, fakeWorkspace()));
+    }
   });
 });

@@ -85,6 +85,22 @@ export interface Hello {
   /** The device key: 22 base64url characters. The relay keeps only its SHA-256. */
   readonly key: string;
   readonly tools: readonly LinkTool[];
+  /**
+   * The device's public inbox key (seal.ts `isInboxKey`): a P-256 point as base64url. With it the relay may keep a new
+   * quiz an assistant makes while the app is closed, sealed so that only this device can open it. An app that sends
+   * none gets no inbox.
+   */
+  readonly inboxKey?: string;
+}
+
+/** A new quiz that waited at the relay while the app was closed, as the relay hands it over. */
+export interface InboxItem {
+  /** The item's id: random, made by the relay, the handle for `took` and `dropped`. */
+  readonly id: string;
+  /** The quiz in the draft format as JSON text, sealed to the device's inbox key (seal.ts): base64url. */
+  readonly sealed: string;
+  /** When the assistant made it, in ms since the epoch. */
+  readonly since: number;
 }
 
 /** The app's answer to a `call`. */
@@ -109,6 +125,10 @@ export type AppUp =
   | { readonly t: "refuse"; readonly link: string }
   /** The person ends one sign-in they allowed before. */
   | { readonly t: "drop"; readonly link: string }
+  /** The app stored the quiz of an inbox item: the relay deletes its copy. */
+  | { readonly t: "took"; readonly id: string }
+  /** The app cannot open or read an inbox item (another key, a damaged or changed text): the relay deletes it. */
+  | { readonly t: "dropped"; readonly id: string }
   | { readonly t: "bye" };
 
 /** What the relay sends the app. */
@@ -122,6 +142,11 @@ export type RelayDown =
   | ({ readonly t: "asking" } & LinkAsk)
   /** The sign-ins the person allowed, all of them: sent after every `welcome` and whenever the list changes. */
   | { readonly t: "links"; readonly links: readonly AllowedLink[] }
+  /**
+   * New quizzes that waited while the app was closed, sent after a `welcome` (one frame per quiz): the app opens each,
+   * reads it as a `create_quiz` call and answers `took` or `dropped` with its `id`.
+   */
+  | { readonly t: "inbox"; readonly items: readonly InboxItem[] }
   /** The app's `allow` was taken: the assistant whose sign-in went back to `host` may call tools now. */
   | { readonly t: "linked"; readonly host: string }
   /** Run a tool and answer with a `result` of the same `id`. */

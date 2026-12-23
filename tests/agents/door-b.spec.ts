@@ -130,7 +130,7 @@ test("Connect shows the code and the three steps; an assistant signs in with it,
     const tools = await claude.tools();
     expect(tools).toHaveLength(15);
     expect(tools).toEqual(expect.arrayContaining(["quizmage_status", "list_quizzes", "create_quiz", "update_question", "remove_item", "get_guide"]));
-    expect((await claude.call("quizmage_status")).text).toContain("offers 14 tools. Start with get_guide.");
+    expect((await claude.call("quizmage_status")).text).toContain("offers 14 tools: every one works now, and changes show on the person's screen at once. Start with get_guide.");
   });
 
   await page.keyboard.press("Escape");

@@ -3,19 +3,22 @@
 // shapes and the problem sentences are the same ones — and add what was read with the core's own edits.
 import { type Quiz, type Round, changeRound, fillTiebreak, insertRound, isApart, renameRound, shapeOf, tiebreakOf } from "@simeonts/quizzard-quiz-core";
 import { type DraftOptions, type PendingPicture, fromDraft, isRoundChoice, questionsFromDraft, roundFromDraft, tiebreakFromDraft } from "@simeonts/quizzard-quiz-core/draft";
-import { CHANGES, QUIZ_ID, ROUND_ID, defineTool } from "../define.ts";
+import { CHANGES, QUIZ_ID, ROUND_ID, defaultToolEnv, defineTool } from "../define.ts";
 import { coreEnv, outcomeFailure, quizOf, roundOf, save } from "../find.ts";
-import { type Raw, isRaw, refusal, requiredId } from "../input.ts";
+import { type Input, type Raw, isRaw, openInput, refusal, requiredId } from "../input.ts";
 import { draftRefusal, fixedNote, issueLines, notesText } from "../issues.ts";
-import { done, fail, idOut, isFailure, kindOut, shown } from "../result.ts";
-import type { JsonObject, Tool, ToolEnv, ToolResult, Workspace } from "../types.ts";
+import { done, fail, idOut, isFailure, kindOut, oversized, shown } from "../result.ts";
+import type { Failure, JsonObject, Tool, ToolEnv, ToolResult, Workspace } from "../types.ts";
+
+/** What reading a draft needs of the app's side: the time, new ids, the app's language and the names for what was left out. */
+export type DraftSide = Pick<Workspace, "now" | "ids" | "language" | "names">;
 
 /**
  * The words a draft reading uses for what the assistant left out.
- * @param workspace - gives the time, the app's language and the names
+ * @param side - gives the time, the app's language and the names
  */
-export function draftOptions(workspace: Workspace): DraftOptions {
-  return { now: workspace.now(), language: workspace.language, quizName: workspace.names.quiz, roundName: (number) => workspace.names.round(number) };
+export function draftOptions(side: Pick<Workspace, "now" | "language" | "names">): DraftOptions {
+  return { now: side.now(), language: side.language, quizName: side.names.quiz, roundName: (number) => side.names.round(number) };
 }
 
 /** A round as an answer names it after a change: its id, type and questions' ids. */
@@ -29,9 +32,46 @@ function picturesText(pictures: readonly PendingPicture[]): string {
 }
 
 /** The quiz with its tiebreak named in its own language (the reading names it in English). */
-async function withTiebreakName(quiz: Quiz, workspace: Workspace, env: ToolEnv): Promise<Quiz> {
+async function withTiebreakName(quiz: Quiz, workspace: Pick<Workspace, "names">, env: ToolEnv): Promise<Quiz> {
   const tiebreak = tiebreakOf(quiz, env.registries.rounds);
   return tiebreak ? renameRound(quiz, tiebreak.id, await workspace.names.tiebreak(quiz.language)) : quiz;
+}
+
+/** A new quiz as `create_quiz` read it: ready to keep, with the pictures to fetch first. */
+export interface NewQuiz {
+  readonly quiz: Quiz;
+  readonly pictures: readonly PendingPicture[];
+  /** How many questions it has, the tiebreak's included. */
+  readonly questions: number;
+  /** What the reading set right by itself, as the end of an answer ("" when nothing). */
+  readonly notes: string;
+}
+
+const CREATE_PROPERTIES = { quiz: { type: "object", additionalProperties: true, description: "The whole quiz in the format of get_guide: an object with name, language, teams, rounds and tiebreak." } } as const;
+const CREATE_REQUIRED = ["quiz"] as const;
+
+/** Reads an opened `create_quiz` input into a quiz, or the refusal an assistant can act on. Keeps nothing. */
+async function newQuizOf(input: Input, side: DraftSide, env: ToolEnv): Promise<NewQuiz | Failure> {
+  const refused = refusal(input);
+  if (refused) return refused;
+  const read = fromDraft(input.values["quiz"], draftOptions(side), coreEnv(side, env));
+  const wrong = draftRefusal(read.issues, "Fix these problems and call create_quiz again with the whole quiz");
+  if (wrong || !read.quiz) return wrong ?? fail("Nothing was made: the quiz could not be read.");
+  const quiz = await withTiebreakName(read.quiz, side, env);
+  const questions = quiz.rounds.reduce((sum, round) => sum + round.questions.length, 0);
+  return { quiz, pictures: read.pictures, questions, notes: notesText(issueLines(read.issues, "fixed")) };
+}
+
+/**
+ * Reads what an assistant sent to `create_quiz` — the whole check the tool itself does, and nothing kept: the size,
+ * the fields, the draft format with its limits and its problem sentences. The relay asks this for a quiz made while
+ * the app is closed (SPEC §4d), and the app asks it again for that quiz before it keeps it.
+ * @param input - what the assistant sent (anything)
+ * @param side - the time, new ids, the language and the names
+ * @param env - the registries; the app's shared ones when left out
+ */
+export async function readNewQuiz(input: unknown, side: DraftSide, env: ToolEnv = defaultToolEnv): Promise<NewQuiz | Failure> {
+  return oversized(input) ?? (await newQuizOf(openInput(input, { type: "object", properties: CREATE_PROPERTIES, required: CREATE_REQUIRED, additionalProperties: false }), side, env));
 }
 
 /** `create_quiz`: a whole quiz from the draft format. */
@@ -40,20 +80,16 @@ export const createQuizTool: Tool = defineTool({
   title: "Make a quiz",
   description: "Makes a new quiz from one object in the format of get_guide: name, language, teams, rounds with their questions, and tiebreak questions. Nothing is made when the format has a problem: the answer lists every problem with its place, so fix them and send the whole quiz again. Returns the new quiz's id and its rounds' ids. Call get_guide first.",
   hints: CHANGES,
-  properties: { quiz: { type: "object", additionalProperties: true, description: "The whole quiz in the format of get_guide: an object with name, language, teams, rounds and tiebreak." } },
-  required: ["quiz"],
+  properties: CREATE_PROPERTIES,
+  required: CREATE_REQUIRED,
   run: async (input, workspace, env) => {
-    const refused = refusal(input);
-    if (refused) return refused;
-    const read = fromDraft(input.values["quiz"], draftOptions(workspace), coreEnv(workspace, env));
-    const wrong = draftRefusal(read.issues, "Fix these problems and call create_quiz again with the whole quiz");
-    if (wrong || !read.quiz) return wrong ?? fail("Nothing was made: the quiz could not be read.");
-    const quiz = await withTiebreakName(read.quiz, workspace, env);
+    const read = await newQuizOf(input, workspace, env);
+    if (isFailure(read)) return read;
+    const { quiz } = read;
     const kept = outcomeFailure(await workspace.create(quiz, read.pictures));
     if (kept) return kept;
-    const questions = quiz.rounds.reduce((sum, round) => sum + round.questions.length, 0);
-    const text = `The quiz was made: ${String(quiz.rounds.length)} rounds, ${String(questions)} questions.${picturesText(read.pictures)} It is in the person's list; open_in_app shows it on their screen.`;
-    return done(`${text}${notesText(issueLines(read.issues, "fixed"))}`, { quizId: quiz.id, rounds: quiz.rounds.map((round, index) => roundMade(round, index + 1)) });
+    const text = `The quiz was made: ${String(quiz.rounds.length)} rounds, ${String(read.questions)} questions.${picturesText(read.pictures)} It is in the person's list; open_in_app shows it on their screen.`;
+    return done(`${text}${read.notes}`, { quizId: quiz.id, rounds: quiz.rounds.map((round, index) => roundMade(round, index + 1)) });
   },
 });
 

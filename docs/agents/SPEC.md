@@ -16,8 +16,11 @@ open app does the work with the same code a tap would run, and the person sees t
 
 - **One list of tools, two doors.** The tools are written once (name, description, input, what they do). Door A hands
   them to the browser (WebMCP). Door B hands them to a remote MCP server that passes each call to the open app.
-- **The app stays the only place where quizzes live** (IndexedDB on the device). No account, no copy on a server.
-- **The app must be open** while the assistant works. A closed app answers "Quizmage is not open".
+- **The app stays the only place where quizzes live** (IndexedDB on the device). No account, no copy on a server
+  that the server can read.
+- **The app must be open** while the assistant reads or changes a quiz. With the app closed, door B does one thing
+  (since 2026-12-23, §4d): it takes a **new** quiz and keeps it, sealed to the device, until the app opens. Every
+  other tool then says that it needs Quizmage open.
 
 ## 2. Facts checked on 2026-12-23 (details and sources in STACK.md)
 
@@ -44,7 +47,9 @@ open app does the work with the same code a tap would run, and the person sees t
 - **R5 Few, wide tools.** About twelve, not sixty: every tool costs the assistant attention.
 - **R6 Text a person typed is untrusted for the assistant.** Tools that return quiz text mark it so
   (`untrustedContentHint`), and descriptions never contain user text.
-- **R7 Nothing is kept on the server.** The relay passes a call and its answer and forgets them. No quiz text in logs.
+- **R7 Nothing is kept on the server** — except a new quiz waiting in the inbox, sealed to the device, at most 7 days
+  (§4d; Moni, 2026-12-23). The relay passes every other call and its answer and forgets them. No quiz text in logs,
+  and nothing of a quiz in storage that the relay could read.
 - **R8 Behind a switch, and every limit in one place.** Beta, off by default; daily budgets read from one module,
   each accepting "off" (LEARNINGS 2026-12-17).
 - **R9 The offline promise holds.** The app works as today with the switch off or with no network.
@@ -103,10 +108,11 @@ is open on that device.
 - **"Disconnect" (sheet, banner) and "Stop" on the row = a new key.** They end every assistant at once: the socket
   closes, the device key is discarded, and the relay forgets the device and all its sign-ins; the next "Connect"
   draws a new key and needs a new code and a new yes.
-- **Nothing waits for a "Disconnect" that never comes** (storage limitation, 2026-12-23). A sign-in's grant lives 30
-  days from its last refresh; the relay takes an allowed sign-in whose grant has ended out of the device's list (at
+- **Nothing waits for a "Disconnect" that never comes** (storage limitation, 2026-12-23). A sign-in's grant lives 180
+  days from its last refresh (30 until 2026-12-23: Moni asked for longer); the relay takes an allowed sign-in whose grant has ended out of the device's list (at
   the app's next `hello`, and by the device's alarm) and the row then no longer lists it. A device with no open app
-  and no sign-in left is deleted by its own alarm, at most 30 days after the app was last connected; the desk clears
+  and no sign-in left is deleted by its own alarm, at most 180 days after the app was last connected — with every sealed quiz that
+  still waited, which by then is long deleted (7 days, §4d); the desk clears
   an ended day's counts and address hashes and every expired code and record once a day by itself.
 - **The banner says what is true**: "Waiting for an assistant" while the door is open and nobody was let in; "An
   assistant is connected" only from the person's yes on; with only the browser's door on, "This browser's assistant can
@@ -116,7 +122,8 @@ is open on that device.
 - Why not the code as a tool argument (simpler, no sign-in page): the code would sit in the chat, every call would
   carry it, and the assistant can lose it. Kept as the fallback if a client cannot do the sign-in.
 - The sign-in is OAuth 2.1 by `@cloudflare/workers-oauth-provider`; there is still no account: the "user" is a
-  random id of the device. Stored on the server: that id, the token's hash and its dates. Nothing of the quizzes.
+  random id of the device. Stored on the server: that id, the token's hash and its dates. Nothing of the quizzes
+  but the sealed inbox of §4d.
 
 ### 4c. The tools of step 1 (texts, rounds, settings, pictures by name)
 | Tool | Does | Kind |
@@ -137,6 +144,54 @@ is open on that device.
 Answers use the draft format's shapes and its problem list (path, rule, numbers), so an assistant that knows one
 knows the other.
 
+### 4d. The inbox: a new quiz while the app is closed (Moni, 2026-12-23)
+Why: on a phone the browser stops Quizmage's page as soon as the person switches to the assistant, so every call
+answered "Quizmage is not open". A computer with two windows works; a phone needs something that does not need the
+page. Changing a quiz that exists stays live-only: it needs the quiz, which is on the device.
+
+- **What works closed.** `get_guide` (the relay serves the same text from the same source); `create_quiz` (below);
+  `quizmage_status` (says which of the two states it is and what works in each). `list_quizzes` answers "not open"
+  and how many new quizzes wait — never a name. Every other tool: one sentence — it needs Quizmage open, a computer
+  with Quizmage in a window beside the assistant works best, a new quiz can be made now. With the app open nothing
+  changes.
+- **`create_quiz` closed.** The relay reads the input with the SAME pure code the app uses (agent-tools
+  `readNewQuiz`, core `./draft`): the same limits and the same problem sentences; a wrong quiz is refused and
+  nothing is kept. A good one is sealed at once (below) and stored as one item; the answer is "Saved. It is waiting
+  and will be added the next time Quizmage is opened on that device — nothing shows there yet." The quiz is in the
+  Worker's memory only between the check and the seal. It has no id until the app adds it.
+- **Sealed to the device.** The app makes an ECDH P-256 key pair once per device key (WebCrypto; the private key
+  non-extractable, kept as a key object in the IndexedDB database `quizzard-quiz-agent`, never sent) and sends the
+  PUBLIC key in `hello` (`inboxKey`, the raw point as base64url). For each quiz the relay makes a one-time P-256
+  pair, derives a secret (ECDH), from it an AES-256-GCM key (HKDF-SHA-256; salt = the one-time point and the
+  device's point, info `quizmage-inbox-v1`) and encrypts the input's JSON text with a random 12-byte nonce and the
+  item's id as additional data. Stored: `version 1 ‖ one-time point ‖ nonce ‖ ciphertext and tag`, as base64url. The
+  one-time private key is never kept: the relay, and whoever reads its storage, cannot open what it stores. A device
+  whose app never sent a key has no inbox ("not open" as before). A `hello` with ANOTHER key deletes what waited: it
+  could not be opened any more.
+- **Limits.** At most 5 quizzes wait for one device; each at most the size of one call's input (200,000 characters);
+  each is deleted 7 days after it was made (the device's one alarm), when the app took it, at "Disconnect" / `forget`,
+  and with the device's record. `INBOX_PER_DAY` (100, or "off") caps the quizzes kept in a day for everyone, counted
+  at the desk beside the day's rows. A full inbox answers "Five quizzes are already waiting; they are added when
+  Quizmage is opened".
+- **Frames** (protocol stays 1; an app before the inbox sends no key and gets no `inbox` frame, and it ignores a
+  frame it does not know): `hello` gains the optional `inboxKey`; relay → app `inbox {items: [{id, sealed, since}]}`
+  after `welcome` (one frame per quiz: a sealed quiz can be as large as a frame); app → relay `took {id}` once the
+  quiz is stored, or `dropped {id}` when it cannot be opened or read. Either deletes the relay's copy.
+- **In the app.** Each item is opened with the device's key, read AGAIN with the same check (the relay is not
+  believed), its pictures are fetched by name, and it is kept through the session's workspace, in the queue of the
+  assistant's calls — the path of a live `create_quiz`. Then `took`. A picture that does not exist is left out (no
+  assistant is there to fix it) and the line says so. Not kept now (no network, a full device): it stays at the
+  relay and is tried again, a little later and at every new link. Never over a game: it waits until the game ends.
+  Added twice never: the ids of added items are remembered on the device.
+- **What the person sees.** In the library, one line per quiz: "Your assistant made a quiz while Quizmage was
+  closed: <name>" with **Open** and **Remove** (the library's delete, with its Undo); a toast when it arrives; in the
+  list of what was done "Made a quiz (while closed)". The row of door B says once: "With Quizmage closed, your
+  assistant can still make a new quiz. It is added the next time you open Quizmage here."
+- **The app still connects only from the creator**, with the switch on and door B remembered — never from Home. So
+  "the next time Quizmage is opened" means: Quizzes opened on that device.
+- **Cost of the choice** (DECISIONS 2026-12-23): a sealed copy of a quiz is on the relay for up to 7 days; the
+  privacy text says so. What is promised instead: the relay cannot read it.
+
 ## 5. Not in step 1
 - **Step 2, media:** audio and video. A link the app can fetch; or the assistant asks, the person picks the file in
   the app, and the assistant cuts it ("from 0:12 to 0:40") — needs a cut without the dialog (`cutClip` exists,
@@ -145,7 +200,8 @@ knows the other.
   decides a doubtful answer. A SPEC of its own.
 - Later: Teams, Scores and Answer sheet as tools; a listing in Claude's and ChatGPT's directories (needs the
   sign-in of §4b and a review by them); WebMCP in a service worker (a proposal only); export and `.quiz` files.
-- Never: a copy of the quizzes on our server; an assistant that works with the app closed.
+- Never: a copy of the quizzes on our server that the server can read; an assistant that reads or changes an
+  existing quiz with the app closed (a NEW quiz is the one exception, §4d).
 
 ## 6. What changes in what Quizmage promises
 - `ai-notice.md` says "{App} itself never talks to that assistant" and `privacy.md` says it "does not contact any

@@ -220,7 +220,8 @@ Other rules:
 | Wrong codes | 5 in 10 minutes from one internet address, and 500 a day for everyone |
 | Time to answer **Let this assistant in?** | 10 minutes |
 | Assistants connected to one device | 8 |
-| How long an assistant stays connected | Until you select **Disconnect**, and at most 30 days after it last renewed its access |
+| How long an assistant stays connected | Until you select **Disconnect**, and at most 180 days after it last renewed its access |
+| New quizzes made while Quizmage is closed | 5 waiting for one device at a time, each kept for 7 days; 100 a day for everyone |
 | Time a call waits for the app | 30 seconds. After 3 calls in a row without an answer, the link closes until you select **Connect again**. |
 | Connections a day | 300 for everyone; 30 from one device and 30 from one internet address |
 | Calls a day | 10,000 for everyone; 2,000 for one device |
@@ -231,7 +232,7 @@ Other rules:
 - The day starts at 00:00 UTC. A tab that reconnects within 10 minutes is not counted again.
 - The limits can change while this is a beta.
 - The browser's own assistant (**In this browser (WebMCP)**) uses no server of Quizmage and has none of the daily limits.
-- Nothing of a call or of a quiz is kept on the server; see [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
+- Nothing of a call or of a quiz is kept on the server, except a new quiz made while Quizmage is closed: it waits there encrypted for your device until you open Quizzes, at most 7 days. See [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
 
 ## Import
 

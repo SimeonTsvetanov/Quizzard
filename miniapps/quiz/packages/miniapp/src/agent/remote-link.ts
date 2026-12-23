@@ -6,7 +6,7 @@
 // backoff, while the page is visible and online; the relay's `bye` ends it for good and says why. While open it pings
 // the relay, and a socket silent after a ping is taken for lost. Browser globals are used only as defaults: the tests
 // hand in the socket, the clock and the page's state. Nothing here knows the session, the sheet or the storage.
-import { APP_FRAME_MAX_BYTES, type AllowedLink, type JsonObject, KEEPALIVE, type LinkAsk, RELAY_FRAME_MAX_BYTES, RESULT_TEXT_MAX, type Result, SPOKEN_VERSIONS, base64url, readFrame, versionOf, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
+import { APP_FRAME_MAX_BYTES, type AllowedLink, type InboxItem, type JsonObject, KEEPALIVE, type LinkAsk, RELAY_FRAME_MAX_BYTES, RESULT_TEXT_MAX, type Result, SPOKEN_VERSIONS, base64url, readFrame, versionOf, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
 import type { ToolResult } from "@simeonts/quizzard-quiz-agent-tools";
 import { DATA_LEFT_OUT } from "./webmcp.ts";
 
@@ -126,6 +126,8 @@ export interface LinkHandlers {
   readonly onCall: (id: string, name: string, input: JsonObject) => void;
   /** The relay waits no longer for this call's answer. */
   readonly onCancel: (id: string) => void;
+  /** Quizzes an assistant made while the app was closed, sealed to this device: told after a welcome when some wait. */
+  readonly onInbox: (items: readonly InboxItem[]) => void;
   /** The socket is lost and will be tried again: `offline` when the device has no network, which is waited for. */
   readonly onAway: (why: "lost" | "offline") => void;
   /** The relay ended the link for good, or speaks a version this app does not: nothing is tried again. */
@@ -253,6 +255,7 @@ function heard(run: Run, text: string): void {
   else if (message.t === "links") run.handlers.onLinks(message.links);
   else if (message.t === "linked") run.handlers.onLinked(message.host);
   else if (message.t === "call") run.handlers.onCall(message.id, message.name, message.input);
+  else if (message.t === "inbox") run.handlers.onInbox(message.items);
   else run.handlers.onCancel(message.id);
 }
 

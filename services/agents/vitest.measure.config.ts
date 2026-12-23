@@ -10,7 +10,7 @@ export default defineConfig({
       remoteBindings: false,
       wrangler: { configPath: "./wrangler.jsonc" },
       miniflare: {
-        bindings: { PUBLIC_URL: "https://agents.test", ROWS_PER_DAY: "off", LINKS_PER_DAY: "off", CALLS_PER_DAY: "off", CALLS_PER_LINK: "off", CODE_TRIES: "off", LINKS_PER_ADDRESS: "off", LINKS_PER_DEVICE: "off", WAIT_SECONDS_PER_DAY: "off", REGISTRATIONS_PER_DAY: "off", WRONG_CODES_PER_DAY: "off", RATE_LIMITS: "off" },
+        bindings: { PUBLIC_URL: "https://agents.test", ROWS_PER_DAY: "off", LINKS_PER_DAY: "off", CALLS_PER_DAY: "off", CALLS_PER_LINK: "off", CODE_TRIES: "off", LINKS_PER_ADDRESS: "off", LINKS_PER_DEVICE: "off", WAIT_SECONDS_PER_DAY: "off", REGISTRATIONS_PER_DAY: "off", WRONG_CODES_PER_DAY: "off", INBOX_PER_DAY: "off", RATE_LIMITS: "off" },
       },
     }),
   ],

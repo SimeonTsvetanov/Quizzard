@@ -79,7 +79,7 @@ describe("tools/list", () => {
     const next = await App.open(key, [{ name: "only_one", title: "Only one", description: "The one tool.", inputSchema: { type: "object" }, hints: { readOnly: true, asksPerson: false, returnsUserText: false } }]);
     expect((await listTools(token)).map((tool) => tool.name)).toEqual([STATUS_TOOL, "only_one"]);
     // No get_guide among them: the status tool does not name a first step that is not there.
-    expect((await callTool(token, STATUS_TOOL)).content[0]?.text).toBe("Quizmage is open on the connected device and offers 1 tools.");
+    expect((await callTool(token, STATUS_TOOL)).content[0]?.text).toBe("Quizmage is open on the connected device and offers 1 tools: every one works now, and changes show on the person's screen at once.");
     next.close();
     await next.untilClosed();
     expect((await listTools(token)).map((tool) => tool.name)).toEqual([STATUS_TOOL, "only_one"]);
@@ -195,7 +195,9 @@ describe("tools/call", () => {
     const { app, token } = await linked();
     app.close();
     await app.untilClosed();
-    const result = await callTool(token, "get_guide");
+    // Changed on purpose 2026-12-23: the tool was get_guide, which the relay now answers itself while the app is closed
+    // (inbox.test.ts); a tool that needs the app still gets the sentence.
+    const result = await callTool(token, "get_quiz", { quizId: "q1" });
     expect(result).toEqual({ content: [{ type: "text", text: NOT_OPEN }], isError: true });
   });
 

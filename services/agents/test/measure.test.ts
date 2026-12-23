@@ -11,9 +11,9 @@ import { CALL_BLOCK } from "../src/budget.ts";
 import { Device } from "../src/device.ts";
 import { log } from "../src/log.ts";
 import { COST } from "../scripts/cost.ts";
-import { App, callTool, codeFor, listTools, newKey, openPage, postToken, register, signIn, traffic, typeCode, useClock } from "./support.ts";
+import { App, appTools, callTool, codeFor, inboxKeys, listTools, newKey, openPage, postToken, register, signIn, traffic, typeCode, useClock } from "./support.ts";
 
-const DESK_METHODS = ["counts", "takeLink", "takeCalls", "returnWait", "issueCode", "redeemCode", "forgetCodes", "kvGet", "kvPut", "kvDelete", "kvList"] as const;
+const DESK_METHODS = ["counts", "takeLink", "takeCalls", "returnWait", "issueCode", "redeemCode", "forgetCodes", "takeInbox", "kvGet", "kvPut", "kvDelete", "kvList"] as const;
 const DEVICE_METHODS = ["fetch", "alarm", "offered", "call", "asked", "knows", "forget"] as const;
 
 /** Counts every call of the two objects' public methods: each is one Durable Object request. */
@@ -70,8 +70,9 @@ describe("what a session costs, with every cap off", () => {
     // The day's first step writes the day's row; it is not a link's.
     await rows();
 
+    const keys = await inboxKeys();
     const link = await spent(async () => {
-      app = await App.open(key);
+      app = await App.open(key, appTools(), {}, keys.publicKey);
     });
     const pairing = await spent(async () => {
       code = await codeFor(key);
@@ -102,7 +103,26 @@ describe("what a session costs, with every cap off", () => {
     const again = await spent(async () => {
       app?.close();
       await app?.untilClosed();
-      app = await App.open(key);
+      app = await App.open(key, appTools(), {}, keys.publicKey);
+    });
+    // The inbox: the app closes, the assistant makes a quiz of 40 questions, the app opens again and takes it.
+    app?.close();
+    await app?.untilClosed();
+    clock.now += 10_000;
+    const quiz = { name: "Measured", rounds: [1, 2, 3, 4].map((round) => ({ name: `Round ${String(round)}`, questions: Array.from({ length: 10 }, (_unused, index) => ({ q: `Question ${String(index + 1)} of round ${String(round)}?`, a: "An answer" })) })) };
+    const keeping = await spent(async () => {
+      expect((await callTool(token, "create_quiz", { quiz })).isError ?? false).toBe(false);
+    });
+    const refusing = await spent(async () => {
+      expect((await callTool(token, "create_quiz", { quiz: { name: "No rounds" } })).isError).toBe(true);
+      expect((await callTool(token, "get_quiz", { quizId: "q1" })).isError).toBe(true);
+    });
+    // After the ten minutes in which a link of the same device goes uncounted, so that the link's own rows are seen.
+    const taking = await spent(async () => {
+      const opened = await App.open(key, appTools(), {}, keys.publicKey);
+      const item = (await opened.nextOf("inbox")).items[0];
+      opened.send({ t: "took", id: item?.id ?? "" });
+      app = opened;
     });
     const perCall = { worker: calling.worker / calls, objects: calling.objects / calls + calling.frames / calls / 20, rows: calling.rows / calls };
     const session = { worker: link.worker + pairing.worker + signing.worker, objects: link.objects + pairing.objects + signing.objects + link.frames / 20, rows: link.rows + pairing.rows + signing.rows };
@@ -115,6 +135,19 @@ describe("what a session costs, with every cap off", () => {
     log("session-measured", { requests: pairing.worker, calls: pairing.objects, rows: pairing.rows });
     log("session-measured", { requests: signing.worker, calls: signing.objects, rows: signing.rows });
     log("session-measured", { requests: again.worker, calls: again.objects, rows: again.rows });
+    log("session-measured", { requests: keeping.worker, calls: keeping.objects, rows: keeping.rows });
+    log("session-measured", { requests: refusing.worker, calls: refusing.objects, rows: refusing.rows });
+    log("session-measured", { requests: taking.worker, calls: taking.objects, rows: taking.rows });
+    // A kept quiz: one request, the token's record, the device and the desk's count; its rows are all counted. The alarm
+    // that may delete it unread on a later day is the fourth object request COST counts.
+    expect(keeping.worker).toBe(COST.inboxWorkerRequests);
+    expect(keeping.objects).toBeLessThanOrEqual(COST.inboxObjectRequests - 1);
+    expect(keeping.rows).toBe(COST.inboxRows);
+    // A refused quiz and a tool that needs the app write nothing and ask the desk only for the token's record.
+    expect(refusing.rows).toBe(0);
+    expect(refusing.objects).toBe(4);
+    // Handing it over costs the link no more requests than a link without a quiz.
+    expect(taking.objects).toBe(again.objects - 1);
     // What scripts/check-config.ts counts with is at least what was measured.
     expect(session.worker).toBeLessThanOrEqual(COST.linkWorkerRequests);
     expect(session.objects).toBeLessThanOrEqual(COST.linkObjectRequests);

@@ -63,6 +63,7 @@ describe("eviction with the app's socket kept (hibernation)", () => {
     const stub = env.DEVICES.getByName(await hashSecret(key));
     await expect.poll(() => runInDurableObject(stub, (_device, state) => state.storage.kv.get("calls"))).toMatchObject({ n: 1, lease: 24 });
     expect((await listTools(token)).map((tool) => tool.name)).toEqual([STATUS_TOOL, ...TOOLS.map((tool) => tool.name)]);
-    expect((await callTool(token, "get_guide")).content[0]?.text).toBe(NOT_OPEN);
+    // Changed on purpose 2026-12-23: get_guide is answered by the relay itself now; a tool that needs the app is not.
+    expect((await callTool(token, "get_quiz", { quizId: "q1" })).content[0]?.text).toBe(NOT_OPEN);
   });
 });

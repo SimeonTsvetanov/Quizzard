@@ -472,6 +472,9 @@ importers:
       '@simeonts/quizzard-quiz-agent-link':
         specifier: workspace:^
         version: link:../../miniapps/quiz/packages/agent-link
+      '@simeonts/quizzard-quiz-agent-tools':
+        specifier: workspace:^
+        version: link:../../miniapps/quiz/packages/agent-tools
     devDependencies:
       '@cloudflare/vitest-plugin':
         specifier: 1.11.3
@@ -479,9 +482,6 @@ importers:
       '@modelcontextprotocol/client':
         specifier: 2.6.0
         version: 2.6.0
-      '@simeonts/quizzard-quiz-agent-tools':
-        specifier: workspace:^
-        version: link:../../miniapps/quiz/packages/agent-tools
       '@simeonts/quizzard-quiz-online-core':
         specifier: workspace:^
         version: link:../../miniapps/quiz/packages/online-core

@@ -1,6 +1,6 @@
 // Requests and fixtures shared by the relay's tests (run in workerd by @cloudflare/vitest-plugin): senders, an app's
 // socket that answers calls, the whole sign-in as an assistant does it, and JSON-RPC calls to /mcp.
-import { type AppUp, DEVICE_KEY_BYTES, type LinkTool, PROTOCOL, type RelayDown, base64url, deviceKeyFrom, readFrame, wrapFrame, RELAY_FRAME_MAX_BYTES } from "@simeonts/quizzard-quiz-agent-link";
+import { type AppUp, DEVICE_KEY_BYTES, type LinkTool, PROTOCOL, type RelayDown, SEAL_INFO, base64url, deviceKeyFrom, readFrame, readSealed, sealSalt, wrapFrame, RELAY_FRAME_MAX_BYTES } from "@simeonts/quizzard-quiz-agent-link";
 import { TOOLS } from "@simeonts/quizzard-quiz-agent-tools";
 import { runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
@@ -154,10 +154,11 @@ export class App {
    * @param key - the device key
    * @param tools - the tools it offers; the real catalogue unless given
    * @param sender - origin and address of the page
+   * @param inboxKey - the device's public inbox key; none as an app before the inbox sends none
    */
-  static async open(key: string, tools: LinkTool[] = appTools(), sender: Sender = {}): Promise<App> {
+  static async open(key: string, tools: LinkTool[] = appTools(), sender: Sender = {}, inboxKey?: string): Promise<App> {
     const app = await App.socket(await hashSecret(key), sender);
-    app.send({ t: "hello", key, tools });
+    app.send({ t: "hello", key, tools, ...(inboxKey === undefined ? {} : { inboxKey }) });
     await app.nextOf("welcome");
     return app;
   }
@@ -345,10 +346,41 @@ export async function signIn(code: string): Promise<Tokens & { readonly assistan
   return { ...(await response.json<Tokens>()), assistant };
 }
 
-/** A device with an open app and an assistant that signed in with its code and was allowed in the app. */
-export async function linked(): Promise<{ key: string; app: App; token: string; tokens: Tokens & { readonly assistant: Assistant } }> {
+/** A device's inbox key pair as the app makes it: the public point as text, and the opening of what was sealed to it. */
+export interface InboxKeys {
+  readonly publicKey: string;
+  /** Opens a sealed text under its item's id; throws when it does not open. */
+  open(sealed: string, id: string): Promise<string>;
+}
+
+/** Makes an inbox key pair and its opener, with the platform's WebCrypto as the app does (agent-link `seal.ts`). */
+export async function inboxKeys(): Promise<InboxKeys> {
+  // Safe: generating an ECDH key gives a pair.
+  const pair = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"])) as CryptoKeyPair;
+  // Safe: the "raw" format of a public key is bytes.
+  const mine = new Uint8Array((await crypto.subtle.exportKey("raw", pair.publicKey)) as ArrayBuffer);
+  return {
+    publicKey: base64url(mine),
+    open: async (sealed, id) => {
+      const parts = readSealed(sealed);
+      if (parts === null) throw new Error("not a sealed text");
+      const theirs = await crypto.subtle.importKey("raw", parts.point, { name: "ECDH", namedCurve: "P-256" }, false, []);
+      // The runtime reads `public`; its types call the field `$public`.
+      const agreed = await crypto.subtle.deriveBits({ name: "ECDH", public: theirs } as unknown as SubtleCryptoDeriveKeyAlgorithm, pair.privateKey, 256);
+      const material = await crypto.subtle.importKey("raw", agreed, "HKDF", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: sealSalt(parts.point, mine), info: new TextEncoder().encode(SEAL_INFO) }, material, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: parts.nonce, additionalData: new TextEncoder().encode(id) }, key, parts.body));
+    },
+  };
+}
+
+/**
+ * A device with an open app and an assistant that signed in with its code and was allowed in the app.
+ * @param inboxKey - the app's public inbox key; none as an app before the inbox
+ */
+export async function linked(inboxKey?: string): Promise<{ key: string; app: App; token: string; tokens: Tokens & { readonly assistant: Assistant } }> {
   const key = newKey();
-  const app = await App.open(key);
+  const app = await App.open(key, appTools(), {}, inboxKey);
   const tokens = await signIn(await codeFor(key));
   await app.allow();
   return { key, app, token: tokens.access_token, tokens };

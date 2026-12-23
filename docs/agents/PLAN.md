@@ -36,8 +36,10 @@ Each task ends green (`pnpm verify`) and deployable. One builder per task, a cod
 4. **The rooms are not touched:** no change to `services/rooms`, its workflow or its daily rows. The relay has its
    own workflow, its own `[deploy agents]` marker and its own budget; `check-config` of both services adds up the
    account's day and fails when the sum passes the free plan.
-5. **Nothing of a quiz is stored or logged on the server.** A test sends a marked quiz text through the relay and
-   searches the Durable Object's storage and the logs for the mark.
+5. **Nothing of a quiz is stored or logged on the server** — except a new quiz waiting in the inbox, sealed to the
+   device, at most 7 days (SPEC §4d; Moni, 2026-12-23). A test sends a marked quiz text through the relay and
+   searches the Durable Object's storage and the logs for the mark; a second one keeps a marked quiz for a closed
+   app and finds only sealed bytes in storage — no mark, plain or base64 — and none in the logs.
 6. **Evening rule and markers** as for the rooms: deploys only on purpose, never in the evening.
 
 ## 1. Tasks
@@ -70,6 +72,8 @@ Size: AG-01–04 about three working days; AG-05–07 about four; reviews, texts
 | An assistant's sign-in, with the person's `allow` in the app | 4 (+ 2 discovery) | 15 | 23 (an allowance of 4 for the device's own in it) |
 | One call or tool list | 1 | 2.09 | 0.04 |
 | A token refresh (hourly while in use) | 1 | 5 | 6 |
+| A quiz kept for a closed app (§4d; measured 1 / 3 / 5: the sealed quiz, the list, the alarm, 2 at the desk) | 1 | 4 | 5, and 3 more on a later day when it is taken or its 7 days are over |
+| A quiz refused closed, or a tool that needs the app | 1 | 2 | 0 |
 
 Rows went up with the review's first finding: every record with an end (a code, a client, a grant, a token) is now
 two rows, the record and its entry in an index on `expires` — the price of clearing what is over, and of listing a
@@ -88,15 +92,18 @@ within ten minutes of a counted link is not counted again, up to 20 times; its r
 everyone · `CALLS_PER_LINK` 2,000 per device · `CODE_TRIES` 5 — and since the review: `LINKS_PER_ADDRESS` 30 and
 `LINKS_PER_DEVICE` 30 a day · `WAIT_SECONDS_PER_DAY` 20,000 (the time calls may keep devices awake waiting for the
 app, everyone together; charged when a call is admitted, given back for what it did not use) ·
-`REGISTRATIONS_PER_DAY` 200 · `WRONG_CODES_PER_DAY` 500. Each a number or "off"; `check-config` refuses `CODE_TRIES`
+`REGISTRATIONS_PER_DAY` 200 · `WRONG_CODES_PER_DAY` 500 · since the inbox: `INBOX_PER_DAY` 100 (quizzes kept for
+closed apps in a day, everyone together; their 5 rows each come out of `ROWS_PER_DAY`, counted at the desk, and 3
+more stand beside it for the day each one goes; 122 would be the most that fits, and no other cap was lowered). Each a number or "off"; `check-config` refuses `CODE_TRIES`
 or `RATE_LIMITS` "off" and any other `ORIGINS`/`MCP_ORIGINS` in the deployed config.
-`check-config` adds both Workers' days: rows 90,630 + 7,200 + 1,800 (300 devices' own ends × 6) + 2 (the desk's
-alarm) = 99,632; Worker requests 8,190 (90 games × 91) + 2,400
-+ 10,000 = 20,590; Durable Object requests 36,990 (90 × 411) + 8,400 (300 × 28) + 22,000 + 3,000 (the devices' alarms)
-+ 2 = 70,392 — each under 100,000; and
+`check-config` adds both Workers' days: rows 90,630 + 7,200 + 1,800 (300 devices' own ends × 6) + 300 (100 kept
+quizzes' ends × 3) + 2 (the desk's alarm) = 99,932; Worker requests 8,190 (90 games × 91) + 2,400
++ 10,000 + 100 = 20,690; Durable Object requests 36,990 (90 × 411) + 8,400 (300 × 28) + 22,000 + 3,000 (the devices' alarms)
++ 400 (100 kept quizzes × 4) + 2 = 70,792 — each under 100,000; and
 Durable Object duration 990 (90 games × 11 GB-s, the rooms' own estimate at 50 ms a handler, docs/online/STACK.md) +
-2,560 (20,000 s of waiting × 0.128 GB) + 214 (the relay's 33,402 object requests × 50 ms × 0.128, an estimate) =
-3,764 GB-s, under 13,000. It fails when a cap of either service moves a sum past the plan. Not in any cap, as for the
+2,560 (20,000 s of waiting × 0.128 GB) + 217 (the relay's 33,802 object requests × 50 ms × 0.128, an estimate) +
+13 (100 kept quizzes × 1 s of checking and sealing × 0.128, an estimate) =
+3,780 GB-s, under 13,000. (Before the inbox: 99,632 rows, 20,590 and 70,392 requests, 3,764 GB-s.) It fails when a cap of either service moves a sum past the plan. Not in any cap, as for the
 rooms: requests refused at the door (a made-up token costs one look at the desk); per-minute rate limits slow them
 (§4, "Anonymous floods").
 **A waiting call keeps its timer** (not an alarm): the Worker's request to the device is itself in flight until the

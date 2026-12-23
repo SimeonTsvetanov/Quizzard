@@ -12,7 +12,7 @@ import { utcDay } from "./desk.ts";
  * grant ends this long after its last refresh (oauth.ts `REFRESH_IDLE_SECONDS`), and a device with no socket and no
  * sign-in is deleted at most this long after its app last connected.
  */
-export const DEVICE_IDLE_DAYS = 30;
+export const DEVICE_IDLE_DAYS = 180;
 const DAY_MS = 86_400_000;
 /** {@link DEVICE_IDLE_DAYS} in ms. */
 export const DEVICE_IDLE_MS = DEVICE_IDLE_DAYS * DAY_MS;
@@ -33,7 +33,7 @@ function restsAt(storage: DurableObjectStorage, now: number): number {
 }
 
 /**
- * Compares the allowed sign-ins with the sign-in library's records: one whose grant has ended — 30 days without a
+ * Compares the allowed sign-ins with the sign-in library's records: one whose grant has ended — 180 days without a
  * refresh, or revoked — leaves the device's list. (A token the library accepts proves its own grant alive, so a call
  * needs no such look; a token of a sign-in the list does not hold is refused by the device.) Asks the desk only when
  * the list holds an allowed sign-in.

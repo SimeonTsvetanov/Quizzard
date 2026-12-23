@@ -68,7 +68,7 @@ On the picture:
 
 The code is good for 10 minutes and for one sign-in. If you close the question without an answer, the assistant waits: the row keeps **Refuse** and **Let it in**, and the line at the top of **Quizzes** has an **Answer** button, until you answer or 10 minutes pass. Until you select **Let it in**, the assistant can do nothing.
 
-Next time, open **Quizzes** on the same device and the assistant can work again; you need no other code. An assistant that has not been used for 30 days has to connect again.
+Next time, open **Quizzes** on the same device and the assistant can work again; you need no other code. An assistant that has not been used for 180 days has to connect again.
 
 ## Connect ChatGPT or another assistant
 
@@ -114,7 +114,28 @@ It cannot, in this beta:
 - Add audio, video or a file from your device, or cut a clip.
 - Play or host a game. While you play a quiz, its calls answer that the app is busy.
 - Use **Teams**, **Scores** or **Answer sheet**, save or open a quiz file, export or print.
-- Do anything while Quizmage is closed.
+- Read or change a quiz you already have while Quizmage is closed. A new quiz is the one thing it can make then; see [On a phone](#on-a-phone).
+
+## On a computer
+
+Keep Quizmage open in a window beside your assistant. Everything in the table above works, and each change shows on your screen at once.
+
+## On a phone
+
+A phone's browser stops a page as soon as you switch to another app, so while you talk to your assistant Quizmage is not open. One thing still works: the assistant can make a **new** quiz.
+
+1. Connect the assistant once, as described above, with **Quizzes** open on the phone.
+2. Switch to your assistant and ask for a new quiz. The assistant answers that the quiz is saved and is waiting.
+3. Open **Quizzes** on the same phone. The quiz is added to your list, and a line says **Your assistant made a quiz while Quizmage was closed** with the quiz's name.
+4. Select **Open** to see the quiz, or **Remove** to delete it. **Undo** brings a removed quiz back.
+
+Good to know:
+
+- Ask for the whole quiz in one go. To change it afterwards, open it in **Quizzes** and edit it yourself, or ask the assistant while Quizmage is open on a computer.
+- A waiting quiz is kept for 7 days, and 5 can wait at a time. Until you open Quizzes it is stored encrypted so that only your device can read it; see [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
+- Pictures the assistant named are downloaded when the quiz is added. If one cannot be found, the quiz is added without it and the line says so.
+- If a game is being played when you open Quizmage, the quiz is added after the game ends.
+- The same works on a computer whenever Quizmage is closed.
 
 ## Stay in charge
 
@@ -161,17 +182,18 @@ Further down, **What the assistant did** lists every call, the newest first. The
 
 ## Limits
 
-- Quizmage must stay open in **Quizzes** on the device, in one tab. A call waits up to 30 seconds for the app.
-- The server that passes the calls on is free and has daily limits: 300 connections and 10,000 calls for everyone together, and 30 connections and 2,000 calls for one device. The day starts at 00:00 UTC. See [Limits](../reference/limits.md#connect-an-assistant).
-- What the assistant reads of your quizzes goes to the company that runs the assistant, under its terms. Quizmage's server passes the calls on and does not store them; it keeps only what the connection needs. See [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
+- Quizmage must stay open in **Quizzes** on the device, in one tab, for everything except a new quiz ([On a phone](#on-a-phone)). A call waits up to 30 seconds for the app.
+- The server that passes the calls on is free and has daily limits: 300 connections, 10,000 calls and 100 quizzes made while Quizmage is closed for everyone together, and 30 connections and 2,000 calls for one device. The day starts at 00:00 UTC. See [Limits](../reference/limits.md#connect-an-assistant).
+- What the assistant reads of your quizzes goes to the company that runs the assistant, under its terms. Quizmage's server passes the calls on and does not store them, except a new quiz made while Quizmage is closed, which waits there encrypted for your device for at most 7 days; otherwise it keeps only what the connection needs. See [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
 - Do not connect an assistant to quizzes that hold other people's personal data, above all children's names, unless you are allowed to share it with that company. Assistants have their own minimum age; follow it.
-- If you never select **Disconnect**, Quizmage's server forgets this device by itself, at most 30 days after it was last connected or, if an assistant still had access then, when that access has run out. Clearing your browser's data does not tell the server: select **Disconnect** first.
+- If you never select **Disconnect**, Quizmage's server forgets this device by itself, at most 180 days after it was last connected or, if an assistant still had access then, when that access has run out. Clearing your browser's data does not tell the server: select **Disconnect** first.
 
 ## When something goes wrong
 
 - **"The code has expired."** Select **New code** and type that one. After 5 wrong codes in 10 minutes the sign-in page asks you to wait.
 - **The sign-in page says "This page has expired".** Go back to the assistant and start its sign-in again. A code you have not used still works.
-- **The assistant says that Quizmage is not open.** Open **Quizzes** on the device whose code you typed, and keep the tab open.
+- **The assistant says that Quizmage is not open.** Open **Quizzes** on the device whose code you typed, and keep the tab open. On a phone, ask for a new quiz instead and open Quizzes afterwards ([On a phone](#on-a-phone)).
+- **The assistant says that five quizzes are already waiting.** Open **Quizzes** on the device so that they are added, then ask again.
 - **The assistant says it is waiting for you.** Select **Answer** at the top of **Quizzes**, then **Let it in**.
 - **"That request had ended. Connect the assistant again with a new code."** You answered after the 10 minutes. Start the assistant's sign-in again.
 - **"Connected in another tab or window. This one has stopped."** One tab works with the assistant at a time. Select **Connect here** to use this one.

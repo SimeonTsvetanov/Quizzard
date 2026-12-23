@@ -4,7 +4,10 @@
 // Kept in storage: the tool list of the app's last `hello` (names, descriptions and schemas — the app's own words, never
 // a quiz's; listed to a signed-in assistant also while the app is closed), the sign-ins
 // (an id, a host, a name, a moment), the day's count of calls and of links. A call's input and answer pass through memory
-// only (docs/agents/PLAN.md §0a fence 5).
+// only (docs/agents/PLAN.md §0a fence 5) — with one exception since 2026-12-23, the inbox (SPEC §4d): a NEW quiz an
+// assistant makes while the app is closed is checked in memory with the app's own code (closed.ts), sealed to the public
+// key the app sent in its `hello` (seal.ts) and kept as those sealed bytes — at most `INBOX_MAX` of them, each for at
+// most `INBOX_KEEP_MS` — until the app connects, takes it and answers `took`. The relay keeps no key that opens them.
 // A typed code alone reaches nothing (the security review of 2026-12-23): the sign-in it makes waits here until the app
 // answers `allow`, for ten minutes; a token whose sign-in is not in this object's list is refused, whatever the sign-in
 // library still keeps of it — so "Disconnect", which empties the list first, cannot lose to a refresh in flight.
@@ -21,9 +24,11 @@ import { DESK_NAME, RELINK_FREE_MAX, RELINK_WINDOW_MS, utcDay } from "./desk.ts"
 import { log } from "./log.ts";
 import { DEVICE_IDLE_MS, look, sift } from "./idle.ts";
 import { revokeLink, storageFor } from "./oauth.ts";
+import { Inbox } from "./inbox.ts";
+import { importInboxKey } from "./seal.ts";
 import { hashSecret } from "./secret.ts";
 import { SignIns } from "./sign-ins.ts";
-import { type Attached, type Opened, attachedOf, callFrame, countTimeout, end, endOldestWaiting, endSilent, owe, say } from "./socket.ts";
+import { type Attached, type Opened, attachedOf, callFrame, countTimeout, end, endOldestWaiting, endSilent, owe, replaceOthers, say, sayLinks } from "./socket.ts";
 
 export type { CallAnswer, Offered } from "./answer.ts";
 
@@ -40,6 +45,7 @@ export class Device extends DurableObject<Env> {
   private window: RateWindow = NO_WINDOW;
   private readonly budget: Budget;
   private readonly signIns: SignIns;
+  private readonly inbox: Inbox;
   /** Sockets whose `hello` is being looked at: a second one sent meanwhile is a bad frame, not a second link. */
   private readonly greeting = new WeakSet<WebSocket>();
 
@@ -52,6 +58,7 @@ export class Device extends DurableObject<Env> {
     super(ctx, env);
     this.budget = new Budget(ctx, env);
     this.signIns = new SignIns(ctx.storage);
+    this.inbox = new Inbox(ctx.storage, env, { app: () => this.app(), schedule: (now) => this.schedule(now) });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(KEEPALIVE.ping, KEEPALIVE.pong));
   }
 
@@ -142,11 +149,12 @@ export class Device extends DurableObject<Env> {
     const over = this.signIns.expire(now);
     for (const link of over) await this.revoke(link);
     if (over.length > 0) log("link-unanswered", { dropped: over.length });
+    this.inbox.expire(now);
     // The record itself: sign-ins whose grants have ended leave the list, and a device nobody uses any more ends here.
     const app = this.app();
     const looked = await look({ app, sockets: this.ctx.getWebSockets().length, signIns: this.signIns, storage: this.ctx.storage, env: this.env }, now);
     if (looked.next === null) return;
-    if (app !== null && looked.dropped > 0) this.sayLinks(app);
+    if (app !== null && looked.dropped > 0) sayLinks(app, this.signIns.allowed());
     await this.schedule(now, looked.next);
   }
 
@@ -162,13 +170,15 @@ export class Device extends DurableObject<Env> {
   async offered(link: string, now: number): Promise<Offered> {
     const admitted = await this.admit(link, now, false);
     const isOpen = this.app() !== null;
-    if (admitted === "unknown") return { state: admitted, isOpen, tools: null };
-    if (admitted !== "ok" && admitted !== "pending") return { state: "allowed", isOpen, tools: null, limit: admitted };
-    return { state: admitted === "pending" ? "pending" : "allowed", isOpen, tools: this.ctx.storage.kv.get<string>("tools") ?? null };
+    if (admitted === "unknown") return { state: admitted, isOpen, tools: null, inbox: null };
+    if (admitted !== "ok" && admitted !== "pending") return { state: "allowed", isOpen, tools: null, inbox: null, limit: admitted };
+    const inbox = this.inbox.key() === undefined ? null : this.inbox.waiting(now).length;
+    return { state: admitted === "pending" ? "pending" : "allowed", isOpen, tools: this.ctx.storage.kv.get<string>("tools") ?? null, inbox };
   }
 
   /**
-   * Passes a call to the app and waits for its answer, at most `CALL_TIMEOUT_MS`.
+   * Passes a call to the app and waits for its answer, at most `CALL_TIMEOUT_MS`. With no app connected the device
+   * answers itself (`closed`): the guide, a new quiz for the inbox, or the sentence that says what needs the app.
    * @param link - the id of the token's sign-in
    * @param name - the tool's name
    * @param input - the call's input as JSON text
@@ -179,10 +189,7 @@ export class Device extends DurableObject<Env> {
     if (admitted === "unknown" || admitted === "pending") return { kind: admitted };
     if (admitted !== "ok") return { kind: "limit", why: admitted };
     const app = this.app();
-    if (app === null) {
-      log("call-absent");
-      return { kind: "absent" };
-    }
+    if (app === null) return this.inbox.closed(name, input, now);
     if (this.pending.size >= PENDING_CALLS_MAX) return { kind: "limit", why: "busy" };
     const frame = callFrame(name, input);
     if (frame === null) return { kind: "input" };
@@ -234,7 +241,7 @@ export class Device extends DurableObject<Env> {
     if (app !== null) {
       say(app, message);
       owe(app, 1);
-      if (ended.some(([, one]) => one.state === "allowed")) this.sayLinks(app);
+      if (ended.some(([, one]) => one.state === "allowed")) sayLinks(app, this.signIns.allowed());
     }
     for (const [link] of ended) await this.revoke(link);
   }
@@ -279,23 +286,16 @@ export class Device extends DurableObject<Env> {
     if (device !== undefined) await revokeLink({ ...this.env, OAUTH_KV: storageFor(this.env) }, device, link);
   }
 
-  /** Sends the app the sign-ins the person allowed. */
-  private sayLinks(app: WebSocket): void {
-    const links = this.signIns.allowed();
-    say(app, { t: "links", links });
-    owe(app, links.length);
-  }
-
   /**
    * Sets the alarm to the next moment something must end by itself — a socket's time to say `hello`, a waiting
-   * sign-in's ten minutes, the look at the record itself — unless it is already set to then or sooner. (An alarm is a
+   * sign-in's ten minutes, a waiting quiz's seven days, the look at the record itself — unless it is already set to then or sooner. (An alarm is a
    * row written: no more than needed.) Whatever the object keeps, an alarm is set: nothing stays for ever.
    * @param now - milliseconds since the epoch
    * @param look - when the record is looked at next (`alarm`); `DEVICE_IDLE_DAYS` from now when nothing says sooner
    */
   private async schedule(now: number, look = now + DEVICE_IDLE_MS): Promise<void> {
     const sockets = this.ctx.getWebSockets().map((ws) => attachedOf(ws)).flatMap((attached) => (attached?.role === "waiting" ? [attached.at + HELLO_WAIT_MS] : []));
-    const next = Math.max(now, Math.min(look, ...sockets, ...this.signIns.ends()));
+        const next = Math.max(now, Math.min(look, ...sockets, ...this.signIns.ends(), ...this.inbox.ends()));
     const set = await this.ctx.storage.getAlarm();
     if (set === null || set > next) await this.ctx.storage.setAlarm(next);
   }
@@ -317,6 +317,7 @@ export class Device extends DurableObject<Env> {
     }
     if (message.t === "hello") return false;
     if (message.t === "result") return this.result(ws, message);
+    if (message.t === "took" || message.t === "dropped") return this.inbox.settled(message);
     return this.answer(ws, message);
   }
 
@@ -341,13 +342,13 @@ export class Device extends DurableObject<Env> {
       if (allowed === undefined) return true;
       log("link-allowed");
       say(ws, { t: "linked", host: allowed.host });
-      this.sayLinks(ws);
+      sayLinks(ws, this.signIns.allowed());
       return true;
     }
     const removed = this.signIns.remove(message.link);
     if (removed === undefined) return true;
     log(message.t === "refuse" ? "link-refused" : "link-dropped");
-    if (removed.state === "allowed") this.sayLinks(ws);
+    if (removed.state === "allowed") sayLinks(ws, this.signIns.allowed());
     await this.revoke(message.link);
     return true;
   }
@@ -368,6 +369,8 @@ export class Device extends DurableObject<Env> {
     const check = (await sift(this.signIns, this.ctx.storage, this.env, now)).next;
     // Counted here, where the key was shown, and kept by the device itself: nobody else can use up a device's links.
     // An app that reconnects within a short while of a counted link is the same link, as at the desk.
+    // Looked at before anything is counted, and with no `await` after the count is read.
+    const sentKey = message.inboxKey !== undefined && (await importInboxKey(message.inboxKey)) !== null ? message.inboxKey : undefined;
     const opened = this.ctx.storage.kv.get<Opened>("opened");
     const today = opened?.day === day ? opened : { day, n: 0, at: 0, free: 0 };
     const isAgain = now - today.at < RELINK_WINDOW_MS && today.free < RELINK_FREE_MAX;
@@ -377,24 +380,22 @@ export class Device extends DurableObject<Env> {
       end(ws, CLOSE.bye, "budget");
       return true;
     }
-    this.ctx.storage.kv.put("opened", (isAgain ? { ...today, free: today.free + 1 } : { day, n: today.n + 1, at: now, free: 0 }) satisfies Opened);
+    const inboxKey = this.inbox.keyAfter(sentKey);
+    const counted = isAgain ? { day, n: today.n, at: today.at, free: today.free + 1 } : { day, n: today.n + 1, at: now, free: 0 };
+    this.ctx.storage.kv.put("opened", { ...counted, ...(inboxKey === undefined ? {} : { inboxKey }) } satisfies Opened);
     // The day's calls so far, from the app that is replaced or from storage, go on with this socket.
     const calls = this.budget.restore(day);
-    for (const other of this.ctx.getWebSockets()) {
-      if (other === ws || attachedOf(other)?.role !== "app") continue;
-      log("link-replaced");
-      say(other, { t: "bye", why: "replaced" });
-      end(other, CLOSE.bye, "replaced");
-    }
+    replaceOthers(this.ctx.getWebSockets(), ws);
     this.failPending();
     const tools = JSON.stringify(message.tools);
     if (this.ctx.storage.kv.get<string>("tools") !== tools) this.ctx.storage.kv.put("tools", tools);
     ws.serializeAttachment({ ...(attachedOf(ws) ?? attached), role: "app", calls, check } satisfies Attached);
     say(ws, { t: "welcome" });
-    this.sayLinks(ws);
+    sayLinks(ws, this.signIns.allowed());
     const waiting = this.signIns.waiting(now);
     for (const ask of waiting) say(ws, { t: "asking", ...ask });
     owe(ws, waiting.length);
+    this.inbox.say(ws, this.inbox.waiting(now));
     log("link-opened", { tools: message.tools.length });
     return true;
   }
@@ -440,7 +441,7 @@ export class Device extends DurableObject<Env> {
    * allowed in the app; then — while an app is connected, so that the call costs more than this answer — one of the
    * day's calls and, for a call that will wait for the app, a full wait of the day's waiting time beside the full waits
    * of the calls already waiting. The desk is asked a block at a time. With no app there is nothing to pass on and
-   * nothing is counted: the answer is the one sentence.
+   * nothing is counted here: the answer is a sentence, or a quiz for the inbox, which the desk counts (`keep`).
    */
   private async admit(link: string, now: number, waits: boolean): Promise<"ok" | "rate" | "device" | "day" | "pending" | "unknown"> {
     const counted = countIn(this.window, now, CALLS_PER_WINDOW, CALL_WINDOW_MS);

@@ -25,6 +25,10 @@ company's terms (see the Privacy notice).
 - **It can make mistakes.** An assistant can misunderstand you, change the wrong question or write a wrong answer.
   While one is connected, Quizzes shows the line **An assistant is connected** with **Disconnect** on every screen
   except a game that is being played, and **What the assistant did** lists each thing it did. Check the questions and answers before you play.
+- **A new quiz while {App} is closed.** An assistant you let in through the relay can make a new quiz also when
+  {App} is not open on this device. It is added the next time you open Quizzes here, and a line in your list says
+  so, with **Open** and **Remove**. Until then it waits at the relay, encrypted so that only this device can open
+  it, for at most 7 days (see the Privacy notice). Everything else an assistant does needs {App} open.
 - **Deleting asks you.** Before a round or a whole quiz is deleted for an assistant, the app asks you, in the app,
   and does nothing if you say no. Removing one question is done at once and offers **Undo**, as your own tap does.
   Its other changes follow the same rules and limits as your own taps, and you can change them back by hand.

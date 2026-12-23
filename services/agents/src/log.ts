@@ -41,7 +41,7 @@ export const LOG_EVENTS = [
   "library-warning",
   "mcp-limited",
   "device-forgotten",
-  // Allowed sign-ins whose grants had ended left a device's list; a device nobody used for 30 days was deleted.
+  // Allowed sign-ins whose grants had ended left a device's list; a device nobody used for 180 days was deleted.
   "link-ended",
   "device-ended",
   // The day's rows are used up: nothing new is written.
@@ -49,6 +49,16 @@ export const LOG_EVENTS = [
   "calls-full",
   "call-timeout",
   "call-absent",
+  // The inbox (a new quiz made while the app is closed): kept sealed; refused by the format's check; five already wait;
+  // the day's quizzes are used up; handed to the app and deleted; unreadable for the app and deleted; seven days old
+  // and deleted by the alarm. Counts only: how many wait, how many went.
+  "inbox-kept",
+  "inbox-refused",
+  "inbox-full",
+  "inbox-day-full",
+  "inbox-taken",
+  "inbox-unreadable",
+  "inbox-expired",
   // The sign-in library answered an error (its code is not logged: only that it happened, and the HTTP status).
   "oauth-error",
   // The MCP SDK reported an error outside a call.
@@ -60,7 +70,7 @@ export const LOG_EVENTS = [
 export type LogEvent = (typeof LOG_EVENTS)[number];
 
 /** The names a count may have. */
-export const LOG_COUNTS = ["linksToday", "callsToday", "rowsToday", "tools", "left", "seconds", "status", "grants", "dropped", "rows", "requests", "calls"] as const;
+export const LOG_COUNTS = ["linksToday", "callsToday", "rowsToday", "tools", "left", "seconds", "status", "grants", "dropped", "rows", "requests", "calls", "waiting"] as const;
 /** One of {@link LOG_COUNTS}. */
 export type LogCount = (typeof LOG_COUNTS)[number];
 

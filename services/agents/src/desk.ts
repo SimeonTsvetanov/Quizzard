@@ -34,6 +34,10 @@ export const RELINK_FREE_MAX = 20;
  * the alarm that ends it unanswered and the alarm set again when that has rung, the answer, and its removal one day.
  */
 export const SIGN_IN_ROWS = 5;
+/** Rows a device writes when it keeps a quiz for its closed app: the sealed quiz, the list of what waits, the alarm. */
+export const INBOX_ROWS = 3;
+/** The name the day's kept quizzes are counted under in `takers`; the others there are hashes of 43 characters. */
+const INBOX_TAKER = "inbox";
 /** Rows a block of calls costs: the day's count here (the device keeps its own on the app's socket, not in a row). */
 const LEASE_ROWS = 1;
 /** Expired sign-in records deleted before a new one is written: old rows go as new ones come. */
@@ -268,6 +272,22 @@ export class Desk extends DurableObject<Env> {
    * @param now - milliseconds since the epoch; the caller's clock
    * @returns what it may use: as asked, less, or nothing when the day's calls, waiting time or rows are used up
    */
+  /**
+   * Takes one of the day's quizzes kept for closed apps (`INBOX_PER_DAY`), and counts the rows the device writes for it
+   * ({@link INBOX_ROWS}). The count is a row of `takers` under a name no hash has, cleared with the day.
+   * @param now - milliseconds since the epoch; the caller's clock
+   * @returns "ok", or what is used up: the day's rows, or the day's quizzes
+   */
+  takeInbox(now: number): "ok" | "rows" | "day" {
+    const day = this.today(now);
+    if (this.isFull(day)) return "rows";
+    const sql = this.ctx.storage.sql;
+    const taken = sql.exec<{ n: number }>("SELECT n FROM takers WHERE who = ?", INBOX_TAKER).toArray()[0]?.n ?? 0;
+    if (taken >= readCaps(this.env).inboxPerDay) return "day";
+    this.charge(day.day, INBOX_ROWS + this.write("INSERT INTO takers (who, n) VALUES (?, 1) ON CONFLICT (who) DO UPDATE SET n = n + 1", INBOX_TAKER));
+    return "ok";
+  }
+
   takeCalls(wantCalls: number, wantWait: number, now: number): Leased {
     const day = this.today(now);
     const caps = readCaps(this.env);

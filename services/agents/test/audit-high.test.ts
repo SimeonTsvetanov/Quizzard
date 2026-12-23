@@ -180,11 +180,13 @@ describe("finding 4: what registering a client may store", () => {
     expect(response.status).toBe(400);
   });
 
-  it("keeps a registration thirty days, the life of a refresh token, not ninety", async () => {
+  // Changed on purpose 2026-12-23: it was thirty days; a sign-in now lives 180 days without a refresh, and its client's
+  // registration must not end before it.
+  it("keeps a registration 180 days, the life of a sign-in without a refresh", async () => {
     const assistant = await register();
     const ends = await runInDurableObject(desk(), (_instance, state) => state.storage.sql.exec<{ expires: number }>("SELECT expires FROM kv WHERE key = ?", `client:${assistant.clientId}`).one().expires);
-    expect(ends - Math.floor(Date.now() / 1000)).toBeLessThanOrEqual(30 * 86_400);
-    expect(ends - Math.floor(Date.now() / 1000)).toBeGreaterThan(29 * 86_400);
+    expect(ends - Math.floor(Date.now() / 1000)).toBeLessThanOrEqual(180 * 86_400);
+    expect(ends - Math.floor(Date.now() / 1000)).toBeGreaterThan(179 * 86_400);
   });
 
   it("the day takes so many registrations (REGISTRATIONS_PER_DAY 12 in tests), then answers 503", async () => {

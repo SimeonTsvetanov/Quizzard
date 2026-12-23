@@ -31,20 +31,20 @@ export const SCOPE = "quizzes";
 /** Grants read in one page while a device is forgotten. */
 const GRANTS_PAGE = 100;
 /**
- * How long a client that registered itself is kept, in seconds: the life of a refresh token (the library's 30 days),
- * not the library's 90. The library renews a registration that is still used past half of this, so a working assistant
+ * How long a client that registered itself is kept, in seconds: 180 days, the life of a sign-in without a refresh
+ * ({@link REFRESH_IDLE_SECONDS}; the library's own is 90, shorter than the sign-in it would have to outlive). The library renews a registration that is still used past half of this, so a working assistant
  * never loses its own.
  */
-export const CLIENT_TTL_SECONDS = 2_592_000;
+export const CLIENT_TTL_SECONDS = 15_552_000;
 /** The longest name a client may register with, in UTF-16 units (the page shows 60 of them). */
 export const CLIENT_NAME_MAX = 200;
 /**
- * How long a sign-in lives without a refresh, in seconds: 30 days from the code's exchange (the library's default for a
- * new grant) and, set here, 30 days from every refresh after it — so a grant ends 30 days after the assistant last
- * renewed its access, not 30 days after the sign-in however much it is used. The device counts with the same number
+ * How long a sign-in lives without a refresh, in seconds: 180 days from the code's exchange and 180 days from every
+ * refresh after it — so a grant ends 180 days after the assistant last renewed its access, not 180 days after the
+ * sign-in however much it is used (Moni, 2026-12-23: 30 days made people connect again too often). The device counts with the same number
  * (idle.ts `DEVICE_IDLE_DAYS`).
  */
-export const REFRESH_IDLE_SECONDS = 2_592_000;
+export const REFRESH_IDLE_SECONDS = 15_552_000;
 
 /** What a token carries: the device it was signed in for, and which sign-in it was. */
 export interface Signed {
@@ -197,7 +197,7 @@ export async function revokeLink(env: AuthEnv, device: string, link: string): Pr
 
 /**
  * The sign-ins of a device whose grants live: what the device compares its own list with (idle.ts `sift`), so that a
- * sign-in whose grant ended — 30 days without a refresh, or revoked — leaves that list too.
+ * sign-in whose grant ended — 180 days without a refresh, or revoked — leaves that list too.
  * @param env - the Worker's bindings with the library's storage
  * @param device - the SHA-256 of the device key
  * @returns each living sign-in's id with the moment its grant ends, in ms (`null` = the library names none)

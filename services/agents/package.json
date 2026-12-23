@@ -16,12 +16,12 @@
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "1.5.0",
     "@modelcontextprotocol/server": "2.6.0",
-    "@simeonts/quizzard-quiz-agent-link": "workspace:^"
+    "@simeonts/quizzard-quiz-agent-link": "workspace:^",
+    "@simeonts/quizzard-quiz-agent-tools": "workspace:^"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.11.3",
     "@modelcontextprotocol/client": "2.6.0",
-    "@simeonts/quizzard-quiz-agent-tools": "workspace:^",
     "@simeonts/quizzard-quiz-online-core": "workspace:^",
     "wrangler": "4.173.1"
   }

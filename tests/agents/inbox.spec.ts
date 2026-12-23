@@ -1,0 +1,162 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { watchCsp } from "../e2e/support/csp.ts";
+import { putInLibrary } from "../e2e/support/quiz-db.ts";
+import { PICTURES, pubNight, root, stored, undoToast } from "../e2e/support/quiz-ux.ts";
+import { type Assistant, signIn } from "./support/assistant.ts";
+
+// The inbox end to end (docs/agents/SPEC.md §4d): the real app, the real relay in wrangler's local workerd and a test
+// assistant with the official MCP client. With the app's tab CLOSED the assistant makes a quiz with `create_quiz`; the
+// relay checks it, seals it to the device's key and answers that it waits. When Quizmage is opened again on that device
+// the quiz is in the library — its picture fetched by name there — with the line that says so and its "Open" and
+// "Remove". Once on a wide screen, once on a phone, where a browser stops the page as soon as the person switches apps.
+
+const entry = (page: Page): Locator => root(page).locator("[data-agent-open]");
+const sheet = (page: Page): Locator => root(page).locator("dialog[data-agent-sheet]");
+const row = (page: Page): Locator => sheet(page).locator('[data-agent-door="remote"]');
+const body = (page: Page): Locator => row(page).locator("[data-agent-remote]");
+const question = (page: Page): Locator => page.locator("dialog[data-agent-ask-dialog][open]");
+const arrived = (page: Page): Locator => root(page).locator("[data-agent-arrived]");
+const card = (page: Page, name: string): Locator => root(page).locator(".quiz-card").filter({ hasText: name });
+
+const MADE = "Your assistant made a quiz while Quizmage was closed: ";
+const CAPITALS = { name: "Capitals", language: "en", rounds: [{ name: "Asia", questions: [{ q: "Whose flag is this?", a: "Japan", picture: { flag: "jp" } }, { q: "The capital of Japan?", a: "Tokyo" }] }] };
+
+/** FlagCDN as the page sees it in this run: the list of its codes and one picture for every flag. */
+async function fakeFlags(context: BrowserContext): Promise<void> {
+  const open = { "access-control-allow-origin": "*" };
+  await context.route("https://flagcdn.com/en/codes.json", (route) => route.fulfill({ json: { jp: "Japan" }, headers: open }));
+  await context.route("https://flagcdn.com/w1280/**", (route) => route.fulfill({ body: readFileSync(PICTURES.landscape), contentType: "image/jpeg", headers: open }));
+}
+
+/** The creator with the switch on and "Pub night" in the library, door B connected and the test assistant let in. */
+async function connected(page: Page): Promise<Assistant> {
+  await page.goto("./#/quiz?agent=on");
+  await expect(root(page).locator("#quiz-library-title")).toBeVisible();
+  await putInLibrary(page, [pubNight()]);
+  await page.reload();
+  await expect(entry(page)).toBeVisible();
+  await entry(page).click();
+  await row(page).getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(body(page)).toHaveAttribute("data-agent-remote", "on");
+  // What still works with the app closed is said in the row, once, calmly.
+  await expect(row(page).locator("[data-agent-remote-closed]")).toHaveText("With Quizmage closed, your assistant can still make a new quiz. It is added the next time you open Quizmage here.");
+  const code = (await row(page).locator("[data-agent-code]").textContent()) ?? "";
+  const assistant = await signIn(code);
+  await question(page).getByRole("button", { name: "Let it in" }).click();
+  await expect(row(page).locator("[data-agent-link]")).toHaveCount(1);
+  return assistant;
+}
+
+/** Closes the app's tab and waits until the relay knows. */
+async function closeApp(page: Page, assistant: Assistant): Promise<void> {
+  await page.close();
+  await expect.poll(async () => (await assistant.call("quizmage_status")).text).toContain("Quizmage is not open on the connected device. Two tools work now: get_guide, and create_quiz for a NEW quiz");
+}
+
+/** Opens Quizmage again on the same device, in a new tab. */
+async function openAgain(context: BrowserContext): Promise<Page> {
+  const page = await context.newPage();
+  await page.goto("./#/quiz");
+  await expect(root(page).locator("#quiz-library-title")).toBeVisible();
+  return page;
+}
+
+let assistant: Assistant | null = null;
+test.afterEach(async () => {
+  await assistant?.close().catch(() => undefined);
+  assistant = null;
+});
+
+test("with the tab closed create_quiz is kept and the other tools say what they need; the app opened again adds the quiz with its picture, says so in the library, and Open shows it", async ({ page, context }) => {
+  await fakeFlags(context);
+  const claude = (assistant = await connected(page));
+  await closeApp(page, claude);
+
+  await test.step("closed: the guide is served, a quiz is checked and kept, a wrong one gets its problems, and everything else needs the app", async () => {
+    const guide = await claude.call("get_guide");
+    expect(guide.isError, guide.text).toBe(false);
+    expect(guide.text).toContain("create_quiz");
+    const wrong = await claude.call("create_quiz", { quiz: { name: "Wrong", rounds: [{ type: "bingo", name: "B", questions: [] }] } });
+    expect(wrong.isError).toBe(true);
+    expect(wrong.text).toContain("call create_quiz again");
+    const made = await claude.call("create_quiz", { quiz: CAPITALS });
+    expect(made.isError, made.text).toBe(false);
+    expect(made.text).toContain("Saved. It is waiting and will be added the next time Quizmage is opened on that device — nothing shows there yet.");
+    expect(made.text).toContain("1 rounds and 2 questions");
+    const list = await claude.call("list_quizzes");
+    expect(list.isError).toBe(true);
+    expect(list.text).toContain("cannot be listed while it is closed");
+    expect(list.text).toContain("1 new quiz");
+    expect(list.text).not.toContain("Capitals");
+    for (const [name, input] of [["check_quiz", { quizId: "x" }], ["update_quiz", { quizId: "x", name: "y" }], ["open_in_app", { quizId: "x" }]] as const) {
+      const answer = await claude.call(name, input);
+      expect(answer.isError, name).toBe(true);
+      expect(answer.text, name).toContain("This needs Quizmage open on the connected device");
+    }
+    expect((await claude.call("quizmage_status")).text).toContain("1 new quiz");
+  });
+
+  const again = await openAgain(context);
+  const violations = await watchCsp(again);
+  await test.step("opened again: the quiz is in the library with its flag, the line says who made it and when, and the relay holds nothing more", async () => {
+    await expect(card(again, "Capitals")).toBeVisible();
+    await expect(arrived(again)).toHaveCount(1);
+    await expect(arrived(again).locator("p")).toHaveText(`${MADE}Capitals`);
+    await expect(arrived(again).getByRole("button")).toHaveText(["Open", "Remove", ""]);
+    const kept = (await stored(again)).find((file) => file.quiz.name === "Capitals");
+    expect(kept?.quiz.rounds[0]?.questions.map((one) => one.kind)).toEqual(["picture", "text"]);
+    expect(kept?.quiz.rounds[0]?.questions[0]).toHaveProperty("media.id");
+    await expect.poll(async () => (await claude.call("quizmage_status")).text).toContain("Quizmage is open on the connected device");
+    const list = await claude.call("list_quizzes");
+    expect(list.isError, list.text).toBe(false);
+    expect(list.text).toContain("Capitals");
+    // The list of what the assistant did says that this one was made while the app was closed.
+    await entry(again).click();
+    await expect(sheet(again).locator("[data-agent-log] > li").filter({ hasText: "while closed" })).toContainText(["Made a quiz (while closed) · Capitals"]);
+    await again.keyboard.press("Escape");
+  });
+
+  await test.step("a reload adds nothing twice: the relay's copy is gone", async () => {
+    await again.reload();
+    await expect(card(again, "Capitals")).toHaveCount(1);
+    await expect(root(again).locator(".quiz-card")).toHaveCount(2);
+  });
+
+  await test.step("a second quiz made while closed: Open shows it and the line goes", async () => {
+    await closeApp(again, claude);
+    expect((await claude.call("create_quiz", { quiz: { ...CAPITALS, name: "Flags" } })).isError).toBe(false);
+    const third = await openAgain(context);
+    await expect(arrived(third).locator("p")).toHaveText(`${MADE}Flags`);
+    await arrived(third).getByRole("button", { name: "Open" }).click();
+    await expect(root(third).locator('[data-screen="quiz"]')).toBeVisible();
+    await expect(root(third)).toContainText("Flags");
+    await expect(arrived(third)).toHaveCount(0);
+  });
+  expect(violations).toEqual([]);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
+
+  test("a quiz made while the page was gone is added when Quizmage is opened; Remove deletes it and Undo brings it back", async ({ page, context }) => {
+    const claude = (assistant = await connected(page));
+    await closeApp(page, claude);
+    const made = await claude.call("create_quiz", { quiz: { name: "Rivers", language: "en", rounds: [{ name: "Europe", questions: [{ q: "Which river flows through Vienna?", a: "The Danube" }] }] } });
+    expect(made.isError, made.text).toBe(false);
+
+    const again = await openAgain(context);
+    await expect(card(again, "Rivers")).toBeVisible();
+    await expect(arrived(again).locator("p")).toHaveText(`${MADE}Rivers`);
+    // The line fits the phone: nothing of it is wider than the screen.
+    const box = await arrived(again).boundingBox();
+    expect(box && box.x >= 0 && box.x + box.width <= 360).toBe(true);
+
+    await arrived(again).getByRole("button", { name: "Remove" }).click();
+    await expect(card(again, "Rivers")).toHaveCount(0);
+    await expect(arrived(again)).toHaveCount(0);
+    await undoToast(again).click();
+    await expect(card(again, "Rivers")).toBeVisible();
+    expect((await stored(again)).map((file) => file.quiz.name).sort()).toEqual(["Pub night", "Rivers"]);
+  });
+});

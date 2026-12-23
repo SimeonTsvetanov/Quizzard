@@ -87,7 +87,21 @@ What was checked on the day the relay was written; where it differs from "Cloudf
   for `tools/list` and `tools/call` (the tool list is one device's, read at that moment; inputs are checked by the app,
   not by a copy of the schemas). The `agents` package is not installed: it adds nothing the relay needs (16 MB, a large
   peer set, `McpAgent` frozen). So the question "which SDK version does `agents` want" no longer matters.
-  Bundle: 1,067 KiB, 224 KiB gzip (`wrangler deploy --dry-run`); no `nodejs_compat` needed.
+  Bundle: 1,897 KiB, 370 KiB gzip (`wrangler deploy --dry-run`, 2026-12-23; 1,067 / 224 KiB before the inbox: the
+  tool catalogue and the quiz core's draft reader with zod came in, SPEC §4d); no `nodejs_compat` needed. The free
+  plan's limit for a Worker is 3 MB gzip.
+- **The inbox's storage and crypto (checked 2026-12-23).** Limits of a SQLite-backed Durable Object
+  (https://developers.cloudflare.com/durable-objects/platform/limits/, read 2026-12-23): a key and its value
+  together at most 8 MB with the synchronous KV API (`ctx.storage.kv`); the largest string, BLOB or row 8 MB; a
+  WebSocket message at most 32 MiB; CPU 30 s per request to an object, counted anew for each request or WebSocket
+  message. A sealed quiz is at most 349,651 base64url characters (a call's input of at most 262,144 bytes of JSON —
+  `CALL_INPUT_MAX_BYTES`; the tools refuse more than 200,000 characters — plus 94 bytes of seal): **one value, no
+  chunks**. Billing: a KV `put` or `delete` is a row written, `setAlarm` is one row (the same page and the pricing
+  page). WebCrypto in workerd does ECDH P-256 (`generateKey`, `deriveBits`, raw import and export), HKDF-SHA-256 and
+  AES-256-GCM: `test/inbox.test.ts` seals in workerd and opens with a pair made in the test; the app opens the same
+  format in Chromium (`tests/agents/inbox.spec.ts`) and in Node (`miniapp/test/agent-inbox.test.ts`). workerd's types
+  name the `public` field of `deriveBits`' algorithm `$public`; the runtime reads `public` (a cast in `seal.ts`).
+  zod runs in workerd as it is (no `eval` setting needed): the same tests read drafts with it.
 - **Tried with the official client SDK** (`services/agents/scripts/try-client.ts` against `wrangler dev`): discovery,
   dynamic registration, PKCE, token, `tools/list`, `tools/call`, over 2025-11-25 (the client's default) and over
   2026-07-28 (`versionNegotiation: auto`). A 2025-era request is answered as a one-message event stream, a 2026-07-28
@@ -145,8 +159,9 @@ What was checked on the day the relay was written; where it differs from "Cloudf
   by a web address has its own, lower, per-minute limit (`TOKEN_URL`), because a miss is an outbound fetch.
 - **The library reads a registration body up to 1 MiB and its default client life is 90 days**: the Worker refuses a
   body over 8 KB (and a token request over 24 KB) before the library sees it, a `client_name` over 200 characters is
-  refused, and a registered client lives 30 days — the refresh token's life; the library renews a client that is
-  used at half its life.
+  refused, and a registered client lives 180 days — the refresh token's life (30 until 2026-12-23); the library renews
+  a client that is used at half its life. The library puts no upper bound on `refreshTokenTTL`, `refreshTokenIdleTTL`
+  or `clientRegistrationTTL` (read in its 1.5.0 `dist`, 2026-12-23).
 - **The library's own `console.warn` lines quote a `client_id` address.** From the Worker's start `console.warn` is
   one fixed line (`library-warning`, `src/log.ts`).
 - **`approveConsent` uses the page's handle up**, also when the code typed with it is then wrong: the page shown
@@ -171,6 +186,12 @@ What was checked on the day the relay was written; where it differs from "Cloudf
 - A real sign-in from Claude and from ChatGPT against the deployed relay (their callback addresses, their client-id
   metadata documents fetched from the Worker, their refresh behaviour); the `ratelimits` bindings on this plan for
   seven namespaces; how rows are billed for the device's key-value writes (the relay counts an allowance of 4 a link).
+- The inbox on the deployed Worker (SPEC §4d): the CPU time of checking a large quiz (200,000 characters) and
+  sealing it inside the device object — the limits page gives an object 30 s of CPU a request, but the Workers page
+  gives a free plan's HTTP request 10 ms, and which of the two bounds an RPC into an object on the free plan is
+  not said in one place and cannot be measured in workerd; the Worker's start-up time with the larger bundle (the
+  deploy itself refuses a Worker that starts too slowly); Safari's and Firefox's storing of a non-extractable ECDH
+  key in IndexedDB (tried in Chromium and in Node only; a browser that cannot simply has no inbox).
 - Whether a browser other than Chrome applies `form-action` to the redirect after the sign-in form (the page allows
   the assistant's callback origin there; without it Chrome blocks the redirect).
 

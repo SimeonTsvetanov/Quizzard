@@ -51,7 +51,10 @@ function logLine(entry: LogEntry, state: AgentState): HTMLElement {
   const time = h("time", { class: "quiz-agent-log-time", datetime: entry.at }, new Intl.DateTimeFormat(state.app.lang, { hour: "2-digit", minute: "2-digit" }).format(new Date(entry.at)));
   if (entry.host !== undefined) return h("li", { class: "quiz-agent-log-line", "data-agent-log-line": "linked" }, time, h("span", { class: "quiz-agent-log-what" }, withName(words.remoteLinked, entry.host)));
   // A call that was not done reads as what was asked, never as something that happened.
-  const title = entry.outcome === "done" ? (words.tools[entry.tool] ?? words.toolOther) : (words.toolsAsked[entry.tool] ?? words.toolOtherAsked);
+  const isDone = entry.outcome === "done";
+  const ofTool = isDone ? (words.tools[entry.tool] ?? words.toolOther) : (words.toolsAsked[entry.tool] ?? words.toolOtherAsked);
+  // A quiz made while Quizmage was closed says so: nobody saw it being made.
+  const title = entry.closed === true ? words[isDone ? "inboxLog" : "inboxLogAsked"] : ofTool;
   const what = h("span", { class: "quiz-agent-log-what" }, title);
   if (entry.quiz !== undefined && entry.quiz.trim() !== "") what.append(" · ", h("span", { class: "quiz-agent-log-quiz" }, entry.quiz));
   return h("li", { class: "quiz-agent-log-line", "data-agent-log-line": entry.outcome }, time, what, h("span", { class: "quiz-agent-log-outcome" }, words[entry.outcome]));

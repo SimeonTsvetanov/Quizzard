@@ -25,7 +25,7 @@ export interface QuestionSpot {
  * @param workspace - gives the ids
  * @param env - gives the registries
  */
-export function coreEnv(workspace: Workspace, env: ToolEnv): Env {
+export function coreEnv(workspace: Pick<Workspace, "ids">, env: ToolEnv): Env {
   return { ids: workspace.ids, registries: env.registries };
 }
 

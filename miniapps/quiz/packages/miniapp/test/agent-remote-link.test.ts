@@ -21,6 +21,7 @@ function linked(relay: FakeRelay = fakeRelay()) {
     onLinked: (host) => told.push(`linked ${host}`),
     onCall: (id, name, input) => told.push(`call ${id} ${name} ${JSON.stringify(input)}`),
     onCancel: (id) => told.push(`cancel ${id}`),
+    onInbox: (items) => told.push(`inbox ${items.map((item) => item.id).join(",")}`),
     onAway: (why) => told.push(`away ${why}`),
     onBye: (why) => told.push(`bye ${why}`),
   };
@@ -219,7 +220,7 @@ describe("a lost link", () => {
     let refuse = true;
     const told: string[] = [];
     const nothing = (): void => undefined;
-    openLink(ADDRESS, () => HELLO, { onWelcome: nothing, onAsking: nothing, onLinks: nothing, onLinked: nothing, onCall: nothing, onCancel: nothing, onBye: nothing, onAway: (why) => told.push(why) }, {
+    openLink(ADDRESS, () => HELLO, { onWelcome: nothing, onAsking: nothing, onLinks: nothing, onLinked: nothing, onCall: nothing, onCancel: nothing, onInbox: nothing, onBye: nothing, onAway: (why) => told.push(why) }, {
       createSocket: (url) => {
         if (refuse) throw new DOMException("blocked", "SecurityError");
         return relay.createSocket(url);

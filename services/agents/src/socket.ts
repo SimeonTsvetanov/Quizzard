@@ -1,6 +1,7 @@
 // The app's socket as the device holds it (device.ts): what it carries through the object's sleep, and the few things
 // done to one — a frame sent, a close, a count of the frames the relay asked it for.
-import { CLOSE, HELLO_WAIT_MS, PROTOCOL, RELAY_FRAME_MAX_BYTES, type RateWindow, type RelayDown, TIMEOUTS_TO_CLOSE, WAITING_SOCKETS_MAX, fitsBytes, readRelayDown, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
+import { type AllowedLink, CLOSE, HELLO_WAIT_MS, PROTOCOL, RELAY_FRAME_MAX_BYTES, type RateWindow, type RelayDown, TIMEOUTS_TO_CLOSE, WAITING_SOCKETS_MAX, fitsBytes, readRelayDown, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
+import { log } from "./log.ts";
 import { newId } from "./secret.ts";
 
 /** The day's calls of a device: `n` passed on, `lease` more it may pass and `wait` ms they may wait before it asks the desk again. */
@@ -17,6 +18,12 @@ export interface Opened {
   readonly n: number;
   readonly at: number;
   readonly free: number;
+  /**
+   * The public inbox key of the app's last `hello` that sent one (agent-link `isInboxKey`), kept with the day's links
+   * because this value is written at every `hello` anyway: the key costs no row of its own, when kept or when the
+   * device's record ends.
+   */
+  readonly inboxKey?: string;
 }
 
 /** What a socket carries through hibernation. */
@@ -148,4 +155,28 @@ export function callFrame(name: string, input: string): { readonly id: string; r
   const id = newId();
   const message = readRelayDown({ t: "call", id, name, input: parsed });
   return message === null ? null : { id, text: wrapFrame(message, PROTOCOL) };
+}
+
+/**
+ * Sends the app the sign-ins the person allowed.
+ * @param app - the app's socket
+ * @param links - the allowed sign-ins
+ */
+export function sayLinks(app: WebSocket, links: readonly AllowedLink[]): void {
+  say(app, { t: "links", links: [...links] });
+  owe(app, links.length);
+}
+
+/**
+ * A new app socket said `hello`: every other app socket of the device is told that it was replaced, and closed.
+ * @param all - the device's sockets
+ * @param ws - the one that stays
+ */
+export function replaceOthers(all: readonly WebSocket[], ws: WebSocket): void {
+  for (const other of all) {
+    if (other === ws || attachedOf(other)?.role !== "app") continue;
+    log("link-replaced");
+    say(other, { t: "bye", why: "replaced" });
+    end(other, CLOSE.bye, "replaced");
+  }
 }

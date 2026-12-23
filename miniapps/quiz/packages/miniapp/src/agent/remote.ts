@@ -17,6 +17,8 @@
 import { type AllowedLink, CODE_TTL_MS, DEVICE_KEY_BYTES, type LinkAsk, deviceKeyFrom, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
 import { TOOLS, type ToolResult } from "@simeonts/quizzard-quiz-agent-tools";
 import { type RemoteDoorMemory, endedRemoteDoor, readRemoteDoor, writeRemoteDoor } from "../storage/agent-door.ts";
+import { type InboxStore, inboxStore } from "../storage/agent-inbox.ts";
+import { type Inbox, createInbox } from "./inbox.ts";
 import { type CodeResult, type Fetch, forgetDevice, requestCode } from "./remote-desk.ts";
 import { type LinkEnv, type LinkHandlers, type RemoteLink, linkAddress, openLink, resultFrame } from "./remote-link.ts";
 import { type SignIns, createSignIns } from "./remote-links.ts";
@@ -53,6 +55,8 @@ export interface RemoteDoor {
   readonly pending: readonly LinkAsk[];
   /** The assistants the person let in, as the relay lists them — never from the device's memory. */
   readonly assistants: readonly AllowedLink[];
+  /** This device has an inbox: an assistant can make a new quiz while Quizmage is closed (SPEC §4d). */
+  readonly hasInbox: boolean;
   /** The address a person gives their assistant (`https://agents.quizmage.com/mcp`); `null` without a relay. */
   readonly address: string | null;
   /** Milliseconds on the clock `code.until` is read against. */
@@ -82,6 +86,8 @@ export interface RemoteEnv extends LinkEnv {
   readonly fetch?: Fetch | undefined;
   /** Random bytes for a new device key. */
   readonly randomBytes?: ((length: number) => Uint8Array) | undefined;
+  /** What the inbox keeps on this device (storage/agent-inbox.ts). */
+  readonly inbox?: InboxStore | undefined;
 }
 
 /** The area's preferences. */
@@ -119,8 +125,9 @@ export async function flushForgets(prefs: Prefs, relay: string, fetcher: Fetch):
  * @param prefs - the area's preferences
  * @param env - the relay and the `fetch`; the build's and the browser's own when left out
  */
-export async function forgetRemoteDoor(prefs: Prefs, env: Pick<RemoteEnv, "relay" | "fetch"> = {}): Promise<void> {
+export async function forgetRemoteDoor(prefs: Prefs, env: Pick<RemoteEnv, "relay" | "fetch" | "inbox"> = {}): Promise<void> {
   const relay = env.relay === undefined ? RELAY : env.relay;
+  void (env.inbox ?? inboxStore()).clear();
   const ended = endedRemoteDoor(readRemoteDoor(prefs));
   // Without a relay in this build nobody can be told: nothing is kept.
   writeRemoteDoor(prefs, relay === null ? { ...ended, forget: [] } : ended);
@@ -152,6 +159,11 @@ interface Door {
   readonly watched: WeakSet<AgentSession>;
   /** Who waits for the person's answer and who was let in (remote-links.ts). */
   readonly links: SignIns;
+  /** The device's inbox storage, and the quizzes that waited at the relay (inbox.ts). */
+  readonly store: InboxStore;
+  readonly inbox: Inbox;
+  /** The open link said hello with the device's inbox key. */
+  hasInbox: boolean;
 }
 
 function memoryOf(door: Door): RemoteDoorMemory {
@@ -170,12 +182,16 @@ function close(door: Door): void {
   door.code = NONE;
   door.wantsCode = false;
   door.links.clear();
+  door.inbox.stop();
 }
 
 /** The door ends for good: the key is discarded now, and the relay is told to forget it — or will be at the next start. */
 function end(door: Door): void {
   close(door);
   writeRemoteDoor(door.prefs, endedRemoteDoor(memoryOf(door)));
+  // The inbox's pair lives and dies with the device's key.
+  door.hasInbox = false;
+  void door.store.clear();
   door.status = "off";
   if (door.relay !== null) void flushForgets(door.prefs, door.relay, door.fetcher);
 }
@@ -254,6 +270,7 @@ function handlers(door: Door, mine: number, key: string): LinkHandlers {
     onLinks(links) { if (isMine()) door.links.listed(links); },
     onLinked(host) { if (isMine()) door.links.linked(host); },
     onCall(id, name, input) { if (isMine()) runCall(door, id, name, input); },
+    onInbox(items) { if (isMine()) door.inbox.take(items); },
     onCancel(id) {
       door.calls.get(id)?.abort();
       door.calls.delete(id);
@@ -264,6 +281,7 @@ function handlers(door: Door, mine: number, key: string): LinkHandlers {
       for (const call of door.calls.values()) call.abort();
       door.calls.clear();
       door.links.away();
+      door.inbox.stop();
       door.status = why === "offline" ? "offline" : "away";
       tellChanged(state);
     },
@@ -272,7 +290,11 @@ function handlers(door: Door, mine: number, key: string): LinkHandlers {
       close(door);
       const kept = memoryOf(door);
       // Forgotten from another tab ("Disconnect" there, the switch off): the relay knows already, the key is of no use.
-      if (why === "disconnected" && kept.key === key) writeRemoteDoor(door.prefs, { key: null, isOn: false, host: null, forget: kept.forget });
+      if (why === "disconnected" && kept.key === key) {
+        writeRemoteDoor(door.prefs, { key: null, isOn: false, host: null, forget: kept.forget });
+        door.hasInbox = false;
+        void door.store.clear();
+      }
       door.status = why === "disconnected" ? "off" : why;
       leaveSession(state, DOOR);
       tellChanged(state);
@@ -288,10 +310,14 @@ function open(door: Door, key: string): void {
   door.isActive = true;
   door.status = "connecting";
   watch(door);
-  const hello = wrapFrame({ t: "hello", key, tools: TOOLS.map((tool) => ({ name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, hints: tool.hints })) });
-  void linkAddress(relay, key).then((address) => {
+  const tools = TOOLS.map((tool) => ({ name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, hints: tool.hints }));
+  // With the public half of the device's inbox pair, where the browser can keep one: the relay seals to it.
+  void Promise.all([linkAddress(relay, key), door.store.pair()]).then(([address, pair]) => {
     if (mine !== door.run || state.app.signal.aborted) return;
+    const hello = wrapFrame({ t: "hello", key, tools, ...(pair === null ? {} : { inboxKey: pair.publicKey }) });
+    door.hasInbox = pair !== null;
     door.link = openLink(address, () => hello, handlers(door, mine, key), door.env);
+    tellChanged(state);
   });
   tellChanged(state);
 }
@@ -307,6 +333,8 @@ function connect(door: Door, wantsCode: boolean): void {
   const key = kept.key ?? deviceKeyFrom((door.env.randomBytes ?? ((length) => crypto.getRandomValues(new Uint8Array(length))))(DEVICE_KEY_BYTES));
   if (key === null) return;
   const host = kept.key === null ? null : kept.host;
+  // A new key gets a new pair: nothing sealed for an earlier connection can be opened by this one.
+  if (kept.key === null) void door.store.clear();
   writeRemoteDoor(door.prefs, { key, isOn: true, host, forget: kept.forget });
   door.wantsCode = wantsCode && host === null;
   open(door, key);
@@ -334,6 +362,7 @@ export function connectRemoteDoor(state: AgentState, env: RemoteEnv = {}): Remot
   const kept = DOORS.get(state);
   if (kept) return kept;
   const relay = env.relay === undefined ? RELAY : env.relay;
+  const store = env.inbox ?? inboxStore();
   const door: Door = {
     state, prefs: state.app.context.storage.prefs, relay, env, fetcher: env.fetch ?? ((input, init) => fetch(input, init)), now: env.now ?? Date.now,
     status: relay === null ? "unavailable" : "off", code: NONE, isActive: false, link: null, run: 0, wantsCode: false, expiry: undefined, calls: new Map(), watched: new WeakSet(),
@@ -348,6 +377,7 @@ export function connectRemoteDoor(state: AgentState, env: RemoteEnv = {}): Remot
         if (door.isActive && kept.key !== null && kept.host !== host) writeRemoteDoor(door.prefs, { ...kept, host });
       },
     }),
+    store, inbox: createInbox({ state, store, send: (frame) => door.link?.send(frame) === true }), hasInbox: false,
   };
   // A session another door starts while this one is still connecting is watched too: "Disconnect" ends both.
   state.changed.add(() => { if (door.isActive) watch(door); });
@@ -361,6 +391,7 @@ export function connectRemoteDoor(state: AgentState, env: RemoteEnv = {}): Remot
     get code() { return door.code; },
     get pending() { return door.links.pending; },
     get assistants() { return door.links.assistants; },
+    get hasInbox() { return door.hasInbox; },
     address: relay === null ? null : `${relay}/mcp`,
     now: door.now,
     connect: () => { connect(door, true); },

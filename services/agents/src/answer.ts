@@ -27,6 +27,11 @@ export interface Offered {
    * `null` when the device's app never said one, the sign-in is unknown, or a limit is reached.
    */
   readonly tools: string | null;
+  /**
+   * How many new quizzes wait for the app (made while it was closed); `null` when the device's app never sent an inbox
+   * key, so nothing can be kept for it.
+   */
+  readonly inbox: number | null;
   /** Set when there were too many calls in ten seconds, or the day's calls are used up, for this device or for everyone. */
   readonly limit?: "rate" | "device" | "day";
 }

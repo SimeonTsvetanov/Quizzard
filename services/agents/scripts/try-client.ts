@@ -7,9 +7,10 @@
 // Prints step names and counts only — never the key, the code or a token. Exit code 0 or 1.
 import { fileURLToPath } from "node:url";
 import { Client, type OAuthClientInformationMixed, type OAuthClientMetadata, type OAuthClientProvider, type OAuthDiscoveryState, type OAuthTokens, StreamableHTTPClientTransport, UnauthorizedError } from "@modelcontextprotocol/client";
-import { type AllowedLink, type AppUp, DEVICE_KEY_BYTES, type Json, type LinkAsk, PROTOCOL, RELAY_FRAME_MAX_BYTES, type RelayDown, base64url, deviceKeyFrom, readFrame, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
+import { type AllowedLink, type AppUp, DEVICE_KEY_BYTES, type InboxItem, type Json, type LinkAsk, PROTOCOL, RELAY_FRAME_MAX_BYTES, type RelayDown, base64url, deviceKeyFrom, readFrame, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
 import { TOOLS, runTool } from "@simeonts/quizzard-quiz-agent-tools";
 import { fakeWorkspace } from "@simeonts/quizzard-quiz-agent-tools/fake";
+import { type InboxPair, inboxPair } from "./try-inbox.ts";
 
 /** The page the app's requests come from; in the relay's `ORIGINS`. */
 const SITE_ORIGIN = "https://quizmage.com";
@@ -59,10 +60,18 @@ interface AppSide {
   readonly links: () => readonly AllowedLink[];
   /** Answers the relay's question. */
   readonly answer: (decision: Decision, link: string) => void;
+  /** The quizzes the relay kept while the app was closed, once this link has added them: how many, and how many it could not open. */
+  readonly arrived: Promise<Arrived>;
+}
+
+/** How many waiting quizzes a link added, and how many it could not open. */
+interface Arrived {
+  readonly taken: number;
+  readonly dropped: number;
 }
 
 /** The app's side: a socket that says hello with the real catalogue and answers calls with the real tools. */
-async function openApp(base: URL, key: string): Promise<AppSide> {
+async function openApp(base: URL, key: string, inbox: InboxPair): Promise<AppSide> {
   const address = new URL(`/link?device=${await sha256(key)}`, base);
   address.protocol = base.protocol === "https:" ? "wss:" : "ws:";
   // Node's WebSocket takes request headers in its second argument (undici); a browser sets `Origin` itself.
@@ -79,6 +88,18 @@ async function openApp(base: URL, key: string): Promise<AppSide> {
     onAsked = resolve;
   });
   let links: readonly AllowedLink[] = [];
+  let onArrived: (counts: Arrived) => void = () => undefined;
+  const arrived = new Promise<Arrived>((resolve) => { onArrived = resolve; });
+  /** Each waiting quiz is opened, read again by the real `create_quiz` and kept; the relay is told what became of it. */
+  const takeInbox = async (items: readonly InboxItem[]): Promise<void> => {
+    let taken = 0;
+    for (const item of items) {
+      const made = await inbox.open(item).then((input) => runTool("create_quiz", input, workspace), () => null);
+      if (made?.ok === true) taken += 1;
+      send({ t: made?.ok === true ? "took" : "dropped", id: item.id });
+    }
+    onArrived({ taken, dropped: items.length - taken });
+  };
   const send = (message: AppUp): void => {
     ws.send(wrapFrame(message, PROTOCOL));
   };
@@ -86,6 +107,7 @@ async function openApp(base: URL, key: string): Promise<AppSide> {
     if (message.t === "linked") onLinked(message.host);
     if (message.t === "links") ({ links } = message);
     if (message.t === "asking") onAsked({ link: message.link, host: message.host, name: message.name, verified: message.verified });
+    if (message.t === "inbox") await takeInbox(message.items);
     if (message.t !== "call") return;
     calls += 1;
     const result = await runTool(message.name, message.input, workspace);
@@ -95,7 +117,7 @@ async function openApp(base: URL, key: string): Promise<AppSide> {
   };
   await new Promise<void>((resolve, reject) => {
     ws.addEventListener("open", () => {
-      send({ t: "hello", key, tools: TOOLS.map((tool) => ({ name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, hints: tool.hints })) });
+      send({ t: "hello", key, inboxKey: inbox.publicKey, tools: TOOLS.map((tool) => ({ name: tool.name, title: tool.title, description: tool.description, inputSchema: tool.inputSchema, hints: tool.hints })) });
     });
     ws.addEventListener("message", (event) => {
       const frame = typeof event.data === "string" ? readFrame(event.data, "relayDown", RELAY_FRAME_MAX_BYTES) : null;
@@ -109,7 +131,7 @@ async function openApp(base: URL, key: string): Promise<AppSide> {
       reject(new TryError("the link could not be opened (is `pnpm agents:dev` running?)"));
     });
   });
-  return { close: () => { ws.close(1000, "done"); }, calls: () => calls, asked, linked, links: () => links, answer: (decision, link) => { send({ t: decision, link }); } };
+  return { close: () => { ws.close(1000, "done"); }, calls: () => calls, asked, linked, links: () => links, answer: (decision, link) => { send({ t: decision, link }); }, arrived };
 }
 
 async function askCode(base: URL, key: string): Promise<string> {
@@ -201,6 +223,8 @@ interface Session {
   readonly key: string;
   readonly memory: Memory;
   readonly app: AppSide;
+  /** Opens the app again on the same device. */
+  readonly reopen: () => Promise<AppSide>;
   readonly say: (line: string) => void;
   readonly connect: (mode: "legacy" | "auto") => Promise<Client>;
 }
@@ -256,15 +280,38 @@ async function work(session: Session, client: Client): Promise<void> {
   say(`pass  the same over protocol ${modern.getNegotiatedProtocolVersion() ?? "unknown"} → ${String(again.tools.length)} tools, 1 answer`);
   await modern.close();
 
-  // The app closes: the list stays as it was, a call says that Quizmage is not open, and the status tool what to do.
+  // The app closes: the list stays as it was, the guide is still served, a new quiz is checked and kept sealed for the
+  // device, and everything else says that it needs Quizmage open.
   app.close();
   await new Promise((resolve) => setTimeout(resolve, 300));
   const after = await client.listTools();
-  const status = await client.callTool({ name: "quizmage_status", arguments: {} });
-  const closed = await client.callTool({ name: "get_guide", arguments: {} });
+  const text = async (name: string, input: Record<string, unknown> = {}): Promise<{ readonly isError: boolean; readonly text: string }> => {
+    const answer = await client.callTool({ name, arguments: input });
+    return { isError: answer.isError === true, text: JSON.stringify(answer.content) };
+  };
+  const status = await text("quizmage_status");
+  const closedGuide = await text("get_guide");
+  const closedList = await text("list_quizzes");
+  const closedRead = await text("get_quiz", { quizId: "none" });
   if (after.tools.length !== tools.length) throw new TryError(`after the app closed: ${String(after.tools.length)} tools`);
-  if (closed.isError !== true || !JSON.stringify(closed.content).includes("Quizmage is not open")) throw new TryError("a call with the app closed was not answered \"not open\"");
-  say(`pass  app closed → the same ${String(after.tools.length)} tools, a call says not open; the status tool says: ${JSON.stringify(status.content).slice(0, 80)}…`);
+  if (!status.text.includes("Quizmage is not open") || !status.text.includes("create_quiz for a NEW quiz") || closedGuide.isError) throw new TryError("with the app closed the status tool or the guide answered otherwise");
+  if (!closedList.isError || !closedList.text.includes("Quizmage is not open") || !closedRead.isError || !closedRead.text.includes("needs Quizmage open")) throw new TryError("a call that needs the app was not answered so with the app closed");
+  say(`pass  app closed → the same ${String(after.tools.length)} tools, the guide is served, list and read say what they need; the status tool says: ${status.text.slice(0, 80)}…`);
+  const wrongDraft = await text("create_quiz", { quiz: { name: "Wrong", rounds: [{ type: "no-such-type", name: "R", questions: [] }] } });
+  const kept = await text("create_quiz", { quiz: { name: "Made while closed", language: "en", rounds: [{ name: "One", questions: [{ q: "2 + 2?", a: "4" }, { q: "Whose flag?", a: "Japan", picture: { flag: "jp" } }] }] } });
+  const waiting = await text("quizmage_status");
+  if (!wrongDraft.isError || !wrongDraft.text.includes("create_quiz again") || kept.isError || !kept.text.includes("Saved. It is waiting") || !waiting.text.includes("1 new quiz is waiting")) throw new TryError("create_quiz with the app closed was not checked and kept");
+  say("pass  app closed → a wrong quiz gets its problems, a good one is kept; the status tool counts 1 waiting");
+
+  // The app opens again: the relay hands the sealed quiz over, the app opens it, reads it again and keeps it.
+  const reopened = await session.reopen();
+  const counts = await reopened.arrived;
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const open = await text("quizmage_status");
+  const listed = await text("list_quizzes");
+  if (counts.taken !== 1 || counts.dropped !== 0 || open.text.includes("waiting to be added") || listed.isError || !listed.text.includes("Made while closed")) throw new TryError(`the inbox: ${String(counts.taken)} taken, ${String(counts.dropped)} dropped; the list ${listed.isError ? "failed" : "does not name the quiz"}`);
+  say("pass  app opened again → 1 sealed quiz handed over, opened with the device's key, read again and added; nothing waits");
+  reopened.close();
 
   // Disconnect ends the sign-in.
   const forgotten = await fetch(new URL("/link/forget", session.base), { method: "POST", headers: { Origin: SITE_ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ v: PROTOCOL, key: session.key }) });
@@ -298,7 +345,8 @@ export async function runSession(base: URL, options: SessionOptions = {}): Promi
   say(`pass  discovery, registration → sign-in page at ${authorizeUrl.pathname}`);
 
   // 2. The person opens the app, gets a code and types it; the app is asked about the sign-in.
-  const app = await openApp(base, key);
+  const inbox = await inboxPair();
+  const app = await openApp(base, key, inbox);
   say(`pass  app link → welcome (${String(TOOLS.length)} tools offered)`);
   const typed = await typeCode(authorizeUrl, await askCode(base, key));
   say(`pass  code typed → redirect with a code; page policy starts "${typed.page.slice(0, 18)}"`);
@@ -307,7 +355,7 @@ export async function runSession(base: URL, options: SessionOptions = {}): Promi
   say(`pass  token → the app is asked: allow ${ask.host}? (name ${ask.verified ? "read from its address" : "not checked"})`);
 
   // 3. The person answers in the app; 4. the assistant works.
-  const session: Session = { base, mcpUrl, key, memory, app, say, connect };
+  const session: Session = { base, mcpUrl, key, memory, app, reopen: () => openApp(base, key, inbox), say, connect };
   const client = await connect("legacy");
   if (await answerInApp(session, client, ask, options.decide ?? ((): Decision => "allow"))) await work(session, client);
   else app.close();

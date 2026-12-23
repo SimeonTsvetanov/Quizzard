@@ -28,7 +28,7 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
    problem report or send an email. Two exceptions: in a game played with **Play online**, team names,
    answers and the question on show pass through {App}'s room server and are deleted with the room; and when you connect an
    AI assistant with **Connect an assistant**, what it reads and changes in your quizzes passes through {App}'s relay without
-   being kept there, and goes to the company that runs the assistant (see the Privacy notice). The pictures, audio and video you add to a quiz, and the quiz
+   being kept there — except a new quiz it makes while {App} is closed, which waits there encrypted for this device for at most 7 days — and goes to the company that runs the assistant (see the Privacy notice). The pictures, audio and video you add to a quiz, and the quiz
    files and exported quizzes you make and pass on, are your own responsibility: add and share only
    files you have the right to use (your own, or with the permission of the rights holder).
 5. **Play online (Beta).** This way of playing is new and may change, pause or stop. It needs an internet connection, a
@@ -37,8 +37,9 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
    responsible for the quiz shown in it and can rename or remove a team; choose a team name that
    everyone in the room can read. The game can go on with points by hand when the connection is lost.
 6. **Connect an assistant (Beta).** This is new, is off unless you switch it on for a device, and may change, be limited,
-   pause or stop at any time. It needs an internet connection and works only while {App} is open on your device. Free daily
-   limits apply and can change: today at most 300 connections and 10,000 assistant calls for everyone together, and 30
+   pause or stop at any time. It needs an internet connection and works only while {App} is open on your device; the one exception is a new quiz, which an
+   assistant can also make while {App} is closed and which is added when you next open it (at most 5 waiting, each for 7 days). Free daily
+   limits apply and can change: today at most 300 connections, 10,000 assistant calls and 100 such waiting quizzes for everyone together, and 30
    connections and 2,000 calls for one device; when a limit is reached it works again the next day (00:00 UTC). You choose
    the assistant, and your use of it is covered by its provider's own terms; to the extent the law allows, the author is not responsible for what an assistant you chose
    does or writes. You are responsible for what you ask it to do and for whom you let in: allow a sign-in only when you

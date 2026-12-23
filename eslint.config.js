@@ -143,12 +143,13 @@ export default tseslint.config(
   // The Workers runtime takes a Worker's handler only as its module's default export.
   { files: ["services/rooms/src/worker.ts"], rules: { "no-restricted-syntax": "off" } },
   // Agents' relay (docs/agents/SPEC.md §4): the second Worker, with the room server's rules. Its code imports only
-  // agent-link, the sign-in library, the MCP SDK's server, `cloudflare:workers` and its own files; the tests also the
-  // tool catalogue, Vitest and `cloudflare:test`. Nothing is written to the console but through src/log.ts, whose types
+  // agent-link, the tool catalogue (since 2026-12-23: closed.ts reads a closed app's new quiz with the app's own code),
+  // the sign-in library, the MCP SDK's server, `cloudflare:workers` and its own files; the tests also
+  // Vitest and `cloudflare:test`. Nothing is written to the console but through src/log.ts, whose types
   // allow event names and counts only (agents PLAN §0a fence 5).
   { files: ["services/agents/**/*.ts"], languageOptions: { parserOptions: { project: ["./services/agents/tsconfig.json", "./services/agents/tsconfig.node.json"] } } },
-  { files: ["services/agents/src/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-agent-link$|@cloudflare/workers-oauth-provider$|@modelcontextprotocol/server$|cloudflare:workers$|\\./)", message: "the relay imports only agent-link, the sign-in library, the MCP SDK's server, 'cloudflare:workers' and its own files (agents SPEC §4)." }] }] } },
-  { files: ["services/agents/test/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-agent-link$|@simeonts/quizzard-quiz-agent-tools$|cloudflare:(workers|test)$|vitest$|\\.{1,2}/)", message: "the relay's tests import only agent-link, the tool catalogue, the runtime's test modules, Vitest and their own files." }] }] } },
+  { files: ["services/agents/src/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-agent-link$|@simeonts/quizzard-quiz-agent-tools$|@cloudflare/workers-oauth-provider$|@modelcontextprotocol/server$|cloudflare:workers$|\\./)", message: "the relay imports only agent-link, the tool catalogue (for a closed app's guide and new quiz, SPEC §4d), the sign-in library, the MCP SDK's server, 'cloudflare:workers' and its own files (agents SPEC §4)." }] }] } },
+  { files: ["services/agents/test/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-agent-link$|@simeonts/quizzard-quiz-agent-tools(/fake)?$|cloudflare:(workers|test)$|vitest$|\\.{1,2}/)", message: "the relay's tests import only agent-link, the tool catalogue (and its fake workspace, to compare the relay's answers with the app's own), the runtime's test modules, Vitest and their own files." }] }] } },
   { files: ["services/agents/**"], ignores: ["services/agents/src/log.ts"], rules: { "no-console": ["error", {}] } },
   { files: ["services/agents/src/log.ts"], rules: { "no-console": "off" } },
   { files: ["services/agents/src/worker.ts"], rules: { "no-restricted-syntax": "off" } },

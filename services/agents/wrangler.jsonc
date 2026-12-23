@@ -1,5 +1,6 @@
 // The relay of "Connect an assistant" (docs/agents/SPEC.md §4; PLAN AG-06): an assistant's MCP calls come in at /mcp and
-// go to the open Quiz creator over the app's own WebSocket; nothing of a quiz is stored or logged here. One address: the
+// go to the open Quiz creator over the app's own WebSocket; nothing of a quiz is logged here, and nothing stored but a new
+// quiz made while the app is closed, sealed to its device, for at most 7 days (SPEC §4d). One address: the
 // custom domain agents.quizmage.com (`routes`; SPEC §7.2, Moni's yes of 2026-12-23) — the sign-in's issuer and the
 // connector's URL must be one origin, so there is no workers.dev address beside it.
 // Deployed only by .github/workflows/agents.yml (README.md), never by the site's Deploy or the rooms' workflow.
@@ -73,8 +74,9 @@
     "PLAN_DAILY_GB_SECONDS": "13000",
     // Rows the relay may write a UTC day, all of it together (sign-ins, codes, counts): past it nothing new is written —
     // no new sign-in, code or link; open links and signed-in assistants go on. The rooms reserve 90,630 of the 100,000,
-    // and 1,802 stand beside this number for rows the desk does not count on the day: what devices write when their
-    // alarms end them on a later day (LINKS_PER_DAY × 6) and the desk's own alarm (scripts/cost.ts). 9,000 until then.
+    // and 2,102 stand beside this number for rows the desk does not count on the day: what devices write when their
+    // alarms end them on a later day (LINKS_PER_DAY × 6), what they delete when a kept quiz goes (INBOX_PER_DAY × 3)
+    // and the desk's own alarm (scripts/cost.ts). 9,000 until then.
     "ROWS_PER_DAY": "7200",
     // App sockets taken a UTC day, all devices together ("connections a day").
     "LINKS_PER_DAY": "300",
@@ -90,12 +92,16 @@
     // device's object cannot sleep while a call waits (up to CALL_TIMEOUT_MS each), and awake time is the plan's GB-s.
     // Charged when a call is admitted, given back for what it did not use. 20,000 s = 2,560 GB-s.
     "WAIT_SECONDS_PER_DAY": "20000",
-    // Clients that may register themselves a UTC day (each is a record kept 30 days).
+    // Clients that may register themselves a UTC day (each is a record kept 180 days, renewed while it is used).
     "REGISTRATIONS_PER_DAY": "200",
     // Wrong pairing codes one address may type in ten minutes before it waits.
     "CODE_TRIES": "5",
     // Wrong pairing codes everyone together may type a UTC day; past it no code is looked at until 00:00 UTC.
     "WRONG_CODES_PER_DAY": "500",
+    // New quizzes kept for closed apps a UTC day, all devices together (the inbox, SPEC §4d): each is a sealed copy of
+    // up to 350 KB kept at most 7 days, 4 rows counted in ROWS_PER_DAY when it is kept and 3 more beside it when it
+    // goes on a later day (scripts/cost.ts `inboxEndRows`). Past it create_quiz with the app closed answers "tomorrow".
+    "INBOX_PER_DAY": "100",
     // The per-minute `ratelimits` above: "on" or "off".
     "RATE_LIMITS": "on"
   }

@@ -34,6 +34,8 @@ export interface Caps {
   readonly codeTries: Cap;
   /** Wrong pairing codes everyone together may type a UTC day (`WRONG_CODES_PER_DAY`). */
   readonly wrongCodesPerDay: Cap;
+  /** New quizzes kept for closed apps a UTC day, all devices together (`INBOX_PER_DAY`). */
+  readonly inboxPerDay: Cap;
   /** Whether the per-minute rate limits are asked (`RATE_LIMITS`: "on" or "off"). */
   readonly hasRateLimits: boolean;
 }
@@ -50,6 +52,7 @@ export interface CapsEnv {
   readonly REGISTRATIONS_PER_DAY?: string;
   readonly CODE_TRIES?: string;
   readonly WRONG_CODES_PER_DAY?: string;
+  readonly INBOX_PER_DAY?: string;
   readonly RATE_LIMITS?: string;
 }
 
@@ -99,6 +102,7 @@ export function readCaps(env: CapsEnv): Caps {
     waitMsPerDay: readCap(env.WAIT_SECONDS_PER_DAY, "WAIT_SECONDS_PER_DAY") * MS,
     registrationsPerDay: readCap(env.REGISTRATIONS_PER_DAY, "REGISTRATIONS_PER_DAY"),
     wrongCodesPerDay: readCap(env.WRONG_CODES_PER_DAY, "WRONG_CODES_PER_DAY"),
+    inboxPerDay: readCap(env.INBOX_PER_DAY, "INBOX_PER_DAY"),
     // Because a guesser must be slowed down also by a Worker of the version before, which has no such variable.
     codeTries: (env.CODE_TRIES ?? "").trim() === "" ? CODE_TRIES : readCap(env.CODE_TRIES, "CODE_TRIES"),
     hasRateLimits: readSwitch(env.RATE_LIMITS, "RATE_LIMITS"),

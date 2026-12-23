@@ -84,6 +84,9 @@ description: How {App} handles your data: what stays in your browser, what leave
     secret that is never shown and is sent only to our relay), whether that connection is on and the web address the
     first connected assistant came from (such as `claude.ai`). **Disconnect** deletes them; if there is no internet
     at that moment, the old key (up to five of them) waits there until the relay has been told to forget it.
+    The browser's database (IndexedDB) also keeps the key pair for quizzes made while {App} is closed — the private
+    key in a form that cannot be read out — and the numbers of the waiting quizzes this device has already added;
+    **Disconnect** deletes them too.
     **What the assistant did** is a list in the page's memory only: it is gone when you leave Quizzes or reload.
 
   Apart from a game played online and an assistant you connect yourself (both below), none of this leaves your device or is synced anywhere. **Settings → Your data** shows what
@@ -116,7 +119,8 @@ description: How {App} handles your data: what stays in your browser, what leave
 - **Connect an assistant (Beta):** off for everyone. It exists only on a device where the beta was switched on
   (by opening Quizzes with `?agent=on` in the address), and nothing is connected until you press **Let the assistant
   in** or **Connect** there yourself. An AI assistant you chose then gets tools to read, make and change the quizzes
-  in Quizzes while {App} is open on this device. {App} has no AI of its own and chooses no assistant for you.
+  in Quizzes while {App} is open on this device; an assistant outside the browser can also make a **new** quiz while
+  {App} is closed (see "A quiz made while {App} is closed" below). {App} has no AI of its own and chooses no assistant for you.
   - **What an assistant can read and where it goes:** the names of your quizzes and, for a quiz it reads, its rounds
     and their rules, the questions with their answers, options, explanations and your host notes, and the names, lengths and
     picture credits of the pictures, audio and video in it — not the files themselves. **What the assistant reads goes to the company that
@@ -130,17 +134,31 @@ description: How {App} handles your data: what stays in your browser, what leave
   - **Claude, ChatGPT and others (MCP):** the assistant's calls reach the open app through our relay at
     `agents.quizmage.com`, which runs at Cloudflare. Each call (which tool, and what it sends, such as the text of a
     new question) and the app's answer (such as a round's questions) **pass through the relay in memory only: they
-    are not stored and not written to a log.** No account, email address or phone number is asked for.
+    are not stored and not written to a log** — with one exception, a new quiz made while {App} is closed (next
+    point). No account, email address or phone number is asked for.
+  - **A quiz made while {App} is closed:** when an assistant you let in makes a **new** quiz and {App} is not open on
+    this device, the relay does not drop the call. It checks the quiz in memory (the same check the app does), then
+    **encrypts it with a public key your browser made and keeps only the encrypted copy**: the text of the quiz as the
+    assistant sent it — its name, rounds, questions, answers, notes and the names of the pictures it asks for, no
+    picture files. The matching private key was made in your browser, is stored there in a form that cannot be read
+    out, and never leaves it: **only this device can open the copy; we cannot read it, and neither can Cloudflare.**
+    The copy waits at the relay until you next open Quizzes on this device with the connection on; then the app
+    fetches it, checks it again, adds the quiz to your list, tells you so, and the relay deletes its copy at once. A
+    copy nobody fetched is deleted by the relay itself **7 days** after it was made. At most **5** quizzes wait for
+    one device at a time. **Disconnect** or **Stop** deletes every waiting copy and the key pair at once. Nothing
+    else is ever kept this way: reading or changing a quiz you already have works only while {App} is open, and
+    passes through memory only. A browser that cannot keep such a key gets no waiting quizzes at all.
   - **What the relay keeps about this device:** when you press **Connect**, your browser makes a random key; the relay
     keeps only a code made from it (its SHA-256 hash), never the key. Under that code it keeps the list of tools your
-    app offers (the app's own descriptions, never anything of a quiz), how many connections and calls the device made
+    app offers (the app's own descriptions, never anything of a quiz), the public key for quizzes made while {App} is
+    closed and any such encrypted copies that wait (see above), how many connections and calls the device made
     today, and for each assistant that signed in with your code: a random number, the web address its sign-in went
     back to (such as `claude.ai`), the name the assistant gave itself, whether that name was checked, and when. A
     sign-in you have not answered is ended after 10 minutes. **Disconnect** next to one assistant removes that
-    assistant and ends its access; an assistant whose access has run out (30 days after it last renewed it, see "The
-    sign-in" below) is taken off the list by the relay itself, when the app next connects and at the latest 30 days
+    assistant and ends its access; an assistant whose access has run out (180 days after it last renewed it, see "The
+    sign-in" below) is taken off the list by the relay itself, when the app next connects and at the latest 180 days
     later. **Disconnect** or **Stop** for the whole connection deletes this record and every sign-in at once. If you
-    do neither, the relay deletes the record by itself: at most 30 days after this device was last connected to it
+    do neither, the relay deletes the record by itself: at most 180 days after this device was last connected to it
     or, if an assistant you let in still had access then, when that access has run out. Clearing your browser's
     data, or **Clear** in **Settings → Your data**, does not tell the relay: press **Disconnect** first, or the
     record stays for that time, when nobody can reach your quizzes with it or tell whose it was.
@@ -153,10 +171,10 @@ description: How {App} handles your data: what stays in your browser, what leave
     sign-in. It is needed for the sign-in and is not used to recognise you later. After the sign-in the relay keeps a
     record of the permission and of the assistant's access tokens — the tokens only as hashes, what they stand for
     encrypted, tied to the code of the device key: an access token for 1 hour, the permission and the token that
-    renews it for 30 days from the last renewal. So the record lasts while the assistant keeps working and at most 30
+    renews it for 180 days from the last renewal. So the record lasts while the assistant keeps working and at most 180
     days after it last renewed its access, unless you disconnect it earlier. An assistant that registers itself with
     the relay also leaves what it says about itself (its name, return addresses and, if it sends them, web links and
-    contacts); they are kept for 30 days and longer while it is still used. Records whose time is over are deleted
+    contacts); they are kept for 180 days and longer while it is still used. Records whose time is over are deleted
     by the relay itself within a day.
   - **IP address:** like any server, the relay receives the IP address of your device (the app's connection and the
     sign-in page) and of the assistant's servers (its calls). It is used only for limits: how many requests one
@@ -166,7 +184,8 @@ description: How {App} handles your data: what stays in your browser, what leave
     way. These codes and the day's totals (numbers only) are deleted within a day after the day ends.
   - **Logs and backups:** our log holds only fixed event names and counts (for example "link opened"), never a code,
     a key, a token, an address, a call or anything of a quiz. Cloudflare's storage can keep a technical recovery
-    history for up to 30 days; we do not use it.
+    history for up to 30 days; we do not use it. An encrypted copy of a quiz made while {App} was closed can be part
+    of that history; it stays encrypted there, and the key that opens it is only in your browser.
 - **Make a quiz with AI:** {App} does not contact any AI service. You copy the instructions to
   an assistant of your choice and paste its answer back; the text is read and checked on your
   device. **Copy and open** opens the assistant's own website in a new tab; for ChatGPT the
@@ -259,9 +278,10 @@ issue you submit.
   states that it takes part in the EU–US Data Privacy Framework (Commission adequacy decision of
   10 July 2023); see their privacy statements.
 - **Retention:** a room of **Play online** is deleted 30 minutes after the game ends, at the latest ten hours after it
-  was opened (see above). For **Connect an assistant** nothing of a call or a quiz is kept; the code lasts 10 minutes, the
-  sign-in records at most 30 days after the assistant last renewed its access, and the record of the device until you press
-  **Disconnect** or, if you do not, at most 30 days after the device was last connected to the relay or, if later, until the
+  was opened (see above). For **Connect an assistant** nothing of a call or a quiz is kept, except the encrypted copy of a new quiz made while {App} was closed:
+  until the app fetches it, at most 7 days; the code lasts 10 minutes, the
+  sign-in records at most 180 days after the assistant last renewed its access, and the record of the device until you press
+  **Disconnect** or, if you do not, at most 180 days after the device was last connected to the relay or, if later, until the
   last assistant's access has run out; the address codes and the day's totals within a day after the day ends (see above). Emails are deleted at the latest one month after the conversation ends. Public
   GitHub issues stay public until we delete them; you can edit your text on GitHub at any time or
   ask us at {privacy email} to delete the issue.

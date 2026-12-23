@@ -81,6 +81,18 @@ export interface RemoteWords {
   readonly remoteRetry: string;
   /** This build has no relay. */
   readonly remoteUnavailable: string;
+  /** One calm line in the row while the door is on: what still works with Quizmage closed (the inbox, agents SPEC §4d). */
+  readonly remoteClosed: string;
+  /** The library's line and the toast for a quiz made while Quizmage was closed; `{{name}}` = the quiz's name. */
+  readonly inboxMade: string;
+  /** Added to that line when pictures the quiz named were not found. */
+  readonly inboxShort: string;
+  /** The line's buttons: open the quiz, delete it (with the library's Undo). */
+  readonly inboxOpen: string;
+  readonly inboxRemove: string;
+  /** In the list of what was done: such a quiz when it was added, and when it could not be. */
+  readonly inboxLog: string;
+  readonly inboxLogAsked: string;
 }
 
 /** The row's words in every language of the creator; the same keys in each (test/agent-words.test.ts). */
@@ -130,6 +142,13 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteBudget: "Today's free limit for assistants is reached. It works again tomorrow.",
     remoteRetry: "Try again",
     remoteUnavailable: "Not available in this version.",
+    remoteClosed: "With Quizmage closed, your assistant can still make a new quiz. It is added the next time you open Quizmage here.",
+    inboxMade: "Your assistant made a quiz while Quizmage was closed: {{name}}",
+    inboxShort: "Some pictures were not found and were left out.",
+    inboxOpen: "Open",
+    inboxRemove: "Remove",
+    inboxLog: "Made a quiz (while closed)",
+    inboxLogAsked: "Make a quiz (while closed)",
   },
   bg: {
     remoteOff: "Асистент извън този браузър, например Claude или ChatGPT, прави и променя куизовете ви, докато Quizmage е отворен тук.",
@@ -176,6 +195,13 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteBudget: "Безплатният лимит за асистенти за днес е изчерпан. Утре ще работи отново.",
     remoteRetry: "Опитай пак",
     remoteUnavailable: "Не е налично в тази версия.",
+    remoteClosed: "И при затворен Quizmage асистентът може да направи нов куиз. Той се добавя, щом отворите Quizmage тук.",
+    inboxMade: "Асистентът ви направи куиз, докато Quizmage беше затворен: {{name}}",
+    inboxShort: "Някои снимки не бяха намерени и са пропуснати.",
+    inboxOpen: "Отвори",
+    inboxRemove: "Премахни",
+    inboxLog: "Направи куиз (при затворен Quizmage)",
+    inboxLogAsked: "Създаване на куиз (при затворен Quizmage)",
   },
   de: {
     remoteOff: "Ein Assistent außerhalb dieses Browsers, etwa Claude oder ChatGPT, erstellt und ändert deine Quizze, solange Quizmage hier geöffnet ist.",
@@ -222,5 +248,12 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteBudget: "Das kostenlose Tageslimit für Assistenten ist erreicht. Morgen geht es wieder.",
     remoteRetry: "Noch einmal versuchen",
     remoteUnavailable: "In dieser Version nicht verfügbar.",
+    remoteClosed: "Auch bei geschlossenem Quizmage kann dein Assistent ein neues Quiz erstellen. Es wird hinzugefügt, sobald du Quizmage hier öffnest.",
+    inboxMade: "Dein Assistent hat ein Quiz erstellt, während Quizmage geschlossen war: {{name}}",
+    inboxShort: "Einige Bilder wurden nicht gefunden und weggelassen.",
+    inboxOpen: "Öffnen",
+    inboxRemove: "Entfernen",
+    inboxLog: "Ein Quiz erstellt (Quizmage war geschlossen)",
+    inboxLogAsked: "Ein Quiz erstellen (Quizmage war geschlossen)",
   },
 };

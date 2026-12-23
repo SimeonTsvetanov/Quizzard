@@ -61,7 +61,8 @@ describe("mini-app registry", () => {
       teams: { prefix: "quizzard-teams:v1:" },
       scores: { prefix: "quizzard-scores:v1:" },
       sheet: { prefix: "quizzard-sheet:v1:" },
-      quiz: { prefix: "quizzard-quiz:v1:", databases: ["quizzard-quiz"] },
+      // Changed on purpose 2026-12-23: the second database holds the inbox key of "Connect an assistant" (agents SPEC §4d).
+      quiz: { prefix: "quizzard-quiz:v1:", databases: ["quizzard-quiz", "quizzard-quiz-agent"] },
     });
   });
   it("the probe is registered only in the e2e build", () => {

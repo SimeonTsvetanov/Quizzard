@@ -19,8 +19,23 @@ export const RESULT_MAX_BYTES = 131_072;
 export const APP_FRAME_MAX_BYTES = Math.max(HELLO_MAX_BYTES, RESULT_MAX_BYTES);
 /** The largest input of one call, in UTF-8 bytes of its JSON: a whole quiz in the draft format fits. */
 export const CALL_INPUT_MAX_BYTES = 262_144;
-/** The largest frame the relay sends: a `call` with the largest input and its envelope. */
-export const RELAY_FRAME_MAX_BYTES = CALL_INPUT_MAX_BYTES + 1_024;
+/**
+ * The most new quizzes that wait at the relay for one device while its app is closed (the inbox, SPEC §4d); a sixth is
+ * refused with a sentence.
+ */
+export const INBOX_MAX = 5;
+/** How long a waiting quiz is kept at the relay, in ms: 7 days; then the device's alarm deletes it. */
+export const INBOX_KEEP_MS = 604_800_000;
+/** The length of the app's public inbox key in a `hello`: an uncompressed P-256 point, 65 bytes, as base64url. */
+export const INBOX_KEY_LENGTH = 87;
+/** What sealing adds to a waiting quiz, in bytes: the version, the sender's one-time point, the nonce and the tag (seal.ts). */
+export const SEAL_OVERHEAD_BYTES = 94;
+/** The longest sealed quiz in an `inbox` frame, in base64url characters: the largest call's input, sealed. */
+export const INBOX_SEALED_MAX = Math.ceil(((CALL_INPUT_MAX_BYTES + SEAL_OVERHEAD_BYTES) * 4) / 3);
+/** The largest `inbox` frame: one sealed quiz and its envelope (the relay sends one quiz per frame). */
+export const INBOX_FRAME_MAX_BYTES = INBOX_SEALED_MAX + 1_024;
+/** The largest frame the relay sends: a `call` with the largest input, or an `inbox` with the largest sealed quiz, and its envelope. */
+export const RELAY_FRAME_MAX_BYTES = Math.max(CALL_INPUT_MAX_BYTES + 1_024, INBOX_FRAME_MAX_BYTES);
 /** Longest text of an answer, in UTF-16 units (the catalogue's whole answer is 20,000). */
 export const RESULT_TEXT_MAX = 20_000;
 /** Longest call id. */

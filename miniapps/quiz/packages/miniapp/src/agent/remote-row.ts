@@ -157,6 +157,13 @@ function stepsPart(parts: Parts): Node[] {
   return isOpen && door.pending.length === 0 && (door.assistants.length === 0 || door.code.kind !== "none") ? [steps(parts)] : [];
 }
 
+/** What still works with Quizmage closed, while the door is on and this device has an inbox. */
+function closedPart(parts: Parts): Node[] {
+  const { door, words } = parts;
+  const isOpen = door.status === "on" || door.status === "away" || door.status === "offline";
+  return isOpen && door.hasInbox ? [line(words.remoteClosed, { "data-agent-remote-closed": "" })] : [];
+}
+
 /** The buttons of each state. */
 function buttonsPart(parts: Parts): Node[] {
   const { door, words } = parts;
@@ -179,7 +186,7 @@ function buttonsPart(parts: Parts): Node[] {
 }
 
 /** The row's sections, in the order they are shown. */
-const SECTIONS: readonly ((parts: Parts) => Node[])[] = [statusPart, pendingPart, assistantsPart, stepsPart, buttonsPart];
+const SECTIONS: readonly ((parts: Parts) => Node[])[] = [statusPart, pendingPart, assistantsPart, stepsPart, closedPart, buttonsPart];
 
 /**
  * The row "Claude, ChatGPT and others (MCP)" of the sheet for the door's state as it is now.

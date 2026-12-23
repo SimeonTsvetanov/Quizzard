@@ -21,6 +21,7 @@ import { matches, stackOf } from "../src/screens/library.ts";
 import { LIST_MODE_KEY, readListMode, writeListMode } from "../src/storage/view-prefs.ts";
 import { playOrder } from "../src/screens/preview.ts";
 import { DB_NAME } from "../src/storage/db.ts";
+import { INBOX_DB_NAME } from "../src/storage/agent-inbox.ts";
 import { answerChoices, canShow, createUiRegistries, kindChoices } from "../src/ui-registry.ts";
 
 
@@ -294,8 +295,9 @@ describe("texts and meta", () => {
     expect(JSON.stringify(help.bg)).toContain("заглавие на статия от английската Уикипедия („Eiffel Tower“) или адресът на статия от българската или немската");
     expect(JSON.stringify(help.de)).toContain("der Titel eines Artikels der englischen Wikipedia („Eiffel Tower“) oder die Adresse eines Artikels der bulgarischen oder deutschen");
   });
-  it("meta declares the database the storage module opens, so Settings can measure and clear it", () => {
+  // Changed on purpose 2026-12-23: the inbox of "Connect an assistant" keeps its key pair in a database of its own (agents SPEC §4d).
+  it("meta declares the databases the storage modules open, so Settings can measure and clear them", () => {
     expect(meta).toMatchObject({ id: "quiz", status: "ready", contract: 1, languages: ["en", "bg", "de"] });
-    expect(meta.storage).toEqual({ prefix: "quizzard-quiz:v1:", databases: [DB_NAME] });
+    expect(meta.storage).toEqual({ prefix: "quizzard-quiz:v1:", databases: [DB_NAME, INBOX_DB_NAME] });
   });
 });

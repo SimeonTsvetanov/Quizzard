@@ -26,6 +26,7 @@ export default defineConfig({
           LINKS_PER_ADDRESS: "4",
           LINKS_PER_DEVICE: "4",
           WRONG_CODES_PER_DAY: "12",
+          INBOX_PER_DAY: "7",
         },
       },
     }),

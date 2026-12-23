@@ -3,7 +3,8 @@
 // (@modelcontextprotocol/server: the 2026-07-28 revision, and 2025-era clients statelessly, on one route) around a
 // server built per request with its two handlers set on the SDK's low-level server (`McpServer.server`, the SDK's own
 // door for this) — the tool list is one device's, read at that moment, and a call's input is checked by the app, which
-// answers in its own sentences, not by a copy of the schemas here. The bearer token was
+// answers in its own sentences, not by a copy of the schemas here (with the app closed the device answers itself, with
+// the app's own code: closed.ts). The bearer token was
 // checked before this file runs (oauth.ts); what it names is the device and one sign-in for it. The list is the same
 // for a signed-in client whatever the moment — the status tool and the tools of the app's last `hello`, also while the
 // sign-in waits for the person's yes and while the app is closed: clients ask for the list once and keep it, and this
@@ -15,7 +16,7 @@ import { type CallToolResult, McpServer, type Tool, createMcpHandler } from "@mo
 import { CALL_INPUT_MAX_BYTES, type LinkTool, TOOL_DESCRIPTION_MAX } from "@simeonts/quizzard-quiz-agent-link";
 import type { CallAnswer, Device, Offered } from "./device.ts";
 import { log } from "./log.ts";
-import { BAD_INPUT, INSTRUCTIONS, LIMITS, NOT_OPEN, SERVER_NAME, SERVER_TITLE, STATUS_DESCRIPTION, STATUS_TOOL, TIMEOUT, USER_TEXT_NOTE, open, waiting } from "./words.ts";
+import { BAD_INPUT, INSTRUCTIONS, LIMITS, NOT_OPEN, SERVER_NAME, SERVER_TITLE, STATUS_DESCRIPTION, STATUS_TOOL, TIMEOUT, USER_TEXT_NOTE, closed, open, waiting } from "./words.ts";
 
 /** The relay's version in the handshake. */
 const SERVER_VERSION = "0.1.0";
@@ -85,7 +86,8 @@ function sentence(text: string, isError: boolean): CallToolResult {
 function status(offered: Offered): CallToolResult {
   if (offered.state === "pending") return sentence(waiting(offered.isOpen), false);
   if (offered.limit !== undefined) return sentence(LIMITS[offered.limit], true);
-  return offered.isOpen ? sentence(open(toolsOf(offered).map((tool) => tool.name)), false) : sentence(NOT_OPEN, false);
+  if (offered.isOpen) return sentence(open(toolsOf(offered).map((tool) => tool.name)), false);
+  return sentence(offered.inbox === null ? NOT_OPEN : closed(offered.inbox), false);
 }
 
 /**

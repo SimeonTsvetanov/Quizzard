@@ -29,12 +29,40 @@ export const COST = {
    * link that was counted, so the desk's day does not hold them: an ended sign-in taken out of the list (1) and the
    * alarm set again (1), or the record's end — the tool list, the day's links and calls, the device's name, the list
    * and the alarm, a delete each (Cloudflare counts a delete as a row written; not measured: workerd has no bill). A
-   * device's alarm rings for this about once in 30 days, so a day sees about as many as a day's links: the guard adds
+   * device's alarm rings for this about once in 180 days (30 until 2026-12-23), so a day sees at most as many as a day's links: the guard adds
    * `LINKS_PER_DAY` × this to the day's rows.
    */
   deviceEndRows: 6,
   /** Requests to Durable Objects for the same: the alarm's own run, a list of the device's grants and one record per sign-in (at most 8). */
   deviceEndObjectRequests: 10,
+  /**
+   * The inbox (a new quiz kept sealed while the app is closed; SPEC §4d). Requests to the Worker for one kept quiz: the
+   * assistant's `create_quiz`.
+   */
+  inboxWorkerRequests: 1,
+  /**
+   * Requests to Durable Objects for the same: the token's record, the device, the desk's count of the day's kept
+   * quizzes (3 measured) — and, on a later day, the alarm that deletes it unread (1). Handing it to the app is frames of
+   * a link that is counted anyway.
+   */
+  inboxObjectRequests: 4,
+  /**
+   * Rows written for one kept quiz, all counted in the day's rows when it is kept: 5 measured (the sealed quiz, the
+   * list of what waits and the alarm in the device; the day's count of kept quizzes and the day's row at the desk).
+   */
+  inboxRows: 5,
+  /**
+   * Rows a device writes when a kept quiz goes, on a LATER day than the one it was counted on: the sealed quiz deleted
+   * and the list written (handed over, or `dropped`), and the alarm set again when the alarm did it. Every kept quiz
+   * goes once, within seven days, so a day sees about as many as a day's kept quizzes: the guard adds `INBOX_PER_DAY`
+   * × this to the day's rows.
+   */
+  inboxEndRows: 3,
+  /**
+   * Seconds a device's object is awake to read, check and seal one quiz — an estimate, not a measurement: one second,
+   * twenty times a plain handler, for a quiz of the largest size (200,000 characters) read by the format's check.
+   */
+  inboxSeconds: 1,
   /**
    * Rows the desk's daily alarm (src/desk.ts) may write outside the day's count: on a day nobody used the relay it
    * deletes the last day's count without making a new one, and sets itself for the next record's end.

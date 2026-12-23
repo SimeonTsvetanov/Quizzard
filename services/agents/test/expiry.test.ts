@@ -1,5 +1,5 @@
 // What ends by itself (storage limitation): an allowed sign-in whose grant has ended leaves its device's list; a device
-// nobody uses any more is deleted by its own alarm, without "Disconnect"; a grant lives 30 days from its last refresh;
+// nobody uses any more is deleted by its own alarm, without "Disconnect"; a grant lives 180 days from its last refresh (30 until 2026-12-23);
 // and the desk clears an ended day, used codes' leftovers and expired sign-in records by its own alarm.
 import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
@@ -67,7 +67,7 @@ describe("a sign-in whose grant has ended", () => {
     await runDurableObjectAlarm(stub);
     expect((await app.nextOf("links")).links).toEqual([]);
     const kept = await keptBy(stub);
-    // The app is still connected: its record stays, and is looked at again within thirty days.
+    // The app is still connected: its record stays, and is looked at again within `DEVICE_IDLE_DAYS`.
     expect(kept.names).not.toContain("links");
     expect(kept.names).toContain("tools");
     expect(kept.alarm).toBeGreaterThan(clock.now);
@@ -89,15 +89,22 @@ describe("a sign-in whose grant has ended", () => {
   });
 });
 
-describe("a grant lives thirty days from its last refresh", () => {
-  it("a sign-in refreshed on day 20 still refreshes on day 45, and ends 30 days after that", async () => {
+// Changed on purpose 2026-12-23: 30 days became 180 (Moni: a sign-in should last longer), so the days of this test moved
+// with them — day 20 and day 45 were inside and outside 30 days from the sign-in; day 120 and day 270 are for 180.
+describe("a grant lives 180 days from its last refresh", () => {
+  it("is 180 days", () => {
+    expect(REFRESH_IDLE_SECONDS).toBe(180 * 86_400);
+    expect(DEVICE_IDLE_DAYS).toBe(180);
+  });
+
+  it("a sign-in refreshed on day 120 still refreshes on day 270, and ends 180 days after that", async () => {
     const clock = useClock();
     const { app, tokens } = await linked();
-    clock.now += 20 * DAY_MS;
+    clock.now += 120 * DAY_MS;
     const first = await refreshed(tokens, tokens.assistant.clientId);
     expect(first.status).toBe(200);
     const second = await first.json<Tokens>();
-    clock.now += 25 * DAY_MS;
+    clock.now += 150 * DAY_MS;
     const later = await refreshed(second, tokens.assistant.clientId);
     expect(later.status).toBe(200);
     const third = await later.json<Tokens>();
@@ -124,7 +131,7 @@ describe("a device nobody uses any more", () => {
     app.close();
   });
 
-  it("is deleted by its own alarm thirty days after its app last connected, never sooner", async () => {
+  it("is deleted by its own alarm `DEVICE_IDLE_DAYS` after its app last connected, never sooner", async () => {
     const clock = useClock();
     const key = newKey();
     const linkedAt = clock.now;
@@ -236,10 +243,10 @@ describe("the desk clears what is over by its own alarm", () => {
       await runDurableObjectAlarm(desk());
       rungs += 1;
     }
-    // The longest-lived record is the registered client's and the grant's: thirty days.
+    // The longest-lived record is the registered client's and the grant's: 180 days (thirty until 2026-12-23).
     // The day after the sign-in, the day after that (an unused day's count), the records' end, and the day after it.
     expect(rungs).toBe(4);
-    expect(clock.now - started).toBeLessThan(32 * DAY_MS);
+    expect(clock.now - started).toBeLessThan((DEVICE_IDLE_DAYS + 2) * DAY_MS);
     expect(await count("kv")).toBe(0);
     expect(await count("tally")).toBe(0);
     expect(await runInDurableObject(desk(), (_desk, state) => state.storage.getAlarm())).toBeNull();

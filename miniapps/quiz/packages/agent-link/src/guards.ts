@@ -3,9 +3,10 @@
 // (no schema library: the app's lazy chunk and the Worker stay small). Never throws.
 import { isDeviceKey } from "./code.ts";
 import { BAD, type Check, type Checked, flag, isFields, json, jsonObject, list, literal, matching, oneOf, optional, strict, text } from "./fields.ts";
-import { CALL_ID_MAX, CALL_INPUT_MAX_BYTES, HOST_MAX, LINKS_MAX, LINK_ID_MAX, LINK_ID_MIN, RESULT_MAX_BYTES, RESULT_TEXT_MAX, TOOLS_MAX, TOOL_DESCRIPTION_MAX, TOOL_NAME_MAX, TOOL_SCHEMA_MAX_BYTES, TOOL_TITLE_MAX, fitsBytes } from "./limits.ts";
+import { CALL_ID_MAX, CALL_INPUT_MAX_BYTES, HOST_MAX, INBOX_MAX, INBOX_SEALED_MAX, LINKS_MAX, LINK_ID_MAX, LINK_ID_MIN, RESULT_MAX_BYTES, RESULT_TEXT_MAX, TOOLS_MAX, TOOL_DESCRIPTION_MAX, TOOL_NAME_MAX, TOOL_SCHEMA_MAX_BYTES, TOOL_TITLE_MAX, fitsBytes } from "./limits.ts";
 import { shownName } from "./name.ts";
-import { type AllowedLink, type AppUp, type Direction, LINK_MARK, type LinkSchema, type LinkTool, type LinkToolHints, type Messages, type Received, type RelayDown, SPOKEN_VERSIONS } from "./protocol.ts";
+import { isInboxKey, isSealed } from "./seal.ts";
+import { type AllowedLink, type AppUp, type Direction, type InboxItem, LINK_MARK, type LinkSchema, type LinkTool, type LinkToolHints, type Messages, type Received, type RelayDown, SPOKEN_VERSIONS } from "./protocol.ts";
 
 /** The envelope's keys: on every frame, read by {@link readFrame} itself. */
 const ENVELOPE = ["mark", "v"] as const;
@@ -57,14 +58,26 @@ const tools: Check<readonly LinkTool[]> = (value) => {
   return new Set(checked.map((one) => one.name)).size === checked.length ? checked : BAD;
 };
 
+const inboxKey: Check<string> = (value) => (typeof value === "string" && isInboxKey(value) ? value : BAD);
+const sealed: Check<string> = (value) => (typeof value === "string" && value.length <= INBOX_SEALED_MAX && isSealed(value) ? value : BAD);
+const inboxItem = strict<InboxItem>({ id: callId, sealed, since: moment });
+/** A list of waiting quizzes whose ids are all different. */
+const inboxItems: Check<readonly InboxItem[]> = (value) => {
+  const checked = list(inboxItem, INBOX_MAX)(value);
+  if (checked === BAD) return BAD;
+  return checked.length > 0 && new Set(checked.map((one) => one.id)).size === checked.length ? checked : BAD;
+};
+
 type Readers<M extends { readonly t: string }> = { readonly [T in M["t"]]: Check<Extract<M, { readonly t: T }>> };
 
 const APP_UP: Readers<AppUp> = {
-  hello: strict({ t: literal("hello"), key: deviceKey, tools }, ENVELOPE),
+  hello: strict<Extract<AppUp, { t: "hello" }>>({ t: literal("hello"), key: deviceKey, tools, inboxKey: optional(inboxKey) }, ENVELOPE),
   result: strict<Extract<AppUp, { t: "result" }>>({ t: literal("result"), id: callId, ok: flag, text: text(RESULT_TEXT_MAX), data: optional(json(RESULT_MAX_BYTES)) }, ENVELOPE),
   allow: strict({ t: literal("allow"), link: linkId }, ENVELOPE),
   refuse: strict({ t: literal("refuse"), link: linkId }, ENVELOPE),
   drop: strict({ t: literal("drop"), link: linkId }, ENVELOPE),
+  took: strict({ t: literal("took"), id: callId }, ENVELOPE),
+  dropped: strict({ t: literal("dropped"), id: callId }, ENVELOPE),
   bye: strict({ t: literal("bye") }, ENVELOPE),
 };
 
@@ -73,6 +86,7 @@ const RELAY_DOWN: Readers<RelayDown> = {
   asking: strict<Extract<RelayDown, { t: "asking" }>>({ t: literal("asking"), link: linkId, host, name: assistantName, verified: flag }, ENVELOPE),
   links: strict({ t: literal("links"), links: allowedLinks }, ENVELOPE),
   linked: strict({ t: literal("linked"), host }, ENVELOPE),
+  inbox: strict({ t: literal("inbox"), items: inboxItems }, ENVELOPE),
   call: strict({ t: literal("call"), id: callId, name: toolName, input: jsonObject(CALL_INPUT_MAX_BYTES) }, ENVELOPE),
   cancel: strict({ t: literal("cancel"), id: callId }, ENVELOPE),
   bye: strict({ t: literal("bye"), why: oneOf(["version", "replaced", "disconnected", "budget", "silent"]) }, ENVELOPE),
