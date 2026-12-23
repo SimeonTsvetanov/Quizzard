@@ -1,0 +1,64 @@
+// The line that cannot be missed while an assistant is connected (agents SPEC R1): "An assistant is connected ·
+// Disconnect", first in the creator's element and in view on every screen but the stage of a game. `App.draw`
+// replaces the element's children, so the banner puts itself back after each drawing; it is the assistant's own and
+// leaves with the session.
+import { Bot, createElement } from "lucide";
+import { h } from "../dom/h.ts";
+import { type AgentState, agentWords } from "./session.ts";
+
+/** Draws the banner's parts once; the words are filled in by {@link mountBanner}. */
+function bannerParts(state: AgentState): { readonly element: HTMLElement; readonly name: HTMLElement; readonly waiting: HTMLElement; readonly button: HTMLElement } {
+  const name = h("strong", {});
+  const waiting = h("span", { class: "quiz-agent-banner-waiting", "data-agent-waiting": "" });
+  const button = h("button", { type: "button", class: "button", "data-agent-disconnect": "" });
+  button.addEventListener("click", () => {
+    state.session?.stop();
+    state.app.context.shell.toast(agentWords(state.app).disconnected);
+  });
+  const mark = createElement(Bot, { width: 20, height: 20, "stroke-width": 1.75, "aria-hidden": "true" });
+  const element = h("div", { class: "quiz-agent-banner", "data-agent-banner": "" }, mark, h("p", { class: "quiz-agent-banner-text", role: "status" }, name, waiting), button);
+  return { element, name, waiting, button };
+}
+
+/** Sets an element's words when they differ (a live region reads every write). */
+function say(element: HTMLElement, text: string): void {
+  if (element.textContent !== text) element.textContent = text;
+}
+
+/**
+ * Keeps the banner on show while the creator's session runs, and away while none does.
+ * @param state - what "Connect an assistant" keeps for the creator
+ */
+export function mountBanner(state: AgentState): void {
+  const { app, keeper } = state;
+  const parts = bannerParts(state);
+  const sizes = new ResizeObserver(() => { app.host.style.setProperty("--quiz-agent-banner", `${String(parts.element.offsetHeight)}px`); });
+  const sync = (): void => {
+    if (app.signal.aborted || state.session === null) {
+      if (state.banner === null) return;
+      state.banner = null;
+      sizes.disconnect();
+      parts.element.remove();
+      app.host.style.removeProperty("--quiz-agent-banner");
+      return;
+    }
+    const words = agentWords(app);
+    say(parts.name, words.banner);
+    say(parts.waiting, keeper.isWaiting ? words.bannerWaiting : "");
+    say(parts.button, words.disconnect);
+    if (state.banner === null) {
+      state.banner = parts.element;
+      sizes.observe(parts.element);
+    }
+    if (app.host.firstElementChild !== parts.element) app.host.prepend(parts.element);
+  };
+  const drawings = new MutationObserver(sync);
+  drawings.observe(app.host, { childList: true });
+  state.changed.add(sync);
+  keeper.onWaiting(sync);
+  app.signal.addEventListener("abort", () => {
+    drawings.disconnect();
+    sync();
+  }, { once: true });
+  sync();
+}

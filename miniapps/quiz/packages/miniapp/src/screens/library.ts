@@ -46,7 +46,8 @@ function headActions(app: App, { isEmpty }: { readonly isEmpty: boolean }): HTML
   create.setAttribute("aria-haspopup", "dialog");
   create.addEventListener("click", () => { openNewQuiz(app); });
   const first = isEmpty ? [samplesButton(app, "button button--primary quiz-samples-open", app.t("samples.open"))] : [];
-  return h("div", { class: "quiz-head-actions" }, ...first, create, openFileButton(app), aiButton(app, "quiz"), joinLink(app));
+  // "Connect an assistant" stands here only while its beta switch is on (agent/agent.ts).
+  return h("div", { class: "quiz-head-actions" }, ...first, create, openFileButton(app), aiButton(app, "quiz"), joinLink(app), ...(app.agent ? [app.agent.entry()] : []));
 }
 
 /**

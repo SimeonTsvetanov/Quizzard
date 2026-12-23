@@ -31,6 +31,9 @@
       "path": "../online"
     },
     {
+      "path": "../agent-tools"
+    },
+    {
       "path": "../../../../packages/core"
     }
   ]

@@ -1,0 +1,104 @@
+// The sheet of "Connect an assistant" (agents PLAN AG-03): one line of what this is, whether an assistant is
+// connected, the ways to connect, "Disconnect", and the list of what the assistant did, the newest first. The same
+// sheet as the creator's other ones (styles/sheet.css): from the bottom on a phone, a card in the middle on a wide
+// screen; Escape and a click outside close it, and the focus goes back to the button that opened it.
+import "../styles/sheet.css";
+import { AppWindow, Bot, type IconNode, createElement } from "lucide";
+import { iconButton } from "../dom/controls.ts";
+import { h } from "../dom/h.ts";
+import type { AgentWords } from "../i18n/agent.ts";
+import { type AgentState, type LogEntry, agentWords } from "./session.ts";
+
+/** One way to connect an assistant: a row of the sheet. */
+export interface Door {
+  /** The row's hook: `data-agent-door="<id>"`. */
+  readonly id: string;
+  readonly icon: IconNode;
+  /** The row's name. */
+  name(words: AgentWords): string;
+  /** What stands under the name: how to connect this way and its state. Drawn again whenever the state changes. */
+  body(state: AgentState): Node;
+}
+
+/** A way that is not built yet says so. */
+function later(state: AgentState): Node {
+  return h("p", { class: "quiz-agent-door-text" }, agentWords(state.app).later);
+}
+
+/**
+ * The ways to connect, in the order the sheet lists them. The door of the browser's own assistant (WebMCP, AG-04)
+ * and the door of assistants outside it (MCP, AG-07) put their own `body` here.
+ */
+export const DOORS: Door[] = [
+  { id: "browser", icon: AppWindow, name: (words) => words.doorBrowser, body: later },
+  { id: "remote", icon: Bot, name: (words) => words.doorRemote, body: later },
+];
+
+function mark(node: IconNode): SVGElement {
+  return createElement(node, { width: 20, height: 20, "stroke-width": 1.75, "aria-hidden": "true" });
+}
+
+/** One call as a line: when, what, for which quiz, how it ended. */
+function logLine(entry: LogEntry, state: AgentState): HTMLElement {
+  const words = agentWords(state.app);
+  const time = h("time", { class: "quiz-agent-log-time", datetime: entry.at }, new Intl.DateTimeFormat(state.app.lang, { hour: "2-digit", minute: "2-digit" }).format(new Date(entry.at)));
+  const what = h("span", { class: "quiz-agent-log-what" }, words.tools[entry.tool] ?? words.toolOther);
+  if (entry.quiz !== undefined && entry.quiz.trim() !== "") what.append(" · ", h("span", { class: "quiz-agent-log-quiz" }, entry.quiz));
+  return h("li", { class: "quiz-agent-log-line", "data-agent-log-line": entry.outcome }, time, what, h("span", { class: "quiz-agent-log-outcome" }, words[entry.outcome]));
+}
+
+/** The sheet's content for the state as it is now. */
+function content(state: AgentState): HTMLElement[] {
+  const words = agentWords(state.app);
+  const isOn = state.session !== null;
+  const status = h("p", { class: "quiz-agent-state", "data-agent-state": isOn ? "on" : "off" }, h("span", { class: "quiz-agent-dot", "aria-hidden": "true" }), isOn ? words.stateOn : words.stateOff);
+  const disconnect = h("button", { type: "button", class: "button", "data-agent-disconnect": "" }, words.disconnect);
+  disconnect.hidden = !isOn;
+  disconnect.addEventListener("click", () => {
+    state.session?.stop();
+    state.app.context.shell.toast(words.disconnected);
+  });
+  const doors = h("ul", { class: "quiz-agent-doors" }, ...DOORS.map((door) => h("li", { class: "quiz-agent-door", "data-agent-door": door.id }, mark(door.icon), h("div", { class: "quiz-agent-door-words" }, h("p", { class: "quiz-agent-door-name" }, door.name(words)), door.body(state)))));
+  const heading = h("h3", { class: "quiz-section", id: "quiz-agent-log-title" }, words.log);
+  const log = state.log.length === 0
+    ? h("p", { class: "quiz-hint", "data-agent-log-empty": "" }, words.logEmpty)
+    : h("ol", { class: "quiz-agent-log", reversed: "", "aria-labelledby": heading.id, "data-agent-log": "" }, ...state.log.toReversed().map((entry) => logLine(entry, state)));
+  return [h("p", { class: "quiz-sheet-text" }, words.intro), h("div", { class: "quiz-agent-status" }, status, disconnect), doors, heading, log];
+}
+
+/**
+ * Opens the sheet; a second press while it is open does nothing.
+ * @param state - what "Connect an assistant" keeps for the creator
+ */
+export function openAgentSheet(state: AgentState): void {
+  const { app } = state;
+  if (state.sheet !== null || app.signal.aborted) return;
+  const opener = document.activeElement;
+  const words = agentWords(app);
+  const heading = h("h2", { class: "quiz-sheet-title", id: "quiz-agent-title", tabindex: "-1" }, words.open);
+  const closeButton = iconButton("x", app.t("menu.close"), { "data-sheet-close": "" });
+  const body = h("div", { class: "quiz-agent-body" });
+  const dialog = h("dialog", { class: "quiz-sheet quiz-sheet--form quiz-agent-sheet", "aria-labelledby": heading.id, "data-agent-sheet": "" }, h("div", { class: "quiz-sheet-head" }, heading, closeButton), body);
+  const draw = (): void => {
+    // "Disconnect" leaves the sheet when it is pressed: the focus stays in the sheet, on its title.
+    const hadFocus = body.contains(document.activeElement);
+    body.replaceChildren(...content(state));
+    if (hadFocus && !body.contains(document.activeElement)) heading.focus();
+  };
+  const close = (): void => { dialog.close(); };
+  closeButton.addEventListener("click", close);
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });
+  dialog.addEventListener("close", () => {
+    state.changed.delete(draw);
+    state.sheet = null;
+    dialog.remove();
+    if (opener instanceof HTMLElement && opener.isConnected && (document.activeElement === document.body || document.activeElement === null)) opener.focus();
+  });
+  app.signal.addEventListener("abort", close, { once: true });
+  state.sheet = { element: dialog, close };
+  state.changed.add(draw);
+  app.host.append(dialog);
+  dialog.showModal();
+  draw();
+  heading.focus();
+}

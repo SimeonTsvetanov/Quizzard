@@ -8,9 +8,11 @@ import { createMediaUrls } from "../media/urls.ts";
 import { meta } from "../meta.ts";
 import type * as Deck from "../screens/deck.ts";
 import { libraryScreen } from "../screens/library.ts";
-import { loadLibrary } from "./library-load.ts";
+import { freeName, loadLibrary } from "./library-load.ts";
 import { keepUnsaved, restoreUnsaved } from "../storage/rescue.ts";
 import { createSaver } from "../storage/saver.ts";
+import { agentSwitch } from "../storage/agent-switch.ts";
+import { takeGame } from "../storage/game.ts";
 import { createQuizStore } from "../storage/store.ts";
 import { createUiRegistries } from "../ui-registry.ts";
 import { openQuiz } from "./open-quiz.ts";
@@ -191,7 +193,7 @@ function createApp(element: HTMLElement, context: MiniAppContext, signal: AbortS
     host: element, context, signal, store, saver, media: createMediaUrls(), env: defaultEnv, ui: createUiRegistries(), screens: null, lang, t: createTranslator(lang),
     nav: createNavigator({ hash: `#/${meta.id}`, signal, onTraverse: (route, isHistory) => { traversed(app, shows, route, isHistory); }, entryOnly: ENTRY_ONLY_KEYS }),
     view: { lastRound: null, isSettingsOpen: false, showsQuestions: false, query: readKeptQuery(history.state), renaming: null, isLiveOpen: false, isRevealed: false, drafts: new Map(), isEntering: false, cleanup: null, holdTraverse: null, exported: readKeptExported(history.state), swept: new Set(), isMoreOpen: false, stickyFor: null, stickyPart: "answer", startedLike: null, found: readKeptFound(history.state), adjusted: null, guided: null, handOver: null, selectNext: false, hasAskedToKeep: false, packRun: null, isPackFocus: false },
-    route: LIBRARY, library: null, current: null,
+    route: LIBRARY, library: null, current: null, agent: null,
     draw: (focus) => { draw(app, focus); },
     go: (route, mode, focus) => { moves.go(route, mode, focus); },
     open: (route, mode, focus) => { moves.open(route, mode, focus); },
@@ -266,6 +268,8 @@ function mountCreator(element: HTMLElement, context: MiniAppContext): Unmount {
   window.addEventListener("pagehide", flush, { signal });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); }, { signal });
   skipWindowEntries(app);
+  // "Connect an assistant" (docs/agents/PLAN.md fence 2): a beta behind a switch; its code is fetched only while that is on.
+  if (agentSwitch(prefs)) void import("../agent/agent.ts").then(({ connectAgent }) => { connectAgent(app, { freeName, takeGame }); }).catch(() => undefined);
   draw(app); // the library's frame at once; its lines follow from storage
   void restoreUnsaved(prefs, app.store, app.env.registries).catch(() => undefined).then(() => { shows.last = show(app, shows, app.nav.route(), undefined); return shows.last; }).then(() => {
     // Opened by the system's share sheet (an installed app on Android): the shared text goes to "Make a quiz with AI";

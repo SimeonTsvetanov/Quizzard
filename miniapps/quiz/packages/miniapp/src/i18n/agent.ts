@@ -1,0 +1,183 @@
+// The words of "Connect an assistant" (agents SPEC R1, PLAN AG-03) in each language of the creator. Not part of the
+// creator's dictionaries: they travel in the assistant's own chunk (agent/agent.ts), fetched only while its beta
+// switch is on, so nobody's first open carries them (PLAN fence 2) — as the words of "Play online" travel with Play
+// (i18n/online.ts). Bulgarian and German in the creator's register: buttons are short imperatives, sentences polite.
+import type { Lang } from "../contract.ts";
+
+/** What the menu line, the sheet, the banner, the app's question and the list of what was done say. */
+export interface AgentWords {
+  /** The line in the Quiz creator's menu, and the sheet's title. */
+  readonly open: string;
+  /** The mark beside it while this is a beta: the app's one spelling. */
+  readonly beta: string;
+  /** One line of what this is. */
+  readonly intro: string;
+  readonly stateOff: string;
+  readonly stateOn: string;
+  /** The browser's own assistant (WebMCP). */
+  readonly doorBrowser: string;
+  /** An assistant outside the browser (MCP). */
+  readonly doorRemote: string;
+  /** Under a way to connect that is not built yet. */
+  readonly later: string;
+  readonly disconnect: string;
+  /** The toast after "Disconnect". */
+  readonly disconnected: string;
+  /** The banner while an assistant is connected. */
+  readonly banner: string;
+  /** Added to the banner while a change waits to be drawn. */
+  readonly bannerWaiting: string;
+  /** The heading of the list of what the assistant did. */
+  readonly log: string;
+  readonly logEmpty: string;
+  /** How a call ended. */
+  readonly done: string;
+  readonly notDone: string;
+  /** Not done: the person said no in the app. */
+  readonly declined: string;
+  /** Not done: a game was on, or the person was changing the same thing. */
+  readonly busy: string;
+  /** The app's question before a round is deleted for the assistant; `{{name}}` = the round's name. */
+  readonly askRound: string;
+  /** The same for the tiebreak questions. */
+  readonly askTiebreak: string;
+  /** The same for a whole quiz; `{{name}}` = its name. */
+  readonly askQuiz: string;
+  /** What each tool does, by its name in the catalogue. */
+  readonly tools: Readonly<Record<string, string>>;
+  /** A call of a tool this version has no words for. */
+  readonly toolOther: string;
+}
+
+/** The words in every language of the creator; the same keys in each (test/agent-words.test.ts). */
+export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
+  en: {
+    open: "Connect an assistant",
+    beta: "(Beta)",
+    intro: "Your AI assistant makes and changes quizzes right here, while you watch.",
+    stateOff: "No assistant is connected.",
+    stateOn: "An assistant is connected.",
+    doorBrowser: "In this browser (WebMCP)",
+    doorRemote: "Claude, ChatGPT and others (MCP)",
+    later: "Coming in a later version",
+    disconnect: "Disconnect",
+    disconnected: "The assistant is disconnected",
+    banner: "An assistant is connected",
+    bannerWaiting: "Its changes show when you leave the field.",
+    log: "What the assistant did",
+    logEmpty: "Nothing yet. Everything the assistant does is listed here.",
+    done: "Done",
+    notDone: "Not done",
+    declined: "Not done: you said no",
+    busy: "Not done: the app was busy",
+    askRound: "The assistant wants to delete the round “{{name}}”",
+    askTiebreak: "The assistant wants to remove the tiebreak questions",
+    askQuiz: "The assistant wants to delete the quiz “{{name}}”",
+    tools: {
+      get_guide: "Read the quiz format",
+      list_quizzes: "Listed your quizzes",
+      get_quiz: "Read a quiz",
+      get_round: "Read a round",
+      check_quiz: "Checked what is missing",
+      create_quiz: "Made a quiz",
+      add_round: "Added a round",
+      add_questions: "Added questions",
+      update_question: "Changed a question",
+      update_round: "Changed a round",
+      update_quiz: "Changed a quiz's settings",
+      move_item: "Moved a round or a question",
+      remove_item: "Removed something",
+      open_in_app: "Showed something on your screen",
+    },
+    toolOther: "Used a tool",
+  },
+  bg: {
+    open: "Свържи асистент",
+    beta: "(Beta)",
+    intro: "Вашият ИИ асистент прави и променя куизове направо тук, докато гледате.",
+    stateOff: "Няма свързан асистент.",
+    stateOn: "Свързан е асистент.",
+    doorBrowser: "В този браузър (WebMCP)",
+    doorRemote: "Claude, ChatGPT и други (MCP)",
+    later: "Очаквайте в следваща версия",
+    disconnect: "Прекъсни връзката",
+    disconnected: "Връзката с асистента е прекъсната",
+    banner: "Свързан е асистент",
+    bannerWaiting: "Промените му се показват, щом излезете от полето.",
+    log: "Какво направи асистентът",
+    logEmpty: "Още нищо. Тук се записва всичко, което асистентът прави.",
+    done: "Готово",
+    notDone: "Не е направено",
+    declined: "Не е направено: вие отказахте",
+    busy: "Не е направено: приложението беше заето",
+    askRound: "Асистентът иска да изтрие рунда „{{name}}“",
+    askTiebreak: "Асистентът иска да премахне въпросите за дузпи",
+    askQuiz: "Асистентът иска да изтрие куиза „{{name}}“",
+    tools: {
+      get_guide: "Прочете формата на куиза",
+      list_quizzes: "Прегледа списъка с куизове",
+      get_quiz: "Прочете куиз",
+      get_round: "Прочете рунд",
+      check_quiz: "Провери какво липсва",
+      create_quiz: "Направи куиз",
+      add_round: "Добави рунд",
+      add_questions: "Добави въпроси",
+      update_question: "Промени въпрос",
+      update_round: "Промени рунд",
+      update_quiz: "Промени настройките на куиз",
+      move_item: "Премести рунд или въпрос",
+      remove_item: "Премахна нещо",
+      open_in_app: "Показа нещо на екрана ви",
+    },
+    toolOther: "Използва инструмент",
+  },
+  de: {
+    open: "Assistenten verbinden",
+    beta: "(Beta)",
+    intro: "Dein KI-Assistent erstellt und ändert Quizze direkt hier, während du zusiehst.",
+    stateOff: "Kein Assistent ist verbunden.",
+    stateOn: "Ein Assistent ist verbunden.",
+    doorBrowser: "In diesem Browser (WebMCP)",
+    doorRemote: "Claude, ChatGPT und andere (MCP)",
+    later: "Kommt in einer späteren Version",
+    disconnect: "Verbindung trennen",
+    disconnected: "Der Assistent ist getrennt",
+    banner: "Ein Assistent ist verbunden",
+    bannerWaiting: "Seine Änderungen erscheinen, sobald du das Feld verlässt.",
+    log: "Was der Assistent getan hat",
+    logEmpty: "Noch nichts. Hier steht alles, was der Assistent tut.",
+    done: "Erledigt",
+    notDone: "Nicht erledigt",
+    declined: "Nicht erledigt: Du hast abgelehnt",
+    busy: "Nicht erledigt: Die App war beschäftigt",
+    askRound: "Der Assistent möchte die Runde „{{name}}“ löschen",
+    askTiebreak: "Der Assistent möchte die Stichfragen entfernen",
+    askQuiz: "Der Assistent möchte das Quiz „{{name}}“ löschen",
+    tools: {
+      get_guide: "Quizformat gelesen",
+      list_quizzes: "Deine Quizze aufgelistet",
+      get_quiz: "Ein Quiz gelesen",
+      get_round: "Eine Runde gelesen",
+      check_quiz: "Geprüft, was fehlt",
+      create_quiz: "Ein Quiz erstellt",
+      add_round: "Eine Runde hinzugefügt",
+      add_questions: "Fragen hinzugefügt",
+      update_question: "Eine Frage geändert",
+      update_round: "Eine Runde geändert",
+      update_quiz: "Quiz-Einstellungen geändert",
+      move_item: "Runde oder Frage verschoben",
+      remove_item: "Etwas entfernt",
+      open_in_app: "Etwas auf deinem Bildschirm gezeigt",
+    },
+    toolOther: "Ein Werkzeug benutzt",
+  },
+};
+
+/**
+ * Puts a name into a sentence.
+ * @param text - the sentence with `{{name}}`
+ * @param name - the name
+ */
+export function withName(text: string, name: string): string {
+  return text.replace("{{name}}", () => name);
+}

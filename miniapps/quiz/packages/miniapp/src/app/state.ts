@@ -77,6 +77,12 @@ export interface PackRun {
   text: string;
 }
 
+/** What "Connect an assistant" adds to the creator's screens (docs/agents/PLAN.md AG-03). */
+export interface AgentHook {
+  /** Its line in the Quiz creator's own menu: a new button for each drawing of the library. */
+  entry(): HTMLElement;
+}
+
 /** One mounted creator. */
 export interface App {
   readonly host: HTMLElement;
@@ -101,6 +107,8 @@ export interface App {
   library: readonly QuizSummary[] | "error" | null;
   /** The open quiz (every screen but the library). */
   current: StoredQuiz | null;
+  /** "Connect an assistant" once its beta switch is on and its code has arrived (agent/agent.ts); `null` for everyone else. */
+  agent: AgentHook | null;
   /** Draws the screen of `route` again; then focuses the element with this `data-focus` value. */
   draw(focus?: string): void;
   /** Loads what a screen needs and shows it, on a new history entry or in the current one; then focuses `focus` (default: the screen's title). */

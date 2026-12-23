@@ -300,6 +300,9 @@ importers:
       '@simeonts/quizzard-core':
         specifier: workspace:^
         version: link:../../../../packages/core
+      '@simeonts/quizzard-quiz-agent-tools':
+        specifier: workspace:^
+        version: link:../agent-tools
       '@simeonts/quizzard-quiz-core':
         specifier: workspace:^
         version: link:../core
