@@ -33,8 +33,36 @@ export interface RemoteWords {
   readonly remoteCodeBusy: string;
   /** The code did not come (no network, or the relay failed). */
   readonly remoteCodeFailed: string;
-  /** An assistant signed in with this device's code; `{{name}}` = where it came from (`claude.ai`). */
+  /** The question about a sign-in that waits (agent/remote-ask.ts), and the same in the row. */
+  readonly remoteAskTitle: string;
+  /** What the assistant calls itself, `{{name}}`, when nobody checked the name. */
+  readonly remoteAskName: string;
+  /** The same when the relay read the name from the client's own web address. */
+  readonly remoteAskKnown: string;
+  /** What a yes gives, and when to say it. */
+  readonly remoteAskText: string;
+  readonly remoteAskAllow: string;
+  readonly remoteAskRefuse: string;
+  /** Over a waiting sign-in in the row. */
+  readonly remotePending: string;
+  /** The banner while a sign-in waits, and its button that opens the question. */
+  readonly remotePendingBanner: string;
+  readonly remoteAnswer: string;
+  /** The person's answer could not be sent: the link is down just now. */
+  readonly remoteNotNow: string;
+  /** The person said yes to a sign-in whose ten minutes were over. */
+  readonly remoteGone: string;
+  /** The person let an assistant in (toast, the list of what was done); `{{name}}` = where it came from (`claude.ai`). */
   readonly remoteLinked: string;
+  /** Over the list of the assistants the person let in. */
+  readonly remoteAssistants: string;
+  /** Since when one is connected; `{{name}}` = the moment in plain words ("today, 14:05"). */
+  readonly remoteSince: string;
+  /** The name, for a screen reader, of the "Disconnect" of one assistant; `{{name}}` = where it came from. */
+  readonly remoteDropName: string;
+  /** The relay closed the link because the app let three calls in a row run out of time; and the button that opens it again. */
+  readonly remoteSilent: string;
+  readonly remoteAgain: string;
   /** The quiet button for a code for one more assistant. */
   readonly remoteAnother: string;
   /** The link is lost and is being tried again. */
@@ -75,7 +103,23 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteCodeNew: "New code",
     remoteCodeBusy: "Too many codes in a short time. Wait a minute, then try again.",
     remoteCodeFailed: "The code did not come. Check your internet connection and try again.",
-    remoteLinked: "An assistant is signed in ({{name}}). Ask it to make or change a quiz.",
+    remoteAskTitle: "Let this assistant in?",
+    remoteAskName: "It calls itself “{{name}}” — the name is not checked.",
+    remoteAskKnown: "It is registered as “{{name}}”.",
+    remoteAskText: "It will be able to read, make and change your quizzes while Quizmage is open here. Say yes only if you just connected it yourself.",
+    remoteAskAllow: "Let it in",
+    remoteAskRefuse: "Refuse",
+    remotePending: "An assistant is waiting to be let in:",
+    remotePendingBanner: "An assistant is waiting for your answer",
+    remoteAnswer: "Answer",
+    remoteNotNow: "Not connected just now. Try again in a moment.",
+    remoteGone: "That request had ended. Connect the assistant again with a new code.",
+    remoteLinked: "Assistant connected: {{name}}",
+    remoteAssistants: "Connected assistants",
+    remoteSince: "Connected since {{name}}",
+    remoteDropName: "Disconnect {{name}}",
+    remoteSilent: "The link was closed because this app did not answer the assistant. Connect again.",
+    remoteAgain: "Connect again",
     remoteAnother: "Add another assistant",
     remoteAway: "Reconnecting…",
     remoteOffline: "No internet. It reconnects by itself when the internet is back.",
@@ -105,7 +149,23 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteCodeNew: "Нов код",
     remoteCodeBusy: "Твърде много кодове за кратко време. Изчакайте минута и опитайте пак.",
     remoteCodeFailed: "Кодът не дойде. Проверете интернета и опитайте пак.",
-    remoteLinked: "Влязъл е асистент ({{name}}). Поискайте му да направи или промени куиз.",
+    remoteAskTitle: "Да пусна ли този асистент?",
+    remoteAskName: "Нарича се „{{name}}“ — името не е проверено.",
+    remoteAskKnown: "Регистриран е като „{{name}}“.",
+    remoteAskText: "Ще може да чете, прави и променя куизовете ви, докато Quizmage е отворен тук. Пуснете го само ако току-що сте го свързали сами.",
+    remoteAskAllow: "Пусни го",
+    remoteAskRefuse: "Откажи",
+    remotePending: "Асистент чака да го пуснете:",
+    remotePendingBanner: "Асистент чака отговора ви",
+    remoteAnswer: "Отговори",
+    remoteNotNow: "В момента няма връзка. Опитайте след малко.",
+    remoteGone: "Тази заявка вече не важи. Свържете асистента отново с нов код.",
+    remoteLinked: "Свързан асистент: {{name}}",
+    remoteAssistants: "Свързани асистенти",
+    remoteSince: "Свързан от {{name}}",
+    remoteDropName: "Прекъсни връзката с {{name}}",
+    remoteSilent: "Връзката беше затворена, защото приложението не отговори на асистента. Свържете отново.",
+    remoteAgain: "Свържи отново",
     remoteAnother: "Още един асистент",
     remoteAway: "Свързване отново…",
     remoteOffline: "Няма интернет. Връзката ще се върне сама, щом интернетът дойде.",
@@ -135,7 +195,23 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     remoteCodeNew: "Neuer Code",
     remoteCodeBusy: "Zu viele Codes in kurzer Zeit. Warte eine Minute und versuch es noch einmal.",
     remoteCodeFailed: "Der Code ist nicht angekommen. Prüfe deine Internetverbindung und versuch es noch einmal.",
-    remoteLinked: "Ein Assistent ist angemeldet ({{name}}). Bitte ihn, ein Quiz zu erstellen oder zu ändern.",
+    remoteAskTitle: "Diesen Assistenten hereinlassen?",
+    remoteAskName: "Er nennt sich „{{name}}“ – der Name ist nicht geprüft.",
+    remoteAskKnown: "Er ist als „{{name}}“ registriert.",
+    remoteAskText: "Er kann deine Quizze lesen, erstellen und ändern, solange Quizmage hier geöffnet ist. Sag nur Ja, wenn du ihn gerade selbst verbunden hast.",
+    remoteAskAllow: "Hereinlassen",
+    remoteAskRefuse: "Ablehnen",
+    remotePending: "Ein Assistent wartet darauf, hereingelassen zu werden:",
+    remotePendingBanner: "Ein Assistent wartet auf deine Antwort",
+    remoteAnswer: "Antworten",
+    remoteNotNow: "Gerade keine Verbindung. Versuch es gleich noch einmal.",
+    remoteGone: "Diese Anfrage ist nicht mehr gültig. Verbinde den Assistenten noch einmal mit einem neuen Code.",
+    remoteLinked: "Assistent verbunden: {{name}}",
+    remoteAssistants: "Verbundene Assistenten",
+    remoteSince: "Verbunden seit {{name}}",
+    remoteDropName: "Verbindung trennen: {{name}}",
+    remoteSilent: "Die Verbindung wurde geschlossen, weil diese App dem Assistenten nicht geantwortet hat. Verbinde erneut.",
+    remoteAgain: "Erneut verbinden",
     remoteAnother: "Weiteren Assistenten hinzufügen",
     remoteAway: "Verbindung wird wiederhergestellt …",
     remoteOffline: "Kein Internet. Die Verbindung kommt von selbst zurück, sobald das Internet wieder da ist.",

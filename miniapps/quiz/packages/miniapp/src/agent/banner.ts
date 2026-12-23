@@ -1,13 +1,14 @@
 // The line that cannot be missed while an assistant is connected (agents SPEC R1): "An assistant is connected ·
 // Disconnect", first in the creator's element and in view on every screen but the stage of a game. `App.draw`
 // replaces the element's children, so the banner puts itself back after each drawing; it is the assistant's own and
-// leaves with the session.
+// leaves with the session. While an assistant's sign-in waits for the person's answer (door B, remote.ts) it says so
+// and has the button that opens the question again: a question closed without an answer is never out of sight.
 import { Bot, createElement } from "lucide";
 import { h } from "../dom/h.ts";
 import { type AgentState, agentWords } from "./session.ts";
 
 /** Draws the banner's parts once; the words are filled in by {@link mountBanner}. */
-function bannerParts(state: AgentState): { readonly element: HTMLElement; readonly name: HTMLElement; readonly waiting: HTMLElement; readonly button: HTMLElement } {
+function bannerParts(state: AgentState): { readonly element: HTMLElement; readonly name: HTMLElement; readonly waiting: HTMLElement; readonly answer: HTMLElement; readonly button: HTMLElement } {
   const name = h("strong", {});
   const waiting = h("span", { class: "quiz-agent-banner-waiting", "data-agent-waiting": "" });
   const button = h("button", { type: "button", class: "button", "data-agent-disconnect": "" });
@@ -15,9 +16,11 @@ function bannerParts(state: AgentState): { readonly element: HTMLElement; readon
     state.session?.stop();
     state.app.context.shell.toast(agentWords(state.app).disconnected);
   });
+  const answer = h("button", { type: "button", class: "button button--primary", "data-agent-answer": "" });
+  answer.addEventListener("click", () => { state.asking?.(); });
   const mark = createElement(Bot, { width: 20, height: 20, "stroke-width": 1.75, "aria-hidden": "true" });
   const element = h("div", { class: "quiz-agent-banner", "data-agent-banner": "" }, mark, h("p", { class: "quiz-agent-banner-text", role: "status" }, name, waiting), button);
-  return { element, name, waiting, button };
+  return { element, name, waiting, answer, button };
 }
 
 /** Sets an element's words when they differ (a live region reads every write). */
@@ -43,8 +46,15 @@ export function mountBanner(state: AgentState): void {
       return;
     }
     const words = agentWords(app);
-    say(parts.name, words.banner);
-    say(parts.waiting, keeper.isWaiting ? words.bannerWaiting : "");
+    const isAsking = state.asking !== null;
+    // One sentence at a time: while a sign-in waits, that is what the person must read.
+    say(parts.name, isAsking ? words.remotePendingBanner : words.banner);
+    say(parts.waiting, !isAsking && keeper.isWaiting ? words.bannerWaiting : "");
+    say(parts.answer, words.remoteAnswer);
+    // In the banner only while there is something to answer: a hidden button is still a button to whoever lists them.
+    if (!isAsking) parts.answer.remove();
+    else if (!parts.answer.isConnected) parts.button.before(parts.answer);
+    parts.element.toggleAttribute("data-agent-asking", isAsking);
     say(parts.button, words.disconnect);
     if (state.banner === null) {
       state.banner = parts.element;

@@ -2,78 +2,24 @@
 // Door B, assistants outside the browser through the relay (agent/remote.ts, agent/remote-row.ts; agents PLAN AG-07),
 // against a fake relay: the key, the code and its three steps, every frame, a call through to the creator's session,
 // the states of the row, what the device remembers, what "Stop", "Disconnect" and the beta switch going off end at
-// the relay — also with no network — and the two doors holding one session.
+// the relay — also with no network — and the two doors holding one session. The person's yes to each sign-in (the
+// question, the row while it waits, the list of the assistants let in) is agent-remote-allow.test.ts.
 import { TOOLS } from "@simeonts/quizzard-quiz-agent-tools";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type RemoteEnv, connectRemoteDoor, flushForgets, forgetRemoteDoor, resumeRemoteDoor } from "../src/agent/remote.ts";
-import { remoteDoorBody } from "../src/agent/remote-row.ts";
-import { type AgentState, createAgentState, startAgentSession } from "../src/agent/session.ts";
+import { connectRemoteDoor, flushForgets, forgetRemoteDoor, resumeRemoteDoor } from "../src/agent/remote.ts";
+import { createAgentState, startAgentSession } from "../src/agent/session.ts";
 import { type ModelContext, connectBrowserDoor } from "../src/agent/webmcp.ts";
 import { freeName } from "../src/app/library-load.ts";
 import { AGENT_WORDS } from "../src/i18n/agent.ts";
 import { FORGET_MAX, NO_REMOTE_DOOR, endedRemoteDoor, readBrowserDoor, readRemoteDoor, writeRemoteDoor } from "../src/storage/agent-door.ts";
 import { AGENT_REMOTE_KEY } from "../src/storage/agent-switch.ts";
 import { takeGame } from "../src/storage/game.ts";
-import { type FakeApp, fakeApp, pubNight } from "./agent-app.ts";
-import { type FakeRelay, fakeRelay } from "./agent-relay.ts";
+import { fakeApp, pubNight } from "./agent-app.ts";
+import { fakeRelay } from "./agent-relay.ts";
+import { connected, letIn, row, settle, setup, sockets, stubDialogs } from "./agent-remote-door.ts";
 
 const DRAFT = { name: "Capitals", rounds: [{ name: "Europe", questions: [{ q: "The capital of France?", a: "Paris" }, { q: "The capital of Italy?", a: "Rome" }] }] };
 const KEY = /^[A-Za-z0-9_-]{22}$/;
-
-/** A fake creator with "Connect an assistant" on, a fake relay, and door B over it. */
-function setup(given: { readonly fake?: FakeApp; readonly relay?: FakeRelay } = {}) {
-  const fake = given.fake ?? fakeApp();
-  Object.assign(fake.app, { host: document.createElement("div"), draw: () => { fake.redraws += 1; } });
-  const state = createAgentState(fake.app, { freeName, takeGame });
-  const relay = given.relay ?? fakeRelay();
-  const env: RemoteEnv = { relay: relay.origin, fetch: relay.fetch, createSocket: relay.createSocket, random: () => 0, now: () => relay.now, isOnline: () => relay.online, isVisible: () => relay.visible };
-  const door = connectRemoteDoor(state, env);
-  const prefs = fake.app.context.storage.prefs;
-  return { fake, state, relay, env, door, prefs, memory: () => readRemoteDoor(prefs) };
-}
-
-/** Waits until the app has opened `count` sockets. */
-async function sockets(relay: FakeRelay, count: number): Promise<void> {
-  await vi.waitFor(() => { expect(relay.sockets).toHaveLength(count); });
-}
-
-/** Lets the requests and promises on their way settle. */
-const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 5); });
-
-/** "Connect" pressed, the socket made and welcomed, the code shown. */
-async function connected(given?: Parameters<typeof setup>[0]) {
-  const made = setup(given);
-  made.door.connect();
-  await sockets(made.relay, 1);
-  made.relay.last().open();
-  made.relay.last().say({ t: "welcome" });
-  await vi.waitFor(() => { expect(made.door.code.kind).toBe("shown"); });
-  return made;
-}
-
-/** The row as the sheet draws it now. */
-function row(state: AgentState) {
-  const body = remoteDoorBody(state);
-  if (!(body instanceof HTMLElement)) throw new Error("the row is not an element");
-  const text = (selector: string): string | null => body.querySelector(selector)?.textContent ?? null;
-  return {
-    body,
-    status: body.getAttribute("data-agent-remote"),
-    line: text("[data-agent-remote-line]"),
-    linked: text("[data-agent-linked]"),
-    code: text("[data-agent-code]"),
-    address: text("[data-agent-address]"),
-    time: text("[data-agent-code-time]"),
-    steps: [...body.querySelectorAll("[data-agent-steps] > li > span")].map((step) => step.textContent),
-    buttons: [...body.querySelectorAll("button")].map((button) => button.textContent),
-    alert: body.querySelector('[role="alert"]')?.textContent ?? null,
-    press: (label: string): void => {
-      const button = [...body.querySelectorAll("button")].find((one) => one.textContent === label);
-      if (!button) throw new Error(`no button "${label}"`);
-      button.click();
-    },
-  };
-}
 
 /** A browser with WebMCP that takes every tool. */
 function browserHost(): { readonly modelContext: ModelContext } {
@@ -82,6 +28,7 @@ function browserHost(): { readonly modelContext: ModelContext } {
 
 const en = AGENT_WORDS.en;
 
+stubDialogs();
 afterEach(() => { vi.useRealTimers(); });
 
 describe("what the device keeps", () => {
@@ -239,21 +186,21 @@ describe("Connect", () => {
 });
 
 describe("an assistant signs in", () => {
-  it("the linked frame hides the code and names where the assistant came from; the device remembers it", async () => {
-    const { relay, state, memory, door } = await connected();
-    relay.last().say({ t: "linked", host: "claude.ai" });
-    expect([memory().host, door.host, door.code.kind]).toEqual(["claude.ai", "claude.ai", "none"]);
-    const shown = row(state);
-    expect([shown.linked, shown.code, shown.steps, shown.buttons]).toEqual(["An assistant is signed in (claude.ai). Ask it to make or change a quiz.", null, [], ["Add another assistant", "Stop"]]);
+  it("once the person let it in, the code is gone and the row lists where the assistant came from; the device remembers that there is one", async () => {
+    const made = await connected();
+    letIn(made);
+    expect([made.memory().host, made.door.code.kind]).toEqual(["claude.ai", "none"]);
+    const shown = row(made.state);
+    expect([shown.assistants, shown.code, shown.steps, shown.buttons]).toEqual([["claude.ai"], null, [], ["Disconnect", "Add another assistant", "Stop"]]);
   });
 
-  it("one more assistant gets a code of its own while the first stays signed in", async () => {
-    const { relay, state, door } = await connected();
-    relay.last().say({ t: "linked", host: "claude.ai" });
-    row(state).press("Add another assistant");
-    await vi.waitFor(() => { expect(door.code).toMatchObject({ kind: "shown", code: "JKLMNPQR" }); });
-    const shown = row(state);
-    expect([shown.linked?.includes("claude.ai"), shown.code, shown.buttons]).toEqual([true, "JKLM-NPQR", ["Copy", "Copy", "Stop"]]);
+  it("one more assistant gets a code of its own while the first stays let in", async () => {
+    const made = await connected();
+    letIn(made);
+    row(made.state).press("Add another assistant");
+    await vi.waitFor(() => { expect(made.door.code).toMatchObject({ kind: "shown", code: "JKLMNPQR" }); });
+    const shown = row(made.state);
+    expect([shown.assistants, shown.code, shown.buttons]).toEqual([["claude.ai"], "JKLM-NPQR", ["Disconnect", "Copy", "Copy", "Stop"]]);
   });
 });
 
@@ -302,17 +249,19 @@ describe("a call from the relay", () => {
 
 describe("the link comes and goes", () => {
   it("lost: the row says it reconnects, the session stays; back: on again, with no new code and the same key", async () => {
-    const { relay, state, door, memory } = await connected();
-    relay.last().say({ t: "linked", host: "claude.ai" });
+    const made = await connected();
+    const { relay, state, door, memory } = made;
+    const links = letIn(made);
     const { key } = memory();
     relay.last().lose();
-    expect([door.status, state.session?.isActive, row(state).buttons]).toEqual(["away", true, ["Stop"]]);
+    expect([door.status, state.session?.isActive, row(state).buttons]).toEqual(["away", true, ["Disconnect", "Stop"]]);
     await sockets(relay, 2);
     relay.last().open();
     expect(relay.last().framesOf("hello")[0]?.key).toBe(key);
     relay.last().say({ t: "welcome" });
+    relay.last().say({ t: "links", links });
     await settle();
-    expect([door.status, relay.postsTo("/link/code").length, row(state).linked?.includes("claude.ai")]).toEqual(["on", 1, true]);
+    expect([door.status, relay.postsTo("/link/code").length, row(state).assistants]).toEqual(["on", 1, ["claude.ai"]]);
   });
 
   it("offline: the row says it waits for the internet, and keeps the code on show", async () => {
@@ -395,8 +344,9 @@ describe("Stop and Disconnect", () => {
   });
 
   it("Disconnect (the session's stop) does the same", async () => {
-    const { relay, state, door, memory } = await connected();
-    relay.last().say({ t: "linked", host: "claude.ai" });
+    const made = await connected();
+    const { relay, state, door, memory } = made;
+    letIn(made);
     const { key } = memory();
     state.session?.stop();
     expect([door.status, relay.last().closedWith, memory().key]).toEqual(["off", 1000, null]);
@@ -404,8 +354,9 @@ describe("Stop and Disconnect", () => {
   });
 
   it("ALWAYS discards the key, also when the relay cannot be reached: the old key is forgotten later, and the next Connect draws a new one", async () => {
-    const { relay, state, door, memory, prefs, env } = await connected();
-    relay.last().say({ t: "linked", host: "claude.ai" });
+    const made = await connected();
+    const { relay, state, door, memory, prefs, env } = made;
+    letIn(made);
     const old = memory().key ?? "";
     relay.online = false;
     state.session?.stop();
@@ -554,7 +505,7 @@ describe("both doors on one session", () => {
 describe("a device that remembers the door", () => {
   it("opens the link again without a tap, asks for no code, and the row says who is signed in", async () => {
     const first = await connected();
-    first.relay.last().say({ t: "linked", host: "claude.ai" });
+    const links = letIn(first);
     const kept = first.memory();
     // A reload: a new creator over the same preferences.
     const again = fakeApp();
@@ -565,9 +516,12 @@ describe("a device that remembers the door", () => {
     made.relay.last().open();
     expect(made.relay.last().framesOf("hello")[0]?.key).toBe(kept.key);
     made.relay.last().say({ t: "welcome" });
+    // Until the relay has said who is let in, the row names nobody: never a host from the device's memory.
+    expect(row(made.state).assistants).toEqual([]);
+    made.relay.last().say({ t: "links", links });
     await settle();
     expect([made.door.status, made.state.session?.isActive, made.relay.posts.length]).toEqual(["on", true, 0]);
-    expect(row(made.state).linked).toContain("claude.ai");
+    expect(row(made.state).assistants).toEqual(["claude.ai"]);
   });
 
   it("with nobody signed in yet, offers a code on a press instead of drawing one at every reload", async () => {
@@ -663,13 +617,15 @@ describe("the row", () => {
   });
 
   it("speaks the creator's language", async () => {
-    const { state, fake, relay } = await connected();
+    const made = await connected();
+    const { state, fake } = made;
     Object.assign(fake.app, { lang: "bg" });
     const shown = row(state);
     expect(shown.steps).toEqual([AGENT_WORDS.bg.remoteStep1, AGENT_WORDS.bg.remoteStep2, AGENT_WORDS.bg.remoteStep3]);
     expect([shown.time, shown.buttons]).toEqual(["Важи още 10 минути", ["Копирай", "Копирай", "Спри"]]);
-    relay.last().say({ t: "linked", host: "claude.ai" });
+    letIn(made);
     Object.assign(fake.app, { lang: "de" });
-    expect(row(state).linked).toBe("Ein Assistent ist angemeldet (claude.ai). Bitte ihn, ein Quiz zu erstellen oder zu ändern.");
+    expect(row(state).body.querySelector("#quiz-agent-links-title")?.textContent).toBe("Verbundene Assistenten");
+    expect(row(state).buttons).toEqual(["Verbindung trennen", "Weiteren Assistenten hinzufügen", "Stoppen"]);
   });
 });

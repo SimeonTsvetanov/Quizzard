@@ -42,7 +42,10 @@ export interface RunOptions {
 /** How a call ended, for the person: done, not done — and why, when the app knows (workspace.ts `CallNote`). */
 export type LogOutcome = "done" | "notDone" | NonNullable<CallNote>;
 
-/** One call in the list of what the assistant did. Nothing of a quiz but its name. */
+/**
+ * One line in the list of what the assistant did: a call — nothing of a quiz but its name — or, with `host`, the
+ * moment the person let an assistant in.
+ */
 export interface LogEntry {
   /** When the call ended, ISO 8601. */
   readonly at: string;
@@ -53,6 +56,8 @@ export interface LogEntry {
   /** The name of the quiz the call was about, when it named one. */
   readonly quiz?: string;
   readonly outcome: LogOutcome;
+  /** The person let an assistant in: where its sign-in went back to (`claude.ai`). The line is no call then: `tool` is empty. */
+  readonly host?: string;
 }
 
 /** A running session, as a door sees it. */
@@ -102,6 +107,8 @@ export interface AgentState {
   sheet: { readonly element: HTMLDialogElement; close(): void } | null;
   /** The banner while a session runs (banner.ts). */
   banner: HTMLElement | null;
+  /** While an assistant's sign-in waits for the person's answer (remote.ts): opens the question about it. `null` = none waits. */
+  asking: (() => void) | null;
   /** Told when the list, the session or the sheet changed. */
   readonly changed: Set<() => void>;
 }
@@ -136,6 +143,7 @@ export function createAgentState(app: App, services: AgentServices): AgentState 
     calls: 0,
     sheet: null,
     banner: null,
+    asking: null,
     changed: new Set(),
   };
   STATES.set(app, state);
@@ -145,6 +153,17 @@ export function createAgentState(app: App, services: AgentServices): AgentState 
 /** Tells everything that shows the state. */
 export function tellChanged(state: AgentState): void {
   for (const listener of [...state.changed]) listener();
+}
+
+/**
+ * Writes into the list of what was done that the person let an assistant in.
+ * @param state - what "Connect an assistant" keeps for the creator
+ * @param host - where the assistant's sign-in went back to
+ * @param at - the moment, ISO 8601
+ */
+export function noteLinked(state: AgentState, host: string, at: string): void {
+  state.log.push({ at, tool: "", title: "", outcome: "done", host });
+  if (state.log.length > LOG_MAX) state.log.splice(0, state.log.length - LOG_MAX);
 }
 
 /** The id of the quiz a call was about: the one it named, or the one its answer names (a new quiz). */

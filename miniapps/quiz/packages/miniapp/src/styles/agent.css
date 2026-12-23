@@ -269,3 +269,98 @@
     white-space: nowrap;
   }
 }
+
+/* Door B: the sign-ins that wait for the person's answer and the assistants that were let in (agent/remote-row.ts),
+   and the question itself (agent/remote-ask.ts: the shell's alert with the host large and first). */
+@layer components {
+  /* Where a sign-in went back to: the one thing that was checked, so the one thing that stands out. */
+  .quiz-agent-link-host {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .quiz-agent-waiting {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: start;
+    width: 100%;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-1);
+  }
+
+  .quiz-agent-waiting-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
+
+  .quiz-agent-links {
+    display: grid;
+    gap: var(--space-2);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .quiz-agent-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+  }
+
+  .quiz-agent-link-words {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    flex: 1 1 10rem;
+  }
+
+  /* On a sign-in's own surface a quiet button takes the row's fill, or it would vanish. */
+  .quiz-agent-door-body .quiz-agent-waiting-buttons > .button:not(.button--primary, :hover, :active),
+  .quiz-agent-door-body .quiz-agent-link > .button:not(:hover, :active) {
+    background: var(--color-fill);
+  }
+
+  .quiz-agent-ask {
+    overflow-wrap: break-word;
+
+    & .quiz-agent-ask-host {
+      margin: 0 0 var(--space-2);
+      font-family: var(--font-mono);
+      font-size: var(--text-xl);
+      font-weight: var(--weight-bold);
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+
+    & .quiz-agent-ask-name {
+      margin: 0 0 var(--space-3);
+    }
+  }
+
+  /* The banner while a sign-in waits: its words keep the first row, the two buttons take the next. */
+  .quiz-agent-banner[data-agent-asking] {
+    flex-wrap: wrap;
+    padding-block-end: var(--space-2);
+
+    & .quiz-agent-banner-text {
+      flex-basis: calc(100% - var(--space-8));
+    }
+
+    /* Side by side where both fit, each a row of its own where they do not. */
+    & .button {
+      flex: 1 1 auto;
+    }
+  }
+}

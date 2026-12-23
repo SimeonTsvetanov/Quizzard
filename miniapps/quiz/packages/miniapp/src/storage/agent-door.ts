@@ -40,7 +40,10 @@ export interface RemoteDoorMemory {
   readonly key: string | null;
   /** The door is on: a reload opens it again without a tap. */
   readonly isOn: boolean;
-  /** Where the assistant that signed in with this device's code came from (`claude.ai`); `null` while none has. */
+  /**
+   * Where the first assistant the relay last listed as let in came from (`claude.ai`); `null` while it listed none.
+   * Never shown — the row lists what the relay says now: it only tells whether a press on "Connect" needs a code.
+   */
   readonly host: string | null;
   /** Keys of ended connections the relay has not been told about yet (no network at that moment). */
   readonly forget: readonly string[];

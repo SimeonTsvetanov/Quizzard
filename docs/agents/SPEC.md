@@ -77,8 +77,30 @@ open app does the work with the same code a tap would run, and the person sees t
 ### 4b. Connecting Claude or ChatGPT (door B)
 Recommended: **sign-in with a code.** The person adds the connector once (URL `https://agents.quizmage.com/mcp`).
 The assistant's "Connect" opens our page, which asks for the code the app shows ("Connect an assistant" → 8
-characters, good for 10 minutes). The server gives the assistant a token tied to that device. From then on the
-assistant works whenever the app is open on that device; "Disconnect" in the app ends the token.
+characters, good for 10 minutes). The server gives the assistant a token tied to that device — and that token reaches
+nothing yet: **the app allows each sign-in** (below). From the person's yes on, the assistant works whenever the app
+is open on that device.
+- **The allow step** (the security review of 2026-12-23: a code can be phished, so a typed code alone lets nobody in).
+  The relay tells the app `asking {link, host, name, verified}` — when the code is typed and again after every
+  reconnect while the sign-in waits — and the app asks "Let this assistant in?": the host the sign-in went back to,
+  large and first (the one thing the relay checked); then what the client calls itself, as a claim ("It calls itself
+  “…” — the name is not checked", unless `verified`); then what a yes gives. "Refuse" has the focus; "Let it in"
+  takes no press in the question's first 0.6 s. The answer goes back as `allow` or `refuse`; the relay confirms a yes
+  with `linked {host}`. Until then the assistant's tool list holds only `quizmage_status` and every call answers
+  that it waits for the person. Escape, Back and a click outside are **no answer**: the sign-in keeps waiting in the
+  row (the same words and buttons) and behind the banner's "Answer" until the person answers or its ten minutes are
+  over; a refusal, the ten minutes and "Disconnect" end its token. No question is shown over a game.
+- **The list of assistants.** After every `welcome` and whenever it changes the relay sends
+  `links {links: [{link, host, name, verified, since}]}`; the row lists exactly that — never a host from the device's
+  memory — each with since when and its own "Disconnect" (`drop`), which ends that one assistant's token and leaves
+  the others working. "Add another assistant" draws a new code; the code is on show only while nobody is let in or
+  the person asked for one, and never while a sign-in waits. The list of what was done notes "Assistant connected:
+  host".
+- **"Disconnect" (sheet, banner) and "Stop" on the row = a new key.** They end every assistant at once: the socket
+  closes, the device key is discarded, and the relay forgets the device and all its sign-ins; the next "Connect"
+  draws a new key and needs a new code and a new yes.
+- **`bye silent`**: the relay closes the link when the app let three calls in a row run out of time (30 s each). The
+  row says so and offers "Connect again" (the same key, the same assistants); nothing is tried again by itself.
 - Why not the code as a tool argument (simpler, no sign-in page): the code would sit in the chat, every call would
   carry it, and the assistant can lose it. Kept as the fallback if a client cannot do the sign-in.
 - The sign-in is OAuth 2.1 by `@cloudflare/workers-oauth-provider`; there is still no account: the "user" is a

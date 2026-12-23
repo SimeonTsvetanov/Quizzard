@@ -8,14 +8,18 @@
 // so an old sign-in can never reach this device again — and the relay is told to forget the old key, now or, without
 // a network, at the next start (`forgetRemoteDoor`, `flushForgets`). The row itself is remote-row.ts.
 //
-// To come (the relay's approval step): a frame that describes a pending sign-in and the list of connected assistants
-// arrive in `handlers` beside `onLinked`; they become fields of `Door` (`pending`, `assistants`) beside `code`, shown
-// by remote-row.ts as sections of their own, with `allow`/`refuse`/`disconnect(id)` beside `askCode` on `RemoteDoor`.
-import { CODE_TTL_MS, DEVICE_KEY_BYTES, deviceKeyFrom, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
+// A typed code alone lets nobody in (SPEC §4b, the security review of 2026-12-23): the relay asks the app about every
+// sign-in (`asking`), and that assistant gets no tool until the person says yes HERE. The question (remote-ask.ts)
+// opens at once and again after every reconnect while the sign-in waits; closed without an answer, the sign-in keeps
+// waiting in the row and the banner for its ten minutes. Who is let in is what the relay's `links` says — the row
+// lists exactly that, each with its own "Disconnect" (`drop`); the device only remembers whether there was anybody,
+// to know whether a press on "Connect" needs a code. All of that is remote-links.ts.
+import { type AllowedLink, CODE_TTL_MS, DEVICE_KEY_BYTES, type LinkAsk, deviceKeyFrom, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
 import { TOOLS, type ToolResult } from "@simeonts/quizzard-quiz-agent-tools";
 import { type RemoteDoorMemory, endedRemoteDoor, readRemoteDoor, writeRemoteDoor } from "../storage/agent-door.ts";
 import { type CodeResult, type Fetch, forgetDevice, requestCode } from "./remote-desk.ts";
 import { type LinkEnv, type LinkHandlers, type RemoteLink, linkAddress, openLink, resultFrame } from "./remote-link.ts";
+import { type SignIns, createSignIns } from "./remote-links.ts";
 import { type AgentSession, type AgentState, DISCONNECTED, joinSession, leaveSession, tellChanged } from "./session.ts";
 import { BROKE } from "./webmcp.ts";
 
@@ -29,9 +33,11 @@ const DOOR = "remote";
  * `unavailable`: this build has no relay. `off`: not connected. `connecting`: the first socket is on its way. `on`:
  * the relay took the hello — a signed-in assistant can call. `away` / `offline`: the socket is lost and is tried
  * again / waits for the network. `replaced`: the same device connected in another tab, this one stopped. `version`:
- * the relay speaks a newer protocol — the app must update. `budget`: the relay's free day is used up.
+ * the relay speaks a newer protocol — the app must update. `budget`: the relay's free day is used up. `silent`: the
+ * relay closed the link because this app let three of the assistant's calls in a row run out of time; it is opened
+ * again by the person's press or a reload, never by itself.
  */
-export type RemoteStatus = "unavailable" | "off" | "connecting" | "on" | "away" | "offline" | "replaced" | "version" | "budget";
+export type RemoteStatus = "unavailable" | "off" | "connecting" | "on" | "away" | "offline" | "replaced" | "version" | "budget" | "silent";
 
 /** The pairing code as the row shows it; `until` is on this device's clock. */
 export type RemoteCode =
@@ -43,8 +49,10 @@ export type RemoteCode =
 export interface RemoteDoor {
   readonly status: RemoteStatus;
   readonly code: RemoteCode;
-  /** Where the assistant that signed in with this device's code came from; `null` while none has. */
-  readonly host: string | null;
+  /** The sign-ins that wait for the person's answer, the oldest first: none of them has a tool yet. */
+  readonly pending: readonly LinkAsk[];
+  /** The assistants the person let in, as the relay lists them — never from the device's memory. */
+  readonly assistants: readonly AllowedLink[];
   /** The address a person gives their assistant (`https://agents.quizmage.com/mcp`); `null` without a relay. */
   readonly address: string | null;
   /** Milliseconds on the clock `code.until` is read against. */
@@ -55,6 +63,14 @@ export interface RemoteDoor {
   resume(): void;
   /** Asks for a new pairing code (the earlier one ends). */
   askCode(): void;
+  /** The person lets a waiting sign-in in: its assistant may call tools from now on. */
+  allow(link: string): void;
+  /** The person refuses a waiting sign-in: it ends. */
+  refuse(link: string): void;
+  /** The person ends one assistant they let in; the others go on. */
+  drop(link: string): void;
+  /** Opens the question about the sign-in that waits longest, also one the person closed before without an answer. */
+  ask(): void;
   /** Ends this door for good — the link, the key, the sign-ins at the relay — and leaves the session. */
   stop(): void;
 }
@@ -134,6 +150,8 @@ interface Door {
   readonly calls: Map<string, AbortController>;
   /** The sessions whose end this door already listens for. */
   readonly watched: WeakSet<AgentSession>;
+  /** Who waits for the person's answer and who was let in (remote-links.ts). */
+  readonly links: SignIns;
 }
 
 function memoryOf(door: Door): RemoteDoorMemory {
@@ -151,6 +169,7 @@ function close(door: Door): void {
   clearTimeout(door.expiry);
   door.code = NONE;
   door.wantsCode = false;
+  door.links.clear();
 }
 
 /** The door ends for good: the key is discarded now, and the relay is told to forget it — or will be at the next start. */
@@ -223,16 +242,17 @@ function handlers(door: Door, mine: number, key: string): LinkHandlers {
       watch(door);
       if (door.wantsCode) void askCode(door);
       door.wantsCode = false;
-      tellChanged(state);
+      door.links.welcomed();
     },
-    onLinked(host) {
+    onAsking(asked) {
       if (!isMine()) return;
-      const kept = memoryOf(door);
-      if (kept.key === key) writeRemoteDoor(door.prefs, { ...kept, host });
+      // The code on show was typed: it is used up.
       clearTimeout(door.expiry);
       door.code = NONE;
-      tellChanged(state);
+      door.links.asked(asked);
     },
+    onLinks(links) { if (isMine()) door.links.listed(links); },
+    onLinked(host) { if (isMine()) door.links.linked(host); },
     onCall(id, name, input) { if (isMine()) runCall(door, id, name, input); },
     onCancel(id) {
       door.calls.get(id)?.abort();
@@ -243,6 +263,7 @@ function handlers(door: Door, mine: number, key: string): LinkHandlers {
       // The relay has answered the calls that ran as "Quizmage is not open": nobody waits for them (or for the person).
       for (const call of door.calls.values()) call.abort();
       door.calls.clear();
+      door.links.away();
       door.status = why === "offline" ? "offline" : "away";
       tellChanged(state);
     },
@@ -316,6 +337,17 @@ export function connectRemoteDoor(state: AgentState, env: RemoteEnv = {}): Remot
   const door: Door = {
     state, prefs: state.app.context.storage.prefs, relay, env, fetcher: env.fetch ?? ((input, init) => fetch(input, init)), now: env.now ?? Date.now,
     status: relay === null ? "unavailable" : "off", code: NONE, isActive: false, link: null, run: 0, wantsCode: false, expiry: undefined, calls: new Map(), watched: new WeakSet(),
+    links: createSignIns({
+      state,
+      now: env.now ?? Date.now,
+      isOn: () => door.status === "on",
+      send: (frame) => door.link?.send(frame) === true,
+      // The device remembers only whether somebody is let in: a press on "Connect" then needs no code.
+      keep(host) {
+        const kept = memoryOf(door);
+        if (door.isActive && kept.key !== null && kept.host !== host) writeRemoteDoor(door.prefs, { ...kept, host });
+      },
+    }),
   };
   // A session another door starts while this one is still connecting is watched too: "Disconnect" ends both.
   state.changed.add(() => { if (door.isActive) watch(door); });
@@ -327,12 +359,17 @@ export function connectRemoteDoor(state: AgentState, env: RemoteEnv = {}): Remot
   const remote: RemoteDoor = {
     get status() { return door.status; },
     get code() { return door.code; },
-    get host() { return memoryOf(door).host; },
+    get pending() { return door.links.pending; },
+    get assistants() { return door.links.assistants; },
     address: relay === null ? null : `${relay}/mcp`,
     now: door.now,
     connect: () => { connect(door, true); },
     resume: () => { connect(door, false); },
     askCode: () => { void askCode(door); },
+    allow: (link) => { door.links.answer("allow", link); },
+    refuse: (link) => { door.links.answer("refuse", link); },
+    drop: (link) => { door.links.drop(link); },
+    ask: () => { door.links.ask(); },
     stop() {
       if (door.relay === null) return;
       end(door);

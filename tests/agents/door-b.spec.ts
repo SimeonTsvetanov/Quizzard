@@ -7,7 +7,8 @@ import { type Assistant, signIn } from "./support/assistant.ts";
 // Door B end to end (docs/agents/PLAN.md AG-07): the real app in the browser, the real relay in wrangler's local
 // workerd, and a test assistant that signs in the way Claude or ChatGPT does — the official MCP client SDK with its own
 // OAuth flow (support/assistant.ts). The person presses "Connect", reads the code off the row and types it at the
-// relay's sign-in page; from then on the assistant's calls change the open app while the person watches.
+// relay's sign-in page — and that alone lets nobody in: the app asks "Let this assistant in?", and only after the
+// person's "Let it in" do the assistant's calls change the open app while the person watches.
 
 const entry = (page: Page): Locator => root(page).locator("[data-agent-open]");
 const sheet = (page: Page): Locator => root(page).locator("dialog[data-agent-sheet]");
@@ -16,6 +17,12 @@ const row = (page: Page): Locator => sheet(page).locator('[data-agent-door="remo
 const body = (page: Page): Locator => row(page).locator("[data-agent-remote]");
 const logLines = (page: Page): Locator => sheet(page).locator("[data-agent-log] > li");
 const confirmSheet = (page: Page): Locator => page.locator("dialog.alert[open]");
+const question = (page: Page): Locator => page.locator("dialog[data-agent-ask-dialog][open]");
+const waiting = (page: Page): Locator => row(page).locator("[data-agent-pending]");
+const listed = (page: Page): Locator => row(page).locator("[data-agent-link]");
+/** Where the test assistant's sign-in goes back to (support/assistant.ts). */
+const HOST = "localhost:53682";
+const NAME_LINE = "It calls itself “Quizmage e2e assistant” — the name is not checked.";
 const REMOTE_KEY = "quizzard-quiz:v1:agent.remote";
 
 /** Opens the creator with the switch on and "Pub night" in the library. */
@@ -39,6 +46,14 @@ async function connect(page: Page): Promise<string> {
   return (await code.textContent()) ?? "";
 }
 
+/** The person's yes in the app's question: the assistant that just typed the code may work from now on. */
+async function letIn(page: Page): Promise<void> {
+  await expect(question(page)).toBeVisible();
+  await question(page).getByRole("button", { name: "Let it in" }).click();
+  await expect(question(page)).toHaveCount(0);
+  await expect(listed(page).last()).toContainText(HOST);
+}
+
 /** What the device remembers of the door. */
 const remembered = (page: Page): Promise<{ key: string | null; isOn: boolean; host: string | null; forget: string[] } | null> =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null") as { key: string | null; isOn: boolean; host: string | null; forget: string[] } | null, REMOTE_KEY);
@@ -49,7 +64,7 @@ test.afterEach(async () => {
   assistant = null;
 });
 
-test("Connect shows the code and the three steps; an assistant signs in with it, lists, makes, changes and — after the person's Yes — removes; Disconnect ends its sign-in", async ({ page }) => {
+test("Connect shows the code and the three steps; an assistant signs in with it and gets nothing until the person lets it in; then it lists, makes, changes and — after the person's Yes — removes; Disconnect ends its sign-in", async ({ page }) => {
   // The page's own policy lets the door through: its socket and its two requests (connect-src, app.config.ts).
   const violations = await watchCsp(page);
   await openWithAgent(page);
@@ -66,14 +81,40 @@ test("Connect shows the code and the three steps; an assistant signs in with it,
     await expect(sheet(page)).not.toContainText(kept?.key ?? "none");
   });
 
-  await test.step("the assistant signs in with the code: the row says so, names where it came from and hides the code", async () => {
+  await test.step("the assistant signs in with the code: the app asks — the host first, the name as a claim, Refuse with the focus", async () => {
     assistant = await signIn(code);
-    await expect(row(page).locator("[data-agent-linked]")).toHaveText("An assistant is signed in (localhost:53682). Ask it to make or change a quiz.");
+    await expect(question(page)).toBeVisible();
+    await expect(question(page).locator("h2, p")).toHaveText([
+      "Let this assistant in?",
+      HOST,
+      NAME_LINE,
+      "It will be able to read, make and change your quizzes while Quizmage is open here. Say yes only if you just connected it yourself.",
+    ]);
+    await expect(question(page).getByRole("button", { name: "Refuse" })).toBeFocused();
     await expect(row(page).locator("[data-agent-code]")).toHaveCount(0);
-    expect((await remembered(page))?.host).toBe("localhost:53682");
   });
   if (assistant === null) throw new Error("no assistant");
   const claude: Assistant = assistant;
+
+  await test.step("before the person's yes the assistant has the relay's one tool, and a call says to wait for the person; nothing is changed", async () => {
+    expect(await claude.tools()).toEqual(["quizmage_status"]);
+    const early = await claude.call("create_quiz", { quiz: { name: "Too early", rounds: [{ name: "One", questions: [{ q: "2 + 2?", a: "4" }] }] } });
+    expect(early.isError).toBe(true);
+    expect(early.text).toContain("waiting for the person to allow it in Quizmage");
+    const status = await claude.call("quizmage_status");
+    expect(status.text).toContain("Quizmage is open there and is asking them now");
+    expect((await stored(page)).map((file) => file.quiz.name)).toEqual(["Pub night"]);
+    await expect(listed(page)).toHaveCount(0);
+  });
+
+  await test.step("Let it in: the row lists the assistant — where it came from, the name as a claim, since when — and the device remembers that there is one", async () => {
+    await letIn(page);
+    await expect(listed(page)).toHaveCount(1);
+    await expect(listed(page).locator("p")).toHaveText([HOST, NAME_LINE, /^Connected since today, \d\d:\d\d/]);
+    await expect(row(page).locator("[data-agent-code]")).toHaveCount(0);
+    await expect(row(page).locator("[data-agent-steps]")).toHaveCount(0);
+    expect((await remembered(page))?.host).toBe(HOST);
+  });
 
   await test.step("tools/list: the app's fourteen tools and the relay's own", async () => {
     const tools = await claude.tools();
@@ -114,14 +155,15 @@ test("Connect shows the code and the three steps; an assistant signs in with it,
     await expect.poll(async () => (await stored(page)).find((file) => file.quiz.id === "ux-quiz")?.quiz.rounds.map((round) => round.id)).toEqual(["r1"]);
   });
 
-  await test.step("the list of what the assistant did shows the calls, the newest first", async () => {
+  await test.step("the list of what the assistant did shows the calls, the newest first, down to the moment it was let in", async () => {
     await entry(page).click();
-    await expect(logLines(page)).toHaveCount(4);
+    await expect(logLines(page)).toHaveCount(5);
+    await expect(logLines(page).nth(4)).toContainText(`Assistant connected: ${HOST}`);
     await expect(logLines(page).nth(0)).toContainText("Removed something");
     await expect(logLines(page).nth(1)).toContainText("Changed a question");
     await expect(logLines(page).nth(2)).toContainText("Made a quiz");
     await expect(logLines(page).nth(3)).toContainText("Listed your quizzes");
-    await expect(row(page).locator("[data-agent-linked]")).toContainText("An assistant is signed in");
+    await expect(listed(page)).toContainText([HOST]);
   });
 
   await test.step("Disconnect in the app: the socket closes, the key is discarded and the assistant's next call is refused (401)", async () => {
@@ -141,15 +183,16 @@ test("a reload with the door remembered: calls work again without a new code; wi
   await openWithAgent(page);
   assistant = await signIn(await connect(page));
   const claude = assistant;
-  await expect(row(page).locator("[data-agent-linked]")).toBeVisible();
+  await letIn(page);
   const before = await remembered(page);
 
-  await test.step("a reload: the link opens again without a tap, the row says who is signed in, the same key, no code", async () => {
+  await test.step("a reload: the link opens again without a tap and without a question, the row lists who is let in, the same key, no code", async () => {
     await page.reload();
     await expect(banner(page)).toContainText("An assistant is connected");
     await entry(page).click();
     await expect(body(page)).toHaveAttribute("data-agent-remote", "on");
-    await expect(row(page).locator("[data-agent-linked]")).toContainText("localhost:53682");
+    await expect(listed(page)).toContainText([HOST]);
+    await expect(question(page)).toHaveCount(0);
     await expect(row(page).locator("[data-agent-steps]")).toHaveCount(0);
     expect(await remembered(page)).toEqual(before);
     const made = await claude.call("create_quiz", { quiz: { name: "After the reload", rounds: [{ name: "One", questions: [{ q: "2 + 2?", a: "4" }] }] } });
@@ -178,6 +221,95 @@ test("a reload with the door remembered: calls work again without a new code; wi
   });
 });
 
+test("a question closed with Escape is no answer: the sign-in waits in the row and the banner; Refuse ends it, and the assistant's token with it", async ({ page }) => {
+  await openWithAgent(page);
+  assistant = await signIn(await connect(page));
+  const claude = assistant;
+  await expect(question(page)).toBeVisible();
+
+  await test.step("Escape closes the question and allows nothing: the row keeps the sign-in with the question's two buttons", async () => {
+    await page.keyboard.press("Escape");
+    await expect(question(page)).toHaveCount(0);
+    // The sheet under the question stayed open.
+    await expect(waiting(page)).toHaveCount(1);
+    await expect(waiting(page).locator("p")).toHaveText(["An assistant is waiting to be let in:", HOST, NAME_LINE]);
+    await expect(waiting(page).getByRole("button")).toHaveText(["Refuse", "Let it in"]);
+    await expect(listed(page)).toHaveCount(0);
+    expect(await claude.tools()).toEqual(["quizmage_status"]);
+    const early = await claude.call("list_quizzes");
+    expect(early.isError).toBe(true);
+    expect(early.text).toContain("waiting for the person to allow it in Quizmage");
+  });
+
+  await test.step("with the sheet closed the banner says that an assistant waits, and its Answer opens the question again", async () => {
+    await page.keyboard.press("Escape");
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(banner(page)).toContainText("An assistant is waiting for your answer");
+    await banner(page).getByRole("button", { name: "Answer" }).click();
+    await expect(question(page).locator("[data-agent-ask-host]")).toHaveText(HOST);
+  });
+
+  await test.step("a reload asks again: the relay still holds the question", async () => {
+    await page.reload();
+    await expect(question(page).locator("[data-agent-ask-host]")).toHaveText(HOST);
+  });
+
+  await test.step("Refuse: the sign-in is gone from the app, the assistant's token is refused (401), and a new code is offered", async () => {
+    expect(await claude.status()).toBe(200);
+    await question(page).getByRole("button", { name: "Refuse" }).click();
+    await expect(question(page)).toHaveCount(0);
+    await expect.poll(() => claude.status()).toBe(401);
+    await expect(banner(page).getByRole("button", { name: "Answer" })).toBeHidden();
+    await entry(page).click();
+    await expect(waiting(page)).toHaveCount(0);
+    await expect(listed(page)).toHaveCount(0);
+    await expect(row(page).getByRole("button", { name: "Get a code" })).toBeVisible();
+    expect((await stored(page)).map((file) => file.quiz.name)).toEqual(["Pub night"]);
+  });
+});
+
+test("two assistants: each is let in by its own yes; Disconnect on one ends that one alone, the other goes on working", async ({ page }) => {
+  await openWithAgent(page);
+  const first = await signIn(await connect(page));
+  assistant = first;
+  await letIn(page);
+  const more: Assistant[] = [];
+  try {
+    const other = await test.step("Add another assistant: a new code, a second question, a second line in the list", async () => {
+      await row(page).getByRole("button", { name: "Add another assistant" }).click();
+      const code = row(page).locator("[data-agent-code]");
+      await expect(code).toHaveText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+      const second = await signIn((await code.textContent()) ?? "");
+      more.push(second);
+      // The second has nothing while the first works.
+      expect(await second.tools()).toEqual(["quizmage_status"]);
+      expect((await first.tools()).length).toBe(15);
+      await letIn(page);
+      await expect(listed(page)).toHaveCount(2);
+      await expect.poll(async () => (await second.tools()).length).toBe(15);
+      return second;
+    });
+
+    await test.step("Disconnect on the first: it leaves the list and its token is refused; the door stays on with the same key", async () => {
+      const before = await remembered(page);
+      await listed(page).first().getByRole("button", { name: `Disconnect ${HOST}` }).click();
+      await expect(listed(page)).toHaveCount(1);
+      await expect.poll(() => first.status()).toBe(401);
+      await expect(body(page)).toHaveAttribute("data-agent-remote", "on");
+      expect(await remembered(page)).toEqual(before);
+    });
+
+    await test.step("the second still works", async () => {
+      expect(await other.status()).toBe(200);
+      const made = await other.call("create_quiz", { quiz: { name: "By the second", rounds: [{ name: "One", questions: [{ q: "2 + 2?", a: "4" }] }] } });
+      expect(made.isError, made.text).toBe(false);
+      expect((await stored(page)).map((file) => file.quiz.name).sort()).toEqual(["By the second", "Pub night"]);
+    });
+  } finally {
+    for (const one of more) await one.close().catch(() => undefined);
+  }
+});
+
 test("two tabs: the newer one takes the link, the older one says it is connected in another tab and stops", async ({ page, context }) => {
   await openWithAgent(page);
   await connect(page);
@@ -202,6 +334,7 @@ test("the beta switch going off ends the sign-in at the relay and leaves nothing
   await openWithAgent(page);
   assistant = await signIn(await connect(page));
   const claude = assistant;
+  await letIn(page);
   expect(await claude.status()).toBe(200);
   const sockets: string[] = [];
   await page.goto("about:blank");

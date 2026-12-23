@@ -1,9 +1,10 @@
 // The wire of door B (agent/remote-link.ts; agents PLAN AG-07) against a fake socket and a faked clock: the hello,
-// every frame of the relay, the keep-alive, the quiet reconnect with its backoff, what stops it, and an answer that
+// every frame of the relay — the question about a sign-in and the list of the allowed ones too —, the person's
+// answers as frames, the keep-alive, the quiet reconnect with its backoff, what stops it, and an answer that
 // never leaves as an oversized frame.
 import { APP_FRAME_MAX_BYTES, KEEPALIVE, PROTOCOL, RESULT_TEXT_MAX, readFrame, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type LinkHandlers, PING_EVERY_MS, PING_WAIT_MS, RECONNECT_BASE_MS, RECONNECT_CAP_MS, STABLE_MS, TEXT_CUT, WAKE_WAIT_MS, linkAddress, openLink, reconnectDelay, resultFrame } from "../src/agent/remote-link.ts";
+import { type LinkHandlers, PING_EVERY_MS, PING_WAIT_MS, RECONNECT_BASE_MS, RECONNECT_CAP_MS, STABLE_MS, TEXT_CUT, WAKE_WAIT_MS, answerFrame, linkAddress, openLink, reconnectDelay, resultFrame } from "../src/agent/remote-link.ts";
 import { DATA_LEFT_OUT } from "../src/agent/webmcp.ts";
 import { type FakeRelay, fakeRelay } from "./agent-relay.ts";
 
@@ -15,6 +16,8 @@ function linked(relay: FakeRelay = fakeRelay()) {
   const told: string[] = [];
   const handlers: LinkHandlers = {
     onWelcome: () => told.push("welcome"),
+    onAsking: (ask) => told.push(`asking ${JSON.stringify(ask)}`),
+    onLinks: (links) => told.push(`links ${JSON.stringify(links)}`),
     onLinked: (host) => told.push(`linked ${host}`),
     onCall: (id, name, input) => told.push(`call ${id} ${name} ${JSON.stringify(input)}`),
     onCancel: (id) => told.push(`cancel ${id}`),
@@ -67,12 +70,35 @@ describe("opening the link", () => {
 });
 
 describe("the relay's frames", () => {
-  it("each reaches the owner: linked, call, cancel", () => {
+  it("each reaches the owner: asking, links, linked, call, cancel", () => {
     const { relay, told } = welcomed();
+    const ask = { link: "L".repeat(22), host: "claude.ai", name: "Claude", verified: false };
+    relay.last().say({ t: "asking", ...ask });
+    relay.last().say({ t: "links", links: [{ ...ask, since: 5 }] });
+    expect(told.splice(1)).toEqual([`asking ${JSON.stringify(ask)}`, `links ${JSON.stringify([{ ...ask, since: 5 }])}`]);
     relay.last().say({ t: "linked", host: "claude.ai" });
     relay.last().say({ t: "call", id: "c1", name: "get_quiz", input: { quizId: "q" } });
     relay.last().say({ t: "cancel", id: "c1" });
     expect(told).toEqual(["welcome", "linked claude.ai", 'call c1 get_quiz {"quizId":"q"}', "cancel c1"]);
+  });
+
+  it("nothing but the welcome is heard before the welcome: a question that comes first is dropped", () => {
+    const { relay, told } = linked();
+    relay.last().open();
+    relay.last().say({ t: "asking", link: "L".repeat(22), host: "claude.ai", name: "", verified: false });
+    relay.last().say({ t: "links", links: [] });
+    expect(told).toEqual([]);
+  });
+
+  it("a question whose name could mislead the eye is no frame of the relay's: it is dropped whole", () => {
+    const { relay, told } = welcomed();
+    for (const name of ["Claude\u202Eia.edualc", "x".repeat(200), "a\u200Bb", " padded "]) relay.last().text(wrapFrame({ t: "asking", link: "L".repeat(22), host: "claude.ai", name, verified: false }));
+    relay.last().text(wrapFrame({ t: "asking", link: "L".repeat(22), host: "Claude.ai/<b>", name: "", verified: false }));
+    expect(told).toEqual(["welcome"]);
+  });
+
+  it("the person's answers are frames the relay reads: allow, refuse, drop, each with the sign-in's id", () => {
+    for (const t of ["allow", "refuse", "drop"] as const) expect(readFrame(answerFrame(t, "L".repeat(22)), "appUp", APP_FRAME_MAX_BYTES)?.message).toEqual({ t, link: "L".repeat(22) });
   });
 
   it("drops what is not a frame of the relay's: other JSON, an unknown message, an app's own frame, bytes", () => {
@@ -87,7 +113,7 @@ describe("the relay's frames", () => {
     expect(socket.closedWith).toBeNull();
   });
 
-  it.each(["version", "replaced", "disconnected", "budget"] as const)("bye %s ends the link for good: told once, the socket closed, nothing tried again", (why) => {
+  it.each(["version", "replaced", "disconnected", "budget", "silent"] as const)("bye %s ends the link for good: told once, the socket closed, nothing tried again", (why) => {
     const { relay, link, told } = welcomed();
     relay.last().say({ t: "bye", why });
     expect(told).toEqual(["welcome", `bye ${why}`]);
@@ -193,7 +219,7 @@ describe("a lost link", () => {
     let refuse = true;
     const told: string[] = [];
     const nothing = (): void => undefined;
-    openLink(ADDRESS, () => HELLO, { onWelcome: nothing, onLinked: nothing, onCall: nothing, onCancel: nothing, onBye: nothing, onAway: (why) => told.push(why) }, {
+    openLink(ADDRESS, () => HELLO, { onWelcome: nothing, onAsking: nothing, onLinks: nothing, onLinked: nothing, onCall: nothing, onCancel: nothing, onBye: nothing, onAway: (why) => told.push(why) }, {
       createSocket: (url) => {
         if (refuse) throw new DOMException("blocked", "SecurityError");
         return relay.createSocket(url);

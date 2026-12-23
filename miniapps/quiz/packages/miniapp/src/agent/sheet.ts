@@ -6,7 +6,7 @@ import "../styles/sheet.css";
 import { AppWindow, Bot, type IconNode, createElement } from "lucide";
 import { iconButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
-import type { AgentWords } from "../i18n/agent.ts";
+import { type AgentWords, withName } from "../i18n/agent.ts";
 import { remoteDoorBody } from "./remote-row.ts";
 import { type AgentState, type LogEntry, agentWords } from "./session.ts";
 import { browserDoorBody } from "./webmcp.ts";
@@ -35,10 +35,11 @@ function mark(node: IconNode): SVGElement {
   return createElement(node, { width: 20, height: 20, "stroke-width": 1.75, "aria-hidden": "true" });
 }
 
-/** One call as a line: when, what, for which quiz, how it ended. */
+/** One call as a line: when, what, for which quiz, how it ended — or when the person let which assistant in. */
 function logLine(entry: LogEntry, state: AgentState): HTMLElement {
   const words = agentWords(state.app);
   const time = h("time", { class: "quiz-agent-log-time", datetime: entry.at }, new Intl.DateTimeFormat(state.app.lang, { hour: "2-digit", minute: "2-digit" }).format(new Date(entry.at)));
+  if (entry.host !== undefined) return h("li", { class: "quiz-agent-log-line", "data-agent-log-line": "linked" }, time, h("span", { class: "quiz-agent-log-what" }, withName(words.remoteLinked, entry.host)));
   // A call that was not done reads as what was asked, never as something that happened.
   const title = entry.outcome === "done" ? (words.tools[entry.tool] ?? words.toolOther) : (words.toolsAsked[entry.tool] ?? words.toolOtherAsked);
   const what = h("span", { class: "quiz-agent-log-what" }, title);

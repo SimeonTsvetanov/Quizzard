@@ -1,10 +1,12 @@
 // The wire of door B (agents SPEC §4a "the app's side of door B", PLAN AG-07): one WebSocket from the open creator to
 // the relay (services/agents `GET /link`), every frame written and read with agent-link. The first frame is `hello`
-// with the device's key and the tools; `welcome` makes the link usable. A lost socket is tried again quietly, with a
+// with the device's key and the tools; `welcome` makes the link usable. After it the relay says which assistants the
+// person allowed (`links`) and asks about every sign-in that waits for the person's answer (`asking`); the answers go
+// back with `allow`, `refuse` and `drop` ({@link answerFrame}). A lost socket is tried again quietly, with a
 // backoff, while the page is visible and online; the relay's `bye` ends it for good and says why. While open it pings
 // the relay, and a socket silent after a ping is taken for lost. Browser globals are used only as defaults: the tests
 // hand in the socket, the clock and the page's state. Nothing here knows the session, the sheet or the storage.
-import { APP_FRAME_MAX_BYTES, type JsonObject, KEEPALIVE, RELAY_FRAME_MAX_BYTES, RESULT_TEXT_MAX, type Result, SPOKEN_VERSIONS, base64url, readFrame, versionOf, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
+import { APP_FRAME_MAX_BYTES, type AllowedLink, type JsonObject, KEEPALIVE, type LinkAsk, RELAY_FRAME_MAX_BYTES, RESULT_TEXT_MAX, type Result, SPOKEN_VERSIONS, base64url, readFrame, versionOf, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
 import type { ToolResult } from "@simeonts/quizzard-quiz-agent-tools";
 import { DATA_LEFT_OUT } from "./webmcp.ts";
 
@@ -86,10 +88,22 @@ export function resultFrame(id: string, result: ToolResult): string {
   return sendable({ ...plain, data: result.data }) ?? wrapFrame({ ...plain, text: fits(text, DATA_LEFT_OUT) });
 }
 
-/** Why the relay ended a link for good, as this door knows it. */
-export type LinkEnd = "version" | "replaced" | "disconnected" | "budget";
+/**
+ * Writes the person's answer about a sign-in: let a waiting one in, refuse it, or end one they let in before.
+ * @param t - the answer
+ * @param link - the sign-in's id, as the relay named it
+ */
+export function answerFrame(t: "allow" | "refuse" | "drop", link: string): string {
+  return wrapFrame({ t, link });
+}
 
-const ENDS: ReadonlySet<string> = new Set<LinkEnd>(["version", "replaced", "disconnected", "budget"]);
+/**
+ * Why the relay ended a link for good, as this door knows it. `silent`: the app let three calls in a row run out of
+ * time, so the relay stopped waiting for it — tried again only on the person's press or a reload, never by itself.
+ */
+export type LinkEnd = "version" | "replaced" | "disconnected" | "budget" | "silent";
+
+const ENDS: ReadonlySet<string> = new Set<LinkEnd>(["version", "replaced", "disconnected", "budget", "silent"]);
 
 function isEnd(why: string): why is LinkEnd {
   return ENDS.has(why);
@@ -99,7 +113,14 @@ function isEnd(why: string): why is LinkEnd {
 export interface LinkHandlers {
   /** The relay took the `hello`: calls may come. Told again after every reconnect. */
   readonly onWelcome: () => void;
-  /** An assistant signed in with this device's code; `host` is where its sign-in went back to. */
+  /**
+   * Someone typed this device's code at the sign-in page: that assistant gets no tool until the person answers. Told
+   * when it happens and again after every welcome while it waits.
+   */
+  readonly onAsking: (ask: LinkAsk) => void;
+  /** The assistants the person allowed, all of them: told after every welcome and whenever the list changes. */
+  readonly onLinks: (links: readonly AllowedLink[]) => void;
+  /** The relay took the person's `allow`; `host` is where that assistant's sign-in went back to. */
   readonly onLinked: (host: string) => void;
   /** Run a tool and answer with {@link RemoteLink.send}. */
   readonly onCall: (id: string, name: string, input: JsonObject) => void;
@@ -228,10 +249,11 @@ function heard(run: Run, text: string): void {
     run.beat = setInterval(() => { ping(run, PING_WAIT_MS); }, PING_EVERY_MS);
     run.handlers.onWelcome();
   } else if (run.upAt === null) return; // nothing but `welcome` or `bye` comes before the welcome
+  else if (message.t === "asking") run.handlers.onAsking({ link: message.link, host: message.host, name: message.name, verified: message.verified });
+  else if (message.t === "links") run.handlers.onLinks(message.links);
   else if (message.t === "linked") run.handlers.onLinked(message.host);
   else if (message.t === "call") run.handlers.onCall(message.id, message.name, message.input);
-  else if (message.t === "cancel") run.handlers.onCancel(message.id);
-  // Any other frame the reader knows is one this door has no use for yet: dropped.
+  else run.handlers.onCancel(message.id);
 }
 
 /** Opens a socket and says hello on it. */

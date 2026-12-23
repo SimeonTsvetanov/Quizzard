@@ -50,8 +50,8 @@ Each task ends green (`pnpm verify`) and deployable. One builder per task, a cod
 | **AG-04** | Door A: the WebMCP adapter (`document.modelContext`, feature-detected, `AbortSignal`, hints mapped). | Unit test with a fake `modelContext` in today's shape; e2e in Chromium with `--enable-features` or the testing flag if the runner's Chromium has it, else a manual check written down. |
 | **AG-05** | `agent-link`: the frames app ⇄ relay (call, result, hello, bye, version), size and rate limits, guards. | Unit and property tests, as `online-core`. |
 | **AG-06** | `services/agents`: Worker with `/mcp` (`createMcpHandler`), the pairing Durable Object (hibernating WebSocket, call ⇄ answer by id, 30 s limit), sign-in with a code (`workers-oauth-provider`: our `/authorize` page, the code checked against the waiting app, token bound to the device id), Origin allowlist, rate limits, caps module with "off", `check-config`, workflow `agents.yml` with dry-run. Versions checked again that day. | workerd tests: pairing, a call through, app absent, wrong code, expired code, disconnect ends the token, fence 5; dry-run bundle builds. |
-| **AG-07** | The app's side of door B: socket while connected, quiet reconnect, version mismatch, the code on the sheet, CSP. | e2e against the local relay (as `e2e:online`): an MCP client script connects with the code and makes a quiz in the open app. |
-| **G2** | Reviews: `code-reviewer`, `security-auditor` (the relay and the sign-in), `silent-failure-hunter`. | Findings fixed. |
+| **AG-07** | The app's side of door B: socket while connected, quiet reconnect, version mismatch, the code on the sheet, CSP. After G2: the app allows each sign-in (SPEC §4b — the question, the row while one waits, the list of assistants with "Disconnect" for one, `bye silent`). | e2e against the local relay (as `e2e:online`): an MCP client script connects with the code and makes a quiz in the open app. |
+| **G2** | Reviews: `code-reviewer`, `security-auditor` (the relay and the sign-in), `silent-failure-hunter`. | Findings fixed: the relay's 15 (DECISIONS 2026-12-23) and the app's side of the first — the allow step, played end to end by `pnpm e2e:agents` (the person presses "Let it in"; Refuse ends the token; one of two assistants dropped leaves the other working; before the yes only `quizmage_status`). |
 | **AG-08** | Legal and public texts: `privacy.md`, `ai-notice.md`, FAQ, `llms.txt`, `service.json`, the SEO test; `legal-reviewer`; lawyer list. | `compliance-check` and `docs:check` green. |
 | **AG-09** | User docs: "Connect an assistant" how-to (Claude, ChatGPT, Opera/Chrome), pictures; Help in the app. | `docs-writer`; `docs:images` green. |
 | **AG-10** | Release as beta behind the switch: first deploy of the relay (Moni approves), site release, smoke with a real MCP client script against the live relay. | SPEC §8 except Moni's own try. |
@@ -102,8 +102,9 @@ instead of hidden: `WAIT_SECONDS_PER_DAY`, a link that lets three calls in a row
 that says no `hello` in ten seconds is closed by an alarm (it holds nothing awake meanwhile).
 
 ## 4. Risks
-- **Sign-in differences between clients** (Claude, ChatGPT; client registration by CIMD or DCR): tested in AG-06
-  with the MCP inspector and in AG-10 with real Claude; the code-as-argument fallback stays possible (SPEC §4b).
+- **Sign-in differences between clients** (Claude, ChatGPT; client registration by CIMD or DCR): tested in AG-06 and
+  AG-07 with the official MCP client SDK's own OAuth flow (registration, PKCE, tokens — not the MCP inspector) and
+  in AG-10 with real Claude; the code-as-argument fallback stays possible (SPEC §4b).
 - **WebMCP changes again:** one adapter file, a test in the shape of the day; a broken door A never breaks the app.
 - **An assistant floods the app with calls:** per-connection rate limit in `agent-link`, the app applies calls one
   at a time.
@@ -130,4 +131,5 @@ that says no `hello` in ten seconds is closed by an alarm (it holds nothing awak
 - **A typed code is not the last word** (the security review, finding 5): someone who talks a person into typing
   their code on the attacker's own sign-in page gets a token that reaches nothing until the person also presses
   Allow in the app, which shows the host the sign-in went back to and says when a name was not checked. What is left
-  is a person who allows a host they do not know; the app's text for that question is the other builder's (AG-08).
+  is a person who allows a host they do not know; the question's words are in SPEC §4b (the legal texts follow in
+  AG-08).
