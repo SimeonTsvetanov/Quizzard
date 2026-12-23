@@ -3,6 +3,7 @@
 // shows the "Saved" tick in the host's header. Screens are looked up by the route, never switched on.
 import { type Quiz, defaultEnv, findQuestion, findRound, normalizeTiebreak } from "@simeonts/quizzard-quiz-core";
 import type { MiniAppContext, Unmount } from "../contract.ts";
+import { h } from "../dom/h.ts";
 import { createTranslator, loadLanguage } from "../i18n/translate.ts";
 import { createMediaUrls } from "../media/urls.ts";
 import { meta } from "../meta.ts";
@@ -251,6 +252,23 @@ export function mountQuiz(element: HTMLElement, context: MiniAppContext): Unmoun
   return loadLanguage(context.language.get()).then(() => mountCreator(element, context));
 }
 
+/**
+ * Fetches the code of "Connect an assistant" and turns it on. The service worker does not keep that code (fence 2),
+ * so without a network it cannot come: the library then says so in the place of the menu's line — everything else
+ * works as ever (SPEC R9) — and the code is asked for again when the network is back.
+ */
+function connectAssistant(app: App): void {
+  void import("../agent/agent.ts").then(({ connectAgent }) => {
+    app.agent = null;
+    connectAgent(app, { freeName, takeGame });
+  }, () => {
+    if (app.signal.aborted) return;
+    app.agent = { entry: () => h("p", { class: "quiz-hint", "data-agent-offline": "" }, app.t("library.agentOffline")) };
+    if (app.route.screen === "library") draw(app);
+    window.addEventListener("online", () => { connectAssistant(app); }, { once: true, signal: app.signal });
+  });
+}
+
 /** Mounts the creator itself: the library and the screens of a quiz. */
 function mountCreator(element: HTMLElement, context: MiniAppContext): Unmount {
   const controller = new AbortController();
@@ -269,7 +287,7 @@ function mountCreator(element: HTMLElement, context: MiniAppContext): Unmount {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); }, { signal });
   skipWindowEntries(app);
   // "Connect an assistant" (docs/agents/PLAN.md fence 2): a beta behind a switch; its code is fetched only while that is on.
-  if (agentSwitch(prefs)) void import("../agent/agent.ts").then(({ connectAgent }) => { connectAgent(app, { freeName, takeGame }); }).catch(() => undefined);
+  if (agentSwitch(prefs)) connectAssistant(app);
   draw(app); // the library's frame at once; its lines follow from storage
   void restoreUnsaved(prefs, app.store, app.env.registries).catch(() => undefined).then(() => { shows.last = show(app, shows, app.nav.route(), undefined); return shows.last; }).then(() => {
     // Opened by the system's share sheet (an installed app on Android): the shared text goes to "Make a quiz with AI";

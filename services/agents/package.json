@@ -1,0 +1,28 @@
+{
+  "name": "quizmage-agents",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agents: the relay — a Cloudflare Worker that passes an assistant's MCP calls to the open Quiz creator, with the Durable Objects Device and Desk. Tested in workerd; deployed by its own workflow, never by the site's.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "wrangler dev --port 8788 --local-upstream localhost:8788 --upstream-protocol http --var PUBLIC_URL:http://localhost:8788 --persist-to \"${TMPDIR:-/tmp}/quizmage-agents\"",
+    "test": "vitest run && vitest run --config vitest.measure.config.ts && vitest run --config vitest.node.config.ts",
+    "check-config": "node scripts/check-config.ts",
+    "measure": "vitest run --config vitest.measure.config.ts",
+    "types": "wrangler types --strict-vars=false",
+    "typecheck": "wrangler types --strict-vars=false --check && tsc -p tsconfig.json && tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.5.0",
+    "@modelcontextprotocol/server": "2.6.0",
+    "@simeonts/quizzard-quiz-agent-link": "workspace:^"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@simeonts/quizzard-quiz-agent-tools": "workspace:^",
+    "@simeonts/quizzard-quiz-online-core": "workspace:^",
+    "wrangler": "4.173.1"
+  }
+}

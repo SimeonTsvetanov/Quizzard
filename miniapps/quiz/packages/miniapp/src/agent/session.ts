@@ -2,16 +2,40 @@
 // creator's real workspace, the queue that applies one call at a time, and the list of what was done. A door — the
 // browser's own assistant (WebMCP, AG-04) or the relay for MCP clients (AG-07) — starts the session and calls `run`;
 // the person ends it with "Disconnect". A creator has one session at a time: a second door joins the one running.
-import { TOOLS, type Tool, type ToolResult, runTool } from "@simeonts/quizzard-quiz-agent-tools";
+// What an assistant may ask of the app is bounded here: an input over the catalogue's limit is refused before it
+// waits, only so many calls wait, a call the caller cancelled does not run, and after the person said no to a delete
+// the deletes that were already waiting behind it are refused too (SPEC R1).
+import { INPUT_MAX, TOOLS, type Tool, type ToolResult, oversized, runTool } from "@simeonts/quizzard-quiz-agent-tools";
 import type { App } from "../app/state.ts";
-import { updateHold, whileHeld } from "../dom/update-hold.ts";
+import { updateHold } from "../dom/update-hold.ts";
 import { AGENT_WORDS, type AgentWords } from "../i18n/agent.ts";
 import { type ScreenKeeper, createScreenKeeper } from "./screen.ts";
 import type { AgentServices, CallNote } from "./desk.ts";
-import { createWorkspace } from "./workspace.ts";
+import { type CallWorkspace, createWorkspace } from "./workspace.ts";
 
 /** Most calls the list of what was done keeps; older ones are dropped. */
 export const LOG_MAX = 200;
+
+/** Most calls that wait for their turn behind the one running; one more is answered "busy" at once. */
+export const QUEUE_MAX = 20;
+
+/** The largest input a call may carry, in characters of JSON (the catalogue's limit): refused before it waits. */
+export const CALL_INPUT_MAX = INPUT_MAX;
+
+/** What a call answers once the session ended. */
+export const DISCONNECTED = "Nothing was done: the person disconnected the assistant in the app.";
+/** What a call answers when its caller cancelled it before its turn came. */
+export const CANCELLED = "Nothing was done: the call was cancelled before the app started it.";
+/** What a call answers when too many wait already. */
+export const QUEUE_FULL = `Nothing was done: the app is busy — ${String(QUEUE_MAX)} of your calls are already waiting. Try again when the earlier calls are done.`;
+/** What a delete answers that was already waiting when the person said no to another. */
+export const SAID_NO_JUST_NOW = "Nothing was deleted: the person said no to deleting just now; ask them in the chat first.";
+
+/** What a caller may hand over with a call. */
+export interface RunOptions {
+  /** The caller no longer wants the call: one that has not started does not run, and one that waits for the person stops waiting. */
+  readonly signal?: AbortSignal | undefined;
+}
 
 /** How a call ended, for the person: done, not done — and why, when the app knows (workspace.ts `CallNote`). */
 export type LogOutcome = "done" | "notDone" | NonNullable<CallNote>;
@@ -34,11 +58,13 @@ export interface AgentSession {
   /** The catalogue: what a door lists. */
   readonly tools: readonly Tool[];
   /**
-   * Runs a tool. Calls are applied one at a time, in the order they came; it never throws.
+   * Runs a tool. Calls are applied one at a time, in the order they came; it never throws. An input over
+   * {@link CALL_INPUT_MAX} and a call beyond {@link QUEUE_MAX} waiting ones are refused at once.
    * @param name - the tool's name
    * @param input - what the assistant sent (anything)
+   * @param options - the caller's signal that it cancelled the call
    */
-  run(name: string, input: unknown): Promise<ToolResult>;
+  run(name: string, input: unknown, options?: RunOptions): Promise<ToolResult>;
   /** What the assistant did in this creator, the oldest first. */
   readonly log: readonly LogEntry[];
   /** Tells after every call; returns the way to stop listening. */
@@ -47,7 +73,10 @@ export interface AgentSession {
   readonly isActive: boolean;
   /** Tells once when the session stops (the person pressed "Disconnect", the creator closed); returns the way to stop listening. */
   onStop(listener: () => void): () => void;
-  /** Ends the session: calls still waiting are refused, nothing more is changed. */
+  /**
+   * Ends the session: every call still waiting is answered at once, the call running stops waiting (for the person,
+   * for pictures), the app's updates are held off no longer, and nothing more is changed.
+   */
   stop(): void;
 }
 
@@ -61,6 +90,10 @@ export interface AgentState {
   readonly log: LogEntry[];
   /** The session running, or `null`. */
   session: AgentSession | null;
+  /** Settles when every call taken so far has ended — of this session and of the ones before it: the next call's turn. */
+  turn: Promise<void>;
+  /** How many calls were taken and have not ended. */
+  calls: number;
   /** The assistant's sheet while it is open (sheet.ts). */
   sheet: { readonly element: HTMLDialogElement; close(): void } | null;
   /** The banner while a session runs (banner.ts). */
@@ -94,6 +127,8 @@ export function createAgentState(app: App, services: AgentServices): AgentState 
     }),
     log: [],
     session: null,
+    turn: Promise.resolve(),
+    calls: 0,
     sheet: null,
     banner: null,
     changed: new Set(),
@@ -116,6 +151,104 @@ function quizIdOf(input: unknown, result: ToolResult): string | undefined {
   return named(input) ?? (result.ok ? named(result.data) : undefined);
 }
 
+/** Whether a call asks to delete a round or a quiz: what the person is asked about first. */
+function asksToDelete(name: string, input: unknown): boolean {
+  const what: unknown = typeof input === "object" && input !== null ? Reflect.get(input, "what") : undefined;
+  return name === "remove_item" && (what === "round" || what === "quiz");
+}
+
+const refused = (text: string): ToolResult => ({ ok: false, text });
+
+/** What the queue of a session's calls needs of the session. */
+interface CallParts {
+  readonly app: App;
+  readonly state: AgentState;
+  readonly workspace: CallWorkspace;
+  readonly isActive: () => boolean;
+  /** Settles when the session ends. */
+  readonly hasEnded: Promise<void>;
+  /** Writes a call into the list of what was done. */
+  readonly record: (name: string, input: unknown, result: ToolResult, note: CallNote) => void;
+}
+
+/** The queue of a session's calls. */
+interface Calls {
+  readonly run: (name: string, input: unknown, options?: RunOptions) => Promise<ToolResult>;
+  /** Lets the app's updates through again at once, though a call still runs (the session ended). */
+  readonly release: () => void;
+}
+
+/** A session's calls: one at a time, in the order they came, each within the bounds this file's head names. */
+function createCalls({ app, state, workspace, isActive, hasEnded, record }: CallParts): Calls {
+  /** Calls that wait for their turn. */
+  let waiting = 0;
+  /** Calls taken so far; each has its number. */
+  let taken = 0;
+  /** The person said no to a delete while the deletes numbered up to this were already waiting. */
+  let refusedUpTo = 0;
+  /** Lets the app's updates through again; set while a call runs. */
+  let release: (() => void) | null = null;
+  /** A refusal of the session's own, in the list too. */
+  const turnedDown = (name: string, input: unknown, text: string, note: CallNote): ToolResult => {
+    record(name, input, refused(text), note);
+    return refused(text);
+  };
+  /** One call, with the app's updates held off until it ends or the session does (a reload would cut it short). */
+  const call = async (name: string, input: unknown, signal: AbortSignal | undefined): Promise<ToolResult> => {
+    const hold = updateHold(app.context)();
+    let isHeld = true;
+    const letGo = (): void => {
+      if (!isHeld) return;
+      isHeld = false;
+      hold();
+    };
+    release = letGo;
+    try {
+      workspace.begin(signal);
+      const answer = await runTool(name, input, workspace, { registries: app.env.registries });
+      // Stopped while it ran and not done: the reason an assistant can act on is that it was disconnected.
+      const result = !answer.ok && !isActive() ? refused(DISCONNECTED) : answer;
+      if (workspace.saidNo) refusedUpTo = taken;
+      record(name, input, result, workspace.note);
+      return result;
+    } finally {
+      letGo();
+      if (release === letGo) release = null;
+    }
+  };
+  /** A call whose turn has come: it runs unless the session ended, its caller cancelled it or the person just said no to deleting. */
+  const begin = (name: string, input: unknown, number: number, signal: AbortSignal | undefined): Promise<ToolResult> => {
+    if (!isActive()) return Promise.resolve(refused(DISCONNECTED));
+    if (signal?.aborted === true) return Promise.resolve(refused(CANCELLED));
+    if (number <= refusedUpTo && asksToDelete(name, input)) return Promise.resolve(turnedDown(name, input, SAID_NO_JUST_NOW, "declined"));
+    return call(name, input, signal);
+  };
+  return {
+    run(name, input, options) {
+      if (!isActive()) return Promise.resolve(refused(DISCONNECTED));
+      const tooLarge = oversized(input);
+      if (tooLarge) {
+        record(name, undefined, tooLarge, null);
+        return Promise.resolve(tooLarge);
+      }
+      if (waiting >= QUEUE_MAX) return Promise.resolve(turnedDown(name, input, QUEUE_FULL, "busy"));
+      const number = (taken += 1);
+      const before = state.turn;
+      // Nothing runs: it starts now. Otherwise when the calls before it ended — or the session, to be answered.
+      const isFirst = state.calls === 0;
+      state.calls += 1;
+      if (!isFirst) waiting += 1;
+      const result = isFirst ? begin(name, input, number, options?.signal) : Promise.race([before, hasEnded]).then(() => {
+        waiting -= 1;
+        return begin(name, input, number, options?.signal);
+      });
+      state.turn = Promise.all([before, result]).then(() => undefined, () => undefined).then(() => { state.calls -= 1; });
+      return result;
+    },
+    release: () => { release?.(); },
+  };
+}
+
 /**
  * Starts the assistant's session in a mounted creator, or gives the one that is running.
  * @param app - a mounted creator with "Connect an assistant" on (agent.ts `connectAgent`)
@@ -128,34 +261,32 @@ export function startAgentSession(app: App): AgentSession {
   const stopped = new Set<() => void>();
   const logged = new Set<() => void>();
   let isActive = !app.signal.aborted;
-  let queue: Promise<unknown> = Promise.resolve();
-  const workspace = createWorkspace(app, { services: state.services, keeper: state.keeper, words: () => agentWords(app), isStopped: () => !isActive });
-
-  const record = (name: string, input: unknown, result: ToolResult): void => {
+  /** Aborted by `stop`: what a call waits for ends with the session. */
+  const ended = new AbortController();
+  const hasEnded = new Promise<void>((resolve) => { ended.signal.addEventListener("abort", () => { resolve(); }, { once: true }); });
+  const words = (): AgentWords => agentWords(app);
+  const workspace = createWorkspace(app, {
+    services: state.services, keeper: state.keeper, words, isStopped: () => !isActive, signal: ended.signal,
+    // The question's third way out (SPEC R1).
+    disconnect: () => {
+      session.stop();
+      app.context.shell.toast(words().disconnected);
+    },
+  });
+  const record = (name: string, input: unknown, result: ToolResult, note: CallNote): void => {
     const quizId = quizIdOf(input, result);
     const quiz = quizId === undefined ? undefined : workspace.nameOf(quizId);
     const tool = TOOLS.find((one) => one.name === name);
-    state.log.push({ at: workspace.now(), tool: tool?.name ?? "", title: tool?.title ?? "", ...(quiz === undefined ? {} : { quiz }), outcome: result.ok ? "done" : (workspace.note ?? "notDone") });
+    state.log.push({ at: workspace.now(), tool: tool?.name ?? "", title: tool?.title ?? "", ...(quiz === undefined ? {} : { quiz }), outcome: result.ok ? "done" : (note ?? "notDone") });
     if (state.log.length > LOG_MAX) state.log.splice(0, state.log.length - LOG_MAX);
     for (const listener of [...logged]) listener();
     tellChanged(state);
   };
-  /** One call, with the app's updates held off until it ends (a reload would cut it short). */
-  const call = (name: string, input: unknown): Promise<ToolResult> => whileHeld(updateHold(app.context), async () => {
-    if (!isActive) return { ok: false, text: "Nothing was done: the person disconnected the assistant in the app." };
-    workspace.begin();
-    const result = await runTool(name, input, workspace, { registries: app.env.registries });
-    record(name, input, result);
-    return result;
-  });
+  const calls = createCalls({ app, state, workspace, isActive: () => isActive, hasEnded, record });
 
   const session: AgentSession = {
     tools: TOOLS,
-    run(name, input) {
-      const result = queue.then(() => call(name, input));
-      queue = result.catch(() => undefined);
-      return result;
-    },
+    run: calls.run,
     log: state.log,
     onLog(listener) {
       logged.add(listener);
@@ -171,6 +302,8 @@ export function startAgentSession(app: App): AgentSession {
     stop() {
       if (!isActive) return;
       isActive = false;
+      ended.abort();
+      calls.release();
       if (state.session === session) state.session = null;
       for (const listener of [...stopped]) listener();
       stopped.clear();

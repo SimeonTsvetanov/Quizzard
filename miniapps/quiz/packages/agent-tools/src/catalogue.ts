@@ -1,6 +1,6 @@
 // The one catalogue (SPEC §1: "one list of tools, two doors"): every tool an assistant gets, in the order a door
 // lists them — reading first, then making, changing, moving, removing and showing.
-import { fail, shown } from "./result.ts";
+import { fail, oversized, shown } from "./result.ts";
 import { checkQuiz } from "./tools/check.ts";
 import { addQuestionsTool, addRoundTool, createQuizTool } from "./tools/create.ts";
 import { moveItemTool, openInAppTool } from "./tools/move.ts";
@@ -32,8 +32,8 @@ export function findTool(name: string): Tool | undefined {
 }
 
 /**
- * Runs a tool by its name: what a door calls. It never throws: an unknown name and a failure inside a tool or the
- * workspace both come back as a refusal the assistant can read.
+ * Runs a tool by its name: what a door calls. It never throws: an unknown name, an input over `INPUT_MAX` and a
+ * failure inside a tool or the workspace all come back as a refusal the assistant can read.
  * @param name - the name an assistant called
  * @param input - what it sent
  * @param workspace - the app's side
@@ -42,6 +42,9 @@ export function findTool(name: string): Tool | undefined {
 export async function runTool(name: string, input: unknown, workspace: Workspace, env?: ToolEnv): Promise<ToolResult> {
   const tool = findTool(name);
   if (!tool) return fail(`There is no tool ${shown(name)}. The tools are: ${TOOLS.map((one) => one.name).join(", ")}.`);
+  // Before anything reads it: a door that queues calls asks the same before it queues (`oversized`).
+  const tooLarge = oversized(input);
+  if (tooLarge) return tooLarge;
   try {
     return await tool.run(input, workspace, env);
   } catch {

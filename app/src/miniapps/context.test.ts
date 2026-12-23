@@ -310,6 +310,16 @@ describe("shell adapters", () => {
     expect(confirmAction).toHaveBeenCalledWith({ title: "Reset?", message: "Scores go.", confirm: "Reset", danger: false });
   });
 
+  it("confirm hands on the third, quiet action and the asker's signal", async () => {
+    const signal = new AbortController().signal;
+    const run = vi.fn();
+    await mount().context.shell.confirm({ title: "Delete?", confirm: "Delete", other: { label: "Disconnect the assistant", run }, signal });
+    const given = vi.mocked(confirmAction).mock.lastCall?.[0];
+    expect(given).toMatchObject({ title: "Delete?", confirm: "Delete", other: { label: "Disconnect the assistant" }, signal });
+    given?.other?.run();
+    expect(run).toHaveBeenCalledOnce();
+  });
+
   it("share hands text, title and url to the shell's share and returns its result", async () => {
     await expect(mount().context.shell.share({ text: "Teams", title: "T", url: "https://x.test/" })).resolves.toBe("cancelled");
     expect(shareText).toHaveBeenCalledWith("Teams", { title: "T", url: "https://x.test/" });

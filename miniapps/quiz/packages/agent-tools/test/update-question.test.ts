@@ -90,7 +90,7 @@ describe("update_question: texts, time and points", () => {
     const quiz = await exampleQuiz();
     const questionId = quiz.rounds[0]?.questions[0]?.id ?? "";
     const strange = editQuestion(quiz, questionId, { answer: { type: "mystery" } });
-    expect(refusalOf(await call(fakeWorkspace({ quizzes: [strange] }), "update_question", { quizId: quiz.id, questionId, q: "x" }))).toBe("Nothing was changed: the question is of a kind (\"text\", answer \"mystery\") this version of Quizmage does not know.");
+    expect(refusalOf(await call(fakeWorkspace({ quizzes: [strange] }), "update_question", { quizId: quiz.id, questionId, q: "x" }))).toBe("Nothing was changed: the question is of a kind this version of Quizmage does not know.");
   });
 
   it("says why when the app does not take the change", async () => {

@@ -54,7 +54,7 @@ export interface MiniAppContext {
   readonly query: URLSearchParams;          // launch parameters, e.g. ?teams=4
   readonly shell: {
     toast(message: string, options?: { tone?: "info" | "error"; action?: { label: string; run(): void } }): void;
-    confirm(options: { title: string; text?: string; confirm: string; cancel?: string; danger?: boolean }): Promise<boolean>;
+    confirm(options: { title: string; text?: string; confirm: string; cancel?: string; danger?: boolean; other?: { label: string; run(): void }; signal?: AbortSignal }): Promise<boolean>;
     share(data: { title?: string; text: string; url?: string }): Promise<"shared" | "copied" | "cancelled" | "failed">;
     setTitle(part: string | null): void;
     setBusy(isBusy: boolean): void;         // no update offer while true

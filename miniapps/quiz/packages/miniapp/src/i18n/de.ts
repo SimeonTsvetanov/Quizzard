@@ -48,6 +48,7 @@ export const de: Messages = {
     sub_other: "{{count}} Quizze auf diesem Gerät",
     new: "Neues Quiz",
     join: "Spiel beitreten (Beta)",
+    agentOffline: "„Assistenten verbinden (Beta)“ braucht eine Internetverbindung.",
     newName: "Neues Quiz",
     language: "Sprache des Quiz",
     create: "Erstellen",

@@ -10,7 +10,7 @@ import type { App } from "../app/state.ts";
 import type { PictureOutcome } from "../screens/ai/pictures.ts";
 import { offerUndo, toLibrary, withQuestion, withRound } from "../screens/common.ts";
 import { shownRoundName } from "../screens/round-name.ts";
-import { type Desk, openQuiz, refreshLibrary, refuse, seen, storedQuiz } from "./desk.ts";
+import { type Desk, openQuiz, refreshLibrary, refuse, seen, startWait, storedQuiz } from "./desk.ts";
 import { carryOver } from "./merge.ts";
 
 /** How long the screen is waited for after a move to the library was asked of the history, in ms. */
@@ -29,11 +29,21 @@ export function fetchedOf(outcome: PictureOutcome): Pictures | Exclude<WriteOutc
   return outcome.issues.length > 0 ? { ok: false, reason: "pictures", issues: outcome.issues } : outcome;
 }
 
-/** The pictures of a change, fetched; none when it names none. A refusal is noted for the list. */
+/**
+ * The pictures of a change, fetched; none when it names none. The fetch ends with the session, the creator and the
+ * caller's own signal, and never lasts longer than the workspace's wait. A refusal is noted for the list.
+ */
 async function pictures(desk: Desk, list: readonly PendingPicture[], usedBytes: number): Promise<Pictures | Exclude<WriteOutcome, { readonly ok: true }>> {
   if (list.length === 0) return { ok: true, entries: [], files: new Map(), issues: [] };
-  const got = fetchedOf(await desk.fetch(list, usedBytes, desk.app.signal, () => undefined));
-  if (!got.ok && got.reason === "busy") desk.note = "busy";
+  const wait = startWait(desk, desk.waits.pictures);
+  const stopped: PictureOutcome = { ok: false, reason: "stopped" };
+  // Raced with the wait: a fetch that does not end on its signal must not keep the call.
+  const outcome = await Promise.race([desk.fetch(list, usedBytes, wait.signal, () => undefined).catch(() => stopped), wait.aborted.then(() => stopped)]);
+  wait.end();
+  const got = fetchedOf(outcome);
+  if (got.ok) return got;
+  if (got.reason === "busy" && wait.isLate()) return { ok: false, reason: "slow" };
+  if (got.reason === "busy") desk.note = "busy";
   return got;
 }
 
@@ -47,8 +57,34 @@ async function keepFiles(app: App, quizId: string, files: ReadonlyMap<string, Bl
   }
 }
 
+/** Takes the files of a change that was not kept out of the store again: no quiz points at them. */
+async function dropFiles(app: App, quizId: string, files: ReadonlyMap<string, Blob>): Promise<void> {
+  if (files.size > 0) await app.store.deleteMedia(quizId, [...files.keys()]).catch(() => undefined);
+}
+
 function withEntries(media: readonly MediaEntry[], entries: readonly MediaEntry[]): readonly MediaEntry[] {
   return entries.reduce<readonly MediaEntry[]>(withMedia, media);
+}
+
+/** One removed question or round: what the toast says, and how it is put back into the quiz as it is by then. */
+interface Removal {
+  readonly message: string;
+  restore(quiz: Quiz): Quiz;
+}
+
+/** What a change removed, when that is exactly one round or one question — what a tap's Undo covers; `null` otherwise. */
+function removalOf(app: App, before: Quiz, after: Quiz): Removal | null {
+  const goneRounds = before.rounds.filter((round) => !after.rounds.some((one) => one.id === round.id));
+  const [round] = goneRounds;
+  if (round && goneRounds.length === 1 && after.rounds.length === before.rounds.length - 1) {
+    const message = isApart(round, app.env.registries.rounds) ? app.t("tiebreak.removed") : app.t("round.deleted", { name: shownRoundName(app, before, round) });
+    return { message, restore: (later) => withRound(later, round, before.rounds.indexOf(round)) };
+  }
+  const count = (quiz: Quiz): number => quiz.rounds.reduce((sum, one) => sum + one.questions.length, 0);
+  const gone = before.rounds.flatMap((one) => one.questions.map((question, index) => ({ round: one, question, index }))).filter(({ question }) => !findQuestion(after, question.id));
+  const [only] = gone;
+  if (!only || goneRounds.length > 0 || gone.length !== 1 || count(after) !== count(before) - 1) return null;
+  return { message: app.t("question.deleted", { n: only.index + 1 }), restore: (later) => withQuestion(later, only.round.id, only.question, only.index) };
 }
 
 /**
@@ -60,26 +96,64 @@ function withEntries(media: readonly MediaEntry[], entries: readonly MediaEntry[
  * @param redraw - shows the quiz again once the removed thing is back
  */
 export function offerRemovalUndo(app: App, before: Quiz, after: Quiz, redraw: () => void): void {
-  const goneRounds = before.rounds.filter((round) => !after.rounds.some((one) => one.id === round.id));
-  const [round] = goneRounds;
-  if (round && goneRounds.length === 1 && after.rounds.length === before.rounds.length - 1) {
-    const message = isApart(round, app.env.registries.rounds) ? app.t("tiebreak.removed") : app.t("round.deleted", { name: shownRoundName(app, before, round) });
-    offerUndo(app, message, (later) => withRound(later, round, before.rounds.indexOf(round)), redraw);
-    return;
+  const removal = removalOf(app, before, after);
+  if (removal) offerUndo(app, removal.message, (quiz) => removal.restore(quiz), redraw);
+}
+
+/** Puts a removed question or round back into a quiz that was not open when it went: on the screen when the quiz is open by now, in the store otherwise. */
+async function putBack(desk: Desk, quizId: string, removal: Removal): Promise<void> {
+  const { app, keeper } = desk;
+  if (app.signal.aborted) return;
+  const now = await storedQuiz(desk, quizId);
+  await app.shown();
+  if (!now) return;
+  const open = openQuiz(desk);
+  if (open?.quiz.id === quizId) {
+    if (keeper.isPlaying()) return;
+    app.change(removal.restore(open.quiz));
+    keeper.redraw();
+  } else {
+    try {
+      await app.store.put(removal.restore(now.quiz), now.media);
+    } catch {
+      return;
+    }
+    app.context.storage.notifySaved();
+    await refreshLibrary(desk);
   }
-  const count = (quiz: Quiz): number => quiz.rounds.reduce((sum, one) => sum + one.questions.length, 0);
-  const gone = before.rounds.flatMap((one) => one.questions.map((question, index) => ({ round: one, question, index }))).filter(({ question }) => !findQuestion(after, question.id));
-  const [only] = gone;
-  if (!only || goneRounds.length > 0 || gone.length !== 1 || count(after) !== count(before) - 1) return;
-  offerUndo(app, app.t("question.deleted", { n: only.index + 1 }), (later) => withQuestion(later, only.round.id, only.question, only.index), redraw);
+  app.context.shell.toast(app.t("undone"));
+}
+
+/**
+ * After a tool removed one question or one round of a quiz that is NOT open: the same Undo (SPEC R2 — what a person
+ * can undo, the assistant does at once). The quiz is read again when Undo is pressed, so nothing done since is lost.
+ * @param desk - the workspace
+ * @param before - the stored quiz before the change
+ * @param after - the stored quiz after it
+ */
+export function offerStoredUndo(desk: Desk, before: Quiz, after: Quiz): void {
+  const { app } = desk;
+  const removal = removalOf(app, before, after);
+  if (removal) app.context.shell.toast(removal.message, { action: { label: app.t("undo"), run: () => { void putBack(desk, before.id, removal); } } });
+}
+
+/**
+ * Whether the person's cursor is in the editor of a question the change would rewrite: the editor's fields hold the
+ * question as it was, and the next key would write that back over the tool's change.
+ */
+function isTypedOver(desk: Desk, current: Quiz, merged: Quiz): boolean {
+  const { route } = desk.app;
+  if (route.screen !== "editor" || !desk.keeper.isInField()) return false;
+  const question = (quiz: Quiz): string => JSON.stringify(findQuestion(quiz, route.question)?.question ?? null);
+  return question(current) !== question(merged);
 }
 
 /** Puts a tool's quiz in the place of the open one: at once, in one step with the reading of what is there now. */
-function changeOpen(desk: Desk, current: NonNullable<App["current"]>, next: Quiz, got: Pictures): WriteOutcome {
+function changeOpen(desk: Desk, current: NonNullable<App["current"]>, next: Quiz, got: Pictures, base: Quiz = desk.bases.get(next.id) ?? current.quiz): WriteOutcome {
   const { app, keeper } = desk;
   if (keeper.isPlaying()) return refuse(desk);
-  const merged = carryOver(desk.bases.get(next.id) ?? current.quiz, current.quiz, next);
-  if (!merged) return refuse(desk);
+  const merged = carryOver(base, current.quiz, next);
+  if (!merged || isTypedOver(desk, current.quiz, merged)) return refuse(desk);
   if (app.media.quizId === next.id) for (const [id, blob] of got.files) app.media.add(id, blob);
   app.change(merged, got.entries.length > 0 ? withEntries(current.media, got.entries) : undefined);
   const after = app.current?.quiz ?? merged;
@@ -95,22 +169,44 @@ async function changeStored(desk: Desk, before: StoredQuiz, next: Quiz, got: Pic
   const { app } = desk;
   const merged = carryOver(desk.bases.get(next.id) ?? before.quiz, before.quiz, next);
   if (!merged) return refuse(desk);
-  const media = withEntries(before.media, got.entries);
   let written: Quiz;
   try {
-    written = await app.store.put(merged, media);
+    written = await app.store.put(merged, withEntries(before.media, got.entries));
   } catch {
     return NO_SPACE;
   }
-  // Opened in the moment of the write: the screen holds the quiz as it was read, so it takes the change too.
+  await app.shown();
+  // Opened in the moment of the write: the screen holds the quiz as the person has it, so the change goes into that
+  // one — merged, with the screen's own files. Where the two cannot be put together the store gets the screen's quiz
+  // back: nothing was changed.
   const opened = openQuiz(desk);
-  if (opened?.quiz.id === next.id && carryOver(before.quiz, opened.quiz, written) !== null) {
-    app.change(written, media);
-    desk.keeper.redraw();
+  if (opened?.quiz.id === next.id) {
+    const outcome = changeOpen(desk, opened, written, got, before.quiz);
+    if (!outcome.ok) await app.store.restore({ quiz: opened.quiz, media: opened.media }).catch(() => undefined);
+    await refreshLibrary(desk);
+    return outcome;
   }
   desk.bases.set(next.id, seen(desk, written));
+  app.context.storage.notifySaved();
+  offerStoredUndo(desk, before.quiz, written);
   await refreshLibrary(desk);
   return { ok: true };
+}
+
+/** The change itself, once the pictures are stored: on the screen when the quiz is open, in the store otherwise. */
+async function put(desk: Desk, quiz: Quiz, got: Pictures): Promise<WriteOutcome> {
+  const { app } = desk;
+  // A move to another screen that is on its way lands first: then it is known which quiz is open.
+  await app.shown();
+  if (desk.isStopped() || app.signal.aborted) return refuse(desk);
+  // From here to the change of an open quiz nothing waits: the quiz that is read is the quiz that is replaced.
+  const current = openQuiz(desk);
+  if (current?.quiz.id === quiz.id) return changeOpen(desk, current, quiz, got);
+  const latest = await storedQuiz(desk, quiz.id);
+  if (!latest) return GONE;
+  const opened = openQuiz(desk);
+  if (opened?.quiz.id === quiz.id) return changeOpen(desk, opened, quiz, got);
+  return changeStored(desk, latest, quiz, got);
 }
 
 /**
@@ -126,16 +222,12 @@ export async function replaceQuiz(desk: Desk, quiz: Quiz, list: readonly Pending
   if (!before) return GONE;
   const got = await pictures(desk, list, usedMediaBytes(before.quiz, before.media));
   if (!got.ok) return got;
-  if (!(await keepFiles(app, quiz.id, got.files))) return NO_SPACE;
-  if (desk.isStopped() || app.signal.aborted) return refuse(desk);
-  // From here to the change of an open quiz nothing waits: the quiz that is read is the quiz that is replaced.
-  const current = openQuiz(desk);
-  if (current?.quiz.id === quiz.id) return changeOpen(desk, current, quiz, got);
-  const latest = await storedQuiz(desk, quiz.id);
-  if (!latest) return GONE;
-  const opened = openQuiz(desk);
-  if (opened?.quiz.id === quiz.id) return changeOpen(desk, opened, quiz, got);
-  return changeStored(desk, latest, quiz, got);
+  // The quiz may have been deleted while its pictures were fetched: files are stored only for a quiz that is there.
+  if (got.files.size > 0 && !(await storedQuiz(desk, quiz.id))) return GONE;
+  const outcome = (await keepFiles(app, quiz.id, got.files)) ? await put(desk, quiz, got) : NO_SPACE;
+  // Not kept after all: the files stored for it go again.
+  if (!outcome.ok) await dropFiles(app, quiz.id, got.files);
+  return outcome;
 }
 
 /**

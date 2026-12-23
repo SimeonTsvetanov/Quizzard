@@ -7,8 +7,11 @@ Each task ends green (`pnpm verify`) and deployable. One builder per task, a cod
 ## 0. Moni's own steps
 - **Approve each deploy of the relay** in GitHub (the same reviewer step as the rooms). The first one creates
   `agents.quizmage.com` (a Worker Custom Domain: Cloudflare makes that one DNS record and certificate itself; no
-  existing record is touched) and, if AG-06 needs it, one KV namespace for the sign-in records. He sees what a deploy
-  will create before it runs. If the token refuses KV, he adds "Workers KV Storage: Edit" to it (steps given then).
+  existing record is touched). **No KV namespace** (AG-06, 2026-12-23): the sign-in's records live in the relay's own
+  Durable Object, so there is nothing to create by hand and no new permission on the token; what a deploy creates is
+  listed in `services/agents/README.md`. Before the first deploy the `rooms` environment's reviewer rule must be on.
+- **After the first deploy, by hand** (no test can do it): add `https://agents.quizmage.com/mcp` as a custom connector
+  in Claude (and ChatGPT) and sign in with a code from the app.
 - **Chrome's WebMCP origin trial** (before AG-09 is released, not before): sign in at
   developer.chrome.com/origintrials with his Google account → "WebMCP" → Register → origin `https://quizmage.com` →
   copy the token to the chat (it is public, it goes into the page's HTML). To be renewed when the trial is extended.
@@ -52,10 +55,26 @@ AG-01 → AG-02 → AG-03 → G1 → AG-04 (door A can be released alone here, b
 → G2 → AG-08 → AG-09 → AG-10 → AG-11. AG-05/06 can start beside AG-02/03 (other folders).
 Size: AG-01–04 about three working days; AG-05–07 about four; reviews, texts and release about two.
 
-## 3. The day's budget (to be measured in AG-06, numbers into `check-config`)
-A call = 1 Worker request + 1 Durable Object request + 1 incoming socket message (1/20). A session of 60 calls is
-about 125 requests; 50 people a day about 6,300 of the 100,000. Rows: the sign-in and the pairing write a few rows
-per connection, none per call. First cap: 300 connections a day, 2,000 calls per connection a day; both "off"-able.
+## 3. The day's budget (measured in AG-06 on 2026-12-23, in workerd: `pnpm agents:measure`)
+| | Worker requests | Durable Object requests | Rows written |
+|---|---|---|---|
+| The app's link (socket, `hello`) | 1 | 2 | 5 (1 + an allowance of 4 for the device's own) |
+| A pairing code | 1 | 1 | 2 |
+| An assistant's sign-in | 4 (+ 2 discovery) | 14 | 14 |
+| One call or tool list | 1 | 2.09 | 0.04 |
+| A token refresh (hourly while in use) | 1 | 4 | 4 |
+
+A call is **two** Durable Object requests, not one: the token's record is read from the desk, then the device is
+asked (plus the app's answer at 1/20 and a block of calls at 1/25). A session of 60 calls is about 70 Worker and 145
+Durable Object requests and about 25 rows; 50 such people a day about 3,500 / 7,300 / 1,250.
+The first caps of this plan (300 connections × 2,000 calls) did **not** fit the free plan beside the rooms: 600,000
+calls a day. The caps as built (`services/agents/wrangler.jsonc`, each a number or "off"):
+`ROWS_PER_DAY` 9,000 (a hard budget kept in the desk: the rooms reserve 90,630 of 100,000) · `LINKS_PER_DAY` 300 ·
+`CALLS_PER_DAY` 10,000 for everyone · `CALLS_PER_LINK` 2,000 per device · `CODE_TRIES` 5.
+`check-config` adds both Workers' days: rows 90,630 + 9,000 = 99,630; Worker requests 8,190 (90 games × 91) + 2,400
++ 10,000 = 20,590; Durable Object requests 36,990 (90 × 411) + 7,200 + 22,000 = 66,190 — each under 100,000. It fails
+when a cap of either service moves the sum past the plan. Not in any cap, as for the rooms: requests refused at the
+door (a made-up token costs one look at the desk); per-minute rate limits slow them.
 
 ## 4. Risks
 - **Sign-in differences between clients** (Claude, ChatGPT; client registration by CIMD or DCR): tested in AG-06

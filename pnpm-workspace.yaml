@@ -14,7 +14,10 @@ packages:
   - miniapps/*/packages/online
   # Agents (docs/agents/SPEC.md §4a): the one catalogue of tools an AI assistant gets, pure.
   - miniapps/*/packages/agent-tools
-  # Play online's room (ARCHITECTURE §1): the Worker with its Durable Objects; tested in workerd, never built by `pnpm -r build`.
+  # Agents (docs/agents/PLAN.md AG-05): the frames between the open app and the relay, pure.
+  - miniapps/*/packages/agent-link
+  # Play online's room (ARCHITECTURE §1) and the agents' relay (docs/agents/PLAN.md AG-06): Workers with their Durable
+  # Objects; tested in workerd, never built by `pnpm -r build`.
   - services/*
 
 minimumReleaseAge: 1440

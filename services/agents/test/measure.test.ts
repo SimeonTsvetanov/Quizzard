@@ -1,0 +1,138 @@
+// `pnpm agents:measure`, and a part of `pnpm agents:test`: one whole session with EVERY cap "off" and the rate limits
+// off (vitest.measure.config.ts) — so it is also the proof that "off" removes the limits — counting what the session
+// costs: requests to the Worker, requests to the two Durable Objects (each call of a stub is one; 20 frames of the
+// app's socket are one), and rows as the desk counts them. docs/agents/PLAN.md §3 and scripts/check-config.ts use the
+// numbers; a change here must change them there.
+import { CALLS_PER_WINDOW, CODE_TRIES } from "@simeonts/quizzard-quiz-agent-link";
+import { env } from "cloudflare:workers";
+import { describe, expect, it, vi } from "vitest";
+import { DESK_NAME, Desk } from "../src/desk.ts";
+import { CALL_BLOCK, Device } from "../src/device.ts";
+import { log } from "../src/log.ts";
+import { COST } from "../scripts/cost.ts";
+import { App, callTool, codeFor, listTools, newKey, openPage, postPage, postToken, register, signIn, traffic, useClock } from "./support.ts";
+
+const DESK_METHODS = ["counts", "takeLink", "takeCalls", "issueCode", "redeemCode", "forgetCodes", "kvGet", "kvPut", "kvDelete", "kvList"] as const;
+const DEVICE_METHODS = ["fetch", "offered", "call", "linked", "forget"] as const;
+
+/** Counts every call of the two objects' public methods: each is one Durable Object request. */
+function meter(): { objects: number } {
+  const count = { objects: 0 };
+  for (const name of DESK_METHODS) {
+    // Safe: a method of the class, called below with the instance it was called on.
+    const real = Reflect.get(Desk.prototype, name) as (...parts: unknown[]) => unknown;
+    vi.spyOn(Desk.prototype, name).mockImplementation(function (this: Desk, ...parts: unknown[]) {
+      count.objects += 1;
+      return real.apply(this, parts) as never;
+    });
+  }
+  for (const name of DEVICE_METHODS) {
+    // Safe: as above.
+    const real = Reflect.get(Device.prototype, name) as (...parts: unknown[]) => unknown;
+    vi.spyOn(Device.prototype, name).mockImplementation(function (this: Device, ...parts: unknown[]) {
+      count.objects += 1;
+      return real.apply(this, parts) as never;
+    });
+  }
+  return count;
+}
+
+async function rows(): Promise<number> {
+  return (await env.DESK.getByName(DESK_NAME).counts(Date.now())).rows;
+}
+
+interface Cost {
+  readonly worker: number;
+  readonly objects: number;
+  readonly frames: number;
+  readonly rows: number;
+}
+
+describe("what a session costs, with every cap off", () => {
+  it("a link, a sign-in and calls", async () => {
+    const clock = useClock();
+    const count = meter();
+    const spent = async (run: () => Promise<void>): Promise<Cost> => {
+      const before = { worker: traffic.requests, objects: count.objects, frames: traffic.frames, rows: await rows() };
+      // The row count's own reads are not the session's.
+      const own = count.objects;
+      await run();
+      const objects = count.objects - own;
+      return { worker: traffic.requests - before.worker, objects, frames: traffic.frames - before.frames, rows: (await rows()) - before.rows };
+    };
+    const key = newKey();
+    let app: App | undefined;
+    let token = "";
+    let code = "";
+    let refresh = "";
+    let client = "";
+    // The day's first step writes the day's row; it is not a link's.
+    await rows();
+
+    const link = await spent(async () => {
+      app = await App.open(key);
+    });
+    const pairing = await spent(async () => {
+      code = await codeFor(key);
+    });
+    const signing = await spent(async () => {
+      const tokens = await signIn(code);
+      token = tokens.access_token;
+      refresh = tokens.refresh_token;
+      client = tokens.assistant.clientId;
+    });
+    const list = await spent(async () => {
+      expect((await listTools(token)).length).toBe(15);
+    });
+    const calls = 200;
+    const calling = await spent(async () => {
+      for (let n = 0; n < calls; n += 1) {
+        if (n % CALLS_PER_WINDOW === 0) clock.now += 10_000;
+        expect((await callTool(token, "get_guide")).isError ?? false).toBe(false);
+      }
+    });
+    const refreshing = await spent(async () => {
+      const response = await postToken({ grant_type: "refresh_token", refresh_token: refresh, client_id: client });
+      expect(response.status).toBe(200);
+    });
+    const perCall = { worker: calling.worker / calls, objects: calling.objects / calls + calling.frames / calls / 20, rows: calling.rows / calls };
+    const session = { worker: link.worker + pairing.worker + signing.worker, objects: link.objects + pairing.objects + signing.objects + link.frames / 20, rows: link.rows + pairing.rows + signing.rows };
+
+    // What scripts/check-config.ts counts with is at least what was measured.
+    expect(session.worker).toBeLessThanOrEqual(COST.linkWorkerRequests);
+    expect(session.objects).toBeLessThanOrEqual(COST.linkObjectRequests);
+    expect(session.rows).toBeLessThanOrEqual(COST.linkRows);
+    expect(perCall.worker).toBeLessThanOrEqual(COST.callWorkerRequests);
+    expect(perCall.objects).toBeLessThanOrEqual(COST.callObjectRequests);
+    expect(perCall.rows).toBeLessThanOrEqual(1 / CALL_BLOCK + 0.01);
+    expect(list.worker).toBe(1);
+    expect(refreshing.rows).toBeLessThanOrEqual(COST.refreshRows);
+    // Register, the page, the code, the token (a real assistant also reads the two discovery documents first).
+    expect(signing.worker).toBe(4);
+
+    vi.restoreAllMocks();
+    log("session-measured", { requests: session.worker, calls: Math.round(session.objects * 100) / 100, rows: session.rows });
+    log("session-measured", { requests: perCall.worker, calls: Math.round(perCall.objects * 1000) / 1000, rows: Math.round(perCall.rows * 1000) / 1000 });
+    log("session-measured", { requests: refreshing.worker, calls: refreshing.objects, rows: refreshing.rows });
+    log("session-measured", { requests: link.worker, calls: link.objects, rows: link.rows });
+    log("session-measured", { requests: pairing.worker, calls: pairing.objects, rows: pairing.rows });
+    log("session-measured", { requests: signing.worker, calls: signing.objects, rows: signing.rows });
+    app?.close();
+  });
+
+  it('"off" removes the limits: more links, calls and wrong codes than the caps of wrangler.jsonc would allow in the tests', async () => {
+    const clock = useClock();
+    const key = newKey();
+    for (let n = 0; n < 8; n += 1) (await App.open(newKey())).close();
+    await App.open(key);
+    const token = (await signIn(await codeFor(key))).access_token;
+    for (let n = 0; n < 130; n += 1) {
+      if (n % CALLS_PER_WINDOW === 0) clock.now += 10_000;
+      expect((await callTool(token, "get_guide")).isError ?? false).toBe(false);
+    }
+    const assistant = await register();
+    const page = await openPage(assistant);
+    for (let n = 0; n < CODE_TRIES + 3; n += 1) expect((await postPage(page, assistant, { code: "AAAAAAAA", decision: "approve" })).status).toBe(200);
+    expect((await env.DESK.getByName(DESK_NAME).counts(Date.now())).links).toBeGreaterThan(8);
+  });
+});

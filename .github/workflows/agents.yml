@@ -1,0 +1,114 @@
+# Agents — the relay of "Connect an assistant" (services/agents, Cloudflare Worker `quizmage-agents`), apart from the
+# site's CI and Deploy and from the room server's workflow (agents PLAN §0a fence 4): none starts or waits for another.
+# Runbook: services/agents/README.md.
+# A push that touches the relay only TESTS it. A deploy runs only when asked for deliberately: a manual run with
+# "deploy" ticked (once this file is on main), or a push whose head commit message carries the marker [deploy agents].
+# Never on pull requests, never from a fork. The deploy goes to the one custom domain the owner approved on 2026-12-23,
+# agents.quizmage.com (wrangler.jsonc; scripts/check-config.ts refuses any other, and a workers.dev address beside it).
+# The deploy job runs in the GitHub environment "rooms", as the room server's: its required reviewer approves every
+# deploy, and the Cloudflare secrets are the same two.
+# Actions pinned to full SHAs (tag in comment), as in ci.yml and rooms.yml.
+name: Agents
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "services/agents/**"
+      - "miniapps/quiz/packages/agent-link/**"
+      # The relay's guard adds the rooms' caps to its own: a change there is checked here too.
+      - "services/rooms/wrangler.jsonc"
+      - "services/rooms/scripts/check-config.ts"
+      - ".github/workflows/agents.yml"
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy the relay to Cloudflare (agents.quizmage.com) after the tests, then run the smoke test"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+env:
+  # No usage data from the runner, no banner in the log.
+  WRANGLER_SEND_METRICS: "false"
+  WRANGLER_HIDE_BANNER: "true"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: agents-test-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Only the approved custom domain, no workers.dev or preview address, no invocation logs, limits that read — and
+      # BOTH Workers' days together under the plan: the rooms' reserved rows and requests (services/rooms/wrangler.jsonc,
+      # read only) plus the relay's caps (scripts/check-config.ts). Stops the run here and in the deploy job.
+      - name: Only the approved address; with the rooms, rows and requests within the day (wrangler.jsonc)
+        run: pnpm agents:check-config
+      - run: pnpm exec eslint services/agents miniapps/quiz/packages/agent-link
+      - run: pnpm agents:typecheck
+      # workerd: the link, the code, the whole sign-in, /mcp, fence 5 (nothing of a quiz stored or logged), hibernation;
+      # then one session with every cap "off", which also measures it; then the scripts in Node.
+      - run: pnpm agents:test
+      # Proves the bundle builds and the bindings resolve; uploads nothing and needs no account.
+      - name: Bundle (wrangler deploy --dry-run)
+        run: pnpm --filter quizmage-agents exec wrangler deploy --dry-run --outdir "$RUNNER_TEMP/agents-bundle"
+
+  deploy:
+    needs: test
+    # Only the owner's repository (a fork's push runs with the fork's secrets and must never deploy), and only when asked.
+    # contains() ignores case (GitHub's expression rules), so "[Deploy agents]" counts too.
+    if: >-
+      github.repository == 'SimeonTsvetanov/Quizzard' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.deploy) ||
+       (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy agents]')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # A person approves every deploy: the environment's required reviewer (set by the owner in the repository settings).
+    environment: rooms
+    # One deploy at a time, never cancelled half-way; a newer one waits for it. Its own group: a rooms deploy and an
+    # agents deploy do not wait for each other.
+    concurrency:
+      group: agents-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Only the approved address; with the rooms, rows and requests within the day (wrangler.jsonc)
+        run: pnpm agents:check-config
+      # The pinned wrangler of services/agents (no third-party action). The two secrets reach this one step only, as
+      # environment variables wrangler reads itself; the version message is the commit, for `wrangler rollback`.
+      - name: Deploy (agents.quizmage.com)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm --filter quizmage-agents exec wrangler deploy --message "agents.yml ${GITHUB_SHA}"
+      # What an assistant finds before it signs in (401 with the metadata's address, both discovery documents), what
+      # /mcp refuses, and that /authorize answers with our page; writes nothing at the relay and needs no secret
+      # (scripts/smoke.ts). A new custom domain needs its DNS record and certificate first: the script waits and tries
+      # again by itself, and this step tries it three times.
+      - name: Smoke test on agents.quizmage.com
+        env:
+          AGENTS_URL: https://agents.quizmage.com
+        run: |
+          for attempt in 1 2 3; do
+            if pnpm agents:smoke; then exit 0; fi
+            echo "agents.quizmage.com: attempt $attempt failed"
+            sleep 45
+          done
+          exit 1

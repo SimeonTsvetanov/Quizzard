@@ -26,6 +26,9 @@
       "path": "./miniapps/quiz/packages/agent-tools"
     },
     {
+      "path": "./miniapps/quiz/packages/agent-link"
+    },
+    {
       "path": "./app"
     },
     {

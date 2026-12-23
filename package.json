@@ -29,7 +29,13 @@
     "rooms:typecheck": "pnpm -F quizmage-rooms typecheck",
     "rooms:measure": "pnpm -F quizmage-rooms measure",
     "rooms:dev": "pnpm -F quizmage-rooms dev --port 8787 --persist-to \"${TMPDIR:-/tmp}/quizmage-rooms\"",
-    "rooms:smoke": "node services/rooms/scripts/smoke.ts"
+    "rooms:smoke": "node services/rooms/scripts/smoke.ts",
+    "agents:test": "pnpm -F quizmage-agents test",
+    "agents:typecheck": "pnpm -F quizmage-agents typecheck",
+    "agents:check-config": "pnpm -F quizmage-agents check-config",
+    "agents:measure": "pnpm -F quizmage-agents measure",
+    "agents:dev": "pnpm -F quizmage-agents dev",
+    "agents:smoke": "node services/agents/scripts/smoke.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

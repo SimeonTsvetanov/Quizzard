@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { APP_LANGUAGES, app } from "../app.config.ts";
 import { checkShareCardsNotPrecached, checkToolPagesNotPrecached } from "./precache.ts";
+import { checkAgentNotPrecached } from "./precache-agent.ts";
 import { checkOnlineHostNotPrecached } from "./precache-online.ts";
 import { type BudgetResult, type ScriptSize, budgetVerdict, heaviestLanguageLoad, miniAppChunkPrefix, toKb } from "./size-budget.ts";
 import { checkHeroesBudget, checkNoHeroesUpFront, withoutHeroes } from "./size-heroes.ts";
@@ -301,6 +302,7 @@ function main(): void {
     checkToolPagesNotPrecached(distDir, app),
     checkShareCardsNotPrecached(distDir),
     checkOnlineHostNotPrecached(distDir),
+    checkAgentNotPrecached(distDir),
   ];
   for (const result of results) console.log(result.report);
   if (results.some((result) => !result.isWithinBudget)) process.exitCode = 1;

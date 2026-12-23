@@ -4,13 +4,19 @@
 //   - the person is in a text field of the creator (a new field would lose the cursor, a word being composed and,
 //     on a phone, the keyboard),
 //   - a window or sheet of the creator is open (they live in the creator's element and would be removed),
-//   - a finger or the mouse is down (the button under it would be replaced before its click).
+//   - a finger or the mouse is down (the button under it would be replaced before its click),
+//   - a file picker is open, or a file is being read, cut, stored or made (the picker's field, the progress line and
+//     the button that says "busy" are on the screen that would be replaced: dom/update-hold.ts, `aria-busy`).
 // The change itself is in the quiz and saved meanwhile; the screen follows as soon as the field is left, the window
-// closes or the press ends. A screen somebody else drew in the meantime already shows it.
+// closes, the press ends or the file is done. A screen somebody else drew in the meantime already shows it.
 import type { App } from "../app/state.ts";
+import { isWorking } from "../dom/update-hold.ts";
 
 /** After the last key in a field, the person counts as typing for this long: the app does not change its screen. */
 export const TYPING_MS = 3_000;
+
+/** While a drawing waits, how often it is asked again whether it still must, in ms: a file that is done tells nobody. */
+export const WAITING_CHECK_MS = 400;
 
 /** Input types that hold no text being written: drawing them again costs a keyboard user their place, never words. */
 const NOT_TEXT = ["button", "checkbox", "color", "file", "image", "radio", "range", "reset", "submit"];
@@ -23,6 +29,8 @@ export interface ScreenKeeper {
   isPlaying(): boolean;
   /** Whether the app may show another screen now: no game, no open window, nobody typing. */
   canMove(): boolean;
+  /** The person's cursor is in a text field of the creator. */
+  isInField(): boolean;
   /** A drawing is waiting for the person to leave a field or close a window. */
   readonly isWaiting: boolean;
   /** Tells when a drawing starts or stops waiting; returns the way to stop listening. */
@@ -106,10 +114,14 @@ export function createScreenKeeper(app: App, options: KeeperOptions): ScreenKeep
   let waitingFor: Element | null | undefined;
   const isPlaying = (): boolean => app.route.screen === "play" || app.route.screen === "sample";
   const screenOnShow = (): Element | null => [...app.host.children].find((child) => !(child instanceof HTMLDialogElement) && !options.isOwn(child)) ?? null;
+  let checking: ReturnType<typeof setInterval> | undefined;
   const setWaiting = (next: Element | null | undefined): void => {
     const was = waitingFor !== undefined;
     waitingFor = next;
-    if (was !== (next !== undefined)) for (const listener of [...listeners]) listener();
+    if (was === (next !== undefined)) return;
+    clearInterval(checking);
+    if (!was) checking = setInterval(settle, WAITING_CHECK_MS);
+    for (const listener of [...listeners]) listener();
   };
   /** Draws what waited, if it still has to be drawn and now can be. */
   const settle = (): void => {
@@ -122,8 +134,11 @@ export function createScreenKeeper(app: App, options: KeeperOptions): ScreenKeep
     }
   };
   const person = watchPerson(app, options, settle);
-  const mustWait = (): boolean => person.isPressed() || person.isInField() || app.host.querySelector("dialog[open]") !== null;
-  signal.addEventListener("abort", () => { listeners.clear(); });
+  const mustWait = (): boolean => person.isPressed() || person.isInField() || isWorking() || app.host.querySelector('dialog[open], [aria-busy="true"]') !== null;
+  signal.addEventListener("abort", () => {
+    clearInterval(checking);
+    listeners.clear();
+  });
   return {
     redraw() {
       if (signal.aborted || isPlaying()) return;
@@ -141,6 +156,7 @@ export function createScreenKeeper(app: App, options: KeeperOptions): ScreenKeep
       own.close();
       return true;
     },
+    isInField: () => person.isInField(),
     get isWaiting() {
       return waitingFor !== undefined;
     },

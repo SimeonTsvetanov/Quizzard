@@ -3,13 +3,13 @@
 // parts; what a kind does not have is refused with the reason, before anything changes.
 import {
   MAX_POINTS, MAX_SECONDS, MAX_TEAMS, MIN_SECONDS, MIN_TEAMS, POINTS_NOTE_MAX, QUIZ_LANGUAGES, QUIZ_NAME_MAX, ROUND_NAME_MAX, ROUND_VALUE_MAX, ROUND_VALUE_MIN, RULES_MAX, type Quiz,
-  type Round, applyRoundDefaults, renameQuiz, renameRound, setQuizLanguage, setRoundDefaults, setRoundPlay, setRoundRules, setRoundValue, setTeams, shapeOf,
+  type Round, applyRoundDefaults, quizLang, renameQuiz, renameRound, setQuizLanguage, setRoundDefaults, setRoundPlay, setRoundRules, setRoundValue, setTeams, shapeOf,
 } from "@simeonts/quizzard-quiz-core";
 import { CHANGES, QUIZ_ID, ROUND_ID, defineTool } from "../define.ts";
 import { coreEnv, quizOf, roundOf, save } from "../find.ts";
 import { type Input, flagField, has, numberField, refusal, requiredId, textField, wordField } from "../input.ts";
 import { fitNumber, fitText, notesText } from "../issues.ts";
-import { done, fail, isFailure } from "../result.ts";
+import { done, fail, isFailure, kindOut } from "../result.ts";
 import type { Tool, ToolEnv, Workspace } from "../types.ts";
 
 /** The whole numbers a special round may keep for itself, by the field that sets them. */
@@ -29,10 +29,10 @@ function kindRefusal(input: Input, round: Round, env: ToolEnv): string | undefin
   const isSet = (name: string): boolean => has(input, name);
   const extra = VALUE_FIELDS.find((name) => isSet(name) && !own.includes(name));
   const what = own.length === 0 ? "none of these numbers" : `only: ${own.join(", ")}`;
-  if (extra !== undefined) return `Nothing was changed: a "${round.kind}" round has no "${extra}" (it has ${what}).`;
+  if (extra !== undefined) return `Nothing was changed: a "${kindOut(round.kind, env.registries.rounds)}" round has no "${extra}" (it has ${what}).`;
   const isFixed = shapeOf(round, env.registries) !== undefined;
-  if (isFixed && isSet("points") && !own.includes("points")) return `Nothing was changed: a "${round.kind}" round fixes its points, so "points" cannot be set (it has ${what}).`;
-  if (isFixed && isSet("pointsNote")) return `Nothing was changed: a "${round.kind}" round fixes its points, so it has no "pointsNote".`;
+  if (isFixed && isSet("points") && !own.includes("points")) return `Nothing was changed: a "${kindOut(round.kind, env.registries.rounds)}" round fixes its points, so "points" cannot be set (it has ${what}).`;
+  if (isFixed && isSet("pointsNote")) return `Nothing was changed: a "${kindOut(round.kind, env.registries.rounds)}" round fixes its points, so it has no "pointsNote".`;
   if (isSet("name") && textField(input, "name") === "") return "Nothing was changed: \"name\" is empty, and a round needs a name.";
   return undefined;
 }
@@ -151,6 +151,6 @@ export const updateQuizTool: Tool = defineTool({
     if (teams !== undefined && fitNumber(notes, "teams", teams, { min: MIN_TEAMS, max: MAX_TEAMS }) !== next.settings.teams) next = setTeams(next, teams);
     if (next === stored.quiz) return done(`Nothing to change: the quiz already has these values.${notesText(notes)}`, { quizId });
     const saved = await save(workspace, next);
-    return saved ?? done(`The quiz was changed.${notesText(notes)}`, { quizId, language: next.language, teams: next.settings.teams });
+    return saved ?? done(`The quiz was changed.${notesText(notes)}`, { quizId, language: quizLang(next.language), teams: next.settings.teams });
   },
 });

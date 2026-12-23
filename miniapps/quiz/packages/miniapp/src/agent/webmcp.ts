@@ -8,7 +8,7 @@
 import { RESULT_MAX, type InputSchema, type Tool, type ToolResult } from "@simeonts/quizzard-quiz-agent-tools";
 import { h } from "../dom/h.ts";
 import { readBrowserDoor, writeBrowserDoor } from "../storage/agent-door.ts";
-import { type AgentSession, type AgentState, agentWords, startAgentSession, tellChanged } from "./session.ts";
+import { type AgentSession, type AgentState, CANCELLED, agentWords, startAgentSession, tellChanged } from "./session.ts";
 
 /** A tool as `registerTool` takes it. */
 export interface WebMcpTool {
@@ -44,8 +44,6 @@ export interface BrowserDoor {
   stop(): void;
 }
 
-/** What a call answers when the browser cancelled it before the app began. */
-const CANCELLED = "Nothing was done: the call was cancelled before the app started it.";
 /** What a call answers when the app broke while running it (the session itself answers every refusal in words). */
 const BROKE = "The tool failed inside the app; it is not known whether anything was changed. Read the quiz again before you go on.";
 /** Added in the place of data that would take an answer over the catalogue's limit. */
@@ -90,7 +88,8 @@ export function webMcpTool(tool: Tool, session: AgentSession): WebMcpTool {
     async execute(input, options) {
       if (options?.signal?.aborted === true) return CANCELLED;
       try {
-        return answerText(await session.run(tool.name, input));
+        // The browser's signal goes with the call: cancelled while it waits for its turn, it does not run.
+        return answerText(await session.run(tool.name, input, { signal: options?.signal }));
       } catch {
         return BROKE;
       }

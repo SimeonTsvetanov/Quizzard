@@ -1,7 +1,7 @@
 // `check_quiz` (SPEC §4c): what is missing before the quiz can be played — the same checks the creator shows as
 // "Not finished" (core complete.ts, ready.ts `missingParts`), with the place and the id of every such question.
 import { type Quiz, type Registries, canPlay, isSupported, missingParts, playedRounds, shootoutQuestions, tiebreakOf, unfinishedQuestions } from "@simeonts/quizzard-quiz-core";
-import { QUIZ_ID, READS, defineTool } from "../define.ts";
+import { QUIZ_ID, READS_USER_TEXT, defineTool } from "../define.ts";
 import { quizOf } from "../find.ts";
 import { refusal, requiredId } from "../input.ts";
 import { RESULT_MAX, done, fitting, isFailure } from "../result.ts";
@@ -63,7 +63,8 @@ export const checkQuiz: Tool = defineTool({
   name: "check_quiz",
   title: "Check what is missing",
   description: "Says whether a quiz can be played and lists every question that is not finished, with its round, its ids and what it lacks (text, file, answer, options, the right option, accepted answers, digit, number), and the rounds without questions. Call it after you made or changed a quiz, before you tell the person it is ready.",
-  hints: READS,
+  // Its ids and kinds come from the stored quiz, which may be a file somebody else wrote (SPEC R6).
+  hints: READS_USER_TEXT,
   properties: { quizId: QUIZ_ID },
   required: ["quizId"],
   run: async (input, workspace, env) => {

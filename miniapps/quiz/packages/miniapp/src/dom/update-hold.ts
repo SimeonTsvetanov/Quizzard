@@ -15,15 +15,26 @@ export function updateHold(context: MiniAppContext): HoldUpdates {
   return () => context.shell.holdUpdates?.() ?? (() => undefined);
 }
 
+/** How many file pickers are open and tasks of {@link whileHeld} run now. */
+let working = 0;
+
+/**
+ * Tells whether a file picker is open or a file is being read, made or stored ({@link openFilePicker},
+ * {@link whileHeld}): whoever draws the screen for somebody else waits for that to end (agent/screen.ts).
+ */
+export const isWorking = (): boolean => working > 0;
+
 /**
  * Runs `task` with updates held off; the hold ends with the task, whatever its outcome.
  * @returns what `task` returns
  */
 export async function whileHeld<T>(hold: HoldUpdates, task: () => Promise<T>): Promise<T> {
   const release = hold();
+  working += 1;
   try {
     return await task();
   } finally {
+    working -= 1;
     release();
   }
 }
@@ -44,7 +55,10 @@ export function openFilePicker(input: HTMLInputElement, hold: HoldUpdates): void
   const release = hold();
   const listening = new AbortController();
   let fallback: ReturnType<typeof setTimeout> | undefined;
+  working += 1;
   const end = (): void => {
+    if (listening.signal.aborted) return;
+    working -= 1;
     clearTimeout(fallback);
     listening.abort();
     release();

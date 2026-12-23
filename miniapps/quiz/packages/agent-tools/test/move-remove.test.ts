@@ -129,10 +129,12 @@ describe("remove_item", () => {
     expect(kinds(workspace, quizId)).toEqual(["standard", "safe", "laugh"]);
   });
 
+  const SAID_NO = "Nothing was deleted: the person said no in the app. Do not ask again: the app will not ask them about this a second time while you are connected. If they change their mind, they delete it themselves in the app.";
+
   it("deletes nothing when the person says no, and tells the assistant so", async () => {
     const { workspace, quizId, round } = await exampleWorkspace({ confirms: false });
-    expect(refusalOf(await call(workspace, "remove_item", { quizId, what: "round", id: round("safe").id }))).toBe("Nothing was deleted: the person said no in the app. Do not ask again unless they tell you to.");
-    expect(refusalOf(await call(workspace, "remove_item", { quizId, what: "quiz" }))).toBe("Nothing was deleted: the person said no in the app. Do not ask again unless they tell you to.");
+    expect(refusalOf(await call(workspace, "remove_item", { quizId, what: "round", id: round("safe").id }))).toBe(SAID_NO);
+    expect(refusalOf(await call(workspace, "remove_item", { quizId, what: "quiz" }))).toBe(SAID_NO);
     expect(workspace.asked).toEqual([{ what: "round", quizId, roundId: round("safe").id }, { what: "quiz", quizId }]);
     expect(workspace.quiz(quizId).rounds).toHaveLength(5);
     expect(workspace.writes).toBe(0);
@@ -145,7 +147,7 @@ describe("remove_item", () => {
     // While the sheet is open the person renames the quiz and removes the round themselves.
     const meanwhile = (change: (now: Quiz) => Quiz): Workspace => {
       const fresh = fakeWorkspace({ quizzes: [quiz] });
-      return { ...fresh, confirm: async () => { await fresh.replace(change(fresh.quiz(quiz.id))); return true; }, replace: (next, pictures) => inner.replace(next, pictures), read: (id) => fresh.read(id) };
+      return { ...fresh, confirm: async () => { await fresh.replace(change(fresh.quiz(quiz.id))); return "yes" as const; }, replace: (next, pictures) => inner.replace(next, pictures), read: (id) => fresh.read(id) };
     };
     const renamed = meanwhile((now) => ({ ...now, name: "Renamed meanwhile" }));
     expect((await call(renamed, "remove_item", { quizId: quiz.id, what: "round", id: roundId })).ok).toBe(true);
@@ -153,7 +155,7 @@ describe("remove_item", () => {
     expect(inner.quiz(quiz.id).rounds).toHaveLength(4);
     const removed = meanwhile((now) => ({ ...now, rounds: now.rounds.filter((round) => round.id !== roundId) }));
     expect((await call(removed, "remove_item", { quizId: quiz.id, what: "round", id: roundId })).text).toBe("The round is already gone.");
-    const gone: Workspace = { ...fakeWorkspace({ quizzes: [quiz] }), confirm: () => Promise.resolve(true), read: (() => { let reads = 0; return () => Promise.resolve((reads += 1) === 1 ? { quiz, media: [], isOpen: true } : undefined); })() };
+    const gone: Workspace = { ...fakeWorkspace({ quizzes: [quiz] }), confirm: () => Promise.resolve("yes" as const), read: (() => { let reads = 0; return () => Promise.resolve((reads += 1) === 1 ? { quiz, media: [], isOpen: true } : undefined); })() };
     expect(refusalOf(await call(gone, "remove_item", { quizId: quiz.id, what: "round", id: roundId }))).toContain("There is no quiz with id");
   });
 

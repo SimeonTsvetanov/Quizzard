@@ -41,6 +41,8 @@ export const en = {
     sub_other: "{{count}} quizzes on this device",
     new: "New quiz",
     join: "Join a game (Beta)",
+    // In the place of "Connect an assistant (Beta)" while its code cannot be fetched (app/mount.ts): it is not kept for offline use.
+    agentOffline: "Connect an assistant (Beta) needs an internet connection.",
     newName: "New quiz",
     // The "New quiz" window (screens/new-quiz-window.ts): its name field is `nameLabel`, its title `new`.
     language: "Quiz language",

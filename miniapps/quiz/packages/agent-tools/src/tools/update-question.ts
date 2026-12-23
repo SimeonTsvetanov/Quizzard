@@ -12,7 +12,7 @@ import { type QuestionSpot, coreEnv, questionOf, quizOf, save } from "../find.ts
 import { type Input, has, numberField, refusal, requiredId, textField, wordsField } from "../input.ts";
 import { draftRefusal, fitNumber, fitText, notesText } from "../issues.ts";
 import { type PictureChange, readPictures } from "../pictures.ts";
-import { done, fail, isFailure, shown } from "../result.ts";
+import { done, fail, isFailure, kindOut } from "../result.ts";
 import type { Failure, Tool, ToolEnv, ToolResult, Workspace } from "../types.ts";
 
 /** What `clear` may name: each goes back to "none" (a time or points: back to the round's). */
@@ -46,12 +46,12 @@ function fieldsOf(input: Input): Fields {
 /** Why the round's kind does not allow what the call asks; `undefined` when it does. */
 function shapeRefusal(fields: Fields, spot: QuestionSpot, env: ToolEnv): string | undefined {
   const { round, question } = spot;
-  if (!isSupported(question, env.registries)) return `Nothing was changed: the question is of a kind (${shown(question.kind)}, answer ${shown(question.answer.type)}) this version of Quizmage does not know.`;
+  if (!isSupported(question, env.registries)) return `Nothing was changed: the question is of a kind this version of Quizmage does not know.`;
   const shape = shapeOf(round, env.registries);
   const hasPoints = fields.points !== undefined || fields.pointsNote !== undefined || fields.clear.includes("points");
-  if (shape && hasPoints) return `Nothing was changed: a "${round.kind}" round fixes the points of its questions, so a question has none of its own there.`;
+  if (shape && hasPoints) return `Nothing was changed: a "${kindOut(round.kind, env.registries.rounds)}" round fixes the points of its questions, so a question has none of its own there.`;
   const hasSeconds = fields.seconds !== undefined || fields.clear.includes("seconds");
-  if (shape?.answerType === "none" && hasSeconds) return `Nothing was changed: a "${round.kind}" round has one time for the whole round. Set it with update_round "seconds".`;
+  if (shape?.answerType === "none" && hasSeconds) return `Nothing was changed: a "${kindOut(round.kind, env.registries.rounds)}" round has one time for the whole round. Set it with update_round "seconds".`;
   const needsText = env.registries.kinds.get(question.kind)?.mediaType === null && env.registries.rounds.get(round.kind)?.statesTask !== true;
   if (fields.q === "" && needsText) return "Nothing was changed: \"q\" is empty, and a text question needs its text.";
   return undefined;

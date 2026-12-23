@@ -323,6 +323,18 @@ describe("fromDraft: slips of real assistants", () => {
     expect(many.issues.map((issue) => issue.code)).toEqual(["list-too-long"]);
   });
 
+  it("a very long list of accepted answers is read in a moment: each answer is compared once, not with every other", () => {
+    const pyramid = (accepted: readonly string[]): object => ({ name: "Q", rounds: [{ type: "pyramid", name: "P", questions: [{ q: "1", accepted }, { q: "2", accepted: ["a", "b"] }, { q: "3", accepted: ["a", "b", "c"] }, { q: "4", accepted: ["a", "b", "c", "d"] }] }] });
+    // 60,000 different answers, each sent again in capitals: the first of each pair is kept, in order.
+    const answers = Array.from({ length: 60_000 }, (_unused, index) => `answer ${String(index)}`);
+    const started = Date.now();
+    const read = make(pyramid([...answers, ...answers.map((answer) => answer.toUpperCase())]));
+    // Seconds of headroom on a slow runner; comparing every pair took more than half a minute.
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(read.quiz?.rounds[0]?.questions[0]?.answer["items"]).toEqual(answers.slice(0, core.LIST_ITEMS_MAX));
+    expect(read.issues.map((issue) => issue.code)).toEqual(["list-too-long"]);
+  });
+
   it("a wrong number of questions does not hide what is wrong inside them", () => {
     expect(errors({ name: "Q", rounds: [{ type: "safe", name: "S", questions: [{ q: "?", digit: 12 }, { digit: 1 }] }] })).toEqual(["rounds[0].questions:wrong-count", "rounds[0].questions[0].digit:digit-invalid", "rounds[0].questions[1].q:question-no-text"]);
   });

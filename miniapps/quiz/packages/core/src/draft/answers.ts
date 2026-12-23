@@ -101,7 +101,14 @@ export function listAnswer(reader: Reader, raw: Raw, path: string, needed: numbe
   const given = listOf(reader, pick(raw, NAMES.accepted), `${path}.accepted`);
   const all = given.map((item, index) => textOf(reader, item, `${path}.accepted[${String(index)}]`, limits.ANSWER_TEXT_MAX)).filter((item) => item !== "");
   // The same answer twice — also in other capitals — is one answer: it must not count for two.
-  const distinct = all.filter((item, index) => all.findIndex((other) => other.toLowerCase() === item.toLowerCase()) === index);
+  // One pass with the texts seen so far: a list of any length costs its length, not its square.
+  const seen = new Set<string>();
+  const distinct = all.filter((item) => {
+    const key = item.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   if (distinct.length > limits.LIST_ITEMS_MAX) note(reader, "fixed", `${path}.accepted`, "list-too-long", { max: limits.LIST_ITEMS_MAX });
   const items = distinct.slice(0, limits.LIST_ITEMS_MAX);
   if (items.length < needed) {

@@ -1,0 +1,65 @@
+// Arbitraries shared by the link's tests: valid frames of each direction, built field by field from the limits.
+import fc from "fast-check";
+import { type AppUp, CALL_ID_MAX, DEVICE_KEY_LENGTH, type Json, type JsonObject, type LinkTool, type RelayDown, TOOL_NAME_MAX } from "../src/index.ts";
+
+const BASE64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const LOWER = "abcdefghijklmnopqrstuvwxyz";
+
+const chars = (alphabet: string, minLength: number, maxLength: number): fc.Arbitrary<string> =>
+  fc.array(fc.constantFrom(...alphabet.split("")), { minLength, maxLength }).map((list) => list.join(""));
+
+/** A device key: 22 base64url characters. */
+export const deviceKey = chars(BASE64URL, DEVICE_KEY_LENGTH, DEVICE_KEY_LENGTH);
+/** A call id. */
+export const callId = chars(BASE64URL, 1, CALL_ID_MAX);
+/** A tool name: a lower-case letter, then letters, digits and underscores. */
+export const toolName = fc.tuple(fc.constantFrom(...LOWER.split("")), chars(`${LOWER}0123456789_`, 0, TOOL_NAME_MAX - 1)).map(([first, rest]) => first + rest);
+
+// Because JSON has no -0 and a reader's copy is compared after a round trip through JSON text.
+const jsonValue: fc.Arbitrary<Json> = fc.jsonValue({ maxDepth: 4 }).map((value) => JSON.parse(JSON.stringify(value)) as Json);
+/** A small JSON object without a `__proto__` key. */
+export const jsonObject: fc.Arbitrary<JsonObject> = fc
+  .dictionary(
+    fc.string({ maxLength: 8 }).filter((key) => key !== "__proto__"),
+    jsonValue.filter((value) => !JSON.stringify(value).includes("__proto__")),
+    { maxKeys: 5 },
+  )
+  .map((value) => JSON.parse(JSON.stringify(value)) as JsonObject);
+
+/** A tool as an app offers it. */
+export const tool: fc.Arbitrary<LinkTool> = fc.record({
+  name: toolName,
+  title: fc.string({ minLength: 1, maxLength: 40 }),
+  description: fc.string({ minLength: 1, maxLength: 200 }),
+  inputSchema: jsonObject.map((extra) => ({ ...extra, type: "object" })),
+  hints: fc.record({ readOnly: fc.boolean(), asksPerson: fc.boolean(), returnsUserText: fc.boolean() }),
+});
+
+/** A frame of the app. */
+export const appUp: fc.Arbitrary<AppUp> = fc.oneof(
+  fc.record({ t: fc.constant("hello" as const), key: deviceKey, tools: fc.uniqueArray(tool, { maxLength: 4, selector: (one) => one.name }) }),
+  fc.record({ t: fc.constant("result" as const), id: callId, ok: fc.boolean(), text: fc.string({ maxLength: 200 }) }),
+  fc.record({ t: fc.constant("result" as const), id: callId, ok: fc.boolean(), text: fc.string({ maxLength: 200 }), data: jsonObject }),
+  fc.constant({ t: "bye" as const }),
+);
+
+/** A frame of the relay. */
+export const relayDown: fc.Arbitrary<RelayDown> = fc.oneof(
+  fc.constant({ t: "welcome" as const }),
+  fc.record({ t: fc.constant("linked" as const), host: fc.constantFrom("claude.ai", "chatgpt.com", "localhost:3118", "[::1]:8080") }),
+  fc.record({ t: fc.constant("call" as const), id: callId, name: toolName, input: jsonObject }),
+  fc.record({ t: fc.constant("cancel" as const), id: callId }),
+  fc.record({ t: fc.constant("bye" as const), why: fc.constantFrom("version" as const, "replaced" as const, "disconnected" as const, "budget" as const) }),
+);
+
+// The package is compiled without the DOM's or Node's types (it runs in a page and in a Worker): the tests name the one
+// thing of the platform they compare with.
+declare const TextEncoder: new () => { encode(text: string): { readonly length: number } };
+
+/**
+ * The length of a text in UTF-8 bytes as the platform's own encoder counts it.
+ * @param text - any text
+ */
+export function encodedLength(text: string): number {
+  return new TextEncoder().encode(text).length;
+}

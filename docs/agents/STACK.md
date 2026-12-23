@@ -73,6 +73,60 @@ before the task that depends on them.
 - **Hibernating WebSockets:** `ctx.acceptWebSocket()`; memory is lost on hibernation, per-socket data in
   `serializeAttachment`. [F5]
 
+## The relay as built (AG-05/AG-06, checked 2026-12-23)
+What was checked on the day the relay was written; where it differs from "Cloudflare" above, this is what the code does.
+- **Versions (`npm view`, 2026-12-23):** `@modelcontextprotocol/server` 2.6.0 and `@modelcontextprotocol/client` 2.6.0
+  (published 2026-12-17) · `@cloudflare/workers-oauth-provider` 1.5.0 (2026-12-17, no runtime dependencies) · `agents`
+  0.38.1 (2026-12-22) · `wrangler` 4.177.0 and `@cloudflare/vitest-plugin` 1.13.2 are the newest; the relay pins the
+  room server's 4.173.1 and 1.11.3, so the two Workers build with one toolchain. `@modelcontextprotocol/sdk` 1.32.3 is
+  the old one-package line; not used.
+- **MCP implementation: the SDK's own handler, not `agents`.** `@modelcontextprotocol/server` 2.6.0 exports
+  `createMcpHandler(factory, options)` itself: fetch-shaped, a server built per request (the factory gets the request's
+  auth), 2026-07-28 plus 2025-era clients statelessly on one route, GET/DELETE answered 405, a body limit, and
+  `originValidationResponse()` for the `Origin` rule. The relay uses that with `McpServer.server.setRequestHandler`
+  for `tools/list` and `tools/call` (the tool list is one device's, read at that moment; inputs are checked by the app,
+  not by a copy of the schemas). The `agents` package is not installed: it adds nothing the relay needs (16 MB, a large
+  peer set, `McpAgent` frozen). So the question "which SDK version does `agents` want" no longer matters.
+  Bundle: 1,067 KiB, 224 KiB gzip (`wrangler deploy --dry-run`); no `nodejs_compat` needed.
+- **Tried with the official client SDK** (`services/agents/scripts/try-client.ts` against `wrangler dev`): discovery,
+  dynamic registration, PKCE, token, `tools/list`, `tools/call`, over 2025-11-25 (the client's default) and over
+  2026-07-28 (`versionNegotiation: auto`). A 2025-era request is answered as a one-message event stream, a 2026-07-28
+  one as JSON. The MCP inspector (2.20.0) and `@modelcontextprotocol/conformance` (0.2.0) were **not** run: the first
+  is a browser tool, the second's server suite expects its own fixture tools.
+- **Sign-in records: no KV.** The OAuth library reads and writes `env.OAUTH_KV`, and of that interface only `get`
+  (text or JSON), `put` (a text, with `expiration`/`expirationTtl` and `metadata`), `delete` and `list` (prefix, limit,
+  cursor). The relay hands it an object with those four methods backed by its `Desk` Durable Object (SQLite): no KV
+  namespace to create, no id in the config, no extra permission on the token, a used code or revoked token is gone at
+  once, and every row counts against the relay's own day. The whole sign-in runs through it in the tests. This rests
+  on the library's use of KV as of 1.5.0: an upgrade must run `test/oauth.test.ts` first.
+  For the record, the alternative: wrangler's "automatic provisioning" creates a KV namespace at `wrangler deploy`
+  when a binding has no id and writes the id back into the config file — which a CI run would throw away; the page
+  does not say whether it is beta or which token permission it needs [F6]. KV's free plan allows 1,000 writes a day.
+- **OAuth library facts used [F2, its packaged docs]:** combined `OAuthProvider` (`apiRoute` `/mcp`, our
+  `/authorize`); discovery at `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource/mcp`;
+  401 with `WWW-Authenticate: Bearer … resource_metadata="…"`; dynamic registration (RFC 7591) and client-id metadata
+  documents (`clientIdMetadataDocumentEnabled`, which needs the compatibility flag `global_fetch_strictly_public`);
+  PKCE S256 only; access token 1 hour, refresh 30 days, a registered client 90 days; consent helpers
+  (`beginConsent`/`approveConsent`/`denyConsent`: a one-time handle bound to the browser by a `__Host-` cookie);
+  `listUserGrants`/`revokeGrant` for "Disconnect". A client-id metadata document is tested with a mocked `fetch`
+  only: the real outbound fetch was not exercised.
+- **What Claude needs [C2, read 2026-12-23]:** the 401 challenge with `resource_metadata`; `resource` equal to the
+  address the person entered; the first `authorization_servers` entry; a client-id metadata document when the server's
+  metadata says `client_id_metadata_document_supported: true` and lists `none` among the token endpoint's auth methods,
+  else dynamic registration; PKCE S256; callback `https://claude.ai/api/mcp/auth_callback` (Claude Code: a loopback
+  port); refresh with rotation and `invalid_grant`. All of these are in the relay's metadata and tests; **a real Claude
+  sign-in has not been done** (nothing is deployed).
+- **What ChatGPT needs [O3, read 2026-12-23]:** a client-id metadata document preferred, dynamic registration as the
+  alternative; S256 advertised; `resource` sent; public client. Same status: in the metadata, not tried for real.
+- **Durable Objects in workerd (tests):** `getByName`, hibernating sockets with `serializeAttachment` (the day's
+  call count rides on the app's socket, so a call writes no row), `setWebSocketAutoResponse` for keep-alives,
+  `evictDurableObject` — after an eviction the tool list (storage), the socket and the count are all there, and a call
+  still reaches the app. A call waits inside the object for the app's answer (at most 30 s); that this keeps the
+  object awake and billed for the wait on real Cloudflare is expected but **not measured**.
+- **`wrangler dev` with a custom domain in `routes`** hands the Worker requests for that host; the sign-in's issuer
+  then points at the real domain. `pnpm agents:dev` passes `--local-upstream localhost:8788` and `PUBLIC_URL`.
+- **Measured in workerd (`pnpm agents:measure`):** PLAN §3.
+
 ## Not verified
 - Gemini in Chrome calling WebMCP tools for ordinary users; WebMCP in Chrome on Android and in an installed PWA.
 - The Chrome origin trial's last version and end date, and whether a meta-tag token is enough.
@@ -80,8 +134,12 @@ before the task that depends on them.
 - ChatGPT custom MCP on Free/Plus/Pro, its limits, and whether it speaks 2026-07-28.
 - Whether Claude's phone apps can add a connector or only use one added on the web.
 - Tool-count limits in Claude and ChatGPT; any message size limit in the MCP spec.
-- That a Durable Object awaiting the app's answer stays awake, and what that costs; the exact
-  `@modelcontextprotocol/server` version `agents` 0.38.1 wants (docs say pin 2.3.1, the peer range says ^2.4.0).
+- That a Durable Object awaiting the app's answer stays awake on real Cloudflare, and what the wait costs in GB-s.
+- A real sign-in from Claude and from ChatGPT against the deployed relay (their callback addresses, their client-id
+  metadata documents fetched from the Worker, their refresh behaviour); the `ratelimits` bindings on this plan for
+  five namespaces; how rows are billed for the device's key-value writes (the relay counts an allowance of 4 a link).
+- Whether a browser other than Chrome applies `form-action` to the redirect after the sign-in form (the page allows
+  the assistant's callback origin there; without it Chrome blocks the redirect).
 
 ## Sources
 - [W1] https://webmachinelearning.github.io/webmcp/ · https://github.com/webmachinelearning/webmcp
@@ -117,3 +175,5 @@ before the task that depends on them.
 - [F3] https://developers.cloudflare.com/workers/platform/limits/
 - [F4] https://developers.cloudflare.com/durable-objects/platform/pricing/
 - [F5] https://developers.cloudflare.com/durable-objects/best-practices/websockets/
+- [F6] https://developers.cloudflare.com/workers/wrangler/configuration/ ("Automatic provisioning")
+- [O3] https://developers.openai.com/apps-sdk/build/auth

@@ -8,6 +8,24 @@ export const RESULT_MAX = 20_000;
 const SHOWN_MAX = 60;
 
 /**
+ * The most characters a call's input holds, written as JSON (a whole quiz of the largest size the draft format
+ * allows is far below it). A larger one is refused before any of it is read.
+ */
+export const INPUT_MAX = 200_000;
+
+/** Longest id an answer shows and a call may name, in characters (a UUID has 36). */
+export const ID_MAX = 64;
+
+/** What an id is made of: letters, digits, "-" and "_". Anything else in a stored quiz came from a file, not from the app. */
+const ID_SHAPE = /^[A-Za-z0-9_-]+$/;
+
+/** What an answer shows in the place of an id that is not shaped like one (SPEC R6: it could be a sentence for the assistant). */
+export const ID_HIDDEN = "(id not shown)";
+
+/** What an answer shows in the place of a round, question or answer kind this version does not know. */
+export const KIND_UNKNOWN = "unknown";
+
+/**
  * A good answer.
  * @param text - what happened, in a sentence
  * @param data - compact JSON, when there is any
@@ -40,6 +58,63 @@ export function shown(value: unknown): string {
   const written = value === undefined ? "nothing" : JSON.stringify(value);
   const text = typeof value === "string" ? value : written;
   return JSON.stringify(text.length > SHOWN_MAX ? `${text.slice(0, SHOWN_MAX)}…` : text);
+}
+
+/**
+ * Whether a text is shaped like an id of the app's: short, and only letters, digits, "-" and "_".
+ * @param value - an id a call named, or one a stored quiz holds
+ */
+export function isId(value: unknown): value is string {
+  return typeof value === "string" && value.length <= ID_MAX && ID_SHAPE.test(value);
+}
+
+/**
+ * An id as an answer shows it: itself, or a fixed mark when it is not shaped like one.
+ * @param id - an id of a stored quiz, round or question
+ */
+export function idOut(id: string): string {
+  return isId(id) ? id : ID_HIDDEN;
+}
+
+/**
+ * A kind as an answer names it: itself when this version knows it, a fixed word otherwise (a kind from a file is text
+ * somebody typed).
+ * @param kind - a round's, question's or answer's kind
+ * @param known - the registry of that kind
+ */
+export function kindOut(kind: string, known: { has(id: string): boolean }): string {
+  return known.has(kind) ? kind : KIND_UNKNOWN;
+}
+
+/** Whether a field of an answer's data holds an id or a list of ids, by its name (`id`, `quizId`, `questionIds`). */
+function isIdField(name: string): boolean {
+  return name === "id" || name.endsWith("Id") || name.endsWith("Ids");
+}
+
+/**
+ * An answer's data with every id that is not shaped like one replaced by a fixed mark, however deep it is.
+ * @param data - any JSON
+ * @param isIds - the value stands in a field that holds ids
+ */
+export function withSafeIds(data: Json, isIds = false): Json {
+  if (typeof data === "string") return isIds ? idOut(data) : data;
+  if (typeof data !== "object" || data === null) return data;
+  if (Array.isArray(data)) return data.map((item: Json) => withSafeIds(item, isIds));
+  return Object.fromEntries(Object.entries(data).map(([name, value]) => [name, withSafeIds(value, isIdField(name))]));
+}
+
+/**
+ * Why an input is too large to be read; `undefined` when it is not. Never throws: an input JSON cannot write is refused too.
+ * @param input - what the assistant sent (anything)
+ */
+export function oversized(input: unknown): Failure | undefined {
+  let size: number;
+  try {
+    size = input === undefined ? 0 : JSON.stringify(input).length;
+  } catch {
+    return fail("Nothing was done: the input must be plain JSON.");
+  }
+  return size <= INPUT_MAX ? undefined : fail(`Nothing was done: the input is too large (${String(size)} characters as JSON; the most is ${String(INPUT_MAX)}). Send less at a time: a quiz first, then its rounds with add_round, its questions with add_questions.`);
 }
 
 /**

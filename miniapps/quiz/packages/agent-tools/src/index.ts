@@ -9,6 +9,6 @@
  */
 export * from "./catalogue.ts";
 export { defaultToolEnv } from "./define.ts";
-export { RESULT_MAX } from "./result.ts";
+export { ID_HIDDEN, ID_MAX, INPUT_MAX, KIND_UNKNOWN, RESULT_MAX, isId, oversized } from "./result.ts";
 export type * from "./types.ts";
 export { summaryOf } from "./view.ts";

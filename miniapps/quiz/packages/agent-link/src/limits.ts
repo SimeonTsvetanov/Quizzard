@@ -1,0 +1,108 @@
+// The link's limits (docs/agents/SPEC.md §2, PLAN §4): how large a frame, a tool or an answer may be, how many calls
+// and frames in a window, how long the relay waits. The relay enforces them; the app can check itself before sending.
+
+/** Longest tool name (the catalogue's `NAME_MAX`; test/limits.test.ts keeps the two equal). */
+export const TOOL_NAME_MAX = 30;
+/** Longest tool title, in UTF-16 units. */
+export const TOOL_TITLE_MAX = 80;
+/** Longest tool description, in UTF-16 units (the catalogue's is 500). */
+export const TOOL_DESCRIPTION_MAX = 1_000;
+/** The largest input schema of one tool, in UTF-8 bytes of its JSON (the catalogue's largest is about 3,000). */
+export const TOOL_SCHEMA_MAX_BYTES = 8_192;
+/** The most tools a `hello` may offer (the catalogue has 14). */
+export const TOOLS_MAX = 40;
+/** The largest `hello`, in UTF-8 bytes of its text (the catalogue's is about 15,000). */
+export const HELLO_MAX_BYTES = 65_536;
+/** The largest answer of the app (`result`): a tool's answer is at most 20,000 characters, of up to 4 bytes, and its JSON escapes. */
+export const RESULT_MAX_BYTES = 131_072;
+/** The largest frame the app may send: a `hello` or a `result`, whichever is larger. */
+export const APP_FRAME_MAX_BYTES = Math.max(HELLO_MAX_BYTES, RESULT_MAX_BYTES);
+/** The largest input of one call, in UTF-8 bytes of its JSON: a whole quiz in the draft format fits. */
+export const CALL_INPUT_MAX_BYTES = 262_144;
+/** The largest frame the relay sends: a `call` with the largest input and its envelope. */
+export const RELAY_FRAME_MAX_BYTES = CALL_INPUT_MAX_BYTES + 1_024;
+/** Longest text of an answer, in UTF-16 units (the catalogue's whole answer is 20,000). */
+export const RESULT_TEXT_MAX = 20_000;
+/** Longest call id. */
+export const CALL_ID_MAX = 36;
+/** Longest host in a `linked` frame (a DNS name). */
+export const HOST_MAX = 253;
+/** How deep a JSON value in a frame may nest. */
+export const JSON_DEPTH_MAX = 32;
+
+/** How long the relay waits for a call's `result`, in ms (SPEC §2: a tool answers within 30 s). */
+export const CALL_TIMEOUT_MS = 30_000;
+/** How many calls one device takes per {@link CALL_WINDOW_MS}; the next is answered "slow down" and never reaches the app. */
+export const CALLS_PER_WINDOW = 30;
+/** The window calls are counted in, in ms. */
+export const CALL_WINDOW_MS = 10_000;
+/** How many calls may wait for the app's answer at once; the app applies them one at a time. */
+export const PENDING_CALLS_MAX = 8;
+/** How many frames the app's socket may send per {@link FRAME_WINDOW_MS}; one more closes it. */
+export const APP_FRAMES_PER_WINDOW = 120;
+/** The window the app's frames are counted in, in ms. */
+export const FRAME_WINDOW_MS = 10_000;
+/** Bad frames (unknown, oversized, malformed) in a row that close a socket. */
+export const BAD_FRAMES_TO_CLOSE = 5;
+/** Sockets of one device that may wait for their `hello` at once; one more closes the oldest. */
+export const WAITING_SOCKETS_MAX = 2;
+
+/** The keep-alive texts on an open socket: not frames (no envelope); the relay's runtime answers without waking it. */
+export const KEEPALIVE = { ping: "ping", pong: "pong" } as const;
+
+/** The close codes the relay uses (4000–4999 are an application's own). */
+export const CLOSE = { bye: 4000, badFrames: 4001, flooding: 4002 } as const;
+
+/** A window of a rate limit: when it started and how many it has counted. */
+export interface RateWindow {
+  readonly start: number;
+  readonly n: number;
+}
+
+/** An empty {@link RateWindow}. */
+export const NO_WINDOW: RateWindow = { start: 0, n: 0 };
+
+/**
+ * Counts one more in a fixed window.
+ * @param window - the window so far
+ * @param now - milliseconds on the caller's clock
+ * @param max - how many a window takes
+ * @param ms - how long a window lasts
+ * @returns the window after it, and whether this one was within the limit (one over is not counted)
+ */
+export function countIn(window: RateWindow, now: number, max: number, ms: number): { readonly window: RateWindow; readonly ok: boolean } {
+  const current = now - window.start >= ms || now < window.start ? { start: now, n: 0 } : window;
+  if (current.n >= max) return { window: current, ok: false };
+  return { window: { start: current.start, n: current.n + 1 }, ok: true };
+}
+
+/**
+ * Returns the length of a text in UTF-8 bytes, without encoding it.
+ * @param text - any text
+ */
+export function utf8Length(text: string): number {
+  let bytes = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const unit = text.charCodeAt(index);
+    if (unit < 0x80) bytes += 1;
+    else if (unit < 0x800) bytes += 2;
+    else if (unit >= 0xd800 && unit < 0xdc00 && index + 1 < text.length && (text.charCodeAt(index + 1) & 0xfc00) === 0xdc00) {
+      // A surrogate pair: 4 bytes for its two units.
+      bytes += 4;
+      index += 1;
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
+/**
+ * Tells whether a text is at most `maxBytes` UTF-8 bytes.
+ * @param text - any text
+ * @param maxBytes - the most bytes
+ */
+export function fitsBytes(text: string, maxBytes: number): boolean {
+  // A UTF-16 unit is 1 to 3 UTF-8 bytes (a surrogate pair: 4 for 2 units).
+  if (text.length > maxBytes) return false;
+  if (text.length * 3 <= maxBytes) return true;
+  return utf8Length(text) <= maxBytes;
+}

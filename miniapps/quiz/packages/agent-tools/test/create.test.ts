@@ -247,7 +247,9 @@ describe("add_questions", () => {
     const quiz = await exampleQuiz();
     const strange: Quiz = { ...quiz, rounds: quiz.rounds.map((round, index) => (index === 0 ? { ...round, kind: "wheel" } : round)) };
     const text = refusalOf(await call(fakeWorkspace({ quizzes: [strange] }), "add_questions", { quizId: quiz.id, roundId: strange.rounds[0]?.id, questions: draftQuestions(1) }));
-    expect(text).toContain("the round is of a type (\"wheel\") this version of Quizmage does not know");
+    expect(text).toContain("the round is of a type this version of Quizmage does not know");
+    // A kind this version does not know is text from a file: never shown back (SPEC R6).
+    expect(text).not.toContain("wheel");
   });
 
   it("adds number questions to the tiebreak, and says why one cannot be played", async () => {

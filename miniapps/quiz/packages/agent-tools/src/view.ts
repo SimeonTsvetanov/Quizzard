@@ -3,8 +3,9 @@
 // reads a question the way it writes one. Never a file's bytes or its `data:` still: only its name and type.
 import {
   type Answer, type MediaEntry, type Question, type Registries, type Round, acceptedItems, digitOf, isApart, isChoiceAnswer, isNumberAnswer, isOpenAnswer, isSupported,
-  isTrueFalseAnswer, missingParts, playedRounds, unfinishedCount, unfinishedQuestions,
+  isTrueFalseAnswer, missingParts, playedRounds, quizLang, unfinishedCount, unfinishedQuestions,
 } from "@simeonts/quizzard-quiz-core";
+import { kindOut } from "./result.ts";
 import type { Json, JsonObject, QuizSummary, StoredQuiz } from "./types.ts";
 
 /** The most characters of accepted answers one question shows (a Golden pyramid list may hold 60 of 300 each). */
@@ -20,7 +21,7 @@ export function summaryOf(stored: Pick<StoredQuiz, "quiz" | "isOpen">, registrie
   return {
     id: quiz.id,
     name: quiz.name,
-    language: quiz.language,
+    language: quizLang(quiz.language),
     updatedAt: quiz.updatedAt,
     isOpen: stored.isOpen,
     rounds: playedRounds(quiz, registries.rounds).length,
@@ -40,8 +41,9 @@ function acceptedOut(answer: Answer): JsonObject {
 /**
  * An answer in the draft's fields.
  * @param answer - a question's answer
+ * @param registries - the kinds this version knows: an answer type it does not know is not named
  */
-export function answerOut(answer: Answer): JsonObject {
+export function answerOut(answer: Answer, registries: Registries): JsonObject {
   if (isOpenAnswer(answer)) return { a: answer.text };
   if (isTrueFalseAnswer(answer)) return { a: answer.correct };
   if (isChoiceAnswer(answer)) {
@@ -51,7 +53,7 @@ export function answerOut(answer: Answer): JsonObject {
   if (isNumberAnswer(answer)) return { number: answer.value ?? null, ...(answer.unit === undefined ? {} : { unit: answer.unit }) };
   if (answer.type === "list") return acceptedOut(answer);
   if (answer.type === "digit") return { digit: digitOf(answer) };
-  return answer.type === "none" ? {} : { answerType: answer.type };
+  return answer.type === "none" ? {} : { answerType: kindOut(answer.type, registries.answers) };
 }
 
 /** A file as an answer names it: what it is and what it is called — never its bytes or its still. */
@@ -87,9 +89,9 @@ export function questionOut(round: Round, index: number, media: readonly MediaEn
   return {
     id: question.id,
     position: index + 1,
-    kind: question.kind,
+    kind: kindOut(question.kind, registries.kinds),
     q: question.prompt,
-    ...answerOut(question.answer),
+    ...answerOut(question.answer, registries),
     ...(question.explanation === undefined ? {} : { explanation: question.explanation }),
     ...(question.note === undefined ? {} : { note: question.note }),
     ...(question.seconds === undefined ? {} : { seconds: question.seconds }),
@@ -114,7 +116,7 @@ export function roundOut(round: Round, index: number, registries: Registries): J
   return {
     id: round.id,
     position: index + 1,
-    type: round.kind,
+    type: kindOut(round.kind, registries.rounds),
     name: round.name,
     questions: round.questions.length,
     unfinished: unfinishedCount(round, registries),

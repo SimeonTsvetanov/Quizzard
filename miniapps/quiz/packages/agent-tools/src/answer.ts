@@ -10,6 +10,7 @@ import { type DraftIssue, isRoundChoice, questionsFromDraft, roundFromDraft } fr
 import { type QuestionSpot, coreEnv } from "./find.ts";
 import type { Raw } from "./input.ts";
 import { fitText, fixedNote } from "./issues.ts";
+import { kindOut } from "./result.ts";
 import type { ToolEnv, Workspace } from "./types.ts";
 
 /** The fields of `update_question` that say the answer. */
@@ -55,7 +56,7 @@ function shapedAnswer(given: Raw, spot: QuestionSpot, shape: RoundShape, env: To
   if (shape.answerType !== "list" && shape.answerType !== "digit") return refused("This question's answer cannot be changed here.");
   const field = shape.answerType === "list" ? "accepted" : "digit";
   const others = Object.keys(given).filter((name) => name !== field);
-  if (others.length > 0 || given[field] === undefined) return refused(`A question of a "${round.kind}" round is answered with "${field}" only${others.length > 0 ? `, not with "${others.join("\", \"")}"` : ""}.`);
+  if (others.length > 0 || given[field] === undefined) return refused(`A question of a "${kindOut(round.kind, env.registries.rounds)}" round is answered with "${field}" only${others.length > 0 ? `, not with "${others.join("\", \"")}"` : ""}.`);
   if (!isRoundChoice(round.kind) || index >= shape.count) return refused("This question's answer cannot be changed here.");
   const filler = field === "accepted" ? { q: "x", accepted: Array.from({ length: shape.count }, (_unused, place) => `x${String(place)}`) } : { q: "x", digit: 0 };
   const questions = Array.from({ length: shape.count }, (_unused, place) => (place === index ? { q: "x", [field]: given[field] } : filler));
@@ -118,7 +119,7 @@ export function readAnswer(values: Raw, spot: QuestionSpot, workspace: Workspace
   const given = givenOf(values);
   if (Object.keys(given).length === 0) return undefined;
   const shape = shapeOf(spot.round, env.registries);
-  if (shape?.answerType === "none") return refused(`A "${spot.round.kind}" round has no answers: its one question is the task the teams do. Change its text with "q".`);
+  if (shape?.answerType === "none") return refused(`A "${kindOut(spot.round.kind, env.registries.rounds)}" round has no answers: its one question is the task the teams do. Change its text with "q".`);
   const read = shape ? shapedAnswer(given, spot, shape, env) : openRoundAnswer(given, spot, workspace, env);
   const { answer } = read;
   if (!answer) return read;

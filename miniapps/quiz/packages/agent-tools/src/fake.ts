@@ -3,7 +3,7 @@
 // answer — the person's yes or no, a refused change, a picture that does not exist. It records what it was asked.
 import { type IdSource, type MediaEntry, type Quiz, type Registries, defaultRegistries, sequentialIds } from "@simeonts/quizzard-quiz-core";
 import type { DraftIssue, PendingPicture } from "@simeonts/quizzard-quiz-core/draft";
-import type { ConfirmAsk, OpenTarget, StoredQuiz, Workspace, WriteOutcome } from "./types.ts";
+import type { ConfirmAnswer, ConfirmAsk, OpenTarget, StoredQuiz, Workspace, WriteOutcome } from "./types.ts";
 import { summaryOf } from "./view.ts";
 
 /** The time the fake workspace's clock shows. */
@@ -17,8 +17,8 @@ export interface FakeOptions {
   readonly media?: Readonly<Record<string, readonly MediaEntry[]>>;
   /** The id of the quiz open on the screen. */
   readonly openId?: string;
-  /** What the person answers when asked; yes when left out. */
-  readonly confirms?: boolean;
+  /** What the person answers when asked (`true` = yes, `false` = no), or what else became of asking; yes when left out. */
+  readonly confirms?: boolean | ConfirmAnswer;
   /** Whether the app can show things now; yes when left out. */
   readonly canOpen?: boolean;
   /** The answer to every change, when the app should refuse it. */
@@ -99,7 +99,9 @@ export function fakeWorkspace(options: FakeOptions = {}): FakeWorkspace {
     },
     confirm: (ask) => {
       asked.push(ask);
-      return Promise.resolve(options.confirms ?? true);
+      const answer = options.confirms ?? true;
+      if (typeof answer === "string") return Promise.resolve(answer);
+      return Promise.resolve(answer ? "yes" : "no");
     },
     open: (target) => {
       opened.push(target);

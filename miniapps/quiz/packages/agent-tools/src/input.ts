@@ -1,7 +1,7 @@
 // Reading what an assistant sent. The schema is only what the assistant is told: every tool checks its input here,
 // field by field, and a call with anything wrong is refused whole — with every problem named, so one more call fixes
 // them all. `null` is read as "not given" everywhere: assistants send it for what they leave out.
-import { fail, shown } from "./result.ts";
+import { ID_MAX, fail, isId, shown } from "./result.ts";
 import type { Failure, InputSchema } from "./types.ts";
 
 /** A JSON object as it came. */
@@ -12,9 +12,6 @@ export interface Input {
   readonly values: Raw;
   readonly problems: string[];
 }
-
-/** Longest id taken, in characters (a UUID has 36). */
-const ID_MAX = 100;
 
 /** Whether a value is a JSON object (not a list, not null). */
 export function isRaw(value: unknown): value is Raw {
@@ -70,18 +67,21 @@ export function requiredId(input: Input, name: string): string {
 }
 
 /**
- * An id that may be left out.
+ * An id that may be left out. Only what is shaped like an id is taken (letters, digits, "-" and "_", at most
+ * `ID_MAX` characters): no tool then looks for, or shows back, a text that is none.
  * @param input - the input
  * @param name - the field
  */
 export function optionalId(input: Input, name: string): string | undefined {
   if (!has(input, name)) return undefined;
   const value = input.values[name];
-  if (typeof value !== "string" || value.trim() === "" || value.length > ID_MAX) {
-    input.problems.push(`"${name}" must be an id as the reading tools give it (a short text), not ${shown(value)}.`);
+  const id = typeof value === "string" ? value.trim() : undefined;
+  if (id === undefined || !isId(id)) {
+    // Shown back only when it is short: it is the assistant's own text, cut and in quotes.
+    input.problems.push(`"${name}" must be an id as the reading tools give it (letters, digits, "-" and "_", at most ${String(ID_MAX)} characters), not ${shown(value)}.`);
     return undefined;
   }
-  return value.trim();
+  return id;
 }
 
 /**

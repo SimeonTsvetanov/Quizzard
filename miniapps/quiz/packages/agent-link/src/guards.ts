@@ -1,0 +1,136 @@
+// Reading frames off the link (protocol.ts): one reader per direction, each an allowlist by `t` with every field checked
+// for type and size and every unknown key refused; what comes out is a fresh object. Written by hand like online-core's
+// (no schema library: the app's lazy chunk and the Worker stay small). Never throws.
+import { isDeviceKey } from "./code.ts";
+import { BAD, type Check, type Checked, flag, isFields, json, jsonObject, list, literal, matching, oneOf, optional, strict, text } from "./fields.ts";
+import { CALL_ID_MAX, CALL_INPUT_MAX_BYTES, HOST_MAX, RESULT_MAX_BYTES, RESULT_TEXT_MAX, TOOLS_MAX, TOOL_DESCRIPTION_MAX, TOOL_NAME_MAX, TOOL_SCHEMA_MAX_BYTES, TOOL_TITLE_MAX, fitsBytes } from "./limits.ts";
+import { type AppUp, type Direction, LINK_MARK, type LinkSchema, type LinkTool, type LinkToolHints, type Messages, type Received, type RelayDown, SPOKEN_VERSIONS } from "./protocol.ts";
+
+/** The envelope's keys: on every frame, read by {@link readFrame} itself. */
+const ENVELOPE = ["mark", "v"] as const;
+
+const TOOL_NAME = new RegExp(`^[a-z][a-z0-9_]{0,${String(TOOL_NAME_MAX - 1)}}$`);
+const CALL_ID = new RegExp(`^[A-Za-z0-9_-]{1,${String(CALL_ID_MAX)}}$`);
+/** A host as a sign-in went back to it: a DNS name or an IP address, with a port when it has one. */
+const HOST = /^[a-z0-9.:[\]-]+$/;
+
+const deviceKey: Check<string> = (value) => (typeof value === "string" && isDeviceKey(value) ? value : BAD);
+const toolName = matching(TOOL_NAME);
+const callId = matching(CALL_ID);
+const host: Check<string> = (value) => (typeof value === "string" && value.length >= 1 && value.length <= HOST_MAX && HOST.test(value) ? value : BAD);
+
+const hints = strict<LinkToolHints>({ readOnly: flag, asksPerson: flag, returnsUserText: flag });
+
+const schema: Check<LinkSchema> = (value) => {
+  const checked = jsonObject(TOOL_SCHEMA_MAX_BYTES)(value);
+  return checked !== BAD && checked["type"] === "object" ? { ...checked, type: "object" } : BAD;
+};
+
+const tool = strict<LinkTool>({ name: toolName, title: text(TOOL_TITLE_MAX, 1), description: text(TOOL_DESCRIPTION_MAX, 1), inputSchema: schema, hints });
+
+/** A list of tools whose names are all different. */
+const tools: Check<readonly LinkTool[]> = (value) => {
+  const checked = list(tool, TOOLS_MAX)(value);
+  if (checked === BAD) return BAD;
+  return new Set(checked.map((one) => one.name)).size === checked.length ? checked : BAD;
+};
+
+type Readers<M extends { readonly t: string }> = { readonly [T in M["t"]]: Check<Extract<M, { readonly t: T }>> };
+
+const APP_UP: Readers<AppUp> = {
+  hello: strict({ t: literal("hello"), key: deviceKey, tools }, ENVELOPE),
+  result: strict<Extract<AppUp, { t: "result" }>>({ t: literal("result"), id: callId, ok: flag, text: text(RESULT_TEXT_MAX), data: optional(json(RESULT_MAX_BYTES)) }, ENVELOPE),
+  bye: strict({ t: literal("bye") }, ENVELOPE),
+};
+
+const RELAY_DOWN: Readers<RelayDown> = {
+  welcome: strict({ t: literal("welcome") }, ENVELOPE),
+  linked: strict({ t: literal("linked"), host }, ENVELOPE),
+  call: strict({ t: literal("call"), id: callId, name: toolName, input: jsonObject(CALL_INPUT_MAX_BYTES) }, ENVELOPE),
+  cancel: strict({ t: literal("cancel"), id: callId }, ENVELOPE),
+  bye: strict({ t: literal("bye"), why: oneOf(["version", "replaced", "disconnected", "budget"]) }, ENVELOPE),
+};
+
+/** Picks the reader of a message by its `t`; a `t` that is not one of the union's is BAD. */
+function byTag<M extends { readonly t: string }>(readers: Readers<M>): Check<M> {
+  const table = new Map<unknown, Check<M>>(Object.entries<Check<M>>(readers));
+  return (value) => {
+    if (!isFields(value)) return BAD;
+    const check = table.get(value["t"]);
+    return check === undefined ? BAD : check(value);
+  };
+}
+
+const MESSAGES: { readonly [D in Direction]: Check<Messages[D]> } = { appUp: byTag<AppUp>(APP_UP), relayDown: byTag<RelayDown>(RELAY_DOWN) };
+
+function readMessage<D extends Direction>(raw: unknown, direction: D): Messages[D] | null {
+  const check: Check<Messages[D]> = MESSAGES[direction];
+  try {
+    const checked: Checked<Messages[D]> = check(raw);
+    return checked === BAD ? null : checked;
+  } catch {
+    // Because a hand-made value (not JSON) can carry a getter or a Proxy that throws: that is a bad message too.
+    return null;
+  }
+}
+
+/**
+ * Reads what the app sent the relay.
+ * @param raw - anything (a parsed frame, with or without its envelope)
+ * @returns a fresh message with every field checked; `null` for an unknown `t`, an unknown key, or a missing, wrong or
+ * oversized field. Never throws.
+ */
+export function readAppUp(raw: unknown): AppUp | null {
+  return readMessage(raw, "appUp");
+}
+
+/**
+ * Reads what the relay sent the app.
+ * @param raw - anything
+ * @returns a fresh message with every field checked; `null` for anything else. Never throws.
+ */
+export function readRelayDown(raw: unknown): RelayDown | null {
+  return readMessage(raw, "relayDown");
+}
+
+function parsed(text: string, maxBytes: number): Readonly<Record<string, unknown>> | null {
+  if (!fitsBytes(text, maxBytes)) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    // Because a frame that is not JSON is simply a bad frame: the caller counts it.
+    return null;
+  }
+  return isFields(raw) && raw["mark"] === LINK_MARK ? raw : null;
+}
+
+/**
+ * Reads the version a frame was written in, whatever it says: so the relay can answer `bye version` to a frame of a
+ * version it does not read.
+ * @param text - the frame as it arrived
+ * @param maxBytes - the most UTF-8 bytes the text may have
+ * @returns the envelope's `v`; `null` for a frame too large, not JSON, without our mark or without a whole number as `v`
+ */
+export function versionOf(text: string, maxBytes: number): number | null {
+  const v = parsed(text, maxBytes)?.["v"];
+  return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null;
+}
+
+/**
+ * Reads one frame's text: first its size (before parsing), then the JSON, the envelope's mark and version, then the
+ * message of the given direction.
+ * @param text - the frame as it arrived
+ * @param direction - whose union to read
+ * @param maxBytes - the most UTF-8 bytes the text may have (`APP_FRAME_MAX_BYTES`, `RELAY_FRAME_MAX_BYTES`)
+ * @returns the version and the checked message; `null` for a frame too large, not JSON, without our mark, of a
+ * version not in `SPOKEN_VERSIONS`, or whose message fails its reader. Never throws.
+ */
+export function readFrame<D extends Direction>(text: string, direction: D, maxBytes: number): Received<Messages[D]> | null {
+  const raw = parsed(text, maxBytes);
+  if (raw === null) return null;
+  const v = raw["v"];
+  if (typeof v !== "number" || !SPOKEN_VERSIONS.includes(v)) return null;
+  const message = readMessage(raw, direction);
+  return message === null ? null : { v, message };
+}

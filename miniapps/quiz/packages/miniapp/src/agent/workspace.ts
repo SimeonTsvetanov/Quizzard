@@ -3,49 +3,79 @@
 // question before something is deleted (SPEC R2) — worded so that it is clear the ASSISTANT asks — and shows a quiz,
 // a round or a question with the creator's own routes. Nothing is asked or shown over a game.
 import { isApart } from "@simeonts/quizzard-quiz-core";
-import { type ConfirmAsk, type OpenTarget, type Workspace, summaryOf } from "@simeonts/quizzard-quiz-agent-tools";
+import { type ConfirmAnswer, type ConfirmAsk, type OpenTarget, type Workspace, summaryOf } from "@simeonts/quizzard-quiz-agent-tools";
 import type { Route } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
 import { withName } from "../i18n/agent.ts";
 import { quizWords } from "../i18n/translate.ts";
 import { fetchPictures } from "../screens/ai/pictures.ts";
 import { shownRoundName } from "../screens/round-name.ts";
-import { type CallNote, type Desk, type WorkspaceParts, seen, storedQuiz } from "./desk.ts";
+import { CONFIRM_WAIT_MS, type CallNote, type Desk, PICTURES_WAIT_MS, type WorkspaceParts, seen, startWait, storedQuiz } from "./desk.ts";
 import { createQuiz, removeQuiz, replaceQuiz } from "./write.ts";
 
 export type { AgentServices, CallNote, WorkspaceParts } from "./desk.ts";
 
 /** The workspace of one session: the tools' `Workspace`, and what a call left behind for the list of what was done. */
 export interface CallWorkspace extends Workspace {
-  /** Starts a call: what the call before read is forgotten. */
-  begin(): void;
+  /**
+   * Starts a call: what the call before read is forgotten.
+   * @param signal - the caller's own signal that it no longer wants the call
+   */
+  begin(signal?: AbortSignal): void;
+  /** The person said no to the running call's question just now (not a "no" remembered from before). */
+  readonly saidNo: boolean;
   /** Why the call running did not do its work, when the app knows. */
   readonly note: CallNote;
   /** The name of a quiz a call touched, by its id. */
   nameOf(quizId: string): string | undefined;
 }
 
-/** `Workspace.confirm`: the app's own question, asked for the assistant. */
-async function confirm(desk: Desk, ask: ConfirmAsk): Promise<boolean> {
+/** Nobody was asked, or nobody answered: noted for the list. */
+function notAsked(desk: Desk): ConfirmAnswer {
+  desk.note = "busy";
+  return "busy";
+}
+
+/**
+ * `Workspace.confirm`: the app's own question, asked for the assistant. A "no" is kept for the session — the same
+ * thing is not asked about twice (SPEC R1) — and the question has a third way out, "Disconnect the assistant". It
+ * closes by itself when the session ends, the caller cancels or nobody answers in time.
+ */
+async function confirm(desk: Desk, ask: ConfirmAsk): Promise<ConfirmAnswer> {
   const { app } = desk;
-  // No question over a game, and none from an assistant that is no longer connected.
-  if (desk.isStopped() || desk.keeper.isPlaying()) return false;
+  const isOff = (): boolean => desk.isStopped() || app.signal.aborted || desk.callSignal?.aborted === true;
+  // No question over a game, and none from an assistant that is no longer connected or no longer waits.
+  if (isOff() || desk.keeper.isPlaying()) return notAsked(desk);
   const found = await storedQuiz(desk, ask.quizId);
-  if (!found) return false;
+  if (!found) return "gone";
   const { t } = app;
   const words = desk.words();
   let question = { title: withName(words.askQuiz, found.quiz.name.trim() === "" ? t("library.unnamed") : found.quiz.name), text: t("library.deleteText"), confirm: t("library.deleteConfirm") };
   if (ask.what === "round") {
     const round = found.quiz.rounds.find((one) => one.id === ask.roundId);
-    if (!round) return false;
+    if (!round) return "gone";
     const count = round.questions.length;
     question = isApart(round, app.env.registries.rounds)
       ? { title: words.askTiebreak, text: t("tiebreak.removeText", { count }), confirm: t("tiebreak.remove") }
       : { title: withName(words.askRound, shownRoundName(app, found.quiz, round)), text: t("round.deleteText", { count }), confirm: t("round.deleteConfirm") };
   }
-  const isAgreed = await app.context.shell.confirm({ ...question, cancel: t("cancel"), danger: true });
-  if (!isAgreed) desk.note = "declined";
-  return isAgreed && !app.signal.aborted && !desk.isStopped();
+  const key = ask.what === "round" ? `round:${ask.quizId}:${ask.roundId}` : `quiz:${ask.quizId}`;
+  if (desk.declined.has(key)) {
+    desk.note = "declined";
+    return "no";
+  }
+  if (isOff() || desk.keeper.isPlaying()) return notAsked(desk);
+  const wait = startWait(desk, desk.waits.confirm);
+  const asked = app.context.shell.confirm({ ...question, cancel: t("cancel"), danger: true, other: { label: words.askDisconnect, run: desk.disconnect }, signal: wait.signal });
+  // Raced with the wait: a host that does not close its question on the signal must not keep the call.
+  const answer = await Promise.race([asked.catch(() => null), wait.aborted.then(() => null)]);
+  wait.end();
+  if (answer === null || wait.signal.aborted || isOff()) return notAsked(desk);
+  if (answer) return "yes";
+  desk.declined.add(key);
+  desk.saidNo = true;
+  desk.note = "declined";
+  return "no";
 }
 
 /** `Workspace.open`: shows a quiz, a round or a question; `false` when the app cannot change its screen now. */
@@ -103,14 +133,23 @@ function namesOf(app: App): Workspace["names"] {
  * @param parts - the screen's keeper, the words, whether the session ended
  */
 export function createWorkspace(app: App, parts: WorkspaceParts): CallWorkspace {
-  const desk: Desk = { app, services: parts.services, keeper: parts.keeper, words: parts.words, isStopped: parts.isStopped, fetch: parts.fetch ?? fetchPictures, bases: new Map(), names: new Map(), note: null };
+  const desk: Desk = {
+    app, services: parts.services, keeper: parts.keeper, words: parts.words, isStopped: parts.isStopped, fetch: parts.fetch ?? fetchPictures, signal: parts.signal ?? app.signal,
+    disconnect: parts.disconnect ?? ((): void => undefined), waits: { confirm: parts.waits?.confirm ?? CONFIRM_WAIT_MS, pictures: parts.waits?.pictures ?? PICTURES_WAIT_MS },
+    bases: new Map(), names: new Map(), declined: new Set(), callSignal: undefined, saidNo: false, note: null,
+  };
   return {
-    begin() {
+    begin(signal) {
       desk.bases.clear();
       desk.note = null;
+      desk.saidNo = false;
+      desk.callSignal = signal;
     },
     get note() {
       return desk.note;
+    },
+    get saidNo() {
+      return desk.saidNo;
     },
     nameOf: (quizId) => desk.names.get(quizId),
     ...reading(desk),

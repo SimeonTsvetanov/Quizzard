@@ -1,0 +1,82 @@
+// The relay of "Connect an assistant" (docs/agents/SPEC.md §4; PLAN AG-06): an assistant's MCP calls come in at /mcp and
+// go to the open Quiz creator over the app's own WebSocket; nothing of a quiz is stored or logged here. One address: the
+// custom domain agents.quizmage.com (`routes`; SPEC §7.2, Moni's yes of 2026-12-23) — the sign-in's issuer and the
+// connector's URL must be one origin, so there is no workers.dev address beside it.
+// Deployed only by .github/workflows/agents.yml (README.md), never by the site's Deploy or the rooms' workflow.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "quizmage-agents",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-15",
+  // `global_fetch_strictly_public`: the sign-in library fetches a client's metadata document (Claude's and ChatGPT's
+  // client ids are URLs) and refuses to without it — a fetch from this Worker then never reaches a private address or
+  // this zone's own origin. No `nodejs_compat`: the bundle imports no Node module (tried 2026-12-23 in wrangler dev).
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": false,
+  "preview_urls": false,
+  // The one custom domain: Cloudflare makes ONE proxied DNS record `agents` in the zone quizmage.com and a certificate
+  // for this host, and touches nothing else. Exactly this entry passes the deploy's guard (scripts/check-config.ts
+  // `APPROVED_ROUTES`); any other host, a zone route or a second entry stops agents.yml.
+  "routes": [{ "pattern": "agents.quizmage.com", "custom_domain": true }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "DEVICES", "class_name": "Device" },
+      { "name": "DESK", "class_name": "Desk" }
+    ]
+  },
+  "exports": {
+    "Device": { "type": "durable-object", "storage": "sqlite" },
+    "Desk": { "type": "durable-object", "storage": "sqlite" }
+  },
+  // Per key and Cloudflare location, approximate; the strict limits are the day's caps below. `vars.RATE_LIMITS` "off"
+  // switches all of them off. Keys: the connecting address (LINK, AUTHORIZE, REGISTER, MCP), and for CODE the address and the
+  // device, each on its own. AUTHORIZE counts the page opened and a code posted alike: a person mistypes a few times, a guesser is slowed down.
+  // REGISTER and MCP are high because assistants call from their makers' clouds, many people behind one address; MCP
+  // only slows a flood of calls with made-up tokens, each of which costs a look at the desk.
+  "ratelimits": [
+    { "name": "LINK", "namespace_id": "2001", "simple": { "limit": 30, "period": 60 } },
+    { "name": "CODE", "namespace_id": "2002", "simple": { "limit": 5, "period": 60 } },
+    { "name": "AUTHORIZE", "namespace_id": "2003", "simple": { "limit": 12, "period": 60 } },
+    { "name": "REGISTER", "namespace_id": "2004", "simple": { "limit": 30, "period": 60 } },
+    { "name": "MCP", "namespace_id": "2005", "simple": { "limit": 300, "period": 60 } }
+  ],
+  // Our own lines only (src/log.ts: event names and counts): no invocation logs — they carry request URLs and headers,
+  // the bearer token and CF-Connecting-IP among them — and no traces (PLAN §0a fence 5).
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  "vars": {
+    // Where the relay lives: the sign-in's issuer, and with /mcp the address a person gives their assistant.
+    "PUBLIC_URL": "https://agents.quizmage.com",
+    // The pages allowed to open the app's socket, ask for a code or forget a device (a browser check, not a secret).
+    "ORIGINS": "https://quizmage.com",
+    // Browser pages allowed to call /mcp themselves, separated by spaces or commas; none. Assistants call from their
+    // makers' servers and send no Origin. A request that has one not listed here is refused (MCP: validate Origin).
+    "MCP_ORIGINS": "",
+    // How long a call waits for the app's answer, in ms (SPEC §2).
+    "CALL_TIMEOUT_MS": "30000",
+    // ── The limits (src/caps.ts reads all of them; README "Changing or removing a limit") ──────────────────────────────
+    // Each is a whole number from 0 up, or "off" for no limit. The deploy's guard (scripts/check-config.ts) adds them to
+    // the rooms' (services/rooms/wrangler.jsonc) and checks the sum against the plan: the account's day is shared.
+    //
+    // What the account's plan allows a day: SQLite rows written, and requests (Workers and Durable Objects each have
+    // 100,000 on Workers Free). "off" on a paid plan. Only the guard reads them.
+    "PLAN_DAILY_ROWS": "100000",
+    "PLAN_DAILY_REQUESTS": "100000",
+    // Rows the relay may write a UTC day, all of it together (sign-ins, codes, counts): past it nothing new is written —
+    // no new sign-in, code or link; open links and signed-in assistants go on. The rooms reserve 90,630 of the 100,000.
+    "ROWS_PER_DAY": "9000",
+    // App sockets taken a UTC day, all devices together ("connections a day").
+    "LINKS_PER_DAY": "300",
+    // Tool calls and tool lists passed to open apps a UTC day, all devices together: what bounds the day's requests.
+    "CALLS_PER_DAY": "10000",
+    // The same, for one device.
+    "CALLS_PER_LINK": "2000",
+    // Wrong pairing codes one address may type in ten minutes before it waits.
+    "CODE_TRIES": "5",
+    // The per-minute `ratelimits` above: "on" or "off".
+    "RATE_LIMITS": "on"
+  }
+}

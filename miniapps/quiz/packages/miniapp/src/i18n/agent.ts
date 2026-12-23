@@ -57,6 +57,8 @@ export interface AgentWords {
   readonly askTiebreak: string;
   /** The same for a whole quiz; `{{name}}` = its name. */
   readonly askQuiz: string;
+  /** The third, quiet action on that question: it ends the session (SPEC R1: the way out is always at hand). */
+  readonly askDisconnect: string;
   /** What each tool did, by its name in the catalogue: the line of a call that was done. */
   readonly tools: Readonly<Record<string, string>>;
   /** A call of a tool this version has no words for, when it was done. */
@@ -98,6 +100,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     askRound: "The assistant wants to delete the round “{{name}}”",
     askTiebreak: "The assistant wants to remove the tiebreak questions",
     askQuiz: "The assistant wants to delete the quiz “{{name}}”",
+    askDisconnect: "Disconnect the assistant",
     tools: {
       get_guide: "Read the quiz format",
       list_quizzes: "Listed your quizzes",
@@ -162,6 +165,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     askRound: "Асистентът иска да изтрие рунда „{{name}}“",
     askTiebreak: "Асистентът иска да премахне въпросите за дузпи",
     askQuiz: "Асистентът иска да изтрие куиза „{{name}}“",
+    askDisconnect: "Прекъсни връзката с асистента",
     tools: {
       get_guide: "Прочете формата на куиза",
       list_quizzes: "Прегледа списъка с куизове",
@@ -226,6 +230,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     askRound: "Der Assistent möchte die Runde „{{name}}“ löschen",
     askTiebreak: "Der Assistent möchte die Stichfragen entfernen",
     askQuiz: "Der Assistent möchte das Quiz „{{name}}“ löschen",
+    askDisconnect: "Assistenten trennen",
     tools: {
       get_guide: "Quizformat gelesen",
       list_quizzes: "Deine Quizze aufgelistet",

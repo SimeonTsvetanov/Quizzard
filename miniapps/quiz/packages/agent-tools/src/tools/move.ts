@@ -7,7 +7,7 @@ import {
 import { CHANGES, QUESTION_ID, QUIZ_ID, ROUND_ID, defineTool } from "../define.ts";
 import { type QuestionSpot, questionOf, quizOf, roundOf, save } from "../find.ts";
 import { numberField, optionalId, refusal, requiredId } from "../input.ts";
-import { done, fail, isFailure, shown } from "../result.ts";
+import { done, fail, isFailure, kindOut, shown } from "../result.ts";
 import type { Tool, ToolEnv, ToolResult, Workspace } from "../types.ts";
 
 /** What a move was asked for. */
@@ -35,7 +35,7 @@ async function moveRoundTo(quiz: Quiz, round: Round, move: Move, workspace: Work
 /** Why a question cannot leave its round for another; `undefined` when it can. */
 function crossRefusal(spot: QuestionSpot, target: Round, env: ToolEnv): string | undefined {
   const { registries } = env;
-  const fixed = (round: Round): string => `a "${round.kind}" round has a fixed shape — exactly ${String(shapeOf(round, registries)?.count ?? 0)} questions`;
+  const fixed = (round: Round): string => `a "${kindOut(round.kind, registries.rounds)}" round has a fixed shape — exactly ${String(shapeOf(round, registries)?.count ?? 0)} questions`;
   if (shapeOf(target, registries)) return `Nothing was changed: ${fixed(target)}, so no question can be moved into it.`;
   if (!canAddQuestion(target, registries)) return `Nothing was changed: the target round already has ${String(MAX_QUESTIONS_PER_ROUND)} questions, the most a round holds.`;
   if (shapeOf(spot.round, registries)) return `Nothing was changed: ${fixed(spot.round)}, so no question can be moved out of it.`;
@@ -48,7 +48,7 @@ async function moveQuestionTo(quiz: Quiz, spot: QuestionSpot, move: Move, worksp
   const target = move.toRoundId === undefined ? spot : roundOf(quiz, move.toRoundId);
   if (isFailure(target)) return target;
   const isSame = target.round.id === spot.round.id;
-  if (isSame && !canReorder(spot.round, env.registries)) return fail(`Nothing was changed: the questions of a "${spot.round.kind}" round keep their places (each place has its own rule).`);
+  if (isSame && !canReorder(spot.round, env.registries)) return fail(`Nothing was changed: the questions of a "${kindOut(spot.round.kind, env.registries.rounds)}" round keep their places (each place has its own rule).`);
   const closed = isSame ? undefined : crossRefusal(spot, target.round, env);
   if (closed !== undefined) return fail(closed);
   const toIndex = move.position === undefined ? undefined : move.position - 1;

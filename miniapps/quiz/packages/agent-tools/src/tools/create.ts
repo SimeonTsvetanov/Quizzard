@@ -7,7 +7,7 @@ import { CHANGES, QUIZ_ID, ROUND_ID, defineTool } from "../define.ts";
 import { coreEnv, outcomeFailure, quizOf, roundOf, save } from "../find.ts";
 import { type Raw, isRaw, refusal, requiredId } from "../input.ts";
 import { draftRefusal, fixedNote, issueLines, notesText } from "../issues.ts";
-import { done, fail, isFailure, shown } from "../result.ts";
+import { done, fail, idOut, isFailure, kindOut, shown } from "../result.ts";
 import type { JsonObject, Tool, ToolEnv, ToolResult, Workspace } from "../types.ts";
 
 /**
@@ -66,7 +66,7 @@ function typeOf(round: Raw): string {
 /** Adds the quiz's tiebreak from a draft round of type "tiebreak" (its questions hold `q` and `number`). */
 async function addTiebreakRound(quiz: Quiz, draft: Raw, workspace: Workspace, env: ToolEnv): Promise<ToolResult> {
   const has = tiebreakOf(quiz, env.registries.rounds);
-  if (has) return fail(`Nothing was changed: the quiz already has its tiebreak (round id ${shown(has.id)}), and a quiz has only one. Add questions to it with add_questions.`);
+  if (has) return fail(`Nothing was changed: the quiz already has its tiebreak (round id ${shown(idOut(has.id))}), and a quiz has only one. Add questions to it with add_questions.`);
   const core = coreEnv(workspace, env);
   const read = tiebreakFromDraft({ questions: draft["questions"] }, quiz, core);
   const wrong = draftRefusal(read.issues, "Fix these problems and call add_round again", true);
@@ -112,10 +112,10 @@ export const addRoundTool: Tool = defineTool({
 
 /** Why no question can be added to a round by its kind; `undefined` for a round that takes them. */
 function closedRound(round: Round, env: ToolEnv): string | undefined {
-  if (!env.registries.rounds.has(round.kind)) return `Nothing was changed: the round is of a type (${shown(round.kind)}) this version of Quizmage does not know, so its questions cannot be changed here.`;
+  if (!env.registries.rounds.has(round.kind)) return `Nothing was changed: the round is of a type this version of Quizmage does not know, so its questions cannot be changed here.`;
   const shape = shapeOf(round, env.registries);
   if (!shape) return undefined;
-  return `Nothing was changed: a "${round.kind}" round has a fixed shape — exactly ${String(shape.count)} ${shape.count === 1 ? "question" : "questions"} — so none can be added. Change the ones it has with update_question.`;
+  return `Nothing was changed: a "${kindOut(round.kind, env.registries.rounds)}" round has a fixed shape — exactly ${String(shape.count)} ${shape.count === 1 ? "question" : "questions"} — so none can be added. Change the ones it has with update_question.`;
 }
 
 /** The questions an assistant wrote, read for a round: a tiebreak's with a number each, any other round's with a standard answer. */

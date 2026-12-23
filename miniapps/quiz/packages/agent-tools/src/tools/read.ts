@@ -1,6 +1,7 @@
 // The reading tools (SPEC §4c): the guide, the list of quizzes, a quiz's outline and one round with its questions.
 // An answer never holds a whole quiz with its files: an outline has counts, a round is cut where the answer is full
 // and says where to read on.
+import { quizLang } from "@simeonts/quizzard-quiz-core";
 import { HAND_OVER_HEADING, draftGuide } from "@simeonts/quizzard-quiz-core/draft";
 import { QUIZ_ID, READS, READS_USER_TEXT, ROUND_ID, defineTool } from "../define.ts";
 import { quizOf, roundOf } from "../find.ts";
@@ -75,7 +76,7 @@ export const getQuiz: Tool = defineTool({
     const { quiz } = stored;
     const summary = summaryOf(stored, env.registries);
     const rounds = quiz.rounds.map((round, index) => roundOut(round, index, env.registries));
-    const data = { id: quiz.id, name: quiz.name, language: quiz.language, teams: quiz.settings.teams, isOpen: stored.isOpen, updatedAt: quiz.updatedAt, media: mediaOut(stored.media), rounds };
+    const data = { id: quiz.id, name: quiz.name, language: quizLang(quiz.language), teams: quiz.settings.teams, isOpen: stored.isOpen, updatedAt: quiz.updatedAt, media: mediaOut(stored.media), rounds };
     return done(`The quiz has ${String(summary.rounds)} played rounds and ${String(summary.questions)} questions; not finished: ${String(summary.unfinished)}.`, data);
   },
 });

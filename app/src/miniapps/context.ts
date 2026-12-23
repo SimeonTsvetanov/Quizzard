@@ -132,13 +132,16 @@ function toToast(message: string, options: ToastArguments[1]): ToastOptions {
   };
 }
 
-function toConfirm({ title, text, confirm, cancel, danger }: Parameters<MiniAppContext["shell"]["confirm"]>[0]): ConfirmOptions {
+function toConfirm({ title, text, confirm, cancel, danger, other, signal }: Parameters<MiniAppContext["shell"]["confirm"]>[0]): ConfirmOptions {
   return {
     title,
     confirm,
     ...(text === undefined ? {} : { message: text }),
     ...(cancel === undefined ? {} : { cancel }),
     ...(danger === undefined ? {} : { danger }),
+    // A wrapper, so the shell never keeps the mini-app's object (it may change it later).
+    ...(other === undefined ? {} : { other: { label: other.label, run: () => { other.run(); } } }),
+    ...(signal === undefined ? {} : { signal }),
   };
 }
 

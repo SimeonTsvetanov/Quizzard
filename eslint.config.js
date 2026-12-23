@@ -97,6 +97,10 @@ export default tseslint.config(
   // Agents' tool catalogue (docs/agents/SPEC.md §4a): it imports only the quiz core (its root and its `./draft` door) and
   // its own files, and touches no DOM, storage, socket, network, crypto or clock — the workspace hands them in.
   { files: ["miniapps/quiz/packages/agent-tools/src/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-core$|@simeonts/quizzard-quiz-core/draft$|\\.{1,2}/)", message: "agent-tools imports only the quiz core, its './draft' door and its own files (agents SPEC §4a)." }] }], "no-restricted-globals": ["error", ...STORAGE_GLOBALS, "document", "window", "self", "navigator", "location", "fetch", "XMLHttpRequest", "WebSocket", "EventSource", "crypto", "Date", "performance", "setTimeout", "setInterval", "requestAnimationFrame", "process", "Buffer"] } },
+  // Agents' link (docs/agents/SPEC.md §4a door B): the frames between the open app and the relay, their guards and limits,
+  // the pairing code. It imports only its own files and touches no DOM, storage, socket, network, crypto or clock: the
+  // app and the relay hand random bytes and the time in.
+  { files: ["miniapps/quiz/packages/agent-link/src/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!\\./)", message: "agent-link imports only its own files (agents SPEC §4a)." }] }], "no-restricted-globals": ["error", ...STORAGE_GLOBALS, "document", "window", "self", "navigator", "location", "fetch", "XMLHttpRequest", "WebSocket", "EventSource", "crypto", "Date", "performance", "setTimeout", "setInterval", "requestAnimationFrame", "process", "Buffer"] } },
   // The quiz creator's UI (quiz-creator PLAN §2 rule 2): browser storage only inside its storage module; the slide
   // renderer and the per-kind / per-answer UI parts (later also the player's) never import the creator's screens, state or storage (the slide renderer itself lives in the player package).
   { files: ["miniapps/quiz/packages/miniapp/src/**"], ignores: ["miniapps/quiz/packages/miniapp/src/storage/**"], rules: { "no-restricted-globals": ["error", "localStorage", "sessionStorage", "indexedDB", "caches"] } },
@@ -138,6 +142,16 @@ export default tseslint.config(
   { files: ["services/rooms/src/log.ts"], rules: { "no-console": "off" } },
   // The Workers runtime takes a Worker's handler only as its module's default export.
   { files: ["services/rooms/src/worker.ts"], rules: { "no-restricted-syntax": "off" } },
+  // Agents' relay (docs/agents/SPEC.md §4): the second Worker, with the room server's rules. Its code imports only
+  // agent-link, the sign-in library, the MCP SDK's server, `cloudflare:workers` and its own files; the tests also the
+  // tool catalogue, Vitest and `cloudflare:test`. Nothing is written to the console but through src/log.ts, whose types
+  // allow event names and counts only (agents PLAN §0a fence 5).
+  { files: ["services/agents/**/*.ts"], languageOptions: { parserOptions: { project: ["./services/agents/tsconfig.json", "./services/agents/tsconfig.node.json"] } } },
+  { files: ["services/agents/src/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-agent-link$|@cloudflare/workers-oauth-provider$|@modelcontextprotocol/server$|cloudflare:workers$|\\./)", message: "the relay imports only agent-link, the sign-in library, the MCP SDK's server, 'cloudflare:workers' and its own files (agents SPEC §4)." }] }] } },
+  { files: ["services/agents/test/**"], rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^(?!@simeonts/quizzard-quiz-agent-link$|@simeonts/quizzard-quiz-agent-tools$|cloudflare:(workers|test)$|vitest$|\\.{1,2}/)", message: "the relay's tests import only agent-link, the tool catalogue, the runtime's test modules, Vitest and their own files." }] }] } },
+  { files: ["services/agents/**"], ignores: ["services/agents/src/log.ts"], rules: { "no-console": ["error", {}] } },
+  { files: ["services/agents/src/log.ts"], rules: { "no-console": "off" } },
+  { files: ["services/agents/src/worker.ts"], rules: { "no-restricted-syntax": "off" } },
   { files: ["**/*.js", "**/*.mjs"], ...tseslint.configs.disableTypeChecked },
   { files: ["**/*.js", "**/*.mjs"], rules: { "@typescript-eslint/explicit-module-boundary-types": "off", "@typescript-eslint/naming-convention": "off" } },
   { files: ["scripts/**"], rules: { "no-console": "off" } },

@@ -41,7 +41,7 @@ describe("the catalogue", () => {
   it("marks what each tool does: reading, user text, asking the person", () => {
     const names = (pick: (tool: (typeof TOOLS)[number]) => boolean): string[] => TOOLS.filter(pick).map((tool) => tool.name);
     expect(names((tool) => tool.hints.readOnly)).toEqual(["get_guide", "list_quizzes", "get_quiz", "get_round", "check_quiz"]);
-    expect(names((tool) => tool.hints.returnsUserText)).toEqual(["list_quizzes", "get_quiz", "get_round"]);
+    expect(names((tool) => tool.hints.returnsUserText)).toEqual(["list_quizzes", "get_quiz", "get_round", "check_quiz"]);
     expect(names((tool) => tool.hints.asksPerson)).toEqual(["remove_item"]);
   });
 

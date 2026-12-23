@@ -1,0 +1,14 @@
+{
+  "name": "@simeonts/quizzard-quiz-agent-link",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agents: the frames between the open Quiz creator and the relay (services/agents), their limits and readers, the pairing code and the device key. No DOM, no socket, no crypto, no clock.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@simeonts/quizzard-quiz-agent-tools": "workspace:^"
+  }
+}

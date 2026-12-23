@@ -63,4 +63,12 @@
       white-space: nowrap;
     }
   }
+
+  /* A third way out under the two buttons (confirm.ts `other`): the quietest of the three, a full row of its own. */
+  .alert-other {
+    width: 100%;
+    margin-top: var(--space-2);
+    background: transparent;
+    color: var(--color-text-secondary);
+  }
 }

@@ -90,16 +90,23 @@ export interface StoredQuiz {
 
 /**
  * What became of a change. `gone`: the quiz is no longer there. `busy`: the app cannot take a change now (a game is
- * on, another change runs). `offline` / `space`: the pictures could not be fetched or kept. `pictures`: some pictures
- * do not exist — each is an issue in the draft's words. After anything but `ok: true`, nothing was changed.
+ * on, another change runs). `offline` / `space`: the pictures could not be fetched or kept. `slow`: fetching them took
+ * too long. `pictures`: some pictures do not exist — each is an issue in the draft's words. After anything but `ok: true`, nothing was changed.
  */
 export type WriteOutcome =
   | { readonly ok: true }
-  | { readonly ok: false; readonly reason: "gone" | "busy" | "offline" | "space" }
+  | { readonly ok: false; readonly reason: "gone" | "busy" | "offline" | "space" | "slow" }
   | { readonly ok: false; readonly reason: "pictures"; readonly issues: readonly DraftIssue[] };
 
 /** What the person is asked before it is deleted: a round of a quiz, or the whole quiz. */
 export type ConfirmAsk = { readonly what: "quiz"; readonly quizId: string } | { readonly what: "round"; readonly quizId: string; readonly roundId: string };
+
+/**
+ * What became of asking the person. `yes` / `no`: they answered (a "no" stands for the rest of the session: the app
+ * does not ask about the same thing again). `busy`: nobody was asked, or nobody answered — a game is on, the session
+ * ended, the question could not be shown, or it got no answer in time. `gone`: what was to be deleted is not there.
+ */
+export type ConfirmAnswer = "yes" | "no" | "busy" | "gone";
 
 /** What the app is asked to show: a quiz, one of its rounds or one question. */
 export interface OpenTarget {
@@ -140,8 +147,8 @@ export interface Workspace {
   create(quiz: Quiz, pictures?: readonly PendingPicture[]): Promise<WriteOutcome>;
   /** Deletes a quiz with its files. The tool has asked the person first (`confirm`). */
   remove(quizId: string): Promise<WriteOutcome>;
-  /** Asks the person in the app, with the app's own sheet; `false` when they say no or close it. */
-  confirm(ask: ConfirmAsk): Promise<boolean>;
+  /** Asks the person in the app, with the app's own sheet; closing it is a "no". Only `yes` allows the delete. */
+  confirm(ask: ConfirmAsk): Promise<ConfirmAnswer>;
   /** Shows a quiz, a round or a question on the person's screen; `false` when the app cannot now (a game is on). */
   open(target: OpenTarget): Promise<boolean>;
   /** The current time, ISO 8601. */

@@ -1,0 +1,128 @@
+// The words of the relay's one page, the sign-in at /authorize (docs/agents/SPEC.md §4b), in the app's languages. The
+// page is not part of the site: it has no language switch and takes the browser's `Accept-Language`.
+
+/** The page's languages; the first is the fallback. */
+export const PAGE_LANGUAGES = ["en", "bg", "de"] as const;
+/** One of {@link PAGE_LANGUAGES}. */
+export type PageLanguage = (typeof PAGE_LANGUAGES)[number];
+
+/** Every text of the page. `{host}`, `{name}`, `{left}`, `{minutes}` are filled in (escaped) by page.ts. */
+export interface PageTexts {
+  readonly title: string;
+  readonly heading: string;
+  /** Who asks: `{name}` is the assistant's own name for itself, `{host}` where the sign-in goes back to. */
+  readonly asks: string;
+  /** Shown instead of `asks` when the client named itself by a web address: `{name}` and its checked `{domain}`. */
+  readonly asksFrom: string;
+  readonly local: string;
+  readonly may: string;
+  readonly mayList: readonly string[];
+  readonly label: string;
+  readonly hint: string;
+  readonly connect: string;
+  readonly cancel: string;
+  readonly wrong: string;
+  readonly wait: string;
+  readonly limited: string;
+  readonly limitedHeading: string;
+  readonly full: string;
+  readonly expiredHeading: string;
+  readonly expired: string;
+  readonly invalidHeading: string;
+  readonly invalid: string;
+  readonly footer: string;
+}
+
+/** The page's texts by language. */
+export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
+  en: {
+    title: "Connect an assistant — Quizmage",
+    heading: "Connect an assistant to Quizmage",
+    asks: "{name} wants to work with the quizzes on your device. After you connect, you go back to {host}.",
+    asksFrom: "{name} ({domain}) wants to work with the quizzes on your device. After you connect, you go back to {host}.",
+    local: "This request comes from a program on this computer. Go on only if you started it yourself.",
+    may: "While Quizmage is open on your device, the assistant can:",
+    mayList: ["read your quizzes, and the text in them", "create and change quizzes, rounds and questions", "remove something only after you say yes in Quizmage"],
+    label: "Connection code",
+    hint: "Open quizmage.com → Quizzes → Connect an assistant. The code is 8 characters and works for 10 minutes, once.",
+    connect: "Connect",
+    cancel: "Cancel",
+    wrong: "That code is not right, or its time is up. Check it in Quizmage, or get a new one there. Tries left: {left}.",
+    wait: "Too many wrong codes. Wait {minutes} min, then get a new code in Quizmage and try again.",
+    limited: "Too many tries in a short time. Wait a minute, then try again.",
+    limitedHeading: "One moment",
+    full: "Quizmage's connection for assistants has used up its free allowance for today. Try again tomorrow.",
+    expiredHeading: "This page has expired",
+    expired: "Go back to your assistant and start connecting again. The code from Quizmage still works if you have not used it.",
+    invalidHeading: "This sign-in request cannot be used",
+    invalid: "The assistant sent a request Quizmage cannot accept. Go back to your assistant and start connecting again.",
+    footer: "Your quizzes stay on your device. Quizmage passes the assistant's requests on and keeps none of them.",
+  },
+  bg: {
+    title: "Свързване на асистент — Quizmage",
+    heading: "Свържете асистент с Quizmage",
+    asks: "{name} иска да работи с куизовете на Вашето устройство. След свързването се връщате в {host}.",
+    asksFrom: "{name} ({domain}) иска да работи с куизовете на Вашето устройство. След свързването се връщате в {host}.",
+    local: "Заявката идва от програма на този компютър. Продължете само ако Вие сте я стартирали.",
+    may: "Докато Quizmage е отворен на Вашето устройство, асистентът може:",
+    mayList: ["да чете куизовете Ви и текста в тях", "да създава и променя куизове, рундове и въпроси", "да изтрива само след като потвърдите в Quizmage"],
+    label: "Код за свързване",
+    hint: "Отворете quizmage.com → Куизове → Свържи асистент. Кодът е от 8 знака и важи 10 минути, еднократно.",
+    connect: "Свържи",
+    cancel: "Отказ",
+    wrong: "Кодът не е верен или е изтекъл. Проверете го в Quizmage или вземете нов оттам. Оставащи опити: {left}.",
+    wait: "Твърде много грешни кодове. Изчакайте {minutes} мин, вземете нов код от Quizmage и опитайте пак.",
+    limited: "Твърде много опити за кратко време. Изчакайте минута и опитайте пак.",
+    limitedHeading: "Един момент",
+    full: "Връзката на Quizmage за асистенти изчерпа безплатния си лимит за днес. Опитайте пак утре.",
+    expiredHeading: "Тази страница е изтекла",
+    expired: "Върнете се при асистента и започнете свързването отначало. Кодът от Quizmage още важи, ако не сте го използвали.",
+    invalidHeading: "Тази заявка за вход не може да се използва",
+    invalid: "Асистентът изпрати заявка, която Quizmage не може да приеме. Върнете се при асистента и започнете свързването отначало.",
+    footer: "Куизовете Ви остават на Вашето устройство. Quizmage само предава заявките на асистента и не пази нищо от тях.",
+  },
+  de: {
+    title: "Assistenten verbinden — Quizmage",
+    heading: "Einen Assistenten mit Quizmage verbinden",
+    asks: "{name} möchte mit den Quizzen auf deinem Gerät arbeiten. Nach dem Verbinden kommst du zurück zu {host}.",
+    asksFrom: "{name} ({domain}) möchte mit den Quizzen auf deinem Gerät arbeiten. Nach dem Verbinden kommst du zurück zu {host}.",
+    local: "Diese Anfrage kommt von einem Programm auf diesem Computer. Mach nur weiter, wenn du es selbst gestartet hast.",
+    may: "Solange Quizmage auf deinem Gerät geöffnet ist, kann der Assistent:",
+    mayList: ["deine Quizze und ihren Text lesen", "Quizze, Runden und Fragen anlegen und ändern", "etwas erst löschen, nachdem du in Quizmage zugestimmt hast"],
+    label: "Verbindungscode",
+    hint: "Öffne quizmage.com → Quizze → Assistenten verbinden. Der Code hat 8 Zeichen und gilt 10 Minuten, einmal.",
+    connect: "Verbinden",
+    cancel: "Abbrechen",
+    wrong: "Der Code stimmt nicht oder ist abgelaufen. Prüfe ihn in Quizmage oder hol dir dort einen neuen. Versuche übrig: {left}.",
+    wait: "Zu viele falsche Codes. Warte {minutes} Min., hol dir dann einen neuen Code in Quizmage und versuch es noch einmal.",
+    limited: "Zu viele Versuche in kurzer Zeit. Warte eine Minute und versuch es dann noch einmal.",
+    limitedHeading: "Einen Moment",
+    full: "Die Verbindung von Quizmage für Assistenten hat ihr kostenloses Kontingent für heute aufgebraucht. Versuch es morgen wieder.",
+    expiredHeading: "Diese Seite ist abgelaufen",
+    expired: "Geh zurück zu deinem Assistenten und starte das Verbinden neu. Der Code aus Quizmage gilt noch, wenn du ihn nicht benutzt hast.",
+    invalidHeading: "Diese Anmeldeanfrage kann nicht verwendet werden",
+    invalid: "Der Assistent hat eine Anfrage geschickt, die Quizmage nicht annehmen kann. Geh zurück zu deinem Assistenten und starte das Verbinden neu.",
+    footer: "Deine Quizze bleiben auf deinem Gerät. Quizmage reicht die Anfragen des Assistenten nur weiter und speichert nichts davon.",
+  },
+};
+
+/**
+ * Picks the page's language from `Accept-Language`: the listed language with the highest weight that the page has.
+ * @param header - the header's value, or `null`
+ */
+export function languageOf(header: string | null): PageLanguage {
+  let best: PageLanguage = PAGE_LANGUAGES[0];
+  let bestWeight = 0;
+  for (const part of (header ?? "").split(",").slice(0, 20)) {
+    const [tag = "", ...parameters] = part.trim().split(";");
+    const language = PAGE_LANGUAGES.find((known) => known === tag.trim().toLowerCase().split("-")[0]);
+    if (language === undefined) continue;
+    const q = parameters.map((parameter) => /^\s*q=([0-9.]+)\s*$/.exec(parameter)?.[1]).find((value) => value !== undefined);
+    const weight = q === undefined ? 1 : Number(q);
+    if (Number.isFinite(weight) && weight > bestWeight) {
+      best = language;
+      bestWeight = weight;
+    }
+  }
+  return best;
+}

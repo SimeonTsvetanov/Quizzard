@@ -179,6 +179,24 @@ describe("a call from the browser's assistant", () => {
     expect(state.log).toEqual([]);
   });
 
+  it("is not run when the browser cancels it while it waits for its turn behind another call", async () => {
+    const { fake, state } = connected();
+    const quiz = await fake.store.put(pubNight(fake.env), []);
+    const browser = fakeBrowser();
+    await connectBrowserDoor(state, browser.host).turnOn();
+    fake.answer = "later";
+    const asking = browser.tools.get("remove_item")?.execute({ quizId: quiz.id, what: "quiz" });
+    const cancelled = new AbortController();
+    const waiting = browser.tools.get("create_quiz")?.execute({ quiz: DRAFT }, { signal: cancelled.signal });
+    await expect.poll(() => fake.asked.length).toBe(1);
+    cancelled.abort();
+    fake.decide(false);
+    await asking;
+    expect(await waiting).toMatch(/^Nothing was done: the call was cancelled/);
+    expect((await fake.store.list()).map((line) => line.name)).toEqual(["Pub night"]);
+    expect(state.log.map((entry) => entry.tool)).toEqual(["remove_item"]);
+  });
+
   it("answers in words after the person stopped, when a browser still holds a tool", async () => {
     const { fake, state } = connected();
     const browser = fakeBrowser();
@@ -266,6 +284,36 @@ describe("taking the tools back", () => {
       prefsOf(fake).set(AGENT_BROWSER_KEY, kept);
       expect(readBrowserDoor(prefsOf(fake))).toBe(false);
     }
+  });
+});
+
+describe("doors and sessions that overlap", () => {
+  it("registers every tool once again after Disconnect: nothing of the session before is left in the browser", async () => {
+    const { state } = connected();
+    const browser = fakeBrowser();
+    const door = connectBrowserDoor(state, browser.host);
+    await door.turnOn();
+    const first = state.session;
+    first?.stop();
+    expect(browser.tools.size).toBe(0);
+    // Pressed twice in a row, as a person in a hurry does.
+    await Promise.all([door.turnOn(), door.turnOn()]);
+    expect([door.status, browser.tools.size, state.session === first, state.session?.isActive]).toEqual(["on", TOOLS.length, false, true]);
+    expect(browser.signals).toHaveLength(TOOLS.length * 2);
+    expect(browser.signals.map((signal) => signal.aborted)).toEqual([...TOOLS.map(() => true), ...TOOLS.map(() => false)]);
+  });
+
+  it("a second creator in the same page registers nothing over the first one's tools: its door fails whole, the first one's calls still land in its own library", async () => {
+    const one = connected();
+    const two = connected();
+    const browser = fakeBrowser();
+    await connectBrowserDoor(one.state, browser.host).turnOn();
+    const second = connectBrowserDoor(two.state, browser.host);
+    await second.turnOn();
+    expect([second.status, two.state.session, browser.tools.size]).toEqual(["failed", null, TOOLS.length]);
+    expect(browser.signals.slice(TOOLS.length).every((signal) => signal.aborted)).toBe(true);
+    await browser.tools.get("create_quiz")?.execute({ quiz: DRAFT });
+    expect([(await one.fake.store.list()).length, (await two.fake.store.list()).length]).toEqual([1, 0]);
   });
 });
 

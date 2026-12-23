@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { app } from "../../app.config.ts";
+import { precacheUrls } from "../../scripts/precache.ts";
+import { precachedAgentFiles } from "../../scripts/precache-agent.ts";
 import { putInLibrary } from "./support/quiz-db.ts";
 import { PICTURES, pubNight, root, screen, stage, stored, toastWith, undoToast } from "./support/quiz-ux.ts";
 
@@ -53,6 +55,22 @@ async function fakeCommons(page: Page): Promise<void> {
   await page.route("https://thumb.wikimedia.org/**", (route) => route.fulfill({ body: readFileSync(PICTURES.landscape), contentType: "image/jpeg", headers: open }));
 }
 
+/** The ids of the files the creator's database holds, of every quiz. */
+const storedFiles = (page: Page): Promise<string[]> =>
+  page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const request = indexedDB.open("quizzard-quiz");
+        request.onsuccess = () => {
+          const keys = request.result.transaction("media").objectStore("media").getAllKeys();
+          keys.onsuccess = () => {
+            request.result.close();
+            resolve(keys.result.map((key) => JSON.stringify(key)).map((key) => /"([^"]*)"\]$/.exec(key)?.[1] ?? key));
+          };
+        };
+      }),
+  );
+
 /** The stored "Pub night". */
 async function pub(page: Page): Promise<Awaited<ReturnType<typeof stored>>[number]["quiz"]> {
   const found = (await stored(page)).find((file) => file.quiz.id === "ux-quiz");
@@ -99,7 +117,32 @@ test.describe("the switch off", () => {
   });
 });
 
+test("the service worker keeps none of the assistant's code: its chunk and stylesheet are not in the precache list", async ({ request }) => {
+  const urls = precacheUrls(await (await request.get("./service-worker.js")).text());
+  expect(urls.length).toBeGreaterThan(0);
+  const texts = new Map(await Promise.all(urls.filter((url) => /\.(?:js|css)$/.test(url)).map(async (url) => [url, await (await request.get(`./${url}`)).text()] as const)));
+  expect(precachedAgentFiles(urls, (url) => texts.get(url) ?? "")).toEqual([]);
+  expect(urls.filter((url) => /agent/i.test(url))).toEqual([]);
+});
+
 test.describe("the switch on", () => {
+  test("without a network the menu's place says it needs a connection, the creator works, and the line comes when the network is back", async ({ page }) => {
+    await openWithAgent(page);
+    // The chunk is not kept by the service worker: offline, its request fails.
+    await page.route("**/assets/miniapp-quiz-agent-*.js", (route) => route.abort("internetdisconnected"));
+    await page.reload();
+    await expect(root(page).locator("[data-agent-offline]")).toHaveText("Connect an assistant (Beta) needs an internet connection.");
+    await expect(entry(page)).toHaveCount(0);
+    await root(page).locator(".quiz-card-open").first().click();
+    await expect(root(page).locator(".quiz-round-card")).toHaveCount(2);
+    await page.goBack();
+    await expect(root(page).locator("[data-agent-offline]")).toBeVisible();
+    await page.unroute("**/assets/miniapp-quiz-agent-*.js");
+    await page.evaluate(() => { window.dispatchEvent(new Event("online")); });
+    await expect(entry(page)).toBeVisible();
+    await expect(root(page).locator("[data-agent-offline]")).toHaveCount(0);
+  });
+
   test("the creator's own menu has the line; its sheet says what this is, that nothing is connected, and names both ways", async ({ page }) => {
     await openWithAgent(page);
     await expect(entry(page)).toHaveText("Connect an assistant (Beta)");
@@ -198,7 +241,7 @@ test.describe("the switch on", () => {
     expect(kept?.rounds[0]?.questions[0]?.media?.id).toBeTruthy();
   });
 
-  test("remove_item for a round: the app asks for the assistant; No keeps the round, Yes deletes it and offers Undo", async ({ page }) => {
+  test("remove_item for a round: the app asks for the assistant; No keeps the round and is not asked about again, Yes deletes another and offers Undo", async ({ page }) => {
     await openWithAgent(page);
     await start(page);
     await root(page).locator(".quiz-card-open").first().click();
@@ -211,20 +254,71 @@ test.describe("the switch on", () => {
     await expect(root(page).locator(".quiz-round-card")).toHaveCount(2);
     expect((await pub(page)).rounds).toHaveLength(2);
 
-    const agreed = run(page, "remove_item", { quizId: "ux-quiz", what: "round", id: "r2" });
-    await expect(confirmSheet(page)).toContainText("The assistant wants to delete the round “Music”");
+    // The person said no: the same round is not asked about a second time while this assistant is connected (SPEC R1).
+    const again = await run(page, "remove_item", { quizId: "ux-quiz", what: "round", id: "r2" });
+    expect(again.ok).toBe(false);
+    expect(again.text).toContain("the person said no");
+    await expect(confirmSheet(page)).toHaveCount(0);
+    expect((await pub(page)).rounds).toHaveLength(2);
+
+    const agreed = run(page, "remove_item", { quizId: "ux-quiz", what: "round", id: "r1" });
+    await expect(confirmSheet(page)).toContainText("The assistant wants to delete the round “History”");
     await confirmSheet(page).locator("button[value=ok]").click();
     const result = await agreed;
     expect(result.ok, result.text).toBe(true);
     await expect(root(page).locator(".quiz-round-card")).toHaveCount(1);
     await expect(undoToast(page)).toBeVisible();
-    await expect.poll(async () => (await pub(page)).rounds.length).toBe(1);
+    await expect.poll(async () => (await pub(page)).rounds.map((round) => round.id)).toEqual(["r2"]);
 
     await page.reload();
     await expect(root(page).locator(".quiz-round-card")).toHaveCount(1);
     await page.goBack();
     await entry(page).click();
     await expect(sheet(page).locator("[data-agent-log-empty]")).toBeVisible(); // a reload ends the session and its list
+  });
+
+  test("the question about a delete has a third, quiet way out: Disconnect the assistant — nothing is deleted and the session ends", async ({ page }) => {
+    await openWithAgent(page);
+    await start(page);
+    const asked = run(page, "remove_item", { quizId: "ux-quiz", what: "quiz" });
+    const waiting = run(page, "update_quiz", { quizId: "ux-quiz", name: "Changed after the end" });
+    const other = confirmSheet(page).locator("button[value=other]");
+    await expect(other).toHaveText("Disconnect the assistant");
+    expect((await new AxeBuilder({ page }).include("dialog.alert[open]").analyze()).violations).toEqual([]);
+    await other.click();
+    await expect(confirmSheet(page)).toHaveCount(0);
+    for (const answer of [await asked, await waiting]) {
+      expect(answer.ok).toBe(false);
+      expect(answer.text).toContain("disconnected the assistant");
+    }
+    await expect(banner(page)).toBeHidden();
+    await expect(toastWith(page, "The assistant is disconnected")).toBeVisible();
+    expect((await pub(page)).name).toBe("Pub night");
+    await expect(root(page).locator(".quiz-card")).toHaveCount(1);
+  });
+
+  test("the session ending closes the question it had open, and the waiting call is answered", async ({ page }) => {
+    await openWithAgent(page);
+    await start(page);
+    const asked = run(page, "remove_item", { quizId: "ux-quiz", what: "quiz" });
+    await expect(confirmSheet(page)).toBeVisible();
+    await page.evaluate(() => { (globalThis as unknown as { quizzardE2eAgent: { stop(): void } }).quizzardE2eAgent.stop(); });
+    await expect(confirmSheet(page)).toHaveCount(0);
+    const answer = await asked;
+    expect(answer.ok).toBe(false);
+    expect(answer.text).toContain("disconnected the assistant");
+    await expect(root(page).locator(".quiz-card")).toHaveCount(1);
+  });
+
+  test("a question removed from a quiz that is not open offers the Undo a tap would; Undo puts it back", async ({ page }) => {
+    await openWithAgent(page);
+    await start(page);
+    const removed = await run(page, "remove_item", { quizId: "ux-quiz", what: "question", id: "q2" });
+    expect(removed.ok, removed.text).toBe(true);
+    await expect.poll(async () => (await pub(page)).rounds[0]?.questions.map((question) => question.id)).toEqual(["q1", "q3"]);
+    await expect(root(page).locator("#quiz-library-title")).toBeVisible();
+    await undoToast(page).click();
+    await expect.poll(async () => (await pub(page)).rounds[0]?.questions.map((question) => question.id)).toEqual(["q1", "q2", "q3"]);
   });
 
   test("the list says how each call ended: done, not allowed by the person", async ({ page }) => {
@@ -263,17 +357,37 @@ test.describe("the switch on", () => {
     await expect(prompt).toBeFocused();
     // A change to the very question being typed in is refused: nothing typed is lost.
     await page.keyboard.type("!");
-    const clash = run(page, "update_question", { quizId: "ux-quiz", questionId: "q1", q: "The tool's words" });
+    const clash = await run(page, "update_question", { quizId: "ux-quiz", questionId: "q1", q: "The tool's words" });
+    expect(clash.ok).toBe(false);
+    // And when the person types between the tool's reading of the quiz and its writing: the tool has read the quiz
+    // and waits for its picture (the answer of Commons is held here), a key is pressed, then the picture comes.
+    let letPictureCome: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { letPictureCome = resolve; });
+    let isAsked: () => void = () => undefined;
+    const asked = new Promise<void>((resolve) => { isAsked = resolve; });
+    const open = { "access-control-allow-origin": "*" };
+    await page.route("https://commons.wikimedia.org/w/api.php**", async (route) => {
+      isAsked();
+      await held;
+      await route.fulfill({ headers: open, json: { query: { pages: [{ title: "File:Paris.jpg", imageinfo: [{ mime: "image/jpeg", thumburl: "https://thumb.wikimedia.org/paris.jpg", thumbwidth: 640, thumbheight: 360, size: 15624 }] }] } } });
+    });
+    await page.route("https://thumb.wikimedia.org/**", (route) => route.fulfill({ body: readFileSync(PICTURES.landscape), contentType: "image/jpeg", headers: open }));
+    const between = run(page, "update_question", { quizId: "ux-quiz", questionId: "q1", q: "The tool's words", picture: "File:Paris.jpg" });
+    await asked;
     await page.keyboard.type("!");
-    await clash;
-    await expect(prompt).toHaveValue(/^Which river flows through Paris\? Half a word!!$|^The tool's words$/);
+    letPictureCome();
+    const late = await between;
+    expect(late.ok, late.text).toBe(false);
+    await expect(prompt).toBeFocused();
+    await expect(prompt).toHaveValue("Which river flows through Paris? Half a word!!");
 
-    // Both are stored: what the person typed and what the tool changed.
+    // Both are stored: what the person typed and what the tool changed; the refused picture is not kept.
     await prompt.blur();
     await expect(banner(page).locator("[data-agent-waiting]")).toBeHidden();
-    await expect.poll(async () => (await pub(page)).rounds[0]?.questions.map((question) => question.prompt).slice(0, 2)).toEqual([await prompt.inputValue(), "Who designed the first pyramid?"]);
+    await expect.poll(async () => (await pub(page)).rounds[0]?.questions.map((question) => question.prompt).slice(0, 2)).toEqual(["Which river flows through Paris? Half a word!!", "Who designed the first pyramid?"]);
+    expect(await storedFiles(page)).toEqual(["m-land"]);
     await page.reload();
-    await expect(screen(page, "editor").locator("[data-prompt]")).toHaveValue(/Half a word|The tool's words/);
+    await expect(screen(page, "editor").locator("[data-prompt]")).toHaveValue("Which river flows through Paris? Half a word!!");
   });
 
   test("a game is never touched: a change to the quiz being played is refused, nothing is asked, and the stage stays", async ({ page }) => {

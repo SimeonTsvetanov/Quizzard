@@ -1,9 +1,9 @@
 // How a tool is written: its words, its fields and a function that gets the input already opened (an object with
 // only known fields, the required ones there). `defineTool` builds the schema a door sends and wraps the function so
-// that every answer leaves the catalogue under the size limit.
+// that every answer leaves the catalogue under the size limit and names no id that is not shaped like one.
 import { defaultRegistries } from "@simeonts/quizzard-quiz-core";
 import { type Input, openInput } from "./input.ts";
-import { capped } from "./result.ts";
+import { capped, withSafeIds } from "./result.ts";
 import type { InputSchema, PropertySchema, Tool, ToolEnv, ToolHints, ToolResult, Workspace } from "./types.ts";
 
 /** The app's shared registries: what a tool uses when a caller gives no other. */
@@ -48,6 +48,10 @@ export function defineTool(spec: ToolSpec): Tool {
     description: spec.description,
     inputSchema,
     hints: spec.hints,
-    run: async (input, workspace, env = defaultToolEnv) => capped(await spec.run(openInput(input, inputSchema), workspace, env)),
+    run: async (input, workspace, env = defaultToolEnv) => {
+      const result = capped(await spec.run(openInput(input, inputSchema), workspace, env));
+      // An id of a stored quiz that is not shaped like one never leaves the catalogue (SPEC R6).
+      return result.ok && result.data !== undefined ? { ...result, data: withSafeIds(result.data) } : result;
+    },
   };
 }

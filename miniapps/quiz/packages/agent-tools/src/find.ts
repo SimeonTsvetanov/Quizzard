@@ -74,6 +74,8 @@ export function outcomeFailure(outcome: WriteOutcome): Failure | undefined {
       return fail("Nothing was changed: the app cannot take a change right now (a game is being played, or another change is still running). Try again in a moment, or ask the person.");
     case "offline":
       return fail("Nothing was changed: the pictures could not be fetched because the device is offline. Try again later, or send it without pictures.");
+    case "slow":
+      return fail("Nothing was changed: fetching the pictures took too long. Try again with fewer pictures in one call, or send it without pictures.");
     case "space":
       return fail(`Nothing was changed: there is no room for the pictures (the device is full, or the quiz has reached its ${String(QUIZ_MEDIA_MAX_BYTES / (1024 * 1024))} MB of media). Send it with fewer pictures.`);
     case "pictures":

@@ -92,7 +92,14 @@ export interface MiniAppContext {
   readonly query: URLSearchParams;
   readonly shell: {
     toast(message: string, options?: { tone?: "info" | "error"; action?: { label: string; run(): void } }): void;
-    confirm(options: { title: string; text?: string; confirm: string; cancel?: string; danger?: boolean }): Promise<boolean>;
+    /**
+     * Asks before something is deleted, replaced or discarded; `true` only for the confirm button. `other`: a third,
+     * quiet action under the two buttons — it closes the question (the answer is `false`), then runs. `signal`: aborting
+     * it closes the question as Cancel does. A host may leave both out (then the question has its two buttons).
+     */
+    confirm(options: {
+      title: string; text?: string; confirm: string; cancel?: string; danger?: boolean; other?: { label: string; run(): void }; signal?: AbortSignal;
+    }): Promise<boolean>;
     /**
      * Shares text: the device's share sheet, else WhatsApp and Copy. `title` left out = the app's name, `""` = none (chat
      * apps print a title as a line of its own above the text); `url` goes on its own line after the text.

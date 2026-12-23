@@ -17,9 +17,13 @@ export interface FakeApp {
   /** Every toast, with the run of its action when it has one. */
   readonly toasts: { readonly message: string; readonly undo?: () => void }[];
   /** Every question the shell asked. */
-  readonly asked: { readonly title: string; readonly text?: string; readonly confirm: string }[];
-  /** What the person answers; yes at first. */
-  answer: boolean;
+  readonly asked: { readonly title: string; readonly text?: string; readonly confirm: string; readonly other?: { readonly label: string; run(): void }; readonly signal?: AbortSignal }[];
+  /** What the person answers; yes at first. `"later"`: the question stays open until `decide` (or its signal) closes it. */
+  answer: boolean | "later";
+  /** Answers the question that is open (`answer` "later"). */
+  decide(answer: boolean): void;
+  /** The person's cursor is in a text field of the creator; no at first. */
+  inField: boolean;
   /** How many times the screen was drawn again through the keeper. */
   redraws: number;
   /** Whether the app may show another screen; yes at first. */
@@ -43,6 +47,20 @@ export function pubNight(env: Env, name = "Pub night"): Quiz {
   return quiz;
 }
 
+/** What the fake shell was asked. */
+type Asked = FakeApp["asked"][number];
+
+/** The shell's question, as the fake answers it: at once, or — `answer` "later" — when `decide` or its signal closes it (as Cancel does). */
+function fakeConfirm(fake: Pick<FakeApp, "asked" | "answer">, options: Asked, opened: (resolve: (answer: boolean) => void) => void): Promise<boolean> {
+  fake.asked.push(options);
+  const { answer } = fake;
+  if (answer !== "later") return Promise.resolve(answer);
+  return new Promise<boolean>((resolve) => {
+    opened(resolve);
+    options.signal?.addEventListener("abort", () => { resolve(false); }, { once: true });
+  });
+}
+
 /** Makes a fake creator on an empty library. */
 export function fakeApp(): FakeApp {
   const env: Env = { ids: sequentialIds("a"), registries: createRegistries() };
@@ -50,20 +68,19 @@ export function fakeApp(): FakeApp {
   const store = createQuizStore({ factory: new IDBFactory(), keyRange: IDBKeyRange, env, now: () => `2026-12-23T10:00:${String(tick++).padStart(2, "0")}.000Z` });
   const controller = new AbortController();
   const prefs = new Map<string, unknown>();
-  const fake: Omit<FakeApp, "app" | "keeper"> = { store, env, toasts: [], asked: [], answer: true, redraws: 0, canMove: true, held: 0, close: () => { controller.abort(); } };
+  let open: ((answer: boolean) => void) | null = null;
+  const fake: Omit<FakeApp, "app" | "keeper"> = { store, env, toasts: [], asked: [], answer: true, decide: (answer) => { open?.(answer); }, inField: false, redraws: 0, canMove: true, held: 0, close: () => { controller.abort(); } };
   const keeper: ScreenKeeper = {
     redraw: () => { fake.redraws += 1; },
     isPlaying: () => app.route.screen === "play" || app.route.screen === "sample",
     canMove: () => fake.canMove && app.route.screen !== "play",
+    isInField: () => fake.inField,
     isWaiting: false,
     onWaiting: () => () => undefined,
   };
   const shell = {
     toast: (message: string, options?: { action?: { run(): void } }) => { fake.toasts.push({ message, ...(options?.action ? { undo: () => { options.action?.run(); } } : {}) }); },
-    confirm: (options: { title: string; text?: string; confirm: string }) => {
-      fake.asked.push(options);
-      return Promise.resolve(fake.answer);
-    },
+    confirm: (options: Asked) => fakeConfirm(fake, options, (resolve) => { open = resolve; }),
     setTitle: () => undefined,
     holdUpdates: () => {
       fake.held += 1;
@@ -79,12 +96,20 @@ export function fakeApp(): FakeApp {
     app.route = app.current === null ? { screen: "library" } : route;
   };
   let shown: Promise<void> = Promise.resolve();
+  let unsaved: { readonly quiz: Quiz; readonly media: readonly MediaEntry[] } | null = null;
   const library: Route = { screen: "library" };
   // because the workspace reads only these members; a whole App would need a DOM, a history and the screens
   const app = {
     signal: controller.signal, store, env, lang: "en", t: createTranslator("en"), route: library, library: null, current: null, agent: null,
-    saver: { flush: async () => { if (app.current) await store.restore(app.current); } },
-    media: { quizId: null, added: [] as string[], add(id: string) { this.added.push(id); } },
+    // As the creator's saver: only what a change left waiting is written (a sample being played never is).
+    saver: {
+      flush: async () => {
+        const job = unsaved;
+        unsaved = null;
+        if (job) await store.restore(job);
+      },
+    },
+    media: { quizId: null as string | null, added: [] as string[], add(id: string) { this.added.push(id); } },
     context: { shell, storage: { prefs: { get: <T,>(key: string, fallback: T): T => (prefs.has(key) ? (prefs.get(key) as T) : fallback), set: (key: string, value: unknown) => { prefs.set(key, value); return true; }, remove: (key: string) => { prefs.delete(key); } }, notifySaved: () => undefined } },
     nav: { depth: () => 0 },
     go: (route: Route) => { shown = show(route); },
@@ -92,6 +117,7 @@ export function fakeApp(): FakeApp {
     change(next: Quiz, media?: readonly MediaEntry[]) {
       if (app.current === null || (next === app.current.quiz && media === undefined)) return false;
       app.current = { quiz: normalizeTiebreak(next, env.registries), media: media ?? app.current.media };
+      unsaved = app.current;
       return true;
     },
   } as unknown as App;

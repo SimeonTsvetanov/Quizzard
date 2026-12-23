@@ -2,9 +2,10 @@
 // The screen while an assistant works (agent/screen.ts; agents PLAN AG-02): a change is drawn at once, unless that
 // would take a field's cursor, an open window or a press from the person — then as soon as it no longer does.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TYPING_MS, createScreenKeeper, isTextField } from "../src/agent/screen.ts";
+import { TYPING_MS, WAITING_CHECK_MS, createScreenKeeper, isTextField } from "../src/agent/screen.ts";
 import type { Route } from "../src/app/routes.ts";
 import type { App } from "../src/app/state.ts";
+import { openFilePicker, whileHeld } from "../src/dom/update-hold.ts";
 
 /** A creator's element with a screen that holds a name field and a button; `draw` puts a new screen in. */
 function setUp(route: Route = { screen: "library" }) {
@@ -36,6 +37,8 @@ function setUp(route: Route = { screen: "library" }) {
 
 /** Lets the tasks the keeper queued run. */
 const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 5); });
+/** Lets the keeper ask once more whether a waiting drawing still must wait. */
+const check = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, WAITING_CHECK_MS + 50); });
 
 afterEach(() => { document.body.replaceChildren(); });
 
@@ -105,6 +108,55 @@ describe("drawing a tool's change", () => {
     window.dispatchEvent(new Event("pointerup"));
     await settle();
     expect(draws).toHaveLength(2);
+    end();
+  });
+
+  it("waits while a file picker is open, and draws by itself once it is closed — nothing else tells it", async () => {
+    const { host, keeper, draws, end } = setUp();
+    const input = Object.assign(document.createElement("input"), { type: "file" });
+    host.firstElementChild?.append(input);
+    let held = 0;
+    openFilePicker(input, () => { held += 1; return () => { held -= 1; }; });
+    keeper.redraw();
+    expect([draws.length, keeper.isWaiting, input.isConnected, held]).toEqual([0, true, true, 1]);
+    await check();
+    expect([draws.length, keeper.isWaiting]).toEqual([0, true]);
+    // The person closes the picker without a file: no key, no press, no field is left.
+    input.dispatchEvent(new Event("cancel"));
+    expect(held).toBe(0);
+    await check();
+    expect([draws.length, keeper.isWaiting]).toEqual([1, false]);
+    end();
+  });
+
+  it("waits while a file is being read, cut, stored or made: a running task, a part of the screen marked busy", async () => {
+    const { host, keeper, draws, end } = setUp();
+    let done: () => void = () => undefined;
+    const task = whileHeld(() => () => undefined, () => new Promise<void>((resolve) => { done = resolve; }));
+    keeper.redraw();
+    expect([draws.length, keeper.isWaiting]).toEqual([0, true]);
+    done();
+    await task;
+    await check();
+    expect([draws.length, keeper.isWaiting]).toEqual([1, false]);
+    const box = document.createElement("div");
+    box.setAttribute("aria-busy", "true");
+    host.firstElementChild?.append(box);
+    keeper.redraw();
+    expect([draws.length, keeper.isWaiting]).toEqual([1, true]);
+    box.removeAttribute("aria-busy");
+    await check();
+    expect([draws.length, keeper.isWaiting]).toEqual([2, false]);
+    end();
+  });
+
+  it("tells whether the person's cursor is in a text field of the creator", () => {
+    const { host, keeper, field, end } = setUp();
+    expect(keeper.isInField()).toBe(false);
+    field().focus();
+    expect(keeper.isInField()).toBe(true);
+    host.querySelector<HTMLElement>("[data-open]")?.focus();
+    expect(keeper.isInField()).toBe(false);
     end();
   });
 

@@ -156,7 +156,8 @@ describe("get_round", () => {
     const [picture, audio, choice] = listOf(dataOf(result), "questions");
     expect(picture).toMatchObject({ kind: "picture", a: "A cat", file: { type: "image", name: "cat.png", credit: "Jane · CC BY" }, answerPicture: { missing: true }, hasMusic: true });
     expect(picture).not.toHaveProperty("missing");
-    expect(audio).toMatchObject({ kind: "audio", answerType: "mystery", notSupported: true });
+    // An answer type this version does not know is text from a file: named "unknown", never shown back (SPEC R6).
+    expect(audio).toMatchObject({ kind: "audio", answerType: "unknown", notSupported: true });
     expect(choice).toMatchObject({ options: ["", ""], correct: [], missing: ["text", "options", "correct"] });
     expect(JSON.stringify(result)).not.toContain("data:");
   });
