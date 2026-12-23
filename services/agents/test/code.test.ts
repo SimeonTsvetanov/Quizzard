@@ -56,14 +56,27 @@ describe("asking for a code", () => {
   });
 
   it("is limited per address and per device in a minute", async () => {
-    const address = freshAddress();
-    const byAddress: number[] = [];
-    for (let n = 0; n < 7; n += 1) byAddress.push((await postCode(newKey(), { address })).status);
+    // The limiter counts in fixed minutes: a burst that straddles the turn of a minute is counted in two of them (seen in
+    // CI as 7 of 7 let through). A second burst right after it cannot straddle one too, so each case gets two goes.
+    const burst = async (post: () => Promise<Response>): Promise<number[]> => {
+      const statuses: number[] = [];
+      for (let n = 0; n < 7; n += 1) statuses.push((await post()).status);
+      return statuses;
+    };
+    const limited = async (fresh: () => () => Promise<Response>): Promise<number[]> => {
+      const first = await burst(fresh());
+      return first.includes(429) ? first : burst(fresh());
+    };
+    const byAddress = await limited(() => {
+      const address = freshAddress();
+      return () => postCode(newKey(), { address });
+    });
     expect(byAddress.filter((status) => status === 201).length).toBeLessThanOrEqual(5);
     expect(byAddress).toContain(429);
-    const key = newKey();
-    const byDevice: number[] = [];
-    for (let n = 0; n < 7; n += 1) byDevice.push((await postCode(key)).status);
+    const byDevice = await limited(() => {
+      const key = newKey();
+      return () => postCode(key);
+    });
     expect(byDevice.filter((status) => status === 201).length).toBeLessThanOrEqual(5);
     expect(byDevice).toContain(429);
   });
