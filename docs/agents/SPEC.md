@@ -1,6 +1,6 @@
 # Agents (an AI assistant works in Quizmage through tools) — SPEC
 
-Status: **draft for Moni, 2026-12-23. Not approved, no app code yet.** Facts and sources: [STACK.md](STACK.md).
+Status: **approved to start by Moni on 2026-12-23**; §7 answered "as recommended" (DECISIONS). No app code yet. Plan: [PLAN.md](PLAN.md). Facts and sources: [STACK.md](STACK.md).
 Source: Moni, 2026-12-21 and 2026-12-23: an agent with access should do everything a person can do in the app, from
 making quizzes to hosting them as the quizmaster; first goal: it makes and changes quizzes through a direct link to
 the app (not only through the pasted prompt), adds video and audio from the person's computer or phone and cuts
@@ -123,7 +123,7 @@ knows the other.
   (`scripts/seo.test.ts` asserts today that they never do: the test changes with the decision).
 - CSP `connect-src` gains `https://` and `wss://agents.quizmage.com`.
 
-## 7. Moni decides (my recommendation first)
+## 7. Moni decided on 2026-12-23: the first of each ("Да одобрявам ги")
 1. **Door B connects by sign-in with a code** (§4b) — or the simpler code-in-chat first.
 2. **A second Worker `quizmage-agents` on `agents.quizmage.com`** — or inside the rooms Worker (cheaper to build,
    but a mistake there can stop Play online).
