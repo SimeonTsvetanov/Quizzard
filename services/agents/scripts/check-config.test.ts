@@ -11,7 +11,7 @@ import { COST } from "./cost.ts";
 const AGENTS_FILE = fileURLToPath(new URL("../wrangler.jsonc", import.meta.url));
 const ROOMS_FILE = fileURLToPath(new URL("../../rooms/wrangler.jsonc", import.meta.url));
 
-const VARS = { PUBLIC_URL: "https://agents.quizmage.com", PLAN_DAILY_ROWS: "100000", PLAN_DAILY_REQUESTS: "100000", ROWS_PER_DAY: "9000", LINKS_PER_DAY: "300", CALLS_PER_DAY: "10000", CALLS_PER_LINK: "2000", LINKS_PER_ADDRESS: "30", LINKS_PER_DEVICE: "30", WAIT_SECONDS_PER_DAY: "20000", REGISTRATIONS_PER_DAY: "200", CODE_TRIES: "5", WRONG_CODES_PER_DAY: "500", RATE_LIMITS: "on", ORIGINS: "https://quizmage.com", MCP_ORIGINS: "", PLAN_DAILY_GB_SECONDS: "13000" };
+const VARS = { PUBLIC_URL: "https://agents.quizmage.com", PLAN_DAILY_ROWS: "100000", PLAN_DAILY_REQUESTS: "100000", ROWS_PER_DAY: "7200", LINKS_PER_DAY: "300", CALLS_PER_DAY: "10000", CALLS_PER_LINK: "2000", LINKS_PER_ADDRESS: "30", LINKS_PER_DEVICE: "30", WAIT_SECONDS_PER_DAY: "20000", REGISTRATIONS_PER_DAY: "200", CODE_TRIES: "5", WRONG_CODES_PER_DAY: "500", RATE_LIMITS: "on", ORIGINS: "https://quizmage.com", MCP_ORIGINS: "", PLAN_DAILY_GB_SECONDS: "13000" };
 const SAFE = { name: "quizmage-agents", workers_dev: false, preview_urls: false, routes: [...APPROVED_ROUTES], observability: { logs: { invocation_logs: false } }, vars: VARS };
 const ROOMS = { name: "quizmage-rooms", vars: { ROOMS_PER_DAY: "90" } };
 /** The rooms' reserved rows at 90 rooms a day: 90 × (1,000 + 7). */
@@ -76,15 +76,20 @@ describe("the relay's own config", () => {
   });
 });
 
+/** The relay's Durable Object requests of a full day at SAFE's caps: links, calls, the devices' own ends and the desk's alarm. */
+const RELAY_OBJECT_REQUESTS = 300 * COST.linkObjectRequests + 10_000 * COST.callObjectRequests + 300 * COST.deviceEndObjectRequests + COST.deskAlarmObjectRequests;
+
 describe("the day of both Workers", () => {
   it("adds the rooms' reserved rows and a full day of games to the relay's caps", () => {
     expect(dayCostOf(SAFE, ROOMS)).toEqual({
-      rows: ROOM_ROWS + 9000,
+      // Beside the relay's own cap: what devices write on a later day when their alarms end them, and the desk's alarm.
+      rows: ROOM_ROWS + 7200 + 300 * COST.deviceEndRows + COST.deskAlarmRows,
       workerRequests: 90 * ROOM_COST.workerRequests + 300 * COST.linkWorkerRequests + 10_000 * COST.callWorkerRequests,
-      objectRequests: 90 * ROOM_COST.objectRequests + 300 * COST.linkObjectRequests + 10_000 * COST.callObjectRequests,
-      gbSeconds: 90 * ROOM_COST.gbSeconds + 20_000 * COST.objectGb + (300 * COST.linkObjectRequests + 10_000 * COST.callObjectRequests) * COST.handlerSeconds * COST.objectGb,
+      objectRequests: 90 * ROOM_COST.objectRequests + RELAY_OBJECT_REQUESTS,
+      gbSeconds: 90 * ROOM_COST.gbSeconds + 20_000 * COST.objectGb + RELAY_OBJECT_REQUESTS * COST.handlerSeconds * COST.objectGb,
     });
-    expect(Math.ceil(dayCostOf(SAFE, ROOMS)?.gbSeconds ?? 0)).toBe(3737);
+    expect(dayCostOf(SAFE, ROOMS)?.objectRequests).toBe(70_392);
+    expect(Math.ceil(dayCostOf(SAFE, ROOMS)?.gbSeconds ?? 0)).toBe(3764);
     expect(budgetProblems(SAFE, ROOMS)).toEqual([]);
   });
 
@@ -99,8 +104,12 @@ describe("the day of both Workers", () => {
   });
 
   it("fails when the relay's rows and the rooms' pass the plan — the relay is the one to lower", () => {
-    expect(budgetProblems(withVars({ ROWS_PER_DAY: String(FREE_PLAN_DAILY - ROOM_ROWS) }), ROOMS)).toEqual([expect.stringContaining("vars.ROWS_PER_DAY")]);
-    expect(budgetProblems(withVars({ ROWS_PER_DAY: String(FREE_PLAN_DAILY - ROOM_ROWS - 1) }), ROOMS)).toEqual([]);
+    const beside = 300 * COST.deviceEndRows + COST.deskAlarmRows;
+    expect(budgetProblems(withVars({ ROWS_PER_DAY: String(FREE_PLAN_DAILY - ROOM_ROWS - beside) }), ROOMS)).toEqual([expect.stringContaining("vars.ROWS_PER_DAY")]);
+    expect(budgetProblems(withVars({ ROWS_PER_DAY: String(FREE_PLAN_DAILY - ROOM_ROWS - beside - 1) }), ROOMS)).toEqual([]);
+    // The cap before devices ended by themselves no longer fits: their rows of a later day are part of the day.
+    expect(budgetProblems(withVars({ ROWS_PER_DAY: "9000" }), ROOMS)).toEqual([expect.stringContaining("vars.ROWS_PER_DAY")]);
+    expect(dayCostOf(SAFE, ROOMS)?.rows).toBe(99_632);
     expect(budgetProblems(withVars({ ROWS_PER_DAY: "off" }), ROOMS)).toEqual([expect.stringContaining("unlimited rows")]);
     // More rooms a day leave the relay fewer rows: the same relay config then fails.
     expect(budgetProblems(SAFE, { vars: { ROOMS_PER_DAY: "91" } })).toEqual([expect.stringContaining("vars.ROWS_PER_DAY")]);
@@ -111,7 +120,8 @@ describe("the day of both Workers", () => {
     expect(budgetProblems(withVars({ CALLS_PER_DAY: "off" }), ROOMS)).toHaveLength(3);
     // Durable Object requests are the tighter of the two: a call costs more of them than Worker requests.
     expect(budgetProblems(withVars({ CALLS_PER_DAY: "30000" }), ROOMS)).toEqual([expect.stringContaining("Durable Object requests")]);
-    expect(budgetProblems(withVars({ LINKS_PER_DAY: "off" }), ROOMS)).toHaveLength(3);
+    // Links without a limit are also devices without a limit that end by themselves one day: the rows too.
+    expect(budgetProblems(withVars({ LINKS_PER_DAY: "off" }), ROOMS)).toHaveLength(4);
   });
 
   it('"off" for the plan (a paid plan) takes any caps; a plan left out is the free plan', () => {
@@ -123,7 +133,7 @@ describe("the day of both Workers", () => {
   it("fails when either config's caps do not read", () => {
     expect(budgetProblems(SAFE, { vars: {} })).toEqual([expect.stringContaining("cannot be added up")]);
     expect(budgetProblems(withVars({ CALLS_PER_DAY: undefined }), ROOMS)).toEqual([expect.stringContaining("cannot be added up")]);
-    expect(dayCostOf(withVars({ LINKS_PER_DAY: "0", CALLS_PER_DAY: "0", ROWS_PER_DAY: "0" }), ROOMS)).toEqual({ rows: ROOM_ROWS, workerRequests: 90 * ROOM_COST.workerRequests, objectRequests: 90 * ROOM_COST.objectRequests, gbSeconds: 90 * ROOM_COST.gbSeconds + 20_000 * COST.objectGb });
+    expect(dayCostOf(withVars({ LINKS_PER_DAY: "0", CALLS_PER_DAY: "0", ROWS_PER_DAY: "0" }), ROOMS)).toEqual({ rows: ROOM_ROWS + COST.deskAlarmRows, workerRequests: 90 * ROOM_COST.workerRequests, objectRequests: 90 * ROOM_COST.objectRequests + COST.deskAlarmObjectRequests, gbSeconds: 90 * ROOM_COST.gbSeconds + 20_000 * COST.objectGb + COST.deskAlarmObjectRequests * COST.handlerSeconds * COST.objectGb });
   });
 });
 

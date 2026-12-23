@@ -4,6 +4,9 @@
 // day's budget is kept: every row the relay writes is counted here, and past `ROWS_PER_DAY` nothing new is written
 // (docs/agents/PLAN.md §0a fence 4: the rooms share the account's 100,000 rows a day; the relay is cut first).
 // Nothing of a quiz ever reaches this object. The clock is an argument, so tests can turn the day.
+// What has an end goes by itself: one alarm, set for the start of the next UTC day whenever a day's row is made, deletes
+// the ended day's counts, address hashes and wrong tries, and every code and sign-in record whose time is up — nobody
+// has to come back the next day for that. With no day's row left it rings again only when the next record ends.
 // What a stranger can make it READ is bounded too (the account has 5,000,000 rows read a day): every statement finds its
 // rows by a key or an index — the sign-in records by a range of their key, the expired ones by the index on their end.
 import { CODE_TRIES_WINDOW_MS } from "@simeonts/quizzard-quiz-agent-link";
@@ -15,24 +18,31 @@ import { hashSecret, newId } from "./secret.ts";
 export const DESK_NAME = "desk";
 /**
  * Rows a link may write in its own `Device` object, counted here when the socket is taken (the desk cannot see them):
- * the alarm that ends a socket without a `hello`, the device's count of the day's links, the tool list when it changed
+ * the alarm that ends a socket without a `hello` and, when that has rung, the alarm set again for the look at the
+ * record itself (device.ts: one alarm per object); the device's count of the day's links, the tool list when it changed
  * and the day's calls when the socket closes — and, the first time a device is seen, what making its table costs (an
- * allowance of 2, as the rooms measured for a table in workerd).
+ * allowance of 2, as the rooms measured for a table in workerd). What a device writes on a later day, when that alarm
+ * rings (scripts/cost.ts `deviceEndRows`), is not counted here: the deploy's guard adds it to the day.
  */
-export const LINK_ROWS = 6;
+export const LINK_ROWS = 7;
 /** For how long after a counted link a device's next links are not counted again (an app that reconnects), in ms. */
 export const RELINK_WINDOW_MS = 600_000;
 /** How many links of a device go uncounted in that time; past it the next one is counted, and the time starts again. */
 export const RELINK_FREE_MAX = 20;
 /**
  * Rows a sign-in may write in its device's object, counted here when its code is taken: the question kept for the app,
- * the alarm that ends it unanswered, the answer, and its removal one day.
+ * the alarm that ends it unanswered and the alarm set again when that has rung, the answer, and its removal one day.
  */
-export const SIGN_IN_ROWS = 4;
+export const SIGN_IN_ROWS = 5;
 /** Rows a block of calls costs: the day's count here (the device keeps its own on the app's socket, not in a row). */
 const LEASE_ROWS = 1;
 /** Expired sign-in records deleted before a new one is written: old rows go as new ones come. */
 const SWEEP = 8;
+/** Expired sign-in records the alarm deletes at a time; when there were that many it rings again in a minute. */
+const CLEAR_MAX = 500;
+/** How long after a day's start, or a record's end, the alarm rings, and the soonest it rings again, in ms. */
+const ALARM_SLACK_MS = 5_000;
+const ALARM_AGAIN_MS = 60_000;
 const MS = 1_000;
 const DAY_MS = 86_400_000;
 /** The prefix of a registered client's record in the sign-in library's storage. */
@@ -127,6 +137,51 @@ export class Desk extends DurableObject<Env> {
     sql.exec("CREATE INDEX IF NOT EXISTS kv_expires ON kv (expires) WHERE expires IS NOT NULL");
   }
 
+  /**
+   * Clears what is over, once a day and without anyone asking: the ended day's counts, address hashes and wrong tries,
+   * the codes and the sign-in records whose time is up. Its rows are counted on the day it runs when that day has a row
+   * or must get one (something of a used day is cleared); a lone count of a day nobody used after goes without a new
+   * day's row being made for it, so that an unused relay comes to rest (scripts/cost.ts `deskAlarmRows`).
+   */
+  override async alarm(): Promise<void> {
+    const now = Date.now();
+    const sql = this.ctx.storage.sql;
+    const day = utcDay(now);
+    const at = Math.floor(now / MS);
+    const codes = this.write("DELETE FROM codes WHERE until <= ?", now);
+    // By the index on `expires`, oldest first; a record is two rows, itself and its entry there.
+    const records = this.write("DELETE FROM kv WHERE key IN (SELECT key FROM kv WHERE expires IS NOT NULL AND expires <= ? ORDER BY expires LIMIT ?)", at, CLEAR_MAX);
+    const isMore = sql.exec("SELECT 1 FROM kv WHERE expires IS NOT NULL AND expires <= ? LIMIT 1", at).toArray().length > 0;
+    const hasToday = sql.exec("SELECT 1 FROM tally WHERE day = ?", day).toArray().length > 0;
+    const isUsed = sql.exec("SELECT 1 FROM takers LIMIT 1").toArray().length > 0 || sql.exec("SELECT 1 FROM tries LIMIT 1").toArray().length > 0;
+    // `today` makes the day's row when there is none, clears the days before and counts what that wrote.
+    if (hasToday || isUsed || codes + records > 0) this.charge(this.today(now).day, codes + records);
+    else this.write("DELETE FROM tally WHERE day < ?", day);
+    await this.arm(now, isMore ? now + ALARM_AGAIN_MS : null);
+  }
+
+  /**
+   * Sets the alarm to when something next ends by itself, unless it is set to then or sooner: the start of the next
+   * UTC day while a day's row is kept; else the end of the next code or sign-in record; else not at all.
+   * @param now - milliseconds since the epoch
+   * @param sooner - a moment the alarm must ring at the latest, or `null`
+   */
+  private async arm(now: number, sooner: number | null = null): Promise<void> {
+    const sql = this.ctx.storage.sql;
+    const moments = sooner === null ? [] : [sooner];
+    if (sql.exec("SELECT 1 FROM tally LIMIT 1").toArray().length > 0) moments.push((Math.floor(now / DAY_MS) + 1) * DAY_MS + ALARM_SLACK_MS);
+    else {
+      const record = sql.exec<{ expires: number }>("SELECT expires FROM kv WHERE expires IS NOT NULL ORDER BY expires LIMIT 1").toArray()[0];
+      const code = sql.exec<{ until: number }>("SELECT until FROM codes ORDER BY until LIMIT 1").toArray()[0];
+      if (record !== undefined) moments.push(Math.max(now + ALARM_AGAIN_MS, record.expires * MS + ALARM_SLACK_MS));
+      if (code !== undefined) moments.push(Math.max(now + ALARM_AGAIN_MS, code.until + ALARM_SLACK_MS));
+    }
+    if (moments.length === 0) return;
+    const next = Math.min(...moments);
+    const set = await this.ctx.storage.getAlarm();
+    if (set === null || set > next) await this.ctx.storage.setAlarm(next);
+  }
+
   /** Runs a statement that writes and returns the rows it wrote. */
   private write(statement: string, ...bindings: SqlStorageValue[]): number {
     return this.ctx.storage.sql.exec(statement, ...bindings).rowsWritten;
@@ -134,7 +189,8 @@ export class Desk extends DurableObject<Env> {
 
   /**
    * The day's row, made at the day's first step: the days before go then, with the wrong codes counted under their salt
-   * (an address is kept only as its SHA-256 with the day's salt, as the rooms' gate keeps an opener).
+   * (an address is kept only as its SHA-256 with the day's salt, as the rooms' gate keeps an opener) — when the alarm
+   * has not cleared them already, at the day's start.
    */
   private today(now: number): DayRow {
     const sql = this.ctx.storage.sql;
@@ -142,8 +198,11 @@ export class Desk extends DurableObject<Env> {
     const kept = sql.exec<DayRow>("SELECT day, links, calls, rows, wait, wrong, registrations, salt FROM tally WHERE day = ?", day).toArray()[0];
     if (kept !== undefined) return kept;
     const cleared = this.write("DELETE FROM tally WHERE day < ?", day) + this.write("DELETE FROM tries") + this.write("DELETE FROM takers");
-    const row = { day, links: 0, calls: 0, rows: cleared + 1, wait: 0, wrong: 0, registrations: 0, salt: newId() };
+    // Two rows of its own: the day's row, and the alarm that will clear this day when it is over.
+    const row = { day, links: 0, calls: 0, rows: cleared + 2, wait: 0, wrong: 0, registrations: 0, salt: newId() };
     sql.exec("INSERT INTO tally (day, links, calls, rows, wait, wrong, registrations, salt) VALUES (?, 0, 0, ?, 0, 0, 0, ?)", day, row.rows, row.salt);
+    // Not awaited: the callers count without a pause, and the alarm is written with what they write (or not at all).
+    this.ctx.waitUntil(this.arm(now));
     return row;
   }
 

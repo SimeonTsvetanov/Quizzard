@@ -41,6 +41,9 @@ export const LOG_EVENTS = [
   "library-warning",
   "mcp-limited",
   "device-forgotten",
+  // Allowed sign-ins whose grants had ended left a device's list; a device nobody used for 30 days was deleted.
+  "link-ended",
+  "device-ended",
   // The day's rows are used up: nothing new is written.
   "rows-full",
   "calls-full",

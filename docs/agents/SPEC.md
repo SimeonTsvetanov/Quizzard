@@ -99,6 +99,14 @@ is open on that device.
 - **"Disconnect" (sheet, banner) and "Stop" on the row = a new key.** They end every assistant at once: the socket
   closes, the device key is discarded, and the relay forgets the device and all its sign-ins; the next "Connect"
   draws a new key and needs a new code and a new yes.
+- **Nothing waits for a "Disconnect" that never comes** (storage limitation, 2026-12-23). A sign-in's grant lives 30
+  days from its last refresh; the relay takes an allowed sign-in whose grant has ended out of the device's list (at
+  the app's next `hello`, and by the device's alarm) and the row then no longer lists it. A device with no open app
+  and no sign-in left is deleted by its own alarm, at most 30 days after the app was last connected; the desk clears
+  an ended day's counts and address hashes and every expired code and record once a day by itself.
+- **The banner says what is true**: "Waiting for an assistant" while the door is open and nobody was let in; "An
+  assistant is connected" only from the person's yes on; with only the browser's door on, "This browser's assistant can
+  use Quizmage's tools" (the page knows that the browser has the tools, not whether its assistant is there).
 - **`bye silent`**: the relay closes the link when the app let three calls in a row run out of time (30 s each). The
   row says so and offers "Connect again" (the same key, the same assistants); nothing is tried again by itself.
 - Why not the code as a tool argument (simpler, no sign-in page): the code would sit in the chat, every call would

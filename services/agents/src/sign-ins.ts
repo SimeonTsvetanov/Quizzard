@@ -19,7 +19,10 @@ export interface Kept {
 
 type Links = Readonly<Record<string, Kept>>;
 
-/** Whether a kept sign-in still counts at a moment: an allowed one always, a waiting one for ten minutes. */
+/**
+ * Whether a kept sign-in still counts at a moment: a waiting one for ten minutes; an allowed one until the device finds
+ * that its grant has ended (idle.ts `sift`) or the person drops it.
+ */
 function isLive(kept: Kept, now: number): boolean {
   return kept.state === "allowed" || now - kept.since < PENDING_LINK_MS;
 }
@@ -133,6 +136,24 @@ export class SignIns {
     const over = Object.entries(links).filter(([, kept]) => !isLive(kept, now));
     if (over.length > 0) this.keep(Object.fromEntries(Object.entries(links).filter(([, kept]) => isLive(kept, now))));
     return over.map(([link]) => link);
+  }
+
+  /**
+   * Takes several sign-ins out of the list in one write (their grants have ended).
+   * @param over - their ids
+   * @returns how many were kept until now
+   */
+  drop(over: readonly string[]): number {
+    const links = this.all();
+    const left = Object.entries(links).filter(([id]) => !over.includes(id));
+    const gone = Object.keys(links).length - left.length;
+    if (gone > 0) this.keep(Object.fromEntries(left));
+    return gone;
+  }
+
+  /** Whether the device keeps no sign-in at all, waiting or allowed. */
+  isEmpty(): boolean {
+    return Object.keys(this.all()).length === 0;
   }
 
   /** Forgets every sign-in at once ("Disconnect"). */

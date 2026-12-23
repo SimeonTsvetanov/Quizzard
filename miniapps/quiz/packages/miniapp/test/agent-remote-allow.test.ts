@@ -43,7 +43,7 @@ describe("the relay asks about a sign-in", () => {
       "Let this assistant in?",
       "claude.ai",
       "It calls itself “Claude” — the name is not checked.",
-      "It will be able to read, make and change your quizzes while Quizmage is open here. Say yes only if you just connected it yourself.",
+      "It will be able to read, make and change your quizzes while Quizmage is open here. Say yes only if you just connected it yourself. What it reads goes to the company that runs it.",
     ]);
     expect(asked?.buttons).toEqual(["Refuse", "Let it in"]);
     expect(document.activeElement).toBe(asked?.refuse);

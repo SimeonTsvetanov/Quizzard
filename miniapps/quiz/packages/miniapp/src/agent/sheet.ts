@@ -8,7 +8,7 @@ import { iconButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { type AgentWords, withName } from "../i18n/agent.ts";
 import { remoteDoorBody } from "./remote-row.ts";
-import { type AgentState, type LogEntry, agentWords } from "./session.ts";
+import { type AgentState, type LogEntry, agentWords, standingOf, standingWords } from "./session.ts";
 import { browserDoorBody } from "./webmcp.ts";
 
 /** One way to connect an assistant: a row of the sheet. */
@@ -38,6 +38,9 @@ export const DOORS: Door[] = [
  */
 export const GUIDE_URL = "https://github.com/SimeonTsvetanov/Quizzard/blob/main/docs/how-to/connect-an-assistant.md";
 
+/** The hook of the sheet's line while a session runs (`off` without one): `on` once an assistant is let in. */
+const ON = { connected: "on", browser: "browser", waiting: "waiting" } as const;
+
 function mark(node: IconNode): SVGElement {
   return createElement(node, { width: 20, height: 20, "stroke-width": 1.75, "aria-hidden": "true" });
 }
@@ -58,7 +61,11 @@ function logLine(entry: LogEntry, state: AgentState): HTMLElement {
 function content(state: AgentState): HTMLElement[] {
   const words = agentWords(state.app);
   const isOn = state.session !== null;
-  const status = h("p", { class: "quiz-agent-state", "data-agent-state": isOn ? "on" : "off" }, h("span", { class: "quiz-agent-dot", "aria-hidden": "true" }), isOn ? words.stateOn : words.stateOff);
+  // The same sentence as the banner's: "connected" only once an assistant is let in.
+  const standing = standingOf(state);
+  // "Connected" only once an assistant is let in: the same sentence as the banner's, with a full stop.
+  const said = isOn && standing !== "connected" ? `${standingWords(words, standing)}.` : words[isOn ? "stateOn" : "stateOff"];
+  const status = h("p", { class: "quiz-agent-state", "data-agent-state": isOn ? ON[standing] : "off" }, h("span", { class: "quiz-agent-dot", "aria-hidden": "true" }), said);
   const disconnect = h("button", { type: "button", class: "button", "data-agent-disconnect": "" }, words.disconnect);
   disconnect.hidden = !isOn;
   disconnect.addEventListener("click", () => {

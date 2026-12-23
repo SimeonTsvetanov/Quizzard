@@ -109,8 +109,36 @@ export interface AgentState {
   banner: HTMLElement | null;
   /** While an assistant's sign-in waits for the person's answer (remote.ts): opens the question about it. `null` = none waits. */
   asking: (() => void) | null;
+  /** How many assistants outside the browser the person let in, as the relay lists them (remote-links.ts keeps it in step). */
+  letIn: number;
   /** Told when the list, the session or the sheet changed. */
   readonly changed: Set<() => void>;
+}
+
+/**
+ * What a running session amounts to for the person: `connected` — an assistant was let in (or the session was started
+ * without a door); `browser` — the browser has the tools for its own assistant, which is all the page can know of that
+ * door; `waiting` — only the door for assistants outside the browser is open, and nobody was let in through it yet.
+ */
+export type Standing = "connected" | "browser" | "waiting";
+
+/**
+ * Reads what the banner and the sheet may say of a running session: never "connected" before an assistant is let in.
+ * @param state - what "Connect an assistant" keeps for the creator
+ */
+export function standingOf(state: Pick<AgentState, "doors" | "letIn">): Standing {
+  if (state.letIn > 0 || state.doors.has("")) return "connected";
+  if (state.doors.has("browser")) return "browser";
+  return state.doors.has("remote") ? "waiting" : "connected";
+}
+
+/**
+ * The banner's sentence for a standing (the sheet's line is the same with a full stop).
+ * @param words - the words in the creator's language
+ * @param standing - what the session amounts to
+ */
+export function standingWords(words: AgentWords, standing: Standing): string {
+  return words[({ connected: "banner", browser: "bannerBrowser", waiting: "bannerNobody" } as const)[standing]];
 }
 
 const STATES = new WeakMap<App, AgentState>();
@@ -144,6 +172,7 @@ export function createAgentState(app: App, services: AgentServices): AgentState 
     sheet: null,
     banner: null,
     asking: null,
+    letIn: 0,
     changed: new Set(),
   };
   STATES.set(app, state);

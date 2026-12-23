@@ -40,6 +40,10 @@ export interface AgentWords extends RemoteWords {
   readonly disconnected: string;
   /** The banner while an assistant is connected. */
   readonly banner: string;
+  /** The banner, and with a full stop the sheet's line, while the door for assistants outside the browser is open and nobody was let in yet. */
+  readonly bannerNobody: string;
+  /** The same while only the browser's door is on: the page knows that the browser has the tools, not whether its assistant is there. */
+  readonly bannerBrowser: string;
   /** Added to the banner while a change waits to be drawn. */
   readonly bannerWaiting: string;
   /** The heading of the list of what the assistant did. */
@@ -82,7 +86,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     doorBrowser: "In this browser (WebMCP)",
     doorRemote: "Claude, ChatGPT and others (MCP)",
     ...REMOTE_WORDS.en,
-    browserOff: "The assistant built into this browser gets the tools to make and change your quizzes.",
+    browserOff: "The assistant built into this browser gets the tools to make and change your quizzes. What it reads goes to the company that runs it.",
     browserTurnOn: "Let the assistant in",
     browserStarting: "Connecting…",
     browserOn: "This browser's assistant can work here now. Ask it to make or change a quiz.",
@@ -92,6 +96,8 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     disconnect: "Disconnect",
     disconnected: "The assistant is disconnected",
     banner: "An assistant is connected",
+    bannerNobody: "Waiting for an assistant",
+    bannerBrowser: "This browser's assistant can use Quizmage's tools",
     bannerWaiting: "Its changes show when you leave the field.",
     log: "What the assistant did",
     logEmpty: "Nothing yet. Everything the assistant does is listed here.",
@@ -148,7 +154,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     doorBrowser: "В този браузър (WebMCP)",
     doorRemote: "Claude, ChatGPT и други (MCP)",
     ...REMOTE_WORDS.bg,
-    browserOff: "Вграденият в този браузър асистент получава инструментите, с които прави и променя куизовете ви.",
+    browserOff: "Вграденият в този браузър асистент получава инструментите, с които прави и променя куизовете ви. Това, което прочете, отива при компанията, която го управлява.",
     browserTurnOn: "Пусни асистента",
     browserStarting: "Свързване…",
     browserOn: "Асистентът на този браузър вече може да работи тук. Поискайте му да направи или промени куиз.",
@@ -158,6 +164,8 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     disconnect: "Прекъсни връзката",
     disconnected: "Връзката с асистента е прекъсната",
     banner: "Свързан е асистент",
+    bannerNobody: "Чака се асистент",
+    bannerBrowser: "Асистентът на този браузър може да ползва инструментите на Quizmage",
     bannerWaiting: "Промените му се показват, щом излезете от полето.",
     log: "Какво направи асистентът",
     logEmpty: "Още нищо. Тук се записва всичко, което асистентът прави.",
@@ -214,7 +222,7 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     doorBrowser: "In diesem Browser (WebMCP)",
     doorRemote: "Claude, ChatGPT und andere (MCP)",
     ...REMOTE_WORDS.de,
-    browserOff: "Der in diesen Browser eingebaute Assistent bekommt die Werkzeuge, mit denen er deine Quizze erstellt und ändert.",
+    browserOff: "Der in diesen Browser eingebaute Assistent bekommt die Werkzeuge, mit denen er deine Quizze erstellt und ändert. Was er liest, geht an das Unternehmen, das ihn betreibt.",
     browserTurnOn: "Assistenten hereinlassen",
     browserStarting: "Verbinden …",
     browserOn: "Der Assistent dieses Browsers kann jetzt hier arbeiten. Bitte ihn, ein Quiz zu erstellen oder zu ändern.",
@@ -224,6 +232,8 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     disconnect: "Verbindung trennen",
     disconnected: "Der Assistent ist getrennt",
     banner: "Ein Assistent ist verbunden",
+    bannerNobody: "Warten auf einen Assistenten",
+    bannerBrowser: "Der Assistent dieses Browsers kann die Werkzeuge von Quizmage nutzen",
     bannerWaiting: "Seine Änderungen erscheinen, sobald du das Feld verlässt.",
     log: "Was der Assistent getan hat",
     logEmpty: "Noch nichts. Hier steht alles, was der Assistent tut.",

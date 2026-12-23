@@ -58,11 +58,13 @@ Fails the test job and the deploy job when:
   may be off only in the measuring tests); `ORIGINS` is not exactly `https://quizmage.com` or `MCP_ORIGINS` not empty
   (another page that may reach the relay needs the owner's yes and a change to the guard);
 - **both Workers' days together** pass the plan: it reads `services/rooms/wrangler.jsonc` too (and changes nothing
-  there) and adds the rooms' reserved rows (`ROOMS_PER_DAY` × 1,007) to `ROWS_PER_DAY`, and a full day of rooms' requests
-  to `LINKS_PER_DAY` × a link's cost + `CALLS_PER_DAY` × a call's cost, against `PLAN_DAILY_ROWS` and
-  `PLAN_DAILY_REQUESTS`; and the time Durable Objects are awake — `WAIT_SECONDS_PER_DAY` × 0.128 GB, the relay's
+  there) and adds the rooms' reserved rows (`ROOMS_PER_DAY` × 1,007) to `ROWS_PER_DAY` and to the rows the desk does not
+  count on the day — what devices write when their own alarms end them on a later day (`LINKS_PER_DAY` × 6) and the
+  desk's alarm (2): 90,630 + 7,200 + 1,800 + 2 = 99,632 today — and a full day of rooms' requests
+  to `LINKS_PER_DAY` × a link's cost + `CALLS_PER_DAY` × a call's cost + the alarms' own runs, against `PLAN_DAILY_ROWS` and
+  `PLAN_DAILY_REQUESTS` (Durable Object requests today: 36,990 + 8,400 + 22,000 + 3,000 + 2 = 70,392); and the time Durable Objects are awake — `WAIT_SECONDS_PER_DAY` × 0.128 GB, the relay's
   handlers at an estimated 50 ms each, and the rooms' own estimate of 11 GB-s a game — against
-  `PLAN_DAILY_GB_SECONDS` (13,000). Today: 3,737 GB-s. The costs are in `scripts/cost.ts`, and `test/measure.test.ts`
+  `PLAN_DAILY_GB_SECONDS` (13,000). Today: 3,764 GB-s. The costs are in `scripts/cost.ts`, and `test/measure.test.ts`
   fails when a session costs more requests or rows.
 
 ## Changing or removing a limit
@@ -70,7 +72,7 @@ All in `wrangler.jsonc` `vars`, read by `src/caps.ts`; each is a whole number fr
 
 | Variable | Now | What it bounds |
 |---|---|---|
-| `ROWS_PER_DAY` | 9000 | every SQLite row the relay writes a UTC day; past it no new sign-in, code or link (open links and signed-in assistants go on). The rooms reserve 90,630 of the account's 100,000 |
+| `ROWS_PER_DAY` | 7200 | every SQLite row the relay writes a UTC day and the desk counts (9000 until devices ended by themselves: 1,802 rows now stand beside it, see the guard above); past it no new sign-in, code or link (open links and signed-in assistants go on). The rooms reserve 90,630 of the account's 100,000 |
 | `LINKS_PER_DAY` | 300 | app sockets taken a day, all devices. A device's sockets within 10 minutes of a counted one are not counted again (an app that reconnects), up to 20; the same holds for the two limits below |
 | `CALLS_PER_DAY` | 10000 | calls and tool lists passed to open apps a day, all devices |
 | `CALLS_PER_LINK` | 2000 | the same for one device |
@@ -97,14 +99,16 @@ of the account's 100,000 Worker requests. What to put in front of the Worker is 
 ## What a link, a sign-in and a call cost (measured in workerd, 2026-12-23 after the review: `pnpm agents:measure`)
 | | Worker requests | Durable Object requests | Rows |
 |---|---|---|---|
-| The app's link (socket + `hello`) | 1 | 2 (+ 1/20 per frame) | 9 (3 counted + an allowance of 6 for the device's own) |
+| The app's link (socket + `hello`) | 1 | 2 (+ 1/20 per frame; + a list and one record per allowed sign-in when the app connects again: 2 for one) | 10 (3 counted + an allowance of 7 for the device's own) |
 | A pairing code | 1 | 1 | 4 |
-| An assistant's sign-in (register, page, code, token) and the app's `allow` | 4 (+ 2 discovery) | 15 | 23 (an allowance of 4 for the device's own in it) |
+| An assistant's sign-in (register, page, code, token) and the app's `allow` | 4 (+ 2 discovery) | 15 | 24 (an allowance of 5 for the device's own in it) |
 | One call or tool list | 1 | 2.09 | 0.04 (one row per block of 25) |
 | A token refresh (hourly while in use) | 1 | 5 | 6 |
 
 A record with an end is two rows: itself and its entry in the index on `expires`, which is what keeps a write from
-reading the whole table.
+reading the whole table. Not in the table, because it happens on a later day: a device's alarm that looks at its own
+record (about once in 30 days) is 1 Durable Object request, a list and one record per allowed sign-in, and up to 6
+rows when it deletes the record (`scripts/cost.ts` `deviceEndRows`, an estimate: workerd has no bill).
 
 ## The first deploy — Moni's steps
 1. Nothing to create by hand: no KV namespace, no secret. The sign-in library's records live in the `Desk` Durable
@@ -139,13 +143,24 @@ As the room server (services/rooms/README.md), with `--filter quizmage-agents`: 
 assistant must connect again.
 
 ## What is kept, and for how long
+Everything has an end that needs nobody to come back (storage limitation); each object has one alarm for it.
 - `Desk`: pairing codes as SHA-256 with their end (10 minutes; deleted when used or replaced); wrong tries under a
-  salted hash of the address (10 minutes; the salt changes daily), and the day's links per address and per device the same way
-  (deleted at the day's change); the sign-in library's records — clients (30 days for a registered one, renewed by
-  the library while it is used), grants and tokens, hashed or encrypted by the library (access 1 hour, refresh 30 days; expired ones
-  are deleted a few at a time as new ones are written); the day's counts.
+  salted hash of the address (10 minutes; the salt changes daily), and the day's links per address and per device the same way;
+  the sign-in library's records — clients (30 days for a registered one, renewed by
+  the library while it is used), grants and tokens, hashed or encrypted by the library (access 1 hour; a grant and its
+  refresh token 30 days from the code's exchange and then **30 days from each refresh**, `refreshTokenIdleTTL`); the day's counts.
+  **The desk's alarm** rings at the start of each UTC day while a day's count is kept (and else when the next record
+  ends): it deletes the ended day's counts, address hashes and wrong tries, and every code and sign-in record whose
+  time is up — at most 500 records a run, then again a minute later. A day's first step does the same, as before.
 - `Device`: the app's tool list (names, descriptions, schemas — never a quiz), the day's count of calls and of links,
   and the sign-ins (an id, the host it went back to, the name the assistant gave itself, whether that was checked, when;
-  a waiting one for 10 minutes, an allowed one until it is dropped, the grant ends or "Disconnect"). "Disconnect"
-  deletes all of it and every grant of the device.
+  a waiting one for 10 minutes; an allowed one until the person drops it, "Disconnect", or **its grant has ended** —
+  30 days without a refresh, or revoked: the device compares its list with the library's grants at every `hello` and
+  when its alarm rings, and takes out what has no grant; a token the library accepts proves its own grant alive, so a
+  call needs no such look). "Disconnect" deletes all of it and every grant of the device. **Without "Disconnect" the
+  record ends by itself** (`src/idle.ts`, `DEVICE_IDLE_DAYS` = 30): the device's alarm is never set further away than
+  30 days; with an app connected it only sifts the sign-ins; with no socket it waits for the last grant's end; and a
+  device with no socket and no sign-in whose app has not connected for 30 days is deleted (`deleteAll`), so the object
+  is gone. That is at most 30 days after the app was last connected or, if later, when the last sign-in's grant ended.
+  Nothing new is stored for it: the moments are read from the day's count of links and from the app's socket.
 - Logs: event names and numbers only (`src/log.ts`); no invocation logs.

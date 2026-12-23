@@ -70,11 +70,13 @@ test("Connect shows the code and the three steps; an assistant signs in with it 
   await openWithAgent(page);
   const code = await connect(page);
 
-  await test.step("the row: the connector's address, the code large, how long it is good for; the banner says an assistant can work", async () => {
+  await test.step("the row: the connector's address, the code large, how long it is good for; nobody is let in yet, so the banner and the sheet say they wait for an assistant, not that one is connected", async () => {
     await expect(row(page).locator("[data-agent-steps] > li")).toHaveCount(3);
     await expect(row(page).locator("[data-agent-address]")).toHaveText("http://localhost:8789/mcp");
     await expect(row(page).locator("[data-agent-code-time]")).toHaveText(/^Good for (10|9) more minutes$/);
-    await expect(sheet(page).locator("[data-agent-state]")).toHaveText("An assistant is connected.");
+    await expect(sheet(page).locator("[data-agent-state]")).toHaveText("Waiting for an assistant.");
+    await expect(banner(page).locator("strong")).toHaveText("Waiting for an assistant");
+    await expect(root(page)).not.toContainText("An assistant is connected");
     // The device's key is kept, never shown.
     const kept = await remembered(page);
     expect(kept?.key).toMatch(/^[A-Za-z0-9_-]{22}$/);
@@ -88,7 +90,7 @@ test("Connect shows the code and the three steps; an assistant signs in with it 
       "Let this assistant in?",
       HOST,
       NAME_LINE,
-      "It will be able to read, make and change your quizzes while Quizmage is open here. Say yes only if you just connected it yourself.",
+      "It will be able to read, make and change your quizzes while Quizmage is open here. Say yes only if you just connected it yourself. What it reads goes to the company that runs it.",
     ]);
     await expect(question(page).getByRole("button", { name: "Refuse" })).toBeFocused();
     await expect(row(page).locator("[data-agent-code]")).toHaveCount(0);
@@ -315,7 +317,8 @@ test("two tabs: the newer one takes the link, the older one says it is connected
   await connect(page);
   const second = await context.newPage();
   await second.goto("./#/quiz");
-  await expect(banner(second)).toContainText("An assistant is connected");
+  // The second tab's door is open; nobody was let in on this device, so its banner waits.
+  await expect(banner(second)).toContainText("Waiting for an assistant");
 
   await expect(body(page)).toHaveAttribute("data-agent-remote", "replaced");
   await expect(row(page).getByRole("alert")).toHaveText("Connected in another tab or window. This one has stopped.");

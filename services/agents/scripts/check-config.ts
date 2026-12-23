@@ -5,7 +5,8 @@
 //    `custom_domain` key at any depth; no workers.dev address and no preview addresses beside it;
 // 2. limits that read (src/caps.ts: a whole number or "off"), no invocation logs (PLAN §0a fence 5);
 // 3. BOTH Workers' days together under the account's plan (PLAN §0a fence 4): the rooms' reserved rows plus the relay's
-//    `ROWS_PER_DAY`, and the requests a full day of rooms and of the relay's caps makes, against `PLAN_DAILY_ROWS` and
+//    `ROWS_PER_DAY` and the rows devices write on a later day when their alarms ring (`LINKS_PER_DAY` × `deviceEndRows`),
+//    and the requests a full day of rooms and of the relay's caps makes, against `PLAN_DAILY_ROWS` and
 //    `PLAN_DAILY_REQUESTS` (the free plan's 100,000 each; "off" on a paid plan); and the time Durable Objects are awake
 //    (the relay's waiting calls at `WAIT_SECONDS_PER_DAY`, its handlers, and an estimate for the rooms) against
 //    `PLAN_DAILY_GB_SECONDS` (13,000);
@@ -136,13 +137,17 @@ export function dayCostOf(agents: unknown, rooms: unknown): DayCost | null {
   const games = readCap(roomsPerDay, "ROOMS_PER_DAY");
   // `0 * Infinity` is NaN: a cap of 0 costs nothing whatever the other factor.
   const times = (count: number, each: number): number => (count === 0 ? 0 : count * each);
+  // The relay's Durable Object requests: a link's and a call's, the alarms that end earlier days' devices, the desk's alarm.
+  const relayObjectRequests = times(links, COST.linkObjectRequests) + times(calls, COST.callObjectRequests) + times(links, COST.deviceEndObjectRequests) + COST.deskAlarmObjectRequests;
   return {
-    rows: roomRows + rows,
+    // The desk counts `ROWS_PER_DAY` as they are written or allowed for; beside them stand the rows of earlier days'
+    // devices whose alarms ring today, and the desk's own alarm.
+    rows: roomRows + rows + times(links, COST.deviceEndRows) + COST.deskAlarmRows,
     workerRequests: times(games, ROOM_COST.workerRequests) + times(links, COST.linkWorkerRequests) + times(calls, COST.callWorkerRequests),
-    objectRequests: times(games, ROOM_COST.objectRequests) + times(links, COST.linkObjectRequests) + times(calls, COST.callObjectRequests),
+    objectRequests: times(games, ROOM_COST.objectRequests) + relayObjectRequests,
     // Waiting is the large part: a device's object is awake for as long as a call waits for the app. The rest is every
     // Durable Object request of the relay at a handler's length.
-    gbSeconds: times(games, ROOM_COST.gbSeconds) + times(wait, COST.objectGb) + (times(links, COST.linkObjectRequests) + times(calls, COST.callObjectRequests)) * COST.handlerSeconds * COST.objectGb,
+    gbSeconds: times(games, ROOM_COST.gbSeconds) + times(wait, COST.objectGb) + relayObjectRequests * COST.handlerSeconds * COST.objectGb,
   };
 }
 
@@ -162,7 +167,7 @@ export function budgetProblems(agents: unknown, rooms: unknown): readonly string
   if (cost === null) return ["The day's cost cannot be added up: a cap of the relay or ROOMS_PER_DAY of services/rooms/wrangler.jsonc does not read."];
   const problems: string[] = [];
   // Because a plan that stops at a number needs both Workers' caps under it; "off" needs a plan without one.
-  if (Number.isFinite(planRows) && cost.rows >= planRows) problems.push(`vars.ROWS_PER_DAY: with the rooms' reserved rows the day may write ${shown(cost.rows)} rows, not under the plan's ${String(planRows)} (vars.PLAN_DAILY_ROWS). The rooms come first: lower ROWS_PER_DAY.`);
+  if (Number.isFinite(planRows) && cost.rows >= planRows) problems.push(`vars.ROWS_PER_DAY: with the rooms' reserved rows and what devices write when they end by themselves (LINKS_PER_DAY × ${String(COST.deviceEndRows)}) the day may write ${shown(cost.rows)} rows, not under the plan's ${String(planRows)} (vars.PLAN_DAILY_ROWS). The rooms come first: lower ROWS_PER_DAY.`);
   if (Number.isFinite(planRequests) && cost.workerRequests >= planRequests) problems.push(`vars.CALLS_PER_DAY / LINKS_PER_DAY: with a full day of rooms the day may make ${shown(cost.workerRequests)} Worker requests, not under the plan's ${String(planRequests)} (vars.PLAN_DAILY_REQUESTS).`);
   if (Number.isFinite(planRequests) && cost.objectRequests >= planRequests) problems.push(`vars.CALLS_PER_DAY / LINKS_PER_DAY: with a full day of rooms the day may make ${shown(cost.objectRequests)} Durable Object requests, not under the plan's ${String(planRequests)} (vars.PLAN_DAILY_REQUESTS).`);
   if (Number.isFinite(planDuration) && cost.gbSeconds >= planDuration) problems.push(`vars.WAIT_SECONDS_PER_DAY: with a full day of rooms (an estimate of ${String(ROOM_COST.gbSeconds)} GB-s a game) the day may keep Durable Objects awake for ${shown(cost.gbSeconds)} GB-s, not under the plan's ${String(planDuration)} (vars.PLAN_DAILY_GB_SECONDS).`);

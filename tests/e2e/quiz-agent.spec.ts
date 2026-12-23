@@ -512,8 +512,9 @@ test.describe("the browser's own assistant (WebMCP)", () => {
     await expect(door(page).locator("[data-agent-browser]")).toHaveAttribute("data-agent-browser", "on");
     await expect(toggle(page)).toHaveText("Stop");
     await expect(toggle(page)).toBeFocused();
-    await expect(sheet(page).locator("[data-agent-state]")).toHaveText("An assistant is connected.");
-    await expect(banner(page)).toBeVisible();
+    // The page knows that the browser took the tools, not whether its assistant is there: it does not say "connected".
+    await expect(sheet(page).locator("[data-agent-state]")).toHaveText("This browser's assistant can use Quizmage's tools.");
+    await expect(banner(page).locator("strong")).toHaveText("This browser's assistant can use Quizmage's tools");
     const names = await registered(page);
     expect(names).toHaveLength(14);
     expect(names).toEqual(expect.arrayContaining(["get_guide", "create_quiz", "remove_item", "open_in_app"]));

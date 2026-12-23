@@ -118,7 +118,7 @@ It cannot, in this beta:
 
 ## Stay in charge
 
-While an assistant is connected, a line at the top of **Quizzes** says so on every screen except a game you are playing.
+While an assistant is connected, a line at the top of **Quizzes** says so on every screen except a game you are playing. Before you have let one in, the line says **Waiting for an assistant**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/working-dark.png">
@@ -163,7 +163,9 @@ Further down, **What the assistant did** lists every call, the newest first. The
 
 - Quizmage must stay open in **Quizzes** on the device, in one tab. A call waits up to 30 seconds for the app.
 - The server that passes the calls on is free and has daily limits: 300 connections and 10,000 calls for everyone together, and 30 connections and 2,000 calls for one device. The day starts at 00:00 UTC. See [Limits](../reference/limits.md#connect-an-assistant).
-- What the assistant reads of your quizzes goes to the company that runs the assistant, under its terms. Quizmage's server passes it on and keeps none of it. See [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
+- What the assistant reads of your quizzes goes to the company that runs the assistant, under its terms. Quizmage's server passes the calls on and does not store them; it keeps only what the connection needs. See [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
+- Do not connect an assistant to quizzes that hold other people's personal data, above all children's names, unless you are allowed to share it with that company. Assistants have their own minimum age; follow it.
+- If you never select **Disconnect**, Quizmage's server forgets this device by itself, at most 30 days after it was last connected or, if an assistant still had access then, when that access has run out. Clearing your browser's data does not tell the server: select **Disconnect** first.
 
 ## When something goes wrong
 

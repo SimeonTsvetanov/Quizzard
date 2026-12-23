@@ -15,7 +15,9 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
    important results yourself before relying on them.
 3. **No liability.** To the maximum extent permitted by applicable law, the author is not liable
    for any direct or indirect loss or damage arising from the use of, or inability to use, the
-   app or its outputs, including data loss.
+   app or its outputs, including data loss. Nothing in these terms excludes liability that the law does
+   not allow to be excluded, such as for intent or gross negligence, or takes away the rights you have as
+   a consumer.
 4. **Your content and your data.** You keep all rights to the names and data you use with the
    app. You confirm you have the right to process them. Everything the app saves is stored **only
    in your browser on this device** — the author cannot see, access, back up or recover it.
@@ -38,7 +40,7 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
    pause or stop at any time. It needs an internet connection and works only while {App} is open on your device. Free daily
    limits apply and can change: today at most 300 connections and 10,000 assistant calls for everyone together, and 30
    connections and 2,000 calls for one device; when a limit is reached it works again the next day (00:00 UTC). You choose
-   the assistant, and your use of it is covered by its provider's own terms; {App} is not responsible for what an assistant
+   the assistant, and your use of it is covered by its provider's own terms; to the extent the law allows, the author is not responsible for what an assistant you chose
    does or writes. You are responsible for what you ask it to do and for whom you let in: allow a sign-in only when you
    started it yourself, and type the code only on a page your own assistant opened. Check what it made before you play.
 7. **Acceptable use.** Don't use the app for unlawful purposes, to infringe others' rights, or in

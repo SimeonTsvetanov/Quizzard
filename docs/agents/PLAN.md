@@ -81,19 +81,22 @@ asked (plus the app's answer at 1/20 and a block of calls at 1/25). A session of
 Durable Object requests and about 40 rows; 50 such people a day about 3,500 / 7,300 / 2,000.
 The first caps of this plan (300 connections × 2,000 calls) did **not** fit the free plan beside the rooms: 600,000
 calls a day. The caps as built (`services/agents/wrangler.jsonc`, each a number or "off"):
-`ROWS_PER_DAY` 9,000 (a hard budget kept in the desk: the rooms reserve 90,630 of 100,000; at 36 rows a session it is
-reached after about 250 whole sessions, before `LINKS_PER_DAY`) · `LINKS_PER_DAY` 300 (an app that reconnects
+`ROWS_PER_DAY` 7,200 (a hard budget kept in the desk: the rooms reserve 90,630 of 100,000, and 1,802 stand beside it
+for what devices write when they end by themselves on a later day; at 38 rows a session it is
+reached after about 190 whole sessions, before `LINKS_PER_DAY`; 9,000 and 36 rows until records ended by themselves) · `LINKS_PER_DAY` 300 (an app that reconnects
 within ten minutes of a counted link is not counted again, up to 20 times; its rows are) · `CALLS_PER_DAY` 10,000 for
 everyone · `CALLS_PER_LINK` 2,000 per device · `CODE_TRIES` 5 — and since the review: `LINKS_PER_ADDRESS` 30 and
 `LINKS_PER_DEVICE` 30 a day · `WAIT_SECONDS_PER_DAY` 20,000 (the time calls may keep devices awake waiting for the
 app, everyone together; charged when a call is admitted, given back for what it did not use) ·
 `REGISTRATIONS_PER_DAY` 200 · `WRONG_CODES_PER_DAY` 500. Each a number or "off"; `check-config` refuses `CODE_TRIES`
 or `RATE_LIMITS` "off" and any other `ORIGINS`/`MCP_ORIGINS` in the deployed config.
-`check-config` adds both Workers' days: rows 90,630 + 9,000 = 99,630; Worker requests 8,190 (90 games × 91) + 2,400
-+ 10,000 = 20,590; Durable Object requests 36,990 (90 × 411) + 7,200 + 22,000 = 66,190 — each under 100,000; and
+`check-config` adds both Workers' days: rows 90,630 + 7,200 + 1,800 (300 devices' own ends × 6) + 2 (the desk's
+alarm) = 99,632; Worker requests 8,190 (90 games × 91) + 2,400
++ 10,000 = 20,590; Durable Object requests 36,990 (90 × 411) + 8,400 (300 × 28) + 22,000 + 3,000 (the devices' alarms)
++ 2 = 70,392 — each under 100,000; and
 Durable Object duration 990 (90 games × 11 GB-s, the rooms' own estimate at 50 ms a handler, docs/online/STACK.md) +
-2,560 (20,000 s of waiting × 0.128 GB) + 187 (the relay's 29,200 object requests × 50 ms × 0.128, an estimate) =
-3,737 GB-s, under 13,000. It fails when a cap of either service moves a sum past the plan. Not in any cap, as for the
+2,560 (20,000 s of waiting × 0.128 GB) + 214 (the relay's 33,402 object requests × 50 ms × 0.128, an estimate) =
+3,764 GB-s, under 13,000. It fails when a cap of either service moves a sum past the plan. Not in any cap, as for the
 rooms: requests refused at the door (a made-up token costs one look at the desk); per-minute rate limits slow them
 (§4, "Anonymous floods").
 **A waiting call keeps its timer** (not an alarm): the Worker's request to the device is itself in flight until the

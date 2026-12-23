@@ -4,6 +4,12 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.78.0] - 2026-12-23
+### Added
+- **Connect an assistant (Beta), off until you switch it on.** An AI assistant can read, make and change your quizzes in the Quiz creator while Quizmage is open: through the browser's own assistant where the browser offers page tools, or Claude, ChatGPT and others with a code from the app. No assistant gets in before you answer **Let this assistant in?**; deleting a round or a quiz always asks you; **Disconnect** ends it at once. The beta is switched on per device with the address `quizmage.com/#/quiz?agent=on` and is not in the menus otherwise. The way for Claude and ChatGPT starts working when its server is switched on. Guide: **Connect an assistant** in the docs.
+### Changed
+- **Privacy, Terms and AI notice** say what the new beta sends and keeps.
+
 ## [0.77.0] - 2026-12-20
 ### Changed
 - **Up to 13 teams in a game** (it was 12), so all thirteen heroes can play at once. Every team still has a hero and a colour of its own: the thirteenth team colour is magenta. With thirteen teams every hero is in the game, so a team can change its hero only after a team is removed. **Play online (Beta)** takes 13 phones in a room too.

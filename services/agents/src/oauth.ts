@@ -38,6 +38,13 @@ const GRANTS_PAGE = 100;
 export const CLIENT_TTL_SECONDS = 2_592_000;
 /** The longest name a client may register with, in UTF-16 units (the page shows 60 of them). */
 export const CLIENT_NAME_MAX = 200;
+/**
+ * How long a sign-in lives without a refresh, in seconds: 30 days from the code's exchange (the library's default for a
+ * new grant) and, set here, 30 days from every refresh after it — so a grant ends 30 days after the assistant last
+ * renewed its access, not 30 days after the sign-in however much it is used. The device counts with the same number
+ * (idle.ts `DEVICE_IDLE_DAYS`).
+ */
+export const REFRESH_IDLE_SECONDS = 2_592_000;
 
 /** What a token carries: the device it was signed in for, and which sign-in it was. */
 export interface Signed {
@@ -121,6 +128,8 @@ function optionsFor(origin: string): OAuthProviderOptions<AuthEnv> {
     clientIdMetadataDocumentEnabled: true,
     clientIdMetadataDocumentFallback: false,
     clientRegistrationTTL: CLIENT_TTL_SECONDS,
+    refreshTokenTTL: REFRESH_IDLE_SECONDS,
+    refreshTokenIdleTTL: REFRESH_IDLE_SECONDS,
     // A name is shown to a person: one line is enough, and a longer one is a mistake or an attempt.
     clientRegistrationCallback: ({ clientMetadata }) => {
       const name = clientMetadata["client_name"];
@@ -184,6 +193,36 @@ export async function revokeLink(env: AuthEnv, device: string, link: string): Pr
     cursor = page.cursor;
   } while (cursor !== undefined);
   return revoked;
+}
+
+/**
+ * The sign-ins of a device whose grants live: what the device compares its own list with (idle.ts `sift`), so that a
+ * sign-in whose grant ended — 30 days without a refresh, or revoked — leaves that list too.
+ * @param env - the Worker's bindings with the library's storage
+ * @param device - the SHA-256 of the device key
+ * @returns each living sign-in's id with the moment its grant ends, in ms (`null` = the library names none)
+ */
+export async function liveLinks(env: AuthEnv, device: string): Promise<ReadonlyMap<string, number | null>> {
+  const api = getOAuthApi(optionsFor(publicOrigin(env)), env);
+  const live = new Map<string, number | null>();
+  let cursor: string | undefined;
+  do {
+    const page = await api.listUserGrants(device, { limit: GRANTS_PAGE, ...(cursor === undefined ? {} : { cursor }) });
+    for (const grant of page.items) {
+      // Safe: `metadata` is written only by authorize.ts, as a `GrantNote`.
+      const link = (grant.metadata as Partial<GrantNote> | null | undefined)?.link;
+      if (typeof link !== "string") continue;
+      const end = grant.expiresAt === undefined ? null : grant.expiresAt * 1_000;
+      const known = live.get(link);
+      // A sign-in has one grant; were there two, it lives as long as the later one (`null` = no end named).
+      let lasts = end;
+      if (known === null) lasts = null;
+      else if (known !== undefined && end !== null) lasts = Math.max(known, end);
+      live.set(link, lasts);
+    }
+    cursor = page.cursor;
+  } while (cursor !== undefined);
+  return live;
 }
 
 /**

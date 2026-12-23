@@ -1,6 +1,6 @@
 // The app's socket as the device holds it (device.ts): what it carries through the object's sleep, and the few things
 // done to one — a frame sent, a close, a count of the frames the relay asked it for.
-import { CLOSE, PROTOCOL, RELAY_FRAME_MAX_BYTES, type RateWindow, type RelayDown, TIMEOUTS_TO_CLOSE, WAITING_SOCKETS_MAX, fitsBytes, readRelayDown, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
+import { CLOSE, HELLO_WAIT_MS, PROTOCOL, RELAY_FRAME_MAX_BYTES, type RateWindow, type RelayDown, TIMEOUTS_TO_CLOSE, WAITING_SOCKETS_MAX, fitsBytes, readRelayDown, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
 import { newId } from "./secret.ts";
 
 /** The day's calls of a device: `n` passed on, `lease` more it may pass and `wait` ms they may wait before it asks the desk again. */
@@ -38,6 +38,11 @@ export interface Attached {
   readonly timeouts: number;
   /** The app's socket only: the day's calls as they stand, so that they outlive the object's sleep without a row written. */
   readonly calls?: Counts;
+  /**
+   * The app's socket only: when the device looks next at whether its allowed sign-ins' grants still live (device.ts
+   * `sift`), in ms. Kept here, not in a row, so that the alarms in between ask the desk nothing.
+   */
+  readonly check?: number;
 }
 
 /**
@@ -88,6 +93,18 @@ export function endOldestWaiting(sockets: readonly WebSocket[]): void {
     .filter((socket) => socket.attached?.role === "waiting")
     .sort((a, b) => (a.attached?.at ?? 0) - (b.attached?.at ?? 0));
   for (const old of waiting.slice(0, Math.max(0, waiting.length - WAITING_SOCKETS_MAX + 1))) end(old.ws, CLOSE.bye, "waiting");
+}
+
+/**
+ * Ends the sockets that said no `hello` in time.
+ * @param sockets - the device's sockets
+ * @param now - milliseconds since the epoch
+ */
+export function endSilent(sockets: readonly WebSocket[], now: number): void {
+  for (const ws of sockets) {
+    const attached = attachedOf(ws);
+    if (attached?.role === "waiting" && now - attached.at >= HELLO_WAIT_MS) end(ws, CLOSE.bye, "hello");
+  }
 }
 
 /**

@@ -98,6 +98,12 @@ describe("what a session costs, with every cap off", () => {
       const response = await postToken({ grant_type: "refresh_token", refresh_token: refresh, client_id: client });
       expect(response.status).toBe(200);
     });
+    // The app connects again with one assistant let in: the device looks whether that sign-in's grant still lives.
+    const again = await spent(async () => {
+      app?.close();
+      await app?.untilClosed();
+      app = await App.open(key);
+    });
     const perCall = { worker: calling.worker / calls, objects: calling.objects / calls + calling.frames / calls / 20, rows: calling.rows / calls };
     const session = { worker: link.worker + pairing.worker + signing.worker, objects: link.objects + pairing.objects + signing.objects + link.frames / 20, rows: link.rows + pairing.rows + signing.rows };
 
@@ -108,10 +114,18 @@ describe("what a session costs, with every cap off", () => {
     log("session-measured", { requests: link.worker, calls: link.objects, rows: link.rows });
     log("session-measured", { requests: pairing.worker, calls: pairing.objects, rows: pairing.rows });
     log("session-measured", { requests: signing.worker, calls: signing.objects, rows: signing.rows });
+    log("session-measured", { requests: again.worker, calls: again.objects, rows: again.rows });
     // What scripts/check-config.ts counts with is at least what was measured.
     expect(session.worker).toBeLessThanOrEqual(COST.linkWorkerRequests);
     expect(session.objects).toBeLessThanOrEqual(COST.linkObjectRequests);
     expect(session.rows).toBeLessThanOrEqual(COST.linkRows);
+    // The closing socket's waiting time given back, the new socket and its hello, then the look: a list of the device's
+    // grants and the one grant (2). With the 8 sign-ins a device may keep the look is 9, which COST.linkObjectRequests
+    // has room for beside a whole first session.
+    expect(again.objects).toBe(5);
+    expect(session.objects + 9).toBeLessThanOrEqual(COST.linkObjectRequests);
+    // A link that is not counted again (within ten minutes) still writes its rows, and they are counted.
+    expect(again.rows).toBeLessThanOrEqual(link.rows + 1);
     expect(perCall.worker).toBeLessThanOrEqual(COST.callWorkerRequests);
     expect(perCall.objects).toBeLessThanOrEqual(COST.callObjectRequests);
     expect(perCall.rows).toBeLessThanOrEqual(1 / CALL_BLOCK + 0.01);

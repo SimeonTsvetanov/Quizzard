@@ -8,7 +8,9 @@
 // answers `allow`, for ten minutes; a token whose sign-in is not in this object's list is refused, whatever the sign-in
 // library still keeps of it — so "Disconnect", which empties the list first, cannot lose to a refresh in flight.
 // Timers: a call's own wait, which is counted against the day's waiting time (the object cannot sleep meanwhile), and
-// one alarm for what must end by itself — a socket without a `hello`, a sign-in nobody answered. An idle object sleeps.
+// one alarm for everything that must end by itself — a socket without a `hello`, a sign-in nobody answered, an allowed
+// sign-in whose grant has ended, and the whole record: a device with no socket and no sign-in left is deleted at most
+// `DEVICE_IDLE_DAYS` after its app last connected (nobody has to press "Disconnect"). An idle object sleeps.
 import { type AppUp, APP_FRAMES_PER_WINDOW, APP_FRAME_MAX_BYTES, BAD_FRAMES_TO_CLOSE, CALLS_PER_WINDOW, CALL_WINDOW_MS, CLOSE, FRAME_SLACK, FRAME_WINDOW_MS, HELLO_WAIT_MS, KEEPALIVE, type LinkAsk, NO_WINDOW, PENDING_CALLS_MAX, type RateWindow, SPOKEN_VERSIONS, countIn, isDeviceHash, readFrame, readRelayDown, versionOf } from "@simeonts/quizzard-quiz-agent-link";
 import { DurableObject } from "cloudflare:workers";
 import type { CallAnswer, Offered } from "./answer.ts";
@@ -16,13 +18,13 @@ import { Budget } from "./budget.ts";
 import { readCallTimeout, readCaps } from "./caps.ts";
 import { DESK_NAME, RELINK_FREE_MAX, RELINK_WINDOW_MS, utcDay } from "./desk.ts";
 import { log } from "./log.ts";
+import { DEVICE_IDLE_MS, look, sift } from "./idle.ts";
 import { revokeLink, storageFor } from "./oauth.ts";
 import { hashSecret } from "./secret.ts";
 import { SignIns } from "./sign-ins.ts";
-import { type Attached, type Opened, attachedOf, callFrame, countTimeout, end, endOldestWaiting, owe, say } from "./socket.ts";
+import { type Attached, type Opened, attachedOf, callFrame, countTimeout, end, endOldestWaiting, endSilent, owe, say } from "./socket.ts";
 
 export type { CallAnswer, Offered } from "./answer.ts";
-export type { LinkState } from "./sign-ins.ts";
 
 /** Ids of calls whose time was up that are remembered, so that a late answer is not taken for a made-up one. */
 const LATE_MAX = 32;
@@ -129,19 +131,22 @@ export class Device extends DurableObject<Env> {
   }
 
   /**
-   * Ends what must end by itself: sockets that said no `hello` in time, and sign-ins nobody answered in ten minutes
-   * (their grants are revoked). Sets itself again while something of either kind is left.
+   * Ends what must end by itself: sockets that said no `hello` in time; sign-ins nobody answered in ten minutes (their
+   * grants are revoked); allowed sign-ins whose grants have ended; and, when no socket and no sign-in is left and the
+   * app has not connected for `DEVICE_IDLE_DAYS`, the whole record. Sets itself again while anything is kept.
    */
   override async alarm(): Promise<void> {
     const now = Date.now();
-    for (const ws of this.ctx.getWebSockets()) {
-      const attached = attachedOf(ws);
-      if (attached?.role === "waiting" && now - attached.at >= HELLO_WAIT_MS) end(ws, CLOSE.bye, "hello");
-    }
+    endSilent(this.ctx.getWebSockets(), now);
     const over = this.signIns.expire(now);
     for (const link of over) await this.revoke(link);
     if (over.length > 0) log("link-unanswered", { dropped: over.length });
-    await this.schedule(now);
+    // The record itself: sign-ins whose grants have ended leave the list, and a device nobody uses any more ends here.
+    const app = this.app();
+    const looked = await look({ app, sockets: this.ctx.getWebSockets().length, signIns: this.signIns, storage: this.ctx.storage, env: this.env }, now);
+    if (looked.next === null) return;
+    if (app !== null && looked.dropped > 0) this.sayLinks(app);
+    await this.schedule(now, looked.next);
   }
 
   /**
@@ -278,13 +283,14 @@ export class Device extends DurableObject<Env> {
 
   /**
    * Sets the alarm to the next moment something must end by itself — a socket's time to say `hello`, a waiting
-   * sign-in's ten minutes — unless it is already set to then or sooner. (An alarm is a row written: no more than needed.)
+   * sign-in's ten minutes, the look at the record itself — unless it is already set to then or sooner. (An alarm is a
+   * row written: no more than needed.) Whatever the object keeps, an alarm is set: nothing stays for ever.
+   * @param now - milliseconds since the epoch
+   * @param look - when the record is looked at next (`alarm`); `DEVICE_IDLE_DAYS` from now when nothing says sooner
    */
-  private async schedule(now: number): Promise<void> {
+  private async schedule(now: number, look = now + DEVICE_IDLE_MS): Promise<void> {
     const sockets = this.ctx.getWebSockets().map((ws) => attachedOf(ws)).flatMap((attached) => (attached?.role === "waiting" ? [attached.at + HELLO_WAIT_MS] : []));
-    const moments = [...sockets, ...this.signIns.ends()];
-    if (moments.length === 0) return;
-    const next = Math.max(now, Math.min(...moments));
+    const next = Math.max(now, Math.min(look, ...sockets, ...this.signIns.ends()));
     const set = await this.ctx.storage.getAlarm();
     if (set === null || set > next) await this.ctx.storage.setAlarm(next);
   }
@@ -353,6 +359,8 @@ export class Device extends DurableObject<Env> {
     }
     const now = Date.now();
     const day = utcDay(now);
+    // Before the app is told its list: an assistant whose grant has ended is not shown as connected.
+    const check = (await sift(this.signIns, this.ctx.storage, this.env, now)).next;
     // Counted here, where the key was shown, and kept by the device itself: nobody else can use up a device's links.
     // An app that reconnects within a short while of a counted link is the same link, as at the desk.
     const opened = this.ctx.storage.kv.get<Opened>("opened");
@@ -376,7 +384,7 @@ export class Device extends DurableObject<Env> {
     this.failPending();
     const tools = JSON.stringify(message.tools);
     if (this.ctx.storage.kv.get<string>("tools") !== tools) this.ctx.storage.kv.put("tools", tools);
-    ws.serializeAttachment({ ...(attachedOf(ws) ?? attached), role: "app", calls } satisfies Attached);
+    ws.serializeAttachment({ ...(attachedOf(ws) ?? attached), role: "app", calls, check } satisfies Attached);
     say(ws, { t: "welcome" });
     this.sayLinks(ws);
     const waiting = this.signIns.waiting(now);

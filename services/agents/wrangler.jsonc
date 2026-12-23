@@ -72,8 +72,10 @@
     // Durable Object duration a day, in GB-s (Workers Free: 13,000; an object has 128 MB, so one awake second is 0.128).
     "PLAN_DAILY_GB_SECONDS": "13000",
     // Rows the relay may write a UTC day, all of it together (sign-ins, codes, counts): past it nothing new is written —
-    // no new sign-in, code or link; open links and signed-in assistants go on. The rooms reserve 90,630 of the 100,000.
-    "ROWS_PER_DAY": "9000",
+    // no new sign-in, code or link; open links and signed-in assistants go on. The rooms reserve 90,630 of the 100,000,
+    // and 1,802 stand beside this number for rows the desk does not count on the day: what devices write when their
+    // alarms end them on a later day (LINKS_PER_DAY × 6) and the desk's own alarm (scripts/cost.ts). 9,000 until then.
+    "ROWS_PER_DAY": "7200",
     // App sockets taken a UTC day, all devices together ("connections a day").
     "LINKS_PER_DAY": "300",
     // Tool calls and tool lists passed to open apps a UTC day, all devices together: what bounds the day's requests.

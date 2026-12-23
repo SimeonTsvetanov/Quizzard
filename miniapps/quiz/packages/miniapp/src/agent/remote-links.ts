@@ -149,6 +149,7 @@ function answer(kept: Kept, t: "allow" | "refuse", link: string): boolean {
 /** Keeps who the relay lists as let in, and tells the door what the device is to remember of it. */
 function list(kept: Kept, links: readonly AllowedLink[]): void {
   kept.assistants = links;
+  kept.parts.state.letIn = links.length;
   kept.parts.keep(links[0]?.host ?? null);
 }
 
@@ -194,6 +195,7 @@ function clear(kept: Kept): void {
   clearTimeout(kept.settle);
   kept.pending = [];
   kept.assistants = [];
+  kept.parts.state.letIn = 0;
   kept.later.clear();
   kept.fresh = null;
   kept.question?.close();

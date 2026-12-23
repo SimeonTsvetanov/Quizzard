@@ -6,10 +6,14 @@
 export const COST = {
   /** Requests to the Worker for one link: the socket, a code, and an assistant's sign-in (two discovery documents, register, the page, the code, the token). The person's yes in the app is a frame, not a request. */
   linkWorkerRequests: 8,
-  /** Requests to Durable Objects for the same. */
-  linkObjectRequests: 24,
   /**
-   * Rows written for the same: 36 measured (the link 9, the code 4, the sign-in 23). The sign-in library's records are
+   * Requests to Durable Objects for the same: 18.05 measured, and the look at the sign-in library's records when an
+   * app that has allowed sign-ins says `hello` again — a list and one record per sign-in (2 measured for one
+   * sign-in; at most 8 sign-ins, so 9).
+   */
+  linkObjectRequests: 28,
+  /**
+   * Rows written for the same: 38 measured (the link 10, the code 4, the sign-in 24). The sign-in library's records are
    * most of them, and each is two rows since 2026-12-23: the record and its entry in the index on `expires`, which is
    * what lets the desk clear what is over without reading the whole table.
    */
@@ -20,6 +24,24 @@ export const COST = {
   callObjectRequests: 2.2,
   /** Rows written when an assistant refreshes its token (about once an hour while it is in use). */
   refreshRows: 6,
+  /**
+   * Rows a device writes when its alarm rings for the look at its own record (src/idle.ts), on a LATER day than the
+   * link that was counted, so the desk's day does not hold them: an ended sign-in taken out of the list (1) and the
+   * alarm set again (1), or the record's end — the tool list, the day's links and calls, the device's name, the list
+   * and the alarm, a delete each (Cloudflare counts a delete as a row written; not measured: workerd has no bill). A
+   * device's alarm rings for this about once in 30 days, so a day sees about as many as a day's links: the guard adds
+   * `LINKS_PER_DAY` × this to the day's rows.
+   */
+  deviceEndRows: 6,
+  /** Requests to Durable Objects for the same: the alarm's own run, a list of the device's grants and one record per sign-in (at most 8). */
+  deviceEndObjectRequests: 10,
+  /**
+   * Rows the desk's daily alarm (src/desk.ts) may write outside the day's count: on a day nobody used the relay it
+   * deletes the last day's count without making a new one, and sets itself for the next record's end.
+   */
+  deskAlarmRows: 2,
+  /** Runs of the desk's alarm a day, each a Durable Object request: one at the day's start, and one more when over 500 records had ended. */
+  deskAlarmObjectRequests: 2,
   /** GB a Durable Object is billed for while it is awake (Cloudflare: 128 MB, whatever it uses). */
   objectGb: 0.128,
   /**

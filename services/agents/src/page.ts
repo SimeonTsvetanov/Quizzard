@@ -5,7 +5,7 @@
 // says so (the security review of 2026-12-23: "Claude (claude.ai)" is a name anyone can register). The page's own policy lets it post only to itself and — because Chrome applies `form-action` to the redirect
 // that follows a post — to where the sign-in goes back.
 import { CODE_LENGTH } from "@simeonts/quizzard-quiz-agent-link";
-import { PAGE_TEXTS, type PageLanguage } from "./page-texts.ts";
+import { PAGE_TEXTS, PRIVACY_URL, type PageLanguage } from "./page-texts.ts";
 
 /** What the sign-in page shows of the request. */
 export interface Asking {
@@ -76,6 +76,7 @@ button.go{background:var(--accent);border-color:var(--accent);color:var(--on)}
 :focus-visible{outline:.1875rem solid var(--accent);outline-offset:.125rem}
 footer{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line)}
 footer p{margin:0}
+footer a{color:var(--accent)}
 `.trim();
 
 /** The page's frame. */
@@ -93,7 +94,7 @@ function frame(language: PageLanguage, title: string, body: string, nonce: strin
 <body>
 <main>
 ${body}
-<footer><p class="soft">${escapeHtml(PAGE_TEXTS[language].footer)}</p></footer>
+<footer><p class="soft">${escapeHtml(PAGE_TEXTS[language].footer)} <a href="${PRIVACY_URL}" rel="noopener">${escapeHtml(PAGE_TEXTS[language].privacy)}</a></p></footer>
 </main>
 </body>
 </html>

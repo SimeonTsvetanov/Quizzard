@@ -36,8 +36,14 @@ export interface PageTexts {
   readonly expired: string;
   readonly invalidHeading: string;
   readonly invalid: string;
+  /** The notice at the point of choice: where what the assistant reads goes, and what the relay keeps. */
   readonly footer: string;
+  /** The words of the link to the site's privacy page, which stands after {@link PageTexts.footer}. */
+  readonly privacy: string;
 }
+
+/** The site's privacy page, linked from the sign-in page's footer (English only, as every policy page). */
+export const PRIVACY_URL = "https://quizmage.com/privacy/";
 
 /** The page's texts by language. */
 export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
@@ -51,7 +57,7 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
     only: "Type the code only on a page your own assistant opened just now, never from a link someone sent you.",
     local: "This request comes from a program on this computer. Go on only if you started it yourself.",
     may: "While Quizmage is open on your device, the assistant can:",
-    mayList: ["read your quizzes, and the text in them", "create and change quizzes, rounds and questions", "remove something only after you say yes in Quizmage"],
+    mayList: ["read your quizzes, and the text in them", "create and change quizzes, rounds and questions", "remove a question at once; delete a round or a whole quiz only after you say yes in Quizmage"],
     label: "Connection code",
     hint: "Open quizmage.com → Quizzes → Connect an assistant. The code is 8 characters and works for 10 minutes, once.",
     connect: "Connect",
@@ -65,7 +71,8 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
     expired: "Go back to your assistant and start connecting again. The code from Quizmage still works if you have not used it.",
     invalidHeading: "This sign-in request cannot be used",
     invalid: "The assistant sent a request Quizmage cannot accept. Go back to your assistant and start connecting again.",
-    footer: "Your quizzes stay on your device. Quizmage passes the assistant's requests on and keeps none of them.",
+    footer: "What the assistant reads of your quizzes goes to the company that runs it, under that company's terms. Quizmage passes the calls on and does not store them; it keeps only what the connection needs.",
+    privacy: "Read the privacy notice",
   },
   bg: {
     title: "Свързване на асистент — Quizmage",
@@ -77,7 +84,7 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
     only: "Въвеждайте кода само на страница, която Вашият асистент току-що е отворил, никога от връзка, изпратена от друг.",
     local: "Заявката идва от програма на този компютър. Продължете само ако Вие сте я стартирали.",
     may: "Докато Quizmage е отворен на Вашето устройство, асистентът може:",
-    mayList: ["да чете куизовете Ви и текста в тях", "да създава и променя куизове, рундове и въпроси", "да изтрива само след като потвърдите в Quizmage"],
+    mayList: ["да чете куизовете Ви и текста в тях", "да създава и променя куизове, рундове и въпроси", "да премахва въпрос веднага; да изтрива рунд или цял куиз само след като потвърдите в Quizmage"],
     label: "Код за свързване",
     hint: "Отворете quizmage.com → Куизове → Свържи асистент. Кодът е от 8 знака и важи 10 минути, еднократно.",
     connect: "Свържи",
@@ -91,7 +98,8 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
     expired: "Върнете се при асистента и започнете свързването отначало. Кодът от Quizmage още важи, ако не сте го използвали.",
     invalidHeading: "Тази заявка за вход не може да се използва",
     invalid: "Асистентът изпрати заявка, която Quizmage не може да приеме. Върнете се при асистента и започнете свързването отначало.",
-    footer: "Куизовете Ви остават на Вашето устройство. Quizmage само предава заявките на асистента и не пази нищо от тях.",
+    footer: "Това, което асистентът прочете от куизовете Ви, отива при компанията, която го управлява, при нейните условия. Quizmage предава заявките и не ги съхранява; пази само необходимото за връзката.",
+    privacy: "Прочетете известието за поверителност (на английски)",
   },
   de: {
     title: "Assistenten verbinden — Quizmage",
@@ -103,7 +111,7 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
     only: "Gib den Code nur auf einer Seite ein, die dein eigener Assistent gerade eben geöffnet hat, nie über einen Link, den dir jemand geschickt hat.",
     local: "Diese Anfrage kommt von einem Programm auf diesem Computer. Mach nur weiter, wenn du es selbst gestartet hast.",
     may: "Solange Quizmage auf deinem Gerät geöffnet ist, kann der Assistent:",
-    mayList: ["deine Quizze und ihren Text lesen", "Quizze, Runden und Fragen anlegen und ändern", "etwas erst löschen, nachdem du in Quizmage zugestimmt hast"],
+    mayList: ["deine Quizze und ihren Text lesen", "Quizze, Runden und Fragen anlegen und ändern", "eine Frage sofort entfernen; eine Runde oder ein ganzes Quiz erst löschen, nachdem du in Quizmage zugestimmt hast"],
     label: "Verbindungscode",
     hint: "Öffne quizmage.com → Quizze → Assistenten verbinden. Der Code hat 8 Zeichen und gilt 10 Minuten, einmal.",
     connect: "Verbinden",
@@ -117,7 +125,8 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
     expired: "Geh zurück zu deinem Assistenten und starte das Verbinden neu. Der Code aus Quizmage gilt noch, wenn du ihn nicht benutzt hast.",
     invalidHeading: "Diese Anmeldeanfrage kann nicht verwendet werden",
     invalid: "Der Assistent hat eine Anfrage geschickt, die Quizmage nicht annehmen kann. Geh zurück zu deinem Assistenten und starte das Verbinden neu.",
-    footer: "Deine Quizze bleiben auf deinem Gerät. Quizmage reicht die Anfragen des Assistenten nur weiter und speichert nichts davon.",
+    footer: "Was der Assistent von deinen Quizzen liest, geht an das Unternehmen, das ihn betreibt, zu dessen Bedingungen. Quizmage reicht die Aufrufe weiter und speichert sie nicht; es behält nur, was die Verbindung braucht.",
+    privacy: "Datenschutzerklärung lesen (auf Englisch)",
   },
 };
 

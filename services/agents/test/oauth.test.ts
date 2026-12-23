@@ -65,6 +65,24 @@ describe("the sign-in page", () => {
     expect(page.handle).not.toBe("");
   });
 
+  it("says at the point of choice where what the assistant reads goes, with a link to the privacy notice; and what it may remove", async () => {
+    const assistant = await register();
+    const en = (await openPage(assistant)).html;
+    expect(en).toContain("goes to the company that runs it, under that company&#39;s terms");
+    expect(en).toContain("does not store them; it keeps only what the connection needs.");
+    expect(en).toContain('<a href="https://quizmage.com/privacy/" rel="noopener">Read the privacy notice</a>');
+    // The footer before said "Your quizzes stay on your device … keeps none of them", and the list "remove something only after you say yes".
+    expect(en).not.toContain("stay on your device");
+    expect(en).toContain("remove a question at once; delete a round or a whole quiz only after you say yes in Quizmage");
+    const bg = (await openPage(assistant, { "Accept-Language": "bg" })).html;
+    expect(bg).toContain("отива при компанията, която го управлява");
+    expect(bg).toContain("да премахва въпрос веднага; да изтрива рунд или цял куиз само след като потвърдите в Quizmage");
+    expect(bg).toContain('href="https://quizmage.com/privacy/"');
+    const de = (await openPage(assistant, { "Accept-Language": "de" })).html;
+    expect(de).toContain("geht an das Unternehmen, das ihn betreibt");
+    expect(de).toContain("eine Frage sofort entfernen; eine Runde oder ein ganzes Quiz erst löschen, nachdem du in Quizmage zugestimmt hast");
+  });
+
   it("speaks Bulgarian and German by Accept-Language, English otherwise", async () => {
     const assistant = await register();
     expect((await openPage(assistant, { "Accept-Language": "bg-BG,bg;q=0.9,en;q=0.8" })).html).toContain('<html lang="bg">');

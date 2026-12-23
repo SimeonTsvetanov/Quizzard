@@ -212,7 +212,7 @@ Other rules:
 
 ## Connect an assistant
 
-**Connect an assistant** is in beta and switched off until you switch it on for a device ([Connect an assistant](../how-to/connect-an-assistant.md)). These limits are the same in that guide, the Terms and the Privacy notice. An assistant's changes also keep every limit of [Quizzes](#quizzes).
+**Connect an assistant** is in beta and switched off until you switch it on for a device ([Connect an assistant](../how-to/connect-an-assistant.md)). The daily limits are also in that guide and the Terms. An assistant's changes also keep every limit of [Quizzes](#quizzes).
 
 | Limit | Value |
 |---|---|
