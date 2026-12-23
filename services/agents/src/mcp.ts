@@ -1,12 +1,16 @@
-// The relay's MCP endpoint (docs/agents/SPEC.md §4a door B): `tools/list` answers with the connected app's own tools,
+// The relay's MCP endpoint (docs/agents/SPEC.md §4a door B): `tools/list` answers with the device's app's own tools,
 // `tools/call` passes a call to the app and gives its answer back. Served by the MCP SDK's `createMcpHandler`
 // (@modelcontextprotocol/server: the 2026-07-28 revision, and 2025-era clients statelessly, on one route) around a
 // server built per request with its two handlers set on the SDK's low-level server (`McpServer.server`, the SDK's own
 // door for this) — the tool list is one device's, read at that moment, and a call's input is checked by the app, which
 // answers in its own sentences, not by a copy of the schemas here. The bearer token was
-// checked before this file runs (oauth.ts); what it names is the device and one sign-in for it. Only a sign-in the
-// person allowed in the app gets the tools: one that still waits gets the status tool, which says so; one the device
-// does not know gets nothing, and the caller is told to end it (`isUnknown`).
+// checked before this file runs (oauth.ts); what it names is the device and one sign-in for it. The list is the same
+// for a signed-in client whatever the moment — the status tool and the tools of the app's last `hello`, also while the
+// sign-in waits for the person's yes and while the app is closed: clients ask for the list once and keep it, and this
+// transport (stateless HTTP, one JSON answer per request) cannot send `notifications/tools/list_changed`, so the
+// server declares no `listChanged` (DECISIONS 2026-12-23). What is shut is the call: only a sign-in the person allowed
+// in the app is passed on; one that still waits is answered that it waits, and nothing reaches the app. A sign-in the
+// device does not know gets nothing, and the caller is told to end it (`isUnknown`).
 import { type CallToolResult, McpServer, type Tool, createMcpHandler } from "@modelcontextprotocol/server";
 import { CALL_INPUT_MAX_BYTES, type LinkTool, TOOL_DESCRIPTION_MAX } from "@simeonts/quizzard-quiz-agent-link";
 import type { CallAnswer, Device, Offered } from "./device.ts";
@@ -81,7 +85,7 @@ function sentence(text: string, isError: boolean): CallToolResult {
 function status(offered: Offered): CallToolResult {
   if (offered.state === "pending") return sentence(waiting(offered.isOpen), false);
   if (offered.limit !== undefined) return sentence(LIMITS[offered.limit], true);
-  return offered.isOpen ? sentence(open(toolsOf(offered).length), false) : sentence(NOT_OPEN, false);
+  return offered.isOpen ? sentence(open(toolsOf(offered).map((tool) => tool.name)), false) : sentence(NOT_OPEN, false);
 }
 
 /**
@@ -117,7 +121,7 @@ const UNKNOWN_MESSAGE = "This connection was ended in Quizmage.";
  * @param seen - where a handler notes that the device does not know the sign-in
  */
 function serverFor(device: DurableObjectStub<Device>, link: string, seen: Seen): McpServer {
-  const mcpServer = new McpServer({ name: SERVER_NAME, title: SERVER_TITLE, version: SERVER_VERSION }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS });
+  const mcpServer = new McpServer({ name: SERVER_NAME, title: SERVER_TITLE, version: SERVER_VERSION }, { capabilities: { tools: { listChanged: false } }, instructions: INSTRUCTIONS });
   const { server } = mcpServer;
   const look = async (): Promise<Offered> => {
     const offered = await device.offered(link, Date.now());

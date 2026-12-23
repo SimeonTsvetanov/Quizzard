@@ -86,8 +86,12 @@ is open on that device.
   large and first (the one thing the relay checked); then what the client calls itself, as a claim ("It calls itself
   “…” — the name is not checked", unless `verified`); then what a yes gives. "Refuse" has the focus; "Let it in"
   takes no press in the question's first 0.6 s. The answer goes back as `allow` or `refuse`; the relay confirms a yes
-  with `linked {host}`. Until then the assistant's tool list holds only `quizmage_status` and every call answers
-  that it waits for the person. Escape, Back and a click outside are **no answer**: the sign-in keeps waiting in the
+  with `linked {host}`. Until then every call answers that it waits for the person and to press "Let it in" in
+  Quizmage, and nothing reaches the app. **The tool list is not what is gated** (2026-12-23, the first real try): a
+  client asks for the list once, right after its sign-in, and keeps it, and the relay cannot tell it of a change — so
+  a signed-in assistant is always listed `quizmage_status` and the app's catalogue as of its last connection, before
+  the yes and with the app closed too (then a call answers "Quizmage is not open"); only a device whose app never
+  connected lists `quizmage_status` alone. The list holds the fixed catalogue, nothing of a quiz. Escape, Back and a click outside are **no answer**: the sign-in keeps waiting in the
   row (the same words and buttons) and behind the banner's "Answer" until the person answers or its ten minutes are
   over; a refusal, the ten minutes and "Disconnect" end its token. No question is shown over a game.
 - **The list of assistants.** After every `welcome` and whenever it changes the relay sends

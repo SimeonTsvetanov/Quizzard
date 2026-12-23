@@ -1,7 +1,7 @@
 // The sign-ins a device keeps (device.ts): each made by someone who typed the device's code, each waiting for the
 // person's `allow` in the app or allowed by it. An id, a host, a name and a moment — one record in the device's storage.
 // A typed code alone reaches nothing (the security review of 2026-12-23): a token whose sign-in is not in this list, or
-// still waits, gets no tool.
+// still waits, can call no tool (it is shown the list: mcp.ts).
 import { type AllowedLink, LINKS_MAX, type LinkAsk, PENDING_LINK_MS } from "@simeonts/quizzard-quiz-agent-link";
 
 /** What a sign-in is to the device: not in its list, waiting for the app's `allow`, or allowed. */

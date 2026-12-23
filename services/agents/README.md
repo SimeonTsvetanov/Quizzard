@@ -6,7 +6,7 @@ Objects `Device` (one per device: the open app's socket, its tool list and the s
 creator that is open on the person's device; nothing of a quiz is stored or logged here. It has its own workflow,
 `.github/workflows/agents.yml`, apart from the site's CI and Deploy and from the rooms' workflow.
 
-**Nothing is deployed yet.** The first deploy is Moni's step (below).
+**Deployed since 2026-12-23** at `agents.quizmage.com`. Every deploy waits for Moni's Approve in the `rooms` environment (below).
 
 ## Routes
 | Route | For | What |
@@ -27,13 +27,30 @@ Since the security review of 2026-12-23. A code typed at `/authorize` makes a si
 by the device as *waiting*. The relay asks the app — at once when it is open, else at its next `hello` — with the frame
 `asking { link, host, name, verified }`: the host the sign-in went back to, the name the assistant gave itself (made
 showable: 60 characters, no control or direction characters) and whether that name was read from the assistant's own
-web address. Until the app answers `allow { link }` the token lists one tool, `quizmage_status`, which says that the
-connection is waiting for the person to allow it in Quizmage; no call is passed on. `refuse { link }` ends the
+web address. Until the app answers `allow { link }` no call is passed on: every call answers, as a tool error, that
+the connection is waiting for the person to allow it in Quizmage and to ask them to press "Let it in", and
+`quizmage_status` says the same. `refuse { link }` ends the
 sign-in's grant; nobody answering ends it after 10 minutes. After `allow` the relay says `linked { host }` and
 `links [{ link, host, name, verified, since }]` — the list of allowed sign-ins, sent after every `welcome` and whenever
 it changes; `drop { link }` ends one of them. A device keeps at most 8 sign-ins. A token whose sign-in the device does
 not know is answered 401 and its grant is ended on sight — which is why "Disconnect" (the device forgets its list
 first) cannot lose to a token refresh that is in flight.
+
+## The tool list is the same at every moment
+Since the first real try (2026-12-23): an assistant's client asks for `tools/list` once, right after its sign-in — so
+before the person pressed "Let it in" — and keeps the answer; `/mcp` is stateless HTTP with one JSON answer per request,
+so no `notifications/tools/list_changed` can reach it, and the handshake declares `tools.listChanged: false`. So a
+token the device knows is always listed `quizmage_status` and the tools of the app's last `hello` (the device's `tools`
+record, which it kept already: no new row) — while the sign-in waits and while the app is closed too. Only a device
+whose app never said `hello` lists `quizmage_status` alone. The list is the app's fixed catalogue (names, descriptions,
+schemas; sizes checked by `agent-link`), never a quiz. What is gated is `tools/call`:
+
+| The sign-in / the app | `tools/list` | `tools/call` |
+|---|---|---|
+| waits for the person's yes | status + catalogue | tool error "waiting for the person to allow it … press "Let it in"", nothing sent to the app |
+| allowed, app open | status + catalogue | passed to the app |
+| allowed, app closed | status + the last catalogue | tool error "Quizmage is not open on the connected device. …" |
+| refused, dropped, timed out, "Disconnect" | 401 | 401 |
 
 ## What the workflow does
 - **Every push** to `main` or `claude/**` that touches `services/agents/**`, `miniapps/quiz/packages/agent-link/**`,
@@ -133,8 +150,9 @@ AGENTS_URL=http://localhost:8788 pnpm agents:smoke
 custom domain in `routes` wrangler would otherwise hand the Worker requests for `agents.quizmage.com`, and the sign-in's
 addresses would point there. `try-client.ts` plays both ends: the app's side is the real catalogue (`agent-tools`) over its fake workspace behind a
 real socket; the assistant's side is `@modelcontextprotocol/client` with its own OAuth flow, over the 2025-era protocol
-and over 2026-07-28. The browser is played by the script, and the person in the app: it checks that the token reaches
-nothing before the app allows the sign-in, then allows it. `runSession(base, { decide })` is exported so that a test
+and over 2026-07-28. The browser is played by the script, and the person in the app: it checks that before the app
+allows the sign-in the token is listed all the tools and can call none (the app runs nothing), then allows it; and
+that the list stays whole when the app closes. `runSession(base, { decide })` is exported so that a test
 can answer otherwise (`"refuse"`: the token must then be 401).
 
 ## Roll back, delete
@@ -152,7 +170,7 @@ Everything has an end that needs nobody to come back (storage limitation); each 
   **The desk's alarm** rings at the start of each UTC day while a day's count is kept (and else when the next record
   ends): it deletes the ended day's counts, address hashes and wrong tries, and every code and sign-in record whose
   time is up — at most 500 records a run, then again a minute later. A day's first step does the same, as before.
-- `Device`: the app's tool list (names, descriptions, schemas — never a quiz), the day's count of calls and of links,
+- `Device`: the tool list of the app's last `hello` (names, descriptions, schemas — never a quiz; kept while the app is closed, because it is what a signed-in assistant is listed), the day's count of calls and of links,
   and the sign-ins (an id, the host it went back to, the name the assistant gave itself, whether that was checked, when;
   a waiting one for 10 minutes; an allowed one until the person drops it, "Disconnect", or **its grant has ended** —
   30 days without a refresh, or revoked: the device compares its list with the library's grants at every `hello` and

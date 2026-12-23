@@ -114,7 +114,7 @@ export interface LinkHandlers {
   /** The relay took the `hello`: calls may come. Told again after every reconnect. */
   readonly onWelcome: () => void;
   /**
-   * Someone typed this device's code at the sign-in page: that assistant gets no tool until the person answers. Told
+   * Someone typed this device's code at the sign-in page: that assistant can call no tool until the person answers. Told
    * when it happens and again after every welcome while it waits.
    */
   readonly onAsking: (ask: LinkAsk) => void;

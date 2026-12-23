@@ -2,6 +2,7 @@
 // stranger could spend of the account's day (rows read, frames, awake seconds, stored bytes), a sign-in nobody at the
 // app allowed, and a "Disconnect" that lost to a refresh. Each failed on the code before its fix.
 import { CLOSE, HELLO_WAIT_MS, PENDING_LINK_MS, type RelayDown } from "@simeonts/quizzard-quiz-agent-link";
+import { TOOLS } from "@simeonts/quizzard-quiz-agent-tools";
 import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -203,14 +204,16 @@ async function allowed(): Promise<Awaited<ReturnType<typeof asked>>> {
 }
 
 describe("finding 5: the app allows each sign-in", () => {
-  it("a typed code alone reaches nothing: the app is asked, the list is the status tool, a call is not passed on", async () => {
+  // Changed on purpose 2026-12-23 (was: the list is the status tool alone): the list is shown, the calls are shut.
+  it("a typed code alone reaches nothing: the app is asked, the list is the catalogue and no more, a call is not passed on", async () => {
     const { app, token, asking } = await asked();
     expect(asking).toEqual({ t: "asking", link: expect.stringMatching(/^[A-Za-z0-9_-]{16,43}$/) as string, host: "assistant.example", name: "Test <b>assistant</b>", verified: false });
-    expect((await listTools(token)).map((tool) => tool.name)).toEqual(["quizmage_status"]);
     const before = app.got.length;
+    expect((await listTools(token)).map((tool) => tool.name)).toEqual(["quizmage_status", ...TOOLS.map((tool) => tool.name)]);
     const call = await callTool(token, "list_quizzes");
     expect(call.isError).toBe(true);
-    expect(call.content[0]?.text).toContain("allow");
+    expect(call.content[0]?.text).toContain("waiting for the person to allow it in Quizmage");
+    expect(call.content).toHaveLength(1);
     expect((await callTool(token, "quizmage_status")).content[0]?.text).toContain("waiting for the person to allow");
     expect(app.got.length).toBe(before);
   });
@@ -274,7 +277,11 @@ describe("finding 5: the app allows each sign-in", () => {
     const other = await App.open(newKey());
     other.send({ t: "allow", link: one.asking.link });
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect((await listTools(one.token)).map((tool) => tool.name)).toEqual(["quizmage_status"]);
+    // Changed on purpose 2026-12-23 (was: the list is the status tool alone): the sign-in still waits, so no call passes.
+    expect((await callTool(one.token, "quizmage_status")).content[0]?.text).toContain("waiting for the person to allow");
+    const before = one.app.got.length;
+    expect((await callTool(one.token, "list_quizzes")).isError).toBe(true);
+    expect(one.app.got.length).toBe(before);
   });
 
   it("the page shows where the sign-in goes back to first, and a registered name only as what the client calls itself", async () => {

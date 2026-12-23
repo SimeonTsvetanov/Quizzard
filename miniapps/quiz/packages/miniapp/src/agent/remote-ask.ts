@@ -1,5 +1,5 @@
 // The question of door B (agents SPEC §4b "the app allows each sign-in"): someone typed this device's code at the
-// relay's sign-in page, and that assistant gets no tool until the person says yes here. The same centred alert over a
+// relay's sign-in page, and that assistant can call no tool until the person says yes here. The same centred alert over a
 // blurred page as the question about an assistant's delete, drawn with the shell's classes in the creator's element
 // (as dom/ask.ts), because it says more than a title and a sentence: where the sign-in went back to — large and first,
 // the one thing the relay checked — then what the assistant calls itself and that nobody checked it, then what a yes

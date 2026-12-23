@@ -1,7 +1,8 @@
 // The Durable Object `Device`, one per device (its name is the SHA-256 of the device key; the key itself is only ever in
 // a `hello` frame): it holds the open app's WebSocket with the Hibernation API, remembers the tools that app offers and
 // the assistants' sign-ins the person allowed, passes each call to the app and matches the answer by its id.
-// Kept in storage: the tool list (names, descriptions and schemas — the app's own words, never a quiz's), the sign-ins
+// Kept in storage: the tool list of the app's last `hello` (names, descriptions and schemas — the app's own words, never
+// a quiz's; listed to a signed-in assistant also while the app is closed), the sign-ins
 // (an id, a host, a name, a moment), the day's count of calls and of links. A call's input and answer pass through memory
 // only (docs/agents/PLAN.md §0a fence 5).
 // A typed code alone reaches nothing (the security review of 2026-12-23): the sign-in it makes waits here until the app
@@ -150,16 +151,20 @@ export class Device extends DurableObject<Env> {
   }
 
   /**
-   * What the device offers an assistant now; counted as one of the day's calls when it is passed the tools.
+   * What the device offers an assistant now; counted as one of the day's calls when an app is connected and the
+   * sign-in is allowed. The tool list is the one the app sent in its last `hello`, kept in storage: a sign-in that still
+   * waits and one whose app is closed get it too, because an assistant's client asks for the list once, often before the
+   * person's yes, and keeps it (DECISIONS 2026-12-23). The list is the app's fixed catalogue, never a quiz; what stays
+   * shut until `allow` is `call`.
    * @param link - the id of the token's sign-in
    * @param now - milliseconds since the epoch; the caller's clock
    */
   async offered(link: string, now: number): Promise<Offered> {
     const admitted = await this.admit(link, now, false);
     const isOpen = this.app() !== null;
-    if (admitted === "unknown" || admitted === "pending") return { state: admitted, isOpen, tools: null };
-    if (admitted !== "ok") return { state: "allowed", isOpen, tools: null, limit: admitted };
-    return { state: "allowed", isOpen, tools: isOpen ? (this.ctx.storage.kv.get<string>("tools") ?? "[]") : null };
+    if (admitted === "unknown") return { state: admitted, isOpen, tools: null };
+    if (admitted !== "ok" && admitted !== "pending") return { state: "allowed", isOpen, tools: null, limit: admitted };
+    return { state: admitted === "pending" ? "pending" : "allowed", isOpen, tools: this.ctx.storage.kv.get<string>("tools") ?? null };
   }
 
   /**
@@ -213,7 +218,7 @@ export class Device extends DurableObject<Env> {
 
   /**
    * Keeps a sign-in that someone made with this device's code, and asks the app about it: until the app answers
-   * `allow`, its token gets no tool; unanswered, it ends in ten minutes. A ninth sign-in ends the oldest (a waiting one
+   * `allow`, its token can call no tool; unanswered, it ends in ten minutes. A ninth sign-in ends the oldest (a waiting one
    * before an allowed one).
    * @param device - the SHA-256 of the device key, as the grant names its user
    * @param ask - the sign-in's id, where it went back to, and what the client calls itself

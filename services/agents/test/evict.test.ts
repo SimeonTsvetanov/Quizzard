@@ -2,9 +2,10 @@
 // tool list (storage), the app's socket (its attachment) and the day's calls (the attachment) are all still there.
 import { evictDurableObject, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { TOOLS } from "@simeonts/quizzard-quiz-agent-tools";
 import { beforeEach, describe, expect, it } from "vitest";
 import { hashSecret } from "../src/secret.ts";
-import { STATUS_TOOL } from "../src/words.ts";
+import { NOT_OPEN, STATUS_TOOL } from "../src/words.ts";
 import { App, callTool, linked, listTools, resetDay, setDay } from "./support.ts";
 
 beforeEach(resetDay);
@@ -53,7 +54,7 @@ describe("eviction with the app's socket kept (hibernation)", () => {
     expect(attached.map((socket) => socket.calls?.n)).toEqual([2]);
   });
 
-  it("the app closes while the object sleeps: the count is kept for the next link, and the list is the status tool", async () => {
+  it("the app closes while the object sleeps: the count is kept for the next link, and the list is still the app's (changed on purpose 2026-12-23: it was the status tool alone)", async () => {
     const { key, app, token } = await linked();
     await callTool(token, "get_guide");
     await evict(key);
@@ -61,6 +62,7 @@ describe("eviction with the app's socket kept (hibernation)", () => {
     await app.untilClosed();
     const stub = env.DEVICES.getByName(await hashSecret(key));
     await expect.poll(() => runInDurableObject(stub, (_device, state) => state.storage.kv.get("calls"))).toMatchObject({ n: 1, lease: 24 });
-    expect((await listTools(token)).map((tool) => tool.name)).toEqual([STATUS_TOOL]);
+    expect((await listTools(token)).map((tool) => tool.name)).toEqual([STATUS_TOOL, ...TOOLS.map((tool) => tool.name)]);
+    expect((await callTool(token, "get_guide")).content[0]?.text).toBe(NOT_OPEN);
   });
 });

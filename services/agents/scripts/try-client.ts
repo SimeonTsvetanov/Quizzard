@@ -206,8 +206,9 @@ interface Session {
 }
 
 /**
- * A typed code is not enough: until the person allows the sign-in in the app, its token reaches one tool, which says
- * so. Then the person answers.
+ * A typed code is not enough: until the person allows the sign-in in the app, its token is shown the tool list (a
+ * client asks for it once and keeps it) and can call none of it: the relay's own tool says that it waits. Then the
+ * person answers.
  * @returns whether the sign-in was allowed
  */
 async function answerInApp(session: Session, client: Client, ask: LinkAsk, decide: NonNullable<SessionOptions["decide"]>): Promise<boolean> {
@@ -215,8 +216,9 @@ async function answerInApp(session: Session, client: Client, ask: LinkAsk, decid
   const waiting = await client.listTools();
   const told = JSON.stringify((await client.callTool({ name: "quizmage_status", arguments: {} })).content);
   const early = await client.callTool({ name: "get_guide", arguments: {} });
-  if (waiting.tools.length !== 1 || !told.includes("waiting for the person to allow") || early.isError !== true || app.calls() !== 0) throw new TryError("a sign-in the app has not allowed reached the app's tools");
-  say("pass  before the app allows → 1 tool, which says it is waiting; a call is refused and the app ran nothing");
+  if (waiting.tools.length !== TOOLS.length + 1) throw new TryError(`before the app allows: tools/list → ${String(waiting.tools.length)} tools, not the whole list a client keeps`);
+  if (!told.includes("waiting for the person to allow") || !told.includes('press \\"Let it in\\" in Quizmage') || early.isError !== true || !JSON.stringify(early.content).includes("waiting for the person to allow") || app.calls() !== 0) throw new TryError("a sign-in the app has not allowed reached the app's tools");
+  say(`pass  before the app allows → ${String(waiting.tools.length)} tools listed, the status tool says it is waiting; a call is refused and the app ran nothing`);
   const decision = await decide(ask);
   app.answer(decision, ask.link);
   if (decision === "refuse") {
@@ -254,13 +256,15 @@ async function work(session: Session, client: Client): Promise<void> {
   say(`pass  the same over protocol ${modern.getNegotiatedProtocolVersion() ?? "unknown"} → ${String(again.tools.length)} tools, 1 answer`);
   await modern.close();
 
-  // The app closes: one tool is left, and it says what to do.
+  // The app closes: the list stays as it was, a call says that Quizmage is not open, and the status tool what to do.
   app.close();
   await new Promise((resolve) => setTimeout(resolve, 300));
   const after = await client.listTools();
   const status = await client.callTool({ name: "quizmage_status", arguments: {} });
-  if (after.tools.length !== 1) throw new TryError(`after the app closed: ${String(after.tools.length)} tools`);
-  say(`pass  app closed → 1 tool; it says: ${JSON.stringify(status.content).slice(0, 80)}…`);
+  const closed = await client.callTool({ name: "get_guide", arguments: {} });
+  if (after.tools.length !== tools.length) throw new TryError(`after the app closed: ${String(after.tools.length)} tools`);
+  if (closed.isError !== true || !JSON.stringify(closed.content).includes("Quizmage is not open")) throw new TryError("a call with the app closed was not answered \"not open\"");
+  say(`pass  app closed → the same ${String(after.tools.length)} tools, a call says not open; the status tool says: ${JSON.stringify(status.content).slice(0, 80)}…`);
 
   // Disconnect ends the sign-in.
   const forgotten = await fetch(new URL("/link/forget", session.base), { method: "POST", headers: { Origin: SITE_ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ v: PROTOCOL, key: session.key }) });

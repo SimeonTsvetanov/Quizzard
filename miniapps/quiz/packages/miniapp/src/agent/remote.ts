@@ -9,7 +9,7 @@
 // a network, at the next start (`forgetRemoteDoor`, `flushForgets`). The row itself is remote-row.ts.
 //
 // A typed code alone lets nobody in (SPEC §4b, the security review of 2026-12-23): the relay asks the app about every
-// sign-in (`asking`), and that assistant gets no tool until the person says yes HERE. The question (remote-ask.ts)
+// sign-in (`asking`), and that assistant can call no tool until the person says yes HERE. The question (remote-ask.ts)
 // opens at once and again after every reconnect while the sign-in waits; closed without an answer, the sign-in keeps
 // waiting in the row and the banner for its ten minutes. Who is let in is what the relay's `links` says — the row
 // lists exactly that, each with its own "Disconnect" (`drop`); the device only remembers whether there was anybody,

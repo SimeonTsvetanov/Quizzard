@@ -1,6 +1,6 @@
 // The sign-ins of door B (agents SPEC §4b "the app allows each sign-in"; the security review of 2026-12-23): who waits
 // for the person's answer and who was let in, for one door (remote.ts). A typed code alone lets nobody in — the relay
-// asks the app about every sign-in (`asking`), and that assistant gets no tool until the person says yes here.
+// asks the app about every sign-in (`asking`), and that assistant can call no tool until the person says yes here.
 // - The question (remote-ask.ts) opens when the relay asks, and again when it asks again after a reconnect. Closed
 //   without an answer it is NOT a no: the sign-in keeps waiting — in the row, and behind the banner's "Answer" — until
 //   the person answers or its ten minutes are over (the relay ends it then without a word, so this end keeps the time).

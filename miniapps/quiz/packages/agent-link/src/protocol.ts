@@ -117,7 +117,7 @@ export type RelayDown =
   | { readonly t: "welcome" }
   /**
    * Someone typed this device's code at the sign-in page: until the app answers `allow` or `refuse` with this `link`,
-   * that assistant gets no tool. Sent when it happens and again after every `welcome`, for ten minutes; then it ends.
+   * that assistant can call no tool. Sent when it happens and again after every `welcome`, for ten minutes; then it ends.
    */
   | ({ readonly t: "asking" } & LinkAsk)
   /** The sign-ins the person allowed, all of them: sent after every `welcome` and whenever the list changes. */

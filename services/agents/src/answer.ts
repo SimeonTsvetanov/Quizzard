@@ -18,11 +18,14 @@ export type CallAnswer =
 
 /** What the device offers an assistant now. */
 export interface Offered {
-  /** What the token's sign-in is to the device; only an allowed one gets the tools. */
+  /** What the token's sign-in is to the device; only an allowed one may call the tools. */
   readonly state: LinkState;
   /** An app is connected. */
   readonly isOpen: boolean;
-  /** The connected app's tools as the JSON text of a `LinkTool[]`; `null` when no app is connected or the sign-in is not allowed. */
+  /**
+   * The tools of the app's last `hello` as the JSON text of a `LinkTool[]`, also while it is closed or the sign-in waits;
+   * `null` when the device's app never said one, the sign-in is unknown, or a limit is reached.
+   */
   readonly tools: string | null;
   /** Set when there were too many calls in ten seconds, or the day's calls are used up, for this device or for everyone. */
   readonly limit?: "rate" | "device" | "day";
