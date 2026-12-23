@@ -283,6 +283,12 @@ importers:
         specifier: ^7.4.1
         version: 7.4.1
 
+  miniapps/quiz/packages/agent-tools:
+    dependencies:
+      '@simeonts/quizzard-quiz-core':
+        specifier: workspace:^
+        version: link:../core
+
   miniapps/quiz/packages/core:
     dependencies:
       zod:

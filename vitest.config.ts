@@ -16,9 +16,9 @@ export default defineConfig({
     include: ["packages/*/test/**/*.test.ts", "miniapps/*/packages/*/test/**/*.test.ts", "app/src/**/*.test.ts", "app/build/**/*.test.ts", "scripts/**/*.test.ts"],
     coverage: {
       provider: "v8",
-      include: ["packages/core/src/**", "miniapps/quiz/packages/core/src/**", "miniapps/quiz/packages/online-core/src/**", "miniapps/quiz/packages/online/src/host/game/**"],
+      include: ["packages/core/src/**", "miniapps/quiz/packages/core/src/**", "miniapps/quiz/packages/online-core/src/**", "miniapps/quiz/packages/online/src/host/game/**", "miniapps/quiz/packages/agent-tools/src/**"],
       // Overall, and each quiz package on its own (so the shell core's surplus cannot hide a gap there).
-      thresholds: { lines: 90, "miniapps/quiz/packages/core/src/**": { lines: 90 }, "miniapps/quiz/packages/online-core/src/**": { lines: 90 }, "miniapps/quiz/packages/online/src/host/game/**": { lines: 90 } },
+      thresholds: { lines: 90, "miniapps/quiz/packages/core/src/**": { lines: 90 }, "miniapps/quiz/packages/online-core/src/**": { lines: 90 }, "miniapps/quiz/packages/online/src/host/game/**": { lines: 90 }, "miniapps/quiz/packages/agent-tools/src/**": { lines: 90 } },
     },
   },
 });

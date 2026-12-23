@@ -12,6 +12,8 @@ packages:
   - miniapps/*/packages/online-core
   # Play online's host side, link and phone page (ARCHITECTURE §1); for now the online game only (ON-04b).
   - miniapps/*/packages/online
+  # Agents (docs/agents/SPEC.md §4a): the one catalogue of tools an AI assistant gets, pure.
+  - miniapps/*/packages/agent-tools
   # Play online's room (ARCHITECTURE §1): the Worker with its Durable Objects; tested in workerd, never built by `pnpm -r build`.
   - services/*
 

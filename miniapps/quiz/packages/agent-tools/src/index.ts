@@ -1,0 +1,14 @@
+/**
+ * @simeonts/quizzard-quiz-agent-tools — the one catalogue of tools an AI assistant gets in the Quiz creator
+ * (docs/agents/SPEC.md §4a, §4c): each tool's name, title, description, input schema, hints and a function over a
+ * small `Workspace`. A door (WebMCP in the browser, the relay for MCP clients) lists `TOOLS` and calls `runTool`;
+ * the creator gives the real workspace, the tests the fake one (`./fake`). No DOM, no storage, no network, no clock.
+ *
+ * Zod and CSP: the tools read drafts with the quiz core, whose schemas need Zod's `jitless` mode set first (see the
+ * core's own note); the page that loads this package has done that for the core already.
+ */
+export * from "./catalogue.ts";
+export { defaultToolEnv } from "./define.ts";
+export { RESULT_MAX } from "./result.ts";
+export type * from "./types.ts";
+export { summaryOf } from "./view.ts";

@@ -1,0 +1,15 @@
+{
+  "name": "@simeonts/quizzard-quiz-agent-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agents: the one catalogue of tools an AI assistant gets in the Quiz creator, over a small Workspace interface. No DOM, no storage, no network, no clock.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fake": "./src/fake.ts"
+  },
+  "dependencies": {
+    "@simeonts/quizzard-quiz-core": "workspace:^"
+  }
+}
