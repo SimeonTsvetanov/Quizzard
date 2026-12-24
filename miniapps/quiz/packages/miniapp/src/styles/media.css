@@ -19,6 +19,13 @@
     }
   }
 
+  /* What the question waits for, over its picker (screens/wanted-lines.ts). */
+  .quiz-wanted-note {
+    margin: 0;
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
   /* A file that must be cut and was not yet: the way on, as the accented button under the message. */
   .quiz-drop-fix {
     justify-self: start;

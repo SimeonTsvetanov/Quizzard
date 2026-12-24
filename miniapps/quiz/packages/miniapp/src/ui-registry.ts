@@ -28,6 +28,13 @@ export interface AnswerEditorContext {
   readonly place?: { readonly round: Round; readonly index: number };
 }
 
+/** Why a picked file is not on the question. */
+export interface PickRefusal {
+  readonly text: string;
+  /** The cut window can still make a file of it that fits. */
+  readonly canBeCut: boolean;
+}
+
 /** The file of the question being edited and how to change it; the editor does the storing. */
 export interface QuestionFiles {
   /** The media type the question's kind takes (core `QuestionKind.mediaType`); `null` for a kind without a file. */
@@ -41,21 +48,23 @@ export interface QuestionFiles {
   /** How many other questions of the quiz show the same file. */
   readonly sharedWith: number;
   /**
-   * Takes a picked file: checks it, prepares it, stores it and puts it on the question.
-   * @returns `null` once the file is on the question (the editor is drawn again), or the message
-   * that says why it was refused — nothing was stored then
+   * Takes a picked file: checks it, prepares it, stores it and puts it on the question. Where the question waits for a
+   * part of a file, that part is cut out of it first, with no window.
+   * @param say - told how far that cut is, in words
+   * @returns `null` once the file is on the question (the editor is drawn again), or why it was refused — nothing was
+   * stored then
    */
-  pick(file: File): Promise<string | null>;
+  pick(file: File, say: (text: string) => void): Promise<PickRefusal | null>;
   /** Takes the file off the question. */
   remove(): void;
   /** Whether a clip can be cut and made smaller in this browser (media/cut/can-cut.ts). */
   readonly canCut: boolean;
-  /** Whether a picked file must be cut before the quiz takes it: too big, or in a format a quiz does not carry. */
+  /** Whether a picked file must be cut in the window before the quiz takes it: too big, or in a format a quiz does not carry. */
   needsCut(file: File): boolean;
   /**
    * Opens the cut window for a picked file — or, with `null`, for the file the question has — and
    * takes the new file like {@link pick}. `signal` ends with the editor: the window closes with it. `keep` is the part the
-   * window opens with; the whole clip when left out.
+   * window opens with; left out, the part the question waits for, else the whole clip.
    * @returns `null` when the new file is on the question or nothing had to change; else the message
    * that says what is still wrong (a file that must be cut was not)
    */

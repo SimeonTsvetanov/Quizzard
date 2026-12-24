@@ -39,6 +39,44 @@
     }
   }
 
+  /* The files the quiz waits for (screens/wanted-lines.ts): the one line of the page that asks the person to act, so
+     the one solid patch of colour under the header. Its words are lazy: the room is kept, so nothing jumps. */
+  .quiz-wanted {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: calc(var(--tap-target) + 2 * var(--space-4));
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+
+    & .button {
+      flex: 0 1 auto;
+      min-height: var(--tap-target);
+      background: var(--color-surface-raised);
+      color: var(--color-accent-text);
+    }
+  }
+
+  .quiz-wanted-text {
+    flex: 1 1 12rem;
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: var(--weight-bold);
+  }
+
+  .quiz-wanted-work {
+    flex: 1 0 100%;
+    margin: 0;
+    font-size: var(--text-sm);
+
+    &:empty {
+      display: none;
+    }
+  }
+
   .quiz-pane {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

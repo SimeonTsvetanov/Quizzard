@@ -7,6 +7,7 @@ import type { App } from "../app/state.ts";
 import { updateHold, whileHeld } from "../dom/update-hold.ts";
 import { bytesText } from "../format.ts";
 import { WANTED_WORDS } from "../i18n/wanted.ts";
+import { canCut } from "../media/cut/can-cut.ts";
 import { offerUndo } from "../screens/common.ts";
 import { giveBack, takeFile } from "../screens/file-slot.ts";
 import { type PartFailure, type PartNote, cutPart } from "./part.ts";
@@ -50,6 +51,18 @@ export interface NotFilled {
 
 /** What {@link fillSlot} did. */
 export type FillResult = Filled | NotFilled;
+
+/** The failures that a shorter part, a lower quality or another place in the file can put right. */
+const FIXED_BY_A_CUT: readonly NotFilled["reason"][] = ["too-short", "too-big", "failed"];
+
+/**
+ * Whether the cut window can still make a file that fits of one that was not taken.
+ * @param result - why it was not taken
+ * @param type - what the place waits for
+ */
+export function canStillBeCut(result: NotFilled, type: "audio" | "video"): boolean {
+  return canCut(type) && FIXED_BY_A_CUT.includes(result.reason);
+}
 
 const GONE: NotFilled = { ok: false, reason: "gone", text: null };
 
@@ -99,14 +112,14 @@ export async function fillSlot(request: FillRequest): Promise<FillResult> {
  * again for the one it waited for. Edits made since stay.
  * @returns `false` when its quiz is no longer the open one
  */
-export function undoFill(app: App, { before, place }: Filled): boolean {
+export function undoFill(app: App, { before, place }: Pick<Filled, "before" | "place">): boolean {
   const now = app.current?.quiz;
   return now !== undefined && app.change(giveBack(before, place)(now));
 }
 
 /**
  * Shows the toast with the Undo of one filled place. For several at once a list with {@link undoFill} on each row says
- * more: a toast stands for the last one alone.
+ * more: a toast stands for the last one alone. What is not as it was asked ({@link Filled.text}) is said with it.
  * @param app - the mounted creator
  * @param filled - what {@link fillSlot} did
  * @param after - draws what shows the place again, once it was undone
@@ -115,6 +128,6 @@ export function offerFillUndo(app: App, filled: Filled, after: () => void = () =
   const { entry, before, place } = filled;
   const type = entry.type === "video" ? "video" : "audio";
   const hadFile = (place === "question" ? before.media : before.answerMedia) !== undefined;
-  const message = hadFile ? app.t(`media.replaced.${type}`) : WANTED_WORDS[app.lang].added[type];
-  offerUndo(app, message, giveBack(before, place), after);
+  const message = hadFile ? app.t(`media.replaced.${type}`) : WANTED_WORDS[app.lang].filled[type];
+  offerUndo(app, filled.text === null ? message : `${message}. ${filled.text}`, giveBack(before, place), after);
 }

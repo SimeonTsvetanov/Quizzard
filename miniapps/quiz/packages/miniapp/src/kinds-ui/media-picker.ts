@@ -10,7 +10,7 @@ import { h } from "../dom/h.ts";
 import { icon, type IconName } from "../dom/icons.ts";
 import { bytesText } from "../format.ts";
 import type { TextKey } from "../i18n/translate.ts";
-import type { KindEditorContext } from "../ui-registry.ts";
+import type { KindEditorContext, PickRefusal } from "../ui-registry.ts";
 
 /** The file-name endings offered next to the MIME types (some pickers filter by ending only). */
 const ENDINGS: Readonly<Record<MediaType, string>> = { image: ".jpg,.jpeg,.png,.webp,.gif", audio: ".mp3,.m4a", video: ".mp4" };
@@ -89,10 +89,30 @@ function fileOf(data: DataTransfer | null): File | undefined {
   return [...(data?.files ?? [])][0];
 }
 
+/** Takes a file dropped on the box, which shows that it will. */
+function listenDrop(box: HTMLElement, take: (file: File) => void): void {
+  box.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    box.setAttribute("data-over", "");
+  });
+  for (const name of ["dragleave", "dragend", "drop"]) box.addEventListener(name, () => { box.removeAttribute("data-over"); });
+  box.addEventListener("drop", (event) => {
+    event.preventDefault();
+    const file = fileOf(event.dataTransfer);
+    if (file) take(file);
+  });
+}
+
+/** What stands in the way of a picked file, and that file when the cut window can put it right. */
+interface Problem {
+  readonly text: string;
+  readonly cut: File | null;
+}
+
 /** A file that could not be added for a reason nobody foresaw: said plainly, and kept in the console for the reports from phones. */
-function failed({ t }: KindEditorContext, error: unknown): string {
+function failed({ t }: KindEditorContext, error: unknown, cut: File | null): Problem {
   console.error("Quizmage: the file could not be added", error);
-  return t("media.failed");
+  return { text: t("media.failed"), cut };
 }
 
 /** The hooks, the focus name and the words of a slot. */
@@ -129,49 +149,44 @@ export function mediaPicker(context: KindEditorContext, slot: "question" | "answ
   problem.hidden = true;
   const busy = h("p", { class: "quiz-hint", role: "status", [place.hook("busy")]: "" }, t("media.busy"));
   busy.hidden = true;
+  // How far a cut is: seen, not read out — every percent would be.
+  const share = h("p", { class: "quiz-hint", "aria-hidden": "true", [place.hook("share")]: "" });
+  const say = (text: string): void => { share.textContent = text; };
   const box = h("div", { class: "quiz-drop", [place.hook("picker")]: type, "data-tone": type });
   // A file that must be cut and was not yet: the way on is the accented button under the message.
   const fixButton = h("button", { type: "button", class: "button button--primary quiz-drop-fix", [place.hook("fix")]: "" }, icon("cut", 18), h("span", {}, t("cut.start")));
   fixButton.hidden = true;
   let pending: File | null = null;
-  const work = (job: Promise<string | null>, waiting: File | null): void => {
+  const work = (job: Promise<Problem | null>, waiting: File | null): void => {
     if (box.hasAttribute("aria-busy")) return;
     const release = files.holdUpdates(); // a reload while the file is read, cut or stored would lose it
     box.setAttribute("aria-busy", "true");
     busy.hidden = false;
     problem.hidden = true;
     fixButton.hidden = true;
-    void job.catch((error: unknown) => failed(context, error)).then((message) => {
+    void job.catch((error: unknown) => failed(context, error, waiting)).then((trouble) => {
       release();
       box.removeAttribute("aria-busy");
       busy.hidden = true;
-      if (message === null) return;
-      problem.textContent = message;
+      say("");
+      if (trouble === null) return;
+      problem.textContent = trouble.text;
       problem.hidden = false;
-      pending = waiting;
-      fixButton.hidden = waiting === null;
-      if (waiting !== null) fixButton.focus();
+      pending = trouble.cut;
+      fixButton.hidden = pending === null;
+      if (pending !== null) fixButton.focus();
     });
   };
-  const fix = (file: File | null): void => { work(files.cut(file, signal), file); };
+  const fix = (file: File | null): void => { work(files.cut(file, signal).then((text) => (text === null ? null : { text, cut: file })), file); };
   const take = (file: File): void => {
     if (files.needsCut(file)) fix(file);
-    else work(files.pick(file), null);
+    else work(files.pick(file, say).then((refusal: PickRefusal | null) => refusal && { text: refusal.text, cut: refusal.canBeCut ? file : null }), null);
   };
   fixButton.addEventListener("click", () => { if (pending) fix(pending); });
   const input = fileInput(files.anyType === true ? ["image", "audio", "video"] : [type], files.canCut, place.hook("input"), take);
   const choose = (): void => { openFilePicker(input, files.holdUpdates); };
-  box.append(files.entry ? current(context, type, choose, fix, place) : empty(context, type, choose, place), input, busy, problem, fixButton);
-  box.addEventListener("dragover", (event) => {
-    event.preventDefault();
-    box.setAttribute("data-over", "");
-  });
-  for (const name of ["dragleave", "dragend", "drop"]) box.addEventListener(name, () => { box.removeAttribute("data-over"); });
-  box.addEventListener("drop", (event) => {
-    event.preventDefault();
-    const file = fileOf(event.dataTransfer);
-    if (file) take(file);
-  });
+  box.append(files.entry ? current(context, type, choose, fix, place) : empty(context, type, choose, place), input, busy, share, problem, fixButton);
+  listenDrop(box, take);
   // A picture copied elsewhere and pasted anywhere in the editor; text pasted into a field is left alone.
   document.addEventListener("paste", (event) => {
     const file = fileOf(event.clipboardData);

@@ -22,6 +22,7 @@ import { shownRoundName } from "./round-name.ts";
 import { ROUND_ATTRIBUTE, copyRound, enterRound, liveRound, moveRoundTo, playFromRound, previewRound, removeRound } from "./round-moves.ts";
 import { tiebreakSection } from "./tiebreak-card.ts";
 import { tipBubble } from "./tips.ts";
+import { wantedLine } from "./wanted-lines.ts";
 
 function stat(value: string, label: string, hook: string): HTMLElement {
   return h("div", { class: "quiz-stat" }, h("span", { class: "quiz-stat-value", [hook]: "" }, value), h("span", { class: "quiz-stat-label" }, label));
@@ -42,7 +43,7 @@ function skipToRound(app: App): HTMLElement {
   return skip;
 }
 
-/** The header card: name (edited in place), totals and the quiz's actions; `hasRound` = a round is open beside it. */
+/** The header card: name (edited in place), totals, the line that asks for the files the quiz waits for, and the quiz's actions; `hasRound` = a round is open beside it. */
 function quizHead(app: App, quiz: Quiz, hasRound: boolean): HTMLElement {
   const { t } = app;
   const size = totals(quiz);
@@ -64,6 +65,9 @@ function quizHead(app: App, quiz: Quiz, hasRound: boolean): HTMLElement {
       stat(String(wholeMinutes(size.seconds)), t("count.minutesLabel"), "data-total-minutes")));
   const meter = mediaMeter(app, quiz);
   if (meter) head.append(meter);
+  // Over the actions, not under them: on a phone the end of this card is below the screen, and here the person must act.
+  const wanted = wantedLine(app, quiz);
+  if (wanted) head.append(wanted);
   head.append(quizActions(app, quiz));
   return head;
 }

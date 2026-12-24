@@ -1,0 +1,175 @@
+/* Quiz creator: the sheet "Files to add" (wanted/sheet.ts): one pick for all the files a quiz waits for, the question
+   about a file that fits no row, and the rows, one under the other. It is a `.quiz-sheet`; the line that opens it is on
+   the quiz screen (quiz.css). */
+@layer components {
+  /* || Components: files to add */
+  .quiz-sheet.quiz-wanted-sheet {
+    inline-size: min(100%, 36rem);
+    max-block-size: min(100dvh - var(--space-8), 52rem);
+
+    &[open] {
+      grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+  }
+
+  .quiz-wanted-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-4);
+    min-height: 0;
+    padding: var(--space-1) var(--space-2) var(--space-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    & p {
+      margin: 0;
+      overflow-wrap: anywhere;
+
+      &:empty {
+        display: none;
+      }
+    }
+  }
+
+  .quiz-wanted-all {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .quiz-wanted-ask {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--color-accent-tint);
+  }
+
+  .quiz-wanted-question {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: var(--weight-bold);
+    overflow-wrap: anywhere;
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  .quiz-wanted-choices {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & .quiz-sheet-item {
+      background: var(--color-surface-raised);
+    }
+
+    & .quiz-sheet-words {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .quiz-wanted-rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .quiz-wanted-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--color-fill);
+
+    /* The quiet grey falls under 4.5:1 on this fill (axe). */
+    & :is(.quiz-hint, .quiz-wanted-place) {
+      color: color-mix(in oklch, var(--color-text) 30%, var(--color-text-secondary));
+    }
+  }
+
+  .quiz-wanted-mark {
+    display: grid;
+    place-items: center;
+    width: var(--space-10);
+    height: var(--space-10);
+    border-radius: var(--radius-full);
+    background: color-mix(in oklch, var(--quiz-tone) 18%, transparent);
+    color: var(--quiz-tone);
+  }
+
+  .quiz-wanted-words {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .quiz-wanted-place {
+    font-size: var(--text-sm);
+  }
+
+  .quiz-wanted-what {
+    font-weight: var(--weight-semibold);
+  }
+
+  .quiz-wanted-content {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: var(--space-2);
+  }
+
+  .quiz-wanted-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    & .button {
+      flex: 1 1 auto;
+      min-height: var(--tap-target);
+      background: var(--color-surface-raised); /* the shell's own fill is the row's */
+    }
+  }
+
+  .quiz-wanted-file {
+    display: flex;
+    gap: var(--space-2);
+
+    & svg {
+      flex: none;
+      color: var(--color-success-text);
+    }
+
+    & span {
+      min-width: 0;
+    }
+  }
+
+  .quiz-wanted-bar {
+    width: 100%;
+    accent-color: var(--color-accent);
+  }
+
+  .quiz-wanted-video {
+    width: 100%;
+    max-height: 40vh;
+    border-radius: var(--radius-md);
+  }
+
+  .quiz-wanted-foot {
+    align-items: center;
+    padding-inline: var(--space-2);
+  }
+
+  .quiz-wanted-status {
+    flex: 1 1 9rem;
+    margin: 0;
+    color: var(--color-text-secondary);
+  }
+}
