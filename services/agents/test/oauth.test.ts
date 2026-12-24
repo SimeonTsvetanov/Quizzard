@@ -72,7 +72,10 @@ describe("the sign-in page", () => {
     // Changed on purpose 2026-12-23 (the legal review, L1): "does not store them; it keeps only what the connection
     // needs" was no longer true of a quiz made while Quizmage is closed.
     expect(en).toContain("does not store them, with one exception: a new quiz made while Quizmage is closed waits encrypted for your device for at most 7 days. Otherwise it keeps only what the connection needs.");
-    expect(en).toContain("<li>make a new quiz also while Quizmage is closed: it is added by itself when you next open Quizzes on this device</li>");
+    // Changed on purpose 2026-12-24: what works with Quizmage closed stood as the last point of the list headed "While
+    // Quizmage is open on your device, the assistant can:". It is a line of its own under the list now.
+    expect(en).not.toContain("<li>make a new quiz also while Quizmage is closed");
+    expect(en).toMatch(/<p>While Quizmage is open on your device, the assistant can:<\/p>\n<ul>(<li>[^<]+<\/li>){3}<\/ul>\n<p>With Quizmage closed, it can still make a new quiz: it is added by itself when you next open Quizzes on this device\.<\/p>/);
     expect(en).toContain('<a href="https://quizmage.com/privacy/" rel="noopener">Read the privacy notice</a>');
     // The footer before said "Your quizzes stay on your device … keeps none of them", and the list "remove something only after you say yes".
     expect(en).not.toContain("stay on your device");
@@ -81,11 +84,11 @@ describe("the sign-in page", () => {
     expect(bg).toContain("отива при компанията, която го управлява");
     expect(bg).toContain("да премахва въпрос веднага; да изтрива рунд или цял куиз само след като потвърдите в Quizmage");
     expect(bg).toContain('href="https://quizmage.com/privacy/"');
+    expect(bg).toMatch(/(<li>[^<]+<\/li>){3}<\/ul>\n<p>И при затворен Quizmage асистентът може да направи нов куиз: той се добавя сам, щом отворите Куизове на това устройство\.<\/p>/);
     expect(bg).toContain("с едно изключение: нов куиз, направен при затворен Quizmage, чака шифрован за Вашето устройство най-много 7 дни.");
-    expect(bg).toContain("да направи нов куиз и при затворен Quizmage");
     const de = (await openPage(assistant, { "Accept-Language": "de" })).html;
     expect(de).toContain("mit einer Ausnahme: Ein neues Quiz, das bei geschlossenem Quizmage entsteht, wartet verschlüsselt höchstens 7 Tage auf dein Gerät.");
-    expect(de).toContain("ein neues Quiz auch bei geschlossenem Quizmage erstellen");
+    expect(de).toMatch(/(<li>[^<]+<\/li>){3}<\/ul>\n<p>Auch bei geschlossenem Quizmage kann er ein neues Quiz erstellen: Es wird von selbst hinzugefügt, wenn du Quizze auf diesem Gerät das nächste Mal öffnest\.<\/p>/);
     expect(de).toContain("geht an das Unternehmen, das ihn betreibt");
     expect(de).toContain("eine Frage sofort entfernen; eine Runde oder ein ganzes Quiz erst löschen, nachdem du in Quizmage zugestimmt hast");
   });

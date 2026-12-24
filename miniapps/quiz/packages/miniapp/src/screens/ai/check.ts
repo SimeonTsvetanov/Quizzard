@@ -1,6 +1,7 @@
 // "Check the answers with AI" (screens/ai/window.ts is its window): the assistant reads every question with
 // its answer and names the ones that look wrong; the window lists them, each with the way to its question.
 // A doubt about a whole round or the whole quiz is listed too, without a way to a question.
+import "./texts.ts";
 import { type Quiz, findQuestion } from "@simeonts/quizzard-quiz-core";
 import { type CheckItem, checkPrompt, readCheck } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";

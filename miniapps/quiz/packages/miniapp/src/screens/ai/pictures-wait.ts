@@ -3,6 +3,7 @@
 // ("1 of 6"), and again each time the counter moves on, then "Please wait" (Moni, 2026-12-06: no words about what the
 // hero does). The hero comes with the heroes' lazy chunk (play/heroes.ts, the one a game loads); until it is there,
 // or when it cannot load, the card shows without it. A hidden live status reads the count out.
+import "./texts.ts";
 import { HERO_IDS } from "@simeonts/quizzard-quiz-player/mascots";
 import type { HeroFigure } from "@simeonts/quizzard-quiz-player";
 import type { App } from "../../app/state.ts";

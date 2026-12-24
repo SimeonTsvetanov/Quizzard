@@ -23,6 +23,8 @@ export interface PageTexts {
   readonly local: string;
   readonly may: string;
   readonly mayList: readonly string[];
+  /** The line under the list: the one thing that also works while the app is closed (SPEC §4d). */
+  readonly closedToo: string;
   readonly label: string;
   readonly hint: string;
   readonly connect: string;
@@ -57,7 +59,8 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
     only: "Type the code only on a page your own assistant opened just now, never from a link someone sent you.",
     local: "This request comes from a program on this computer. Go on only if you started it yourself.",
     may: "While Quizmage is open on your device, the assistant can:",
-    mayList: ["read your quizzes, and the text in them", "create and change quizzes, rounds and questions", "remove a question at once; delete a round or a whole quiz only after you say yes in Quizmage", "make a new quiz also while Quizmage is closed: it is added by itself when you next open Quizzes on this device"],
+    mayList: ["read your quizzes, and the text in them", "create and change quizzes, rounds and questions", "remove a question at once; delete a round or a whole quiz only after you say yes in Quizmage"],
+    closedToo: "With Quizmage closed, it can still make a new quiz: it is added by itself when you next open Quizzes on this device.",
     label: "Connection code",
     hint: "Open quizmage.com → Quizzes → Connect an assistant. The code is 8 characters and works for 10 minutes, once.",
     connect: "Connect",
@@ -84,7 +87,8 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
     only: "Въвеждайте кода само на страница, която Вашият асистент току-що е отворил, никога от връзка, изпратена от друг.",
     local: "Заявката идва от програма на този компютър. Продължете само ако Вие сте я стартирали.",
     may: "Докато Quizmage е отворен на Вашето устройство, асистентът може:",
-    mayList: ["да чете куизовете Ви и текста в тях", "да създава и променя куизове, рундове и въпроси", "да премахва въпрос веднага; да изтрива рунд или цял куиз само след като потвърдите в Quizmage", "да направи нов куиз и при затворен Quizmage: той се добавя сам, щом отворите Куизове на това устройство"],
+    mayList: ["да чете куизовете Ви и текста в тях", "да създава и променя куизове, рундове и въпроси", "да премахва въпрос веднага; да изтрива рунд или цял куиз само след като потвърдите в Quizmage"],
+    closedToo: "И при затворен Quizmage асистентът може да направи нов куиз: той се добавя сам, щом отворите Куизове на това устройство.",
     label: "Код за свързване",
     hint: "Отворете quizmage.com → Куизове → Свържи асистент. Кодът е от 8 знака и важи 10 минути, еднократно.",
     connect: "Свържи",
@@ -111,7 +115,8 @@ export const PAGE_TEXTS: Readonly<Record<PageLanguage, PageTexts>> = {
     only: "Gib den Code nur auf einer Seite ein, die dein eigener Assistent gerade eben geöffnet hat, nie über einen Link, den dir jemand geschickt hat.",
     local: "Diese Anfrage kommt von einem Programm auf diesem Computer. Mach nur weiter, wenn du es selbst gestartet hast.",
     may: "Solange Quizmage auf deinem Gerät geöffnet ist, kann der Assistent:",
-    mayList: ["deine Quizze und ihren Text lesen", "Quizze, Runden und Fragen anlegen und ändern", "eine Frage sofort entfernen; eine Runde oder ein ganzes Quiz erst löschen, nachdem du in Quizmage zugestimmt hast", "ein neues Quiz auch bei geschlossenem Quizmage erstellen: Es wird von selbst hinzugefügt, wenn du Quizze auf diesem Gerät das nächste Mal öffnest"],
+    mayList: ["deine Quizze und ihren Text lesen", "Quizze, Runden und Fragen anlegen und ändern", "eine Frage sofort entfernen; eine Runde oder ein ganzes Quiz erst löschen, nachdem du in Quizmage zugestimmt hast"],
+    closedToo: "Auch bei geschlossenem Quizmage kann er ein neues Quiz erstellen: Es wird von selbst hinzugefügt, wenn du Quizze auf diesem Gerät das nächste Mal öffnest.",
     label: "Verbindungscode",
     hint: "Öffne quizmage.com → Quizze → Assistenten verbinden. Der Code hat 8 Zeichen und gilt 10 Minuten, einmal.",
     connect: "Verbinden",

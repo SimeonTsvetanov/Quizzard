@@ -3,7 +3,7 @@ description: How {App} handles your data: what stays in your browser, what leave
 ---
 <!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no AI service; since 2026-12-16 one server of our own, only for "Play online" (services/rooms) (the AI windows only copy and paste text; DECISIONS 2026-11-28); since 2026-12-23 a second one, the relay of "Connect an assistant" (services/agents), reached only on a device with that beta switched on — every retention there was read from services/agents/src and wrangler.jsonc that day (docs/agents/PLAN.md AG-08). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Privacy** — Last updated: 23 December 2026
+**Privacy** — Last updated: 24 December 2026
 
 - **Who is responsible:** {App} is made by Simeon Tsvetanov, Bulgaria (contact: {privacy email}). The
   names, players and scores you enter stay on your device and under your control only; where data
@@ -159,8 +159,9 @@ description: How {App} handles your data: what stays in your browser, what leave
     copy as soon as the relay is told (at once with internet, otherwise the next time Quizzes opens with internet,
     and in any case after the 7 days). **Disconnect** next to one assistant deletes the copies that assistant left
     waiting, as does the end of its access for any other reason. A copy the app cannot open or read is deleted and
-    not added. If you clear this browser's data, nobody can open the waiting copies any more; the relay deletes them
-    after their 7 days. Nothing
+    not added. **Clear** next to Quizzes in **Settings → Your data**, and **Clear my data**, tell the relay to delete
+    the waiting copies as **Disconnect** does (see the next point). If you clear this site's data in your browser
+    instead, nobody can open the waiting copies any more; the relay deletes them after their 7 days. Nothing
     else is ever kept this way: reading or changing a quiz you already have works only while {App} is open, and
     passes through memory only. A browser that cannot keep such a key gets no waiting quizzes at all.
   - **What the relay keeps about this device:** when you press **Connect**, your browser makes a random key; the relay
@@ -174,9 +175,12 @@ description: How {App} handles your data: what stays in your browser, what leave
     the latest 365 days after you let it in, see "The sign-in" below) is taken off the list by the relay itself,
     within a day after its access has run out, also while {App} is closed. **Disconnect** or **Stop** for the whole connection deletes this record and every sign-in at once. If you
     do neither, the relay deletes the record by itself: at most 180 days after this device was last connected to it
-    or, if an assistant you let in still had access then, when that access has run out. Clearing your browser's
-    data, or **Clear** in **Settings → Your data**, does not tell the relay: press **Disconnect** first, or the
-    record stays for that time, when nobody can reach your quizzes with it or tell whose it was.
+    or, if an assistant you let in still had access then, when that access has run out. **Clear** next to Quizzes in
+    **Settings → Your data**, and **Clear my data**, first tell the relay to delete this record and every sign-in, as
+    **Disconnect** does: {App} waits up to 2 seconds for the relay and then clears this device either way, so
+    without internet at that moment the relay is not told. Clearing this site's data in your browser never tells
+    the relay. Where the relay was not told, press **Disconnect** first, or the record stays for the time above,
+    when nobody can reach your quizzes with it or tell whose it was.
   - **The code:** the 8 characters the app shows are kept at the relay only as a hash, are good for 10 minutes and
     for one sign-in, and are deleted when they are used or when you ask for a new code; a code nobody used is deleted
     within a day after its 10 minutes.

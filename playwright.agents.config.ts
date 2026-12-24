@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { app } from "./app.config.ts";
 import base from "./playwright.config.ts";
+import { previewServer, workerServer } from "./scripts/e2e-servers.ts";
 
 // Only for `pnpm e2e:agents` (docs/agents/PLAN.md AG-07; .github/workflows/agents-e2e.yml), not part of `pnpm e2e`:
 // "Connect an assistant" through door B against a real relay on this machine, modelled on playwright.online.config.ts.
@@ -43,13 +44,15 @@ if (process.env["TEST_WORKER_INDEX"] === undefined) rmSync(AGENTS_STATE, { recur
 process.env["E2E_AGENTS_URL"] = RELAY;
 
 /**
- * The relay's own `dev` command (services/agents/package.json) on this run's port, with the committed config and three
- * values of this run only, none of which a deployed Worker can be switched to from here: the address it is reached at
- * (wrangler would otherwise hand it requests for the custom domain), the one page it lets in, and its per-minute rate
- * limits off — the whole suite comes from localhost; the limits themselves are tested in workerd (services/agents/test).
+ * What the relay's own `dev` command (services/agents/package.json) hands to `wrangler dev`, on this run's port: the
+ * committed config and three values of this run only, none of which a deployed Worker can be switched to from here:
+ * the address it is reached at (wrangler would otherwise hand it requests for the custom domain), the one page it lets
+ * in, and its per-minute rate limits off — the whole suite comes from localhost; the limits themselves are tested in
+ * workerd (services/agents/test). Started as wrangler itself, so that the run's end stops workerd too
+ * (scripts/e2e-servers.ts).
  */
-const RELAY_COMMAND = [
-  `pnpm -F quizmage-agents exec wrangler dev --port ${String(AGENTS_PORT)}`,
+const RELAY_ARGS = [
+  `--port ${String(AGENTS_PORT)}`,
   `--local-upstream localhost:${String(AGENTS_PORT)} --upstream-protocol http`,
   `--persist-to "${AGENTS_STATE}"`,
   `--var PUBLIC_URL:${RELAY} ORIGINS:http://localhost:${String(APP_PORT)} RATE_LIMITS:off`,
@@ -60,9 +63,9 @@ export default defineConfig({
   testDir: "tests/agents",
   use: { ...base.use, baseURL: `http://localhost:${String(APP_PORT)}${app.basePath}` },
   webServer: [
-    { command: `pnpm -F app preview --port ${String(APP_PORT)} --strictPort`, port: APP_PORT, reuseExistingServer: !process.env["CI"], env: { QUIZZARD_E2E: "1" } },
+    { ...previewServer(APP_PORT), port: APP_PORT, reuseExistingServer: !process.env["CI"], env: { QUIZZARD_E2E: "1" } },
     {
-      command: RELAY_COMMAND,
+      ...workerServer("agents", RELAY_ARGS),
       port: AGENTS_PORT,
       // Never another server on that port: it would not let this page in (ORIGINS) or would run other code.
       reuseExistingServer: false,

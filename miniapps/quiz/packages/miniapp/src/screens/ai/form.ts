@@ -3,6 +3,7 @@
 // a step of their own, or — for a new quiz — as the one-step door (door.ts: Topic first, the rest under More options). A special round
 // and the pictures each have an ⓘ that says what they are. The choices are kept for the next time (the
 // number of tiebreak questions is not: it follows what the quiz lacks). "Add a round with AI" has a form of its own (round-form.ts).
+import "./texts.ts";
 import { type QuizLang, type QuizWishes, type SpecialChoice, quizLang } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import { h } from "../../dom/h.ts";

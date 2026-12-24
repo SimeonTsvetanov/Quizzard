@@ -2,6 +2,7 @@
 // quiz with AI", the quiz "Add a round", "Write tiebreak questions" and "Check the answers", a standard round
 // "Write questions", the tiebreak "Write tiebreak questions"; a text another app shared with Quizmage opens the
 // job its prompt was given for, with the text already pasted.
+import "./texts.ts";
 import type { App } from "../../app/state.ts";
 import type { Asked } from "../../storage/ai-prefs.ts";
 import { checkJob } from "./check.ts";

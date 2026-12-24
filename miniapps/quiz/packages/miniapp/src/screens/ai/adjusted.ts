@@ -2,6 +2,7 @@
 // not "11 details were adjusted" but "1 tiebreak question left out, 2 times set within 5 to 600 seconds, 3 texts
 // shortened". Pure, so every wording is unit tested; the issues come from core's reading (draft/convert.ts, tiebreak.ts),
 // each with its code and place.
+import "./texts.ts";
 import { MAX_POINTS, MAX_SECONDS, MIN_SECONDS } from "@simeonts/quizzard-quiz-core";
 import type { DraftCode, DraftIssue } from "@simeonts/quizzard-quiz-core/draft";
 import type { Translate } from "../../i18n/translate.ts";

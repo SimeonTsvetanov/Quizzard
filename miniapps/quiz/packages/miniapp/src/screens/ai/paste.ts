@@ -2,6 +2,7 @@
 // answer comes by one press of Paste, by the person's own paste into the field, shared from another app, or — where
 // the browser already lets the page read the clipboard (clipboard.ts) — by itself when the person comes back from
 // the assistant. A whole answer runs the job at once; one that stops mid-way is kept, and the next part goes after it.
+import "./texts.ts";
 import { answerKind, readPasted } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";
 import { labelButton } from "../../dom/controls.ts";

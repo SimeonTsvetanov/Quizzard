@@ -3,6 +3,7 @@
 // does its magic at the counter meanwhile, pictures-wait.ts), keeping the fetched files, and the tiebreak questions a
 // quiz must bring (counted, put in, topped up, taken back by Undo). A job that is stopped (its window closed)
 // changes nothing.
+import "./texts.ts";
 import { type Env, type MediaEntry, type Question, type Quiz, ROUND_NAME_MAX, type Registries, type Round, TIEBREAK_AI, addQuestion, addTiebreak, cut, fillTiebreak, isApart, isQuestionReady, removeTiebreak, shootoutQuestions, tiebreakOf } from "@simeonts/quizzard-quiz-core";
 import { type DraftIssue, type PendingPicture, type QuizLang, type QuizWishes, picturesNeeded, readPasted } from "@simeonts/quizzard-quiz-core/draft";
 import type { Asked } from "../../storage/ai-prefs.ts";

@@ -17,7 +17,8 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { APP_LANGUAGES, app } from "../app.config.ts";
-import { checkShareCardsNotPrecached, checkToolPagesNotPrecached } from "./precache.ts";
+import { enAi } from "../miniapps/quiz/packages/miniapp/src/i18n/en-ai.ts";
+import { checkShareCardsNotPrecached, checkToolPagesNotPrecached, precacheUrls } from "./precache.ts";
 import { checkAgentNotPrecached } from "./precache-agent.ts";
 import { checkOnlineHostNotPrecached } from "./precache-online.ts";
 import { type BudgetResult, type ScriptSize, budgetVerdict, heaviestLanguageLoad, miniAppChunkPrefix, toKb } from "./size-budget.ts";
@@ -253,6 +254,42 @@ export function checkMascotsBudget(sizes: readonly ScriptSize[], budgetKb: numbe
   return budgetVerdict({ label: "The /mascots playground page JS", sizes, budgetKb });
 }
 
+/** A sentence only the AI windows show (the quiz creator's `i18n/en-ai.ts`), as a built chunk holds it. */
+export const AI_WINDOW_MARK: string = enAi.ai.intro;
+
+/**
+ * Checks that the quiz creator's first open carries none of the AI windows' English texts: they are fetched with the
+ * windows (the creator's `screens/ai/texts.ts`), a third of the first open's own dictionary otherwise.
+ * @param distDir - the build folder
+ * @param firstOpen - the chunks the first open loads ({@link measureFirstOpen})
+ * @param mark - a text only the windows show
+ */
+export function checkAiTextsApart(distDir: string, firstOpen: readonly string[], mark: string = AI_WINDOW_MARK): BudgetResult {
+  const offending = firstOpen.filter((file) => readFileSync(join(distDir, file), "utf8").includes(mark));
+  const isWithinBudget = offending.length === 0 && firstOpen.length > 0;
+  const report = isWithinBudget
+    ? "size-check PASS: the AI windows' texts load with the windows, never with the quiz's first open"
+    : `size-check FAIL: the quiz's first open carries the AI windows' texts — ${offending.join(" · ") || "no first-open chunk was found"} (miniapps/quiz/packages/miniapp/src/i18n/en-first.ts imports them?)`;
+  return { isWithinBudget, totalKb: 0, report };
+}
+
+/**
+ * Checks that the service worker precaches every chunk the quiz creator's first open loads: the creator opens without
+ * a network. A first-open module shared with a part that is kept out of the precache ("Connect an assistant",
+ * scripts/precache-agent.ts) can be cut into a chunk named for that part — and would be left out with it.
+ * @param distDir - the build folder; its `service-worker.js` is read
+ * @param firstOpen - the chunks the first open loads ({@link measureFirstOpen})
+ */
+export function checkFirstOpenPrecached(distDir: string, firstOpen: readonly string[]): BudgetResult {
+  const urls = new Set(precacheUrls(readFileSync(join(distDir, "service-worker.js"), "utf8")));
+  const missing = firstOpen.filter((file) => !urls.has(file));
+  const isWithinBudget = missing.length === 0 && firstOpen.length > 0 && urls.size > 0;
+  const report = isWithinBudget
+    ? `size-check PASS: the precache holds all ${String(firstOpen.length)} chunks of the quiz's first open (it opens offline)`
+    : `size-check FAIL: the quiz's first open loads chunks the service worker does not precache, so it would not open offline — ${missing.join(" · ") || "no first-open chunk or no precache list was found"}`;
+  return { isWithinBudget, totalKb: 0, report };
+}
+
 /** The scripts the /join page's HTML loads; none when the build has no page (its check then fails). */
 function joinScripts(distDir: string): ScriptSize[] {
   const pageDir = join(distDir, JOIN_PAGE_DIR);
@@ -295,6 +332,8 @@ function main(): void {
     checkTemplateBudget(template),
     checkHeroesBudget(template),
     checkNoHeroesUpFront(distDir, [...home, ...quizFirstOpen]),
+    checkAiTextsApart(distDir, quizFirstOpen),
+    checkFirstOpenPrecached(distDir, quizFirstOpen),
     checkMascotsBudget(measureMascotsPage(distDir, app.basePath)),
     checkJoinBudget(measureJoinPage(distDir, joinScripts(distDir)), JOIN_PAGE_BUDGET_KB),
     checkJoinHasNoRig(distDir),

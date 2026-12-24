@@ -164,6 +164,71 @@ test("with the tab closed create_quiz is kept and the other tools say what they 
   expect(violations).toEqual([]);
 });
 
+test("Disconnect next to one assistant deletes the quiz it left waiting: the other assistant's quiz is added, that one never is", async ({ page, context }) => {
+  // Both quizzes are handed over when the app opens, one after the other in the order they were made. The first one's
+  // flag is held back here, so it is still waiting for its picture — and the second one behind it — when the person
+  // disconnects the first assistant.
+  const open = { "access-control-allow-origin": "*" };
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let asked = 0;
+  await context.route("https://flagcdn.com/en/codes.json", (route) => route.fulfill({ json: { jp: "Japan" }, headers: open }));
+  await context.route("https://flagcdn.com/w1280/**", async (route) => {
+    asked += 1;
+    await held;
+    await route.fulfill({ body: readFileSync(PICTURES.landscape), contentType: "image/jpeg", headers: open });
+  });
+  const first = (assistant = await connected(page));
+  const SECOND_HOST = "localhost:53683";
+  await row(page).getByRole("button", { name: "Add another assistant" }).click();
+  await expect(row(page).locator("[data-agent-code]")).toHaveText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const second = await signIn((await row(page).locator("[data-agent-code]").textContent()) ?? "", { callback: `http://${SECOND_HOST}/callback`, name: "Second e2e assistant" });
+  try {
+    await question(page).getByRole("button", { name: "Let it in" }).click();
+    await expect(row(page).locator("[data-agent-link]")).toHaveCount(2);
+    await closeApp(page, first);
+
+    // Closed: each assistant makes one quiz; the first one's names a picture.
+    const byFirst = await first.call("create_quiz", { quiz: { ...CAPITALS, name: "By the first" } });
+    expect(byFirst.isError, byFirst.text).toBe(false);
+    const bySecond = await second.call("create_quiz", { quiz: { name: "By the second", language: "en", rounds: [{ name: "One", questions: [{ q: "2 + 2?", a: "4" }] }] } });
+    expect(bySecond.isError, bySecond.text).toBe(false);
+    expect((await second.call("quizmage_status")).text).toContain("2 new quizzes");
+
+    const again = await openAgain(context);
+    await expect.poll(() => asked).toBeGreaterThan(0); // the first quiz is at its picture; nothing is added yet
+    expect((await stored(again)).map((file) => file.quiz.name)).toEqual(["Pub night"]);
+    await entry(again).click();
+    await expect(row(again).locator("[data-agent-link]")).toHaveCount(2);
+    await row(again).locator("[data-agent-link]").filter({ hasText: host }).getByRole("button", { name: `Disconnect ${host}` }).click();
+    await expect(row(again).locator("[data-agent-link]")).toHaveCount(1);
+    await expect(row(again).locator("[data-agent-link]")).toContainText(SECOND_HOST);
+    await expect.poll(() => first.status()).toBe(401);
+    await again.keyboard.press("Escape");
+    release();
+
+    await test.step("only the second assistant's quiz is added, and the line names that assistant", async () => {
+      await expect(card(again, "By the second")).toBeVisible();
+      await expect(arrived(again)).toHaveCount(1);
+      await expect(arrived(again).locator("p")).toHaveText(`${SECOND_HOST} made a quiz while Quizmage was closed: By the second`);
+      expect((await stored(again)).map((file) => file.quiz.name).sort()).toEqual(["By the second", "Pub night"]);
+    });
+
+    await test.step("the relay deleted the first one's copy: a new visit is handed nothing, and nothing waits", async () => {
+      await again.reload();
+      await expect(card(again, "By the second")).toHaveCount(1);
+      await expect(entry(again)).toBeVisible();
+      await expect.poll(async () => (await second.call("quizmage_status")).text).toContain("Quizmage is open on the connected device");
+      expect((await second.call("quizmage_status")).text).not.toMatch(/new quiz/);
+      expect((await stored(again)).map((file) => file.quiz.name).sort()).toEqual(["By the second", "Pub night"]);
+      await expect(card(again, "By the first")).toHaveCount(0);
+    });
+  } finally {
+    release();
+    await second.close().catch(() => undefined);
+  }
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true });
 

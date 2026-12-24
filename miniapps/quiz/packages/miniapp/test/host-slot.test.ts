@@ -4,7 +4,8 @@
 import type { OnlineExtension } from "@simeonts/quizzard-quiz-online/host";
 import type { GameState, Step } from "@simeonts/quizzard-quiz-player/kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HOST_WAIT_MS, type HostSource, hostSlot, waitForHost } from "../src/play/host-slot.ts";
+import { HOST_WAIT_MS, hostSlot, waitForHost } from "../src/play/host-slot.ts";
+import type { HostSource } from "../src/play/host-source.ts";
 
 // Because the loader is handed in, the slot never reads the creator or the quiz.
 const SOURCE = {} as unknown as HostSource;

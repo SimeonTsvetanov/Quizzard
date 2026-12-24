@@ -150,7 +150,7 @@ function toConfirm({ title, text, confirm, cancel, danger, other, signal }: Para
  * @throws {@link RangeError} `PREF_KEY_INVALID` for a key that could leave or blur the area
  * (`isPrefKey`) — a mini-app bug, never silently written elsewhere
  */
-function areaPrefs(area: StorageArea): MiniAppContext["storage"]["prefs"] {
+export function areaPrefs(area: StorageArea): MiniAppContext["storage"]["prefs"] {
   const prefs = createPrefs(area.prefix);
   const checked = (key: string): string => {
     if (!isPrefKey(key)) throw new RangeError(`PREF_KEY_INVALID: ${JSON.stringify(key)} is not a pref key (letters, digits, inner - _ .; ≤ 64)`);

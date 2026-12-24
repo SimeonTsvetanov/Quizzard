@@ -4,6 +4,12 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.79.1] - 2026-12-24
+### Changed
+- **Settings → Your data → Clear** (and **Clear my data**) now also tells the server of **Connect an assistant (Beta)** to forget this device: its assistants are disconnected and a quiz waiting there is deleted. Without internet at that moment the server ends the record by itself, as before. Privacy says so.
+- **Connect an assistant (Beta):** the sign-in page says what works with Quizmage closed in a line of its own, and what an assistant is told names the app's parts as the app does (**Quizzes**).
+- The Quiz creator opens a little faster: the texts of the AI windows load with those windows.
+
 ## [0.79.0] - 2026-12-24
 ### Added
 - **Connect an assistant (Beta): a new quiz also with Quizmage closed.** Made for phones, where the browser stops the page when you switch to the assistant: ask Claude or ChatGPT for a quiz at any time, and it is added the next time you open **Quizzes** on that device, with a line that says who made it and **Open** / **Remove**. Until then it waits encrypted for your device, for at most 7 days, at most 5 at a time. Changing a quiz that already exists still needs Quizmage open, best on a computer beside the assistant.

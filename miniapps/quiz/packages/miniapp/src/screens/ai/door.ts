@@ -3,6 +3,7 @@
 // other choice of the form, form.ts, and of the hand-off, send.ts), and last the window's one filled button, "Copy and
 // open …": the choices come before the button that copies them (Moni 2026-12-07). The paste step (paste.ts) follows as
 // before. Only the whole-quiz job opens this way (window.ts).
+import "./texts.ts";
 import "../../styles/ai-door.css";
 import { QUIZ_LANGUAGE_OWN_NAMES, type QuizWishes } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";

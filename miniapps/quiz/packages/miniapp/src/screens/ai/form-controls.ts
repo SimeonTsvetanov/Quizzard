@@ -1,5 +1,6 @@
 // The controls the AI forms are made of (form.ts, round-form.ts): a label above its control, a list, a tick with its ⓘ,
 // a group of ticks, the kinds of answer, and the fields every form has — what about, for whom, how hard.
+import "./texts.ts";
 import { MAX_SECONDS, MIN_SECONDS, clamp } from "@simeonts/quizzard-quiz-core";
 import type { AnswerChoice, AudienceChoice, DifficultyChoice, QuizWishes } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";

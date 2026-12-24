@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { app } from "./app.config.ts";
 import base from "./playwright.config.ts";
+import { previewServer, workerServer } from "./scripts/e2e-servers.ts";
 
 // Only for `pnpm e2e:online` (docs/online/PLAN.md ON-05a; .github/workflows/online-e2e.yml), not part of `pnpm e2e`: "Play
 // online" against a real room server on this machine. Two servers: the e2e build (QUIZZARD_E2E=1 — its room server is
@@ -77,9 +78,9 @@ export default defineConfig({
   testDir: "tests/online",
   use: { ...base.use, baseURL: `http://localhost:${String(APP_PORT)}${app.basePath}` },
   webServer: [
-    { command: `pnpm -F app preview --port ${String(APP_PORT)} --strictPort`, port: APP_PORT, reuseExistingServer: !process.env["CI"], env: { QUIZZARD_E2E: "1" } },
+    { ...previewServer(APP_PORT), port: APP_PORT, reuseExistingServer: !process.env["CI"], env: { QUIZZARD_E2E: "1" } },
     {
-      command: `pnpm -F quizmage-rooms dev -c wrangler.e2e.jsonc --port ${String(ROOMS_PORT)} --persist-to "${ROOMS_STATE}" --var ORIGINS:http://localhost:${String(APP_PORT)} ROOMS_PER_ADDRESS:${String(E2E_RATE_LIMIT)}`,
+      ...workerServer("rooms", `-c wrangler.e2e.jsonc --port ${String(ROOMS_PORT)} --persist-to "${ROOMS_STATE}" --var ORIGINS:http://localhost:${String(APP_PORT)} ROOMS_PER_ADDRESS:${String(E2E_RATE_LIMIT)}`),
       port: ROOMS_PORT,
       // Never another server on that port: it would not let this page in (ORIGINS) or would run other code.
       reuseExistingServer: false,

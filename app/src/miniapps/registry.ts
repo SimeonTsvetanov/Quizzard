@@ -42,6 +42,8 @@ const SHIPPED: readonly MiniAppEntry[] = [
     meta: quizMeta,
     load: () => import("@simeonts/quizzard-quiz-miniapp"),
     help: () => import("@simeonts/quizzard-quiz-miniapp/help"),
+    // Before its data is cleared, a device that connected an assistant tells the relay to forget it (DECISIONS 2026-12-24).
+    beforeClear: () => import("@simeonts/quizzard-quiz-miniapp/before-clear"),
   },
 ];
 

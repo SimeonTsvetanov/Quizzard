@@ -146,10 +146,11 @@ export async function startSignIn(identity: Identity = {}): Promise<Started> {
  * Signs a test assistant in at the relay with the code the app shows: the sign-in is started, the code is typed at
  * the sign-in page by `fetch`, and the token is fetched.
  * @param code - the pairing code as the app shows it (`ABCD-EFGH`)
+ * @param identity - who the assistant says it is, for a spec that tells two assistants apart; the defaults when left out
  * @throws when a step of the sign-in fails
  */
-export async function signIn(code: string): Promise<Assistant> {
-  const started = await startSignIn();
+export async function signIn(code: string, identity: Identity = {}): Promise<Assistant> {
+  const started = await startSignIn(identity);
   return started.finish(await typeCode(started.authorizeUrl, code));
 }
 

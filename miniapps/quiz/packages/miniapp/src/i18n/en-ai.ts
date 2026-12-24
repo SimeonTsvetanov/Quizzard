@@ -1,11 +1,6 @@
-/** English texts of the AI windows: make a quiz, add a round or questions, check the answers (part of `en.ts`). */
+/** English texts of the AI windows: make a quiz, add a round or questions, check the answers. Not in a first open: fetched with the windows (screens/ai/texts.ts); the buttons that open them are in `en-first.ts`. */
 export const enAi = {
   ai: {
-    open: "Make a quiz with AI",
-    addRound: "Add a round with AI",
-    addQuestions: "Write questions with AI",
-    addTiebreak: "Write tiebreak questions with AI",
-    check: "Check the answers with AI",
     intro: "Your AI assistant writes the questions; Quizmage checks them and makes the quiz.",
     introRound: "Your assistant writes one new round for “{{name}}”. Quizmage checks it and adds it after the rounds it has.",
     introQuestions: "Your assistant writes new questions for “{{name}}”. Quizmage checks them and adds them at the end of the round.",
@@ -109,7 +104,6 @@ export const enAi = {
     cutMore: "{{parts}} parts are joined, and the answer still stops in the middle. Write “continue” again, then copy the next part and press “Paste the next part”.",
     tooLong: "This text is too long. Paste only the assistant's answer.",
     failed: "The answer could not be read. Ask the assistant to send it again.",
-    notLoaded: "This part of the app did not load. Check the connection and try again.",
     shared: "Text shared from another app is below. Press “{{button}}”.",
     picturesLoading: "Downloading pictures… {{done}} of {{count}}",
     waitCount: "{{done}} of {{count}}",
@@ -129,7 +123,6 @@ export const enAi = {
     added: "“{{name}}” is in your quizzes. Check its answers before you play.",
     adjusted_one: "{{count}} detail was adjusted to fit Quizmage's limits: {{list}}.",
     adjusted_other: "{{count}} details were adjusted to fit Quizmage's limits: {{list}}.",
-    adjustedClose: "Close this note",
     adjustedParts: {
       quizName: "the quiz's name shortened",
       tiebreakLeftOut_one: "{{count}} tiebreak question left out because it had no answer or no text",

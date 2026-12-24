@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   HOME_JS_BUDGET_KB, MINIAPP_FIRST_OPEN_BUDGETS_KB, MINIAPP_JS_BUDGETS_KB, checkBudget, checkFirstOpenBudget, checkHomeHasNoMiniAppCode, checkLanguageHomes, checkMiniAppBudget, firstLoadScripts,
   measureFirstOpen, measureHomeScripts, measureMiniAppScripts, staticImports,
-  checkTemplateBudget, PLAYER_TEMPLATE_BUDGET_KB, MASCOTS_PAGE_BUDGET_KB, checkMascotsBudget, measureMascotsPage,
+  AI_WINDOW_MARK, checkAiTextsApart, checkFirstOpenPrecached, checkTemplateBudget, PLAYER_TEMPLATE_BUDGET_KB, MASCOTS_PAGE_BUDGET_KB, checkMascotsBudget, measureMascotsPage,
 } from "./size-check.ts";
 import { chunkLanguage, heaviestLanguageLoad, miniAppChunkPrefix } from "./size-budget.ts";
 
@@ -197,6 +197,51 @@ describe("first open of a mini-app (PLAN T-12)", () => {
   });
   it("Scores is held to SPEC §7's 125 KB, the quiz creator to its SPEC AC11's 75 KB", () => {
     expect(MINIAPP_FIRST_OPEN_BUDGETS_KB).toEqual({ scores: 125, quiz: 75 });
+  });
+});
+
+describe("the AI windows' texts stay out of the quiz's first open", () => {
+  const dist = mkdtempSync(join(tmpdir(), "size-check-ai-texts-"));
+  mkdirSync(join(dist, "assets"));
+  writeFileSync(join(dist, "assets", "miniapp-quiz-main-a.js"), 'const t={ai:{open:"Make a quiz with AI"}};');
+  writeFileSync(join(dist, "assets", "miniapp-quiz-ai-b.js"), `const more={ai:{intro:${JSON.stringify(AI_WINDOW_MARK)}}};`);
+
+  it("passes when only the windows' own chunk holds them", () => {
+    expect(checkAiTextsApart(dist, ["assets/miniapp-quiz-main-a.js"])).toMatchObject({ isWithinBudget: true, report: expect.stringContaining("PASS") as unknown });
+  });
+
+  it("fails, naming the chunk, when a first-open chunk holds one", () => {
+    const failed = checkAiTextsApart(dist, ["assets/miniapp-quiz-main-a.js", "assets/miniapp-quiz-ai-b.js"]);
+    expect(failed.isWithinBudget).toBe(false);
+    expect(failed.report).toContain("assets/miniapp-quiz-ai-b.js");
+  });
+
+  it("fails when no first-open chunk was found, so a renamed main chunk never passes unread", () => {
+    expect(checkAiTextsApart(dist, []).isWithinBudget).toBe(false);
+  });
+});
+
+describe("the quiz's first open is precached whole", () => {
+  const dist = mkdtempSync(join(tmpdir(), "size-check-first-open-precache-"));
+  const worker = (urls: readonly string[]): string => `e.precacheAndRoute([${urls.map((url) => `{url:"${url}",revision:null}`).join(",")}],{})`;
+
+  it("passes when the worker lists every first-open chunk", () => {
+    writeFileSync(join(dist, "service-worker.js"), worker(["index.html", "assets/miniapp-quiz-main-a.js", "assets/src-b.js"]));
+    expect(checkFirstOpenPrecached(dist, ["assets/miniapp-quiz-main-a.js", "assets/src-b.js"])).toMatchObject({ isWithinBudget: true, report: expect.stringContaining("all 2 chunks") as unknown });
+  });
+
+  it("fails, naming the chunk, when one is left out — a first-open module cut into a chunk named for the assistant", () => {
+    writeFileSync(join(dist, "service-worker.js"), worker(["index.html", "assets/miniapp-quiz-main-a.js"]));
+    const failed = checkFirstOpenPrecached(dist, ["assets/miniapp-quiz-main-a.js", "assets/miniapp-quiz-agent-switch-c.js"]);
+    expect(failed.isWithinBudget).toBe(false);
+    expect(failed.report).toContain("assets/miniapp-quiz-agent-switch-c.js");
+  });
+
+  it("fails when nothing was found to compare", () => {
+    writeFileSync(join(dist, "service-worker.js"), worker(["index.html"]));
+    expect(checkFirstOpenPrecached(dist, []).isWithinBudget).toBe(false);
+    writeFileSync(join(dist, "service-worker.js"), "self.__WB_MANIFEST;");
+    expect(checkFirstOpenPrecached(dist, ["assets/miniapp-quiz-main-a.js"]).isWithinBudget).toBe(false);
   });
 });
 

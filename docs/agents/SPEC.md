@@ -215,9 +215,10 @@ page. Changing a quiz that exists stays live-only: it needs the quiz, which is o
   memory for the check before that).
 
 ## 5. Not in step 1
-- **Step 2, media:** audio and video. A link the app can fetch; or the assistant asks, the person picks the file in
-  the app, and the assistant cuts it ("from 0:12 to 0:40") — needs a cut without the dialog (`cutClip` exists,
-  its only caller is the dialog). Music pack, playlists.
+- **Step 2, media:** audio and video — its own SPEC and PLAN in [media/](media/SPEC.md) (2026-12-24). The assistant
+  names the file that is wanted and the part to keep, the person picks the files once, the app cuts them (`cutClip`
+  already runs without the dialog, `media/playlist.ts`); free clips come from Wikimedia Commons only. No link an
+  assistant names is ever fetched.
 - **Step 3, quizmaster:** the game's actions (next, reveal, timer, points, marks) as tools, with the rule of who
   decides a doubtful answer. A SPEC of its own.
 - Later: Teams, Scores and Answer sheet as tools; a listing in Claude's and ChatGPT's directories (needs the

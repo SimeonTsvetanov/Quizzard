@@ -68,7 +68,9 @@ describe("tools/list", () => {
     expect(tools[0]?.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
     const status = await callTool(tokens.access_token, STATUS_TOOL);
     expect(status.content).toEqual([{ type: "text", text: NOT_OPEN }]);
-    expect(NOT_OPEN).toBe("Quizmage is not open on the connected device. Open quizmage.com → Quiz creator → Connect an assistant.");
+    // Changed on purpose 2026-12-24: the sentence sent the person to "Quiz creator → Connect an assistant"; the tool is
+    // named Quizzes in the app, and opening it is enough — the link comes back by itself.
+    expect(NOT_OPEN).toBe("Quizmage is not open on the connected device. Ask the person to open quizmage.com → Quizzes on that device: the connection comes back by itself (its state is under “Connect an assistant” there).");
     const app = await App.open(key);
     expect((await callTool(tokens.access_token, STATUS_TOOL)).content[0]?.text).toContain("is open on the connected device and offers 14 tools");
     app.close();

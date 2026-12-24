@@ -4,6 +4,7 @@
 // door (door.ts); then either the job is done, or the list of
 // what must be fixed (in the app's language, ready to copy back), or the job's own result. Each group of buttons has its
 // status line under it (status.ts). Closing the window stops a job that is still running.
+import "./texts.ts";
 import "../../styles/sheet.css";
 import "../../styles/ai.css";
 import { type DraftIssue, type IssueLang, type IssueTarget, issueText, issuesForAssistant } from "@simeonts/quizzard-quiz-core/draft";

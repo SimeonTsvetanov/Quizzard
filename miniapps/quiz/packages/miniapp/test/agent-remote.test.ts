@@ -4,8 +4,11 @@
 // the states of the row, what the device remembers, what "Stop", "Disconnect" and the beta switch going off end at
 // the relay — also with no network — and the two doors holding one session. The person's yes to each sign-in (the
 // question, the row while it waits, the list of the assistants let in) is agent-remote-allow.test.ts.
+import { PROTOCOL, isDeviceKey } from "@simeonts/quizzard-quiz-agent-link";
 import { TOOLS } from "@simeonts/quizzard-quiz-agent-tools";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import beforeClear, { FORGET_PATH, LINK_VERSION, REMOTE_KEY, forgetAtRelay, keysToForget } from "../src/before-clear.ts";
+import { forgetDevice } from "../src/agent/remote-desk.ts";
 import { connectRemoteDoor, flushForgets, forgetRemoteDoor, resumeRemoteDoor } from "../src/agent/remote.ts";
 import { createAgentState, startAgentSession } from "../src/agent/session.ts";
 import { type ModelContext, connectBrowserDoor } from "../src/agent/webmcp.ts";
@@ -576,6 +579,67 @@ describe("the beta switch going off", () => {
     writeRemoteDoor(prefs, { key: "A".repeat(22), isOn: true, host: null, forget: ["B".repeat(22)] });
     await forgetRemoteDoor(prefs, { relay: null });
     expect(prefs.get<unknown>(AGENT_REMOTE_KEY, "nothing")).toBe("nothing");
+  });
+});
+
+describe("the creator's hook before a clear (contract `MiniAppEntry.beforeClear`, src/before-clear.ts)", () => {
+  it("tells the relay to forget the key in use and every key that still waited, exactly as the door's own request does", async () => {
+    const { prefs, relay } = setup();
+    writeRemoteDoor(prefs, { key: "A".repeat(22), isOn: true, host: "claude.ai", forget: ["B".repeat(22)] });
+    await forgetAtRelay(prefs, relay.origin, relay.fetch);
+    const told = relay.postsTo("/link/forget");
+    expect(told.map((post) => post.body)).toEqual([{ v: 1, key: "B".repeat(22) }, { v: 1, key: "A".repeat(22) }]);
+    // The door's own request, for the same key: the same address, the same body.
+    await forgetDevice(relay.origin, "A".repeat(22), relay.fetch);
+    const [mine, doors] = relay.posts.filter((post) => JSON.stringify(post.body).includes("A".repeat(22))).map(({ url, body, init }) => ({ url, body, method: init.method, credentials: init.credentials, cache: init.cache, sent: init.body }));
+    expect(doors).toBeDefined();
+    expect(mine).toEqual(doors);
+  });
+
+  it("repeats the door's own names and shapes: the key in the preferences, the route, the link's version, a device key", () => {
+    expect([REMOTE_KEY, LINK_VERSION]).toEqual([AGENT_REMOTE_KEY, PROTOCOL]);
+    expect(`https://relay.test${FORGET_PATH}`).toBe("https://relay.test/link/forget");
+    const shapes = ["A".repeat(22), `${"a-_0".repeat(5)}zz`, "A".repeat(21), "A".repeat(23), `${"A".repeat(21)}+`, "", `${"A".repeat(21)} `];
+    for (const one of shapes) expect(keysToForget({ key: one, forget: [] }), one).toEqual(isDeviceKey(one) ? [one] : []);
+  });
+
+  it("writes nothing: the host deletes what the device keeps, and an answer that comes later finds nothing to change", async () => {
+    const { prefs, relay } = setup();
+    writeRemoteDoor(prefs, { key: "A".repeat(22), isOn: true, host: null, forget: [] });
+    const before = prefs.get<unknown>(AGENT_REMOTE_KEY, null);
+    const told = forgetAtRelay(prefs, relay.origin, relay.fetch);
+    expect(prefs.get<unknown>(AGENT_REMOTE_KEY, null)).toEqual(before);
+    prefs.remove(AGENT_REMOTE_KEY); // the host waited its two seconds and cleared the area
+    await told;
+    expect(prefs.get<unknown>(AGENT_REMOTE_KEY, "nothing")).toBe("nothing");
+  });
+
+  it("without a network, or with a relay that refuses, ends quietly", async () => {
+    const { prefs, relay } = setup();
+    writeRemoteDoor(prefs, { key: "A".repeat(22), isOn: true, host: "claude.ai", forget: [] });
+    relay.online = false;
+    await expect(forgetAtRelay(prefs, relay.origin, relay.fetch)).resolves.toBeUndefined();
+    relay.online = true;
+    relay.forget = 503;
+    await expect(forgetAtRelay(prefs, relay.origin, relay.fetch)).resolves.toBeUndefined();
+  });
+
+  it("sends nothing from a device that never connected an assistant, from one whose memory is not the door's shape, or in a build without a relay", async () => {
+    const { prefs, relay } = setup();
+    await forgetAtRelay(prefs, relay.origin, relay.fetch);
+    prefs.set(AGENT_REMOTE_KEY, { key: 7, forget: "x" });
+    await forgetAtRelay(prefs, relay.origin, relay.fetch);
+    writeRemoteDoor(prefs, { key: "A".repeat(22), isOn: true, host: null, forget: [] });
+    await forgetAtRelay(prefs, null, relay.fetch);
+    expect(relay.posts).toEqual([]);
+    expect(keysToForget({ key: "A".repeat(22), forget: ["B".repeat(22), "A".repeat(22), "B".repeat(22), 3] })).toEqual(["B".repeat(22), "A".repeat(22)]);
+  });
+
+  it("the hook itself is the module's default export and, under test, has no relay to tell", async () => {
+    const { prefs, relay } = setup();
+    writeRemoteDoor(prefs, { key: "A".repeat(22), isOn: true, host: null, forget: [] });
+    await expect(beforeClear(prefs)).resolves.toBeUndefined();
+    expect(relay.posts).toEqual([]);
   });
 });
 

@@ -1,0 +1,316 @@
+# Agents, step 2: media (an assistant asks for, finds and cuts audio and video) — SPEC
+
+Status: **draft for building, 2026-12-24.** Moni's standing word of 2026-12-23 covers it ("go on without asking");
+the relay's deploy still needs his Approve in GitHub. Plan: [PLAN.md](PLAN.md). Parent: [../SPEC.md](../SPEC.md)
+(R1–R9 stay as they are). Source: Moni, 2026-12-21/23: "the agent can do everything a person can … add video/audio
+from your computer or phone, cut them, everything."
+
+## 1. What it is, in one paragraph
+
+An assistant cannot see the person's files and cannot send megabytes through a tool call. So it does the three
+things it can: it **says exactly which file is wanted** (a "wanted file" on the question, with the part to keep),
+it **names free audio or video** that Quizmage fetches itself from Wikimedia Commons, and it **cuts a clip that
+is already in the quiz**. The person's part shrinks to one loud line — "Add the 6 files this quiz is waiting for" —
+and one file pick. All of it works for a quiz made while Quizmage was closed (the inbox): the wanted files travel
+inside the quiz and wait on the phone.
+
+## 2. Facts
+
+### 2a. Read in the code (2026-12-24)
+
+| Fact | Where |
+|---|---|
+| A quiz carries audio as MP3 or M4A (`audio/mpeg`, `audio/mp4`, `audio/x-m4a`), 15 MB each; video as MP4 only, 50 MB; 250 MB a quiz. | `core/src/limits.ts:82-86`, `:104-108`, `checkMedia` `:120-126` |
+| The importer: format and limits first, then the clip is tried in a hidden element (10 s to read its length; a video must have a picture), then the room on the device. Nothing is re-encoded. | `miniapp/src/media/import.ts:53-69`, `media/clip.ts:10`, `:50-75` |
+| A clip that is too big or in another format (wav, ogg, opus, flac, mov, webm, mkv … up to 2 GB) must be cut, and can be only where the browser has WebCodecs encoders. | `media/cut/can-cut.ts:10`, `:13`, `:16-20`, `:34-38` |
+| **The cut needs no window.** `cutClip({file, isVideo, start, end, maxHeight, level, maxBytes, onProgress, signal})` returns the new MP4/M4A or `too-big` / `unsupported` / `cancelled`. `canRead`, `canWriteMp4`, `clipSeconds` are beside it. | `media/cut/convert.ts:12-24`, `:67`, `:93`, `:101`, `:116` |
+| It already runs without the window: the playlist cuts each song to its question's time. (Parent SPEC §5 says "its only caller is the dialog" — no longer true.) | `media/playlist.ts:41-55` |
+| The window is a thin shell: it reads start/end from the trim bar and calls `cutClip`; defaults 720p, "medium". It cannot be opened with a start and end set. | `media/cut/dialog.ts:55-84`, `:121-122`; `cut/trim.ts:12-20`, `:140` |
+| **A cut is physical and the picked file is not kept.** Only the result is stored; "Cut" on a stored clip re-encodes that clip. A later cut can only shorten. | `screens/editor-files.ts:76-86`, `:96-110` |
+| Fade and volume do not exist in the cut. Mediabunny 1.66.4 has a per-sample hook that could carry them. | `convert.ts:168-174`; `mediabunny/dist/modules/src/conversion.d.ts:275` |
+| A question has three file pointers: `media`, `answerMedia`, `music`. Every object of the format is "loose": unknown fields are kept, so optional fields need no new version (as `answerMedia`, `music`, `credit` did not). | `core/src/model.ts:3-5`, `:27-49`, `:61-82`; `core/src/migrate.ts:17-22` |
+| An audio or video question without its file is "not finished" with the part `file`. | `core/src/ready.ts:71-73`, `:114-120` |
+| What an assistant reads of a file today: type, name, seconds, credit. `check_quiz` says "audio or video: the person adds it in the app". An assistant cannot remove a clip. The guide says "No audio, no video". | `agent-tools/src/view.ts:60-65`; `tools/check.ts:13`; `agent-tools/src/pictures.ts:44`; `tools/read.ts:23`; `core/src/draft/guide-round.ts:5` |
+| Pictures "by name" are **not a search**: an exact Commons `File:` title, or a Wikipedia article whose Wikidata item names the file (P18, P41, P154, P94, P242). Commons is asked with `prop=imageinfo`; anything whose mime is not `image/*` is refused. The file is fetched from `upload.wikimedia.org` with `fetch` and read as a blob, so that host answers with CORS today. | `screens/ai/pictures/articles.ts:20`; `pictures/commons.ts:37`, `:52`; `pictures/net.ts:22-32`; `screens/ai/pictures.ts:54-63` |
+| A live call has 25 s for its pictures; the inbox fetches 8 at a time, at most 40, one minute a quiz. | `agent/desk.ts:15`; `agent/inbox.ts:32-34`; `agent-link/src/limits.ts` (`INBOX_PICTURES_MAX`) |
+| A tool answers at most 20,000 characters and takes 200,000; a `hello` may offer 40 tools in 65,536 bytes. | `agent-tools/src/result.ts:5`, `:14`; `agent-link/src/limits.ts` |
+
+### 2b. To verify before the task that needs it
+
+Requests from the planning container were rate-limited (HTTP 429), so these are from memory. MD-00 checks each
+from a browser on quizmage.com and writes the result into `docs/agents/STACK.md`.
+
+| Claim | Check |
+|---|---|
+| `prop=videoinfo` answers for audio and video files with `url`, `mime`, `size`, `duration`, `derivatives` (the transcodes) and `extmetadata`. | `https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&titles=File:Mila_Rodino.ogg&prop=videoinfo&viprop=url%7Cmime%7Csize%7Cderivatives%7Cextmetadata` (any existing audio title) |
+| Every audio file has an **MP3 transcode** on `upload.wikimedia.org/wikipedia/commons/transcoded/…`, listed in `derivatives`, served with `access-control-allow-origin: *`. | The answer above, then `fetch()` of the derivative's `src` from the page. |
+| Commons video is WebM (VP9/VP8) or Ogg Theora; **no MP4/H.264 transcode** is served. | `derivatives` of a video title, e.g. `File:Big_Buck_Bunny_4K.webm`. |
+| A search for media of one type works without a key: `generator=search&gsrnamespace=6&gsrsearch=filetype:audio <words>`. | `https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=filetype%3Aaudio%20national%20anthem%20Bulgaria&prop=videoinfo&viprop=url%7Cmime%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=Artist%7CLicenseShortName` |
+| Wikidata names clips: P51 (audio), P443 (pronunciation), P990 (the subject's voice), P10 (video), P85 (anthem → that item's P51). | `https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=Q219` |
+| iPhone: `AudioEncoder` (AAC) exists in Safari 26 and later, so `canCut("audio")` is true; whether WebCodecs there decodes MP3, Opus and VP9 is not known. | On Moni's iPhone: `typeof AudioEncoder`, then `canRead` and `cutClip` on an MP3, an Opus-in-Ogg and a VP9 WebM. |
+| Mediabunny can trim MP3 → MP3 and M4A → M4A by copying packets from any start (today only "the first N seconds" of M4A, `convert.ts:134`). | A unit run in the browser: `Conversion.init({trim, copy: {mode: "forced"}})` with `Mp3OutputFormat`. |
+| Wikimedia's limit for API calls without a key from a browser. | `https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits` |
+
+## 3. The honest split
+
+| The assistant does | The person does |
+|---|---|
+| Writes audio and video questions and says **which file** each needs, in words the person can act on, with the part to keep ("the first 20 s"). | Picks the files: one tap for all of them, or one by one. |
+| Names **free** audio or video (a Commons file, or "the anthem of Bulgaria"); Quizmage fetches, converts and credits it. | Nothing — or picks their own file when none is free. |
+| Searches Commons through the app and sees real titles, lengths and licences (app open). | — |
+| **Cuts** a clip that is in the quiz ("keep 0:12–0:40"), and takes a clip off. Both have Undo in the app. | Listens; changes the cut in the cut window if they hear it differently. |
+| Reads what media a quiz has: names, lengths, sizes, credits, what part of the source was kept, what is still wanted and why. | — |
+| With Quizmage closed: all of the first two rows inside a new quiz. | Opens Quizmage: free clips arrive by themselves, the rest is the one line. |
+
+What an assistant can **never** do, and the guide says so: read, hear or send a file; fetch from any address but
+Wikimedia Commons; add a file from the person's device without the person's tap.
+
+## 4. Data model (core) — still format version 1
+
+```ts
+/** A file a question waits for (core/src/wanted.ts). Text in it was typed by an assistant or a person: untrusted. */
+interface WantedFile {
+  readonly type: "audio" | "video";
+  /** What to add, for the person: "The first 20 s of the Bulgarian anthem, instrumental". 1–200 characters. */
+  readonly what: string;
+  /** Words a file's name is matched by when several are picked at once: "Mila Rodino". Up to 80. */
+  readonly name?: string;
+  /** The part of the file to keep, in seconds of the source. Absent = whole. */
+  readonly from?: number;
+  readonly to?: number;
+  /** A free clip to try first: a Commons file, or a Wikipedia article and which of its clips. */
+  readonly free?: { readonly file: string } | { readonly wiki: string; readonly of: string; readonly play: "audio" | "anthem" | "voice" | "pronunciation" | "video" };
+  /** Set by the app after it tried `free`: why it is the person's turn now. */
+  readonly freeState?: "not-found" | "cannot-convert" | "too-big";
+}
+```
+
+- `Question.wanted?: WantedFile` (for `media`) and `Question.answerWanted?: WantedFile` (for `answerMedia`). Added
+  to `questionSchema` as optional loose objects. No migration, no `QUIZ_VERSION` change; an older Quizmage keeps
+  the fields untouched (`model.ts:3-5`).
+- `MediaEntry.source?: { name?: string; seconds?: number; from: number; to: number; commons?: string }`: what the
+  stored clip is a part of. Written by every cut (the window's too). It is information for reading; the app does
+  not need it to play.
+- **Filling a slot removes `wanted`** in the same change that sets `media`; Undo brings both back.
+- A wanted file changes the question's kind as a picked file would (`setQuestionKind`: text → audio/video). Only
+  where the creator shows a question's file: standard rounds and the Safe (the pictures' rule, `agent-tools/src/pictures.ts:35-39`).
+- **Readiness does not change.** A question with `wanted` and no `media` is unfinished with the part `file`
+  (`ready.ts:118`). "Not finished" counts, the question before Play and before export all work as today.
+- **Limits** (`limits.ts`): `WANTED_TEXT_MAX` 200, `WANTED_NAME_MAX` 80, shortest cut 0.5 s (the trim bar's
+  `MIN_LENGTH`), `WANTED_PER_QUIZ_MAX` 100. The size limits are today's: 15 / 50 / 250 MB after the cut.
+- **Ops** (`core/src/wanted.ts`, pure): `setWanted`, `clearWanted`, `wantedFiles(quiz)` (in play order, with
+  place), `fillWanted(quiz, questionId, place, mediaId)`, `matchFiles(slots, fileNames)` (below), `withoutWanted(quiz)`.
+- **Where `wanted` is stripped** (`withoutWanted`): the exported one-file quiz and whatever a game hands to the
+  player or to a room. The saved `.quiz` file **keeps** it, so a quiz can be finished on another device.
+- **Draft format** (`core/src/draft`, shared by the tools, the inbox and the relay's check): a question may have
+  `"audio"` or `"video"`: a string (= `what`) or `{ "want", "name"?, "free"?, "from"?, "to"? }`. `free` is
+  `"File:….ogg"` or `{ "of": "Bulgaria", "play": "anthem" }`. Not both, and not with `picture`. New problem
+  sentences in `issue.ts`: clip-and-picture, clip-not-in-this-round, cut-range, want-empty, free-not-commons.
+
+`matchFiles` (pure, property-tested): a file is offered only to slots of its type. File names and each slot's
+`name` (else `what`) are lowercased, stripped of accents, punctuation and endings, and compared by shared words.
+A leading number in a file name ("03 - …") matches the slot's place in the checklist. A file goes to a slot only
+when that pairing is the single best for both; everything else comes back as "not matched" for the person to
+assign.
+
+## 5. Tools: two new, five wider (14 → 16)
+
+### 5a. `set_media` (new; changes; never asks the person)
+"Sets what one question plays: asks the person for a file, takes a free clip from Wikimedia Commons, cuts the
+clip it has, or takes it off."
+
+| Field | Meaning |
+|---|---|
+| `quizId`, `questionId` | required |
+| `place` | `"question"` (default) or `"answer"` (the clip shown with the answer) |
+| `type` | `"audio"` or `"video"`; needed when the question has no clip and none is wanted yet |
+| `want` | what the person should add, up to 200 characters → a wanted file |
+| `name` | words to match a picked file's name by |
+| `free` | `"File:…"` or `{of, play}` → fetched now; when it cannot be had the question keeps a wanted file with `want` (required with `free`) and the answer says why |
+| `from`, `to` | seconds. With `want` / `free`: the part of that file to keep. **Alone, on a question that has a clip: cuts the clip it has** (seconds of that clip as `get_round` shows it) |
+| `remove` | `true`: takes the clip and any wanted file off (Undo in the app) |
+
+Answers, always one sentence and data `{questionId, roundId, file?, wanted?}`:
+- "The person is now asked for this file. They see it in Quizmage as a file to add."
+- "Fetched from Wikimedia Commons: 0:20 of “Mila Rodino.ogg”, 412 kB. Credit: …"
+- "The clip is now 0:28 long (it was 3:05). The person can undo this in Quizmage."
+- "Still cutting: it takes longer than a call may. It will be in place when it is done; read the round again."
+  (the call answers after 20 s; the cut goes on under the session's signal)
+- Refusals (R4): no such free file / it is not audio; this browser cannot cut clips — the clip stays whole, the
+  person can cut it on a computer; the cut would be shorter than 0.5 s or past the clip's end (says the length);
+  a wider cut needs the file again — call with `want`; the quiz has no room (says how much is left); a game is on.
+
+One free clip per `set_media` call, fetched inside the call's 25 s. Free clips named in `create_quiz`,
+`add_round` and `add_questions` are **queued**: the call answers at once ("6 clips are being fetched; check_quiz
+says which arrived") and the app resolves them one at a time afterwards. The inbox uses the same queue.
+
+### 5b. `find_free_media` (new; reads; app open only)
+"Searches Wikimedia Commons for free audio or video and returns real file titles to use as `free`."
+Input `{ query (up to 100), type: "audio" | "video" }`. Answer: up to 8 of `{ title, seconds, bytes, mime,
+author, licence }`. The text comes from strangers: hinted as untrusted (R6). It is the cure for made-up file
+names; the guide tells the assistant to search before it names a `File:`. Closed app: "needs Quizmage open; name
+it with `{of, play}` or describe it in `want`".
+
+### 5c. Wider
+- `create_quiz`, `add_round`, `add_questions`: the draft's `audio` / `video` (§4). Answers add "Files the person
+  must add: n. Free clips being fetched: m."
+- `get_round`: a question's `file` gains `bytes` and `source` (what part of what it is); new `wanted` (and
+  `answerWanted`): `{type, what, name?, from?, to?, free?, state}`, where `state` is `"waiting for the person"`,
+  `"fetching"`, `"not found for free"`, `"cannot convert on this device"` or `"too big"`.
+- `get_quiz`: `media` gains `wanted` (count) and `roomBytes` (what is left of 250 MB).
+- `check_quiz`: the `file` sentence becomes "audio or video: set_media (a free clip, or `want` to ask the
+  person)"; data gains `wanted: [{roundId, round, questionId, question, type, what, state}]`; the text gains "Files
+  the person still has to add: n — tell them to open the quiz in Quizmage and press “Add files”."
+- `update_question`: unchanged in shape; its two refusals about clips now point to `set_media`.
+
+Hints: `set_media` changes; `find_free_media` reads and returns outside text. Neither asks the person: a cut and
+a removal have Undo (R2). Descriptions stay ≤ 500 characters, names ≤ 30, field descriptions ≤ 150 (the
+catalogue's tests).
+
+### 5d. `get_guide`
+A new section "Audio and video" (`core/src/draft/guide-media.ts`) replaces "No audio, no video" for the tools,
+and `TOOLS_NOTE` (`tools/read.ts:23`) loses "added by the person, not by you". It teaches, in this order:
+1. You cannot send or hear a file. You choose between a free clip and the person's own file.
+2. Free first when the thing is free by nature (anthems, speeches, animal sounds, classical recordings,
+   pronunciations): `find_free_media`, then `free`. Never name a `File:` you did not get from a search or from
+   `{of, play}`.
+3. Chart music, film scenes, TV: always `want` — describe it so a person can find it in their own files
+   ("“Bohemian Rhapsody” by Queen, the opera part, about 3:05–3:35"), give `name`, give `from`/`to` when you know
+   the place, and say in the note what the host should accept.
+4. Keep clips short: 10–30 s. Times are seconds of the file.
+5. After the person added files, read the round: you see lengths, not sound. Ask the person how it sounds before
+   you cut again; a cut can be undone only by them.
+6. Closed app: put every `audio` / `video` into the one `create_quiz`; free clips and the list of files wait for
+   the person.
+The pasted-prompt guide ("Make a quiz with AI") gets this section only after Moni's try (a flag on
+`draftGuide`); the converter accepts the fields everywhere from the start.
+
+## 6. What the app does
+
+- **Filling a slot** (`miniapp/src/wanted/fill.ts`, lazy): the picked file goes the editor's own way
+  (`questionFiles(...).pick`, `editor-files.ts:145-164`) with one step before it: when the slot has `from`/`to`,
+  or the file must be cut anyway (`mustCut`), and `canCut(type)`, it is cut with `cutClip` (video 720p, "medium",
+  the type's `maxBytes`), no window. `to` past the file's end is brought to the end; `from` past the end → not
+  cut, the row says so and offers the cut window. No encoders: a file that fits is taken whole and the row says
+  "plays whole"; one that does not fit gets today's refusal text.
+- **Copy before encode** (after MD-00 confirms it): an MP3 or M4A that only needs trimming is cut by copying its
+  packets — no encoder, no quality loss, works where `canCut` is false. Else `cutClip`.
+- **Free clips** (`miniapp/src/wanted/free.ts`, lazy; beside `screens/ai/pictures/`): `{of, play}` → the
+  article's Wikidata item → P51 / P85→P51 / P990 / P443 / P10 → a Commons title. `lookUpClips` (a sibling of
+  `lookUpFiles`, `prop=videoinfo`) gives length, size, the MP3 transcode and the credit. **Audio:** the MP3
+  transcode is fetched (source at most 30 MB), trimmed to `from`/`to` or to the first 60 s when no cut was asked
+  and it is longer than 3 minutes (said in the answer), imported like a picked file, `credit` and
+  `source.commons` set. **Video:** the smallest WebM derivative of at least 480p, at most 60 MB, converted to MP4
+  by `cutClip`; only where `canCut("video")` and `canRead` say yes, else `freeState: "cannot-convert"`. MIDI and
+  anything Commons calls neither audio nor video: "not found".
+- **The queue** (`miniapp/src/wanted/queue.ts`): one clip at a time, never over a game, stops with the session
+  or the quiz; a failure writes `freeState` and moves on. It runs after a bulk tool call, after an inbox quiz is
+  kept, and when a quiz with unresolved `free` is opened (also with the switch off: the fields are quiz data).
+- **An assistant's cut of a stored clip**: the stored blob → `cutClip` (or the packet copy) → a new entry with
+  `source` → the question points at it. The toast is the app's "replaced" Undo, worded for the assistant.
+- **Inbox** (parent §4d): pictures as today, before the quiz's turn. Clips are **not** fetched there: the quiz
+  is kept with its wanted files and the queue takes over. Nothing is ever dropped — a clip that cannot be had
+  stays a wanted file the person sees. The relay refuses a closed `create_quiz` with more than
+  `INBOX_CLIPS_MAX` (20) free clips, in a sentence.
+
+## 7. What the person sees (phone first)
+
+One loud line when they must act; items one under another; the action lives where the thing is.
+
+1. **Quiz screen**, above the rounds, only while files are wanted: **"Add the 6 files this quiz is waiting for"**
+   with one button **Add files**. Fetching: a quiet line "Fetching 2 free clips…".
+2. **The sheet "Files to add"** (`miniapp/src/wanted/sheet.ts`, lazy), a `<dialog>` like the app's others:
+   - top: **Choose all at once** — "Pick them together; Quizmage matches them by name."
+     (`<input type="file" multiple accept="audio/*,video/*">`)
+   - then one row per file, in play order: `1 · Sound · Round 2, question 3` / the assistant's words / `Keep
+     0:00–0:20` / **Choose file**.
+   - a filled row: the file's name and length, "cut to 0:00–0:20", **Listen**, **Change the cut** (the cut
+     window, opened with that start and end), **Take off**.
+   - files that matched no row: "Which question is “track07.mp3” for?" with the open rows as buttons.
+   - progress in the row ("Cutting… 40 %"); the sheet can be closed, the work goes on, the line on the quiz
+     screen counts down.
+3. **The question's editor**: above the kind's own file picker, "Wanted: <words> · keep 0:00–0:20" — the picker
+   below is the same one as always and fills the slot.
+4. **The inbox's line** in the library gains "· 6 files to add" before **Open**.
+5. **An assistant's cut**: a toast "Your assistant cut this clip to 0:12–0:40 · Undo"; in the list of what was
+   done: "Cut a clip", "Asked for a file", "Added a free clip", "Took a clip off".
+6. Free clips show their credit where pictures do (the editor, under the file).
+
+| Key | English | Bulgarian (draft) |
+|---|---|---|
+| line | Add the {{n}} files this quiz is waiting for | Добавете {{n}}-те файла, които този куиз чака |
+| line, one | Add the file this quiz is waiting for | Добавете файла, който този куиз чака |
+| button | Add files | Добави файлове |
+| fetching | Fetching {{n}} free clips… | Тегля {{n}} свободни клипа… |
+| sheet title | Files to add | Файлове за добавяне |
+| all | Choose all at once | Избери всички наведнъж |
+| all, hint | Pick them together; Quizmage matches them by name. | Изберете ги заедно; Quizmage ги разпределя по име. |
+| row | {{type}} · Round {{r}}, question {{q}} | {{type}} · Рунд {{r}}, въпрос {{q}} |
+| types | Sound / Video | Звук / Видео |
+| keep | Keep {{from}}–{{to}} | Остава {{from}}–{{to}} |
+| pick | Choose file | Избери файл |
+| listen | Listen | Чуй |
+| recut | Change the cut | Промени изрязването |
+| off | Take off | Махни |
+| unmatched | Which question is “{{name}}” for? | За кой въпрос е „{{name}}“? |
+| cutting | Cutting… {{percent}} % | Изрязвам… {{percent}} % |
+| whole | This browser cannot cut clips. The file plays whole. | Този браузър не може да изрязва клипове. Файлът се пуска целият. |
+| shorter | The file is shorter than the part that was asked for. | Файлът е по-къс от частта, която е поискана. |
+| not free | No free clip was found. Add your own file. | Не намерих свободен клип. Добавете свой файл. |
+| from Commons | From Wikimedia Commons · {{credit}} | От Wikimedia Commons · {{credit}} |
+| editor | Wanted: {{what}} | Търси се: {{what}} |
+| toast | Your assistant cut this clip to {{from}}–{{to}} | Асистентът ви изряза клипа до {{from}}–{{to}} |
+| inbox | · {{n}} files to add | · {{n}} файла за добавяне |
+
+German follows the same table when the texts are final (`de` is a release language).
+
+## 8. Legal and privacy
+
+- **No new recipient.** Wikimedia (Commons, Wikidata, the Wikipedias) is already where pictures come from; the
+  same hosts get the same kind of request, so the person's IP address goes there as it does for pictures. New:
+  the **search words** of `find_free_media` (the assistant's, not the person's files) and larger downloads.
+  `privacy.md` names audio and video beside pictures and the search; `screens/ai/pictures.ts:6` ("nothing but
+  titles, codes and file names leaves the device") is reworded.
+- **Nothing of a file reaches the relay or the assistant.** The assistant gets a file's name, length, size and
+  credit (the name and length it gets today). `ai-notice.md` says so in one sentence, and that the words of a
+  wanted file were written by the assistant.
+- **The inbox** stores the same sealed quiz as before; it may now contain wanted files (text). No new retention.
+- **Licences.** Commons hosts free works only; the credit line ("Author · Licence · Wikimedia Commons") is kept
+  on the file and shown in the editor, as for pictures. Open for `legal-reviewer` before release: whether a clip
+  played to a room under CC BY / BY-SA needs its credit where the audience can see it (a credits line at the end
+  of the game or in the exported page). The same question exists for pictures today; the answer applies to both.
+- **The person's own files** are their business, as today (Terms). The app fetches from **no address but
+  Wikimedia's**: an assistant cannot make it download from a streaming site, by design, and the guide tells the
+  assistant so.
+- CSP: no change expected (same hosts; `media-src blob:` is there, `app/index.html:4`); MD-07 asserts it.
+
+## 9. Not in step 2, and why
+
+- **YouTube, Spotify, any streaming or web link.** Their terms forbid it, most of it is not free to copy, and no
+  browser can fetch it without a server of ours in the middle — which would make Quizmage the downloader.
+- **Fetching any address an assistant names.** It would let a tool make the person's browser call addresses
+  inside their own network; and the licence would be unknown. (Changes parent §5's "a link the app can fetch".)
+- **Recording from the microphone or camera.** A new permission, a new screen and new formats per browser; it is
+  a creator feature for people first — a SPEC of its own, the assistant then gets it for free as a slot filler.
+- **AI-made audio or voices.** Needs a paid service and a server; Quizmage would have AI of its own, which
+  changes the AI notice and the EU AI Act position.
+- **Fade and volume.** The cut has neither; the hook exists (§2a). After Moni has heard cuts made by an assistant.
+- **"Play only this part" without cutting.** It would put whole songs into exported quizzes and needs the player
+  and the rooms to change.
+- **Music under questions** (the playlist, Quizmage's own pack) as tools: last task of the plan, may move to 2b.
+- **Changing an existing quiz's media with the app closed**; files through the relay; the assistant hearing or
+  seeing a clip (transcripts, waveforms); step 3 (quizmaster).
+
+## 10. Done when
+
+- Closed app, phone: "make a music quiz, 2 rounds, national anthems free and 5 pop intros from my files" → on
+  opening Quizmage the anthems are in with credits, one line asks for 5 files, one pick fills them, each cut as
+  asked, the quiz plays. No pairing again, no second app open.
+- Open app, computer: "cut question 3 to the chorus, 0:45–1:05" changes the clip while the person watches; Undo
+  brings the old one back; `get_round` shows the new length and its source.
+- `check_quiz` names every file still wanted and why. A made-up `File:` becomes a wanted file, never a broken
+  question.
+- Switch off: nothing new is loaded or requested, the first open is inside 75 KB; a `.quiz` file with wanted
+  files still shows the line and the sheet.
+- Exported quiz and a room's game hold no `wanted` text. `pnpm verify`, e2e, a11y green; legal texts updated;
+  tried by Moni on his phone and his computer.

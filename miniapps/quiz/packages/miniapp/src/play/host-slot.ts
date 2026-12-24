@@ -2,30 +2,12 @@
 // host once its chunk is there (online-host.ts, fetched by the first tap — or before the player starts, for a saved game
 // that is online). Until then, and for good when the chunk cannot be fetched, they are the player's own behaviour: a
 // saved online game then reads as the plain team game with its points. Used by online-offer.ts; part of the Play chunk.
-import type { Quiz } from "@simeonts/quizzard-quiz-core";
 import type { OnlineExtension } from "@simeonts/quizzard-quiz-online/host";
 import type { ExtensionHost, PlayerExtension, Step, ViewEntry } from "@simeonts/quizzard-quiz-player/kit";
-import type { App } from "../app/state.ts";
-import { isLang } from "../i18n/translate.ts";
-
-/** What the host is built from. */
-export interface HostSource {
-  readonly app: App;
-  readonly quiz: Quiz;
-  /** Leaves the Play screen at once (after the room was closed from the lobby's ✕); left out = ✕ is the player's. */
-  readonly exit?: (() => void) | undefined;
-}
+import type { HostSource } from "./host-source.ts";
 
 /** The registry of views a player draws from (`PlayerExtension.views`' argument). */
 type Views = Parameters<NonNullable<PlayerExtension["views"]>>[0];
-
-/**
- * Returns the game's language as the player picks it: the quiz's when it is one of the three, else English.
- * @param quiz - the quiz played
- */
-export function langOf(quiz: Quiz): "en" | "bg" | "de" {
-  return isLang(quiz.language) ? quiz.language : "en";
-}
 
 /** Fetches the online host's chunk and builds the extension (left out = online-host.ts, the chunk of its own). */
 export type HostLoader = (options: HostSource, rooms: string) => Promise<OnlineExtension>;

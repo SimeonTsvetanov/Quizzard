@@ -3,6 +3,7 @@
 // questions after the quiz's own (fewer when its tiebreak is nearly full; a tiebreak made when it has none). Read (core
 // draft/), checked, pictures fetched, then added with Undo, which takes back the round and exactly those tiebreak
 // questions. A job whose window was closed, or whose quiz is gone meanwhile, changes nothing.
+import "./texts.ts";
 import { MAX_ROUNDS, type Quiz, type Round, SAFE_QUESTIONS, insertRound, missingTiebreak, playedRounds, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
 import { type RoundResult, type RoundWishes, type TiebreakTopUp, addRoundPrompt, quizLang, roundFromDraft, roundTakesPictures, takeBackTopUp, tiebreakAsk, topUpTiebreak, withRoundSettings } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";

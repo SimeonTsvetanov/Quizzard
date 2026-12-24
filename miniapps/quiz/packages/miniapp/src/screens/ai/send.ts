@@ -2,6 +2,7 @@
 // the prompt and opens that assistant in a new tab — ChatGPT with the prompt already in its message box — or,
 // where the device can, hands the prompt to any app through the share sheet (on a phone it lists ChatGPT,
 // Gemini and Claude when they are installed). The prompt itself can be opened and read.
+import "./texts.ts";
 import type { App } from "../../app/state.ts";
 import { labelButton } from "../../dom/controls.ts";
 import { h } from "../../dom/h.ts";

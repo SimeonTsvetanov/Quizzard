@@ -3,6 +3,7 @@
 // choices and the quiz as it is, and takes the assistant's answer: read (core draft/), checked, its pictures
 // fetched (ai/pictures.ts) — then the quiz is made or changed, with Undo, or what must be fixed is listed.
 // A job whose window was closed, or whose quiz or round is gone meanwhile, changes nothing.
+import "./texts.ts";
 import { MAX_QUESTIONS_PER_ROUND, type MediaEntry, type Question, type Quiz, type Round, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
 import { type DraftIssue, type QuizWishes, addQuestionsPrompt, fromDraft, newQuizPrompt, questionsFromDraft, quizLang } from "@simeonts/quizzard-quiz-core/draft";
 import { freeName } from "../../app/library-load.ts";

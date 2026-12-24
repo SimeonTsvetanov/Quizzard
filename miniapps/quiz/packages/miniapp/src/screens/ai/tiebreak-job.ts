@@ -2,6 +2,7 @@
 // the quiz lacks to have 5 its shootout can play — or, when it has them, 1–5 more — written in the quiz's
 // language, without pictures. They fill the tiebreak's empty questions first, then follow its others; a quiz
 // without a tiebreak gets one. With Undo; a job whose window was closed, or whose quiz is gone, changes nothing.
+import "./texts.ts";
 import { MAX_QUESTIONS_PER_ROUND, type Quiz, TIEBREAK_AI, isBlankTiebreakQuestion, missingTiebreak, tiebreakOf } from "@simeonts/quizzard-quiz-core";
 import { type QuizWishes, addTiebreakPrompt, quizLang, tiebreakFromDraft } from "@simeonts/quizzard-quiz-core/draft";
 import type { App } from "../../app/state.ts";

@@ -154,6 +154,13 @@ export interface MiniAppEntry {
   readonly meta: MiniAppMeta;
   readonly load?: () => Promise<{ default: MiniAppModule }>;
   readonly help?: () => Promise<{ default: { readonly en: HelpSection } & Partial<Record<Lang, HelpSection>> }>;
+  /**
+   * Optional: what the mini-app must do before the host deletes its data (Settings → Your data → Clear, "Clear my
+   * data") — tell a server to forget this device, never keep or copy anything. Loaded only then, and given the area's
+   * preferences while they still hold what was saved. The host waits a short moment for it and clears whatever the
+   * answer: a failed or slow hook never keeps the data.
+   */
+  readonly beforeClear?: () => Promise<{ default: (prefs: MiniAppContext["storage"]["prefs"]) => Promise<void> }>;
 }
 
 /** The contract version this shell supports (`MiniAppMeta.contract`). */

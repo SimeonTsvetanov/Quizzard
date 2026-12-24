@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 import { app } from "./app.config.ts";
+import { previewServer } from "./scripts/e2e-servers.ts";
 
 // e2e runs in CI (and locally with `pnpm e2e`) against `vite preview` with the real base path
 // (app.config.basePath — never derived from the id).
@@ -72,7 +73,7 @@ export default defineConfig({
   use: { trace: "on-first-retry", baseURL: `http://localhost:${PORT}${app.basePath}` },
   // QUIZZARD_E2E=1: preview serves app/test/dist — the same app plus the routing probe mini-app
   // (app/vite.config.ts); `pnpm build` writes both, app/dist stays production-only.
-  webServer: { command: `pnpm -F app preview --port ${PORT} --strictPort`, port: Number(PORT), reuseExistingServer: !process.env["CI"], env: { QUIZZARD_E2E: "1" } },
+  webServer: { ...previewServer(PORT), port: Number(PORT), reuseExistingServer: !process.env["CI"], env: { QUIZZARD_E2E: "1" } },
   projects: [
     ...DEVICES.map(({ name, device }) => ({ name, use: { ...device } })),
     ...DEVICES.map(({ name, device }) => ({ name: TEAMS_PROJECT_NAMES[name], testDir: TEAMS_SUITE, use: { ...device } })),

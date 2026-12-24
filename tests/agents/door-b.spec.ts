@@ -363,6 +363,28 @@ test("the beta switch going off ends the sign-in at the relay and leaves nothing
   expect(sockets).toEqual([]);
 });
 
+test("Clear next to Quizzes in Settings → Your data tells the relay first: the assistant's sign-in ends, and nothing of the door is left on the device", async ({ page }) => {
+  await openWithAgent(page);
+  assistant = await signIn(await connect(page));
+  const claude = assistant;
+  await letIn(page);
+  expect(await claude.status()).toBe(200);
+  await page.keyboard.press("Escape");
+  const forgets: string[] = [];
+  page.on("request", (request) => { if (request.url().endsWith("/link/forget")) forgets.push(request.method()); });
+  await page.locator("[data-menu-open]").click();
+  await page.locator('[data-menu] [data-action="settings"]').click();
+  const settings = page.locator('dialog[data-dialog="settings"][open]');
+  await settings.locator('[data-area="quiz"]').getByRole("button", { name: "Clear Quizzes data" }).click();
+  await confirmSheet(page).getByRole("button", { name: "Delete" }).click();
+  await expect(settings.locator('[data-area="quiz"] .row-value')).toHaveText("Nothing saved");
+  // The relay was told before the key went: the token the assistant holds is refused from now on.
+  await expect.poll(() => claude.status()).toBe(401);
+  expect(forgets).toEqual(["POST"]);
+  expect(await remembered(page)).toBeNull();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("quizzard-quiz:v1:")))).toEqual([]);
+});
+
 test("offline: the row says it waits for the internet, and the link comes back by itself", async ({ page, context }) => {
   await openWithAgent(page);
   await connect(page);

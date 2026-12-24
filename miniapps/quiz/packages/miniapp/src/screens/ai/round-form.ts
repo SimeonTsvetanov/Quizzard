@@ -3,6 +3,7 @@
 // what it is about (the fields every AI form has), then only the settings of the kind chosen, and a line that says the
 // tiebreak questions it adds. Changing the kind swaps the settings and keeps everything typed; each kind's settings
 // and the kind chosen last are kept for the next time (storage/ai-round-prefs.ts). No audio, no video.
+import "./texts.ts";
 import "../../styles/ai-round.css";
 import { PYRAMID_QUESTIONS, SAFE_QUESTIONS, pyramidAsks } from "@simeonts/quizzard-quiz-core";
 import { ROUND_CHOICES, type QuizLang, type RoundChoice, type RoundSettings, type RoundWishes, roundDefaults, roundTakesPictures } from "@simeonts/quizzard-quiz-core/draft";

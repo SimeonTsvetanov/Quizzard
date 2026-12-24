@@ -1,8 +1,10 @@
 // The Settings sheet (menu → Settings, #settings; loaded on first use by main.ts): theme, backdrop, language, saved data
 // per tool, storage and its backup (settings-backup.ts), and delete all.
 import { LANGUAGE_NAMES, app, languageChoiceName } from "../config.ts";
+import { areaPrefs } from "../miniapps/context.ts";
 import { dataAreas, miniAppName, type DataArea } from "../miniapps/registry.ts";
 import { areaSize, clearArea, clearDatabases, databasesSize } from "../storage/areas.ts";
+import { tellBeforeClear } from "../storage/before-clear.ts";
 import { clearAll, estimate, isPersisted, requestPersist } from "../storage/index.ts";
 import { getLanguage, setLanguage, t } from "../i18n/index.ts";
 import { formatBytes, h } from "./dom.ts";
@@ -49,6 +51,8 @@ function confirmClear(only?: DataArea): void {
     document.dispatchEvent(new Event("app:data-clearing"));
     try {
       const cleared = (only === undefined ? dataAreas() : [only]).filter((item) => item.entry !== undefined);
+      // A tool that must tell a server to forget this device does so first, while its key is still here (before-clear.ts).
+      await tellBeforeClear(cleared.flatMap((item) => (item.entry === undefined ? [] : [item.entry])), (entry) => areaPrefs(entry.meta.storage));
       for (const item of cleared) clearArea(item.area);
       await Promise.all(cleared.map((item) => clearDatabases(item.area)));
       if (only === undefined) await clearAll();

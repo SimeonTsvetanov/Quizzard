@@ -1,6 +1,7 @@
 // "Forget answers from earlier AI quizzes" under the form of an AI window (window.ts): empties the answers kept for the
 // assistant to avoid (storage/ai-avoid.ts) and nothing else — "Clear" next to Quizzes in Settings would delete every quiz
 // too. A list of hints is cheap to lose and Undo brings it back, so it happens at once with an Undo toast (ui-patterns §4).
+import "./texts.ts";
 import type { App } from "../../app/state.ts";
 import { h } from "../../dom/h.ts";
 import { countAvoid, forgetAnswers } from "../../storage/ai-avoid.ts";

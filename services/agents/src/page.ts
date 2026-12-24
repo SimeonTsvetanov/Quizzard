@@ -130,6 +130,7 @@ export function signInPage(language: PageLanguage, asking: Asking, handle: strin
 <p>${fill(who, values, "bdi")}</p>
 ${asking.isLocal ? `<p class="note">${escapeHtml(texts.local)}</p>\n` : ""}<p>${escapeHtml(texts.may)}</p>
 <ul>${texts.mayList.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
+<p>${escapeHtml(texts.closedToo)}</p>
 <form method="post">
 <input type="hidden" name="handle" value="${escapeHtml(handle)}">
 ${error}<label for="code">${escapeHtml(texts.label)}</label>

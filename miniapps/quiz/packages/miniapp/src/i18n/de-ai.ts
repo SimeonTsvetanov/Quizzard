@@ -10,6 +10,9 @@ export const deAi = {
     addQuestions: "Fragen mit KI schreiben",
     addTiebreak: "Stichfragen mit KI schreiben",
     check: "Antworten mit KI prüfen",
+    notLoaded:
+      "Dieser Teil der App wurde nicht geladen. Prüfe die Verbindung und versuch es noch einmal.",
+    adjustedClose: "Hinweis schließen",
     intro: "Dein KI-Assistent schreibt die Fragen; Quizmage prüft sie und erstellt das Quiz.",
     introRound:
       "Dein Assistent schreibt eine neue Runde für „{{name}}“. Quizmage prüft sie und fügt sie nach den vorhandenen Runden ein.",
@@ -143,8 +146,6 @@ export const deAi = {
     tooLong: "Dieser Text ist zu lang. Füge nur die Antwort des Assistenten ein.",
     failed:
       "Die Antwort konnte nicht gelesen werden. Bitte den Assistenten, sie noch einmal zu schicken.",
-    notLoaded:
-      "Dieser Teil der App wurde nicht geladen. Prüfe die Verbindung und versuch es noch einmal.",
     shared:
       "Unten steht der Text, der aus einer anderen App geteilt wurde. Tippe auf „{{button}}“.",
     picturesLoading: "Bilder werden heruntergeladen… {{done}} von {{count}}",
@@ -171,7 +172,6 @@ export const deAi = {
     added: "„{{name}}“ ist in deinen Quizzen. Prüfe die Antworten, bevor du spielst.",
     adjusted_one: "{{count}} Detail wurde an die Grenzen von Quizmage angepasst: {{list}}.",
     adjusted_other: "{{count}} Details wurden an die Grenzen von Quizmage angepasst: {{list}}.",
-    adjustedClose: "Hinweis schließen",
     adjustedParts: {
       quizName: "der Name des Quiz gekürzt",
       tiebreakLeftOut_one: "{{count}} Stichfrage weggelassen, weil ihr eine Antwort oder ein Text fehlte",

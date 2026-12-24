@@ -1,10 +1,12 @@
 // The quiz creator's own translator (PLAN §1.2: a mini-app translates its own subtree with its own
 // dictionaries). Resolves keys, `_one`/`_other` plurals and `{{placeholders}}` the way the
 // standalone app's i18next setup does (escapeValue off: every text goes in through textContent).
-// English comes with the creator; another language is loaded when it is the one on show
-// (`loadLanguage`), so nobody's first open carries a dictionary they do not read.
+// English comes with the creator — all of it but the texts of the AI windows, which those add when they are
+// fetched (`addEnglish`); another language is loaded when it is the one on show (`loadLanguage`), so nobody's first
+// open carries a dictionary they do not read.
 import { LANGUAGES, type Lang } from "../contract.ts";
-import { en, type Messages } from "./en.ts";
+import type { Messages, en } from "./en.ts";
+import { enFirst } from "./en-first.ts";
 
 /** Dotted paths of every text in a dictionary, e.g. `"error.NAMES_EMPTY"`. */
 type Paths<T, Prefix extends string = ""> = {
@@ -23,7 +25,24 @@ export type TextValues = Readonly<Record<string, string | number>>;
 /** Returns the text of `key` in one language. */
 export type Translate = (key: TextKey, values?: TextValues) => string;
 
-const DICTIONARIES: Partial<Record<Lang, Messages>> = { en };
+/** English as far as it has arrived: the first open's texts, then what {@link addEnglish} was given. */
+const english: Record<string, unknown> = { ...enFirst };
+
+/** A group of texts by its name, when that name holds a group. */
+function group(node: unknown): object {
+  return typeof node === "object" && node !== null ? node : {};
+}
+
+/**
+ * Adds English texts that did not come with the creator: a lazy part's own, handed over by its code before it draws.
+ * Texts already there under the same group are kept beside the new ones.
+ * @param part - whole groups of the dictionary, or the rest of a group the creator has the start of
+ */
+export function addEnglish(part: { readonly [K in keyof Messages]?: Partial<Messages[K]> }): void {
+  for (const [name, texts] of Object.entries(part)) english[name] = typeof texts === "string" ? texts : { ...group(english[name]), ...texts };
+}
+
+const DICTIONARIES: Partial<Record<Exclude<Lang, "en">, Messages>> = {};
 
 /** How each language other than English (which comes with the creator) is fetched. */
 const LOADERS: Readonly<Record<Exclude<Lang, "en">, () => Promise<Messages>>> = {
@@ -54,7 +73,7 @@ export async function loadLanguage(lang: Lang): Promise<void> {
 }
 
 /** Reads a dotted path; undefined when any part is missing. */
-function lookup(messages: Messages, path: string): string | undefined {
+function lookup(messages: object, path: string): string | undefined {
   let node: unknown = messages;
   for (const part of path.split(".")) {
     if (typeof node !== "object" || node === null) return undefined;
@@ -85,7 +104,7 @@ function interpolate(text: string, values: TextValues | undefined): string {
  */
 export function createTranslator(lang: Lang): Translate {
   return (key, values) => {
-    for (const messages of [DICTIONARIES[lang] ?? en, en]) {
+    for (const messages of [lang === "en" ? english : (DICTIONARIES[lang] ?? english), english]) {
       for (const candidate of candidates(lang, key, values)) {
         const text = lookup(messages, candidate);
         if (text !== undefined) return interpolate(text, values);

@@ -13,7 +13,7 @@ import { KeyRound, Lock, Smartphone, Undo2, Wifi, createElement } from "lucide";
 import { updateHold } from "../dom/update-hold.ts";
 import { slideLabels } from "../format.ts";
 import { quizWords } from "../i18n/translate.ts";
-import { type HostSource, langOf } from "./host-slot.ts";
+import { type HostSource, langOf } from "./host-source.ts";
 
 /** A text as the lobby's QR code: the dark modules on the symbol and its quiet zone; `null` when it is too long. */
 function qrCode(text: string): QrCode | null {

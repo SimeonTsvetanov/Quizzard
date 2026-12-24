@@ -1,6 +1,7 @@
 // The note after "Add a round with AI" (DECISIONS 2026-12-13): the round and its "+N tiebreak questions", then what
 // else is true of the run — fewer tiebreak questions than asked, none (with the way to get them that is on show), the
 // questions of a standard round kept or missing, rounds left out. Nothing about the tiebreak when it was full.
+import "./texts.ts";
 import { MAX_QUESTIONS_PER_ROUND, TIEBREAK_AI_ROUND } from "@simeonts/quizzard-quiz-core";
 import type { Translate } from "../../i18n/translate.ts";
 

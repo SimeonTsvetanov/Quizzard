@@ -11,11 +11,13 @@ import { rateKeyOf } from "./address.ts";
 import { readCaps } from "./caps.ts";
 import { DESK_NAME } from "./desk.ts";
 import { log } from "./log.ts";
-import { type AuthEnv, type GrantNote, SCOPE, type Signed } from "./oauth.ts";
+import type { AuthEnv, GrantNote, Signed } from "./oauth.ts";
 import { languageOf, type PageLanguage } from "./page-texts.ts";
 import { type Asking, type CodeProblem, type Notice, noticePage, pageHeaders, signInPage } from "./page.ts";
 import { hashSecret, newId } from "./secret.ts";
 
+/** The one thing a sign-in allows: to work with the quizzes of the device whose code was typed. */
+export const SCOPE = "quizzes";
 /** The largest form the page posts: a handle, a code and a button. */
 const FORM_MAX_BYTES = 4_096;
 /** Random bytes in the nonce of the page's style element. */

@@ -14,6 +14,10 @@
     "./meta": "./src/meta.ts",
     "./help": "./src/help.ts",
     "./host-api": "./src/host-api.ts",
+    "./before-clear": {
+      "types": "./before-clear.d.ts",
+      "default": "./src/before-clear.ts"
+    },
     "./vite-preset": "./vite-preset.ts",
     "./mascots": {
       "types": "./mascots.d.ts",

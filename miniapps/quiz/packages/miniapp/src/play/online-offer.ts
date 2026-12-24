@@ -9,7 +9,8 @@ import { type PlayerExtension, type ViewContext, pillButton } from "@simeonts/qu
 import { Smartphone, createElement } from "lucide";
 import { ONLINE_WORDS, type OnlineWords } from "../i18n/online.ts";
 import { readOnlineSwitch, writeOnlineSwitch } from "../storage/online-switch.ts";
-import { type HostSlot, type HostSource, hostSlot, langOf, waitForHost } from "./host-slot.ts";
+import { type HostSlot, hostSlot, waitForHost } from "./host-slot.ts";
+import { type HostSource, langOf } from "./host-source.ts";
 import { type OfferLook, type OfferNote, type ShownOffer, drawOffer } from "./online-note.ts";
 
 /** The address flag that turns the switch on or off on this device: `#/quiz?online=on`, `#/quiz?online=off`. */

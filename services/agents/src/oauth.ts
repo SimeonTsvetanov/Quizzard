@@ -4,7 +4,7 @@
 // "user" of a grant is a device, named by the SHA-256 of its key. The library's records live in the desk (kv.ts).
 import { GrantType, OAuthError, OAuthProvider, type OAuthProviderOptions, getOAuthApi } from "@cloudflare/workers-oauth-provider";
 import { isDeviceHash, isLinkId } from "@simeonts/quizzard-quiz-agent-link";
-import { authorize } from "./authorize.ts";
+import { SCOPE, authorize } from "./authorize.ts";
 import { DESK_NAME } from "./desk.ts";
 import { failure, json } from "./http.ts";
 import { DeskKv } from "./kv.ts";
@@ -26,8 +26,6 @@ export const REGISTER_PATH = "/oauth/register";
 export const REGISTER_BODY_MAX_BYTES = 8_192;
 /** The largest body of a token request: a code or refresh token, a verifier and, for some clients, a signed assertion (the library reads 16 KB of one). */
 export const TOKEN_BODY_MAX_BYTES = 24_576;
-/** The one thing a sign-in allows: to work with the quizzes of the device whose code was typed. */
-export const SCOPE = "quizzes";
 /** Grants read in one page while a device is forgotten. */
 const GRANTS_PAGE = 100;
 /**
