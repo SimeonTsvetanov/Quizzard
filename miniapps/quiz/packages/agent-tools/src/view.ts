@@ -1,12 +1,13 @@
 // What the reading tools show of a quiz: compact JSON with ids, texts and what is missing — an answer in the same
 // fields the draft format writes it in (`a`, `options` + `correct`, `accepted`, `digit`, `number`), so an assistant
-// reads a question the way it writes one. Never a file's bytes or its `data:` still: only its name and type.
+// reads a question the way it writes one. Its files, and the ones it waits for: view-media.ts.
 import {
-  type Answer, type MediaEntry, type Question, type Registries, type Round, acceptedItems, digitOf, isApart, isChoiceAnswer, isNumberAnswer, isOpenAnswer, isSupported,
+  type Answer, type Question, type Registries, type Round, acceptedItems, digitOf, isApart, isChoiceAnswer, isNumberAnswer, isOpenAnswer, isSupported,
   isTrueFalseAnswer, missingParts, playedRounds, quizLang, unfinishedCount, unfinishedQuestions,
 } from "@simeonts/quizzard-quiz-core";
 import { kindOut } from "./result.ts";
-import type { Json, JsonObject, QuizSummary, StoredQuiz } from "./types.ts";
+import type { JsonObject, QuizSummary, StoredQuiz } from "./types.ts";
+import { placeOut } from "./view-media.ts";
 
 /** The most characters of accepted answers one question shows (a Golden pyramid list may hold 60 of 300 each). */
 const ACCEPTED_ROOM = 6000;
@@ -56,14 +57,6 @@ export function answerOut(answer: Answer, registries: Registries): JsonObject {
   return answer.type === "none" ? {} : { answerType: kindOut(answer.type, registries.answers) };
 }
 
-/** A file as an answer names it: what it is and what it is called — never its bytes or its still. */
-function fileOut(id: string | undefined, media: readonly MediaEntry[]): Json | undefined {
-  if (id === undefined) return undefined;
-  const entry = media.find((candidate) => candidate.id === id);
-  if (!entry) return { missing: true };
-  return { type: entry.type, name: entry.name, ...(entry.seconds === undefined ? {} : { seconds: entry.seconds }), ...(entry.credit === undefined ? {} : { credit: entry.credit }) };
-}
-
 /** What a question still lacks: the core's parts, then its round's own rule for its place (a pyramid's n answers). */
 function missingOf(round: Round, question: Question, index: number, registries: Registries): readonly string[] {
   const kind = registries.rounds.get(round.kind);
@@ -77,15 +70,15 @@ function missingOf(round: Round, question: Question, index: number, registries: 
  * One question as `get_round` shows it.
  * @param round - its round
  * @param index - its place in the round, from 0
- * @param media - the descriptions of the quiz's files
+ * @param stored - the quiz and its files
  * @param registries - the kinds this version knows
  */
-export function questionOut(round: Round, index: number, media: readonly MediaEntry[], registries: Registries): JsonObject {
+export function questionOut(round: Round, index: number, stored: Pick<StoredQuiz, "quiz" | "media">, registries: Registries): JsonObject {
   const question = round.questions[index];
   if (!question) return {};
   const missing = missingOf(round, question, index, registries);
-  const file = fileOut(question.media?.id, media);
-  const answerPicture = fileOut(question.answerMedia?.id, media);
+  const own = placeOut(stored, question.id, "question", registries);
+  const answer = placeOut(stored, question.id, "answer", registries);
   return {
     id: question.id,
     position: index + 1,
@@ -97,8 +90,9 @@ export function questionOut(round: Round, index: number, media: readonly MediaEn
     ...(question.seconds === undefined ? {} : { seconds: question.seconds }),
     ...(question.points === undefined ? {} : { points: question.points.value }),
     ...(question.points?.note === undefined ? {} : { pointsNote: question.points.note }),
-    ...(file === undefined ? {} : { file }),
-    ...(answerPicture === undefined ? {} : { answerPicture }),
+    ...own,
+    ...(answer.file === undefined ? {} : { answerPicture: answer.file }),
+    ...(answer.wanted === undefined ? {} : { answerWanted: answer.wanted }),
     ...(question.music === undefined ? {} : { hasMusic: true }),
     ...(isSupported(question, registries) ? {} : { notSupported: true }),
     ...(missing.length === 0 ? {} : { missing }),
@@ -136,12 +130,4 @@ export function roundOut(round: Round, index: number, registries: Registries): J
 function numbersOf(round: Round): JsonObject {
   const numbers = Object.entries(round.data ?? {}).flatMap(([key, value]) => (typeof value === "number" ? [[key, value] as const] : []));
   return numbers.length === 0 ? {} : { values: Object.fromEntries(numbers) };
-}
-
-/**
- * The quiz's files, counted: how many and how large — an outline never lists them.
- * @param media - the descriptions of the quiz's files
- */
-export function mediaOut(media: readonly MediaEntry[]): JsonObject {
-  return { files: media.length, bytes: media.reduce((sum, entry) => sum + entry.bytes, 0) };
 }

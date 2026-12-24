@@ -520,7 +520,7 @@ test.describe("the browser's own assistant (WebMCP)", () => {
     await expect(sheet(page).locator("[data-agent-state]")).toHaveText("This browser's assistant can use Quizmage's tools.");
     await expect(banner(page).locator("strong")).toHaveText("This browser's assistant can use Quizmage's tools");
     const names = await registered(page);
-    expect(names).toHaveLength(14);
+    expect(names).toHaveLength(16);
     expect(names).toEqual(expect.arrayContaining(["get_guide", "create_quiz", "remove_item", "open_in_app"]));
     expect(await page.evaluate(() => (globalThis as unknown as { fakeWebMcp: FakeBrowser }).fakeWebMcp.annotations("remove_item"))).toEqual({ readOnlyHint: false, consequentialHint: true, untrustedContentHint: false });
     expect(await page.evaluate(() => (globalThis as unknown as { fakeWebMcp: FakeBrowser }).fakeWebMcp.annotations("get_round"))).toEqual({ readOnlyHint: true, consequentialHint: false, untrustedContentHint: true });
@@ -564,7 +564,7 @@ test.describe("the browser's own assistant (WebMCP)", () => {
 
     await page.reload();
     await expect(banner(page)).toBeVisible();
-    await expect.poll(async () => (await registered(page)).length).toBe(14);
+    await expect.poll(async () => (await registered(page)).length).toBe(16);
     await entry(page).click();
     await expect(door(page).locator("[data-agent-browser]")).toHaveAttribute("data-agent-browser", "on");
     await page.keyboard.press("Escape");

@@ -26,6 +26,7 @@ function closedWorkspace(now: number): Workspace {
     remove: () => Promise.resolve(NOT_HERE),
     confirm: () => Promise.resolve("busy"),
     open: () => Promise.resolve(false),
+    media: { set: () => Promise.resolve(NOT_HERE), cut: () => Promise.resolve(NOT_HERE), remove: () => Promise.resolve(NOT_HERE), search: () => Promise.resolve(NOT_HERE) },
     now: () => new Date(now).toISOString(),
     ids: () => crypto.randomUUID(),
     language: "en",

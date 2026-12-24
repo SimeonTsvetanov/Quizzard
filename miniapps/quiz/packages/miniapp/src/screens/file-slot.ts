@@ -36,8 +36,11 @@ export type Taken =
   | { readonly ok: true; readonly entry: MediaEntry; readonly before: Question }
   | { readonly ok: false; readonly refusal: string | null; readonly reason?: RefusalReason };
 
-/** With the first media file the browser is asked, once, to keep this site's storage (SPEC §3.5). */
-function askToKeep(app: App): void {
+/**
+ * With the first media file the browser is asked, once, to keep this site's storage (SPEC §3.5).
+ * @param app - the mounted creator
+ */
+export function askToKeep(app: App): void {
   if (app.view.hasAskedToKeep) return;
   app.view.hasAskedToKeep = true;
   app.context.storage.notifySaved();

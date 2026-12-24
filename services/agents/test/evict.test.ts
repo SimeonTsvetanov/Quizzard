@@ -20,7 +20,7 @@ describe("eviction with the app's socket kept (hibernation)", () => {
     const before = await listTools(token);
     await evict(key);
     expect(await listTools(token)).toEqual(before);
-    expect(before.length).toBe(15);
+    expect(before.length).toBe(17);
     await evict(key);
     app.answer = (call) => ({ ok: true, text: `after sleep: ${call.name}` });
     expect((await callTool(token, "get_guide")).content[0]?.text).toBe("after sleep: get_guide");

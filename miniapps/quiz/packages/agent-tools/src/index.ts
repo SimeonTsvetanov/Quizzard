@@ -11,5 +11,6 @@ export * from "./catalogue.ts";
 export { defaultToolEnv } from "./define.ts";
 export { type DraftSide, type NewQuiz, readNewQuiz } from "./tools/create.ts";
 export { ID_HIDDEN, ID_MAX, INPUT_MAX, KIND_UNKNOWN, RESULT_MAX, isFailure, isId, oversized } from "./result.ts";
+export type * from "./media-types.ts";
 export type * from "./types.ts";
 export { summaryOf } from "./view.ts";

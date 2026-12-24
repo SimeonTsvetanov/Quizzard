@@ -281,7 +281,7 @@ describe("the other tools with the app closed", () => {
   it("every other tool of the catalogue answers the one sentence, and so does a name the app never listed", async () => {
     const { token } = await closedDevice();
     const others = appTools().map((tool: Pick<Tool, "name">) => tool.name).filter((name) => !["get_guide", "create_quiz", "list_quizzes"].includes(name));
-    expect(others).toEqual(["get_quiz", "get_round", "check_quiz", "add_round", "add_questions", "update_question", "update_round", "update_quiz", "move_item", "remove_item", "open_in_app"]);
+    expect(others).toEqual(["get_quiz", "get_round", "check_quiz", "find_free_media", "add_round", "add_questions", "update_question", "set_media", "update_round", "update_quiz", "move_item", "remove_item", "open_in_app"]);
     for (const name of [...others, "made_up"]) expect(await callTool(token, name, { quizId: "q1" })).toEqual({ content: [{ type: "text", text: NEEDS_OPEN }], isError: true });
   });
 

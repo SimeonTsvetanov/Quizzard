@@ -5,7 +5,7 @@
 import type { FreeClip } from "@simeonts/quizzard-quiz-core/wanted";
 import { PICTURE_WIKIS, articleTitle, commonsTitle } from "@simeonts/quizzard-quiz-core/draft";
 import { best, claimsOf, pages } from "../screens/ai/pictures/articles.ts";
-import { COMMONS_API, type FileInfo, creditOf, infosOf } from "../screens/ai/pictures/commons.ts";
+import { COMMONS_API, type FileInfo, creditOf, infosOf, ownerOf } from "../screens/ai/pictures/commons.ts";
 import { BATCH, SourceUnreachable, getJson, isWikimedia } from "../screens/ai/pictures/net.ts";
 
 /** A sound on Commons that a quiz can carry. */
@@ -27,6 +27,13 @@ const MIDI = /^audio\/(?:x-|sp-)?midi?$/;
 const MP3_MIMES: readonly string[] = ["audio/mpeg", "audio/mp3"];
 /** The MP3 among the copies Commons makes of a sound; the list also has other formats and streams. */
 const MP3_KEY = "mp3";
+
+/**
+ * What is asked of a file. `duration` has no name of its own here: it comes with `size`.
+ */
+const ASKED = { prop: "videoinfo", viprop: "url|mime|mediatype|size|derivatives|extmetadata", viextmetadatafilter: "Artist|LicenseShortName" } as const;
+/** Files a search gives. */
+const SEARCH_MAX = 8;
 
 /** The number under a name of an answer. */
 function numberAt(info: FileInfo, name: string): number | undefined {
@@ -67,8 +74,7 @@ export async function lookUpClips(titles: readonly string[], signal: AbortSignal
   const found = new Map<string, ClipFound>();
   for (let start = 0; start < titles.length; start += BATCH) {
     const part = titles.slice(start, start + BATCH);
-    // `duration` has no name of its own here: it comes with `size`.
-    const params = new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", redirects: "1", prop: "videoinfo", viprop: "url|mime|mediatype|size|derivatives|extmetadata", viextmetadatafilter: "Artist|LicenseShortName", titles: part.join("|") });
+    const params = new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", redirects: "1", ...ASKED, titles: part.join("|") });
     const data = await getJson(`${COMMONS_API}?${params.toString()}`, signal);
     // An answer that is only an error says nothing of the file: it must not pass for "there is no such file".
     if (data["query"] === undefined) throw new SourceUnreachable("busy");
@@ -112,4 +118,46 @@ async function articleClip({ wiki, of, play }: Extract<FreeClip, { readonly wiki
  */
 export async function freeTitle(free: FreeClip, signal: AbortSignal): Promise<string | undefined> {
   return "file" in free ? commonsTitle(free.file) : articleClip(free, signal);
+}
+
+/** One file a search found, as Commons describes it: every text is a stranger's. */
+export interface FoundFile {
+  readonly title: string;
+  readonly mime: string;
+  readonly seconds?: number;
+  readonly bytes?: number;
+  readonly author: string;
+  readonly licence: string;
+}
+
+/** A page of a search's answer as a file; `null` for one that is not of the type, or a sound a quiz cannot carry. */
+function foundFile(page: FileInfo, type: "audio" | "video"): FoundFile | null {
+  const [info] = Array.isArray(page["videoinfo"]) ? (page["videoinfo"] as (FileInfo | undefined)[]) : [];
+  const title = page["title"];
+  const mime = info?.["mime"];
+  if (!info || typeof title !== "string" || typeof mime !== "string") return null;
+  const isOfType = type === "audio" ? typeof clipOf(info) === "object" : mime.startsWith("video/") || info["mediatype"] === "VIDEO";
+  if (!isOfType) return null;
+  const seconds = numberAt(info, "duration");
+  const bytes = numberAt(info, "size");
+  return { title, mime, ...(seconds === undefined ? {} : { seconds: Math.round(seconds * 100) / 100 }), ...(bytes === undefined ? {} : { bytes }), ...ownerOf(info) };
+}
+
+/**
+ * Searches Commons for sounds or films, in one request.
+ * @param query - the words, as somebody wrote them: a parameter of Commons' own address, never one themselves
+ * @param type - what kind of file
+ * @param signal - aborted when nobody waits for the answer any more
+ * @returns the files in Commons' own order, the best match first
+ * @throws {@link SourceUnreachable} when Commons cannot be reached, asks to wait or answers with an error
+ */
+export async function searchClips(query: string, type: "audio" | "video", signal: AbortSignal): Promise<readonly FoundFile[]> {
+  const params = new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", generator: "search", gsrnamespace: "6", gsrlimit: String(SEARCH_MAX), gsrsearch: `filetype:${type} ${query}`, ...ASKED });
+  const data = await getJson(`${COMMONS_API}?${params.toString()}`, signal);
+  if (data["error"] !== undefined) throw new SourceUnreachable("busy");
+  // No `query` at all: nothing was found.
+  const answer = (data["query"] ?? {}) as Record<string, unknown>;
+  const pages = Array.isArray(answer["pages"]) ? (answer["pages"] as FileInfo[]) : [];
+  // The answer lists the pages by their id; `index` is their place in the search.
+  return pages.toSorted((a, b) => Number(a["index"] ?? 0) - Number(b["index"] ?? 0)).flatMap((page) => foundFile(page, type) ?? []);
 }

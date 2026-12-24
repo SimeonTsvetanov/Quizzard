@@ -4,7 +4,7 @@ import { DESCRIPTION_MAX, NAME_MAX, PARAMETER_DESCRIPTION_MAX, RESULT_MAX, TOOLS
 import { capped, fitting, fittingLines, shown } from "../src/result.ts";
 import { call, dataOf, exampleWorkspace, refusalOf, textIn } from "./helpers.ts";
 
-const NAMES = ["get_guide", "list_quizzes", "get_quiz", "get_round", "check_quiz", "create_quiz", "add_round", "add_questions", "update_question", "update_round", "update_quiz", "move_item", "remove_item", "open_in_app"];
+const NAMES = ["get_guide", "list_quizzes", "get_quiz", "get_round", "check_quiz", "find_free_media", "create_quiz", "add_round", "add_questions", "update_question", "set_media", "update_round", "update_quiz", "move_item", "remove_item", "open_in_app"];
 
 describe("the catalogue", () => {
   it("holds the tools of SPEC §4c, each once", () => {
@@ -40,8 +40,8 @@ describe("the catalogue", () => {
 
   it("marks what each tool does: reading, user text, asking the person", () => {
     const names = (pick: (tool: (typeof TOOLS)[number]) => boolean): string[] => TOOLS.filter(pick).map((tool) => tool.name);
-    expect(names((tool) => tool.hints.readOnly)).toEqual(["get_guide", "list_quizzes", "get_quiz", "get_round", "check_quiz"]);
-    expect(names((tool) => tool.hints.returnsUserText)).toEqual(["list_quizzes", "get_quiz", "get_round", "check_quiz"]);
+    expect(names((tool) => tool.hints.readOnly)).toEqual(["get_guide", "list_quizzes", "get_quiz", "get_round", "check_quiz", "find_free_media"]);
+    expect(names((tool) => tool.hints.returnsUserText)).toEqual(["list_quizzes", "get_quiz", "get_round", "check_quiz", "find_free_media", "set_media"]);
     expect(names((tool) => tool.hints.asksPerson)).toEqual(["remove_item"]);
   });
 

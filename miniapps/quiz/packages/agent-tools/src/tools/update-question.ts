@@ -129,7 +129,7 @@ async function update(input: Input, fields: Fields, quiz: Quiz, spot: QuestionSp
 export const updateQuestionTool: Tool = defineTool({
   name: "update_question",
   title: "Change a question",
-  description: "Changes one question: only the fields you send. Its text (q), its answer in the fields of the format (a; or options with correct; accepted in a Golden pyramid; digit in a Safe; number with unit), explanation, note, its own seconds and points, and pictures named as in get_guide. `clear` takes a field back to none. Texts longer than their limit are cut and numbers brought into range; the answer says so. Audio and video files are added by the person.",
+  description: "Changes one question: only the fields you send. Its text (q), its answer in the fields of the format (a; or options with correct; accepted in a Golden pyramid; digit in a Safe; number with unit), explanation, note, its own seconds and points, and pictures named as in get_guide. `clear` takes a field back to none. Texts longer than their limit are cut and numbers brought into range; the answer says so. Audio and video: set_media.",
   hints: CHANGES,
   properties: {
     quizId: QUIZ_ID,

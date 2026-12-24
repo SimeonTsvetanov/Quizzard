@@ -89,6 +89,9 @@ export interface RemoteWords {
   readonly inboxMadeBy: string;
   /** Added to that line when pictures the quiz named could not be had (not found, a slow source, no network). */
   readonly inboxShort: string;
+  /** Added to it while the quiz waits for one file, or for `{{n}}`, that the person has to add. */
+  readonly inboxFile: string;
+  readonly inboxFiles: string;
   /** The line's buttons: open the quiz, delete it (with the library's Undo). */
   readonly inboxOpen: string;
   readonly inboxRemove: string;
@@ -148,6 +151,8 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     inboxMade: "Your assistant made a quiz while Quizmage was closed: {{name}}",
     inboxMadeBy: "{{host}} made a quiz while Quizmage was closed: {{name}}",
     inboxShort: "Some pictures could not be loaded and were left out.",
+    inboxFile: "· 1 file to add",
+    inboxFiles: "· {{n}} files to add",
     inboxOpen: "Open",
     inboxRemove: "Remove",
     inboxLog: "Made a quiz (while closed)",
@@ -202,6 +207,8 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     inboxMade: "Асистентът ви направи куиз, докато Quizmage беше затворен: {{name}}",
     inboxMadeBy: "{{host}} направи куиз, докато Quizmage беше затворен: {{name}}",
     inboxShort: "Някои снимки не можаха да се заредят и са пропуснати.",
+    inboxFile: "· 1 файл за добавяне",
+    inboxFiles: "· {{n}} файла за добавяне",
     inboxOpen: "Отвори",
     inboxRemove: "Премахни",
     inboxLog: "Направи куиз (при затворен Quizmage)",
@@ -256,6 +263,8 @@ export const REMOTE_WORDS: Readonly<Record<Lang, RemoteWords>> = {
     inboxMade: "Dein Assistent hat ein Quiz erstellt, während Quizmage geschlossen war: {{name}}",
     inboxMadeBy: "{{host}} hat ein Quiz erstellt, während Quizmage geschlossen war: {{name}}",
     inboxShort: "Einige Bilder konnten nicht geladen werden und wurden weggelassen.",
+    inboxFile: "· 1 Datei fehlt noch",
+    inboxFiles: "· {{n}} Dateien fehlen noch",
     inboxOpen: "Öffnen",
     inboxRemove: "Entfernen",
     inboxLog: "Ein Quiz erstellt (Quizmage war geschlossen)",

@@ -272,8 +272,8 @@ describe("update_question: pictures by name", () => {
     const seeded = editQuestion(withAudio, audio?.id ?? "", { media: { id: "song" }, answer: { type: "open", text: "A song" } });
     const media: MediaEntry[] = [{ id: "song", type: "audio", mime: "audio/mpeg", name: "song.mp3", bytes: 10, seconds: 20 }];
     const workspace = fakeWorkspace({ quizzes: [seeded], media: { [quiz.id]: media } });
-    expect(refusalOf(await call(workspace, "update_question", { quizId: quiz.id, questionId: audio?.id, picture: "Eiffel Tower" }))).toBe("Nothing was changed: this question plays its own audio file and cannot show a picture too. An \"answerPicture\" can still be set.");
-    expect(refusalOf(await call(workspace, "update_question", { quizId: quiz.id, questionId: audio?.id, clear: ["picture"] }))).toBe("Nothing was changed: this question's file is audio, not a picture. The person removes it in the app.");
+    expect(refusalOf(await call(workspace, "update_question", { quizId: quiz.id, questionId: audio?.id, picture: "Eiffel Tower" }))).toBe("Nothing was changed: this question plays its own audio file and cannot show a picture too. Take it off first with set_media with `remove`. An \"answerPicture\" can still be set.");
+    expect(refusalOf(await call(workspace, "update_question", { quizId: quiz.id, questionId: audio?.id, clear: ["picture"] }))).toBe("Nothing was changed: this question's file is audio, not a picture. Take it off with set_media with `remove`.");
     expect((await call(workspace, "update_question", { quizId: quiz.id, questionId: audio?.id, answerPicture: "Eiffel Tower", q: "" })).ok).toBe(true);
     expect(workspace.quiz(quiz.id).rounds[0]?.questions.at(-1)).toMatchObject({ kind: "audio", media: { id: "song" }, prompt: "" });
   });

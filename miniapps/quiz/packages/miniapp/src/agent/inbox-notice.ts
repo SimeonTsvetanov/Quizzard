@@ -1,13 +1,16 @@
 // The lines in the library that say an assistant made a quiz while Quizmage was closed (agents SPEC §4d): one for
 // each quiz added from the inbox, with "Open", "Remove" — the library's own delete, with its Undo — and a way to put
-// the line away. The lines are kept with the inbox's own storage (storage/agent-inbox.ts): after a reload the person
-// still sees what came while nobody was there, and from which assistant, until they open it, remove it or close the line. Like the banner (banner.ts) the element is the assistant's own: `App.draw` replaces the
-// creator's children, so it puts itself back after each drawing of the library, under the banner. A quiz the person
-// deleted or opened meanwhile has no line any more.
+// the line away; while the quiz waits for files only the person has, the line says how many. The lines are kept with the
+// inbox's own storage (storage/agent-inbox.ts): after a reload the person still sees what came while nobody was there, and
+// from which assistant, until they open it, remove it or close the line. Like the banner (banner.ts) the element is the
+// assistant's own: `App.draw` replaces the creator's children, so it puts itself back after each drawing of the library,
+// under the banner. A quiz the person deleted or opened meanwhile has no line any more.
+import { wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import { iconButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { withName } from "../i18n/agent.ts";
 import { type InboxStore, inboxStore } from "../storage/agent-inbox.ts";
+import type { QuizSummary } from "../storage/store.ts";
 import { type AgentState, type Arrived, agentWords, tellChanged } from "./session.ts";
 import { createWorkspace } from "./workspace.ts";
 
@@ -30,13 +33,45 @@ async function remove(state: AgentState, quizId: string): Promise<void> {
   if (outcome.ok || outcome.reason === "gone") forget(state, quizId);
 }
 
+/** How many files a quiz waits for that only the person can add: not the free clips the app still fetches by itself. */
+async function filesToAdd({ app }: AgentState, quizId: string): Promise<number> {
+  const loaded = await app.store.get(quizId);
+  return loaded.ok ? wantedFiles(loaded.quiz, app.env.registries).filter(({ wanted }) => wanted.free === undefined || wanted.freeState !== undefined).length : 0;
+}
+
+/** Counts the files the quizzes of the lines wait for, each again when its quiz was changed. */
+function createCounts(state: AgentState, counted: () => void): (quizId: string) => number {
+  const known = new Map<string, { readonly updatedAt: string; readonly files: number }>();
+  return (quizId) => {
+    const { library } = state.app;
+    const updatedAt = Array.isArray(library) ? (library as readonly QuizSummary[]).find((quiz) => quiz.id === quizId)?.updatedAt : undefined;
+    const last = known.get(quizId);
+    if (updatedAt !== undefined && last?.updatedAt !== updatedAt) {
+      known.set(quizId, { updatedAt, files: last?.files ?? 0 });
+      void filesToAdd(state, quizId).then((files) => {
+        if (known.get(quizId)?.updatedAt !== updatedAt) return;
+        known.set(quizId, { updatedAt, files });
+        counted();
+      }).catch(() => undefined); // because the line is right without the number too
+    }
+    return known.get(quizId)?.files ?? 0;
+  };
+}
+
+/** The number in words; nothing for none. */
+function filesText(state: AgentState, files: number): readonly string[] {
+  const words = agentWords(state.app);
+  if (files === 0) return [];
+  return [" ", files === 1 ? words.inboxFile : words.inboxFiles.replace("{{n}}", () => String(files))];
+}
+
 /** One quiz's line. */
-function line(state: AgentState, arrived: Arrived, name: string): HTMLElement {
+function line(state: AgentState, arrived: Arrived, name: string, files: number): HTMLElement {
   const { app } = state;
   const words = agentWords(app);
   const shown = name.trim() === "" ? app.t("library.unnamed") : name;
   const made = arrived.host === undefined ? withName(words.inboxMade, shown) : withName(words.inboxMadeBy.replace("{{host}}", () => arrived.host ?? ""), shown);
-  const text = h("p", { class: "quiz-agent-arrived-text" }, made, ...(arrived.isShort ? [" ", words.inboxShort] : []));
+  const text = h("p", { class: "quiz-agent-arrived-text" }, made, ...filesText(state, files), ...(arrived.isShort ? [" ", words.inboxShort] : []));
   const open = h("button", { type: "button", class: "button button--primary", "data-agent-arrived-open": "" }, words.inboxOpen);
   open.addEventListener("click", () => {
     forget(state, arrived.quizId);
@@ -73,10 +108,11 @@ export function mountNotice(state: AgentState, store: InboxStore = inboxStore())
       return;
     }
     const names = state.arrived.map((one) => library?.find((quiz) => quiz.id === one.quizId)?.name ?? one.name);
-    const key = JSON.stringify([app.lang, state.arrived, names]);
+    const files = state.arrived.map((one) => countOf(one.quizId));
+    const key = JSON.stringify([app.lang, state.arrived, names, files]);
     if (key !== drawn) {
       drawn = key;
-      element.replaceChildren(...state.arrived.map((one, index) => line(state, one, names[index] ?? one.name)));
+      element.replaceChildren(...state.arrived.map((one, index) => line(state, one, names[index] ?? one.name, files[index] ?? 0)));
     }
     state.notice = element;
     const { banner } = state;
@@ -84,6 +120,7 @@ export function mountNotice(state: AgentState, store: InboxStore = inboxStore())
       if (banner.nextElementSibling !== element) banner.after(element);
     } else if (app.host.firstElementChild !== element) app.host.prepend(element);
   };
+  const countOf = createCounts(state, sync);
   const drawings = new MutationObserver(sync);
   drawings.observe(app.host, { childList: true });
   state.changed.add(sync);

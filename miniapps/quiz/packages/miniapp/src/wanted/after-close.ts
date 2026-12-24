@@ -1,23 +1,10 @@
 // Files still on their way when "Files to add" is closed (agents media SPEC §7): the work goes on, and once the last is
-// done a toast says so and the screen — whichever is on show by then — is drawn again, as soon as that takes nothing from
-// the person (the assistant's own rule, agent/screen.ts).
-import { type ScreenKeeper, createScreenKeeper } from "../agent/screen.ts";
+// done a toast says so and the screen is drawn again (redraw.ts).
 import type { App } from "../app/state.ts";
 import { WANTED_WORDS } from "../i18n/wanted.ts";
 import type { Checklist } from "./checklist.ts";
+import { keeperOf } from "./redraw.ts";
 import { type WantedRow, isOnItsWay } from "./rows.ts";
-
-const KEEPERS = new WeakMap<App, ScreenKeeper>();
-
-function keeperOf(app: App): ScreenKeeper {
-  const keeper = KEEPERS.get(app) ?? createScreenKeeper(app, {
-    signal: app.signal,
-    isOwn: (element) => !element.matches("[data-screen]"),
-    ownWindow: () => ({ element: null, close: () => undefined }),
-  });
-  KEEPERS.set(app, keeper);
-  return keeper;
-}
 
 /** Says what became of the files; the ones that did not get in have the last word. */
 function report(app: App, rows: readonly WantedRow[]): void {

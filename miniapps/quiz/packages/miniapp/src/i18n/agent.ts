@@ -72,7 +72,14 @@ export interface AgentWords extends RemoteWords {
   readonly toolsAsked: Readonly<Record<string, string>>;
   /** A call of a tool this version has no words for, when it was not done. */
   readonly toolOtherAsked: string;
+  /** What a call did to a question's clip: said in the place of its tool's own line, which cannot know. */
+  readonly acts: Readonly<Record<MediaAct, string>>;
+  /** The toast with Undo after a clip was cut; `{{from}}` and `{{to}}` = the part that stayed, as times of the clip it had. */
+  readonly clipCut: string;
 }
+
+/** What a call can do to a question's clip (agents media SPEC §7). */
+export type MediaAct = "cut" | "asked" | "free" | "off";
 
 /** The words in every language of the creator; the same keys in each (test/agent-words.test.ts). */
 export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
@@ -115,10 +122,12 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       get_quiz: "Read a quiz",
       get_round: "Read a round",
       check_quiz: "Checked what is missing",
+      find_free_media: "Searched for free sounds and videos",
       create_quiz: "Made a quiz",
       add_round: "Added a round",
       add_questions: "Added questions",
       update_question: "Changed a question",
+      set_media: "Changed what a question plays",
       update_round: "Changed a round",
       update_quiz: "Changed a quiz's settings",
       move_item: "Moved a round or a question",
@@ -132,10 +141,12 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       get_quiz: "Read a quiz",
       get_round: "Read a round",
       check_quiz: "Check what is missing",
+      find_free_media: "Search for free sounds and videos",
       create_quiz: "Make a quiz",
       add_round: "Add a round",
       add_questions: "Add questions",
       update_question: "Change a question",
+      set_media: "Change what a question plays",
       update_round: "Change a round",
       update_quiz: "Change a quiz's settings",
       move_item: "Move a round or a question",
@@ -143,6 +154,8 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       open_in_app: "Show something on your screen",
     },
     toolOtherAsked: "Use a tool",
+    acts: { cut: "Cut a clip", asked: "Asked for a file", free: "Added a free clip", off: "Took a clip off" },
+    clipCut: "Your assistant cut this clip to {{from}}–{{to}}",
   },
   bg: {
     open: "Свържи асистент",
@@ -183,10 +196,12 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       get_quiz: "Прочете куиз",
       get_round: "Прочете рунд",
       check_quiz: "Провери какво липсва",
+      find_free_media: "Потърси свободни звуци и видеа",
       create_quiz: "Направи куиз",
       add_round: "Добави рунд",
       add_questions: "Добави въпроси",
       update_question: "Промени въпрос",
+      set_media: "Промени клипа на въпрос",
       update_round: "Промени рунд",
       update_quiz: "Промени настройките на куиз",
       move_item: "Премести рунд или въпрос",
@@ -200,10 +215,12 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       get_quiz: "Четене на куиз",
       get_round: "Четене на рунд",
       check_quiz: "Проверка какво липсва",
+      find_free_media: "Търсене на свободни звуци и видеа",
       create_quiz: "Създаване на куиз",
       add_round: "Добавяне на рунд",
       add_questions: "Добавяне на въпроси",
       update_question: "Промяна на въпрос",
+      set_media: "Промяна на клипа на въпрос",
       update_round: "Промяна на рунд",
       update_quiz: "Промяна на настройките на куиз",
       move_item: "Преместване на рунд или въпрос",
@@ -211,6 +228,8 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       open_in_app: "Показване на нещо на екрана ви",
     },
     toolOtherAsked: "Използване на инструмент",
+    acts: { cut: "Изряза клип", asked: "Поиска файл", free: "Добави свободен клип", off: "Махна клип" },
+    clipCut: "Асистентът ви изряза клипа до {{from}}–{{to}}",
   },
   de: {
     open: "Assistenten verbinden",
@@ -251,10 +270,12 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       get_quiz: "Ein Quiz gelesen",
       get_round: "Eine Runde gelesen",
       check_quiz: "Geprüft, was fehlt",
+      find_free_media: "Nach freien Tönen und Videos gesucht",
       create_quiz: "Ein Quiz erstellt",
       add_round: "Eine Runde hinzugefügt",
       add_questions: "Fragen hinzugefügt",
       update_question: "Eine Frage geändert",
+      set_media: "Den Clip einer Frage geändert",
       update_round: "Eine Runde geändert",
       update_quiz: "Quiz-Einstellungen geändert",
       move_item: "Runde oder Frage verschoben",
@@ -268,10 +289,12 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       get_quiz: "Ein Quiz lesen",
       get_round: "Eine Runde lesen",
       check_quiz: "Prüfen, was fehlt",
+      find_free_media: "Nach freien Tönen und Videos suchen",
       create_quiz: "Ein Quiz erstellen",
       add_round: "Eine Runde hinzufügen",
       add_questions: "Fragen hinzufügen",
       update_question: "Eine Frage ändern",
+      set_media: "Den Clip einer Frage ändern",
       update_round: "Eine Runde ändern",
       update_quiz: "Quiz-Einstellungen ändern",
       move_item: "Runde oder Frage verschieben",
@@ -279,6 +302,8 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
       open_in_app: "Etwas auf deinem Bildschirm zeigen",
     },
     toolOtherAsked: "Ein Werkzeug benutzen",
+    acts: { cut: "Einen Clip geschnitten", asked: "Um eine Datei gebeten", free: "Einen freien Clip hinzugefügt", off: "Einen Clip entfernt" },
+    clipCut: "Dein Assistent hat diesen Clip auf {{from}}–{{to}} gekürzt",
   },
 };
 

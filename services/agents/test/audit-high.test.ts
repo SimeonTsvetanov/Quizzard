@@ -248,7 +248,7 @@ describe("finding 5: the app allows each sign-in", () => {
     app.send({ t: "allow", link: asking.link });
     const { links } = await app.nextOf("links");
     expect(links).toEqual([{ link: asking.link, host: "assistant.example", name: "Test <b>assistant</b>", verified: false, since: expect.any(Number) as number }]);
-    expect((await listTools(token)).length).toBe(15);
+    expect((await listTools(token)).length).toBe(17);
     expect((await callTool(token, "get_guide")).isError ?? false).toBe(false);
   });
 

@@ -6,6 +6,7 @@
 import { type MediaEntry, type Quiz, findQuestion, isApart, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
 import type { PendingPicture } from "@simeonts/quizzard-quiz-core/draft";
 import type { StoredQuiz, WriteOutcome } from "@simeonts/quizzard-quiz-agent-tools";
+import { inTurn } from "../app/in-turn.ts";
 import type { App } from "../app/state.ts";
 import type { PictureOutcome } from "../screens/ai/pictures.ts";
 import { offerUndo, toLibrary, withQuestion, withRound } from "../screens/common.ts";
@@ -202,11 +203,14 @@ async function put(desk: Desk, quiz: Quiz, got: Pictures): Promise<WriteOutcome>
   // From here to the change of an open quiz nothing waits: the quiz that is read is the quiz that is replaced.
   const current = openQuiz(desk);
   if (current?.quiz.id === quiz.id) return changeOpen(desk, current, quiz, got);
-  const latest = await storedQuiz(desk, quiz.id);
-  if (!latest) return GONE;
-  const opened = openQuiz(desk);
-  if (opened?.quiz.id === quiz.id) return changeOpen(desk, opened, quiz, got);
-  return changeStored(desk, latest, quiz, got);
+  // In turn with the free clips that come into the same stored quiz by themselves (wanted/shelf.ts): neither writes over the other.
+  return inTurn(app, async () => {
+    const latest = await storedQuiz(desk, quiz.id);
+    if (!latest) return GONE;
+    const opened = openQuiz(desk);
+    if (opened?.quiz.id === quiz.id) return changeOpen(desk, opened, quiz, got);
+    return changeStored(desk, latest, quiz, got);
+  });
 }
 
 /**

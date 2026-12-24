@@ -2,7 +2,7 @@
 // the same code "Make a quiz with AI" reads a pasted draft with (core `./draft`), so the limits, the special rounds'
 // shapes and the problem sentences are the same ones — and add what was read with the core's own edits.
 import { type Quiz, type Round, changeRound, fillTiebreak, insertRound, isApart, renameRound, shapeOf, tiebreakOf } from "@simeonts/quizzard-quiz-core";
-import { type DraftOptions, type PendingPicture, fromDraft, isRoundChoice, questionsFromDraft, roundFromDraft, tiebreakFromDraft } from "@simeonts/quizzard-quiz-core/draft";
+import { type DraftOptions, type PendingClip, type PendingPicture, fromDraft, isRoundChoice, questionsFromDraft, roundFromDraft, tiebreakFromDraft } from "@simeonts/quizzard-quiz-core/draft";
 import { wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import { CHANGES, QUIZ_ID, ROUND_ID, defaultToolEnv, defineTool } from "../define.ts";
 import { coreEnv, outcomeFailure, quizOf, roundOf, save } from "../find.ts";
@@ -10,6 +10,7 @@ import { type Input, type Raw, isRaw, openInput, refusal, requiredId } from "../
 import { draftRefusal, fixedNote, issueLines, notesText } from "../issues.ts";
 import { done, fail, idOut, isFailure, kindOut, oversized, shown } from "../result.ts";
 import type { Failure, JsonObject, Tool, ToolEnv, ToolResult, Workspace } from "../types.ts";
+import { isFetching } from "../view-media.ts";
 
 /** What reading a draft needs of the app's side: the time, new ids, the app's language and the names for what was left out. */
 export type DraftSide = Pick<Workspace, "now" | "ids" | "language" | "names">;
@@ -32,6 +33,13 @@ function picturesText(pictures: readonly PendingPicture[]): string {
   return pictures.length === 0 ? "" : ` Pictures fetched: ${String(pictures.length)}.`;
 }
 
+/** Whose turn it is for the audio and video files just asked for, as the end of a sentence: nothing is waited for here. */
+function clipsText(clips: readonly PendingClip[]): string {
+  const free = clips.filter(({ wanted }) => isFetching(wanted)).length;
+  const own = clips.length - free;
+  return `${own === 0 ? "" : ` Files the person must add: ${String(own)}.`}${free === 0 ? "" : ` Free clips being fetched: ${String(free)}; check_quiz says which arrived.`}`;
+}
+
 /** The quiz with its tiebreak named in its own language (the reading names it in English). */
 async function withTiebreakName(quiz: Quiz, workspace: Pick<Workspace, "names">, env: ToolEnv): Promise<Quiz> {
   const tiebreak = tiebreakOf(quiz, env.registries.rounds);
@@ -42,6 +50,8 @@ async function withTiebreakName(quiz: Quiz, workspace: Pick<Workspace, "names">,
 export interface NewQuiz {
   readonly quiz: Quiz;
   readonly pictures: readonly PendingPicture[];
+  /** The audio and video files its questions wait for; one with `wanted.free` is fetched after the quiz is kept. */
+  readonly clips: readonly PendingClip[];
   /** How many questions it has, the tiebreak's included. */
   readonly questions: number;
   /** What the reading set right by itself, as the end of an answer ("" when nothing). */
@@ -60,7 +70,7 @@ async function newQuizOf(input: Input, side: DraftSide, env: ToolEnv): Promise<N
   if (wrong || !read.quiz) return wrong ?? fail("Nothing was made: the quiz could not be read.");
   const quiz = await withTiebreakName(read.quiz, side, env);
   const questions = quiz.rounds.reduce((sum, round) => sum + round.questions.length, 0);
-  return { quiz, pictures: read.pictures, questions, notes: notesText(issueLines(read.issues, "fixed")) };
+  return { quiz, pictures: read.pictures, clips: read.clips, questions, notes: notesText(issueLines(read.issues, "fixed")) };
 }
 
 /**
@@ -89,7 +99,7 @@ export const createQuizTool: Tool = defineTool({
     const { quiz } = read;
     const kept = outcomeFailure(await workspace.create(quiz, read.pictures));
     if (kept) return kept;
-    const text = `The quiz was made: ${String(quiz.rounds.length)} rounds, ${String(read.questions)} questions.${picturesText(read.pictures)} It is in the person's list; open_in_app shows it on their screen.`;
+    const text = `The quiz was made: ${String(quiz.rounds.length)} rounds, ${String(read.questions)} questions.${picturesText(read.pictures)}${clipsText(read.clips)} It is in the person's list; open_in_app shows it on their screen.`;
     return done(`${text}${read.notes}`, { quizId: quiz.id, rounds: quiz.rounds.map((round, index) => roundMade(round, index + 1)) });
   },
 });
@@ -143,7 +153,7 @@ export const addRoundTool: Tool = defineTool({
     const saved = await save(workspace, next, read.pictures);
     if (saved) return saved;
     const position = next.rounds.indexOf(read.round) + 1;
-    return done(`The round was added at position ${String(position)} with ${String(read.round.questions.length)} questions.${picturesText(read.pictures)}${notesText(issueLines(read.issues, "fixed"))}`, roundMade(read.round, position));
+    return done(`The round was added at position ${String(position)} with ${String(read.round.questions.length)} questions.${picturesText(read.pictures)}${clipsText(read.clips)}${notesText(issueLines(read.issues, "fixed"))}`, roundMade(read.round, position));
   },
 });
 
@@ -156,17 +166,17 @@ function closedRound(round: Round, env: ToolEnv): string | undefined {
 }
 
 /** The questions an assistant wrote, read for a round: a tiebreak's with a number each, any other round's with a standard answer. */
-function readQuestions(quiz: Quiz, round: Round, list: unknown, workspace: Workspace, env: ToolEnv): { readonly next?: Quiz; readonly issues: ReturnType<typeof questionsFromDraft>["issues"]; readonly pictures: readonly PendingPicture[]; readonly ids: readonly string[] } {
+function readQuestions(quiz: Quiz, round: Round, list: unknown, workspace: Workspace, env: ToolEnv): { readonly next?: Quiz; readonly issues: ReturnType<typeof questionsFromDraft>["issues"]; readonly pictures: readonly PendingPicture[]; readonly clips: readonly PendingClip[]; readonly ids: readonly string[] } {
   const core = coreEnv(workspace, env);
   if (isApart(round, env.registries.rounds)) {
     const read = tiebreakFromDraft({ questions: list }, quiz, core);
     const made = read.questions ?? [];
-    return { ...(read.questions ? { next: fillTiebreak(quiz, made, round.name, core) } : {}), issues: read.issues, pictures: [], ids: made.map((question) => question.id) };
+    return { ...(read.questions ? { next: fillTiebreak(quiz, made, round.name, core) } : {}), issues: read.issues, pictures: [], clips: [], ids: made.map((question) => question.id) };
   }
   const read = questionsFromDraft({ questions: list }, round, core, wantedFiles(quiz, env.registries).length);
   const made = read.questions ?? [];
   const next = changeRound(quiz, round.id, (one) => ({ ...one, questions: [...one.questions, ...made] }));
-  return { ...(read.questions ? { next } : {}), issues: read.issues, pictures: read.pictures, ids: made.map((question) => question.id) };
+  return { ...(read.questions ? { next } : {}), issues: read.issues, pictures: read.pictures, clips: read.clips, ids: made.map((question) => question.id) };
 }
 
 /** `add_questions`: questions into a round. */
@@ -196,6 +206,6 @@ export const addQuestionsTool: Tool = defineTool({
     const saved = await save(workspace, read.next, read.pictures);
     if (saved) return saved;
     const count = read.next.rounds[place.index]?.questions.length ?? 0;
-    return done(`Questions added: ${String(read.ids.length)}; the round now has ${String(count)}.${picturesText(read.pictures)}${notesText(issueLines(read.issues, "fixed"))}`, { roundId, questionIds: read.ids });
+    return done(`Questions added: ${String(read.ids.length)}; the round now has ${String(count)}.${picturesText(read.pictures)}${clipsText(read.clips)}${notesText(issueLines(read.issues, "fixed"))}`, { roundId, questionIds: read.ids });
   },
 });

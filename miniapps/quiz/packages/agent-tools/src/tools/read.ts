@@ -8,7 +8,8 @@ import { quizOf, roundOf } from "../find.ts";
 import { numberField, refusal, requiredId } from "../input.ts";
 import { RESULT_MAX, done, fail, fitting, isFailure } from "../result.ts";
 import type { Tool } from "../types.ts";
-import { mediaOut, questionOut, roundOut, summaryOf } from "../view.ts";
+import { questionOut, roundOut, summaryOf } from "../view.ts";
+import { mediaOut } from "../view-media.ts";
 
 /** The room a list may take in an answer: the limit less the sentence and the JSON around the list. */
 const LIST_ROOM = RESULT_MAX - 2000;
@@ -64,7 +65,7 @@ export const listQuizzes: Tool = defineTool({
 export const getQuiz: Tool = defineTool({
   name: "get_quiz",
   title: "Read a quiz's outline",
-  description: "Returns a quiz's outline: its name, language, teams, and each round with its id, position, type, name, time, points and how many questions it has and how many are not finished. No questions: read those round by round with get_round.",
+  description: "Returns a quiz's outline: its name, language, teams, and each round with its id, position, type, name, time, points and how many questions it has and how many are not finished; its files, how many more it waits for and the room left. No questions: read those round by round with get_round.",
   hints: READS_USER_TEXT,
   properties: { quizId: QUIZ_ID },
   required: ["quizId"],
@@ -77,7 +78,7 @@ export const getQuiz: Tool = defineTool({
     const { quiz } = stored;
     const summary = summaryOf(stored, env.registries);
     const rounds = quiz.rounds.map((round, index) => roundOut(round, index, env.registries));
-    const data = { id: quiz.id, name: quiz.name, language: quizLang(quiz.language), teams: quiz.settings.teams, isOpen: stored.isOpen, updatedAt: quiz.updatedAt, media: mediaOut(stored.media), rounds };
+    const data = { id: quiz.id, name: quiz.name, language: quizLang(quiz.language), teams: quiz.settings.teams, isOpen: stored.isOpen, updatedAt: quiz.updatedAt, media: mediaOut(stored, env.registries), rounds };
     return done(`The quiz has ${String(summary.rounds)} played rounds and ${String(summary.questions)} questions; not finished: ${String(summary.unfinished)}.`, data);
   },
 });
@@ -86,7 +87,7 @@ export const getQuiz: Tool = defineTool({
 export const getRound: Tool = defineTool({
   name: "get_round",
   title: "Read a round's questions",
-  description: "Returns one round with its rules and its questions: each question's id, position, text, answer (in the fields of the format: a, options and correct, accepted, digit, number), explanation, note, own time and points, the name of its file, and what it still lacks. A long round comes in parts: the answer says where to read on with `from`.",
+  description: "Returns one round with its rules and its questions: each question's id, position, text, answer (in the fields of the format: a, options and correct, accepted, digit, number), explanation, note, own time and points, its file, the file it waits for (`wanted`), and what it still lacks. A long round comes in parts: the answer says where to read on with `from`.",
   hints: READS_USER_TEXT,
   properties: {
     quizId: QUIZ_ID,
@@ -108,7 +109,7 @@ export const getRound: Tool = defineTool({
     const count = round.questions.length;
     if (!Number.isInteger(from) || from < 1 || (from > count && from !== 1)) return fail(`"from" must be a whole number from 1 to ${String(count)}: the round has ${String(count)} questions.`);
     const head = { ...roundOut(round, place.index, env.registries), ...(round.rules === undefined ? {} : { rules: round.rules }) };
-    const rest = round.questions.slice(from - 1).map((_question, offset) => questionOut(round, from - 1 + offset, stored.media, env.registries));
+    const rest = round.questions.slice(from - 1).map((_question, offset) => questionOut(round, from - 1 + offset, stored, env.registries));
     const questions = fitting(rest, LIST_ROOM);
     const last = from - 1 + questions.length;
     const more = last < count ? ` Questions ${String(from)} to ${String(last)} are here: call again with "from": ${String(last + 1)} for the rest.` : "";

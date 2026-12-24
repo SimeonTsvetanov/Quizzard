@@ -6,11 +6,12 @@ import { type MediaEntry, type Quiz, isApart } from "@simeonts/quizzard-quiz-cor
 import { type ConfirmAnswer, type ConfirmAsk, type OpenTarget, type Workspace, type WriteOutcome, summaryOf } from "@simeonts/quizzard-quiz-agent-tools";
 import type { Route } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
-import { withName } from "../i18n/agent.ts";
+import { type MediaAct, withName } from "../i18n/agent.ts";
 import { quizWords } from "../i18n/translate.ts";
 import { fetchPictures } from "../screens/ai/pictures.ts";
 import { shownRoundName } from "../screens/round-name.ts";
-import { CONFIRM_WAIT_MS, type CallNote, type Desk, PICTURES_WAIT_MS, type WorkspaceParts, seen, startWait, storedQuiz } from "./desk.ts";
+import { CONFIRM_WAIT_MS, CUT_WAIT_MS, type CallNote, type Desk, PICTURES_WAIT_MS, type WorkspaceParts, seen, startWait, storedQuiz } from "./desk.ts";
+import { fetchClips, mediaOf } from "./media.ts";
 import { createQuiz, keepNewQuiz, removeQuiz, replaceQuiz } from "./write.ts";
 
 export type { AgentServices, CallNote, WorkspaceParts } from "./desk.ts";
@@ -26,6 +27,8 @@ export interface CallWorkspace extends Workspace {
   readonly saidNo: boolean;
   /** Why the call running did not do its work, when the app knows. */
   readonly note: CallNote;
+  /** What the call running did to a question's clip; `null` when nothing. */
+  readonly act: MediaAct | null;
   /** The name of a quiz a call touched, by its id. */
   nameOf(quizId: string): string | undefined;
   /** Keeps a new quiz whose pictures are fetched already (the inbox fetches them before its turn in the queue). */
@@ -140,27 +143,32 @@ export function namesOf(app: App): Workspace["names"] {
 export function createWorkspace(app: App, parts: WorkspaceParts): CallWorkspace {
   const desk: Desk = {
     app, services: parts.services, keeper: parts.keeper, words: parts.words, isStopped: parts.isStopped, fetch: parts.fetch ?? fetchPictures, signal: parts.signal ?? app.signal,
-    disconnect: parts.disconnect ?? ((): void => undefined), waits: { confirm: parts.waits?.confirm ?? CONFIRM_WAIT_MS, pictures: parts.waits?.pictures ?? PICTURES_WAIT_MS },
-    bases: new Map(), names: new Map(), declined: new Set(), callSignal: undefined, saidNo: false, note: null,
+    disconnect: parts.disconnect ?? ((): void => undefined), waits: { confirm: parts.waits?.confirm ?? CONFIRM_WAIT_MS, pictures: parts.waits?.pictures ?? PICTURES_WAIT_MS, cut: parts.waits?.cut ?? CUT_WAIT_MS },
+    bases: new Map(), names: new Map(), declined: new Set(), callSignal: undefined, saidNo: false, note: null, act: null,
   };
   return {
     begin(signal) {
       desk.bases.clear();
       desk.note = null;
+      desk.act = null;
       desk.saidNo = false;
       desk.callSignal = signal;
     },
     get note() {
       return desk.note;
     },
+    get act() {
+      return desk.act;
+    },
     get saidNo() {
       return desk.saidNo;
     },
     nameOf: (quizId) => desk.names.get(quizId),
     ...reading(desk),
-    replace: (quiz, pictures = []) => replaceQuiz(desk, quiz, pictures),
-    create: (quiz, pictures = []) => createQuiz(desk, quiz, pictures),
-    keepNew: (quiz, entries, files) => keepNewQuiz(desk, quiz, { entries, files }),
+    replace: (quiz, pictures = []) => fetchClips(desk, quiz.id, replaceQuiz(desk, quiz, pictures)),
+    create: (quiz, pictures = []) => fetchClips(desk, quiz.id, createQuiz(desk, quiz, pictures)),
+    keepNew: (quiz, entries, files) => fetchClips(desk, quiz.id, keepNewQuiz(desk, quiz, { entries, files })),
+    media: mediaOf(desk),
     remove: (quizId) => removeQuiz(desk, quizId),
     confirm: (ask) => confirm(desk, ask),
     open: (target) => show(desk, target),

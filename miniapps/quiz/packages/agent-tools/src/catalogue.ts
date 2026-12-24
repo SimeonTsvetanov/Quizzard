@@ -3,9 +3,11 @@
 import { fail, oversized, shown } from "./result.ts";
 import { checkQuiz } from "./tools/check.ts";
 import { addQuestionsTool, addRoundTool, createQuizTool } from "./tools/create.ts";
+import { findFreeMediaTool } from "./tools/find-free-media.ts";
 import { moveItemTool, openInAppTool } from "./tools/move.ts";
 import { getGuide, getQuiz, getRound, listQuizzes } from "./tools/read.ts";
 import { removeItemTool } from "./tools/remove.ts";
+import { setMediaTool } from "./tools/set-media.ts";
 import { updateQuestionTool } from "./tools/update-question.ts";
 import { updateQuizTool, updateRoundTool } from "./tools/update-round.ts";
 import type { Tool, ToolEnv, ToolResult, Workspace } from "./types.ts";
@@ -17,10 +19,10 @@ export const DESCRIPTION_MAX = 500;
 /** Longest description of one input field, in characters. */
 export const PARAMETER_DESCRIPTION_MAX = 150;
 
-/** Every tool of step 1, in listing order. */
+/** Every tool, in listing order. */
 export const TOOLS: readonly Tool[] = [
-  getGuide, listQuizzes, getQuiz, getRound, checkQuiz, createQuizTool, addRoundTool, addQuestionsTool, updateQuestionTool, updateRoundTool, updateQuizTool, moveItemTool,
-  removeItemTool, openInAppTool,
+  getGuide, listQuizzes, getQuiz, getRound, checkQuiz, findFreeMediaTool, createQuizTool, addRoundTool, addQuestionsTool, updateQuestionTool, setMediaTool, updateRoundTool,
+  updateQuizTool, moveItemTool, removeItemTool, openInAppTool,
 ];
 
 /**

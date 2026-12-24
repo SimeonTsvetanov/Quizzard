@@ -13,7 +13,10 @@ import { fileType, questionFiles } from "../screens/editor-files.ts";
 import { SLOTS } from "../screens/file-slot.ts";
 import type { StoredQuiz } from "../storage/store.ts";
 import { type FillResult, canStillBeCut, fillSlot, undoFill } from "./fill.ts";
+import { keptList } from "./lists.ts";
 import { type Known, type WantedRow, rowsOf } from "./rows.ts";
+
+export { tellChecklist } from "./lists.ts";
 
 /** Told that a row's cut went on (`key`), or that anything else changed (`null`). */
 export type ChecklistListener = (key: string | null) => void;
@@ -276,28 +279,11 @@ export class Checklist {
   }
 }
 
-/** The checklists of each mounted creator, by quiz: kept for the visit, so the sheet can be closed while files go in. */
-const LISTS = new WeakMap<App, Map<string, Checklist>>();
-
 /**
  * The checklist of a quiz: the same one for the whole visit.
  * @param app - the mounted creator
  * @param quizId - the quiz
  */
 export function checklistOf(app: App, quizId: string): Checklist {
-  const lists = LISTS.get(app) ?? new Map<string, Checklist>();
-  LISTS.set(app, lists);
-  const list = lists.get(quizId) ?? new Checklist(app, quizId);
-  lists.set(quizId, list);
-  return list;
-}
-
-/**
- * Tells a quiz's checklist that the quiz was changed from outside ({@link Checklist.quizChanged}) — when this visit has
- * one: a quiz nobody opened "Files to add" or the line for has nothing to draw again.
- * @param app - the mounted creator
- * @param quizId - the quiz that was changed
- */
-export function tellChecklist(app: App, quizId: string): void {
-  LISTS.get(app)?.get(quizId)?.quizChanged();
+  return keptList(app, quizId, () => new Checklist(app, quizId));
 }

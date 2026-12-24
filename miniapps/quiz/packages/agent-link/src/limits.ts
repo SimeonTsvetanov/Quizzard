@@ -9,7 +9,7 @@ export const TOOL_TITLE_MAX = 80;
 export const TOOL_DESCRIPTION_MAX = 1_000;
 /** The largest input schema of one tool, in UTF-8 bytes of its JSON (the catalogue's largest is about 3,000). */
 export const TOOL_SCHEMA_MAX_BYTES = 8_192;
-/** The most tools a `hello` may offer (the catalogue has 14). */
+/** The most tools a `hello` may offer (the catalogue has 16). */
 export const TOOLS_MAX = 40;
 /** The largest `hello`, in UTF-8 bytes of its text (the catalogue's is about 15,000). */
 export const HELLO_MAX_BYTES = 65_536;

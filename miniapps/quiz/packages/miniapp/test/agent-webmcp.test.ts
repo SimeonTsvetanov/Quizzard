@@ -93,7 +93,7 @@ describe("turning the browser's door on", () => {
     expect(door.status).toBe("starting");
     await turning;
     expect(door.status).toBe("on");
-    expect(TOOLS).toHaveLength(14);
+    expect(TOOLS).toHaveLength(16);
     expect([...browser.tools.keys()]).toEqual(TOOLS.map((tool) => tool.name));
     expect(new Set(browser.signals).size).toBe(1);
     expect(browser.signals[0]?.aborted).toBe(false);

@@ -21,12 +21,21 @@ function plain(html: unknown): string {
 export type FileInfo = Readonly<Record<string, unknown>>;
 
 /**
+ * Whose a file is, as plain text; empty where Commons does not say.
+ * @param info - with its `extmetadata`
+ */
+export function ownerOf(info: FileInfo): { readonly author: string; readonly licence: string } {
+  const meta = (info["extmetadata"] ?? {}) as Record<string, { value?: unknown } | undefined>;
+  return { author: plain(meta["Artist"]?.value), licence: plain(meta["LicenseShortName"]?.value) };
+}
+
+/**
  * The credit line of a file: "Author · Licence · Wikimedia Commons".
  * @param info - with its `extmetadata`
  */
 export function creditOf(info: FileInfo): string {
-  const meta = (info["extmetadata"] ?? {}) as Record<string, { value?: unknown } | undefined>;
-  return creditLine([plain(meta["Artist"]?.value), plain(meta["LicenseShortName"]?.value), "Wikimedia Commons"]);
+  const { author, licence } = ownerOf(info);
+  return creditLine([author, licence, "Wikimedia Commons"]);
 }
 
 /**

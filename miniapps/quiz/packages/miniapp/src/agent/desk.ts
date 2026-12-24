@@ -2,9 +2,9 @@
 // running call read, and the reading of a quiz "as it is now" — the open one from the screen's own state, any other
 // from the store.
 import type { Quiz } from "@simeonts/quizzard-quiz-core";
-import type { StoredQuiz, WriteOutcome } from "@simeonts/quizzard-quiz-agent-tools";
+import type { StoredQuiz } from "@simeonts/quizzard-quiz-agent-tools";
 import type { App } from "../app/state.ts";
-import type { AgentWords } from "../i18n/agent.ts";
+import type { AgentWords, MediaAct } from "../i18n/agent.ts";
 import type { fetchPictures } from "../screens/ai/pictures.ts";
 import type { ScreenKeeper } from "./screen.ts";
 
@@ -13,6 +13,9 @@ export const CONFIRM_WAIT_MS = 120_000;
 
 /** How long the pictures of one change may take to fetch, in ms; then nothing is changed. */
 export const PICTURES_WAIT_MS = 25_000;
+
+/** How long a cut may keep its call waiting, in ms; then the call is answered and the cut goes on. */
+export const CUT_WAIT_MS = 20_000;
 
 /** Why a call did not do its work, for the list the person reads; `null` = it has no reason of the app's. */
 export type CallNote = "declined" | "busy" | null;
@@ -41,8 +44,8 @@ export interface WorkspaceParts {
   readonly signal?: AbortSignal;
   /** "Disconnect the assistant" on the app's question: ends the session. Nothing when left out. */
   readonly disconnect?: () => void;
-  /** The waits of a call in ms; {@link CONFIRM_WAIT_MS} and {@link PICTURES_WAIT_MS} when left out. */
-  readonly waits?: { readonly confirm?: number; readonly pictures?: number };
+  /** The waits of a call in ms; {@link CONFIRM_WAIT_MS}, {@link PICTURES_WAIT_MS} (a free clip's too) and {@link CUT_WAIT_MS} when left out. */
+  readonly waits?: { readonly confirm?: number; readonly pictures?: number; readonly cut?: number };
   /** Fetches the pictures a tool named; the creator's own fetcher when left out. */
   readonly fetch?: typeof fetchPictures;
   /** The clock; the browser's when left out. */
@@ -52,7 +55,7 @@ export interface WorkspaceParts {
 /** One session's workspace from the inside. */
 export interface Desk extends Required<Pick<WorkspaceParts, "services" | "keeper" | "words" | "isStopped" | "fetch" | "signal" | "disconnect">> {
   readonly app: App;
-  readonly waits: { readonly confirm: number; readonly pictures: number };
+  readonly waits: { readonly confirm: number; readonly pictures: number; readonly cut: number };
   /** What the person said no to deleting in this session (`quiz:<id>`, `round:<quiz>:<id>`): never asked again (SPEC R1). */
   readonly declined: Set<string>;
   /** The caller's own signal of the running call: a call it cancelled asks and fetches nothing more. */
@@ -65,6 +68,8 @@ export interface Desk extends Required<Pick<WorkspaceParts, "services" | "keeper
   readonly names: Map<string, string>;
   /** Why the running call did not do its work, when the app knows. */
   note: CallNote;
+  /** What the running call did to a question's clip. */
+  act: MediaAct | null;
 }
 
 /** The quiz open in the creator; a sample being played is not one of the person's quizzes. */
@@ -79,7 +84,7 @@ export function seen(desk: Desk, quiz: Quiz): Quiz {
 }
 
 /** The refusal of a change the app cannot take now, noted for the list. */
-export function refuse(desk: Desk): WriteOutcome {
+export function refuse(desk: Desk): { readonly ok: false; readonly reason: "busy" } {
   desk.note = "busy";
   return { ok: false, reason: "busy" };
 }

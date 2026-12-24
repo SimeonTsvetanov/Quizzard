@@ -183,7 +183,7 @@ it with `{of, play}` or describe it in `want`".
 - `get_round`: a question's `file` gains `bytes` and `source` (what part of what it is); new `wanted` (and
   `answerWanted`): `{type, what, name?, from?, to?, free?, state}`, where `state` is `"waiting for the person"`,
   `"fetching"`, `"not found for free"`, `"cannot convert on this device"` or `"too big"`.
-- `get_quiz`: `media` gains `wanted` (count) and `roomBytes` (what is left of 250 MB).
+- `get_quiz`: `media` gains `wanted` (count) and `roomBytes` (what is left of 250 MB) — both only while the quiz waits for files.
 - `check_quiz`: the `file` sentence becomes "audio or video: set_media (a free clip, or `want` to ask the
   person)"; data gains `wanted: [{roundId, round, questionId, question, type, what, state}]`; the text gains "Files
   the person still has to add: n — tell them to open the quiz in Quizmage and press “Add files”."
@@ -244,6 +244,11 @@ The pasted-prompt guide ("Make a quiz with AI") gets this section only after Mon
 - **The queue** (`miniapp/src/wanted/queue.ts`): one clip at a time, never over a game, stops with the session
   or the quiz; a failure writes `freeState` and moves on. It runs after a bulk tool call, after an inbox quiz is
   kept, and when a quiz with unresolved `free` is opened (also with the switch off: the fields are quiz data).
+  As built (MD-09, 2026-12-24): a clip belongs to whoever asked — the assistant's session, or the creator once the quiz was
+  opened — and goes on while one of them is there. The quiz may be open or only stored (`wanted/shelf.ts`). "Add files"
+  stays beside "Fetching…": nobody has to wait for a clip they have. Without a connection a clip is counted among the
+  files to add, and fetched when there is one; without room on the device it waits for the quiz's next
+  opening. A clip that could not be had just now is left alone for a minute, or drawing the screen would ask again for ever.
 - **An assistant's cut of a stored clip**: the stored blob → `cutClip` (or the packet copy) → a new entry with
   `source` → the question points at it. The toast is the app's "replaced" Undo, worded for the assistant.
 - **Inbox** (parent §4d): pictures as today, before the quiz's turn. Clips are **not** fetched there: the quiz

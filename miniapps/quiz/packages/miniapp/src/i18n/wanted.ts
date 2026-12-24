@@ -25,6 +25,8 @@ export interface WantedWords {
   readonly add: string;
   /** Under the line while files are read, cut and stored. */
   readonly adding: (count: number) => string;
+  /** Under the line while free clips are fetched. */
+  readonly fetching: (count: number) => string;
   /** The sheet's title. */
   readonly title: string;
   readonly all: string;
@@ -83,6 +85,7 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     line: (count) => (count === 1 ? "Add the file this quiz is waiting for" : `Add the ${String(count)} files this quiz is waiting for`),
     add: "Add files",
     adding: (count) => (count === 1 ? "Adding 1 file…" : `Adding ${String(count)} files…`),
+    fetching: (count) => (count === 1 ? "Fetching 1 free clip…" : `Fetching ${String(count)} free clips…`),
     title: "Files to add",
     all: "Choose all at once",
     allHint: "Pick them together; Quizmage matches them by name.",
@@ -121,6 +124,7 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     line: (count) => (count === 1 ? "Добавете файла, който този куиз чака" : `Добавете ${String(count)} файла, които този куиз чака`),
     add: "Добави файлове",
     adding: (count) => (count === 1 ? "Добавя се 1 файл…" : `Добавят се ${String(count)} файла…`),
+    fetching: (count) => (count === 1 ? "Тегля 1 свободен клип…" : `Тегля ${String(count)} свободни клипа…`),
     title: "Файлове за добавяне",
     all: "Избери всички наведнъж",
     allHint: "Изберете ги заедно; Quizmage ги разпределя по име.",
@@ -159,6 +163,7 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     line: (count) => (count === 1 ? "Füge die Datei hinzu, auf die dieses Quiz wartet" : `Füge die ${String(count)} Dateien hinzu, auf die dieses Quiz wartet`),
     add: "Dateien hinzufügen",
     adding: (count) => (count === 1 ? "1 Datei wird hinzugefügt…" : `${String(count)} Dateien werden hinzugefügt…`),
+    fetching: (count) => (count === 1 ? "1 freier Clip wird geladen…" : `${String(count)} freie Clips werden geladen…`),
     title: "Fehlende Dateien",
     all: "Alle auf einmal auswählen",
     allHint: "Wähle sie zusammen aus; Quizmage ordnet sie nach dem Namen zu.",

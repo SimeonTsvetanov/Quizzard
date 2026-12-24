@@ -3,6 +3,7 @@
 // tests give the fake one (fake.ts). Everything here is plain data and functions: no DOM, no storage, no clock.
 import type { IdSource, MediaEntry, Quiz, QuizLang, Registries } from "@simeonts/quizzard-quiz-core";
 import type { DraftIssue, PendingPicture } from "@simeonts/quizzard-quiz-core/draft";
+import type { WorkspaceMedia } from "./media-types.ts";
 
 /** Any value JSON can hold: what a tool's `data` and a schema are made of. */
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
@@ -151,6 +152,8 @@ export interface Workspace {
   confirm(ask: ConfirmAsk): Promise<ConfirmAnswer>;
   /** Shows a quiz, a round or a question on the person's screen; `false` when the app cannot now (a game is on). */
   open(target: OpenTarget): Promise<boolean>;
+  /** Everything about audio and video. */
+  readonly media: WorkspaceMedia;
   /** The current time, ISO 8601. */
   now(): string;
   /** New ids for quizzes, rounds, questions, options and media. */

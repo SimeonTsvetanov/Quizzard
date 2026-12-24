@@ -1,19 +1,20 @@
 // A free clip for a place that waits for one (agents media SPEC §6; lazy): the sound a wanted file names on Wikimedia
 // Commons is fetched as an MP3, cut to the part that was asked for and taken in like a picked file, with its credit. One
 // that cannot be had leaves the wait to the person, with the reason on it (`freeState`). Nothing here starts by itself:
-// the queue (PLAN MD-09) and `set_media` (MD-08) call `fillFree`, one clip at a time — Wikimedia takes at most 3 requests
-// at once and 200 a minute from a browser. "busy" and "offline" change nothing in the quiz: whoever called tries later.
+// the queue (queue.ts) calls `fillFree`, one clip at a time — Wikimedia takes at most 3 requests at once and 200 a minute
+// from a browser. "busy" and "offline" change nothing in the quiz: whoever called tries later.
 import type { MediaEntry, MediaSource } from "@simeonts/quizzard-quiz-core";
-import { type FreeClip, type FreeState, type WaitedFile, type WantedPlace, fillWanted, setFreeState } from "@simeonts/quizzard-quiz-core/wanted";
+import { type FreeClip, type FreeState, type WaitedFile, type WantedPlace, fillWanted, setFreeState, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import type { App } from "../app/state.ts";
-import { updateHold, whileHeld } from "../dom/update-hold.ts";
+import { updateHold } from "../dom/update-hold.ts";
 import { WANTED_WORDS } from "../i18n/wanted.ts";
 import type { RefusalReason } from "../media/import.ts";
 import { SourceUnreachable, get } from "../screens/ai/pictures/net.ts";
-import { takeFile } from "../screens/file-slot.ts";
-import { type Filled, waitedAt } from "./fill.ts";
+import type { StoredQuiz } from "../storage/store.ts";
+import type { Filled } from "./fill.ts";
 import { type FreeSound, freeTitle, lookUpClips } from "./free-lookup.ts";
 import { type PartFailure, type PartNote, cutPart } from "./part.ts";
+import { type Shelf, shelfOf, takeClip } from "./shelf.ts";
 
 /** The largest file that is fetched to cut a part out of, in bytes. */
 const SOURCE_MAX_BYTES = 30 * 1024 * 1024;
@@ -24,8 +25,9 @@ const FIRST_SECONDS = 60;
 
 /** A place whose wanted file names a free clip. */
 export interface FreeRequest {
-  /** The mounted creator, with the quiz open. */
   readonly app: App;
+  /** The quiz, open or only stored; the open one when left out. */
+  readonly quizId?: string;
   readonly questionId: string;
   readonly place: WantedPlace;
   /** Stops the work; the creator's own signal does too. */
@@ -42,7 +44,7 @@ export interface FreeFilled extends Filled {
  * Why a clip is not in. A {@link FreeState} is written on the wanted file: it is the person's turn. The others leave the
  * quiz as it was: `busy` (Wikimedia asks to wait; also when it refuses), `offline`, `space` (this device is full),
  * `stopped`, `changed` (the place asks for another file by now) and `gone` (nothing waits there any more, no free clip is
- * named, or another quiz is open).
+ * named, or the quiz is not there).
  */
 export interface FreeNotFilled {
   readonly ok: false;
@@ -144,32 +146,40 @@ async function prepared(wanted: WaitedFile, free: FreeClip, signal: AbortSignal)
   }
 }
 
+/** What a question of the quiz waits for at a place. */
+function waitedIn(app: App, stored: StoredQuiz | null, { questionId, place }: FreeRequest): WaitedFile | undefined {
+  return stored ? wantedFiles(stored.quiz, app.env.registries).find((slot) => slot.questionId === questionId && slot.place === place)?.wanted : undefined;
+}
+
 /** Stores the clip and points the question at it, while the place still waits for exactly this file. */
-async function put(clip: ReadyClip, wanted: WaitedFile, { app, questionId, place }: FreeRequest, signal: AbortSignal): Promise<FreeResult> {
-  const quizId = app.current?.quiz.id;
-  const taken = await takeFile({
-    app, questionId, slot: place, file: clip.file, type: wanted.type, known: clip.known,
+async function put(shelf: Shelf, clip: ReadyClip, wanted: WaitedFile, request: FreeRequest, signal: AbortSignal): Promise<FreeResult> {
+  const { app } = shelf;
+  const { questionId, place } = request;
+  const taken = await takeClip(shelf, {
+    questionId, place, file: clip.file, type: wanted.type, known: clip.known,
     point: (quiz, mediaId) => (signal.aborted ? quiz : fillWanted(quiz, questionId, place, mediaId, app.env.registries, wanted)),
   });
   if (taken.ok) return { ok: true, entry: taken.entry, before: taken.before, place, note: clip.note, text: clip.note && WANTED_WORDS[app.lang][clip.note], isFirstMinute: clip.isFirstMinute };
   if (signal.aborted) return notFilled("stopped");
   if (taken.reason !== undefined) return notFilled(AFTER_CHECK[taken.reason]);
-  return notFilled(waitedAt(app, questionId, place, quizId) === undefined ? "gone" : "changed");
+  return notFilled(waitedIn(app, await shelf.read(), request) === undefined ? "gone" : "changed");
 }
 
 /** The work of {@link fillFree}, once updates are held off. */
 async function fill(request: FreeRequest): Promise<FreeResult> {
-  const { app, questionId, place } = request;
-  const quizId = app.current?.quiz.id;
-  const wanted = waitedAt(app, questionId, place);
+  const { app, questionId, place, quizId = app.current?.quiz.id } = request;
+  if (quizId === undefined) return notFilled("gone");
+  const shelf = shelfOf(app, quizId);
+  const wanted = waitedIn(app, await shelf.read(), request);
   if (!wanted?.free) return notFilled("gone");
   const signal = request.signal ? AbortSignal.any([app.signal, request.signal]) : app.signal;
   const clip = await prepared(wanted, wanted.free, signal);
-  if (app.current?.quiz.id !== quizId) return notFilled(signal.aborted ? "stopped" : "gone");
-  const result = clip.ok ? await put(clip, wanted, request, signal) : clip;
-  const now = app.current;
-  if (!result.ok && isFinal(result.reason) && now && now.quiz.id === quizId) app.change(setFreeState(now.quiz, { questionId, place, wanted }, result.reason, app.env.registries));
-  return result;
+  const result = clip.ok ? await put(shelf, clip, wanted, request, signal) : clip;
+  if (result.ok || !isFinal(result.reason)) return result;
+  const { reason } = result;
+  const noted = await shelf.edit((quiz) => setFreeState(quiz, { questionId, place, wanted }, reason, app.env.registries));
+  // Not noted: the place asks for something else by now, or its quiz is gone — then this answer is about nothing any more.
+  return noted ? result : notFilled(waitedIn(app, await shelf.read(), request) === undefined ? "gone" : "changed");
 }
 
 /**
@@ -177,11 +187,17 @@ async function fill(request: FreeRequest): Promise<FreeResult> {
  * minute when none was and it is longer than 3 minutes — and put in the place, which stops waiting in the same change.
  * One that cannot be had is noted on the wanted file, and the person is asked for a file of their own. A place the person
  * filled meanwhile keeps their file. Nothing is drawn and no toast is shown: whoever calls does that, and tells the
- * quiz's checklist (`tellChecklist`). Undo is {@link Filled}'s own (`undoFill`). The app's updates are held off meanwhile.
- * @param request - the place in the open quiz
+ * quiz's checklist (`tellChecklist`). The app's updates are held off meanwhile — and only they: a screen may be drawn again
+ * while a clip comes in, for nothing of it is on that screen (dom/update-hold.ts `isWorking`).
+ * @param request - the place in the quiz
  * @returns what was done or why not; a clip that did not get in leaves nothing on the device
  * @throws when a part of the app itself could not be loaded or the browser broke; the quiz is as it was
  */
 export async function fillFree(request: FreeRequest): Promise<FreeResult> {
-  return whileHeld(updateHold(request.app.context), () => fill(request));
+  const release = updateHold(request.app.context)();
+  try {
+    return await fill(request);
+  } finally {
+    release();
+  }
 }

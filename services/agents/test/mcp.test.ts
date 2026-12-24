@@ -27,10 +27,10 @@ describe("tools/list", () => {
     const having = (hint: "readOnlyHint" | "destructiveHint" | "idempotentHint"): string[] => tools.filter((tool) => tool.annotations?.[hint] === true).map((tool) => tool.name);
     // Every hint is said for every tool: a client's default for one left out is "destructive, not idempotent, open world".
     for (const tool of tools) expect(Object.keys(tool.annotations ?? {}).sort()).toEqual(["destructiveHint", "idempotentHint", "openWorldHint", "readOnlyHint", "title"]);
-    expect(having("readOnlyHint")).toEqual([STATUS_TOOL, "get_guide", "list_quizzes", "get_quiz", "get_round", "check_quiz"]);
+    expect(having("readOnlyHint")).toEqual([STATUS_TOOL, "get_guide", "list_quizzes", "get_quiz", "get_round", "check_quiz", "find_free_media"]);
     // Removing (the app asks the person first) and writing over what was there; adding, moving and showing are not.
     expect(having("destructiveHint")).toEqual(["update_question", "update_round", "update_quiz", "remove_item"]);
-    expect(having("idempotentHint")).toEqual([STATUS_TOOL, "get_guide", "list_quizzes", "get_quiz", "get_round", "check_quiz", "update_question", "update_round", "update_quiz", "open_in_app"]);
+    expect(having("idempotentHint")).toEqual([STATUS_TOOL, "get_guide", "list_quizzes", "get_quiz", "get_round", "check_quiz", "find_free_media", "update_question", "update_round", "update_quiz", "open_in_app"]);
     for (const source of TOOLS) {
       const listed = tools.find((tool) => tool.name === source.name);
       expect(listed?.annotations?.readOnlyHint).toBe(source.hints.readOnly);
@@ -72,7 +72,7 @@ describe("tools/list", () => {
     // named Quizzes in the app, and opening it is enough — the link comes back by itself.
     expect(NOT_OPEN).toBe("Quizmage is not open on the connected device. Ask the person to open quizmage.com → Quizzes on that device: the connection comes back by itself (its state is under “Connect an assistant” there).");
     const app = await App.open(key);
-    expect((await callTool(tokens.access_token, STATUS_TOOL)).content[0]?.text).toContain("is open on the connected device and offers 14 tools");
+    expect((await callTool(tokens.access_token, STATUS_TOOL)).content[0]?.text).toContain("is open on the connected device and offers 16 tools");
     app.close();
   });
 

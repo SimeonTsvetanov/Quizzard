@@ -10,7 +10,7 @@
 import { INPUT_MAX, TOOLS, type Tool, type ToolResult, oversized, runTool } from "@simeonts/quizzard-quiz-agent-tools";
 import type { App } from "../app/state.ts";
 import { updateHold } from "../dom/update-hold.ts";
-import { AGENT_WORDS, type AgentWords } from "../i18n/agent.ts";
+import { AGENT_WORDS, type AgentWords, type MediaAct } from "../i18n/agent.ts";
 import { type ScreenKeeper, createScreenKeeper } from "./screen.ts";
 import type { AgentServices, CallNote } from "./desk.ts";
 import { type CallWorkspace, createWorkspace } from "./workspace.ts";
@@ -61,6 +61,8 @@ export interface LogEntry {
   readonly title: string;
   /** The name of the quiz the call was about, when it named one. */
   readonly quiz?: string;
+  /** What the call did to a question's clip: the sheet says that instead of the tool. */
+  readonly act?: MediaAct;
   readonly outcome: LogOutcome;
   /** The person let an assistant in: where its sign-in went back to (`claude.ai`). The line is no call then: `tool` is empty. */
   readonly host?: string;
@@ -354,7 +356,7 @@ export function startAgentSession(app: App): AgentSession {
     const quizId = quizIdOf(input, result);
     const quiz = quizId === undefined ? undefined : workspace.nameOf(quizId);
     const tool = TOOLS.find((one) => one.name === name);
-    state.log.push({ at: workspace.now(), tool: tool?.name ?? "", title: tool?.title ?? "", ...(quiz === undefined ? {} : { quiz }), outcome: result.ok ? "done" : (note ?? "notDone"), ...(isClosed ? { closed: true as const } : {}) });
+    state.log.push({ at: workspace.now(), tool: tool?.name ?? "", title: tool?.title ?? "", ...(quiz === undefined ? {} : { quiz }), ...(result.ok && workspace.act ? { act: workspace.act } : {}), outcome: result.ok ? "done" : (note ?? "notDone"), ...(isClosed ? { closed: true as const } : {}) });
     if (state.log.length > LOG_MAX) state.log.splice(0, state.log.length - LOG_MAX);
     for (const listener of [...logged]) listener();
     tellChanged(state);

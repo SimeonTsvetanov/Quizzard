@@ -42,7 +42,7 @@ const execute = (page: Page, name: string, input: object): Promise<unknown> => p
   return api.executeTool(found, value);
 }, [name, input] as const);
 
-test("takes all fourteen tools with their annotations, runs create_quiz, and gives them back on Stop", async ({ page }) => {
+test("takes all sixteen tools with their annotations, runs create_quiz, and gives them back on Stop", async ({ page }) => {
   await openWithAgent(page);
   expect(await page.evaluate(() => typeof (document as unknown as { modelContext?: { registerTool?: unknown } }).modelContext?.registerTool), "this Chromium has no document.modelContext with --enable-features=WebMCP: find the feature's new name (docs/agents/STACK.md, WebMCP → Testing)").toBe("function");
   expect(await listed(page)).toEqual([]);
@@ -51,7 +51,7 @@ test("takes all fourteen tools with their annotations, runs create_quiz, and giv
   await expect(sheet(page).locator("[data-agent-browser]")).toHaveAttribute("data-agent-browser", "on");
 
   const tools = await listed(page);
-  expect(tools).toHaveLength(14);
+  expect(tools).toHaveLength(16);
   expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(["get_guide", "list_quizzes", "create_quiz", "update_question", "remove_item", "open_in_app"]));
   expect(tools.find((tool) => tool.name === "remove_item")).toMatchObject({ title: "Remove a question, a round or a quiz", annotations: { readOnlyHint: false, consequentialHint: true, untrustedContentHint: false }, fields: ["quizId", "what", "id"] });
   expect(tools.find((tool) => tool.name === "get_round")).toMatchObject({ annotations: { readOnlyHint: true, consequentialHint: false, untrustedContentHint: true } });

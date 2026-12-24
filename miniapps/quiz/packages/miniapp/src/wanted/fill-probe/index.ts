@@ -2,7 +2,7 @@
 // for it (the sheet, MD-06) — in the e2e build only (app/test/probe/filling.html; never in app/dist). It opens a stored
 // quiz of the creator's own library, gives every file it waits for a picker, and stores what the picks make of it; the
 // app then opens that quiz as any other (tests/e2e/quiz-wanted-fill.spec.ts). A place that names a free clip also gets a
-// button that tries it (wanted/free.ts, PLAN MD-07; tests/e2e/quiz-free-clip.spec.ts), until the queue does (MD-09).
+// button that tries it alone (wanted/free.ts, PLAN MD-07; tests/e2e/quiz-free-clip.spec.ts): in the app the queue does.
 import { type Quiz, defaultEnv } from "@simeonts/quizzard-quiz-core";
 import { type WantedSlot, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import type { App } from "../../app/state.ts";
@@ -43,6 +43,7 @@ async function probeApp(root: HTMLElement, quizId: string): Promise<{ readonly a
   // because filling reads only these members; a whole App would need the shell, a history and the screens
   const app = {
     signal: new AbortController().signal, store, env: defaultEnv, media, lang: "en", t: createTranslator("en"), current,
+    route: { screen: "quiz", quiz: quizId }, shown: () => Promise.resolve(),
     view: { hasAskedToKeep: true }, context: { shell: shellIn(root) },
     change(quiz: Quiz, entries = app.current?.media ?? []) {
       const next: StoredQuiz = { quiz, media: entries };

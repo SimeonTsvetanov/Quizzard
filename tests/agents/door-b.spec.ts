@@ -101,7 +101,7 @@ test("Connect shows the code and the three steps; an assistant signs in with it,
 
   await test.step("before the person's yes the assistant already sees the tools, and a call says to wait for the person and to press \"Let it in\"; nothing is changed in the app", async () => {
     const tools = await claude.tools();
-    expect(tools).toHaveLength(15);
+    expect(tools).toHaveLength(17);
     expect(tools).toEqual(expect.arrayContaining(["quizmage_status", "list_quizzes", "create_quiz", "update_question", "remove_item"]));
     const early = await claude.call("create_quiz", { quiz: { name: "Too early", rounds: [{ name: "One", questions: [{ q: "2 + 2?", a: "4" }] }] } });
     expect(early.isError).toBe(true);
@@ -126,11 +126,11 @@ test("Connect shows the code and the three steps; an assistant signs in with it,
     expect((await remembered(page))?.host).toBe(HOST);
   });
 
-  await test.step("tools/list: the same list as before the yes — the app's fourteen tools and the relay's own — and the status tool names the first step", async () => {
+  await test.step("tools/list: the same list as before the yes — the app's sixteen tools and the relay's own — and the status tool names the first step", async () => {
     const tools = await claude.tools();
-    expect(tools).toHaveLength(15);
+    expect(tools).toHaveLength(17);
     expect(tools).toEqual(expect.arrayContaining(["quizmage_status", "list_quizzes", "create_quiz", "update_question", "remove_item", "get_guide"]));
-    expect((await claude.call("quizmage_status")).text).toContain("offers 14 tools: every one works now, and changes show on the person's screen at once. Start with get_guide.");
+    expect((await claude.call("quizmage_status")).text).toContain("offers 16 tools: every one works now, and changes show on the person's screen at once. Start with get_guide.");
   });
 
   await page.keyboard.press("Escape");
@@ -218,7 +218,7 @@ test("a reload with the door remembered: calls work again without a new code; wi
     const answer = await claude.call("list_quizzes");
     expect(answer.isError).toBe(true);
     expect(answer.text).toContain("Quizmage is not open on the connected device");
-    expect(await claude.tools()).toHaveLength(15);
+    expect(await claude.tools()).toHaveLength(17);
     expect(await claude.status()).toBe(200);
   });
 
@@ -247,7 +247,7 @@ test("a question closed with Escape is no answer: the sign-in waits in the row a
     await expect(waiting(page).locator("p")).toHaveText(["An assistant is waiting to be let in:", HOST, NAME_LINE]);
     await expect(waiting(page).getByRole("button")).toHaveText(["Refuse", "Let it in"]);
     await expect(listed(page)).toHaveCount(0);
-    expect(await claude.tools()).toHaveLength(15);
+    expect(await claude.tools()).toHaveLength(17);
     const early = await claude.call("list_quizzes");
     expect(early.isError).toBe(true);
     expect(early.text).toContain("waiting for the person to allow it in Quizmage");
@@ -294,7 +294,7 @@ test("two assistants: each is let in by its own yes; Disconnect on one ends that
       const second = await signIn((await code.textContent()) ?? "");
       more.push(second);
       // The second can call nothing while the first works: it sees the list, and its call is answered "waiting".
-      expect(await second.tools()).toHaveLength(15);
+      expect(await second.tools()).toHaveLength(17);
       const early = await second.call("list_quizzes");
       expect(early.isError).toBe(true);
       expect(early.text).toContain("waiting for the person to allow it in Quizmage");

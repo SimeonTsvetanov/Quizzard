@@ -86,7 +86,7 @@ describe("what a session costs, with every cap off", () => {
       await app?.allow();
     });
     const list = await spent(async () => {
-      expect((await listTools(token)).length).toBe(15);
+      expect((await listTools(token)).length).toBe(17);
     });
     const calls = 200;
     const calling = await spent(async () => {
