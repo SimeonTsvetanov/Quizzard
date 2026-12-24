@@ -101,11 +101,15 @@ async function takeAll(app: App, picks: readonly PackPick[], tracks: ReadonlyMap
       byQuestion.set(pick.questionId, known);
       continue;
     }
-    const file = new File([await songPiece(song, seconds, signal)], `${track.title}.m4a`, { type: "audio/mp4" });
+    const piece = await songPiece(song, seconds, signal);
+    const name = `${track.title}.m4a`;
+    const file = new File([piece], name, { type: "audio/mp4" });
+    // A song that could not be cut is there whole, and then a part of nothing.
+    const source = seconds === null || piece === song ? {} : { source: { name, seconds: track.seconds, from: 0, to: seconds } };
     const result = await importMedia(file, { type: "audio", usedBytes: used, id: app.env.ids(), hasRoomFor });
     if (signal.aborted) throw new PackError("PACK_CANCELLED", "cancelled");
     if (!result.ok) throw new PackError("PACK_FAILED", `${track.id}: ${result.reason}`);
-    taken.push({ entry: { ...result.entry, credit: packCredit(track) }, blob: result.blob });
+    taken.push({ entry: { ...result.entry, credit: packCredit(track), ...source }, blob: result.blob });
     used += result.entry.bytes;
     byKey.set(key, result.entry.id);
     byQuestion.set(pick.questionId, result.entry.id);

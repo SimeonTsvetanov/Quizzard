@@ -3,9 +3,11 @@
 // the pattern of the phone galleries' trimmers. Dragging a handle shows the frame it is on; a tap on
 // the track moves the playhead; the arrow keys move a focused handle.
 import { clockText } from "@simeonts/quizzard-quiz-core";
+import { isCutRange } from "@simeonts/quizzard-quiz-core/wanted";
 import { h } from "../../dom/h.ts";
 import { icon } from "../../dom/icons.ts";
 import type { Translate } from "../../i18n/translate.ts";
+import type { KeptPart } from "./made.ts";
 import { drawStrip } from "./strip.ts";
 
 /** The chosen part and its controls. */
@@ -13,6 +15,8 @@ export interface Trim {
   readonly element: HTMLElement;
   readonly start: () => number;
   readonly end: () => number;
+  /** The whole clip's length; 0 until it is known. */
+  readonly length: () => number;
   /** Settles once the clip's length is known and the handles stand at its ends; until then nothing can be cut. */
   readonly ready: Promise<void>;
   /** Stops what the bar started (the drawing of the track). */
@@ -36,6 +40,12 @@ interface Bar {
 }
 
 const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
+
+/** Where the handles stand at first: around the part asked for; at the clip's ends when none was, or the clip has no such part. */
+function openingPart(duration: number, { from = 0, to = duration }: KeptPart): Pick<State, "from" | "to"> {
+  const part = { from, to: Math.min(to, duration) };
+  return isCutRange(part.from, part.to) ? part : { from: 0, to: duration };
+}
 
 /** Seconds with a tenth: "0:12.5". */
 function fine(seconds: number): string {
@@ -136,8 +146,9 @@ function createPlay(state: State, media: HTMLMediaElement, t: Translate): HTMLBu
  * @param isVideo - whether the track shows frames
  * @param t - the translator
  * @param length - the clip's length as its file says, for a clip whose player does not know it (a recording without a length, a format the element cannot play)
+ * @param keep - the part the handles stand around at first; the whole clip when left out
  */
-export function createTrim(media: HTMLMediaElement, file: Blob, isVideo: boolean, t: Translate, length: Promise<number>): Trim {
+export function createTrim(media: HTMLMediaElement, file: Blob, isVideo: boolean, t: Translate, length: Promise<number>, keep: KeptPart = {}): Trim {
   const state: State = { duration: 0, from: 0, to: 0 };
   const canvas = h("canvas", { class: "quiz-cut-strip" });
   const handles = { from: handle("from", t("cut.from")), to: handle("to", t("cut.to")) };
@@ -152,7 +163,8 @@ export function createTrim(media: HTMLMediaElement, file: Blob, isVideo: boolean
   const begin = (seconds: number): void => {
     if (state.duration > 0 || !Number.isFinite(seconds) || seconds <= 0) return;
     state.duration = seconds;
-    state.to = seconds;
+    Object.assign(state, openingPart(seconds, keep));
+    if (state.from > 0) media.currentTime = state.from; // a video shows the frame the part starts with
     redraw();
     const box = track.getBoundingClientRect();
     canvas.width = Math.round(box.width * window.devicePixelRatio);
@@ -176,5 +188,5 @@ export function createTrim(media: HTMLMediaElement, file: Blob, isVideo: boolean
   listenPointer(bar, state, media, redraw);
   listenKeys(bar, state, media, redraw);
   const element = h("div", { class: "quiz-cut-trim" }, track, h("div", { class: "quiz-cut-row" }, createPlay(state, media, t), bar.label));
-  return { element, start: () => state.from, end: () => state.to, ready, destroy: () => { strips.abort(); } };
+  return { element, start: () => state.from, end: () => state.to, length: () => state.duration, ready, destroy: () => { strips.abort(); } };
 }

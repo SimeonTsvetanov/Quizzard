@@ -18,7 +18,8 @@
     "miniapp.d.ts",
     "test",
     "mascots.d.ts",
-    "marking-probe.d.ts"
+    "marking-probe.d.ts",
+    "fill-probe.d.ts"
   ],
   "references": [
     {

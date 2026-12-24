@@ -1,5 +1,5 @@
-// The marking probe page (online PLAN ON-07a): a build of its own, run only at the end of the e2e build
-// (vite.e2e.config.ts → probePage()), into app/test/dist/probe/. Its own module graph, as the /mascots page's
+// The probe pages — the marking probe (online PLAN ON-07a) and the fill probe (agents media PLAN MD-05): a build of their
+// own, run only at the end of the e2e build (vite.e2e.config.ts → probePage()), into app/test/dist/probe/. Its own module graph, as the /mascots page's
 // (vite.mascots.config.ts): it shares no chunk with the app, so no budget, precache or exported template sees it, and
 // app/dist never has it (app/build/probe-page.test.ts). Written after the e2e app's service worker, so never precached.
 import { fileURLToPath } from "node:url";
@@ -22,7 +22,7 @@ export default defineConfig({
     target: "es2024",
     outDir: fromHere("./dist/probe"),
     emptyOutDir: true,
-    rolldownOptions: { input: { marking: fromHere("./probe/marking.html") } },
+    rolldownOptions: { input: { marking: fromHere("./probe/marking.html"), filling: fromHere("./probe/filling.html") } },
     // Fonts are never inlined: a `data:` URL is blocked by `font-src 'self'` (CSP).
     assetsInlineLimit: (file: string) => (/\.woff2?$/.test(file) ? false : undefined),
   },

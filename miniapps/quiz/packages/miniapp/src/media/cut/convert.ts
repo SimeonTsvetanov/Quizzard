@@ -2,8 +2,9 @@
 // lazy: loaded with the cut window). The picked file is read in pieces from the disk, never whole
 // (BlobSource), so its size is not a matter of memory; what is written is — it is collected here
 // and the cut is stopped as soon as it has outgrown what a quiz takes (`maxBytes`), long before a
-// phone runs out of memory. MP4 only: that is what a quiz file and an exported quiz carry.
-import { ALL_FORMATS, BlobSource, Conversion, Input, Mp4OutputFormat, Output, Quality, StreamTarget, canEncode, type StreamTargetChunk } from "mediabunny";
+// phone runs out of memory. MP4 only: that is what a quiz file and an exported quiz carry — but for a sound whose packets
+// are copied as they are: an MP3 stays one.
+import { ALL_FORMATS, BlobSource, Conversion, Input, MP3, MP4, Mp3OutputFormat, Mp4OutputFormat, Output, type OutputFormat, Quality, StreamTarget, canEncode, type StreamTargetChunk } from "mediabunny";
 
 /** How hard the clip is squeezed. */
 export type CutLevel = "high" | "medium" | "low";
@@ -122,6 +123,61 @@ export async function cutClip(options: CutOptions): Promise<CutResult> {
   }
 }
 
+/** How a part of a sound is copied out: the container it is written in and how far its packets may move on the time line. */
+interface CopyPlan {
+  readonly format: OutputFormat;
+  readonly mime: string;
+  /** Most seconds the packets may be shifted for the container to take them; 0 = they stand exactly where they stood. */
+  readonly shiftTolerance: number;
+}
+
+/** Copies the packets of a part of a sound into a new file; `null` when they cannot be copied as they are, or `signal` ended. */
+async function copySound(input: Input, part: { readonly start: number; readonly end: number }, plan: CopyPlan, signal: AbortSignal): Promise<Blob | null> {
+  const written = collector();
+  const output = new Output({ format: plan.format, target: new StreamTarget(written.writable) });
+  const conversion = await Conversion.init({ input, output, trim: { ...part }, video: { discard: true }, audio: {}, copy: { mode: "forced", shiftTolerance: plan.shiftTolerance } });
+  const hasLost = conversion.discardedTracks.some((one) => one.reason !== "discarded_by_user");
+  if (signal.aborted || !conversion.isValid || hasLost) return null;
+  signal.addEventListener("abort", () => { void conversion.cancel(); }, { once: true });
+  await conversion.execute();
+  return written.blob(plan.mime);
+}
+
+/**
+ * How the part of a file is copied, by what the file really is (a name can say anything): an MP3 stays MP3 — its packets
+ * in an MP4 are not known to play in Safari — and AAC or Opus in an MP4/M4A stays there. `null` = it must be encoded.
+ */
+async function copyPlan(input: Input): Promise<CopyPlan | null> {
+  const format = await input.getFormat();
+  const codec = await (await input.getPrimaryAudioTrack())?.getCodec();
+  // An MP3 has no time stamps, so its packets must be let move, or none is taken (agents STACK "Media", 2026-12-24).
+  if (format === MP3 && codec === "mp3") return { format: new Mp3OutputFormat(), mime: "audio/mpeg", shiftTolerance: Infinity };
+  if (format === MP4 && (codec === "aac" || codec === "opus")) return { format: new Mp4OutputFormat(), mime: "audio/mp4", shiftTolerance: 0 };
+  return null;
+}
+
+/**
+ * A part of an MP3 or M4A sound, cut without encoding it again: no loss, and no encoder needed. Whole packets are kept,
+ * and the few before the start that the first one needs, so the piece is a little longer than asked: up to 0.3 s, 0.6 s
+ * for an MP3 of a low rate.
+ * @param file - the sound
+ * @param part - what to keep, in seconds of it
+ * @param signal - stops the cut
+ * @returns the piece in the format the file has; `null` when it cannot be copied, or `signal` ended
+ */
+export async function copyPart(file: Blob, part: { readonly start: number; readonly end: number }, signal: AbortSignal): Promise<Blob | null> {
+  const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
+  try {
+    const plan = await copyPlan(input);
+    return plan === null ? null : await copySound(input, part, plan, signal);
+  } catch {
+    // Not readable packet by packet, or stopped: the caller asks the signal, and else tries to encode it.
+    return null;
+  } finally {
+    input.dispose();
+  }
+}
+
 /**
  * The first `seconds` of a sound, cut without encoding it again: its packets are copied as they are, so the
  * piece sounds like the file and weighs only its share (Quizmage's own music, DECISIONS 2026-12-02). Needs no
@@ -134,14 +190,7 @@ export async function cutClip(options: CutOptions): Promise<CutResult> {
 export async function copyCutSound(file: Blob, seconds: number, signal: AbortSignal): Promise<Blob | null> {
   const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
   try {
-    const written = collector();
-    const output = new Output({ format: new Mp4OutputFormat(), target: new StreamTarget(written.writable) });
-    const conversion = await Conversion.init({ input, output, trim: { start: 0, end: seconds }, video: { discard: true }, audio: {}, copy: { mode: "forced" } });
-    const hasLost = conversion.discardedTracks.some((one) => one.reason !== "discarded_by_user");
-    if (signal.aborted || !conversion.isValid || hasLost) return null;
-    signal.addEventListener("abort", () => { void conversion.cancel(); }, { once: true });
-    await conversion.execute();
-    return written.blob("audio/mp4");
+    return await copySound(input, { start: 0, end: seconds }, { format: new Mp4OutputFormat(), mime: "audio/mp4", shiftTolerance: 0 }, signal);
   } catch {
     // A file that cannot be read for copying is kept whole: it is checked like any song afterwards.
     return null;

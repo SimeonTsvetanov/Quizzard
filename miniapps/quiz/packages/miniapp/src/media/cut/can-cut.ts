@@ -19,8 +19,12 @@ export function canCut(type: MediaType): type is "audio" | "video" {
   return typeof scope.AudioEncoder === "function" && (type === "audio" || typeof scope.VideoEncoder === "function");
 }
 
-/** Whether a file is a clip of the wanted type at all, by its MIME type or its ending. */
-function isClipOf(type: "audio" | "video", file: { readonly name: string; readonly type: string }): boolean {
+/**
+ * Whether a file is a clip of the wanted type at all, by its MIME type or its ending.
+ * @param type - audio or video
+ * @param file - the picked file
+ */
+export function isClipOf(type: "audio" | "video", file: { readonly name: string; readonly type: string }): boolean {
   return file.type.toLowerCase().startsWith(`${type}/`) || CLIP_ENDINGS[type].test(file.name);
 }
 

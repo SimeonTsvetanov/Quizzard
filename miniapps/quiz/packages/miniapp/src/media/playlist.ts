@@ -4,10 +4,11 @@
 // songs. A question that has music keeps it. Where the browser can cut a clip, each song is cut to the
 // time of the question it goes to (from its start), so twenty songs do not fill the quiz; elsewhere a song
 // is taken whole when it is within the limits. A song that cannot be taken is named in the result.
-import { MEDIA_RULES, type MediaEntry, assignMusic, effectiveSeconds, mimeOf, questionsWithoutMusic, setWantsMusic, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
+import { MEDIA_RULES, type MediaEntry, type MediaSource, assignMusic, effectiveSeconds, mimeOf, questionsWithoutMusic, setWantsMusic, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { hasRoomFor } from "../storage/space.ts";
 import { canCut } from "./cut/can-cut.ts";
+import { cutMade } from "./cut/made.ts";
 import { importMedia } from "./import.ts";
 
 /** What a playlist did. */
@@ -37,20 +38,21 @@ export function songsOf(files: readonly File[]): readonly File[] {
   return files.filter(isSong).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
 }
 
-/** A song cut to the first `seconds` of it, where the browser can and it is worth it; else the song as it is. */
-async function fitted(file: File, seconds: number, signal: AbortSignal): Promise<File> {
-  if (!canCut("audio")) return file;
+/** A song cut to the first `seconds` of it, where the browser can and it is worth it; else the song as it is, without a source. */
+async function fitted(file: File, seconds: number, signal: AbortSignal): Promise<{ readonly file: File; readonly source?: MediaSource }> {
+  if (!canCut("audio")) return { file };
   try {
     const { clipSeconds, cutClip } = await import("./cut/convert.ts");
     const length = await clipSeconds(file);
     const wanted = Math.max(seconds, SHORTEST_CUT);
     const isLong = length > wanted + WORTH_CUTTING;
-    if (!isLong && file.size <= MEDIA_RULES.audio.maxBytes && MEDIA_RULES.audio.mimes.includes(mimeOf(file.type, file.name))) return file;
-    const cut = await cutClip({ file, isVideo: false, start: 0, end: isLong ? wanted : length, maxHeight: null, level: "medium", maxBytes: MEDIA_RULES.audio.maxBytes, onProgress: () => undefined, signal });
-    return cut.ok ? new File([cut.blob], `${file.name.replace(/\.[a-z0-9]{1,5}$/i, "")}.m4a`, { type: cut.blob.type }) : file;
+    if (!isLong && file.size <= MEDIA_RULES.audio.maxBytes && MEDIA_RULES.audio.mimes.includes(mimeOf(file.type, file.name))) return { file };
+    const end = isLong ? wanted : length;
+    const cut = await cutClip({ file, isVideo: false, start: 0, end, maxHeight: null, level: "medium", maxBytes: MEDIA_RULES.audio.maxBytes, onProgress: () => undefined, signal });
+    return cut.ok ? cutMade(cut.blob, { name: file.name, seconds: length, from: 0, to: end }) : { file };
   } catch {
     // A song this browser cannot read for cutting: the usual check below says what is wrong with it.
-    return file;
+    return { file };
   }
 }
 
@@ -73,7 +75,7 @@ export async function addPlaylist(app: App, files: readonly File[], onProgress: 
   for (const [index, song] of songs.entries()) {
     onProgress(index, songs.length);
     const place = missing[index];
-    const file = await fitted(song, place ? effectiveSeconds(place.round, place.question) : SHORTEST_CUT, app.signal);
+    const { file, source } = await fitted(song, place ? effectiveSeconds(place.round, place.question) : SHORTEST_CUT, app.signal);
     const result = await importMedia(file, { type: "audio", usedBytes, id: app.env.ids(), hasRoomFor });
     if (app.signal.aborted || app.current?.quiz.id !== quizId) return null;
     if (!result.ok) {
@@ -82,7 +84,7 @@ export async function addPlaylist(app: App, files: readonly File[], onProgress: 
     }
     await app.store.putMedia(quizId, result.entry.id, result.blob);
     app.media.add(result.entry.id, result.blob);
-    taken.push(result.entry);
+    taken.push(source ? { ...result.entry, source } : result.entry);
     usedBytes += result.entry.bytes;
   }
   const now = app.current;

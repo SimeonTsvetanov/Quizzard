@@ -11,6 +11,7 @@ import { bytesText } from "../../format.ts";
 import type { Translate } from "../../i18n/translate.ts";
 import { formatName } from "../refusal-text.ts";
 import { cutFormat, cutReason } from "./can-cut.ts";
+import { type CutMade, type KeptPart, cutMade } from "./made.ts";
 import { canRead, canWriteMp4, clipSeconds, cutClip, type CutLevel } from "./convert.ts";
 import { createTrim, type Trim } from "./trim.ts";
 
@@ -26,6 +27,8 @@ export interface CutDialogOptions {
   readonly maxBytes: number;
   /** Whether the file can be used as it is: then cutting is an offer, not a must. */
   readonly fits: boolean;
+  /** The part to keep the window opens with; the whole clip when left out. */
+  readonly keep?: KeptPart;
   /** Ends when the editor is left or drawn again: the window closes with it, and a running cut stops. */
   readonly signal: AbortSignal;
 }
@@ -46,14 +49,9 @@ function choice(label: string, options: readonly (readonly [string, string])[], 
   return { field: h("label", { class: "quiz-cut-field" }, h("span", { class: "quiz-label" }, label), select), select };
 }
 
-/** The new file's name: the picked one's, with the ending of what it is now. */
-function cutName(name: string, type: "audio" | "video"): string {
-  return `${name.replace(/\.[a-z0-9]{1,5}$/i, "")}.${type === "video" ? "mp4" : "m4a"}`;
-}
-
 /** Runs the cut; the new file, or `null` with the reason shown in the window. */
-async function run(parts: Parts, signal: AbortSignal): Promise<File | null> {
-  const { options, problem, bar, start } = parts;
+async function run(parts: Parts, signal: AbortSignal): Promise<CutMade | null> {
+  const { options, trim, problem, bar, start } = parts;
   const { t, file, type } = options;
   const say = (text: string): null => {
     problem.textContent = text;
@@ -64,13 +62,14 @@ async function run(parts: Parts, signal: AbortSignal): Promise<File | null> {
   start.disabled = true;
   bar.hidden = false;
   bar.value = 0;
+  const part = { from: trim.start(), to: trim.end() };
   try {
     const result = await cutClip({
-      file, isVideo: type === "video", start: parts.trim.start(), end: parts.trim.end(),
+      file, isVideo: type === "video", start: part.from, end: part.to,
       maxHeight: parts.size.value === "original" ? null : Number(parts.size.value), level: parts.level.value as CutLevel,
       maxBytes: options.maxBytes, onProgress: (fraction) => { bar.value = fraction; }, signal,
     });
-    if (result.ok) return new File([result.blob], cutName(file.name, type), { type: result.blob.type });
+    if (result.ok) return cutMade(result.blob, { name: file.name, seconds: trim.length(), ...part });
     if (result.reason === "too-big") return say(t("cut.stillTooBig", { limit: bytesText(options.maxBytes, options.lang) }));
     return say(result.reason === "unsupported" ? t("cut.unsupported") : "");
   } catch (error) {
@@ -103,21 +102,21 @@ function player(type: "audio" | "video", url: string): HTMLMediaElement {
 /**
  * Opens the cut window for a clip.
  * @param options - the clip, its type, the limit and whether it already fits
- * @returns the new file; `null` when the window was closed without one; `"unreadable"` when the file
- * is no clip this browser can read, or the browser cannot write what a quiz carries (no window was shown)
+ * @returns the new file and what it is a part of; `null` when the window was closed without one; `"unreadable"` when
+ * the file is no clip this browser can read, or the browser cannot write what a quiz carries (no window was shown)
  */
-export async function openCutDialog(options: CutDialogOptions): Promise<File | null | "unreadable"> {
+export async function openCutDialog(options: CutDialogOptions): Promise<CutMade | null | "unreadable"> {
   const isVideo = options.type === "video";
   if (!(await canWriteMp4(isVideo)) || !(await canRead(options.file, isVideo))) return "unreadable";
   if (options.signal.aborted) return null;
   return show(options);
 }
 
-function show(options: CutDialogOptions): Promise<File | null> {
+function show(options: CutDialogOptions): Promise<CutMade | null> {
   const { t, file, type, host } = options;
   const url = URL.createObjectURL(file);
   const media = player(type, url);
-  const trim = createTrim(media, file, type === "video", t, clipSeconds(file));
+  const trim = createTrim(media, file, type === "video", t, clipSeconds(file), options.keep);
   const size = choice(t("cut.size"), [["original", t("cut.asItIs")], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]], "720", "data-cut-size");
   const level = choice(t("cut.quality"), [["high", t("cut.high")], ["medium", t("cut.medium")], ["low", t("cut.low")]], "medium", "data-cut-quality");
   size.field.hidden = type !== "video";
@@ -138,7 +137,7 @@ function show(options: CutDialogOptions): Promise<File | null> {
   const parts: Parts = { options, trim, size: size.select, level: level.select, problem, bar, start };
   const working = new AbortController();
   return new Promise((resolve) => {
-    let answer: File | null = null;
+    let answer: CutMade | null = null;
     start.addEventListener("click", () => {
       void run(parts, working.signal).then((cut) => {
         if (cut === null) return;

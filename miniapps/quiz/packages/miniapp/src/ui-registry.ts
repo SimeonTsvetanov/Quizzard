@@ -9,6 +9,7 @@ import type { Lang } from "./contract.ts";
 import type { HoldUpdates } from "./dom/update-hold.ts";
 import type { IconName } from "./dom/icons.ts";
 import type { TextKey, Translate } from "./i18n/translate.ts";
+import type { KeptPart } from "./media/cut/made.ts";
 
 export type { SlideLabels, SlideView } from "@simeonts/quizzard-quiz-player/render";
 
@@ -53,11 +54,12 @@ export interface QuestionFiles {
   needsCut(file: File): boolean;
   /**
    * Opens the cut window for a picked file — or, with `null`, for the file the question has — and
-   * takes the new file like {@link pick}. `signal` ends with the editor: the window closes with it.
+   * takes the new file like {@link pick}. `signal` ends with the editor: the window closes with it. `keep` is the part the
+   * window opens with; the whole clip when left out.
    * @returns `null` when the new file is on the question or nothing had to change; else the message
    * that says what is still wrong (a file that must be cut was not)
    */
-  cut(source: File | null, signal: AbortSignal): Promise<string | null>;
+  cut(source: File | null, signal: AbortSignal, keep?: KeptPart): Promise<string | null>;
   /** Holds the app's automatic updates off while the picker is open or a file is read, cut or stored. */
   readonly holdUpdates: HoldUpdates;
 }
