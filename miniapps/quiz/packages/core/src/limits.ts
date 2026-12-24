@@ -24,6 +24,15 @@ export const HOST_NOTE_MAX = 500;
 /** Longest points note ("1 for the band, 2 with the song"), in characters. */
 export const POINTS_NOTE_MAX = 80;
 
+/** Longest description of a wanted file (`WantedFile.what`), in characters. */
+export const WANTED_TEXT_MAX = 200;
+/** Longest name a wanted file is matched by (`WantedFile.name`), in characters. */
+export const WANTED_NAME_MAX = 80;
+/** Most files one quiz may wait for. */
+export const WANTED_PER_QUIZ_MAX = 100;
+/** Shortest part of a clip that can be kept, in seconds: the trim bar's own least length. */
+export const CUT_MIN_SECONDS = 0.5;
+
 /** Most accepted answers of one Golden pyramid question (SPEC §10: "name a US state" has 50). */
 export const LIST_ITEMS_MAX = 60;
 /** Largest number (either sign) a `number` answer keeps: enough for any count, year, distance or price. */

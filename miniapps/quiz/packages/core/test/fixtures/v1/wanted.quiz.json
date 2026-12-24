@@ -1,0 +1,130 @@
+{
+  "format": "quizzard-quiz",
+  "version": 1,
+  "quiz": {
+    "id": "quiz-wanted-v1",
+    "name": "Музикална вечер / Music night",
+    "createdAt": "2026-12-24T18:00:00.000Z",
+    "updatedAt": "2026-12-24T18:30:00.000Z",
+    "language": "bg",
+    "rounds": [
+      {
+        "id": "r1",
+        "kind": "standard",
+        "name": "Химни",
+        "defaults": {
+          "seconds": 30,
+          "points": {
+            "value": 1
+          },
+          "questionKind": "audio",
+          "answerType": "open"
+        },
+        "questions": [
+          {
+            "id": "q1",
+            "kind": "audio",
+            "prompt": "Чий е този химн?",
+            "wanted": {
+              "type": "audio",
+              "what": "Първите 20 секунди от химна на България, инструментал",
+              "name": "Мила Родино",
+              "from": 0,
+              "to": 20,
+              "free": {
+                "wiki": "en",
+                "of": "Bulgaria",
+                "play": "anthem"
+              }
+            },
+            "answer": {
+              "type": "open",
+              "text": "…"
+            }
+          },
+          {
+            "id": "q2",
+            "kind": "audio",
+            "prompt": "Whose anthem is this?",
+            "wanted": {
+              "type": "audio",
+              "what": "The anthem of France",
+              "free": {
+                "file": "File:La Marseillaise.ogg"
+              },
+              "freeState": "not-found"
+            },
+            "answer": {
+              "type": "open",
+              "text": "…"
+            }
+          },
+          {
+            "id": "q3",
+            "kind": "video",
+            "prompt": "Which film is this scene from?",
+            "wanted": {
+              "type": "video",
+              "what": "The opening scene of “Козият рог”",
+              "from": 12.5,
+              "to": 40
+            },
+            "answer": {
+              "type": "open",
+              "text": "…"
+            }
+          },
+          {
+            "id": "q4",
+            "kind": "text",
+            "prompt": "Кой пее „Облаче ле бяло“?",
+            "answerWanted": {
+              "type": "audio",
+              "what": "The song's chorus",
+              "later": {
+                "kept": true
+              }
+            },
+            "answer": {
+              "type": "open",
+              "text": "…"
+            }
+          },
+          {
+            "id": "q5",
+            "kind": "audio",
+            "prompt": "Who sings this?",
+            "media": {
+              "id": "m-cut"
+            },
+            "answer": {
+              "type": "open",
+              "text": "…"
+            }
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "teams": 4
+    }
+  },
+  "media": [
+    {
+      "id": "m-cut",
+      "type": "audio",
+      "mime": "audio/mp4",
+      "name": "Bohemian Rhapsody.m4a",
+      "bytes": 412345,
+      "seconds": 30,
+      "credit": "Jane Doe · CC BY-SA 4.0 · Wikimedia Commons",
+      "source": {
+        "name": "Bohemian Rhapsody.mp3",
+        "seconds": 354.6,
+        "from": 185,
+        "to": 215,
+        "commons": "File:Bohemian Rhapsody.ogg"
+      }
+    }
+  ]
+}

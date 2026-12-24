@@ -23,6 +23,40 @@ export interface MediaRef {
   readonly id: string;
 }
 
+/** A free clip to try before the person is asked: a Commons file, or a Wikipedia article (its language and title) and which of its clips. */
+export type FreeClip =
+  | { readonly file: string }
+  | { readonly wiki: string; readonly of: string; readonly play: "audio" | "anthem" | "voice" | "pronunciation" | "video" };
+
+/** A file a question waits for (wanted.ts; agents media SPEC §4). Its texts were typed by an assistant or a person: untrusted, shown as plain text. */
+export interface WantedFile {
+  readonly type: "audio" | "video";
+  /** What to add, for the person: "The first 20 s of the Bulgarian anthem, instrumental". */
+  readonly what: string;
+  /** Words a file's name is matched by when several are picked at once: "Mila Rodino". */
+  readonly name?: string;
+  /** Where the part to keep starts, in seconds of the file; absent = at its start. */
+  readonly from?: number;
+  /** Where the part to keep ends, in seconds of the file; absent = at its end. */
+  readonly to?: number;
+  readonly free?: FreeClip;
+  /** Set by the app after it tried `free`: why it is the person's turn now. */
+  readonly freeState?: "not-found" | "cannot-convert" | "too-big";
+}
+
+/** What a stored clip is a part of, written by every cut. For reading only: the clip plays without it. */
+export interface MediaSource {
+  /** The name of the file it was cut from. */
+  readonly name?: string;
+  /** That file's length, in seconds. */
+  readonly seconds?: number;
+  /** The part that was kept, in seconds of that file. */
+  readonly from: number;
+  readonly to: number;
+  /** The title on Wikimedia Commons ("File:…"), when the file came from there. */
+  readonly commons?: string;
+}
+
 /** One stored file's description; the bytes themselves live apart (IndexedDB blob, quiz file, export). */
 export interface MediaEntry {
   readonly id: string;
@@ -46,6 +80,8 @@ export interface MediaEntry {
    * question's editor (not on the slide): set for a picture taken from a free source, absent for the person's own file.
    */
   readonly credit?: string;
+  /** What the clip is a part of; absent for a file stored whole. */
+  readonly source?: MediaSource;
 }
 
 /** An answer: `type` names its answer-type registry entry, the other fields are that type's own. */
@@ -68,6 +104,10 @@ export interface Question {
   readonly answerMedia?: MediaRef;
   /** A sound played while the question's time runs (music.ts); several questions may share it. Not for a question whose own file is a clip. */
   readonly music?: MediaRef;
+  /** The file asked for as `media`; gone once it is there. */
+  readonly wanted?: WantedFile;
+  /** The file asked for as `answerMedia`; gone once it is there. */
+  readonly answerWanted?: WantedFile;
   readonly answer: Answer;
   /** Shown with the answer at the reveal. */
   readonly explanation?: string;
@@ -136,6 +176,19 @@ export const pointsSchema = z.looseObject({ value: z.number().nonnegative(), not
 /** Schema of the answer envelope only: a `type`; the rest belongs to the answer type's own schema. */
 export const answerSchema = z.looseObject({ type: id });
 
+const seconds = z.number().nonnegative();
+
+/** Schema of {@link WantedFile}. Its lengths are not checked here (limits.ts explains why). */
+export const wantedFileSchema = z.looseObject({
+  type: z.enum(["audio", "video"]),
+  what: z.string(),
+  name: z.string().optional(),
+  from: seconds.optional(),
+  to: seconds.optional(),
+  free: z.union([z.looseObject({ file: z.string() }), z.looseObject({ wiki: z.string(), of: z.string(), play: z.enum(["audio", "anthem", "voice", "pronunciation", "video"]) })]).optional(),
+  freeState: z.enum(["not-found", "cannot-convert", "too-big"]).optional(),
+});
+
 /** Schema of the question envelope, the same for every kind — known or not. */
 export const questionSchema = z.looseObject({
   id,
@@ -144,6 +197,8 @@ export const questionSchema = z.looseObject({
   media: z.looseObject({ id }).optional(),
   answerMedia: z.looseObject({ id }).optional(),
   music: z.looseObject({ id }).optional(),
+  wanted: wantedFileSchema.optional(),
+  answerWanted: wantedFileSchema.optional(),
   answer: answerSchema,
   explanation: z.string().optional(),
   note: z.string().optional(),
@@ -185,9 +240,10 @@ export const mediaEntrySchema = z.looseObject({
   bytes: z.number().nonnegative(),
   width: z.number().positive().optional(),
   height: z.number().positive().optional(),
-  seconds: z.number().nonnegative().optional(),
+  seconds: seconds.optional(),
   poster: z.string().optional(),
   credit: z.string().optional(),
+  source: z.looseObject({ name: z.string().optional(), seconds: seconds.optional(), from: seconds, to: seconds, commons: z.string().optional() }).optional(),
 });
 
 /** Schema of the version-1 quiz file envelope. Kind and answer payloads are checked in validate.ts. */

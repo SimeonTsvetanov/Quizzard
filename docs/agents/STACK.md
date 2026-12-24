@@ -172,6 +172,110 @@ What was checked on the day the relay was written; where it differs from "Cloudf
 - **Free plan, rate limiting rules:** 1 rule, counting period 10 s, block 10 s, by IP [F7]. Whether a request such a
   rule blocks counts as a Worker request: PLAN §4.
 
+## Media (agents step 2, MD-00, checked 2026-12-24)
+Checked in the cloud container only: headless Chromium 158.0.8127.88 (Playwright 1.65.1, Linux) and Mediabunny 1.66.4
+from the repo's `node_modules`, with ffmpeg-made fixtures (30 s MP3 CBR and VBR, M4A, Opus-in-Ogg, Vorbis-in-Ogg, 6 s
+VP9 and VP8 WebM) and one song of the music pack. Nothing was built or changed. Marks: **confirmed** (seen here),
+**corrected** (the SPEC said otherwise), **source** (read in Wikimedia's own code or documentation, not in a live
+answer), **open**.
+
+### What Wikimedia answered from this container
+- **Every live API call was refused with HTTP 429**, so no real `videoinfo`, search or Wikidata answer was seen.
+  Tried, one request at a time with 6–45 s between and each `Retry-After` kept: `curl` through the session's proxy
+  with the User-Agent `QuizmageFactCheck/1.0 (…)` to `commons.wikimedia.org/w/api.php` (twice; `server: envoy`,
+  `x-envoy-ratelimited: true`, `retry-after: 36` then `44`, "You are making too many requests to the API") and to
+  `www.wikidata.org/w/api.php` (once, the same); `fetch` from a page in Chromium with `origin=*` (twice); a plain
+  navigation of Chromium to the API address (twice; `server: Varnish`, `retry-after: 10`, "We suspect this request
+  is automated"); one ranged `curl` for a transcode on `upload.wikimedia.org` (429, Varnish). Then stopped. The
+  container leaves through a shared cloud address; nothing here says what a person's browser gets.
+- **confirmed — the limits** [K1, edited 2026-11-08, "new in 2026 … subject to experimentation and change"]: per
+  minute and per client, all Wikimedia sites and APIs together. A web browser without a login: **200 requests a
+  minute**; a client with only an IP address: 10; a compliant User-Agent (with a contact address or URL): 200. At
+  most 3 requests at once. A 429 or 503 "typically" carries `Retry-After`; without it wait 5 s or back off.
+  One clip costs 2–4 API calls and one file: far inside the limit for one person.
+- **confirmed, new — a refused API call cannot be read by a page.** The API's 429 carries no
+  `access-control-allow-origin` (seen in the headers and in Chromium: "blocked by CORS policy", `fetch` rejects with
+  `TypeError: Failed to fetch`). So `pictures/net.ts` `get()` reports it as **"offline", not "busy"** (its 429 branch
+  is never reached for this case), and `Retry-After` cannot be read. MD-07: a failed fetch to Wikimedia while
+  `navigator.onLine` is true is "busy, later" (wait at least 5 s, three tries); the same holds for pictures today.
+- **confirmed in part — `upload.wikimedia.org` sends CORS headers**, also on its refusal: `access-control-allow-origin:
+  *`, `access-control-expose-headers: Age, Date, Content-Length, Content-Range, X-Content-Duration, X-Cache`,
+  `timing-allow-origin: *`. A page can therefore read a file's bytes, its length and a 429 from that host (pictures
+  do so today, `pictures.ts:54-63`). **open:** a 200/206 for a transcode itself and whether `Range` is honoured
+  (`Content-Range` being exposed suggests it; not seen). The design does not need `Range`: the whole MP3 is fetched.
+- **confirmed by the code that runs today — `origin=*` on `api.php`**: pictures use the same endpoint on Commons,
+  Wikidata and the Wikipedias (`pictures/commons.ts:37`, `articles.ts`); CORS belongs to the endpoint, not to the
+  `prop`. `videoinfo` itself with `origin=*`: **open** (first run of MD-07 in a person's browser).
+
+### `videoinfo` and the transcodes (source: TimedMediaHandler and Wikimedia's configuration, `master` on 2026-12-24)
+- **source — the call.** `prop=videoinfo` "extends imageinfo to include video source (derivatives) information";
+  `viprop` takes `url`, `size`, `mime`, `mediatype`, `extmetadata`, `derivatives`, `timedtext` and the rest of
+  imageinfo's; `viextmetadatafilter` exists [K2]. **There is no `duration` value in `viprop`: `duration` (seconds,
+  a float) comes with `size`** [K5 `ApiQueryImageInfo.php:517-533`]. imageinfo and videoinfo cannot be asked in one
+  call; `extmetadata` is marked "expensive … request only a few results at a time" [K2]. The module cannot be a
+  generator; being the `prop` of `generator=search` is the ordinary use.
+- **corrected — what `derivatives` holds** [K3 `WebVideoTranscode.php:311-349`, `:682-744`]: **only transcodes
+  that are ready**, each `{src, type, transcodekey, width, height, bandwidth?}` (`src` absolute; `width`/`height`
+  0 for sound). The original is **not** in the list unless no transcode is ready — then the list is the original
+  alone, `{src, type, width, height, bandwidth?}`, without `transcodekey`. A file that is not sound or video has
+  `derivatives: []`. Pick by `transcodekey` (or `type`), never by position.
+- **corrected — "every audio file has an MP3 transcode".** Enabled for sound: `ogg` (Vorbis) and `mp3`
+  (`audio/mpeg`); `opus` and `m4a` are off [K3 `extension.json` `EnabledAudioTranscodeSet`; Wikimedia's
+  configuration does not change it, K4]. A transcode is **not made when the source already has that codec**
+  (`isTranscodeEnabled`: `sourceCodec !== audioCodec`), so **an MP3 source has no MP3 derivative — take the
+  original** (`mime: audio/mpeg`, `url`). Ogg, Opus, FLAC, WAV and MIDI sources get one; a file whose job has not
+  run or has failed has none. Address: `…/wikipedia/commons/transcoded/<h>/<hh>/<Name>/<Name>.mp3`.
+- **confirmed (source) — no MP4/H.264 for video.** Wikimedia's set [K4 `CommonSettings.php:1494-1516`]: VP9+Opus
+  WebM at **240p, 480p and 1080p** (360p, 720p, 1440p and 2160p are switched off), `360p.mpeg4.mov` (MPEG-4 Part 2
+  with MP3 in QuickTime, for old iPhones; not H.264, not a quiz format) and chunked streams (`3x1080p.vp9.mpd`,
+  with an HLS playlist beside it). Every `*.mp4` key is off. So `derivatives` of a video also lists
+  `application/dash+xml`, an HLS type and `video/quicktime`: take **`transcodekey: "480p.vp9.webm"`**
+  (`video/webm`), else the 240p one for a source smaller than 480p (the smallest WebM is always made).
+- **open — the search** (`generator=search&gsrnamespace=6&gsrsearch=filetype:audio …`) and the **Wikidata
+  properties** (P51, P443, P990, P10, P85): no live answer was seen; both stand as the SPEC wrote them from memory.
+
+### What a browser can do (Chromium 158, headless, Linux)
+- **confirmed — encoders:** `AudioEncoder`, `VideoEncoder`, `AudioDecoder` exist. `AudioEncoder.isConfigSupported`:
+  **AAC (`mp4a.40.2`) false, Opus true**, MP3 false; `VideoEncoder`: H.264 (`avc1.42001f`, `avc1.640028`) true, VP9
+  true. Mediabunny `canEncode`: aac false, opus true, avc true, mp3 false. (AAC false is Linux, as `soundCodec()`
+  in `convert.ts` already says; Chrome on Windows, macOS and Android was not tried here.)
+- **confirmed — decoders:** `isConfigSupported` true for MP3, Opus, AAC, FLAC, VP9, VP8, H.264; Mediabunny
+  `canDecode` true for MP3, AAC, Opus-in-Ogg, Vorbis-in-Ogg, VP9+Opus WebM, VP8+Vorbis WebM.
+- **confirmed — `cutClip`'s path converts what Commons has:** MP3, Opus-in-Ogg and Vorbis-in-Ogg → M4A (Opus
+  here), VP9 WebM and VP8 WebM → MP4 (H.264 + Opus), each cut to 1–4 s of the fixture, every track kept.
+  So free video works wherever `canCut("video")` and `canRead` say yes (a computer with Chrome or Edge; Android
+  not tried).
+- **confirmed — M4A → M4A by copying packets from any start** (`trim` + `copy: {mode: "forced"}`, as
+  `copyCutSound` does with start 0): 5–12 s of 30 → 7.005 s; 20–40 s of a pack song → 20.008 s; AAC, plays.
+- **corrected — MP3 → MP3 by copying packets works, but not with `copy: {mode: "forced"}` alone**: that gives
+  `isValid: false`, discard reason `cannot_copy`, for any range, also from 0 (the MP3 writer cannot keep the
+  timestamps exact). With **`copy: {mode: "forced", shiftTolerance: Infinity}`** (0.5 is enough, 0.05 is not) and
+  `Mp3OutputFormat` it works for CBR and VBR: 5–12 s → 7.262 s, 7.3–19.9 s → 12.852 s, 0–10 s → 10.031 s, the last
+  1 s → 1.254 s; `audio/mpeg`, the size is the range's share, `canDecode` true and an `<audio>` element reads the
+  same length. The piece is up to about 0.3 s longer than asked (whole packets; `boundaryPolicy: "shrink"` gives
+  6.975 s instead). It needs no encoder. Not checked by ear: a click at the cut (MP3's bit reservoir) is possible.
+- **confirmed — do not write MP3 packets into MP4**: Mediabunny does it (`mp3` in MP4, valid), but a quiz would
+  then carry `audio/mp4` with a codec Safari is not known to play. MP3 stays MP3, AAC stays M4A.
+- Without `copy` forced and with no encoder for the target (`Mp3OutputFormat`, no MP3 encoder anywhere):
+  `no_encodable_target_codec`. MP3 can only ever be written by copying.
+
+### What it means
+- **Free audio** (MD-07) stands and needs **no encoder**: the MP3 transcode (or the MP3 original) is fetched and
+  trimmed by the packet copy → `audio/mpeg`, which a quiz carries. It should therefore work on an iPhone as well —
+  the copy path there is check 3 below. Open until a person's browser has run it once: the live answer's shape.
+- **Free video** (MD-11) stands for browsers with H.264 and a sound encoder: `480p.vp9.webm` → MP4. iPhone: open.
+- **Copy-trim** (SPEC §6) stands for MP3 and M4A, with the tolerance above and a length that is right to ±0.3 s.
+
+### Open: Moni's iPhone (Safari, current iOS) — three checks, on a page we send him
+1. `typeof AudioEncoder` and `typeof VideoEncoder`; `AudioEncoder.isConfigSupported` for `mp4a.40.2` and `opus`
+   → is `canCut("audio")` / `canCut("video")` true there, and does `canWriteMp4` agree.
+2. `canRead` and then `cutClip` on three files: an MP3, an Opus-in-Ogg (what Commons sound often is) and a VP9 WebM
+   (what Commons video is) → what Safari's WebCodecs decodes; decides free video and "wrong format" files on iPhone.
+3. The packet copy with no encoder: MP3 → MP3 (`shiftTolerance: Infinity`) and M4A → M4A from the middle of a file,
+   then play both pieces in an `<audio>` element and listen for a click at the start → decides free audio on iPhone.
+Also open, any browser of his: one real `videoinfo` call with `origin=*` for a sound and a video title, the search
+call, `wbgetentities` for Q219, and a `fetch` of one MP3 transcode (status, `Range`) — the first step of MD-07.
+
 ## Not verified
 - Gemini in Chrome calling WebMCP tools for ordinary users; WebMCP in Chrome on Android and in an installed PWA.
 - The Chrome origin trial's last version and end date, and whether a meta-tag token is enough.
@@ -237,3 +341,8 @@ What was checked on the day the relay was written; where it differs from "Cloudf
 - [F11] https://developers.cloudflare.com/durable-objects/platform/pricing/ ("Compute billing"; "When does a Durable Object incur duration charges?"; read 2026-12-23)
 - [F12] https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/ (the conditions for hibernation; read 2026-12-23)
 - [O3] https://developers.openai.com/apps-sdk/build/auth
+- [K1] https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits (last edited 2026-11-08; read 2026-12-24)
+- [K2] https://www.mediawiki.org/wiki/API:Videoinfo (the generated help of `query+videoinfo`; read 2026-12-24)
+- [K3] https://github.com/wikimedia/mediawiki-extensions-TimedMediaHandler (`extension.json`, `includes/ApiQueryVideoInfo.php`, `includes/WebVideoTranscode/WebVideoTranscode.php`, `TranscodePresets.php`; `master`, read 2026-12-24)
+- [K4] https://github.com/wikimedia/operations-mediawiki-config/blob/master/wmf-config/CommonSettings.php (`$wgEnabledTranscodeSet`; `master`, read 2026-12-24)
+- [K5] https://github.com/wikimedia/mediawiki/blob/master/includes/Api/ApiQueryImageInfo.php (read 2026-12-24)

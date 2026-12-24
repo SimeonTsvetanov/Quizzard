@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./play": "./src/play.ts",
     "./draft": "./src/draft/index.ts",
-    "./pack": "./src/pack.ts"
+    "./pack": "./src/pack.ts",
+    "./wanted": "./src/wanted.ts"
   },
   "dependencies": {
     "zod": "^4.6.0"

@@ -40,16 +40,21 @@ inside the quiz and wait on the phone.
 Requests from the planning container were rate-limited (HTTP 429), so these are from memory. MD-00 checks each
 from a browser on quizmage.com and writes the result into `docs/agents/STACK.md`.
 
-| Claim | Check |
-|---|---|
-| `prop=videoinfo` answers for audio and video files with `url`, `mime`, `size`, `duration`, `derivatives` (the transcodes) and `extmetadata`. | `https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&titles=File:Mila_Rodino.ogg&prop=videoinfo&viprop=url%7Cmime%7Csize%7Cderivatives%7Cextmetadata` (any existing audio title) |
-| Every audio file has an **MP3 transcode** on `upload.wikimedia.org/wikipedia/commons/transcoded/…`, listed in `derivatives`, served with `access-control-allow-origin: *`. | The answer above, then `fetch()` of the derivative's `src` from the page. |
-| Commons video is WebM (VP9/VP8) or Ogg Theora; **no MP4/H.264 transcode** is served. | `derivatives` of a video title, e.g. `File:Big_Buck_Bunny_4K.webm`. |
-| A search for media of one type works without a key: `generator=search&gsrnamespace=6&gsrsearch=filetype:audio <words>`. | `https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=filetype%3Aaudio%20national%20anthem%20Bulgaria&prop=videoinfo&viprop=url%7Cmime%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=Artist%7CLicenseShortName` |
-| Wikidata names clips: P51 (audio), P443 (pronunciation), P990 (the subject's voice), P10 (video), P85 (anthem → that item's P51). | `https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=Q219` |
-| iPhone: `AudioEncoder` (AAC) exists in Safari 26 and later, so `canCut("audio")` is true; whether WebCodecs there decodes MP3, Opus and VP9 is not known. | On Moni's iPhone: `typeof AudioEncoder`, then `canRead` and `cutClip` on an MP3, an Opus-in-Ogg and a VP9 WebM. |
-| Mediabunny can trim MP3 → MP3 and M4A → M4A by copying packets from any start (today only "the first N seconds" of M4A, `convert.ts:134`). | A unit run in the browser: `Conversion.init({trim, copy: {mode: "forced"}})` with `Mp3OutputFormat`. |
-| Wikimedia's limit for API calls without a key from a browser. | `https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits` |
+**MD-00, 2026-12-24** (details and sources: [../STACK.md](../STACK.md), "Media"). The container was refused again
+(429 on every live Wikimedia call), so the Wikimedia rows were checked in Wikimedia's own code and documentation,
+the browser rows in headless Chromium 158. Each row is marked **confirmed**, **corrected** or **open**; a live
+answer in a person's browser is still the first step of MD-07.
+
+| Claim | Check | MD-00 |
+|---|---|---|
+| `prop=videoinfo` answers for audio and video files with `url`, `mime`, `size`, `duration`, `derivatives` (the transcodes) and `extmetadata`. | `https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&titles=File:Mila_Rodino.ogg&prop=videoinfo&viprop=url%7Cmime%7Csize%7Cderivatives%7Cextmetadata` (any existing audio title) | **confirmed in the source, corrected in one point; live answer open.** `duration` is not a `viprop` value: it comes with `size`. `derivatives` holds only the transcodes that are ready (`{src, type, transcodekey, width, height, bandwidth?}`); the original is in it only when there is none. `origin=*` works on this endpoint today (pictures). |
+| Every audio file has an **MP3 transcode** on `upload.wikimedia.org/wikipedia/commons/transcoded/…`, listed in `derivatives`, served with `access-control-allow-origin: *`. | The answer above, then `fetch()` of the derivative's `src` from the page. | **corrected.** An MP3 transcode (`transcodekey: "mp3"`, `audio/mpeg`) is made for every sound that is not MP3 already; **an MP3 source has none — take the original**; a file whose job has not run has none. `upload.wikimedia.org` sends `access-control-allow-origin: *` (seen, on a 429). **Open:** a 200 for a transcode, `Range`. |
+| Commons video is WebM (VP9/VP8) or Ogg Theora; **no MP4/H.264 transcode** is served. | `derivatives` of a video title, e.g. `File:Big_Buck_Bunny_4K.webm`. | **confirmed in the source.** No `*.mp4` transcode is switched on. Made: VP9 WebM at 240p, 480p, 1080p; besides them `360p.mpeg4.mov` and DASH/HLS entries, which the picker must skip (choose by `transcodekey`). |
+| A search for media of one type works without a key: `generator=search&gsrnamespace=6&gsrsearch=filetype:audio <words>`. | `https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=filetype%3Aaudio%20national%20anthem%20Bulgaria&prop=videoinfo&viprop=url%7Cmime%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=Artist%7CLicenseShortName` | **open** (no live answer). `videoinfo` as the `prop` of a generator is allowed; `extmetadata` is "expensive", so 8 results with a filter is the right size. |
+| Wikidata names clips: P51 (audio), P443 (pronunciation), P990 (the subject's voice), P10 (video), P85 (anthem → that item's P51). | `https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=Q219` | **open** (no live answer; the numbers are as remembered). |
+| iPhone: `AudioEncoder` (AAC) exists in Safari 26 and later, so `canCut("audio")` is true; whether WebCodecs there decodes MP3, Opus and VP9 is not known. | On Moni's iPhone: `typeof AudioEncoder`, then `canRead` and `cutClip` on an MP3, an Opus-in-Ogg and a VP9 WebM. | **open: Moni's iPhone** (STACK, the three checks). Chromium 158 on Linux: AAC encoder no, Opus yes, H.264 yes; decodes MP3, Opus, Vorbis, VP9, VP8. |
+| Mediabunny can trim MP3 → MP3 and M4A → M4A by copying packets from any start (today only "the first N seconds" of M4A, `convert.ts:134`). | A unit run in the browser: `Conversion.init({trim, copy: {mode: "forced"}})` with `Mp3OutputFormat`. | **corrected, then confirmed.** M4A → M4A from any start: yes, as written. MP3 → MP3: `copy: {mode: "forced"}` alone is refused (`cannot_copy`); with `shiftTolerance: Infinity` it works (CBR and VBR). The piece is up to 0.3 s longer than asked. Safari: open. |
+| Wikimedia's limit for API calls without a key from a browser. | `https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits` | **confirmed** (page of 2026-11-08): a browser without a login gets 200 requests a minute, at most 3 at once. **New:** the API's 429 has no CORS header, so a page sees a failed fetch, not a status. |
 
 ## 3. The honest split
 
@@ -193,15 +198,19 @@ The pasted-prompt guide ("Make a quiz with AI") gets this section only after Mon
   the type's `maxBytes`), no window. `to` past the file's end is brought to the end; `from` past the end → not
   cut, the row says so and offers the cut window. No encoders: a file that fits is taken whole and the row says
   "plays whole"; one that does not fit gets today's refusal text.
-- **Copy before encode** (after MD-00 confirms it): an MP3 or M4A that only needs trimming is cut by copying its
-  packets — no encoder, no quality loss, works where `canCut` is false. Else `cutClip`.
+- **Copy before encode** (MD-00, 2026-12-24: confirmed in Chromium; Safari open): an MP3 or M4A that only needs
+  trimming is cut by copying its packets — no encoder, no quality loss, works where `canCut` is false. Else
+  `cutClip`. MP3 stays MP3 and needs `copy: {mode: "forced", shiftTolerance: Infinity}`; M4A stays M4A. The piece
+  may be up to 0.3 s longer than asked (whole packets).
 - **Free clips** (`miniapp/src/wanted/free.ts`, lazy; beside `screens/ai/pictures/`): `{of, play}` → the
   article's Wikidata item → P51 / P85→P51 / P990 / P443 / P10 → a Commons title. `lookUpClips` (a sibling of
   `lookUpFiles`, `prop=videoinfo`) gives length, size, the MP3 transcode and the credit. **Audio:** the MP3
-  transcode is fetched (source at most 30 MB), trimmed to `from`/`to` or to the first 60 s when no cut was asked
+  transcode (`transcodekey: "mp3"`; for a source that is MP3 already, the original — MD-00) is fetched (source at
+  most 30 MB), trimmed to `from`/`to` or to the first 60 s when no cut was asked
   and it is longer than 3 minutes (said in the answer), imported like a picked file, `credit` and
-  `source.commons` set. **Video:** the smallest WebM derivative of at least 480p, at most 60 MB, converted to MP4
-  by `cutClip`; only where `canCut("video")` and `canRead` say yes, else `freeState: "cannot-convert"`. MIDI and
+  `source.commons` set. **Video** (kept by MD-00: VP9 and VP8 WebM → MP4 worked in Chromium): the smallest WebM derivative of
+  at least 480p (today `480p.vp9.webm`; the list also has QuickTime and streaming entries to skip), at most 60 MB,
+  converted to MP4 by `cutClip`; only where `canCut("video")` and `canRead` say yes, else `freeState: "cannot-convert"`. MIDI and
   anything Commons calls neither audio nor video: "not found".
 - **The queue** (`miniapp/src/wanted/queue.ts`): one clip at a time, never over a game, stops with the session
   or the quiz; a failure writes `freeState` and moves on. It runs after a bulk tool call, after an inbox quiz is

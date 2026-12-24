@@ -13,10 +13,10 @@ One builder per task; a code review at each gate (G).
 - Nothing to buy. No Cloudflare setting. No new account.
 
 ## 0a. The fences
-1. **First open of the quiz stays inside 75 KB** (74.8 used). Step 2 may add at most **0.1 KB** there: one
-   inline test "does this quiz want a file?" on the quiz screen. Everything else — the sheet, the filling, the
-   free-clip code, the queue, `matchFiles`, the words — is in lazy chunks. `scripts/size-check.ts` is the judge;
-   the budget is not raised.
+1. **First open of the quiz stays inside 75 KB** (72.1 used after MD-01: the schema's optional fields cost 0.3 KB).
+   From here step 2 may add at most **0.1 KB** there: one inline test "does this quiz want a file?" on the quiz
+   screen. Everything else — the sheet, the filling, the free-clip code, the queue, `matchFiles` (core entry
+   `./wanted`), the words — is in lazy chunks. `scripts/size-check.ts` is the judge; the budget is not raised.
 2. **The rooms are not touched**: no change in `services/rooms`, `online-core` or what a game sends. A test
    starts a game from a quiz with wanted files and asserts that neither the player's data nor a room frame
    contains `wanted`.

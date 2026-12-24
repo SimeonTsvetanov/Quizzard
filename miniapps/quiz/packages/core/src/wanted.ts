@@ -1,0 +1,158 @@
+/**
+ * The files a quiz still waits for (agents media SPEC §4): asking for one, giving one up, filling its place and listing
+ * them — pure edits with the rules of ops.ts (a new quiz out, the same quiz object when nothing could be done). A door
+ * of its own (`@simeonts/quizzard-quiz-core/wanted`), so the creator's first open never loads it.
+ */
+import * as limits from "./limits.ts";
+import type { Question, Quiz, Round, WantedFile } from "./model.ts";
+import { type Env, defaultEnv, findQuestion, without } from "./ops.ts";
+import { changeQuestion, setQuestionKind } from "./question-ops.ts";
+import { type Registries, defaultRegistries, shapeOf } from "./registries.ts";
+import { isApart } from "./rounds/apart.ts";
+
+export type { FreeClip, MediaSource, WantedFile } from "./model.ts";
+export * from "./wanted-match.ts";
+
+/** Where a wanted file goes: the question's own file, or the one shown with its answer. */
+export type WantedPlace = "question" | "answer";
+
+/** One file the quiz waits for, and the question it is for. */
+export interface WantedSlot {
+  readonly roundId: string;
+  /** The round's index in the quiz. */
+  readonly roundIndex: number;
+  readonly questionId: string;
+  /** The question's index in its round. */
+  readonly index: number;
+  readonly place: WantedPlace;
+  readonly wanted: WantedFile;
+}
+
+/** The fields of a question each place uses. */
+const FIELDS = {
+  question: { wanted: "wanted", media: "media" },
+  answer: { wanted: "answerWanted", media: "answerMedia" },
+} as const;
+
+const PLACES: readonly WantedPlace[] = ["question", "answer"];
+
+/** Seconds typed as decimals do not subtract exactly (2.3 − 1.8 is a hair under 0.5). */
+const ROUNDING = 1e-9;
+
+/** Whether a part to keep can be cut: it starts in the file and is not shorter than the shortest cut. */
+function isRange(from = 0, to?: number): boolean {
+  if (!Number.isFinite(from) || from < 0) return false;
+  return to === undefined || (Number.isFinite(to) && to - from >= limits.CUT_MIN_SECONDS - ROUNDING);
+}
+
+/** The wanted file with its texts trimmed and cut to their limits; `undefined` when it asks for nothing or its part cannot be cut. */
+function cleanWanted(wanted: WantedFile): WantedFile | undefined {
+  const what = limits.cutAtWord(wanted.what.trim(), limits.WANTED_TEXT_MAX);
+  if (what === "" || !isRange(wanted.from, wanted.to)) return undefined;
+  const name = limits.cut((wanted.name ?? "").trim(), limits.WANTED_NAME_MAX).trim();
+  const rest = without(wanted, "name");
+  return name === "" ? { ...rest, what } : { ...rest, what, name };
+}
+
+/** Whether the creator shows a question's file in this round: a standard round or the Safe, the rule pictures have. */
+function showsFiles(round: Round, registries: Registries): boolean {
+  const shape = shapeOf(round, registries);
+  return !isApart(round, registries.rounds) && (shape === undefined || shape.answerType === "digit");
+}
+
+/**
+ * The file a question waits for at a place. One for the question's own file counts only while the question's kind plays
+ * that type: after the person made it a text question nothing waits any more.
+ */
+function wantedAt(question: Question, place: WantedPlace, registries: Registries): WantedFile | undefined {
+  const wanted = question[FIELDS[place].wanted];
+  if (place === "answer" || wanted?.type === registries.kinds.get(question.kind)?.mediaType) return wanted;
+  return undefined;
+}
+
+/** The quiz with the question's kind changed to one that plays the type; `undefined` when this version knows no such kind, or not the question's own. */
+function withKindFor(quiz: Quiz, question: Question, type: WantedFile["type"], env: Env): Quiz | undefined {
+  const own = env.registries.kinds.get(question.kind);
+  if (!own) return undefined;
+  if (own.mediaType === type) return quiz;
+  const kind = env.registries.kinds.list().find((entry) => entry.mediaType === type);
+  return kind && setQuestionKind(quiz, question.id, kind.id, env);
+}
+
+/**
+ * Asks for a file: the question waits for it until it is filled or cleared. For the question's own file its kind becomes
+ * Audio or Video as when the kind is picked (`setQuestionKind`); a clip it already has stays until the new one is there.
+ * The same quiz when the description is empty, the part to keep is shorter than `CUT_MIN_SECONDS`, the round shows no
+ * files, the question's kind is unknown or the quiz already waits for `WANTED_PER_QUIZ_MAX` files.
+ * @param quiz - the quiz
+ * @param questionId - the question
+ * @param place - its own file, or the one shown with its answer
+ * @param wanted - the file; replaces the one asked for before
+ * @param env - gives the registries
+ */
+export function setWanted(quiz: Quiz, questionId: string, place: WantedPlace, wanted: WantedFile, env: Env = defaultEnv): Quiz {
+  const found = findQuestion(quiz, questionId);
+  const clean = cleanWanted(wanted);
+  if (!found || !clean || !showsFiles(found.round, env.registries)) return quiz;
+  const isNew = wantedAt(found.question, place, env.registries) === undefined;
+  if (isNew && wantedFiles(quiz, env.registries).length >= limits.WANTED_PER_QUIZ_MAX) return quiz;
+  const base = place === "question" ? withKindFor(quiz, found.question, clean.type, env) : quiz;
+  return base ? changeQuestion(base, questionId, (question) => ({ ...question, [FIELDS[place].wanted]: clean })) : quiz;
+}
+
+/**
+ * Stops waiting for a file. The question's kind stays, so the person can still add one.
+ * @param quiz - the quiz
+ * @param questionId - the question
+ * @param place - its own file, or the one shown with its answer
+ */
+export function clearWanted(quiz: Quiz, questionId: string, place: WantedPlace): Quiz {
+  const field = FIELDS[place].wanted;
+  return changeQuestion(quiz, questionId, (question) => (question[field] ? without(question, field) : question));
+}
+
+/**
+ * Points a question at the file it waited for and stops waiting, in one change. The same quiz when it waits for none
+ * there — the person may have filled, cleared or changed the question while the clip was on its way.
+ * @param quiz - the quiz
+ * @param questionId - the question
+ * @param place - its own file, or the one shown with its answer
+ * @param mediaId - the stored file's id
+ * @param registries - which question kinds play which type
+ */
+export function fillWanted(quiz: Quiz, questionId: string, place: WantedPlace, mediaId: string, registries: Registries = defaultRegistries): Quiz {
+  const { wanted, media } = FIELDS[place];
+  return changeQuestion(quiz, questionId, (question) => (wantedAt(question, place, registries) ? { ...without(question, wanted), [media]: { id: mediaId } } : question));
+}
+
+/**
+ * The files the quiz waits for, in play order — a question's own before the one shown with its answer.
+ * @param quiz - the quiz
+ * @param registries - which question kinds play which type
+ */
+export function wantedFiles(quiz: Quiz, registries: Registries = defaultRegistries): readonly WantedSlot[] {
+  return quiz.rounds.flatMap((round, roundIndex) =>
+    round.questions.flatMap((question, index) =>
+      PLACES.flatMap((place) => {
+        const wanted = wantedAt(question, place, registries);
+        return wanted ? [{ roundId: round.id, roundIndex, questionId: question.id, index, place, wanted }] : [];
+      }),
+    ),
+  );
+}
+
+/** The question without what it waits for; the same object when it waits for nothing. */
+function bareQuestion(question: Question): Question {
+  if (!question.wanted && !question.answerWanted) return question;
+  return without(without(question, "wanted"), "answerWanted");
+}
+
+/**
+ * The quiz without any wanted file: for the exported page and for whatever a game hands on. The saved quiz file keeps
+ * them. The same quiz when it waits for nothing.
+ * @param quiz - the quiz
+ */
+export function withoutWanted(quiz: Quiz): Quiz {
+  if (!quiz.rounds.some((round) => round.questions.some((question) => bareQuestion(question) !== question))) return quiz;
+  return { ...quiz, rounds: quiz.rounds.map((round) => ({ ...round, questions: round.questions.map(bareQuestion) })) };
+}
