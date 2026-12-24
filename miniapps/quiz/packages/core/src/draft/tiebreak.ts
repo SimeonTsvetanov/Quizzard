@@ -31,8 +31,8 @@ const NUMBER_LIKE = /^[-+\u2212]?[\d\s.,]+$/;
 const HAS_DIGIT = /\d/;
 /** Longer than this, a text is no number a person types (the creator's field takes 32 characters). */
 const NUMBER_TEXT_MAX = 32;
-/** Fields a tiebreak question does not use (their names, the field said): no pictures, no points, the shootout's own time. */
-const UNUSED: readonly (readonly [readonly string[], string])[] = [[PICTURE_NAMES, "picture"], [ANSWER_PICTURE_NAMES, "answerPicture"], [["seconds"], "seconds"], [["points"], "points"], [["pointsNote"], "pointsNote"]];
+/** Fields a tiebreak question does not use (their names, the field said): no pictures, no audio or video, no points, the shootout's own time. */
+const UNUSED: readonly (readonly [readonly string[], string])[] = [[PICTURE_NAMES, "picture"], [ANSWER_PICTURE_NAMES, "answerPicture"], [["audio"], "audio"], [["video"], "video"], [["seconds"], "seconds"], [["points"], "points"], [["pointsNote"], "pointsNote"]];
 
 /** A round of the draft's `rounds` whose type stands apart, and where it was. */
 export interface ApartDraft {
@@ -99,7 +99,7 @@ function tiebreakAnswer(reader: Reader, raw: Raw, path: string, ids: IdSource): 
   return standardAnswer(reader, raw, path, ids);
 }
 
-/** Notes the fields a tiebreak question does not use: pictures, its own time and points. */
+/** Notes the fields a tiebreak question does not use: pictures and clips, its own time and points. */
 function ignoreUnused(reader: Reader, raw: Raw, path: string): void {
   for (const [names, field] of UNUSED) {
     if (pick(raw, names) !== undefined) note(reader, "fixed", `${path}.${field}`, "field-ignored", { field, type: TIEBREAK_KIND });

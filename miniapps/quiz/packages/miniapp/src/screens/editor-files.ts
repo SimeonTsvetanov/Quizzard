@@ -28,7 +28,7 @@ export type MediaLoss = "removed" | "replaced";
 
 /**
  * After a question lost its file: a toast with Undo that gives the question its kind and its file
- * back. The file itself is still on the device — unused files are only cleared when the quiz is
+ * back, and the file it still waited for in that place. The file itself is still on the device — unused files are only cleared when the quiz is
  * opened in a later visit (app/open-quiz.ts) — so Undo has nothing to load.
  * @param app - the mounted creator
  * @param before - the question as it was, with its file
@@ -39,13 +39,18 @@ export type MediaLoss = "removed" | "replaced";
 export function offerMediaUndo(app: App, before: Question, entry: MediaEntry, how: MediaLoss, slot: FileSlot = "question"): void {
   const type: MediaType = entry.type;
   const restoreOwn = (quiz: Quiz): Quiz => changeQuestion(quiz, before.id, (question) => ({
-    ...without(question, "data"),
+    ...without(without(question, "data"), "wanted"),
     kind: before.kind,
     ...(before.media ? { media: before.media } : {}),
+    ...(before.wanted ? { wanted: before.wanted } : {}),
     ...(before.data === undefined ? {} : { data: before.data }),
   }));
   // The answer's picture is its own field: the question's kind and its own file are left as they are now.
-  const restoreAnswer = (quiz: Quiz): Quiz => (before.answerMedia ? editQuestion(quiz, before.id, { answerMedia: before.answerMedia }) : quiz);
+  const restoreAnswer = (quiz: Quiz): Quiz => changeQuestion(quiz, before.id, (question) => ({
+    ...without(question, "answerWanted"),
+    ...(before.answerMedia ? { answerMedia: before.answerMedia } : {}),
+    ...(before.answerWanted ? { answerWanted: before.answerWanted } : {}),
+  }));
   const restoreMusic = (quiz: Quiz): Quiz => (before.music ? editQuestion(quiz, before.id, { music: before.music }) : quiz);
   const restore = { question: restoreOwn, answer: restoreAnswer, music: restoreMusic }[slot];
   offerUndo(app, app.t(`media.${how}.${type}`), restore, () => {

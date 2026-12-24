@@ -20,6 +20,16 @@ export interface Reader {
   readonly place: IssueValues;
 }
 
+/**
+ * The numbers of the place being read (`round` and `question`, from 1), for what is looked at again after the reading.
+ * @param reader - the reading
+ */
+export function placeNumbers(reader: Reader): Readonly<Record<string, number>> {
+  const numbers: Record<string, number> = {};
+  for (const [name, value] of Object.entries(reader.place)) if (typeof value === "number") numbers[name] = value;
+  return numbers;
+}
+
 /** Whether a value is a JSON object (not a list, not null). */
 export function isRaw(value: unknown): value is Raw {
   return typeof value === "object" && value !== null && !Array.isArray(value);

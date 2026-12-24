@@ -43,10 +43,18 @@ describe("the format, still version 1", () => {
     ["no description", { type: "audio" }],
     ["a time before the start", { type: "audio", what: "x", from: -1 }],
     ["a free clip that names nothing", { type: "audio", what: "x", free: {} }],
-    ["an unknown state", { type: "audio", what: "x", freeState: "lost" }],
+    ["a state that is no text", { type: "audio", what: "x", freeState: 7 }],
   ])("refuses a file with a wrong shape: %s", (_, wanted) => {
     expect(core.open(withFields("q1", { wanted }))).toEqual({ ok: false, reason: "invalid" });
     expect(core.open(withFields("q1", { answerWanted: wanted }))).toEqual({ ok: false, reason: "invalid" });
+  });
+
+  it("a value a newer Quizmage added is kept as it is, as an unknown kind is: the quiz opens and the file still waits", () => {
+    const wanted = { type: "audio", what: "x", free: { wiki: "en", of: "Bulgaria", play: "speech" }, freeState: "asleep" };
+    const file = withFields("q1", { wanted, answerWanted: wanted });
+    const opened = mustOpen(file);
+    expect(JSON.stringify(opened)).toBe(JSON.stringify(file));
+    expect(wantedFiles(opened.quiz).filter((slot) => slot.questionId === "q1").map((slot) => slot.wanted)).toEqual([wanted, wanted]);
   });
 
   it("a text over its limit does not lock the quiz out", () => {
@@ -172,6 +180,31 @@ describe("clearWanted, fillWanted", () => {
   });
 });
 
+describe("the edits every screen uses never leave a stale wanted file", () => {
+  const plain = sampleQuiz([2]);
+  const id = questionAt(plain, 0, 0).id;
+  const asked = deepFreeze(setWanted(setWanted(plain, id, "question", ANTHEM), id, "answer", SCENE));
+
+  it("attaching a file fills its place, as fillWanted does; the other place still waits", () => {
+    expect(core.editQuestion(asked, id, { media: { id: "m1" } })).toEqual(fillWanted(asked, id, "question", "m1"));
+    expect(core.editQuestion(asked, id, { answerMedia: { id: "m2" } })).toEqual(fillWanted(asked, id, "answer", "m2"));
+  });
+
+  it("taking a file off, or changing anything else, leaves what the question waits for", () => {
+    for (const edit of [{ media: null, answerMedia: null }, { prompt: "Whose?" }, { music: { id: "m3" } }]) expect(questionAt(core.editQuestion(asked, id, edit), 0, 0)).toMatchObject({ wanted: ANTHEM, answerWanted: SCENE });
+  });
+
+  it("another kind stops waiting for a file it cannot play; the answer's file still waits", () => {
+    for (const kind of ["text", "picture", "video"]) {
+      const changed = questionAt(core.setQuestionKind(asked, id, kind), 0, 0);
+      expect(changed, kind).not.toHaveProperty("wanted");
+      expect(changed, kind).toMatchObject({ kind, answerWanted: SCENE });
+    }
+    // Back to Audio: nothing asked for long ago comes back.
+    expect(wantedFiles(core.setQuestionKind(core.setQuestionKind(asked, id, "text"), id, "audio")).map((slot) => slot.place)).toEqual(["answer"]);
+  });
+});
+
 describe("wantedFiles, withoutWanted", () => {
   it("lists them in play order with their place, the question's own before its answer's", () => {
     const quiz = sampleQuiz([2, 1]);
@@ -186,7 +219,8 @@ describe("wantedFiles, withoutWanted", () => {
 
   it("no word of a wanted file is left, also of one the question no longer waits for", () => {
     const { quiz } = mustOpen(wantedFixture);
-    const stale = core.setQuestionKind(quiz, "q1", "text");
+    // Because an older Quizmage changes a kind and keeps the field it does not know.
+    const { quiz: stale } = mustOpen(withFields("q1", { kind: "text" }));
     expect(wantedFiles(stale).some((slot) => slot.questionId === "q1")).toBe(false);
     for (const each of [quiz, stale]) expect(JSON.stringify(withoutWanted(each))).not.toMatch(/wanted"/i);
   });

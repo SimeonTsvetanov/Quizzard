@@ -72,7 +72,7 @@ export function changeQuestion(quiz: Quiz, questionId: string, change: (question
   return changeRound(quiz, place.round.id, (round) => ({ ...round, questions: round.questions.map((question) => (question === place.question ? next : question)) }));
 }
 
-/** What the editor changes on a question. `null` removes the media; an empty explanation or note removes it. */
+/** What the editor changes on a question. `null` removes the media; a file set where one was asked for (wanted.ts) answers it; an empty explanation or note removes it. */
 export interface QuestionEdit {
   readonly prompt?: string;
   readonly explanation?: string;
@@ -98,8 +98,8 @@ function applyOptional(question: Question, edit: QuestionEdit): Question {
     const note = limits.cut(edit.note, limits.HOST_NOTE_MAX);
     next = note.trim() === "" ? without(next, "note") : { ...next, note };
   }
-  if (edit.media !== undefined) next = edit.media === null ? without(next, "media") : { ...next, media: edit.media };
-  if (edit.answerMedia !== undefined) next = edit.answerMedia === null ? without(next, "answerMedia") : { ...next, answerMedia: edit.answerMedia };
+  if (edit.media !== undefined) next = edit.media === null ? without(next, "media") : { ...without(next, "wanted"), media: edit.media };
+  if (edit.answerMedia !== undefined) next = edit.answerMedia === null ? without(next, "answerMedia") : { ...without(next, "answerWanted"), answerMedia: edit.answerMedia };
   if (edit.music !== undefined) next = edit.music === null ? without(next, "music") : { ...next, music: edit.music };
   return next;
 }
@@ -123,8 +123,8 @@ export function editQuestion(quiz: Quiz, questionId: string, edit: QuestionEdit)
 }
 
 /**
- * Changes a question's kind. Its text and answer stay; its media stays only when the new kind takes
- * the same media type; the kind's own data starts fresh. An unregistered kind changes nothing.
+ * Changes a question's kind. Its text and answer stay; its media, and the file it waits for, stay only when the new
+ * kind takes the same media type; the kind's own data starts fresh. An unregistered kind changes nothing.
  * @param quiz - the quiz
  * @param questionId - the question
  * @param kind - the new kind's id
@@ -138,7 +138,8 @@ export function setQuestionKind(quiz: Quiz, questionId: string, kind: string, en
     const keepsMedia = entry.mediaType !== null && env.registries.kinds.get(question.kind)?.mediaType === entry.mediaType;
     // A kind whose own file is a clip makes its own sound: the question's music goes.
     const isClip = entry.mediaType === "audio" || entry.mediaType === "video";
-    const kept = isClip ? without(question, "music") : question;
+    const heard = isClip ? without(question, "music") : question;
+    const kept = heard.wanted?.type === entry.mediaType ? heard : without(heard, "wanted");
     const base: Question = { ...without(keepsMedia ? kept : without(kept, "media"), "data"), kind };
     const data = entry.defaultData();
     return data ? { ...base, data } : base;

@@ -23,10 +23,16 @@ export interface MediaRef {
   readonly id: string;
 }
 
+/**
+ * One of the named values, or one a newer Quizmage added: like a kind or an answer type it is kept as it is, and this
+ * version knows nothing about it. A closed list would make an older app refuse the whole quiz.
+ */
+type Open<Known extends string> = Known | (string & Record<never, never>);
+
 /** A free clip to try before the person is asked: a Commons file, or a Wikipedia article (its language and title) and which of its clips. */
 export type FreeClip =
   | { readonly file: string }
-  | { readonly wiki: string; readonly of: string; readonly play: "audio" | "anthem" | "voice" | "pronunciation" | "video" };
+  | { readonly wiki: string; readonly of: string; readonly play: Open<"audio" | "anthem" | "voice" | "pronunciation" | "video"> };
 
 /** A file a question waits for (wanted.ts; agents media SPEC §4). Its texts were typed by an assistant or a person: untrusted, shown as plain text. */
 export interface WantedFile {
@@ -41,7 +47,7 @@ export interface WantedFile {
   readonly to?: number;
   readonly free?: FreeClip;
   /** Set by the app after it tried `free`: why it is the person's turn now. */
-  readonly freeState?: "not-found" | "cannot-convert" | "too-big";
+  readonly freeState?: Open<"not-found" | "cannot-convert" | "too-big">;
 }
 
 /** What a stored clip is a part of, written by every cut. For reading only: the clip plays without it. */
@@ -185,8 +191,8 @@ export const wantedFileSchema = z.looseObject({
   name: z.string().optional(),
   from: seconds.optional(),
   to: seconds.optional(),
-  free: z.union([z.looseObject({ file: z.string() }), z.looseObject({ wiki: z.string(), of: z.string(), play: z.enum(["audio", "anthem", "voice", "pronunciation", "video"]) })]).optional(),
-  freeState: z.enum(["not-found", "cannot-convert", "too-big"]).optional(),
+  free: z.union([z.looseObject({ file: z.string() }), z.looseObject({ wiki: z.string(), of: z.string(), play: z.string() })]).optional(),
+  freeState: z.string().optional(),
 });
 
 /** Schema of the question envelope, the same for every kind — known or not. */

@@ -6,6 +6,7 @@
 // chunk of their own (heroes.ts), loaded by the player once a game has them on.
 import "../styles/play.css";
 import { type MediaEntry, type Quiz, toFile, usedMedia } from "@simeonts/quizzard-quiz-core";
+import { withoutWanted } from "@simeonts/quizzard-quiz-core/wanted";
 import { type Player, createPlayer, findAudienceWindow, openAudienceWindow } from "@simeonts/quizzard-quiz-player";
 import { AUDIENCE_PARAM } from "../app/routes.ts";
 import type { App } from "../app/state.ts";
@@ -25,16 +26,18 @@ import { onlineOffer } from "./online-offer.ts";
 export function startPlay(app: App, quiz: Quiz, media: readonly MediaEntry[], root: HTMLElement, exit: () => void, from?: string): { readonly stop: () => void; readonly back: () => Promise<boolean> } {
   const { shell, storage } = app.context;
   shell.setBusy(true); // no update offer in the middle of a game
+  // What the author still has to add (its words were written for them) goes neither to the stage nor into a room.
+  const played = withoutWanted(quiz);
   const games = gameStorage(storage.prefs, quiz.id);
   // "Play online" (online ARCHITECTURE §2): nothing at all while its switch is off on this device.
-  const offer = onlineOffer({ app, quiz, saved: () => games.load(), exit });
+  const offer = onlineOffer({ app, quiz: played, saved: () => games.load(), exit });
   let player: Player | null = null;
   let isStopped = false;
   const start = (): void => {
     if (isStopped) return;
     player = createPlayer({
       root,
-      file: toFile(quiz, usedMedia(quiz, media)),
+      file: toFile(played, usedMedia(played, media)),
       storage: games,
       heroesChoice: heroesChoice(storage.prefs),
       mediaUrl: app.media.url,

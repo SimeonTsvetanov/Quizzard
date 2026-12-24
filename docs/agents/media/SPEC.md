@@ -92,11 +92,14 @@ interface WantedFile {
 
 - `Question.wanted?: WantedFile` (for `media`) and `Question.answerWanted?: WantedFile` (for `answerMedia`). Added
   to `questionSchema` as optional loose objects. No migration, no `QUIZ_VERSION` change; an older Quizmage keeps
-  the fields untouched (`model.ts:3-5`).
+  the fields untouched (`model.ts:3-5`). `play` and `freeState` are open strings, as a kind and an answer type are: a
+  value a later version adds is kept, never a reason to refuse the quiz. A `file` or `wiki` in an opened quiz file is
+  therefore any text: what fetches it checks it first.
 - `MediaEntry.source?: { name?: string; seconds?: number; from: number; to: number; commons?: string }`: what the
   stored clip is a part of. Written by every cut (the window's too). It is information for reading; the app does
   not need it to play.
-- **Filling a slot removes `wanted`** in the same change that sets `media`; Undo brings both back.
+- **Filling a slot removes `wanted`** in the same change that sets `media` (`editQuestion` too, whoever calls it); Undo
+  brings both back. A kind that cannot play the wanted type drops it, as it drops the file.
 - A wanted file changes the question's kind as a picked file would (`setQuestionKind`: text → audio/video). Only
   where the creator shows a question's file: standard rounds and the Safe (the pictures' rule, `agent-tools/src/pictures.ts:35-39`).
 - **Readiness does not change.** A question with `wanted` and no `media` is unfinished with the part `file`
@@ -109,8 +112,11 @@ interface WantedFile {
   player or to a room. The saved `.quiz` file **keeps** it, so a quiz can be finished on another device.
 - **Draft format** (`core/src/draft`, shared by the tools, the inbox and the relay's check): a question may have
   `"audio"` or `"video"`: a string (= `what`) or `{ "want", "name"?, "free"?, "from"?, "to"? }`. `free` is
-  `"File:….ogg"` or `{ "of": "Bulgaria", "play": "anthem" }`. Not both, and not with `picture`. New problem
-  sentences in `issue.ts`: clip-and-picture, clip-not-in-this-round, cut-range, want-empty, free-not-commons.
+  `"File:….ogg"` or `{ "of": "Bulgaria", "play": "anthem" }`; every address is refused, Wikimedia's own too. Not both, and
+  not with `picture`. New problem sentences in `issue.ts`: clip-and-picture, clip-not-in-this-round, cut-range,
+  want-empty, free-not-commons, too-many-clips (`WANTED_PER_QUIZ_MAX`). All stop the draft; only a tiebreak question's
+  clip is left out and said, as its picture is. The reader before this one ignores `audio` and `video` without a word:
+  the question arrives as a text question (checked 2026-12-24).
 
 `matchFiles` (pure, property-tested): a file is offered only to slots of its type. File names and each slot's
 `name` (else `what`) are lowercased, stripped of accents, punctuation and endings, and compared by shared words.

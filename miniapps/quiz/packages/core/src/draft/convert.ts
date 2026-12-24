@@ -9,10 +9,11 @@ import { type Env, defaultEnv } from "../ops.ts";
 import type { RoundKind } from "../rounds/round-kind.ts";
 import { normalizeTiebreak } from "../tiebreak-ops.ts";
 import { digitAnswer, listAnswer, standardAnswer } from "./answers.ts";
+import { type PendingClip, clipOf, refuseClips } from "./clips.ts";
 import type { DraftIssue } from "./issue.ts";
 import { type PendingPicture, pictureFrom, pictureKey } from "./pictures.ts";
 import { type ApartDraft, TIEBREAK_DRAFT_NAME, apartDrafts, quizTiebreak } from "./tiebreak.ts";
-import { ANSWER_PICTURE_NAMES, PICTURE_NAMES, PROMPT_NAMES, type Raw, type Reader, isRaw, listOf, note, numberOf, pick, textOf } from "./reader.ts";
+import { ANSWER_PICTURE_NAMES, PICTURE_NAMES, PROMPT_NAMES, type Raw, type Reader, isRaw, listOf, note, numberOf, pick, placeNumbers, textOf } from "./reader.ts";
 
 /** What the caller gives a draft that leaves something out. */
 export interface DraftOptions {
@@ -34,16 +35,23 @@ export interface DraftResult {
   readonly issues: readonly DraftIssue[];
   /** The pictures the quiz's questions point at and the creator must fetch before it is stored. */
   readonly pictures: readonly PendingPicture[];
+  /** The audio and video the quiz's questions wait for, in the draft's order. */
+  readonly clips: readonly PendingClip[];
 }
 
-/** The pictures a reading has met: one media id per file, however many questions show it. */
-export interface Pictures {
+/** The files a reading has met. */
+export interface DraftFiles {
+  /** One media id per picture, however many questions show it. */
   readonly byTitle: Map<string, string>;
-  readonly list: PendingPicture[];
+  readonly pictures: PendingPicture[];
+  readonly clips: PendingClip[];
 }
 
-/** No pictures met yet: a reading's start. */
-export const newPictures = (): Pictures => ({ byTitle: new Map(), list: [] });
+/** No files met yet: a reading's start. */
+export const newFiles = (): DraftFiles => ({ byTitle: new Map(), pictures: [], clips: [] });
+
+/** What a reading that an error stopped gives back: its issues and nothing to fetch or wait for. */
+const stopped = (reader: Reader): { readonly issues: readonly DraftIssue[]; readonly pictures: readonly []; readonly clips: readonly [] } => ({ issues: reader.issues, pictures: [], clips: [] });
 
 const SECONDS = { min: limits.MIN_SECONDS, max: limits.MAX_SECONDS };
 const POINTS = { min: 0, max: limits.MAX_POINTS };
@@ -61,7 +69,7 @@ interface RoundJob {
   readonly points: number;
   /** Whether a question may have points of its own; a Golden pyramid's and a Safe's are fixed by their place. */
   readonly hasOwnPoints: boolean;
-  readonly pictures: Pictures;
+  readonly files: DraftFiles;
 }
 
 /** A question's own points: only what differs from its round, and never where the round kind fixes them. */
@@ -99,35 +107,39 @@ function pictureRef(job: RoundJob, reader: Reader, value: unknown, path: string)
     return undefined;
   }
   const key = pictureKey(ref);
-  const known = job.pictures.byTitle.get(key);
+  const known = job.files.byTitle.get(key);
   if (known !== undefined) return { id: known };
   const id = job.env.ids();
-  job.pictures.byTitle.set(key, id);
-  const place: Record<string, number> = {};
-  for (const [name, number] of Object.entries(reader.place)) if (typeof number === "number") place[name] = number;
-  job.pictures.list.push({ id, ref, path, place });
+  job.files.byTitle.set(key, id);
+  job.files.pictures.push({ id, ref, path, place: placeNumbers(reader) });
   return { id };
 }
 
-/** Whether a round's questions can show a picture: a standard round's and a Safe's (a Golden pyramid shows its four questions as text on one screen). */
-const takesPictures = (kind: RoundKind): boolean => kind.shape === undefined || kind.shape.answerType === "digit";
+/** Whether a round's questions can show a file of their own, a picture or a clip: a standard round's and a Safe's (a Golden pyramid shows its four questions as text on one screen). */
+const takesFiles = (kind: RoundKind): boolean => kind.shape === undefined || kind.shape.answerType === "digit";
 
-/** Notes the pictures a draft names where they cannot be shown; they are left out. */
-function ignorePictures(job: Pick<RoundJob, "kind">, reader: Reader, raw: Raw, path: string): void {
+/** Notes the files a draft names where they cannot be shown: a picture is left out, a clip stops the quiz (`refuseClips`). */
+function refuseFiles(job: Pick<RoundJob, "kind">, reader: Reader, raw: Raw, path: string): void {
   for (const [names, field] of [[PICTURE_NAMES, "picture"], [ANSWER_PICTURE_NAMES, "answerPicture"]] as const) {
     if (pick(raw, names) !== undefined) note(reader, "fixed", `${path}.${field}`, "field-ignored", { field, type: job.kind.id });
   }
+  refuseClips(reader, raw, path, job.kind.id);
 }
 
-/** A question with the pictures its draft names: its own (it becomes a picture question) and its answer's. */
-function withPictures(job: RoundJob, reader: Reader, raw: Raw, path: string, made: Question): Question {
-  if (!takesPictures(job.kind)) {
-    ignorePictures(job, reader, raw, path);
+/** A question with the files its draft names: its own picture or clip (it becomes a question of that kind) and its answer's picture. */
+function withFiles(job: RoundJob, reader: Reader, raw: Raw, path: string, made: Question): Question {
+  if (!takesFiles(job.kind)) {
+    refuseFiles(job, reader, raw, path);
     return made;
   }
-  const own = pictureRef(job, reader, pick(raw, PICTURE_NAMES), `${path}.picture`);
+  const picture = pick(raw, PICTURE_NAMES);
+  const own = pictureRef(job, reader, picture, `${path}.picture`);
   const answer = pictureRef(job, reader, pick(raw, ANSWER_PICTURE_NAMES), `${path}.answerPicture`);
-  return { ...made, ...(own ? { kind: "picture", media: own } : {}), ...(answer ? { answerMedia: answer } : {}) };
+  const shown: Question = { ...made, ...(own ? { kind: "picture", media: own } : {}), ...(answer ? { answerMedia: answer } : {}) };
+  const wanted = clipOf(reader, raw, path, picture !== undefined && picture !== "");
+  if (!wanted) return shown;
+  job.files.clips.push({ questionId: made.id, wanted, path: `${path}.${wanted.type}`, place: placeNumbers(reader) });
+  return { ...shown, kind: wanted.type, wanted };
 }
 
 /** One question of a round with answers; `undefined` when it cannot be used. */
@@ -142,7 +154,7 @@ function question(job: RoundJob, value: unknown, index: number, answer: (reader:
   if (prompt === "") note(reader, "error", `${path}.q`, "question-no-text");
   const given = answer(reader, value, path);
   if (prompt === "" || !given) return undefined;
-  return withPictures(job, reader, value, path, { id: job.env.ids(), kind: "text", prompt, answer: given, ...extras({ ...job, reader }, value, path) });
+  return withFiles(job, reader, value, path, { id: job.env.ids(), kind: "text", prompt, answer: given, ...extras({ ...job, reader }, value, path) });
 }
 
 /** The questions of a round with answers, each read with the round kind's own answer. */
@@ -205,8 +217,8 @@ function taskRound(job: RoundJob, base: Pick<Round, "id" | "kind" | "name">): Ro
   const prompt = textOf(reader, pick(raw, ["text", "task", "q"]) ?? (isRaw(first) ? pick(first, PROMPT_NAMES) : undefined), `${path}.text`, limits.PROMPT_MAX);
   if (prompt === "" && kind.statesTask !== true) note(reader, "error", `${path}.text`, "task-no-text");
   if (defaults["points"] === undefined && raw["points"] !== undefined && raw["points"] !== null) note(reader, "fixed", `${path}.points`, "field-ignored", { field: "points", type: kind.id });
-  ignorePictures(job, reader, raw, path);
-  if (isRaw(first)) ignorePictures(job, reader, first, `${path}.questions[0]`);
+  refuseFiles(job, reader, raw, path);
+  if (isRaw(first)) refuseFiles(job, reader, first, `${path}.questions[0]`);
   const round: Round = { ...base, defaults: { seconds, points: { value: limits.DEFAULT_POINTS }, questionKind: "text", answerType: "none" }, questions: [], data };
   const value = kind.maxPoints?.(round) ?? limits.DEFAULT_POINTS;
   return { ...round, questions: [{ id: job.env.ids(), kind: "text", prompt, answer: { type: "none" }, ...(value === limits.DEFAULT_POINTS ? {} : { points: { value } }) }] };
@@ -221,9 +233,9 @@ function taskRound(job: RoundJob, base: Pick<Round, "id" | "kind" | "name">): Ro
  * @param number - its number among the played rounds (a round without a name is named by it)
  * @param options - the words for what the draft leaves out
  * @param env - gives the ids and the registries
- * @param pictures - the pictures met so far
+ * @param files - the pictures and clips met so far
  */
-export function readRound(reader: Reader, value: unknown, index: number, number: number, options: DraftOptions, env: Env, pictures: Pictures): Round | undefined {
+export function readRound(reader: Reader, value: unknown, index: number, number: number, options: DraftOptions, env: Env, files: DraftFiles): Round | undefined {
   const path = `rounds[${String(index)}]`;
   const inner: Reader = { issues: reader.issues, place: { round: index + 1 } };
   if (!isRaw(value)) {
@@ -241,7 +253,7 @@ export function readRound(reader: Reader, value: unknown, index: number, number:
     name = options.roundName(number);
     note(inner, "fixed", `${path}.name`, "name-missing", { used: name });
   }
-  const job: RoundJob = { reader: inner, raw: value, path, kind, env, seconds: limits.DEFAULT_SECONDS, points: limits.DEFAULT_POINTS, hasOwnPoints: true, pictures };
+  const job: RoundJob = { reader: inner, raw: value, path, kind, env, seconds: limits.DEFAULT_SECONDS, points: limits.DEFAULT_POINTS, hasOwnPoints: true, files };
   const base = { id: env.ids(), kind: kind.id, name };
   const made = roundOf(job, base);
   const rules = textOf(inner, value["rules"], `${path}.rules`, limits.RULES_MAX);
@@ -288,7 +300,7 @@ interface DraftRounds {
  * The played rounds of a draft, each read with its kind; at most `room` of them are taken (an error says
  * when there are more). A round whose type stands apart is not counted and comes back on its own.
  */
-function rounds(reader: Reader, input: Raw, room: number, options: DraftOptions, env: Env, pictures: Pictures): DraftRounds {
+function rounds(reader: Reader, input: Raw, room: number, options: DraftOptions, env: Env, files: DraftFiles): DraftRounds {
   const given = listOf(reader, input["rounds"], "rounds");
   const apart = apartDrafts(given, env);
   const played = given.length - apart.length;
@@ -299,7 +311,7 @@ function rounds(reader: Reader, input: Raw, room: number, options: DraftOptions,
   const made = given.flatMap((value, index) => {
     if (skipped.has(index)) return [];
     number += 1;
-    return number > room ? [] : (readRound(reader, value, index, number, options, env, pictures) ?? []);
+    return number > room ? [] : (readRound(reader, value, index, number, options, env, files) ?? []);
   });
   return { rounds: made, apart };
 }
@@ -313,23 +325,25 @@ function rounds(reader: Reader, input: Raw, room: number, options: DraftOptions,
  */
 export function fromDraft(input: unknown, options: DraftOptions, env: Env = defaultEnv): DraftResult {
   const reader: Reader = { issues: [], place: {} };
-  const pictures = newPictures();
+  const files = newFiles();
   if (!isRaw(input)) {
     note(reader, "error", "", "not-object");
-    return { issues: reader.issues, pictures: [] };
+    return stopped(reader);
   }
   let name = textOf(reader, pick(input, ["name", "title"]), "name", limits.QUIZ_NAME_MAX);
   if (name === "") {
     name = options.quizName;
     note(reader, "fixed", "name", "name-missing", { used: name });
   }
-  const { rounds: list, apart } = rounds(reader, input, limits.MAX_ROUNDS, options, env, pictures);
+  const { rounds: list, apart } = rounds(reader, input, limits.MAX_ROUNDS, options, env, files);
+  const { pictures, clips } = files;
+  if (clips.length > limits.WANTED_PER_QUIZ_MAX) note(reader, "error", "rounds", "too-many-clips", { max: limits.WANTED_PER_QUIZ_MAX, found: clips.length });
   const tiebreak = quizTiebreak(reader, input, apart, options.tiebreakName ?? TIEBREAK_DRAFT_NAME, env);
   const teams = numberOf(reader, input["teams"], "teams", { min: limits.MIN_TEAMS, max: limits.MAX_TEAMS, fallback: limits.DEFAULT_TEAMS });
   const language = languageOf(reader, input["language"], options.language);
-  if (hasError(reader.issues)) return { issues: reader.issues, pictures: [] };
+  if (hasError(reader.issues)) return stopped(reader);
   const quiz: Quiz = { id: env.ids(), name, createdAt: options.now, updatedAt: options.now, language, rounds: tiebreak ? [...list, tiebreak] : list, settings: { teams } };
-  return { quiz: normalizeTiebreak(quiz, env.registries), issues: reader.issues, pictures: pictures.list };
+  return { quiz: normalizeTiebreak(quiz, env.registries), issues: reader.issues, pictures, clips };
 }
 
 /** The result of {@link questionsFromDraft}: the new questions when nothing stops them. */
@@ -337,6 +351,7 @@ export interface QuestionsResult {
   readonly questions?: readonly Question[];
   readonly issues: readonly DraftIssue[];
   readonly pictures: readonly PendingPicture[];
+  readonly clips: readonly PendingClip[];
 }
 
 /**
@@ -349,11 +364,11 @@ export interface QuestionsResult {
  */
 export function questionsFromDraft(input: unknown, target: Round, env: Env = defaultEnv): QuestionsResult {
   const reader: Reader = { issues: [], place: {} };
-  const pictures = newPictures();
+  const files = newFiles();
   const kind = env.registries.rounds.get(target.kind);
   if (!isRaw(input) || !kind) {
     note(reader, "error", "", "not-object");
-    return { issues: reader.issues, pictures: [] };
+    return stopped(reader);
   }
   // The questions wherever the assistant put them: on the object itself, or in the round or rounds it wrote.
   const holders = Array.isArray(input["questions"]) ? [input] : listOf(reader, input["rounds"], "rounds").filter(isRaw);
@@ -361,8 +376,8 @@ export function questionsFromDraft(input: unknown, target: Round, env: Env = def
   const room = limits.MAX_QUESTIONS_PER_ROUND - target.questions.length;
   if (all.length === 0) note(reader, "error", "questions", "no-questions");
   if (all.length > room) note(reader, "error", "questions", "questions-room", { max: limits.MAX_QUESTIONS_PER_ROUND, room, found: all.length });
-  const job: RoundJob = { reader, raw: { questions: all.slice(0, room) }, path: "", kind, env, seconds: target.defaults.seconds, points: target.defaults.points.value, hasOwnPoints: true, pictures };
+  const job: RoundJob = { reader, raw: { questions: all.slice(0, room) }, path: "", kind, env, seconds: target.defaults.seconds, points: target.defaults.points.value, hasOwnPoints: true, files };
   const list = all.slice(0, room).flatMap((value, index) => question(job, value, index, (inner, one, where) => standardAnswer(inner, one, where, env.ids)) ?? []);
-  if (hasError(reader.issues)) return { issues: reader.issues, pictures: [] };
-  return { questions: list, issues: reader.issues, pictures: pictures.list };
+  if (hasError(reader.issues)) return stopped(reader);
+  return { questions: list, issues: reader.issues, pictures: files.pictures, clips: files.clips };
 }

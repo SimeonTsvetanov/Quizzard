@@ -5,8 +5,9 @@
 // and folded into the growing file as they come: the page is never one string in memory, however
 // large the quiz. The size is known before anything is built, and a file phones may not open asks first.
 import {
-  EXPORT_WARN_BYTES, ExportError, MEDIA_BLOCK_CLOSE, type MediaEntry, type Quiz, exportFileName, exportParts, exportSize, mediaBlockOpen, toFile, usedMedia,
+  EXPORT_WARN_BYTES, ExportError, MEDIA_BLOCK_CLOSE, type MediaEntry, type Quiz, type QuizFile, exportFileName, exportParts, exportSize, mediaBlockOpen, toFile, usedMedia,
 } from "@simeonts/quizzard-quiz-core";
+import { withoutWanted } from "@simeonts/quizzard-quiz-core/wanted";
 import type { App } from "../app/state.ts";
 import { downloadBlob } from "../dom/download.ts";
 import { updateHold } from "../dom/update-hold.ts";
@@ -30,6 +31,9 @@ export interface BuildOptions {
   readonly onProgress?: (share: number) => void;
 }
 
+/** The quiz as the page carries it: without the files its author still has to add, whose words are the author's own. */
+const pageFile = (quiz: Quiz, media: readonly MediaEntry[]): QuizFile => toFile(withoutWanted(quiz), media);
+
 /**
  * Builds the playable page of a quiz.
  * @param template - the player template
@@ -40,7 +44,7 @@ export interface BuildOptions {
  * @throws {@link ExportError} `"media"` when a file of the quiz is not there
  */
 export async function buildExport(template: string, quiz: Quiz, media: readonly MediaEntry[], { blobOf, onProgress }: BuildOptions): Promise<Blob> {
-  const { before, quiz: data, after } = exportParts(template, toFile(quiz, media));
+  const { before, quiz: data, after } = exportParts(template, pageFile(quiz, media));
   const total = media.reduce((sum, entry) => sum + entry.bytes, 0);
   let page = new Blob([before, data]);
   let waiting: string[] = [];
@@ -79,7 +83,7 @@ export async function buildExport(template: string, quiz: Quiz, media: readonly 
  * @param media - the descriptions of the files its questions use
  */
 export function estimateExport(templateBytes: number, quiz: Quiz, media: readonly MediaEntry[]): number {
-  return exportSize(templateBytes + new Blob([JSON.stringify(toFile(quiz, media))]).size, media);
+  return exportSize(templateBytes + new Blob([JSON.stringify(pageFile(quiz, media))]).size, media);
 }
 
 /**

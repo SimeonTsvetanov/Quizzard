@@ -39,8 +39,12 @@ const PLACES: readonly WantedPlace[] = ["question", "answer"];
 /** Seconds typed as decimals do not subtract exactly (2.3 − 1.8 is a hair under 0.5). */
 const ROUNDING = 1e-9;
 
-/** Whether a part to keep can be cut: it starts in the file and is not shorter than the shortest cut. */
-function isRange(from = 0, to?: number): boolean {
+/**
+ * Whether a part to keep can be cut: it does not start before the file and is not shorter than the shortest cut.
+ * @param from - where it starts, in seconds; the file's start when left out
+ * @param to - where it ends, in seconds; the file's end when left out
+ */
+export function isCutRange(from = 0, to?: number): boolean {
   if (!Number.isFinite(from) || from < 0) return false;
   return to === undefined || (Number.isFinite(to) && to - from >= limits.CUT_MIN_SECONDS - ROUNDING);
 }
@@ -48,7 +52,7 @@ function isRange(from = 0, to?: number): boolean {
 /** The wanted file with its texts trimmed and cut to their limits; `undefined` when it asks for nothing or its part cannot be cut. */
 function cleanWanted(wanted: WantedFile): WantedFile | undefined {
   const what = limits.cutAtWord(wanted.what.trim(), limits.WANTED_TEXT_MAX);
-  if (what === "" || !isRange(wanted.from, wanted.to)) return undefined;
+  if (what === "" || !isCutRange(wanted.from, wanted.to)) return undefined;
   const name = limits.cut((wanted.name ?? "").trim(), limits.WANTED_NAME_MAX).trim();
   const rest = without(wanted, "name");
   return name === "" ? { ...rest, what } : { ...rest, what, name };
@@ -62,7 +66,7 @@ function showsFiles(round: Round, registries: Registries): boolean {
 
 /**
  * The file a question waits for at a place. One for the question's own file counts only while the question's kind plays
- * that type: after the person made it a text question nothing waits any more.
+ * that type: an older Quizmage changes the kind and keeps the field, and then nothing waits any more.
  */
 function wantedAt(question: Question, place: WantedPlace, registries: Registries): WantedFile | undefined {
   const wanted = question[FIELDS[place].wanted];

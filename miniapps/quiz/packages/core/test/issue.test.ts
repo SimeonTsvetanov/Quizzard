@@ -11,6 +11,7 @@ const CODES: Readonly<Record<DraftCode, true>> = {
   "answer-missing": true, "options-count": true, "option-empty": true, "correct-missing": true, "correct-unknown": true,
   "accepted-too-few": true, "digit-invalid": true, "task-no-text": true, "picture-not-commons": true, "picture-not-found": true,
   "picture-not-image": true, "picture-no-article": true, "picture-no-flag": true, "picture-no-artwork": true, "pictures-missing": true,
+  "clip-and-picture": true, "clip-not-in-this-round": true, "cut-range": true, "want-empty": true, "free-not-commons": true, "too-many-clips": true,
   "name-missing": true, "list-too-long": true, "field-ignored": true, "text-too-long": true, "number-out-of-range": true,
   "language-unknown": true, "number-invalid": true, "tiebreak-missing": true, "tiebreak-few": true, "tiebreak-moved": true,
   "tiebreak-twice": true, "tiebreak-ignored": true,

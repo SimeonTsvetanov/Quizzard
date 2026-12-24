@@ -35,6 +35,12 @@ export type DraftCode =
   | "picture-no-flag"
   | "picture-no-artwork"
   | "pictures-missing"
+  | "clip-and-picture"
+  | "clip-not-in-this-round"
+  | "cut-range"
+  | "want-empty"
+  | "free-not-commons"
+  | "too-many-clips"
   | "name-missing"
   | "list-too-long"
   | "field-ignored"
@@ -121,6 +127,12 @@ const EN: IssueWords = {
     "picture-no-flag": "FlagCDN has no flag \"{code}\". Use the country's two-letter ISO 3166 code (\"bg\", \"jp\", \"us-ca\" for a US state), or { \"of\": \"…\", \"show\": \"flag\" } for another flag.",
     "picture-no-artwork": "The Art Institute of Chicago has no public-domain artwork \"{title}\"{artist}. Name the work by its Wikipedia article instead ({ \"of\": \"The Starry Night\" }), or choose another one.",
     "pictures-missing": "The person asked for pictures and the quiz has {found}. At least {needed} questions need one (one standard round all of pictures, about one in four of the others): add them as the section Pictures says.",
+    "clip-and-picture": "A question plays or shows one file of its own: \"picture\", \"audio\" or \"video\"; this one has {found}. Keep one (a picture can also go in \"answerPicture\").",
+    "clip-not-in-this-round": "A \"{type}\" round cannot play audio or video. Move the question to a standard or Safe round, or write one that needs no \"{field}\".",
+    "cut-range": "The part to keep must not start before 0 s and must be at least {min} s long. \"from\" and \"to\" are seconds of the file.",
+    "want-empty": "Say in \"want\" what the person should add, in words they can find it by (\"The first 20 s of the Bulgarian anthem\"); it is needed beside \"free\" too.",
+    "free-not-commons": "\"{value}\" names no free {type} Quizmage can fetch. Give the exact name of a file on Wikimedia Commons (\"File:….ogg\") or { \"of\": \"Bulgaria\", \"play\": … } with one of {allowed} — never a web address. When there is no free one, leave \"free\" out and describe the file in \"want\": the person adds their own.",
+    "too-many-clips": "Files a quiz may wait for: at most {max}; this one asks for {found}. Leave some \"audio\" and \"video\" out.",
     "name-missing": "The name was missing; \"{used}\" was used.",
     "list-too-long": "Entries a list may have: {max}; only the first {max} were kept.",
     "field-ignored": "\"{field}\" is not used in a \"{type}\" round and was left out.",
@@ -175,6 +187,12 @@ const BG: IssueWords = {
     "picture-no-flag": "FlagCDN няма знаме \"{code}\". Използвай двубуквения код ISO 3166 на държавата (\"bg\", \"jp\", \"us-ca\" за щат в САЩ) или { \"of\": \"…\", \"show\": \"flag\" } за друго знаме.",
     "picture-no-artwork": "Art Institute of Chicago няма произведение в обществено достояние \"{title}\"{artist}. Посочи произведението чрез статията му в Уикипедия ({ \"of\": \"The Starry Night\" }) или избери друго.",
     "pictures-missing": "Човекът поиска снимки, а в куиза има {found}. Поне {needed} въпроса трябва да имат снимка (един обикновен рунд изцяло от снимки, около един от четири от останалите): добави ги, както казва разделът Pictures.",
+    "clip-and-picture": "Един въпрос показва или пуска един свой файл: \"picture\", \"audio\" или \"video\"; този има {found}. Остави един (снимка може да има и в \"answerPicture\").",
+    "clip-not-in-this-round": "В рунд от вида \"{type}\" не може да се пуска звук или видео. Премести въпроса в обикновен рунд или в Сейфа, или напиши такъв, който няма нужда от \"{field}\".",
+    "cut-range": "Частта, която остава, не може да започва преди 0 сек и трябва да е дълга поне {min} сек. \"from\" и \"to\" са секунди от файла.",
+    "want-empty": "Напиши в \"want\" какво да добави човекът, с думи, по които да го намери (\"Първите 20 сек от химна на България\"); нужно е и когато има \"free\".",
+    "free-not-commons": "\"{value}\" не посочва свободен файл ({type}), който Quizmage може да изтегли. Дай точното име на файл от Wikimedia Commons (\"File:….ogg\") или { \"of\": \"Bulgaria\", \"play\": … } с едно от {allowed} — никога уеб адрес. Ако няма свободен, махни \"free\" и опиши файла в \"want\": човекът добавя свой.",
+    "too-many-clips": "Файлове, които един куиз може да чака: най-много {max}; този иска {found}. Махни част от \"audio\" и \"video\".",
     "name-missing": "Липсваше име; използвано е \"{used}\".",
     "list-too-long": "Записи, които един списък може да има: {max}; запазени са първите {max}.",
     "field-ignored": "\"{field}\" не се използва в рунд от вида \"{type}\" и е пропуснато.",

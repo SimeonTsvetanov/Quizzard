@@ -60,8 +60,11 @@ Then two lanes that share no file:
 - **Lane B (creator):** MD-05 can start as soon as MD-01 is in; MD-06 after MD-04 and MD-05; MD-07 beside MD-06
   (other folder).
 Then MD-08 (needs A and B) → MD-09 → G2 → MD-10 → MD-11 → MD-12 → MD-13.
-The relay is deployed with the site in MD-12, as 0.79.0 was. Either order is safe: an older relay keeps serving
-the old guide, and the app reads every sealed quiz again with its own code.
+The relay is deployed with the site in MD-12, as 0.79.0 was. Neither order is quite safe (found at MD-03): the reader
+before it ignores `audio` and `video` without a word. With the site first, a closed quiz whose clip is wrong passes the
+old relay, and the new app refuses it and drops it (`miniapp/src/agent/inbox.ts` `prepared`) — rare, for the old guide
+names no clips. With the relay first — and for every app that updates late — a quiz arrives as text questions, its
+clips lost. MD-10 decides; teaching clips only to an app whose `hello` offered `set_media` would close the second.
 Size: MD-00–04 about two working days; MD-05–07 about three; MD-08–09 about three; reviews, texts and release
 about two.
 
