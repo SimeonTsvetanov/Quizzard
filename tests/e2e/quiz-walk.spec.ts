@@ -39,12 +39,15 @@ function outside(page: Page): Outside {
   return seen;
 }
 
-/** Everything a press can change, as one string. */
+/**
+ * Everything a press can change, as one string. A press may open another document (the library's "Join a game" is a
+ * link to /join): read while that one is still being parsed it has no body yet, and its text is empty.
+ */
 const fingerprint = (page: Page): Promise<string> => page.evaluate(() => {
   const states = [...document.querySelectorAll("[aria-pressed], [aria-expanded], [aria-current], details, dialog, input, select, [data-screen], [data-view], [hidden]")]
     .map((element) => `${element.tagName}${element.getAttribute("aria-pressed") ?? ""}${element.getAttribute("aria-expanded") ?? ""}${String((element as HTMLDetailsElement).open)}${String((element as HTMLInputElement).checked)}${(element as HTMLInputElement).value}${element.getAttribute("data-screen") ?? ""}${element.getAttribute("data-view") ?? ""}${String((element as HTMLElement).hidden)}`).join("|");
   const active = document.activeElement;
-  return [document.body.innerText, states, active ? `${active.tagName}${active.getAttribute("aria-label") ?? ""}${active.getAttribute("data-focus") ?? ""}` : "", location.href, JSON.stringify(history.state), String(history.length), document.documentElement.getAttribute("data-printed") ?? "", document.documentElement.getAttribute("data-fullscreen") ?? "", JSON.stringify(Object.entries(localStorage))].join("§");
+  return [document.querySelector("body")?.innerText ?? "", states, active ? `${active.tagName}${active.getAttribute("aria-label") ?? ""}${active.getAttribute("data-focus") ?? ""}` : "", location.href, JSON.stringify(history.state), String(history.length), document.documentElement.getAttribute("data-printed") ?? "", document.documentElement.getAttribute("data-fullscreen") ?? "", JSON.stringify(Object.entries(localStorage))].join("§");
 });
 
 /** The controls that stand outside the window, and whether the page scrolls sideways. */
@@ -59,6 +62,13 @@ const strays = (page: Page, scope: string): Promise<string[]> => page.evaluate((
   }
   return found;
 }, { selector: scope, controls: CONTROLS });
+
+/**
+ * Whether a press changed the page. While the press's own navigation swaps the document the page cannot be read
+ * (Playwright: "Execution context was destroyed"): that is not an answer yet, so the poll asks again — and a page
+ * that can never be read still ends as "did nothing".
+ */
+const hasChanged = (page: Page, before: string): Promise<boolean> => fingerprint(page).then((now) => now !== before, () => false);
 
 /** One place of the walk: how to get there from nothing, and where its controls are. */
 interface Place {
@@ -87,7 +97,7 @@ async function pressAll(page: Page, place: Place, seen: Outside): Promise<string
     const before = await fingerprint(page);
     const events = seen.count;
     await target.click({ timeout: 4000 }).catch((error: unknown) => { problems.push(`${place.name}: ${label} cannot be pressed — ${String(error).split("\n")[0] ?? ""}`); });
-    await expect.poll(async () => seen.count !== events || (await fingerprint(page)) !== before, { timeout: 2500 }).toBe(true).catch(() => { problems.push(`${place.name}: ${label} did nothing`); });
+    await expect.poll(async () => seen.count !== events || (await hasChanged(page, before)), { timeout: 2500 }).toBe(true).catch(() => { problems.push(`${place.name}: ${label} did nothing`); });
     await place.open(page); // a fresh state for the next control
   }
   return problems;
