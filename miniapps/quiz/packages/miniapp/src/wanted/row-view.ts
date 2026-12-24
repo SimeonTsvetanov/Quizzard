@@ -9,7 +9,7 @@ import { type IconName, icon } from "../dom/icons.ts";
 import { WANTED_WORDS, type WantedWords } from "../i18n/wanted.ts";
 import type { Listening } from "./listen.ts";
 import type { OpenRow, WantedRow } from "./rows.ts";
-import { keepText } from "./texts.ts";
+import { keepText, notFreeText } from "./texts.ts";
 
 /** What a row's buttons do. */
 export interface RowActions {
@@ -58,16 +58,18 @@ export function acceptOf(types: readonly ("audio" | "video")[]): string {
 }
 
 /** What a row's content is built from; the same key = the same content, left alone. */
-function contentKey({ state }: WantedRow, listening: boolean): string {
+function contentKey({ state, slot }: WantedRow, listening: boolean): string {
   if (state.kind === "filled") return JSON.stringify([state.kind, state.entry.id, state.text, listening]);
-  if (state.kind === "open") return JSON.stringify([state.kind, state.text, state.cut !== null]);
+  if (state.kind === "open") return JSON.stringify([state.kind, state.text, state.cut !== null, slot.wanted.freeState]);
   return state.kind;
 }
 
 /** A row's file in words: "Mila Rodino.mp3 · 0:20 · cut to 0:00–0:20". */
 function factsText(words: WantedWords, { name, seconds, source }: MediaEntry): string {
   const length = seconds === undefined ? [] : [clockText(seconds)];
-  const part = source ? [words.cutTo(clockText(source.from), clockText(source.to))] : [];
+  // A free clip taken whole has a source too: where it is from, not a part.
+  const isPart = source !== undefined && (source.from > 0 || source.to !== source.seconds);
+  const part = isPart ? [words.cutTo(clockText(source.from), clockText(source.to))] : [];
   return [source?.name ?? name, ...length, ...part].join(" · ");
 }
 
@@ -85,7 +87,9 @@ function contents(app: App, row: WantedRow, actions: RowActions): readonly HTMLE
   const buttons = (...all: readonly HTMLElement[]): HTMLElement => h("div", { class: "quiz-wanted-buttons" }, ...all);
   const cancel = (): HTMLElement => buttons(button("x", app.t("cancel"), "cancel", () => { actions.cancel(row); }));
   const recut = (label: string): readonly HTMLElement[] => (actions.canRecut(row) ? [button("cut", label, "recut", () => { actions.recut(row); })] : []);
+  const notFree = notFreeText(words, row.slot.wanted);
   const open = ({ text }: OpenRow): readonly HTMLElement[] => [
+    ...(text === null && notFree !== null ? [h("p", { class: "quiz-hint", "data-wanted-not-free": "" }, notFree)] : []),
     ...(text === null ? [] : [h("p", { class: "quiz-field-error", role: "alert", "data-wanted-error": "" }, text)]),
     buttons(button("folder", words.pick, "pick", () => { actions.pick(row); }), ...recut(app.t("cut.start"))),
   ];

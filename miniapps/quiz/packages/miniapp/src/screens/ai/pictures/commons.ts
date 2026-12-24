@@ -5,7 +5,8 @@ import { BATCH, creditLine, followed, getJson, renames } from "./net.ts";
 /** What Commons says of one file. */
 export type Found = { readonly url: string; readonly credit: string } | "missing" | "not-image";
 
-const API = "https://commons.wikimedia.org/w/api.php";
+/** Commons' API. */
+export const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 /** Long side of the copy that is fetched; Commons rounds it up to its next standard thumbnail width. */
 const EDGE = 1600;
 
@@ -16,24 +17,42 @@ function plain(html: unknown): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-/** "Author · Licence · Wikimedia Commons". */
-function creditOf(info: Record<string, unknown>): string {
+/** What Commons tells of one file: the first entry of its `imageinfo` or `videoinfo`. */
+export type FileInfo = Readonly<Record<string, unknown>>;
+
+/**
+ * The credit line of a file: "Author · Licence · Wikimedia Commons".
+ * @param info - with its `extmetadata`
+ */
+export function creditOf(info: FileInfo): string {
   const meta = (info["extmetadata"] ?? {}) as Record<string, { value?: unknown } | undefined>;
   return creditLine([plain(meta["Artist"]?.value), plain(meta["LicenseShortName"]?.value), "Wikimedia Commons"]);
 }
 
-/** What Commons answered for each asked title, following its renames and redirects. */
-function answers(data: Record<string, unknown>, titles: readonly string[]): Map<string, Found> {
+/**
+ * What Commons answered for each asked title, following its renames and redirects; `undefined` for a file it does not have.
+ * @param data - the answer
+ * @param titles - the titles that were asked
+ * @param prop - what was asked of them
+ */
+export function infosOf(data: Record<string, unknown>, titles: readonly string[], prop: "imageinfo" | "videoinfo"): Map<string, FileInfo | undefined> {
   const query = (data["query"] ?? {}) as Record<string, unknown>;
   const steps = renames(query);
   const pages = new Map<string, Record<string, unknown>>();
   if (Array.isArray(query["pages"])) for (const page of query["pages"] as Record<string, unknown>[]) if (typeof page["title"] === "string") pages.set(page["title"], page);
-  const found = new Map<string, Found>();
-  for (const title of titles) {
+  return new Map(titles.map((title) => {
     const page = pages.get(followed(steps, title));
-    const info = Array.isArray(page?.["imageinfo"]) ? (page["imageinfo"] as Record<string, unknown>[])[0] : undefined;
+    const isThere = page !== undefined && page["missing"] === undefined && page["invalid"] === undefined;
+    return [title, isThere && Array.isArray(page[prop]) ? (page[prop] as FileInfo[])[0] : undefined];
+  }));
+}
+
+/** The picture of each asked title. */
+function answers(data: Record<string, unknown>, titles: readonly string[]): Map<string, Found> {
+  const found = new Map<string, Found>();
+  for (const [title, info] of infosOf(data, titles, "imageinfo")) {
     const url = info?.["thumburl"] ?? info?.["url"];
-    if (!page || page["missing"] !== undefined || page["invalid"] !== undefined || !info || typeof url !== "string") found.set(title, "missing");
+    if (!info || typeof url !== "string") found.set(title, "missing");
     else if (typeof info["mime"] !== "string" || !info["mime"].startsWith("image/")) found.set(title, "not-image");
     else found.set(title, { url, credit: creditOf(info) });
   }
@@ -50,7 +69,7 @@ export async function lookUpFiles(titles: readonly string[], signal: AbortSignal
   for (let start = 0; start < titles.length; start += BATCH) {
     const part = titles.slice(start, start + BATCH);
     const params = new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", redirects: "1", prop: "imageinfo", iiprop: "url|mime|extmetadata", iiextmetadatafilter: "Artist|LicenseShortName", iiurlwidth: String(EDGE), iiurlheight: String(EDGE), titles: part.join("|") });
-    for (const [title, one] of answers(await getJson(`${API}?${params.toString()}`, signal), part)) found.set(title, one);
+    for (const [title, one] of answers(await getJson(`${COMMONS_API}?${params.toString()}`, signal), part)) found.set(title, one);
   }
   return found;
 }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { LANGUAGES } from "../src/contract.ts";
 import { WANTED_WORDS } from "../src/i18n/wanted.ts";
-import { keepText, wantedText } from "../src/wanted/texts.ts";
+import { keepText, notFreeText, wantedText } from "../src/wanted/texts.ts";
 
 describe("the words of the wanted files", () => {
   it("count: one file is one file, more are a number", () => {
@@ -29,5 +29,18 @@ describe("the words of the wanted files", () => {
     expect(keepText(WANTED_WORDS.en, wanted)).toBeNull();
     expect(wantedText(WANTED_WORDS.en, { ...wanted, to: 20 })).toBe("Wanted: The anthem · keep 0:00–0:20");
     expect(wantedText(WANTED_WORDS.bg, wanted)).toBe("Търси се: The anthem");
+  });
+
+  it("say why the free clip is not there, also for a reason a newer Quizmage gave; nothing while it was not tried", () => {
+    const wanted = { type: "audio", what: "The anthem", free: { file: "File:Mila Rodino.ogg" } } as const;
+    expect(notFreeText(WANTED_WORDS.en, wanted)).toBeNull();
+    expect(["not-found", "cannot-convert", "too-big", "asleep", "constructor"].map((freeState) => notFreeText(WANTED_WORDS.en, { ...wanted, freeState }))).toEqual([
+      "No free clip was found. Add your own file.",
+      "The free clip cannot be used here. Add your own file.",
+      "The free clip is too big. Add your own file.",
+      "No free clip was found. Add your own file.",
+      "No free clip was found. Add your own file.",
+    ]);
+    expect(notFreeText(WANTED_WORDS.bg, { ...wanted, freeState: "not-found" })).toBe("Не намерих свободен клип. Добавете свой файл.");
   });
 });

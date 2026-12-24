@@ -13,6 +13,9 @@ import { isApart } from "./rounds/apart.ts";
 export type { FreeClip, MediaSource, WaitedFile, WantedFile } from "./model.ts";
 export * from "./wanted-match.ts";
 
+/** Why a wanted file's free clip cannot be had: there is none, a quiz cannot carry it, or it is too big. */
+export type FreeState = "not-found" | "cannot-convert" | "too-big";
+
 /** Where a wanted file goes: the question's own file, or the one shown with its answer. */
 export type WantedPlace = "question" | "answer";
 
@@ -61,6 +64,11 @@ function isSame(a: unknown, b: unknown): boolean {
   const [one, other] = [a as Readonly<Record<string, unknown>>, b as Readonly<Record<string, unknown>>];
   const keys = Object.keys(one).filter((key) => one[key] !== undefined);
   return keys.length === Object.keys(other).filter((key) => other[key] !== undefined).length && keys.every((key) => isSame(one[key], other[key]));
+}
+
+/** Whether two wanted files ask for the same: what became of the free one ({@link setFreeState}) asks for nothing else. */
+function asksSame(a: WantedFile, b: WantedFile): boolean {
+  return isSame(without(a, "freeState"), without(b, "freeState"));
 }
 
 /** The wanted file with its texts trimmed and cut to their limits; `undefined` when it asks for nothing, its part cannot be cut or its type is not known. */
@@ -144,7 +152,23 @@ export function fillWanted(quiz: Quiz, questionId: string, place: WantedPlace, m
   const { wanted, media } = FIELDS[place];
   return changeQuestion(quiz, questionId, (question) => {
     const now = wantedAt(question, place, registries);
-    return now && (only === undefined || isSame(now, only)) ? { ...without(question, wanted), [media]: { id: mediaId } } : question;
+    return now && (only === undefined || asksSame(now, only)) ? { ...without(question, wanted), [media]: { id: mediaId } } : question;
+  });
+}
+
+/**
+ * Notes why the free clip of a wanted file cannot be had: from now on it waits for the person's own file. The same quiz
+ * when the place no longer waits for exactly that file, or names no free clip.
+ * @param quiz - the quiz
+ * @param slot - the question, the place and the wanted file whose free clip was tried, as it was read then
+ * @param freeState - why it is the person's turn
+ * @param registries - which question kinds play which type
+ */
+export function setFreeState(quiz: Quiz, slot: Pick<WantedSlot, "questionId" | "place" | "wanted">, freeState: FreeState, registries: Registries = defaultRegistries): Quiz {
+  const { questionId, place, wanted } = slot;
+  return changeQuestion(quiz, questionId, (question) => {
+    const now = wantedAt(question, place, registries);
+    return now?.free && isSame(now, wanted) ? { ...question, [FIELDS[place].wanted]: { ...now, freeState } } : question;
   });
 }
 

@@ -11,7 +11,7 @@ import type { Source } from "./sources.ts";
 type ArticleRef = Extract<PictureRef, { readonly from: "article" }>;
 
 /** What a Wikipedia says of one article: its Wikidata item and its free main picture. */
-interface Page {
+export interface Page {
   readonly item?: string;
   readonly image?: string;
 }
@@ -19,8 +19,14 @@ interface Page {
 /** The Wikidata properties of each picture an article can have. */
 const PROPERTY = { photo: "P18", flag: "P41", logo: "P154", arms: "P94", map: "P242" } as const;
 
-/** The pages of the titles, 50 at a time: their item and free main picture. */
-async function pages(wiki: string, titles: readonly string[], signal: AbortSignal): Promise<Map<string, Page>> {
+/**
+ * The pages of the titles, 50 at a time: their item and free main picture.
+ * @param wiki - one of core's `PICTURE_WIKIS`: it becomes part of the host's name
+ * @param titles - the articles
+ * @param signal - aborted when the window closes
+ * @returns by the title as written; none for a missing article
+ */
+export async function pages(wiki: string, titles: readonly string[], signal: AbortSignal): Promise<Map<string, Page>> {
   const found = new Map<string, Page>();
   for (let start = 0; start < titles.length; start += BATCH) {
     const part = titles.slice(start, start + BATCH);
@@ -43,10 +49,20 @@ async function pages(wiki: string, titles: readonly string[], signal: AbortSigna
 }
 
 /** A claim as Wikidata writes it. */
-interface Claim {
+export interface Claim {
   readonly rank?: string;
   readonly mainsnak?: { readonly datavalue?: { readonly value?: unknown } };
   readonly qualifiers?: Readonly<Record<string, unknown>>;
+}
+
+/** An item's claims, by property. */
+export type Claims = Readonly<Record<string, readonly Claim[] | undefined>>;
+
+/** A claim's value as text: a file's name, a code, or the id of the item it names. */
+function valueOf(claim: Claim | undefined): string | undefined {
+  const value = claim?.mainsnak?.datavalue?.value;
+  const text = typeof value === "object" && value !== null && "id" in value ? value.id : value;
+  return typeof text === "string" ? text : undefined;
 }
 
 /** When a claim ended (its P582 time), for ordering; 0 when it has none. */
@@ -59,19 +75,23 @@ function endOf(claim: Claim): number {
 /**
  * The value of a property: one that holds now — preferred first — and, for a thing that no longer exists (a former
  * state's flag, its coat of arms), the preferred one, else the one that ended last. Never a deprecated value.
+ * @param claims - an item's claims
+ * @param property - "P18"
  */
-function best(claims: Readonly<Record<string, readonly Claim[] | undefined>>, property: string): string | undefined {
-  const usable = (claims[property] ?? []).filter((claim) => claim.rank !== "deprecated" && typeof claim.mainsnak?.datavalue?.value === "string");
+export function best(claims: Claims, property: string): string | undefined {
+  const usable = (claims[property] ?? []).filter((claim) => claim.rank !== "deprecated" && valueOf(claim) !== undefined);
   const current = usable.filter((claim) => claim.qualifiers?.["P582"] === undefined);
   const latest = [...usable].sort((one, other) => endOf(other) - endOf(one));
-  const chosen = current.find((claim) => claim.rank === "preferred") ?? current[0] ?? usable.find((claim) => claim.rank === "preferred") ?? latest[0];
-  const value = chosen?.mainsnak?.datavalue?.value;
-  return typeof value === "string" ? value : undefined;
+  return valueOf(current.find((claim) => claim.rank === "preferred") ?? current[0] ?? usable.find((claim) => claim.rank === "preferred") ?? latest[0]);
 }
 
-/** The claims of the items, 50 at a time. */
-async function claimsOf(items: readonly string[], signal: AbortSignal): Promise<Map<string, Readonly<Record<string, readonly Claim[] | undefined>>>> {
-  const found = new Map<string, Readonly<Record<string, readonly Claim[] | undefined>>>();
+/**
+ * The claims of the items, 50 at a time.
+ * @param items - their ids ("Q219")
+ * @param signal - aborted when the window closes
+ */
+export async function claimsOf(items: readonly string[], signal: AbortSignal): Promise<Map<string, Claims>> {
+  const found = new Map<string, Claims>();
   for (let start = 0; start < items.length; start += BATCH) {
     const params = new URLSearchParams({ action: "wbgetentities", format: "json", origin: "*", props: "claims", ids: items.slice(start, start + BATCH).join("|") });
     const entities = ((await getJson(`https://www.wikidata.org/w/api.php?${params.toString()}`, signal))["entities"] ?? {}) as Record<string, { claims?: Record<string, readonly Claim[]> } | undefined>;
@@ -81,7 +101,7 @@ async function claimsOf(items: readonly string[], signal: AbortSignal): Promise<
 }
 
 /** The picture of one article: what its item has for the kind asked, else (for a photo) its free main picture. */
-function pictureOf(ref: ArticleRef, page: Page | undefined, claims: Readonly<Record<string, readonly Claim[] | undefined>> | undefined, flags: ReadonlySet<string>): Source | undefined {
+function pictureOf(ref: ArticleRef, page: Page | undefined, claims: Claims | undefined, flags: ReadonlySet<string>): Source | undefined {
   if (!page) return undefined;
   // A country's flag comes from FlagCDN when it has one for the country's code; a former state's from Wikidata.
   const code = ref.show === "flag" && claims ? best(claims, "P297")?.toLowerCase() : undefined;
@@ -105,7 +125,7 @@ export async function articlePictures(refs: readonly ArticleRef[], signal: Abort
     byWiki.set(wiki, await pages(wiki, [...new Set(refs.filter((ref) => ref.wiki === wiki).map((ref) => ref.title))], signal));
   }
   const items = [...new Set([...byWiki.values()].flatMap((list) => [...list.values()].flatMap((page) => (page.item === undefined ? [] : [page.item]))))];
-  const claims = items.length > 0 ? await claimsOf(items, signal) : new Map<string, Readonly<Record<string, readonly Claim[] | undefined>>>();
+  const claims = items.length > 0 ? await claimsOf(items, signal) : new Map<string, Claims>();
   for (const ref of refs) {
     const page = byWiki.get(ref.wiki)?.get(ref.title);
     const source = pictureOf(ref, page, page?.item === undefined ? undefined : claims.get(page.item), flags);

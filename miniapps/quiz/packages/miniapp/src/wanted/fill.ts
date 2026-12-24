@@ -77,8 +77,14 @@ function failureText(app: App, reason: PartFailure, type: "audio" | "video"): st
   return texts[reason]();
 }
 
-/** What the open quiz waits for at a place right now; nothing when `quizId` is given and another quiz is open. */
-function waitedAt(app: App, questionId: string, place: WantedPlace, quizId?: string): WaitedFile | undefined {
+/**
+ * What the open quiz waits for at a place right now.
+ * @param app - the mounted creator
+ * @param questionId - the question
+ * @param place - its own file, or the one shown with its answer
+ * @param quizId - when given: nothing while another quiz is open
+ */
+export function waitedAt(app: App, questionId: string, place: WantedPlace, quizId?: string): WaitedFile | undefined {
   const quiz = app.current?.quiz;
   if (!quiz || (quizId !== undefined && quiz.id !== quizId)) return undefined;
   return wantedFiles(quiz, app.env.registries).find((slot) => slot.questionId === questionId && slot.place === place)?.wanted;

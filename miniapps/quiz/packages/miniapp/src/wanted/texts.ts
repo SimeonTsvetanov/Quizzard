@@ -13,6 +13,20 @@ export function keepText(words: WantedWords, { from = 0, to }: WantedFile): stri
   return from > 0 ? words.keepFrom(clockText(from)) : null;
 }
 
+/** The reasons that say more than that no free clip was found. */
+const OWN_WORDS = ["cannot-convert", "too-big"] as const;
+
+/**
+ * Why the free clip a wanted file names is not there: it is the person's turn. `null` while that is not known, or none is named.
+ * @param words - the words of the language on show
+ * @param wanted - the wanted file
+ */
+export function notFreeText(words: WantedWords, { freeState }: WantedFile): string | null {
+  if (freeState === undefined) return null;
+  // A reason a newer Quizmage gave reads as "none was found": what the person can do is the same.
+  return words.notFree[OWN_WORDS.find((one) => one === freeState) ?? "not-found"];
+}
+
 /** A text that goes on a line already begun: its first letter small. */
 const lowerFirst = (text: string): string => text.slice(0, 1).toLowerCase() + text.slice(1);
 

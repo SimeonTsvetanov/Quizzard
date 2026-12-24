@@ -236,7 +236,11 @@ The pasted-prompt guide ("Make a quiz with AI") gets this section only after Mon
   `source.commons` set. **Video** (kept by MD-00: VP9 and VP8 WebM → MP4 worked in Chromium): the smallest WebM derivative of
   at least 480p (today `480p.vp9.webm`; the list also has QuickTime and streaming entries to skip), at most 60 MB,
   converted to MP4 by `cutClip`; only where `canCut("video")` and `canRead` say yes, else `freeState: "cannot-convert"`. MIDI and
-  anything Commons calls neither audio nor video: "not found".
+  anything Commons calls neither audio nor video: "not found". A sound whose MP3 is not made yet: `cannot-convert`.
+  As built (MD-07, 2026-12-24): `fillFree({app, questionId, place, signal?})` tries one place and answers with the filled
+  place (`isFirstMinute` when only that was kept) or a reason. Only `not-found`, `cannot-convert` and `too-big` are written
+  as `freeState`; `busy`, `offline` and `space` leave the quiz as it was, for the queue to try later. A clip taken whole
+  has a `source` as well (0 to its end), for its `commons` title.
 - **The queue** (`miniapp/src/wanted/queue.ts`): one clip at a time, never over a game, stops with the session
   or the quiz; a failure writes `freeState` and moves on. It runs after a bulk tool call, after an inbox quiz is
   kept, and when a quiz with unresolved `free` is opened (also with the switch off: the fields are quiz data).
@@ -294,6 +298,8 @@ One loud line when they must act; items one under another; the action lives wher
 | not taken off | Another file is here now, so nothing was taken off. Change it in the question. | Тук вече има друг файл, затова нищо не беше махнато. Сменете го във въпроса. |
 | no longer wanted (toast, Undo) | The question no longer waits for a file | Въпросът вече не чака файл |
 | not free | No free clip was found. Add your own file. | Не намерих свободен клип. Добавете свой файл. |
+| free, not usable | The free clip cannot be used here. Add your own file. | Свободният клип не може да се използва тук. Добавете свой файл. |
+| free, too big | The free clip is too big. Add your own file. | Свободният клип е твърде голям. Добавете свой файл. |
 | from Commons | From Wikimedia Commons · {{credit}} | От Wikimedia Commons · {{credit}} |
 | editor | Wanted: {{what}} | Търси се: {{what}} |
 | toast | Your assistant cut this clip to {{from}}–{{to}} | Асистентът ви изряза клипа до {{from}}–{{to}} |

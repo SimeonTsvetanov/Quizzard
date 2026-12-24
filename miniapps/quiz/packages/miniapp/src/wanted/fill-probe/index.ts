@@ -1,7 +1,8 @@
 // The fill probe (agents media PLAN MD-05): filling a slot (wanted/fill.ts) in a real browser before the app has a screen
 // for it (the sheet, MD-06) — in the e2e build only (app/test/probe/filling.html; never in app/dist). It opens a stored
 // quiz of the creator's own library, gives every file it waits for a picker, and stores what the picks make of it; the
-// app then opens that quiz as any other (tests/e2e/quiz-wanted-fill.spec.ts).
+// app then opens that quiz as any other (tests/e2e/quiz-wanted-fill.spec.ts). A place that names a free clip also gets a
+// button that tries it (wanted/free.ts, PLAN MD-07; tests/e2e/quiz-free-clip.spec.ts), until the queue does (MD-09).
 import { type Quiz, defaultEnv } from "@simeonts/quizzard-quiz-core";
 import { type WantedSlot, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import type { App } from "../../app/state.ts";
@@ -11,6 +12,7 @@ import { createTranslator } from "../../i18n/translate.ts";
 import { createMediaUrls } from "../../media/urls.ts";
 import { type StoredQuiz, createQuizStore } from "../../storage/store.ts";
 import { fillSlot, offerFillUndo } from "../fill.ts";
+import { fillFree } from "../free.ts";
 
 /** A shell whose toast is a line on the page with its action's button. */
 function shellIn(root: HTMLElement): Pick<MiniAppContext["shell"], "toast"> {
@@ -52,6 +54,19 @@ async function probeApp(root: HTMLElement, quizId: string): Promise<{ readonly a
   return { app, saved: () => saving };
 }
 
+/** Tries the free clip of a place; its row tells what became of it, as after a pick. */
+function freeButton({ questionId, place }: WantedSlot, row: HTMLElement, app: App, saved: () => Promise<void>): HTMLElement {
+  const button = h("button", { type: "button" }, "Try the free clip");
+  button.addEventListener("click", () => {
+    row.removeAttribute("data-outcome");
+    void fillFree({ app, questionId, place }).then(async (result) => {
+      await saved();
+      row.dataset["outcome"] = result.ok ? (result.note ?? "as-asked") : result.reason;
+    });
+  });
+  return button;
+}
+
 /** One place: its picker and what became of the last pick, as `data-*` for the test to read. */
 function slotRow(slot: WantedSlot, app: App, saved: () => Promise<void>): HTMLElement {
   const input = h("input", { type: "file", "aria-label": slot.wanted.what });
@@ -69,6 +84,7 @@ function slotRow(slot: WantedSlot, app: App, saved: () => Promise<void>): HTMLEl
       row.dataset["outcome"] = result.ok ? (result.note ?? "as-asked") : result.reason;
     });
   });
+  if (slot.wanted.free) row.append(freeButton(slot, row, app, saved));
   return row;
 }
 

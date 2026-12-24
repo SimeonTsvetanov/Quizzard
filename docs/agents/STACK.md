@@ -234,6 +234,22 @@ answer), **open**.
 - **open — the search** (`generator=search&gsrnamespace=6&gsrsearch=filetype:audio …`) and the **Wikidata
   properties** (P51, P443, P990, P10, P85): no live answer was seen; both stand as the SPEC wrote them from memory.
 
+### As built in MD-07 (2026-12-24), and what no live answer has confirmed yet
+One more call was tried (`videoinfo`, 429 again, `content-type: text/plain`, no CORS header), then none. The code
+(`wanted/free-lookup.ts`) and its tests (`miniapp/test/wikimedia.ts`) follow the shapes above; **unconfirmed by a live
+answer**: `videoinfo` with `origin=*`; `mime: "application/ogg"` with `mediatype: "AUDIO"` for an Ogg sound (`mediatype` is
+asked for because of it); `transcodekey: "mp3"` and its `src` on `upload.wikimedia.org`; `duration` beside `size`; a 200 with
+CORS and `Content-Length` for a transcode; the properties P51, P85, P990, P443 (an item's value as `{id: "Q…"}`).
+- **A refusal told from no connection.** `navigator.onLine` alone cannot: it is also true behind a dead router, and the e2e of
+  "no connection" fails every request with it true. So a failed fetch to a Wikimedia host is followed by one `HEAD` in the
+  mode `no-cors` (5 s at most): any answer = "busy", none = "offline" (`pictures/net.ts`; seen in Chromium with a faked 429;
+  Safari and Firefox: open).
+- **The first real call, from a person's browser** (any page of quizmage.com, developer tools, Console; put a sound's title
+  that exists; compare with `OGG_SOUND` in `miniapp/test/wikimedia.ts`):
+  1. `var page = (await (await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=videoinfo&viprop=url%7Cmime%7Cmediatype%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=Artist%7CLicenseShortName&titles=" + encodeURIComponent("File:Mila Rodino.ogg"))).json()).query.pages[0]; console.log(JSON.stringify(page, null, 1))`
+  2. `var mp3 = await fetch(page.videoinfo[0].derivatives.find((one) => one.transcodekey === "mp3").src); console.log(mp3.status, mp3.headers.get("content-type"), mp3.headers.get("content-length"))`
+  3. `var claims = (await (await fetch("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims&ids=Q219")).json()).entities.Q219.claims; console.log(JSON.stringify(claims.P85, null, 1))`
+
 ### What a browser can do (Chromium 158, headless, Linux)
 - **confirmed — encoders:** `AudioEncoder`, `VideoEncoder`, `AudioDecoder` exist. `AudioEncoder.isConfigSupported`:
   **AAC (`mp4a.40.2`) false, Opus true**, MP3 false; `VideoEncoder`: H.264 (`avc1.42001f`, `avc1.640028`) true, VP9

@@ -2,6 +2,7 @@
 // creator's dictionaries: they travel with the lazy code that shows them (wanted/), so nobody's first open carries them
 // (agents media PLAN fence 1) — as the words of "Connect an assistant" do (i18n/agent.ts). A text with a number or a name
 // in it is a function: each language counts and orders words its own way.
+import type { FreeState } from "@simeonts/quizzard-quiz-core/wanted";
 import type { Lang } from "../contract.ts";
 
 /** What a wanted file is, as the rows call it. */
@@ -62,6 +63,8 @@ export interface WantedWords {
   readonly whole: string;
   /** The picked file ends before the part that was asked for does. */
   readonly shorter: string;
+  /** The free clip that was tried first cannot be had: it is the person's turn. */
+  readonly notFree: Readonly<Record<FreeState, string>>;
   /** The question asks for another file than the one the picked file was cut for. */
   readonly asksAnother: string;
   /** "Take off" on a row whose place got another file since, in the editor. */
@@ -103,6 +106,11 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     notAdded: (count) => (count === 1 ? "1 file was not added. “Add files” says why." : `${String(count)} files were not added. “Add files” says why.`),
     whole: "This browser cannot cut clips. The file plays whole.",
     shorter: "The file is shorter than the part that was asked for.",
+    notFree: {
+      "not-found": "No free clip was found. Add your own file.",
+      "cannot-convert": "The free clip cannot be used here. Add your own file.",
+      "too-big": "The free clip is too big. Add your own file.",
+    },
     asksAnother: "The question asks for another file now. Choose the file again.",
     notTakenOff: "Another file is here now, so nothing was taken off. Change it in the question.",
     noLongerWanted: "The question no longer waits for a file",
@@ -136,6 +144,11 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     notAdded: (count) => (count === 1 ? "1 файл не беше добавен. „Добави файлове“ казва защо." : `${String(count)} файла не бяха добавени. „Добави файлове“ казва защо.`),
     whole: "Този браузър не може да изрязва клипове. Файлът се пуска целият.",
     shorter: "Файлът е по-къс от частта, която е поискана.",
+    notFree: {
+      "not-found": "Не намерих свободен клип. Добавете свой файл.",
+      "cannot-convert": "Свободният клип не може да се използва тук. Добавете свой файл.",
+      "too-big": "Свободният клип е твърде голям. Добавете свой файл.",
+    },
     asksAnother: "Въпросът вече иска друг файл. Изберете файла отново.",
     notTakenOff: "Тук вече има друг файл, затова нищо не беше махнато. Сменете го във въпроса.",
     noLongerWanted: "Въпросът вече не чака файл",
@@ -169,6 +182,11 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     notAdded: (count) => (count === 1 ? "1 Datei wurde nicht hinzugefügt. „Dateien hinzufügen“ sagt, warum." : `${String(count)} Dateien wurden nicht hinzugefügt. „Dateien hinzufügen“ sagt, warum.`),
     whole: "Dieser Browser kann keine Clips zuschneiden. Die Datei wird ganz abgespielt.",
     shorter: "Die Datei ist kürzer als der gewünschte Teil.",
+    notFree: {
+      "not-found": "Es wurde kein freier Clip gefunden. Füge deine eigene Datei hinzu.",
+      "cannot-convert": "Der freie Clip lässt sich hier nicht verwenden. Füge deine eigene Datei hinzu.",
+      "too-big": "Der freie Clip ist zu groß. Füge deine eigene Datei hinzu.",
+    },
     asksAnother: "Die Frage verlangt inzwischen eine andere Datei. Wähle die Datei noch einmal aus.",
     notTakenOff: "Hier liegt inzwischen eine andere Datei, deshalb wurde nichts entfernt. Ändere sie in der Frage.",
     noLongerWanted: "Die Frage wartet nicht mehr auf eine Datei",

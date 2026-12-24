@@ -2,7 +2,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
-import { type WantedFile, type WantedPlace, clearWanted, fillWanted, setWanted, wantedFiles, withoutWanted } from "../src/wanted.ts";
+import { type WantedFile, type WantedPlace, clearWanted, fillWanted, setFreeState, setWanted, wantedFiles, withoutWanted } from "../src/wanted.ts";
 import sample from "./fixtures/v1/sample.quiz.json" with { type: "json" };
 import special from "./fixtures/v1/special-rounds.quiz.json" with { type: "json" };
 import tiebreak from "./fixtures/v1/tiebreak.quiz.json" with { type: "json" };
@@ -249,6 +249,35 @@ describe("clearWanted, fillWanted", () => {
     expect(questionAt(cleared, 0, 0)).toMatchObject({ kind: "audio", answerWanted: SCENE });
     expect(questionAt(cleared, 0, 0)).not.toHaveProperty("wanted");
     expect(clearWanted(cleared, id, "question")).toBe(cleared);
+  });
+});
+
+describe("setFreeState", () => {
+  const plain = sampleQuiz([2]);
+  const id = questionAt(plain, 0, 0).id;
+  const wanted: WantedFile & { readonly type: "audio" } = { ...ANTHEM, type: "audio", free: { file: "File:Mila Rodino.ogg" } };
+  const asked = deepFreeze(setWanted(setWanted(plain, id, "question", wanted), id, "answer", SCENE));
+  const slot = { questionId: id, place: "question", wanted } as const;
+
+  it("notes why the free clip cannot be had; the question goes on waiting for the same file", () => {
+    const noted = setFreeState(asked, slot, "too-big");
+    expect(questionAt(noted, 0, 0)).toMatchObject({ wanted: { ...wanted, freeState: "too-big" }, answerWanted: SCENE });
+    expect(core.open({ format: "quizzard-quiz", version: 1, media: [], quiz: noted }).ok).toBe(true);
+  });
+
+  it("changes nothing where another file is waited for by now, none is, or no free clip is named", () => {
+    const other = setWanted(asked, id, "question", { ...wanted, from: 5 });
+    expect(setFreeState(other, slot, "not-found")).toBe(other);
+    const filled = fillWanted(asked, id, "question", "m1");
+    expect(setFreeState(filled, slot, "not-found")).toBe(filled);
+    expect(setFreeState(asked, { questionId: id, place: "answer", wanted: { ...SCENE, type: "video" } }, "not-found")).toBe(asked);
+  });
+
+  it("a file the person picked while the free clip was tried is still the answer to what was asked", () => {
+    const noted = setFreeState(asked, slot, "not-found");
+    const filled = questionAt(fillWanted(noted, id, "question", "mine", undefined, wanted), 0, 0);
+    expect(filled).toMatchObject({ media: { id: "mine" } });
+    expect(filled).not.toHaveProperty("wanted");
   });
 });
 

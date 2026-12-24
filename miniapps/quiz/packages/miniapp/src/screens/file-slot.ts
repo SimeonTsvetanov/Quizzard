@@ -4,6 +4,7 @@
 // read. The editor's pickers (editor-files.ts) and the files a quiz waits for (wanted/fill.ts) both go through here.
 import { type MediaEntry, type MediaType, type Question, type Quiz, changeQuestion, editQuestion, findQuestion, mediaUses, usedMediaBytes, withMedia, without } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
+import type { RefusalReason } from "../media/import.ts";
 import { refusalText } from "../media/refusal-text.ts";
 import { hasRoomFor, keepOnDevice } from "../storage/space.ts";
 
@@ -30,10 +31,10 @@ export interface Taking {
   readonly point: (quiz: Quiz, mediaId: string) => Quiz;
 }
 
-/** How it went: the new entry and the question as it was just before; or why not, in words — `null` when the quiz or the question moved on meanwhile. */
+/** How it went: the new entry and the question as it was just before; or why not, in words and, when the file itself is why, by its reason — `null` when the quiz or the question moved on meanwhile. */
 export type Taken =
   | { readonly ok: true; readonly entry: MediaEntry; readonly before: Question }
-  | { readonly ok: false; readonly refusal: string | null };
+  | { readonly ok: false; readonly refusal: string | null; readonly reason?: RefusalReason };
 
 /** With the first media file the browser is asked, once, to keep this site's storage (SPEC §3.5). */
 function askToKeep(app: App): void {
@@ -83,14 +84,14 @@ export async function takeFile(taking: Taking): Promise<Taken> {
   const usedBytes = bytesKept(app, taking);
   const { importMedia } = await import("../media/import.ts");
   const result = await importMedia(file, { type, usedBytes, id: app.env.ids(), hasRoomFor });
-  if (!result.ok) return { ok: false, refusal: refusalText(app.t, app.lang, result, usedBytes) };
+  if (!result.ok) return { ok: false, refusal: refusalText(app.t, app.lang, result, usedBytes), reason: result.reason };
   const entry: MediaEntry = { ...result.entry, ...known };
   // Stopped, the question deleted or another quiz opened while the file was read: nothing is put on the device.
   if (!target(taking, quizId)) return { ok: false, refusal: null };
   try {
     await app.store.putMedia(quizId, entry.id, result.blob);
   } catch {
-    return { ok: false, refusal: refusalText(app.t, app.lang, { reason: "no-space", type, name: file.name, bytes: result.blob.size, mime: entry.mime }, usedBytes) };
+    return { ok: false, refusal: refusalText(app.t, app.lang, { reason: "no-space", type, name: file.name, bytes: result.blob.size, mime: entry.mime }, usedBytes), reason: "no-space" };
   }
   const before = attach(taking, quizId, entry, result.blob);
   if (before) return { ok: true, entry, before };

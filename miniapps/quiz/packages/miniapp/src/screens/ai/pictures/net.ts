@@ -1,5 +1,6 @@
-// What every picture source shares (screens/ai/pictures/): one fetch that tells "no connection" from "the source
-// asks to wait", the size of a batch, the renames a MediaWiki answer reports, and how a credit line is cut.
+// What every picture source shares (screens/ai/pictures/), and the free clips (wanted/free.ts): one fetch that tells "no
+// connection" from "the source asks to wait", the size of a batch, the renames a MediaWiki answer reports, and how a
+// credit line is cut.
 
 /** Thrown when a source cannot be reached or asks to wait. */
 export class SourceUnreachable extends Error {
@@ -13,9 +14,39 @@ export const BATCH = 50;
 /** Longest credit line, in characters. */
 const CREDIT_MAX = 140;
 
+/** The hosts of Wikimedia: Commons and its files, the Wikipedias, Wikidata. */
+const WIKIMEDIA_HOST = /(?:^|\.)(?:wikimedia|wikipedia|wikidata)\.org$/;
+/** How long an address that failed may take to show that it is there, in ms. */
+const ANSWER_WAIT_MS = 5_000;
+
+/**
+ * Tells whether an address is one of Wikimedia's own.
+ * @param address - any text, also one that is no address
+ */
+export function isWikimedia(address: string): boolean {
+  if (!URL.canParse(address)) return false;
+  const { protocol, hostname } = new URL(address);
+  return protocol === "https:" && WIKIMEDIA_HOST.test(hostname);
+}
+
+/**
+ * Whether Wikimedia refused a fetch that failed. Its "too many requests" (429) has no CORS header, so the page gets the
+ * same error as without a connection (docs/agents/STACK.md, "Media"): the address is asked once more in the mode that
+ * needs no such header — it tells nothing but that the host answered.
+ */
+async function isRefusal(url: string, signal: AbortSignal): Promise<boolean> {
+  if (!navigator.onLine || !isWikimedia(url)) return false;
+  try {
+    await fetch(url, { method: "HEAD", mode: "no-cors", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.any([signal, AbortSignal.timeout(ANSWER_WAIT_MS)]) });
+    return true;
+  } catch {
+    return false; // because it cannot be reached at all: no connection, or none to this host
+  }
+}
+
 /**
  * A fetch without cookies or referrer that says "offline" when there is no connection and "busy" when the
- * source asks to wait (429, or a server error).
+ * source asks to wait (429, or a server error) — also when it does so in a way a page cannot read.
  * @param url - the address
  * @param signal - aborted when the window closes
  */
@@ -25,7 +56,7 @@ export async function get(url: string, signal: AbortSignal): Promise<Response> {
     response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal });
   } catch (error) {
     if (signal.aborted) throw error;
-    throw new SourceUnreachable("offline");
+    throw new SourceUnreachable((await isRefusal(url, signal)) ? "busy" : "offline");
   }
   if (response.status === 429 || response.status >= 500) throw new SourceUnreachable("busy");
   return response;
