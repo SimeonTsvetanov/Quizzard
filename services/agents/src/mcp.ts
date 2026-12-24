@@ -31,8 +31,18 @@ const STATUS: Tool = {
   annotations: { title: "Is Quizmage open?", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
 
-/** Tools that write over what was there: their names start so (`update_quiz`, `update_round`, `update_question`). */
-const OVERWRITES = "update_";
+/**
+ * Tools that write over what was there: their names start so (`update_quiz`, `update_round`, `update_question`, and
+ * `set_media`, which replaces, cuts or takes off a question's clip).
+ */
+const OVERWRITES = /^(?:update_|set_)/;
+/** Of those, the ones that write the same values over when called again with the same input: a cut cuts again. */
+const SAME_AGAIN = "update_";
+/**
+ * Tools that make the app fetch from outside it (Wikimedia): pictures and free clips by name, and the search. What
+ * they bring into the quiz and into their answers was written by strangers.
+ */
+const REACHES_OUT: readonly string[] = ["find_free_media", "set_media", "create_quiz", "add_round", "add_questions", "update_question"];
 /** Tools that only change what the app shows; calling one twice shows the same. */
 const SHOWS = "open_";
 
@@ -48,24 +58,27 @@ function describe(tool: LinkTool): string {
  * for a tool that changes things is "destructive"):
  * - `readOnlyHint`: the app's own word.
  * - `destructiveHint`: true for a tool that asks the person before it removes (`remove_item`) and for one that writes
- *   over existing text (`update_*`); false for one that only adds, moves or shows.
+ *   over what was there (`update_*`, `set_*`); false for one that only adds, moves or shows.
  * - `idempotentHint`: true where calling it again with the same input changes nothing more — reading, writing the
- *   same values over (`update_*`), showing (`open_*`); false for adding, moving and removing.
- * - `openWorldHint`: false; a tool reaches the person's quizzes in the app and nothing else.
- * The app sends only three hints (agent-link `LinkToolHints`), so the two rules by name are this file's; a tool named
+ *   same values over (`update_*`), showing (`open_*`); false for adding, moving, removing and `set_media` (a cut of
+ *   seconds 2–5 cuts the new clip again).
+ * - `openWorldHint`: true for the tools that make the app fetch from Wikimedia ({@link REACHES_OUT}); false for the
+ *   rest, which reach the person's quizzes in the app and nothing else.
+ * The app sends only three hints (agent-link `LinkToolHints`), so the rules by name are this file's; a tool named
  * otherwise gets the careful reading (not idempotent; destructive only when it asks).
  * @param tool - a tool as the app offered it in its `hello`
  */
 export function listed(tool: LinkTool): Tool {
   const { readOnly, asksPerson } = tool.hints;
-  const overwrites = !readOnly && tool.name.startsWith(OVERWRITES);
+  const overwrites = !readOnly && OVERWRITES.test(tool.name);
+  const sameAgain = readOnly || (overwrites && tool.name.startsWith(SAME_AGAIN)) || tool.name.startsWith(SHOWS);
   return {
     name: tool.name,
     title: tool.title,
     description: describe(tool),
     // Safe: agent-link read it as a JSON object with `type: "object"`, which is the SDK's type for an input schema.
     inputSchema: tool.inputSchema as Tool["inputSchema"],
-    annotations: { title: tool.title, readOnlyHint: readOnly, destructiveHint: !readOnly && (asksPerson || overwrites), idempotentHint: readOnly || overwrites || tool.name.startsWith(SHOWS), openWorldHint: false },
+    annotations: { title: tool.title, readOnlyHint: readOnly, destructiveHint: !readOnly && (asksPerson || overwrites), idempotentHint: sameAgain, openWorldHint: REACHES_OUT.includes(tool.name) },
   };
 }
 

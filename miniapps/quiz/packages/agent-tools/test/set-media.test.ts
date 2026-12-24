@@ -147,7 +147,7 @@ describe("a free clip", () => {
   it("is fetched now: how long, whose it is and how large", async () => {
     const { workspace, question, set } = await setting();
     const result = await set({ type: "audio", want: ANTHEM, free: "File:Mila Rodino.ogg", from: 0, to: 20 });
-    expect(result.text).toBe("Fetched from Wikimedia Commons: 0:20 of “Mila Rodino.ogg”, 412 kB. Credit: Jane Doe · CC BY-SA 4.0 · Wikimedia Commons. The person can undo this in Quizmage.");
+    expect(result.text).toBe("Fetched from Wikimedia Commons: 0:20 of “Mila Rodino.ogg”, 412 kB. Credit: Jane Doe · CC BY-SA 4.0 · Wikimedia Commons. The person can undo this in Quizmage for 7 days: with Restore in the assistant's list of what was done.");
     expect(question()).toMatchObject({ kind: "audio", media: { id: expect.any(String) as string } });
     expect(question().wanted).toBeUndefined();
     expect(dataOf(result)["file"]).toMatchObject({ type: "audio", seconds: 20, source: { commons: "File:Mila Rodino.ogg", from: 0, to: 20 } });
@@ -159,8 +159,12 @@ describe("a free clip", () => {
     expect((await minute.set({ type: "audio", want: ANTHEM, free: { of: "Bulgaria", play: "anthem" } })).text).toContain("Only its first minute was kept: no part was asked for.");
     const shorter = await setting({ freeClip: { note: "shorter", isFirstMinute: false } });
     expect((await shorter.set({ type: "audio", want: ANTHEM, free: "File:Mila Rodino.ogg", to: 200 })).text).toContain("The file is shorter than the part you asked for.");
-    const whole = await setting({ freeClip: { note: "whole", isFirstMinute: false } });
-    expect((await whole.set({ type: "audio", want: ANTHEM, free: "File:Mila Rodino.ogg", to: 9 })).text).toContain("This browser could not cut it, so it plays whole.");
+    // A part that this browser cannot cut is never taken whole in its place (review A7).
+    const whole = await setting({ freeClip: "cannot-cut" });
+    const answer = await whole.set({ type: "audio", want: ANTHEM, free: "File:Mila Rodino.ogg", to: 9 });
+    expect(answer.text).toBe("The free clip was not taken: a part of it was asked for, and this browser cannot cut clips. The person can add the file on a computer, or add a file that is cut already. The person is now asked for a file of their own.");
+    expect(whole.question()).toMatchObject({ wanted: { freeState: "cannot-cut" } });
+    expect(whole.question().media).toBeUndefined();
   });
 
   it.each([
@@ -171,6 +175,12 @@ describe("a free clip", () => {
     ["offline", "the device is offline", "Quizmage tries again by itself", "fetching"],
     ["space", "no room left on the device", "Quizmage tries again by itself", "fetching"],
     ["slow", "takes longer than a call may", "Quizmage tries again by itself", "fetching"],
+    // What the two reviews of 2026-12-24 told apart (A1, A3, A5, B3): none of these is "nothing was changed", none is "not found".
+    ["too-short", "ends before the part you asked for starts", "The person is now asked for a file of their own.", "the free clip ends before the part that was asked for"],
+    ["quiz-full", "The clip was not kept: there is no room for the clip. The quiz has", "Quizmage tries again by itself", "fetching"],
+    ["failed", "something went wrong on the device", "The question waits for it: the person sees it in Quizmage as a file to add", "fetching"],
+    ["stopped", "the fetch was stopped", "The question waits for it: the person sees it in Quizmage as a file to add", "fetching"],
+    ["tap", "downloads nothing more for this quiz until the person says so", "Ask them to press it.", "fetching"],
   ] as const)("that cannot be had now (%s) leaves the wait, and says why", async (reason, why, next, state) => {
     const { question, set } = await setting({ freeClip: reason });
     const result = await set({ type: "audio", want: ANTHEM, free: "File:Mila Rodino.ogg" });
@@ -179,6 +189,16 @@ describe("a free clip", () => {
     expect(result.text).toContain(next);
     expect(question().wanted).toMatchObject({ what: ANTHEM });
     expect(dataOf(result)["wanted"]).toMatchObject({ state, free: "File:Mila Rodino.ogg" });
+  });
+
+  it("never answers \"Nothing was changed\" once the question waits, whatever became of the clip (review A1)", async () => {
+    for (const reason of ["not-found", "cannot-convert", "too-big", "too-short", "cannot-cut", "busy", "offline", "space", "quiz-full", "slow", "failed", "stopped", "changed", "tap"] as const) {
+      const { question, set } = await setting({ freeClip: reason });
+      const result = await set({ type: "audio", want: ANTHEM, free: "File:Mila Rodino.ogg" });
+      expect(result.ok, reason).toBe(true);
+      expect(result.text, reason).not.toContain("Nothing was changed");
+      expect(question().wanted, reason).toMatchObject({ what: ANTHEM });
+    }
   });
 
   it("is refused while the quiz has no room, with how much is left", async () => {
@@ -208,7 +228,7 @@ describe("cutting the clip it has", () => {
   it("keeps the part, in seconds of the clip, and says both lengths", async () => {
     const { question, set, workspace } = await setting({}, CLIP);
     const result = await set({ from: 12, to: 40 });
-    expect(result.text).toBe("The clip is now 0:28 long (it was 3:05). The person can undo this in Quizmage.");
+    expect(result.text).toBe("The clip is now 0:28 long (it was 3:05). The person can undo this in Quizmage for 7 days: with Restore in the assistant's list of what was done.");
     expect(question().media?.id).not.toBe("clip");
     expect(dataOf(result)["file"]).toMatchObject({ seconds: 28, credit: CLIP.credit, source: { from: 12, to: 40, seconds: 185 } });
     expect(workspace.mediaCalls).toEqual(["cut"]);
@@ -266,7 +286,7 @@ describe("cutting the clip it has", () => {
   it("tries a clip whose length is not known", async () => {
     const bare: MediaEntry = { id: CLIP.id, type: CLIP.type, mime: CLIP.mime, name: CLIP.name, bytes: CLIP.bytes };
     const { set, workspace } = await setting({}, bare);
-    expect((await set({ from: 1, to: 5 })).text).toBe("The clip is now 0:04 long. The person can undo this in Quizmage.");
+    expect((await set({ from: 1, to: 5 })).text).toBe("The clip is now 0:04 long. The person can undo this in Quizmage for 7 days: with Restore in the assistant's list of what was done.");
     expect(workspace.mediaCalls).toEqual(["cut"]);
   });
 });
@@ -276,7 +296,7 @@ describe("taking it off", () => {
     const { set, question } = await setting({}, CLIP);
     await set({ want: ANTHEM });
     const result = await set({ remove: true });
-    expect(result.text).toBe("The clip was taken off. The question is a text question now. The person can undo this in Quizmage.");
+    expect(result.text).toBe("The clip was taken off. The question is a text question now. The person can undo this in Quizmage for 7 days: with Restore in the assistant's list of what was done.");
     expect(question()).toMatchObject({ kind: "text" });
     expect(question().media).toBeUndefined();
     expect(question().wanted).toBeUndefined();
@@ -286,12 +306,12 @@ describe("taking it off", () => {
   it("a wait alone, and an audio question with nothing in it", async () => {
     const { set, question } = await setting();
     await set({ type: "video", want: "The goal", place: "answer" });
-    expect((await set({ remove: true, place: "answer" })).text).toBe("The person is no longer asked for this file. The person can undo this in Quizmage.");
+    expect((await set({ remove: true, place: "answer" })).text).toBe("The person is no longer asked for this file. The person can undo this in Quizmage for 7 days: with Restore in the assistant's list of what was done.");
     expect(question().answerWanted).toBeUndefined();
     expect(question().kind).toBe("text");
     const { workspace, quizId, questionId } = await setting();
     const empty = fakeWorkspace({ quizzes: [setQuestionKind(workspace.quiz(quizId), questionId, "audio")] });
-    expect((await call(empty, "set_media", { quizId, questionId, remove: true })).text).toBe("The question is a text question now. The person can undo this in Quizmage.");
+    expect((await call(empty, "set_media", { quizId, questionId, remove: true })).text).toBe("The question is a text question now. The person can undo this in Quizmage for 7 days: with Restore in the assistant's list of what was done.");
   });
 
   it("refuses where there is none, and leaves pictures to update_question", async () => {

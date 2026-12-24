@@ -102,11 +102,13 @@ describe("turning the browser's door on", () => {
       expect(given?.title, tool.name).toBe(tool.title);
       expect(given?.description, tool.name).toBe(tool.description);
       expect(given?.inputSchema, tool.name).toBe(tool.inputSchema);
-      expect(given?.annotations, tool.name).toEqual({ readOnlyHint: tool.hints.readOnly, consequentialHint: tool.hints.asksPerson, untrustedContentHint: tool.hints.returnsUserText });
+      expect(given?.annotations, tool.name).toEqual({ readOnlyHint: tool.hints.readOnly, consequentialHint: tool.hints.asksPerson || tool.name === "set_media", untrustedContentHint: tool.hints.returnsUserText });
       expect(Object.keys(given ?? {}).sort(), tool.name).toEqual(["annotations", "description", "execute", "inputSchema", "name", "title"]);
     }
     expect(browser.tools.get("get_round")?.annotations).toEqual({ readOnlyHint: true, consequentialHint: false, untrustedContentHint: true });
     expect(browser.tools.get("remove_item")?.annotations).toEqual({ readOnlyHint: false, consequentialHint: true, untrustedContentHint: false });
+    // It replaces, cuts or takes off a question's clip without the app's own question (review B2).
+    expect(browser.tools.get("set_media")?.annotations).toEqual({ readOnlyHint: false, consequentialHint: true, untrustedContentHint: true });
     // The session runs, so the banner shows; and the device remembers the door.
     expect(state.session?.isActive).toBe(true);
     expect(readBrowserDoor(prefsOf(connected().fake))).toBe(false);

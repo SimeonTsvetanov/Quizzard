@@ -41,6 +41,14 @@ function foundText(count: number, type: "audio" | "video"): string {
   return `Free audio files found: ${String(count)}. Use a title as \`free\`, exactly as it is written here, and take the part you need with \`from\` and \`to\`.`;
 }
 
+/** Why a search gave nothing, each with what to do about it. */
+const WHY = {
+  offline: "the device is offline. Try again later",
+  busy: "Wikimedia Commons asks to wait. Try again in a minute",
+  slow: "Wikimedia Commons did not answer in time. Try again in a minute",
+  failed: "the search failed on the device. Try once more",
+} as const;
+
 /** `find_free_media`: a search of Wikimedia Commons. */
 export const findFreeMediaTool: Tool = defineTool({
   name: "find_free_media",
@@ -60,7 +68,7 @@ export const findFreeMediaTool: Tool = defineTool({
     const refused = refusal(input);
     if (refused || !type) return refused ?? fail("Nothing was done: \"type\" is required.");
     const outcome = await workspace.media.search(query, type);
-    if (!outcome.ok) return fail(`Nothing was found out: ${outcome.reason === "offline" ? "the device is offline. Try again later" : "Wikimedia Commons asks to wait. Try again in a minute"}, or ${ASK_INSTEAD}`);
+    if (!outcome.ok) return fail(`Nothing was found out: ${WHY[outcome.reason]}, or ${ASK_INSTEAD}`);
     const files = outcome.files.filter((file) => file.title.length <= TITLE_MAX).slice(0, FILES_MAX).map(fileOut);
     return done(foundText(files.length, type), { files });
   },

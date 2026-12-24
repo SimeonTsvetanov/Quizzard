@@ -6,8 +6,8 @@ import { QUIZ_ID, READS_USER_TEXT, defineTool } from "../define.ts";
 import { quizOf } from "../find.ts";
 import { refusal, requiredId } from "../input.ts";
 import { RESULT_MAX, done, fitting, isFailure, sizeOf } from "../result.ts";
-import type { JsonObject, Tool } from "../types.ts";
-import { isFetching, stateOf } from "../view-media.ts";
+import type { JsonObject, StoredQuiz, Tool } from "../types.ts";
+import { isFetching, stateOf, waitAt } from "../view-media.ts";
 
 /** The most characters the files a quiz waits for take in an answer: the rest is for the unfinished questions. */
 const WANTED_ROOM = 7000;
@@ -49,25 +49,30 @@ function emptyRounds(quiz: Quiz): readonly JsonObject[] {
 }
 
 /** Every file the quiz waits for, with its question's place and ids and how it stands. */
-function wantedOut(quiz: Quiz, registries: Registries): readonly JsonObject[] {
+function wantedOut({ quiz, clipWaits }: Pick<StoredQuiz, "quiz" | "clipWaits">, registries: Registries): readonly JsonObject[] {
   return wantedFiles(quiz, registries).map(({ roundId, roundIndex, questionId, index, place, wanted }) => ({
-    roundId, round: roundIndex + 1, questionId, question: index + 1, ...(place === "answer" ? { place } : {}), type: wanted.type, what: wanted.what, state: stateOf(wanted),
+    roundId, round: roundIndex + 1, questionId, question: index + 1, ...(place === "answer" ? { place } : {}), type: wanted.type, what: wanted.what, state: stateOf(wanted, waitAt(clipWaits, questionId, place)),
   }));
 }
 
 /** The sentences about those files: what the person must do, and what comes by itself. */
-function wantedText(quiz: Quiz, registries: Registries): readonly string[] {
+function wantedText({ quiz, clipWaits }: Pick<StoredQuiz, "quiz" | "clipWaits">, registries: Registries): readonly string[] {
   const all = wantedFiles(quiz, registries);
-  const fetching = all.filter(({ wanted }) => isFetching(wanted)).length;
-  const own = all.length - fetching;
+  const free = all.filter(({ wanted }) => isFetching(wanted));
+  // Only what is really on its way is "being fetched": the rest waits, and each file's `state` says for what.
+  const waiting = free.filter(({ questionId, place }) => waitAt(clipWaits, questionId, place) !== undefined).length;
+  const fetching = free.length - waiting;
+  const own = all.length - free.length;
   return [
     ...(own === 0 ? [] : [`Files the person still has to add: ${String(own)} — tell them to open the quiz in Quizmage and press “Add files”.`]),
     ...(fetching === 0 ? [] : [`Free clips being fetched: ${String(fetching)}.`]),
+    ...(waiting === 0 ? [] : [`Free clips that are not being fetched right now: ${String(waiting)} — \`state\` says what each waits for.`]),
   ];
 }
 
 /** The answer's sentence: whether the quiz can be played, and what the words in `missing` mean. */
-function checkText(quiz: Quiz, registries: Registries, unfinished: readonly UnfinishedOut[], shown: number, empty: number): string {
+function checkText(stored: Pick<StoredQuiz, "quiz" | "clipWaits">, registries: Registries, unfinished: readonly UnfinishedOut[], shown: number, empty: number): string {
+  const { quiz } = stored;
   const played = playedRounds(quiz, registries.rounds).length;
   const lines: string[] = [];
   if (played === 0) lines.push("The quiz has no rounds yet: add one with add_round.");
@@ -78,7 +83,7 @@ function checkText(quiz: Quiz, registries: Registries, unfinished: readonly Unfi
   if (empty > 0) lines.push(`Rounds without questions: ${String(empty)} (add_questions, or remove_item).`);
   const parts = new Set(unfinished.flatMap((one) => one.missing));
   for (const [part, words] of Object.entries(PART_WORDS)) if (parts.has(part)) lines.push(`- ${words}`);
-  lines.push(...wantedText(quiz, registries));
+  lines.push(...wantedText(stored, registries));
   return lines.join("\n");
 }
 
@@ -99,11 +104,11 @@ export const checkQuiz: Tool = defineTool({
     if (isFailure(stored)) return stored;
     const { quiz } = stored;
     const all = unfinishedOut(quiz, env.registries);
-    const wanted = fitting(wantedOut(quiz, env.registries), WANTED_ROOM);
+    const wanted = fitting(wantedOut(stored, env.registries), WANTED_ROOM);
     const unfinished = fitting(all, RESULT_MAX - 4000 - (wanted.length === 0 ? 0 : sizeOf(wanted)));
     const empty = emptyRounds(quiz);
     const tiebreak = tiebreakOf(quiz, env.registries.rounds);
     const data = { canPlay: canPlay(quiz, env.registries), unfinished, emptyRounds: empty, ...(wanted.length === 0 ? {} : { wanted }), ...(tiebreak ? { tiebreak: { roundId: tiebreak.id, playable: shootoutQuestions(tiebreak).length } } : {}) };
-    return done(checkText(quiz, env.registries, all, unfinished.length, empty.length), data);
+    return done(checkText(stored, env.registries, all, unfinished.length, empty.length), data);
   },
 });

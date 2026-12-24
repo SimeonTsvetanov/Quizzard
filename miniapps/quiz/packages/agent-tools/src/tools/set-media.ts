@@ -66,7 +66,7 @@ async function ask(call: Call, wanted: WantedFile, notes: readonly string[]): Pr
   if (wanted.free && room === 0) return fail(noRoom(room));
   const outcome = await workspace.media.set(spot, wanted);
   if (!outcome.ok) return refused(call, outcome.reason);
-  return answer(call, `${askedText(outcome, wanted.type, now.clip !== undefined)}${notesText(notes)}`);
+  return answer(call, `${askedText(outcome, { type: wanted.type, hadClip: now.clip !== undefined, roomBytes: room })}${notesText(notes)}`);
 }
 
 /** Why the clip cannot be cut to the part; `undefined` when it can, as far as its length is known. */

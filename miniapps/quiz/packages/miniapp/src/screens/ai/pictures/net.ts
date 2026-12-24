@@ -44,22 +44,85 @@ async function isRefusal(url: string, signal: AbortSignal): Promise<boolean> {
   }
 }
 
+/** How many requests to Wikimedia run at once, at most (it takes 3 from one address)… */
+export const AT_ONCE = 3;
+/** …and how many start within a minute (it takes 200). */
+export const PER_MINUTE = 150;
+const MINUTE_MS = 60_000;
+
+/** The requests to Wikimedia that run now, when the last ones started (on the page's clock), and who waits for a turn. */
+const turns = { running: 0, starts: [] as number[], waiting: new Set<() => void>() };
+
+/**
+ * Waits for a turn at Wikimedia: one limit for everything this page asks of it — pictures, free clips, an assistant's
+ * searches — so that no quiz and no assistant can make the device hammer it.
+ * @param signal - ends the wait
+ * @returns the way to give the turn back
+ * @throws the signal's reason when it ends the wait
+ */
+async function turn(signal: AbortSignal): Promise<() => void> {
+  for (;;) {
+    signal.throwIfAborted();
+    const now = performance.now();
+    turns.starts = turns.starts.filter((start) => start > now - MINUTE_MS);
+    const [oldest] = turns.starts;
+    if (turns.running < AT_ONCE && turns.starts.length < PER_MINUTE) break;
+    await new Promise<void>((resolve) => {
+      // The minute is full: its oldest request leaves it by the clock; a busy line is left by whoever ends.
+      const timer = turns.running < AT_ONCE && oldest !== undefined ? setTimeout(() => { wake(); }, oldest + MINUTE_MS - now) : undefined;
+      const wake = (): void => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", wake);
+        turns.waiting.delete(wake);
+        resolve();
+      };
+      turns.waiting.add(wake);
+      signal.addEventListener("abort", wake, { once: true });
+    });
+  }
+  turns.running += 1;
+  turns.starts.push(performance.now());
+  let isOver = false;
+  return () => {
+    if (isOver) return;
+    isOver = true;
+    turns.running -= 1;
+    for (const wake of [...turns.waiting]) wake();
+  };
+}
+
 /**
  * A fetch without cookies or referrer that says "offline" when there is no connection and "busy" when the
- * source asks to wait (429, or a server error) — also when it does so in a way a page cannot read.
+ * source asks to wait (429, or a server error) — also when it does so in a way a page cannot read. A request to
+ * Wikimedia waits for its turn first ({@link AT_ONCE}, {@link PER_MINUTE}) and keeps it until `read` is done.
+ * @param url - the address
+ * @param signal - aborted when the window closes
+ * @param read - what is made of the answer: its turn lasts until this ends, so a download counts while its bytes come
+ */
+export async function fetched<T>(url: string, signal: AbortSignal, read: (response: Response) => Promise<T>): Promise<T> {
+  const release = isWikimedia(url) ? await turn(signal) : (): void => undefined;
+  try {
+    let response: Response;
+    try {
+      response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal });
+    } catch (error) {
+      if (signal.aborted) throw error;
+      throw new SourceUnreachable((await isRefusal(url, signal)) ? "busy" : "offline");
+    }
+    if (response.status === 429 || response.status >= 500) throw new SourceUnreachable("busy");
+    return await read(response);
+  } finally {
+    release();
+  }
+}
+
+/**
+ * {@link fetched} for an answer that is read later: its turn ends when the answer begins.
  * @param url - the address
  * @param signal - aborted when the window closes
  */
-export async function get(url: string, signal: AbortSignal): Promise<Response> {
-  let response: Response;
-  try {
-    response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal });
-  } catch (error) {
-    if (signal.aborted) throw error;
-    throw new SourceUnreachable((await isRefusal(url, signal)) ? "busy" : "offline");
-  }
-  if (response.status === 429 || response.status >= 500) throw new SourceUnreachable("busy");
-  return response;
+export function get(url: string, signal: AbortSignal): Promise<Response> {
+  return fetched(url, signal, (response) => Promise.resolve(response));
 }
 
 /**
@@ -67,14 +130,15 @@ export async function get(url: string, signal: AbortSignal): Promise<Response> {
  * @param url - the address
  * @param signal - aborted when the window closes
  */
-export async function getJson(url: string, signal: AbortSignal): Promise<Record<string, unknown>> {
-  const response = await get(url, signal);
-  if (!response.ok) throw new SourceUnreachable("busy");
-  try {
-    return (await response.json()) as Record<string, unknown>;
-  } catch {
-    throw new SourceUnreachable("busy");
-  }
+export function getJson(url: string, signal: AbortSignal): Promise<Record<string, unknown>> {
+  return fetched(url, signal, async (response) => {
+    if (!response.ok) throw new SourceUnreachable("busy");
+    try {
+      return (await response.json()) as Record<string, unknown>;
+    } catch {
+      throw new SourceUnreachable("busy");
+    }
+  });
 }
 
 /**

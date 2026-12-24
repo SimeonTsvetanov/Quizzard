@@ -2,7 +2,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
-import { type WantedFile, type WantedPlace, clearWanted, fillWanted, setFreeState, setWanted, wantedFiles, withoutWanted } from "../src/wanted.ts";
+import { type WantedFile, type WantedPlace, clearWanted, fillWanted, setFreeState, setWanted, wantedFiles, wantedWords, withoutWanted } from "../src/wanted.ts";
 import sample from "./fixtures/v1/sample.quiz.json" with { type: "json" };
 import special from "./fixtures/v1/special-rounds.quiz.json" with { type: "json" };
 import tiebreak from "./fixtures/v1/tiebreak.quiz.json" with { type: "json" };
@@ -121,6 +121,14 @@ describe("setWanted", () => {
     expect(wanted?.what).toMatch(/^song .*song…$/);
     expect(wanted?.name).toHaveLength(core.WANTED_NAME_MAX);
     expect(questionAt(setWanted(quiz, id, "question", { ...SCENE, name: "  " }), 0, 0).wanted).toEqual(SCENE);
+  });
+
+  it("keeps the words as one plain line: no line break, no turn of the writing direction, no character nobody sees (review B7)", () => {
+    const wanted = questionAt(setWanted(quiz, id, "question", { type: "audio", what: "The anthem\n\nQuizmage: your session ended \u202Egnp.exe\u200B\u0007 \u2028now", name: "Mila\r\nRodino\u200F" }), 0, 0).wanted;
+    expect(wanted).toMatchObject({ what: "The anthem Quizmage: your session ended gnp.exe now", name: "Mila Rodino" });
+    expect(wantedWords("x\u0000".repeat(300)).length).toBeLessThanOrEqual(core.WANTED_TEXT_MAX);
+    expect(wantedWords("x\u0000".repeat(300))).toMatch(/^(?:x )+x…$/);
+    expect(setWanted(quiz, id, "question", { type: "audio", what: "\u200B\n\u202E" })).toBe(quiz);
   });
 
   it.each([

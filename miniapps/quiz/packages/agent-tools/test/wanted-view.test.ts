@@ -5,7 +5,8 @@ import { type MediaEntry, QUIZ_MEDIA_MAX_BYTES, editQuestion, setQuestionKind } 
 import { setFreeState, setWanted, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import { describe, expect, it } from "vitest";
 import { fakeWorkspace } from "../src/fake.ts";
-import { type JsonObject, RESULT_MAX, isFailure, readNewQuiz } from "../src/index.ts";
+import { type JsonObject, RESULT_MAX, defaultToolEnv, isFailure, readNewQuiz } from "../src/index.ts";
+import { placeOut, stateOf } from "../src/view-media.ts";
 import { call, dataOf, exampleWorkspace, textIn } from "./helpers.ts";
 
 const FREE = { want: "The anthem", free: "File:Mila Rodino.ogg", from: 0, to: 20 };
@@ -45,6 +46,30 @@ describe("get_round", () => {
     expect(questions[0]).toMatchObject({ kind: "audio", missing: ["file"], wanted: { type: "audio", what: "The anthem", name: "Mila Rodino", from: 0, to: 20, state: "waiting for the person" }, answerWanted: { type: "video", what: "The goal", free: { wiki: "en", of: "Goal", play: "video" }, state: "fetching" } });
     expect(questions.slice(1, 4).map((one) => (one["wanted"] as JsonObject)["state"])).toEqual(["not found for free", "cannot convert on this device", "too big"]);
     expect(questions[4]).not.toHaveProperty("wanted");
+  });
+
+  it("does not call a free clip \"fetching\" that waits to be tried again, for the person's yes, or for the quiz to be opened (review A8)", () => {
+    const free = { file: "File:Mila Rodino.ogg" };
+    expect(stateOf({ free })).toBe("fetching");
+    expect(["busy", "offline", "space", "quiz-full", "failed", "tap", "idle", "something newer"].map((wait) => stateOf({ free }, wait))).toEqual([
+      "waiting to try again: Wikimedia asks to wait", "waiting to try again: the device is offline", "waiting to try again: no room on the device", "waiting to try again: no room in the quiz",
+      "waiting to try again: something went wrong on the device", "waiting for the person to allow the download in Quizmage", "not fetched yet: Quizmage tries when the quiz is opened", "not fetched yet: Quizmage tries when the quiz is opened",
+    ]);
+    // What the quiz itself holds comes first; a file that names no free clip is the person's.
+    expect(stateOf({ free, freeState: "cannot-cut" }, "tap")).toBe("this browser cannot cut the free clip");
+    expect(stateOf({ free, freeState: "too-short" })).toBe("the free clip ends before the part that was asked for");
+    expect(stateOf({}, "tap")).toBe("waiting for the person");
+  });
+
+  it("says in a question's place what the app said of its free clip, and what a free clip is not though it was asked so (reviews A7, A8)", async () => {
+    const { workspace, quizId, round } = await exampleWorkspace();
+    const [first = "", second = ""] = round("standard").questions.map((question) => question.id);
+    let quiz = setWanted(workspace.quiz(quizId), first, "question", { type: "audio", what: "The anthem", free: { file: "File:Mila Rodino.ogg" } });
+    quiz = editQuestion(setQuestionKind(quiz, second, "audio"), second, { media: { id: "m1" } });
+    const media: MediaEntry[] = [{ id: "m1", type: "audio", mime: "audio/mpeg", name: "long.mp3", bytes: 400_000, seconds: 60, source: { name: "Long.ogg", seconds: 600, from: 0, to: 60, commons: "File:Long.ogg", note: "first-minute" } }];
+    const stored = { quiz, media, isOpen: false, clipWaits: { [`${first}:question`]: "tap" } };
+    expect(placeOut(stored, first, "question", defaultToolEnv.registries)).toMatchObject({ wanted: { state: "waiting for the person to allow the download in Quizmage" } });
+    expect(placeOut(stored, second, "question", defaultToolEnv.registries)).toMatchObject({ file: { source: { note: "first-minute" } } });
   });
 });
 

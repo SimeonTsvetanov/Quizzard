@@ -7,6 +7,7 @@ import { WANTED_WORDS } from "../i18n/wanted.ts";
 import type { Checklist } from "./checklist.ts";
 import { numbered } from "./row-view.ts";
 import type { WantedRow } from "./rows.ts";
+import { quoted } from "./texts.ts";
 
 /** The question about one file. */
 export interface AskView {
@@ -40,7 +41,7 @@ export function createAsk({ app, list, answered }: AskOptions): AskView {
 
   const choice = (row: WantedRow, file: File): HTMLLIElement => {
     const button = h("button", { type: "button", class: "quiz-sheet-item", "data-wrap": "", "data-assign": row.key },
-      h("span", { class: "quiz-sheet-words" }, h("span", {}, numbered(words, row)), h("span", { class: "quiz-sheet-detail" }, row.slot.wanted.what)));
+      h("span", { class: "quiz-sheet-words" }, h("span", {}, numbered(words, row)), h("span", { class: "quiz-sheet-detail" }, ...quoted(words.askedFor, words, row.slot.wanted.what))));
     button.addEventListener("click", () => {
       list.fill(row.key, file);
       answered(row.key);

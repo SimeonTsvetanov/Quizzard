@@ -208,7 +208,7 @@ test("the editor says what is wanted; a file picked there is cut to the part and
   await openQuizIn(page, "en", waitingQuiz());
   await openEditor(page, "r1", "q2");
   const note = root(page).locator('[data-wanted-note="question"]');
-  await expect(note).toHaveText("Wanted: The opera part · keep 0:02–0:05");
+  await expect(note).toHaveText("Wanted: “The opera part” · keep 0:02–0:05");
   await root(page).locator("[data-media-input]").setInputFiles(sound("opera.mp3"));
   await expect(root(page).locator("[data-media-facts]")).toContainText("0:03", { timeout: 60_000 });
   await expect(note).toHaveCount(0);
@@ -227,7 +227,7 @@ test("another kind picked on a question that only waits: the wait is not lost fo
   await expect(toastWith(page, "The question no longer waits for a file")).toBeVisible();
   await expect.poll(async () => (await storedQuestions(page))["q2"]?.["wanted"]).toBeUndefined();
   await undoToast(page).click();
-  await expect(note).toHaveText("Wanted: The opera part · keep 0:02–0:05");
+  await expect(note).toHaveText("Wanted: “The opera part” · keep 0:02–0:05");
   await expect(root(page).locator('input[name="quiz-kind"]:checked')).toHaveValue("audio");
   await expect.poll(async () => (await storedQuestions(page))["q2"]).toMatchObject({ kind: "audio", wanted: { what: "The opera part", from: 2, to: 5 } });
 });

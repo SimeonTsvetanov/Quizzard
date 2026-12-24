@@ -9,7 +9,7 @@ import { type IconName, icon } from "../dom/icons.ts";
 import { WANTED_WORDS, type WantedWords } from "../i18n/wanted.ts";
 import type { Listening } from "./listen.ts";
 import type { OpenRow, WantedRow } from "./rows.ts";
-import { keepText, notFreeText } from "./texts.ts";
+import { keepText, notFreeText, quoted } from "./texts.ts";
 
 /** What a row's buttons do. */
 export interface RowActions {
@@ -70,7 +70,11 @@ function factsText(words: WantedWords, { name, seconds, source }: MediaEntry): s
   // A free clip taken whole has a source too: where it is from, not a part.
   const isPart = source !== undefined && (source.from > 0 || source.to !== source.seconds);
   const part = isPart ? [words.cutTo(clockText(source.from), clockText(source.to))] : [];
-  return [source?.name ?? name, ...length, ...part].join(" · ");
+  // What a free clip is not, though it was asked so: kept with the file (free.ts), for nobody watched it come in.
+  const notes: Readonly<Record<string, string>> = { "first-minute": words.firstMinute, shorter: words.shorter };
+  const said = source?.note === undefined ? undefined : notes[source.note];
+  const note = said === undefined ? [] : [said];
+  return [source?.name ?? name, ...length, ...part, ...note].join(" · ");
 }
 
 /** A row's content, by its state. */
@@ -127,7 +131,7 @@ export function createRowView(app: App, first: WantedRow, actions: RowActions): 
   const keep = part === null ? null : h("p", { class: "quiz-hint", "data-wanted-keep": "" }, part);
   const element = h("li", { class: "quiz-wanted-row", "data-wanted-row": first.key, "data-tone": wanted.type },
     h("span", { class: "quiz-wanted-mark", "aria-hidden": "true" }, icon(wanted.type)),
-    h("div", { class: "quiz-wanted-words" }, place, h("p", { class: "quiz-wanted-what" }, wanted.what), ...(keep ? [keep] : [])),
+    h("div", { class: "quiz-wanted-words" }, place, h("p", { class: "quiz-wanted-what", "data-wanted-what": "" }, ...quoted(words.askedFor, words, wanted.what)), ...(keep ? [keep] : [])),
     content);
   let shown = "";
   const rebuild = (row: WantedRow): void => {

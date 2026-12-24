@@ -3,21 +3,26 @@
 // `usedMediaIds`): a file is deleted only when no question of the quiz points at it — and only at
 // the first opening of a visit, never at the moment its question is deleted, so "Undo" right after
 // a delete always finds the file still there.
-import { usedMedia, usedMediaIds } from "@simeonts/quizzard-quiz-core";
+import { usedMediaIds } from "@simeonts/quizzard-quiz-core";
 import type { MediaFiles, StoredQuiz } from "../storage/store.ts";
 import type { App } from "./state.ts";
 
-/** Deletes the files of a quiz that none of its questions uses and drops their descriptions. */
+/**
+ * Deletes the files of a quiz that none of its questions uses and drops their descriptions — but for the ones kept for
+ * now (storage/clip-kept.ts, whose key this reads): what a question had before an assistant changed it.
+ */
 async function sweep(app: App, stored: StoredQuiz, files: MediaFiles): Promise<{ readonly stored: StoredQuiz; readonly files: MediaFiles }> {
   const used = usedMediaIds(stored.quiz);
-  const unused = [...files.keys()].filter((id) => !used.has(id));
-  const media = usedMedia(stored.quiz, stored.media);
+  const until = Object(app.context.storage.prefs.get<unknown>("clips.kept", 0)) as Readonly<Record<string, number>>; // because Object() of anything stored is an object
+  const stays = (id: string): boolean => used.has(id) || (until[id] ?? 0) > Date.now();
+  const unused = [...files.keys()].filter((id) => !stays(id));
+  const media = stored.media.filter(({ id }) => stays(id));
   if (unused.length === 0 && media.length === stored.media.length) return { stored, files };
   const kept = { quiz: stored.quiz, media };
   // The quiz first (as it was — no new "last changed"), then the files: a failure in between leaves files without a description, never the reverse.
   await app.store.restore(kept);
   await app.store.deleteMedia(stored.quiz.id, unused);
-  return { stored: kept, files: new Map([...files].filter(([id]) => used.has(id))) };
+  return { stored: kept, files: new Map([...files].filter(([id]) => stays(id))) };
 }
 
 /**

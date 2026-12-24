@@ -6,6 +6,7 @@ import type { StoredQuiz } from "@simeonts/quizzard-quiz-agent-tools";
 import type { App } from "../app/state.ts";
 import type { AgentWords, MediaAct } from "../i18n/agent.ts";
 import type { fetchPictures } from "../screens/ai/pictures.ts";
+import type { UndoKeeper } from "../wanted/clip-undo.ts";
 import type { ScreenKeeper } from "./screen.ts";
 
 /** How long the app's question waits for the person's answer, in ms; then the question closes and nothing is deleted. */
@@ -50,6 +51,8 @@ export interface WorkspaceParts {
   readonly fetch?: typeof fetchPictures;
   /** The clock; the browser's when left out. */
   readonly now?: () => string;
+  /** Keeps a change of a question's clip beyond its toast, so that the person can take it back later (undos.ts). Only the toast when left out. */
+  readonly keepUndo?: UndoKeeper | undefined;
 }
 
 /** One session's workspace from the inside. */
@@ -70,6 +73,9 @@ export interface Desk extends Required<Pick<WorkspaceParts, "services" | "keeper
   note: CallNote;
   /** What the running call did to a question's clip. */
   act: MediaAct | null;
+  readonly keepUndo: UndoKeeper | undefined;
+  /** What a cut that went on after its call came to when it did not work, by quiz: said with the next call about that quiz. */
+  readonly late: Map<string, string>;
 }
 
 /** The quiz open in the creator; a sample being played is not one of the person's quizzes. */
@@ -94,6 +100,7 @@ export function refuse(desk: Desk): { readonly ok: false; readonly reason: "busy
  * @param desk - the workspace
  * @param quizId - the quiz
  * @returns `undefined` when there is none of this id (or it cannot be opened by this version)
+ * @throws when the device could not read its storage: nothing is known of the quiz then
  */
 export async function storedQuiz(desk: Desk, quizId: string): Promise<StoredQuiz | undefined> {
   const open = (): StoredQuiz | undefined => {
@@ -104,7 +111,12 @@ export async function storedQuiz(desk: Desk, quizId: string): Promise<StoredQuiz
   if (onScreen) return onScreen;
   // A quiz closed a moment ago may still wait to be written: the store is read after that.
   await desk.app.saver.flush().catch(() => undefined);
-  const loaded = await desk.app.store.get(quizId).catch(() => ({ ok: false as const }));
+  // A device that cannot read its storage has not lost the quiz: the call fails as one that broke, and never reads as
+  // "the quiz was deleted".
+  const loaded = await desk.app.store.get(quizId).catch((error: unknown) => {
+    console.error("Quizmage: a quiz could not be read for an assistant", error);
+    throw error;
+  });
   // Opened while it was read: the screen's state is the newer one.
   return open() ?? (loaded.ok ? { quiz: loaded.quiz, media: loaded.media, isOpen: false } : undefined);
 }

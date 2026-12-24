@@ -3,9 +3,9 @@
 // "busy" when the source asks to wait — also when Wikimedia does so without the header that lets a page read it (agents
 // media PLAN MD-07; docs/agents/STACK.md, "Media").
 import type { PendingPicture } from "@simeonts/quizzard-quiz-core/draft";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchPictures } from "../src/screens/ai/pictures.ts";
-import { SourceUnreachable, get, isWikimedia } from "../src/screens/ai/pictures/net.ts";
+import { AT_ONCE, PER_MINUTE, SourceUnreachable, get, isWikimedia } from "../src/screens/ai/pictures/net.ts";
 import { failed, refusedUnread, wikimedia } from "./wikimedia.ts";
 
 const API = "https://commons.wikimedia.org/w/api.php?action=query";
@@ -71,4 +71,72 @@ it("only Wikimedia's own addresses count as its own", () => {
   for (const address of ["https://wikimedia.org.example/a.mp3", "https://notwikimedia.org/a.mp3", "https://evil.example/upload.wikimedia.org", "https://upload.wikimedia.org@evil.example/a.mp3", "http://upload.wikimedia.org/a.mp3", "//upload.wikimedia.org/a.mp3", "file:///a.mp3", ""]) {
     expect(isWikimedia(address), address).toBe(false);
   }
+});
+
+describe("one limit for everything this page asks of Wikimedia (review B6)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.resetModules();
+  });
+
+  /** A network whose every answer waits to be let go; a fresh copy of the module, whose count starts at nothing. */
+  async function held(): Promise<{ readonly get: typeof get; readonly asked: () => number; readonly answer: (count?: number) => void }> {
+    const waiting: (() => void)[] = [];
+    let asked = 0;
+    vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => {
+      asked += 1;
+      waiting.push(() => { resolve(new Response("{}")); });
+    }));
+    vi.resetModules();
+    const fresh = await import("../src/screens/ai/pictures/net.ts");
+    return { get: fresh.get, asked: () => asked, answer: (count = waiting.length) => { for (const one of waiting.splice(0, count)) one(); } };
+  }
+
+  it("at most three requests run at once: the fourth starts when one has its answer", async () => {
+    const net = await held();
+    const signal = new AbortController().signal;
+    const all = Array.from({ length: AT_ONCE + 2 }, (_, index) => net.get(`${API}&n=${String(index)}`, signal));
+    await vi.waitFor(() => { expect(net.asked()).toBe(AT_ONCE); });
+    await new Promise((resolve) => { setTimeout(resolve, 5); });
+    expect(net.asked()).toBe(AT_ONCE);
+    net.answer(1);
+    await vi.waitFor(() => { expect(net.asked()).toBe(AT_ONCE + 1); });
+    net.answer();
+    await vi.waitFor(() => { expect(net.asked()).toBe(AT_ONCE + 2); });
+    net.answer();
+    expect((await Promise.all(all)).every((response) => response.ok)).toBe(true);
+  });
+
+  it("at most 150 start within a minute: the next waits until the minute has room, and a wait ends with its signal", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const net = await held();
+    const signal = new AbortController().signal;
+    for (let index = 0; index < PER_MINUTE; index += 1) {
+      const one = net.get(`${API}&n=${String(index)}`, signal);
+      await vi.advanceTimersByTimeAsync(1);
+      net.answer();
+      await one;
+    }
+    expect(net.asked()).toBe(PER_MINUTE);
+    const given = new AbortController();
+    const up = net.get(`${API}&n=given-up`, given.signal).catch((error: unknown) => (error instanceof Error ? error.name : "other"));
+    const next = net.get(`${API}&n=next`, signal);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(net.asked()).toBe(PER_MINUTE);
+    given.abort();
+    expect(await up).toBe("AbortError");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(net.asked()).toBe(PER_MINUTE + 1);
+    net.answer();
+    expect((await next).ok).toBe(true);
+  });
+
+  it("another host is not Wikimedia's business", async () => {
+    const net = await held();
+    const signal = new AbortController().signal;
+    const all = Array.from({ length: AT_ONCE + 2 }, (_, index) => net.get(`https://example.org/${String(index)}`, signal));
+    await vi.waitFor(() => { expect(net.asked()).toBe(AT_ONCE + 2); });
+    net.answer();
+    await Promise.all(all);
+  });
 });

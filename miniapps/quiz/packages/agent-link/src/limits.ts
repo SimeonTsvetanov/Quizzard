@@ -32,6 +32,11 @@ export const INBOX_KEEP_MS = 604_800_000;
  * "too long, send fewer" — the same amount, said before the quiz is kept instead of after.
  */
 export const INBOX_PICTURES_MAX = 40;
+/**
+ * The most free clips (audio from Wikimedia Commons) a quiz made while the app is closed may name. The app downloads
+ * them when it adds the quiz, with nobody there who asked: beyond this many the person is asked for the file instead.
+ */
+export const INBOX_CLIPS_MAX = 20;
 /** The length of the app's public inbox key in a `hello`: an uncompressed P-256 point, 65 bytes, as base64url. */
 export const INBOX_KEY_LENGTH = 87;
 /** What sealing adds to a waiting quiz, in bytes: the version, the sender's one-time point, the nonce and the tag (seal.ts). */

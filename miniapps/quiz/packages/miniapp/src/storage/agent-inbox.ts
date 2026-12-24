@@ -1,7 +1,8 @@
 // What the inbox of "Connect an assistant" keeps on this device (agents SPEC §4d): the key pair a quiz made while
 // Quizmage was closed is sealed to, the ids of the waiting quizzes this device has already added, and — beside the
 // pair — the quizzes that were added and that the person has not yet been told of for good (the library's lines,
-// agent/inbox-notice.ts: they are there again after a reload, until Open, Remove or their ✕). A database of
+// agent/inbox-notice.ts: they are there again after a reload, until Open, Remove or their ✕), and the changes an
+// assistant made to a question's clip that can still be taken back (agent/undos.ts: for a week). A database of
 // its own, `quizzard-quiz-agent` (meta.ts names it too, so Settings → Your data counts and clears it), opened only
 // from the assistant's chunk: the creator's own database is not touched and nobody's first open pays for it.
 // The private key is made as NOT extractable and stored as the browser's own key object: no script — this app's
@@ -16,6 +17,9 @@ const DB_VERSION = 1;
 const STORE = "inbox";
 const PAIR = "pair";
 const LINES = "arrived";
+const UNDOS = "undos";
+/** Most changes that are kept to be taken back; the oldest go first. */
+export const UNDOS_MAX = 40;
 /** Most lines that are kept: more than a week of full inboxes; the oldest go first. */
 export const LINES_MAX = 40;
 
@@ -70,6 +74,37 @@ export interface ArrivedLine {
   readonly host?: string | undefined;
 }
 
+/**
+ * A change an assistant made to a question's clip, kept so that the person can take it back (agent/undos.ts). The file
+ * the place had before stays among the quiz's own files meanwhile; here is only its description.
+ */
+export interface KeptUndo {
+  readonly id: string;
+  /** When it was made, in ms since 1970. */
+  readonly at: number;
+  readonly quizId: string;
+  /** The quiz's name then, for the list. */
+  readonly quiz: string;
+  /** What was done, as the toast said it then. */
+  readonly what: string;
+  /** The question as it was (core `Question`). */
+  readonly before: { readonly id: string };
+  readonly place: "question" | "answer";
+  /** The file the change put there; `null` when it left the place empty. */
+  readonly now: string | null;
+  /** The description of the file the place had before (core `MediaEntry`), when it had one. */
+  readonly old?: { readonly id: string } | undefined;
+}
+
+function isUndo(value: unknown): value is KeptUndo {
+  if (typeof value !== "object" || value === null) return false;
+  const field = (name: string, of: object = value): unknown => Reflect.get(of, name);
+  const [before, now, old, place] = [field("before"), field("now"), field("old"), field("place")];
+  const hasId = (one: unknown): boolean => typeof one === "object" && one !== null && typeof field("id", one) === "string";
+  return typeof field("id") === "string" && typeof field("at") === "number" && typeof field("quizId") === "string" && typeof field("quiz") === "string" && typeof field("what") === "string"
+    && hasId(before) && (place === "question" || place === "answer") && (now === null || typeof now === "string") && (old === undefined || hasId(old));
+}
+
 function isLine(value: unknown): value is ArrivedLine {
   if (typeof value !== "object" || value === null) return false;
   const field = (name: string): unknown => Reflect.get(value, name);
@@ -89,9 +124,14 @@ export interface InboxStore {
   wasTaken(id: string): Promise<boolean>;
   /** Remembers that a waiting quiz was added. */
   noteTaken(id: string): Promise<void>;
+  /** The changes that can still be taken back, the oldest first. Reading makes no database. */
+  undos(): Promise<readonly KeptUndo[]>;
+  /** Keeps the changes as they are now (none: their record goes). */
+  keepUndos(undos: readonly KeptUndo[]): Promise<void>;
   /**
    * Deletes the pair and the ids: the device's key at the relay ended. Lines of quizzes that were added before stay
-   * until the person puts them away (the quizzes are in the library); with none left the whole database goes.
+   * until the person puts them away (the quizzes are in the library), and so do the changes that can still be taken
+   * back (they are the person's way back, whoever is connected); with neither left the whole database goes.
    */
   clear(): Promise<void>;
 }
@@ -191,23 +231,42 @@ function startLines(database: IDBDatabase, lines: readonly ArrivedLine[]): Promi
   return done;
 }
 
+/** The list a record holds under a name, of the ones that are what they should be. */
+function listIn<T>(kept: unknown, name: string, isOne: (value: unknown) => value is T): readonly T[] {
+  const list: unknown = typeof kept === "object" && kept !== null ? Reflect.get(kept, name) : undefined;
+  return Array.isArray(list) ? list.filter(isOne) : [];
+}
+
+async function readUndos(factory: IDBFactory): Promise<readonly KeptUndo[]> {
+  if (!(await exists(factory))) return [];
+  const kept: unknown = await within(factory, (database) => promised(database.transaction(STORE).objectStore(STORE).get(UNDOS)));
+  return listIn(kept, UNDOS, isUndo);
+}
+
+function writeUndos(database: IDBDatabase, undos: readonly KeptUndo[]): Promise<void> {
+  const transaction = database.transaction(STORE, "readwrite");
+  if (undos.length > 0) transaction.objectStore(STORE).put({ id: UNDOS, undos: undos.slice(-UNDOS_MAX) });
+  else transaction.objectStore(STORE).delete(UNDOS);
+  return finished(transaction);
+}
+
 /**
- * The pair's end, in one transaction: with lines kept the pair alone goes; with none nothing is left to keep.
- * @returns whether lines are kept (the database stays)
+ * The pair's end, in one transaction: with lines or changes to take back kept the pair alone goes; with neither nothing
+ * is left to keep.
+ * @returns whether something is kept (the database stays)
  */
 function endPair(database: IDBDatabase): Promise<boolean> {
   const transaction = database.transaction(STORE, "readwrite");
   const store = transaction.objectStore(STORE);
-  const request = store.get(LINES);
-  let hasLines = false;
-  request.addEventListener("success", () => {
-    const kept: unknown = request.result;
-    const lines: unknown = typeof kept === "object" && kept !== null ? Reflect.get(kept, "lines") : undefined;
-    hasLines = Array.isArray(lines) && lines.some(isLine);
+  const lines = store.get(LINES);
+  const undos = store.get(UNDOS);
+  let keeps = false;
+  undos.addEventListener("success", () => {
+    keeps = listIn(lines.result, "lines", isLine).length > 0 || listIn(undos.result, UNDOS, isUndo).length > 0;
     // In the reading's own transaction: a line closed meanwhile (startLines) is not written back.
-    if (hasLines) store.delete(PAIR);
+    if (keeps) store.delete(PAIR);
   });
-  return finished(transaction).then(() => hasLines);
+  return finished(transaction).then(() => keeps);
 }
 
 /** A new pair; the private half can never be read out. */
@@ -246,6 +305,10 @@ export function inboxStore(factory: IDBFactory | undefined = typeof indexedDB ==
       if (factory !== undefined && kept && !kept.taken.includes(id)) await write(factory, { ...kept, taken: [...kept.taken, id].slice(-TAKEN_MAX) });
     }, undefined),
     lines: () => next(async () => (factory === undefined ? [] : readLines(factory)), []),
+    undos: () => next(async () => (factory === undefined ? [] : readUndos(factory)), []),
+    keepUndos: (undos) => next(async () => {
+      if (factory !== undefined && (undos.length > 0 || (await exists(factory)))) await within(factory, (database) => writeUndos(database, undos));
+    }, undefined),
     keepLines: (lines) => {
       const held = factory === undefined ? undefined : OPENED.get(factory);
       if (held) {

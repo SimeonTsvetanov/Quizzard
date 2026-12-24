@@ -87,6 +87,12 @@ export interface StoredQuiz {
   readonly quiz: Quiz;
   readonly media: readonly MediaEntry[];
   readonly isOpen: boolean;
+  /**
+   * Why a free clip the quiz names is not being fetched right now, by `<questionId>:<place>` — what the quiz itself
+   * does not hold: the app waits to try again (`busy`, `offline`, `space`, `quiz-full`, `failed`), waits for the
+   * person's yes (`tap`), or has not been asked for it in this visit (`idle`). A place that is not named is being fetched.
+   */
+  readonly clipWaits?: Readonly<Record<string, string>>;
 }
 
 /**

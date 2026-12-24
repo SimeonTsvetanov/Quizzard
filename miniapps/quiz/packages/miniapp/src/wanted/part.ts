@@ -19,13 +19,18 @@ export interface PartRequest extends KeptPart {
 /** What the person is told of a part that is not what was asked: the file ends earlier, or could not be cut and is whole. */
 export type PartNote = "shorter" | "whole";
 
-/** Why there is no part: the file ends before it starts, it is over the limit even when cut, the cut broke, or it was stopped. */
-export type PartFailure = "too-short" | "too-big" | "failed" | "stopped";
+/**
+ * Why there is no part: the file ends before it starts (`seconds` = its length), it is over the limit even when cut, the
+ * cut broke on a file this browser cannot read (`failed`: it is about the file), the cutter could not be loaded or broke
+ * on a file it can read (`broken`: memory, an encoder that died, no connection for the cutter's own code — it may work
+ * the next time), or it was stopped.
+ */
+export type PartFailure = "too-short" | "too-big" | "failed" | "broken" | "stopped";
 
 /** The clip to take in — `source` only when it was cut — or why there is none. */
 export type PartResult =
   | { readonly ok: true; readonly file: File; readonly source?: MediaSource; readonly note: PartNote | null }
-  | { readonly ok: false; readonly reason: PartFailure };
+  | { readonly ok: false; readonly reason: PartFailure; readonly seconds?: number };
 
 /** The cut window's own first choices (media/cut/dialog.ts). */
 const PICTURE_HEIGHT = 720;
@@ -67,14 +72,13 @@ function fitsAsItIs({ file, type }: PartRequest): boolean {
 }
 
 /** Cuts a file that is a clip of the wanted type and has to be cut, for its part or for its format. */
-async function cut(request: PartRequest, isPart: boolean): Promise<PartResult> {
+async function cut(request: PartRequest, isPart: boolean, convert: typeof Convert): Promise<PartResult> {
   const { file, from = 0, to } = request;
-  const convert = await import("../media/cut/convert.ts");
   const seconds = await convert.clipSeconds(file);
   // Not to be read at all: the usual check says what is wrong with it.
   if (seconds <= 0) return { ok: true, file, note: isPart ? "whole" : null };
   const span: Span = { seconds, from, to: Math.min(to ?? seconds, seconds) };
-  if (isPart && !isCutRange(span.from, span.to)) return { ok: false, reason: "too-short" };
+  if (isPart && !isCutRange(span.from, span.to)) return { ok: false, reason: "too-short", seconds };
   const isShorter = to !== undefined && to - seconds > WORTH_SAYING;
   const note = isShorter ? "shorter" : null;
   // The part is all there is of the file.
@@ -88,7 +92,7 @@ async function cut(request: PartRequest, isPart: boolean): Promise<PartResult> {
 /**
  * Makes the clip a quiz takes out of a file: the part asked for, and in a format and size a quiz carries where this browser
  * can write one. A file it cannot cut comes back as it is — whether a quiz takes it whole is the usual check's to say
- * (media/import.ts), as it is for a file of another type.
+ * (media/import.ts), as it is for a file of another type. It never throws.
  * @param request - the file, its wanted type and the part to keep
  */
 export async function cutPart(request: PartRequest): Promise<PartResult> {
@@ -96,12 +100,23 @@ export async function cutPart(request: PartRequest): Promise<PartResult> {
   const isPart = from > 0 || to !== undefined;
   const isReadable = isClipOf(type, file) && file.size <= CUT_SOURCE_MAX_BYTES;
   if (!isReadable || (!isPart && !mustCut(type, file, mimeOf(file.type, file.name)))) return { ok: true, file, note: null };
+  let convert: typeof Convert;
   try {
-    return await cut(request, isPart);
+    // Loaded apart from the cut: a cutter that does not come (no connection, an update in between) says nothing of the file.
+    convert = await import("../media/cut/convert.ts");
+  } catch (error) {
+    if (signal.aborted) return { ok: false, reason: "stopped" };
+    console.error("Quizmage: the cutter could not be loaded", error);
+    return { ok: false, reason: "broken" };
+  }
+  try {
+    return await cut(request, isPart, convert);
   } catch (error) {
     if (signal.aborted) return { ok: false, reason: "stopped" };
     // Kept for the reports from phones: the message alone does not say what the browser refused.
     console.error("Quizmage: the clip could not be cut", error);
-    return { ok: false, reason: "failed" };
+    // About the file only when this browser cannot read it; a file it reads broke something else, and may work later.
+    const isReadable = await convert.canRead(file, type === "video").catch(() => true);
+    return { ok: false, reason: isReadable ? "broken" : "failed" };
   }
 }

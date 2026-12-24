@@ -76,6 +76,16 @@ export interface AgentWords extends RemoteWords {
   readonly acts: Readonly<Record<MediaAct, string>>;
   /** The toast with Undo after a clip was cut; `{{from}}` and `{{to}}` = the part that stayed, as times of the clip it had. */
   readonly clipCut: string;
+  /** The toast when a cut that went on after its call was done found another clip in the question's place. */
+  readonly clipCutLate: string;
+  /** The sheet's heading over the changes of a question's file that can still be taken back… */
+  readonly undos: string;
+  /** …the line under it… */
+  readonly undosHint: string;
+  /** …the button on each of them… */
+  readonly restore: string;
+  /** …and the toast after it. */
+  readonly restored: string;
 }
 
 /** What a call can do to a question's clip (agents media SPEC §7). */
@@ -156,6 +166,11 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     toolOtherAsked: "Use a tool",
     acts: { cut: "Cut a clip", asked: "Asked for a file", free: "Added a free clip", off: "Took a clip off" },
     clipCut: "Your assistant cut this clip to {{from}}–{{to}}",
+    clipCutLate: "Your assistant's cut was not put in: the question has another clip by now.",
+    undos: "Changes you can take back",
+    undosHint: "For 7 days after your assistant changed a question's file.",
+    restore: "Restore",
+    restored: "Restored",
   },
   bg: {
     open: "Свържи асистент",
@@ -230,6 +245,11 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     toolOtherAsked: "Използване на инструмент",
     acts: { cut: "Изряза клип", asked: "Поиска файл", free: "Добави свободен клип", off: "Махна клип" },
     clipCut: "Асистентът ви изряза клипа до {{from}}–{{to}}",
+    clipCutLate: "Изрязването от асистента не беше приложено: въпросът вече има друг клип.",
+    undos: "Промени, които можете да върнете",
+    undosHint: "До 7 дни след като асистентът ви е променил файл на въпрос.",
+    restore: "Върни",
+    restored: "Върнато",
   },
   de: {
     open: "Assistenten verbinden",
@@ -304,6 +324,11 @@ export const AGENT_WORDS: Readonly<Record<Lang, AgentWords>> = {
     toolOtherAsked: "Ein Werkzeug benutzen",
     acts: { cut: "Einen Clip geschnitten", asked: "Um eine Datei gebeten", free: "Einen freien Clip hinzugefügt", off: "Einen Clip entfernt" },
     clipCut: "Dein Assistent hat diesen Clip auf {{from}}–{{to}} gekürzt",
+    clipCutLate: "Der Schnitt deines Assistenten wurde nicht übernommen: Die Frage hat inzwischen einen anderen Clip.",
+    undos: "Änderungen, die du zurücknehmen kannst",
+    undosHint: "7 Tage lang, nachdem dein Assistent die Datei einer Frage geändert hat.",
+    restore: "Wiederherstellen",
+    restored: "Wiederhergestellt",
   },
 };
 

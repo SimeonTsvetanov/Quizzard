@@ -3,6 +3,7 @@
 // (agents media PLAN fence 1) — as the words of "Connect an assistant" do (i18n/agent.ts). A text with a number or a name
 // in it is a function: each language counts and orders words its own way.
 import type { FreeState } from "@simeonts/quizzard-quiz-core/wanted";
+import type { ClipWait } from "../wanted/queue.ts";
 import type { Lang } from "../contract.ts";
 
 /** What a wanted file is, as the rows call it. */
@@ -27,6 +28,12 @@ export interface WantedWords {
   readonly adding: (count: number) => string;
   /** Under the line while free clips are fetched. */
   readonly fetching: (count: number) => string;
+  /** Under the line while free clips wait to be tried again by themselves, with why. */
+  readonly waiting: (count: number, reason: Exclude<ClipWait, "tap">) => string;
+  /** Under the line while free clips wait for the person's yes: nothing is downloaded before it. */
+  readonly fetchHint: (count: number) => string;
+  /** The button that says yes. */
+  readonly fetchMore: (count: number) => string;
   /** The sheet's title. */
   readonly title: string;
   readonly all: string;
@@ -65,6 +72,14 @@ export interface WantedWords {
   readonly whole: string;
   /** The picked file ends before the part that was asked for does. */
   readonly shorter: string;
+  /** A long free clip of which no part was asked for: only its first minute was taken. */
+  readonly firstMinute: string;
+  /** Before the words a file was asked for with, which an assistant or a stranger's quiz file wrote. */
+  readonly askedFor: string;
+  /** The quotation marks those words stand in: the opening and the closing one. */
+  readonly quotes: readonly [string, string];
+  /** Undo found nothing to take back: the place was changed since. */
+  readonly notUndone: string;
   /** The free clip that was tried first cannot be had: it is the person's turn. */
   readonly notFree: Readonly<Record<FreeState, string>>;
   /** The question asks for another file than the one the picked file was cut for. */
@@ -75,8 +90,8 @@ export interface WantedWords {
   readonly noLongerWanted: string;
   /** The toast with Undo after an empty place was filled in the editor. */
   readonly filled: Readonly<Record<ClipType, string>>;
-  /** The editor's line over the picker. */
-  readonly wanted: (what: string) => string;
+  /** The label of the editor's line over the picker. */
+  readonly wanted: string;
 }
 
 /** The words in every language of the creator. */
@@ -86,6 +101,15 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     add: "Add files",
     adding: (count) => (count === 1 ? "Adding 1 file…" : `Adding ${String(count)} files…`),
     fetching: (count) => (count === 1 ? "Fetching 1 free clip…" : `Fetching ${String(count)} free clips…`),
+    waiting: (count, reason) => `${count === 1 ? "1 free clip is waiting" : `${String(count)} free clips are waiting`}: ${({
+      busy: "Wikimedia asks to wait",
+      offline: "there is no connection",
+      space: "this device has no room",
+      "quiz-full": "this quiz has no room for more files",
+      failed: "something went wrong",
+    })[reason]}. Quizmage tries again by itself.`,
+    fetchHint: (count) => (count === 1 ? "This quiz names 1 free clip on Wikimedia Commons. Nothing is downloaded until you say so." : `This quiz names ${String(count)} free clips on Wikimedia Commons. Nothing is downloaded until you say so.`),
+    fetchMore: (count) => (count === 1 ? "Fetch 1 more clip" : `Fetch ${String(count)} more clips`),
     title: "Files to add",
     all: "Choose all at once",
     allHint: "Pick them together; Quizmage matches them by name.",
@@ -109,22 +133,37 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     notAdded: (count) => (count === 1 ? "1 file was not added. “Add files” says why." : `${String(count)} files were not added. “Add files” says why.`),
     whole: "This browser cannot cut clips. The file plays whole.",
     shorter: "The file is shorter than the part that was asked for.",
+    firstMinute: "Only the first minute of the free clip was taken.",
+    askedFor: "Asked for:",
+    quotes: ["“", "”"],
+    notUndone: "Nothing was undone: this place has changed since.",
     notFree: {
       "not-found": "No free clip was found. Add your own file.",
       "cannot-convert": "The free clip cannot be used here. Add your own file.",
       "too-big": "The free clip is too big. Add your own file.",
+      "too-short": "The free clip ends before the part that was asked for. Add your own file.",
+      "cannot-cut": "This browser cannot cut the free clip. Add the file on a computer, or add a file that is already cut.",
     },
     asksAnother: "The question asks for another file now. Choose the file again.",
     notTakenOff: "Another file is here now, so nothing was taken off. Change it in the question.",
     noLongerWanted: "The question no longer waits for a file",
     filled: { audio: "Audio added", video: "Video added" },
-    wanted: (what) => `Wanted: ${what}`,
+    wanted: "Wanted:",
   },
   bg: {
     line: (count) => (count === 1 ? "Добавете файла, който този куиз чака" : `Добавете ${String(count)} файла, които този куиз чака`),
     add: "Добави файлове",
     adding: (count) => (count === 1 ? "Добавя се 1 файл…" : `Добавят се ${String(count)} файла…`),
     fetching: (count) => (count === 1 ? "Тегля 1 свободен клип…" : `Тегля ${String(count)} свободни клипа…`),
+    waiting: (count, reason) => `${count === 1 ? "1 свободен клип чака" : `${String(count)} свободни клипа чакат`}: ${({
+      busy: "Wikimedia моли да изчакаме",
+      offline: "няма връзка",
+      space: "на това устройство няма място",
+      "quiz-full": "в този куиз няма място за още файлове",
+      failed: "нещо се обърка",
+    })[reason]}. Quizmage ще опита отново сам.`,
+    fetchHint: (count) => (count === 1 ? "Този куиз посочва 1 свободен клип от Wikimedia Commons. Нищо не се тегли, докато не кажете." : `Този куиз посочва ${String(count)} свободни клипа от Wikimedia Commons. Нищо не се тегли, докато не кажете.`),
+    fetchMore: (count) => (count === 1 ? "Изтегли още 1 клип" : `Изтегли още ${String(count)} клипа`),
     title: "Файлове за добавяне",
     all: "Избери всички наведнъж",
     allHint: "Изберете ги заедно; Quizmage ги разпределя по име.",
@@ -148,22 +187,37 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     notAdded: (count) => (count === 1 ? "1 файл не беше добавен. „Добави файлове“ казва защо." : `${String(count)} файла не бяха добавени. „Добави файлове“ казва защо.`),
     whole: "Този браузър не може да изрязва клипове. Файлът се пуска целият.",
     shorter: "Файлът е по-къс от частта, която е поискана.",
+    firstMinute: "Взета е само първата минута от свободния клип.",
+    askedFor: "Поискано:",
+    quotes: ["„", "“"],
+    notUndone: "Нищо не беше върнато: това място е променено оттогава.",
     notFree: {
       "not-found": "Не намерих свободен клип. Добавете свой файл.",
       "cannot-convert": "Свободният клип не може да се използва тук. Добавете свой файл.",
       "too-big": "Свободният клип е твърде голям. Добавете свой файл.",
+      "too-short": "Свободният клип свършва преди частта, която е поискана. Добавете свой файл.",
+      "cannot-cut": "Този браузър не може да изреже свободния клип. Добавете файла от компютър или добавете вече изрязан файл.",
     },
     asksAnother: "Въпросът вече иска друг файл. Изберете файла отново.",
     notTakenOff: "Тук вече има друг файл, затова нищо не беше махнато. Сменете го във въпроса.",
     noLongerWanted: "Въпросът вече не чака файл",
     filled: { audio: "Аудиото е добавено", video: "Видеото е добавено" },
-    wanted: (what) => `Търси се: ${what}`,
+    wanted: "Търси се:",
   },
   de: {
     line: (count) => (count === 1 ? "Füge die Datei hinzu, auf die dieses Quiz wartet" : `Füge die ${String(count)} Dateien hinzu, auf die dieses Quiz wartet`),
     add: "Dateien hinzufügen",
     adding: (count) => (count === 1 ? "1 Datei wird hinzugefügt…" : `${String(count)} Dateien werden hinzugefügt…`),
     fetching: (count) => (count === 1 ? "1 freier Clip wird geladen…" : `${String(count)} freie Clips werden geladen…`),
+    waiting: (count, reason) => `${count === 1 ? "1 freier Clip wartet" : `${String(count)} freie Clips warten`}: ${({
+      busy: "Wikimedia bittet um Geduld",
+      offline: "keine Verbindung",
+      space: "auf diesem Gerät ist kein Platz",
+      "quiz-full": "in diesem Quiz ist kein Platz für weitere Dateien",
+      failed: "etwas ist schiefgegangen",
+    })[reason]}. Quizmage versucht es von selbst noch einmal.`,
+    fetchHint: (count) => (count === 1 ? "Dieses Quiz nennt 1 freien Clip auf Wikimedia Commons. Nichts wird geladen, bevor du es sagst." : `Dieses Quiz nennt ${String(count)} freie Clips auf Wikimedia Commons. Nichts wird geladen, bevor du es sagst.`),
+    fetchMore: (count) => (count === 1 ? "1 weiteren Clip laden" : `${String(count)} weitere Clips laden`),
     title: "Fehlende Dateien",
     all: "Alle auf einmal auswählen",
     allHint: "Wähle sie zusammen aus; Quizmage ordnet sie nach dem Namen zu.",
@@ -187,15 +241,21 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     notAdded: (count) => (count === 1 ? "1 Datei wurde nicht hinzugefügt. „Dateien hinzufügen“ sagt, warum." : `${String(count)} Dateien wurden nicht hinzugefügt. „Dateien hinzufügen“ sagt, warum.`),
     whole: "Dieser Browser kann keine Clips zuschneiden. Die Datei wird ganz abgespielt.",
     shorter: "Die Datei ist kürzer als der gewünschte Teil.",
+    firstMinute: "Vom freien Clip wurde nur die erste Minute übernommen.",
+    askedFor: "Gewünscht:",
+    quotes: ["„", "“"],
+    notUndone: "Nichts wurde rückgängig gemacht: Diese Stelle wurde inzwischen geändert.",
     notFree: {
       "not-found": "Es wurde kein freier Clip gefunden. Füge deine eigene Datei hinzu.",
       "cannot-convert": "Der freie Clip lässt sich hier nicht verwenden. Füge deine eigene Datei hinzu.",
       "too-big": "Der freie Clip ist zu groß. Füge deine eigene Datei hinzu.",
+      "too-short": "Der freie Clip endet vor dem gewünschten Teil. Füge deine eigene Datei hinzu.",
+      "cannot-cut": "Dieser Browser kann den freien Clip nicht zuschneiden. Füge die Datei an einem Computer hinzu oder füge eine bereits zugeschnittene Datei hinzu.",
     },
     asksAnother: "Die Frage verlangt inzwischen eine andere Datei. Wähle die Datei noch einmal aus.",
     notTakenOff: "Hier liegt inzwischen eine andere Datei, deshalb wurde nichts entfernt. Ändere sie in der Frage.",
     noLongerWanted: "Die Frage wartet nicht mehr auf eine Datei",
     filled: { audio: "Ton hinzugefügt", video: "Video hinzugefügt" },
-    wanted: (what) => `Gesucht: ${what}`,
+    wanted: "Gesucht:",
   },
 };

@@ -5,7 +5,7 @@
 import { type MediaEntry, type Question, editQuestion } from "@simeonts/quizzard-quiz-core";
 import { type WantedFile, clearWanted, setWanted } from "@simeonts/quizzard-quiz-core/wanted";
 import { describe, expect, it, vi } from "vitest";
-import { type FreeResult, fillFree } from "../src/wanted/free.ts";
+import { DOWNLOAD_MAX_MS, type FreeResult, fillFree } from "../src/wanted/free.ts";
 import { lookUpClips } from "../src/wanted/free-lookup.ts";
 import { type FakeApp, fakeApp, pubNight } from "./agent-app.ts";
 import { clipFile } from "./clip-files.ts";
@@ -60,6 +60,11 @@ function waiting(wanted: WantedFile = ANTHEM): Slot {
   return { fake, question, stored, fill: (signal) => fillFree({ app: fake.app, questionId, place: "question", ...(signal ? { signal } : {}) }) };
 }
 
+/** A host that never answers; the request ends when its signal does. */
+const never = ((_url: URL, init: RequestInit | undefined) => new Promise<Response>((_resolve, reject) => {
+  init?.signal?.addEventListener("abort", () => { reject(new DOMException("Aborted", "AbortError")); });
+})) as unknown as HostAnswer; // because a host answers at once everywhere else: the stand-in for fetch takes a promise as well
+
 /** The entry a fill made; the test fails when there is none. */
 function entryOf(result: FreeResult): MediaEntry {
   if (!result.ok) throw new Error(`not filled: ${result.reason}`);
@@ -109,6 +114,8 @@ describe("a sound on Commons", () => {
     const result = await waiting({ type: "audio", what: "The anthem", free: { file: RODINO } }).fill();
     expect(result).toMatchObject({ ok: true, isFirstMinute: true, note: null });
     expect(entryOf(result).source).toMatchObject({ from: 0, to: 60 });
+    // Nobody watched it come in: the note stays with the file, for the row and for an assistant's reading (review A7).
+    expect(result).toMatchObject({ text: "Only the first minute of the free clip was taken.", entry: { source: { note: "first-minute" } } });
     expect(Math.abs((entryOf(result).seconds ?? 0) - 60)).toBeLessThan(0.4);
   });
 
@@ -187,15 +194,18 @@ describe("a clip that cannot be had is the person's to add", () => {
     }
   });
 
-  it("a sound that ends before the part starts, a file that is gone and bytes that are no sound", async () => {
-    for (const [wanted, upload, reason] of [
-      [{ ...ANTHEM, from: 30, to: 40 }, undefined, "not-found"],
-      [ANTHEM, () => new Response("Not found", { status: 404 }), "not-found"],
-      [ANTHEM, () => new Response("<html>"), "cannot-convert"],
+  it("a sound that ends before the part starts (said with its length: review A5), a file that is gone and bytes that are no sound", async () => {
+    for (const [wanted, upload, reason, more] of [
+      [{ ...ANTHEM, from: 30, to: 40 }, undefined, "too-short", { seconds: 10 }],
+      [ANTHEM, () => new Response("Not found", { status: 404 }), "not-found", {}],
+      [ANTHEM, () => new Response("Gone", { status: 410 }), "not-found", {}],
+      [ANTHEM, () => new Response("<html>"), "cannot-convert", {}],
     ] as const) {
       const slot = waiting(wanted);
       await commons({ [RODINO]: OGG_SOUND }, undefined, upload ? { "upload.wikimedia.org": upload } : {});
-      expect(await slot.fill()).toEqual({ ok: false, reason });
+      const result = await slot.fill();
+      expect(result).toMatchObject({ ok: false, reason });
+      if ("seconds" in more) expect(result).toMatchObject({ seconds: expect.closeTo(more.seconds, 0) as number });
       expect(slot.question().wanted).toMatchObject({ freeState: reason });
     }
   });
@@ -236,10 +246,63 @@ describe("what is not the clip's fault changes nothing in the quiz: it can be tr
 
   it("this device has no room", async () => {
     const slot = waiting();
-    vi.spyOn(slot.fake.store, "putMedia").mockRejectedValue(new Error("QuotaExceededError"));
+    vi.spyOn(slot.fake.store, "putMedia").mockRejectedValue(new DOMException("full", "QuotaExceededError"));
     await commons({ [RODINO]: OGG_SOUND });
     expect(await slot.fill()).toEqual({ ok: false, reason: "space" });
     expect(slot.question().wanted).toEqual(ANTHEM);
+  });
+
+  it("a storage that breaks for another reason is not \"no room\": failed, and reported (review A6)", async () => {
+    const slot = waiting();
+    const broken = new Error("the database went away");
+    const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(slot.fake.store, "putMedia").mockRejectedValue(broken);
+    await commons({ [RODINO]: OGG_SOUND });
+    expect(await slot.fill()).toEqual({ ok: false, reason: "failed" });
+    expect(report).toHaveBeenCalledWith(expect.any(String), broken);
+    expect(slot.question().wanted).toEqual(ANTHEM);
+  });
+
+  it("a full quiz is not a clip that is too big: it waits, and the quiz says so (review A3)", async () => {
+    const slot = waiting();
+    const { app } = slot.fake;
+    const big: MediaEntry = { id: "big", type: "video", mime: "video/mp4", name: "film.mp4", bytes: 250 * MB - 10, seconds: 60 };
+    const first = app.current?.quiz.rounds[0]?.questions[1]?.id ?? "";
+    if (app.current) app.current = { quiz: editQuestion(app.current.quiz, first, { answerMedia: { id: "big" } }), media: [big] };
+    await commons({ [RODINO]: OGG_SOUND });
+    expect(await slot.fill()).toEqual({ ok: false, reason: "quiz-full" });
+    expect(slot.question().wanted).toEqual(ANTHEM);
+  });
+
+  it("a file Wikimedia refuses to hand out (403) is not a file that does not exist: busy, reported, tried later (review A5)", async () => {
+    const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await unchanged("busy", { "upload.wikimedia.org": () => new Response("Forbidden", { status: 403 }) });
+    expect(report).toHaveBeenCalledWith(expect.any(String), 403);
+  });
+
+  it("a download that never ends is given up after two minutes: busy (review B6)", async () => {
+    vi.useFakeTimers();
+    try {
+      const slot = waiting();
+      await commons({ [RODINO]: OGG_SOUND }, undefined, { "upload.wikimedia.org": never });
+      const filled = slot.fill();
+      await vi.advanceTimersByTimeAsync(DOWNLOAD_MAX_MS + 10_000);
+      expect(await filled).toEqual({ ok: false, reason: "busy" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a device with little room downloads nothing (review B5)", async () => {
+    const slot = waiting();
+    const asked = await commons({ [RODINO]: OGG_SOUND });
+    vi.stubGlobal("navigator", { onLine: true, storage: { estimate: () => Promise.resolve({ quota: 100 * MB, usage: 0 }) } });
+    try {
+      expect(await slot.fill()).toEqual({ ok: false, reason: "space" });
+      expect(asked.filter(({ url }) => url.hostname === "upload.wikimedia.org")).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("stopped, before it began and in the middle", async () => {

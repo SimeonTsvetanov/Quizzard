@@ -3,15 +3,17 @@
 // against a fake relay and fake-indexeddb: the device's key pair and its public half in the `hello`, a waiting quiz
 // opened, read again and added with `took`, what cannot be opened or read `dropped`, nothing added over a game, a
 // quiz handed over twice added once, the library's line with "Open" and "Remove", and the pair's end at "Stop".
-import { type InboxItem, SEAL_INFO, SEAL_NONCE_BYTES, base64url, fromBase64url, isInboxKey, sealSalt, writeSealed } from "@simeonts/quizzard-quiz-agent-link";
+import { INBOX_CLIPS_MAX, type InboxItem, SEAL_INFO, SEAL_NONCE_BYTES, base64url, fromBase64url, isInboxKey, sealSalt, writeSealed } from "@simeonts/quizzard-quiz-agent-link";
+import { addQuestion } from "@simeonts/quizzard-quiz-core";
+import { setWanted, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it, vi } from "vitest";
-import { GAME_CHECK_MS, PICTURES_AT_A_TIME, openSealed, quizIdOf } from "../src/agent/inbox.ts";
+import { GAME_CHECK_MS, PICTURES_AT_A_TIME, capClips, openSealed, quizIdOf } from "../src/agent/inbox.ts";
 import { mountNotice } from "../src/agent/inbox-notice.ts";
 import { AGENT_WORDS } from "../src/i18n/agent.ts";
 import type { PictureOutcome, fetchPictures } from "../src/screens/ai/pictures.ts";
 import { INBOX_DB_NAME, type InboxStore, inboxStore } from "../src/storage/agent-inbox.ts";
-import { fakeApp } from "./agent-app.ts";
+import { fakeApp, pubNight } from "./agent-app.ts";
 import { type Made, connected, row, settle, stubDialogs } from "./agent-remote-door.ts";
 
 const DRAFT = { quiz: { name: "Capitals", language: "en", rounds: [{ name: "Europe", questions: [{ q: "The capital of France?", a: "Paris" }, { q: "The capital of Italy?", a: "Rome" }] }] } };
@@ -357,6 +359,33 @@ describe("after the inbox's review", () => {
     await vi.waitFor(() => { expect(socket.framesOf("took")).toEqual([{ t: "took", id: idOf(1) }]); });
     expect(await names(made)).toEqual(["Capitals"]);
     expect(made.state.arrived.map((one) => one.name)).toEqual(["Capitals"]);
+  });
+
+  it("the arrival's line is stored before the relay is told: a tab closed in that moment keeps the quiz and its line (review)", async () => {
+    const made = await withInbox();
+    const socket = made.relay.last();
+    const keepLines = made.inbox.keepLines.bind(made.inbox);
+    const tookWhenStored: number[] = [];
+    Object.assign(made.inbox, { keepLines: (lines: Parameters<InboxStore["keepLines"]>[0]) => {
+      tookWhenStored.push(socket.framesOf("took").length);
+      return keepLines(lines);
+    } });
+    socket.say({ t: "inbox", items: [await made.item(DRAFT)] });
+    await vi.waitFor(() => { expect(socket.framesOf("took")).toHaveLength(1); });
+    expect(tookWhenStored).toEqual([0]);
+    expect((await made.inbox.lines()).map((line) => line.name)).toEqual(["Capitals"]);
+  });
+
+  it("a quiz made while Quizmage was closed names at most INBOX_CLIPS_MAX free clips: for the rest the person is asked (review B3)", () => {
+    const { env } = fakeApp();
+    let quiz = pubNight(env);
+    const roundId = quiz.rounds[0]?.id ?? "";
+    while (quiz.rounds[0] && quiz.rounds[0].questions.length < INBOX_CLIPS_MAX + 3) quiz = addQuestion(quiz, roundId, {}, env);
+    for (const [index, question] of (quiz.rounds[0]?.questions ?? []).entries()) quiz = setWanted(quiz, question.id, "question", { type: "audio", what: `Sound ${String(index)}`, free: { file: `File:S${String(index)}.ogg` } }, env);
+    const capped = wantedFiles(capClips(quiz), env.registries);
+    expect(capped).toHaveLength(INBOX_CLIPS_MAX + 3);
+    expect(capped.map(({ wanted }) => wanted.free !== undefined)).toEqual([...Array.from({ length: INBOX_CLIPS_MAX }, () => true), false, false, false]);
+    expect(capped.at(-1)?.wanted).toEqual({ type: "audio", what: `Sound ${String(INBOX_CLIPS_MAX + 2)}` });
   });
 
   it("S3: Disconnect next to one assistant stops what that assistant left waiting; another assistant's quiz is added", async () => {

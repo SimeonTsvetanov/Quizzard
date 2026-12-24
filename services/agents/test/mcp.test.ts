@@ -22,14 +22,16 @@ describe("tools/list", () => {
     for (const tool of tools) {
       expect(tool.title).toBeTruthy();
       expect(tool.inputSchema["type"]).toBe("object");
-      expect(tool.annotations?.openWorldHint).toBe(false);
     }
-    const having = (hint: "readOnlyHint" | "destructiveHint" | "idempotentHint"): string[] => tools.filter((tool) => tool.annotations?.[hint] === true).map((tool) => tool.name);
+    const having = (hint: "readOnlyHint" | "destructiveHint" | "idempotentHint" | "openWorldHint"): string[] => tools.filter((tool) => tool.annotations?.[hint] === true).map((tool) => tool.name);
     // Every hint is said for every tool: a client's default for one left out is "destructive, not idempotent, open world".
     for (const tool of tools) expect(Object.keys(tool.annotations ?? {}).sort()).toEqual(["destructiveHint", "idempotentHint", "openWorldHint", "readOnlyHint", "title"]);
     expect(having("readOnlyHint")).toEqual([STATUS_TOOL, "get_guide", "list_quizzes", "get_quiz", "get_round", "check_quiz", "find_free_media"]);
     // Removing (the app asks the person first) and writing over what was there; adding, moving and showing are not.
-    expect(having("destructiveHint")).toEqual(["update_question", "update_round", "update_quiz", "remove_item"]);
+    // `set_media` writes over a question's clip: it replaces it, cuts it or takes it off (review B2).
+    expect(having("destructiveHint")).toEqual(["update_question", "set_media", "update_round", "update_quiz", "remove_item"]);
+    // The tools that make the app fetch from Wikimedia: pictures and free clips by name, and the search (review B2).
+    expect(having("openWorldHint")).toEqual(["find_free_media", "create_quiz", "add_round", "add_questions", "update_question", "set_media"]);
     expect(having("idempotentHint")).toEqual([STATUS_TOOL, "get_guide", "list_quizzes", "get_quiz", "get_round", "check_quiz", "find_free_media", "update_question", "update_round", "update_quiz", "open_in_app"]);
     for (const source of TOOLS) {
       const listed = tools.find((tool) => tool.name === source.name);

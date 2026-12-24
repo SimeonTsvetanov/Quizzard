@@ -48,7 +48,7 @@ export interface WantedFile {
   readonly to?: number;
   readonly free?: FreeClip;
   /** Set by the app after it tried `free`: why it is the person's turn now. */
-  readonly freeState?: Open<"not-found" | "cannot-convert" | "too-big">;
+  readonly freeState?: Open<"not-found" | "cannot-convert" | "too-big" | "too-short" | "cannot-cut">;
 }
 
 /** A wanted file of a type this version knows: the only ones it lists, fills and asks for. */
@@ -65,6 +65,11 @@ export interface MediaSource {
   readonly to: number;
   /** The title on Wikimedia Commons ("File:…"), when the file came from there. */
   readonly commons?: string;
+  /**
+   * What a free clip is not, though it was asked so: only its first minute was taken (no part was asked for and it is
+   * long), or it ends before the part that was asked for does. Nobody watched it come in, so it is kept with the file.
+   */
+  readonly note?: Open<"first-minute" | "shorter">;
 }
 
 /** One stored file's description; the bytes themselves live apart (IndexedDB blob, quiz file, export). */

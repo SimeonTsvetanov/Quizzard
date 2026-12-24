@@ -13,8 +13,22 @@ import { isApart } from "./rounds/apart.ts";
 export type { FreeClip, MediaSource, WaitedFile, WantedFile } from "./model.ts";
 export * from "./wanted-match.ts";
 
-/** Why a wanted file's free clip cannot be had: there is none, a quiz cannot carry it, or it is too big. */
-export type FreeState = "not-found" | "cannot-convert" | "too-big";
+/**
+ * Why a wanted file's free clip cannot be had: there is none, a quiz cannot carry it, it is too big, it ends before the
+ * part that was asked for starts (`too-short`), or a part was asked for and this browser cannot cut (`cannot-cut`).
+ */
+export type FreeState = "not-found" | "cannot-convert" | "too-big" | "too-short" | "cannot-cut";
+
+/** Every {@link FreeState} this version writes. */
+const FREE_STATES: readonly string[] = ["not-found", "cannot-convert", "too-big", "too-short", "cannot-cut"] satisfies readonly FreeState[];
+
+/**
+ * Whether a reason is one that ends the search for a free clip: only these are written on the wanted file.
+ * @param reason - any reason a clip is not in
+ */
+export function isFreeState(reason: string): reason is FreeState {
+  return FREE_STATES.includes(reason);
+}
 
 /** Where a wanted file goes: the question's own file, or the one shown with its answer. */
 export type WantedPlace = "question" | "answer";
@@ -71,11 +85,27 @@ function asksSame(a: WantedFile, b: WantedFile): boolean {
   return isSame(without(a, "freeState"), without(b, "freeState"));
 }
 
-/** The wanted file with its texts trimmed and cut to their limits; `undefined` when it asks for nothing, its part cannot be cut or its type is not known. */
+/** What nobody sees and a line of words must not carry: format characters (a turn of the writing direction, a zero-width space)… */
+const UNSEEN = /\p{Cf}+/gu;
+/** …and what breaks the line: control characters, and the line and paragraph separators. */
+const BREAKS = /[\p{Cc}\u2028\u2029]+/gu;
+
+/**
+ * The words a file is asked for with, as one plain line: without control and format characters — a line break, a turn of
+ * the writing direction and an invisible character can make a stranger's words pass for the app's own — and cut to the
+ * limit. An assistant or anybody's quiz file wrote them: every place that shows them shows this.
+ * @param text - the words as they were written
+ * @param max - the most characters that are kept
+ */
+export function wantedWords(text: string, max: number = limits.WANTED_TEXT_MAX): string {
+  return limits.cutAtWord(text.replace(UNSEEN, "").replace(BREAKS, " ").replace(/\s+/gu, " ").trim(), max);
+}
+
+/** The wanted file with its texts as plain lines cut to their limits; `undefined` when it asks for nothing, its part cannot be cut or its type is not known. */
 function cleanWanted(wanted: WantedFile): WaitedFile | undefined {
-  const what = limits.cutAtWord(wanted.what.trim(), limits.WANTED_TEXT_MAX);
+  const what = wantedWords(wanted.what);
   if (what === "" || !isKnown(wanted) || !isCutRange(wanted.from, wanted.to)) return undefined;
-  const name = limits.cut((wanted.name ?? "").trim(), limits.WANTED_NAME_MAX).trim();
+  const name = limits.cut(wantedWords(wanted.name ?? "", Infinity), limits.WANTED_NAME_MAX).trim();
   const rest = without(wanted, "name");
   return name === "" ? { ...rest, what } : { ...rest, what, name };
 }

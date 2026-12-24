@@ -86,7 +86,8 @@ export function webMcpTool(tool: Tool, session: AgentSession): WebMcpTool {
     title: tool.title,
     description: tool.description,
     inputSchema: tool.inputSchema,
-    annotations: { readOnlyHint: tool.hints.readOnly, consequentialHint: tool.hints.asksPerson, untrustedContentHint: tool.hints.returnsUserText },
+    // `set_media` replaces, cuts or takes off what a question plays without the app's own question: consequential all the same.
+    annotations: { readOnlyHint: tool.hints.readOnly, consequentialHint: tool.hints.asksPerson || tool.name === "set_media", untrustedContentHint: tool.hints.returnsUserText },
     async execute(input, options) {
       if (options?.signal?.aborted === true) return CANCELLED;
       try {

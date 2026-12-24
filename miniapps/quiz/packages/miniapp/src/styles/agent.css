@@ -201,6 +201,14 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* "Restore" on a change that can be taken back: under its words, a full tap target. */
+  .quiz-agent-restore {
+    grid-column: 2;
+    justify-self: start;
+    min-height: var(--tap-target);
+    margin-block-start: var(--space-1);
+  }
+
   .quiz-agent-log-outcome {
     grid-column: 2;
     color: var(--color-text-secondary);

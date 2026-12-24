@@ -47,6 +47,7 @@ export const DE_ISSUE_WORDS = {
     "clip-not-in-this-round": "Eine Runde der Art \"{type}\" kann weder Ton noch Video abspielen. Verschieb die Frage in eine Standardrunde oder einen Tresor oder schreib eine, die kein \"{field}\" braucht.",
     "cut-range": "Der Teil, der bleibt, darf nicht vor 0 s beginnen und muss mindestens {min} s lang sein. \"from\" und \"to\" sind Sekunden der Datei.",
     "want-empty": "Schreib in \"want\", was die Person hinzufügen soll, so dass sie es findet (\"Die ersten 20 s der bulgarischen Hymne\"); auch neben \"free\" ist es nötig.",
+    "want-address": "Lass die Webadresse aus \"want\" weg: Die Person liest diese Worte in Quizmage, und keine Adresse wird geöffnet oder geladen. Beschreib in Worten, was sie hinzufügen soll.",
     "free-not-commons": "\"{value}\" nennt keine freie Datei ({type}), die Quizmage laden kann. Gib den genauen Namen einer Datei auf Wikimedia Commons an (\"File:….ogg\") oder { \"of\": \"Bulgaria\", \"play\": … } mit einem von {allowed} – nie eine Webadresse. Gibt es keine freie, lass \"free\" weg und beschreib die Datei in \"want\": Die Person fügt ihre eigene hinzu.",
     "too-many-clips": "Dateien, auf die ein Quiz warten kann: höchstens {max}; dieses verlangt {found}. Lass einige \"audio\" und \"video\" weg.",
     "name-missing": "Der Name fehlte; verwendet wurde \"{used}\".",

@@ -71,10 +71,18 @@
     flex: 1 0 100%;
     margin: 0;
     font-size: var(--text-sm);
+    overflow-wrap: anywhere;
 
     &:empty {
       display: none;
     }
+  }
+
+  /* The words a file was asked for with are a stranger's (wanted/texts.ts): one line of their own direction. */
+  .quiz-wanted-note bdi,
+  .quiz-wanted-what bdi,
+  .quiz-sheet-detail bdi {
+    overflow-wrap: anywhere;
   }
 
   .quiz-pane {

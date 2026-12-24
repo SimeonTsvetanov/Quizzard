@@ -17,37 +17,55 @@ export interface MediaRefused {
 }
 
 /**
- * Why a free clip is not in its place yet. A {@link FreeState} is final: the person is asked for a file of their own.
- * After the others the app tries again by itself: Wikimedia asked to wait, no connection, no room on the device, or the
- * clip takes longer than a call may.
+ * Why a free clip is not in its place though the question waits for it by now (the write happened: none of these is a
+ * refusal). A {@link FreeState} is final: the person is asked for a file of their own. After `busy`, `offline`, `space`,
+ * `quiz-full` and `slow` the app tries again while it is open: Wikimedia asked to wait, no connection, no room on the
+ * device or in the quiz, or the clip takes longer than a call may. `failed`: something broke on the device; `stopped`:
+ * the fetch was ended (the session, the caller); `changed`: the person changed the place meanwhile; `tap`: nothing is
+ * downloaded for this quiz before the person says so in the app (it came from a file, the connection saves data, or
+ * this visit has fetched its share of clips).
  */
-export type FreeMiss = FreeState | "busy" | "offline" | "space" | "slow";
+export type FreeMiss = FreeState | "busy" | "offline" | "space" | "quiz-full" | "slow" | "failed" | "stopped" | "changed" | "tap";
 
 /** What became of asking for a file: the person is asked, its free clip is in place, or that clip cannot be had now. */
 export type MediaSetOutcome =
-  | { readonly ok: true; readonly state: "asked" }
+  | {
+      readonly ok: true;
+      readonly state: "asked";
+      /** What the question showed until now and no longer does, when asking took it off: the person's picture or film. */
+      readonly lost?: "image" | "video" | "audio";
+    }
   | {
       readonly ok: true;
       readonly state: "filled";
       readonly entry: MediaEntry;
-      /** What is not as it was asked: the file ends earlier, or this browser could not cut it. */
-      readonly note: "shorter" | "whole" | null;
+      /** What is not as it was asked: the file ends earlier. (A part this browser cannot cut is never taken whole: `cannot-cut`.) */
+      readonly note: "shorter" | null;
       /** No part was asked for and the clip is long: only its first minute was kept. */
       readonly isFirstMinute: boolean;
     }
-  | { readonly ok: true; readonly state: "missed"; readonly reason: FreeMiss }
+  | {
+      readonly ok: true;
+      readonly state: "missed";
+      readonly reason: FreeMiss;
+      /** The free clip's length in seconds, when the reason is about it (`too-short`). */
+      readonly seconds?: number;
+      /** As in `asked`. */
+      readonly lost?: "image" | "video" | "audio";
+    }
   | MediaRefused;
 
 /**
  * What became of cutting the clip a question has. `late`: it takes longer than a call may and goes on by itself.
  * `cannot-cut`: this browser has no way to. `too-short`: the part is shorter than a cut may be, or past the clip's end.
- * `changed`: the question has another clip by now. `failed`: the clip could not be read or written.
+ * `changed`: the question has another clip by now. `failed`: the clip could not be read or written. `cutting`: another
+ * cut an assistant asked for still runs (one at a time). `nothing-to-cut`: the part is the whole clip.
  */
 export type MediaCutOutcome =
   | { readonly ok: true; readonly state: "cut"; readonly entry: MediaEntry }
   | { readonly ok: true; readonly state: "late" }
   | MediaRefused
-  | { readonly ok: false; readonly reason: "cannot-cut" | "too-short" | "too-big" | "changed" | "failed" };
+  | { readonly ok: false; readonly reason: "cannot-cut" | "too-short" | "too-big" | "changed" | "failed" | "cutting" | "nothing-to-cut" };
 
 /** One free file on Wikimedia Commons. Its title and author were written by strangers: untrusted (SPEC R6). */
 export interface FreeFile {
@@ -61,7 +79,7 @@ export interface FreeFile {
 }
 
 /** What a search of Wikimedia Commons gave. */
-export type MediaSearchOutcome = { readonly ok: true; readonly files: readonly FreeFile[] } | { readonly ok: false; readonly reason: "busy" | "offline" };
+export type MediaSearchOutcome = { readonly ok: true; readonly files: readonly FreeFile[] } | { readonly ok: false; readonly reason: "busy" | "offline" | "slow" | "failed" };
 
 /** The app's side of audio and video (agents media SPEC §5). No file's bytes pass through here in either direction (media PLAN fence 4). */
 export interface WorkspaceMedia {

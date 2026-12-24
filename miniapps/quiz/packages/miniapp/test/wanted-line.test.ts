@@ -10,6 +10,7 @@ import { openAgentSheet } from "../src/agent/sheet.ts";
 import { freeName } from "../src/app/library-load.ts";
 import { inboxStore } from "../src/storage/agent-inbox.ts";
 import { takeGame } from "../src/storage/game.ts";
+import { askBeforeClips } from "../src/storage/clip-consent.ts";
 import { showLine } from "../src/wanted/line.ts";
 import { REST_MS } from "../src/wanted/queue.ts";
 import { stubDialogs } from "./agent-remote-door.ts";
@@ -124,6 +125,37 @@ describe("the list of what the assistant did", () => {
     openAgentSheet(state);
     expect([...creator.host.querySelectorAll(".quiz-agent-log-what")].map((line) => line.textContent)).toEqual(["Changed what a question plays · Pub night", "Change what a question plays · Pub night", "Asked for a file · Pub night"]);
     session.stop();
+  });
+});
+
+describe("free clips that are not on their way", () => {
+  it("say why they wait, instead of \"fetching\" (review A8)", async () => {
+    const app = clipsApp();
+    await commonsWith(SOUND);
+    vi.spyOn(app.fake.store, "putMedia").mockRejectedValue(new DOMException("full", "QuotaExceededError"));
+    const quiz = await waitingQuiz(app, [free("A.ogg")]);
+    const line = await lineOf(app, quiz.id);
+    await vi.waitFor(() => { expect(line.work()).toBe("1 free clip is waiting: this device has no room. Quizmage tries again by itself."); });
+    // Not on its way: it is a file the person may add, like any other.
+    expect(line.text()).toBe("Add the file this quiz is waiting for");
+    app.fake.close();
+  });
+
+  it("of a quiz that came from a file wait for the person's tap: nothing is downloaded before \"Fetch 1 more clip\" (review B3)", async () => {
+    const app = clipsApp();
+    const asked = await commonsWith(SOUND);
+    const quiz = await waitingQuiz(app, [free("A.ogg"), OWN]);
+    askBeforeClips(app.fake.app.context.storage.prefs, quiz.id);
+    const line = await lineOf(app, quiz.id);
+    const button = (): HTMLButtonElement | null => app.fake.app.host.querySelector<HTMLButtonElement>("[data-wanted-fetch]");
+    await vi.waitFor(() => { expect(line.work()).toBe("This quiz names 1 free clip on Wikimedia Commons. Nothing is downloaded until you say so."); });
+    expect([button()?.hidden, button()?.textContent]).toEqual([false, "Fetch 1 more clip"]);
+    expect(asked).toEqual([]);
+    button()?.click();
+    expect(button()?.hidden).toBe(true);
+    expect(line.work()).toBe("Fetching 1 free clip…");
+    await vi.waitFor(() => { expect(asked.length).toBeGreaterThan(0); });
+    await vi.waitFor(() => { expect(app.fake.held).toBe(0); });
   });
 });
 

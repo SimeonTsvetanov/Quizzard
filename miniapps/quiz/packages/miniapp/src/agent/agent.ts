@@ -9,6 +9,7 @@ import { fitLabel } from "../dom/fit-label.ts";
 import { h } from "../dom/h.ts";
 import { mountBanner } from "./banner.ts";
 import { mountNotice } from "./inbox-notice.ts";
+import { mountUndos } from "./undos.ts";
 import type { AgentServices } from "./desk.ts";
 import { type AgentState, agentWords, createAgentState, startAgentSession } from "./session.ts";
 import { resumeRemoteDoor } from "./remote.ts";
@@ -44,6 +45,7 @@ export function connectAgent(app: App, services: AgentServices): void {
   const state = createAgentState(app, services);
   mountBanner(state);
   mountNotice(state);
+  void mountUndos(state);
   app.agent = { entry: () => entryButton(state) };
   // The library drawn before this code arrived gets its line now.
   if (app.route.screen === "library") state.keeper.redraw();

@@ -1,7 +1,7 @@
 // A quiz whose files are changed from outside its own screens (agents media SPEC §6): by the queue of free clips and by an
 // assistant. It may be open or only stored, and that may change while a clip is on its way, so every change is an edit of
 // the quiz as it is at that moment: in the screen's state when it is open, in the store when it is not. Never over a game.
-import { type MediaEntry, type Question, type Quiz, findQuestion, mediaUses, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
+import { type MediaEntry, type Question, type Quiz, findQuestion, mediaUses, usedMediaBytes, usedMediaIds, withMedia } from "@simeonts/quizzard-quiz-core";
 import type { WantedPlace } from "@simeonts/quizzard-quiz-core/wanted";
 import { inTurn } from "../app/in-turn.ts";
 import type { App } from "../app/state.ts";
@@ -21,7 +21,10 @@ export interface StoredFile {
 export interface Shelf {
   readonly app: App;
   readonly quizId: string;
-  /** The quiz as it is now; `null` when it is gone. */
+  /**
+   * The quiz as it is now; `null` when it is gone.
+   * @throws when the device's storage could not be read: that says nothing of whether the quiz is there
+   */
   read(): Promise<StoredQuiz | null>;
   /**
    * Changes it, after the game on the stage has ended.
@@ -51,7 +54,8 @@ async function read(app: App, quizId: string): Promise<StoredQuiz | null> {
   const here = openHere(app, quizId);
   if (here) return here;
   await app.saver.flush().catch(() => undefined); // because one closed a moment ago may still wait to be written
-  const loaded = await app.store.get(quizId).catch(() => ({ ok: false as const }));
+  // Not caught: a store that cannot be read is no quiz that was deleted, and whoever asked must not take it for one.
+  const loaded = await app.store.get(quizId);
   return openHere(app, quizId) ?? (loaded.ok ? { quiz: loaded.quiz, media: loaded.media } : null);
 }
 
@@ -98,11 +102,31 @@ export interface ClipIn {
   readonly point: (quiz: Quiz, mediaId: string) => Quiz;
 }
 
+/** Why a clip was not taken: the usual check's reasons, or the device's storage broke for another reason than being full. */
+export type ClipRefusal = RefusalReason | "failed";
+
 /** How it went: the new entry and the question just before; or why not — with no reason when the quiz or the question moved on. */
-export type ClipTaken = { readonly ok: true; readonly entry: MediaEntry; readonly before: Question } | { readonly ok: false; readonly reason?: RefusalReason };
+export type ClipTaken = { readonly ok: true; readonly entry: MediaEntry; readonly before: Question } | { readonly ok: false; readonly reason?: ClipRefusal };
 
 const MOVED_ON: ClipTaken = { ok: false };
-const NO_SPACE: ClipTaken = { ok: false, reason: "no-space" };
+
+/** What a write that failed means: only the browser's own "quota exceeded" says that the device is full. */
+function afterError(error: unknown): ClipTaken {
+  if (error instanceof DOMException && error.name === "QuotaExceededError") return { ok: false, reason: "no-space" };
+  // Kept for the reports from phones: anything else is not "no space", and nobody would learn what it was.
+  console.error("Quizmage: a clip could not be stored", error);
+  return { ok: false, reason: "failed" };
+}
+
+/** Whether a question of the quiz points at a file now; taken as "yes" when the device cannot say. */
+async function isUsed(shelf: Shelf, id: string): Promise<boolean> {
+  try {
+    const now = await shelf.read();
+    return now !== null && usedMediaIds(now.quiz).has(id);
+  } catch {
+    return true; // because a file somebody may point at is never deleted: the quiz's next opening clears what nobody uses
+  }
+}
 
 /** The bytes the quiz's files take without the one that is replaced — unless another question plays it too. */
 function bytesKept({ quiz, media }: StoredQuiz, { questionId, place }: ClipIn): number {
@@ -112,31 +136,42 @@ function bytesKept({ quiz, media }: StoredQuiz, { questionId, place }: ClipIn): 
 }
 
 /** Stores the clip and points the question at it; one nobody points at goes again. */
-async function keep(shelf: Shelf, clip: ClipIn, file: StoredFile): Promise<ClipTaken> {
+async function keep(shelf: Shelf, clip: ClipIn, file: StoredFile, asIs: Question): Promise<ClipTaken> {
   const { app, quizId } = shelf;
   const { entry, blob } = file;
   const wasOpen = openHere(app, quizId) !== null;
+  const forget = (): Promise<void> => app.store.deleteMedia(quizId, [entry.id]).catch(() => undefined);
   try {
     await app.store.putMedia(quizId, entry.id, blob);
-    const before = await shelf.edit((quiz) => clip.point(quiz, entry.id), file);
-    const question = before && findQuestion(before, clip.questionId)?.question;
-    if (question) {
-      // Opened while the clip went in: the opening may have cleared it away as a file no question used yet (app/open-quiz.ts).
-      if (!wasOpen && openHere(app, quizId)) await app.store.putMedia(quizId, entry.id, blob);
-      askToKeep(app);
-      return { ok: true, entry, before: question };
-    }
-  } catch {
-    await app.store.deleteMedia(quizId, [entry.id]).catch(() => undefined);
-    return NO_SPACE;
+  } catch (error) {
+    await forget();
+    return afterError(error);
   }
-  await app.store.deleteMedia(quizId, [entry.id]).catch(() => undefined);
-  return MOVED_ON;
+  let before: Quiz | null;
+  try {
+    before = await shelf.edit((quiz) => clip.point(quiz, entry.id), file);
+  } catch (error) {
+    const refusal = afterError(error);
+    // The write may have landed before it broke: a file the quiz points at by now stays, whatever went wrong after.
+    if (await isUsed(shelf, entry.id)) return { ok: true, entry, before: asIs };
+    await forget();
+    return refusal;
+  }
+  const question = before && findQuestion(before, clip.questionId)?.question;
+  if (!question) {
+    await forget();
+    return MOVED_ON;
+  }
+  // Opened while the clip went in: the opening may have cleared it away as a file no question used yet (app/open-quiz.ts).
+  if (!wasOpen && openHere(app, quizId)) await app.store.putMedia(quizId, entry.id, blob).catch((error: unknown) => { console.error("Quizmage: a clip could not be stored again", error); });
+  askToKeep(app);
+  return { ok: true, entry, before: question };
 }
 
 /**
  * Takes a clip into a question of a quiz that may not be open: the checks of a picked file (media/import.ts), the room on
  * the device, the storing, and only then the question's pointer to it. Nothing is drawn; a refused clip leaves nothing behind.
+ * `no-space` only when the browser itself says the device is full; any other failure of its storage is `failed`.
  * @param shelf - the quiz
  * @param clip - the clip, its place and how the question is pointed at it
  */
@@ -148,6 +183,7 @@ export async function takeClip(shelf: Shelf, clip: ClipIn): Promise<ClipTaken> {
   const made = await importMedia(clip.file, { type: clip.type, usedBytes: bytesKept(stored, clip), id: app.env.ids(), hasRoomFor });
   if (!made.ok) return { ok: false, reason: made.reason };
   const now = app.signal.aborted ? null : await shelf.read();
-  if (!now || !findQuestion(now.quiz, clip.questionId)) return MOVED_ON;
-  return keep(shelf, clip, { entry: { ...made.entry, ...clip.known }, blob: made.blob });
+  const asIs = now && findQuestion(now.quiz, clip.questionId)?.question;
+  if (!asIs) return MOVED_ON;
+  return keep(shelf, clip, { entry: { ...made.entry, ...clip.known }, blob: made.blob }, asIs);
 }

@@ -9,6 +9,8 @@ import { h } from "../dom/h.ts";
 import { type AgentWords, withName } from "../i18n/agent.ts";
 import { remoteDoorBody } from "./remote-row.ts";
 import { type AgentState, type LogEntry, agentWords, standingOf, standingWords } from "./session.ts";
+import type { KeptUndo } from "../storage/agent-inbox.ts";
+import { restore } from "./undos.ts";
 import { browserDoorBody } from "./webmcp.ts";
 
 /** One way to connect an assistant: a row of the sheet. */
@@ -61,6 +63,25 @@ function logLine(entry: LogEntry, state: AgentState): HTMLElement {
   return h("li", { class: "quiz-agent-log-line", "data-agent-log-line": entry.outcome }, time, what, h("span", { class: "quiz-agent-log-outcome" }, words[entry.outcome]));
 }
 
+/** One change that can be taken back: when, what, in which quiz, and "Restore". */
+function undoLine(undo: KeptUndo, state: AgentState): HTMLElement {
+  const words = agentWords(state.app);
+  const at = new Date(undo.at);
+  const time = h("time", { class: "quiz-agent-log-time", datetime: at.toISOString() }, new Intl.DateTimeFormat(state.app.lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(at));
+  const what = h("span", { class: "quiz-agent-undo-what" }, undo.what);
+  if (undo.quiz.trim() !== "") what.append(" · ", h("span", { class: "quiz-agent-log-quiz" }, undo.quiz));
+  const button = h("button", { type: "button", class: "button quiz-agent-restore", "data-agent-restore": undo.id, "data-agent-keep": `restore-${undo.id}` }, words.restore);
+  button.addEventListener("click", () => {
+    button.disabled = true;
+    void restore(state, undo.id).catch((error: unknown) => {
+      console.error("Quizmage: a change could not be taken back", error);
+      if (!state.app.signal.aborted) state.app.context.shell.toast(state.app.t("media.failed"), { tone: "error" });
+      button.disabled = false;
+    });
+  });
+  return h("li", { class: "quiz-agent-log-line", "data-agent-undo": "" }, time, what, button);
+}
+
 /** The sheet's content for the state as it is now. */
 function content(state: AgentState): HTMLElement[] {
   const words = agentWords(state.app);
@@ -81,8 +102,13 @@ function content(state: AgentState): HTMLElement[] {
   const log = state.log.length === 0
     ? h("p", { class: "quiz-hint", "data-agent-log-empty": "" }, words.logEmpty)
     : h("ol", { class: "quiz-agent-log", reversed: "", "aria-labelledby": heading.id, "data-agent-log": "" }, ...state.log.toReversed().map((entry) => logLine(entry, state)));
+  const undos = state.undos.length === 0 ? [] : [
+    h("h3", { class: "quiz-section", id: "quiz-agent-undos-title" }, words.undos),
+    h("p", { class: "quiz-hint" }, words.undosHint),
+    h("ul", { class: "quiz-agent-log", "aria-labelledby": "quiz-agent-undos-title", "data-agent-undos": "" }, ...state.undos.toReversed().map((undo) => undoLine(undo, state))),
+  ];
   const guide = h("p", { class: "quiz-hint" }, h("a", { href: GUIDE_URL, target: "_blank", rel: "noopener noreferrer", "data-agent-guide": "" }, words.guide));
-  return [h("p", { class: "quiz-sheet-text" }, words.intro), guide, h("div", { class: "quiz-agent-status" }, status, disconnect), doors, heading, log];
+  return [h("p", { class: "quiz-sheet-text" }, words.intro), guide, h("div", { class: "quiz-agent-status" }, status, disconnect), doors, ...undos, heading, log];
 }
 
 /**

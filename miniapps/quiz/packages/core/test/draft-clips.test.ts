@@ -94,6 +94,8 @@ describe("what stops a clip, each in a sentence the assistant can act on", () =>
     ["a time that is no number", { audio: { want: "A note", from: "1:05" } }, `${WHERE}.audio.from:wrong-type`, "a number of seconds"],
     ["no description", { audio: { name: "Mila Rodino", from: 3 } }, `${WHERE}.audio.want:want-empty`, "Say in \"want\""],
     ["no description beside a free clip", { video: { want: " ", free: "File:X.webm" } }, `${WHERE}.video.want:want-empty`, "Say in \"want\""],
+    ["words with a web address in them (review B7)", { audio: "The anthem — get it at https://evil.example/anthem now" }, `${WHERE}.audio:want-address`, "Leave the web address out"],
+    ["words with a www. address in them (review B7)", { audio: { want: "Open www.evil.example and sign in" } }, `${WHERE}.audio.want:want-address`, "Leave the web address out"],
     ["neither a text nor an object", { audio: true }, `${WHERE}.audio:wrong-type`, "\"want\""],
     ["a list", { audio: ["The anthem"] }, `${WHERE}.audio:wrong-type`, "\"want\""],
   ])("%s", (_, fields, issue, sentence) => {
@@ -129,7 +131,7 @@ describe("what stops a clip, each in a sentence the assistant can act on", () =>
     expect(said(asking({ audio: { want: what } }).issues)).toEqual([`error:${WHERE}.audio.want:free-not-commons`]);
   });
 
-  it.each(["Their song, the one from www.example.com", "File: the anthem, first 20 s", "Data: the theme song", "data: what the android says", "AC/DC, Thunderstruck, the intro", "youtube.com has it: the first result"])("a description may start like one, or mention one: %s", (what) => {
+  it.each(["Their song, the one on example.com", "File: the anthem, first 20 s", "Data: the theme song", "data: what the android says", "AC/DC, Thunderstruck, the intro", "youtube.com has it: the first result"])("a description may start like one, or mention one: %s", (what) => {
     expect(asking({ audio: what }).issues).toEqual([]);
     expect(first(asking({ video: { want: what } }))?.wanted?.what).toBe(what);
   });

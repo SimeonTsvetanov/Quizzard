@@ -4,11 +4,12 @@
 // both" or "Replace" — Cancel (also Escape and a click outside) changes nothing; the other two can be
 // undone. Either way the quiz's media is written in one step that replaces what the quiz had, so
 // opening a file twice never leaves two copies of a file.
-import { MEDIA_RULES, QUIZ_MEDIA_MAX_BYTES, duplicateQuiz, isSameQuizFile, toFile, usedMedia } from "@simeonts/quizzard-quiz-core";
+import { MEDIA_RULES, QUIZ_MEDIA_MAX_BYTES, type Quiz, duplicateQuiz, isSameQuizFile, toFile, usedMedia } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { ask } from "../dom/ask.ts";
 import { bytesText, dateTimeText } from "../format.ts";
 import { loadLibrary } from "../app/library-load.ts";
+import { askBeforeClips } from "../storage/clip-consent.ts";
 import { hasRoomFor, keepOnDevice } from "../storage/space.ts";
 import type { StoredQuiz } from "../storage/store.ts";
 import { type ReadQuizFile, type RefusedQuizFile, readQuizFile } from "./read.ts";
@@ -84,6 +85,15 @@ async function replace(app: App, mine: StoredQuiz, read: ReadQuizFile): Promise<
   app.context.shell.toast(t("file.replaced", { name: read.stored.quiz.name }), { action: { label: t("undo"), run: () => { void undo(); } } });
 }
 
+/**
+ * A quiz that came from a file names its free clips with nobody having asked for them on this device: nothing is
+ * downloaded for it until the person says so on the quiz's line (storage/clip-consent.ts; agents media SPEC §6).
+ */
+function askFirst(app: App, quiz: Quiz): void {
+  const namesFree = quiz.rounds.some((round) => round.questions.some((question) => question.wanted?.free !== undefined || question.answerWanted?.free !== undefined));
+  if (namesFree) askBeforeClips(app.context.storage.prefs, quiz.id);
+}
+
 /** Puts a read quiz into the library; returns the id it has there, or `null` when the person cancelled. */
 async function store(app: App, read: ReadQuizFile): Promise<string | null> {
   const { t } = app;
@@ -95,6 +105,7 @@ async function store(app: App, read: ReadQuizFile): Promise<string | null> {
   }
   if (!existing.ok && existing.reason === "missing") {
     await app.store.bring(stored, files);
+    askFirst(app, stored.quiz);
     app.context.shell.toast(t("file.added", { name: stored.quiz.name }));
     return stored.quiz.id;
   }
@@ -102,11 +113,13 @@ async function store(app: App, read: ReadQuizFile): Promise<string | null> {
   if (choice === null) return null;
   if (existing.ok && choice === "replace") {
     await replace(app, existing, read);
+    askFirst(app, stored.quiz);
     return stored.quiz.id;
   }
   // Kept both: the file's quiz comes in as a copy with ids of its own.
   const copy = duplicateQuiz(stored.quiz, { name: t("library.copyName", { name: stored.quiz.name }), now: stored.quiz.updatedAt }, app.env);
   await app.store.bring({ quiz: copy, media: stored.media }, files);
+  askFirst(app, copy);
   app.context.shell.toast(t("file.addedCopy", { name: copy.name }), { action: { label: t("undo"), run: () => { void removeCopy(app, copy.id); } } });
   return copy.id;
 }

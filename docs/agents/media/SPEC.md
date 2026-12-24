@@ -87,7 +87,7 @@ interface WantedFile {
   /** A free clip to try first: a Commons file, or a Wikipedia article and which of its clips. */
   readonly free?: { readonly file: string } | { readonly wiki: string; readonly of: string; readonly play: "audio" | "anthem" | "voice" | "pronunciation" | "video" };
   /** Set by the app after it tried `free`: why it is the person's turn now. */
-  readonly freeState?: "not-found" | "cannot-convert" | "too-big";
+  readonly freeState?: "not-found" | "cannot-convert" | "too-big" | "too-short" | "cannot-cut";
 }
 ```
 
@@ -159,7 +159,8 @@ clip it has, or takes it off."
 Answers, always one sentence and data `{questionId, roundId, file?, wanted?}`:
 - "The person is now asked for this file. They see it in Quizmage as a file to add."
 - "Fetched from Wikimedia Commons: 0:20 of “Mila Rodino.ogg”, 412 kB. Credit: …"
-- "The clip is now 0:28 long (it was 3:05). The person can undo this in Quizmage."
+- "The clip is now 0:28 long (it was 3:05). The person can undo this in Quizmage for 7 days: with Restore in the
+  assistant's list of what was done."
 - "Still cutting: it takes longer than a call may. It will be in place when it is done; read the round again."
   (the call answers after 20 s; the cut goes on under the session's signal)
 - Refusals (R4): no such free file / it is not audio; this browser cannot cut clips — the clip stays whole, the
@@ -249,6 +250,43 @@ The pasted-prompt guide ("Make a quiz with AI") gets this section only after Mon
   stays beside "Fetching…": nobody has to wait for a clip they have. Without a connection a clip is counted among the
   files to add, and fetched when there is one; without room on the device it waits for the quiz's next
   opening. A clip that could not be had just now is left alone for a minute, or drawing the screen would ask again for ever.
+  As built after the two reviews (2026-12-24; DECISIONS of that day):
+  - **What is final and what is not.** Written as `freeState` (the person's turn): `not-found` (only a missing file,
+    HTTP 404 or 410), `cannot-convert` (the browser cannot read the format), `too-big`, `too-short` (the clip ends before
+    `from`; the answer states its length) and `cannot-cut` (a part was asked and this browser cannot cut: the whole file
+    is **not** taken in its place — the row says to add the file on a computer or one that is cut already). Everything
+    else leaves the quiz as it was and is tried again: `busy` (429, 5xx, any other refusal, a download over 120 s),
+    `offline`, `space` (only `QuotaExceededError`), `quiz-full` (the 250 MB of the quiz), `failed` (anything else that
+    broke — logged with `console.error`, never called "no space" or "not found").
+  - **`set_media` never says "Nothing was changed" once the wait is written.** It answers `missed` with the reason and
+    that the question now waits for the person; only a question that was deleted meanwhile is `gone`.
+  - **The queue tells the truth.** `busy` stops the whole queue for 60 s, then twice as long each time up to 15 min;
+    `offline` waits for the `online` event or a minute; `space`, `quiz-full` and `failed` are tried again by a timer (cleared
+    with the creator) up to three times, then wait for the quiz's next opening. The line shows the reason ("1 free clip is
+    waiting: this device has no room…"); `get_round` and `check_quiz` report "waiting to try again: …", "waiting for the
+    person to allow the download in Quizmage" or "not fetched yet…" instead of "fetching" (`StoredQuiz.clipWaits`).
+  - **Limits on downloads, for every path** (`ClipQueue`): the first `WANTED_PER_QUIZ_MAX` places of a quiz; 40 clips or
+    300 MB a visit, then the line asks with a button "Fetch n more clips"; a quiz that came from a file
+    (`storage/clip-consent.ts`, pref `clips.ask`, survives a reload) and a connection with `saveData` wait for that tap
+    from the start; a download starts only with 200 MB free beyond the clip; an inbox quiz keeps at most
+    `INBOX_CLIPS_MAX` (20) free clips, the rest become the person's files. All requests to Wikimedia (pictures, clips,
+    `find_free_media`) share one limiter (`screens/ai/pictures/net.ts`): 3 at once, 150 a minute.
+  - **A clip that is not as asked says so later too**: `source.note` (`first-minute` | `shorter`) is kept with the clip,
+    shown in the editor's facts and in `get_round`.
+  - **Undo that lasts** (`agent/undos.ts`): every change of a question's file by an assistant is kept with the old media
+    id for 7 days in `quizzard-quiz-agent` (at most 40), listed in the assistant's sheet under "Changes you can take
+    back" with **Restore**; the first opening's sweep skips those files (pref `clips.kept`, which expires by itself).
+    Disconnect keeps them (they are the person's safety net, not the assistant's). No Undo is offered when the old
+    bytes cannot be read, and an Undo that changes nothing says so. A `want` that takes a person's picture off says so
+    in the answer.
+  - **Cuts by an assistant**: one at a time per app ("Still cutting; read the round again"), ended with the call's
+    signal and after 5 minutes at most; a part that is the whole clip is refused ("nothing to cut"); a cut that ends
+    after its call was answered and failed (also `changed`) is toasted and reported with the next call on that quiz.
+  - **Words of a stranger**: `want` and `name` are one plain line (no control or format characters, 200 at most) when
+    written and again where shown, inside quotation marks and a `<bdi>` after the app's own label ("Asked for:"); a
+    `want` with `://` or `www.` is refused (`want-address`).
+  - **Hints**: `set_media` is destructive (MCP) and consequential (WebMCP); `find_free_media`, `set_media`, `create_quiz`,
+    `add_round`, `add_questions` and `update_question` are open-world; only `update_*` is idempotent.
 - **An assistant's cut of a stored clip**: the stored blob → `cutClip` (or the packet copy) → a new entry with
   `source` → the question points at it. The toast is the app's "replaced" Undo, worded for the assistant.
 - **Inbox** (parent §4d): pictures as today, before the quiz's turn. Clips are **not** fetched there: the quiz

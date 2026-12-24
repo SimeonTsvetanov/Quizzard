@@ -1,14 +1,14 @@
 // The fake workspace's side of audio and video (fake.ts): asking, a free clip that comes at once or does not come, a cut
 // that only changes the length — with the core's own edits, and nothing fetched, read or cut. It records what it was asked.
 import { type Env, type MediaEntry, type Quiz, editQuestion, findQuestion, setQuestionKind } from "@simeonts/quizzard-quiz-core";
-import { type FreeState, type WantedFile, clearWanted, fillWanted, setFreeState, setWanted, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
+import { type WantedFile, clearWanted, fillWanted, isFreeState, setFreeState, setWanted, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import type { FreeFile, FreeMiss, MediaCutOutcome, MediaRefused, MediaSearchOutcome, MediaSetOutcome, MediaSpot, WorkspaceMedia } from "./media-types.ts";
 import type { StoredQuiz } from "./types.ts";
 
 /** How the fake answers about audio and video. */
 export interface FakeMediaOptions {
   /** What becomes of a free clip: why it cannot be had, or what is not as asked; it comes as asked when left out. */
-  readonly freeClip?: FreeMiss | { readonly note: "shorter" | "whole" | null; readonly isFirstMinute: boolean };
+  readonly freeClip?: FreeMiss | { readonly note: "shorter" | null; readonly isFirstMinute: boolean };
   /** What becomes of a cut that is not done at once. */
   readonly cuts?: "late" | Extract<MediaCutOutcome, { readonly ok: false }>["reason"];
   /** What a search finds, or why it cannot be made; nothing when left out. */
@@ -46,15 +46,13 @@ function fetched(wanted: WantedFile, id: string): MediaEntry {
   return { id, type: "audio", mime: "audio/mpeg", name: `${name}.mp3`, bytes: 412 * 1024, seconds: to - from, credit: CREDIT, source: { name, seconds: FREE_SECONDS, from, to, commons: title } };
 }
 
-const isFinal = (reason: FreeMiss): reason is FreeState => reason === "not-found" || reason === "cannot-convert" || reason === "too-big";
-
 /** The state after the wait was set and its free clip tried. */
 function tried({ env, options, keep }: FakeMediaParts, quiz: Quiz, { questionId, place }: MediaSpot): MediaSetOutcome {
   const slot = wantedFiles(quiz, env.registries).find((one) => one.questionId === questionId && one.place === place);
   if (!slot?.wanted.free) return { ok: true, state: "asked" };
   const { freeClip = { note: null, isFirstMinute: false } } = options;
   if (typeof freeClip === "string") {
-    if (isFinal(freeClip)) keep(setFreeState(quiz, slot, freeClip, env.registries));
+    if (isFreeState(freeClip)) keep(setFreeState(quiz, slot, freeClip, env.registries));
     return { ok: true, state: "missed", reason: freeClip };
   }
   const entry = fetched(slot.wanted, env.ids());

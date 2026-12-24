@@ -2,12 +2,13 @@
 // The queue of free clips (wanted/queue.ts, shelf.ts; agents media SPEC §6, PLAN MD-09): one at a time into a quiz that is
 // open or only stored, never over a game; one that cannot be had is noted and the next is tried; Wikimedia asking to wait
 // is tried three times; it stops with whoever asked and with the quiz.
-import { type MediaEntry, type Quiz, editQuestion, renameQuiz } from "@simeonts/quizzard-quiz-core";
+import { type MediaEntry, type Quiz, WANTED_PER_QUIZ_MAX, editQuestion, renameQuiz } from "@simeonts/quizzard-quiz-core";
 import { wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { inTurn } from "../src/app/in-turn.ts";
 import { GAME_CHECK_MS, type Wait } from "../src/wanted/calm.ts";
-import { RETRY_WAIT_MS, queueOf } from "../src/wanted/queue.ts";
+import { askBeforeClips, waitsForTap } from "../src/storage/clip-consent.ts";
+import { BUDGET_CLIPS, PAUSE_MS, REST_MS, RETRIES_MAX, queueOf } from "../src/wanted/queue.ts";
 import { shelfOf } from "../src/wanted/shelf.ts";
 import { type ClipsApp, clipsApp, commonsWith, free, questionIds, tenSeconds, waitingQuiz } from "./clips-app.ts";
 import { openOn } from "./agent-app.ts";
@@ -26,6 +27,26 @@ const OWN = { type: "audio", what: "The opera part of Bohemian Rhapsody" } as co
 function noWait(during: () => void = () => undefined): { readonly wait: Wait; readonly waited: number[] } {
   const waited: number[] = [];
   return { waited, wait: (ms) => { waited.push(ms); during(); return Promise.resolve(); } };
+}
+
+/** A wait that lasts until the test ends it: what was asked for, and the way to let the page's clock reach the end of the longest. */
+function heldWait(): { readonly wait: Wait; readonly waited: () => number[]; readonly pass: () => void } {
+  let pending: { readonly ms: number; readonly end: () => void }[] = [];
+  const now = vi.spyOn(performance, "now").mockReturnValue(0);
+  return {
+    wait: (ms, ended) => new Promise((resolve) => {
+      const one = { ms, end: resolve };
+      pending.push(one);
+      ended.addEventListener("abort", () => { pending = pending.filter((other) => other !== one); resolve(); });
+    }),
+    waited: () => pending.map(({ ms }) => ms),
+    pass: () => {
+      const due = pending;
+      pending = [];
+      now.mockReturnValue(performance.now() + Math.max(...due.map(({ ms }) => ms)));
+      for (const { end } of due) end();
+    },
+  };
 }
 
 /** The quiz as it is stored now, once what the screen changed is written. */
@@ -122,16 +143,65 @@ describe("a clip that cannot be had", () => {
     expect(filled(now.quiz)).toEqual([1]);
   });
 
-  it("because Wikimedia asks to wait is tried three times, five seconds apart, and then noted", async () => {
+  it("because Wikimedia asks to wait is never noted as not found: the whole queue stands still, a minute and then longer (review A4)", async () => {
     const app = clipsApp();
     const asked = await commonsWith(BOTH, { "commons.wikimedia.org": () => new Response(null, { status: 429 }) });
+    const quiz = await waitingQuiz(app, [free("A.ogg"), free("B.ogg")]);
+    const [first = "", second = ""] = questionIds(quiz);
+    const { wait, waited, pass } = heldWait();
+    const queue = queueOf(app.fake.app, wait);
+    queue.fetchAll(quiz, signal());
+    await drained(app);
+    // One request, and none for the clip after it: Wikimedia is asked nothing while it asks to wait.
+    expect(asked).toHaveLength(1);
+    expect(waited()).toEqual([PAUSE_MS]);
+    expect(states((await stored(app, quiz.id)).quiz)).toEqual(["free", "free"]);
+    expect([first, second].map((questionId) => queue.waitOf({ quizId: quiz.id, questionId, place: "question" }))).toEqual(["busy", "busy"]);
+    pass();
+    await vi.waitFor(() => { expect(asked).toHaveLength(2); });
+    await drained(app);
+    expect(waited()).toEqual([2 * PAUSE_MS]);
+    expect(states((await stored(app, quiz.id)).quiz)).toEqual(["free", "free"]);
+    // Wikimedia answers again: both come in by themselves.
+    await commonsWith(BOTH);
+    pass();
+    await vi.waitFor(async () => { expect(filled((await stored(app, quiz.id)).quiz)).toEqual([0, 1]); });
+    expect(app.fake.toasts).toEqual([]);
+  });
+
+  it("because the device is full is tried again by itself after a minute — a few times, and then it says so no longer (review A8)", async () => {
+    const app = clipsApp();
+    const asked = await commonsWith(BOTH);
+    vi.spyOn(app.fake.store, "putMedia").mockRejectedValue(new DOMException("full", "QuotaExceededError"));
     const quiz = await waitingQuiz(app, [free("A.ogg")]);
-    const { wait, waited } = noWait();
+    const spot = { quizId: quiz.id, questionId: questionIds(quiz)[0] ?? "", place: "question" } as const;
+    const { wait, waited, pass } = heldWait();
+    const queue = queueOf(app.fake.app, wait);
+    queue.fetchAll(quiz, signal());
+    await drained(app);
+    for (let again = 1; again <= RETRIES_MAX; again += 1) {
+      expect(queue.waitOf(spot)).toBe("space");
+      expect(waited()).toEqual([REST_MS]);
+      pass();
+      await vi.waitFor(() => { expect(asked.filter(({ url }) => url.href.startsWith(MP3_COPY))).toHaveLength(again + 1); });
+      await drained(app);
+    }
+    // Tried as often as a visit tries: nothing is on its way, and nothing says that it is.
+    expect(waited()).toEqual([]);
+    expect([queue.waitOf(spot), queue.stateOf(spot), queue.isComing(spot)]).toEqual([null, "idle", false]);
+    expect(states((await stored(app, quiz.id)).quiz)).toEqual(["free"]);
+  });
+
+  it("the wait for the next try ends with the creator (review A8)", async () => {
+    const app = clipsApp();
+    await commonsWith(BOTH, { "commons.wikimedia.org": () => new Response(null, { status: 429 }) });
+    const quiz = await waitingQuiz(app, [free("A.ogg")]);
+    const { wait, waited } = heldWait();
     queueOf(app.fake.app, wait).fetchAll(quiz, signal());
     await drained(app);
-    expect(waited).toEqual([RETRY_WAIT_MS, RETRY_WAIT_MS]);
-    expect(asked).toHaveLength(3);
-    expect(states((await stored(app, quiz.id)).quiz)).toEqual(["not-found"]);
+    expect(waited()).toEqual([PAUSE_MS]);
+    app.fake.close();
+    expect(waited()).toEqual([]);
   });
 
   it("without a connection is left as it was, and fetched when there is one again", async () => {
@@ -174,6 +244,116 @@ describe("a clip that cannot be had", () => {
     expect(filled((await stored(app, quiz.id)).quiz)).toEqual([1]);
     expect(said).toHaveBeenCalledOnce();
     said.mockRestore();
+  });
+
+  it("because something broke tells whoever asked that it failed, not that it was stopped (review A1)", async () => {
+    const app = clipsApp();
+    const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await commonsWith(BOTH);
+    const quiz = await waitingQuiz(app, [free("A.ogg")]);
+    const before = quiz.rounds[0]?.questions[0];
+    if (!before) throw new Error("no question");
+    vi.spyOn(app.fake.app.env, "ids").mockImplementation(() => { throw new RangeError("broken"); });
+    expect(await queueOf(app.fake.app).fetchNext({ quizId: quiz.id, questionId: before.id, place: "question" }, signal(), before)).toEqual({ ok: false, reason: "failed" });
+    said.mockRestore();
+  });
+
+  it("is kept when the quiz points at it by now, whatever broke after that write (review A6)", async () => {
+    const app = clipsApp();
+    const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await commonsWith(BOTH);
+    const quiz = await waitingQuiz(app, [free("A.ogg")]);
+    // The quiz is written with its pointer; what comes right after the write breaks.
+    vi.spyOn(app.fake.app.context.storage, "notifySaved").mockImplementation(() => { throw new Error("broken after the write"); });
+    queueOf(app.fake.app).fetchAll(quiz, signal());
+    await drained(app);
+    const now = await stored(app, quiz.id);
+    expect(filled(now.quiz)).toEqual([0]);
+    expect([...app.files.keys()]).toEqual(now.media.map((entry) => `${quiz.id}/${entry.id}`));
+    said.mockRestore();
+  });
+});
+
+describe("no quiz makes this device download without end (review B3)", () => {
+  const spots = (quiz: Quiz): { readonly quizId: string; readonly questionId: string; readonly place: "question" }[] => questionIds(quiz).map((questionId) => ({ quizId: quiz.id, questionId, place: "question" }));
+
+  it("a quiz that came from a file waits for the person's tap, also after a reload; then its clips are fetched", async () => {
+    const app = clipsApp();
+    const { prefs } = app.fake.app.context.storage;
+    const asked = await commonsWith(BOTH);
+    const quiz = await waitingQuiz(app, [free("A.ogg"), free("B.ogg")]);
+    askBeforeClips(prefs, quiz.id); // as quizfile/open.ts does
+    const queue = queueOf(app.fake.app);
+    queue.fetchAll(quiz, signal());
+    await drained(app);
+    expect(asked).toEqual([]);
+    expect(spots(quiz).slice(0, 2).map((spot) => [queue.waitOf(spot), queue.isComing(spot)])).toEqual([["tap", false], ["tap", false]]);
+    // Every drawing of the screen asks again: still nothing.
+    queue.resume(quiz, signal());
+    await drained(app);
+    expect(asked).toEqual([]);
+    queue.allow(quiz, signal());
+    await drained(app);
+    expect(filled((await stored(app, quiz.id)).quiz)).toEqual([0, 1]);
+    expect(waitsForTap(prefs, quiz.id)).toBe(false);
+  });
+
+  it("a connection that saves data waits for the tap too", async () => {
+    const app = clipsApp();
+    vi.stubGlobal("navigator", { onLine: true, connection: { saveData: true } });
+    const asked = await commonsWith(BOTH);
+    const quiz = await waitingQuiz(app, [free("A.ogg")]);
+    const queue = queueOf(app.fake.app);
+    queue.fetchAll(quiz, signal());
+    await drained(app);
+    expect(asked).toEqual([]);
+    expect(queue.waitOf(spots(quiz)[0] ?? { quizId: "", questionId: "", place: "question" })).toBe("tap");
+    queue.allow(quiz, signal());
+    await drained(app);
+    expect(filled((await stored(app, quiz.id)).quiz)).toEqual([0]);
+  });
+
+  it("a visit fetches a share of clips, then asks; a clip an assistant asks for by itself is held back too", async () => {
+    const app = clipsApp();
+    const titles = Array.from({ length: BUDGET_CLIPS + 2 }, (_, index) => `S${String(index)}.ogg`);
+    // None of them is on Commons: each costs one question, and no download.
+    const asked = await commonsWith({});
+    const quiz = await waitingQuiz(app, titles.map((title) => free(title)));
+    const queue = queueOf(app.fake.app);
+    queue.fetchAll(quiz, signal());
+    await drained(app);
+    expect(asked).toHaveLength(BUDGET_CLIPS);
+    const now = (await stored(app, quiz.id)).quiz;
+    expect(states(now).filter((state) => state === "free")).toHaveLength(2);
+    expect(spots(quiz).slice(-2).map((spot) => queue.waitOf(spot))).toEqual(["tap", "tap"]);
+    const last = spots(quiz).at(-1);
+    const before = now.rounds[0]?.questions.at(-1);
+    if (!last || !before) throw new Error("no question");
+    expect(await queue.fetchNext(last, signal(), before)).toEqual({ ok: false, reason: "tap" });
+    expect(asked).toHaveLength(BUDGET_CLIPS);
+    queue.allow(now, signal());
+    await drained(app);
+    expect(asked).toHaveLength(BUDGET_CLIPS + 2);
+  });
+
+  it("nothing is fetched for the places beyond the most a quiz may wait at", async () => {
+    const app = clipsApp();
+    const { fake } = app;
+    await commonsWith({});
+    const quiz = await waitingQuiz(app, Array.from({ length: 3 }, (_, index) => free(`S${String(index)}.ogg`)));
+    // More than any quiz made here can wait for: only a file somebody wrote by hand does.
+    const [template] = quiz.rounds[0]?.questions ?? [];
+    if (!template) throw new Error("no question");
+    const many = { ...quiz, rounds: quiz.rounds.map((round, at) => (at === 0 ? { ...round, questions: Array.from({ length: WANTED_PER_QUIZ_MAX + 3 }, (_, index) => ({ ...template, id: `q${String(index)}` })) } : round)) };
+    await fake.store.put(many, []);
+    await openOn(fake, { screen: "play", quiz: many.id }); // a game: nothing is fetched yet, and the queue can be read
+    const { wait } = heldWait();
+    const queue = queueOf(fake.app, wait);
+    queue.fetchAll(many, signal());
+    const coming = spots(many).map((spot) => queue.isComing(spot));
+    expect(coming.filter(Boolean)).toHaveLength(WANTED_PER_QUIZ_MAX);
+    expect(coming.slice(-3)).toEqual([false, false, false]);
+    fake.close();
   });
 });
 

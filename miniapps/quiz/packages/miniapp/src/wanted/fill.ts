@@ -45,7 +45,7 @@ export interface Filled {
  */
 export interface NotFilled {
   readonly ok: false;
-  readonly reason: PartFailure | "refused" | "changed" | "gone";
+  readonly reason: Exclude<PartFailure, "broken"> | "refused" | "changed" | "gone";
   readonly text: string | null;
 }
 
@@ -72,6 +72,7 @@ function failureText(app: App, reason: PartFailure, type: "audio" | "video"): st
     "too-short": () => WANTED_WORDS[app.lang].shorter,
     "too-big": () => app.t("cut.stillTooBig", { limit: bytesText(MEDIA_RULES[type].maxBytes, app.lang) }),
     failed: () => app.t("cut.failed"),
+    broken: () => app.t("cut.failed"),
     stopped: () => null,
   };
   return texts[reason]();
@@ -99,7 +100,8 @@ async function fill({ app, questionId, place, file, signal: stop, onProgress }: 
   const { type, from, to } = wanted;
   const signal = stop ? AbortSignal.any([app.signal, stop]) : app.signal;
   const part = await cutPart({ file, type, signal, ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }), ...(onProgress ? { onProgress } : {}) });
-  if (!part.ok) return { ok: false, reason: part.reason, text: failureText(app, part.reason, type) };
+  // A cut that broke on a file that can be read is, for the person who picked it, a cut that failed: the cut window may still do it.
+  if (!part.ok) return { ok: false, reason: part.reason === "broken" ? "failed" : part.reason, text: failureText(app, part.reason, type) };
   if (app.current?.quiz.id !== start.id) return GONE;
   const taken = await takeFile({
     app, questionId, slot: place, file: part.file, type, ...(part.source ? { known: { source: part.source } } : {}),

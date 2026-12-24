@@ -45,6 +45,9 @@ const FILE_NAME = /^file:\S.*\.\w{2,5}$/i;
 /** Whether a text is an address or a file's name and nothing else: no words a person can act on. A sentence that mentions one has spaces. */
 const isLink = (text: string): boolean => FILE_NAME.test(text) || (!/\s/.test(text) && isAddress(text));
 
+/** A web address anywhere in a text: a scheme with its slashes, or "www.". */
+const ADDRESS_INSIDE = /:\/\/|\bwww\./i;
+
 /** What a draft holds under a clip's name; nothing for `null` and an empty text. */
 function given(raw: Raw, type: ClipType): unknown {
   const value = pick(raw, [type]);
@@ -87,11 +90,15 @@ function refuseFree(reader: Reader, value: unknown, path: string, type: ClipType
   note(reader, "error", path, "free-not-commons", { value: typeof value === "string" ? value : JSON.stringify(value), type, allowed });
 }
 
-/** The words for the person; `""` (and an error) when there are none, or only an address or a file's name. */
+/**
+ * The words for the person; `""` (and an error) when there are none, or only an address or a file's name. Words with a web
+ * address anywhere in them are an error too: the person reads them in the app, where they must not pass for a link of its own.
+ */
 function wantOf(reader: Reader, value: unknown, path: string, type: ClipType): string {
   const what = textOf(reader, value, path, limits.WANTED_TEXT_MAX);
   if (what === "") note(reader, "error", path, "want-empty");
   else if (isLink(what)) refuseFree(reader, what, path, type);
+  else if (ADDRESS_INSIDE.test(what)) note(reader, "error", path, "want-address");
   return what;
 }
 

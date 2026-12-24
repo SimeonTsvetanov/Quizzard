@@ -5,13 +5,14 @@
 import { type MediaEntry, type Question, type Quiz, editQuestion, findQuestion, setQuestionKind } from "@simeonts/quizzard-quiz-core";
 import { type ToolResult, runTool } from "@simeonts/quizzard-quiz-agent-tools";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CUT_MAX_MS } from "../src/agent/media-cut.ts";
 import { type CallWorkspace, createWorkspace } from "../src/agent/workspace.ts";
 import { freeName } from "../src/app/library-load.ts";
 import { AGENT_WORDS } from "../src/i18n/agent.ts";
 import { takeGame } from "../src/storage/game.ts";
 import { type ClipsApp, clipsApp, commonsWith, questionIds, tenSeconds } from "./clips-app.ts";
 import { openOn, pubNight } from "./agent-app.ts";
-import { MP3_COPY, NO_SOUNDS, OGG_SOUND, commonsApi, failed, wikimedia } from "./wikimedia.ts";
+import { type HostAnswer, MP3_COPY, NO_SOUNDS, OGG_SOUND, commonsApi, failed, wikimedia } from "./wikimedia.ts";
 
 vi.mock("../src/media/clip.ts", async () => ({ prepareClip: (await import("./clip-files.ts")).tried }));
 
@@ -141,6 +142,94 @@ describe("cutting the clip a question has", () => {
   });
 });
 
+describe("an assistant's cuts do not pile up (review B4)", () => {
+  const spotOf = (one: Session) => ({ quizId: one.quiz.id, questionId: one.questionId, place: "question" }) as const;
+
+  it("one at a time: a second cut is refused while the first still runs", async () => {
+    const one = await session({ waits: { cut: 1 } });
+    const open = gate(one);
+    expect((await one.set({ from: 2, to: 5 })).text).toMatch(/^Still cutting/);
+    const second = await one.set({ from: 1, to: 4 });
+    expect(second.ok).toBe(false);
+    expect(second.text).toContain("still cutting a clip for an assistant");
+    open();
+    await vi.waitFor(() => { expect(one.fake.toasts).toHaveLength(1); });
+    // The first is done: the next one is taken again.
+    expect((await one.set({ from: 0, to: 1 })).ok).toBe(true);
+  });
+
+  it("a cut ends when its caller gives the call up, and changes nothing", async () => {
+    const one = await session();
+    const open = gate(one);
+    const caller = new AbortController();
+    one.workspace.begin(caller.signal);
+    const running = one.workspace.media.cut(spotOf(one), { from: 2, to: 5 });
+    caller.abort();
+    expect(await running).toEqual({ ok: false, reason: "busy" });
+    open();
+    await vi.waitFor(() => { expect(one.fake.held).toBe(0); });
+    expect((await one.now()).question.media).toEqual({ id: "song" });
+    expect([...one.files.keys()]).toEqual([`${one.quiz.id}/song`]);
+  });
+
+  it("no cut lasts longer than five minutes: it is ended, reported, and nothing is changed", async () => {
+    const one = await session({ waits: { cut: 1 } });
+    const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const open = gate(one);
+      const first = one.set({ from: 2, to: 5 });
+      await vi.advanceTimersByTimeAsync(10);
+      expect((await first).text).toMatch(/^Still cutting/);
+      await vi.advanceTimersByTimeAsync(CUT_MAX_MS);
+      open();
+      await vi.waitFor(() => { expect(one.fake.toasts.map((toast) => toast.message)).toEqual([one.fake.app.t("cut.failed")]); });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect((await one.now()).question.media).toEqual({ id: "song" });
+    expect([...one.files.keys()]).toEqual([`${one.quiz.id}/song`]);
+    expect(said).toHaveBeenCalledWith("Quizmage: an assistant's cut took too long and was ended");
+    said.mockRestore();
+  });
+});
+
+describe("a cut nobody waits for any more (review A9)", () => {
+  it("that finds another clip in its place tells the person, and the assistant with its next call about the quiz", async () => {
+    const one = await session({ waits: { cut: 1 } });
+    const open = gate(one);
+    expect((await one.set({ from: 2, to: 5 })).text).toMatch(/^Still cutting/);
+    const { app } = one.fake;
+    if (app.current) app.change(editQuestion(app.current.quiz, one.questionId, { media: { id: "other" } }));
+    open();
+    await vi.waitFor(() => { expect(one.fake.toasts.map((toast) => toast.message)).toEqual(["Your assistant's cut was not put in: the question has another clip by now."]); });
+    expect(one.workspace.takeLate(one.quiz.id)).toMatch(/^Note: the cut that was still running.*the question had another clip/);
+    // Said once.
+    expect(one.workspace.takeLate(one.quiz.id)).toBeUndefined();
+  });
+
+  it("a part that is all of the clip is not a cut: refused, never answered as done", async () => {
+    const one = await session();
+    one.workspace.begin();
+    expect(await one.workspace.media.cut({ quizId: one.quiz.id, questionId: one.questionId, place: "question" }, { to: 60 })).toEqual({ ok: false, reason: "nothing-to-cut" });
+    expect(one.fake.toasts).toEqual([]);
+  });
+});
+
+describe("a device that cannot read its storage (review A11)", () => {
+  it("has not lost the quiz: the call fails as one that broke, and never says that the quiz was deleted", async () => {
+    const one = await session({ isStored: true });
+    const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(one.fake.store, "get").mockRejectedValue(new DOMException("blocked", "InvalidStateError"));
+    const answer = await one.set({ remove: true });
+    expect(answer.ok).toBe(false);
+    expect(answer.text).not.toMatch(/deleted|no longer/);
+    expect(answer.text).toContain("failed inside the app");
+    expect(said).toHaveBeenCalled();
+    said.mockRestore();
+  });
+});
+
 describe("asking for a file", () => {
   it("makes the question wait, and the person sees it", async () => {
     const one = await session({ clip: false });
@@ -156,7 +245,10 @@ describe("asking for a file", () => {
     const picture: MediaEntry = { id: "pic", type: "image", mime: "image/jpeg", name: "Paris.jpg", bytes: 3, width: 4, height: 3 };
     const { app } = one.fake;
     if (app.current) app.change(editQuestion(setQuestionKind(app.current.quiz, one.questionId, "picture", one.fake.env), one.questionId, { media: { id: "pic" } }), [picture]);
-    await one.set({ type: "audio", want: "The anthem" });
+    // The picture's bytes are on the device: an Undo is offered only for a file that can be given back (review A10).
+    one.files.set(`${one.quiz.id}/pic`, new Blob(["jpg"], { type: "image/jpeg" }));
+    const answer = await one.set({ type: "audio", want: "The anthem" });
+    expect(answer.text).toMatch(/The picture the question had was taken off it\. The person can undo this/);
     expect(one.fake.toasts.map((toast) => toast.message)).toEqual(["Picture removed"]);
     await undo(one);
     expect((await one.now()).question).toMatchObject({ kind: "picture", media: { id: "pic" } });
@@ -192,6 +284,43 @@ describe("a free clip", () => {
     expect((await one.set({ type: "audio", want: "The anthem", free: RODINO })).text).toContain("takes longer than a call may");
     open();
     await vi.waitFor(async () => { expect((await one.now()).question.media).toBeDefined(); });
+  });
+
+  it("that breaks after the question began to wait never answers that nothing was changed (review A1)", async () => {
+    const one = await session({ clip: false });
+    const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await commonsWith({ [RODINO]: OGG_SOUND });
+    vi.spyOn(one.fake.app.env, "ids").mockImplementation(() => { throw new RangeError("broken"); });
+    const answer = await one.set({ type: "audio", want: "The anthem", free: RODINO });
+    said.mockRestore();
+    expect(answer.ok, answer.text).toBe(true);
+    expect(answer.text).toMatch(/something went wrong on the device.*The question waits for it/);
+    expect((await one.now()).question.wanted).toMatchObject({ what: "The anthem" });
+  });
+
+  it("whose session ends while it is fetched says that the question waits, not that nothing was changed (review A1)", async () => {
+    const one = await session({ clip: false });
+    await commonsWith({ [RODINO]: OGG_SOUND }, { "commons.wikimedia.org": (url, init) => { one.stop(); return commonsApi({ [RODINO]: OGG_SOUND })(url, init); } });
+    const answer = await one.set({ type: "audio", want: "The anthem", free: RODINO });
+    expect(answer.ok, answer.text).toBe(true);
+    expect(answer.text).toMatch(/was stopped.*The question waits for it/);
+    expect((await one.now()).question.wanted).toMatchObject({ what: "The anthem" });
+  });
+
+  it("that could not be had a moment ago is not downloaded again by the assistant's next change: it rests (review B5)", async () => {
+    const one = await session({ clip: false });
+    const asked = await commonsWith({ [RODINO]: OGG_SOUND });
+    vi.spyOn(one.fake.store, "putMedia").mockRejectedValue(new DOMException("full", "QuotaExceededError"));
+    expect((await one.set({ type: "audio", want: "The anthem", free: RODINO })).text).toMatch(/no room left on the device.*tries again by itself/);
+    const before = asked.length;
+    const [, other = ""] = questionIds(one.quiz);
+    expect((await one.call("update_question", { quizId: one.quiz.id, questionId: other, q: "Another question?" })).ok).toBe(true);
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+    await vi.waitFor(() => { expect(one.fake.held).toBe(0); });
+    expect(asked).toHaveLength(before);
+    // And the reading says that it waits, not that it is being fetched (review A8).
+    const read = await one.call("get_round", { quizId: one.quiz.id, roundId: one.quiz.rounds[0]?.id ?? "" });
+    expect(JSON.stringify(dataOf(read))).toContain("waiting to try again: no room on the device");
   });
 
   it("named by an address is refused, and nothing is fetched (fence 5)", async () => {
@@ -280,6 +409,19 @@ describe("searching Wikimedia Commons", () => {
     expect((await one.call("find_free_media", { query: "zzz", type: "audio" })).text).toContain("asks to wait");
     wikimedia({ "commons.wikimedia.org": failed });
     expect((await one.call("find_free_media", { query: "zzz", type: "audio" })).text).toContain("offline");
+  });
+
+  it("that breaks on the device, or gets no answer in time, is not Wikimedia asking to wait (review A12)", async () => {
+    const one = await session({ clip: false, waits: { pictures: 20 } });
+    const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    wikimedia({ "commons.wikimedia.org": () => Response.json(null) });
+    const broken = await one.call("find_free_media", { query: "zzz", type: "audio" });
+    expect(broken.text).toContain("the search failed on the device");
+    expect(broken.text).not.toContain("asks to wait");
+    expect(said).toHaveBeenCalledOnce();
+    said.mockRestore();
+    wikimedia({ "commons.wikimedia.org": ((_url: URL, init: RequestInit | undefined) => new Promise<Response>((_resolve, reject) => { init?.signal?.addEventListener("abort", () => { reject(new DOMException("Aborted", "AbortError")); }); })) as unknown as HostAnswer });
+    expect((await one.call("find_free_media", { query: "zzz", type: "audio" })).text).toContain("did not answer in time");
   });
 });
 

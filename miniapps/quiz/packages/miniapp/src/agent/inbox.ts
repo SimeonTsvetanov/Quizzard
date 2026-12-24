@@ -12,8 +12,8 @@
 // every new link. Nothing is added while a game is on the stage: it waits until the game ends. Nothing is added
 // after "Stop" either, or for an assistant the person disconnected meanwhile: that is looked at again when the
 // quiz's turn comes.
-import { INBOX_PICTURES_MAX, type InboxItem, SEAL_INFO, fromBase64url, readSealed, sealSalt, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
-import type { MediaEntry, Question, Quiz } from "@simeonts/quizzard-quiz-core";
+import { INBOX_CLIPS_MAX, INBOX_PICTURES_MAX, type InboxItem, SEAL_INFO, fromBase64url, readSealed, sealSalt, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
+import { type MediaEntry, type Question, type Quiz, type WantedFile, without as withoutField } from "@simeonts/quizzard-quiz-core";
 import type { PendingPicture } from "@simeonts/quizzard-quiz-core/draft";
 import { type NewQuiz, type ToolResult, isFailure, readNewQuiz } from "@simeonts/quizzard-quiz-agent-tools";
 import { withName } from "../i18n/agent.ts";
@@ -196,6 +196,25 @@ async function afterGame(state: AgentState, isOff: () => boolean): Promise<boole
   return !isOff();
 }
 
+/**
+ * A quiz with at most {@link INBOX_CLIPS_MAX} free clips named: for the ones beyond, the person is asked for the file.
+ * Nobody is there who asked this device for a download, and the relay is not believed to have counted.
+ * @param quiz - the quiz as it was read
+ */
+export function capClips(quiz: Quiz): Quiz {
+  let left = INBOX_CLIPS_MAX;
+  const capped = (wanted: WantedFile | undefined): WantedFile | undefined => {
+    if (wanted?.free === undefined) return wanted;
+    left -= 1;
+    return left >= 0 ? wanted : withoutField(wanted, "free");
+  };
+  const questions = (all: readonly Question[]): readonly Question[] => all.map((question) => {
+    const [wanted, answerWanted] = [capped(question.wanted), capped(question.answerWanted)];
+    return { ...question, ...(wanted ? { wanted } : {}), ...(answerWanted ? { answerWanted } : {}) };
+  });
+  return { ...quiz, rounds: quiz.rounds.map((round) => ({ ...round, questions: questions(round.questions) })) };
+}
+
 /** What an item holds, opened with the device's pair: the `create_quiz` input; `undefined` when it cannot be read here. */
 async function opened(store: InboxStore, item: InboxItem): Promise<unknown> {
   const pair = await store.pair();
@@ -224,7 +243,7 @@ async function prepared(state: AgentState, item: InboxItem, parts: Fetching & { 
     await state.session?.run("create_quiz", input, { work: () => Promise.resolve(read) });
     return "unreadable";
   }
-  return { input, ready: await withPictures(state, { ...read, quiz: { ...read.quiz, id: await quizIdOf(item.id) } }, parts) };
+  return { input, ready: await withPictures(state, { ...read, quiz: { ...capClips(read.quiz), id: await quizIdOf(item.id) } }, parts) };
 }
 
 /**
@@ -245,10 +264,13 @@ export function createInbox({ state, store, send, fetch = fetchPictures, picture
   const settle = (t: "took" | "dropped", id: string): void => { send(wrapFrame({ t, id })); };
   /** A quiz that is in the library: remembered, taken off the relay and told of. */
   const added = async (item: InboxItem, arrived: Arrived): Promise<void> => {
+    // The line first, then the word to the relay: a tab closed in between keeps the quiz and its line, and the relay
+    // hands the quiz over once more, where it is known as taken.
+    // (A quiz that was kept before and is handed over once more has its line already.)
+    if (!state.arrived.some((one) => one.quizId === arrived.quizId)) state.arrived.push(arrived);
+    await store.keepLines(state.arrived);
     await store.noteTaken(item.id);
     settle("took", item.id);
-    state.arrived.push(arrived);
-    await store.keepLines(state.arrived);
     app.context.shell.toast(withName(agentWords(app).inboxMade, arrived.name));
     tellChanged(state);
   };

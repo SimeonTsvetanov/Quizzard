@@ -14,7 +14,8 @@ import { AGENT_WORDS, type AgentWords, type MediaAct } from "../i18n/agent.ts";
 import { type ScreenKeeper, createScreenKeeper } from "./screen.ts";
 import type { AgentServices, CallNote } from "./desk.ts";
 import { type CallWorkspace, createWorkspace } from "./workspace.ts";
-import type { ArrivedLine } from "../storage/agent-inbox.ts";
+import type { ArrivedLine, KeptUndo } from "../storage/agent-inbox.ts";
+import { undoKeeper } from "./undos.ts";
 
 /** Most calls the list of what was done keeps; older ones are dropped. */
 export const LOG_MAX = 200;
@@ -125,6 +126,8 @@ export interface AgentState {
   readonly arrived: Arrived[];
   /** The lines that say so in the library, while they are on show (inbox-notice.ts). */
   notice: HTMLElement | null;
+  /** The changes of a question's file that the person can still take back, the oldest first (undos.ts). */
+  readonly undos: KeptUndo[];
   /** Told when the list, the session or the sheet changed. */
   readonly changed: Set<() => void>;
 }
@@ -191,6 +194,7 @@ export function createAgentState(app: App, services: AgentServices): AgentState 
     asking: null,
     letIn: 0,
     arrived: [],
+    undos: [],
     notice: null,
     changed: new Set(),
   };
@@ -230,6 +234,13 @@ function asksToDelete(name: string, input: unknown): boolean {
 }
 
 const refused = (text: string): ToolResult => ({ ok: false, text });
+
+/** An answer with what a cut that went on after its own call came to, when it did not work: said once, with the next answer about that quiz. */
+function withLate(workspace: CallWorkspace, input: unknown, result: ToolResult): ToolResult {
+  const quizId = quizIdOf(input, result);
+  const late = quizId === undefined ? undefined : workspace.takeLate(quizId);
+  return late === undefined ? result : { ...result, text: `${result.text}\n${late}` };
+}
 
 /** What the queue of a session's calls needs of the session. */
 interface CallParts {
@@ -279,7 +290,7 @@ function createCalls({ app, state, workspace, isActive, hasEnded, record }: Call
       workspace.begin(options?.signal);
       const answer = await (options?.work ? options.work(workspace) : runTool(name, input, workspace, { registries: app.env.registries }));
       // Stopped while it ran and not done: the reason an assistant can act on is that it was disconnected.
-      const result = !answer.ok && !isActive() ? refused(DISCONNECTED) : answer;
+      const result = !answer.ok && !isActive() ? refused(DISCONNECTED) : withLate(workspace, input, answer);
       if (workspace.saidNo) refusedUpTo = taken;
       record(name, input, result, workspace.note, options?.work !== undefined);
       return result;
@@ -345,7 +356,7 @@ export function startAgentSession(app: App): AgentSession {
   const hasEnded = new Promise<void>((resolve) => { ended.signal.addEventListener("abort", () => { resolve(); }, { once: true }); });
   const words = (): AgentWords => agentWords(app);
   const workspace = createWorkspace(app, {
-    services: state.services, keeper: state.keeper, words, isStopped: () => !isActive, signal: ended.signal,
+    services: state.services, keeper: state.keeper, words, isStopped: () => !isActive, signal: ended.signal, keepUndo: undoKeeper(state),
     // The question's third way out (SPEC R1).
     disconnect: () => {
       session.stop();

@@ -11,7 +11,7 @@ import { articlePictures } from "./pictures/articles.ts";
 import { artworkFile } from "./pictures/artworks.ts";
 import { type Found, lookUpFiles } from "./pictures/commons.ts";
 import { flagCodes, flagFile } from "./pictures/flags.ts";
-import { SourceUnreachable, get } from "./pictures/net.ts";
+import { SourceUnreachable, fetched } from "./pictures/net.ts";
 import type { Direct, Source } from "./pictures/sources.ts";
 
 /** What fetching the pictures gave: every file and its description, or why none could be fetched. */
@@ -52,9 +52,9 @@ async function sourcesOf(pictures: readonly PendingPicture[], signal: AbortSigna
 
 /** Fetches one file and prepares it like a picked picture; an issue when it is not one, `"space"` when the device is full. */
 async function fetchOne(picture: PendingPicture, found: Direct, usedBytes: number, signal: AbortSignal): Promise<MediaEntry & { readonly blob: Blob } | DraftIssue | "space"> {
-  const response = await get(found.url, signal);
-  if (!response.ok) return issueAt(picture);
-  const blob = await response.blob();
+  // Its turn at Wikimedia lasts while the bytes come (net.ts).
+  const blob = await fetched(found.url, signal, async (response) => (response.ok ? response.blob() : null));
+  if (!blob) return issueAt(picture);
   const file = new File([blob], found.name, { type: blob.type });
   const { importMedia } = await import("../../media/import.ts");
   const result = await importMedia(file, { type: "image", usedBytes, id: picture.id, hasRoomFor });

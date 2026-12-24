@@ -66,6 +66,6 @@ export function wantedNote(app: App, question: Question, slot: "question" | "ans
   const wanted = waitedFor(question, slot, app.env.registries);
   if (!wanted) return null;
   const note = h("p", { class: "quiz-wanted-note", "data-wanted-note": slot });
-  fill(app, note, ({ noteText }) => { note.textContent = noteText(app.lang, wanted); });
+  fill(app, note, ({ showNote }) => { showNote(app.lang, wanted, note); });
   return note;
 }

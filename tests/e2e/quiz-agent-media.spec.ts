@@ -80,10 +80,13 @@ test("set_media cuts the clip on the screen, the toast says so and Undo restores
   await expect.poll(async () => (await stored(page))[0]?.quiz.rounds[0]?.questions[0]?.media?.id).toBe("song");
 
   // Back to the library in the same visit: a reload ends the session, and its list with it.
-  for (const name of ["round", "library"]) {
-    await page.goBack();
-    await expect(screen(page, name)).toBeVisible();
-  }
+  // A phone shows the question on a screen of its own, so the library is one more step back there.
+  await page.goBack();
+  await expect(screen(page, "round")).toBeVisible();
+  await page.goBack();
+  await expect(screen(page, "quiz").or(screen(page, "library"))).toBeVisible();
+  if (!(await screen(page, "library").isVisible())) await page.goBack();
+  await expect(screen(page, "library")).toBeVisible();
   await root(page).locator("[data-agent-open]").click();
   await expect(root(page).locator("[data-agent-log] > li")).toContainText(["Cut a clip · Sounds"]);
   expect(violations).toEqual([]);
@@ -119,6 +122,65 @@ test.describe("with the assistant's switch off, on a phone", () => {
     await expect(work(page)).toBeEmpty();
     await expect.poll(async () => (await stored(page))[0]?.quiz.rounds[0]?.questions.map((one) => one.media !== undefined)).toEqual([true, true, false]);
   });
+});
+
+test("a cut by an assistant can be taken back after its toast is gone, and after a reload: Restore in the assistant's list (review B1)", async ({ page }) => {
+  await library(page, true);
+  const mediaId = async (): Promise<string | undefined> => (await stored(page))[0]?.quiz.rounds[0]?.questions[0]?.media?.id;
+  const answer = await run(page, "set_media", { quizId: "sounds", questionId: "q1", from: 2, to: 5 });
+  expect(answer.text).toContain("The person can undo this in Quizmage for 7 days: with Restore in the assistant's list of what was done.");
+  await expect.poll(mediaId).not.toBe("song");
+
+  // A reload ends the toast; the quiz's first opening sweeps the files nothing points at — not this one.
+  await page.reload();
+  await openIt(page);
+  await page.goBack();
+  await expect(screen(page, "library")).toBeVisible();
+  await root(page).locator("[data-agent-open]").click();
+  const restore = root(page).locator("[data-agent-restore]");
+  await expect(restore).toHaveText("Restore");
+  await axe(page, "the assistant's sheet with a change to take back");
+  await restore.click();
+  await expect.poll(mediaId).toBe("song");
+  await expect(restore).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await openIt(page);
+  await root(page).locator('[data-focus="round:r1"]').click();
+  await root(page).locator('[data-focus="question:q1"]').click();
+  await expect(root(page).locator(FACTS)).toContainText("0:10");
+});
+
+test("a quiz that came from a file downloads nothing until the person says so on its line (review B3)", async ({ page, browser }, testInfo) => {
+  await fakeSounds(page, [], { isHeld: true });
+  await library(page, false, sound("File:A.ogg"));
+  await openIt(page);
+  const download = page.waitForEvent("download");
+  await root(page).locator("[data-quiz-more] summary").click();
+  await root(page).locator("[data-save-file]").click();
+  const path = testInfo.outputPath("Sounds.quizzard");
+  await (await download).saveAs(path);
+
+  // Another browser, with the assistant's switch off: nobody on this device asked for the clip.
+  const context = await browser.newContext();
+  await chooseCards(context);
+  const commons = await fakeSounds(context, ["File:A.ogg"]);
+  const other = await context.newPage();
+  await other.goto("./#/quiz?agent=off");
+  await root(other).locator("[data-open-file-input]").setInputFiles(path);
+  await expect(root(other).locator("[data-quiz-name]")).toHaveValue("Sounds");
+  const fetch = line(other).locator("[data-wanted-fetch]");
+  await expect(work(other)).toHaveText("This quiz names 1 free clip on Wikimedia Commons. Nothing is downloaded until you say so.");
+  await expect(fetch).toHaveText("Fetch 1 more clip");
+  await axe(other, "the line that asks before it downloads");
+  // …also after a reload.
+  await other.reload();
+  await expect(fetch).toBeVisible();
+  expect(commons.asked).toEqual([]);
+  await fetch.click();
+  await expect.poll(async () => (await stored(other))[0]?.quiz.rounds[0]?.questions.map((one) => one.media !== undefined)).toEqual([true, true]);
+  expect(commons.asked).toEqual(["File:A.ogg"]);
+  await expect(fetch).toBeHidden();
+  await context.close();
 });
 
 test("nothing is fetched and nothing changes while the quiz is played; after the game the clip comes in", async ({ page }) => {
