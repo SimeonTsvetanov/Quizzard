@@ -103,33 +103,63 @@ function isKept(value: unknown): value is Kept {
   return typeof publicKey === "string" && isInboxKey(publicKey) && privateKey instanceof CryptoKey && Array.isArray(taken) && taken.every((one) => typeof one === "string");
 }
 
+/**
+ * The open database of each device's storage. It stays open once something was read or written: opening takes several
+ * turns of the browser, and a line the person closes must be written in the very turn of their click — a reload right
+ * after it would otherwise come before the write had begun, and the line would be back ({@link startLines}).
+ */
+const OPENED = new WeakMap<IDBFactory, IDBDatabase>();
+
 async function open(factory: IDBFactory): Promise<IDBDatabase> {
+  const held = OPENED.get(factory);
+  if (held) return held;
   const request = factory.open(INBOX_DB_NAME, DB_VERSION);
   request.addEventListener("upgradeneeded", () => {
     if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE, { keyPath: "id" });
   });
-  return promised(request);
+  const database = await promised(request);
+  const release = (): void => {
+    if (OPENED.get(factory) === database) OPENED.delete(factory);
+  };
+  // Because a held connection would block whoever deletes the database: "Disconnect" here or in another tab, and
+  // Settings → Your data.
+  database.addEventListener("versionchange", () => {
+    release();
+    database.close();
+  });
+  database.addEventListener("close", release);
+  OPENED.set(factory, database);
+  return database;
+}
+
+/** Closes the device's database, for the step that deletes it. */
+function shut(factory: IDBFactory): void {
+  OPENED.get(factory)?.close();
+  OPENED.delete(factory);
+}
+
+/** A step on the open database; one that finds it closing (another tab deletes it just now) is done once more, on a new one. */
+async function within<T>(factory: IDBFactory, step: (database: IDBDatabase) => Promise<T>): Promise<T> {
+  const database = await open(factory);
+  try {
+    return await step(database);
+  } catch (error) {
+    if (OPENED.get(factory) === database) throw error;
+    return step(await open(factory));
+  }
 }
 
 async function read(factory: IDBFactory): Promise<Kept | null> {
-  const database = await open(factory);
-  try {
-    const kept: unknown = await promised(database.transaction(STORE).objectStore(STORE).get(PAIR));
-    return isKept(kept) ? kept : null;
-  } finally {
-    database.close();
-  }
+  const kept: unknown = await within(factory, (database) => promised(database.transaction(STORE).objectStore(STORE).get(PAIR)));
+  return isKept(kept) ? kept : null;
 }
 
 async function write(factory: IDBFactory, kept: Kept): Promise<void> {
-  const database = await open(factory);
-  try {
+  await within(factory, (database) => {
     const transaction = database.transaction(STORE, "readwrite");
     transaction.objectStore(STORE).put(kept);
-    await finished(transaction);
-  } finally {
-    database.close();
-  }
+    return finished(transaction);
+  });
 }
 
 /** Whether the database is there: asked before a reading that would otherwise make an empty one. */
@@ -141,28 +171,43 @@ async function exists(factory: IDBFactory): Promise<boolean> {
 
 async function readLines(factory: IDBFactory): Promise<readonly ArrivedLine[]> {
   if (!(await exists(factory))) return [];
-  const database = await open(factory);
-  try {
-    const kept: unknown = await promised(database.transaction(STORE).objectStore(STORE).get(LINES));
-    const lines: unknown = typeof kept === "object" && kept !== null ? Reflect.get(kept, "lines") : undefined;
-    return Array.isArray(lines) ? lines.filter(isLine) : [];
-  } finally {
-    database.close();
-  }
+  const kept: unknown = await within(factory, (database) => promised(database.transaction(STORE).objectStore(STORE).get(LINES)));
+  const lines: unknown = typeof kept === "object" && kept !== null ? Reflect.get(kept, "lines") : undefined;
+  return Array.isArray(lines) ? lines.filter(isLine) : [];
 }
 
-/** Writes the lines (none: their record goes) and, with `withoutPair`, deletes the pair in the same step. */
-async function writeLines(factory: IDBFactory, lines: readonly ArrivedLine[], withoutPair = false): Promise<void> {
-  const database = await open(factory);
-  try {
-    const transaction = database.transaction(STORE, "readwrite");
-    if (lines.length > 0) transaction.objectStore(STORE).put({ id: LINES, lines: lines.slice(-LINES_MAX) });
-    else transaction.objectStore(STORE).delete(LINES);
-    if (withoutPair) transaction.objectStore(STORE).delete(PAIR);
-    await finished(transaction);
-  } finally {
-    database.close();
-  }
+/**
+ * Writes the lines (none: their record goes) in this very turn: every request is made and the transaction is handed
+ * to the browser to commit before this returns, so the write is on its way even when the page is reloaded or closed
+ * right after. Throws when the database is closing.
+ */
+function startLines(database: IDBDatabase, lines: readonly ArrivedLine[]): Promise<void> {
+  const transaction = database.transaction(STORE, "readwrite");
+  if (lines.length > 0) transaction.objectStore(STORE).put({ id: LINES, lines: lines.slice(-LINES_MAX) });
+  else transaction.objectStore(STORE).delete(LINES);
+  const done = finished(transaction);
+  // Because without it the browser commits only after it has told the page of each request: a page that is gone by then loses the write.
+  if (typeof transaction.commit === "function") transaction.commit();
+  return done;
+}
+
+/**
+ * The pair's end, in one transaction: with lines kept the pair alone goes; with none nothing is left to keep.
+ * @returns whether lines are kept (the database stays)
+ */
+function endPair(database: IDBDatabase): Promise<boolean> {
+  const transaction = database.transaction(STORE, "readwrite");
+  const store = transaction.objectStore(STORE);
+  const request = store.get(LINES);
+  let hasLines = false;
+  request.addEventListener("success", () => {
+    const kept: unknown = request.result;
+    const lines: unknown = typeof kept === "object" && kept !== null ? Reflect.get(kept, "lines") : undefined;
+    hasLines = Array.isArray(lines) && lines.some(isLine);
+    // In the reading's own transaction: a line closed meanwhile (startLines) is not written back.
+    if (hasLines) store.delete(PAIR);
+  });
+  return finished(transaction).then(() => hasLines);
 }
 
 /** A new pair; the private half can never be read out. */
@@ -201,15 +246,27 @@ export function inboxStore(factory: IDBFactory | undefined = typeof indexedDB ==
       if (factory !== undefined && kept && !kept.taken.includes(id)) await write(factory, { ...kept, taken: [...kept.taken, id].slice(-TAKEN_MAX) });
     }, undefined),
     lines: () => next(async () => (factory === undefined ? [] : readLines(factory)), []),
-    keepLines: (lines) => next(async () => {
-      // Nothing to keep and nothing kept: no database is made for it.
-      if (factory !== undefined && (lines.length > 0 || (await exists(factory)))) await writeLines(factory, lines);
-    }, undefined),
+    keepLines: (lines) => {
+      const held = factory === undefined ? undefined : OPENED.get(factory);
+      if (held) {
+        try {
+          // At once, not behind the steps before it: it is the person's click (the line's ✕, "Open", "Remove"), and
+          // the browser itself keeps the transactions of one database in the order they were made.
+          return startLines(held, lines).catch(() => undefined);
+        } catch {
+          // Because the database is closing (it is being deleted elsewhere): the write takes its turn on a new one.
+        }
+      }
+      return next(async () => {
+        // Nothing to keep and nothing kept: no database is made for it.
+        if (factory !== undefined && (lines.length > 0 || (await exists(factory)))) await within(factory, (database) => startLines(database, lines));
+      }, undefined);
+    },
     clear: () => next(async () => {
       if (factory === undefined) return;
-      const lines = await readLines(factory);
-      if (lines.length > 0) await writeLines(factory, lines, true);
-      else await promised(factory.deleteDatabase(INBOX_DB_NAME));
+      if ((await exists(factory)) && (await within(factory, endPair))) return;
+      shut(factory);
+      await promised(factory.deleteDatabase(INBOX_DB_NAME));
     }, undefined),
   };
 }

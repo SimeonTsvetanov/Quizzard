@@ -243,6 +243,47 @@ describe("the library's line", () => {
     expect(await names(made)).toEqual(["Capitals"]);
   });
 
+  /**
+   * What a page that is loaded right after a press would read: a reading asked for in the very turn of the press, on a
+   * connection of its own. The browser runs a database's transactions in the order they were made, so it tells of the
+   * line's end only when that write was begun in the press itself — a write begun any later can be lost to a reload.
+   */
+  async function readAtOnce(made: Awaited<ReturnType<typeof arrived>>, hook: string): Promise<unknown> {
+    await vi.waitFor(async () => { expect(await made.inbox.lines()).toHaveLength(1); });
+    const opening = made.factory.open(INBOX_DB_NAME);
+    await new Promise((resolve) => { opening.addEventListener("success", resolve); });
+    made.press(hook);
+    const reading = opening.result.transaction("inbox").objectStore("inbox").get("arrived");
+    await new Promise((resolve) => { reading.addEventListener("success", resolve); });
+    opening.result.close();
+    return reading.result;
+  }
+
+  it("is closed for good in the very turn of the press: a reload right after ✕ or Open does not bring it back", async () => {
+    for (const hook of ["close", "open"]) {
+      const made = await arrived();
+      expect(await readAtOnce(made, hook), hook).toBeUndefined();
+      expect(made.line(), hook).toBeNull();
+      // And a page opened after it has no line.
+      const again = await withInbox({ factory: made.factory });
+      await settle();
+      expect(again.state.arrived, hook).toEqual([]);
+    }
+  });
+
+  it("is closed at once also on the page that only read the lines of an earlier visit", async () => {
+    const first = await arrived();
+    await vi.waitFor(async () => { expect(await first.inbox.lines()).toHaveLength(1); });
+    const again = await withInbox({ factory: first.factory });
+    again.fake.app.library = await first.fake.store.list();
+    await vi.waitFor(() => { expect(again.state.arrived).toHaveLength(1); });
+    again.state.app.host.append(document.createElement("section"));
+    const line = (): Element | null => again.state.app.host.querySelector("[data-agent-arrived]");
+    await vi.waitFor(() => { expect(line()).not.toBeNull(); });
+    const press = (hook: string): void => { line()?.querySelector<HTMLButtonElement>(`[data-agent-arrived-${hook}]`)?.click(); };
+    expect(await readAtOnce({ ...again, quizId: first.quizId, line, press }, "close")).toBeUndefined();
+  });
+
   it("shows only in the library and is the assistant's own element: a drawing of the screen keeps it", async () => {
     const made = await arrived();
     expect(made.state.notice).not.toBeNull();
