@@ -202,7 +202,7 @@ and `TOOLS_NOTE` (`tools/read.ts:23`) loses "added by the person, not by you". I
    pronunciations): `find_free_media`, then `free`. Never name a `File:` you did not get from a search or from
    `{of, play}`.
 3. Chart music, film scenes, TV: always `want` — describe it so a person can find it in their own files
-   ("“Bohemian Rhapsody” by Queen, the opera part, about 3:05–3:35"), give `name`, give `from`/`to` when you know
+   ("Bohemian Rhapsody by Queen, the opera part, about 3:05–3:35"), give `name`, give `from`/`to` when you know
    the place, and say in the note what the host should accept.
 4. Keep clips short: 10–30 s. Times are seconds of the file.
 5. After the person added files, read the round: you see lengths, not sound. Ask the person how it sounds before

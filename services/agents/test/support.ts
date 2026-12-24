@@ -381,10 +381,11 @@ export async function inboxKeys(): Promise<InboxKeys> {
 /**
  * A device with an open app and an assistant that signed in with its code and was allowed in the app.
  * @param inboxKey - the app's public inbox key; none as an app before the inbox
+ * @param tools - what the app offers; the whole catalogue when left out
  */
-export async function linked(inboxKey?: string): Promise<{ key: string; app: App; token: string; tokens: Tokens & { readonly assistant: Assistant } }> {
+export async function linked(inboxKey?: string, tools = appTools()): Promise<{ key: string; app: App; token: string; tokens: Tokens & { readonly assistant: Assistant } }> {
   const key = newKey();
-  const app = await App.open(key, appTools(), {}, inboxKey);
+  const app = await App.open(key, tools, {}, inboxKey);
   const tokens = await signIn(await codeFor(key));
   await app.allow();
   return { key, app, token: tokens.access_token, tokens };

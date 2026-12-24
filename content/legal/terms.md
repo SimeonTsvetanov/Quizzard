@@ -3,7 +3,7 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
 ---
 <!-- From the forge template app-shell/templates/legal/terms.md (APP-STANDARD §4, 2026-11-05), filled for Quizmage on 2026-11-22 with GG Counter's and TeamSync's wording where the facts are the same: no API, no AI features; Play online added 2026-12-16; Connect an assistant (Beta, behind its switch; the relay is an MCP server) added 2026-12-23. Not legal advice. {App} and {email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Terms & Conditions** — Last updated: 23 December 2026
+**Terms & Conditions** — Last updated: 24 December 2026
 
 1. **Free, as is.** {App} is provided free of charge, "as is" and "as available", without
    warranties of any kind, express or implied, including fitness for a particular purpose,
@@ -30,7 +30,9 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
    AI assistant with **Connect an assistant**, what it reads and changes in your quizzes passes through {App}'s relay without
    being kept there — except a new quiz it makes while {App} is closed, which waits there encrypted for this device for at most 7 days — and goes to the company that runs the assistant (see the Privacy notice). The pictures, audio and video you add to a quiz, and the quiz
    files and exported quizzes you make and pass on, are your own responsibility: add and share only
-   files you have the right to use (your own, or with the permission of the rights holder).
+   files you have the right to use (your own, or with the permission of the rights holder), also when an AI assistant asks you for one.
+   A free picture or sound that {App} fetched for you keeps its author and licence in the question's editor: follow that
+   licence when you play the quiz in public or pass it on.
 5. **Play online (Beta).** This way of playing is new and may change, pause or stop. It needs an internet connection, a
    limited number of rooms can open each day (90 for everyone, at most 10 from one internet address), and a
    room can end early. Whoever opens a room is

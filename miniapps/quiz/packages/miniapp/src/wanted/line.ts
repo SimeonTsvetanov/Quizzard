@@ -87,7 +87,7 @@ export function showLine(app: App, quizId: string, place: HTMLElement): void {
       ...(held === 0 ? [] : [words.fetchHint(held)]),
     ].join(" ");
     more.hidden = held === 0;
-    moreLabel.textContent = words.fetchMore(held);
+    moreLabel.textContent = queue?.isSpent() === true ? words.fetchMore(held) : words.fetchFree(held);
   };
   place.replaceChildren(text, add, work, more);
   stopLast();

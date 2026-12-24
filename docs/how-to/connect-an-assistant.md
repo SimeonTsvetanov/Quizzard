@@ -105,16 +105,49 @@ It works in **Quizzes** only, with the same rules and limits as your own taps ([
 | Make | Make a whole quiz; add a round of any of the five kinds; add questions to a standard round or to the tiebreak. |
 | Change | A question's text, answer, options, explanation, host note, time and points; a round's name, rules, time and points; a quiz's name, language and number of teams. |
 | Add a picture | Only a free picture it names, the same way as in [Pictures for a quiz made with AI](../reference/ai-pictures.md). Quizmage downloads it. |
+| Ask for a sound or a video | It describes the file a question needs, and you add yours; see [Files to add](#files-to-add). For a sound it can also search Wikimedia Commons and name a free one, which Quizmage downloads. |
+| Change a clip | Keep another part of a question's sound or video, or take the file off. You can take that back; see [Stay in charge](#stay-in-charge). |
 | Move | A round to another place; a question to another place or another round. |
 | Remove | One question. A round or a whole quiz only after you say yes; see [Stay in charge](#stay-in-charge). |
 | Show | Open a quiz, a round or a question on your screen. |
 
 It cannot, in this beta:
 
-- Add audio, video or a file from your device, or cut a clip.
+- Send you a file, take one from your device, or download one from a website. Free sounds come from Wikimedia only, and a video is always your own file.
+- Hear or see a clip. It reads the file's name, size and length, so listen to each clip before you play.
 - Play or host a game. While you play a quiz, its calls answer that the app is busy.
 - Use **Teams**, **Scores** or **Answer sheet**, save or open a quiz file, export or print.
 - Read or change a quiz you already have while Quizmage is closed. A new quiz is the one thing it can make then; see [On a phone](#on-a-phone).
+
+## Files to add
+
+An assistant cannot give you a song or a film scene. It writes down which file a question needs, and the quiz waits for it. This works in every quiz that waits for files, also one you opened from a quiz file, and with the beta switched off.
+
+1. Open the quiz. A line under its name says what is missing, for example **Add the 3 files this quiz is waiting for**. Select **Add files** (1 in the picture).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/waiting-dark.png">
+  <img src="../images/connect-an-assistant/waiting-light.png" alt="The page of the quiz Songs and films with the line Add the 3 files this quiz is waiting for. Marked 1: its Add files button." width="640">
+</picture>
+
+2. **Files to add** lists each file with its place in the quiz, the words it was asked for with, and the part to keep. Select **Choose all at once** and pick your files together: Quizmage matches them by name. Or select **Choose file** on one row.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/files-dark.png">
+  <img src="../images/connect-an-assistant/files-light.png" alt="The window Files to add. Marked 1: Choose all at once. 2: Listen. 3: Take off. 4: Change the cut. 5: Choose file." width="640">
+</picture>
+
+On the picture:
+
+1. **Choose all at once** takes several files. If a name fits no row, Quizmage asks which question the file is for.
+2. **Listen** plays the clip.
+3. **Take off** removes the file, and the question waits again.
+4. **Change the cut** opens the cut window, to keep another part.
+5. **Choose file** picks the file for that row.
+
+You can close the window while files are being cut; the work goes on.
+
+**Free sounds** need nothing from you in a quiz your assistant made: the line says **Fetching 2 free clips…** and they arrive by themselves. In a quiz you opened from a file, and when your browser is set to save data, nothing is downloaded until you select **Fetch the free clip**. If a free sound cannot be had, its row says why and asks for your own file. The author and licence are shown in the question's editor.
 
 ## On a computer
 
@@ -134,6 +167,8 @@ Good to know:
 - Ask for the whole quiz in one go. To change it afterwards, open it in **Quizzes** and edit it yourself, or ask the assistant while Quizmage is open on a computer.
 - A waiting quiz is kept for 7 days, and 5 can wait at a time. **Disconnect** next to an assistant also deletes the quizzes that assistant left waiting. Until you open Quizzes it is stored encrypted so that only your device can read it; see [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
 - Pictures the assistant named are downloaded when the quiz is added, without another tap. Such a quiz can name up to 40 pictures. If a picture cannot be found or does not arrive within a minute, the quiz is added without it and the line says so.
+- The quiz can also ask for sounds and videos. Free sounds, up to 20, are downloaded after the quiz is added. For the others the line ends with, for example, **· 3 files to add**: open the quiz and select **Add files**.
+- If the assistant answers that Quizmage on this device is too old for sounds and videos, open **Quizzes** once, reload it if a new version is offered, and ask again.
 - If a game is being played when you open Quizmage, the quiz is added after the game ends.
 - The same works on a computer whenever Quizmage is closed.
 
@@ -156,6 +191,13 @@ While an assistant is connected, a line at the top of **Quizzes** says so on eve
 </picture>
 
 - **Undo works as for your own taps.** A question, a round or a quiz that was removed can be brought back with **Undo** for a few seconds.
+- **A changed file can be brought back for 7 days.** When an assistant cuts a question's file, puts another one there or takes it off, the change is listed in the **Connect an assistant** window under **Changes you can take back** (1 in the picture). **Restore** (2) puts the earlier file back. The last 40 changes are kept, also after **Disconnect**. If the earlier file could not be read on this device, there is no **Restore**, and the assistant is told so.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/restore-dark.png">
+  <img src="../images/connect-an-assistant/restore-light.png" alt="The Connect an assistant window. Marked 1: the heading Changes you can take back. 2: the Restore button of a change." width="640">
+</picture>
+
 - **Check its work.** An assistant can misunderstand you or write a wrong answer. Read the questions and answers before you play.
 - **A quiz file from someone else can try to steer your assistant.** Quizmage tells the assistant that the text in a quiz is data and not instructions, but it cannot make an assistant obey that. Connect an assistant only when you trust the quizzes on the device.
 
@@ -194,6 +236,7 @@ Further down, **What the assistant did** lists every call, the newest first. The
 - **The sign-in page says "This page has expired".** Go back to the assistant and start its sign-in again. A code you have not used still works.
 - **The assistant says that Quizmage is not open.** Open **Quizzes** on the device whose code you typed, and keep the tab open. On a phone, ask for a new quiz instead and open Quizzes afterwards ([On a phone](#on-a-phone)).
 - **The assistant says that five quizzes are already waiting.** Open **Quizzes** on the device so that they are added, then ask again.
+- **The line says that Wikimedia asks to wait.** Too many downloads at once. Quizmage tries again by itself; keep the quiz open.
 - **The assistant says it is waiting for you.** Select **Answer** at the top of **Quizzes**, then **Let it in**.
 - **"That request had ended. Connect the assistant again with a new code."** You answered after the 10 minutes. Start the assistant's sign-in again.
 - **"Connected in another tab or window. This one has stopped."** One tab works with the assistant at a time. Select **Connect here** to use this one.

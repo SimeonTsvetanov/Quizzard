@@ -1,7 +1,7 @@
 import { type MediaEntry, type Quiz, addQuestion, addRound, addRoundOfKind, addTiebreak, createQuiz, createRegistries, editQuestion, sequentialIds } from "@simeonts/quizzard-quiz-core";
 import { describe, expect, it } from "vitest";
 import { fakeWorkspace } from "../src/fake.ts";
-import { RESULT_MAX, type JsonObject } from "../src/index.ts";
+import { RESULT_MAX, type JsonObject, guideWithoutClips } from "../src/index.ts";
 import { call, dataOf, exampleWorkspace, refusalOf, textIn } from "./helpers.ts";
 
 const NOW = "2026-12-01T10:00:00.000Z";
@@ -29,6 +29,22 @@ describe("get_guide", () => {
     expect(result.text).toContain("## Write good questions");
     expect(result.text).not.toContain("## Hand it over");
     expect(result.text.length).toBeLessThan(RESULT_MAX);
+  });
+
+  it("teaches audio and video, the two tools about them, and that they are part of the one closed create_quiz", async () => {
+    const { text } = await call(fakeWorkspace(), "get_guide", {});
+    for (const part of ["## Audio and video", "find_free_media", "set_media changes ONE question", "check_quiz says which arrived", "“Add files”", "with Restore in the app", "`audio` and `video` still work, find_free_media and set_media do not"]) expect(text).toContain(part);
+    expect(text).not.toContain("added by the person, not by you");
+    // It is read at the start of every session (10,048 characters before audio and video).
+    expect(text.length).toBeLessThan(13_500);
+  });
+
+  it("without audio and video, for an app that takes none: nothing in it names them as something to send", () => {
+    const { ok, text } = guideWithoutClips({});
+    expect(ok).toBe(true);
+    expect(text).toContain("Audio and video files are added by the person, not by you.");
+    for (const part of ["set_media", "find_free_media", "`audio`", "`video`", "## Audio and video"]) expect(text).not.toContain(part);
+    for (const input of [{ more: 1 }, "x"]) expect(guideWithoutClips(input).ok).toBe(false);
   });
 });
 

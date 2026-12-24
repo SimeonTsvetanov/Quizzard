@@ -32,7 +32,9 @@ export interface WantedWords {
   readonly waiting: (count: number, reason: Exclude<ClipWait, "tap">) => string;
   /** Under the line while free clips wait for the person's yes: nothing is downloaded before it. */
   readonly fetchHint: (count: number) => string;
-  /** The button that says yes. */
+  /** The button that says yes, the first time… */
+  readonly fetchFree: (count: number) => string;
+  /** …and once this visit has fetched its share of clips. */
   readonly fetchMore: (count: number) => string;
   /** The sheet's title. */
   readonly title: string;
@@ -109,6 +111,7 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
       failed: "something went wrong",
     })[reason]}. Quizmage tries again by itself.`,
     fetchHint: (count) => (count === 1 ? "This quiz names 1 free clip on Wikimedia Commons. Nothing is downloaded until you say so." : `This quiz names ${String(count)} free clips on Wikimedia Commons. Nothing is downloaded until you say so.`),
+    fetchFree: (count) => (count === 1 ? "Fetch the free clip" : `Fetch the ${String(count)} free clips`),
     fetchMore: (count) => (count === 1 ? "Fetch 1 more clip" : `Fetch ${String(count)} more clips`),
     title: "Files to add",
     all: "Choose all at once",
@@ -163,6 +166,7 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
       failed: "нещо се обърка",
     })[reason]}. Quizmage ще опита отново сам.`,
     fetchHint: (count) => (count === 1 ? "Този куиз посочва 1 свободен клип от Wikimedia Commons. Нищо не се тегли, докато не кажете." : `Този куиз посочва ${String(count)} свободни клипа от Wikimedia Commons. Нищо не се тегли, докато не кажете.`),
+    fetchFree: (count) => (count === 1 ? "Изтегли свободния клип" : `Изтегли ${String(count)} свободни клипа`),
     fetchMore: (count) => (count === 1 ? "Изтегли още 1 клип" : `Изтегли още ${String(count)} клипа`),
     title: "Файлове за добавяне",
     all: "Избери всички наведнъж",
@@ -217,6 +221,7 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
       failed: "etwas ist schiefgegangen",
     })[reason]}. Quizmage versucht es von selbst noch einmal.`,
     fetchHint: (count) => (count === 1 ? "Dieses Quiz nennt 1 freien Clip auf Wikimedia Commons. Nichts wird geladen, bevor du es sagst." : `Dieses Quiz nennt ${String(count)} freie Clips auf Wikimedia Commons. Nichts wird geladen, bevor du es sagst.`),
+    fetchFree: (count) => (count === 1 ? "Den freien Clip laden" : `Die ${String(count)} freien Clips laden`),
     fetchMore: (count) => (count === 1 ? "1 weiteren Clip laden" : `${String(count)} weitere Clips laden`),
     title: "Fehlende Dateien",
     all: "Alle auf einmal auswählen",

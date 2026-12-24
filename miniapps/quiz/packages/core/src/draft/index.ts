@@ -7,6 +7,7 @@ export * from "./answer-kind.ts";
 export { AVOID_ANSWER_MAX, AVOID_LINE_MAX, PROMPT_BUDGET, answersToAvoid } from "./avoid.ts";
 export * from "./check.ts";
 export * from "./check-prompt.ts";
+export { namesClips, plainClips } from "./clip-fields.ts";
 export { FREE_PLAYS, type PendingClip } from "./clips.ts";
 export * from "./convert.ts";
 export * from "./guide.ts";

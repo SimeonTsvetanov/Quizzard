@@ -4,7 +4,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import * as core from "../src/index.ts";
-import { type DraftIssue, type DraftOptions, FREE_PLAYS, type PendingClip, fromDraft, issueText, questionsFromDraft, roundFromDraft } from "../src/draft/index.ts";
+import { type DraftIssue, type DraftOptions, FREE_PLAYS, type PendingClip, draftGuide, fromDraft, issueText, namesClips, plainClips, questionsFromDraft, roundFromDraft } from "../src/draft/index.ts";
 import { QUIZ_LANGUAGES } from "../src/languages.ts";
 import { wantedFiles } from "../src/wanted.ts";
 import { testEnv } from "./helpers.ts";
@@ -242,5 +242,68 @@ describe("a clip in a draft: any value", () => {
         }
       }
     }));
+  });
+});
+
+describe("the guide's section about them", () => {
+  const guide = draftGuide({ clips: true });
+  const section = guide.slice(guide.indexOf("## Audio and video"), guide.indexOf("## Write good questions"));
+
+  it("is only in the guide for tools: the pasted guide has none yet (SPEC §5d)", () => {
+    expect(draftGuide()).not.toContain("## Audio and video");
+    expect(draftGuide()).not.toContain("`audio`");
+    expect(guide.replace(section, "")).toBe(draftGuide());
+  });
+
+  it("teaches what the reader takes: its own examples make a wanted file each, with nothing to put right", () => {
+    const person = JSON.parse(`{${/"audio": \{[^}]*\}/.exec(section)?.[0] ?? ""}}`) as object;
+    const free = JSON.parse(/\{ "of"[^}]*\}/.exec(section)?.[0] ?? "") as object;
+    const [own, commons] = [asking(person), asking({ audio: { want: "The anthem", free } })];
+    expect([said(own.issues), said(commons.issues)]).toEqual([[], []]);
+    expect(first(own)?.wanted).toEqual({ type: "audio", what: "Bohemian Rhapsody by Queen, the opera part", name: "Bohemian Rhapsody", from: 185, to: 205 });
+    expect(first(commons)?.wanted?.free).toEqual({ wiki: "en", of: "Bulgaria", play: "anthem" });
+  });
+
+  it("names the limits and every kind of free sound, no address, and is short", () => {
+    for (const part of [`up to ${String(core.WANTED_TEXT_MAX)}`, `up to ${String(core.WANTED_NAME_MAX)}`, `at most ${String(core.WANTED_PER_QUIZ_MAX)} files`, `at least ${String(core.CUT_MIN_SECONDS)}`, ...FREE_PLAYS.audio.map((play) => `\`${play}\``), "NEVER give a web address", "NEVER from memory"]) expect(section).toContain(part);
+    expect(section).not.toMatch(/https?:|www\./);
+    expect(section.length).toBeLessThan(2_000);
+  });
+});
+
+describe("a draft nobody can send again (the inbox)", () => {
+  const WRONG = [
+    { audio: { want: "The anthem", free: "https://youtube.com/x", from: 9, to: 2 } }, { video: { free: "File:X.webm" } }, { audio: "https://youtube.com/x" }, { audio: 7 },
+    { audio: "The anthem", video: "The film" }, { audio: { want: "Look at www.evil.example" } },
+  ];
+
+  it("names clips wherever they stand, readable or not", () => {
+    for (const fields of WRONG) expect(namesClips({ rounds: [{ questions: [{ q: "?", ...fields }] }] })).toBe(true);
+    expect(namesClips({ rounds: [{ type: "task", text: "Dance", audio: "A waltz" }] })).toBe(true);
+    for (const draft of [null, "x", [], {}, { rounds: 3 }, { rounds: [null, { questions: "x" }, { questions: [null, { q: "?", audio: null, video: " " }] }] }]) expect(namesClips(draft)).toBe(false);
+  });
+
+  it("asks for each in plain words, the question's own when it has none that can be shown", () => {
+    const plain = (fields: object): core.WantedFile | undefined => first(make(plainClips({ name: "Q", rounds: [{ name: "R", questions: [{ q: "Whose anthem?", a: "Bulgaria", ...fields }] }] })))?.wanted;
+    expect(WRONG.map(plain)).toEqual([
+      { type: "audio", what: "The anthem" }, { type: "video", what: "Whose anthem?" }, { type: "audio", what: "Whose anthem?" }, { type: "audio", what: "Whose anthem?" },
+      { type: "audio", what: "The anthem" }, { type: "audio", what: "Whose anthem?" },
+    ]);
+    // Where no clip can be asked for it is left out: beside a picture, and in a round that plays none.
+    expect(plain({ audio: "The anthem", picture: "Bulgaria" })).toBeUndefined();
+    expect(said(make(plainClips({ name: "Q", rounds: [{ type: "task", name: "T", text: "Dance", video: "x" }] })).issues)).toEqual([]);
+    expect(make(plainClips({ name: "Q", rounds: [1, 2, 3].map((n) => ({ name: `R${String(n)}`, questions: Array.from({ length: 40 }, () => ({ q: "?", a: "!", audio: "x" })) })) })).clips).toHaveLength(core.WANTED_PER_QUIZ_MAX);
+  });
+
+  it("property: whatever its clips hold, nothing about them stops the quiz any more", () => {
+    const clip = fc.oneof(fc.string(), fc.webUrl(), fc.integer(), fc.constant(null), fc.array(fc.string()), fc.record({ want: fc.oneof(fc.string(), fc.webUrl()), free: fc.oneof(fc.webUrl(), fc.string()), from: fc.double(), to: fc.double() }, { requiredKeys: [] }));
+    fc.assert(
+      fc.property(fc.array(fc.record({ q: fc.constantFrom("Whose anthem?", "What is www.example.com?"), a: fc.constant("!"), audio: clip, video: clip }, { requiredKeys: ["q", "a"] }), { minLength: 1, maxLength: 5 }), (questions) => {
+        const result = make(plainClips({ name: "Q", rounds: [{ name: "R", questions }] }));
+        expect(result.issues.filter((issue) => issue.level === "error")).toEqual([]);
+        expect(result.quiz?.rounds[0]?.questions).toHaveLength(questions.length);
+        expect(result.clips.every(({ wanted }) => wanted.free === undefined)).toBe(true);
+      }),
+    );
   });
 });

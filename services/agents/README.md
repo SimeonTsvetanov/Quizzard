@@ -50,7 +50,7 @@ schemas; sizes checked by `agent-link`), never a quiz. What is gated is `tools/c
 |---|---|---|
 | waits for the person's yes | status + catalogue | tool error "waiting for the person to allow it … press "Let it in"", nothing sent to the app |
 | allowed, app open | status + catalogue | passed to the app |
-| allowed, app closed, the device has an inbox key | status + the last catalogue | `get_guide`: the guide · `create_quiz`: checked, sealed, kept ("Saved. It is waiting …") or its problems (also: more than 40 pictures, five waiting, this device's 10 of the day) · `list_quizzes`: "not open" and how many wait · any other: "This needs Quizmage open …" |
+| allowed, app closed, the device has an inbox key | status + the last catalogue | `get_guide`: the guide · `create_quiz`: checked, sealed, kept ("Saved. It is waiting …") or its problems (also: more than 40 pictures or 20 free sounds, `audio`/`video` for an app whose last `hello` offered no `set_media`, five waiting, this device's 10 of the day) · `list_quizzes`: "not open" and how many wait · any other: "This needs Quizmage open …" |
 | allowed, app closed, no inbox key (an app before 2026-12-23, a browser that cannot keep the key) | status + the last catalogue | `get_guide`: the guide · any other: tool error "Quizmage is not open on the connected device. …" |
 | refused, dropped, timed out, "Disconnect" | 401 | 401 |
 
@@ -175,6 +175,21 @@ deployed without them (live until 0.79.0: a relay and an app with no inbox at al
 **the relay first**, then the site. One push to `main` starts both, and the site does not wait for the relay's Approve:
 until the Approve, door B of the new site cannot link (the old relay refuses its `hello`).
 
+## Order of a release that teaches clips (audio and video)
+No frame changed, so neither side refuses the other. With the app closed the relay goes by the tool list of that
+device's last `hello`, which it kept already: only an app that offered `set_media` is taught `audio` and `video` and has
+them taken (`src/closed.ts` `takesClips`). Either order is safe:
+- **Relay first, or an app that updates late:** the closed `get_guide` names no clips and `quizmage_status` neither; a
+  closed `create_quiz` with `audio` or `video` is refused with `CLIPS_NEED_NEWER` (open Quizmage once, or leave them
+  out), nothing is kept and nothing lost. A quiz without them is kept as before. The updated app's next `hello`
+  switches it on. With the app open its own guide and reader answer, as always.
+- **Site first:** the old relay teaches no clips, but its reader passes over `audio` and `video` without a word and
+  seals the input whole, so right ones arrive and work. It knows no limit of 20 free sounds: the app holds it itself
+  (the rest become files to add). A wrong one would have made the new app drop the quiz: the app now reads such a quiz
+  again with each clip asked for in plain words (`miniapp/src/agent/inbox-read.ts`), so the quiz is added.
+- **What is left:** two tabs of one browser on different versions share the inbox. A quiz with clips made while the
+  newer one was the last to say `hello`, and handed to the older one, is added as text questions.
+
 ## Roll back, delete
 As the room server (services/rooms/README.md), with `--filter quizmage-agents`: `wrangler rollback`, `wrangler delete`
 — from a machine with Moni's own login, never from an agent's session. Deleting the Worker deletes every sign-in: each
@@ -204,7 +219,8 @@ Everything has an end that needs nobody to come back (storage limitation); each 
   Nothing new is stored for it: the moments are read from the day's count of links and from the app's socket.
 - `Device`, the inbox (`src/inbox.ts`, SPEC §4d — the one place where something of a quiz is stored): the public
   inbox key of the app's last `hello` (inside the day's count of links: no row of its own); `inbox`, the list of what
-  waits (an id, a moment and the sign-in that made it each); and `inbox:<id>`, one **sealed** quiz each — the `create_quiz` input encrypted to
+  waits (an id, a moment and the sign-in that made it each); and `inbox:<id>`, one **sealed** quiz each — the `create_quiz` input (text only: files are
+  named or described in it, never inside) encrypted to
   that public key (`src/seal.ts`), which nothing on the server can open. At most 5 per device; each is deleted when
   the app answers `took` or `dropped`, 7 days after it was made (the device's alarm), when a `hello` brings another
   key, when the sign-in that made it leaves the device's list (`drop`, `refuse`, pushed out, its grant over), at

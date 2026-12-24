@@ -21,8 +21,9 @@ export interface PendingClip {
 }
 
 /** The clip types a draft names, by its field. */
-const CLIP_TYPES = ["audio", "video"] as const;
-type ClipType = (typeof CLIP_TYPES)[number];
+export const CLIP_TYPES = ["audio", "video"] as const;
+/** A clip type a draft names. */
+export type ClipType = (typeof CLIP_TYPES)[number];
 
 /** Which of an article's clips a draft may name, per type; the first is meant when it names none. */
 export const FREE_PLAYS: Readonly<Record<ClipType, readonly string[]>> = { audio: ["audio", "anthem", "voice", "pronunciation"], video: ["video"] };
@@ -48,8 +49,18 @@ const isLink = (text: string): boolean => FILE_NAME.test(text) || (!/\s/.test(te
 /** A web address anywhere in a text: a scheme with its slashes, or "www.". */
 const ADDRESS_INSIDE = /:\/\/|\bwww\./i;
 
-/** What a draft holds under a clip's name; nothing for `null` and an empty text. */
-function given(raw: Raw, type: ClipType): unknown {
+/**
+ * Whether a text is words a person can act on: not empty, no address in it, and not only a file's name.
+ * @param text - the text
+ */
+export const isPlainWords = (text: string): boolean => text.trim() !== "" && !isLink(text.trim()) && !ADDRESS_INSIDE.test(text);
+
+/**
+ * What a draft holds under a clip's name; nothing for `null` and an empty text.
+ * @param raw - the question, or the round that is one task
+ * @param type - the clip's name
+ */
+export function givenClip(raw: Raw, type: ClipType): unknown {
   const value = pick(raw, [type]);
   return typeof value === "string" && value.trim() === "" ? undefined : value;
 }
@@ -129,12 +140,12 @@ function readClip(reader: Reader, value: unknown, path: string, type: ClipType):
  * @param hasPicture - whether it names a picture of its own
  */
 export function clipOf(reader: Reader, raw: Raw, path: string, hasPicture: boolean): WantedFile | undefined {
-  const types = CLIP_TYPES.filter((type) => given(raw, type) !== undefined);
+  const types = CLIP_TYPES.filter((type) => givenClip(raw, type) !== undefined);
   if (types.length === 0) return undefined;
   const files = [...(hasPicture ? ["picture"] : []), ...types];
   if (files.length > 1) note(reader, "error", path, "clip-and-picture", { found: files.map((one) => `"${one}"`).join(", ") });
   // Every one is read, also after an error: all its problems come back in one go.
-  return types.map((type) => readClip(reader, given(raw, type), `${path}.${type}`, type))[0];
+  return types.map((type) => readClip(reader, givenClip(raw, type), `${path}.${type}`, type))[0];
 }
 
 /**
@@ -147,6 +158,6 @@ export function clipOf(reader: Reader, raw: Raw, path: string, hasPicture: boole
  */
 export function refuseClips(reader: Reader, raw: Raw, path: string, type: string): void {
   for (const field of CLIP_TYPES) {
-    if (given(raw, field) !== undefined) note(reader, "error", `${path}.${field}`, "clip-not-in-this-round", { type, field });
+    if (givenClip(raw, field) !== undefined) note(reader, "error", `${path}.${field}`, "clip-not-in-this-round", { type, field });
   }
 }

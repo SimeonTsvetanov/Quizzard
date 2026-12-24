@@ -303,6 +303,16 @@ describe("taking it off", () => {
     expect(dataOf(result)).not.toHaveProperty("file");
   });
 
+  it("promises no Undo where the app has none: the old file could not be read", async () => {
+    const said = "This cannot be undone: Quizmage could not read the file that was there before. Tell the person: they can add it again.";
+    const { set } = await setting({ isFinal: true }, CLIP);
+    expect((await set({ from: 1, to: 5 })).text).toContain(said);
+    expect((await set({ want: ANTHEM, free: "File:Mila Rodino.ogg" })).text).toContain(said);
+    const removed = (await set({ remove: true })).text;
+    expect(removed).toContain(said);
+    expect(removed).not.toContain("Restore");
+  });
+
   it("a wait alone, and an audio question with nothing in it", async () => {
     const { set, question } = await setting();
     await set({ type: "video", want: "The goal", place: "answer" });

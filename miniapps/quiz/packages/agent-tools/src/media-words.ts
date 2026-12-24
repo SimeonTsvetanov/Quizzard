@@ -2,7 +2,7 @@
 // (SPEC R4) — what is in place, whose turn it is, and why something is not done.
 import { QUIZ_MEDIA_MAX_BYTES, clockText } from "@simeonts/quizzard-quiz-core";
 import { isFreeState } from "@simeonts/quizzard-quiz-core/wanted";
-import type { FreeMiss, MediaCutOutcome, MediaSetOutcome } from "./media-types.ts";
+import type { FreeMiss, MediaCutOutcome, MediaSetOutcome, TakenBack } from "./media-types.ts";
 
 const KB = 1024;
 const MB = 1024 * 1024;
@@ -10,8 +10,16 @@ const MB = 1024 * 1024;
 /** Longest name of a file a sentence shows, in characters: a stranger wrote it. */
 const NAME_MAX = 80;
 
-/** Every change of a clip can be taken back in the app: with Undo in the note that says it, and later in the assistant's list (agent/undos.ts). */
-export const CAN_UNDO = "The person can undo this in Quizmage for 7 days: with Restore in the assistant's list of what was done.";
+/** A change of a clip can be taken back in the app: with Undo in the note that says it, and later in the assistant's list (agent/undos.ts). */
+const CAN_UNDO = "The person can undo this in Quizmage for 7 days: with Restore in the assistant's list of what was done.";
+/** …unless the file that was there cannot be read any more: then the app offers neither, and the answer promises nothing. */
+const CANNOT_UNDO = "This cannot be undone: Quizmage could not read the file that was there before. Tell the person: they can add it again.";
+
+/**
+ * Whether the person can take a change back, as the end of an answer.
+ * @param outcome - what the app said of the change
+ */
+export const undoText = ({ isFinal }: TakenBack): string => (isFinal === true ? CANNOT_UNDO : CAN_UNDO);
 
 /** Every refusal starts so. */
 const NOTHING = "Nothing was changed: ";
@@ -87,14 +95,14 @@ function nextText(reason: FreeMiss): string {
 }
 
 /** What is said of a clip that is in place: its length, its name, its size, whose it is, and what is not as asked. */
-function filledText({ entry, note, isFirstMinute }: Extract<MediaSetOutcome, { readonly state: "filled" }>): string {
+function filledText({ entry, note, isFirstMinute, ...taken }: Extract<MediaSetOutcome, { readonly state: "filled" }>): string {
   const name = (entry.source?.name ?? entry.name).slice(0, NAME_MAX);
   const notes = [
     ...(entry.credit === undefined ? [] : [`Credit: ${entry.credit}.`]),
     ...(isFirstMinute ? ["Only its first minute was kept: no part was asked for."] : []),
     ...(note === "shorter" ? ["The file is shorter than the part you asked for."] : []),
   ];
-  return [`Fetched from Wikimedia Commons: ${clockText(entry.seconds ?? 0)} of “${name}”, ${sizeText(entry.bytes)}.`, ...notes, CAN_UNDO].join(" ");
+  return [`Fetched from Wikimedia Commons: ${clockText(entry.seconds ?? 0)} of “${name}”, ${sizeText(entry.bytes)}.`, ...notes, undoText(taken)].join(" ");
 }
 
 /** What a question showed, in a sentence. */
@@ -109,7 +117,7 @@ export function askedText(outcome: Extract<MediaSetOutcome, { readonly ok: true 
   if (outcome.state === "filled") return filledText(outcome);
   const stays = hadClip ? " The clip it has stays until then." : "";
   // Asking took what the question showed off it: said, for nobody asked for that.
-  const lost = outcome.lost === undefined ? "" : ` The ${LOST[outcome.lost]} the question had was taken off it. ${CAN_UNDO}`;
+  const lost = outcome.lost === undefined ? "" : ` The ${LOST[outcome.lost]} the question had was taken off it. ${undoText(outcome)}`;
   if (outcome.state === "asked") return `The person is now asked for this file. They see it in Quizmage as a file to add.${stays}${lost}`;
   const { reason, seconds } = outcome;
   return [missText(reason, { type, seconds, roomBytes }), nextText(reason)].filter((part) => part !== "").join(" ") + (reason === "changed" ? "" : stays) + lost;
@@ -143,7 +151,7 @@ export function refusedText(reason: Extract<MediaCutOutcome, { readonly ok: fals
  */
 export function cutText(outcome: Extract<MediaCutOutcome, { readonly ok: true }>, before: number | undefined): string {
   if (outcome.state === "late") return "Still cutting: it takes longer than a call may. It will be in place when it is done; read the round again.";
-  return `The clip is now ${clockText(outcome.entry.seconds ?? 0)} long${before === undefined ? "" : ` (it was ${clockText(before)})`}. ${CAN_UNDO}`;
+  return `The clip is now ${clockText(outcome.entry.seconds ?? 0)} long${before === undefined ? "" : ` (it was ${clockText(before)})`}. ${undoText(outcome)}`;
 }
 
 /**

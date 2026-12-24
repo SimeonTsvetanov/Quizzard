@@ -221,7 +221,11 @@ Other rules:
 | Time to answer **Let this assistant in?** | 10 minutes |
 | Assistants connected to one device | 8 |
 | How long an assistant stays connected | Until you select **Disconnect**, at most 180 days after it last renewed its access, and at most 365 days after you let it in |
-| New quizzes made while Quizmage is closed | 5 waiting for one device at a time, each kept for 7 days; 10 a day for one device and 80 a day for everyone; at most 40 pictures in such a quiz |
+| New quizzes made while Quizmage is closed | 5 waiting for one device at a time, each kept for 7 days; 10 a day for one device and 80 a day for everyone; at most 40 pictures and 20 free sounds in such a quiz |
+| Files a quiz can wait for | 100 |
+| Free sound | Up to 30 MB to download, from Wikimedia only. If no part of a sound longer than 1 minute is named, its first minute is kept. |
+| Free sounds in one visit | 40, or 300 MB; then **Fetch 1 more clip** goes on |
+| **Restore** | For 7 days after an assistant changed or took off a question's file; the last 40 changes |
 | Time a call waits for the app | 30 seconds. After 3 calls in a row without an answer, the link closes until you select **Connect again**. |
 | Connections a day | 300 for everyone; 30 from one device and 30 from one internet address |
 | Calls a day | 10,000 for everyone; 2,000 for one device |

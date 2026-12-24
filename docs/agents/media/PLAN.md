@@ -64,7 +64,9 @@ The relay is deployed with the site in MD-12, as 0.79.0 was. Neither order is qu
 before it ignores `audio` and `video` without a word. With the site first, a closed quiz whose clip is wrong passes the
 old relay, and the new app refuses it and drops it (`miniapp/src/agent/inbox.ts` `prepared`) — rare, for the old guide
 names no clips. With the relay first — and for every app that updates late — a quiz arrives as text questions, its
-clips lost. MD-10 decides; teaching clips only to an app whose `hello` offered `set_media` would close the second.
+clips lost. **Closed at MD-10:** the relay teaches and takes clips only for an app whose last `hello` offered `set_media`,
+and the new app reads a wrong clip of a waiting quiz again as plain words instead of dropping the quiz; either order is
+safe now (services/agents/README.md, "Order of a release that teaches clips").
 Size: MD-00–04 about two working days; MD-05–07 about three; MD-08–09 about three; reviews, texts and release
 about two.
 

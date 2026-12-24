@@ -2,7 +2,7 @@
 // the same code "Make a quiz with AI" reads a pasted draft with (core `./draft`), so the limits, the special rounds'
 // shapes and the problem sentences are the same ones — and add what was read with the core's own edits.
 import { type Quiz, type Round, changeRound, fillTiebreak, insertRound, isApart, renameRound, shapeOf, tiebreakOf } from "@simeonts/quizzard-quiz-core";
-import { type DraftOptions, type PendingClip, type PendingPicture, fromDraft, isRoundChoice, questionsFromDraft, roundFromDraft, tiebreakFromDraft } from "@simeonts/quizzard-quiz-core/draft";
+import { type DraftOptions, type PendingClip, type PendingPicture, fromDraft, isRoundChoice, namesClips, questionsFromDraft, roundFromDraft, tiebreakFromDraft } from "@simeonts/quizzard-quiz-core/draft";
 import { wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import { CHANGES, QUIZ_ID, ROUND_ID, defaultToolEnv, defineTool } from "../define.ts";
 import { coreEnv, outcomeFailure, quizOf, roundOf, save } from "../find.ts";
@@ -83,6 +83,15 @@ async function newQuizOf(input: Input, side: DraftSide, env: ToolEnv): Promise<N
  */
 export async function readNewQuiz(input: unknown, side: DraftSide, env: ToolEnv = defaultToolEnv): Promise<NewQuiz | Failure> {
   return oversized(input) ?? (await newQuizOf(openInput(input, { type: "object", properties: CREATE_PROPERTIES, required: CREATE_REQUIRED, additionalProperties: false }), side, env));
+}
+
+/**
+ * Whether what an assistant sent to `create_quiz` names audio or video, readable or not: asked before the reading by
+ * the relay (an app that would drop them) and after it by the inbox (a quiz nobody can send again).
+ * @param input - what the assistant sent
+ */
+export function asksForClips(input: unknown): input is { readonly quiz: unknown } {
+  return isRaw(input) && namesClips(input["quiz"]);
 }
 
 /** `create_quiz`: a whole quiz from the draft format. */

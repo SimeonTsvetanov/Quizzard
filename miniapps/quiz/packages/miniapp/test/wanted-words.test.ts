@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 // The words of the files a quiz waits for (i18n/wanted.ts): every language says everything, with the numbers and names in it.
 import { describe, expect, it } from "vitest";
+import { runTool } from "@simeonts/quizzard-quiz-agent-tools";
+import { fakeWorkspace } from "@simeonts/quizzard-quiz-agent-tools/fake";
 import { LANGUAGES } from "../src/contract.ts";
+import { AGENT_WORDS } from "../src/i18n/agent.ts";
 import { WANTED_WORDS } from "../src/i18n/wanted.ts";
 import { keepText, notFreeText, quoted, wantedNodes } from "../src/wanted/texts.ts";
 
@@ -67,10 +70,17 @@ describe("the words of the wanted files", () => {
     expect(LANGUAGES.map((lang) => [WANTED_WORDS[lang].askedFor, WANTED_WORDS[lang].quotes.join("")])).toEqual([["Asked for:", "“”"], ["Поискано:", "„“"], ["Gewünscht:", "„“"]]);
   });
 
+  it("are what the assistant's guide calls them: it sends the person to the buttons they see", async () => {
+    const { text } = await runTool("get_guide", {}, fakeWorkspace());
+    expect(text).toContain(`press “${WANTED_WORDS.en.add}”`);
+    expect(text).toContain(`with ${AGENT_WORDS.en.restore} in the app`);
+  });
+
   it("say why free clips wait, and ask before a download nobody asked for (reviews A8, B3)", () => {
     const { en } = WANTED_WORDS;
     expect(en.waiting(1, "space")).toBe("1 free clip is waiting: this device has no room. Quizmage tries again by itself.");
     expect(en.waiting(3, "busy")).toBe("3 free clips are waiting: Wikimedia asks to wait. Quizmage tries again by itself.");
+    expect([en.fetchFree(1), en.fetchFree(12)]).toEqual(["Fetch the free clip", "Fetch the 12 free clips"]);
     expect([en.fetchMore(1), en.fetchMore(12)]).toEqual(["Fetch 1 more clip", "Fetch 12 more clips"]);
     for (const lang of LANGUAGES) {
       const words = WANTED_WORDS[lang];

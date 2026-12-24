@@ -2,12 +2,28 @@
 // of a new quiz — with the app's own code (agent-tools, which reads a draft with the quiz core), so a quiz the relay
 // takes is one the app will take, and a refused one is refused in the app's own sentences. Nothing here keeps anything:
 // the quiz is read in memory, and device.ts seals what passed.
-import { type Failure, type NewQuiz, type Workspace, isFailure, readNewQuiz, runTool } from "@simeonts/quizzard-quiz-agent-tools";
+import type { LinkTool } from "@simeonts/quizzard-quiz-agent-link";
+import { type Failure, type NewQuiz, type Workspace, asksForClips, guideWithoutClips, isFailure, readNewQuiz, runTool } from "@simeonts/quizzard-quiz-agent-tools";
+import { CLIPS_NEED_NEWER } from "./words.ts";
 
 /** The two tools that work with the app closed. */
 export const GUIDE_TOOL = "get_guide";
 export const CREATE_TOOL = "create_quiz";
 export const LIST_TOOL = "list_quizzes";
+
+/** The tool whose presence says that an app takes audio and video from an assistant: it came with the reader that knows them. */
+const MEDIA_TOOL = "set_media";
+
+/**
+ * Whether the device's app takes audio and video in a new quiz: its last `hello` offered `set_media`. An app before that
+ * reads a quiz without them and says nothing, so the clips would be lost; the relay, which may know more than the app,
+ * then neither teaches nor takes them (README "Order of a release").
+ * @param tools - the tools of the app's last `hello`, as the device keeps them; `null` when it never said one
+ */
+export function takesClips(tools: string | null): boolean {
+  // Safe: the text is what the device kept of a `hello` that agent-link's reader checked field by field.
+  return tools !== null && (JSON.parse(tools) as readonly LinkTool[]).some((tool) => tool.name === MEDIA_TOOL);
+}
 
 const NOT_HERE = { ok: false, reason: "busy" } as const;
 
@@ -41,23 +57,28 @@ export interface ClosedAnswer {
 }
 
 /**
- * The guide, as the app's own `get_guide` answers it.
+ * The guide, as the app's own `get_guide` answers it; without audio and video for an app that does not take them.
  * @param input - what the assistant sent
  * @param now - milliseconds since the epoch
+ * @param hasClips - whether the device's app takes audio and video (`takesClips`)
  */
-export async function guideAnswer(input: unknown, now: number): Promise<ClosedAnswer> {
-  const { ok, text } = await runTool(GUIDE_TOOL, input, closedWorkspace(now));
+export async function guideAnswer(input: unknown, now: number, hasClips: boolean): Promise<ClosedAnswer> {
+  const { ok, text } = hasClips ? await runTool(GUIDE_TOOL, input, closedWorkspace(now)) : guideWithoutClips(input);
   return { ok, text };
 }
 
 /**
- * Reads what an assistant sent to `create_quiz` exactly as the app would, keeping nothing.
+ * Reads what an assistant sent to `create_quiz` exactly as the app would, keeping nothing. A quiz that names audio or
+ * video is refused for an app that does not take them.
  * @param input - what the assistant sent
  * @param now - milliseconds since the epoch
+ * @param hasClips - whether the device's app takes audio and video (`takesClips`)
  * @returns the quiz as read (only its counts and notes are used), or the app's own refusal
  */
-export async function readClosedQuiz(input: unknown, now: number): Promise<NewQuiz | Failure> {
+export async function readClosedQuiz(input: unknown, now: number, hasClips: boolean): Promise<NewQuiz | Failure> {
   try {
+    // Before the reading, whose own sentences about a clip would teach what this app cannot take.
+    if (!hasClips && asksForClips(input)) return { ok: false, text: CLIPS_NEED_NEWER };
     return await readNewQuiz(input, closedWorkspace(now));
   } catch {
     // Nothing of the error is said: its message may quote the quiz.

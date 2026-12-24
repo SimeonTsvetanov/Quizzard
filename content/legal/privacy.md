@@ -1,7 +1,7 @@
 ---
 description: How {App} handles your data: what stays in your browser, what leaves your device and only when you choose, the hosts involved and your GDPR rights.
 ---
-<!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no AI service; since 2026-12-16 one server of our own, only for "Play online" (services/rooms) (the AI windows only copy and paste text; DECISIONS 2026-11-28); since 2026-12-23 a second one, the relay of "Connect an assistant" (services/agents), reached only on a device with that beta switched on — every retention there was read from services/agents/src and wrangler.jsonc that day (docs/agents/PLAN.md AG-08). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
+<!-- From the forge template app-shell/templates/legal/privacy.md (legal-pages §2, 2026-11-07), filled for Quizmage on 2026-11-22 with the wording of GG Counter's and TeamSync's privacy texts where the facts are the same, and checked against the code the same day (where: docs/DECISIONS.md 2026-11-22 "Policy pages filled"). Not legal advice. One bullet per layer the app really has: no feedback webhook, no AI service; since 2026-12-16 one server of our own, only for "Play online" (services/rooms) (the AI windows only copy and paste text; DECISIONS 2026-11-28); since 2026-12-23 a second one, the relay of "Connect an assistant" (services/agents), reached only on a device with that beta switched on — every retention there was read from services/agents/src and wrangler.jsonc that day (docs/agents/PLAN.md AG-08); free sounds, files to add and the 7-day Restore were read from miniapp/src/wanted and src/agent on 2026-12-24 (docs/agents/media/PLAN.md MD-10). {App} and {privacy email} are filled by scripts/generate.ts from app.config.ts. -->
 
 **Privacy** — Last updated: 24 December 2026
 
@@ -15,7 +15,7 @@ description: How {App} handles your data: what stays in your browser, what leave
   loads no fonts, scripts, images or trackers from third parties. Three exceptions, each only when you
   use it: a quiz played with **Play online** goes through a small server of ours (see "Play online" below), an AI assistant
   you connect yourself reads and changes your quizzes (see "Connect an assistant" below), and free pictures
-  (Wikimedia, FlagCDN, the Art Institute of Chicago) are fetched when an AI assistant names them (see below).
+  and sounds (Wikimedia, FlagCDN, the Art Institute of Chicago) are fetched when an AI assistant or a quiz file names them (see below).
 - **Stored on your device only:** everything below is kept in your browser's local storage on this
   device; the quizzes you make with Quizzes are kept in your browser's IndexedDB database
   on this device. {App} keeps nothing in cookies or the browser's private file storage (the one cookie of the sign-in
@@ -45,7 +45,10 @@ description: How {App} handles your data: what stays in your browser, what leave
     without the data the camera wrote into it (such as the place it was taken), audio and video
     are kept as you added them, or — when you cut and shrink one — as the smaller file your
     browser makes on your device with the Mediabunny library that comes with the app; the clip is
-    not uploaded, and only the cut file is kept. A picture, an audio clip or a video you add to an answer, and a song you add as
+    not uploaded, and only the cut file is kept. With such a clip the quiz notes which part of which file it is, with that
+    file's name. A question can also wait for a file you have not added yet: the quiz then keeps the description of it, the
+    words its name is matched by, the part to keep and the free sound to try first. Local storage keeps which quizzes came
+    from a file and wait for your tap before their free sounds are downloaded (at most 50). A picture, an audio clip or a video you add to an answer, and a song you add as
     music under a question (one by one or as a playlist), are kept the same way as a question's own file. A game you are playing (team names, scores and the tiebreak's marks, when you play alone the answers you tapped or typed and whether you marked each one right or wrong, where the
     game is, whether questions run by themselves, whether the time-up sound is on, each team's hero and colour, whether the heroes are on and the
     language you picked while playing, and which song the breaks' music stopped at and where) is kept in local storage, and so is whether you last switched the heroes on, so the next
@@ -58,7 +61,8 @@ description: How {App} handles your data: what stays in your browser, what leave
     device has already seen the short celebration of a first quiz that is ready to play, so it is shown only once.
   - **Files you make with Quizzes:** **Export to play** and **Save quiz file** write a
     file on your device that contains the quiz and its pictures, audio and video (the quiz file
-    also your notes; the exported file carries them inside but never shows them on the stage).
+    also your notes and the descriptions of the files it still waits for; the exported file carries your notes inside but
+    never shows them on the stage, and leaves those descriptions out).
     These files leave your device only when you send or share them yourself; **Share** hands the
     quiz file to the app you choose in your device's share menu.
   - **Separate from the author's other apps:** {App} is on its own web address (`quizmage.com`).
@@ -88,6 +92,11 @@ description: How {App} handles your data: what stays in your browser, what leave
     key in a form that cannot be read out — and the numbers of the waiting quizzes this device has already added;
     **Disconnect** deletes them too.
     **What the assistant did** is a list in the page's memory only: it is gone when you leave Quizzes or reload.
+    When an assistant changes or takes off the file of a question, the question as it was and the file it had before stay
+    on this device for 7 days (at most the last 40 such changes), so that **Restore** under **Changes you can take back** can
+    bring them back. After that the change is deleted when Quizzes next opens with the beta on, and the old file when you
+    next open that quiz. **Disconnect** does not delete them, because they are there for you; deleting the quiz deletes its
+    files, and **Clear** next to Quizzes in **Settings → Your data** deletes everything.
 
   Apart from a game played online and an assistant you connect yourself (both below), none of this leaves your device or is synced anywhere. **Settings → Your data** shows what
   each tool and {App} itself have saved, with a **Clear** for each tool; **Export my data** and
@@ -122,8 +131,9 @@ description: How {App} handles your data: what stays in your browser, what leave
   in Quizzes while {App} is open on this device; an assistant outside the browser can also make a **new** quiz while
   {App} is closed (see "A quiz made while {App} is closed" below). {App} has no AI of its own and chooses no assistant for you.
   - **What an assistant can read and where it goes:** the names of your quizzes and, for a quiz it reads, its rounds
-    and their rules, the questions with their answers, options, explanations and your host notes, and the names, lengths and
-    picture credits of the pictures, audio and video in it — not the files themselves. **What the assistant reads goes to the company that
+    and their rules, the questions with their answers, options, explanations and your host notes, and the names, sizes, lengths and
+    credits of the pictures, audio and video in it, which part of a longer file a clip is, and the descriptions of the files it still
+    waits for — not the files themselves: no picture, sound or video of yours ever goes to an assistant or through our relay. **What the assistant reads goes to the company that
     runs that assistant** (for example Anthropic for Claude, OpenAI for ChatGPT, or the maker of your browser) and is
     handled under **their** terms and privacy policy, as is everything you type to it. {App} does not control what
     they keep, for how long, or what they use it for. Connect an assistant only to quizzes you would also paste into it.
@@ -141,8 +151,8 @@ description: How {App} handles your data: what stays in your browser, what leave
   - **A quiz made while {App} is closed:** when an assistant you let in makes a **new** quiz and {App} is not open on
     this device, the relay does not drop the call. It checks the quiz in memory (the same check the app does), then
     **encrypts it with a public key your browser made and keeps only the encrypted copy**: the text of the quiz as the
-    assistant sent it — its name, rounds, questions, answers, notes and the names of the pictures it asks for, no
-    picture files. The matching private key was made in your browser, is stored there in a form that cannot be read
+    assistant sent it — its name, rounds, questions, answers, notes, the names of the pictures and free sounds it asks for and
+    the descriptions of the files it wants you to add, no files. The matching private key was made in your browser, is stored there in a form that cannot be read
     out, and never leaves it: **once it is encrypted, only this device can open the copy; neither we nor Cloudflare
     hold the key.** For the moment of the check before that, the relay reads the quiz in its memory. We treat the
     encrypted copy as personal data all the same: the rights and periods below apply to it.
@@ -150,9 +160,9 @@ description: How {App} handles your data: what stays in your browser, what leave
     fetches it, checks it again, adds the quiz to your list, tells you so, and the relay deletes its copy at once. A
     copy nobody fetched is deleted by the relay itself **7 days** after it was made. At most **5** quizzes wait for
     one device at a time, and a device can have at most 10 kept in a day.
-    When the quiz is added, the app fetches the pictures it names from the free sources below, without another tap;
-    they then receive your IP address (see "Pictures for a quiz made with AI"). A picture that cannot be fetched
-    within a minute is left out. The line that tells you about the quiz, with the web address of the assistant that
+    When the quiz is added, the app fetches the pictures and at most 20 free sounds it names from the free sources below,
+    without another tap; they then receive your IP address (see "Pictures for a quiz made with AI" and "Free sounds for a
+    quiz"). A picture that cannot be fetched within a minute is left out; for a sound that cannot be had, the quiz asks you for a file. The line that tells you about the quiz, with the web address of the assistant that
     made it, is kept in this browser and stays until you close it, open the quiz or remove it; the quiz stays until
     you delete it.
     **Disconnect** or **Stop** for the whole connection deletes the key pair on this device at once and every waiting
@@ -234,8 +244,22 @@ description: How {App} handles your data: what stays in your browser, what leave
     its own [privacy policy](https://www.artic.edu/privacy-policy).
 
   Each of them receives the usual data of a web request — your IP address, your browser's user agent
-  and the titles, codes or file names asked for — and nothing else. The pictures are stored in your
+  and the titles, codes or file names asked for — and nothing else. When Wikimedia does not answer a request in a way the
+  app can read, the app asks the same address once more for the answer's headers only (a `HEAD` request), to tell "please
+  wait" from "no connection". The pictures are stored in your
   quiz with their author and licence, which the question's editor shows.
+- **Free sounds for a quiz:** a question can name a free sound — an AI assistant wrote it there, or it is in a
+  quiz file you opened. {App} then fetches it from **Wikimedia** only, from the same addresses as the pictures: it looks up
+  the article or the file named, then downloads the sound (up to 30 MB each) and cuts it on your device.
+  - **When:** after an assistant you connected wrote the question, when a quiz made while {App} was closed is added, and
+    when you open a quiz that still waits for such a sound. For a quiz that came **from a file**, and when your browser is
+    set to save data, nothing is downloaded until you press **Fetch the free clip** (with several: "Fetch the 3 free clips"). After 40
+    sounds or 300 MB in one visit {App} asks you before it goes on.
+  - **Search:** when an assistant you connected searches for free audio or video, your browser sends its search words to
+    Wikimedia Commons, and the assistant gets the titles, lengths, sizes, authors and licences found.
+  - Wikimedia receives the usual data of a web request, as for the pictures, and the titles, file names or search words —
+    nothing else of your quiz. The sound is stored in your quiz with its author, its licence and its file name on Wikimedia
+    Commons. No other web address in a quiz is ever downloaded.
 - **Quizmage's music:** only when you press **Use Quizmage's music**, the app downloads the songs your
   quiz needs from this same website (GitHub Pages, as for the app itself; no other service is
   contacted). They are free music (CC0: their makers gave up their rights) and are stored in your quiz like a song of

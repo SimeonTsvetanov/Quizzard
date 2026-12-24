@@ -5,7 +5,7 @@
 // the quiz core in two chunks, and every first open would pay for that (media PLAN fence 1).
 import { type MediaEntry, type Question, editQuestion, findQuestion, setQuestionKind } from "@simeonts/quizzard-quiz-core";
 import { type WantedFile, clearWanted, setWanted, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
-import type { MediaRefused, MediaSearchOutcome, MediaSetOutcome, MediaSpot, StoredQuiz, WorkspaceMedia, WriteOutcome } from "@simeonts/quizzard-quiz-agent-tools";
+import type { MediaRefused, MediaSearchOutcome, MediaSetOutcome, MediaSpot, StoredQuiz, TakenBack, WorkspaceMedia, WriteOutcome } from "@simeonts/quizzard-quiz-agent-tools";
 import { SourceUnreachable } from "../screens/ai/pictures/net.ts";
 import { SLOTS } from "../screens/file-slot.ts";
 import { tellChecklist } from "../wanted/lists.ts";
@@ -80,9 +80,9 @@ export async function fetchClips(desk: Desk, quizId: string, written: Promise<Wr
  */
 async function setOutcome(desk: Desk, spot: MediaSpot, result: QueueResult): Promise<MediaSetOutcome> {
   if (result.ok) {
-    const { entry, note, isFirstMinute } = result;
+    const { entry, note, isFirstMinute, undo } = result;
     desk.act = "free";
-    return { ok: true, state: "filled", entry, note, isFirstMinute };
+    return { ok: true, state: "filled", entry, note, isFirstMinute, ...undo };
   }
   const { reason } = result;
   // Only a question that is no longer there waits for nothing.
@@ -123,27 +123,27 @@ async function set(desk: Desk, spot: MediaSpot, wanted: WantedFile): Promise<Med
   // From here on the question waits: nothing below may answer that nothing was changed.
   const lost = await offerLostUndo(desk, spot, found).catch((error: unknown) => {
     console.error("Quizmage: the Undo of a file that was taken off could not be offered", error);
-    return undefined;
+    return {};
   });
   const outcome: MediaSetOutcome = wanted.free ? await fetchNow(desk, spot, found.question) : { ok: true, state: "asked" };
-  return lost !== undefined && outcome.ok && outcome.state !== "filled" ? { ...outcome, lost } : outcome;
+  return outcome.ok && outcome.state !== "filled" ? { ...outcome, ...lost } : outcome;
 }
 
 /**
  * A question that now asks for a clip shows its picture, or its film, no longer: Undo gives it back.
- * @returns what was taken off, for the answer; `undefined` when nothing was
+ * @returns what was taken off and whether it can come back, for the answer; empty when nothing was
  */
-async function offerLostUndo(desk: Desk, spot: MediaSpot, { question, entry }: Found): Promise<MediaEntry["type"] | undefined> {
+async function offerLostUndo(desk: Desk, spot: MediaSpot, { question, entry }: Found): Promise<{ readonly lost?: MediaEntry["type"] } & TakenBack> {
   const { app } = desk;
   const now = await storedQuiz(desk, spot.quizId);
   const stays = now && findQuestion(now.quiz, spot.questionId)?.question[SLOTS[spot.place].field] !== undefined;
-  if (!entry || stays !== false) return undefined;
-  await offerClipUndo(shelfOf(app, spot.quizId), { before: question, place: spot.place, now: null, message: app.t(`media.removed.${entry.type}`) }, { keeper: desk.keeper, keep: desk.keepUndo });
-  return entry.type;
+  if (!entry || stays !== false) return {};
+  const undo = await offerClipUndo(shelfOf(app, spot.quizId), { before: question, place: spot.place, now: null, message: app.t(`media.removed.${entry.type}`) }, { keeper: desk.keeper, keep: desk.keepUndo });
+  return { lost: entry.type, ...undo };
 }
 
 /** `WorkspaceMedia.remove`: a question that lost its own clip is a text question again. */
-async function remove(desk: Desk, spot: MediaSpot): Promise<{ readonly ok: true } | MediaRefused> {
+async function remove(desk: Desk, spot: MediaSpot): Promise<({ readonly ok: true } & TakenBack) | MediaRefused> {
   if (isClosed(desk)) return refuse(desk);
   const found = await foundAt(desk, spot);
   if (!found) return GONE;
@@ -155,8 +155,8 @@ async function remove(desk: Desk, spot: MediaSpot): Promise<{ readonly ok: true 
   if (found.entry) desk.act = "off";
   tellChecklist(app, quizId);
   const message = found.entry ? app.t(`media.removed.${found.entry.type}`) : (await import("../i18n/wanted.ts")).WANTED_WORDS[app.lang].noLongerWanted;
-  await offerClipUndo(shelfOf(app, quizId), { before: found.question, place, now: null, message }, { keeper: desk.keeper, keep: desk.keepUndo });
-  return { ok: true };
+  const undo = await offerClipUndo(shelfOf(app, quizId), { before: found.question, place, now: null, message }, { keeper: desk.keeper, keep: desk.keepUndo });
+  return { ok: true, ...undo };
 }
 
 /** `WorkspaceMedia.search`: one request to Wikimedia Commons, and to nobody else (media PLAN fence 5). */

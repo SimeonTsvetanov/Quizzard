@@ -12,7 +12,7 @@ import { inboxStore } from "../src/storage/agent-inbox.ts";
 import { takeGame } from "../src/storage/game.ts";
 import { askBeforeClips } from "../src/storage/clip-consent.ts";
 import { showLine } from "../src/wanted/line.ts";
-import { REST_MS } from "../src/wanted/queue.ts";
+import { BUDGET_CLIPS, REST_MS } from "../src/wanted/queue.ts";
 import { stubDialogs } from "./agent-remote-door.ts";
 import { type ClipsApp, clipsApp, commonsWith, free, questionIds, waitingQuiz } from "./clips-app.ts";
 import { openOn } from "./agent-app.ts";
@@ -141,7 +141,7 @@ describe("free clips that are not on their way", () => {
     app.fake.close();
   });
 
-  it("of a quiz that came from a file wait for the person's tap: nothing is downloaded before \"Fetch 1 more clip\" (review B3)", async () => {
+  it("of a quiz that came from a file wait for the person's tap: nothing is downloaded before \"Fetch the free clip\" (review B3)", async () => {
     const app = clipsApp();
     const asked = await commonsWith(SOUND);
     const quiz = await waitingQuiz(app, [free("A.ogg"), OWN]);
@@ -149,13 +149,24 @@ describe("free clips that are not on their way", () => {
     const line = await lineOf(app, quiz.id);
     const button = (): HTMLButtonElement | null => app.fake.app.host.querySelector<HTMLButtonElement>("[data-wanted-fetch]");
     await vi.waitFor(() => { expect(line.work()).toBe("This quiz names 1 free clip on Wikimedia Commons. Nothing is downloaded until you say so."); });
-    expect([button()?.hidden, button()?.textContent]).toEqual([false, "Fetch 1 more clip"]);
+    expect([button()?.hidden, button()?.textContent]).toEqual([false, "Fetch the free clip"]);
     expect(asked).toEqual([]);
     button()?.click();
     expect(button()?.hidden).toBe(true);
     expect(line.work()).toBe("Fetching 1 free clip…");
     await vi.waitFor(() => { expect(asked.length).toBeGreaterThan(0); });
     await vi.waitFor(() => { expect(app.fake.held).toBe(0); });
+  });
+
+  it("beyond the visit's share wait for the tap as \"more\": only then has it fetched some", async () => {
+    const app = clipsApp();
+    // None of them is on Commons: each costs one question, and no download.
+    await commonsWith({});
+    const quiz = await waitingQuiz(app, Array.from({ length: BUDGET_CLIPS + 2 }, (_, index) => free(`S${String(index)}.ogg`)));
+    await lineOf(app, quiz.id);
+    const button = app.fake.app.host.querySelector<HTMLButtonElement>("[data-wanted-fetch]");
+    await vi.waitFor(() => { expect([button?.hidden, button?.textContent]).toEqual([false, "Fetch 2 more clips"]); });
+    app.fake.close();
   });
 });
 

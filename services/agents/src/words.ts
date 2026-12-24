@@ -1,7 +1,7 @@
 // What the relay says to an assistant itself (the app's tools answer in their own sentences): English, because its
 // reader is the assistant, which tells the person in the person's language (as agent-tools does, DECISIONS 2026-12-23).
 // Never text a person typed.
-import { INBOX_PICTURES_MAX, RESULT_TEXT_MAX } from "@simeonts/quizzard-quiz-agent-link";
+import { INBOX_CLIPS_MAX, INBOX_PICTURES_MAX, RESULT_TEXT_MAX } from "@simeonts/quizzard-quiz-agent-link";
 
 /** The name of the relay's own tool, the one that also works with no app connected and before the person's yes. */
 export const STATUS_TOOL = "quizmage_status";
@@ -38,13 +38,30 @@ function waitingNote(waiting: number): string {
 /**
  * The status tool's answer with the app closed, for a device that can take a new quiz meanwhile.
  * @param waiting - how many quizzes wait for the app
+ * @param hasClips - whether its app takes audio and video in a new quiz
  */
-export function closed(waiting: number): string {
+export function closed(waiting: number, hasClips = false): string {
+  const clips = hasClips ? `, and so do \`audio\` and \`video\`, with at most ${String(INBOX_CLIPS_MAX)} free sounds` : "";
   return (
-    `Quizmage is not open on the connected device. Two tools work now: get_guide, and create_quiz for a NEW quiz — send the whole quiz in ONE call (every round and question; pictures by name work). ` +
+    `Quizmage is not open on the connected device. Two tools work now: get_guide, and create_quiz for a NEW quiz — send the whole quiz in ONE call (every round and question; pictures by name work${clips}). ` +
     `It is kept sealed for that device for up to ${String(INBOX_DAYS)} days (at most 5 at a time) and added the next time Quizmage is opened there.${waitingNote(waiting)} ` +
     `Every other tool (listing, reading, checking, changing, moving, removing, open_in_app) needs Quizmage open: ${OPEN_PATH}. A computer with Quizmage in a window beside the assistant works best; a phone stops the page when the person switches apps.`
   );
+}
+
+/** How many audio and video files a new quiz waits for: free ones Quizmage fetches, and the person's own. */
+export interface WaitingClips {
+  readonly free: number;
+  readonly own: number;
+}
+
+const NO_CLIPS: WaitingClips = { free: 0, own: 0 };
+
+/** Whose turn it is for a new quiz's audio and video, as whole sentences; "" when it has none. */
+function clipsNote({ free, own }: WaitingClips): string {
+  const fetched = `Free sounds it names: ${String(free)}; they are fetched from Wikimedia Commons once it is added, and one that cannot be had becomes a file for the person to add. `;
+  const asked = `Files the person has to add themselves: ${String(own)} — tell them to open the quiz then and press “Add files”. `;
+  return `${free === 0 ? "" : fetched}${own === 0 ? "" : asked}`;
 }
 
 /**
@@ -52,11 +69,12 @@ export function closed(waiting: number): string {
  * @param rounds - its rounds
  * @param questions - its questions
  * @param notes - what the reading set right by itself, as the app's own tool says it ("" when nothing)
+ * @param clips - the audio and video files it waits for
  */
-export function saved(rounds: number, questions: number, notes: string): string {
+export function saved(rounds: number, questions: number, notes: string, clips: WaitingClips = NO_CLIPS): string {
   return (
     `Saved. It is waiting and will be added the next time Quizmage is opened on that device — nothing shows there yet. ` +
-    `The quiz has ${String(rounds)} rounds and ${String(questions)} questions; pictures named in it are fetched when it is added. ` +
+    `The quiz has ${String(rounds)} rounds and ${String(questions)} questions; pictures named in it are fetched when it is added. ${clipsNote(clips)}` +
     `Do not send it again, and tell the person to open ${OPEN_PATH} on that device within ${String(INBOX_DAYS)} days. It has no id yet: it cannot be read or changed from here until then.${notes}`
   );
 }
@@ -77,6 +95,22 @@ export function tooManyPictures(named: number): string {
     `Send the whole quiz again with at most ${String(INBOX_PICTURES_MAX)} "picture" and "answerPicture" fields; the others can be added with update_question once Quizmage is open.`
   );
 }
+
+/**
+ * A quiz for a closed app names more free sounds than the app downloads with nobody waiting (agent-link `INBOX_CLIPS_MAX`).
+ * @param named - how many free sounds the quiz names
+ */
+export function tooManyClips(named: number): string {
+  return (
+    `Nothing was saved: this quiz names ${String(named)} free sounds, and a quiz made while Quizmage is closed can name at most ${String(INBOX_CLIPS_MAX)} (they are downloaded when it is added, with nobody waiting for them). ` +
+    `Send the whole quiz again with \`free\` in at most ${String(INBOX_CLIPS_MAX)} "audio" fields; the others can keep their \`want\`, so that the person adds the file, or get \`free\` with set_media once Quizmage is open.`
+  );
+}
+
+/** A quiz with audio or video for an app that does not take them from an assistant yet: it would drop them without a word. */
+export const CLIPS_NEED_NEWER =
+  `Nothing was saved: the Quizmage on the connected device is an older version, and a quiz made while it is closed cannot have audio or video there yet. ` +
+  `Send the whole quiz again without "audio" and "video" (and without questions that need them), or ask the person to open ${OPEN_PATH} on that device, so that it can update, and then try again.`;
 
 const CUT_NOTE = "\n(The answer was too long and was cut.)";
 

@@ -1,13 +1,13 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { type Browser, type Locator, type Page, expect, test } from "@playwright/test";
 import { putInLibrary } from "../../e2e/support/quiz-db.ts";
-import { pubNight, root } from "../../e2e/support/quiz-ux.ts";
+import { pubNight, root, stored } from "../../e2e/support/quiz-ux.ts";
 import { type Assistant, startSignIn } from "../support/assistant.ts";
 
 // The pictures of docs/how-to/connect-an-assistant.md (`pnpm docs:images:agents`, after `pnpm build`): one real
 // connection in English — the app in the browser, the relay in wrangler's local workerd and a test assistant on the
-// official MCP client SDK — shot at the nine moments the guide walks through, light and dark, 1280×800 at device
+// official MCP client SDK — shot at the twelve moments the guide walks through, light and dark, 1280×800 at device
 // scale 2. The test assistant registers as "Claude" with Claude's own callback address (docs/agents/STACK.md [C2]),
 // so the pages show what a person who connects Claude reads; nothing is ever requested from claude.ai (the redirect
 // to it is read here, not followed). Numbered marks are drawn where the guide's steps point at a control; the page's
@@ -81,6 +81,11 @@ async function sayLiveAddress(page: Page): Promise<void> {
   await row(page).locator("[data-agent-address]").evaluate((element, address) => { element.textContent = address; }, LIVE_ADDRESS);
 }
 
+/** Hides the toasts for a picture they are no part of, or shows them again (on the element: the page's policy takes no style tag). */
+async function showToasts(page: Page, isShown: boolean): Promise<void> {
+  await page.evaluate((display) => { for (const toasts of document.querySelectorAll<HTMLElement>("[data-toasts]")) toasts.style.setProperty("display", display, display === "" ? "" : "important"); }, isShown ? "" : "none");
+}
+
 async function newPage(browser: Browser, theme: Theme): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: "reduce", locale: "en-GB" });
   return context.newPage();
@@ -112,6 +117,52 @@ async function typeCodeInPage(page: Page, authorizeUrl: URL, code: string, theme
   await expect.poll(() => seen.back).not.toBeNull();
   if (seen.back === null) throw new Error("The sign-in page did not send the person back.");
   return seen.back;
+}
+
+/** Three questions that wait for a file: two songs of the person's own and a film scene. */
+const WAITING_QUIZ = { name: "Songs and films", language: "en", rounds: [{ name: "Listen and watch", questions: [
+  { q: "Which song is this?", a: "Bohemian Rhapsody", audio: { want: "Bohemian Rhapsody by Queen, the opera part", name: "Bohemian Rhapsody", from: 2, to: 8 } },
+  { q: "Which song is this?", a: "Africa", audio: { want: "Africa by Toto, the chorus", name: "Africa", from: 100, to: 120 } },
+  { q: "Which film is this?", a: "Casablanca", video: { want: "The last scene of Casablanca, at the airport", name: "Casablanca" } },
+] }] };
+
+/** Ten seconds of MP3 that stand for the person's song. */
+const SONG = fileURLToPath(new URL("../../e2e/fixtures/quiz-media/ten-seconds.mp3", import.meta.url));
+
+/** The files a quiz waits for: the line on its page, the sheet with one song in its place, and the way back from a change. */
+async function shootFiles(page: Page, claude: Assistant, theme: Theme): Promise<void> {
+  const made = await claude.call("create_quiz", { quiz: WAITING_QUIZ });
+  expect(made.isError, made.text).toBe(false);
+  await root(page).locator(".quiz-card").filter({ hasText: WAITING_QUIZ.name }).locator(".quiz-card-open").click();
+  const add = root(page).locator("[data-wanted-add]");
+  await expect(root(page).locator("[data-wanted-text]")).toHaveText("Add the 3 files this quiz is waiting for");
+  await mark(page, [{ control: add, end: true }]);
+  await shoot(page, "waiting", theme);
+
+  await add.click();
+  const files = root(page).locator("dialog[data-wanted-sheet]");
+  const chooser = page.waitForEvent("filechooser");
+  await files.locator("[data-wanted-all]").click();
+  await (await chooser).setFiles({ name: "Bohemian Rhapsody.mp3", mimeType: "audio/mpeg", buffer: readFileSync(SONG) });
+  const change = files.getByRole("button", { name: "Change the cut" });
+  await expect(change).toBeVisible();
+  await mark(page, [{ control: files.locator("[data-wanted-all]"), end: true }, { control: files.getByRole("button", { name: "Listen" }), end: true }, { control: files.getByRole("button", { name: "Take off" }), end: true }, { control: change, end: true }, { control: files.locator('[data-act="pick"]'), end: true }]);
+  await shoot(page, "files", theme);
+  await page.keyboard.press("Escape");
+  await expect(files).toHaveCount(0);
+
+  const kept = (await stored(page)).find((file) => file.quiz.name === WAITING_QUIZ.name)?.quiz;
+  const spot = { quizId: kept?.id, questionId: kept?.rounds[0]?.questions[0]?.id };
+  const cut = await claude.call("set_media", { ...spot, from: 1, to: 5 });
+  expect(cut.isError, cut.text).toBe(false);
+  await page.goBack();
+  await entry(page).click();
+  const restore = sheet(page).locator("[data-agent-restore]");
+  await expect(restore).toHaveCount(1);
+  await showToasts(page, false);
+  await restore.scrollIntoViewIfNeeded();
+  await mark(page, [{ control: sheet(page).locator("#quiz-agent-undos-title"), before: true }, { control: restore, end: true }]);
+  await shoot(page, "restore", theme);
 }
 
 for (const theme of THEMES) {
@@ -187,14 +238,22 @@ for (const theme of THEMES) {
       const linked = row(page).locator("[data-agent-link]");
       await expect(linked).toHaveCount(1);
       await expect(sheet(page).locator("[data-agent-log] > li")).toHaveCount(5);
-      // The toast of the deleted round is not part of this picture (set on the element: the page's policy takes no style tag).
-      await page.evaluate(() => { for (const toasts of document.querySelectorAll<HTMLElement>("[data-toasts]")) toasts.style.setProperty("display", "none", "important"); });
+      // The toast of the deleted round is not part of this picture.
+      await showToasts(page, false);
+      // Scrolled just so far that all four controls are in the window: a mark on one scrolled away points at nothing.
+      await row(page).getByRole("button", { name: "Add another assistant" }).evaluate((button) => { button.scrollIntoView({ block: "end" }); });
+      await expect(sheet(page).locator(".quiz-agent-status [data-agent-disconnect]")).toBeInViewport({ ratio: 1 });
       await mark(page, [linked, { control: linked.getByRole("button"), end: true }, row(page).getByRole("button", { name: "Add another assistant" }), { control: sheet(page).locator(".quiz-agent-status [data-agent-disconnect]"), end: true }]);
       await shoot(page, "connected", theme);
       const log = sheet(page).locator("[data-agent-log]");
       await log.locator("li").last().scrollIntoViewIfNeeded();
       await mark(page, [{ control: sheet(page).locator("#quiz-agent-log-title"), before: true }]);
       await shoot(page, "log", theme);
+      await showToasts(page, true);
+      await page.keyboard.press("Escape");
+      await expect(sheet(page)).toHaveCount(0);
+
+      await shootFiles(page, claude, theme);
 
       // The relay forgets the run's device.
       await sheet(page).locator(".quiz-agent-status [data-agent-disconnect]").click();

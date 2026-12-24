@@ -10,6 +10,15 @@ export interface MediaSpot {
   readonly place: WantedPlace;
 }
 
+/** What a change of a question's file says about taking it back. */
+export interface TakenBack {
+  /**
+   * The file the place had before cannot be read on the device any more, so the app offers no Undo and no Restore for
+   * it; left out when the change can be taken back.
+   */
+  readonly isFinal?: true;
+}
+
 /** Why the app changed nothing about a clip: the quiz or the question is gone, or the app cannot take a change now. */
 export interface MediaRefused {
   readonly ok: false;
@@ -29,13 +38,13 @@ export type FreeMiss = FreeState | "busy" | "offline" | "space" | "quiz-full" | 
 
 /** What became of asking for a file: the person is asked, its free clip is in place, or that clip cannot be had now. */
 export type MediaSetOutcome =
-  | {
+  | ({
       readonly ok: true;
       readonly state: "asked";
       /** What the question showed until now and no longer does, when asking took it off: the person's picture or film. */
       readonly lost?: "image" | "video" | "audio";
-    }
-  | {
+    } & TakenBack)
+  | ({
       readonly ok: true;
       readonly state: "filled";
       readonly entry: MediaEntry;
@@ -43,8 +52,8 @@ export type MediaSetOutcome =
       readonly note: "shorter" | null;
       /** No part was asked for and the clip is long: only its first minute was kept. */
       readonly isFirstMinute: boolean;
-    }
-  | {
+    } & TakenBack)
+  | ({
       readonly ok: true;
       readonly state: "missed";
       readonly reason: FreeMiss;
@@ -52,7 +61,7 @@ export type MediaSetOutcome =
       readonly seconds?: number;
       /** As in `asked`. */
       readonly lost?: "image" | "video" | "audio";
-    }
+    } & TakenBack)
   | MediaRefused;
 
 /**
@@ -62,7 +71,7 @@ export type MediaSetOutcome =
  * cut an assistant asked for still runs (one at a time). `nothing-to-cut`: the part is the whole clip.
  */
 export type MediaCutOutcome =
-  | { readonly ok: true; readonly state: "cut"; readonly entry: MediaEntry }
+  | ({ readonly ok: true; readonly state: "cut"; readonly entry: MediaEntry } & TakenBack)
   | { readonly ok: true; readonly state: "late" }
   | MediaRefused
   | { readonly ok: false; readonly reason: "cannot-cut" | "too-short" | "too-big" | "changed" | "failed" | "cutting" | "nothing-to-cut" };
@@ -96,7 +105,7 @@ export interface WorkspaceMedia {
    */
   cut(spot: MediaSpot, part: { readonly from?: number; readonly to?: number }): Promise<MediaCutOutcome>;
   /** Takes the clip of a place off and stops waiting for one there; a question that lost its own clip is a text question again. */
-  remove(spot: MediaSpot): Promise<{ readonly ok: true } | MediaRefused>;
+  remove(spot: MediaSpot): Promise<({ readonly ok: true } & TakenBack) | MediaRefused>;
   /** Searches Wikimedia Commons: one request, files the app can fetch. */
   search(query: string, type: "audio" | "video"): Promise<MediaSearchOutcome>;
 }

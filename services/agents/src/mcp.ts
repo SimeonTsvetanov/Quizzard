@@ -14,6 +14,7 @@
 // device does not know gets nothing, and the caller is told to end it (`isUnknown`).
 import { type CallToolResult, McpServer, type Tool, createMcpHandler } from "@modelcontextprotocol/server";
 import { CALL_INPUT_MAX_BYTES, type LinkTool, TOOL_DESCRIPTION_MAX } from "@simeonts/quizzard-quiz-agent-link";
+import { takesClips } from "./closed.ts";
 import type { CallAnswer, Device, Offered } from "./device.ts";
 import { log } from "./log.ts";
 import { BAD_INPUT, INSTRUCTIONS, LIMITS, NOT_OPEN, SERVER_NAME, SERVER_TITLE, STATUS_DESCRIPTION, STATUS_TOOL, TIMEOUT, USER_TEXT_NOTE, closed, open, waiting } from "./words.ts";
@@ -100,7 +101,7 @@ function status(offered: Offered): CallToolResult {
   if (offered.state === "pending") return sentence(waiting(offered.isOpen), false);
   if (offered.limit !== undefined) return sentence(LIMITS[offered.limit], true);
   if (offered.isOpen) return sentence(open(toolsOf(offered).map((tool) => tool.name)), false);
-  return sentence(offered.inbox === null ? NOT_OPEN : closed(offered.inbox), false);
+  return sentence(offered.inbox === null ? NOT_OPEN : closed(offered.inbox, takesClips(offered.tools)), false);
 }
 
 /**

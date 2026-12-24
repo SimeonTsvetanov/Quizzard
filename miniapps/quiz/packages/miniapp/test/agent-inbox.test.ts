@@ -148,6 +148,18 @@ describe("a quiz made while Quizmage was closed", () => {
     expect(made.state.log.filter((entry) => entry.closed === true).map((entry) => entry.outcome)).toEqual(tampered.map(() => "notDone"));
   });
 
+  it("whose clips alone are wrong is kept, each asked for in plain words: a relay of before audio and video lets them through (MD-10)", async () => {
+    const made = await withInbox();
+    const socket = made.relay.last();
+    const questions = [{ q: "Whose anthem?", a: "Bulgaria", audio: { want: "The anthem", free: "https://youtube.com/x" } }, { q: "Which film?", a: "Jaws", video: { from: 9, to: 2 } }];
+    socket.say({ t: "inbox", items: [await made.item({ quiz: { name: "Sounds", rounds: [{ name: "One", questions }] } }, 1), await made.item({ quiz: { name: "Wrong anyway", rounds: [{ name: "One", questions: [{ a: "!", audio: "x" }, { q: "?" }] }] } }, 2)] });
+    await vi.waitFor(() => { expect(socket.framesOf("dropped")).toEqual([{ t: "dropped", id: idOf(2) }]); });
+    expect(socket.framesOf("took")).toEqual([{ t: "took", id: idOf(1) }]);
+    const [line] = await made.fake.store.list();
+    const stored = await made.fake.store.get(line?.id ?? "");
+    expect(stored.ok && wantedFiles(stored.quiz).map(({ wanted }) => wanted)).toEqual([{ type: "audio", what: "The anthem" }, { type: "video", what: "Which film?" }]);
+  });
+
   it("waits while a game is on the stage and is added when the game ends", async () => {
     const made = await withInbox();
     const socket = made.relay.last();

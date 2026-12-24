@@ -170,7 +170,7 @@ test("a quiz that came from a file downloads nothing until the person says so on
   await expect(root(other).locator("[data-quiz-name]")).toHaveValue("Sounds");
   const fetch = line(other).locator("[data-wanted-fetch]");
   await expect(work(other)).toHaveText("This quiz names 1 free clip on Wikimedia Commons. Nothing is downloaded until you say so.");
-  await expect(fetch).toHaveText("Fetch 1 more clip");
+  await expect(fetch).toHaveText("Fetch the free clip");
   await axe(other, "the line that asks before it downloads");
   // …also after a reload.
   await other.reload();

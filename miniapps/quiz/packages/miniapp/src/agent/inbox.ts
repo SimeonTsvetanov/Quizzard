@@ -15,10 +15,11 @@
 import { INBOX_CLIPS_MAX, INBOX_PICTURES_MAX, type InboxItem, SEAL_INFO, fromBase64url, readSealed, sealSalt, wrapFrame } from "@simeonts/quizzard-quiz-agent-link";
 import { type MediaEntry, type Question, type Quiz, type WantedFile, without as withoutField } from "@simeonts/quizzard-quiz-core";
 import type { PendingPicture } from "@simeonts/quizzard-quiz-core/draft";
-import { type NewQuiz, type ToolResult, isFailure, readNewQuiz } from "@simeonts/quizzard-quiz-agent-tools";
+import { type NewQuiz, type ToolResult, isFailure } from "@simeonts/quizzard-quiz-agent-tools";
 import { withName } from "../i18n/agent.ts";
 import { type PictureOutcome, fetchPictures } from "../screens/ai/pictures.ts";
 import type { InboxPair, InboxStore } from "../storage/agent-inbox.ts";
+import { readWaiting } from "./inbox-read.ts";
 import { type AgentState, type Arrived, agentWords, tellChanged } from "./session.ts";
 import { namesOf } from "./workspace.ts";
 
@@ -237,7 +238,7 @@ async function prepared(state: AgentState, item: InboxItem, parts: Fetching & { 
   const input = await opened(parts.store, item);
   if (input === undefined) return "unreadable";
   if (!(await afterGame(state, parts.isOff))) return "off";
-  const read = await readNewQuiz(input, { now: () => new Date().toISOString(), ids: app.env.ids, language: app.lang, names: namesOf(app) }, { registries: app.env.registries });
+  const read = await readWaiting(input, { now: () => new Date().toISOString(), ids: app.env.ids, language: app.lang, names: namesOf(app) }, { registries: app.env.registries });
   if (isFailure(read)) {
     // Because the list of what was done names it as not done: the same call, refused by the same reading.
     await state.session?.run("create_quiz", input, { work: () => Promise.resolve(read) });

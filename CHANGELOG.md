@@ -4,6 +4,17 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.80.0] - 2026-12-24
+### Added
+- **Files to add.** A quiz can now wait for audio or video files: the quiz shows **Add the files this quiz is waiting for** above **Play**, and the sheet **Files to add** takes them all in one pick (**Choose all at once**), puts each on its question by its name and cuts the part that was asked for. A file it cannot place asks **Which question is this for?**
+- **Connect an assistant (Beta): audio and video.** A connected assistant can say which file a question needs and which part to keep, find free sounds on Wikimedia Commons (Quizmage fetches them itself and keeps the credit), and cut a clip that is already in the quiz. It never sends or receives your files, and no link is ever fetched. Its changes to clips can be put back with **Restore** for 7 days. Works for a quiz made while Quizmage was closed too (at most 20 free sounds in one). On the assistant's side this starts when the server is updated.
+### Changed
+- Cutting a clip keeps its credit and no longer carries the album cover along (a 3-second cut is tens of kilobytes again).
+- When Wikimedia is busy, picture search says so instead of "no connection".
+- Privacy, Terms and AI notice describe the above.
+### Fixed
+- **Connect an assistant (Beta):** a line closed in **Quizzes** ("… made a quiz while Quizmage was closed") no longer comes back after an immediate reload.
+
 ## [0.79.1] - 2026-12-24
 ### Changed
 - **Settings → Your data → Clear** (and **Clear my data**) now also tells the server of **Connect an assistant (Beta)** to forget this device: its assistants are disconnected and a quiz waiting there is deleted. Without internet at that moment the server ends the record by itself, as before. Privacy says so.

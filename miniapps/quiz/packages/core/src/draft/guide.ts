@@ -7,6 +7,7 @@
 import { QUIZ_LANGUAGES, type QuizLang } from "../languages.ts";
 import type { Quiz, Round } from "../model.ts";
 import { DRAFT_EXAMPLE } from "./example.ts";
+import { clipSection } from "./guide-media.ts";
 import { pictureSection } from "./guide-pictures.ts";
 import { QUIZ_LANGUAGE_CODES, QUIZ_LANGUAGE_NAMES, orList } from "./language-names.ts";
 import { QUOTES_RULE, handOverSection, jsonBlock } from "./hand-over.ts";
@@ -190,15 +191,17 @@ function askSection(): readonly string[] {
 
 /**
  * The whole guide, for an assistant that starts with no choices made (the site's `ai.md`).
+ * @param options - `clips`: with "Audio and video", for an assistant whose tools take them; the pasted guide has none
  * @returns Markdown
  */
-export function draftGuide(): string {
+export function draftGuide({ clips = false }: { readonly clips?: boolean } = {}): string {
   return `${[
     "# How to make a quiz for Quizmage",
     "You are helping a person make a quiz for Quizmage, a free quiz app (https://quizmage.com/). You write the quiz as JSON in the format below; the person pastes it into Quizmage, which checks it and turns it into a quiz they can edit, play on a big screen and export.",
     ...askSection(),
     ...formatSections("quiz", ALL_SPECIALS),
     ...pictureSection({ target: "guide", rounds: 0, perRound: 0 }),
+    ...(clips ? clipSection() : []),
     ...qualitySection(),
     ...handOverSection("quiz", { guide: true }),
   ].join("\n\n")}\n`;

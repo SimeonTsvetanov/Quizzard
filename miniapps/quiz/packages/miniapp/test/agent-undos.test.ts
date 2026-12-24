@@ -16,7 +16,8 @@ import { CLIPS_KEPT_KEY } from "../src/storage/clip-kept.ts";
 import { takeGame } from "../src/storage/game.ts";
 import { pubNight } from "./agent-app.ts";
 import { stubDialogs } from "./agent-remote-door.ts";
-import { type ClipsApp, clipsApp, questionIds, tenSeconds } from "./clips-app.ts";
+import { type ClipsApp, clipsApp, commonsWith, questionIds, tenSeconds } from "./clips-app.ts";
+import { OGG_SOUND } from "./wikimedia.ts";
 
 vi.mock("../src/media/clip.ts", async () => ({ prepareClip: (await import("./clip-files.ts")).tried }));
 
@@ -140,9 +141,27 @@ describe("an Undo that cannot give anything back (review A10)", () => {
   it("is not offered when the old clip's bytes cannot be read: the toast says what was done, and nothing is listed", async () => {
     const one = await made();
     one.files.clear();
-    await takeOff(one);
+    // The assistant is told the same: no Restore is promised where there is none.
+    const { text } = await takeOff(one);
+    expect(text).toContain("This cannot be undone: Quizmage could not read the file that was there before.");
+    expect(text).not.toContain("7 days");
     expect(one.fake.toasts.map((toast) => [toast.message, toast.undo === undefined])).toEqual([["Audio removed", true]]);
     expect(one.state.undos).toEqual([]);
+  });
+
+  it("nor when a wanted file took the place of a picture that cannot be read, or a free clip that of a clip", async () => {
+    const one = await made();
+    const { fake, quiz, questionId } = one;
+    await fake.store.put(editQuestion(setQuestionKind(quiz, questionId, "picture", fake.env), questionId, { media: { id: "cat" } }), [{ id: "cat", type: "image", mime: "image/png", name: "cat.png", bytes: 5 }]);
+    const asked = await one.session.run("set_media", { quizId: quiz.id, questionId, type: "audio", want: "A cat" });
+    expect(asked.text).toContain("The picture the question had was taken off it. This cannot be undone:");
+    const two = await made();
+    two.files.clear();
+    await commonsWith({ "File:A.ogg": OGG_SOUND });
+    const fetched = await two.session.run("set_media", { quizId: two.quiz.id, questionId: two.questionId, type: "audio", want: "A bird", free: "File:A.ogg" });
+    expect(fetched.text).toContain("Fetched from Wikimedia Commons");
+    expect(fetched.text).toContain("This cannot be undone:");
+    expect(two.state.undos).toEqual([]);
   });
 
   it("says that nothing was undone when the place was changed since", async () => {

@@ -2,7 +2,7 @@
 // that only changes the length — with the core's own edits, and nothing fetched, read or cut. It records what it was asked.
 import { type Env, type MediaEntry, type Quiz, editQuestion, findQuestion, setQuestionKind } from "@simeonts/quizzard-quiz-core";
 import { type WantedFile, clearWanted, fillWanted, isFreeState, setFreeState, setWanted, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
-import type { FreeFile, FreeMiss, MediaCutOutcome, MediaRefused, MediaSearchOutcome, MediaSetOutcome, MediaSpot, WorkspaceMedia } from "./media-types.ts";
+import type { FreeFile, FreeMiss, MediaCutOutcome, MediaRefused, MediaSearchOutcome, MediaSetOutcome, MediaSpot, TakenBack, WorkspaceMedia } from "./media-types.ts";
 import type { StoredQuiz } from "./types.ts";
 
 /** How the fake answers about audio and video. */
@@ -11,6 +11,8 @@ export interface FakeMediaOptions {
   readonly freeClip?: FreeMiss | { readonly note: "shorter" | null; readonly isFirstMinute: boolean };
   /** What becomes of a cut that is not done at once. */
   readonly cuts?: "late" | Extract<MediaCutOutcome, { readonly ok: false }>["reason"];
+  /** The file a place had cannot be read any more: no change of it can be taken back. */
+  readonly isFinal?: true;
   /** What a search finds, or why it cannot be made; nothing when left out. */
   readonly found?: readonly FreeFile[] | "busy" | "offline";
 }
@@ -46,6 +48,9 @@ function fetched(wanted: WantedFile, id: string): MediaEntry {
   return { id, type: "audio", mime: "audio/mpeg", name: `${name}.mp3`, bytes: 412 * 1024, seconds: to - from, credit: CREDIT, source: { name, seconds: FREE_SECONDS, from, to, commons: title } };
 }
 
+/** What the fake says about taking a change back. */
+const takenBack = ({ isFinal }: FakeMediaOptions): TakenBack => (isFinal === undefined ? {} : { isFinal });
+
 /** The state after the wait was set and its free clip tried. */
 function tried({ env, options, keep }: FakeMediaParts, quiz: Quiz, { questionId, place }: MediaSpot): MediaSetOutcome {
   const slot = wantedFiles(quiz, env.registries).find((one) => one.questionId === questionId && one.place === place);
@@ -57,7 +62,7 @@ function tried({ env, options, keep }: FakeMediaParts, quiz: Quiz, { questionId,
   }
   const entry = fetched(slot.wanted, env.ids());
   keep(fillWanted(quiz, questionId, place, entry.id, env.registries), entry);
-  return { ok: true, state: "filled", entry, ...freeClip };
+  return { ok: true, state: "filled", entry, ...freeClip, ...takenBack(options) };
 }
 
 /**
@@ -78,15 +83,15 @@ export function fakeMedia(parts: FakeMediaParts, record: FakeMediaRecord): Works
     const end = to ?? old.seconds ?? from;
     const entry: MediaEntry = { ...old, id: env.ids(), seconds: end - from, source: { name: old.name, from, to: end, ...(old.seconds === undefined ? {} : { seconds: old.seconds }) } };
     keep(editQuestion(stored.quiz, spot.questionId, { [field]: { id: entry.id } }), entry);
-    return { ok: true, state: "cut", entry };
+    return { ok: true, state: "cut", entry, ...takenBack(options) };
   };
-  const remove = ({ quizId, questionId, place }: MediaSpot): { readonly ok: true } | MediaRefused => {
+  const remove = ({ quizId, questionId, place }: MediaSpot): ({ readonly ok: true } & TakenBack) | MediaRefused => {
     const no = refused();
     const stored = read(quizId);
     if (no || !stored) return no ?? GONE;
     const bare = clearWanted(editQuestion(stored.quiz, questionId, place === "answer" ? { answerMedia: null } : { media: null }), questionId, place);
     keep(place === "answer" ? bare : setQuestionKind(bare, questionId, "text", env));
-    return { ok: true };
+    return { ok: true, ...takenBack(options) };
   };
   const set = (spot: MediaSpot, wanted: WantedFile): MediaSetOutcome => {
     const no = refused();

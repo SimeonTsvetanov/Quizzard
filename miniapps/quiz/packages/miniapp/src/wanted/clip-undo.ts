@@ -1,6 +1,7 @@
 // Undo of a clip that was changed with nobody pressing for it (agents media SPEC §5–7): cut, taken off or replaced for an
 // assistant. The quiz may be open or only stored, by now or when Undo is pressed, so the question gets its old clip back
 // through the shelf (shelf.ts) — and the clip its bytes, for opening a quiz clears away what no question uses.
+import type { TakenBack } from "@simeonts/quizzard-quiz-agent-tools";
 import type { MediaEntry, Question } from "@simeonts/quizzard-quiz-core";
 import type { WantedPlace } from "@simeonts/quizzard-quiz-core/wanted";
 import type { ScreenKeeper } from "../agent/screen.ts";
@@ -82,17 +83,18 @@ async function fileBefore(shelf: Shelf, { before, place }: ClipChange): Promise<
  * @param shelf - the quiz
  * @param change - what was done
  * @param options - who draws the screen again, and who keeps the change beyond the toast
+ * @returns what an assistant's answer may say of it: `isFinal` when no Undo was offered
  */
-export async function offerClipUndo(shelf: Shelf, change: ClipChange, options: UndoOptions = {}): Promise<void> {
+export async function offerClipUndo(shelf: Shelf, change: ClipChange, options: UndoOptions = {}): Promise<TakenBack> {
   const { app, quizId } = shelf;
   const { id, entry } = await fileBefore(shelf, change);
   // Held from now on: a file is a handle, and by the time Undo is pressed the device may have let the stored one go.
   const old = entry ? await storedFile(shelf, entry) : null;
-  if (app.signal.aborted) return;
+  if (app.signal.aborted) return { isFinal: true };
   const toast: App["context"]["shell"]["toast"] = (message, more) => { app.context.shell.toast(message, more); };
   if (id !== undefined && old === null) {
     toast(change.message);
-    return;
+    return { isFinal: true };
   }
   const forget = options.keep?.(quizId, change, entry);
   const run = async (): Promise<void> => {
@@ -108,4 +110,5 @@ export async function offerClipUndo(shelf: Shelf, change: ClipChange, options: U
   toast(change.message, {
     action: { label: app.t("undo"), run: () => { void run().catch(() => { toast(app.t("media.failed"), { tone: "error" }); }); } },
   });
+  return {};
 }

@@ -9,16 +9,16 @@
 // After the review of 2026-12-23: quizzes are kept one at a time, so the day is charged only for a quiz that is kept;
 // a quiz belongs to the sign-in that made it and is deleted when that sign-in ends (`endOf`); nothing is written when
 // the sign-in or the key ended while the call was on its way; and what is over is deleted before the list is read.
-import { type AppUp, CALL_INPUT_MAX_BYTES, INBOX_KEEP_MS, INBOX_MAX, INBOX_PICTURES_MAX, type InboxItem, fitsBytes } from "@simeonts/quizzard-quiz-agent-link";
+import { type AppUp, CALL_INPUT_MAX_BYTES, INBOX_CLIPS_MAX, INBOX_KEEP_MS, INBOX_MAX, INBOX_PICTURES_MAX, type InboxItem, fitsBytes } from "@simeonts/quizzard-quiz-agent-link";
 import type { CallAnswer } from "./answer.ts";
-import { CREATE_TOOL, GUIDE_TOOL, LIST_TOOL, guideAnswer, isFailure, readClosedQuiz } from "./closed.ts";
+import { CREATE_TOOL, GUIDE_TOOL, LIST_TOOL, guideAnswer, isFailure, readClosedQuiz, takesClips } from "./closed.ts";
 import { DESK_NAME, utcDay } from "./desk.ts";
 import { log } from "./log.ts";
 import { seal } from "./seal.ts";
 import { newId } from "./secret.ts";
 import type { SignIns } from "./sign-ins.ts";
 import { type Opened, owe, say as sayTo } from "./socket.ts";
-import { INBOX_DEVICE_FULL, INBOX_FULL, NEEDS_OPEN, closedList, fitted, saved, tooManyPictures } from "./words.ts";
+import { INBOX_DEVICE_FULL, INBOX_FULL, NEEDS_OPEN, closedList, fitted, saved, tooManyClips, tooManyPictures } from "./words.ts";
 
 /** A quiz that waits for the app, as the device lists it: the sealed text is its own value, under `inbox:` and the id. */
 interface Waiting {
@@ -77,7 +77,7 @@ export class Inbox {
       return { kind: "input" };
     }
     if (name === GUIDE_TOOL) {
-      const guide = await guideAnswer(parsed, now);
+      const guide = await guideAnswer(parsed, now, this.hasClips());
       return said(guide.ok, guide.text);
     }
     const key = this.key();
@@ -104,7 +104,7 @@ export class Inbox {
    * here. The desk is asked last, so only a quiz that is kept is counted.
    */
   private async keep(link: string, call: { readonly input: string; readonly parsed: unknown; readonly key: string }, now: number): Promise<CallAnswer> {
-    const read = await readClosedQuiz(call.parsed, now);
+    const read = await readClosedQuiz(call.parsed, now, this.hasClips());
     if (isFailure(read)) {
       log("inbox-refused");
       return said(false, read.text);
@@ -112,6 +112,11 @@ export class Inbox {
     if (read.pictures.length > INBOX_PICTURES_MAX) {
       log("inbox-refused");
       return said(false, tooManyPictures(read.pictures.length));
+    }
+    const free = read.clips.filter(({ wanted }) => wanted.free !== undefined).length;
+    if (free > INBOX_CLIPS_MAX) {
+      log("inbox-refused");
+      return said(false, tooManyClips(free));
     }
     // What is over goes first, with its sealed text: the list read below holds only what still waits.
     this.expire(now);
@@ -152,7 +157,7 @@ export class Inbox {
     const app = this.host.app();
     // An app that connected while the quiz was read gets it now, not at its next `hello`.
     if (app !== null) this.say(app, [{ id, since: now, link }]);
-    return said(true, saved(read.quiz.rounds.length, read.questions, read.notes));
+    return said(true, saved(read.quiz.rounds.length, read.questions, read.notes, { free, own: read.clips.length - free }));
   }
 
   /** The quizzes that wait for the app and are not yet seven days old. */
@@ -208,6 +213,11 @@ export class Inbox {
     // An id that no longer waits (its seven days were up, or it was answered before): nothing to do.
     if (this.drop([message.id]) > 0) log(message.t === "took" ? "inbox-taken" : "inbox-unreadable", { waiting: this.waiting(Date.now()).length });
     return true;
+  }
+
+  /** Whether the device's app takes audio and video in a new quiz: what its last `hello` offered says it. */
+  private hasClips(): boolean {
+    return takesClips(this.storage.kv.get<string>("tools") ?? null);
   }
 
   /** The device's public inbox key: the one of its app's last `hello` that sent one (kept with the day's links). */

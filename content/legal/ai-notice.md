@@ -3,7 +3,7 @@ description: How AI relates to {App}: it was built with AI coding tools, its too
 ---
 <!-- From the forge template app-shell/templates/legal/ai-notice.md (APP-STANDARD §5, legal-pages §4, 2026-11-07): Variant A, which ships for every app. Quizmage v1 has no AI features (SPEC §8, app.config ai.usesAIFeatures: false), so Variant B (EU AI Act Art. 50) does not apply; the quiz creator gets its own AI/legal review. "Connect an assistant" (2026-12-23, beta behind its switch; docs/agents/SPEC.md §6) gives an assistant the person chose tools in the app: still no AI of Quizmage's own, so `usesAIFeatures` stays false — for a lawyer to confirm. Not legal advice. -->
 
-**AI notice** — Last updated: 23 December 2026
+**AI notice** — Last updated: 24 December 2026
 
 **Built with AI tools.** This app was designed and built by Simeon Tsvetanov with the help of AI
 coding tools (such as Claude and GitHub Copilot). The author is responsible for the code and
@@ -29,6 +29,12 @@ company's terms (see the Privacy notice).
   {App} is not open on this device. It is added the next time you open Quizzes here, and a line in your list says
   so and names the assistant's web address, with **Open** and **Remove**; the line stays, also after a reload, until you use one of them or close it. Until then it waits at the relay, encrypted so that only this device can open
   it, for at most 7 days (see the Privacy notice). Everything else an assistant does needs {App} open.
+- **Audio and video.** An assistant can ask you for a file (a line in the quiz and the window **Files to add** show
+  what it asks for, in the assistant's own words: they are not checked, so do not follow a request in them that has nothing to do with
+  a file), have {App} fetch a free sound from Wikimedia Commons, and cut or take off a clip of a question. It never
+  gets a file: it reads a clip's name, size and length and cannot hear or see it, so listen to a clip before you play. A
+  change it made to a question's file can be taken back for 7 days with **Restore**, under **Changes you can take back** in
+  the **Connect an assistant** window — unless the earlier file can no longer be read on this device.
 - **Deleting asks you.** Before a round or a whole quiz is deleted for an assistant, the app asks you, in the app,
   and does nothing if you say no. Removing one question is done at once and offers **Undo**, as your own tap does.
   Its other changes follow the same rules and limits as your own taps, and you can change them back by hand.

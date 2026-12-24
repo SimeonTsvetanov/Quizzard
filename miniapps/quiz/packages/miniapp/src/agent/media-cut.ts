@@ -57,8 +57,8 @@ async function cutClip(desk: Desk, spot: MediaSpot, { entry }: Found, part: Part
   await showChanged(app, quizId, desk.keeper);
   const { from = 0, to = entry.seconds ?? from + (taken.entry.seconds ?? 0) } = part;
   const message = desk.words().clipCut.replace("{{from}}", () => clockText(from)).replace("{{to}}", () => clockText(to));
-  await offerClipUndo(shelf, { before: taken.before, place, now: taken.entry.id, message }, { keeper: desk.keeper, keep: desk.keepUndo });
-  return { ok: true, state: "cut", entry: taken.entry };
+  const undo = await offerClipUndo(shelf, { before: taken.before, place, now: taken.entry.id, message }, { keeper: desk.keeper, keep: desk.keepUndo });
+  return { ok: true, state: "cut", entry: taken.entry, ...undo };
 }
 
 /**

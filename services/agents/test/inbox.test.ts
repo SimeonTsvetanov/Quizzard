@@ -1,15 +1,15 @@
 // The inbox (docs/agents/SPEC.md §4d): with the app closed an assistant can still make a NEW quiz. The relay checks it
 // with the app's own code, seals it to the device's public key and keeps only that — at most five, each for seven days
 // — until the app connects, takes it and answers `took`. Everything else still needs the app.
-import { INBOX_KEEP_MS, INBOX_MAX, INBOX_SEALED_MAX } from "@simeonts/quizzard-quiz-agent-link";
-import { INPUT_MAX, type Tool, runTool } from "@simeonts/quizzard-quiz-agent-tools";
+import { INBOX_CLIPS_MAX, INBOX_KEEP_MS, INBOX_MAX, INBOX_SEALED_MAX } from "@simeonts/quizzard-quiz-agent-link";
+import { INPUT_MAX, type Tool, guideWithoutClips, runTool } from "@simeonts/quizzard-quiz-agent-tools";
 import { fakeWorkspace } from "@simeonts/quizzard-quiz-agent-tools/fake";
 import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DESK_NAME } from "../src/desk.ts";
 import { hashSecret } from "../src/secret.ts";
-import { INBOX_FULL, LIMITS, NEEDS_OPEN, NOT_OPEN, STATUS_TOOL, closed, closedList } from "../src/words.ts";
+import { CLIPS_NEED_NEWER, INBOX_FULL, LIMITS, NEEDS_OPEN, NOT_OPEN, STATUS_TOOL, closed, closedList, tooManyClips } from "../src/words.ts";
 import { App, type Assistant, type InboxKeys, type Tokens, appTools, callTool, codeFor, inboxKeys, linked, newKey, postToken, resetDay, send, setDay, signIn, useClock } from "./support.ts";
 
 const QUIZ = { name: "Capitals", language: "en", rounds: [{ name: "Europe", questions: [{ q: "Capital of France?", a: "Paris" }, { q: "Which tower is this?", a: "Eiffel Tower", picture: "Eiffel Tower" }] }] };
@@ -18,9 +18,9 @@ const SAVED_START = "Saved. It is waiting and will be added the next time Quizma
 beforeEach(resetDay);
 
 /** A device whose app sent an inbox key, allowed an assistant and then closed. */
-async function closedDevice(): Promise<{ readonly key: string; readonly token: string; readonly keys: InboxKeys; readonly tokens: Tokens & { readonly assistant: Assistant } }> {
+async function closedDevice(tools = appTools()): Promise<{ readonly key: string; readonly token: string; readonly keys: InboxKeys; readonly tokens: Tokens & { readonly assistant: Assistant } }> {
   const keys = await inboxKeys();
-  const { key, app, token, tokens } = await linked(keys.publicKey);
+  const { key, app, token, tokens } = await linked(keys.publicKey, tools);
   app.close();
   await app.untilClosed();
   return { key, token, keys, tokens };
@@ -255,6 +255,71 @@ describe("create_quiz with the app closed", () => {
   });
 });
 
+/** A quiz of one round whose questions have these fields too. */
+const withClips = (fields: readonly object[]): Record<string, unknown> => ({ quiz: { name: "Sounds", language: "en", rounds: [{ name: "One", questions: fields.map((more, index) => ({ q: `Whose sound is number ${String(index)}?`, a: "A lion", ...more })) }] } });
+/** The tools of an app from before audio and video (0.79.1). */
+const oldTools = (): ReturnType<typeof appTools> => appTools().filter((tool) => tool.name !== "set_media" && tool.name !== "find_free_media");
+
+describe("audio and video in a quiz made with the app closed (agents media PLAN MD-10)", () => {
+  const LION = { audio: { want: "A lion's roar", free: "File:Lion.ogg" } };
+
+  it("is kept sealed with them, and the answer says whose turn it is for each", async () => {
+    const { key, token, keys } = await closedDevice();
+    const input = withClips([LION, { audio: { want: "The first 20 s of your song", from: 0, to: 20 } }, { video: "The final goal" }]);
+    const result = await callTool(token, "create_quiz", input);
+    expect(result.isError ?? false).toBe(false);
+    expect(result.content[0]?.text).toContain("Free sounds it names: 1; they are fetched from Wikimedia Commons once it is added");
+    expect(result.content[0]?.text).toContain("Files the person has to add themselves: 2 — tell them to open the quiz then and press “Add files”.");
+    // What is stored are sealed bytes: no word of a wanted file is readable here.
+    const stored = await runInDurableObject(await stubOf(key), (_device, state) => JSON.stringify([...state.storage.kv.list()].filter(([name]) => name.startsWith("inbox"))));
+    for (const word of ["Lion", "roar", "goal", "audio"]) expect(stored).not.toContain(word);
+    const app = await App.open(key, appTools(), {}, keys.publicKey);
+    const item = (await app.nextOf("inbox")).items[0];
+    expect(JSON.parse(await keys.open(item?.sealed ?? "", item?.id ?? ""))).toEqual(input);
+    app.close();
+  });
+
+  it("20 free sounds are taken, 21 are refused with the sentence, and files of the person's own do not count", async () => {
+    const { key, token } = await closedDevice();
+    const own = Array.from({ length: 5 }, () => ({ audio: "A song of yours" }));
+    const many = await callTool(token, "create_quiz", withClips([...Array.from({ length: INBOX_CLIPS_MAX + 1 }, () => LION), ...own]));
+    expect(many).toEqual({ content: [{ type: "text", text: tooManyClips(INBOX_CLIPS_MAX + 1) }], isError: true });
+    expect(many.content[0]?.text).toContain("names 21 free sounds, and a quiz made while Quizmage is closed can name at most 20");
+    expect((await keptBy(key)).names.filter((name) => name.startsWith("inbox"))).toEqual([]);
+    expect((await callTool(token, "create_quiz", withClips([...Array.from({ length: INBOX_CLIPS_MAX }, () => LION), ...own]))).isError ?? false).toBe(false);
+  });
+
+  it("a wrong one is refused in the app's own sentences: the app never sees it", async () => {
+    const { key, token } = await closedDevice();
+    const bad = withClips([{ audio: { want: "A lion", free: "https://youtube.com/x" } }]);
+    const refused = await callTool(token, "create_quiz", bad);
+    expect(refused).toEqual({ content: [{ type: "text", text: (await runTool("create_quiz", bad, fakeWorkspace())).text }], isError: true });
+    expect((await keptBy(key)).names.filter((name) => name.startsWith("inbox"))).toEqual([]);
+  });
+
+  it("an app whose last hello offered no set_media: the guide does not teach them, and a quiz with them is refused instead of losing them", async () => {
+    const { key, token } = await closedDevice(oldTools());
+    expect((await callTool(token, "get_guide")).content[0]?.text).toBe(guideWithoutClips({}).text);
+    expect((await callTool(token, STATUS_TOOL)).content[0]?.text).toBe(closed(0, false));
+    // Right or wrong in itself: the sentence is about the app, never about how to write a clip it cannot take.
+    for (const fields of [LION, { video: "The final goal" }, { audio: { free: "https://youtube.com/x" } }]) {
+      expect(await callTool(token, "create_quiz", withClips([fields]))).toEqual({ content: [{ type: "text", text: CLIPS_NEED_NEWER }], isError: true });
+    }
+    expect((await keptBy(key)).names.filter((name) => name.startsWith("inbox"))).toEqual([]);
+    expect((await callTool(token, "create_quiz", { quiz: QUIZ })).isError ?? false).toBe(false);
+  });
+
+  it("the app updated: its next hello offers set_media, and from then on they are taught and taken", async () => {
+    const { key, token, keys } = await closedDevice(oldTools());
+    const app = await App.open(key, appTools(), {}, keys.publicKey);
+    app.close();
+    await app.untilClosed();
+    expect((await callTool(token, "get_guide")).content[0]?.text).toContain("## Audio and video");
+    expect((await callTool(token, STATUS_TOOL)).content[0]?.text).toContain("and so do `audio` and `video`, with at most 20 free sounds");
+    expect((await callTool(token, "create_quiz", withClips([LION]))).isError ?? false).toBe(false);
+  });
+});
+
 describe("the other tools with the app closed", () => {
   it("get_guide is the app's own guide, for a device with or without an inbox", async () => {
     const guide = await runTool("get_guide", {}, fakeWorkspace());
@@ -293,10 +358,10 @@ describe("the other tools with the app closed", () => {
     expect(open).toContain("every one works now");
     app.close();
     await app.untilClosed();
-    expect(await callTool(token, STATUS_TOOL)).toEqual({ content: [{ type: "text", text: closed(0) }], isError: false });
+    expect(await callTool(token, STATUS_TOOL)).toEqual({ content: [{ type: "text", text: closed(0, true) }], isError: false });
     expect(closed(0)).toContain("Two tools work now: get_guide, and create_quiz");
     await callTool(token, "create_quiz", { quiz: QUIZ });
-    expect((await callTool(token, STATUS_TOOL)).content[0]?.text).toBe(closed(1));
+    expect((await callTool(token, STATUS_TOOL)).content[0]?.text).toBe(closed(1, true));
     const again = await App.open(key, appTools(), {}, keys.publicKey);
     expect((await callTool(token, STATUS_TOOL)).content[0]?.text).toContain("Quizmage is open");
     again.close();

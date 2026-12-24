@@ -7,6 +7,7 @@
 // Every way in passes the same gate, so that no quiz can make this device download without end: at most
 // `WANTED_PER_QUIZ_MAX` places of a quiz, a budget of clips and bytes for the visit, and the person's own tap before
 // anything is fetched for a quiz that came from a file or on a connection that saves data.
+import type { TakenBack } from "@simeonts/quizzard-quiz-agent-tools";
 import { type Question, type Quiz, WANTED_PER_QUIZ_MAX, without } from "@simeonts/quizzard-quiz-core";
 import { type WantedPlace, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import type { App } from "../app/state.ts";
@@ -50,7 +51,7 @@ export interface ClipSpot {
 export type ClipWait = "busy" | "offline" | "space" | "quiz-full" | "failed" | "tap";
 
 /** What became of a clip the queue was asked for: as free.ts says, or `tap` — nothing is fetched before the person says so. */
-export type QueueResult = FreeResult | { readonly ok: false; readonly reason: "tap" };
+export type QueueResult = (FreeFilled & { readonly undo: TakenBack }) | FreeNotFilled | { readonly ok: false; readonly reason: "tap" };
 
 /** A clip in the queue. */
 interface Job {
@@ -305,9 +306,14 @@ export class ClipQueue {
     return performance.now() < this.#pausedUntil;
   }
 
+  /** Whether the visit has fetched its share of clips since the person was last asked: only then does the line ask for "more". */
+  isSpent(): boolean {
+    return this.#spent.clips >= BUDGET_CLIPS || this.#spent.bytes >= BUDGET_BYTES;
+  }
+
   /** Whether the person is to be asked before a quiz's clip is fetched: its quiz waits for their tap, or the visit's budget is spent. */
   #asksFirst(quizId: string): boolean {
-    if (this.#spent.clips >= BUDGET_CLIPS || this.#spent.bytes >= BUDGET_BYTES) return true;
+    if (this.isSpent()) return true;
     return !this.#allowed.has(quizId) && (savesData() || waitsForTap(this.#app.context.storage.prefs, quizId));
   }
 
@@ -339,8 +345,13 @@ export class ClipQueue {
     if (job.stop.signal.aborted) return;
     if (result.ok) {
       this.#pauseMs = 0;
-      this.#end(job, result);
-      await this.#offerUndo(job, result);
+      this.#jobs = this.#jobs.filter((one) => one !== job);
+      // Whoever asked is told after the Undo was offered: the answer says whether there is one.
+      const undo = await this.#offerUndo(job, result).catch((error: unknown): TakenBack => {
+        console.error("Quizmage: the Undo of a free clip could not be offered", error);
+        return { isFinal: true };
+      });
+      job.settle({ ...result, undo });
     // The place asks for another file by now: that one is tried, or found to be the person's to add.
     } else if (result.reason === "changed" && (job.tries += 1) < TRIES) return;
     else this.#rest(job, result.reason, result);
@@ -372,18 +383,18 @@ export class ClipQueue {
    * Undo of a clip that somebody asked for, or that took the place of another one; the clips of a new quiz need none.
    * What is not as it was asked — only the first minute, a file that ends earlier — is said with it, or alone.
    */
-  async #offerUndo({ spot, before, keepUndo }: Job, { before: waiting, entry, text }: FreeFilled): Promise<void> {
+  async #offerUndo({ spot, before, keepUndo }: Job, { before: waiting, entry, text }: FreeFilled): Promise<TakenBack> {
     const { quizId, place } = spot;
     const hadFile = waiting[SLOTS[place].field] !== undefined;
     const said = hadFile ? this.#app.t("media.replaced.audio") : WANTED_WORDS[this.#app.lang].filled.audio;
     const message = text === null ? said : `${said}. ${text}`;
     if (!before && !hadFile) {
       if (text !== null && !this.#app.signal.aborted) this.#app.context.shell.toast(message);
-      return;
+      return {};
     }
     // Back to the old clip and not to the wait: that would fetch the same clip again.
     const back = before ?? without(waiting, place === "question" ? "wanted" : "answerWanted");
-    await offerClipUndo(shelfOf(this.#app, quizId), { before: back, place, now: entry.id, message }, { ...(keepUndo ? { keep: keepUndo } : {}) });
+    return offerClipUndo(shelfOf(this.#app, quizId), { before: back, place, now: entry.id, message }, { ...(keepUndo ? { keep: keepUndo } : {}) });
   }
 
   async #fill({ spot, stop }: Job): Promise<FreeResult> {

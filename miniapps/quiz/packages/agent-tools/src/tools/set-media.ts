@@ -8,7 +8,7 @@ import { type QuestionSpot, questionOf, quizOf } from "../find.ts";
 import { refusal, requiredId } from "../input.ts";
 import { notesText } from "../issues.ts";
 import { type Part, type PlaceNow, mediaFields, mediaJob } from "../media-job.ts";
-import { CAN_UNDO, askedText, cutText, noRoom, notInside, refusedText, secondsText } from "../media-words.ts";
+import { askedText, cutText, noRoom, notInside, refusedText, secondsText, undoText } from "../media-words.ts";
 import { showsFiles } from "../pictures.ts";
 import { done, fail, isFailure } from "../result.ts";
 import type { MediaSpot } from "../media-types.ts";
@@ -98,7 +98,7 @@ async function remove(call: Call): Promise<ToolResult> {
   if (!outcome.ok) return refused(call, outcome.reason);
   const what = now.clip ? "The clip was taken off." : "The person is no longer asked for this file.";
   const said = [...(now.clip || now.wanted ? [what] : []), ...(isClipKind ? ["The question is a text question now."] : [])];
-  return answer(call, [...said, CAN_UNDO].join(" "));
+  return answer(call, [...said, undoText(outcome)].join(" "));
 }
 
 /** `set_media`: one question's sound or film. */
