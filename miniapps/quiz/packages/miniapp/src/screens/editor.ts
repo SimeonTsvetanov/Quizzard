@@ -4,7 +4,7 @@
 // you type; typing never rebuilds the form. The live preview is the shared slide: next to the form
 // on a wide screen, behind the "Preview" switch on a phone.
 import {
-  EXPLANATION_MAX, HOST_NOTE_MAX, PROMPT_MAX, type Answer, type Quiz, canAddQuestion, canHaveMusic, canRemoveQuestion, editQuestion, freeAnswerTypes, mediaOf, setAnswerType, setQuestionKind, setRoundDefaults, shapeOf,
+  EXPLANATION_MAX, HOST_NOTE_MAX, PROMPT_MAX, type Answer, type Quiz, canAddQuestion, canHaveMusic, canRemoveQuestion, editQuestion, freeAnswerTypes, setAnswerType, setQuestionKind, setRoundDefaults, shapeOf,
 } from "@simeonts/quizzard-quiz-core";
 import type { LocalMedia } from "@simeonts/quizzard-quiz-player/render";
 import type { App } from "../app/state.ts";
@@ -17,7 +17,7 @@ import { answerChoices, canShow, kindChoices } from "../ui-registry.ts";
 import { mediaPicker } from "../kinds-ui/media-picker.ts";
 import { roundKindName } from "../round-kinds-ui.ts";
 import { backLink, emptyState, up } from "./common.ts";
-import { offerMediaUndo, questionFiles } from "./editor-files.ts";
+import { offerKindUndo, questionFiles } from "./editor-files.ts";
 import { editorHead, step } from "./editor-head.ts";
 import { missingNote } from "./missing-note.ts";
 import { timingFields } from "./editor-timing.ts";
@@ -92,9 +92,8 @@ function pickers(app: App, { question, round }: CardPlace): { kind: HTMLElement;
       view.stickyFor = id;
       view.stickyPart = "kind";
       app.draw('input[name="quiz-kind"]:checked');
-      // A kind that takes another file (or none) lets the question's file go: said, with Undo.
-      const lost = app.current ? mediaOf(now.question, app.current.media) : undefined;
-      if (lost && placeOf(app, id)?.question.media === undefined) offerMediaUndo(app, now.question, lost, "removed");
+      // A kind that takes another file (or none) lets the question's file go, and the file it waited for: said, with Undo.
+      offerKindUndo(app, now.question);
     },
   });
   const answer = chipPicker({

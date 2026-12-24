@@ -32,6 +32,20 @@ describe("a quiz that waits for files", () => {
     }));
   });
 
+  it("a type a newer version added is no wait, at either place, whatever the kind — as the core's list has it", () => {
+    const later = fc.record({ type: fc.constantFrom("audio", "video", "image", "hologram", ""), what: fc.constant("A clip") });
+    const question = fc.record({ kind: fc.constantFrom("text", "picture", "audio", "video", "from-later"), wanted: later, answerWanted: later }, { requiredKeys: ["kind"] });
+    fc.assert(fc.property(fc.array(question, { maxLength: 4 }), (fields) => {
+      const quiz = quizOf(fields);
+      const slots = wantedFiles(quiz, registries);
+      expect(waitsForFiles(quiz, registries)).toBe(slots.length > 0);
+      const found = (quiz.rounds[0]?.questions ?? []).flatMap((one) => [waitedFor(one, "question", registries), waitedFor(one, "answer", registries)]).filter((file) => file !== undefined);
+      expect(found).toEqual(slots.map((slot) => slot.wanted));
+      for (const file of found) expect(["audio", "video"]).toContain(file.type);
+    }));
+    expect(waitsForFiles(quizOf([{ kind: "picture", wanted: { type: "image", what: "A flag" }, answerWanted: { type: "hologram", what: "A ghost" } }]), registries)).toBe(false);
+  });
+
   it("a field left behind by an older version, for a type the kind no longer plays, is no wait", () => {
     expect(waitsForFiles(quizOf([{ kind: "text", wanted: { type: "audio", what: "A clip" } }]), registries)).toBe(false);
     expect(waitsForFiles(quizOf([{ kind: "audio", wanted: { type: "audio", what: "A clip" } }]), registries)).toBe(true);

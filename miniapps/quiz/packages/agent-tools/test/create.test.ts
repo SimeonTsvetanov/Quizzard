@@ -101,6 +101,24 @@ describe("create_quiz", () => {
   });
 });
 
+describe("a quiz that waits for as many files as one may", () => {
+  const songs = (count: number): readonly JsonObject[] => draftQuestions(count).map((question) => ({ ...question, audio: "A song" }));
+
+  it("takes no question and no round that asks for one more, and says why; ones that ask for none are added", async () => {
+    const workspace = fakeWorkspace();
+    const made = dataOf(await call(workspace, "create_quiz", { quiz: { name: "Songs", rounds: [{ name: "A", questions: songs(50) }, { name: "B", questions: songs(50) }, { name: "C", questions: draftQuestions(1) }] } }));
+    const quizId = textIn(made, "quizId");
+    const roundId = workspace.quiz(quizId).rounds[2]?.id ?? "";
+    const before = workspace.quiz(quizId);
+    const why = "Files a quiz may wait for: at most 100; this one asks for 101.";
+    expect(refusalOf(await call(workspace, "add_questions", { quizId, roundId, questions: songs(1) }))).toContain(why);
+    expect(refusalOf(await call(workspace, "add_round", { quizId, round: { name: "D", questions: songs(1) } }))).toContain(why);
+    expect(workspace.quiz(quizId)).toBe(before);
+    expect((await call(workspace, "add_questions", { quizId, roundId, questions: draftQuestions(1) })).ok).toBe(true);
+    expect((await call(workspace, "add_round", { quizId, round: { name: "D", questions: draftQuestions(1) } })).ok).toBe(true);
+  });
+});
+
 describe("add_round", () => {
   it("adds a standard round after the played rounds, before the tiebreak", async () => {
     const { workspace, quizId } = await exampleWorkspace();

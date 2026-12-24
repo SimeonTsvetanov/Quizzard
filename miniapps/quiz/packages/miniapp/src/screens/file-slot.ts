@@ -1,7 +1,7 @@
 // A question's places for a file and the one way a file gets into them (SPEC F7, §3.5): the checks and the preparation
 // (media/import.ts, loaded with the first file), the room on the device, the storing, and only then the question's
-// pointer to it — a refused file leaves nothing behind (AC5). The editor's pickers (editor-files.ts) and the files a
-// quiz waits for (wanted/fill.ts) both go through here.
+// pointer to it — a refused file leaves nothing behind (AC5), and neither does one whose question moved on while it was
+// read. The editor's pickers (editor-files.ts) and the files a quiz waits for (wanted/fill.ts) both go through here.
 import { type MediaEntry, type MediaType, type Question, type Quiz, changeQuestion, editQuestion, findQuestion, mediaUses, usedMediaBytes, withMedia, without } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { refusalText } from "../media/refusal-text.ts";
@@ -43,13 +43,19 @@ function askToKeep(app: App): void {
   void keepOnDevice();
 }
 
-/** Points the question at a file just stored; the question as it was, or `null` when nothing was changed. */
-function attach({ app, questionId, point }: Taking, quizId: string, entry: MediaEntry, blob: Blob): Question | null {
+/** The question a file is on its way to, while the creator is on and its quiz is the open one. */
+function target({ app, questionId }: Taking, quizId: string): Question | undefined {
   const now = app.current;
-  const before = now?.quiz.id === quizId ? findQuestion(now.quiz, questionId)?.question : undefined;
-  if (app.signal.aborted || !now || !before) return null;
+  return !app.signal.aborted && now?.quiz.id === quizId ? findQuestion(now.quiz, questionId)?.question : undefined;
+}
+
+/** Points the question at a file just stored; the question as it was, or `null` when nothing was changed. */
+function attach(taking: Taking, quizId: string, entry: MediaEntry, blob: Blob): Question | null {
+  const { app, point } = taking;
+  const now = app.current;
+  const before = target(taking, quizId);
+  if (!now || !before) return null;
   const next = point(now.quiz, entry.id);
-  // Nobody points at the stored file then: the quiz's next open clears it (app/open-quiz.ts).
   if (next === now.quiz) return null;
   app.media.add(entry.id, blob);
   askToKeep(app);
@@ -79,13 +85,18 @@ export async function takeFile(taking: Taking): Promise<Taken> {
   const result = await importMedia(file, { type, usedBytes, id: app.env.ids(), hasRoomFor });
   if (!result.ok) return { ok: false, refusal: refusalText(app.t, app.lang, result, usedBytes) };
   const entry: MediaEntry = { ...result.entry, ...known };
+  // Stopped, the question deleted or another quiz opened while the file was read: nothing is put on the device.
+  if (!target(taking, quizId)) return { ok: false, refusal: null };
   try {
     await app.store.putMedia(quizId, entry.id, result.blob);
   } catch {
     return { ok: false, refusal: refusalText(app.t, app.lang, { reason: "no-space", type, name: file.name, bytes: result.blob.size, mime: entry.mime }, usedBytes) };
   }
   const before = attach(taking, quizId, entry, result.blob);
-  return before ? { ok: true, entry, before } : { ok: false, refusal: null };
+  if (before) return { ok: true, entry, before };
+  // Nobody points at the stored file: it is taken off the device again (left over at worst: the quiz's next open sweeps unused files).
+  await app.store.deleteMedia(quizId, [entry.id]).catch(() => undefined);
+  return { ok: false, refusal: null };
 }
 
 /**
@@ -93,9 +104,11 @@ export async function takeFile(taking: Taking): Promise<Taken> {
  * that place. The question's own slot gives its kind back too; every other edit made since stays.
  * @param before - the question as it was
  * @param slot - the slot that was changed
- * @returns the edit, for the quiz as it is by then
+ * @param only - the id of the file the change put there, `null` when it left the slot empty: with it, the edit is made
+ *   only while the slot is still as that change left it — whatever was put there since is a later choice, and stays
+ * @returns the edit, for the quiz as it is by then; the same quiz when it changes nothing
  */
-export function giveBack(before: Question, slot: FileSlot): (quiz: Quiz) => Quiz {
+export function giveBack(before: Question, slot: FileSlot, only?: string | null): (quiz: Quiz) => Quiz {
   // The answer's file and the music are fields of their own: the question's kind and its own file are left as they are now.
   const restore: Readonly<Record<FileSlot, (quiz: Quiz) => Quiz>> = {
     question: (quiz) => changeQuestion(quiz, before.id, (question) => ({
@@ -112,5 +125,9 @@ export function giveBack(before: Question, slot: FileSlot): (quiz: Quiz) => Quiz
     })),
     music: (quiz) => editQuestion(quiz, before.id, { music: before.music ?? null }),
   };
-  return restore[slot];
+  if (only === undefined) return restore[slot];
+  return (quiz) => {
+    const now = findQuestion(quiz, before.id)?.question;
+    return now && (now[SLOTS[slot].field]?.id ?? null) === only ? restore[slot](quiz) : quiz;
+  };
 }

@@ -7,7 +7,7 @@ import { type WantedFile, setWanted, wantedFiles } from "@simeonts/quizzard-quiz
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as Convert from "../src/media/cut/convert.ts";
 import type { Route } from "../src/app/routes.ts";
-import { type Checklist, checklistOf } from "../src/wanted/checklist.ts";
+import { type Checklist, checklistOf, tellChecklist } from "../src/wanted/checklist.ts";
 import type { WantedRow } from "../src/wanted/rows.ts";
 import { type FakeApp, fakeApp, pubNight } from "./agent-app.ts";
 import { clipFile } from "./clip-files.ts";
@@ -85,9 +85,9 @@ describe("several files picked at once", () => {
     const { list, row, idle } = night(sound("Alpha"), sound("Beta"), sound("Gamma"));
     list.pickMany([mp3("alpha.mp3")]);
     await idle();
-    list.pickMany([mp3("03 - unknown.mp3")]);
+    list.pickMany([mp3("03.mp3")]);
     await idle();
-    expect(row(2).state).toMatchObject({ kind: "filled", entry: { name: "03 - unknown.mp3" } });
+    expect(row(2).state).toMatchObject({ kind: "filled", entry: { name: "03.mp3" } });
   });
 
   it("a file for a row that has its file already is not put anywhere, and is named", async () => {
@@ -209,6 +209,60 @@ describe("after a row was filled", () => {
     expect(quiz().rounds[0]?.questions[0]?.media?.id).toBe(filled);
     expect(row(0).state).toMatchObject({ kind: "filled", entry: { id: filled, source: { from: 2, to: 5 } } });
     expect(wantedFiles(quiz())).toEqual([]);
+  });
+
+  it("Take off takes only the clip the row was filled with: a file put there since, in the editor, stays, and the row says so", async () => {
+    const { fake, list, quiz, row, idle } = night(sound("Alpha", { from: 2, to: 5 }));
+    list.fill(row(0).key, mp3("alpha.mp3"));
+    await idle();
+    const id = quiz().rounds[0]?.questions[0]?.id ?? "";
+    fake.app.change(editQuestion(quiz(), id, { media: { id: "other" } }), [...(fake.app.current?.media ?? []), { id: "other", type: "audio", mime: "audio/mpeg", name: "other.mp3", bytes: 5, seconds: 2 }]);
+    const [before, toasts] = [quiz(), fake.toasts.length];
+    const heard = vi.fn();
+    list.subscribe(heard);
+    list.takeOff(row(0).key);
+    expect(quiz()).toBe(before);
+    expect(quiz().rounds[0]?.questions[0]).toMatchObject({ media: { id: "other" } });
+    expect(wantedFiles(quiz())).toEqual([]);
+    expect(row(0).state).toMatchObject({ kind: "filled", entry: { name: "other.mp3" }, text: "Another file is here now, so nothing was taken off. Change it in the question." });
+    expect(fake.toasts).toHaveLength(toasts);
+    expect(heard).toHaveBeenCalledWith(null);
+  });
+
+  it("the question asks for another file by the time the clip is cut: the row is open, says so, and the new request still waits", async () => {
+    const { fake, list, quiz, row, idle } = night(sound("Alpha", { from: 2, to: 5 }));
+    const id = quiz().rounds[0]?.questions[0]?.id ?? "";
+    vi.spyOn(fake.store, "putMedia").mockImplementation(() => {
+      fake.app.change(setWanted(quiz(), id, "question", sound("Omega", { from: 1, to: 2 }), fake.env));
+      return Promise.resolve();
+    });
+    list.fill(row(0).key, mp3("alpha.mp3"));
+    await idle();
+    expect(row(0).state).toEqual({ kind: "open", text: "The question asks for another file now. Choose the file again.", cut: null });
+    expect(row(0).slot.wanted).toMatchObject({ what: "Omega", from: 1, to: 2 });
+    expect(quiz().rounds[0]?.questions[0]?.media).toBeUndefined();
+  });
+
+  it("told that the quiz was changed from outside, it tells who shows it, and goes on with what was left", async () => {
+    const { fake, list, quiz, shown, row, idle } = night(sound("Alpha"), sound("Beta"));
+    const heard = vi.fn();
+    list.subscribe(heard);
+    const id = quiz().rounds[0]?.questions[1]?.id ?? "";
+    fake.app.change(setWanted(quiz(), id, "question", sound("Gamma"), fake.env));
+    expect(heard).not.toHaveBeenCalled();
+    tellChecklist(fake.app, "a quiz nobody has a list for");
+    expect(heard).not.toHaveBeenCalled();
+    tellChecklist(fake.app, list.quizId);
+    expect(heard).toHaveBeenCalledExactlyOnceWith(null);
+    expect(shown()).toEqual(["1 open Alpha", "2 open Gamma"]);
+    // A file left waiting when a game began goes in once somebody says the quiz moved.
+    fake.app.route = { screen: "play", quiz: list.quizId };
+    list.fill(row(0).key, mp3("alpha.mp3"));
+    expect(row(0).state.kind).toBe("waiting");
+    fake.app.route = { screen: "quiz", quiz: list.quizId };
+    list.quizChanged();
+    await idle();
+    expect(row(0).state.kind).toBe("filled");
   });
 
   it("the row shows the clip the question has now, and is gone with it", async () => {

@@ -3,6 +3,7 @@
 // shapes and the problem sentences are the same ones — and add what was read with the core's own edits.
 import { type Quiz, type Round, changeRound, fillTiebreak, insertRound, isApart, renameRound, shapeOf, tiebreakOf } from "@simeonts/quizzard-quiz-core";
 import { type DraftOptions, type PendingPicture, fromDraft, isRoundChoice, questionsFromDraft, roundFromDraft, tiebreakFromDraft } from "@simeonts/quizzard-quiz-core/draft";
+import { wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import { CHANGES, QUIZ_ID, ROUND_ID, defaultToolEnv, defineTool } from "../define.ts";
 import { coreEnv, outcomeFailure, quizOf, roundOf, save } from "../find.ts";
 import { type Input, type Raw, isRaw, openInput, refusal, requiredId } from "../input.ts";
@@ -162,7 +163,7 @@ function readQuestions(quiz: Quiz, round: Round, list: unknown, workspace: Works
     const made = read.questions ?? [];
     return { ...(read.questions ? { next: fillTiebreak(quiz, made, round.name, core) } : {}), issues: read.issues, pictures: [], ids: made.map((question) => question.id) };
   }
-  const read = questionsFromDraft({ questions: list }, round, core);
+  const read = questionsFromDraft({ questions: list }, round, core, wantedFiles(quiz, env.registries).length);
   const made = read.questions ?? [];
   const next = changeRound(quiz, round.id, (one) => ({ ...one, questions: [...one.questions, ...made] }));
   return { ...(read.questions ? { next } : {}), issues: read.issues, pictures: read.pictures, ids: made.map((question) => question.id) };

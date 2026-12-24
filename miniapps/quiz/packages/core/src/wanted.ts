@@ -4,13 +4,13 @@
  * of its own (`@simeonts/quizzard-quiz-core/wanted`), so the creator's first open never loads it.
  */
 import * as limits from "./limits.ts";
-import type { Question, Quiz, Round, WantedFile } from "./model.ts";
+import type { Question, Quiz, Round, WaitedFile, WantedFile } from "./model.ts";
 import { type Env, defaultEnv, findQuestion, without } from "./ops.ts";
 import { changeQuestion, setQuestionKind } from "./question-ops.ts";
 import { type Registries, defaultRegistries, shapeOf } from "./registries.ts";
 import { isApart } from "./rounds/apart.ts";
 
-export type { FreeClip, MediaSource, WantedFile } from "./model.ts";
+export type { FreeClip, MediaSource, WaitedFile, WantedFile } from "./model.ts";
 export * from "./wanted-match.ts";
 
 /** Where a wanted file goes: the question's own file, or the one shown with its answer. */
@@ -25,7 +25,7 @@ export interface WantedSlot {
   /** The question's index in its round. */
   readonly index: number;
   readonly place: WantedPlace;
-  readonly wanted: WantedFile;
+  readonly wanted: WaitedFile;
 }
 
 /** The fields of a question each place uses. */
@@ -49,10 +49,24 @@ export function isCutRange(from = 0, to?: number): boolean {
   return to === undefined || (Number.isFinite(to) && to - from >= limits.CUT_MIN_SECONDS - ROUNDING);
 }
 
-/** The wanted file with its texts trimmed and cut to their limits; `undefined` when it asks for nothing or its part cannot be cut. */
-function cleanWanted(wanted: WantedFile): WantedFile | undefined {
+/** Whether a wanted file is of a type this version knows. One of a newer Quizmage's types is kept in the quiz and waited for nowhere. */
+function isKnown(wanted: WantedFile | undefined): wanted is WaitedFile {
+  return wanted?.type === "audio" || wanted?.type === "video";
+}
+
+/** Whether two values of a quiz hold the same, whatever the order of their fields. */
+function isSame(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  const [one, other] = [a as Readonly<Record<string, unknown>>, b as Readonly<Record<string, unknown>>];
+  const keys = Object.keys(one).filter((key) => one[key] !== undefined);
+  return keys.length === Object.keys(other).filter((key) => other[key] !== undefined).length && keys.every((key) => isSame(one[key], other[key]));
+}
+
+/** The wanted file with its texts trimmed and cut to their limits; `undefined` when it asks for nothing, its part cannot be cut or its type is not known. */
+function cleanWanted(wanted: WantedFile): WaitedFile | undefined {
   const what = limits.cutAtWord(wanted.what.trim(), limits.WANTED_TEXT_MAX);
-  if (what === "" || !isCutRange(wanted.from, wanted.to)) return undefined;
+  if (what === "" || !isKnown(wanted) || !isCutRange(wanted.from, wanted.to)) return undefined;
   const name = limits.cut((wanted.name ?? "").trim(), limits.WANTED_NAME_MAX).trim();
   const rest = without(wanted, "name");
   return name === "" ? { ...rest, what } : { ...rest, what, name };
@@ -68,14 +82,14 @@ function showsFiles(round: Round, registries: Registries): boolean {
  * The file a question waits for at a place. One for the question's own file counts only while the question's kind plays
  * that type: an older Quizmage changes the kind and keeps the field, and then nothing waits any more.
  */
-function wantedAt(question: Question, place: WantedPlace, registries: Registries): WantedFile | undefined {
+function wantedAt(question: Question, place: WantedPlace, registries: Registries): WaitedFile | undefined {
   const wanted = question[FIELDS[place].wanted];
-  if (place === "answer" || wanted?.type === registries.kinds.get(question.kind)?.mediaType) return wanted;
-  return undefined;
+  if (!isKnown(wanted)) return undefined;
+  return place === "answer" || wanted.type === registries.kinds.get(question.kind)?.mediaType ? wanted : undefined;
 }
 
 /** The quiz with the question's kind changed to one that plays the type; `undefined` when this version knows no such kind, or not the question's own. */
-function withKindFor(quiz: Quiz, question: Question, type: WantedFile["type"], env: Env): Quiz | undefined {
+function withKindFor(quiz: Quiz, question: Question, type: WaitedFile["type"], env: Env): Quiz | undefined {
   const own = env.registries.kinds.get(question.kind);
   if (!own) return undefined;
   if (own.mediaType === type) return quiz;
@@ -117,16 +131,21 @@ export function clearWanted(quiz: Quiz, questionId: string, place: WantedPlace):
 
 /**
  * Points a question at the file it waited for and stops waiting, in one change. The same quiz when it waits for none
- * there — the person may have filled, cleared or changed the question while the clip was on its way.
+ * there — the person may have filled, cleared or changed the question while the clip was on its way — or, with `only`,
+ * when it waits for another file by now: a clip cut for one request never answers the next.
  * @param quiz - the quiz
  * @param questionId - the question
  * @param place - its own file, or the one shown with its answer
  * @param mediaId - the stored file's id
  * @param registries - which question kinds play which type
+ * @param only - the wanted file the clip was made for, as it was read then; left out = whatever is waited for there
  */
-export function fillWanted(quiz: Quiz, questionId: string, place: WantedPlace, mediaId: string, registries: Registries = defaultRegistries): Quiz {
+export function fillWanted(quiz: Quiz, questionId: string, place: WantedPlace, mediaId: string, registries: Registries = defaultRegistries, only?: WantedFile): Quiz {
   const { wanted, media } = FIELDS[place];
-  return changeQuestion(quiz, questionId, (question) => (wantedAt(question, place, registries) ? { ...without(question, wanted), [media]: { id: mediaId } } : question));
+  return changeQuestion(quiz, questionId, (question) => {
+    const now = wantedAt(question, place, registries);
+    return now && (only === undefined || isSame(now, only)) ? { ...without(question, wanted), [media]: { id: mediaId } } : question;
+  });
 }
 
 /**

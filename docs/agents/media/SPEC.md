@@ -75,6 +75,7 @@ Wikimedia Commons; add a file from the person's device without the person's tap.
 ```ts
 /** A file a question waits for (core/src/wanted.ts). Text in it was typed by an assistant or a person: untrusted. */
 interface WantedFile {
+  /** "audio" or "video" today; an open string in the file's schema (below). */
   readonly type: "audio" | "video";
   /** What to add, for the person: "The first 20 s of the Bulgarian anthem, instrumental". 1–200 characters. */
   readonly what: string;
@@ -92,36 +93,50 @@ interface WantedFile {
 
 - `Question.wanted?: WantedFile` (for `media`) and `Question.answerWanted?: WantedFile` (for `answerMedia`). Added
   to `questionSchema` as optional loose objects. No migration, no `QUIZ_VERSION` change; an older Quizmage keeps
-  the fields untouched (`model.ts:3-5`). `play` and `freeState` are open strings, as a kind and an answer type are: a
-  value a later version adds is kept, never a reason to refuse the quiz. A `file` or `wiki` in an opened quiz file is
+  the fields untouched (`model.ts:3-5`). `type`, `play` and `freeState` are open strings, as a kind and an answer type
+  are: a value a later version adds is kept, never a reason to refuse the quiz. A wanted file of a `type` this version
+  does not know is waited for nowhere (`wantedFiles`, `fillWanted`, `setWanted`, the sheet, the quiz screen's line and
+  the editor's note all pass it by); `withoutWanted` still strips it, as it strips every wanted file. A `file` or `wiki` in an opened quiz file is
   therefore any text: what fetches it checks it first.
 - `MediaEntry.source?: { name?: string; seconds?: number; from: number; to: number; commons?: string }`: what the
   stored clip is a part of. Written by every cut (the window's too). It is information for reading; the app does
   not need it to play.
 - **Filling a slot removes `wanted`** in the same change that sets `media` (`editQuestion` too, whoever calls it); Undo
-  brings both back. A kind that cannot play the wanted type drops it, as it drops the file.
+  brings both back. A kind that cannot play the wanted type drops it, as it drops the file — with Undo also when the
+  question had no file yet, and so only the wait is lost. An Undo takes back only what its own change left there: a
+  file put in the place since is a later choice and stays.
 - A wanted file changes the question's kind as a picked file would (`setQuestionKind`: text → audio/video). Only
   where the creator shows a question's file: standard rounds and the Safe (the pictures' rule, `agent-tools/src/pictures.ts:35-39`).
 - **Readiness does not change.** A question with `wanted` and no `media` is unfinished with the part `file`
   (`ready.ts:118`). "Not finished" counts, the question before Play and before export all work as today.
 - **Limits** (`limits.ts`): `WANTED_TEXT_MAX` 200, `WANTED_NAME_MAX` 80, shortest cut 0.5 s (the trim bar's
-  `MIN_LENGTH`), `WANTED_PER_QUIZ_MAX` 100. The size limits are today's: 15 / 50 / 250 MB after the cut.
+  `MIN_LENGTH`), `WANTED_PER_QUIZ_MAX` 100 — for a whole draft, and for a round or questions added to a quiz, counted with what it waits
+  for already (too-many-clips); a copied question waits for nothing when its quiz is full. The size limits are today's:
+  15 / 50 / 250 MB after the cut.
 - **Ops** (`core/src/wanted.ts`, pure): `setWanted`, `clearWanted`, `wantedFiles(quiz)` (in play order, with
-  place), `fillWanted(quiz, questionId, place, mediaId)`, `matchFiles(slots, fileNames)` (below), `withoutWanted(quiz)`.
+  place), `fillWanted(quiz, questionId, place, mediaId, registries, only?)` — with `only`, the wanted file a clip was
+  made for, it fills only while the place still waits for exactly that one —, `matchFiles(slots, fileNames)` (below),
+  `withoutWanted(quiz)`.
 - **Where `wanted` is stripped** (`withoutWanted`): the exported one-file quiz and whatever a game hands to the
   player or to a room. The saved `.quiz` file **keeps** it, so a quiz can be finished on another device.
 - **Draft format** (`core/src/draft`, shared by the tools, the inbox and the relay's check): a question may have
   `"audio"` or `"video"`: a string (= `what`) or `{ "want", "name"?, "free"?, "from"?, "to"? }`. `free` is
-  `"File:….ogg"` or `{ "of": "Bulgaria", "play": "anthem" }`; every address is refused, Wikimedia's own too. Not both, and
-  not with `picture`. New problem sentences in `issue.ts`: clip-and-picture, clip-not-in-this-round, cut-range,
+  `"File:….ogg"` or `{ "of": "Bulgaria", "play": "anthem" }`; every address is refused, Wikimedia's own too — in `of` as
+  well: what starts with a scheme, `//`, `www.` or a host and a path (`youtu.be/abc`) is no title ("AC/DC" and
+  "Youtube.com" are). A description that is nothing but an address or a `File:` name is refused; one that only starts
+  like one ("File: the anthem, first 20 s") is words. Not both, and not with `picture`. New problem sentences in `issue.ts`: clip-and-picture, clip-not-in-this-round, cut-range,
   want-empty, free-not-commons, too-many-clips (`WANTED_PER_QUIZ_MAX`). All stop the draft; only a tiebreak question's
   clip is left out and said, as its picture is. The reader before this one ignores `audio` and `video` without a word:
   the question arrives as a text question (checked 2026-12-24).
 
 `matchFiles` (pure, property-tested): a file is offered only to slots of its type. File names and each slot's
-`name` (else `what`) are lowercased, stripped of accents, punctuation and endings, and compared by shared words.
-A leading number in a file name ("03 - …") matches the slot's place in the checklist. A file goes to a slot only
-when that pairing is the single best for both; everything else comes back as "not matched" for the person to
+`name` (else `what`) are lowercased, stripped of accents, punctuation and endings, written in Latin letters
+(Bulgarian's streamlined system: ж = zh, ч = ch, ш = sh, щ = sht, ц = ts, ю = yu, я = ya, ъ = a, ь = y, й = y; the
+common variants kh, c, j, ia count as the same) and compared by shared words: "Mila Rodino.mp3" is for "Мила Родино".
+A leading number in a file name matches the slot's place in the checklist. It places the file alone only when the
+name says nothing else ("2.mp3", "03 - x.mp3"); beside a name ("02 Mila Rodino.mp3", "04 Untitled.mp3") it is the
+album's track number as likely as not, so it only decides between slots the words fit alike. A file goes to a slot
+only when that pairing is the single best for both; everything else comes back as "not matched" for the person to
 assign.
 
 ## 5. Tools: two new, five wider (14 → 16)
@@ -203,7 +218,11 @@ The pasted-prompt guide ("Make a quiz with AI") gets this section only after Mon
   or the file must be cut anyway (`mustCut`), and `canCut(type)`, it is cut with `cutClip` (video 720p, "medium",
   the type's `maxBytes`), no window. `to` past the file's end is brought to the end; `from` past the end → not
   cut, the row says so and offers the cut window. No encoders: a file that fits is taken whole and the row says
-  "plays whole"; one that does not fit gets today's refusal text.
+  "plays whole"; one that does not fit gets today's refusal text. The clip answers the request it was cut for and no
+  other: when the slot asks for another file by the time it is ready (another song, another part, a video), the quiz
+  stays as it is, the clip is taken off the device and the row says "asks another". A cut keeps its file's text tags
+  (title, artist) and never its cover art.
+- **Several files at once** go by `matchFiles` (§4): by name, in Cyrillic or Latin letters; a bare number by place.
 - **Copy before encode** (MD-00, 2026-12-24: confirmed in Chromium; Safari open): an MP3 or M4A that only needs
   trimming is cut by copying its packets — no encoder, no quality loss, works where `canCut` is false. Else
   `cutClip`. MP3 stays MP3 and needs `copy: {mode: "forced", shiftTolerance: Infinity}`; M4A stays M4A. The piece
@@ -271,6 +290,9 @@ One loud line when they must act; items one under another; the action lives wher
 | cutting | Cutting… {{percent}} % | Изрязвам… {{percent}} % |
 | whole | This browser cannot cut clips. The file plays whole. | Този браузър не може да изрязва клипове. Файлът се пуска целият. |
 | shorter | The file is shorter than the part that was asked for. | Файлът е по-къс от частта, която е поискана. |
+| asks another | The question asks for another file now. Choose the file again. | Въпросът вече иска друг файл. Изберете файла отново. |
+| not taken off | Another file is here now, so nothing was taken off. Change it in the question. | Тук вече има друг файл, затова нищо не беше махнато. Сменете го във въпроса. |
+| no longer wanted (toast, Undo) | The question no longer waits for a file | Въпросът вече не чака файл |
 | not free | No free clip was found. Add your own file. | Не намерих свободен клип. Добавете свой файл. |
 | from Commons | From Wikimedia Commons · {{credit}} | От Wikimedia Commons · {{credit}} |
 | editor | Wanted: {{what}} | Търси се: {{what}} |

@@ -62,6 +62,12 @@ export interface WantedWords {
   readonly whole: string;
   /** The picked file ends before the part that was asked for does. */
   readonly shorter: string;
+  /** The question asks for another file than the one the picked file was cut for. */
+  readonly asksAnother: string;
+  /** "Take off" on a row whose place got another file since, in the editor. */
+  readonly notTakenOff: string;
+  /** The toast with Undo after a file that was put in ended the wait for another one. */
+  readonly noLongerWanted: string;
   /** The toast with Undo after an empty place was filled in the editor. */
   readonly filled: Readonly<Record<ClipType, string>>;
   /** The editor's line over the picker. */
@@ -97,6 +103,9 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     notAdded: (count) => (count === 1 ? "1 file was not added. “Add files” says why." : `${String(count)} files were not added. “Add files” says why.`),
     whole: "This browser cannot cut clips. The file plays whole.",
     shorter: "The file is shorter than the part that was asked for.",
+    asksAnother: "The question asks for another file now. Choose the file again.",
+    notTakenOff: "Another file is here now, so nothing was taken off. Change it in the question.",
+    noLongerWanted: "The question no longer waits for a file",
     filled: { audio: "Audio added", video: "Video added" },
     wanted: (what) => `Wanted: ${what}`,
   },
@@ -127,6 +136,9 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     notAdded: (count) => (count === 1 ? "1 файл не беше добавен. „Добави файлове“ казва защо." : `${String(count)} файла не бяха добавени. „Добави файлове“ казва защо.`),
     whole: "Този браузър не може да изрязва клипове. Файлът се пуска целият.",
     shorter: "Файлът е по-къс от частта, която е поискана.",
+    asksAnother: "Въпросът вече иска друг файл. Изберете файла отново.",
+    notTakenOff: "Тук вече има друг файл, затова нищо не беше махнато. Сменете го във въпроса.",
+    noLongerWanted: "Въпросът вече не чака файл",
     filled: { audio: "Аудиото е добавено", video: "Видеото е добавено" },
     wanted: (what) => `Търси се: ${what}`,
   },
@@ -157,6 +169,9 @@ export const WANTED_WORDS: Readonly<Record<Lang, WantedWords>> = {
     notAdded: (count) => (count === 1 ? "1 Datei wurde nicht hinzugefügt. „Dateien hinzufügen“ sagt, warum." : `${String(count)} Dateien wurden nicht hinzugefügt. „Dateien hinzufügen“ sagt, warum.`),
     whole: "Dieser Browser kann keine Clips zuschneiden. Die Datei wird ganz abgespielt.",
     shorter: "Die Datei ist kürzer als der gewünschte Teil.",
+    asksAnother: "Die Frage verlangt inzwischen eine andere Datei. Wähle die Datei noch einmal aus.",
+    notTakenOff: "Hier liegt inzwischen eine andere Datei, deshalb wurde nichts entfernt. Ändere sie in der Frage.",
+    noLongerWanted: "Die Frage wartet nicht mehr auf eine Datei",
     filled: { audio: "Ton hinzugefügt", video: "Video hinzugefügt" },
     wanted: (what) => `Gesucht: ${what}`,
   },

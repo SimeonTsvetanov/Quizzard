@@ -6,6 +6,7 @@
 import "./texts.ts";
 import { MAX_QUESTIONS_PER_ROUND, type MediaEntry, type Question, type Quiz, type Round, usedMediaBytes, withMedia } from "@simeonts/quizzard-quiz-core";
 import { type DraftIssue, type QuizWishes, addQuestionsPrompt, fromDraft, newQuizPrompt, questionsFromDraft, quizLang } from "@simeonts/quizzard-quiz-core/draft";
+import { wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import { freeName } from "../../app/library-load.ts";
 import type { App } from "../../app/state.ts";
 import { withRules } from "../round-rules.ts";
@@ -147,7 +148,7 @@ export function addQuestionsJob(app: App, quiz: Quiz, round: Round, note: Status
       const now = stillOpen(app, window, quiz.id, round.id);
       const draft = now && pasted(app, window);
       if (!now || !draft) return;
-      const result = questionsFromDraft(draft, current(), app.env);
+      const result = questionsFromDraft(draft, current(), app.env, wantedFiles(now.quiz, app.env.registries).length);
       if (!result.questions) {
         window.showProblems(result.issues);
         return;

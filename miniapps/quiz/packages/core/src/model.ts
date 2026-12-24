@@ -36,7 +36,8 @@ export type FreeClip =
 
 /** A file a question waits for (wanted.ts; agents media SPEC §4). Its texts were typed by an assistant or a person: untrusted, shown as plain text. */
 export interface WantedFile {
-  readonly type: "audio" | "video";
+  /** What kind of file. A type a newer Quizmage added is kept, and this version waits for nothing there. */
+  readonly type: Open<"audio" | "video">;
   /** What to add, for the person: "The first 20 s of the Bulgarian anthem, instrumental". */
   readonly what: string;
   /** Words a file's name is matched by when several are picked at once: "Mila Rodino". */
@@ -49,6 +50,9 @@ export interface WantedFile {
   /** Set by the app after it tried `free`: why it is the person's turn now. */
   readonly freeState?: Open<"not-found" | "cannot-convert" | "too-big">;
 }
+
+/** A wanted file of a type this version knows: the only ones it lists, fills and asks for. */
+export type WaitedFile = Omit<WantedFile, "type"> & { readonly type: "audio" | "video" };
 
 /** What a stored clip is a part of, written by every cut. For reading only: the clip plays without it. */
 export interface MediaSource {
@@ -186,7 +190,7 @@ const seconds = z.number().nonnegative();
 
 /** Schema of {@link WantedFile}. Its lengths are not checked here (limits.ts explains why). */
 export const wantedFileSchema = z.looseObject({
-  type: z.enum(["audio", "video"]),
+  type: z.string(),
   what: z.string(),
   name: z.string().optional(),
   from: seconds.optional(),

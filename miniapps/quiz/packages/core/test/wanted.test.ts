@@ -39,7 +39,7 @@ describe("the format, still version 1", () => {
   });
 
   it.each([
-    ["another type", { type: "image", what: "x" }],
+    ["a type that is no text", { type: 7, what: "x" }],
     ["no description", { type: "audio" }],
     ["a time before the start", { type: "audio", what: "x", from: -1 }],
     ["a free clip that names nothing", { type: "audio", what: "x", free: {} }],
@@ -55,6 +55,20 @@ describe("the format, still version 1", () => {
     const opened = mustOpen(file);
     expect(JSON.stringify(opened)).toBe(JSON.stringify(file));
     expect(wantedFiles(opened.quiz).filter((slot) => slot.questionId === "q1").map((slot) => slot.wanted)).toEqual([wanted, wanted]);
+  });
+
+  it.each(["image", "hologram", ""])("a type a newer Quizmage added (%j) does not lock the quiz out: it is kept, and this version waits for nothing there", (type) => {
+    const wanted = { type, what: "x", from: 1, to: 9 };
+    // Also on a picture question, whose kind a wanted "image" would fit.
+    for (const id of ["q1", "q4"]) {
+      const file = withFields(id, { kind: id === "q4" ? "picture" : "audio", wanted, answerWanted: wanted });
+      const opened = mustOpen(file);
+      expect(JSON.stringify(opened)).toBe(JSON.stringify(file));
+      const { quiz } = opened;
+      expect(wantedFiles(quiz).some((slot) => slot.questionId === id)).toBe(false);
+      for (const place of ["question", "answer"] as const) expect(fillWanted(quiz, id, place, "m9")).toBe(quiz);
+      expect(JSON.stringify(withoutWanted(quiz))).not.toMatch(/wanted"/i);
+    }
   });
 
   it("a text over its limit does not lock the quiz out", () => {
@@ -117,6 +131,12 @@ describe("setWanted", () => {
     expect(setWanted(quiz, id, "question", wanted) !== quiz).toBe(isTaken);
   });
 
+  it("asks for no file of a type this version does not know", () => {
+    const quiz = sampleQuiz([1]);
+    const id = questionAt(quiz, 0, 0).id;
+    for (const place of ["question", "answer"] as const) expect(setWanted(quiz, id, place, { type: "hologram", what: "A hologram" })).toBe(quiz);
+  });
+
   it("gives the same quiz back for an empty description, an unknown question or a kind from a newer version", () => {
     expect(setWanted(quiz, id, "question", { type: "audio", what: " " })).toBe(quiz);
     expect(setWanted(quiz, "nope", "question", ANTHEM)).toBe(quiz);
@@ -153,6 +173,38 @@ describe("setWanted", () => {
   });
 });
 
+describe("a copy of a question that waits for files", () => {
+  const env = (): core.Env => ({ ids: () => "copy", registries: core.defaultRegistries });
+  const plain = sampleQuiz([2]);
+  const id = questionAt(plain, 0, 0).id;
+  const asked = setWanted(setWanted(plain, id, "question", ANTHEM), id, "answer", SCENE);
+
+  it("waits for the same files", () => {
+    const copied = core.duplicateQuestion(asked, id, env());
+    expect(questionAt(copied, 0, 1)).toMatchObject({ id: "copy", kind: "audio", wanted: ANTHEM, answerWanted: SCENE });
+    expect(wantedFiles(copied)).toHaveLength(4);
+  });
+
+  it("waits for none when the quiz would wait for more than it may: the copy is made, the quiz stays within its limit", () => {
+    let full = sampleQuiz([50, 50, 2]);
+    for (const one of questionIds(full).slice(0, core.WANTED_PER_QUIZ_MAX - 1)) full = setWanted(full, one, "question", ANTHEM);
+    const lastId = questionAt(full, 2, 0).id;
+    full = setWanted(full, lastId, "answer", SCENE);
+    expect(wantedFiles(full)).toHaveLength(core.WANTED_PER_QUIZ_MAX);
+    const copied = core.duplicateQuestion(full, lastId, env());
+    expect(questionAt(copied, 2, 1)).toEqual({ ...questionAt(clearWanted(full, lastId, "answer"), 2, 0), id: "copy" });
+    expect(wantedFiles(copied)).toHaveLength(core.WANTED_PER_QUIZ_MAX);
+    // One below the limit there is room for one more, not for the two of a question that waits at both places.
+    const below = clearWanted(full, questionAt(full, 0, 0).id, "question");
+    const one = core.duplicateQuestion(below, lastId, env());
+    expect(questionAt(one, 2, 1)).toMatchObject({ id: "copy", answerWanted: SCENE });
+    expect(wantedFiles(one)).toHaveLength(core.WANTED_PER_QUIZ_MAX);
+    const both = setWanted(clearWanted(below, questionAt(full, 0, 1).id, "question"), lastId, "question", ANTHEM);
+    expect(wantedFiles(both)).toHaveLength(core.WANTED_PER_QUIZ_MAX - 1);
+    expect(wantedFiles(core.duplicateQuestion(both, lastId, env()))).toHaveLength(core.WANTED_PER_QUIZ_MAX - 1);
+  });
+});
+
 describe("clearWanted, fillWanted", () => {
   const plain = sampleQuiz([2]);
   const id = questionAt(plain, 0, 0).id;
@@ -170,6 +222,26 @@ describe("clearWanted, fillWanted", () => {
   it("nothing is filled where nothing waits: another question, a cleared one, one that is a text question again", () => {
     for (const quiz of [plain, clearWanted(asked, id, "question"), core.setQuestionKind(asked, id, "text")]) expect(fillWanted(quiz, id, "question", "late")).toBe(quiz);
     expect(fillWanted(asked, "nope", "question", "m1")).toBe(asked);
+  });
+
+  it("a clip made for one request does not answer another: the file asked for was changed meanwhile", () => {
+    const again = setWanted(asked, id, "question", { ...ANTHEM, what: "Another song" });
+    expect(fillWanted(again, id, "question", "m1", undefined, ANTHEM)).toBe(again);
+    const film = setWanted(asked, id, "question", SCENE);
+    expect(fillWanted(film, id, "question", "m1", undefined, ANTHEM)).toBe(film);
+    expect(questionAt(film, 0, 0)).toMatchObject({ kind: "video", wanted: SCENE });
+    const answer = setWanted(asked, id, "answer", { ...SCENE, from: 3 });
+    expect(fillWanted(answer, id, "answer", "m2", undefined, SCENE)).toBe(answer);
+  });
+
+  it("the same request, read again or written in another order, is still answered", () => {
+    const reordered = Object.fromEntries([...Object.entries(ANTHEM).reverse(), ["free", undefined]]) as unknown as WantedFile;
+    expect(Object.keys(reordered)).not.toEqual(Object.keys(ANTHEM));
+    expect(fillWanted(asked, id, "question", "m1", undefined, reordered)).toEqual(fillWanted(asked, id, "question", "m1"));
+    const free: WantedFile = { ...SCENE, free: { wiki: "en", of: "Bulgaria", play: "video" } };
+    const withFree = setWanted(asked, id, "answer", free);
+    expect(questionAt(fillWanted(withFree, id, "answer", "m2", undefined, JSON.parse(JSON.stringify(free)) as WantedFile), 0, 0)).toMatchObject({ answerMedia: { id: "m2" } });
+    expect(fillWanted(withFree, id, "answer", "m2", undefined, { ...free, free: { wiki: "bg", of: "Bulgaria", play: "video" } })).toBe(withFree);
   });
 
   it("clearing keeps the kind, and gives the same quiz back when nothing waited", () => {

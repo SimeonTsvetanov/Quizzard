@@ -15,7 +15,7 @@ neither starts, waits for or blocks the other (online PLAN §0a fence 5).
 - **A deploy** runs only when asked for, after the tests, and only in `SimeonTsvetanov/Quizzard` (never a fork, never a
   pull request): a push whose **head** commit message contains `[deploy rooms]` (the push must touch one of the paths
   above), or, once the file is on `main`, Actions → Rooms → Run workflow with **deploy** ticked. Deploys never overlap.
-- **A person approves every deploy.** The deploy job runs in the GitHub environment `rooms`, which GitHub creates on the
+- **(Until 2026-12-24; the required reviewer was removed by Moni that day, DECISIONS — a marked commit on `main` now deploys after its tests.)** A person approves every deploy. The deploy job runs in the GitHub environment `rooms`, which GitHub creates on the
   job's first run. Once Moni has set it up — Settings → Environments → `rooms`: himself as **required reviewer**, and
   **deployment branches** limited to `main` (and `claude/**` if a branch should deploy) — every deploy waits in the run's
   page until he approves it. Until he has, the environment has no rule and the deploy does not wait: set it up before the

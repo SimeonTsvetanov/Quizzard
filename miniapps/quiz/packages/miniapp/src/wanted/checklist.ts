@@ -6,6 +6,7 @@ import { type Question, findQuestion, withMedia } from "@simeonts/quizzard-quiz-
 import { type WantedSlot, fillWanted, matchFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import type { App } from "../app/state.ts";
 import { updateHold, whileHeld } from "../dom/update-hold.ts";
+import { WANTED_WORDS } from "../i18n/wanted.ts";
 import { canCut } from "../media/cut/can-cut.ts";
 import { offerUndo } from "../screens/common.ts";
 import { fileType, questionFiles } from "../screens/editor-files.ts";
@@ -96,7 +97,10 @@ export class Checklist {
     this.#tell(null);
   }
 
-  /** Takes a row's file off, at once and with Undo; the question waits again. */
+  /**
+   * Takes a row's file off, at once and with Undo; the question waits again. Only the clip the row was filled with:
+   * when the place got another file since, in the editor, that one stays and the row says so.
+   */
   takeOff(key: string): void {
     const app = this.#app;
     const one = this.#known.get(key);
@@ -104,10 +108,14 @@ export class Checklist {
     if (one?.kind !== "filled" || row?.state.kind !== "filled") return;
     const { entry } = row.state;
     const { questionId, place, wanted } = row.slot;
-    if (!undoFill(app, { before: one.before, place })) return;
+    if (entry.id !== one.entryId || !undoFill(app, { before: one.before, place, entry })) {
+      this.#known.set(key, { ...one, text: WANTED_WORDS[app.lang].notTakenOff });
+      this.#tell(null);
+      return;
+    }
     this.#known.delete(key);
     this.#tell(null); // before the toast, which gives the focus back to what has it now
-    offerUndo(app, app.t(`media.removed.${wanted.type}`), (quiz) => fillWanted(quiz, questionId, place, entry.id, app.env.registries), () => {
+    offerUndo(app, app.t(`media.removed.${wanted.type}`), (quiz) => fillWanted(quiz, questionId, place, entry.id, app.env.registries, wanted), () => {
       const now = app.current;
       if (now) app.change(now.quiz, withMedia(now.media, entry));
       // Another file is there already: that one stays, and the row shows it.
@@ -145,7 +153,7 @@ export class Checklist {
       ? app.t("media.failed")
       : await whileHeld(updateHold(app.context), () => files.cut(file, signal, file === null ? undefined : (entry?.source ?? slot.wanted)));
     const now = this.#fileAt(slot);
-    if (now !== undefined && now !== question[SLOTS[slot.place].field]?.id) this.#known.set(key, { kind: "filled", slot, before: one.kind === "filled" ? one.before : question, file: picked, text: null });
+    if (now !== undefined && now !== question[SLOTS[slot.place].field]?.id) this.#known.set(key, { kind: "filled", slot, before: one.kind === "filled" ? one.before : question, file: picked, entryId: now, text: null });
     else if (message !== null) this.#known.set(key, { ...one, text: message });
     this.#tell(null);
   }
@@ -158,6 +166,15 @@ export class Checklist {
   /** Goes on with the files that were left when the quiz was left or a game began. */
   resume(): void {
     if (this.#next() !== null) void this.#pump();
+  }
+
+  /**
+   * Told that the quiz was changed by somebody else — an assistant's edit, an Undo of another screen — so whoever shows
+   * the rows draws them again from the quiz as it is now; files left on their way go on where they still have a place.
+   */
+  quizChanged(): void {
+    this.#tell(null);
+    this.resume();
   }
 
   /**
@@ -252,7 +269,7 @@ export class Checklist {
   /** Keeps what became of a row's file. */
   #settle({ key, slot }: WantedRow, file: File, result: FillResult): void {
     if (this.#known.get(key)?.kind !== "working") return; // the place got its old clip back meanwhile (Undo)
-    if (result.ok) this.#known.set(key, { kind: "filled", slot, before: result.before, file, text: result.text });
+    if (result.ok) this.#known.set(key, { kind: "filled", slot, before: result.before, file, entryId: result.entry.id, text: result.text });
     else if (result.reason === "gone" && !this.#stored()) this.#known.set(key, { kind: "waiting", file });
     else if (result.reason === "gone" || result.reason === "stopped") this.#known.delete(key);
     else this.#known.set(key, { kind: "open", text: result.text, cut: canStillBeCut(result, slot.wanted.type) ? file : null });
@@ -273,4 +290,14 @@ export function checklistOf(app: App, quizId: string): Checklist {
   const list = lists.get(quizId) ?? new Checklist(app, quizId);
   lists.set(quizId, list);
   return list;
+}
+
+/**
+ * Tells a quiz's checklist that the quiz was changed from outside ({@link Checklist.quizChanged}) — when this visit has
+ * one: a quiz nobody opened "Files to add" or the line for has nothing to draw again.
+ * @param app - the mounted creator
+ * @param quizId - the quiz that was changed
+ */
+export function tellChecklist(app: App, quizId: string): void {
+  LISTS.get(app)?.get(quizId)?.quizChanged();
 }

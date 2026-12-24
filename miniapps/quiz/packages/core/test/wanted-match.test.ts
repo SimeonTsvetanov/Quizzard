@@ -28,7 +28,12 @@ describe("matchFiles: names people's files have", () => {
     ["Waterloo.mp3", 3],
     ["03 - x.mp3", 2],
     ["2.mp3", 1],
-    ["04 Untitled.mp3", 3],
+    ["04 Untitled.mp3", null],
+    ["04.mp3", 3],
+    ["02 Unknown Song.mp3", null],
+    ["01 Mila Rodino.mp3", 1],
+    ["Mila Rodino.mp3", 1],
+    ["himn - mila rodino (instrumental).m4a", 1],
     ["01 - Waterloo.mp3", 3],
     ["Queen - We Will Rock You.mp3", null],
     ["ABBA - Mamma Mia.mp3", null],
@@ -40,6 +45,19 @@ describe("matchFiles: names people's files have", () => {
     ["", null],
   ])("%s → %s", (name, slot) => {
     expect(placed(slots, [audio(name)])).toEqual([slot]);
+  });
+
+  it("a track number on a named song is the album's: the name places it, in Cyrillic or in Latin letters", () => {
+    const anthems = [sound("Мила Родино"), sound("Шуми Марица"), sound("Ode to Joy")];
+    expect(placed(anthems, [audio("02 Mila Rodino.mp3"), audio("03 - Шуми Марица.mp3"), audio("01 Ода на радостта.mp3")])).toEqual([0, 1, null]);
+    expect(placed(anthems, [audio("02 Mila Rodino.mp3"), audio("01 Shumi Maritsa.mp3")])).toEqual([0, 1]);
+  });
+
+  it.each([
+    ["Щъркел", "Shtarkel.mp3"], ["Жълтата дюля", "zhaltata_dyulya.mp3"], ["Хубава си, моя горо", "Hubava si moya goro.mp3"], ["Хубава си, моя горо", "Khubava si moia goro.mp3"],
+    ["София", "Sofia.mp3"], ["София", "Sofiya.mp3"], ["Райна Княгиня", "Rajna Knyaginya.mp3"], ["Царевец", "Carevec.mp3"], ["Tsarevets", "Царевец.mp3"], ["Yu-Gi-Oh", "Ю Ги Ох.mp3"],
+  ])("%s is %s", (asked, name) => {
+    expect(placed([sound("Queen"), sound(asked)], [audio(name)])).toEqual([1]);
   });
 
   it("matches й and ё however the device writes them", () => {

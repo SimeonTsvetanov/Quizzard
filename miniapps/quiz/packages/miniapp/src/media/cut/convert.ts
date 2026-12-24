@@ -4,7 +4,7 @@
 // and the cut is stopped as soon as it has outgrown what a quiz takes (`maxBytes`), long before a
 // phone runs out of memory. MP4 only: that is what a quiz file and an exported quiz carry — but for a sound whose packets
 // are copied as they are: an MP3 stays one.
-import { ALL_FORMATS, BlobSource, Conversion, Input, MP3, MP4, Mp3OutputFormat, Mp4OutputFormat, Output, type OutputFormat, Quality, StreamTarget, canEncode, type StreamTargetChunk } from "mediabunny";
+import { ALL_FORMATS, BlobSource, Conversion, Input, MP3, MP4, type MetadataTags, Mp3OutputFormat, Mp4OutputFormat, Output, type OutputFormat, Quality, StreamTarget, canEncode, type StreamTargetChunk } from "mediabunny";
 
 /** How hard the clip is squeezed. */
 export type CutLevel = "high" | "medium" | "low";
@@ -28,6 +28,14 @@ export interface CutOptions {
 export type CutResult =
   | { readonly ok: true; readonly blob: Blob }
   | { readonly ok: false; readonly reason: "too-big" | "unsupported" | "cancelled" };
+
+/**
+ * The tags a cut keeps of its file's: the texts (title, artist, album: Quizmage's own music is credited by them), never
+ * the pictures or the raw tags they came from — three seconds of a song would carry its whole cover, a megabyte and more.
+ */
+function textTags(tags: MetadataTags): MetadataTags {
+  return Object.fromEntries(Object.entries(tags).filter(([name]) => name !== "images" && name !== "raw"));
+}
 
 /** How far past the limit the written file may get before the cut is stopped (the last pieces are written late). */
 const OVERSHOOT = 1.05;
@@ -135,7 +143,7 @@ interface CopyPlan {
 async function copySound(input: Input, part: { readonly start: number; readonly end: number }, plan: CopyPlan, signal: AbortSignal): Promise<Blob | null> {
   const written = collector();
   const output = new Output({ format: plan.format, target: new StreamTarget(written.writable) });
-  const conversion = await Conversion.init({ input, output, trim: { ...part }, video: { discard: true }, audio: {}, copy: { mode: "forced", shiftTolerance: plan.shiftTolerance } });
+  const conversion = await Conversion.init({ input, output, trim: { ...part }, video: { discard: true }, audio: {}, copy: { mode: "forced", shiftTolerance: plan.shiftTolerance }, tags: textTags });
   const hasLost = conversion.discardedTracks.some((one) => one.reason !== "discarded_by_user");
   if (signal.aborted || !conversion.isValid || hasLost) return null;
   signal.addEventListener("abort", () => { void conversion.cancel(); }, { once: true });
@@ -220,6 +228,7 @@ async function convert(options: CutOptions, input: Input): Promise<CutResult> {
     trim: { start: options.start, end: options.end },
     video: isVideo ? { codec: "avc", quality, ...(height === null ? {} : { height }) } : { discard: true },
     audio: { codec: sound, quality },
+    tags: textTags,
   });
   // The window was closed while the cut was being prepared: nothing is started.
   if (signal.aborted) return { ok: false, reason: "cancelled" };

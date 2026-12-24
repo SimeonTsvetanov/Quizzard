@@ -30,8 +30,20 @@ export const FREE_PLAYS: Readonly<Record<ClipType, readonly string[]>> = { audio
 /** The endings of the sound and video files Wikimedia Commons has (its MIDI files cannot be fetched as sound). */
 const CLIP_ENDING = /\.(?:ogg|oga|opus|mp3|wav|flac|ogv|webm|mpe?g)$/i;
 
-/** A text that is an address or a file's name and nothing else: no words a person can act on. */
-const LINK = /^(?:file:|data:|www\.\S*$|[a-z][a-z\d+.-]*:\/\/\S*$)/i;
+/** How an address starts when it has no scheme: a host and a path ("youtu.be/abc", "192.168.0.1/clip.ogg"). A title has no dot right before its "/" ("AC/DC"), or no "/" at all ("Youtube.com"). */
+const HOST_PATH = /^[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+\//u;
+
+/** How every other address starts: a scheme and a slash, also a broken one ("http:/x"), "//", "www.", or a scheme that needs no slash. */
+const SCHEME = /^(?:[a-z][a-z\d+.-]*:\/|\/\/|www\.|(?:data|blob|file|javascript|mailto|about):\S)/i;
+
+/** Whether a text starts as an address does. */
+const isAddress = (text: string): boolean => SCHEME.test(text) || HOST_PATH.test(text);
+
+/** A Wikimedia file's name written where words belong: "File:Mila Rodino.ogg" ("File: the anthem, first 20 s" is words). */
+const FILE_NAME = /^file:\S.*\.\w{2,5}$/i;
+
+/** Whether a text is an address or a file's name and nothing else: no words a person can act on. A sentence that mentions one has spaces. */
+const isLink = (text: string): boolean => FILE_NAME.test(text) || (!/\s/.test(text) && isAddress(text));
 
 /** What a draft holds under a clip's name; nothing for `null` and an empty text. */
 function given(raw: Raw, type: ClipType): unknown {
@@ -51,7 +63,8 @@ function freeFrom(value: unknown, type: ClipType): FreeClip | undefined {
   if (!isRaw(value)) return undefined;
   const { file, of, play, wiki } = value;
   if (typeof file === "string") return freeFile(file);
-  const article = typeof of === "string" && !of.includes("://") ? articleTitle(of) : undefined;
+  // An article is named by its title alone: what starts as an address does is never read as one, whatever comes after.
+  const article = typeof of === "string" && !of.includes("://") && !isAddress(of.trim()) ? articleTitle(of) : undefined;
   const word = play ?? FREE_PLAYS[type][0];
   const known = FREE_PLAYS[type].find((one) => typeof word === "string" && word.trim().toLowerCase() === one);
   if (!article || known === undefined) return undefined;
@@ -78,7 +91,7 @@ function refuseFree(reader: Reader, value: unknown, path: string, type: ClipType
 function wantOf(reader: Reader, value: unknown, path: string, type: ClipType): string {
   const what = textOf(reader, value, path, limits.WANTED_TEXT_MAX);
   if (what === "") note(reader, "error", path, "want-empty");
-  else if (LINK.test(what)) refuseFree(reader, what, path, type);
+  else if (isLink(what)) refuseFree(reader, what, path, type);
   return what;
 }
 

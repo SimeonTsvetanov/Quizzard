@@ -7,7 +7,7 @@ creator that is open on the person's device; nothing of a quiz is stored or logg
 new quiz made while the app is closed, kept sealed to the device for at most 7 days ("What is kept" below). It has its own workflow,
 `.github/workflows/agents.yml`, apart from the site's CI and Deploy and from the rooms' workflow.
 
-**Deployed since 2026-12-23** at `agents.quizmage.com`. Every deploy waits for Moni's Approve in the `rooms` environment (below).
+**Deployed since 2026-12-23** at `agents.quizmage.com`. Until 2026-12-24 every deploy waited for Moni's Approve in the `rooms` environment; that day he removed the required reviewer (DECISIONS), so a `[deploy agents]` commit on `main` deploys as soon as the test job passes. Where the text below says "Approve", read "the deploy job".
 
 ## Routes
 | Route | For | What |

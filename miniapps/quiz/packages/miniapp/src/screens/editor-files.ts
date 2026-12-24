@@ -1,7 +1,7 @@
 // The editor's side of a question's file (SPEC F7, §3.5): what the kind's picker asks for is done here — a picked file
 // goes in by the one way there is (file-slot.ts), a clip is cut in the window first (media/cut/dialog.ts), and a file
 // taken off or swapped can be had back (Undo).
-import { MEDIA_RULES, type MediaEntry, type MediaType, type Question, type Quiz, type WantedFile, answerMediaOf, changeQuestion, editQuestion, findQuestion, mediaOf, mediaUses, mimeOf, musicOf, withMedia } from "@simeonts/quizzard-quiz-core";
+import { MEDIA_RULES, type MediaEntry, type MediaType, type Question, type Quiz, type WaitedFile, answerMediaOf, changeQuestion, editQuestion, findQuestion, mediaOf, mediaUses, mimeOf, musicOf, withMedia } from "@simeonts/quizzard-quiz-core";
 import { stillOf } from "@simeonts/quizzard-quiz-player/render";
 import type { App } from "../app/state.ts";
 import { updateHold } from "../dom/update-hold.ts";
@@ -11,8 +11,9 @@ import { formatName } from "../media/refusal-text.ts";
 import { bytesText } from "../format.ts";
 import type { QuestionFiles } from "../ui-registry.ts";
 import { offerUndo } from "./common.ts";
-import { type FileSlot, SLOTS, type Taking, giveBack, takeFile } from "./file-slot.ts";
+import { type FileSlot, SLOTS, type Taken, type Taking, giveBack, takeFile } from "./file-slot.ts";
 import { waitedFor } from "./waiting.ts";
+import { offerWaitUndo } from "./wanted-lines.ts";
 
 export type { FileSlot } from "./file-slot.ts";
 
@@ -38,6 +39,25 @@ export function offerMediaUndo(app: App, before: Question, entry: MediaEntry, ho
     else if (slot === "music") app.draw();
     after();
   });
+}
+
+/**
+ * After another kind was picked for a question: when its file went with the old kind, or the file it waited for, that is
+ * said with Undo — the kind, the file and the wait come back together. Nothing is said when the question lost neither.
+ * @param app - the mounted creator, with the kind already changed
+ * @param before - the question as it was
+ */
+export function offerKindUndo(app: App, before: Question): void {
+  const now = app.current;
+  const after = now ? findQuestion(now.quiz, before.id)?.question : undefined;
+  if (!now || !after) return;
+  const lost = after.media === undefined ? mediaOf(before, now.media) : undefined;
+  if (lost) offerMediaUndo(app, before, lost, "removed");
+  else if (after.wanted === undefined && waitedFor(before, "question", app.env.registries)) {
+    offerWaitUndo(app, before, "question", undefined, () => {
+      if (app.route.screen === "editor" && app.route.question === before.id) app.draw('input[name="quiz-kind"]:checked');
+    });
+  }
 }
 
 /**
@@ -110,10 +130,22 @@ async function cutFor(job: CutJob, take: Take): Promise<string | null> {
 }
 
 /** What a slot waits for now, when a picked file can be it: an answer's place takes a picture as well. */
-function waitsFor(app: App, questionId: string, slot: FileSlot, file: File): WantedFile | null {
+function waitsFor(app: App, questionId: string, slot: FileSlot, file: File): WaitedFile | null {
   const now = app.current ? findQuestion(app.current.quiz, questionId)?.question : undefined;
   const wanted = now && slot !== "music" ? waitedFor(now, slot, app.env.registries) : undefined;
   return wanted && (slot === "question" || wanted.type === fileType(file)) ? wanted : null;
+}
+
+/**
+ * After a picked file went into a slot: Undo of what it took the place of. Built from the question as it was when the
+ * file went in, not when the picker was drawn: what was edited meanwhile is not undone with it.
+ */
+function offerTakenUndo(app: App, { before, entry }: Extract<Taken, { readonly ok: true }>, slot: FileSlot, draws: { readonly redraw: () => void; readonly after: () => void }): void {
+  const old = app.current?.media.find((one) => one.id === before[SLOTS[slot].field]?.id && one.id !== entry.id);
+  // The file that was there is not lost: Undo points the question back at it — and at the file it waited for.
+  if (old) offerMediaUndo(app, before, old, "replaced", slot, draws.after);
+  // An empty place that waited, and the picked file took another way in than the wait's own (wanted/fill.ts): the wait is not lost either.
+  else if (slot !== "music" && waitedFor(before, slot, app.env.registries)) offerWaitUndo(app, before, slot, entry, draws.redraw);
 }
 
 /**
@@ -153,8 +185,7 @@ export function questionFiles(app: App, questionId: string, slot: FileSlot = "qu
     const taken = await takeFile({ app, questionId, slot, file, type: picked, point, ...how });
     if (!taken.ok) return taken.refusal;
     redraw();
-    // The file that was there is not lost: Undo points the question back at it.
-    if (question && entry) offerMediaUndo(app, question, entry, "replaced", slot, after);
+    offerTakenUndo(app, taken, slot, { redraw, after });
     return null;
   };
   return {
@@ -169,10 +200,12 @@ export function questionFiles(app: App, questionId: string, slot: FileSlot = "qu
       return text === null ? null : { text, canBeCut: false };
     },
     remove() {
-      const now = app.current?.quiz;
-      if (!now || !app.change(editQuestion(now, questionId, { [SLOTS[slot].field]: null }))) return;
+      const now = app.current;
+      const before = now ? findQuestion(now.quiz, questionId)?.question : undefined;
+      if (!now || !before || !app.change(editQuestion(now.quiz, questionId, { [SLOTS[slot].field]: null }))) return;
       redraw();
-      if (question && entry) offerMediaUndo(app, question, entry, "removed", slot, after);
+      const gone = now.media.find((one) => one.id === before[SLOTS[slot].field]?.id);
+      if (gone) offerMediaUndo(app, before, gone, "removed", slot, after);
     },
     anyType: isAnswer,
     canCut: isAnswer ? canCut("video") || canCut("audio") : type !== null && canCut(type),

@@ -41,7 +41,7 @@ interface Slot {
   /** Picks a file for the slot. */
   readonly fill: (file: File, more?: Partial<FillRequest>) => Promise<FillResult>;
   /** The files put on the device, by id. */
-  readonly stored: ReadonlyMap<string, Blob>;
+  readonly stored: Map<string, Blob>;
 }
 
 /** The creator on a quiz whose first question waits for a file. */
@@ -229,6 +229,68 @@ describe("a file that does not get in", () => {
     expect(slot.stored.size).toBe(0);
   });
 
+  it.each<[string, WantedFile]>([
+    ["another song", { ...ANTHEM, what: "Shumi Maritsa", from: 0, to: 4 }],
+    ["the same song, another part", { ...ANTHEM, from: 3, to: 6 }],
+    ["a video", SCENE],
+  ])("the question asks for something else by the time the clip is made (%s): the new request is not answered with it, and it is said", async (_, next) => {
+    const slot = waiting({ ...ANTHEM, from: 2, to: 5 });
+    const { app, store } = slot.fake;
+    const forget = vi.spyOn(store, "deleteMedia").mockResolvedValue(undefined);
+    vi.spyOn(store, "putMedia").mockImplementation((_quizId, id, blob) => {
+      slot.stored.set(id, blob);
+      if (app.current) app.change(setWanted(app.current.quiz, slot.question().id, "question", next, slot.fake.env));
+      return Promise.resolve();
+    });
+    const asked = (): Question => slot.question();
+    const result = await slot.fill(mp3());
+    expect(result).toEqual({ ok: false, reason: "changed", text: "The question asks for another file now. Choose the file again." });
+    expect(asked()).toMatchObject({ kind: next.type, wanted: next });
+    expect(asked().media).toBeUndefined();
+    expect(app.current?.media).toEqual([]);
+    // The clip nobody points at does not stay on the device.
+    expect(forget).toHaveBeenCalledExactlyOnceWith(app.current?.quiz.id, [...slot.stored.keys()]);
+    expect(slot.stored.size).toBe(1);
+  });
+
+  it("the same request written again by somebody else while the clip was made is still answered", async () => {
+    const wanted = { ...ANTHEM, from: 2, to: 5 };
+    const slot = waiting(wanted);
+    const { app, store } = slot.fake;
+    vi.spyOn(store, "putMedia").mockImplementation(() => {
+      if (app.current) app.change(setWanted(app.current.quiz, slot.question().id, "question", { to: 5, from: 2, ...ANTHEM }, slot.fake.env));
+      return Promise.resolve();
+    });
+    expect(await slot.fill(mp3())).toMatchObject({ ok: true });
+    expect(slot.question().wanted).toBeUndefined();
+  });
+
+  it("the question was deleted while the file was cut: nothing is put on the device", async () => {
+    withEncoders();
+    const slot = waiting(SCENE);
+    const { app } = slot.fake;
+    cutClip.mockImplementation(() => {
+      if (app.current) app.change({ ...app.current.quiz, rounds: app.current.quiz.rounds.map((round) => ({ ...round, questions: round.questions.slice(1) })) });
+      return Promise.resolve({ ok: true, blob: mp4() });
+    });
+    expect(await slot.fill(mp4())).toEqual({ ok: false, reason: "gone", text: null });
+    expect(slot.stored.size).toBe(0);
+  });
+
+  it("the creator was closed while the file was stored: the stored file is taken off again", async () => {
+    const slot = waiting(ANTHEM);
+    const { store } = slot.fake;
+    const forget = vi.spyOn(store, "deleteMedia").mockResolvedValue(undefined);
+    vi.spyOn(store, "putMedia").mockImplementation((_quizId, id, blob) => {
+      slot.stored.set(id, blob);
+      slot.fake.close();
+      return Promise.resolve();
+    });
+    expect(await slot.fill(mp3())).toEqual({ ok: false, reason: "gone", text: null });
+    expect(forget).toHaveBeenCalledExactlyOnceWith(expect.any(String), [...slot.stored.keys()]);
+    expect(slot.question()).toMatchObject({ wanted: ANTHEM });
+  });
+
   it("a place that waits for nothing takes nothing", async () => {
     const slot = waiting(ANTHEM);
     expect(await slot.fill(mp3(), { place: "answer" })).toEqual({ ok: false, reason: "gone", text: null });
@@ -266,6 +328,35 @@ describe("after a slot was filled", () => {
     expect(fake.toasts.at(-1)?.message).toBe("Audio replaced");
     expect(undoFill(fake.app, result)).toBe(true);
     expect(question()).toEqual(before);
+  });
+
+  it.each(["question", "answer"] as const)("Undo of a fill never takes off a file that was put in the %s's place since: nothing happens, and nothing is said", async (place) => {
+    const slot = waiting({ ...ANTHEM, from: 2, to: 5 }, place);
+    const { fake, question } = slot;
+    const result = await slot.fill(mp3());
+    if (!result.ok) throw new Error(result.reason);
+    const redraw = vi.fn();
+    offerFillUndo(fake.app, result, redraw);
+    const later: MediaEntry = { id: "later", type: "audio", mime: "audio/mpeg", name: "later.mp3", bytes: 10, seconds: 3 };
+    fake.app.change(editQuestion(fake.app.current?.quiz ?? pubNight(fake.env), question().id, { [place === "question" ? "media" : "answerMedia"]: { id: later.id } }), withMedia(fake.app.current?.media ?? [], later));
+    const [chosen, toasts] = [question(), fake.toasts.length];
+    expect(undoFill(fake.app, result)).toBe(false);
+    fake.toasts.at(-1)?.undo?.();
+    expect(question()).toBe(chosen);
+    expect(question()[place === "question" ? "media" : "answerMedia"]).toEqual({ id: "later" });
+    expect(redraw).not.toHaveBeenCalled();
+    expect(fake.toasts).toHaveLength(toasts);
+  });
+
+  it("Undo of a fill does nothing once the file was taken off: the question is not made to wait a second time", async () => {
+    const slot = waiting(ANTHEM);
+    const { fake, question } = slot;
+    const result = await slot.fill(mp3());
+    if (!result.ok) throw new Error(result.reason);
+    fake.app.change(editQuestion(fake.app.current?.quiz ?? pubNight(fake.env), question().id, { media: null }));
+    const emptied = question();
+    expect(undoFill(fake.app, result)).toBe(false);
+    expect(question()).toBe(emptied);
   });
 
   it("a clip for the answer goes with the answer, and its Undo leaves the question's own file alone", async () => {

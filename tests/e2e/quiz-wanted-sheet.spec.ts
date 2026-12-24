@@ -218,6 +218,20 @@ test("the editor says what is wanted; a file picked there is cut to the part and
   await expect(toastWith(page, "Undone")).toBeVisible();
 });
 
+test("another kind picked on a question that only waits: the wait is not lost for good — Undo brings the kind and the words back", async ({ page }) => {
+  await openQuizIn(page, "en", waitingQuiz());
+  await openEditor(page, "r1", "q2");
+  const note = root(page).locator('[data-wanted-note="question"]');
+  await root(page).locator(".quiz-chip", { hasText: "Text" }).first().click();
+  await expect(note).toHaveCount(0);
+  await expect(toastWith(page, "The question no longer waits for a file")).toBeVisible();
+  await expect.poll(async () => (await storedQuestions(page))["q2"]?.["wanted"]).toBeUndefined();
+  await undoToast(page).click();
+  await expect(note).toHaveText("Wanted: The opera part · keep 0:02–0:05");
+  await expect(root(page).locator('input[name="quiz-kind"]:checked')).toHaveValue("audio");
+  await expect.poll(async () => (await storedQuestions(page))["q2"]).toMatchObject({ kind: "audio", wanted: { what: "The opera part", from: 2, to: 5 } });
+});
+
 /** Puts the sheet into every state a row can stand still in, with the question about a file on top. */
 async function everyState(page: Page): Promise<void> {
   await pick(page, row(page, "q5").locator('[data-act="pick"]'), sound("a rather long name of a file from a phone 2026-12-24.mp3"));

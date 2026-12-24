@@ -317,6 +317,18 @@ function rounds(reader: Reader, input: Raw, room: number, options: DraftOptions,
 }
 
 /**
+ * Notes that a quiz would wait for more files than one may (`WANTED_PER_QUIZ_MAX`): the ones a draft asks for, with
+ * those its quiz waits for already.
+ * @param reader - the reading
+ * @param path - where the draft holds what asks for them
+ * @param asked - the files the draft asks for
+ * @param waiting - the files the quiz it is added to waits for
+ */
+export function noteTooManyClips(reader: Reader, path: string, asked: number, waiting = 0): void {
+  if (asked > 0 && waiting + asked > limits.WANTED_PER_QUIZ_MAX) note(reader, "error", path, "too-many-clips", { max: limits.WANTED_PER_QUIZ_MAX, found: waiting + asked });
+}
+
+/**
  * Turns a draft into a quiz. Texts are trimmed and cut and numbers brought into their ranges (each
  * reported as `fixed`); what cannot be put right is an `error`, and then no quiz is returned.
  * @param input - the draft as parsed JSON
@@ -337,7 +349,7 @@ export function fromDraft(input: unknown, options: DraftOptions, env: Env = defa
   }
   const { rounds: list, apart } = rounds(reader, input, limits.MAX_ROUNDS, options, env, files);
   const { pictures, clips } = files;
-  if (clips.length > limits.WANTED_PER_QUIZ_MAX) note(reader, "error", "rounds", "too-many-clips", { max: limits.WANTED_PER_QUIZ_MAX, found: clips.length });
+  noteTooManyClips(reader, "rounds", clips.length);
   const tiebreak = quizTiebreak(reader, input, apart, options.tiebreakName ?? TIEBREAK_DRAFT_NAME, env);
   const teams = numberOf(reader, input["teams"], "teams", { min: limits.MIN_TEAMS, max: limits.MAX_TEAMS, fallback: limits.DEFAULT_TEAMS });
   const language = languageOf(reader, input["language"], options.language);
@@ -361,8 +373,9 @@ export interface QuestionsResult {
  * @param input - the draft as parsed JSON (`readPasted` gives `{ rounds: [{ questions }] }`)
  * @param target - the round they are for
  * @param env - gives the ids and the registries
+ * @param waiting - the files the round's quiz waits for already (`wantedFiles`): with the new ones, no more than a quiz may
  */
-export function questionsFromDraft(input: unknown, target: Round, env: Env = defaultEnv): QuestionsResult {
+export function questionsFromDraft(input: unknown, target: Round, env: Env = defaultEnv, waiting = 0): QuestionsResult {
   const reader: Reader = { issues: [], place: {} };
   const files = newFiles();
   const kind = env.registries.rounds.get(target.kind);
@@ -378,6 +391,7 @@ export function questionsFromDraft(input: unknown, target: Round, env: Env = def
   if (all.length > room) note(reader, "error", "questions", "questions-room", { max: limits.MAX_QUESTIONS_PER_ROUND, room, found: all.length });
   const job: RoundJob = { reader, raw: { questions: all.slice(0, room) }, path: "", kind, env, seconds: target.defaults.seconds, points: target.defaults.points.value, hasOwnPoints: true, files };
   const list = all.slice(0, room).flatMap((value, index) => question(job, value, index, (inner, one, where) => standardAnswer(inner, one, where, env.ids)) ?? []);
+  noteTooManyClips(reader, "questions", files.clips.length, waiting);
   if (hasError(reader.issues)) return stopped(reader);
   return { questions: list, issues: reader.issues, pictures: files.pictures, clips: files.clips };
 }

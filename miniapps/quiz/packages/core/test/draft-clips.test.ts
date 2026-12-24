@@ -77,6 +77,13 @@ describe("what a draft may say of a clip", () => {
   });
 });
 
+/** Addresses, in the ways one can be written: none may stand where a Wikimedia file or article is named. */
+const ADDRESSES = [
+  "https://youtube.com/watch?v=dQw4w9WgXcQ", "http://192.168.0.1/clip.ogg", "192.168.0.1/clip.ogg", "file:///home/moni/clip.ogg", "www.youtube.com", "//evil.example/clip.ogg",
+  "https://commons.wikimedia.org/wiki/File:Mila_Rodino.ogg", "https://upload.wikimedia.org/wikipedia/commons/a/ab/Mila_Rodino.ogg", "data:audio/mpeg;base64,AAAA", "blob:clip.ogg",
+  "youtu.be/abc", "//evil.example/x", "http:/evil.example/x", "evil.io/x?y=1", "data:audio/ogg;base64,AA", "en.wikipedia.org/wiki/Bulgaria", "пример.бг/клип",
+];
+
 describe("what stops a clip, each in a sentence the assistant can act on", () => {
   it.each<[string, object, string, string]>([
     ["with a picture", { audio: "The anthem", picture: "Bulgaria" }, `${WHERE}:clip-and-picture`, "plays or shows one file of its own"],
@@ -97,8 +104,7 @@ describe("what stops a clip, each in a sentence the assistant can act on", () =>
   });
 
   it.each([
-    "https://youtube.com/watch?v=dQw4w9WgXcQ", "http://192.168.0.1/clip.ogg", "192.168.0.1/clip.ogg", "file:///home/moni/clip.ogg", "www.youtube.com", "//evil.example/clip.ogg",
-    "https://commons.wikimedia.org/wiki/File:Mila_Rodino.ogg", "https://upload.wikimedia.org/wikipedia/commons/a/ab/Mila_Rodino.ogg", "data:audio/mpeg;base64,AAAA", "blob:clip.ogg",
+    ...ADDRESSES, ...ADDRESSES.map((of) => ({ of })), ...ADDRESSES.map((of) => ({ of: ` ${of.toUpperCase()}`, play: "anthem" })),
     "File:Eiffel Tower.jpg", "Mila Rodino", 7, ["File:X.ogg"], {}, { file: "https://evil.example/x.ogg" }, { of: "https://en.wikipedia.org/wiki/Bulgaria", play: "anthem" }, { of: "http://192.168.0.1/x" }, { of: "Bulgaria", play: "speech" }, { of: "Bulgaria", play: "video" },
   ])("a free clip that is no Wikimedia file name: %j", (free) => {
     const result = asking({ audio: { want: "The anthem", free } });
@@ -112,13 +118,20 @@ describe("what stops a clip, each in a sentence the assistant can act on", () =>
     expect(issue).toMatchObject({ code: "free-not-commons", values: { type: "video", allowed: "\"video\"" } });
   });
 
-  it.each(["https://youtube.com/watch?v=dQw4w9WgXcQ", "http://192.168.0.1/x", "File:Mila Rodino.ogg", "www.youtube.com/x"])("an address or a file name in the description's place is no description: %s", (what) => {
+  it.each(["AC/DC", "Youtube.com", "Face/Off", "Mission: Impossible", "2001: A Space Odyssey", "St. Elmo's Fire/x", "E.T. the Extra-Terrestrial", "Data (Star Trek)"])("an article's title may look a little like an address: %s", (of) => {
+    const result = asking({ audio: { want: "Its sound", free: { of } } });
+    expect(result.issues).toEqual([]);
+    expect(first(result)?.wanted?.free).toEqual({ wiki: "en", of, play: "audio" });
+  });
+
+  it.each(["https://youtube.com/watch?v=dQw4w9WgXcQ", "http://192.168.0.1/x", "File:Mila Rodino.ogg", "www.youtube.com/x", "youtu.be/abc", "youtube.com/watch?v=1", "//evil.example/x", "http:/evil.example/x", "data:audio/ogg;base64,AA", "file:clip.ogg"])("an address or a file name in the description's place is no description: %s", (what) => {
     expect(said(asking({ audio: what }).issues)).toEqual([`error:${WHERE}.audio:free-not-commons`]);
     expect(said(asking({ audio: { want: what } }).issues)).toEqual([`error:${WHERE}.audio.want:free-not-commons`]);
   });
 
-  it("a description may still mention one", () => {
-    expect(asking({ audio: "Their song, the one from www.example.com" }).issues).toEqual([]);
+  it.each(["Their song, the one from www.example.com", "File: the anthem, first 20 s", "Data: the theme song", "data: what the android says", "AC/DC, Thunderstruck, the intro", "youtube.com has it: the first result"])("a description may start like one, or mention one: %s", (what) => {
+    expect(asking({ audio: what }).issues).toEqual([]);
+    expect(first(asking({ video: { want: what } }))?.wanted?.what).toBe(what);
   });
 
   it("every problem of a clip comes back at once", () => {
@@ -170,6 +183,41 @@ describe("a round or questions added with clips", () => {
     expect(read().map((clip) => clip.wanted.what)).toEqual(["Song one", "Film two"]);
     expect(read(1).map((clip) => clip.wanted.what)).toEqual(["Song one"]);
     expect(roundFromDraft({ rounds: [] }, quiz, { kind: "standard", tiebreak: 0 }, OPTIONS, testEnv()).clips).toEqual([]);
+  });
+});
+
+describe("a quiz that waits for nearly as many files as one may", () => {
+  const songs = (count: number): unknown[] => Array.from({ length: count }, (_, n) => ({ q: `Song ${String(n)}?`, a: "!", audio: "A song" }));
+  const MAX = core.WANTED_PER_QUIZ_MAX;
+  const made = make({ name: "Q", rounds: [{ name: "A", questions: songs(50) }, { name: "B", questions: songs(MAX - 2 - 50) }, { name: "C", questions: [{ q: "?", a: "!" }] }] }).quiz;
+  const last = made?.rounds[2];
+  if (!made || !last) throw new Error("no quiz");
+  const waiting = wantedFiles(made).length;
+  const ask = { kind: "standard", tiebreak: 0 } as const;
+
+  it("waits for two fewer than it may", () => {
+    expect(waiting).toBe(MAX - 2);
+  });
+
+  it("questionsFromDraft takes the clips there is room for, and refuses one more in a sentence", () => {
+    expect(questionsFromDraft({ questions: songs(2) }, last, testEnv(), waiting).clips).toHaveLength(2);
+    const result = questionsFromDraft({ questions: songs(3) }, last, testEnv(), waiting);
+    expect([said(result.issues), result.questions, result.clips]).toEqual([["error:questions:too-many-clips"], undefined, []]);
+    expect(result.issues[0]?.values).toEqual({ max: MAX, found: MAX + 1 });
+    expect(issueText(result.issues[0] ?? { level: "error", path: "", code: "not-object", values: {} })).toContain(`at most ${String(MAX)}; this one asks for ${String(MAX + 1)}`);
+  });
+
+  it("questions without clips are added to a quiz that is full of them", () => {
+    expect(questionsFromDraft({ questions: [{ q: "?", a: "!" }] }, last, testEnv(), MAX).questions).toHaveLength(1);
+    expect(said(questionsFromDraft({ questions: songs(1) }, last, testEnv(), MAX).issues)).toEqual(["error:questions:too-many-clips"]);
+  });
+
+  it("roundFromDraft counts what the quiz waits for itself, and only the clips of the questions it keeps", () => {
+    const read = (count: number, questions?: number): ReturnType<typeof roundFromDraft> => roundFromDraft({ rounds: [{ name: "New", questions: songs(count) }] }, made, { ...ask, ...(questions === undefined ? {} : { questions }) }, OPTIONS, testEnv());
+    expect(read(2).round?.questions).toHaveLength(2);
+    const refused = read(3);
+    expect([said(refused.issues), refused.round, refused.clips, refused.tiebreak]).toEqual([["error:rounds:too-many-clips"], undefined, [], []]);
+    expect(read(3, 2).clips).toHaveLength(2);
   });
 });
 

@@ -232,7 +232,8 @@ export function deleteQuestion(quiz: Quiz, questionId: string, registries: Regis
 }
 
 /**
- * Copies a question (a new id, the same media file) and puts the copy right after it.
+ * Copies a question (a new id, the same media file) and puts the copy right after it. The copy waits for the files the
+ * question waits for — unless the quiz then waited for more than `WANTED_PER_QUIZ_MAX`: then it waits for none.
  * @param quiz - the quiz
  * @param questionId - the question to copy
  * @param env - gives the id
@@ -240,7 +241,11 @@ export function deleteQuestion(quiz: Quiz, questionId: string, registries: Regis
 export function duplicateQuestion(quiz: Quiz, questionId: string, env: Env = defaultEnv): Quiz {
   const place = findQuestion(quiz, questionId);
   if (!place || !canAddQuestion(place.round, env.registries)) return quiz;
-  const copy: Question = { ...place.question, id: env.ids() };
+  // Counted by the fields alone, the copy's with them, so a few too many: the list of what is waited for (wanted.ts) is not loaded for this.
+  // Counted by the fields alone, the copy's with them, so a few too many: the list of what is waited for (wanted.ts) is not loaded for this.
+  const all = [...quiz.rounds.flatMap((round) => round.questions), place.question];
+  const isFull = all.filter((one) => one.wanted).length + all.filter((one) => one.answerWanted).length > limits.WANTED_PER_QUIZ_MAX;
+  const copy: Question = { ...(isFull ? without(without(place.question, "wanted"), "answerWanted") : place.question), id: env.ids() };
   return changeRound(quiz, place.round.id, (round) => ({ ...round, questions: [...round.questions.slice(0, place.index + 1), copy, ...round.questions.slice(place.index + 1)] }));
 }
 

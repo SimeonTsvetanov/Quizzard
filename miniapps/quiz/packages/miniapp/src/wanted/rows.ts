@@ -42,6 +42,8 @@ export interface FilledPlace {
   readonly before: Question;
   /** The file that was picked, to cut again from. */
   readonly file: File;
+  /** The id of the clip it was filled with: "Take off" takes only that one off. */
+  readonly entryId: string;
   readonly text: string | null;
 }
 

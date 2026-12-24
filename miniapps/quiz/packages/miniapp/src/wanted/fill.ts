@@ -2,13 +2,12 @@
 // file goes the editor's own way (screens/file-slot.ts) with one step before it — the part that was asked for is cut out
 // of it (part.ts), with no window. Nothing is drawn here: who calls it shows the result, its words and its Undo.
 import { MEDIA_RULES, type MediaEntry, type Question } from "@simeonts/quizzard-quiz-core";
-import { type WantedPlace, fillWanted, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
+import { type WaitedFile, type WantedPlace, fillWanted, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import type { App } from "../app/state.ts";
 import { updateHold, whileHeld } from "../dom/update-hold.ts";
 import { bytesText } from "../format.ts";
 import { WANTED_WORDS } from "../i18n/wanted.ts";
 import { canCut } from "../media/cut/can-cut.ts";
-import { offerUndo } from "../screens/common.ts";
 import { giveBack, takeFile } from "../screens/file-slot.ts";
 import { type PartFailure, type PartNote, cutPart } from "./part.ts";
 
@@ -40,12 +39,13 @@ export interface Filled {
 }
 
 /**
- * A place that was not filled, and still waits. `refused`: the usual check did not take the file; `gone`: nothing waits
- * there any more, or another quiz is open. `text` says it to the person; `null` when there is nothing to say.
+ * A place that was not filled, and still waits. `refused`: the usual check did not take the file; `changed`: the place
+ * waits for another file than the one the picked file was cut for; `gone`: nothing waits there any more, or another quiz
+ * is open. `text` says it to the person; `null` when there is nothing to say.
  */
 export interface NotFilled {
   readonly ok: false;
-  readonly reason: PartFailure | "refused" | "gone";
+  readonly reason: PartFailure | "refused" | "changed" | "gone";
   readonly text: string | null;
 }
 
@@ -77,12 +77,19 @@ function failureText(app: App, reason: PartFailure, type: "audio" | "video"): st
   return texts[reason]();
 }
 
+/** What the open quiz waits for at a place right now; nothing when `quizId` is given and another quiz is open. */
+function waitedAt(app: App, questionId: string, place: WantedPlace, quizId?: string): WaitedFile | undefined {
+  const quiz = app.current?.quiz;
+  if (!quiz || (quizId !== undefined && quiz.id !== quizId)) return undefined;
+  return wantedFiles(quiz, app.env.registries).find((slot) => slot.questionId === questionId && slot.place === place)?.wanted;
+}
+
 /** The work of {@link fillSlot}, once updates are held off. */
 async function fill({ app, questionId, place, file, signal: stop, onProgress }: FillRequest): Promise<FillResult> {
   const { registries } = app.env;
   const start = app.current?.quiz;
-  const wanted = start && wantedFiles(start, registries).find((slot) => slot.questionId === questionId && slot.place === place)?.wanted;
-  if (!wanted) return GONE;
+  const wanted = waitedAt(app, questionId, place);
+  if (!start || !wanted) return GONE;
   const { type, from, to } = wanted;
   const signal = stop ? AbortSignal.any([app.signal, stop]) : app.signal;
   const part = await cutPart({ file, type, signal, ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }), ...(onProgress ? { onProgress } : {}) });
@@ -90,10 +97,14 @@ async function fill({ app, questionId, place, file, signal: stop, onProgress }: 
   if (app.current?.quiz.id !== start.id) return GONE;
   const taken = await takeFile({
     app, questionId, slot: place, file: part.file, type, ...(part.source ? { known: { source: part.source } } : {}),
-    point: (quiz, mediaId) => (signal.aborted ? quiz : fillWanted(quiz, questionId, place, mediaId, registries)),
+    // The clip is this request's part of the file: a place that asks for another by now — another song, a video — is left waiting.
+    point: (quiz, mediaId) => (signal.aborted ? quiz : fillWanted(quiz, questionId, place, mediaId, registries, wanted)),
   });
-  if (!taken.ok) return taken.refusal === null ? GONE : { ok: false, reason: "refused", text: taken.refusal };
-  return { ok: true, entry: taken.entry, note: part.note, text: part.note && WANTED_WORDS[app.lang][part.note], place, before: taken.before };
+  if (taken.ok) return { ok: true, entry: taken.entry, note: part.note, text: part.note && WANTED_WORDS[app.lang][part.note], place, before: taken.before };
+  if (taken.refusal !== null) return { ok: false, reason: "refused", text: taken.refusal };
+  // Still waiting there, and not for this clip: the person is told, where a place that stopped waiting needs no word.
+  const isStillWaiting = !signal.aborted && waitedAt(app, questionId, place, start.id) !== undefined;
+  return isStillWaiting ? { ok: false, reason: "changed", text: WANTED_WORDS[app.lang].asksAnother } : GONE;
 }
 
 /**
@@ -109,12 +120,13 @@ export async function fillSlot(request: FillRequest): Promise<FillResult> {
 
 /**
  * Takes a filled place back: the question has the file it had before — none, or the clip the new one replaced — and waits
- * again for the one it waited for. Edits made since stay.
- * @returns `false` when its quiz is no longer the open one
+ * again for the one it waited for. Edits made since stay. Only while the place still has the file it was filled with:
+ * one put there since is a later choice, and is not this Undo's to remove.
+ * @returns `false` when nothing was changed: the place has another file or none by now, or its quiz is no longer the open one
  */
-export function undoFill(app: App, { before, place }: Pick<Filled, "before" | "place">): boolean {
+export function undoFill(app: App, { before, place, entry }: Pick<Filled, "before" | "place" | "entry">): boolean {
   const now = app.current?.quiz;
-  return now !== undefined && app.change(giveBack(before, place)(now));
+  return now !== undefined && app.change(giveBack(before, place, entry.id)(now));
 }
 
 /**
@@ -122,12 +134,22 @@ export function undoFill(app: App, { before, place }: Pick<Filled, "before" | "p
  * more: a toast stands for the last one alone. What is not as it was asked ({@link Filled.text}) is said with it.
  * @param app - the mounted creator
  * @param filled - what {@link fillSlot} did
- * @param after - draws what shows the place again, once it was undone
+ * @param after - draws what shows the place again, once it was undone; not called when Undo had nothing to take back
  */
 export function offerFillUndo(app: App, filled: Filled, after: () => void = () => undefined): void {
   const { entry, before, place } = filled;
   const type = entry.type === "video" ? "video" : "audio";
   const hadFile = (place === "question" ? before.media : before.answerMedia) !== undefined;
   const message = hadFile ? app.t(`media.replaced.${type}`) : WANTED_WORDS[app.lang].filled[type];
-  offerUndo(app, filled.text === null ? message : `${message}. ${filled.text}`, giveBack(before, place), after);
+  const quizId = app.current?.quiz.id;
+  app.context.shell.toast(filled.text === null ? message : `${message}. ${filled.text}`, {
+    action: {
+      label: app.t("undo"),
+      run: () => {
+        if (app.signal.aborted || app.current?.quiz.id !== quizId || !undoFill(app, filled)) return;
+        after();
+        app.context.shell.toast(app.t("undone"));
+      },
+    },
+  });
 }

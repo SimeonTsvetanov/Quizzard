@@ -5,6 +5,7 @@ import { type MediaEntry, type Question, editQuestion } from "@simeonts/quizzard
 import { type WantedFile, type WantedPlace, setWanted } from "@simeonts/quizzard-quiz-core/wanted";
 import { describe, expect, it, vi } from "vitest";
 import type * as Convert from "../src/media/cut/convert.ts";
+import type * as Picture from "../src/media/picture.ts";
 import { questionFiles } from "../src/screens/editor-files.ts";
 import type { QuestionFiles } from "../src/ui-registry.ts";
 import { type FakeApp, fakeApp, pubNight } from "./agent-app.ts";
@@ -14,6 +15,8 @@ const { openCutDialog } = vi.hoisted(() => ({ openCutDialog: vi.fn() }));
 vi.mock("../src/media/cut/dialog.ts", () => ({ openCutDialog }));
 vi.mock("../src/media/cut/convert.ts", async (original) => ({ ...(await original<typeof Convert>()), canWriteMp4: () => Promise.resolve(true), canRead: () => Promise.resolve(true) }));
 vi.mock("../src/media/clip.ts", async () => ({ prepareClip: (await import("./clip-files.ts")).tried }));
+// jsdom draws no picture: one is taken as it is.
+vi.mock("../src/media/picture.ts", async (original) => ({ ...(await original<typeof Picture>()), preparePicture: (file: Blob) => Promise.resolve({ blob: file, width: 1, height: 1 }) }));
 
 const PART: WantedFile = { type: "audio", what: "The anthem", from: 2, to: 5 };
 const mp3 = (): File => clipFile("ten-seconds.mp3", "audio/mpeg");
@@ -87,5 +90,60 @@ describe("a file picked in the editor for a place that waits for a part of one",
     expect(await files.cut(mp3(), new AbortController().signal)).toBeNull();
     expect(openCutDialog).toHaveBeenCalledWith(expect.objectContaining({ keep: expect.objectContaining({ from: 12, to: 20 }) as unknown }));
     expect(question().wanted).toBeUndefined();
+  });
+});
+
+describe("a file that gets into a waiting, empty place another way than the wait's own", () => {
+  const png = (): File => new File([Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="), (character) => character.charCodeAt(0))], "flag.png", { type: "image/png" });
+
+  it("a clip cut in the window for a waiting question: the wait ends with Undo, which makes it wait again", async () => {
+    const { fake, files, question, media } = editing(PART);
+    vi.stubGlobal("AudioEncoder", () => undefined);
+    openCutDialog.mockResolvedValue({ file: mp3(), source: { name: "ten-seconds.mp3", seconds: 10, from: 0, to: 10 } });
+    expect(await files.cut(mp3(), new AbortController().signal)).toBeNull();
+    expect(question().wanted).toBeUndefined();
+    await vi.waitFor(() => { expect(fake.toasts.at(-1)?.message).toBe("Audio added"); });
+    fake.toasts.at(-1)?.undo?.();
+    expect(question()).toMatchObject({ kind: "audio", wanted: PART });
+    expect(question().media).toBeUndefined();
+    expect(media()).toHaveLength(1);
+  });
+
+  it("the wrong file for a waiting answer — a picture: the wait is not lost for good", async () => {
+    const { fake, files, question } = editing(PART, "answer");
+    expect(await files.pick(png(), say)).toBeNull();
+    expect(question().answerWanted).toBeUndefined();
+    expect(question().answerMedia).toBeDefined();
+    await vi.waitFor(() => { expect(fake.toasts.at(-1)?.message).toBe("The question no longer waits for a file"); });
+    fake.toasts.at(-1)?.undo?.();
+    expect(question().answerWanted).toEqual(PART);
+    expect(question().answerMedia).toBeUndefined();
+  });
+
+  it("Undo after a file was swapped goes back to the question as it was then, not as it was when the picker was drawn", async () => {
+    const { fake, files, question, media } = editing(PART);
+    const old: MediaEntry = { id: "old", type: "audio", mime: "audio/mpeg", name: "old.mp3", bytes: 10, seconds: 3 };
+    // Since the picker was drawn: the question got a clip and a new text, and stopped waiting.
+    fake.app.change(editQuestion(fake.app.current?.quiz ?? pubNight(fake.env), question().id, { media: { id: "old" }, prompt: "Typed since" }), [old]);
+    const then = question();
+    vi.stubGlobal("AudioEncoder", () => undefined);
+    openCutDialog.mockResolvedValue({ file: mp3(), source: { name: "ten-seconds.mp3", seconds: 10, from: 0, to: 10 } });
+    expect(await files.cut(mp3(), new AbortController().signal)).toBeNull();
+    expect(question().media?.id).toBe(media().at(-1)?.id);
+    expect(fake.toasts.at(-1)?.message).toBe("Audio replaced");
+    fake.toasts.at(-1)?.undo?.();
+    expect(question()).toEqual(then);
+  });
+
+  it("a file taken off is given back to the question as it was then", () => {
+    const { fake, files, question } = editing(PART);
+    const old: MediaEntry = { id: "old", type: "audio", mime: "audio/mpeg", name: "old.mp3", bytes: 10, seconds: 3 };
+    fake.app.change(editQuestion(fake.app.current?.quiz ?? pubNight(fake.env), question().id, { media: { id: "old" } }), [old]);
+    const then = question();
+    files.remove();
+    expect(question().media).toBeUndefined();
+    expect(fake.toasts.at(-1)?.message).toBe("Audio removed");
+    fake.toasts.at(-1)?.undo?.();
+    expect(question()).toEqual(then);
   });
 });

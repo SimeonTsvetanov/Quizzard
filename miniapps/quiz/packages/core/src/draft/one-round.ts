@@ -7,8 +7,9 @@ import * as limits from "../limits.ts";
 import type { Question, Quiz, Round } from "../model.ts";
 import { type Env, defaultEnv } from "../ops.ts";
 import { playedRounds } from "../rounds/apart.ts";
+import { wantedFiles } from "../wanted.ts";
 import type { PendingClip } from "./clips.ts";
-import { type DraftFiles, type DraftOptions, hasError, newFiles, readRound } from "./convert.ts";
+import { type DraftFiles, type DraftOptions, hasError, newFiles, noteTooManyClips, readRound } from "./convert.ts";
 import type { DraftIssue } from "./issue.ts";
 import type { PendingPicture } from "./pictures.ts";
 import { type Raw, type Reader, isRaw, listOf, note } from "./reader.ts";
@@ -78,7 +79,8 @@ function newTiebreak(reader: Reader, input: Raw, apart: readonly ApartDraft[], a
 
 /**
  * Reads an assistant's answer to "Add a round with AI": one round for the quiz (named "Round n" after its played ones
- * when it has no name) and the new tiebreak questions — a list's item of type "tiebreak", or a `tiebreak` list.
+ * when it has no name) and the new tiebreak questions — a list's item of type "tiebreak", or a `tiebreak` list. A round
+ * whose clips, with the files the quiz waits for already, are more than a quiz may wait for is not added.
  * @param input - the draft as parsed JSON (`readPasted` gives a list of rounds as `{ rounds }`)
  * @param quiz - the quiz the round is for
  * @param ask - the kind asked for and how many tiebreak questions
@@ -103,5 +105,8 @@ export function roundFromDraft(input: unknown, quiz: Quiz, ask: RoundAsk, option
   const tiebreak = newTiebreak(reader, input, apart, ask, env);
   if (!read || hasError(reader.issues)) return { ...none, issues: reader.issues };
   const cut = cutRound(read, files, ask.questions);
+  // Counted after the cut: the files of questions that are not kept ask for nothing.
+  noteTooManyClips(reader, "rounds", cut.clips.length, wantedFiles(quiz, env.registries).length);
+  if (hasError(reader.issues)) return { ...none, issues: reader.issues };
   return { ...cut, tiebreak, leftOut: place.played - 1, found: read.questions.length, issues: reader.issues };
 }
