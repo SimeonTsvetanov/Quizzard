@@ -61,7 +61,11 @@ export function send(method: string, path: string, sender: Sender = {}, init: { 
 }
 
 /** Freezes `Date.now` at a moment a test then moves by hand (restored after each test by `restoreMocks`). */
-export function useClock(start = Date.now()): { now: number } {
+/**
+ * Starts at noon (UTC) of today unless told otherwise: several tests count days and alarms, and a run in the last hour
+ * before 00:00 UTC crossed a day more than a run at any other time (CI, 23:13 UTC on 2026-12-23).
+ */
+export function useClock(start = Math.floor(Date.now() / 86_400_000) * 86_400_000 + 43_200_000): { now: number } {
   const clock = { now: start };
   vi.spyOn(Date, "now").mockImplementation(() => clock.now);
   return clock;

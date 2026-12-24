@@ -260,7 +260,9 @@ describe("the desk clears what is over by its own alarm", () => {
       state.storage.sql.exec("DELETE FROM codes");
       await state.storage.deleteAlarm();
     });
-    const clock = useClock();
+    // Noon of today: the count of alarms below depends on which day the short-lived records end in, and a run in the
+    // last hour before 00:00 UTC had one more (seen in CI at 23:13 UTC, 2026-12-23).
+    const clock = useClock(Math.floor(Date.now() / DAY_MS) * DAY_MS + DAY_MS / 2);
     const started = clock.now;
     const { app } = await linked();
     app.close();
