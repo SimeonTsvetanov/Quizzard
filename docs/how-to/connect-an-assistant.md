@@ -147,7 +147,7 @@ On the picture:
 
 You can close the window while files are being cut; the work goes on.
 
-**Free sounds** need nothing from you in a quiz your assistant made: the line says **Fetching 2 free clips…** and they arrive by themselves. In a quiz you opened from a file, and when your browser is set to save data, nothing is downloaded until you select **Fetch the free clip**. If a free sound cannot be had, its row says why and asks for your own file. The author and licence are shown in the question's editor.
+**Free sounds** need nothing from you in a quiz your assistant made: the line says **Fetching 2 free clips…** and they arrive by themselves. In a quiz you opened from a file, in a copy you make of it before that, and when your browser is set to save data, nothing is downloaded until you select **Fetch the free clip**. If a free sound cannot be had, its row says why and asks for your own file. A sound whose licence Wikimedia Commons does not name, or whose licence forbids commercial use (NC) or changes (ND), counts as not found. The author and licence are shown in the question's editor.
 
 ## On a computer
 
@@ -191,7 +191,7 @@ While an assistant is connected, a line at the top of **Quizzes** says so on eve
 </picture>
 
 - **Undo works as for your own taps.** A question, a round or a quiz that was removed can be brought back with **Undo** for a few seconds.
-- **A changed file can be brought back for 7 days.** When an assistant cuts a question's file, puts another one there or takes it off, the change is listed in the **Connect an assistant** window under **Changes you can take back** (1 in the picture). **Restore** (2) puts the earlier file back. The last 40 changes are kept, also after **Disconnect**. If the earlier file could not be read on this device, there is no **Restore**, and the assistant is told so.
+- **A changed file can be brought back for 7 days.** When an assistant cuts a question's file, puts another one there or takes it off, the change is listed in the **Connect an assistant** window under **Changes you can take back** (1 in the picture). **Restore** (2) puts the earlier file back. The last 40 changes are kept, also after **Disconnect**. Deleting the quiz deletes its changes with it; **Undo** right after brings them back. If the earlier file could not be read on this device, there is no **Restore**, and the assistant is told so.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/connect-an-assistant/restore-dark.png">

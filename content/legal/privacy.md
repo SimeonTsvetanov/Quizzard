@@ -48,7 +48,8 @@ description: How {App} handles your data: what stays in your browser, what leave
     not uploaded, and only the cut file is kept. With such a clip the quiz notes which part of which file it is, with that
     file's name. A question can also wait for a file you have not added yet: the quiz then keeps the description of it, the
     words its name is matched by, the part to keep and the free sound to try first. Local storage keeps which quizzes came
-    from a file and wait for your tap before their free sounds are downloaded (at most 50). A picture, an audio clip or a video you add to an answer, and a song you add as
+    from a file and wait for your tap before their free sounds are downloaded; a copy you make of such a quiz waits too, and
+    the note goes when you delete the quiz. A picture, an audio clip or a video you add to an answer, and a song you add as
     music under a question (one by one or as a playlist), are kept the same way as a question's own file. A game you are playing (team names, scores and the tiebreak's marks, when you play alone the answers you tapped or typed and whether you marked each one right or wrong, where the
     game is, whether questions run by themselves, whether the time-up sound is on, each team's hero and colour, whether the heroes are on and the
     language you picked while playing, and which song the breaks' music stopped at and where) is kept in local storage, and so is whether you last switched the heroes on, so the next
@@ -60,7 +61,8 @@ description: How {App} handles your data: what stays in your browser, what leave
     the browser how much space is free (`navigator.storage.estimate()`). Local storage also keeps whether this
     device has already seen the short celebration of a first quiz that is ready to play, so it is shown only once.
   - **Files you make with Quizzes:** **Export to play** and **Save quiz file** write a
-    file on your device that contains the quiz and its pictures, audio and video (the quiz file
+    file on your device that contains the quiz and its pictures, audio and video, with each file's name, the name of the
+    file a clip was cut from, and its credit (the quiz file
     also your notes and the descriptions of the files it still waits for; the exported file carries your notes inside but
     never shows them on the stage, and leaves those descriptions out).
     These files leave your device only when you send or share them yourself; **Share** hands the
@@ -93,10 +95,13 @@ description: How {App} handles your data: what stays in your browser, what leave
     **Disconnect** deletes them too.
     **What the assistant did** is a list in the page's memory only: it is gone when you leave Quizzes or reload.
     When an assistant changes or takes off the file of a question, the question as it was and the file it had before stay
-    on this device for 7 days (at most the last 40 such changes), so that **Restore** under **Changes you can take back** can
-    bring them back. After that the change is deleted when Quizzes next opens with the beta on, and the old file when you
-    next open that quiz. **Disconnect** does not delete them, because they are there for you; deleting the quiz deletes its
-    files, and **Clear** next to Quizzes in **Settings → Your data** deletes everything.
+    on this device for 7 days (at most the last 40 such changes, each with the quiz's name and what was done), so that
+    **Restore** under **Changes you can take back** can bring them back; local storage notes that such a change is kept.
+    After that the change is deleted when Quizzes next opens with an internet connection — also after you turned the
+    beta off — and the old file when you next open that quiz. **Disconnect** does not delete them, because they are there
+    for you; deleting the quiz deletes them with its files (**Undo** right after brings them back; without an internet
+    connection the changes go the next time Quizzes opens with one), and **Clear** next to Quizzes in
+    **Settings → Your data** deletes everything.
 
   Apart from a game played online and an assistant you connect yourself (both below), none of this leaves your device or is synced anywhere. **Settings → Your data** shows what
   each tool and {App} itself have saved, with a **Clear** for each tool; **Export my data** and
@@ -252,8 +257,8 @@ description: How {App} handles your data: what stays in your browser, what leave
   quiz file you opened. {App} then fetches it from **Wikimedia** only, from the same addresses as the pictures: it looks up
   the article or the file named, then downloads the sound (up to 30 MB each) and cuts it on your device.
   - **When:** after an assistant you connected wrote the question, when a quiz made while {App} was closed is added, and
-    when you open a quiz that still waits for such a sound. For a quiz that came **from a file**, and when your browser is
-    set to save data, nothing is downloaded until you press **Fetch the free clip** (with several: "Fetch the 3 free clips"). After 40
+    when you open a quiz that still waits for such a sound. For a quiz that came **from a file**, for a copy you make of
+    it before that, and when your browser is set to save data, nothing is downloaded until you press **Fetch the free clip** (with several: "Fetch the 3 free clips"). After 40
     sounds or 300 MB in one visit {App} asks you before it goes on.
   - **Search:** when an assistant you connected searches for free audio or video, your browser sends its search words to
     Wikimedia Commons, and the assistant gets the titles, lengths, sizes, authors and licences found.
@@ -303,7 +308,8 @@ description: How {App} handles your data: what stays in your browser, what leave
 ## When data reaches us (GDPR Art. 13)
 
 This applies to a game played with **Play online**, to an assistant you connect through our relay (**Connect an assistant**), to an email you send to one of our addresses at `quizmage.com` and to a GitHub
-issue you submit.
+issue you submit. The free pictures and sounds of a quiz do not reach us: see **Free pictures and sounds**
+in this list.
 
 - **Controller:** Simeon Tsvetanov, Bulgaria — {privacy email}.
 - **What and why (purpose):** your message, your email address and any technical details you
@@ -324,6 +330,11 @@ issue you submit.
 - **Transfers outside the EU:** Cloudflare, Google and GitHub may process this data in the USA. Each
   states that it takes part in the EU–US Data Privacy Framework (Commission adequacy decision of
   10 July 2023); see their privacy statements.
+- **Free pictures and sounds:** your browser asks Wikimedia, FlagCDN or the Art Institute of Chicago directly; we never
+  receive these requests. As far as we are responsible for starting them, the basis is our legitimate interest in giving
+  you the quiz you or your assistant asked for (Art. 6(1)(f) GDPR). The Wikimedia Foundation is in the USA and stores data
+  there; we have not found a statement that it takes part in the EU–US Data Privacy Framework. If you do not want this,
+  do not let a quiz name free pictures or sounds.
 - **Retention:** a room of **Play online** is deleted 30 minutes after the game ends, at the latest ten hours after it
   was opened (see above). For **Connect an assistant** nothing of a call or a quiz is kept, except the encrypted copy of a new quiz made while {App} was closed:
   until the app fetches it, at most 7 days; the code lasts 10 minutes, the

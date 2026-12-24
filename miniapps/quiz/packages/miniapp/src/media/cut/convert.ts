@@ -29,12 +29,42 @@ export type CutResult =
   | { readonly ok: true; readonly blob: Blob }
   | { readonly ok: false; readonly reason: "too-big" | "unsupported" | "cancelled" };
 
+/** The raw tag that holds a recording's copyright line, by the format it is read from: MP3 (ID3), MP4, Ogg/FLAC/Matroska, WAVE. */
+const COPYRIGHT_TAGS: readonly string[] = ["TCOP", "cprt", "COPYRIGHT", "ICOP"];
+/** The raw tag of an MP3 that holds the recording's code (ISRC). */
+const ISRC_TAG = "TSRC";
+/** How the written format names the copyright line. */
+const COPYRIGHT_IN = { mp3: "TCOP", mp4: "cprt" } as const;
+
+/** The first of the raw tags that is a text with something in it. */
+function textOf(raw: NonNullable<MetadataTags["raw"]>, names: readonly string[]): string | undefined {
+  return names.map((name) => raw[name]).find((value): value is string => typeof value === "string" && value.trim() !== "");
+}
+
 /**
- * The tags a cut keeps of its file's: the texts (title, artist, album: Quizmage's own music is credited by them), never
- * the pictures or the raw tags they came from — three seconds of a song would carry its whole cover, a megabyte and more.
+ * The raw tags a cut keeps: the words that say whose the recording is — its copyright line, under the name the written
+ * format has for it, and an MP3's recording code (ISRC), which an MP4 has no tag for. They are rights information, and a
+ * cut must not lose it; everything else among the raw tags goes.
  */
-function textTags(tags: MetadataTags): MetadataTags {
-  return Object.fromEntries(Object.entries(tags).filter(([name]) => name !== "images" && name !== "raw"));
+function rightsTags(raw: MetadataTags["raw"], to: keyof typeof COPYRIGHT_IN): MetadataTags["raw"] {
+  if (!raw) return undefined;
+  const copyright = textOf(raw, COPYRIGHT_TAGS);
+  const isrc = to === "mp3" ? textOf(raw, [ISRC_TAG]) : undefined;
+  if (copyright === undefined && isrc === undefined) return undefined;
+  return { ...(copyright === undefined ? {} : { [COPYRIGHT_IN[to]]: copyright }), ...(isrc === undefined ? {} : { [ISRC_TAG]: isrc }) };
+}
+
+/**
+ * The tags a cut keeps of its file's: the texts (title, artist, album: Quizmage's own music is credited by them) and,
+ * of the raw tags, the rights information ({@link rightsTags}) — never the pictures or the other raw tags: three seconds
+ * of a song would carry its whole cover, a megabyte and more.
+ * @param to - the format that is written
+ */
+function textTags(to: keyof typeof COPYRIGHT_IN): (tags: MetadataTags) => MetadataTags {
+  return (tags) => {
+    const raw = rightsTags(tags.raw, to);
+    return { ...Object.fromEntries(Object.entries(tags).filter(([name]) => name !== "images" && name !== "raw")), ...(raw ? { raw } : {}) };
+  };
 }
 
 /** How far past the limit the written file may get before the cut is stopped (the last pieces are written late). */
@@ -143,7 +173,7 @@ interface CopyPlan {
 async function copySound(input: Input, part: { readonly start: number; readonly end: number }, plan: CopyPlan, signal: AbortSignal): Promise<Blob | null> {
   const written = collector();
   const output = new Output({ format: plan.format, target: new StreamTarget(written.writable) });
-  const conversion = await Conversion.init({ input, output, trim: { ...part }, video: { discard: true }, audio: {}, copy: { mode: "forced", shiftTolerance: plan.shiftTolerance }, tags: textTags });
+  const conversion = await Conversion.init({ input, output, trim: { ...part }, video: { discard: true }, audio: {}, copy: { mode: "forced", shiftTolerance: plan.shiftTolerance }, tags: textTags(plan.format instanceof Mp3OutputFormat ? "mp3" : "mp4") });
   const hasLost = conversion.discardedTracks.some((one) => one.reason !== "discarded_by_user");
   if (signal.aborted || !conversion.isValid || hasLost) return null;
   signal.addEventListener("abort", () => { void conversion.cancel(); }, { once: true });
@@ -228,7 +258,7 @@ async function convert(options: CutOptions, input: Input): Promise<CutResult> {
     trim: { start: options.start, end: options.end },
     video: isVideo ? { codec: "avc", quality, ...(height === null ? {} : { height }) } : { discard: true },
     audio: { codec: sound, quality },
-    tags: textTags,
+    tags: textTags("mp4"),
   });
   // The window was closed while the cut was being prepared: nothing is started.
   if (signal.aborted) return { ok: false, reason: "cancelled" };

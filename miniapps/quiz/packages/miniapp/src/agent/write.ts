@@ -12,6 +12,7 @@ import type { PictureOutcome } from "../screens/ai/pictures.ts";
 import { offerUndo, toLibrary, withQuestion, withRound } from "../screens/common.ts";
 import { shownRoundName } from "../screens/round-name.ts";
 import { type Desk, openQuiz, refreshLibrary, refuse, seen, startWait, storedQuiz } from "./desk.ts";
+import { takeQuizUndos } from "./agent-kept.ts";
 import { carryOver } from "./merge.ts";
 
 /** How long the screen is waited for after a move to the library was asked of the history, in ms. */
@@ -295,12 +296,15 @@ export async function removeQuiz(desk: Desk, quizId: string): Promise<WriteOutco
   // The quiz's files are held as handles until the Undo offer is gone: Undo puts them back too.
   const files = await app.store.media(quizId).catch(() => new Map<string, Blob>());
   const game = desk.services.takeGame(app.context.storage.prefs, quizId);
+  // The changes to its files that could still be taken back go with it, and come back with it.
+  const changes = await takeQuizUndos(app, quizId);
   await app.store.delete(quizId);
   await refreshLibrary(desk);
   const message = app.t("library.deleted", { name: before.ok ? before.quiz.name : (desk.names.get(quizId) ?? "") });
   const undo = (): void => {
     if (!before.ok || app.signal.aborted) return;
     game.putBack();
+    changes();
     void app.store.bring(before, files).then(() => refreshLibrary(desk));
   };
   if (before.ok) app.context.shell.toast(message, { action: { label: app.t("undo"), run: undo } });

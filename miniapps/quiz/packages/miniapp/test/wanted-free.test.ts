@@ -171,6 +171,11 @@ describe("a clip that cannot be had is the person's to add", () => {
     ["an MP3 over 30 MB", { ...MP3_SOUND, size: 30 * MB + 1 }, "too-big"],
     ["a copy that is not on Wikimedia's own address", { ...OGG_SOUND, derivatives: [{ src: "https://evil.example/a.mp3", type: "audio/mpeg", transcodekey: "mp3" }] }, "cannot-convert"],
     ["an answer of another shape", { mime: 7, derivatives: [null, 7, {}] }, "not-found"],
+    // The legal review of 0.80.0, point 9: only a sound whose licence is named and lets it be played anywhere and cut is free.
+    ["a sound whose licence Commons does not name", { ...OGG_SOUND, extmetadata: { Artist: { value: "Jane Doe" } } }, "not-found"],
+    ["a sound with an empty licence", { ...OGG_SOUND, extmetadata: { Artist: { value: "Jane Doe" }, LicenseShortName: { value: " " } } }, "not-found"],
+    ["a sound that may not be used for money (NC)", { ...OGG_SOUND, extmetadata: { LicenseShortName: { value: "CC BY-NC-SA 3.0" } } }, "not-found"],
+    ["a sound that may not be changed, so not cut (ND)", { ...MP3_SOUND, extmetadata: { LicenseShortName: { value: "CC BY-ND 2.0" } } }, "not-found"],
   ])("%s: nothing is downloaded, and why is noted on the wait", async (_, info, reason) => {
     const slot = waiting();
     const asked = await commons(info ? { [RODINO]: info } : {});

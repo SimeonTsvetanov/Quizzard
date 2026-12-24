@@ -115,12 +115,15 @@ describe("a change an assistant made to a question's file (review B1)", () => {
     expect(one.state.undos).toHaveLength(1);
     await one.store.clear();
     expect(await inboxStore(factory).undos()).toHaveLength(1);
-    // The reload: another creator on the same device.
+    // The reload: another creator on the same device, with the same quiz in its library (a change whose quiz is gone
+    // would be dropped: library-keeps.test.ts).
     const again = clipsApp();
+    await again.fake.store.put(one.quiz, []);
     const state = createAgentState(again.fake.app, services);
     await mountUndos(state, inboxStore(factory));
     expect(state.undos).toMatchObject([{ what: "Audio removed", old: { id: "song" } }]);
     const late = clipsApp();
+    await late.fake.store.put(one.quiz, []);
     const lateState = createAgentState(late.fake.app, services);
     await mountUndos(lateState, inboxStore(factory), Date.now() + UNDO_KEPT_MS + 1);
     expect(lateState.undos).toEqual([]);

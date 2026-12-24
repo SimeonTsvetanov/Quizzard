@@ -5,7 +5,7 @@
 import type { FreeClip } from "@simeonts/quizzard-quiz-core/wanted";
 import { PICTURE_WIKIS, articleTitle, commonsTitle } from "@simeonts/quizzard-quiz-core/draft";
 import { best, claimsOf, pages } from "../screens/ai/pictures/articles.ts";
-import { COMMONS_API, type FileInfo, creditOf, infosOf, ownerOf } from "../screens/ai/pictures/commons.ts";
+import { COMMONS_API, type FileInfo, creditOf, infosOf, isFree, ownerOf } from "../screens/ai/pictures/commons.ts";
 import { BATCH, SourceUnreachable, getJson, isWikimedia } from "../screens/ai/pictures/net.ts";
 
 /** A sound on Commons that a quiz can carry. */
@@ -54,6 +54,8 @@ function clipOf(info: FileInfo | undefined): ClipFound {
   // An Ogg file is `application/ogg`, whatever is in it: then the media type tells sound from film.
   const isSound = mime.startsWith("audio/") || info["mediatype"] === "AUDIO";
   if (!isSound || MIDI.test(mime)) return "not-sound";
+  // No licence named, or one that forbids playing for money or cutting: not a free sound, so the person is asked for a file.
+  if (!isFree(info)) return "missing";
   // Commons makes no MP3 of an MP3: that one is taken itself.
   const isMp3 = MP3_MIMES.includes(mime);
   const url = isMp3 ? info["url"] : mp3Of(info);
@@ -130,12 +132,12 @@ export interface FoundFile {
   readonly licence: string;
 }
 
-/** A page of a search's answer as a file; `null` for one that is not of the type, or a sound a quiz cannot carry. */
+/** A page of a search's answer as a file; `null` for one that is not of the type, not free, or a sound a quiz cannot carry. */
 function foundFile(page: FileInfo, type: "audio" | "video"): FoundFile | null {
   const [info] = Array.isArray(page["videoinfo"]) ? (page["videoinfo"] as (FileInfo | undefined)[]) : [];
   const title = page["title"];
   const mime = info?.["mime"];
-  if (!info || typeof title !== "string" || typeof mime !== "string") return null;
+  if (!info || typeof title !== "string" || typeof mime !== "string" || !isFree(info)) return null;
   const isOfType = type === "audio" ? typeof clipOf(info) === "object" : mime.startsWith("video/") || info["mediatype"] === "VIDEO";
   if (!isOfType) return null;
   const seconds = numberAt(info, "duration");

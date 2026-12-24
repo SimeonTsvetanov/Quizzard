@@ -267,16 +267,22 @@ The pasted-prompt guide ("Make a quiz with AI") gets this section only after Mon
     person to allow the download in Quizmage" or "not fetched yet…" instead of "fetching" (`StoredQuiz.clipWaits`).
   - **Limits on downloads, for every path** (`ClipQueue`): the first `WANTED_PER_QUIZ_MAX` places of a quiz; 40 clips or
     300 MB a visit, then the line asks with a button "Fetch n more clips"; a quiz that came from a file
-    (`storage/clip-consent.ts`, pref `clips.ask`, survives a reload) and a connection with `saveData` wait for that tap
-    from the start; a download starts only with 200 MB free beyond the clip; an inbox quiz keeps at most
+    (`storage/clip-consent.ts`, pref `clips.ask`, survives a reload; a copy made in the library inherits the mark, no
+    quiz the person still has loses it, and a deleted quiz gives it up — legal review of 0.80.0) and a connection with
+    `saveData` wait for that tap from the start; a download starts only with 200 MB free beyond the clip; an inbox quiz keeps at most
     `INBOX_CLIPS_MAX` (20) free clips, the rest become the person's files. All requests to Wikimedia (pictures, clips,
     `find_free_media`) share one limiter (`screens/ai/pictures/net.ts`): 3 at once, 150 a minute.
+  - **Only a named, free licence** (legal review of 0.80.0): a file whose `LicenseShortName` is empty or has `NC` or
+    `ND` is "not found" for a free sound, in `find_free_media` and for a picture (`commons.ts` `isFree`).
   - **A clip that is not as asked says so later too**: `source.note` (`first-minute` | `shorter`) is kept with the clip,
     shown in the editor's facts and in `get_round`.
   - **Undo that lasts** (`agent/undos.ts`): every change of a question's file by an assistant is kept with the old media
     id for 7 days in `quizzard-quiz-agent` (at most 40), listed in the assistant's sheet under "Changes you can take
     back" with **Restore**; the first opening's sweep skips those files (pref `clips.kept`, which expires by itself).
-    Disconnect keeps them (they are the person's safety net, not the assistant's). No Undo is offered when the old
+    Disconnect keeps them (they are the person's safety net, not the assistant's). A deleted quiz takes its changes
+    with it (Undo of the delete returns them), and a mount drops the ones older than 7 days or of a quiz that is gone,
+    with the beta switch off too (`agent/agent-kept.ts` in the assistant's chunk, fetched with the switch off only where the pref `agent.undos` says one is kept;
+    legal review of 0.80.0). No Undo is offered when the old
     bytes cannot be read, and an Undo that changes nothing says so. A `want` that takes a person's picture off says so
     in the answer.
   - **Cuts by an assistant**: one at a time per app ("Still cutting; read the round again"), ended with the call's
@@ -301,7 +307,7 @@ One loud line when they must act; items one under another; the action lives wher
 1. **Quiz screen**, above the rounds, only while files are wanted: **"Add the 6 files this quiz is waiting for"**
    with one button **Add files**. Fetching: a quiet line "Fetching 2 free clips…".
 2. **The sheet "Files to add"** (`miniapp/src/wanted/sheet.ts`, lazy), a `<dialog>` like the app's others:
-   - top: **Choose all at once** — "Pick them together; Quizmage matches them by name."
+   - top: **Choose all at once** — "Pick them together; Quizmage matches them by name. Use files you have the right to use."
      (`<input type="file" multiple accept="audio/*,video/*">`)
    - then one row per file, in play order: `1 · Sound · Round 2, question 3` / the assistant's words / `Keep
      0:00–0:20` / **Choose file**.
@@ -325,7 +331,7 @@ One loud line when they must act; items one under another; the action lives wher
 | fetching | Fetching {{n}} free clips… | Тегля {{n}} свободни клипа… |
 | sheet title | Files to add | Файлове за добавяне |
 | all | Choose all at once | Избери всички наведнъж |
-| all, hint | Pick them together; Quizmage matches them by name. | Изберете ги заедно; Quizmage ги разпределя по име. |
+| all, hint | Pick them together; Quizmage matches them by name. Use files you have the right to use. | Изберете ги заедно; Quizmage ги разпределя по име. Използвайте файлове, които имате право да ползвате. |
 | row | {{type}} · Round {{r}}, question {{q}} | {{type}} · Рунд {{r}}, въпрос {{q}} |
 | types | Sound / Video | Звук / Видео |
 | keep | Keep {{from}}–{{to}} | Остава {{from}}–{{to}} |

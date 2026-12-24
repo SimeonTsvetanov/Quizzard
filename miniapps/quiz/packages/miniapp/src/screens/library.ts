@@ -12,6 +12,7 @@ import { iconButton, labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
 import { bytesText, changedText, wholeMinutes } from "../format.ts";
+import { allowClips, askBeforeClips, waitsForTap } from "../storage/clip-consent.ts";
 import { takeGame } from "../storage/game.ts";
 import type { QuizSummary } from "../storage/store.ts";
 import { aiButton } from "./ai-door.ts";
@@ -67,15 +68,30 @@ async function rename(app: App, id: string, name: string): Promise<void> {
   await loadLibrary(app, `[data-focus="quiz:${id}"]`);
 }
 
-async function duplicate(app: App, line: QuizSummary): Promise<void> {
+/**
+ * Copies a quiz under a new name. A quiz that came from a file and still waits for the person's tap before its free clips
+ * are downloaded hands that wait on to its copy: the copy names the same clips, and nobody asked for them here either.
+ * @param app - the mounted creator
+ * @param line - the quiz's line
+ */
+export async function duplicate(app: App, line: QuizSummary): Promise<void> {
+  const { prefs } = app.context.storage;
   const copy = await app.store.duplicate(line.id, app.t("library.copyName", { name: line.name }));
+  if (copy && waitsForTap(prefs, line.id)) askBeforeClips(prefs, copy.id);
   await loadLibrary(app, copy ? `[data-focus="quiz:${copy.id}"]` : undefined);
   if (copy) app.context.shell.toast(app.t("library.duplicated", { name: copy.name }));
 }
 
-/** Deletes a quiz and the game that was being played with it: asks first when it has rounds; Undo writes both back exactly as they were. */
-async function remove(app: App, line: QuizSummary): Promise<void> {
+/**
+ * Deletes a quiz and what this device keeps about it — the game that was being played with it, its wait for the tap
+ * before free clips, and the changes an assistant made to it that could still be taken back (agent/agent-kept.ts):
+ * asks first when it has rounds; Undo writes all of it back exactly as it was.
+ * @param app - the mounted creator
+ * @param line - the quiz's line
+ */
+export async function remove(app: App, line: QuizSummary): Promise<void> {
   const { t } = app;
+  const { prefs } = app.context.storage;
   if (line.rounds > 0 || line.problem !== undefined) {
     const isConfirmed = await app.context.shell.confirm({ title: t("library.deleteTitle", { name: line.name }), text: t("library.deleteText"), confirm: t("library.deleteConfirm"), cancel: t("cancel"), danger: true });
     if (!isConfirmed || app.signal.aborted) return;
@@ -83,12 +99,20 @@ async function remove(app: App, line: QuizSummary): Promise<void> {
   const before = await app.store.get(line.id);
   // The quiz's media files are held as handles until the Undo offer is gone: Undo puts them back too.
   const files = await app.store.media(line.id).catch(() => new Map<string, Blob>());
-  const game = takeGame(app.context.storage.prefs, line.id);
+  const game = takeGame(prefs, line.id);
+  const waits = waitsForTap(prefs, line.id);
+  allowClips(prefs, line.id);
+  // Asked for only on a device that keeps such a change (the key of storage/agent-switch.ts `AGENT_UNDOS_KEY`, written
+  // out: importing that module here cuts it out of the first open's chunks into one the service worker does not keep,
+  // and the creator would not open offline — scripts/size-check.ts). Without a connection the next opening drops them.
+  const changes = prefs.get<unknown>("agent.undos", null) === null ? null : await import("../agent/agent.ts").then((kept) => kept.takeQuizUndos(app, line.id), () => null);
   await app.store.delete(line.id);
   await loadLibrary(app, "[data-new-quiz]");
   const undo = (): void => {
     if (!before.ok) return;
     game.putBack();
+    if (waits) askBeforeClips(prefs, line.id);
+    changes?.();
     void app.store.bring(before, files).then(() => loadLibrary(app, `[data-focus="quiz:${line.id}"]`));
   };
   const message = t("library.deleted", { name: line.name });

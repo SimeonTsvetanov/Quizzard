@@ -29,13 +29,26 @@ export function ownerOf(info: FileInfo): { readonly author: string; readonly lic
   return { author: plain(meta["Artist"]?.value), licence: plain(meta["LicenseShortName"]?.value) };
 }
 
+/** What a licence's short name has when the file may not be used for money (NC) or not be changed, so not cut (ND). */
+const NOT_FREE = /\b(NC|ND)\b/;
+
+/**
+ * Whether a file may be taken into a quiz by what Commons says of its licence: it names one, and that one allows playing
+ * the quiz anywhere and cutting the file. A file without a named licence counts as not there — nobody could credit it.
+ * @param info - with its `extmetadata`
+ */
+export function isFree(info: FileInfo): boolean {
+  const { licence } = ownerOf(info);
+  return licence !== "" && !NOT_FREE.test(licence);
+}
+
 /**
  * The credit line of a file: "Author · Licence · Wikimedia Commons".
  * @param info - with its `extmetadata`
  */
 export function creditOf(info: FileInfo): string {
   const { author, licence } = ownerOf(info);
-  return creditLine([author, licence, "Wikimedia Commons"]);
+  return creditLine([author], [licence, "Wikimedia Commons"]);
 }
 
 /**
@@ -61,7 +74,8 @@ function answers(data: Record<string, unknown>, titles: readonly string[]): Map<
   const found = new Map<string, Found>();
   for (const [title, info] of infosOf(data, titles, "imageinfo")) {
     const url = info?.["thumburl"] ?? info?.["url"];
-    if (!info || typeof url !== "string") found.set(title, "missing");
+    // A picture whose licence is not named, or not free, is as good as not there: the question goes without it.
+    if (!info || typeof url !== "string" || !isFree(info)) found.set(title, "missing");
     else if (typeof info["mime"] !== "string" || !info["mime"].startsWith("image/")) found.set(title, "not-image");
     else found.set(title, { url, credit: creditOf(info) });
   }

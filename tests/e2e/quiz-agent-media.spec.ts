@@ -150,6 +150,49 @@ test("a cut by an assistant can be taken back after its toast is gone, and after
   await expect(root(page).locator(FACTS)).toContainText("0:10");
 });
 
+test("the changes kept for Restore go with their quiz when it is deleted — with the assistant's switch off again too — and come back with Undo (legal review of 0.80.0)", async ({ page }) => {
+  await library(page, true);
+  await run(page, "set_media", { quizId: "sounds", questionId: "q1", from: 2, to: 5 });
+  /** How many changes the assistant's own database keeps; it is not opened when it is not there (that would make it). */
+  const kept = (): Promise<number> => page.evaluate(async () => {
+    if (!(await indexedDB.databases()).some((one) => one.name === "quizzard-quiz-agent")) return 0;
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("quizzard-quiz-agent");
+      request.addEventListener("success", () => { resolve(request.result); });
+      request.addEventListener("error", () => { reject(new Error("the database did not open")); });
+    });
+    try {
+      const record = await new Promise<{ undos?: unknown[] } | undefined>((resolve, reject) => {
+        const request = database.transaction("inbox").objectStore("inbox").get("undos") as IDBRequest<{ undos?: unknown[] } | undefined>;
+        request.addEventListener("success", () => { resolve(request.result); });
+        request.addEventListener("error", () => { reject(new Error("the record was not read")); });
+      });
+      return record?.undos?.length ?? 0;
+    } finally {
+      database.close();
+    }
+  });
+  const mark = (): Promise<string | null> => page.evaluate(() => localStorage.getItem("quizzard-quiz:v1:agent.undos"));
+  await expect.poll(kept).toBe(1);
+  expect(await mark()).toBe("true");
+
+  // The beta is turned off: the change stays for the person, and so does the note that there is one.
+  await page.goto("./#/quiz?agent=off");
+  await page.reload();
+  await expect(screen(page, "library")).toBeVisible();
+  await expect(root(page).locator("[data-agent-open]")).toHaveCount(0);
+  expect(await kept()).toBe(1);
+  await root(page).getByRole("button", { name: "Delete Sounds" }).click();
+  await page.getByRole("button", { name: "Delete quiz" }).click();
+  await expect(undoToast(page)).toBeVisible();
+  await expect.poll(kept).toBe(0);
+  expect(await mark()).toBeNull();
+  await undoToast(page).click();
+  await expect(root(page).locator(".quiz-card-open")).toHaveCount(1);
+  await expect.poll(kept).toBe(1);
+  expect(await mark()).toBe("true");
+});
+
 test("a quiz that came from a file downloads nothing until the person says so on its line (review B3)", async ({ page, browser }, testInfo) => {
   await fakeSounds(page, [], { isHeld: true });
   await library(page, false, sound("File:A.ogg"));

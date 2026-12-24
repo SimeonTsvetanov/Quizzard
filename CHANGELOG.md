@@ -11,6 +11,7 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 ### Changed
 - Cutting a clip keeps its credit and no longer carries the album cover along (a 3-second cut is tens of kilobytes again).
 - When Wikimedia is busy, picture search says so instead of "no connection".
+- Free pictures keep their licence in the credit however long the author's name is, and a file with no licence, or one that forbids changes or commercial use, is no longer taken.
 - Privacy, Terms and AI notice describe the above.
 ### Fixed
 - **Connect an assistant (Beta):** a line closed in **Quizzes** ("… made a quiz while Quizmage was closed") no longer comes back after an immediate reload.

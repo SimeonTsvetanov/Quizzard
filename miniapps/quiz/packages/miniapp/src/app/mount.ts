@@ -12,7 +12,7 @@ import { libraryScreen } from "../screens/library.ts";
 import { freeName, loadLibrary } from "./library-load.ts";
 import { keepUnsaved, restoreUnsaved } from "../storage/rescue.ts";
 import { createSaver } from "../storage/saver.ts";
-import { AGENT_REMOTE_KEY, agentSwitch } from "../storage/agent-switch.ts";
+import { AGENT_REMOTE_KEY, AGENT_UNDOS_KEY, agentSwitch } from "../storage/agent-switch.ts";
 import { takeGame } from "../storage/game.ts";
 import { createQuizStore } from "../storage/store.ts";
 import { createUiRegistries } from "../ui-registry.ts";
@@ -288,8 +288,12 @@ function mountCreator(element: HTMLElement, context: MiniAppContext): Unmount {
   skipWindowEntries(app);
   // "Connect an assistant" (docs/agents/PLAN.md fence 2): a beta behind a switch; its code is fetched only while that is on.
   if (agentSwitch(prefs)) connectAssistant(app);
-  // The switch is off on a device whose door for Claude and others was on: its sign-in is ended at the relay (agent/remote.ts).
-  else if (prefs.get<unknown>(AGENT_REMOTE_KEY, null) !== null) void import("../agent/agent.ts").then((agent) => agent.forgetRemoteDoor(prefs), () => undefined);
+  else {
+    // The switch is off on a device whose door for Claude and others was on: its sign-in is ended at the relay (agent/remote.ts).
+    if (prefs.get<unknown>(AGENT_REMOTE_KEY, null) !== null) void import("../agent/agent.ts").then((agent) => agent.forgetRemoteDoor(prefs), () => undefined);
+    // …or that still keeps a change an assistant made: the ones whose week is over go (agent/agent-kept.ts, in the assistant's chunk).
+    if (prefs.get<unknown>(AGENT_UNDOS_KEY, null) !== null) void import("../agent/agent.ts").then((kept) => kept.purgeUndos(app), () => undefined);
+  }
   draw(app); // the library's frame at once; its lines follow from storage
   void restoreUnsaved(prefs, app.store, app.env.registries).catch(() => undefined).then(() => { shows.last = show(app, shows, app.nav.route(), undefined); return shows.last; }).then(() => {
     // Opened by the system's share sheet (an installed app on Android): the shared text goes to "Make a quiz with AI";

@@ -17,6 +17,7 @@ import { openAgentSheet } from "./sheet.ts";
 import { resumeBrowserDoor } from "./webmcp.ts";
 
 export type { AgentServices } from "./desk.ts";
+export { purgeUndos, takeQuizUndos } from "./agent-kept.ts";
 export { forgetRemoteDoor } from "./remote.ts";
 export { type AgentSession, type LogEntry, startAgentSession } from "./session.ts";
 export { DOORS, type Door } from "./sheet.ts";

@@ -164,10 +164,16 @@ export function followed(steps: ReadonlyMap<string, string>, title: string): str
 }
 
 /**
- * A credit line from its parts, the empty ones left out, cut to a line.
- * @param parts - author, licence, source…
+ * A credit line from its parts, the empty ones left out, no longer than a line. What is cut to fit is the name — the
+ * author's, a work's title — never the licence or the source after it: they are what the person must follow and show.
+ * @param names - author, title…: cut from the end, with "…", when the line is too long
+ * @param kept - licence, source: always whole
  */
-export function creditLine(parts: readonly string[]): string {
-  const line = parts.filter((part) => part !== "").join(" · ");
-  return line.length > CREDIT_MAX ? `${line.slice(0, CREDIT_MAX - 1)}…` : line;
+export function creditLine(names: readonly string[], kept: readonly string[]): string {
+  const join = (parts: readonly string[]): string => parts.filter((part) => part !== "").join(" · ");
+  const [name, rest] = [join(names), join(kept)];
+  const room = CREDIT_MAX - (rest === "" ? 0 : rest.length + 3);
+  if (name.length <= room) return join([name, rest]);
+  // No room for a name worth reading: the licence and the source stand alone.
+  return join([room < 2 ? "" : `${name.slice(0, room - 1).trimEnd()}…`, rest]);
 }

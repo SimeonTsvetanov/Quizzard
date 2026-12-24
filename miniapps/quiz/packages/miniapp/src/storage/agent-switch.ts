@@ -20,6 +20,13 @@ export const AGENT_BROWSER_KEY = "agent.browser";
  */
 export const AGENT_REMOTE_KEY = "agent.remote";
 
+/**
+ * Key of "a change an assistant made is kept for Restore" (`quizzard-quiz:v1:agent.undos`, agent/agent-kept.ts): `true`
+ * while one is. It outlives the switch going off: the changes do, and the creator asks for the code that drops them
+ * (a deleted quiz's, a week-old one) only on a device that has it.
+ */
+export const AGENT_UNDOS_KEY = "agent.undos";
+
 /** The launch parameter that turns the switch on or off on this device: `#/quiz?agent=on`, `#/quiz?agent=off`. */
 export const AGENT_PARAM = "agent";
 

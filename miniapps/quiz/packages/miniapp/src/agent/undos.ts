@@ -3,6 +3,7 @@
 // the change is kept as well: listed in the assistant's sheet with "Restore", for a week, also after a reload and after
 // "Disconnect". The record is in the assistant's own storage (storage/agent-inbox.ts); the file the place had before
 // stays among the quiz's own files meanwhile (storage/clip-kept.ts tells the sweep), and goes when the week is over.
+// A quiz that is deleted takes its changes with it, and so does the week, with the beta switch off as well (agent-kept.ts).
 import type { MediaEntry, Question } from "@simeonts/quizzard-quiz-core";
 import { type InboxStore, type KeptUndo, inboxStore } from "../storage/agent-inbox.ts";
 import { keepFile, releaseFile } from "../storage/clip-kept.ts";
@@ -10,10 +11,10 @@ import { type UndoKeeper, storedFile, takeBack } from "../wanted/clip-undo.ts";
 import { WANTED_WORDS } from "../i18n/wanted.ts";
 import { showChanged } from "../wanted/redraw.ts";
 import { shelfOf } from "../wanted/shelf.ts";
+import { UNDO_KEPT_MS, holdUndos, markUndos, standing } from "./agent-kept.ts";
 import { type AgentState, agentWords, tellChanged } from "./session.ts";
 
-/** How long a change can be taken back, in ms. */
-export const UNDO_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
+export { UNDO_KEPT_MS } from "./agent-kept.ts";
 
 const stores = new WeakMap<AgentState, InboxStore>();
 
@@ -21,6 +22,7 @@ const storeOf = (state: AgentState): InboxStore => stores.get(state) ?? inboxSto
 
 /** Writes the list as it is now; a device that refuses keeps it for this visit only. */
 function persist(state: AgentState): void {
+  markUndos(state.app, state.undos.length > 0);
   void storeOf(state).keepUndos(state.undos).catch((error: unknown) => { console.error("Quizmage: a change to take back could not be kept", error); });
 }
 
@@ -42,21 +44,25 @@ function nameOf({ app }: AgentState, quizId: string): string {
 }
 
 /**
- * Reads the changes kept on this device into the creator's state; the ones whose week is over are dropped.
+ * Reads the changes kept on this device into the creator's state; the ones whose week is over, or whose quiz is no
+ * longer on this device, are dropped.
  * @param state - what "Connect an assistant" keeps for the creator
  * @param store - the assistant's own storage; the device's when left out
  * @param now - the moment now, in ms since 1970
  */
 export async function mountUndos(state: AgentState, store: InboxStore = inboxStore(), now: number = Date.now()): Promise<void> {
   stores.set(state, store);
+  // A quiz deleted from now on takes its changes off this list (agent-kept.ts `takeQuizUndos`).
+  holdUndos(state.app, { list: state.undos, changed: () => { persist(state); tellChanged(state); } });
   const kept = await store.undos().catch((error: unknown) => {
     console.error("Quizmage: the changes to take back could not be read", error);
     return [];
   });
-  const fresh = kept.filter((one) => one.at + UNDO_KEPT_MS > now);
+  const fresh = await standing(state.app, kept, now);
   // What was kept in this visit before the reading came back is newer than all of it.
   state.undos.unshift(...fresh.filter((one) => !state.undos.some((here) => here.id === one.id)));
   if (fresh.length < kept.length) persist(state);
+  else markUndos(state.app, state.undos.length > 0);
   if (fresh.length > 0) tellChanged(state);
 }
 

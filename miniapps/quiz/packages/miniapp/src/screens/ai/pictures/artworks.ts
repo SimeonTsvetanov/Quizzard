@@ -33,5 +33,5 @@ export async function artworkFile(title: string, artist: string, signal: AbortSi
   });
   if (!work || typeof work["image_id"] !== "string") return undefined;
   const maker = typeof work["artist_title"] === "string" ? work["artist_title"] : "";
-  return { url: `https://www.artic.edu/iiif/2/${work["image_id"]}/full/843,/0/default.jpg`, credit: creditLine([maker, String(work["title"]), "Art Institute of Chicago · CC0"]), name: `${flat(String(work["title"])).replace(/ /g, "-")}.jpg` };
+  return { url: `https://www.artic.edu/iiif/2/${work["image_id"]}/full/843,/0/default.jpg`, credit: creditLine([maker, String(work["title"])], ["Art Institute of Chicago · CC0"]), name: `${flat(String(work["title"])).replace(/ /g, "-")}.jpg` };
 }

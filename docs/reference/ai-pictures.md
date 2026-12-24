@@ -105,11 +105,12 @@ Every picture keeps a credit line with its author and licence. The question's ed
 | FlagCDN (a country's flag) | Public domain | Flag · public domain · FlagCDN (flagpedia.net) |
 | The Art Institute of Chicago (an artwork) | Public domain (CC0) | Artist · Title · Art Institute of Chicago · CC0 |
 
-A credit line longer than 140 characters is cut and ends with "…".
+A credit line longer than 140 characters is shortened in the author's name (for an artwork, in its title), which then ends with "…". The licence and the source are always kept whole.
 
 ## What isn't available
 
 - **Album covers, film posters and most modern brand logos.** They are protected by copyright and are not on any free source. Wikipedia shows many of them in its articles, but not under a free licence, so Quizmage doesn't take them. The assistant is told to picture the singer, an actor or a place instead. For a cover or a poster, add your own picture in the question's editor: under **Kind of question**, select **Picture**, then **Choose a picture**.
+- **Pictures without a free licence.** A file whose licence Wikimedia Commons does not name, or whose licence forbids commercial use (NC) or changes (ND), counts as not found.
 - **Private people and children.** The assistant is told not to picture them.
 - **Pictures in a Golden pyramid, Make the quizmaster laugh or a Free game.** These rounds take no picture from the assistant. You can still add a file to a Free game by hand.
 

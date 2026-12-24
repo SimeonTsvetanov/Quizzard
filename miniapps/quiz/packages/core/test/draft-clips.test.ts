@@ -269,6 +269,11 @@ describe("the guide's section about them", () => {
     expect(section).not.toMatch(/https?:|www\./);
     expect(section.length).toBeLessThan(2_000);
   });
+
+  it("never sends the person to another site for a file, and says when a free sound is cut by itself (legal review of 0.80.0, points 6 and 10)", () => {
+    expect(section).toContain("- Never tell the person to download or record a file from YouTube, Spotify or another site; ask only for a file they have the right to use.");
+    expect(section).toContain("a free sound without `from` and `to` is kept whole up to 3 minutes, of a longer one only the first minute.");
+  });
 });
 
 describe("a draft nobody can send again (the inbox)", () => {

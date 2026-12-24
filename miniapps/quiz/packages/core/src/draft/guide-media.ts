@@ -22,7 +22,8 @@ export function clipSection(): readonly string[] {
       "Rules:",
       "- Free first for what is free by nature: anthems, speeches, animals, classical recordings, pronunciations.",
       "- Chart music, films and TV are never free: `want` without `free`, and in `note` what the host should accept.",
-      `- Keep 10–30 s (at least ${String(limits.CUT_MIN_SECONDS)}); of a long free sound without \`from\` and \`to\` only the first minute is kept. A quiz waits for at most ${String(limits.WANTED_PER_QUIZ_MAX)} files.`,
+      "- Never tell the person to download or record a file from YouTube, Spotify or another site; ask only for a file they have the right to use.",
+      `- Keep 10–30 s (at least ${String(limits.CUT_MIN_SECONDS)}); a free sound without \`from\` and \`to\` is kept whole up to 3 minutes, of a longer one only the first minute. A quiz waits for at most ${String(limits.WANTED_PER_QUIZ_MAX)} files.`,
     ].join("\n"),
   ];
 }

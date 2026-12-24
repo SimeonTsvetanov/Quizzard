@@ -89,9 +89,12 @@ async function replace(app: App, mine: StoredQuiz, read: ReadQuizFile): Promise<
  * A quiz that came from a file names its free clips with nobody having asked for them on this device: nothing is
  * downloaded for it until the person says so on the quiz's line (storage/clip-consent.ts; agents media SPEC §6).
  */
-function askFirst(app: App, quiz: Quiz): void {
+async function askFirst(app: App, quiz: Quiz): Promise<void> {
   const namesFree = quiz.rounds.some((round) => round.questions.some((question) => question.wanted?.free !== undefined || question.answerWanted?.free !== undefined));
-  if (namesFree) askBeforeClips(app.context.storage.prefs, quiz.id);
+  if (!namesFree) return;
+  // The marks of quizzes that are no longer here go on the way; a library that cannot be read drops none.
+  const library = await app.store.list().then((lines) => new Set(lines.map((line) => line.id)), () => undefined);
+  askBeforeClips(app.context.storage.prefs, quiz.id, library);
 }
 
 /** Puts a read quiz into the library; returns the id it has there, or `null` when the person cancelled. */
@@ -105,7 +108,7 @@ async function store(app: App, read: ReadQuizFile): Promise<string | null> {
   }
   if (!existing.ok && existing.reason === "missing") {
     await app.store.bring(stored, files);
-    askFirst(app, stored.quiz);
+    await askFirst(app, stored.quiz);
     app.context.shell.toast(t("file.added", { name: stored.quiz.name }));
     return stored.quiz.id;
   }
@@ -113,13 +116,13 @@ async function store(app: App, read: ReadQuizFile): Promise<string | null> {
   if (choice === null) return null;
   if (existing.ok && choice === "replace") {
     await replace(app, existing, read);
-    askFirst(app, stored.quiz);
+    await askFirst(app, stored.quiz);
     return stored.quiz.id;
   }
   // Kept both: the file's quiz comes in as a copy with ids of its own.
   const copy = duplicateQuiz(stored.quiz, { name: t("library.copyName", { name: stored.quiz.name }), now: stored.quiz.updatedAt }, app.env);
   await app.store.bring({ quiz: copy, media: stored.media }, files);
-  askFirst(app, copy);
+  await askFirst(app, copy);
   app.context.shell.toast(t("file.addedCopy", { name: copy.name }), { action: { label: t("undo"), run: () => { void removeCopy(app, copy.id); } } });
   return copy.id;
 }

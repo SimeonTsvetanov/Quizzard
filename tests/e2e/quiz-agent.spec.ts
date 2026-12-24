@@ -387,7 +387,7 @@ test.describe("the switch on", () => {
     await page.route("https://commons.wikimedia.org/w/api.php**", async (route) => {
       isAsked();
       await held;
-      await route.fulfill({ headers: open, json: { query: { pages: [{ title: "File:Paris.jpg", imageinfo: [{ mime: "image/jpeg", thumburl: "https://thumb.wikimedia.org/paris.jpg", thumbwidth: 640, thumbheight: 360, size: 15624 }] }] } } });
+      await route.fulfill({ headers: open, json: { query: { pages: [{ title: "File:Paris.jpg", imageinfo: [{ mime: "image/jpeg", thumburl: "https://thumb.wikimedia.org/paris.jpg", thumbwidth: 640, thumbheight: 360, size: 15624, extmetadata: { LicenseShortName: { value: "CC BY-SA 4.0" } } }] }] } } });
     });
     await page.route("https://thumb.wikimedia.org/**", (route) => route.fulfill({ body: readFileSync(PICTURES.landscape), contentType: "image/jpeg", headers: open }));
     const between = run(page, "update_question", { quizId: "ux-quiz", questionId: "q1", q: "The tool's words", picture: "File:Paris.jpg" });

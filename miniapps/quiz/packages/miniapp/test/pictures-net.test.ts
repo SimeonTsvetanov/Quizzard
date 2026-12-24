@@ -5,8 +5,9 @@
 import type { PendingPicture } from "@simeonts/quizzard-quiz-core/draft";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchPictures } from "../src/screens/ai/pictures.ts";
-import { AT_ONCE, PER_MINUTE, SourceUnreachable, get, isWikimedia } from "../src/screens/ai/pictures/net.ts";
-import { failed, refusedUnread, wikimedia } from "./wikimedia.ts";
+import { lookUpFiles } from "../src/screens/ai/pictures/commons.ts";
+import { AT_ONCE, PER_MINUTE, SourceUnreachable, creditLine, get, isWikimedia } from "../src/screens/ai/pictures/net.ts";
+import { NO_SOUNDS, commonsApi, failed, refusedUnread, wikimedia } from "./wikimedia.ts";
 
 const API = "https://commons.wikimedia.org/w/api.php?action=query";
 const PARIS: PendingPicture = { id: "p1", ref: { from: "file", title: "File:Paris.jpg" }, path: "rounds[0].questions[0].picture", place: { round: 1, question: 1 } };
@@ -138,5 +139,57 @@ describe("one limit for everything this page asks of Wikimedia (review B6)", () 
     await vi.waitFor(() => { expect(net.asked()).toBe(AT_ONCE + 2); });
     net.answer();
     await Promise.all(all);
+  });
+});
+
+describe("a credit line (legal review of 0.80.0, point 3)", () => {
+  const LICENCE = "CC BY-SA 4.0";
+  const SOURCE = "Wikimedia Commons";
+
+  it("is its parts, the empty ones left out", () => {
+    expect(creditLine(["Jane Doe"], [LICENCE, SOURCE])).toBe("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons");
+    expect(creditLine([""], [LICENCE, SOURCE])).toBe("CC BY-SA 4.0 · Wikimedia Commons");
+    expect(creditLine(["Georges Seurat", "A Sunday on La Grande Jatte"], ["Art Institute of Chicago · CC0"])).toBe("Georges Seurat · A Sunday on La Grande Jatte · Art Institute of Chicago · CC0");
+  });
+
+  it("that is too long loses the end of the author's name, never the licence or the source", () => {
+    const line = creditLine([`${"A very long list of authors, ".repeat(8)}and Jane Doe`], [LICENCE, SOURCE]);
+    // A space before the "…" is not kept, so the line may be one short of 140.
+    expect([139, 140]).toContain(line.length);
+    expect(line.endsWith("… · CC BY-SA 4.0 · Wikimedia Commons")).toBe(true);
+    expect(line.startsWith("A very long list of authors, A very long")).toBe(true);
+    // Exactly a line long: nothing is cut.
+    const fits = "x".repeat(140 - " · CC BY-SA 4.0 · Wikimedia Commons".length);
+    expect(creditLine([fits], [LICENCE, SOURCE])).toBe(`${fits} · CC BY-SA 4.0 · Wikimedia Commons`);
+    expect(creditLine([`${fits}y`], [LICENCE, SOURCE])).toBe(`${fits.slice(0, -1)}… · CC BY-SA 4.0 · Wikimedia Commons`);
+  });
+
+  it("with a licence as long as a line keeps that licence whole, and gives the name up", () => {
+    const licence = `Licence ${"L".repeat(140)}`;
+    expect(creditLine(["Jane Doe"], [licence, SOURCE])).toBe(`${licence} · Wikimedia Commons`);
+  });
+
+  it("of an artwork is cut in its title, with the museum and its licence whole", () => {
+    const line = creditLine(["Georges Seurat", "T".repeat(200)], ["Art Institute of Chicago · CC0"]);
+    expect(line).toHaveLength(140);
+    expect(line.startsWith("Georges Seurat · TTT")).toBe(true);
+    expect(line.endsWith("… · Art Institute of Chicago · CC0")).toBe(true);
+  });
+});
+
+describe("a picture on Commons (legal review of 0.80.0, point 9)", () => {
+  const picture = (licence?: string): object => ({ ...NO_SOUNDS.picture, thumburl: "https://upload.wikimedia.org/thumb/Paris.jpg", extmetadata: { Artist: { value: "Jane Doe" }, ...(licence === undefined ? {} : { LicenseShortName: { value: licence } }) } });
+  const found = async (info: object): Promise<unknown> => {
+    wikimedia({ "commons.wikimedia.org": commonsApi({ "File:Paris.jpg": info }) });
+    return (await lookUpFiles(["File:Paris.jpg"], new AbortController().signal)).get("File:Paris.jpg");
+  };
+
+  it("is taken with its author and its licence", async () => {
+    expect(await found(picture("CC BY 2.0"))).toEqual({ url: "https://upload.wikimedia.org/thumb/Paris.jpg", credit: "Jane Doe · CC BY 2.0 · Wikimedia Commons" });
+    expect(await found(picture("Public domain"))).toMatchObject({ credit: "Jane Doe · Public domain · Wikimedia Commons" });
+  });
+
+  it.each([["no licence named", undefined], ["an empty licence", ""], ["not for money (NC)", "CC BY-NC 2.0"], ["no changes (ND)", "CC BY-ND 4.0"], ["neither", "CC BY-NC-ND 3.0"]])("with %s counts as not there", async (_, licence) => {
+    expect(await found(picture(licence))).toBe("missing");
   });
 });

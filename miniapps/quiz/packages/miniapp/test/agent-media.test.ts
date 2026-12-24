@@ -401,6 +401,22 @@ describe("searching Wikimedia Commons", () => {
     expect(dataOf(films)["files"]).toMatchObject([{ title: "File:Film.ogv" }]);
   });
 
+  it("leaves out what is not free: a file without a named licence, and one that forbids money (NC) or changes (ND)", async () => {
+    const one = await session({ clip: false });
+    const licensed = (licence: string | undefined): object => ({ Artist: { value: "Jane Doe" }, ...(licence === undefined ? {} : { LicenseShortName: { value: licence } }) });
+    const pages = (info: object): object[] => [
+      { pageid: 1, ns: 6, index: 1, title: "File:Unnamed", videoinfo: [{ ...info, extmetadata: licensed(undefined) }] },
+      { pageid: 2, ns: 6, index: 2, title: "File:Empty", videoinfo: [{ ...info, extmetadata: licensed("") }] },
+      { pageid: 3, ns: 6, index: 3, title: "File:NC", videoinfo: [{ ...info, extmetadata: licensed("CC BY-NC 4.0") }] },
+      { pageid: 4, ns: 6, index: 4, title: "File:ND", videoinfo: [{ ...info, extmetadata: licensed("CC BY-NC-ND 2.0") }] },
+      { pageid: 5, ns: 6, index: 5, title: "File:Free", videoinfo: [{ ...info, extmetadata: licensed("Public domain") }] },
+    ];
+    wikimedia({ "commons.wikimedia.org": () => Response.json({ batchcomplete: true, query: { pages: pages(OGG_SOUND) } }) });
+    expect(dataOf(await one.call("find_free_media", { query: "x", type: "audio" }))["files"]).toMatchObject([{ title: "File:Free", licence: "Public domain" }]);
+    wikimedia({ "commons.wikimedia.org": () => Response.json({ batchcomplete: true, query: { pages: pages(NO_SOUNDS.film) } }) });
+    expect(dataOf(await one.call("find_free_media", { query: "x", type: "video" }))["files"]).toMatchObject([{ title: "File:Free", licence: "Public domain" }]);
+  });
+
   it("that finds nothing, and one that cannot be made, say so", async () => {
     const one = await session({ clip: false });
     wikimedia({ "commons.wikimedia.org": () => Response.json({ batchcomplete: true }) });
