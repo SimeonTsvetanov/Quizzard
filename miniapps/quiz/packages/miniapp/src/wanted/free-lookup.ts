@@ -2,10 +2,11 @@
 // itself, or through a Wikipedia article's Wikidata item — and what Commons says of that file. The shapes of its answers:
 // docs/agents/STACK.md, "Media". What names a clip may come from anybody's quiz file, so it is checked again before it is
 // asked for: a Wikipedia is one of the known ones, and only Wikimedia's own addresses are handed on (media PLAN fence 5).
+import type { MediaAttribution } from "@simeonts/quizzard-quiz-core";
 import type { FreeClip } from "@simeonts/quizzard-quiz-core/wanted";
 import { PICTURE_WIKIS, articleTitle, commonsTitle } from "@simeonts/quizzard-quiz-core/draft";
 import { best, claimsOf, pages } from "../screens/ai/pictures/articles.ts";
-import { COMMONS_API, type FileInfo, creditOf, infosOf, isFree, ownerOf } from "../screens/ai/pictures/commons.ts";
+import { COMMONS_API, type FileInfo, RIGHTS_ASKED, attributionOf, creditOf, infosOf, isFree, ownerOf } from "../screens/ai/pictures/commons.ts";
 import { BATCH, SourceUnreachable, getJson, isWikimedia } from "../screens/ai/pictures/net.ts";
 
 /** A sound on Commons that a quiz can carry. */
@@ -16,6 +17,8 @@ export interface FreeSound {
   readonly bytes?: number;
   readonly seconds?: number;
   readonly credit: string;
+  /** What the credits list adds to the credit. */
+  readonly attribution?: MediaAttribution;
 }
 
 /** What Commons has under a title: a sound, nothing, a file that is no sound, or a sound without an MP3. */
@@ -31,7 +34,7 @@ const MP3_KEY = "mp3";
 /**
  * What is asked of a file. `duration` has no name of its own here: it comes with `size`.
  */
-const ASKED = { prop: "videoinfo", viprop: "url|mime|mediatype|size|derivatives|extmetadata", viextmetadatafilter: "Artist|LicenseShortName" } as const;
+const ASKED = { prop: "videoinfo", viprop: "url|mime|mediatype|size|derivatives|extmetadata", viextmetadatafilter: RIGHTS_ASKED } as const;
 /** Files a search gives. */
 const SEARCH_MAX = 8;
 
@@ -62,7 +65,7 @@ function clipOf(info: FileInfo | undefined): ClipFound {
   if (typeof url !== "string" || !isWikimedia(url)) return "no-mp3";
   const bytes = isMp3 ? numberAt(info, "size") : undefined;
   const seconds = numberAt(info, "duration");
-  return { url, credit: creditOf(info), ...(bytes === undefined ? {} : { bytes }), ...(seconds === undefined ? {} : { seconds }) };
+  return { url, credit: creditOf(info), ...attributionOf(info), ...(bytes === undefined ? {} : { bytes }), ...(seconds === undefined ? {} : { seconds }) };
 }
 
 /**

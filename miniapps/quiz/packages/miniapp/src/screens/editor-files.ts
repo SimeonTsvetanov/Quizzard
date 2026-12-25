@@ -6,7 +6,7 @@ import { stillOf } from "@simeonts/quizzard-quiz-player/render";
 import type { App } from "../app/state.ts";
 import { updateHold } from "../dom/update-hold.ts";
 import { canCut, cutFormat, cutReason, mustCut } from "../media/cut/can-cut.ts";
-import { type CutMade, type KeptPart, withinSource } from "../media/cut/made.ts";
+import { type CutMade, type KeptPart, rightsOf, withinSource } from "../media/cut/made.ts";
 import { formatName } from "../media/refusal-text.ts";
 import { bytesText } from "../format.ts";
 import type { QuestionFiles } from "../ui-registry.ts";
@@ -108,7 +108,7 @@ interface CutJob {
 function inPlaceOf(entry: MediaEntry, made: CutMade, { slot, questionId }: CutJob): Pick<Taking, "known" | "point"> {
   const { field } = SLOTS[slot];
   const point = (quiz: Quiz, id: string): Quiz => changeQuestion(quiz, questionId, (question) => (question[field]?.id === entry.id ? { ...question, [field]: { id } } : question));
-  return { point, known: { source: withinSource(made.source, entry.source), ...(entry.credit === undefined ? {} : { credit: entry.credit }) } };
+  return { point, known: { source: withinSource(made.source, entry.source), ...rightsOf(entry) } };
 }
 
 /** Opens the cut window for a picked file, or for the file the slot has, and takes what it makes. */

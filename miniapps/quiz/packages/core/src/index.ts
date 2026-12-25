@@ -18,6 +18,7 @@ export * from "./answers/number-text.ts";
 export * from "./answers/open.ts";
 export * from "./answers/true-false.ts";
 export * from "./complete.ts";
+export * from "./credits.ts";
 export * from "./effective.ts";
 export * from "./export.ts";
 export * from "./ids.ts";

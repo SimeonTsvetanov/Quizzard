@@ -59,7 +59,7 @@ async function fetchOne(picture: PendingPicture, found: Direct, usedBytes: numbe
   const { importMedia } = await import("../../media/import.ts");
   const result = await importMedia(file, { type: "image", usedBytes, id: picture.id, hasRoomFor });
   if (!result.ok) return result.reason === "no-space" ? "space" : issueAt(picture, "picture-not-image");
-  return { ...result.entry, credit: found.credit, blob: result.blob };
+  return { ...result.entry, credit: found.credit, ...(found.attribution === undefined ? {} : { attribution: found.attribution }), blob: result.blob };
 }
 
 /** The file to fetch for a source: a direct one as it is, a Commons one as Commons described it (or an issue). */
@@ -67,7 +67,7 @@ function fileOf(picture: PendingPicture, source: Source, commons: ReadonlyMap<st
   if ("direct" in source) return source.direct;
   const one = commons.get(source.commons) ?? "missing";
   if (one === "missing" || one === "not-image") return issueAt(picture, one === "missing" ? "picture-not-found" : "picture-not-image");
-  return { ...one, name: source.commons.replace(/^File:/, "") };
+  return { ...one, attribution: { commons: source.commons, ...one.attribution }, name: source.commons.replace(/^File:/, "") };
 }
 
 /**

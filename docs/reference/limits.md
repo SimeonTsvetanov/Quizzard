@@ -178,7 +178,7 @@ Other rules:
 | Rounds that take pictures | Standard rounds and a Safe; in other rounds, and in the tiebreak, they are left out |
 | Ways to name a picture | A Wikipedia article (English, or Bulgarian or German by its address or `"wiki": "bg"` / `"wiki": "de"`), an article's flag, logo, coat of arms or location map, a country's ISO 3166 code, an artwork of the Art Institute of Chicago, an exact Wikimedia Commons file |
 | Size downloaded | Wikimedia Commons: about 1,600 px on the long side; FlagCDN: 1,280 px wide; Art Institute of Chicago: 843 px wide |
-| Credit line (author and licence) | Up to 140 characters, shown in the question's editor, not on the slide |
+| Credit line (author and licence) | Up to 140 characters, shown in the question's editor, not on the slide. The quiz's **Credits** show a longer author's name, up to 500 characters |
 
 Other rules:
 

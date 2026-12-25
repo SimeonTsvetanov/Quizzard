@@ -9,6 +9,7 @@ import { icon, type StageIcon } from "../render/icons.ts";
 import type { PlayEnv } from "../views/context.ts";
 import { heroesShown } from "../views/heroes.ts";
 import type { Commands } from "./commands.ts";
+import { creditsDoor } from "./credits.ts";
 import { COVERED_FACE } from "./primary-face.ts";
 import { jumpGrid } from "./menu-jump.ts";
 
@@ -124,6 +125,8 @@ export function menuContent(options: MenuOptions): readonly HTMLElement[] {
     menuButton("scores", env.t("control.scores"), then(commands.openScores), { "data-menu": "scores" }),
     menuButton("audience", env.t(isPresenting ? "control.closeAudience" : "control.audience"), then(commands.toggleAudience), { "data-menu": "audience" }),
     menuButton("fullscreen", env.t("control.fullscreen"), then(commands.toggleFullscreen), { "data-menu": "fullscreen" }));
+  const credits = creditsDoor(env);
+  if (credits) tools.append(menuButton("info", credits.title, then(credits.open), { "data-menu": "credits" }));
   if (commands.exit) tools.append(menuButton("x", env.t("control.exit"), then(commands.exit), { "data-menu": "exit" }));
   const jump = section(env.t("menu.jump"), jumpGrid(options));
   if (isTouch()) {

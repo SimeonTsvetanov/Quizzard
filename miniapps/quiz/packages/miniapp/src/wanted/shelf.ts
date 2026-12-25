@@ -97,7 +97,7 @@ export interface ClipIn {
   readonly file: File;
   readonly type: "audio" | "video";
   /** What is known of it besides itself: what it was cut from, whose it is. */
-  readonly known: Pick<MediaEntry, "source" | "credit">;
+  readonly known: Pick<MediaEntry, "source" | "credit" | "attribution">;
   /** Points the question at the stored clip; the same quiz when it no longer should. */
   readonly point: (quiz: Quiz, mediaId: string) => Quiz;
 }

@@ -10,7 +10,7 @@ This page lists every way an AI assistant can name a picture in **Make a quiz wi
 - Pictures are taken in standard rounds and in a Safe. In any other round, and in the tiebreak questions, they are left out. **Write tiebreak questions with AI** asks for none. When **Make a quiz with AI** makes the quiz, the message afterwards counts them among the details adjusted to fit Quizmage's limits.
 - The same picture named by two questions is downloaded once, and both questions show it.
 - Quizmage checks every picture before it makes the quiz, and adds nothing until each one is found.
-- The slide shows the picture alone. Its author and licence are kept with the quiz and shown in the question's editor, under the file name.
+- The slide shows the picture alone. Its author and licence are kept with the quiz and shown in the question's editor, under the file name, and in the quiz's [**Credits**](#the-credits-list).
 - Downloading needs an internet connection. Quizmage asks the sources only when an answer is pasted or shared into an AI window, or you select the button that takes it, such as **Make the quiz**.
 
 ## Ways to name a picture
@@ -97,7 +97,7 @@ The exact name of a file on [Wikimedia Commons](https://commons.wikimedia.org/):
 
 ## Licences and credits
 
-Every picture keeps a credit line with its author and licence. The question's editor shows it under the file name; the slide doesn't.
+Every picture keeps a credit line with its author and licence. The question's editor shows it under the file name, and the [**Credits** list](#the-credits-list) shows it in full; the slide doesn't.
 
 | Source | Licence | Credit line |
 |---|---|---|
@@ -105,7 +105,24 @@ Every picture keeps a credit line with its author and licence. The question's ed
 | FlagCDN (a country's flag) | Public domain | Flag · public domain · FlagCDN (flagpedia.net) |
 | The Art Institute of Chicago (an artwork) | Public domain (CC0) | Artist · Title · Art Institute of Chicago · CC0 |
 
-A credit line longer than 140 characters is shortened in the author's name (for an artwork, in its title), which then ends with "…". The licence and the source are always kept whole.
+A credit line longer than 140 characters is shortened in the author's name (for an artwork, in its title), which then ends with "…". The licence and the source are always kept whole. An author who told Wikimedia Commons how they want to be named is named that way.
+
+### The Credits list
+
+**Credits** lists the files of a quiz that came from a free source: these pictures, the free sounds from Wikimedia Commons and the songs of **Use Quizmage's music**. A quiz without such files has no **Credits**. You find it in three places:
+
+- On the quiz, under **Quiz file, printing and music**.
+- In the game's menu.
+- In the menu of an exported quiz. The list is inside the file, so it opens without internet; only its links need a connection.
+
+For a file from Wikimedia Commons the list shows:
+
+- Its title and its author. A long author's name is shown in full, up to 500 characters.
+- Its licence. The name is a link to the licence's text when Wikimedia Commons gives its address and the address belongs to a site that publishes licences, such as creativecommons.org. Otherwise it is plain text.
+- A link to the file's page on Wikimedia Commons.
+- For a cut sound, the part that was kept, for example "cut to 0:00–0:20".
+
+For any other source the list shows the credit line above. The links open in a new tab, so the game stays where it is. A quiz made before the list existed has it too, with what was kept then.
 
 ## What isn't available
 

@@ -4,6 +4,10 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.81.0] - 2026-12-25
+### Added
+- **Credits.** A quiz with free pictures or sounds now lists them: title, author, licence and the file's page on Wikimedia Commons, and the part a sound was cut to. In a game and in an exported quiz: the menu → **Credits**. In the Quiz creator: **Quiz file, printing and music** → **Credits**. Shown only when the quiz has such a file.
+
 ## [0.80.0] - 2026-12-24
 ### Added
 - **Files to add.** A quiz can now wait for audio or video files: the quiz shows **Add the files this quiz is waiting for** above **Play**, and the sheet **Files to add** takes them all in one pick (**Choose all at once**), puts each on its question by its name and cuts the part that was asked for. A file it cannot place asks **Which question is this for?**

@@ -1,0 +1,52 @@
+/* Quiz creator: the credits of the quiz's free files (screens/quiz-credits.ts) in their sheet: a soft row for each file,
+   its links a finger high. */
+@layer components {
+  /* || Components: credits */
+  /* It lies in the sheet's own list (`.quiz-sheet-list`: scrolling, with the shade that says there is more). */
+  .quiz-credits {
+    align-content: start;
+    gap: var(--space-2);
+
+    & li {
+      padding: var(--space-3) var(--space-3) var(--space-1);
+      border-radius: var(--radius-md);
+      background: color-mix(in oklch, var(--color-text) 8%, transparent); /* the list's shade shows through */
+      overflow-wrap: anywhere;
+    }
+
+    /* A row without links needs no room for a finger. */
+    & li:is(:not(:has(a)), :has([data-credit-cut])) {
+      padding-block-end: var(--space-3);
+    }
+
+    & p {
+      margin: 0;
+    }
+
+    & [data-credit-work] {
+      font-weight: var(--weight-semibold);
+    }
+
+    & :is([data-credit-facts], [data-credit-cut]) {
+      font-size: var(--text-sm);
+    }
+    & a {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--tap-target);
+    }
+
+    & a {
+      border-radius: var(--radius-sm);
+      color: inherit;
+      text-decoration: underline;
+      text-underline-offset: var(--space-1);
+    }
+
+    &:focus-visible,
+    & a:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus);
+      outline-offset: calc(-1 * var(--focus-ring-width));
+    }
+  }
+}

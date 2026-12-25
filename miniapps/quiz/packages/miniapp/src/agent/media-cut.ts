@@ -6,7 +6,7 @@ import { changeQuestion, clockText } from "@simeonts/quizzard-quiz-core";
 import { type MediaCutOutcome, type MediaSpot, type WorkspaceMedia, lateCutText } from "@simeonts/quizzard-quiz-agent-tools";
 import type { App } from "../app/state.ts";
 import { updateHold } from "../dom/update-hold.ts";
-import { withinSource } from "../media/cut/made.ts";
+import { rightsOf, withinSource } from "../media/cut/made.ts";
 import { SLOTS } from "../screens/file-slot.ts";
 import { offerClipUndo, storedFile } from "../wanted/clip-undo.ts";
 import type { PartFailure } from "../wanted/part.ts";
@@ -49,7 +49,7 @@ async function cutClip(desk: Desk, spot: MediaSpot, { entry }: Found, part: Part
   const { field } = SLOTS[place];
   const taken = await takeClip(shelf, {
     questionId, place, file: made.file, type: entry.type,
-    known: { source: withinSource(made.source, entry.source), ...(entry.credit === undefined ? {} : { credit: entry.credit }) },
+    known: { source: withinSource(made.source, entry.source), ...rightsOf(entry) },
     point: (quiz, id) => (signal.aborted ? quiz : changeQuestion(quiz, questionId, (now) => (now[field]?.id === entry.id ? { ...now, [field]: { id } } : now))),
   });
   if (signal.aborted && !taken.ok) return notCut("busy");

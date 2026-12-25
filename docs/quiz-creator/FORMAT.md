@@ -29,6 +29,10 @@ Header:
   the answer type `none` (`{ "type": "none" }`) of those kinds' one question.
 - Optional since 2026-11-28: a media entry's `credit` — the author and licence of a picture taken from
   Wikimedia Commons by "Make a quiz with AI" ("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons"), shown in the question's editor (not on the slide since 2026-11-29).
+- Optional since 2026-12-25: a media entry's `attribution` — what the **Credits** list adds to `credit` for a file from
+  Wikimedia Commons, all of it optional: `commons` (a picture's title there, "File:…"; a sound has it in
+  `source.commons`), `author` (in full, when the line had to shorten it) and `licenceUrl`. Whoever shows it treats it as
+  a stranger's text and checks the address (core `credits.ts`); older code keeps it and ignores it.
 - `parts` gives the order and the exact size of each media file. The file's total size must be
   `16 + N + Σ parts.bytes`.
 

@@ -71,7 +71,7 @@ export type FreeResult = FreeFilled | FreeNotFilled;
 interface ReadyClip {
   readonly ok: true;
   readonly file: File;
-  readonly known: Required<Pick<MediaEntry, "credit" | "source">>;
+  readonly known: Required<Pick<MediaEntry, "credit" | "source">> & Pick<MediaEntry, "attribution">;
   readonly note: "shorter" | null;
   readonly isFirstMinute: boolean;
 }
@@ -183,7 +183,7 @@ async function readyClip({ type, from = 0, to }: WaitedFile, free: FreeClip, { s
   // Kept with the file: nobody watched it come in, and the row and an assistant's reading say it later.
   const firstMinute: Pick<MediaSource, "note"> = tookFirstMinute ? { note: "first-minute" } : {};
   const kept: Pick<MediaSource, "note"> = isShorter ? { note: "shorter" } : firstMinute;
-  return { ok: true, file: part.file, note: isShorter ? "shorter" : null, isFirstMinute: tookFirstMinute, known: { credit: sound.credit, source: { ...(part.source ?? whole), name, commons: title, ...kept } } };
+  return { ok: true, file: part.file, note: isShorter ? "shorter" : null, isFirstMinute: tookFirstMinute, known: { credit: sound.credit, ...(sound.attribution === undefined ? {} : { attribution: sound.attribution }), source: { ...(part.source ?? whole), name, commons: title, ...kept } } };
 }
 
 /** The same with every way to be refused as a reason. */

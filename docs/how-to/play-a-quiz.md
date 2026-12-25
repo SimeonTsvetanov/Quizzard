@@ -70,7 +70,7 @@ The screen stays awake while you play.
 
 ## Show pictures, audio and video
 
-A picture or a video is as large as the slide allows. A picture downloaded for a quiz made with AI shows alone too: its author and licence are kept with the quiz and shown in the question's editor, under the file's name, not on the slide. To show it over the whole stage, select the picture, or the zoom button in the corner of the video, or press Z. Press Esc or Z to go back; a video keeps playing.
+A picture or a video is as large as the slide allows. A picture downloaded for a quiz made with AI shows alone too: its author and licence are kept with the quiz and shown in the question's editor, under the file's name, and under **Credits** in the menu, not on the slide. To show it over the whole stage, select the picture, or the zoom button in the corner of the video, or press Z. Press Esc or Z to go back; a video keeps playing.
 
 A question with music plays its song by itself while the timer runs: pausing the timer rests it, and it stops when the time is up. The song plays from your own window, also when the audience window is open.
 
@@ -247,7 +247,7 @@ The menu has the following parts, from top to bottom. On a phone or tablet witho
 - **Sound when time is up** plays a soft sound when a question's time runs out. It is off until you turn it on.
 - **Heroes on stage** turns the heroes on or off. It is on to start with, and is the same setting as **Heroes** on **Teams**.
 - **Pause the room** has **Black screen** and **Break · 5 min**, **Break · 10 min** and **Break · 15 min**, which count down on the stage. While a break runs, **End the break** ends it. The timer and the clip wait meanwhile.
-- **Scores**, **Open audience window**, **Full screen** and **Back to the quiz**. On a phone or tablet a line says that the audience window is for a second screen, such as a TV.
+- **Scores**, **Open audience window**, **Full screen**, **Credits** and **Back to the quiz**. **Credits** lists the free pictures and sounds of the quiz with their authors and licences; a quiz without them has no such button. On a phone or tablet a line says that the audience window is for a second screen, such as a TV.
 - **Language** switches the stage, the buttons and the menu between **English**, **Български** and **Deutsch (Beta)**, whatever language the quiz is in. The questions stay as you wrote them. The game stays where it is, and Quizmage remembers the choice for that quiz.
 - **Keys** lists every key.
 - **Start the game again** clears every team's points and goes back to the first screen. It asks first, keeps the team names, and **Undo** brings the game back for a few seconds.

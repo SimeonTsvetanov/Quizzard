@@ -321,7 +321,7 @@ One loud line when they must act; items one under another; the action lives wher
 4. **The inbox's line** in the library gains "· 6 files to add" before **Open**.
 5. **An assistant's cut**: a toast "Your assistant cut this clip to 0:12–0:40 · Undo"; in the list of what was
    done: "Cut a clip", "Asked for a file", "Added a free clip", "Took a clip off".
-6. Free clips show their credit where pictures do (the editor, under the file).
+6. Free clips show their credit where pictures do: the editor, under the file, and the quiz's **Credits** (MD-14).
 
 | Key | English | Bulgarian (draft) |
 |---|---|---|

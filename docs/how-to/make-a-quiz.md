@@ -90,7 +90,7 @@ The assistant doesn't have to open a web page. It names what each picture shows 
 - **A painting** of the Art Institute of Chicago, by its title and artist.
 - **An exact file** of [Wikimedia Commons](https://commons.wikimedia.org/).
 
-Quizmage makes each picture the right size and keeps its author and licence, which the question's editor shows under the file name. The slide shows the picture alone. A picture that can't be found, or has no free licence, is listed as a problem for the assistant to fix, so a made-up picture never gets in. Downloading needs an internet connection.
+Quizmage makes each picture the right size and keeps its author and licence, which the question's editor shows under the file name and the quiz lists under **Credits**. The slide shows the picture alone. A picture that can't be found, or has no free licence, is listed as a problem for the assistant to fix, so a made-up picture never gets in. Downloading needs an internet connection.
 
 Album covers, film posters and most modern logos are not free, so no assistant can name them. For one of those, add your own picture: open the question, select **Picture** under **Kind of question**, then **Choose a picture**.
 
@@ -318,6 +318,7 @@ Select **Quiz file, printing and music** on the quiz to open these tools:
 
 - **Save quiz file** saves the quiz with its pictures, audio and video as one `.quizzard` file. Use it as your backup and to move the quiz to another device. On a phone, **Share** sends the same file.
 - **Print answers** prints a sheet for the host: every question with its answer, explanation, host note and points, one round to a page.
+- **Credits** lists the free pictures and sounds of the quiz with their authors and licences. It is there only when the quiz has such files. The game's menu and an exported quiz have the same list ([The Credits list](../reference/ai-pictures.md#the-credits-list)).
 
 To open a quiz file, select **Open a quiz file** in **Your quizzes**. If the quiz is already there in another version, choose **Cancel**, **Keep both** or **Replace**. **Undo** takes a replacement back.
 

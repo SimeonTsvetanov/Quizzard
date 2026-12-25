@@ -42,6 +42,8 @@ export interface SheetOptions {
   /** A line under the title: what the list is about. */
   readonly text?: string;
   readonly items: readonly SheetItem[];
+  /** Shown in place of the lines, for a sheet to read (the credits): it scrolls by itself. */
+  readonly body?: HTMLElement;
   readonly closeLabel: string;
   /** Buttons under the list (a warning's "Play anyway"); the first is the safe one. */
   readonly actions?: readonly SheetItem[];
@@ -92,7 +94,7 @@ export function openSheet(options: SheetOptions): Sheet {
   const list = h("ul", { class: "quiz-sheet-list" });
   const actions = h("div", { class: "quiz-sheet-actions" });
   const closeButton = h("button", { type: "button", class: "quiz-icon-button", "aria-label": options.closeLabel, title: options.closeLabel, "data-sheet-close": "" }, icon("x"));
-  const dialog = h("dialog", { class: "quiz-sheet", "aria-labelledby": heading.id, "data-sheet": "" }, h("div", { class: "quiz-sheet-head" }, heading, closeButton), text, list, actions);
+  const dialog = h("dialog", { class: "quiz-sheet", "aria-labelledby": heading.id, "data-sheet": "" }, h("div", { class: "quiz-sheet-head" }, heading, closeButton), text, options.body ?? list, actions);
   const close = (): void => { dialog.close(); };
   const show: Sheet["show"] = (next) => {
     heading.textContent = next.title;

@@ -1,6 +1,6 @@
 // What a cut hands on: the new file and which part of which file it is (`MediaEntry.source`, agents media SPEC §4). Every
 // cut ends here — the window's, the one without a window (wanted/part.ts) and the songs' (media/playlist.ts, pack.ts).
-import type { MediaSource } from "@simeonts/quizzard-quiz-core";
+import type { MediaEntry, MediaSource } from "@simeonts/quizzard-quiz-core";
 
 /** A new clip and what it is a part of. */
 export interface CutMade {
@@ -49,4 +49,12 @@ export function withinSource(source: MediaSource, before: MediaSource | undefine
   // A copied piece is up to a few tenths longer than was asked: never told past what was kept of the first file.
   const inFirst = (seconds: number): number => hundredths(Math.min(before.from + seconds, before.to));
   return { ...before, from: inFirst(source.from), to: inFirst(source.to) };
+}
+
+/**
+ * Whose a file is, as the piece cut out of it carries it on: its credit and what the credits list adds to that.
+ * @param of - the file it was cut from
+ */
+export function rightsOf({ credit, attribution }: Pick<MediaEntry, "credit" | "attribution">): Pick<MediaEntry, "credit" | "attribution"> {
+  return { ...(credit === undefined ? {} : { credit }), ...(attribution === undefined ? {} : { attribution }) };
 }

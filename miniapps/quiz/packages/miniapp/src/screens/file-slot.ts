@@ -26,7 +26,7 @@ export interface Taking {
   readonly file: File;
   readonly type: MediaType;
   /** What is known of the file besides itself: what it was cut from, whose it is. */
-  readonly known?: Pick<MediaEntry, "source" | "credit">;
+  readonly known?: Pick<MediaEntry, "source" | "credit" | "attribution">;
   /** Points the question at the stored file, in the quiz as it is by then; the same quiz when it no longer should. */
   readonly point: (quiz: Quiz, mediaId: string) => Quiz;
 }

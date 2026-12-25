@@ -321,10 +321,11 @@ export const focused = (page: Page): Promise<string> =>
  * No serious or critical axe violation inside the tool.
  * @param page - the page
  * @param name - what is on show, for the message
+ * @param scope - the part of the page that is checked; default the quiz creator (an exported page has `#qp-root`)
  */
-export async function axe(page: Page, name: string): Promise<void> {
+export async function axe(page: Page, name: string, scope = '[data-miniapp="quiz"]'): Promise<void> {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => undefined))));
-  const result = await new AxeBuilder({ page }).include('[data-miniapp="quiz"]').withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  const result = await new AxeBuilder({ page }).include(scope).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(result.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => `${name}: ${violation.id} ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
 }
 

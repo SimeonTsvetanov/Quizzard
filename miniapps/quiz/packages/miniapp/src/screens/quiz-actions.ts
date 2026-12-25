@@ -50,6 +50,17 @@ function fileTools(app: App, quiz: Quiz): HTMLElement {
   return tools;
 }
 
+/** The place of the credits, last among the folded tools; filled (screens/quiz-credits.ts) only when a file has one. */
+function creditsPlace(app: App, quiz: Quiz): HTMLElement {
+  const place = h("div");
+  if (app.current?.media.some((entry) => entry.credit) !== true) return place;
+  void import("./quiz-credits.ts").then(({ creditsRow }) => {
+    const row = app.signal.aborted ? null : creditsRow(app, quiz);
+    if (row) place.append(row);
+  }).catch(() => undefined); // because the row is a second way to the list: the player's menu has it too
+  return place;
+}
+
 /**
  * "Add a question with its answer to play": a way to the first unfinished question; while there is none, to the first
  * round that takes one (a new quiz's empty "Round 1"), its "Add question" focused; plain words when no round does.
@@ -110,10 +121,12 @@ export function quizActions(app: App, quiz: Quiz): HTMLElement {
   if (made?.quiz === quiz.id) box.append(h("p", { class: "quiz-hint", "data-exported": "" }, t("export.saved", { name: made.name, size: bytesText(made.bytes, app.lang) })));
   const tools = fileTools(app, quiz);
   box.append(tools);
+  const credits = creditsPlace(app, quiz);
+  tools.append(credits);
   void import("./quiz-music.ts").then(({ musicNote, musicRow }) => {
     if (app.signal.aborted || !box.isConnected) return;
     const music = musicRow(app, quiz);
-    tools.append(music.element);
+    credits.before(music.element);
     const note = musicNote(app, quiz, music);
     if (note) noMusic.replaceWith(note); else noMusic.remove();
   }).catch(() => undefined);

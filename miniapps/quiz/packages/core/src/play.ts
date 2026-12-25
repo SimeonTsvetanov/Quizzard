@@ -10,6 +10,7 @@ export type * from "./rounds/round-kind.ts";
 export * from "./answers/number-text.ts";
 export * from "./answers/shapes.ts";
 export * from "./answers/special-shapes.ts";
+export * from "./credits.ts";
 export * from "./effective.ts";
 export * from "./format.ts";
 export * from "./playback.ts";

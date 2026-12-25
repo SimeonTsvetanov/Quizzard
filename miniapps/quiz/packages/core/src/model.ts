@@ -72,6 +72,19 @@ export interface MediaSource {
   readonly note?: Open<"first-minute" | "shorter">;
 }
 
+/**
+ * What a full credit of a file from Wikimedia Commons needs besides its line (`MediaEntry.credit`): only what the line
+ * does not say. Every text is a stranger's; who shows them checks the address first (credits.ts).
+ */
+export interface MediaAttribution {
+  /** The file's title there ("File:…"), where `MediaSource.commons` does not say it: a picture's. */
+  readonly commons?: string;
+  /** The author in full, when the line had to shorten it. */
+  readonly author?: string;
+  /** Where the licence can be read, as Commons gives it. */
+  readonly licenceUrl?: string;
+}
+
 /** One stored file's description; the bytes themselves live apart (IndexedDB blob, quiz file, export). */
 export interface MediaEntry {
   readonly id: string;
@@ -92,9 +105,12 @@ export interface MediaEntry {
   readonly poster?: string;
   /**
    * Who made the file and under which licence ("Jane Doe · CC BY-SA 4.0 · Wikimedia Commons"), shown in the
-   * question's editor (not on the slide): set for a picture taken from a free source, absent for the person's own file.
+   * question's editor and in the quiz's credits (not on the slide): set for a file taken from a free source, absent for
+   * the person's own file.
    */
   readonly credit?: string;
+  /** What the credits list adds to `credit`; absent for a source other than Commons and for a file taken before 2026-12-25. */
+  readonly attribution?: MediaAttribution;
   /** What the clip is a part of; absent for a file stored whole. */
   readonly source?: MediaSource;
 }
@@ -258,6 +274,7 @@ export const mediaEntrySchema = z.looseObject({
   seconds: seconds.optional(),
   poster: z.string().optional(),
   credit: z.string().optional(),
+  attribution: z.looseObject({ commons: z.string().optional(), author: z.string().optional(), licenceUrl: z.string().optional() }).optional(),
   source: z.looseObject({ name: z.string().optional(), seconds: seconds.optional(), from: seconds, to: seconds, commons: z.string().optional() }).optional(),
 });
 
