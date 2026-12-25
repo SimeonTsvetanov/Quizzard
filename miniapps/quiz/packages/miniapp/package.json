@@ -39,10 +39,10 @@
     "@simeonts/quizzard-quiz-core": "workspace:^",
     "@simeonts/quizzard-quiz-online": "workspace:^",
     "@simeonts/quizzard-quiz-player": "workspace:^",
-    "lucide": "^1.70.0",
-    "mediabunny": "1.66.4"
+    "lucide": "^1.96.0",
+    "mediabunny": "1.66.8"
   },
   "devDependencies": {
-    "fake-indexeddb": "^6.2.8"
+    "fake-indexeddb": "^6.2.9"
   }
 }
