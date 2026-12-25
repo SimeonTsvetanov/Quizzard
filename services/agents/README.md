@@ -172,7 +172,7 @@ an `inbox` item also carries `link` and `host`, and an app reads frames as stric
 them is deployed before the relay that sends them** (an app built before them would refuse the whole `inbox` frame;
 the quiz would wait, and be added by the first newer app within its 7 days). No app and no relay with an inbox was ever
 deployed without them (live until 0.79.0: a relay and an app with no inbox at all), so for 0.79.0 the first rule decides:
-**the relay first**, then the site. One push to `main` starts both, and the site does not wait for the relay's Approve:
+**the relay first**, then the site. (A `[deploy agents]` commit starts the workflow only when it touches one of the workflow's `paths` — the relay, `agent-link`, the quiz core, `agent-tools`; a marker on a docs-only commit starts nothing, as on 2026-12-25: then run the workflow by hand on `main` with **deploy** ticked.) One push to `main` starts both, and the site does not wait for the relay's Approve:
 until the Approve, door B of the new site cannot link (the old relay refuses its `hello`).
 
 ## Order of a release that teaches clips (audio and video)

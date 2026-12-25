@@ -15,6 +15,9 @@ on:
     paths:
       - "services/agents/**"
       - "miniapps/quiz/packages/agent-link/**"
+      # Bundled into the Worker: the draft reader and guide (core) and the catalogue (agent-tools).
+      - "miniapps/quiz/packages/core/**"
+      - "miniapps/quiz/packages/agent-tools/**"
       # The relay's guard adds the rooms' caps to its own: a change there is checked here too.
       - "services/rooms/wrangler.jsonc"
       - "services/rooms/scripts/check-config.ts"
