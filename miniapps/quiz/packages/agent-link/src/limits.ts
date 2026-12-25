@@ -33,7 +33,7 @@ export const INBOX_KEEP_MS = 604_800_000;
  */
 export const INBOX_PICTURES_MAX = 40;
 /**
- * The most free clips (audio from Wikimedia Commons) a quiz made while the app is closed may name. The app downloads
+ * The most free clips (audio and video from Wikimedia Commons) a quiz made while the app is closed may name. The app downloads
  * them when it adds the quiz, with nobody there who asked: beyond this many the person is asked for the file instead.
  */
 export const INBOX_CLIPS_MAX = 20;

@@ -386,7 +386,8 @@ export class ClipQueue {
   async #offerUndo({ spot, before, keepUndo }: Job, { before: waiting, entry, text }: FreeFilled): Promise<TakenBack> {
     const { quizId, place } = spot;
     const hadFile = waiting[SLOTS[place].field] !== undefined;
-    const said = hadFile ? this.#app.t("media.replaced.audio") : WANTED_WORDS[this.#app.lang].filled.audio;
+    const type = entry.type === "video" ? "video" : "audio";
+    const said = hadFile ? this.#app.t(`media.replaced.${type}`) : WANTED_WORDS[this.#app.lang].filled[type];
     const message = text === null ? said : `${said}. ${text}`;
     if (!before && !hadFile) {
       if (text !== null && !this.#app.signal.aborted) this.#app.context.shell.toast(message);

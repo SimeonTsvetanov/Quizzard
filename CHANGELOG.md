@@ -4,6 +4,12 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.82.0] - 2026-12-25
+### Added
+- **Connect an assistant (Beta): free video.** A free video from Wikimedia Commons that an assistant names is fetched, cut to the part asked for and turned into the MP4 a quiz carries, with its credit, where the browser can convert it (at most 60 MB to download). Where it cannot, the question waits for your own file and says so.
+### Changed
+- Privacy, Terms and AI notice say "free clips" (sounds and video).
+
 ## [0.81.0] - 2026-12-25
 ### Added
 - **Credits.** A quiz with free pictures or sounds now lists them: title, author, licence and the file's page on Wikimedia Commons, and the part a sound was cut to. In a game and in an exported quiz: the menu → **Credits**. In the Quiz creator: **Quiz file, printing and music** → **Credits**. Shown only when the quiz has such a file.

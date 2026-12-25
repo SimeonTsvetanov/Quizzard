@@ -1,33 +1,32 @@
-// A free clip for a place that waits for one (agents media SPEC §6; lazy): the sound a wanted file names on Wikimedia
-// Commons is fetched as an MP3, cut to the part that was asked for and taken in like a picked file, with its credit. One
-// that cannot be had leaves the wait to the person, with the reason on it (`freeState`). Nothing here starts by itself:
-// the queue (queue.ts) calls `fillFree`, one clip at a time — Wikimedia takes at most 3 requests at once and 200 a minute
-// from a browser (net.ts keeps under both). Only a reason that is about the clip itself is written in the quiz (core
-// `isFreeState`); every other one — Wikimedia asks to wait, no connection, no room, something broke — changes nothing
-// there: whoever called tries later.
+// A free clip for a place that waits for one (agents media SPEC §6; lazy): the sound or the film a wanted file names on
+// Wikimedia Commons is fetched — a sound as an MP3, a film as a WebM that becomes an MP4 here —, cut to the part that was
+// asked for and taken in like a picked file, with its credit. One that cannot be had leaves the wait to the person, with
+// the reason on it (`freeState`). Nothing here starts by itself: the queue (queue.ts) calls `fillFree`, one clip at a time —
+// Wikimedia takes at most 3 requests at once and 200 a minute from a browser (net.ts keeps under both). Only a reason that
+// is about the clip itself is written in the quiz (core `isFreeState`); every other one — Wikimedia asks to wait, no
+// connection, no room, something broke — changes nothing there: whoever called tries later.
 import type { MediaEntry, MediaSource } from "@simeonts/quizzard-quiz-core";
 import { type FreeClip, type FreeState, type WaitedFile, type WantedPlace, fillWanted, isFreeState, setFreeState, wantedFiles } from "@simeonts/quizzard-quiz-core/wanted";
 import type { App } from "../app/state.ts";
 import { updateHold } from "../dom/update-hold.ts";
 import { WANTED_WORDS } from "../i18n/wanted.ts";
-import { SourceUnreachable, fetched } from "../screens/ai/pictures/net.ts";
-import { hasRoomFor } from "../storage/space.ts";
+import { canCut } from "../media/cut/can-cut.ts";
+import { rightsOf } from "../media/cut/made.ts";
+import { SourceUnreachable } from "../screens/ai/pictures/net.ts";
 import type { StoredQuiz } from "../storage/store.ts";
 import type { Filled } from "./fill.ts";
-import { type FreeSound, freeTitle, lookUpClips } from "./free-lookup.ts";
-import { type PartFailure, cutPart } from "./part.ts";
+import type { ClipType } from "./free-copy.ts";
+import { download } from "./free-fetch.ts";
+import { type ClipFound, type FreeFile, freeTitle, lookUpClips } from "./free-lookup.ts";
+import { type PartFailure, type PartRequest, type PartResult, cutPart } from "./part.ts";
 import { type ClipRefusal, type Shelf, shelfOf, takeClip } from "./shelf.ts";
 
-/** The largest file that is fetched to cut a part out of, in bytes. */
-const SOURCE_MAX_BYTES = 30 * 1024 * 1024;
 /** A clip longer than this many seconds is not taken whole when no part was asked for… */
 const LONG_SECONDS = 180;
 /** …but its first seconds, this many. */
 const FIRST_SECONDS = 60;
-/** How long one clip may take to come, in ms; then Wikimedia counts as busy. */
-export const DOWNLOAD_MAX_MS = 120_000;
-/** Kept free on the device beside a clip that comes in by itself, in bytes: nobody chose to fill the device with it. */
-export const CLIP_HEADROOM_BYTES = 200 * 1024 * 1024;
+/** How long turning a film into an MP4 may take, in ms: the clips after it must not wait for a device that is too slow for it. */
+export const CONVERT_MAX_MS = 5 * 60_000;
 
 /** A place whose wanted file names a free clip. */
 export interface FreeRequest {
@@ -38,7 +37,7 @@ export interface FreeRequest {
   readonly place: WantedPlace;
   /** Stops the work; the creator's own signal does too. */
   readonly signal?: AbortSignal;
-  /** Told how many bytes were downloaded for the clip: what a visit's budget counts (queue.ts). */
+  /** Told how many bytes are downloaded for the clip, as they come: what a visit's budget counts (queue.ts). */
   readonly onBytes?: (bytes: number) => void;
 }
 
@@ -85,58 +84,13 @@ const AFTER_CUT: Readonly<Record<PartFailure, FreeNotFilled["reason"]>> = { "too
 /** What a refusal of the usual check means for a free clip; a full quiz and a full device are not the clip's fault. */
 const AFTER_CHECK: Readonly<Record<ClipRefusal, FreeNotFilled["reason"]>> = { "too-big": "too-big", "quiz-full": "quiz-full", format: "cannot-convert", unplayable: "cannot-convert", "no-space": "space", failed: "failed" };
 
+/** What a title without a clip on Commons means for a wanted file. */
+const AFTER_LOOKUP: Readonly<Record<Extract<ClipFound, string>, FreeState>> = { missing: "not-found", "other-type": "not-found", "no-copy": "cannot-convert", "too-big": "too-big" };
+
 const notFilled = (reason: FreeNotFilled["reason"]): FreeNotFilled => ({ ok: false, reason });
 
-/** The statuses that say a file is not there, and will not be. */
-const GONE_STATUSES: readonly number[] = [404, 410];
-
-/** The bytes of an answer, read piece by piece so that one that is too big is left as soon as that shows; `null` then. */
-async function readUpTo(response: Response, maxBytes: number): Promise<Uint8Array<ArrayBuffer>[] | null> {
-  const pieces: Uint8Array<ArrayBuffer>[] = [];
-  if (!response.body) return pieces;
-  const reader = response.body.getReader();
-  const announced = Number(response.headers.get("content-length") ?? 0);
-  let bytes = 0;
-  while (announced <= maxBytes && bytes <= maxBytes) {
-    const { done, value } = await reader.read();
-    if (done) return pieces;
-    pieces.push(value);
-    bytes += value.byteLength;
-  }
-  await reader.cancel();
-  return null;
-}
-
-/** Fetches the clip's MP3 under a name of its own. */
-async function download({ url, bytes = 0 }: FreeSound, name: string, signal: AbortSignal): Promise<File | FreeNotFilled> {
-  if (bytes > SOURCE_MAX_BYTES) return notFilled("too-big");
-  // Asked before the bytes come, not after: a device without room downloads nothing.
-  if (!(await hasRoomFor(bytes + CLIP_HEADROOM_BYTES))) return notFilled("space");
-  const clock = new AbortController();
-  const timer = setTimeout(() => { clock.abort(); }, DOWNLOAD_MAX_MS);
-  try {
-    // Its turn at Wikimedia lasts while the bytes come (net.ts).
-    return await fetched(url, AbortSignal.any([signal, clock.signal]), async (response) => {
-      if (GONE_STATUSES.includes(response.status)) return notFilled("not-found");
-      if (!response.ok) {
-        // Kept for the reports: a refusal (403), a moved file — nothing that says there is no such clip.
-        console.error("Quizmage: a free clip was not handed out", response.status);
-        throw new SourceUnreachable("busy");
-      }
-      const pieces = await readUpTo(response, SOURCE_MAX_BYTES);
-      return pieces === null ? notFilled("too-big") : new File(pieces, name, { type: "audio/mpeg" });
-    });
-  } catch (error) {
-    if (signal.aborted || error instanceof SourceUnreachable) throw error;
-    // Because it took too long, or the connection broke off half-way.
-    throw new SourceUnreachable(clock.signal.aborted || navigator.onLine ? "busy" : "offline");
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 /** The length of a fetched clip: as Commons says, else as the file does. */
-async function lengthOf(file: File, { seconds }: FreeSound): Promise<number> {
+async function lengthOf(file: File, { seconds }: FreeFile): Promise<number> {
   return seconds ?? (await import("../media/cut/convert.ts")).clipSeconds(file);
 }
 
@@ -158,32 +112,76 @@ interface Fetching {
   readonly onBytes: ((bytes: number) => void) | undefined;
 }
 
-/** Finds, fetches and cuts the clip a wanted file names. */
-async function readyClip({ type, from = 0, to }: WaitedFile, free: FreeClip, { signal, onBytes }: Fetching): Promise<ReadyClip | FreeNotFilled> {
-  if (type !== "audio") return notFilled("cannot-convert"); // a free film must be converted first (PLAN MD-11)
+/**
+ * Cuts a clip, a film within {@link CONVERT_MAX_MS}: one that takes longer is `broken` — nothing final, for a page that
+ * stood still in the background is late too.
+ */
+async function cutInTime(request: PartRequest): Promise<PartResult> {
+  if (request.type === "audio") return cutPart(request);
+  const clock = new AbortController();
+  const timer = setTimeout(() => { clock.abort(); }, CONVERT_MAX_MS);
+  try {
+    const part = await cutPart({ ...request, signal: AbortSignal.any([request.signal, clock.signal]) });
+    if (part.ok || !clock.signal.aborted || request.signal.aborted) return part;
+    console.error("Quizmage: a free film took too long to convert and was given up");
+    return { ok: false, reason: "broken" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** A clip as it came from Commons: the copy a quiz's clip is made of. */
+interface FetchedClip {
+  readonly title: string;
+  readonly found: FreeFile;
+  readonly file: File;
+}
+
+/** Finds the clip on Commons and fetches it. */
+async function fetchedClip(type: ClipType, free: FreeClip, { signal, onBytes }: Fetching): Promise<FetchedClip | FreeNotFilled> {
+  // Known without asking anybody: Wikimedia hears nothing of a film that a browser without encoders cannot use. A quiz
+  // carries MP4 only, and Commons has none.
+  if (type === "video" && !canCut(type)) return notFilled("cannot-convert");
   const title = await freeTitle(free, signal);
-  const sound = title === undefined ? "missing" : (await lookUpClips([title], signal)).get(title);
-  if (title === undefined || sound === undefined || sound === "missing" || sound === "not-sound") return notFilled("not-found");
-  if (sound === "no-mp3") return notFilled("cannot-convert");
-  const name = title.replace(/^File:/, "");
-  const file = await download(sound, `${name.replace(/\.[a-z0-9]{1,5}$/i, "")}.mp3`, signal);
-  if ("reason" in file) return file;
-  onBytes?.(file.size);
-  const seconds = await lengthOf(file, sound);
-  const isFirstMinute = from === 0 && to === undefined && seconds > LONG_SECONDS;
-  const end = isFirstMinute ? FIRST_SECONDS : to;
-  const part = await cutPart({ file, type, signal, from, ...(end === undefined ? {} : { to: end }) });
-  if (!part.ok) return { ...notFilled(AFTER_CUT[part.reason]), ...(part.seconds === undefined ? {} : { seconds: hundredths(part.seconds) }) };
+  if (title === undefined) return notFilled("not-found");
+  const found = (await lookUpClips([title], signal, type)).get(title) ?? "missing";
+  if (typeof found === "string") return notFilled(AFTER_LOOKUP[found]);
+  // The encoders are there, but not every browser has one for what an MP4 holds: asked before the download, not after.
+  if (type === "video" && !(await (await import("../media/cut/convert.ts")).canWriteMp4(true))) return notFilled("cannot-convert");
+  const file = await download({ copy: found, type, name: title.replace(/^File:/, ""), signal, onBytes });
+  return typeof file === "string" ? notFilled(file) : { title, found, file };
+}
+
+/** Why a file that was not cut is not taken as it is; `null` when it may be: a sound of which no part was asked for. */
+async function whyNotWhole(file: File, type: ClipType, isPart: boolean): Promise<FreeState | null> {
+  // Never the WebM itself: a film that was not converted is not for a quiz.
+  if (type === "video") return "cannot-convert";
   // A part was asked for and it was not cut: the whole file is not what was asked, so it is not taken. A file this
   // browser cannot even read is no clip for it; one it reads and cannot cut is the person's to add from a computer.
-  if (part.note === "whole" && !isFirstMinute) return notFilled((await isRead(file)) ? "cannot-cut" : "cannot-convert");
+  if (!isPart) return null;
+  return (await isRead(file)) ? "cannot-cut" : "cannot-convert";
+}
+
+/** Finds, fetches and cuts the clip a wanted file names. */
+async function readyClip({ type, from = 0, to }: WaitedFile, free: FreeClip, fetching: Fetching): Promise<ReadyClip | FreeNotFilled> {
+  const fetched = await fetchedClip(type, free, fetching);
+  if ("reason" in fetched) return fetched;
+  const { title, found, file } = fetched;
+  const seconds = await lengthOf(file, found);
+  const isFirstMinute = from === 0 && to === undefined && seconds > LONG_SECONDS;
+  const end = isFirstMinute ? FIRST_SECONDS : to;
+  const part = await cutInTime({ file, type, signal: fetching.signal, from, ...(end === undefined ? {} : { to: end }) });
+  if (!part.ok) return { ...notFilled(AFTER_CUT[part.reason]), ...(part.seconds === undefined ? {} : { seconds: hundredths(part.seconds) }) };
+  const why = part.file === file ? await whyNotWhole(file, type, part.note === "whole" && !isFirstMinute) : null;
+  if (why !== null) return notFilled(why);
   const whole: MediaSource = { seconds: hundredths(seconds), from: 0, to: hundredths(seconds) };
   const tookFirstMinute = isFirstMinute && part.source !== undefined;
   const isShorter = part.note === "shorter";
   // Kept with the file: nobody watched it come in, and the row and an assistant's reading say it later.
   const firstMinute: Pick<MediaSource, "note"> = tookFirstMinute ? { note: "first-minute" } : {};
   const kept: Pick<MediaSource, "note"> = isShorter ? { note: "shorter" } : firstMinute;
-  return { ok: true, file: part.file, note: isShorter ? "shorter" : null, isFirstMinute: tookFirstMinute, known: { credit: sound.credit, ...(sound.attribution === undefined ? {} : { attribution: sound.attribution }), source: { ...(part.source ?? whole), name, commons: title, ...kept } } };
+  const source: MediaSource = { ...(part.source ?? whole), name: title.replace(/^File:/, ""), commons: title, ...kept };
+  return { ok: true, file: part.file, note: isShorter ? "shorter" : null, isFirstMinute: tookFirstMinute, known: { credit: found.credit, ...rightsOf(found), source } };
 }
 
 /** The same with every way to be refused as a reason. */
@@ -244,9 +242,9 @@ async function fill(request: FreeRequest): Promise<FreeResult> {
 
 /**
  * Tries the free clip of a wanted file: fetched from Wikimedia Commons, cut to the part that was asked for — its first
- * minute when none was and it is longer than 3 minutes — and put in the place, which stops waiting in the same change.
- * One that cannot be had is noted on the wanted file, and the person is asked for a file of their own — also when a part
- * was asked for and this browser cannot cut: the whole file is never taken in its place. A place the person
+ * minute when none was and it is longer than 3 minutes —, a film turned into an MP4, and put in the place, which stops
+ * waiting in the same change. One that cannot be had is noted on the wanted file, and the person is asked for a file of their own — also when a part
+ * was asked for and this browser cannot cut, or cannot convert a film: the file as it is is never taken in its place. A place the person
  * filled meanwhile keeps their file. Nothing is drawn and no toast is shown: whoever calls does that, and tells the
  * quiz's checklist (`tellChecklist`). The app's updates are held off meanwhile — and only they: a screen may be drawn again
  * while a clip comes in, for nothing of it is on that screen (dom/update-hold.ts `isWorking`).

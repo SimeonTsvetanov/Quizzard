@@ -109,7 +109,7 @@ A credit line longer than 140 characters is shortened in the author's name (for 
 
 ### The Credits list
 
-**Credits** lists the files of a quiz that came from a free source: these pictures, the free sounds from Wikimedia Commons and the songs of **Use Quizmage's music**. A quiz without such files has no **Credits**. You find it in three places:
+**Credits** lists the files of a quiz that came from a free source: these pictures, the free sounds and videos from Wikimedia Commons and the songs of **Use Quizmage's music**. A quiz without such files has no **Credits**. You find it in three places:
 
 - On the quiz, under **Quiz file, printing and music**.
 - In the game's menu.
@@ -120,7 +120,7 @@ For a file from Wikimedia Commons the list shows:
 - Its title and its author. A long author's name is shown in full, up to 500 characters.
 - Its licence. The name is a link to the licence's text when Wikimedia Commons gives its address and the address belongs to a site that publishes licences, such as creativecommons.org. Otherwise it is plain text.
 - A link to the file's page on Wikimedia Commons.
-- For a cut sound, the part that was kept, for example "cut to 0:00–0:20".
+- For a cut sound or video, the part that was kept, for example "cut to 0:00–0:20".
 
 For any other source the list shows the credit line above. The links open in a new tab, so the game stays where it is. A quiz made before the list existed has it too, with what was kept then.
 

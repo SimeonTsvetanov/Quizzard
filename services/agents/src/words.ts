@@ -41,7 +41,7 @@ function waitingNote(waiting: number): string {
  * @param hasClips - whether its app takes audio and video in a new quiz
  */
 export function closed(waiting: number, hasClips = false): string {
-  const clips = hasClips ? `, and so do \`audio\` and \`video\`, with at most ${String(INBOX_CLIPS_MAX)} free sounds` : "";
+  const clips = hasClips ? `, and so do \`audio\` and \`video\`, with at most ${String(INBOX_CLIPS_MAX)} free clips` : "";
   return (
     `Quizmage is not open on the connected device. Two tools work now: get_guide, and create_quiz for a NEW quiz — send the whole quiz in ONE call (every round and question; pictures by name work${clips}). ` +
     `It is kept sealed for that device for up to ${String(INBOX_DAYS)} days (at most 5 at a time) and added the next time Quizmage is opened there.${waitingNote(waiting)} ` +
@@ -59,7 +59,7 @@ const NO_CLIPS: WaitingClips = { free: 0, own: 0 };
 
 /** Whose turn it is for a new quiz's audio and video, as whole sentences; "" when it has none. */
 function clipsNote({ free, own }: WaitingClips): string {
-  const fetched = `Free sounds it names: ${String(free)}; they are fetched from Wikimedia Commons once it is added, and one that cannot be had becomes a file for the person to add. `;
+  const fetched = `Free clips it names: ${String(free)}; they are fetched from Wikimedia Commons once it is added, and one that cannot be had becomes a file for the person to add. `;
   const asked = `Files the person has to add themselves: ${String(own)} — tell them to open the quiz then and press “Add files”. `;
   return `${free === 0 ? "" : fetched}${own === 0 ? "" : asked}`;
 }
@@ -97,13 +97,13 @@ export function tooManyPictures(named: number): string {
 }
 
 /**
- * A quiz for a closed app names more free sounds than the app downloads with nobody waiting (agent-link `INBOX_CLIPS_MAX`).
- * @param named - how many free sounds the quiz names
+ * A quiz for a closed app names more free clips than the app downloads with nobody waiting (agent-link `INBOX_CLIPS_MAX`).
+ * @param named - how many free clips the quiz names
  */
 export function tooManyClips(named: number): string {
   return (
-    `Nothing was saved: this quiz names ${String(named)} free sounds, and a quiz made while Quizmage is closed can name at most ${String(INBOX_CLIPS_MAX)} (they are downloaded when it is added, with nobody waiting for them). ` +
-    `Send the whole quiz again with \`free\` in at most ${String(INBOX_CLIPS_MAX)} "audio" fields; the others can keep their \`want\`, so that the person adds the file, or get \`free\` with set_media once Quizmage is open.`
+    `Nothing was saved: this quiz names ${String(named)} free clips, and a quiz made while Quizmage is closed can name at most ${String(INBOX_CLIPS_MAX)} (they are downloaded when it is added, with nobody waiting for them). ` +
+    `Send the whole quiz again with \`free\` in at most ${String(INBOX_CLIPS_MAX)} "audio" and "video" fields; the others can keep their \`want\`, so that the person adds the file, or get \`free\` with set_media once Quizmage is open.`
   );
 }
 

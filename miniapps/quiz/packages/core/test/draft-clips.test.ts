@@ -264,15 +264,15 @@ describe("the guide's section about them", () => {
     expect(first(commons)?.wanted?.free).toEqual({ wiki: "en", of: "Bulgaria", play: "anthem" });
   });
 
-  it("names the limits and every kind of free sound, no address, and is short", () => {
-    for (const part of [`up to ${String(core.WANTED_TEXT_MAX)}`, `up to ${String(core.WANTED_NAME_MAX)}`, `at most ${String(core.WANTED_PER_QUIZ_MAX)} files`, `at least ${String(core.CUT_MIN_SECONDS)}`, ...FREE_PLAYS.audio.map((play) => `\`${play}\``), "NEVER give a web address", "NEVER from memory"]) expect(section).toContain(part);
+  it("names the limits and every kind of free clip, no address, and is short", () => {
+    for (const part of [`up to ${String(core.WANTED_TEXT_MAX)}`, `up to ${String(core.WANTED_NAME_MAX)}`, `at most ${String(core.WANTED_PER_QUIZ_MAX)} files`, `at least ${String(core.CUT_MIN_SECONDS)}`, ...[...FREE_PLAYS.audio, ...FREE_PLAYS.video].map((play) => `\`${play}\``), "NEVER give a web address", "NEVER from memory"]) expect(section).toContain(part);
     expect(section).not.toMatch(/https?:|www\./);
     expect(section.length).toBeLessThan(2_000);
   });
 
-  it("never sends the person to another site for a file, and says when a free sound is cut by itself (legal review of 0.80.0, points 6 and 10)", () => {
+  it("never sends the person to another site for a file, and says when a free clip is cut by itself (legal review of 0.80.0, points 6 and 10)", () => {
     expect(section).toContain("- Never tell the person to download or record a file from YouTube, Spotify or another site; ask only for a file they have the right to use.");
-    expect(section).toContain("a free sound without `from` and `to` is kept whole up to 3 minutes, of a longer one only the first minute.");
+    expect(section).toContain("a free clip without `from` and `to` is kept whole up to 3 minutes, of a longer one only the first minute.");
   });
 });
 

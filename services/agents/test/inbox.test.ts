@@ -268,7 +268,7 @@ describe("audio and video in a quiz made with the app closed (agents media PLAN 
     const input = withClips([LION, { audio: { want: "The first 20 s of your song", from: 0, to: 20 } }, { video: "The final goal" }]);
     const result = await callTool(token, "create_quiz", input);
     expect(result.isError ?? false).toBe(false);
-    expect(result.content[0]?.text).toContain("Free sounds it names: 1; they are fetched from Wikimedia Commons once it is added");
+    expect(result.content[0]?.text).toContain("Free clips it names: 1; they are fetched from Wikimedia Commons once it is added");
     expect(result.content[0]?.text).toContain("Files the person has to add themselves: 2 — tell them to open the quiz then and press “Add files”.");
     // What is stored are sealed bytes: no word of a wanted file is readable here.
     const stored = await runInDurableObject(await stubOf(key), (_device, state) => JSON.stringify([...state.storage.kv.list()].filter(([name]) => name.startsWith("inbox"))));
@@ -279,12 +279,12 @@ describe("audio and video in a quiz made with the app closed (agents media PLAN 
     app.close();
   });
 
-  it("20 free sounds are taken, 21 are refused with the sentence, and files of the person's own do not count", async () => {
+  it("20 free clips are taken, 21 are refused with the sentence, and files of the person's own do not count", async () => {
     const { key, token } = await closedDevice();
     const own = Array.from({ length: 5 }, () => ({ audio: "A song of yours" }));
     const many = await callTool(token, "create_quiz", withClips([...Array.from({ length: INBOX_CLIPS_MAX + 1 }, () => LION), ...own]));
     expect(many).toEqual({ content: [{ type: "text", text: tooManyClips(INBOX_CLIPS_MAX + 1) }], isError: true });
-    expect(many.content[0]?.text).toContain("names 21 free sounds, and a quiz made while Quizmage is closed can name at most 20");
+    expect(many.content[0]?.text).toContain("names 21 free clips, and a quiz made while Quizmage is closed can name at most 20");
     expect((await keptBy(key)).names.filter((name) => name.startsWith("inbox"))).toEqual([]);
     expect((await callTool(token, "create_quiz", withClips([...Array.from({ length: INBOX_CLIPS_MAX }, () => LION), ...own]))).isError ?? false).toBe(false);
   });
@@ -315,7 +315,7 @@ describe("audio and video in a quiz made with the app closed (agents media PLAN 
     app.close();
     await app.untilClosed();
     expect((await callTool(token, "get_guide")).content[0]?.text).toContain("## Audio and video");
-    expect((await callTool(token, STATUS_TOOL)).content[0]?.text).toContain("and so do `audio` and `video`, with at most 20 free sounds");
+    expect((await callTool(token, STATUS_TOOL)).content[0]?.text).toContain("and so do `audio` and `video`, with at most 20 free clips");
     expect((await callTool(token, "create_quiz", withClips([LION]))).isError ?? false).toBe(false);
   });
 });

@@ -3,7 +3,7 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
 ---
 <!-- From the forge template app-shell/templates/legal/terms.md (APP-STANDARD §4, 2026-11-05), filled for Quizmage on 2026-11-22 with GG Counter's and TeamSync's wording where the facts are the same: no API, no AI features; Play online added 2026-12-16; Connect an assistant (Beta, behind its switch; the relay is an MCP server) added 2026-12-23. Not legal advice. {App} and {email} are filled by scripts/generate.ts from app.config.ts. -->
 
-**Terms & Conditions** — Last updated: 24 December 2026
+**Terms & Conditions** — Last updated: 25 December 2026
 
 1. **Free, as is.** {App} is provided free of charge, "as is" and "as available", without
    warranties of any kind, express or implied, including fitness for a particular purpose,
@@ -33,7 +33,7 @@ description: The terms of use of {App}: a free, open-source app provided as is, 
    files you have the right to use (your own, or with the permission of the rights holder), also when an AI assistant asks you for one. Owning a song or a film does not by itself allow you to play it in public, for
    example in a bar, or to pass it on inside a quiz, and a short clip is not automatically free to use. That can need
    permission or a licence, which you or the venue must have.
-   A free picture or sound that {App} fetched for you keeps its author and licence in the question's editor: follow that
+   A free picture, sound or video that {App} fetched for you keeps its author and licence in the question's editor: follow that
    licence when you play the quiz in public or pass it on.
 5. **Play online (Beta).** This way of playing is new and may change, pause or stop. It needs an internet connection, a
    limited number of rooms can open each day (90 for everyone, at most 10 from one internet address), and a

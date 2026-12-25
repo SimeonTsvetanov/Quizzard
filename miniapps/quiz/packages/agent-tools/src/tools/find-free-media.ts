@@ -37,8 +37,9 @@ function fileOut({ title, seconds, bytes, mime, author, licence }: FreeFile): Js
 /** The answer's sentence. */
 function foundText(count: number, type: "audio" | "video"): string {
   if (count === 0) return `No free ${type} was found for these words. Try others (the name in its own language, the performer), or ${ASK_INSTEAD}`;
-  if (type === "video") return `Free video files found: ${String(count)}. Quizmage cannot take free video in yet: use them to tell the person what to look for, and ${ASK_INSTEAD}`;
-  return `Free audio files found: ${String(count)}. Use a title as \`free\`, exactly as it is written here, and take the part you need with \`from\` and \`to\`.`;
+  const use = `Free ${type} files found: ${String(count)}. Use a title as \`free\`, exactly as it is written here, and take the part you need with \`from\` and \`to\`.`;
+  // Said before the assistant relies on it: a film must be turned into an MP4 there, and not every browser can.
+  return type === "video" ? `${use} A device that cannot convert a video asks the person for the file instead.` : use;
 }
 
 /** Why a search gave nothing, each with what to do about it. */

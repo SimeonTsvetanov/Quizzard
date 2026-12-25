@@ -249,6 +249,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(line(page).locator("[data-wanted-add]")).toBeVisible();
     await axe(page, "the line");
     await line(page).locator("[data-wanted-add]").click();
+    await expect(sheet(page)).toBeVisible(); // its code comes with the tap: before that axe would look at a sheet that is still fading in
     await axe(page, "the sheet, empty");
     await everyState(page);
     await axe(page, "the sheet, every state");

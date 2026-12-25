@@ -244,6 +244,11 @@ CORS and `Content-Length` for a transcode; the properties P51, P85, P990, P443 (
   "no connection" fails every request with it true. So a failed fetch to a Wikimedia host is followed by one `HEAD` in the
   mode `no-cors` (5 s at most): any answer = "busy", none = "offline" (`pictures/net.ts`; seen in Chromium with a faked 429;
   Safari and Firefox: open).
+- **Video (MD-11, 2026-12-25), unconfirmed by a live answer too:** `transcodekey: "480p.vp9.webm"` and its `src`; `mediatype:
+  "VIDEO"` for an Ogg film; `bandwidth` of a copy in bits a second, from which its size is reckoned (were it another unit, the
+  size would only be found out by `Content-Length`); P10. Seen here with a 3 s VP9 + Opus WebM (854 × 480): Chromium 158
+  desktop and its phone profile make an MP4 of 2 s of it that plays (`tests/e2e/quiz-free-film.spec.ts`). To check live:
+  step 1 below with a film's title, then `derivatives.map((one) => [one.transcodekey, one.bandwidth])` and a `fetch` of the 480p.
 - **The first real call, from a person's browser** (any page of quizmage.com, developer tools, Console; put a sound's title
   that exists; compare with `OGG_SOUND` in `miniapp/test/wikimedia.ts`):
   1. `var page = (await (await fetch("https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=videoinfo&viprop=url%7Cmime%7Cmediatype%7Csize%7Cderivatives%7Cextmetadata&viextmetadatafilter=Artist%7CAttribution%7CLicenseShortName%7CLicenseUrl&titles=" + encodeURIComponent("File:Mila Rodino.ogg"))).json()).query.pages[0]; console.log(JSON.stringify(page, null, 1))`

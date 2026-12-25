@@ -115,7 +115,7 @@ export const setMediaTool: Tool = defineTool({
     type: { type: "string", enum: ["audio", "video"], description: "Needed when the question has no clip there and waits for none." },
     want: { type: "string", description: "What the person should add, in words they can find it by (\"The first 20 s of the Bulgarian anthem\"), up to 200 characters." },
     name: { type: "string", description: "Words the file's name is matched by when the person picks many at once (\"Mila Rodino\")." },
-    free: { type: ["string", "object"], description: "A Commons file (\"File:….ogg\", from find_free_media) or { \"of\": \"Bulgaria\", \"play\": \"anthem\" } (audio, anthem, voice, pronunciation)." },
+    free: { type: ["string", "object"], description: "A Commons file (\"File:….ogg\", from find_free_media) or { \"of\": \"Bulgaria\", \"play\": \"anthem\" } (audio, anthem, voice, pronunciation; in video: video)." },
     from: { type: "number", minimum: 0, description: "Where the part to keep starts, in seconds." },
     to: { type: "number", minimum: 0, description: "Where it ends, in seconds." },
     remove: { type: "boolean", description: "true takes the clip off, or stops asking for one." },

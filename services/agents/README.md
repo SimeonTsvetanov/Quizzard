@@ -50,7 +50,7 @@ schemas; sizes checked by `agent-link`), never a quiz. What is gated is `tools/c
 |---|---|---|
 | waits for the person's yes | status + catalogue | tool error "waiting for the person to allow it … press "Let it in"", nothing sent to the app |
 | allowed, app open | status + catalogue | passed to the app |
-| allowed, app closed, the device has an inbox key | status + the last catalogue | `get_guide`: the guide · `create_quiz`: checked, sealed, kept ("Saved. It is waiting …") or its problems (also: more than 40 pictures or 20 free sounds, `audio`/`video` for an app whose last `hello` offered no `set_media`, five waiting, this device's 10 of the day) · `list_quizzes`: "not open" and how many wait · any other: "This needs Quizmage open …" |
+| allowed, app closed, the device has an inbox key | status + the last catalogue | `get_guide`: the guide · `create_quiz`: checked, sealed, kept ("Saved. It is waiting …") or its problems (also: more than 40 pictures or 20 free clips, `audio`/`video` for an app whose last `hello` offered no `set_media`, five waiting, this device's 10 of the day) · `list_quizzes`: "not open" and how many wait · any other: "This needs Quizmage open …" |
 | allowed, app closed, no inbox key (an app before 2026-12-23, a browser that cannot keep the key) | status + the last catalogue | `get_guide`: the guide · any other: tool error "Quizmage is not open on the connected device. …" |
 | refused, dropped, timed out, "Disconnect" | 401 | 401 |
 
@@ -184,9 +184,12 @@ them taken (`src/closed.ts` `takesClips`). Either order is safe:
   out), nothing is kept and nothing lost. A quiz without them is kept as before. The updated app's next `hello`
   switches it on. With the app open its own guide and reader answer, as always.
 - **Site first:** the old relay teaches no clips, but its reader passes over `audio` and `video` without a word and
-  seals the input whole, so right ones arrive and work. It knows no limit of 20 free sounds: the app holds it itself
+  seals the input whole, so right ones arrive and work. It knows no limit of 20 free clips: the app holds it itself
   (the rest become files to add). A wrong one would have made the new app drop the quiz: the app now reads such a quiz
   again with each clip asked for in plain words (`miniapp/src/agent/inbox-read.ts`), so the quiz is added.
+- **Free video (media PLAN MD-11):** only sentences changed (the bundled guide names `free` in `video`; "free sounds" are
+  "free clips"). Prefer the site first: an app of 0.80–0.81 takes such a quiz from a newer relay, but asks the person for
+  every free film as a file of their own. A free film that reaches the older relay is taken already.
 - **What is left:** two tabs of one browser on different versions share the inbox. A quiz with clips made while the
   newer one was the last to say `hello`, and handed to the older one, is added as text questions.
 

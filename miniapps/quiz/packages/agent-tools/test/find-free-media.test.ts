@@ -25,9 +25,9 @@ describe("find_free_media", () => {
     expect(dataOf(result)).toEqual({ files: [] });
   });
 
-  it("says that free video is not taken in yet", async () => {
+  it("gives a film's title to use as it does a sound's, and says what a device does that cannot convert one", async () => {
     const result = await call(fakeWorkspace({ found: [{ title: "File:Rocket.webm", mime: "video/webm" }] }), "find_free_media", { query: "rocket", type: "video" });
-    expect(result.text).toContain("Quizmage cannot take free video in yet");
+    expect(result.text).toBe("Free video files found: 1. Use a title as `free`, exactly as it is written here, and take the part you need with `from` and `to`. A device that cannot convert a video asks the person for the file instead.");
   });
 
   it.each([

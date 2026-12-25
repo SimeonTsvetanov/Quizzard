@@ -318,7 +318,7 @@ Select **Quiz file, printing and music** on the quiz to open these tools:
 
 - **Save quiz file** saves the quiz with its pictures, audio and video as one `.quizzard` file. Use it as your backup and to move the quiz to another device. On a phone, **Share** sends the same file.
 - **Print answers** prints a sheet for the host: every question with its answer, explanation, host note and points, one round to a page.
-- **Credits** lists the free pictures and sounds of the quiz with their authors and licences. It is there only when the quiz has such files. The game's menu and an exported quiz have the same list ([The Credits list](../reference/ai-pictures.md#the-credits-list)).
+- **Credits** lists the free pictures, sounds and videos of the quiz with their authors and licences. It is there only when the quiz has such files. The game's menu and an exported quiz have the same list ([The Credits list](../reference/ai-pictures.md#the-credits-list)).
 
 To open a quiz file, select **Open a quiz file** in **Your quizzes**. If the quiz is already there in another version, choose **Cancel**, **Keep both** or **Replace**. **Undo** takes a replacement back.
 

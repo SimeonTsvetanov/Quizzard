@@ -61,6 +61,24 @@ export const NO_SOUNDS = {
   midi: { ...OGG_SOUND, mime: "audio/midi" },
 } as const;
 
+const ROCKET = `${FILES}/transcoded/c/ce/Rocket.webm/Rocket.webm`;
+/** A copy Commons made of a film, by its key: a size of so many Mbit/s. */
+const filmCopy = (key: string, type: string, megabits: number): object => ({ src: `${ROCKET}.${key}`, type, transcodekey: key, width: 0, height: 0, bandwidth: megabits * 1_000_000 });
+/** The address of a film's copy, and the address of the film itself. */
+export const filmAt = (key: string): string => `${ROCKET}.${key}`;
+export const FILM_ORIGINAL = `${FILES}/c/ce/Rocket.webm`;
+/** Everything Commons makes of a film (STACK, "Media"): the WebMs neither first nor in order, streams and a QuickTime film between them. */
+export const FILM_COPIES = {
+  hls: filmCopy("3x1080p.vp9.m3u8", "application/vnd.apple.mpegurl", 0),
+  dash: filmCopy("3x1080p.vp9.mpd", "application/dash+xml", 0),
+  mov: filmCopy("360p.mpeg4.mov", 'video/quicktime; codecs="mp4v.20.5, mp4a.6B"', 1),
+  high: filmCopy("1080p.vp9.webm", 'video/webm; codecs="vp09.00.40.08, opus"', 4),
+  low: filmCopy("240p.vp9.webm", 'video/webm; codecs="vp09.00.20.08, opus"', 0.2),
+  middle: filmCopy("480p.vp9.webm", 'video/webm; codecs="vp09.00.30.08, opus"', 1),
+} as const;
+/** The `videoinfo` of a WebM film of 3 s with every copy ready. */
+export const WEBM_FILM = { size: 9_000_000, width: 1920, height: 1080, duration: 3.01, url: FILM_ORIGINAL, descriptionurl: "https://commons.wikimedia.org/wiki/File:Rocket.webm", mime: "video/webm", mediatype: "VIDEO", extmetadata: EXTMETADATA, derivatives: Object.values(FILM_COPIES) };
+
 /** Commons' answer to a question about files: those in `files` are there, the others are missing. */
 export function commonsApi(files: Readonly<Record<string, object>>): HostAnswer {
   return (url) => {

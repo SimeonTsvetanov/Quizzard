@@ -16,8 +16,8 @@ const LIST_ROOM = RESULT_MAX - 2000;
 
 /** How to work with audio and video through the tools: what the format's own section cannot know. */
 const CLIPS_NOTE = [
-  "- Audio and video: create_quiz, add_round and add_questions answer at once and free sounds come in afterwards; check_quiz says which arrived and which files the person must add. Tell them to open the quiz and press “Add files”.",
-  "- set_media changes ONE question: asks for a file, fetches a free sound, cuts the clip it has (`from` / `to` alone) or takes it off. You see a clip's length, not its sound: ask the person how it sounds before you cut again. Only they can take a change back, with Restore in the app.",
+  "- Audio and video: create_quiz, add_round and add_questions answer at once and free clips come in afterwards; check_quiz says which arrived and which files the person must add. Tell them to open the quiz and press “Add files”.",
+  "- set_media changes ONE question: asks for a file, fetches a free clip, cuts the clip it has (`from` / `to` alone) or takes it off. You see a clip's length, not its sound: ask the person how it sounds before you cut again. Only they can take a change back, with Restore in the app.",
 ];
 
 /** What a closed app takes, in the middle of its sentence. */

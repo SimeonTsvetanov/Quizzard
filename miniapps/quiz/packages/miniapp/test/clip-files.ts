@@ -2,12 +2,13 @@
 // Node read them with Mediabunny, but have no media elements, so `tried` stands for the browser's own try of a clip.
 import clipMp4 from "../../../../../tests/e2e/fixtures/quiz-media/clip.mp4?inline";
 import clipWebm from "../../../../../tests/e2e/fixtures/quiz-media/clip.webm?inline";
+import filmWebm from "../../../../../tests/e2e/fixtures/quiz-media/film.webm?inline";
 import tenM4a from "../../../../../tests/e2e/fixtures/quiz-media/ten-seconds.m4a?inline";
 import tenMp3 from "../../../../../tests/e2e/fixtures/quiz-media/ten-seconds.mp3?inline";
 import { clipSeconds } from "../src/media/cut/convert.ts";
 import type { Prepared } from "../src/media/picture.ts";
 
-const CLIPS = { "clip.mp4": clipMp4, "clip.webm": clipWebm, "ten-seconds.m4a": tenM4a, "ten-seconds.mp3": tenMp3 } as const;
+const CLIPS = { "clip.mp4": clipMp4, "clip.webm": clipWebm, "film.webm": filmWebm, "ten-seconds.m4a": tenM4a, "ten-seconds.mp3": tenMp3 } as const;
 
 /** A fixture as the picker would hand it over. */
 export function clipFile(name: keyof typeof CLIPS, type: string): File {

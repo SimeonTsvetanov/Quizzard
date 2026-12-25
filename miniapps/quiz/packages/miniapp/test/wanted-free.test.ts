@@ -5,7 +5,8 @@
 import { type MediaEntry, type Question, editQuestion } from "@simeonts/quizzard-quiz-core";
 import { type WantedFile, clearWanted, setWanted } from "@simeonts/quizzard-quiz-core/wanted";
 import { describe, expect, it, vi } from "vitest";
-import { DOWNLOAD_MAX_MS, type FreeResult, fillFree } from "../src/wanted/free.ts";
+import { type FreeResult, fillFree } from "../src/wanted/free.ts";
+import { DOWNLOAD_MAX_MS } from "../src/wanted/free-fetch.ts";
 import { lookUpClips } from "../src/wanted/free-lookup.ts";
 import { type FakeApp, fakeApp, pubNight } from "./agent-app.ts";
 import { clipFile } from "./clip-files.ts";
@@ -215,7 +216,7 @@ describe("a clip that cannot be had is the person's to add", () => {
     }
   });
 
-  it("a film is not tried yet: it would have to be converted (MD-11)", async () => {
+  it("a film in a browser that has no encoders is not even asked about: it would have to be converted (wanted-film.test.ts)", async () => {
     const asked = await commons({});
     const slot = waiting({ type: "video", what: "The rocket", free: { file: "File:Rocket.webm" } });
     expect(await slot.fill()).toEqual({ ok: false, reason: "cannot-convert" });
@@ -291,7 +292,7 @@ describe("what is not the clip's fault changes nothing in the quiz: it can be tr
       const slot = waiting();
       await commons({ [RODINO]: OGG_SOUND }, undefined, { "upload.wikimedia.org": never });
       const filled = slot.fill();
-      await vi.advanceTimersByTimeAsync(DOWNLOAD_MAX_MS + 10_000);
+      await vi.advanceTimersByTimeAsync(DOWNLOAD_MAX_MS.audio + 10_000);
       expect(await filled).toEqual({ ok: false, reason: "busy" });
     } finally {
       vi.useRealTimers();

@@ -242,6 +242,20 @@ The pasted-prompt guide ("Make a quiz with AI") gets this section only after Mon
   place (`isFirstMinute` when only that was kept) or a reason. Only `not-found`, `cannot-convert` and `too-big` are written
   as `freeState`; `busy`, `offline` and `space` leave the quiz as it was, for the queue to try later. A clip taken whole
   has a `source` as well (0 to its end), for its `commons` title.
+  **As built (MD-11, 2026-12-25): video.** *Which copy* (`wanted/free-copy.ts`, by `transcodekey`, never by place): the
+  smallest WebM of at least 480 lines (480p, else 1080p); else the file itself when it is a WebM (VP9 or VP8 where Commons
+  names the codecs); else the tallest smaller one (240p). DASH, HLS and `360p.mpeg4.mov` are never taken; no copy at all:
+  `cannot-convert`. A copy whose size is known — `bandwidth` × length, or the file's own — to be over 60 MB is passed over
+  for the next one; all of them: `too-big`, nothing downloaded. *Which part:* a sound's rule, unchanged — the part asked for;
+  without one the whole film up to 3 minutes, of a longer one the first minute, and it is said. *Conversion:* `cutPart` →
+  `cutClip` (720p at most, "medium"), always, so what goes in is an MP4; a WebM never does, also when the cut comes back
+  empty-handed (`cannot-convert`, not `cannot-cut`). *A browser that cannot:* without `AudioEncoder` and `VideoEncoder`
+  Wikimedia is asked nothing at all; with them but without H.264 or a sound codec for MP4 (`canWriteMp4`) only the question
+  about the file is asked and nothing is downloaded. *Times:* a download may take 5 minutes (a sound 2; 60 MB at 2 Mbit/s
+  take four), then `busy`; a conversion 5 minutes, then `failed` (tried again as every `failed`; not final, for a page that
+  stood still in the background is late too). *Budget:* the bytes of a visit are counted as they come, also those of a
+  download that ends with nothing. `find_free_media` lists only what can be fetched, for sounds and films, and the article's
+  film is P10. **Open:** Safari and Firefox (no WebKit where this was built), and every live answer (STACK, "Media").
 - **The queue** (`miniapp/src/wanted/queue.ts`): one clip at a time, never over a game, stops with the session
   or the quiz; a failure writes `freeState` and moves on. It runs after a bulk tool call, after an inbox quiz is
   kept, and when a quiz with unresolved `free` is opened (also with the switch off: the fields are quiz data).

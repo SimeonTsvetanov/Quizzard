@@ -34,7 +34,7 @@ describe("the relay's sentences", () => {
 
   it("audio and video are named only for an app that takes them, and only what a quiz has is counted", () => {
     for (const sentence of [words.closed(0), words.saved(1, 2, ""), words.NEEDS_OPEN, words.INSTRUCTIONS, words.STATUS_DESCRIPTION]) expect(sentence).not.toMatch(/audio|video|sound/);
-    expect(words.closed(0, true)).toContain("pictures by name work, and so do `audio` and `video`, with at most 20 free sounds");
+    expect(words.closed(0, true)).toContain("pictures by name work, and so do `audio` and `video`, with at most 20 free clips");
     expect(words.saved(1, 2, "", { free: 2, own: 0 })).not.toContain("Add files");
     expect(words.saved(1, 2, "", { free: 0, own: 1 })).not.toContain("Wikimedia");
   });

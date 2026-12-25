@@ -105,7 +105,7 @@ It works in **Quizzes** only, with the same rules and limits as your own taps ([
 | Make | Make a whole quiz; add a round of any of the five kinds; add questions to a standard round or to the tiebreak. |
 | Change | A question's text, answer, options, explanation, host note, time and points; a round's name, rules, time and points; a quiz's name, language and number of teams. |
 | Add a picture | Only a free picture it names, the same way as in [Pictures for a quiz made with AI](../reference/ai-pictures.md). Quizmage downloads it. |
-| Ask for a sound or a video | It describes the file a question needs, and you add yours; see [Files to add](#files-to-add). For a sound it can also search Wikimedia Commons and name a free one, which Quizmage downloads. |
+| Ask for a sound or a video | It describes the file a question needs, and you add yours; see [Files to add](#files-to-add). It can also search Wikimedia Commons and name a free one, which Quizmage downloads. |
 | Change a clip | Keep another part of a question's sound or video, or take the file off. You can take that back; see [Stay in charge](#stay-in-charge). |
 | Move | A round to another place; a question to another place or another round. |
 | Remove | One question. A round or a whole quiz only after you say yes; see [Stay in charge](#stay-in-charge). |
@@ -113,7 +113,7 @@ It works in **Quizzes** only, with the same rules and limits as your own taps ([
 
 It cannot, in this beta:
 
-- Send you a file, take one from your device, or download one from a website. Free sounds come from Wikimedia only, and a video is always your own file.
+- Send you a file, take one from your device, or download one from a website. Free sounds and videos come from Wikimedia only; Quizmage downloads them.
 - Hear or see a clip. It reads the file's name, size and length, so listen to each clip before you play.
 - Play or host a game. While you play a quiz, its calls answer that the app is busy.
 - Use **Teams**, **Scores** or **Answer sheet**, save or open a quiz file, export or print.
@@ -147,7 +147,9 @@ On the picture:
 
 You can close the window while files are being cut; the work goes on.
 
-**Free sounds** need nothing from you in a quiz your assistant made: the line says **Fetching 2 free clips…** and they arrive by themselves. In a quiz you opened from a file, in a copy you make of it before that, and when your browser is set to save data, nothing is downloaded until you select **Fetch the free clip**. If a free sound cannot be had, its row says why and asks for your own file. A sound whose licence Wikimedia Commons does not name, or whose licence forbids commercial use (NC) or changes (ND), counts as not found. The author and licence are shown in the question's editor.
+**Free sounds and videos** need nothing from you in a quiz your assistant made: the line says **Fetching 2 free clips…** and they arrive by themselves. In a quiz you opened from a file, in a copy you make of it before that, and when your browser is set to save data, nothing is downloaded until you select **Fetch the free clip**. If a free one cannot be had, its row says why and asks for your own file. A file whose licence Wikimedia Commons does not name, or whose licence forbids commercial use (NC) or changes (ND), counts as not found. The author and licence are shown in the question's editor and in [Credits](../reference/ai-pictures.md#the-credits-list).
+
+Quizmage turns a free video into an MP4 on your device, which can take a minute. That needs a browser that can re-encode video, such as Chrome or Edge on a computer. In a browser that cannot, no video is downloaded: the row says **The free clip cannot be used here. Add your own file.**
 
 ## On a computer
 
@@ -167,7 +169,7 @@ Good to know:
 - Ask for the whole quiz in one go. To change it afterwards, open it in **Quizzes** and edit it yourself, or ask the assistant while Quizmage is open on a computer.
 - A waiting quiz is kept for 7 days, and 5 can wait at a time. **Disconnect** next to an assistant also deletes the quizzes that assistant left waiting. Until you open Quizzes it is stored encrypted so that only your device can read it; see [Privacy and data](../about/privacy-and-data.md#when-data-leaves-your-device).
 - Pictures the assistant named are downloaded when the quiz is added, without another tap. Such a quiz can name up to 40 pictures. If a picture cannot be found or does not arrive within a minute, the quiz is added without it and the line says so.
-- The quiz can also ask for sounds and videos. Free sounds, up to 20, are downloaded after the quiz is added. For the others the line ends with, for example, **· 3 files to add**: open the quiz and select **Add files**.
+- The quiz can also ask for sounds and videos. Free ones, up to 20, are downloaded after the quiz is added. For the others the line ends with, for example, **· 3 files to add**: open the quiz and select **Add files**.
 - If the assistant answers that Quizmage on this device is too old for sounds and videos, open **Quizzes** once, reload it if a new version is offered, and ask again.
 - If a game is being played when you open Quizmage, the quiz is added after the game ends.
 - The same works on a computer whenever Quizmage is closed.

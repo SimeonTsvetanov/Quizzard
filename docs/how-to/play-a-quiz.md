@@ -247,7 +247,7 @@ The menu has the following parts, from top to bottom. On a phone or tablet witho
 - **Sound when time is up** plays a soft sound when a question's time runs out. It is off until you turn it on.
 - **Heroes on stage** turns the heroes on or off. It is on to start with, and is the same setting as **Heroes** on **Teams**.
 - **Pause the room** has **Black screen** and **Break · 5 min**, **Break · 10 min** and **Break · 15 min**, which count down on the stage. While a break runs, **End the break** ends it. The timer and the clip wait meanwhile.
-- **Scores**, **Open audience window**, **Full screen**, **Credits** and **Back to the quiz**. **Credits** lists the free pictures and sounds of the quiz with their authors and licences; a quiz without them has no such button. On a phone or tablet a line says that the audience window is for a second screen, such as a TV.
+- **Scores**, **Open audience window**, **Full screen**, **Credits** and **Back to the quiz**. **Credits** lists the free pictures, sounds and videos of the quiz with their authors and licences; a quiz without them has no such button. On a phone or tablet a line says that the audience window is for a second screen, such as a TV.
 - **Language** switches the stage, the buttons and the menu between **English**, **Български** and **Deutsch (Beta)**, whatever language the quiz is in. The questions stay as you wrote them. The game stays where it is, and Quizmage remembers the choice for that quiz.
 - **Keys** lists every key.
 - **Start the game again** clears every team's points and goes back to the first screen. It asks first, keeps the team names, and **Undo** brings the game back for a few seconds.
