@@ -36,6 +36,7 @@ const SCREENS = [
   ["P4a", TEAM], ["P4b", TEAM], ["P4c", TEAM_SMALL], ["P4c-kb", TEAM], ["P4d", TEAM], ["P4e", TEAM], ["P4f", TEAM_SMALL], ["P4f-kb", TEAM],
   ["P5", TEAM], ["P5b", TEAM], ["P6a", TEAM], ["P6b", TEAM], ["P6c", TEAM],
   ["P7", TEAM], ["P8a", TEAM], ["P8b", TEAM],
+  ["P9a", TEAM], ["P9b", TEAM], ["P9c", TEAM], ["P9d", TEAM],
 ];
 
 /** Opens one page and returns what went wrong on it (console errors, failed requests). */

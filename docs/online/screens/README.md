@@ -52,6 +52,7 @@ overflow. Pages are `src/<id>.html`; `build.mjs` fills `<!--include:part key="va
 | P6a / P6b / P6c | 360 | Revealed: right (+1) / wrong (0) / a written answer waiting for the host's mark | O4, O6 |
 | P7 | 360 | Connection lost, reconnecting by itself; the last screen dimmed under the banner | O8 |
 | P8a / P8b | 360 | Removed by the host / the game is over and the room deleted | O2, O7 |
+| P9a–P9d | 360 | Earlier questions of the open round (EARLIER-ANSWERS.md): the strip on the question on show, an earlier one with „Към въпрос 4“, the host has moved on („Сега е въпрос 5“), the round over with the team's answers | O3 |
 
 ## Questions for Moni
 

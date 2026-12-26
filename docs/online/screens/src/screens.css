@@ -26,5 +26,6 @@
 @import url("./join-heroes.css") layer(miniapp.online);
 @import url("./join-pad.css") layer(miniapp.online);
 @import url("./join-pyramid.css") layer(miniapp.online);
+@import url("./join-strip.css") layer(miniapp.online);
 @import url("./join-states.css") layer(miniapp.online);
 @import url("./mock.css") layer(miniapp.online);
