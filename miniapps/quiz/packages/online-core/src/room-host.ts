@@ -8,8 +8,9 @@ import { SEAT_RENAMES_MAX } from "./room-budget.ts";
 import type { ConnectionId, Frozen, RoomData, RoomRow } from "./room-data.ts";
 import { retireSeat, seatName } from "./room-seats.ts";
 import { afterShow } from "./room-show.ts";
+import { declaredRound, gatheredSheet, shutRound } from "./room-sheet.ts";
 import { shutSocket } from "./room-sockets.ts";
-import { heldOf, hostConn, hostNOf, hostPictureOf, liveSeats, openQ, openQs, seatConn } from "./room-view.ts";
+import { heldAll, heldOf, hostConn, hostNOf, hostPictureOf, liveSeats, looseOf, openQ, openQs, seatConn } from "./room-view.ts";
 import { type Effects, pictureToPhones, pictureToSeat, putRoom, putSeat, seatToHost, toHost, toPhone, wipe, withSocket } from "./room-write.ts";
 
 /**
@@ -67,7 +68,19 @@ export function hostFrame(room: RoomData, conn: ConnectionId, message: Numbered,
   const counted = withSocket(room, conn, { ...attachment, role: { ...attachment.role, hostN: message.n } });
   const next = applyHost(counted, { ...row, hostN: message.n }, message, now, effects);
   toHost(next, effects, { t: "ack", n: message.n });
+  if (message.t === "show") nameAnswered(row, next, effects);
   return next;
+}
+
+/**
+ * A question of a declared round shown again already has answers: the host hears which seats' (never what), after the
+ * acknowledgement that opened it on its side. A question opened for the first time has none, so nothing is said.
+ */
+function nameAnswered(before: RoomRow, room: RoomData, effects: Effects): void {
+  const row = room.stored.room;
+  const q = row === null ? null : openQ(row);
+  if (row === null || q === null || row.state !== "open" || declaredRound(row.show) === null || (before.state === "open" && openQ(before) === q)) return;
+  for (const seat of liveSeats(room)) if (heldAll(room, row, seat).length > 0) toHost(room, effects, { t: "answered", q, seat: seat.seat });
 }
 
 /** One numbered frame; `row` already carries its number, written only when the row changes anyway. */
@@ -76,11 +89,17 @@ function applyHost(room: RoomData, row: RoomRow, message: Applied, now: number, 
     case "show":
       return show(room, row, message.show, now, effects);
     case "lock":
-      return lock(room, row, message.q, now, effects);
+      return declaredRound(row.show) === null || openQ(row) === null ? lock(room, row, message.q, now, effects) : lockSheet(room, row, message, now, effects);
     case "result":
       for (const [seat, result] of Object.entries(message.to)) {
         const to = seatConn(room, Number(seat));
         if (to !== null) toPhone(effects, to, { t: "result", result });
+      }
+      return room;
+    case "receipt":
+      for (const [seat, receipt] of Object.entries(message.to)) {
+        const to = seatConn(room, Number(seat));
+        if (to !== null) toPhone(effects, to, { t: "receipt", receipt });
       }
       return room;
     case "seat":
@@ -92,24 +111,27 @@ function applyHost(room: RoomData, row: RoomRow, message: Applied, now: number, 
 
 /**
  * A show that opens nothing as the room keeps it: of the question the room is open or locked on, with the questions of
- * that opening (its `q` and `more`, as they were shown when it opened) — only the clock and the paused mark are the new
+ * that opening (its `q`, `more` and a round's `earlier`, as they were shown when it opened) — only the clock and the paused mark are the new
  * show's. The phones answer the questions of an opening and the lock freezes them, so they stay until the next opening:
  * a host that names fewer of them later (0.66–0.82 did when the time ran out on its device) drops no confirmed answer.
  */
 function sameOpening(before: Show, shown: Show): Show {
   if (shown.at !== "question" || before.at !== "question" || before.q.id !== shown.q.id) return shown;
-  const { q, more } = before;
-  return { at: "question", q, ...(more === undefined ? {} : { more }), clock: shown.clock, ...(shown.paused === undefined ? {} : { paused: shown.paused }) };
+  const kept: { -readonly [K in keyof typeof before]: (typeof before)[K] } = { ...before, clock: shown.clock };
+  delete kept.paused;
+  return { ...kept, ...(shown.paused === undefined ? {} : { paused: shown.paused }) };
 }
 
 /**
  * A `show`: opens a question (stamping its deadline from the host's clock), changes the clock of the one it is open or
  * locked on (never its questions: {@link sameOpening}), or goes back to idle. A
- * show of anything but the end after `end` puts the room back in play until its lifetime's end (the host went back from
+ * question that opens in the same declared round belongs to the same opening, so every answer of the round counts on; a
+ * new round starts with an empty sheet. A show of anything but the end after `end` puts the room back in play until its lifetime's end (the host went back from
  * the final screen); the alarm `end` brought forward then comes early and is set again (room.ts).
  */
 function show(room: RoomData, row: RoomRow, shown: Show, now: number, effects: Effects): RoomData {
-  const move = afterShow({ state: row.state, q: openQ(row) }, shown);
+  const round = declaredRound(row.show);
+  const move = afterShow({ state: row.state, q: openQ(row), round, shut: shutRound(row) }, shown);
   if (row.state === "ended" && move.state === "ended") return room;
   let { ends } = row;
   if (move.state !== "locked") {
@@ -117,7 +139,9 @@ function show(room: RoomData, row: RoomRow, shown: Show, now: number, effects: E
     ends = running === null ? null : now + Math.round(running.leftMs);
   }
   const until = row.state === "ended" ? row.lifetimeEnd : row.until;
-  const next = putRoom(room, { ...row, state: move.state, show: move.opens ? shown : sameOpening(row.show, shown), ends, until, opening: row.opening + (move.opens ? 1 : 0) }, effects);
+  const isNewSheet = move.opens && declaredRound(shown) !== null && declaredRound(shown) !== (round ?? row.frozen?.round ?? null);
+  const isNewOpening = move.opens && (isNewSheet || declaredRound(shown) === null);
+  const next = putRoom(room, { ...row, state: move.state, show: move.opens ? shown : sameOpening(row.show, shown), ends, until, opening: row.opening + (isNewOpening ? 1 : 0), ...(isNewSheet ? { frozen: null } : {}) }, effects);
   pictureToPhones(next, effects, now);
   return next;
 }
@@ -143,6 +167,26 @@ function lock(room: RoomData, row: RoomRow, q: string, now: number, effects: Eff
   const [, ...others] = openQs(row);
   const more = others.map((other) => frozenOf(room, row, other));
   const frozen: Frozen = { ...frozenOf(room, row, q), ...(more.length === 0 ? {} : { more }) };
+  const next = putRoom(room, { ...row, state: "locked", frozen }, effects);
+  toHost(next, effects, { t: "answers", ...frozen });
+  pictureToPhones(next, effects, now);
+  return next;
+}
+
+/**
+ * A `lock` while a declared round is on show: gathers the round's whole sheet — every answer confirmed since the last
+ * lock, whichever question it is to — and sends all of it, so an `answers` the host lost costs nothing. `last` shuts the
+ * sheet for good: nothing is taken after it, and a lock sent again gets the same set.
+ */
+function lockSheet(room: RoomData, row: RoomRow, message: Extract<HostUp, { t: "lock" }>, now: number, effects: Effects): RoomData {
+  const round = declaredRound(row.show);
+  if (round === null) return room;
+  if (shutRound(row) === round && row.frozen !== null) {
+    toHost(room, effects, { t: "answers", ...row.frozen });
+    return room;
+  }
+  const seats = liveSeats(room).map((seat) => ({ seat: seat.seat, loose: looseOf(room, seat) }));
+  const frozen = gatheredSheet(row, round, seats, message);
   const next = putRoom(room, { ...row, state: "locked", frozen }, effects);
   toHost(next, effects, { t: "answers", ...frozen });
   pictureToPhones(next, effects, now);

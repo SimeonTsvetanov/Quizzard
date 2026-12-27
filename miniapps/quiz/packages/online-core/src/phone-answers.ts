@@ -47,6 +47,30 @@ export function questionsOn(show: Show): readonly PhoneQuestion[] {
 }
 
 /**
+ * Returns the round's other questions a show still takes answers to, by their number; none without a declared round.
+ * @param show - what the room shows
+ */
+export function earlierOn(show: Show): readonly PhoneQuestion[] {
+  return show.at === "question" ? (show.earlier ?? []) : [];
+}
+
+/** The team's answers to the questions on the screen, and to the round's earlier ones. */
+export interface AnswersOn {
+  readonly answers: readonly PhoneAnswer[];
+  readonly earlier: readonly PhoneAnswer[];
+}
+
+/**
+ * Tells whether a picture's answers are final: those of a declared round once its sheet is shut, all others once the room
+ * is locked; and past the deadline, unless the clock is only shown.
+ */
+function isFinal(picture: PhonePicture): boolean {
+  const isSoft = picture.show.at === "question" && picture.show.soft === true;
+  const isPast = !isSoft && picture.ends !== null && picture.now > picture.ends;
+  return isPast || (picture.sheet === undefined ? picture.state === "locked" : picture.sheet.shut === true);
+}
+
+/**
  * Returns the answers with the one to question `q` changed; the same answers when none is to `q`.
  * @param answers - the answers on show
  * @param q - the question
@@ -57,21 +81,22 @@ export function changeAnswer(answers: readonly PhoneAnswer[], q: string, change:
 }
 
 /**
- * Returns the answers of a whole picture: one per question on show while the room is open or locked on them, with the
- * room's own answers (`own`, `ownMore`); a refusal the phone heard of before is kept.
+ * Returns the answers of a whole picture: one per question the room takes answers to while it is open or locked on them,
+ * with the room's own answers (`own`, `ownMore`, and the sheet's for the earlier questions); a refusal the phone heard
+ * of before is kept, also when its question left the screen since.
  * @param picture - the room's picture
  * @param before - the answers the phone had
  */
-export function picturedAnswers(picture: PhonePicture, before: readonly PhoneAnswer[]): readonly PhoneAnswer[] {
-  if (picture.state !== "open" && picture.state !== "locked") return [];
-  const owns: readonly OwnAnswer[] = [...(picture.own === undefined ? [] : [picture.own]), ...(picture.ownMore ?? [])];
-  const isPassed = picture.ends !== null && picture.now > picture.ends;
-  return questionsOn(picture.show).map(({ id }) => {
+export function picturedAnswers(picture: PhonePicture, before: AnswersOn): AnswersOn {
+  if (picture.state !== "open" && picture.state !== "locked") return { answers: [], earlier: [] };
+  const owns: readonly OwnAnswer[] = [...(picture.own === undefined ? [] : [picture.own]), ...(picture.ownMore ?? []), ...(picture.sheet?.own ?? [])];
+  const known = [...before.answers, ...before.earlier];
+  const answerTo = ({ id }: PhoneQuestion): PhoneAnswer => {
     const own = owns.find((each) => each.q === id);
-    const known = before.find((answer) => answer.q === id);
-    const final = picture.state === "locked" || isPassed || own?.final === true;
-    return { q: id, saved: own === undefined ? null : { given: own.given }, final, refused: known?.refused ?? null, late: known?.late ?? null };
-  });
+    const last = known.find((answer) => answer.q === id);
+    return { q: id, saved: own === undefined ? null : { given: own.given }, final: isFinal(picture) || own?.final === true, refused: last?.refused ?? null, late: last?.late ?? null };
+  };
+  return { answers: questionsOn(picture.show).map(answerTo), earlier: earlierOn(picture.show).map(answerTo) };
 }
 
 /**

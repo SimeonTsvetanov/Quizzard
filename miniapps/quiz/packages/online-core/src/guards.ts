@@ -3,14 +3,15 @@
 // Written by hand like the player's channel (no Zod: the phone page and the Worker stay small). Never throws.
 import { BAD, type Check, type Members, byTag, bySeat, count, fields, hero, id, isFields, list, literal, nullable, oneOf, optional, secret, seat, where, yes } from "./fields.ts";
 import { MAX_SEATS, fitsBytes } from "./limits.ts";
-import { FROZEN_SET_FIELDS, given, hostPicture, isFrozenOnce, lang, name, phonePicture, result, roomState, show } from "./parts.ts";
+import { FROZEN_SET_FIELDS, given, hostPicture, isFrozenOnce, lang, name, phonePicture, receipt, result, roomState, show } from "./parts.ts";
 import { type Direction, type HostDown, type HostUp, type Messages, ONLINE_MARK, type PhoneDown, type PhoneUp, type Received, SPOKEN_VERSIONS } from "./protocol.ts";
 
 const HOST_UP: Members<HostUp, "t"> = {
   host: fields({ t: literal("host"), key: secret }),
   show: fields({ t: literal("show"), n: count, show }),
-  lock: fields({ t: literal("lock"), n: count, q: id }),
+  lock: fields<Extract<HostUp, { t: "lock" }>>({ t: literal("lock"), n: count, q: id, last: optional(yes) }),
   result: fields({ t: literal("result"), n: count, to: bySeat(result) }),
+  receipt: fields({ t: literal("receipt"), n: count, to: bySeat(receipt) }),
   seat: fields<Extract<HostUp, { t: "seat" }>>({ t: literal("seat"), n: count, seat, name: optional(name), remove: optional(yes) }),
   end: fields({ t: literal("end"), n: count }),
   close: fields({ t: literal("close"), n: count }),
@@ -41,6 +42,7 @@ const PHONE_DOWN: Members<PhoneDown, "t"> = {
   saved: fields({ t: literal("saved"), q: id, n: count }),
   refused: fields({ t: literal("refused"), q: id, n: count, why: oneOf(["late", "shape", "size"]) }),
   result: fields({ t: literal("result"), result }),
+  receipt: fields({ t: literal("receipt"), receipt }),
   bye: fields({ t: literal("bye"), why: oneOf(["none", "removed", "ended", "expired", "replaced", "version", "busy"]) }),
 };
 

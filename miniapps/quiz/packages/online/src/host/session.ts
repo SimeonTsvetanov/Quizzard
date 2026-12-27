@@ -3,7 +3,7 @@
 // a reload finds the room again) and a socket says `host { key }`; the room's whole picture, then each of its frames,
 // become the online game's events; every change of the game is told back (sync.ts). A reloaded game that is online
 // takes its room back with the key from the saved game. The `attach` part of the player extension.
-import { ASKS_MAX, type FrozenSet, HOST_FRAME_MAX_BYTES, type HostDown, type HostPicture, type HostUp, MAX_SEATS, PHONE_FRAME_MAX_BYTES, PROTOCOL, type Received, SPOKEN_VERSIONS, hostModel } from "@simeonts/quizzard-quiz-online-core";
+import { type FrozenSet, HOST_FRAME_MAX_BYTES, type HostDown, type HostPicture, type HostUp, PROTOCOL, type Received, SHEET_MAX_BYTES, SPOKEN_VERSIONS, hostModel } from "@simeonts/quizzard-quiz-online-core";
 import type { ExtensionHost } from "@simeonts/quizzard-quiz-player/kit";
 import { type CreateResult, createRoom, socketTransport } from "../link/index.ts";
 import { type OnlineAction, onlineOf } from "./game/model.ts";
@@ -14,9 +14,9 @@ import { forgetResults, retryShowAndLock, sync } from "./sync.ts";
 
 /**
  * The longest frame the room sends the host: a picture or a frozen set carries at most one phone frame's answer per seat
- * and question on show (a Golden pyramid's four), plus the rest of a host frame's worth.
+ * and question of a round (its whole sheet), plus the rest of a host frame's worth.
  */
-export const HOST_DOWN_MAX_BYTES = MAX_SEATS * ASKS_MAX * PHONE_FRAME_MAX_BYTES + HOST_FRAME_MAX_BYTES;
+export const HOST_DOWN_MAX_BYTES = SHEET_MAX_BYTES + HOST_FRAME_MAX_BYTES;
 
 /** What a tap on "Play online" came to: the room is open (or already was), why not, or the player was gone meanwhile. */
 export type OpenOutcome = CreateResult["kind"] | "detached";
@@ -39,16 +39,20 @@ export interface Session {
 }
 
 /** The room's whole picture as the online game's events: link on, its seats, who answered, the frozen set. */
-function pictureActions(picture: HostPicture): readonly OnlineAction[] {
+function pictureActions(picture: HostPicture, earlierAnswers: SessionOptions["earlierAnswers"]): readonly OnlineAction[] {
   const seats = picture.seats.map((seat): OnlineAction => ({ type: "seat", ...seat }));
   const open = picture.open;
   const answered = open === undefined ? [] : open.answered.map((seat): OnlineAction => ({ type: "answered", q: open.q, seat }));
   const frozen = picture.frozen === undefined ? [] : frozenActions(picture.frozen);
-  return [{ type: "link", link: "on" }, ...seats, ...answered, ...frozen];
+  return [{ type: "link", link: "on", earlier: earlierAnswers === "round" && picture.sheet === true }, ...seats, ...answered, ...frozen];
 }
 
-/** What a lock froze as the online game's events: the other questions' answers first, the open one's last (it moves on). */
+/**
+ * What a lock froze as the online game's events: a round's sheet as one; else the other questions' answers first, the
+ * open one's last (it moves on).
+ */
 function frozenActions(frozen: FrozenSet): readonly OnlineAction[] {
+  if (frozen.round !== undefined) return [{ type: "gathered", set: frozen }];
   return [...(frozen.more ?? []), frozen].map(({ q, by }): OnlineAction => ({ type: "frozen", q, by }));
 }
 
@@ -56,12 +60,13 @@ function frozenActions(frozen: FrozenSet): readonly OnlineAction[] {
 function pictured(live: Live, picture: HostPicture, resent: readonly HostUp[]): void {
   if (SPOKEN_VERSIONS.includes(picture.v)) live.v = picture.v;
   live.shown = pictureKeyOf(picture);
-  live.locked = picture.state === "locked" ? (picture.frozen?.q ?? null) : null;
+  // A round's sheet takes answers after a lock too, so a lock this end still waits for goes out again (it gathers them).
+  live.locked = picture.state === "locked" && picture.frozen?.round === undefined ? (picture.frozen?.q ?? null) : null;
   live.ended = picture.state === "ended";
   live.seats.clear();
   // Frames the room had not applied went out again (link model): what they show is what the room will show.
   for (const frame of resent) if (frame.t === "show") live.shown = shownKeyOf(frame.show);
-  applyAll(live, pictureActions(picture));
+  applyAll(live, pictureActions(picture, live.options.earlierAnswers));
 }
 
 /** One frame of the room: the link model first, then its news for the game. */

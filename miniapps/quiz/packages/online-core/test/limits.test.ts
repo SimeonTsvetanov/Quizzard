@@ -34,6 +34,7 @@ describe("numbers repeated from the quiz core and the player stay equal to their
     expect(online.LIST_ITEMS_MAX).toBe(coreLimits.LIST_ITEMS_MAX);
     expect(online.MAX_SEATS).toBe(coreLimits.MAX_TEAMS);
     expect(online.HERO_COUNT).toBe(HERO_IDS.length);
+    expect(online.ROUND_QUESTIONS_MAX).toBe(coreLimits.MAX_QUESTIONS_PER_ROUND);
   });
 
   it("a question's text, options and unit", () => {

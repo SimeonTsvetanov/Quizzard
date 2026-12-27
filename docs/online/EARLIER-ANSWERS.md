@@ -1,18 +1,21 @@
 # EARLIER-ANSWERS — answers to the earlier questions of the open round (design, ready for `docs/online/EARLIER-ANSWERS.md`)
 
-> **Status 2026-12-26: designed; A1 (the pyramid fix) released in 0.82.1, the rest not built.** Asked for by Moni after a real game on 2026-12-25. Pictures: mock-ups P9a–P9d
-> (`docs/online/screens`). Coordinator's changes to the design below, which win where they differ:
+> **Status 2026-12-27: A1 released in 0.82.1; A2 and B1–B4 built (protocol, room, host, phone model) and switched off:
+> `online.earlierAnswers` is `"off"` in `app.config.ts`. Open: B5–B7 (phone screens and texts, e2e walk, user docs), then the switch.**
+> §2 and §3 say what was built, §2.6 what the phone screens read; what the design had wrong is in §8. Asked for by Moni after a
+> real game on 2026-12-25. Pictures: mock-ups P9a–P9d (`docs/online/screens`). Coordinator's changes to the design below, which win
+> where they differ:
 > 1. The strip **wraps** to a second row past six chips; it never scrolls sideways (§4.1, risk 5).
 > 2. The chip being **viewed** has the accent fill; the one on the big screen now has the accent number and its own mark; a check
 >    = answered, a dash = no answer yet. The "n questions without an answer" button stands under the pad.
 > 3. Task A1 is done differently: the open question keeps its screen's questions from the opening (`OpenQuestion.more`) until the room
 >    froze them. Build on the code as it is after that fix, not on §2.4's description of A1.
 
-Read-only design at `c66ec86`; nothing was built or run. Every code claim carries the file:line I read; guesses are marked. Honest size: **2–3 builder days, not 1–2**; it splits into step A (half a day, the pyramid fix and the honest "handed in" state) and step B (the earlier questions).
+§0, §1, §4 and §5 are the design as written at `c66ec86`, before anything was built or run; the file:line in §0 are of that commit. Honest size: **2–3 builder days, not 1–2**; it splits into step A (half a day, the pyramid fix and the honest "handed in" state) and step B (the earlier questions).
 
 Paths: `OC/` = `miniapps/quiz/packages/online-core/src/`, `OH/` = `miniapps/quiz/packages/online/src/host/`, `OP/` = `miniapps/quiz/packages/online/src/phone/`, `P/` = `miniapps/quiz/packages/player/src/`, `R/` = `services/rooms/src/`.
 
-## 0. What the code does today
+## 0. What the code did before 0.82.1
 
 ### 0.1 How an answer to a question other than the current one is accepted, stored and looked up
 
@@ -59,7 +62,7 @@ The repro another agent wrote (`tests/online/pyramid-ten.spec.ts`, untracked) wa
 - **E6 · A team that joins mid-round** may answer that round's earlier questions.
 - **E7 · The host goes Back to an earlier question of the open round:** it is the question on screen again, with each team's answer in it.
 - **E8 · "Start the game again":** a new sheet; nothing carries over.
-- **E9 · The switch is one line.** `online.earlierAnswers: "round" | "off"` in `app.config.ts`, beside `online.rooms` (`app.config.ts:165-169, 417`), default `"round"`. With `"off"` the host never declares `earlier` and clocks are hard, as today. No per-game switch in the first version; a lobby toggle is a later decision for Moni.
+- **E9 · The switch is one line.** `online.earlierAnswers: "round" | "off"` in `app.config.ts`, beside `online.rooms`; `"off"` until the phone screens are there (B5–B7), then `"round"`. With `"off"` the host never declares a round and clocks are hard: its frames are those of 0.82.1, byte for byte (`online/test/earlier-off.test.ts`). No per-game switch in the first version; a lobby toggle is a later decision for Moni.
 - **E10 · Honest states.**
   - "Saved" = the room holds it and it can still change.
   - "Handed in" appears only after the host's device has confirmed what it holds for this team (the receipt, §2.5).
@@ -75,63 +78,104 @@ The repro another agent wrote (`tests/online/pyramid-ten.spec.ts`, untracked) wa
 - Clients drop frames they cannot read (`miniapps/quiz/packages/online/src/link/transport.ts:161-165`).
 - The room counts unknown frames as bad, and five in a row close the socket (`OC/room.ts`, function `frame`). So the host sends anything new **only** when the room's picture carries `sheet: true`.
 
-### 2.2 New fields and frames
+### 2.2 Fields and frames (as built)
 
 | Where | Addition |
 |---|---|
-| `Show` `question` (`OC/protocol.ts:103`) | `earlier?: PhoneQuestion[]` (at most `EARLIER_MAX` = 24, oldest first); `round?: string` (sheet key: round id + play counter); `soft?: true` (the clock is shown, not enforced) |
-| `HostUp` `lock` (`OC/protocol.ts:200`) | `last?: true` — this lock shuts the sheet |
-| `HostUp` | `receipt { n, to: Record<Seat, { round, have: number[] }> }` — question numbers the host holds an answer for; relayed, never stored |
-| `HostPicture` (`OC/protocol.ts:165-175`) | `sheet?: true` (the room can do this) |
-| `FrozenSet` (`OC/protocol.ts:139-141`) | `round?: string`; `more` may also carry earlier questions (guard limit `MORE_MAX`, `OC/parts.ts:58, 124`, becomes `ASKS_MAX − 1 + EARLIER_MAX`) |
-| `PhonePicture` (`OC/protocol.ts:178-194`) | `ownEarlier?: OwnAnswer[]`; `shut?: true` |
-| `PhoneDown` | `receipt { round, have }` |
+| `Show` `question` | `round?: string` (the sheet's key: `s1`, `s2`, … counted by the host's game, never used twice in a room); `soft?: true` (the clock is shown, not enforced); `earlier?: PhoneQuestion[]` (the newest `EARLIER_MAX` = 24, by number). `earlier` and `soft` need `round`. |
+| `HostUp` `lock` | `last?: true` — this lock shuts the sheet |
+| `HostUp` `receipt`, `PhoneDown` `receipt` | `{ round, have: { q, n }[] }` per seat: which **version** of each answer the host's game holds; relayed, never stored |
+| `HostPicture` | `sheet?: true` (the room can do this); `open.round?` |
+| `FrozenSet` (`answers`, `HostPicture.frozen`, the room's row) | `round?`, `last?`, and per question `at?: Record<Seat, n>` — each answer's running number, a cleared one's too. With a `round`, `more` carries the round's whole sheet: at most `ROUND_QUESTIONS_MAX` = 50 questions. |
+| `PhonePicture` | `sheet?: { round, shut?, own: OwnAnswer[] }` — the team's answers to the questions not on the screen; `OwnAnswer.n?` |
 
-### 2.3 The room's rule
+### 2.3 The room's rule (as built, `online-core/src/room-sheet.ts`)
 
-- **Sheet.** A new row column `sheet` (JSON `{ key, upTo: Record<Seat, n>, shut }`), added the way `ADDED_COLUMNS` adds columns (`R/store-rows.ts:9-12`). A `show question` with another `round` key starts a new sheet: `opening + 1`, `frozen = null`. The same key keeps `opening` and `frozen`. A show without `round` (old host, or the switch off) behaves exactly as today.
-- **Accept.** `questionOnShow` reads `q`, `more` and `earlier` (`OC/room-phone.ts:73-76`). The answer is taken while the sheet is not shut and the show is a question. That includes the short `locked` moment between two questions; today that moment answers `refused late` (`OC/room-phone.ts:88`). The deadline is enforced only when the show is not `soft`.
-- **Look up.** A seat's answer to a declared question is the newest held or saved entry of this opening with `n > upTo[seat]`; otherwise `frozen[q].by[seat]`. This replaces `heldOf` (`OC/room-view.ts:91-98`).
-- **Lock.** It freezes every declared question into `row.frozen`, sets `upTo[seat]`, and prunes the merged entries from the attachments. It is still one `putRoom`. It sends `answers` with the screen's questions and the earlier ones whose answers changed; `HostPicture.frozen` carries the whole set. `last: true` also sets `shut`; after that every answer is `refused late`.
-- **"Answered" light.** It stays about the screen's own questions (`openQs`), not the earlier ones (`OC/room-phone.ts:98, 111`).
-- **Socket closes.** The un-merged held entries go to the seat row, as today, with the condition "sheet open" instead of `state === "open"` (`OC/room-sockets.ts:49-53`).
-- **Sizes.**
-  - The host cuts `earlier`, oldest first, so its `show` frame stays under 12,000 bytes (limit 16,384, `OC/limits.ts:30`).
-  - The room cuts a phone's picture, oldest earlier question first, until it fits `PHONE_DOWN_MAX_BYTES` (32,768, `OC/limits.ts:37`).
-  - The attachment limit stays the backstop: `refused size` (`OC/room-phone.ts:104-107`).
-  - `HOST_DOWN_MAX_BYTES` (`OH/session.ts:19`) is computed with `EARLIER_MAX`.
-  - Worst case for the ledger in the room row is about 420 KB (25 questions × 13 seats × 1.3 KB); typical is under 5 KB.
-  - Not verified: the per-row size limit of Durable Object SQLite and the WebSocket message limit. Check both in Cloudflare's docs before building.
+- **No new column.** The row's `frozen` is the round's sheet: every lock gathers all of it. A show with another `round` key starts
+  a new one (`opening + 1`, `frozen` empty); the same key keeps both. A show without `round` (old host, or the switch off) never
+  reaches this code.
+- **A seat's answer** is the one with the highest running number of three places: its socket, its row (written when the socket
+  closed), the row's `frozen`. So nothing has to be pruned or marked at a lock, and an older version can never win. The seat's own
+  number counts on from there too, so a phone that comes back never numbers below an answer already gathered.
+- **Accept:** a question of the show's `q`, `more` or `earlier`, until the lock with `last` — also in the moment between a lock and
+  the next show. The deadline is enforced unless the show is `soft`.
+- **Lock:** one row, as today; the host is sent the whole sheet every time, so a set that was lost repairs itself with the next.
+- **A question more than 24 back** (or cut for size) is refused, but its answer stays in the sheet and in every set.
+- **"Answered" light:** the screen's own questions only. When the host goes back to a question, the room says who has answered it.
+- **Socket closes:** only what no lock has gathered yet is written to the seat's row; with nothing new, no row.
+- **Sizes** (measured, `online-core/test/sheet-limits.test.ts`, `services/rooms/test/room-sheet.test.ts`):
+  - a show of 25 written questions of 100 letters: 4,700 bytes; of 25 choice questions with four options: 12,185. The host leaves
+    the oldest out above `EARLIER_SHOW_MAX_BYTES` = 14,000;
+  - a phone's picture: the room leaves the oldest question out until it fits `PHONE_DOWN_MAX_BYTES` (32,768); the largest written
+    answers (24 × 300 letters) fit whole;
+  - the sheet in the room's row: 13 teams × 10 answers of 20 letters 8 KB, × 50 of 30 letters 47 KB, × 50 of 300 Cyrillic letters
+    417 KB. The bound is `SHEET_MAX_BYTES` = 2,662,400 (every answer as large as a phone frame); SQLite takes 8 MB a row
+    (STACK §2, read again 2026-12-27). 2 MB went through the real store, an eviction and the host's socket in the test;
+  - a phone's attachment between two locks: 25 answers of 60 letters fit; of 25 answers of 300 letters, all changed between two
+    locks, the last ones are `refused size` (at least 15 fit). The next lock frees the space.
 
-### 2.4 Host
+### 2.4 Host (as built, `online/src/host/game/round-sheet.ts`, `gathered.ts`, `show-round.ts`)
 
-- **Which questions are open:** a pure function of the screen and of `online.shut` (round ids, saved) — never of the sheets' final flags. `openQuestion` and `moreOf` drop their `isFinal` filters (`OH/game/settle.ts:55-60`, `OH/game/show.ts:79-84`).
-  - A standard question stays open after its time is up.
-  - A whole-round screen goes to `locking` with `last` when its clock ends.
-  - A marker (`online.takenAt`, the screen index) stops a screen re-opening right after its own lock was answered. Without it the pending move would be held again, because nothing else would say the question is done.
-- **`frozen` is accepted** for any question whose round is not shut and whose set carries the current `round` key (today: only the screen's questions, `OH/game/online.ts:79-81`). `frozenSheet` already rewrites the answer and drops its marks when it changed (`OH/game/online.ts:61-72`).
-- **`last`:** the held move's target is not an asking screen of the same round. When its set arrives, the round joins `online.shut` and the host sends each seat its receipt. A seat that comes back gets it again, through the same hook that re-sends results (`OH/session.ts:78`, `OH/sync.ts:88-90`).
-- **Marking, results, points:** unchanged; they read the sheets, which hold the last answer.
+- `Online.sheet` = `{ key, round, asked, have, leaving?, shut?, whole? }`, saved with the game; begun when a round's first question
+  opens and both the switch and the room's `sheet: true` say so. A round keeps the mode it began with.
+- A question of the live sheet is open whatever its timer and the teams' final flags say (`sheetQuestion`): the time running out
+  locks nothing in a round asked one question at a time. A whole-round screen (the pyramid) declares its round without `soft` and
+  keeps the code and the hard clock it had; its lock is always `last`.
+- A move to another question of the sheet locks and goes on; any other move sends the lock with `last`. The held move runs when the
+  set comes; then each seat gets its receipt, again when it comes back or the host reloads.
+- `have` holds the running number of each answer this device could read; an answer it cannot read is not in the receipt.
+- Going back out of a round and in again begins a new sheet for its questions not asked yet; the ones asked stay closed.
+- Marking, results, points: unchanged; they read the sheets.
 
-### 2.5 Cost
+### 2.5 Cost (measured 2026-12-27)
 
-- **Rows:** none added. A changed answer lives in the attachment like any answer. The lock and the show already write the room row. The receipt is relayed and not stored. Run `pnpm rooms:measure` again; it should still report 224 / 264 / 744 (`OC/room-budget.ts:22` remarks) under `ROOM_ROWS_MAX` 1,000, so `check-config.ts` (`services/rooms/scripts/check-config.ts:75-82`) needs no change.
-- **Frames:** one more phone frame per changed answer, inside the 20 per 10 s allowance (`OC/limits.ts:39`), and one host frame per round for receipts.
-- **Deploy order:** room first (`[deploy rooms]`, in the morning), then the site. The other order is harmless: without `sheet: true` the host stays on today's behaviour.
-- **During a running game:** an old host page never declares `earlier`; old phone pages ignore the new fields.
+- **Rows:** `pnpm rooms:measure` counts 224 / 264 / 744 as before, and 704 for a game of declared rounds with every phone dropping
+  in every question and each team changing an earlier answer (`ROOM_ROWS_MAX` 1,000; no cap changed).
+- **Frames:** one per changed answer (20 per 10 s allowed) and one to three host frames a round for the receipts.
+- **Deploy order:** room first, then the site. The other order is harmless: without `sheet: true` the host stays on today's
+  behaviour, in the same frames.
+- **Pages of another release:** an old host page never declares a round; an old phone page drops the new fields and plays the round
+  as before, without earlier questions and without a receipt.
+- **What is kept longer:** the room holds the whole round's answers until the next round (before: those of the last lock), and
+  each with its running number; the wipe takes them as everything else, and nothing of them is logged.
+
+### 2.6 What the phone screens read (`@simeonts/quizzard-quiz-online-core`)
+
+| Need | Read |
+|---|---|
+| The strip and the round-over list | `phoneRound(model)` → `RoundItem[]` by number: `question`, `isOnScreen`, `isOpen`, `view` (`{ given, state }` or `null`). Empty = no sheet: today's screen. After the last lock all are `isOpen: false`, `state: "final"`, until the next round opens. |
+| One question's answer and state | `phoneAnswerView(model, q)`, `phoneAnswerOf(model, q)` — as today, now for earlier questions too |
+| May the pad take a change | `phoneTakes(model, phoneLeftMs(model, local), q)` — instead of the pads' own "room open and time left" |
+| Is the clock only shown | `model.picture.show.soft === true` |
+| Give or change an answer | `phoneModel(model, { type: "answer", q, given }, local)` for any question of the round; also with a draft typed as the screen changed |
+| Handed in | `phoneHandedIn(model)` → `null` while the round is open, else `{ state, sent, have, missing, late }`. `waiting` = no receipt yet; `held`; `missing` = tell the quizmaster now (`missing` = the questions); `late` = questions whose last change did not arrive in time. **"The quizmaster has your answers" only at `held`.** |
+
+`sent` counts the answers the room confirmed (cleared ones not), so "9 of 10 answered" is `have` of `phoneRound(model).length`.
+
+**Why the receipt carries running numbers.** Question numbers alone would call an answer "there" when the device holds an older
+version of it — after a room restart that lost the newest, for one. The phone's own `n` costs a few bytes, needs no hash, and the
+room already orders answers by it. The phone keeps the highest number the room confirmed per question, and no later picture takes
+one away; a higher number at the host is an answer of the team whose `saved` never arrived. A phone that reloads has only the
+room's picture to compare with, so it cannot find a loss from before the reload.
 
 ## 3. Edge cases
 
 | Case | What happens |
 |---|---|
-| Phone reconnects or reloads mid-round | `back` → the picture carries `earlier`, `ownEarlier`, `own`. Answers still on their way are sent again (`OC/phone-model.ts:186-202`, widened to earlier questions). |
-| Host reloads | The room keeps taking answers. The picture's `frozen` is the whole ledger, and the host applies it for unshut rounds of the current key. |
+| Phone reconnects or reloads mid-round | `back` → the picture carries `earlier`, `own` and `sheet.own`. Answers still on their way are sent again, the newest of each question. |
+| Host reloads | The room keeps taking answers. The picture's `frozen` is the whole sheet, applied while its key is the live one; a lock still waited for goes out again and gathers what came meanwhile. |
 | Two phones of one team | Cannot both be connected: a `back` replaces the older socket and carries its held answers (`OC/room-seats.ts:136-156`). The last running number wins (`OC/room-phone.ts:86`). |
-| Answer sent as the round locks | Before the `last` lock reaches the room: it is in the set. After: `refused late`, and the phone shows "did not arrive in time, the saved answer counts" (`OC/phone-model.ts:163-172`). The host's move waits for the set, as today (`OH/game/move.ts:29-33`). |
+| Answer sent as the round locks | Before the `last` lock reaches the room: it is in the set. After: `refused late`; the question is in `phoneHandedIn(model).late` and the confirmed answer counts. The host's move waits for the set, as today. |
 | Host goes Back to an earlier question of the open round | E7. Leaving it locks again. |
-| Host goes Back into a shut or marked round | Nothing opens; phones show "wait", as today (`OH/game/show.ts:135`). Points are corrected by hand. |
+| Host goes Back into a shut or marked round | Its asked questions stay closed. Points are corrected by hand. Questions of it not asked yet are asked, on a new sheet. |
 | Host offline at a pyramid's time-up | The room's own deadline still refuses, because the pyramid's show is not `soft`. |
 | Host plays on "by hand", or the room is wiped | Unchanged (SPEC O8). |
+| The room restarts and loses what only a socket held | The phone keeps what was confirmed; the receipt lacks it or has an older number: `missing`. |
+| "Start the game again", also with a lock on its way | The next sheet has a new key; a late set of the old one changes nothing. |
+
+Tests: `online/test/round-answers.test.ts` (host, room and phone models together), `online-core/test/room-sheet.test.ts`,
+`phone-sheet.test.ts`; at random `online-core/test/round-sheet.property.test.ts` (10,000 games; and rooms that restart) and
+`online/test/round-game.property.test.ts` (the real host game).
 
 ## 4. Phone UI (360 px first)
 
@@ -246,12 +290,12 @@ The repro another agent wrote (`tests/online/pyramid-ten.spec.ts`, untracked) wa
 
 | # | Task | Files | Done when |
 |---|---|---|---|
-| A1 | Pyramid fix: the questions a screen asks no longer depend on the sheets' final flags | `OH/game/settle.ts`, `OH/game/show.ts`, `OH/game/model.ts` (`shut`, `takenAt`), `OH/game/saved.ts`; tests `online/test/session-pyramid.test.ts`, `show.test.ts` | A unit test lets the pyramid's clock run out, and all four sets reach the sheets. `tests/online/pyramid-ten.spec.ts` shows ten answers at marking. |
-| A2 | Receipt and "handed in" | `OC/protocol.ts`, `guards.ts`, `parts.ts`, `room-host.ts` (relay), `phone-model.ts`; `OH/sync.ts`; `OP/views/stage.ts`, `OP/i18n/*` | A property test: after a round locks, the receipt equals the phone's saved set in 10,000 random games. A forced mismatch shows the loud line. |
-| B1 | Protocol fields, `sheet` capability, guards, limits (`EARLIER_MAX`, both cuts) | `OC/protocol.ts`, `parts.ts`, `guards.ts`, `limits.ts`; tests `guards*.test.ts`, `limits-sizes.test.ts` | Old-shape frames still read; the largest picture fits 32,768 bytes. |
-| B2 | Room: sheet, one acceptance rule, look-up, lock with `last`, close path | `OC/room-phone.ts`, `room-host.ts`, `room-view.ts`, `room-sockets.ts`, `room-data.ts`, `room.ts`; `R/store-rows.ts`, `R/store.ts`; tests `room-pyramid.test.ts`, `room-edges.test.ts`, `same-picture.property.test.ts`, `services/rooms/test/room-evict.test.ts` | The B4 property (phone, room and host agree) holds with earlier answers, drops and reconnects. A row written by the previous release still reads. `pnpm rooms:measure` is unchanged. |
-| B3 | Host: `earlier`, `round`, `soft`, `last`; widened `frozen`; the switch | `OH/game/show.ts`, `online.ts`, `move.ts`, `settle.ts`, `OH/sync.ts`, `OH/session.ts`, `app.config.ts`, `miniapps/quiz/packages/miniapp/src/play/online-host.ts` | `"off"` gives today's frames byte for byte (`wanted-frames.test.ts`). The projection property still holds. |
-| B4 | Phone model: answers for earlier questions, soft clock, resend | `OC/phone-model.ts`, `phone-answers.ts`; tests `models.test.ts`, `phone-screen.test.ts` | — |
+| A1 | Pyramid fix | **Released in 0.82.1**, as `OpenQuestion.more` (DECISIONS 2026-12-26) | done |
+| A2 | Receipt: protocol, relay, host, phone model. The "handed in" screen is B5. | `OC/results.ts`, `phone-sheet.ts`, `phone-round.ts`; `OH/sync.ts`, `game/round-sheet.ts` | done 2026-12-27 |
+| B1 | Protocol fields, `sheet` capability, guards, limits | `OC/protocol.ts`, `parts.ts`, `guards.ts`, `limits.ts` | done 2026-12-27 |
+| B2 | Room: sheet, one acceptance rule, look-up, lock with `last`, close path | `OC/room-sheet.ts` and the `room-*.ts` around it; no change in `R/` | done 2026-12-27 |
+| B3 | Host: `earlier`, `round`, `soft`, `last`; the round's set; the switch | `OH/game/round-sheet.ts`, `gathered.ts`, `show-round.ts`, `saved-round.ts`; `app.config.ts`, `app/vite.config.ts`, `miniapp/src/play/online-host.ts` | done 2026-12-27 |
+| B4 | Phone model: answers for earlier questions, soft clock, resend | `OC/phone-model.ts`, `phone-answers.ts`, `phone-round.ts` | done 2026-12-27 |
 | B5 | Phone UI: strip, earlier view, return button, round-over list, texts ×3 | `OP/screen.ts`, `OP/views/question.ts`, new `OP/views/strip.ts`, `OP/states.ts`, `OP/pads/status.ts`, `OP/styles/question.css`, `OP/i18n/{en,bg,de}.ts` | 320–430 px, light and dark, axe clean. `/join` first load stays under 40 KB (`scripts/size-check.ts:82`; 22.5 today; guess: +1.5 to 2.5 KB). |
 | B6 | e2e against the local room, two phones | new `tests/online/earlier-answers.spec.ts` (support in `tests/online/support/`) | See the walk below. |
 | B7 | Docs and texts | `docs/how-to/play-online.md:47` ("until the time is up or the quizmaster moves on" becomes untrue), `docs/reference/limits.md:191`, quiz Help and FAQ in `app.config*.ts`, `docs/online/SPEC.md` O3/O5/B4, `ARCHITECTURE.md` §4/§6, `DECISIONS.md`, `STATUS.md`, `CHANGELOG.md`, guide pictures (`pnpm docs:images:online`) | `pnpm verify` green. |
@@ -264,16 +308,29 @@ The e2e walk for B6:
 5. The round ends: both phones show "handed in", and marking shows the changed answer.
 6. An answer sent after the lock is refused.
 
+A trial build with the switch on (2026-12-27, before any phone screen was changed) passed 51 of the 52 online e2e tests. The other,
+`tests/online/pyramid-ten.spec.ts:161`, expects "The question is closed" once an ordinary question's time is up: that is the rule E4
+changes, so the test changes with the switch, in B6.
+
 On B7: no new data is collected, so a legal reviewer should only confirm that Privacy and Terms say nothing about when an answer becomes final. I did not find such a sentence, but I did not read the whole of the legal texts.
 
-Order: A1 → A2 (release alone: it fixes the game Moni played) → B1 → B2 → B3 and B4 → B5 → B6 → B7. The room deploys before the site at each step.
+Order: B5 → B6 → B7, then the switch: `online: { rooms: ROOMS_ORIGIN, earlierAnswers: "round" }` in `app.config.ts`. The room deploys before the site.
 
 ## 7. Risks and open points
 
-1. **A1 touches the rule every online question passes through.** The existing suites (`session-lock`, `online-game`, `marking-*`, the 43 online e2e) are the guard. The pyramid diagnosis is from reading only.
-2. **The receipt compares question numbers, not content.** It catches missing answers (the pyramid case), not a wrong version of one. The reveal still shows the host's copy (`Result.own`).
-3. **Cloudflare limits not verified:** the per-row size and the WebSocket message size (§2.3).
-4. **A phone's attachment grows between two locks** when a team changes many earlier answers. The `size` refusal is the backstop, and it should be measured with 24 long answers.
-5. **Moni's taste:** a strip that scrolls sideways past seven chips goes against "lists one under the other". The alternative is wrapping to two rows. Show him both pictures before code, as ON-B1 did.
-6. **Decision for Moni:** advisory clocks are the default (E4, E9). If he wants strict-clock games too, the lobby needs a toggle.
-7. **Rounds longer than 25 questions:** the oldest earlier questions drop out of the window and cannot be changed. The phone should say so; that text is not written yet.
+1. **Settled:** Cloudflare's limits (STACK §2, §5) and the receipt's comparison (§2.6).
+2. **A phone's attachment between two locks:** measured (§2.3); only answers near the length limit, more than 15 of them between two locks, are refused, and the phone is told.
+3. **Moni's taste:** a strip that scrolls sideways past seven chips goes against "lists one under the other". The alternative is wrapping to two rows. Show him both pictures before code, as ON-B1 did.
+4. **Decision for Moni:** advisory clocks are the default (E4, E9). If he wants strict-clock games too, the lobby needs a toggle.
+5. **Rounds longer than 25 questions:** the oldest earlier questions drop out of the window and cannot be changed (`RoundItem.isOpen` is `false` while the round is open); what the team gave stays and counts. The phone should say so; that text is not written yet.
+
+## 8. What the design had wrong
+
+- **A `sheet` column with `upTo` per seat** is not needed: `frozen` with each answer's running number does it, and a set sent twice or lost does no harm.
+- **"The lock prunes the attachments":** it does not have to. The next answer of a phone drops what was gathered.
+- **`have` as question numbers** cannot see an older version of an answer (§2.6).
+- **Only the changed questions in `answers`:** the whole sheet is sent; it is small, and a lost set repairs itself.
+- **`online.shut` as a list of rounds and `takenAt`:** one live sheet with its own key says both, and "Start the game again" needs no clean-up.
+- **"A shut round never opens again":** true for its asked questions. Read literally, one Back to the rules screen would have left the rest of the round unanswerable.
+- **The pyramid without a round:** it declares one (without `soft`), else its teams would get no receipt — the round where answers were lost.
+- **The worst case of the sheet** is not 420 KB but, with answers as large as a frame allows, 2.6 MB; bounded in `limits.ts`.

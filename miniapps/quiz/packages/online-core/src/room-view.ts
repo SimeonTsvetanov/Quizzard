@@ -3,6 +3,7 @@
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
 import type { HostPicture, HostSeat, OwnAnswer, PhonePicture, Seat } from "./protocol.ts";
 import type { Attachment, ConnectionId, HeldAnswer, RoomData, RoomRow, SeatRow } from "./room-data.ts";
+import { declaredRound, fitPicture, gatheredN, sheetAnswer, sheetOwn, sheetPicture } from "./room-sheet.ts";
 
 /** A socket of a phone seated on a seat. */
 type SeatedPhone = Attachment & { readonly role: { readonly kind: "phone"; readonly seat: Seat; readonly n: number; readonly held: readonly HeldAnswer[] } };
@@ -55,12 +56,22 @@ export function hostNOf(room: RoomData, row: RoomRow): number {
 }
 
 /**
- * Returns a seat's last applied running number: the higher of its row's and its connected socket's.
+ * Returns a seat's last applied running number: the highest of its row's, its connected socket's and the round's sheet.
  * @param room - the room
  * @param seat - its row
  */
 export function seatNOf(room: RoomData, seat: SeatRow): number {
-  return Math.max(seat.n, seatSocket(room, seat.seat)?.role.n ?? 0);
+  const row = room.stored.room;
+  return Math.max(seat.n, seatSocket(room, seat.seat)?.role.n ?? 0, row === null ? 0 : gatheredN(row, seat.seat));
+}
+
+/**
+ * Returns a seat's confirmed answers outside the room's row: its socket's, then those written when a socket closed.
+ * @param room - the room
+ * @param seat - the seat's row
+ */
+export function looseOf(room: RoomData, seat: SeatRow): readonly HeldAnswer[] {
+  return [...(seatSocket(room, seat.seat)?.role.held ?? []), ...seat.saved];
 }
 
 /**
@@ -82,7 +93,8 @@ export function openQs(row: RoomRow): readonly string[] {
 }
 
 /**
- * Returns a seat's confirmed answer to a question opened last: the newer of its socket's and its row's (D1).
+ * Returns a seat's confirmed answer to a question opened last: the newer of its socket's and its row's (D1); of a
+ * declared round, its answer on the round's sheet (room-sheet.ts).
  * @param room - the room
  * @param row - the room's row
  * @param seat - the seat's row
@@ -90,6 +102,7 @@ export function openQs(row: RoomRow): readonly string[] {
  */
 export function heldOf(room: RoomData, row: RoomRow, seat: SeatRow, q: string | null = openQ(row)): HeldAnswer | null {
   const isOn = q !== null && openQs(row).includes(q);
+  if (isOn && declaredRound(row.show) !== null) return sheetAnswer(row, seat.seat, looseOf(room, seat), q);
   const find = (list: readonly HeldAnswer[]): HeldAnswer | null => (isOn ? (list.find((held) => held.opening === row.opening && held.q === q) ?? null) : null);
   const live = find(seatSocket(room, seat.seat)?.role.held ?? []);
   const saved = find(seat.saved);
@@ -126,15 +139,17 @@ export function takenHeroes(room: RoomData, except: Seat | null = null): readonl
 export function hostPictureOf(room: RoomData, row: RoomRow, now: number): HostPicture {
   const seats = liveSeats(room);
   const hostSeats: HostSeat[] = seats.map((seat) => ({ seat: seat.seat, name: seat.name, hero: seat.hero, state: seatConn(room, seat.seat) === null ? "away" : "in" }));
-  const picture: HostPicture = { v: row.v, state: row.state, hostN: hostNOf(room, row), now, seats: hostSeats, ...(row.frozen === null ? {} : { frozen: row.frozen }) };
+  const picture: HostPicture = { v: row.v, state: row.state, hostN: hostNOf(room, row), now, seats: hostSeats, ...(row.frozen === null ? {} : { frozen: row.frozen }), sheet: true };
   const q = openQ(row);
   if (row.state !== "open" || q === null) return picture;
   const answered = seats.filter((seat) => heldAll(room, row, seat).length > 0).map((seat) => seat.seat);
-  return { ...picture, open: { q, ends: row.ends, answered } };
+  const round = declaredRound(row.show);
+  return { ...picture, open: { q, ends: row.ends, answered, ...(round === null ? {} : { round }) } };
 }
 
 /** A seat's own answer to one question on show as its phone sees it: held while open, frozen once locked (or none). */
 function ownOf(room: RoomData, row: RoomRow, seat: SeatRow, q: string, now: number): OwnAnswer | undefined {
+  if (declaredRound(row.show) !== null) return sheetOwn(row, seat.seat, looseOf(room, seat), q, now);
   if (row.state === "locked") {
     const frozen = row.frozen === null ? undefined : [row.frozen, ...(row.frozen.more ?? [])].find((each) => each.q === q);
     const given: Given | null = frozen?.by[seat.seat] ?? null;
@@ -156,5 +171,6 @@ export function phonePictureOf(room: RoomData, row: RoomRow, seat: SeatRow, now:
   const own = first === undefined ? undefined : ownOf(room, row, seat, first, now);
   const ownMore = more.flatMap((q) => ownOf(room, row, seat, q, now) ?? []);
   const picture: PhonePicture = { v: row.v, state: row.state, now, lang: row.lang, name: seat.name, hero: seat.hero, n: seatNOf(room, seat), show: row.show, ends: row.ends };
-  return { ...picture, ...(own === undefined ? {} : { own }), ...(ownMore.length === 0 ? {} : { ownMore }) };
+  const sheet = sheetPicture(row, seat.seat, looseOf(room, seat), now);
+  return fitPicture({ ...picture, ...(own === undefined ? {} : { own }), ...(ownMore.length === 0 ? {} : { ownMore }), ...(sheet === null ? {} : { sheet }) });
 }

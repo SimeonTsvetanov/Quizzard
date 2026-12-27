@@ -28,6 +28,7 @@ import {
   QUESTION_TEXT_MAX,
   RESULT_TEXT_MAX,
   RIGHT_TEXT_MAX,
+  type Receipt,
   ROOM_LIFETIME_MS,
   ROUND_KIND_MAX,
   ROUND_NAME_MAX,
@@ -118,7 +119,13 @@ const anyStanding: fc.Arbitrary<PhoneStanding> = fc.record(
 const anyStandings = fc.array(anyStanding, { maxLength: MAX_SEATS });
 const maybe = <T>(value: fc.Arbitrary<T>): fc.Arbitrary<T | undefined> => fc.option(value, { nil: undefined });
 
+/** A question of a declared round: with its earlier questions, its clock the room's or only shown. */
+const anyRoundShow: fc.Arbitrary<Show> = fc
+  .record({ questions: fc.uniqueArray(anyQuestion, { minLength: 1, maxLength: 8, selector: (question) => question.id }), clock: anyClock, round: anyId, soft: fc.boolean() })
+  .map(({ questions: [q, ...earlier], clock, round, soft }): Show => (q === undefined ? { at: "wait" } : { at: "question", q, clock, ...(earlier.length === 0 ? {} : { earlier }), round, ...(soft ? { soft: true as const } : {}) }));
+
 export const anyShow: fc.Arbitrary<Show> = fc.oneof(
+  anyRoundShow,
   fc.constant({ at: "lobby" as const }),
   fc.constant({ at: "wait" as const }),
   fc.tuple(othersOf(anyQuestion, (question) => question.id), anyClock, fc.boolean()).map(([[q, more], clock, paused]): Show => ({ at: "question", q, ...(more.length === 0 ? {} : { more }), clock, ...(paused ? { paused: true as const } : {}) })),
@@ -136,9 +143,19 @@ export const anyShow: fc.Arbitrary<Show> = fc.oneof(
 );
 
 /** What a lock froze: one question's answers, and the others' on show. */
-const anyFrozen: fc.Arbitrary<FrozenSet> = othersOf(fc.record({ q: anyId, by: bySeat(anyGiven) }), (frozen) => frozen.q).map(([first, more]) => ({ ...first, ...(more.length === 0 ? {} : { more }) }));
+const anyScreenFrozen: fc.Arbitrary<FrozenSet> = othersOf(fc.record({ q: anyId, by: bySeat(anyGiven) }), (frozen) => frozen.q).map(([first, more]) => ({ ...first, ...(more.length === 0 ? {} : { more }) }));
 
-const anyOwn = fc.record({ q: anyId, given: fc.option(anyGiven, { nil: null }), final: fc.boolean() });
+/** A declared round's whole sheet, each answer with its running number. */
+const anySheetFrozen: fc.Arbitrary<FrozenSet> = fc
+  .record({ sets: fc.uniqueArray(fc.record({ q: anyId, by: bySeat(anyGiven), at: bySeat(anyCount) }), { minLength: 1, maxLength: 8, selector: (frozen) => frozen.q }), round: anyId, last: fc.boolean() })
+  .map(({ sets: [first = { q: "q", by: {}, at: {} }, ...more], round, last }) => ({ ...first, ...(more.length === 0 ? {} : { more }), round, ...(last ? { last: true as const } : {}) }));
+
+const anyFrozen: fc.Arbitrary<FrozenSet> = fc.oneof(anyScreenFrozen, anySheetFrozen);
+
+/** What the quizmaster's device says it holds: each question once. */
+const anyReceipt: fc.Arbitrary<Receipt> = fc.record({ round: anyId, have: fc.uniqueArray(fc.record({ q: anyId, n: anyCount }), { maxLength: 10, selector: (held) => held.q }) });
+
+const anyOwn = fc.record({ q: anyId, given: fc.option(anyGiven, { nil: null }), final: fc.boolean(), n: anyCount }, { requiredKeys: ["q", "given", "final"] });
 
 export const anyResult: fc.Arbitrary<Result> = fc.record(
   {
@@ -160,8 +177,9 @@ const anyHostPicture: fc.Arbitrary<HostPicture> = fc.record(
     hostN: anyCount,
     now: anyMoment,
     seats: fc.array(fc.record({ seat: anySeat, name: anyName, hero: anyHero, state: fc.constantFrom("in", "away") }), { maxLength: MAX_SEATS }),
-    open: fc.record({ q: anyId, ends: fc.option(anyMoment, { nil: null }), answered: fc.array(anySeat, { maxLength: MAX_SEATS }) }),
+    open: fc.record({ q: anyId, ends: fc.option(anyMoment, { nil: null }), answered: fc.array(anySeat, { maxLength: MAX_SEATS }), round: anyId }, { requiredKeys: ["q", "ends", "answered"] }),
     frozen: anyFrozen,
+    sheet: fc.constant(true as const),
   },
   { requiredKeys: ["v", "state", "hostN", "now", "seats"] },
 );
@@ -179,6 +197,7 @@ const anyPhonePicture: fc.Arbitrary<PhonePicture> = fc.record(
     ends: fc.option(anyMoment, { nil: null }),
     own: anyOwn,
     ownMore: fc.array(anyOwn, { minLength: 1, maxLength: ASKS_MAX - 1 }),
+    sheet: fc.record({ round: anyId, shut: fc.constant(true as const), own: fc.array(anyOwn, { maxLength: 8 }) }, { requiredKeys: ["round", "own"] }),
   },
   { requiredKeys: ["v", "state", "now", "lang", "name", "hero", "n", "show", "ends"] },
 );
@@ -186,7 +205,8 @@ const anyPhonePicture: fc.Arbitrary<PhonePicture> = fc.record(
 export const anyHostUp: fc.Arbitrary<HostUp> = fc.oneof(
   fc.record({ t: fc.constant("host" as const), key: anySecret }),
   fc.record({ t: fc.constant("show" as const), n: anyCount, show: anyShow }),
-  fc.record({ t: fc.constant("lock" as const), n: anyCount, q: anyId }),
+  fc.record({ t: fc.constant("lock" as const), n: anyCount, q: anyId, last: fc.constant(true as const) }, { requiredKeys: ["t", "n", "q"] }),
+  fc.record({ t: fc.constant("receipt" as const), n: anyCount, to: bySeat(anyReceipt) }),
   fc.record({ t: fc.constant("result" as const), n: anyCount, to: bySeat(anyResult) }),
   fc.record({ t: fc.constant("seat" as const), n: anyCount, seat: anySeat, name: anyName, remove: fc.constant(true as const) }, { requiredKeys: ["t", "n", "seat"] }),
   fc.record({ t: fc.constant("end" as const), n: anyCount }),
@@ -218,5 +238,6 @@ export const anyPhoneDown: fc.Arbitrary<PhoneDown> = fc.oneof(
   fc.record({ t: fc.constant("saved" as const), q: anyId, n: anyCount }),
   fc.record({ t: fc.constant("refused" as const), q: anyId, n: anyCount, why: fc.constantFrom("late", "shape", "size") }),
   fc.record({ t: fc.constant("result" as const), result: anyResult }),
+  fc.record({ t: fc.constant("receipt" as const), receipt: anyReceipt }),
   fc.record({ t: fc.constant("bye" as const), why: fc.constantFrom("none", "removed", "ended", "expired", "replaced", "version", "busy") }),
 );

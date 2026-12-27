@@ -303,7 +303,7 @@ export default defineConfig({
   // "Play online": the room server's origin for the quiz tool (miniapps/quiz/packages/miniapp/src/play/online-offer.ts),
   // from the one constant of app.config; the e2e build puts the local one in its place (test/vite.e2e.config.ts).
   // "Connect an assistant": the relay's origin, or "off" (miniapps/quiz/packages/miniapp/src/agent/remote.ts).
-  define: { __QUIZZARD_ROOMS__: JSON.stringify(config.online.rooms), __QUIZZARD_AGENTS__: JSON.stringify(config.agents.relay) },
+  define: { __QUIZZARD_ROOMS__: JSON.stringify(config.online.rooms), __QUIZZARD_EARLIER__: JSON.stringify(config.online.earlierAnswers), __QUIZZARD_AGENTS__: JSON.stringify(config.agents.relay) },
   // Fonts are never inlined: a small subset file as a `data:` URL is blocked by `font-src 'self'` (CSP).
   build: {
     target: "es2024",

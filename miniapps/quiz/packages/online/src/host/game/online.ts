@@ -2,8 +2,10 @@
 // host's rename and remove in the lobby (lobby.ts), a team answered, the room's frozen answers, the host's marks and their
 // Undo, the link, and the way back to a game on this device. A team's answers → final → marks → points go only through the solo functions, run on `asTeam` and
 // folded back (SPEC B3, one book); `state.solo` is never written while the game is online. Pure.
-import { type GameState, type PlacedQuestion, type Solo, answersOf, cleanGiven, withSolo, withSoloPoints } from "@simeonts/quizzard-quiz-player/kit";
+import { type GameState, type Solo, withSolo, withSoloPoints } from "@simeonts/quizzard-quiz-player/kit";
 import { type FrozenAnswers, type Online, type OnlineAction, type OnlineRules, asTeam, fold, onlineOf, sheetOf, withOnline, withSheet, without } from "./model.ts";
+import { frozenSheet, takesFrozen } from "./frozen-sheet.ts";
+import { gathered } from "./gathered.ts";
 import { lobbyName, lobbyRemove, lobbySeat } from "./lobby.ts";
 import { markedAlone } from "./marking.ts";
 import { moveOnline } from "./move.ts";
@@ -43,32 +45,17 @@ function lateSeat(state: GameState, online: Online, action: Of<"seat">, rules: O
   return withOnline(added, withUndoChecked(state, added, joined));
 }
 
+/** The host's link is on or away; the room's picture also says whether the rounds that begin now may keep a sheet. */
+function linked(state: GameState, online: Online, { link, earlier = online.earlier === true }: Of<"link">): GameState {
+  if (online.link === link && (online.earlier === true) === earlier) return state;
+  return withOnline(state, { ...without(online, "earlier"), link, ...(earlier ? { earlier: true as const } : {}) });
+}
+
 /** A team answered the open question (its hero lights up); once. */
 function answered(state: GameState, online: Online, { q, seat }: Of<"answered">): GameState {
   const teamId = teamOfSeat(online, seat);
   if (online.open?.q !== q || teamId === undefined || online.open.answered.includes(teamId)) return state;
   return withOnline(state, { ...online, open: { ...online.open, answered: [...online.open.answered, teamId] } });
-}
-
-/** Whether the question is answered on the slide in this team's game: a round all answered there, not by hand, not closed. */
-function takesFrozen(sheet: Solo, placed: PlacedQuestion, rules: OnlineRules): boolean {
-  const { round } = placed;
-  const isOnSlide = round.questions.every((question, index) => answersOf({ round, question, index }, rules.quiz) > 0);
-  return isOnSlide && sheet.byHand?.includes(round.id) !== true && sheet.closed?.includes(round.id) !== true;
-}
-
-/** One team's sheet with its frozen answer (cleaned as alone; none, or one that does not fit, = "No answer") made final. */
-function frozenSheet(sheet: Solo, placed: PlacedQuestion, raw: unknown, rules: OnlineRules): Solo {
-  const id = placed.question.id;
-  const given = raw === undefined ? null : (cleanGiven(placed.question, raw, answersOf(placed, rules.quiz)) ?? null);
-  const before = Object.hasOwn(sheet.answers, id) ? sheet.answers[id] : undefined;
-  const answers = Object.fromEntries(Object.entries(sheet.answers).filter(([key]) => key !== id));
-  const isSame = JSON.stringify(before ?? null) === JSON.stringify(given);
-  // A changed answer drops its marks, as alone (solo-step.ts `soloAnswer`).
-  const marks = isSame ? sheet.marks : Object.fromEntries(Object.entries(sheet.marks).filter(([key]) => key !== id));
-  const itemMarks = isSame ? sheet.itemMarks : Object.fromEntries(Object.entries(sheet.itemMarks ?? {}).filter(([key]) => key !== id));
-  const locked = sheet.locked?.includes(id) === true ? sheet.locked : [...(sheet.locked ?? []), id];
-  return { ...sheet, answers: given === null ? answers : { ...answers, [id]: given }, marks, ...(itemMarks === undefined ? {} : { itemMarks }), locked };
 }
 
 /** The online part once the room froze another question of the open one's screen: the phones are not asked it again. */
@@ -98,7 +85,8 @@ function frozen(state: GameState, online: Online, { q, by }: Of<"frozen">, rules
   const checked = withUndoChecked(state, game, onlineOf(game) ?? online);
   const now = withoutAsked(checked, q);
   if (now.open?.q !== q) return now === onlineOf(game) ? game : withOnline(game, now);
-  const done: Online = { ...without(now, "open", "pending"), phase: "revealed" };
+  // A set without its round is not the sheet's: a room that no longer keeps one ends the sheet here.
+  const done: Online = { ...without(now, "open", "pending", "sheet"), phase: "revealed" };
   const revealed = withOnline(game, withPhase(game, done, rules));
   const pending = now.pending;
   return pending === undefined ? revealed : moveOnline(revealed, onlineOf(revealed) ?? done, pending, rules);
@@ -173,6 +161,8 @@ export function onlineStep(state: GameState, action: OnlineAction, rules: Online
       return answered(state, online, action);
     case "frozen":
       return frozen(state, online, action, rules);
+    case "gathered":
+      return gathered(state, online, action.set, rules);
     case "mark":
       return mark(state, online, action, rules);
     case "undoMark":
@@ -182,7 +172,7 @@ export function onlineStep(state: GameState, action: OnlineAction, rules: Online
     case "lobbyRemove":
       return online.phase === "lobby" ? lobbyOf(state, online, lobbyRemove(online, action)) : state;
     case "link":
-      return online.link === action.link ? state : withOnline(state, { ...online, link: action.link });
+      return linked(state, online, action);
     case "byHand":
     case "closed":
       return offline(state, online);

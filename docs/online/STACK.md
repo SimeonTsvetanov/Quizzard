@@ -61,6 +61,7 @@ Read on **2026-12-15**. Every fact carries a source tag `[Sn]`; the URLs and eac
 - Storage: 5 GB per account (1 GB = 10^9 bytes). Per object the page contradicts itself: table "10 GB", FAQ "1 GB on the Free
   plan" [S2]. Rows read 5 million/day, rows written 100,000/day [S1]. An empty database is about 12 KB [S1].
 - Sizes: string, BLOB or row ≤ 8 MB; key + value ≤ 8 MB; SQL statement ≤ 100 KB; 100 bound parameters; 100 columns [S2].
+  Read again on 2026-12-27 for the round's answer sheet (EARLIER-ANSWERS §2.3): unchanged; a row of over 2 MB passed in workerd.
 - Alarms: no plan restriction on the alarms page; one alarm per object; at-least-once; 6 retries; handler wall time 15 min;
   each `setAlarm()` = 1 row written, each invocation = 1 request [S9][S1][S2]. A scheduled alarm is not among the conditions
   that block hibernation [S6].
@@ -98,6 +99,7 @@ Read on **2026-12-15**. Every fact carries a source tag `[Sn]`; the URLs and eac
 - Memory 128 MB per isolate; subrequests 50 per request on Free (1,000 to internal services); Worker size 64 MiB; start-up 1 s [S3].
 - WebSocket: received message ≤ 32 MiB, else close 1009 [S2][S29]; 32,768 hibernatable sockets per object; ≤ 10 tags of
   ≤ 256 characters; attachment ≤ 16,384 bytes (lost when the socket closes); auto-response pair ≤ 2,048 characters each [S8][S5].
+  Read again on 2026-12-27: unchanged; the 32 MiB is "only for received messages", no limit is stated for sent ones.
 - One object: soft limit 1,000 requests/s [S2]. Hibernates after 10 s idle; the constructor runs again on wake [S6].
 - Idle: "Cloudflare will close a WebSocket connection when no data is transmitted in either direction for a period of time";
   advice: client heartbeat [S15]. Browsers cannot send protocol pings, so an application `ping` answered by

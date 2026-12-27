@@ -24,14 +24,16 @@ import { hostRoot } from "./views/parts.ts";
 import { onlineViews } from "./views/registry.ts";
 
 export { EMPTY_SHEET, asTeam, fold, onlineOf, sheetOf, withOnline } from "./game/model.ts";
-export type { FrozenAnswers, Kinds, LastMarked, LobbySeat, Online, OnlineAction, OnlineRules, OpenQuestion, Phase } from "./game/model.ts";
+export type { FrozenAnswers, Kinds, LastMarked, LobbySeat, Online, OnlineAction, OnlineRules, OpenQuestion, Phase, RoundSheet } from "./game/model.ts";
 export { onlineMove } from "./game/move.ts";
 export { onlineStep } from "./game/online.ts";
 export { questionPoints } from "./game/points.ts";
 export { isRevealHeld, markOfGroup, revealedQuestion, unmarkedOn } from "./game/marking.ts";
 export { readHostKey, savedPart, type SavedOptions } from "./game/saved.ts";
 export { type ResultLabels, type ResultRules, type SeatResults, resultsOf } from "./game/results.ts";
-export { type ShownKey, isSameShown, lockOf, phoneQuestionOf, pictureKeyOf, showOf, shownKeyOf } from "./game/show.ts";
+export { phoneQuestionOf } from "./game/phone-question.ts";
+export { receiptsOf } from "./game/round-sheet.ts";
+export { type ShownKey, isLastLock, isSameShown, lockOf, pictureKeyOf, showOf, shownKeyOf } from "./game/show.ts";
 export type { SessionOptions } from "./live.ts";
 export { HOST_DOWN_MAX_BYTES, type OpenOutcome, type Session, createSession } from "./session.ts";
 export { LOCK_WAIT_MS } from "./lock-wait.ts";

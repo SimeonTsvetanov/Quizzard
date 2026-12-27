@@ -164,9 +164,11 @@ export interface AppConfig {
   /**
    * "Play online" (docs/online/ARCHITECTURE.md §5, §7): `rooms` = the room server's origin, the one constant its address
    * comes from — the CSP's `connect-src` (with its WebSocket twin, {@link roomsSources}) and the quiz tool's requests (the
-   * build's `__QUIZZARD_ROOMS__`). Nothing requests it before "Play online" is pressed (PLAN fence 2).
+   * build's `__QUIZZARD_ROOMS__`). Nothing requests it before "Play online" is pressed (PLAN fence 2). `earlierAnswers`
+   * (docs/online/EARLIER-ANSWERS.md): `"round"` = teams may answer and change a round's earlier questions until the host
+   * leaves its questions, in a room that can keep the round's sheet; `"off"` = a question is final when it is left.
    */
-  readonly online?: { readonly rooms: string };
+  readonly online?: { readonly rooms: string; readonly earlierAnswers: "round" | "off" };
   /**
    * "Connect an assistant" (docs/agents/SPEC.md §4a–§4b): `relay` = the origin of the relay that passes an assistant's
    * calls to the open Quiz creator, the one constant its address comes from — the CSP's `connect-src` (with its WebSocket
@@ -414,7 +416,8 @@ export const app = {
   // Then the room server of "Play online" (online ARCHITECTURE §7): its origin and its WebSocket twin. Last, the same
   // two for the relay of "Connect an assistant" (docs/agents/SPEC.md §6).
   csp: { connect: ["https://commons.wikimedia.org", "https://thumb.wikimedia.org", "https://upload.wikimedia.org", "https://en.wikipedia.org", "https://bg.wikipedia.org", "https://de.wikipedia.org", "https://www.wikidata.org", "https://flagcdn.com", "https://api.artic.edu", "https://www.artic.edu", ...roomsSources(ROOMS_ORIGIN), ...relaySources(AGENTS_RELAY)] },
-  online: { rooms: ROOMS_ORIGIN },
+  // "round" turns the earlier answers on; not before the phone page can show them (EARLIER-ANSWERS.md, tasks B5–B7).
+  online: { rooms: ROOMS_ORIGIN, earlierAnswers: "off" },
   agents: { relay: AGENTS_RELAY },
   modes: { urlParams: [] },
   help: {

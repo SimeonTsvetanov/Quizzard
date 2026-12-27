@@ -2,11 +2,13 @@
 // read from the game and compared with what it was last told — the show, the lock, each seat's result, the teams' names
 // — and only a difference becomes a frame. So a reconnection replays nothing, and a reload sends only what the room's
 // picture lacks. A game that stopped being online (by hand, closed) lets the room go.
-import { type HostSeat, resultFrames } from "@simeonts/quizzard-quiz-online-core";
+import { type HostSeat, receiptFrames, resultFrames } from "@simeonts/quizzard-quiz-online-core";
 import type { GameState } from "@simeonts/quizzard-quiz-player/kit";
 import { type Online, onlineOf } from "./game/model.ts";
+import { phoneQuestionOf } from "./game/phone-question.ts";
 import { resultsOf } from "./game/results.ts";
-import { isSameShown, lockOf, phoneQuestionOf, showOf, shownKeyOf } from "./game/show.ts";
+import { receiptsOf } from "./game/round-sheet.ts";
+import { isLastLock, isSameShown, lockOf, showOf, shownKeyOf } from "./game/show.ts";
 import { type Live, applyAll, hold, release, send } from "./live.ts";
 import { awaitLock, retryLock, stopLockWait } from "./lock-wait.ts";
 
@@ -55,7 +57,7 @@ function syncLock(live: Live, state: GameState): void {
       applyAll(live, [{ type: "frozen", q, by: {} }]);
       return;
     }
-    send(live, { t: "lock", q });
+    send(live, { t: "lock", q, ...(isLastLock(state) ? { last: true as const } : {}) });
   }
   awaitLock(live, q, () => { resend(live); });
 }
@@ -78,8 +80,15 @@ function syncResults(live: Live, state: GameState): void {
   }
 }
 
+/** Each seat's receipt of the round just left, when it is new or changed: what this device holds of its answers. */
+function syncReceipts(live: Live, state: GameState): void {
+  const changed = Object.entries(receiptsOf(state)).filter(([seat, receipt]) => live.receipts.get(Number(seat)) !== JSON.stringify(receipt));
+  for (const frame of receiptFrames(Object.fromEntries(changed), live.model.n + 1)) send(live, { t: "receipt", to: frame.to });
+  for (const [seat, receipt] of changed) live.receipts.set(Number(seat), JSON.stringify(receipt));
+}
+
 /**
- * Forgets what one seat was told of its results, so the next sync tells it again: its phone came (back) into the room,
+ * Forgets what one seat was told of its results and its receipt, so the next sync tells it again: its phone came (back) into the room,
  * which relays a result to the phones connected then and keeps none (SPEC O4) — a phone that reloaded after the reveal
  * gets its result this way.
  * @param live - the attached player's link
@@ -87,6 +96,7 @@ function syncResults(live: Live, state: GameState): void {
  */
 export function forgetResults(live: Live, seat: number): void {
   for (const key of [...live.results.keys()]) if (key.endsWith(`/${String(seat)}`)) live.results.delete(key);
+  live.receipts.delete(seat);
 }
 
 /** The name each seat should have in the room: the lobby's before Start, the seat's team's after; absent = removed. */
@@ -153,5 +163,6 @@ export function sync(live: Live): void {
   syncSeats(live, state, online);
   syncShow(live, state);
   syncLock(live, state);
+  syncReceipts(live, state);
   syncResults(live, state);
 }

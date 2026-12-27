@@ -20,6 +20,11 @@ export interface SessionOptions {
   readonly lang: Lang;
   /** "True", "False" and the number format in the game's language, for the right answers the phones get. */
   readonly labels: ResultLabels;
+  /**
+   * Whether the teams may answer a round's earlier questions until its questions are left (docs/online/EARLIER-ANSWERS.md):
+   * `"round"`, in a room that can keep the round's sheet. Left out = `"off"`.
+   */
+  readonly earlierAnswers?: "round" | "off" | undefined;
   /** Holds the app's automatic updates while a room is open; returns the release. Left out = nothing to hold. */
   readonly holdUpdates?: (() => () => void) | undefined;
   /** Opens a socket; left out = the browser's `WebSocket`. */
@@ -54,6 +59,8 @@ export interface Live {
   ended: boolean;
   /** Each result sent, by `<question>/<seat>`, as JSON: a seat is told again only when its result changed. */
   readonly results: Map<string, string>;
+  /** Each seat's receipt sent, as JSON: a seat is told again only when it changed. */
+  readonly receipts: Map<number, string>;
   /** Each seat's new name (or `null` = removed) sent and not yet seen in the room's seats. */
   readonly seats: Map<number, string | null>;
   /** The release of the update hold while a room is open. */
@@ -81,7 +88,7 @@ export interface LockWait {
  * @param onStall - told when the room stops or starts answering a lock again
  */
 export function newLive(host: ExtensionHost, options: SessionOptions, game: SessionGame, onStall: (isStalled: boolean) => void): Live {
-  return { host, options, game, transport: null, model: HOST_START, v: PROTOCOL, shown: null, locked: null, ended: false, results: new Map(), seats: new Map(), release: null, lockWait: null, stalled: false, onStall };
+  return { host, options, game, transport: null, model: HOST_START, v: PROTOCOL, shown: null, locked: null, ended: false, results: new Map(), receipts: new Map(), seats: new Map(), release: null, lockWait: null, stalled: false, onStall };
 }
 
 /**

@@ -3,10 +3,12 @@
 // replays nothing. Every screen of the stage has its show (Moni 2026-12-16: a team may play away from the big screen):
 // a round's opening, "Answers", each answer, a task, the round's points, the leaderboard, a break, the black screen, the
 // tiebreak and the podium. Also the question whose answers the room must freeze now (`lock`). Pure.
-import { ASKS_MAX, type Clock, type HostPicture, type PhoneHead, type PhoneQuestion, type PhoneRound, type PhoneStanding, ROUND_KIND_MAX, ROUND_NAME_MAX, ROUND_RULES_MAX, type Show, cutText, phoneHead, phoneQuestion, rightText } from "@simeonts/quizzard-quiz-online-core";
-import { type GameState, type PlacedQuestion, type SoloQuiz, type Standing, answersOf, finalStandingsOf, leaders, roundIds, standings } from "@simeonts/quizzard-quiz-player/kit";
+import { ASKS_MAX, type Clock, type HostPicture, type PhoneHead, type PhoneQuestion, type PhoneRound, type PhoneStanding, ROUND_KIND_MAX, ROUND_NAME_MAX, ROUND_RULES_MAX, type Show, cutText, phoneHead, rightText } from "@simeonts/quizzard-quiz-online-core";
+import { type GameState, type SoloQuiz, type Standing, finalStandingsOf, leaders, roundIds, standings } from "@simeonts/quizzard-quiz-player/kit";
 import { type Online, onlineOf } from "./model.ts";
+import { phoneQuestionOf, placeOf } from "./phone-question.ts";
 import type { ResultLabels } from "./results.ts";
+import { withRound } from "./show-round.ts";
 
 /** The player's screens a phone mirrors, by the stage's screen kind (core round kinds, the player's own). */
 const SCREENS = {
@@ -28,30 +30,6 @@ const SCREENS = {
 /** "True", "False" and the number format, when the session has them; the answer screen's right answer needs them. */
 export interface ShowWords {
   readonly labels?: ResultLabels | undefined;
-}
-
-/**
- * A question's place as a phone says it ("Question 3 of 8"): its number in its own round and how many the round has — the
- * numbers the big screen shows (Moni 2026-12-17). The results keep the number in the quiz (results.ts), which says which
- * round's points screen lists them.
- */
-function placeOf(placed: PlacedQuestion): { readonly no: number; readonly of: number } {
-  const { questions } = placed.round;
-  const no = Math.max(1, questions.findIndex((question) => question.id === placed.question.id) + 1);
-  return { no, of: Math.max(no, questions.length) };
-}
-
-/**
- * Returns a question of the quiz as a phone sees it: its number in its round, its text and how it is answered — never
- * its answer (online-core `phoneQuestion`).
- * @param quiz - the quiz
- * @param questionId - the question
- * @returns `null` for a question a phone cannot answer (or one the quiz does not have)
- */
-export function phoneQuestionOf(quiz: SoloQuiz, questionId: string): PhoneQuestion | null {
-  const placed = quiz.questions.get(questionId);
-  if (placed === undefined) return null;
-  return phoneQuestion({ question: placed.question, ...placeOf(placed) }, answersOf(placed, quiz));
 }
 
 /** A question's head as the phones show it around the questions; `null` for one the quiz does not have. */
@@ -210,7 +188,7 @@ export function showOf(state: GameState, quiz: SoloQuiz, words: ShowWords = {}):
   const question = isAsked ? phoneQuestionOf(quiz, q) : null;
   if (question !== null) {
     const more = moreOf(online, quiz);
-    return { at: "question", q: question, ...(more.length === 0 ? {} : { more }), clock: clockOf(state), ...(isPaused(state) ? { paused: true as const } : {}) };
+    return withRound({ at: "question", q: question, ...(more.length === 0 ? {} : { more }), clock: clockOf(state), ...(isPaused(state) ? { paused: true as const } : {}) }, online, quiz);
   }
   return curtainOf(state) ?? screenShow(state, online, quiz, words);
 }
@@ -222,6 +200,8 @@ export function showOf(state: GameState, quiz: SoloQuiz, words: ShowWords = {}):
 export interface ShownKey {
   readonly at: Show["at"];
   readonly q: string | null;
+  /** The round's sheet the question belongs to; left out = none. */
+  readonly round?: string;
   readonly run: boolean | null;
   readonly leftMs: number | null;
   /** Everything else the show carries (a round, points, the paused mark), as JSON; `null` = not known. */
@@ -235,6 +215,9 @@ function bodyOf(show: Show): string {
   return JSON.stringify(rest);
 }
 
+/** The key's part for the round a show or a picture declares; nothing for none. */
+const ofRound = (round: string | undefined): Pick<ShownKey, "round"> => (round === undefined ? {} : { round });
+
 /**
  * Returns the key of a show the host sent or is about to send.
  * @param show - the show
@@ -242,7 +225,8 @@ function bodyOf(show: Show): string {
 export function shownKeyOf(show: Show): ShownKey {
   const clock = "clock" in show ? show.clock : null;
   const q = show.at === "question" ? show.q.id : null;
-  return { at: show.at, q, run: clock?.run ?? null, leftMs: clock?.leftMs ?? null, body: bodyOf(show) };
+  const round = show.at === "question" ? show.round : undefined;
+  return { at: show.at, q, ...ofRound(round), run: clock?.run ?? null, leftMs: clock?.leftMs ?? null, body: bodyOf(show) };
 }
 
 /**
@@ -257,9 +241,9 @@ export function pictureKeyOf(picture: HostPicture): ShownKey {
     case "ended":
       return { at: "end", q: null, run: null, leftMs: null, body: null };
     case "open":
-      return { at: "question", q: picture.open?.q ?? null, run: (picture.open?.ends ?? null) !== null, leftMs: null, body: null };
+      return { at: "question", q: picture.open?.q ?? null, ...ofRound(picture.open?.round), run: (picture.open?.ends ?? null) !== null, leftMs: null, body: null };
     case "locked":
-      return { at: "question", q: picture.frozen?.q ?? null, run: null, leftMs: null, body: null };
+      return { at: "question", q: picture.frozen?.q ?? null, ...ofRound(picture.frozen?.round), run: null, leftMs: null, body: null };
     case "idle":
     default:
       // An idle room shows any screen around the questions; which one, the picture does not say: it is sent again.
@@ -280,7 +264,7 @@ function isPlain(key: ShownKey): boolean {
  * @param now - what the game shows now
  */
 export function isSameShown(shown: ShownKey, now: ShownKey): boolean {
-  if (shown.at !== now.at || shown.q !== now.q) return false;
+  if (shown.at !== now.at || shown.q !== now.q || shown.round !== now.round) return false;
   // A known body that differs is a change (points, a paused mark); an unknown one is sent again where it says more
   // than the room's state can tell (everything but the lobby, a bare wait, a question and a bare end).
   if (shown.body !== null && now.body !== null && shown.body !== now.body) return false;
@@ -300,4 +284,13 @@ export function isSameShown(shown: ShownKey, now: ShownKey): boolean {
 export function lockOf(state: GameState): string | null {
   const online = onlineOf(state);
   return online?.phase === "locking" && online.open !== undefined ? online.open.q : null;
+}
+
+/**
+ * Tells whether the lock being asked for is the round's last (`lock` `last`): the host leaves the questions of a round
+ * that keeps a sheet.
+ * @param state - the game
+ */
+export function isLastLock(state: GameState): boolean {
+  return onlineOf(state)?.sheet?.leaving === true;
 }

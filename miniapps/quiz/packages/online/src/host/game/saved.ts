@@ -6,6 +6,7 @@ import { type Lang, MAX_SEATS, NAME_MAX, ONLINE_LANGUAGES } from "@simeonts/quiz
 import { type GameAction, type GameState, type SavedPart, type SoloQuiz, withSolo } from "@simeonts/quizzard-quiz-player/kit";
 import { type LobbySeat, type Online, type OpenQuestion, type Phase, onlineOf, withOnline } from "./model.ts";
 import { opening } from "./settle.ts";
+import { readSheetParts, writeSheetParts } from "./saved-round.ts";
 import { readSheet } from "./saved-sheet.ts";
 
 /** What the saved part needs from the session: the quiz (a sheet is fitted to it) and the host key, if the room gave one. */
@@ -121,6 +122,7 @@ function readOnline(value: Readonly<Record<string, unknown>>, state: GameState, 
     sheets: Object.fromEntries(state.teams.map((team) => [team.id, readSheet(Object.hasOwn(sheets, team.id) ? sheets[team.id] : undefined, quiz)])),
     ...open,
     ...readRemoved(value["removed"]),
+    ...readSheetParts(value, quiz),
     // A held move waits for the open question's answers: without that question it would wait for good.
     ...(open.open === undefined ? {} : readPending(value["pending"], state.screens.length)),
   };
@@ -134,7 +136,7 @@ function readOnline(value: Readonly<Record<string, unknown>>, state: GameState, 
 function writeOnline(online: Online, key: string | null): Record<string, unknown> {
   const { v, pin, joinUrl, lang, phase, lobby, seats, sheets, open, pending, removed } = online;
   const optional = { ...(open === undefined ? {} : { open }), ...(pending === undefined ? {} : { pending }), ...(removed === undefined ? {} : { removed }) };
-  return { v, pin, joinUrl, lang, phase, lobby, seats, sheets, ...optional, ...(key === null ? {} : { key }) };
+  return { v, pin, joinUrl, lang, phase, lobby, seats, sheets, ...optional, ...writeSheetParts(online), ...(key === null ? {} : { key }) };
 }
 
 /**

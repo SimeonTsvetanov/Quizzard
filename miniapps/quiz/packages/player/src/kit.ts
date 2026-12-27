@@ -14,7 +14,7 @@ export { playedRounds } from "@simeonts/quizzard-quiz-core/play";
 // The core's judgement of one answer and of a list's answers, so the host's marking view proposes exactly what a game
 // alone proposes (a perfect match) and leaves the machine's marks (tapped answers, an empty one) fixed.
 export { judge, judgeItems, type Given, type Judgement, type Question } from "@simeonts/quizzard-quiz-core/play";
-export { takesAnswer, unmarkedHere } from "./game/solo-screen.ts";
+export { askedOn, takesAnswer, unmarkedHere } from "./game/solo-screen.ts";
 export { isSolo, type GameAction, type GameScreen, type GameState, type Solo, type Team } from "./game/state.ts";
 export { leaders, roundIds, standings, type Standing } from "./game/scores.ts";
 export { finalStandingsOf } from "./game/shootout.ts";

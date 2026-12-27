@@ -121,6 +121,25 @@ export const RIGHT_MAX_BYTES = 4_096;
  * pyramid; its answers are still checked by size, so nothing larger than a frame is ever accepted.
  */
 export const ASKS_MAX = PYRAMID_QUESTIONS;
+/** The most questions of one round: the quiz core's `MAX_QUESTIONS_PER_ROUND`; a round's sheet holds no more. */
+export const ROUND_QUESTIONS_MAX = 50;
+/**
+ * The most earlier questions of a round a show carries beside the ones on the screen (docs/online/EARLIER-ANSWERS.md):
+ * the newest. In a longer round the oldest can no longer be changed; what the teams gave for them stays.
+ */
+export const EARLIER_MAX = 24;
+/**
+ * The most bytes of a show that carries earlier questions, as JSON: the host leaves the oldest out until it fits, so the
+ * frame stays under {@link HOST_FRAME_MAX_BYTES} and a phone's picture has room for the team's answers. 25 choice questions
+ * of 100 letters with four options are 12,185 bytes (test/sheet-limits.test.ts); written questions need about half.
+ */
+export const EARLIER_SHOW_MAX_BYTES = 14_000;
+/**
+ * The most bytes of answers a round's sheet can hold in the room's row: every seat's every answer as large as a phone
+ * may send one. SQLite takes a row of 8 MB (STACK §2, read again 2026-12-27); a real sheet is far smaller — 13 teams,
+ * 50 answers of 30 letters: about 60 KB.
+ */
+export const SHEET_MAX_BYTES = MAX_TEAMS * ROUND_QUESTIONS_MAX * PHONE_FRAME_MAX_BYTES;
 /** The highest question number; a quiz has at most 20 rounds of 50 questions. */
 export const QUESTION_NUMBER_MAX = 9_999;
 /** The highest round number a phone is told; a quiz has at most 20 rounds (the quiz core's `MAX_ROUNDS`). */

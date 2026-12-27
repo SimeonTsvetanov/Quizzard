@@ -95,12 +95,23 @@ export interface PhoneStanding {
  * What a phone shows. A screen that asks several questions at once (the Golden pyramid's) shows the first as `q` and the
  * others in `more`, in their order (at most `ASKS_MAX − 1`, never `q` again): a phone answers each by its id, and the
  * room is open, locked and frozen on them together. Left out = only `q`.
+ *
+ * A host that keeps a round's answers open until its questions are left (docs/online/EARLIER-ANSWERS.md) says so with
+ * `round`, and only to a room whose picture carries `sheet`: every show of the same `round` belongs to one answer sheet,
+ * which takes answers to the questions on the screen and to the round's other questions shown so far (`earlier`, by
+ * their number, at most `EARLIER_MAX`) until a `lock` with `last`. Without `round` nothing of this applies.
  */
 export type Show =
   | { readonly at: "lobby" }
   | { readonly at: "wait" }
   /** `paused`: the host paused the question's time (the phone says so; answers are still taken). */
-  | { readonly at: "question"; readonly q: PhoneQuestion; readonly more?: readonly PhoneQuestion[]; readonly clock: Clock; readonly paused?: true }
+  | {
+      readonly at: "question"; readonly q: PhoneQuestion; readonly more?: readonly PhoneQuestion[]; readonly clock: Clock; readonly paused?: true;
+      readonly earlier?: readonly PhoneQuestion[];
+      readonly round?: string;
+      /** The clock is only shown: answers are taken after it too, until the sheet is shut (a question asked one at a time). */
+      readonly soft?: true;
+    }
   /** A round begins: its name, kind and rules. */
   | { readonly at: "round"; readonly round: PhoneRound }
   /** The round is over and its answers come next; `next`: the round after it (left out = it was the last, or not said). */
@@ -127,17 +138,51 @@ export interface OwnAnswer {
   readonly q: string;
   readonly given: Given | null;
   readonly final: boolean;
+  /** The answer's running number, in a round's sheet only: the phone compares it with the quizmaster's receipt. */
+  readonly n?: number;
+}
+
+/** Which version of a question's answer somebody holds: the running number its phone gave it. */
+export interface HeldNumber {
+  readonly q: string;
+  readonly n: number;
+}
+
+/**
+ * What the quizmaster's device holds of one team's answers to a round, sent once the round's sheet is shut and relayed,
+ * never stored: the running number of each answer, so a missing one and an older version of one both show.
+ */
+export interface Receipt {
+  readonly round: string;
+  readonly have: readonly HeldNumber[];
+}
+
+/** A round's answer sheet as one seat's picture carries it. */
+export interface SheetPicture {
+  readonly round: string;
+  /** The host left the round's questions: nothing is taken any more. */
+  readonly shut?: true;
+  /** The seat's own answers to the round's questions that are not on the screen (those are in `own` and `ownMore`). */
+  readonly own: readonly OwnAnswer[];
 }
 
 /** The answers a lock froze for one question: the seats that answered (a cleared answer is none). */
 export interface FrozenQuestion {
   readonly q: string;
   readonly by: Readonly<Record<Seat, Given>>;
+  /** In a round's sheet only: each seat's running number of its answer, a cleared one (absent from `by`) too. */
+  readonly at?: Readonly<Record<Seat, number>>;
 }
 
-/** What a lock froze: the open question's answers, and in `more` those of the other questions on show, in their order. */
+/**
+ * What a lock froze: the open question's answers, and in `more` those of the other questions on show, in their order.
+ * With `round` it is that round's whole sheet: `more` holds every other question of the round answered or shown so far,
+ * and `last` says the sheet is shut.
+ */
 export interface FrozenSet extends FrozenQuestion {
   readonly more?: readonly FrozenQuestion[];
+  readonly round?: string;
+  readonly last?: true;
 }
 
 /** One team's result for one question, sent after the reveal and relayed, never stored (SPEC O4). */
@@ -169,9 +214,11 @@ export interface HostPicture {
   /** The room's clock, in ms. */
   readonly now: number;
   readonly seats: readonly HostSeat[];
-  /** `answered`: the seats that answered any question on show (never what). */
-  readonly open?: { readonly q: string; readonly ends: number | null; readonly answered: readonly Seat[] };
+  /** `answered`: the seats that answered any question on show (never what); `round`: the show's, when it declared one. */
+  readonly open?: { readonly q: string; readonly ends: number | null; readonly answered: readonly Seat[]; readonly round?: string };
   readonly frozen?: FrozenSet;
+  /** This room keeps a round's sheet (`Show` `round`, `lock` `last`, `receipt`); a room without it is never sent any. */
+  readonly sheet?: true;
 }
 
 /** Everything a phone needs, at every (re)connection (SPEC B4). */
@@ -191,14 +238,18 @@ export interface PhonePicture {
   readonly own?: OwnAnswer;
   /** Its own answers to the show's `more` questions, in their order: those it gave while open, every one once locked. */
   readonly ownMore?: readonly OwnAnswer[];
+  /** The round's sheet: while its questions are asked, and after it is shut until the next round opens. */
+  readonly sheet?: SheetPicture;
 }
 
 /** The host's device → the room. `host` is the first frame after the upgrade; every other one is numbered (`n`). */
 export type HostUp =
   | { readonly t: "host"; readonly key: string }
   | { readonly t: "show"; readonly n: number; readonly show: Show }
-  | { readonly t: "lock"; readonly n: number; readonly q: string }
+  /** `last`: the host leaves the round's questions, so its sheet is shut (only with a show's `round`). */
+  | { readonly t: "lock"; readonly n: number; readonly q: string; readonly last?: true }
   | { readonly t: "result"; readonly n: number; readonly to: Readonly<Record<Seat, Result>> }
+  | { readonly t: "receipt"; readonly n: number; readonly to: Readonly<Record<Seat, Receipt>> }
   | { readonly t: "seat"; readonly n: number; readonly seat: Seat; readonly name?: string; readonly remove?: true }
   | { readonly t: "end"; readonly n: number }
   | { readonly t: "close"; readonly n: number };
@@ -219,7 +270,7 @@ export type PhoneUp =
   | { readonly t: "join"; readonly name: string; readonly hero: string }
   | { readonly t: "back"; readonly seat: Seat; readonly token: string; readonly n: number }
   | { readonly t: "edit"; readonly name: string; readonly hero: string }
-  /** An answer to any question on show (`q` or one of `more`); `null` clears it. */
+  /** An answer to any question on show (`q`, one of `more` or of `earlier`); `null` clears it. */
   | { readonly t: "answer"; readonly q: string; readonly n: number; readonly given: Given | null }
   | { readonly t: "leave" };
 
@@ -231,6 +282,7 @@ export type PhoneDown =
   | { readonly t: "saved"; readonly q: string; readonly n: number }
   | { readonly t: "refused"; readonly q: string; readonly n: number; readonly why: "late" | "shape" | "size" }
   | { readonly t: "result"; readonly result: Result }
+  | { readonly t: "receipt"; readonly receipt: Receipt }
   | { readonly t: "bye"; readonly why: "none" | "removed" | "ended" | "expired" | "replaced" | "version" | "busy" };
 
 /** Who sends a frame to whom: each has its own union, and a reader accepts only that one. */

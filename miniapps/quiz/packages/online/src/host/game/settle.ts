@@ -5,6 +5,7 @@
 // move.ts and online.ts.
 import { type GameAction, type GameState, type Solo, screenKinds, takesAnswer, unmarkedHere, withLocks, withSoloPoints } from "@simeonts/quizzard-quiz-player/kit";
 import { EMPTY_SHEET, type Online, type OnlineRules, type OpenQuestion, type Phase, asTeam, fold, onlineOf, sheetOf, without } from "./model.ts";
+import { sheetQuestion, withSheetAsked, withSheetLeft } from "./round-sheet.ts";
 
 /**
  * Returns the game with every team's answers made final where the move passed them and its points written where its
@@ -48,13 +49,16 @@ export function askedAt(state: GameState, index: number, rules: Pick<OnlineRules
 /**
  * Returns the question the screen on show asks of the phones: one that a team's sheet takes now (`takesAnswer`) and no
  * team's has made final — after the room froze it, every team's has. On a screen that asks a whole round at once (a
- * Golden pyramid's) it is the first such question.
+ * Golden pyramid's) it is the first such question. A question of the round's live sheet is open whatever its clock and
+ * its sheets say (round-sheet.ts).
  * @param state - the online game
  * @param rules - the quiz and the screen kinds
  */
 export function openQuestion(state: GameState, rules: OnlineRules): string | undefined {
   const online = onlineOf(state);
   if (online === undefined) return undefined;
+  const again = sheetQuestion(state, rules);
+  if (again !== undefined) return again;
   const isFinal = (id: string): boolean => state.teams.some((team) => sheetOf(online, team.id).locked?.includes(id) === true);
   return askedAt(state, state.index, rules).find((id) => !isFinal(id) && state.teams.some((team) => takesAnswer(asTeam(state, team.id), id, rules.quiz, rules.kinds)));
 }
@@ -86,8 +90,9 @@ export function withPhase(state: GameState, online: Online, rules: OnlineRules):
   if (online.phase === "lobby") return online;
   if (online.pending !== undefined) return { ...online, phase: "locking" };
   const q = openQuestion(state, rules);
-  if (q !== undefined) return { ...online, phase: "open", open: online.open?.q === q ? online.open : opening(state, online, q, rules) };
-  if (online.open !== undefined) return { ...online, phase: "locking" };
+  if (q !== undefined && online.open?.q === q) return { ...online, phase: "open" };
+  if (q !== undefined) return withSheetAsked(state, { ...online, phase: "open", open: opening(state, online, q, rules) }, rules);
+  if (online.open !== undefined) return withSheetLeft({ ...online, phase: "locking" });
   const phase: Phase = online.phase === "revealed" ? "revealed" : "play";
   return { ...online, phase };
 }
@@ -108,7 +113,7 @@ function withTeams(state: GameState, online: Online, isRestart: boolean): Online
   const sheets = Object.fromEntries(state.teams.map((team): [string, Solo] => [team.id, isRestart ? EMPTY_SHEET : sheetOf(online, team.id)]));
   const seats = Object.fromEntries(Object.entries(online.seats).filter(([teamId]) => ids.has(teamId)));
   const open = online.open === undefined ? undefined : { ...online.open, answered: online.open.answered.filter((id) => ids.has(id)) };
-  const kept = isRestart ? without(online, "open", "pending", "undo") : online;
+  const kept = isRestart ? without(online, "open", "pending", "undo", "sheet") : online;
   return { ...kept, sheets, seats, ...withRemoved(online, ids), ...(open === undefined || isRestart ? {} : { open }) };
 }
 

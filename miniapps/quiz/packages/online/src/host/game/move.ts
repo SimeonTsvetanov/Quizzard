@@ -6,6 +6,7 @@
 import type { GameAction, GameState, Step } from "@simeonts/quizzard-quiz-player/kit";
 import { EMPTY_SHEET, type Online, type OnlineRules, TEAM_COLOURS, onlineOf, withOnline } from "./model.ts";
 import { isRevealHeld } from "./marking.ts";
+import { sheetQuestion, withSheetLeft } from "./round-sheet.ts";
 import { askedAt, settleOnline, unmarkedTeams } from "./settle.ts";
 
 /** The screen Start is pressed on (the player's `PLAYER_SCREENS.teams`), where the host opened the room. */
@@ -24,12 +25,14 @@ function leavesOpen(before: GameState, online: Online, action: GameAction, rules
 
 /**
  * The move that would leave the question kept for when the room's answers arrive — the first one pressed: Next, Back or
- * a jump as it was pressed, the timer's own move on as a "next"; the time is up meanwhile.
+ * a jump as it was pressed, the timer's own move on as a "next"; the time is up meanwhile. A round's sheet is shut with
+ * it unless the move goes to another question the sheet takes answers to.
  */
-function held(state: GameState, online: Online, action: GameAction): GameState {
+function held(state: GameState, online: Online, action: GameAction, isLeaving: boolean): GameState {
   const pending: GameAction = action.type === "tick" ? { type: "next" } : action;
   const timer = action.type === "tick" ? { ...state.timer, status: "done" as const, leftMs: 0, cueMs: 0 } : state.timer;
-  return withOnline({ ...state, timer }, { ...online, phase: "locking", pending: online.pending ?? pending });
+  const first: Online = { ...online, phase: "locking", pending: online.pending ?? pending };
+  return withOnline({ ...state, timer }, online.pending === undefined && isLeaving ? withSheetLeft(first) : first);
 }
 
 /**
@@ -99,7 +102,7 @@ export function moveOnline(state: GameState, online: Online, action: GameAction,
   if (leavesLobby(before, after, action)) return { ...before, soloNudge: (before.soloNudge ?? 0) + 1 };
   const isMoved = after.index !== before.index;
   const now = onlineOf(before) ?? online;
-  if (isMoved && leavesOpen(before, now, action, rules)) return held(before, now, action);
+  if (isMoved && leavesOpen(before, now, action, rules)) return held(before, now, action, sheetQuestion(after, rules) === undefined);
   const isOn = action.type === "next" || action.type === "tick";
   if (isMoved && isOn && (unmarkedTeams(before, rules).length > 0 || isRevealHeld(before, rules))) return refused(before, action);
   return settleOnline(before, after, action, rules);

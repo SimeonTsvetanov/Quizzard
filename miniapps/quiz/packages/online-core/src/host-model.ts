@@ -11,6 +11,7 @@ export type HostIntent =
   | Omit<Extract<HostFrame, { t: "show" }>, "n">
   | Omit<Extract<HostFrame, { t: "lock" }>, "n">
   | Omit<Extract<HostFrame, { t: "result" }>, "n">
+  | Omit<Extract<HostFrame, { t: "receipt" }>, "n">
   | Omit<Extract<HostFrame, { t: "seat" }>, "n">
   | Omit<Extract<HostFrame, { t: "end" }>, "n">
   | Omit<Extract<HostFrame, { t: "close" }>, "n">;
@@ -28,9 +29,9 @@ export interface HostModel {
   /** `null` until the first picture. */
   readonly state: RoomState | null;
   readonly seats: readonly HostSeat[];
-  /** The open question and the seats that answered it (never what). */
-  readonly open: { readonly q: string; readonly answered: readonly Seat[] } | null;
-  /** The last lock's answers: the open question's, and the other questions' on show in `more`. */
+  /** The open question, the round its show declared (none = left out) and the seats that answered it (never what). */
+  readonly open: { readonly q: string; readonly answered: readonly Seat[]; readonly round?: string } | null;
+  /** The last lock's answers: the open question's, and the other questions' on show (or of the declared round) in `more`. */
   readonly frozen: FrozenSet | null;
   readonly bye: Extract<HostDown, { t: "bye" }>["why"] | null;
 }
@@ -95,8 +96,10 @@ function heard(model: HostModel, message: HostDown): HostStepped {
     }
     case "answers": {
       const locks = model.state === "open" && model.open?.q === message.q;
-      const { q, by, more } = message;
-      return stay({ ...model, frozen: { q, by, ...(more === undefined ? {} : { more }) }, ...(locks ? { state: "locked", open: null } : {}) });
+      const { q, by, at, more, round, last } = message;
+      const parts = { ...(at === undefined ? {} : { at }), ...(more === undefined ? {} : { more }), ...(round === undefined ? {} : { round }), ...(last === undefined ? {} : { last }) };
+      const frozen: FrozenSet = { q, by, ...parts };
+      return stay({ ...model, frozen, ...(locks ? { state: "locked", open: null } : {}) });
     }
     case "bye":
       return stay({ ...model, link: "gone", bye: message.why });
@@ -110,9 +113,13 @@ function acked(model: HostModel, n: number): HostModel {
   if (frame === undefined || next.state === null) return next;
   if (frame.t === "end" && next.state !== "ended") return { ...next, state: "ended", open: null };
   if (frame.t !== "show") return next;
-  const q = next.state === "locked" ? (next.frozen?.q ?? null) : (next.open?.q ?? null);
-  const move = afterShow({ state: next.state, q }, frame.show);
-  if (move.opens && frame.show.at === "question") return { ...next, state: move.state, open: { q: frame.show.q.id, answered: [] } };
+  const place = next.state === "locked" ? next.frozen : next.open;
+  const shut = next.frozen?.last === true ? (next.frozen.round ?? null) : null;
+  const move = afterShow({ state: next.state, q: place?.q ?? null, round: place?.round ?? null, shut }, frame.show);
+  if (move.opens && frame.show.at === "question") {
+    const { q, round } = frame.show;
+    return { ...next, state: move.state, open: { q: q.id, answered: [], ...(round === undefined ? {} : { round }) } };
+  }
   return { ...next, state: move.state, open: move.state === "open" ? next.open : null };
 }
 
@@ -124,7 +131,8 @@ function pictured(model: HostModel, picture: HostPicture): HostStepped {
   const pending = model.outbox.filter((sent) => sent.n > picture.hostN);
   const resend = model.link === "waiting";
   const outbox = resend ? pending.map((sent, index): HostFrame => ({ ...sent, n: picture.hostN + 1 + index })) : pending;
-  const open = picture.open === undefined ? null : { q: picture.open.q, answered: [...picture.open.answered].sort((a, b) => a - b) };
+  const { round } = picture.open ?? {};
+  const open = picture.open === undefined ? null : { q: picture.open.q, answered: [...picture.open.answered].sort((a, b) => a - b), ...(round === undefined ? {} : { round }) };
   const n = resend ? picture.hostN + outbox.length : Math.max(model.n, picture.hostN);
   const next: HostModel = { ...model, link: "on", n, outbox, state: picture.state, seats: [...picture.seats].sort(bySeat), open, frozen: picture.frozen ?? null };
   return { model: next, send: resend ? outbox : [] };

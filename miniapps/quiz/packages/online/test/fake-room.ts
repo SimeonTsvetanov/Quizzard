@@ -75,6 +75,11 @@ export class FakeRoom {
     for (let next = this.queue.shift(); next !== undefined; next = this.queue.shift()) next();
   }
 
+  /** Lets the next `count` queued frames through (each may queue more). */
+  letThrough(count: number): void {
+    for (let left = count; left > 0; left -= 1) this.queue.shift()?.();
+  }
+
   /** A phone sends frames, on a socket it opens first if it has none. */
   phone(conn: string, ...messages: readonly PhoneUp[]): void {
     if (!this.phones.has(conn)) this.step({ type: "opened", conn });

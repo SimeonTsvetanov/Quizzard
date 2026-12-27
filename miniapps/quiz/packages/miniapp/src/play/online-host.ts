@@ -29,6 +29,9 @@ function mark(name: HostMark): SVGElement {
   return createElement(MARKS[name], { width: 24, height: 24, "stroke-width": 1.75, "aria-hidden": "true" });
 }
 
+/** Whether teams may answer a round's earlier questions (app.config `online.earlierAnswers`), set by the build; off under Vitest. */
+const EARLIER: "round" | "off" = typeof __QUIZZARD_EARLIER__ === "string" ? __QUIZZARD_EARLIER__ : "off";
+
 /** The page's parts of the online views, in the host's window and in the audience's. */
 const PAGE_UI: Omit<HostUi, "act"> = { qr: qrCode, mark };
 
@@ -48,6 +51,7 @@ export async function loadHost(options: HostSource, rooms: string): Promise<Onli
     site: new URL(import.meta.env.BASE_URL, location.origin).href.replace(/\/$/, ""),
     lang,
     labels: slideLabels(words.words, words.lang),
+    earlierAnswers: EARLIER,
     holdUpdates: updateHold(app.context),
     exit: options.exit,
     ...PAGE_UI,

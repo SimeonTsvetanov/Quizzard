@@ -3,10 +3,12 @@
 // the room relays each seat's result to its phone and keeps none.
 import { type Question, type RevealLabels, choiceReveal, digitReveal, listReveal, numberReveal, openReveal, trueFalseReveal } from "@simeonts/quizzard-quiz-core/play";
 import { HOST_FRAME_MAX_BYTES, RIGHT_MAX_BYTES, RIGHT_TEXT_MAX, cutText, fitsBytes, utf8Length } from "./limits.ts";
-import { type HostUp, type Result, type Seat, wrapFrame } from "./protocol.ts";
+import { type HostUp, type Receipt, type Result, type Seat, wrapFrame } from "./protocol.ts";
 
 /** The host's frame that carries results to the phones. */
 export type ResultMessage = Extract<HostUp, { t: "result" }>;
+/** The host's frame that tells the phones what the quizmaster's device holds of their round. */
+export type ReceiptMessage = Extract<HostUp, { t: "receipt" }>;
 
 /** The reveal text of each answer type a phone answers: the core's own words, as the answer-type registry has them. */
 function revealOf(question: Question, labels: RevealLabels): string {
@@ -58,8 +60,33 @@ export function rightText(question: Question, labels: RevealLabels): string {
   return cutToJsonBytes(cutText(revealOf(question, labels), RIGHT_TEXT_MAX), RIGHT_MAX_BYTES);
 }
 
-/** Whether a frame with these results fits the host's limit. */
-const fits = (n: number, to: Readonly<Record<Seat, Result>>): boolean => fitsBytes(wrapFrame({ t: "result", n, to }), HOST_FRAME_MAX_BYTES);
+/** A host's frame that carries something for each seat. */
+type SeatMessage<T> = HostUp & { readonly n: number; readonly to: Readonly<Record<Seat, T>> };
+
+/**
+ * Splits what the seats are told into frames that each fit {@link HOST_FRAME_MAX_BYTES}: as many seats in a frame as
+ * fit, in the seats' order, each frame with the next running number from `n0`.
+ */
+function seatFrames<T, M extends SeatMessage<T>>(to: Readonly<Record<Seat, T>>, n0: number, frameOf: (n: number, to: Readonly<Record<Seat, T>>) => M): readonly M[] {
+  const fits = (frame: M): boolean => fitsBytes(wrapFrame(frame), HOST_FRAME_MAX_BYTES);
+  const frames: M[] = [];
+  let batch: Record<Seat, T> = {};
+  for (const [key, told] of Object.entries(to)) {
+    const seat = Number(key);
+    const n = n0 + frames.length;
+    const grown = { ...batch, [seat]: told };
+    if (fits(frameOf(n, grown))) {
+      batch = grown;
+      continue;
+    }
+    if (Object.keys(batch).length === 0) throw new RangeError(`What seat ${key} is told does not fit one frame`);
+    frames.push(frameOf(n, batch));
+    batch = { [seat]: told };
+    if (!fits(frameOf(n + 1, batch))) throw new RangeError(`What seat ${key} is told does not fit one frame`);
+  }
+  if (Object.keys(batch).length > 0) frames.push(frameOf(n0 + frames.length, batch));
+  return frames;
+}
 
 /**
  * Splits the results of one reveal into `result` frames that each fit {@link HOST_FRAME_MAX_BYTES}: as many seats in a
@@ -71,21 +98,15 @@ const fits = (n: number, to: Readonly<Record<Seat, Result>>): boolean => fitsByt
  * an `own` answer accepted by `isGivenFor`
  */
 export function resultFrames(to: Readonly<Record<Seat, Result>>, n0: number): readonly ResultMessage[] {
-  const frames: ResultMessage[] = [];
-  let batch: Record<Seat, Result> = {};
-  for (const [key, result] of Object.entries(to)) {
-    const seat = Number(key);
-    const n = n0 + frames.length;
-    const grown = { ...batch, [seat]: result };
-    if (fits(n, grown)) {
-      batch = grown;
-      continue;
-    }
-    if (Object.keys(batch).length === 0) throw new RangeError(`The result of seat ${key} does not fit one frame`);
-    frames.push({ t: "result", n, to: batch });
-    batch = { [seat]: result };
-    if (!fits(n + 1, batch)) throw new RangeError(`The result of seat ${key} does not fit one frame`);
-  }
-  if (Object.keys(batch).length > 0) frames.push({ t: "result", n: n0 + frames.length, to: batch });
-  return frames;
+  return seatFrames(to, n0, (n, batch): ResultMessage => ({ t: "result", n, to: batch }));
+}
+
+/**
+ * Splits the receipts of a round's sheet into `receipt` frames, as {@link resultFrames} splits results.
+ * @param to - each seat's receipt, of at most `ROUND_QUESTIONS_MAX` answers
+ * @param n0 - the running number of the first frame
+ * @returns none for no receipts
+ */
+export function receiptFrames(to: Readonly<Record<Seat, Receipt>>, n0: number): readonly ReceiptMessage[] {
+  return seatFrames(to, n0, (n, batch): ReceiptMessage => ({ t: "receipt", n, to: batch }));
 }

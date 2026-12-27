@@ -3,8 +3,8 @@
 // it fits the open question is `isGivenFor` (ON-02b).
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
 import { type Check, type Members, between, byTag, count, fields, finite, flag, hero, id, list, literal, moment, nullable, oneOf, optional, seat, text, whole, where, bySeat, yes } from "./fields.ts";
-import { ANSWER_TEXT_MAX, ASKS_MAX, LIST_ITEMS_MAX, MAX_SEATS, NAME_MAX, OPTIONS_MAX, OPTION_TEXT_MAX, POINTS_MAX, QUESTION_NUMBER_MAX, QUESTION_TEXT_MAX, RESULT_TEXT_MAX, RIGHT_TEXT_MAX, ROOM_LIFETIME_MS, ROUND_KIND_MAX, ROUND_NAME_MAX, ROUND_NUMBER_MAX, ROUND_RULES_MAX, UNIT_MAX } from "./limits.ts";
-import { type Clock, type FrozenQuestion, type FrozenSet, type HostPicture, type HostSeat, ONLINE_LANGUAGES, type OwnAnswer, type PhoneHead, type PhonePicture, type PhoneQuestion, type PhoneRound, type PhoneStanding, type Result, type RoomState, type Show } from "./protocol.ts";
+import { ANSWER_TEXT_MAX, ASKS_MAX, EARLIER_MAX, LIST_ITEMS_MAX, MAX_SEATS, NAME_MAX, OPTIONS_MAX, OPTION_TEXT_MAX, POINTS_MAX, QUESTION_NUMBER_MAX, QUESTION_TEXT_MAX, RESULT_TEXT_MAX, RIGHT_TEXT_MAX, ROOM_LIFETIME_MS, ROUND_KIND_MAX, ROUND_NAME_MAX, ROUND_NUMBER_MAX, ROUND_QUESTIONS_MAX, ROUND_RULES_MAX, UNIT_MAX } from "./limits.ts";
+import { type Clock, type FrozenQuestion, type FrozenSet, type HeldNumber, type HostPicture, type HostSeat, ONLINE_LANGUAGES, type OwnAnswer, type PhoneHead, type PhonePicture, type PhoneQuestion, type PhoneRound, type PhoneStanding, type Receipt, type Result, type RoomState, type SheetPicture, type Show } from "./protocol.ts";
 
 /** Checks a room's state. */
 export const roomState: Check<RoomState> = oneOf(["lobby", "idle", "open", "locked", "ended"]);
@@ -62,10 +62,16 @@ const isEachOnce = (ids: readonly string[]): boolean => new Set(ids).size === id
 
 type QuestionShow = Extract<Show, { at: "question" }>;
 
-/** A question on show, with the others the screen asks: each id once. */
+/**
+ * A question on show, with the others the screen asks and the round's earlier ones: each id once; earlier questions and
+ * a clock that is only shown belong to a declared round.
+ */
 const questionShow: Check<QuestionShow> = where(
-  fields<QuestionShow>({ at: literal("question"), q: phoneQuestion, more: optional(list(phoneQuestion, MORE_MAX, 1)), clock, paused: optional(yes) }),
-  (shown) => isEachOnce([shown.q.id, ...(shown.more ?? []).map((question) => question.id)]),
+  fields<QuestionShow>({
+    at: literal("question"), q: phoneQuestion, more: optional(list(phoneQuestion, MORE_MAX, 1)), clock, paused: optional(yes),
+    earlier: optional(list(phoneQuestion, EARLIER_MAX, 1)), round: optional(id), soft: optional(yes),
+  }),
+  (shown) => isEachOnce([shown.q, ...(shown.more ?? []), ...(shown.earlier ?? [])].map((question) => question.id)) && (shown.round !== undefined || (shown.earlier === undefined && shown.soft === undefined)),
 );
 
 /** Checks a question's head: its number within its count and its words. */
@@ -120,18 +126,29 @@ export const result: Check<Result> = fields<Result>({
   text: optional(text(RESULT_TEXT_MAX)),
 });
 
-const frozenQuestion = fields<FrozenQuestion>({ q: id, by: bySeat(given) });
+const numbers = optional(bySeat(count));
+const frozenQuestion = fields<FrozenQuestion>({ q: id, by: bySeat(given), at: numbers });
 
-/** The members of what a lock froze: the open question's answers, and the other questions' — each id once. */
-export const FROZEN_SET_FIELDS = { q: id, by: bySeat(given), more: optional(list(frozenQuestion, MORE_MAX, 1)) };
+/** The members of what a lock froze: the open question's answers, and the other questions' (of the round, its sheet). */
+export const FROZEN_SET_FIELDS = { q: id, by: bySeat(given), at: numbers, more: optional(list(frozenQuestion, ROUND_QUESTIONS_MAX - 1, 1)), round: optional(id), last: optional(yes) };
 
-/** Whether a frozen set names each question once. */
-export const isFrozenOnce = (frozen: FrozenSet): boolean => isEachOnce([frozen.q, ...(frozen.more ?? []).map((each) => each.q)]);
+/** Whether a frozen set names each question once, and no more than its screen asked when it is not a round's sheet. */
+export const isFrozenOnce = (frozen: FrozenSet): boolean =>
+  isEachOnce([frozen.q, ...(frozen.more ?? []).map((each) => each.q)]) && (frozen.round !== undefined || (frozen.last === undefined && (frozen.more ?? []).length <= MORE_MAX));
 
 /** Checks what a lock froze. */
 export const frozenSet: Check<FrozenSet> = where(fields<FrozenSet>(FROZEN_SET_FIELDS), isFrozenOnce);
 
-const ownAnswer = fields<OwnAnswer>({ q: id, given: nullable(given), final: flag });
+const heldNumber = fields<HeldNumber>({ q: id, n: count });
+
+/** Checks what the quizmaster's device says it holds of one team's round. */
+export const receipt: Check<Receipt> = where(
+  fields<Receipt>({ round: id, have: list(heldNumber, ROUND_QUESTIONS_MAX) }),
+  ({ have }) => isEachOnce(have.map((each) => each.q)),
+);
+
+const ownAnswer = fields<OwnAnswer>({ q: id, given: nullable(given), final: flag, n: optional(count) });
+const sheetPicture = fields<SheetPicture>({ round: id, shut: optional(yes), own: list(ownAnswer, ROUND_QUESTIONS_MAX) });
 
 const hostSeat = fields<HostSeat>({ seat, name, hero, state: oneOf(["in", "away"]) });
 
@@ -142,8 +159,9 @@ export const hostPicture: Check<HostPicture> = fields<HostPicture>({
   hostN: count,
   now: moment,
   seats: list(hostSeat, MAX_SEATS),
-  open: optional(fields({ q: id, ends: nullable(moment), answered: list(seat, MAX_SEATS) })),
+  open: optional(fields<NonNullable<HostPicture["open"]>>({ q: id, ends: nullable(moment), answered: list(seat, MAX_SEATS), round: optional(id) })),
   frozen: optional(frozenSet),
+  sheet: optional(yes),
 });
 
 /** Checks the room's whole picture as a phone gets it. */
@@ -159,4 +177,5 @@ export const phonePicture: Check<PhonePicture> = fields<PhonePicture>({
   ends: nullable(moment),
   own: optional(ownAnswer),
   ownMore: optional(list(ownAnswer, MORE_MAX, 1)),
+  sheet: optional(sheetPicture),
 });
