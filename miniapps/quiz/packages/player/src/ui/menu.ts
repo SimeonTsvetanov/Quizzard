@@ -1,6 +1,7 @@
 // The menu (M): every screen as a grid to jump to; whether questions run by themselves, the sound and
 // the heroes; the black screen and a break; the tools; the keys; and, apart at the end, starting again. On a touch
 // screen (a phone, a tablet) the switches and the language come first, the grid after them and no keys (D-09).
+import { EXTENSIBLE } from "../game/extensible.ts";
 import { BREAK_MINUTES, type GameState } from "../game/state.ts";
 import { MENU_LANGUAGES, type Lang } from "../hero-types.ts";
 import { menuLanguageName } from "../menu-languages.ts";
@@ -128,11 +129,13 @@ export function menuContent(options: MenuOptions): readonly HTMLElement[] {
   const credits = creditsDoor(env);
   if (credits) tools.append(menuButton("info", credits.title, then(credits.open), { "data-menu": "credits" }));
   if (commands.exit) tools.append(menuButton("x", env.t("control.exit"), then(commands.exit), { "data-menu": "exit" }));
+  // First, on every device: a part an extension adds is about what is happening now (a team at the door).
+  const more = EXTENSIBLE ? (env.extension?.menu?.(options) ?? []) : [];
   const jump = section(env.t("menu.jump"), jumpGrid(options));
   if (isTouch()) {
     const note = h("p", { class: "qp-menu-note", "data-audience-note": "" }, env.t("menu.audienceHint"));
-    return [...switches(options), languageSection(options), pauses(options), tools, note, jump, restartSection(options)];
+    return [...more, ...switches(options), languageSection(options), pauses(options), tools, note, jump, restartSection(options)];
   }
   const keys = h("dl", { class: "qp-keys" }, ...KEY_LINES.flatMap(([key, label]) => [h("dt", {}, h("kbd", {}, key)), h("dd", {}, env.t(label))]));
-  return [jump, ...switches(options), pauses(options), tools, languageSection(options), section(env.t("menu.keys"), keys), restartSection(options)];
+  return [...more, jump, ...switches(options), pauses(options), tools, languageSection(options), section(env.t("menu.keys"), keys), restartSection(options)];
 }

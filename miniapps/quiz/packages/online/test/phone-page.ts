@@ -47,6 +47,8 @@ export const STILLS: HeroStills = {
 export interface PageOptions {
   readonly hash?: string;
   readonly languages?: readonly string[];
+  /** The way back to what the tab showed before; left out = a tab of its own. */
+  readonly back?: () => void;
   /** Fetches the heroes' chunk; left out = the stand-in figures at once. */
   readonly loadHeroes?: () => Promise<HeroStills>;
   /** Fetches a language's texts; left out = the page's own chunks. */
@@ -71,7 +73,7 @@ export function openPage(room: PhoneRoom, options: PageOptions = {}): TestPage {
   const wall = { now: WALL };
   const page = startJoinPage({
     root, rooms: "http://localhost:8787", home: "/", brand: { name: "Quizmage", logo: "/logo.svg" }, languages: options.languages ?? ["en-GB"],
-    location: { hash: options.hash ?? "", pathname: "/join/", replace, showPin },
+    location: { hash: options.hash ?? "", pathname: "/join/", replace, showPin, back: options.back },
     onLanguage: (lang) => { languages.push(lang); },
     createSocket: room.createSocket, random: () => 0, now: () => clock.now, wall: () => wall.now,
     loadHeroes: options.loadHeroes ?? (() => Promise.resolve(STILLS)), loadTexts: options.loadTexts,

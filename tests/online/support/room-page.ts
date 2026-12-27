@@ -27,6 +27,8 @@ export interface SavedOnline {
   readonly pin: string;
   readonly key?: string;
   readonly phase: string;
+  /** The room's seat of each team of the game, by the team's id (empty in the lobby). */
+  readonly seats?: Readonly<Record<string, number>>;
   readonly lobby: readonly { readonly seat: number; readonly name: string; readonly hero: string }[];
 }
 

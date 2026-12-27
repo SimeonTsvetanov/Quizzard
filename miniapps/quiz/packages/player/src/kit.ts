@@ -23,6 +23,8 @@ export { finalStandingsOf } from "./game/shootout.ts";
 // Through the render entry, as the creator imports it: an extension's lazy chunk that reached only part of it would cut
 // the creator's first-open chunks in two (online ARCHITECTURE §2 "Cost").
 export { h, icon, type StageIcon } from "./render/index.ts";
+export { releaseAfterPointer } from "./render/h.ts";
+export { openDialog, type DialogOptions, type Overlay } from "./ui/dialog.ts";
 export { pillButton, roundButton } from "./views/parts.ts";
 export { barButton } from "./ui/bar.ts";
 export { confirmDialog, type ConfirmOptions } from "./ui/confirm.ts";

@@ -32,6 +32,8 @@ export const en = {
   "team.join": "Join the game",
   "team.save": "Save",
   "team.cancel": "Cancel",
+  "host.note": "You run this game on this device. It is saved.",
+  "host.back": "Back to the game",
   "lobby.title": "You're in the game",
   "lobby.text": "The quiz starts any moment. The questions come here, on this phone.",
   "lobby.edit": "Change name or hero",

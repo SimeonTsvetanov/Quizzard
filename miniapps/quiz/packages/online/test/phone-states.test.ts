@@ -68,13 +68,18 @@ describe("coming back (a reload)", () => {
     expect(titleOf(root)).toBe("You're in the game");
   });
 
-  it("forgets the seat of another room when the QR code of a new game is scanned", async () => {
+  it("asks the room of a new game's QR code; the seat of the last one is kept until the new room seats the team", async () => {
     const room = new PhoneRoom();
     await joined(room);
     const { root } = await reload(room, "#111222");
-    expect(localStorage.getItem(JOIN_KEY)).toBeNull();
+    expect(localStorage.getItem(JOIN_KEY)).toContain(ROOM_PIN);
     expect(room.sockets.at(-1)?.url).toContain("/rooms/111222/");
-    expect(root.querySelector("input[name=pin]")).toBeNull();
+    expect(titleOf(root)).toBe("Your team");
+    typeInto(root.querySelector<HTMLInputElement>("input[name=team]"), "Cats");
+    press(root, "Join the game");
+    await settle(room);
+    expect(localStorage.getItem(JOIN_KEY)).toContain("111222");
+    expect(localStorage.getItem(JOIN_KEY)).not.toContain(ROOM_PIN);
   });
 
   it("ignores a kept seat whose room has outlived its life, and a broken one", async () => {

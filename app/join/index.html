@@ -11,6 +11,20 @@
     <!-- Reached only by its address (the room's QR code, quizmage.com/join#PIN): never indexed, in no sitemap or menu. -->
     <meta name="robots" content="noindex, nofollow" />
     <title>Play online — %APP_NAME%</title>
+    <!-- The card a chat app shows under a room's link (the invitation of the host's lobby). One page for every room: the
+         PIN is after the `#` and never reaches a server, so the card promises no quiz's name. -->
+    <meta name="description" content="Pick a team name and a hero, then answer on your phone. Free, no account." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="%APP_NAME%" />
+    <meta property="og:title" content="Join the quiz on %APP_NAME%" />
+    <meta property="og:description" content="Pick a team name and a hero, then answer on your phone. Free, no account." />
+    <meta property="og:url" content="%APP_URL%join/" />
+    <meta property="og:image" content="%OG_IMAGE_URL%" />
+    <meta property="og:image:type" content="%OG_IMAGE_TYPE%" />
+    <meta property="og:image:width" content="%OG_IMAGE_WIDTH%" />
+    <meta property="og:image:height" content="%OG_IMAGE_HEIGHT%" />
+    <meta property="og:image:alt" content="%APP_OG_IMAGE_ALT%" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="application-name" content="%APP_NAME%" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F5F7" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />

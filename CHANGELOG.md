@@ -4,6 +4,13 @@ All notable user-facing changes. Format: Keep a Changelog · SemVer.
 
 ## [Unreleased]
 
+## [0.84.0] - 2026-12-27
+### Added
+- **Play online: send the room as a link.** Under the PIN in the lobby are two buttons: **Share** opens your device's share menu, **Copy invitation** puts it on the clipboard. The invitation names the quiz and holds a link that opens the room straight at the team's name, and the PIN. For a team that comes late, both are also in the game's menu.
+### Fixed
+- **Play online:** a tap on an old room's link no longer costs a team its place in the game it is playing.
+- **Play online:** a link to another room now works also while the join page is open, and the quizmaster who opens the room's own link gets a button back to the game.
+
 ## [0.83.1] - 2026-12-27
 ### Fixed
 - **Play online:** the row that shows who has answered lay over the questions, most of all over the Golden pyramid's on a tablet. It now has its own place on every slide, for 1 to 13 teams, on a tablet, a phone, a laptop and a big screen. When a slide is full, the pictures and the heroes get smaller first; a question is never covered.

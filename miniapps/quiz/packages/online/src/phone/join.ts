@@ -4,14 +4,13 @@
 // each fetched again when it fails (retry.ts); the page checks its socket whenever it wakes (wake.ts).
 import { phoneStart } from "@simeonts/quizzard-quiz-online-core";
 import { phoneActions } from "./actions.ts";
-import { pinOfHash } from "./address.ts";
+import { begin, followHash } from "./enter.ts";
 import { loadHeroStills } from "./hero-art.ts";
 import { browserLang } from "./i18n/index.ts";
 import { createLateSeen } from "./late-seen.ts";
 import { loadWithRetry } from "./retry.ts";
-import { type JoinOptions, type Run, lookAgain, openRoom, render, setLanguage, step } from "./run.ts";
+import { type JoinOptions, type Run, lookAgain, render, setLanguage, step } from "./run.ts";
 import { screenOf } from "./screen.ts";
-import { forgetKeptSeat, readKeptSeat } from "./storage.ts";
 import { watchWake } from "./wake.ts";
 
 export type { JoinOptions, PageLocation } from "./run.ts";
@@ -21,26 +20,10 @@ export const LOOK_EVERY_MS = 4_000;
 
 /** A running page. */
 export interface JoinPage {
+  /** The address's `#` changed under the open page (another room's link was tapped): goes to that room. */
+  followHash(hash: string): void;
   /** Stops the socket and the timers (tests; a page simply ends). */
   stop(): void;
-}
-
-/** Where the page begins: the kept seat's room, the address's PIN, or nothing yet. */
-function begin(run: Run): void {
-  const kept = readKeptSeat((run.options.wall ?? (() => Date.now()))());
-  const hashPin = pinOfHash(run.options.location.hash);
-  if (kept !== null && (hashPin === null || hashPin === kept.pin)) {
-    run.draft.pin = kept.pin;
-    run.page = { ...run.page, room: kept.pin, model: phoneStart(kept), hadSeat: true };
-    openRoom(run);
-    return;
-  }
-  // A seat of another room: a QR code of a new game was scanned, that room is the past.
-  if (kept !== null) forgetKeptSeat();
-  if (hashPin === null) return;
-  run.draft.pin = hashPin;
-  run.page = { ...run.page, room: hashPin };
-  openRoom(run);
 }
 
 /**
@@ -71,6 +54,7 @@ export function startJoinPage(options: JoinOptions): JoinPage {
     if (screenOf(run.page).kind === "team" && (run.page.model.link === "looking" || run.page.model.link === "on")) lookAgain(run);
   }, LOOK_EVERY_MS);
   return {
+    followHash: (hash) => { followHash(run, hash); },
     stop: () => {
       isRunning = false;
       run.loading = null;

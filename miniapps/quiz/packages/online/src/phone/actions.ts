@@ -4,7 +4,8 @@
 // keeps it (`cleanName`).
 import { answerFault, cleanName, phoneStart } from "@simeonts/quizzard-quiz-online-core";
 import { PIN_DIGITS, reloadAddress } from "./address.ts";
-import { type Run, clocksOf, lookAgain, newTeam, openRoom, render, step } from "./run.ts";
+import { enterRoom } from "./enter.ts";
+import { type Run, clocksOf, lookAgain, newTeam, render, step } from "./run.ts";
 import { forgetKeptSeat } from "./storage.ts";
 import { liveQuestion } from "./viewing.ts";
 import type { PhoneActions } from "./views/context.ts";
@@ -70,7 +71,7 @@ function reload(run: Run): void {
   run.options.location.replace(reloadAddress(run.options.location.pathname, run.roomVersion ?? run.page.model.speak, room, fresh));
 }
 
-/** "Join" on the PIN screen: six digits, then the room is asked (`look`); fewer digits say so under the field. */
+/** "Join" on the PIN screen: six digits, then the room is asked (enter.ts); fewer digits say so under the field. */
 function enterPin(run: Run): void {
   const pin = run.draft.pin;
   if (pin.length !== PIN_DIGITS) {
@@ -79,8 +80,7 @@ function enterPin(run: Run): void {
     return;
   }
   run.options.location.showPin(pin);
-  run.page = { ...run.page, room: pin, model: phoneStart(), pinError: null, teamError: null, away: false, hadSeat: false };
-  openRoom(run);
+  enterRoom(run, pin);
   render(run);
 }
 

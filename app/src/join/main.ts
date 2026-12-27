@@ -10,7 +10,7 @@ const base = new URL("../", document.baseURI).pathname;
 const appName = document.querySelector<HTMLMetaElement>('meta[name="application-name"]')?.content ?? "";
 
 if (root !== null) {
-  startJoinPage({
+  const page = startJoinPage({
     root,
     rooms: __QUIZZARD_ROOMS__,
     home: base,
@@ -23,10 +23,14 @@ if (root !== null) {
       replace: (url) => { location.replace(url); },
       // An empty PIN ("Join another game") takes the `#` out too, so a reload opens the PIN screen.
       showPin: (pin) => { history.replaceState(null, "", `${location.pathname}${location.search}${pin === "" ? "" : `#${pin}`}`); },
+      // An installed app opens the link in the window it has (manifest launch_handler): what it showed is one step back.
+      ...(history.length > 1 ? { back: () => { history.back(); } } : {}),
     },
     onLanguage: (lang, title) => {
       document.documentElement.lang = lang;
       document.title = `${title} — ${appName}`;
     },
   });
+  // Another room's link tapped while the page is open: only the `#` differs, so the browser loads nothing.
+  addEventListener("hashchange", () => { page.followHash(location.hash); });
 }
