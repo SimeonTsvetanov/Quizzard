@@ -68,7 +68,7 @@ test("Back closes what is open first: a list, a window, an alert", async ({ page
   await expect(desk(page)).toBeVisible();
 });
 
-test("the window made narrower and wider: the same question, its typed text and the way back, both ways", async ({ page }) => {
+test("the window made narrower and wider: the same question, its typed text and the way back, both ways", { tag: "@key" }, async ({ page }) => {
   await page.setViewportSize(WIDE);
   await openQuiz(page);
   await root(page).locator('[data-focus="question:q2"]').click();

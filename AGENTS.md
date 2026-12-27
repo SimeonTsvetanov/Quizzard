@@ -13,7 +13,12 @@ creator) behind a `mount` contract; all of their code and data live in this repo
 - Follow the forge plugin (`forge` + `forge-standards`). Cloud session without the plugin: read
   `simeonts-microapp-forge/plugins/*/skills/*/SKILL.md` for the area, then only the chapters it
   points to; agents are in `plugins/*/agents/*.md`.
-- Run `pnpm verify` before saying "done"; keep working while it fails. Never weaken a lint rule or a test.
+- **Test only what a change touches** (Moni, 2026-12-27, until he calls the app production ready): `pnpm verify` (unit tests of the
+  changed files only) + the browser specs of the screen that changed, once, on `chromium` (`pnpm e2e <spec> --project=chromium`; the
+  phone project only when the phone's look changed). Never the whole suite, never a second pass "for the final state". The push to
+  `main` runs `verify` and the 11 `@key` tests before Deploy. `pnpm verify:all` + the full e2e only when Moni asks.
+- New tests: one for a bug that happened or for something that can lose a person's work. None for looks, sizes or wording.
+- Keep working while a check fails. Never weaken a lint rule; never skip a red test to get green.
 - The Pages path comes only from `app.config.basePath` (Vite, generate, Playwright); storage keys use
   `app.id` (`quizzard:v1:*`). Never derive one from the other.
 - Languages (docs/languages/SPEC.md + PLAN.md): one address per language — English at `basePath`, every other one in its folder
@@ -61,4 +66,4 @@ miniapps/quiz   Quiz creator (written here, Level 1; docs/quiz-creator/SPEC.md +
   (`"scope": "miniapp"` scenarios, opened from Home — a hash URL would not reload between them).
 
 ## Commands
-`pnpm i` · `pnpm dev` · `pnpm generate` · `pnpm verify` (generate+lint+typecheck+test+mascot:check+docs:check+build+size) · `pnpm e2e` (after `pnpm build`; `vite preview` at `http://localhost:4173/`) · `pnpm docs:images` · `pnpm docs:images:online` (the Play online guide's pictures; after `pnpm build`, starts the local room server) CI: a push to `main` runs `verify`, then Deploy; five-browser e2e on pull requests and manual runs of `ci.yml`.
+`pnpm i` · `pnpm dev` · `pnpm generate` · `pnpm verify` (generate+lint+typecheck+unit tests of the change+docs:check+build+size) · `pnpm verify:all` (every unit test) · `pnpm e2e:key` (11 key tests) · `pnpm e2e` (after `pnpm build`; `vite preview` at `http://localhost:4173/`) · `pnpm docs:images` · `pnpm docs:images:online` (the Play online guide's pictures; after `pnpm build`, starts the local room server) CI: a push to `main` runs `verify` + the key tests, then Deploy; everything on five browsers on pull requests and manual runs of `ci.yml`.

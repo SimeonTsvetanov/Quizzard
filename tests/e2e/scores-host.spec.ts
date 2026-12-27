@@ -231,7 +231,7 @@ test.describe("without a service worker", () => {
     ]);
   });
 
-  test("a game saved by the standalone site shows in #/scores, and one played here is saved where the standalone site reads it", async ({
+  test("a game saved by the standalone site shows in #/scores, and one played here is saved where the standalone site reads it", { tag: "@key" }, async ({
     page,
   }) => {
     await openWithGame(page);

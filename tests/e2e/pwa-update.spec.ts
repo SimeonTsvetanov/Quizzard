@@ -265,7 +265,7 @@ test("a version downloaded in an earlier visit goes in at the start, in a tool, 
   await expect(updateNote(page)).toHaveCount(0);
 });
 
-test("a deploy is found by the start alone (no update() call): an untouched start puts it in", async ({ page }) => {
+test("a deploy is found by the start alone (no update() call): an untouched start puts it in", { tag: "@key" }, async ({ page }) => {
   await openControlled(page);
   await page.context().addCookies([{ name: "e2e-next-deploy", value: String(Date.now()), url: page.url() }]);
   const loads = await countLoads(page);
