@@ -136,6 +136,23 @@
     }
   }
 
+  /* Where a line has no mark of its own: it belongs to the one above it. */
+  .quiz-row-blank {
+    flex: none;
+    width: 18px;
+  }
+
+  /* What a rule of the round gives: said, not set. */
+  .quiz-row-line > :is(.quiz-fixed-value, .quiz-fixed-line) {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    background: none;
+    font-size: var(--text-md);
+    font-weight: var(--weight-regular);
+    text-align: end;
+  }
+
   .quiz-row-name {
     flex: none;
     font-size: var(--text-md);

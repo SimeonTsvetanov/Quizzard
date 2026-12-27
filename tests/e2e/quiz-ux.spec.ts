@@ -411,7 +411,7 @@ test("S5 + T1–T4: the editor adds another question that starts like the last o
   await expect(root(page).locator("fieldset", { has: page.locator('input[name="quiz-answer-type"]') }).locator("[data-sticky-note]")).toBeVisible();
   await expect(root(page).locator("[data-correct-caption]")).toHaveText("Correct");
   // Enter walks the options and adds one after the last.
-  const options = root(page).locator('.quiz-options input[type="text"]');
+  const options = root(page).locator('.quiz-options [data-option-text]');
   await options.first().fill("Queen");
   await page.keyboard.press("Enter");
   await expect(options.nth(1)).toBeFocused();

@@ -148,7 +148,7 @@
         box-shadow: inset 0 0 0 2px var(--color-success-text);
       }
 
-      &:focus-within:has(input[type="text"]:focus-visible) {
+      &:focus-within:has(.quiz-option-text:focus-visible) {
         outline: var(--focus-ring-width) solid var(--color-focus);
         outline-offset: 1px;
       }
@@ -157,7 +157,6 @@
         padding-inline: var(--space-1);
         background: transparent;
         outline: none;
-        text-overflow: ellipsis;
       }
     }
 
@@ -194,8 +193,18 @@
       font-size: var(--text-md);
 
       @media (hover: hover) {
-        &:hover {
+        &:hover:not([aria-disabled="true"]) {
           background: var(--color-fill);
+        }
+      }
+
+      /* "8 options at most" is a fact, not a button. */
+      &[aria-disabled="true"] {
+        background: transparent;
+        color: var(--color-text-secondary);
+
+        & > svg {
+          display: none;
         }
       }
     }

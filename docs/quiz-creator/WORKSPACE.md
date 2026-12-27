@@ -78,13 +78,14 @@ a phone everything stays as it is.
 **Middle.** A question: kind, question, its file, how it is answered, the answers. Choice: two columns, one when an answer is
 long. A wanted file says so in the file's place. The foot has one button: "Next question ›", on the round's last question
 "+ Add question"; Ctrl/Cmd+Enter does the same. No "Done": everything is saved as it is typed. "In round" is in ⋯ ("Move to
-another round"). A round: its name, time, points (with the note), kind and answer type for new questions, answers one by one,
-follow by themselves, rules, "use for all its questions"; special rounds and the free game show their own fields. An empty
-quiz: the round chooser stands here, drawn as the start, not as a dialog. An empty round: one sentence and "+ Add question"
+another round"). A round: its name, answers one by one, follow by themselves, kind and answer type for new questions, "use for all
+its questions"; a round with a task of its own also the text for the screen. An option grows by lines while it is written, so the
+author always reads all of it. An empty quiz: the round chooser stands here, drawn as the start, not as a dialog. An empty round: one sentence and "+ Add question"
 (filled), "Write questions with AI" (quiet).
 
 **Right.** The live slide (a round: the slide that opens it), Show answer under it, then what is rare: time, points and note,
-explanation, music, picture/sound/video with the answer, wanted answer, the host's note. Closed rows show their value, one opens
+explanation, music, picture/sound/video with the answer, wanted answer, the host's note. A round has the same card in the same
+place: time and points per question (or a special round's own values), note, rules for the teams, a task's music. Closed rows show their value, one opens
 at a time in place. A value of the round reads "30 s · from the round"; changed, it offers the way back.
 
 **Selecting** changes only what is selected: the outline keeps its scroll and focus, the form is drawn anew, nothing flashes. It
@@ -104,7 +105,8 @@ A round or question that nobody has touched is "empty", not "Not finished"; Play
 
 ## 5. Phone and narrow windows (< 1100 px)
 The same steps as today. Taken over: one filled button per screen, selected options as tints, ⋯ instead of the row of six icons
-(the drag handle stays), the quiz card's ⋯ menu, calm empty rounds. Nothing else moves.
+(the drag handle stays), the quiz card's ⋯ menu, calm empty rounds. A round's ⋯ stands on its title's line; "Questions hidden —
+tap to show" is itself what shows them. Nothing else moves.
 
 ## 6. How it is proved
 - A script measures at 1100×700, 1280×720, 1440×810, 1920×1080, 2560×1300 and Moni's tablet (1400×840), en/bg/de, both themes:
@@ -127,7 +129,7 @@ shell's header, the quiz's ⋯ and the windows it opens · `notes` what must be 
 find, foot · `reconcile` rows drawn anew only when what they say changed · `pane` a pane's redraw · `question-pane` + `form-foot` +
 `question-rows`, `round-pane` + `round-foot` + `round-slides`, `start-pane` the middle and the right column · `rows` a row that
 holds a control or opens · `fit-options` one or two columns of options · `play/opening.ts` the player's own opening slide.
-CSS: `workspace.css` (frame, bar), `outline.css`, `desk-form.css`, `desk-side.css`. The shell gives one more optional place,
+CSS: `workspace.css` (frame, bar), `outline.css`, `desk-form.css`, `desk-side.css`, `desk-rows.css`. The shell gives one more optional place,
 `slots.headerTitle`, beside its logo.
 
 **Redraw.** `App.draw()` asks the workspace first (`view.workspace.redraw`): while it is on show for the same quiz and
@@ -158,6 +160,10 @@ file being picked, a note that must be read.
   round's own head.
 - *The note to the points* is a row of its own; steppers stay short. "From the round" is words only where the column has room for
   them; the way back to the round's value is always there.
+- *"To finish" is amber* in both themes; red is an error, or deleting. *"8 options at most"* is muted text, not a button.
+- *Music* is a row like the others, also in a task round: one press shows the field (the phone keeps its fold). An opened row comes
+  into view, and "With the answer" is open by itself while its file is waited for.
+- *A list that asks before it deletes* closes first, so "Cancel" gives the focus back to its "⋯".
 - *Rounds with a task* show what the teams see and, under it, the slide that opens the round; the tiebreak shows its first question.
   An empty round says so in the slide's place. "New questions are" is not asked of rounds whose questions are fixed.
 - *What is missing* stands in quiet words beside the form's button; the coloured mark is the dot in the outline.

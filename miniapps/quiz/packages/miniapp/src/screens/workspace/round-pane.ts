@@ -1,5 +1,6 @@
-// A round in the workspace: its settings in the middle — name, time, points, what a new question starts as, how it is
-// played, the rules (round-settings.ts, the same parts the phone's strip folds) — and at the right the slide that opens it.
+// A round in the workspace (its settings are round-settings.ts, the same parts the phone's strip folds): in the middle its
+// name, how it is played and what a new question starts as; at the right the slide that opens it and, in the same place as
+// a question's, the rows of its time, points and rules.
 // Its foot goes on to its questions; an empty round says so there, where the first question is added.
 import { ROUND_NAME_MAX, type Round, canAddQuestion, isApart, playedRounds, renameRound, shapeOf } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../../app/state.ts";
@@ -46,13 +47,15 @@ function nameOf(app: App, round: Round, onEdit: () => void): HTMLElement {
   });
 }
 
-/** The time, the points with their note, the rules and a task's own music, a line each. */
+/** The time, the points with their note or a special round's values, the rules and a task's own music, a line each. */
 function valueRows(desk: Desk, { time, points, rules, music }: RoundParts & { readonly music: HTMLElement | null }, live: () => Round | undefined): { readonly element: HTMLElement; update(): void } {
   const { t } = desk.app;
   const lines = [lineRow({ mark: "time", label: time.label }, [time.element], time.note)];
   const folds: FoldRow[] = [];
   const none = t("desk.none");
-  if ("fields" in points) {
+  if ("values" in points) {
+    lines.push(...points.values.map(({ label, control, note }, index) => lineRow({ label, ...(index === 0 ? { mark: "points" as const } : {}) }, [control], note)));
+  } else {
     lines.push(lineRow({ mark: "points", label: points.label }, [points.fields.stepper()], points.fields.note));
     folds.push(foldRow({ id: "points-note", mark: "note", label: t("points.note"), none, value: () => live()?.defaults.points.note ?? "", body: [points.fields.noteInput, h("p", { class: "quiz-hint" }, t("points.hint"))] }));
   }
@@ -88,8 +91,6 @@ export function roundPane(desk: Desk, round: Round): Pane {
   const foot = roundFoot(desk, id);
   const opening = isApart(round, app.env.registries.rounds) ? questionSlide(app, id, { side, signal }) : openingSlide(app, id, signal);
   const own = roundKindUis.get(kind)?.ownScreen;
-  // Two slides can be taller than the column, and nothing in it takes the focus: the column does, so the keyboard scrolls it.
-  if (own) for (const [name, value] of [["tabindex", "0"], ["role", "group"], ["aria-label", app.t("desk.captionTask")]] as const) side.setAttribute(name, value);
   let rows: ReturnType<typeof valueRows> | null = null;
   const edited = (): void => {
     rows?.update();
@@ -106,15 +107,17 @@ export function roundPane(desk: Desk, round: Round): Pane {
     const parts = roundParts(app, round, edited);
     const task = own ? taskParts(app, round, own, edited) : null;
     rows = valueRows(desk, { ...parts, music: task?.music ?? null }, () => liveRound(app, id)?.round);
-    const body = [nameOf(app, round, edited), ...("blocks" in parts.points ? parts.points.blocks : []), rows.element, parts.applyAll, task?.extra ?? null, ...parts.play, ...(shapeOf(round, app.env.registries) ? [] : parts.defaults), ...fixedNote(app, round)].filter((part) => part !== null);
+    const body = [nameOf(app, round, edited), task?.extra ?? null, ...parts.play, ...(shapeOf(round, app.env.registries) ? [] : parts.defaults), parts.applyAll, ...fixedNote(app, round)].filter((part) => part !== null);
     middle.replaceChildren(roundHead(app, round), h("div", { class: "quiz-desk-form-body", "data-scroller": "" }, ...body), foot.element);
     foot.update();
-    slides = task ? [taskSlide(app, task), opening] : [opening];
-    side.replaceChildren(...slides.map((slide) => slide.element));
+    // The rows stand where a question has them; a task's opening, the second slide, comes after them.
+    const first = task ? taskSlide(app, task) : opening;
+    slides = task ? [first, opening] : [first];
+    side.replaceChildren(first.element, rows.element, ...(task ? [opening.element] : []));
     opening.refresh();
   };
   const refresh = createRefresh({
-    boxes: [middle], signal, draw,
+    boxes: [middle, side], signal, draw,
     snapshot: () => {
       const now = liveRound(app, id);
       return now ? [now.round, now.index, now.quiz.rounds.length, app.current?.media.length] : [];

@@ -50,7 +50,7 @@ const SIZES = [
   { width: 360, height: 740 },
   { width: 390, height: 844 },
   { width: 740, height: 360 },
-  { width: 1440, height: 900 },
+  { width: 1090, height: 900 }, // the widest window with the phone's steps; a computer's sizes are quiz-desk-layout.spec.ts
 ] as const;
 
 for (const lang of ["en", "bg", "de"] as const satisfies readonly Lang[]) {

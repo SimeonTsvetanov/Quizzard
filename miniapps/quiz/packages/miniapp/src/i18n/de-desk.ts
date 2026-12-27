@@ -2,6 +2,7 @@
 export const deDesk = {
   desk: {
     outline: "Runden und Fragen",
+    outlineEmpty: "Hier stehen später deine Runden.",
     hideTexts: "Fragen verbergen",
     hideTextsHint: "Fragen verbergen, wenn andere deinen Bildschirm sehen",
     newQuestion: "Neue Frage",

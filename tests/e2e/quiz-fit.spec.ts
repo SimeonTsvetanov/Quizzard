@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openQuiz, pubNight, root, screen, stage, type SeedFile } from "./support/quiz-ux.ts";
-import { tool } from "./support/quiz-desk.ts";
+import { isDesk, tool, useSteps } from "./support/quiz-desk.ts";
 
 // A slide never cuts its text (Moni 2026-11-25): a long answer, question or text with the answer is drawn
 // smaller until all of it is on the slide — in the editor's live preview and on the thumbnails
@@ -38,8 +38,8 @@ async function cut(slide: Locator): Promise<{ below: number; clipped: number }> 
 }
 
 async function openQuestion(page: Page, number: number): Promise<Locator> {
-  await root(page).locator(".quiz-round-open").first().click();
-  await root(page).getByRole("button", { name: new RegExp(`^Question ${String(number)}`) }).first().click();
+  if (!isDesk(page)) await root(page).locator(".quiz-round-open").first().click();
+  await root(page).locator(`[data-focus="question:q${String(number)}"]`).click();
   await expect(screen(page, "editor")).toBeVisible();
   return screen(page, "editor").locator("[data-live-slide] .quiz-slide");
 }
@@ -47,8 +47,9 @@ async function openQuestion(page: Page, number: number): Promise<Locator> {
 // The live preview stands beside the form on a wide screen; a phone's editor opens the Preview screen instead.
 test.skip(({ isMobile }) => isMobile, "the live preview is a wide-screen part");
 
-for (const number of [1, 2, 3]) {
-  test(`the live preview shows all of a long text, question and answer side (question ${String(number)})`, async ({ page }) => {
+for (const [number, place] of [[1, "the workspace"], [2, "the workspace"], [3, "the workspace"], [2, "the steps of a narrow window"]] as const) {
+  test(`the live preview shows all of a long text, question and answer side (question ${String(number)}, ${place})`, async ({ page }) => {
+    if (place !== "the workspace") await useSteps(page);
     await page.goto("#/quiz");
     await openQuiz(page, longTexts());
     let slide = await openQuestion(page, number);
@@ -81,7 +82,7 @@ test("a long word of the answer is never broken over two lines: the answer is dr
     isWide: element.scrollWidth > element.clientWidth + 1,
   }))).toEqual({ isBroken: false, isWide: false });
   // The same on the stage, where the picture leaves the answer a narrow column.
-  await page.goBack();
+  if (!isDesk(page)) await page.goBack();
   await tool(page).locator("[data-play-quiz]").click();
   const shown = stage(page).locator(".quiz-slide[data-reveal] .quiz-slide-right");
   for (let press = 0; press < 12 && !(await shown.isVisible()); press += 1) await page.keyboard.press("Space");

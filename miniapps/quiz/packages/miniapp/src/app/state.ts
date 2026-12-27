@@ -17,10 +17,12 @@ export interface WorkspaceView {
   /** How many of the tool's history entries lay below the one it was last drawn in. */
   readonly depth: number;
   /**
-   * Brings the panes up to date with the route and the quiz, then focuses `focus`.
+   * Brings the panes up to date with the route and the quiz, with the row that `focus` names open.
    * @returns `false` when it cannot show them (another screen, quiz or language, a narrower window): the screen is drawn anew
    */
   redraw(focus?: string): boolean;
+  /** Where a move's focus goes: the first match in the panes, then in the host's header. */
+  readonly find: (focus: string) => HTMLElement | null;
 }
 
 /** What survives a redraw of the screen but is not part of the quiz. */

@@ -73,6 +73,10 @@ test("a round and the tiebreak: added, named, moved, duplicated, deleted with Un
   await fromMenu(history, "data-duplicate");
   await expect(root(page).locator("[data-round-card]")).toHaveCount(4);
   await fromMenu(history, "data-delete"); // it has questions: asked first
+  await page.keyboard.press("Escape"); // nothing is deleted, and the focus is back on what opened the list
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(history.locator("[data-more]")).toBeFocused();
+  await fromMenu(history, "data-delete");
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete round" }).click();
   await expect(root(page).locator('[data-round-card="r1"]')).toHaveCount(0);
   await undoToast(page).click();
@@ -88,7 +92,7 @@ test("a round and the tiebreak: added, named, moved, duplicated, deleted with Un
 
   await fromMenu(history, "data-play-from");
   await page.locator("[data-unfinished-go]").click(); // the safe added above has nothing in it yet: said before the game
-  await expect(stage(page).locator('[data-view="rules-view"]')).toContainText("History");
+  await expect(stage(page).locator('[data-view="rules"]')).toContainText("History");
 });
 
 test("a round's settings: time, points and their note, rules, applied to all, the two switches, what new questions are", async ({ page }) => {
@@ -97,10 +101,10 @@ test("a round's settings: time, points and their note, rules, applied to all, th
   await side(page).locator("[data-seconds]").fill("20"); // a time of its own: something the round can be applied to
   await side(page).locator("[data-seconds]").press("Tab");
   await roundRow(page, "r1").click();
-  await form(page).locator("[data-seconds]").fill("45");
-  await form(page).locator("[data-seconds]").press("Tab");
-  await form(page).locator("[data-points]").fill("2");
-  await form(page).locator("[data-points]").press("Tab");
+  await side(page).locator("[data-seconds]").fill("45");
+  await side(page).locator("[data-seconds]").press("Tab");
+  await side(page).locator("[data-points]").fill("2");
+  await side(page).locator("[data-points]").press("Tab");
   await (await unfold(page, "points-note")).getByRole("textbox").fill("one for each half");
   await expect(root(page).locator('[data-row="points-note"]')).toContainText("one for each half");
   await (await unfold(page, "rules")).locator("[data-round-rules]").fill("No phones.");
@@ -217,7 +221,7 @@ test("a question's “⋯”: preview, play from here, the ends, another round, 
   await expect(slide(page)).toContainText("birthday girl");
   await expect((await unfold(page, "music")).locator("[data-music-input]")).toBeAttached(); // one press, no second fold inside
   await expect(root(page).locator('[data-row-box="music"] [data-music-choose]')).toBeVisible();
-  await expect(form(page).locator('[data-round-value="first"]')).toHaveValue("3");
+  await expect(side(page).locator('[data-round-value="first"]')).toHaveValue("3");
   await roundRow(page, "rk").click();
   await row(page, "k1").click(); // a free game's task is its one question
   await form(page).locator("[data-prompt]").fill("Fold the longest paper plane");
@@ -227,10 +231,29 @@ test("a question's “⋯”: preview, play from here, the ends, another round, 
 test("a quiz without a round asks for the first one in the middle; a round without a question for its first", async ({ page }) => {
   await openQuiz(page, pubNight({ rounds: [] }));
   await expect(root(page).locator("[data-hide-texts]")).toBeHidden(); // no texts yet, nothing to hide
+  await expect(root(page).locator("[data-outline-empty]")).toHaveText("Your rounds will be listed here.");
   await form(page).locator("[data-pick-standard]").click();
   await expect(root(page).locator("[data-round-card]")).toHaveCount(1);
+  await expect(root(page).locator("[data-outline-empty]")).toBeHidden();
   await expect(side(page)).toContainText("This round has no questions yet.");
   await form(page).locator(":is([data-add-question], [data-round-add])").first().click();
   await expect(root(page).locator("[data-prompt]")).toBeFocused();
   await expect(root(page).locator("[data-question]")).toHaveCount(1);
+});
+
+test("an option is read whole while it is written: it grows by lines, takes no line break, and Enter goes on to the next", async ({ page }) => {
+  await openQuiz(page, everyKind());
+  await row(page, "q3").click();
+  const options = form(page).locator("[data-option-text]");
+  const isWhole = (field: Locator): Promise<boolean> => field.evaluate((one) => one.scrollHeight <= one.clientHeight + 1 && one.scrollWidth <= one.clientWidth + 1);
+  for (const field of await options.all()) expect(await isWhole(field)).toBe(true);
+  const [first, second] = [options.first(), options.nth(1)];
+  const before = (await first.boundingBox())?.height ?? 0;
+  await first.fill("A long answer that its author must be able to read from the first word to the last one, all of it at once\nand more");
+  await expect(first).toHaveValue("A long answer that its author must be able to read from the first word to the last one, all of it at once and more");
+  await expect.poll(async () => (await first.boundingBox())?.height ?? 0).toBeGreaterThan(before);
+  expect(await isWhole(first)).toBe(true);
+  await first.press("Enter");
+  await expect(second).toBeFocused();
+  await expect(form(page).locator("[data-add-option]")).toHaveText("8 options at most");
 });

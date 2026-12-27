@@ -5,6 +5,7 @@
 export const enDesk = {
   desk: {
     outline: "Rounds and questions",
+    outlineEmpty: "Your rounds will be listed here.",
     hideTexts: "Hide the questions",
     hideTextsHint: "Hide the questions when people can see your screen",
     newQuestion: "New question",

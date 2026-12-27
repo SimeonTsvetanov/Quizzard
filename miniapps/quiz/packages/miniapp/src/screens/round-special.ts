@@ -1,5 +1,6 @@
 // What a special round (SPEC §10) shows in its settings instead of the points fields: its rule in a
-// line, and — for a Safe — the bonus for the whole code, a stepper 0–20 with what it adds up to.
+// line, and — for a Safe — the bonus for the whole code, a stepper 0–20 with what it adds up to. Each is a value with
+// its name and its line, put together by the phone's strip (round-settings.ts) or the workspace's rows.
 import { ROUND_VALUE_MAX, ROUND_VALUE_MIN, type Round, SAFE_BONUS_MAX, SAFE_BONUS_MIN, roundMaxPoints, safeBonus, setRoundBonus, setRoundValue, shapeOf } from "@simeonts/quizzard-quiz-core";
 import type { App } from "../app/state.ts";
 import { iconButton } from "../dom/controls.ts";
@@ -7,8 +8,15 @@ import { h } from "../dom/h.ts";
 import type { TextKey } from "../i18n/translate.ts";
 import { roundKindUis } from "../round-kinds-ui.ts";
 
+/** One value of a round, for the arrangement that shows it: a name, what is set or said, and the line under it. */
+export interface RoundValue {
+  readonly label: string;
+  readonly control: HTMLElement;
+  readonly note: HTMLElement | null;
+}
+
 /** The Safe's bonus: − [n] +, and "5 + 3 = 8 points" under it. */
-function bonusField(app: App, round: Round, onChange: () => void): HTMLElement {
+function bonusField(app: App, round: Round, onChange: () => void): RoundValue {
   const { t } = app;
   let current = safeBonus(round);
   const field = h("input", { type: "text", inputmode: "numeric", class: "quiz-input quiz-number", maxlength: "2", autocomplete: "off", enterkeyhint: "done", "aria-label": t("roundKind.bonus"), "data-bonus": "" });
@@ -34,11 +42,11 @@ function bonusField(app: App, round: Round, onChange: () => void): HTMLElement {
   less.addEventListener("click", () => { commit(current - 1); });
   more.addEventListener("click", () => { commit(current + 1); });
   show();
-  return h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, t("roundKind.bonus")), h("div", { class: "quiz-stepper", role: "group", "aria-label": t("roundKind.bonus") }, less, field, more), hint);
+  return { label: t("roundKind.bonus"), control: h("div", { class: "quiz-stepper", role: "group", "aria-label": t("roundKind.bonus") }, less, field, more), note: hint };
 }
 
 /** One of a round kind's own whole numbers (a prize, the most points): − [n] +, 0–20. */
-function valueField(app: App, round: Round, value: { readonly key: string; readonly label: TextKey }, onChange: () => void): HTMLElement {
+function valueField(app: App, round: Round, value: { readonly key: string; readonly label: TextKey }, onChange: () => void): RoundValue {
   const { t } = app;
   const label = t(value.label);
   // A round whose data lacks the value plays with the kind's own default (core): the field shows that, not 0.
@@ -70,7 +78,7 @@ function valueField(app: App, round: Round, value: { readonly key: string; reado
   less.addEventListener("click", () => { commit(current - 1); });
   more.addEventListener("click", () => { commit(current + 1); });
   show();
-  return h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, label), h("div", { class: "quiz-stepper", role: "group", "aria-label": label }, less, field, more));
+  return { label, control: h("div", { class: "quiz-stepper", role: "group", "aria-label": label }, less, field, more), note: null };
 }
 
 /**
@@ -79,7 +87,7 @@ function valueField(app: App, round: Round, value: { readonly key: string; reado
  * @param round - the round as it is now
  * @param onChange - called after the bonus changed
  */
-export function specialPoints(app: App, round: Round, onChange: () => void): HTMLElement[] | null {
+export function specialPoints(app: App, round: Round, onChange: () => void): readonly RoundValue[] | null {
   const shape = shapeOf(round, app.env.registries);
   const rule = shape ? roundKindUis.get(round.kind)?.points : undefined;
   if (rule === undefined) return null;
@@ -87,7 +95,7 @@ export function specialPoints(app: App, round: Round, onChange: () => void): HTM
   const most = app.t("unit.points", { count: roundMaxPoints(round), n: String(roundMaxPoints(round)) });
   // A kind that keeps a bonus in its own data (the Safe) offers it here; its line under the bonus says the whole.
   const hasBonus = shape?.defaultData?.()["bonus"] !== undefined;
-  const points = h("div", { class: "quiz-group", "data-points-fixed": "" }, h("span", { class: "quiz-label" }, t("roundKind.pointsLabel")), h("p", { class: "quiz-fixed-value" }, t(rule)), ...(hasBonus ? [] : [h("p", { class: "quiz-hint" }, most)]));
+  const points: RoundValue = { label: t("roundKind.pointsLabel"), control: h("p", { class: "quiz-fixed-value", "data-points-fixed": "" }, t(rule)), note: hasBonus ? null : h("p", { class: "quiz-hint" }, most) };
   const values = (roundKindUis.get(round.kind)?.values ?? []).map((value) => valueField(app, round, value, onChange));
   return hasBonus ? [points, bonusField(app, round, onChange)] : [points, ...values];
 }

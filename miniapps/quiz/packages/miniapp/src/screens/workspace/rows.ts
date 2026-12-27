@@ -11,14 +11,17 @@ interface RowFace {
   readonly label: string;
 }
 
+/** The place of a mark on a line that belongs to the one above it. */
+const noMark = (): HTMLElement => h("span", { class: "quiz-row-blank", "aria-hidden": "true" });
+
 /**
  * A row that holds its control.
- * @param face - its mark and its name
+ * @param face - its mark and its name; without a mark the line belongs to the one above it
  * @param controls - what stands at its end: where the value comes from, and the control
  * @param under - the line under it, empty until a limit or a reason must be said
  */
-export function lineRow({ mark, label }: RowFace, controls: readonly HTMLElement[], under: HTMLElement): HTMLElement {
-  return h("div", { class: "quiz-row" }, h("div", { class: "quiz-row-line" }, icon(mark, 18), h("span", { class: "quiz-row-name", "aria-hidden": "true" }, label), ...controls), under);
+export function lineRow({ mark, label }: Partial<RowFace> & Pick<RowFace, "label">, controls: readonly HTMLElement[], under: HTMLElement | null): HTMLElement {
+  return h("div", { class: "quiz-row" }, h("div", { class: "quiz-row-line" }, mark === undefined ? noMark() : icon(mark, 18), h("span", { class: "quiz-row-name", "aria-hidden": "true" }, label), ...controls), ...(under ? [under] : []));
 }
 
 /** Inputs of {@link foldRow}. */

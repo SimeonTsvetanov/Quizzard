@@ -7,6 +7,12 @@
 @import "./desk-rows.css";
 
 @layer components {
+  /* Something is still to be done: amber in both themes. The shell's warning alone is a red orange in the light one, too near
+     an error. Here and not among the mini-app's tokens, which do not reach the bar in the shell's header; ≥ 3:1 on both grounds. */
+  :is(.quiz-desk, .quiz-bar-title) {
+    --quiz-due: color-mix(in oklch, var(--color-warning-text) 62%, var(--color-highlight));
+  }
+
   /* || Components: workspace frame */
   .quiz-desk {
     --quiz-desk-gap: var(--space-4);
@@ -191,7 +197,7 @@
       width: var(--space-2);
       height: var(--space-2);
       border-radius: var(--radius-full);
-      background: var(--color-warning-text);
+      background: var(--quiz-due);
     }
 
     /* A line of small text to the eye, a target of its own to the finger. */

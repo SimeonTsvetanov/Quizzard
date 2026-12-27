@@ -66,7 +66,7 @@ describe("drawing a tool's change", () => {
 
   it("over the workspace asks at once although a field has the focus or a window is open: its panes wait by themselves", () => {
     const { app, host, keeper, draws, field, end } = setUp();
-    app.view.workspace = { depth: 1, redraw: () => true };
+    app.view.workspace = { depth: 1, redraw: () => true, find: () => null };
     field().focus();
     host.append(Object.assign(document.createElement("dialog"), { open: true }));
     keeper.redraw();

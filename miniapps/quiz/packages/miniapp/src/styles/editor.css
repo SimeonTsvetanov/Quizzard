@@ -257,6 +257,15 @@
     gap: var(--space-1);
   }
 
+  /* An option's text is read whole while it is written: one line, then as many as it needs. */
+  textarea.quiz-option-text {
+    min-height: var(--tap-target);
+    padding-block: calc((var(--tap-target) - 1lh) / 2);
+    overflow: hidden;
+    overflow-wrap: break-word;
+    resize: none;
+  }
+
   .quiz-option-letter {
     min-width: var(--space-5);
     font-family: var(--font-display);

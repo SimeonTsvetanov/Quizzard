@@ -12,7 +12,7 @@ import { pointsText } from "../render/slide.ts";
 import { kindChoices } from "../ui-registry.ts";
 import { answerOptions } from "./question-pickers.ts";
 import { copyRound, removeRound } from "./round-moves.ts";
-import { specialPoints } from "./round-special.ts";
+import { type RoundValue, specialPoints } from "./round-special.ts";
 import { roundKindUis, timesInMinutes } from "../round-kinds-ui.ts";
 import { type PointsFields, type SecondsField, minutesField, minutesNumber, pointsFields, secondsField } from "./value-fields.ts";
 
@@ -88,7 +88,7 @@ function playSwitches(app: App, round: Round, edit: (change: (quiz: Quiz) => Qui
 }
 
 /** The round's own points; or, where a rule gives them, what says so: a special round's values, the tiebreak's "none". */
-type RoundPoints = { readonly label: string; readonly fields: PointsFields } | { readonly blocks: readonly HTMLElement[] };
+type RoundPoints = { readonly label: string; readonly fields: PointsFields } | { readonly values: readonly RoundValue[] };
 
 /** A round's settings, each once: the phone's steps fold them in a strip, the workspace shows them as its form. */
 export interface RoundParts {
@@ -113,9 +113,9 @@ function rulesField(app: App, round: Round, edit: (change: (quiz: Quiz) => Quiz)
 /** A round's points: its own fields, a special round's rule (round-special.ts), or why the tiebreak has none. */
 function pointsPart(app: App, round: Round, edit: (change: (quiz: Quiz) => Quiz) => void, onChange: () => void): RoundPoints {
   const { t } = app;
-  if (isApart(round, app.env.registries.rounds)) return { blocks: [h("div", { class: "quiz-group", "data-tiebreak-points": "" }, h("span", { class: "quiz-label" }, t("round.points")), h("p", { class: "quiz-fixed-line" }, t("tiebreak.points")))] };
+  if (isApart(round, app.env.registries.rounds)) return { values: [{ label: t("round.points"), control: h("p", { class: "quiz-fixed-line", "data-tiebreak-points": "" }, t("tiebreak.points")), note: null }] };
   const special = specialPoints(app, round, onChange);
-  if (special) return { blocks: special };
+  if (special) return { values: special };
   const label = t("round.points");
   return { label, fields: pointsFields(app, label, round.defaults.points, (value) => { edit((quiz) => setRoundDefaults(quiz, round.id, { points: value })); }) };
 }
@@ -175,7 +175,7 @@ function stripActions(app: App, round: Round): HTMLElement {
 /** The time and the points as the strip shows them: a name over its fields. */
 function valueGroups({ time, points }: RoundParts, t: App["t"]): HTMLElement[] {
   const group = (label: string, ...parts: HTMLElement[]): HTMLElement => h("div", { class: "quiz-group" }, h("span", { class: "quiz-label" }, label), ...parts);
-  const shown = "blocks" in points ? points.blocks : [group(points.label, points.fields.element, points.fields.note, h("p", { class: "quiz-hint" }, t("points.hint")))];
+  const shown = "values" in points ? points.values.map(({ label, control, note }) => group(label, control, ...(note ? [note] : []))) : [group(points.label, points.fields.element, points.fields.note, h("p", { class: "quiz-hint" }, t("points.hint")))];
   return [group(time.label, time.element, time.note), ...shown];
 }
 

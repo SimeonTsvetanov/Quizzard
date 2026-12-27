@@ -105,17 +105,6 @@ function leave(app: App): void {
   cleanup?.();
 }
 
-/** The first element a selector finds in the creator's own places: its screen, then what it shows in the host's header. */
-function findOwn(app: App, selector: string): HTMLElement | null {
-  const { headerActions, headerTitle } = app.context.slots;
-  const places = app.view.workspace === null ? [app.host] : [app.host, headerActions, headerTitle];
-  for (const place of places) {
-    const found = place?.querySelector<HTMLElement>(selector);
-    if (found) return found;
-  }
-  return null;
-}
-
 /** Whether the focus is somewhere in the creator's own places. */
 function hasFocus(app: App): boolean {
   const { headerActions, headerTitle } = app.context.slots;
@@ -123,16 +112,21 @@ function hasFocus(app: App): boolean {
   return app.host.contains(at) || (app.view.workspace !== null && (headerActions.contains(at) || headerTitle?.contains(at) === true));
 }
 
-function draw(app: App, focus?: string): void {
-  if (app.view.workspace?.redraw(focus) === true) return;
+/** Draws the screen on show in the place of the last one. */
+function drawAnew(app: App): void {
   leave(app);
   const quiz = app.current?.quiz;
   const screen = app.route.screen === "library" || !quiz || !app.screens ? libraryScreen(app) : app.screens[app.route.screen](app, quiz);
   screen.toggleAttribute("data-entering", app.view.isEntering);
   app.view.isEntering = false;
   app.host.replaceChildren(screen);
+}
+
+function draw(app: App, focus?: string): void {
+  if (app.view.workspace?.redraw(focus) !== true) drawAnew(app);
   if (focus === undefined) return;
-  const target = findOwn(app, focus);
+  const { workspace } = app.view;
+  const target = workspace ? workspace.find(focus) : app.host.querySelector<HTMLElement>(focus);
   target?.focus();
   if (app.view.selectNext && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) target.select();
   app.view.selectNext = false;

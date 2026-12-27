@@ -462,7 +462,7 @@ test("library: rename in place, duplicate, and an empty quiz is deleted without 
   await newQuizWindow(page).getByRole("button", { name: "Create" }).click();
   await newQuizWindow(page).getByRole("button", { name: "Close" }).click();
   await roundCards(page).first().locator(".quiz-round-open").click();
-  await fromMenu(root(page).locator(".quiz-round-tools"), "data-delete");
+  await fromMenu(root(page).locator(".quiz-round-head"), "data-delete");
   await expect(roundCards(page)).toHaveCount(0);
   await expect(root(page).getByLabel("Quiz name")).toHaveValue("New quiz");
   await root(page).getByRole("button", { name: "Your quizzes" }).click();

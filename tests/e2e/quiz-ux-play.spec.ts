@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { LONG_NOTE, hiddenLines, control, focused, openQuiz, panel, playWithHeroes as play, pubNight, root, stage, stored, view, fixedCast, castName } from "./support/quiz-ux.ts";
-import { tool } from "./support/quiz-desk.ts";
+import { isDesk, tool } from "./support/quiz-desk.ts";
 
 // Quiz creator — the player's side of the UX review of 2026-11-24 (docs/quiz-creator/UX-REVIEW-2026-11-24.md).
 
@@ -348,9 +348,10 @@ test("a game that is opened again says it continues and offers Start again; the 
 // Moni 2026-11-26: per round — answers one by one or all at once, and whether it moves on by itself.
 test("round settings: answers all at once skip the answer slides; a round moved on by hand keeps its question when time is up", async ({ page }) => {
   await openQuiz(page);
-  await root(page).locator(".quiz-round-open").first().click();
-  const settings = root(page).locator("[data-round-settings]");
-  await settings.locator("summary").click();
+  await root(page).locator('[data-focus="round:r1"]').click();
+  // On a computer the settings are the round's form; on a phone a fold over its questions.
+  const settings = root(page).locator(isDesk(page) ? ".quiz-desk-form" : "[data-round-settings]");
+  if (!isDesk(page)) await settings.locator("summary").click();
   await expect(settings.locator("[data-round-one-by-one]")).toBeChecked();
   await expect(settings.locator("[data-round-auto]")).toBeChecked();
   await settings.locator("[data-round-one-by-one]").uncheck();

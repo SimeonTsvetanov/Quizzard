@@ -56,7 +56,7 @@ for (const [width, height] of SIZES) {
       await page.keyboard.press("Escape");
       await expect(root(page).locator("[data-sheet]")).toHaveCount(0);
       await expect(more).toBeFocused();
-      const trash = root(page).locator('.quiz-round-tools [data-round-action="more"]');
+      const trash = root(page).locator('.quiz-round-head [data-round-action="more"]');
       await trash.click();
       await root(page).locator("[data-sheet] [data-delete]").click();
       await expect(page.getByRole("alertdialog")).toContainText("Delete “History”?");

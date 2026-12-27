@@ -54,9 +54,26 @@ function questionList(app: App, quiz: Quiz, round: Round, mode: ListMode): HTMLE
   return find ? h("div", { class: "quiz-questions-found" }, find, list) : list;
 }
 
-/** "Questions are hidden — tap the eye to show": on show only while they are blurred (round.css), A-01, B-07. */
-function hiddenNote(app: App): HTMLElement {
-  return h("p", { class: "quiz-hint quiz-hidden-note", "data-hidden-note": "" }, icon("eye", 18), h("span", {}, app.t("round.hiddenNote")));
+/**
+ * The line over the questions that says whether they are hidden, and changes it: they are blurred until the host asks to
+ * see them, for the players may be watching this screen (Moni 2026-11-26; A-01, B-07).
+ */
+function peekLine(app: App): HTMLElement {
+  const words = h("span");
+  const mark = h("span", { class: "quiz-peek-mark" });
+  const line = h("button", { type: "button", class: "quiz-peek", "data-round-action": "peek" }, mark, words);
+  const say = (): void => {
+    const isShown = app.view.showsQuestions;
+    mark.replaceChildren(icon(isShown ? "eyeOff" : "eye", 18));
+    words.textContent = app.t(isShown ? "round.shownNote" : "round.hiddenNote");
+  };
+  line.addEventListener("click", () => {
+    app.view.showsQuestions = !app.view.showsQuestions;
+    say();
+    line.closest("[data-round]")?.toggleAttribute("data-questions-hidden", !app.view.showsQuestions);
+  });
+  say();
+  return line;
 }
 
 /**
@@ -102,19 +119,12 @@ function viewToggle(app: App, mode: ListMode): HTMLElement {
   return h("div", { class: "quiz-segments", role: "group", "aria-label": t("round.view.label") }, button("cards", "cards"), button("list", "list"));
 }
 
-/** The round's own buttons in its header: the eye that shows its questions, and "⋯" with everything else. */
-function headActions(app: App, quiz: Quiz, round: Round): HTMLElement {
+/** The round's "⋯", at the end of its title's line. */
+function moreButton(app: App, quiz: Quiz, round: Round): HTMLButtonElement {
   const { t } = app;
   const more = iconButton("more", isApart(round, app.env.registries.rounds) ? t("tiebreak.more") : t("round.more", { name: shownRoundName(app, quiz, round) }), { "data-round-action": "more", "aria-haspopup": "dialog" });
   more.addEventListener("click", () => { roundMore(app, round.id, more); });
-  // The questions are blurred until the host asks to see them: the players may be watching this screen (Moni 2026-11-26).
-  const peek = iconButton("eye", t("round.showQuestions"), { "data-round-action": "peek", "aria-pressed": String(app.view.showsQuestions) });
-  peek.addEventListener("click", () => {
-    app.view.showsQuestions = !app.view.showsQuestions;
-    peek.setAttribute("aria-pressed", String(app.view.showsQuestions));
-    peek.closest("[data-round]")?.toggleAttribute("data-questions-hidden", !app.view.showsQuestions);
-  });
-  return h("div", { class: "quiz-round-tools" }, peek, more);
+  return more;
 }
 
 /** "2 not finished": a way to the first unfinished question of the round; nothing when all are finished. */
@@ -167,12 +177,13 @@ export function roundPane(app: App, quiz: Quiz, round: Round): HTMLElement {
   const badge = unfinishedLink(app, round);
   const head = h("div", { class: "quiz-round-head" },
     h("span", { class: "quiz-round-number", "aria-hidden": "true", ...(shapeOf(round, app.env.registries) || isTiebreak ? { "data-round-kind": round.kind } : {}) }, isTiebreak ? icon("tiebreak", 22) : String(number)),
-    h("div", { class: "quiz-round-names" }, h("h2", { class: "visually-hidden", id: "quiz-round-title", tabindex: "-1", "data-screen-title": "" }, isTiebreak ? t("tiebreak.section") : t("round.title", { n: number, name: shownRoundName(app, quiz, round) })), name, h("div", { class: "quiz-round-line" }, ...[kindBadge(app, round)].filter((part) => part !== null), summary, ...(badge ? [badge] : []), headActions(app, quiz, round))));
+    h("div", { class: "quiz-round-names" }, h("h2", { class: "visually-hidden", id: "quiz-round-title", tabindex: "-1", "data-screen-title": "" }, isTiebreak ? t("tiebreak.section") : t("round.title", { n: number, name: shownRoundName(app, quiz, round) })), name, h("div", { class: "quiz-round-line" }, ...[kindBadge(app, round)].filter((part) => part !== null), summary, ...(badge ? [badge] : []))),
+    moreButton(app, quiz, round));
   const bar = h("div", { class: "quiz-round-bar" }, h("h3", { class: "quiz-section" }, t("round.questions")), ...(round.questions.length > 0 ? [viewToggle(app, mode)] : []));
   return h("section", { class: "quiz-pane quiz-pane--round", "aria-labelledby": "quiz-round-title", "data-round": round.id, ...(app.view.showsQuestions ? {} : { "data-questions-hidden": "" }) },
     backLink(quiz.name === "" ? t("quiz.unnamed") : quiz.name, () => { up(app); }, "quiz-narrow-only"),
     head,
     roundSettings(app, round, refresh),
     // "Write questions with AI" before "Add question": on a phone that bar is sticky and must be the last thing, so it rests under the list at the page's end.
-    ...(own ? [list] : [bar, ...(round.questions.length > 0 ? [hiddenNote(app)] : []), list, ...aiQuestions(app, round), ...addControl(app, round)]));
+    ...(own ? [peekLine(app), list] : [bar, ...(round.questions.length > 0 ? [peekLine(app)] : []), list, ...aiQuestions(app, round), ...addControl(app, round)]));
 }

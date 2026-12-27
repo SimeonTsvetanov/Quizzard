@@ -2,6 +2,7 @@
 export const bgDesk = {
   desk: {
     outline: "Рундове и въпроси",
+    outlineEmpty: "Тук ще се подреждат рундовете ви.",
     hideTexts: "Скрий въпросите",
     hideTextsHint: "Скрий въпросите, когато други виждат екрана ви",
     newQuestion: "Нов въпрос",

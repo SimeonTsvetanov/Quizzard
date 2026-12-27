@@ -28,14 +28,11 @@ function openRounds({ app, openRounds: open }: Desk, focus: string | undefined):
   if (round) open.add(round.id);
 }
 
-/** Puts the focus where a move asked for it: "Add question" is the round's own, in its form or else at the end of its rows. */
-function placeFocus(app: App, element: HTMLElement, focus: string): void {
+/** Where a move's focus goes: "Add question" is the round's own, in its form or else at the end of its rows. */
+function findFocus(app: App, element: HTMLElement, focus: string): HTMLElement | null {
   const { headerActions, headerTitle } = app.context.slots;
   const own = focus === "[data-add-question]" ? (element.querySelector<HTMLElement>("[data-round-add]") ?? element.querySelector<HTMLElement>(`[data-selected] ${focus}`)) : null;
-  const target = own ?? [element, headerActions, headerTitle].map((place) => place?.querySelector<HTMLElement>(focus)).find((found) => found != null);
-  target?.focus();
-  if (app.view.selectNext && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) target.select();
-  app.view.selectNext = false;
+  return own ?? [element, headerActions, headerTitle].map((place) => place?.querySelector<HTMLElement>(focus)).find((found) => found != null) ?? null;
 }
 
 /**
@@ -80,9 +77,9 @@ export function workspaceScreen(app: App, quiz: Quiz): HTMLElement {
       columns.update(focus !== undefined);
       desk.follow();
       desk.refreshWindow?.();
-      if (focus !== undefined) placeFocus(app, element, focus);
       return true;
     },
+    find: (focus) => findFocus(app, element, focus),
   };
   app.view.workspace = view;
   app.view.isLeavingDesk = true; // when the next screen of this quiz is a narrow one (deck.ts)

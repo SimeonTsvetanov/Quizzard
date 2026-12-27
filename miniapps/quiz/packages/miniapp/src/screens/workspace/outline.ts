@@ -135,7 +135,8 @@ export function outline(desk: Desk): DeskPart {
   const foot = outlineFoot(desk);
   const element = h("nav", { class: "quiz-desk-outline", "aria-label": t("desk.outline") });
   const hide = eye(app, element);
-  element.append(h("div", { class: "quiz-desk-outline-head" }, h("h2", { class: "quiz-desk-title" }, t("desk.outline")), hide), find.element, rows, foot.element);
+  const none = h("p", { class: "quiz-desk-empty", "data-outline-empty": "" }, t("desk.outlineEmpty"));
+  element.append(h("div", { class: "quiz-desk-outline-head" }, h("h2", { class: "quiz-desk-title" }, t("desk.outline")), hide), find.element, none, rows, foot.element);
   let shown = "";
   function update(): void {
     const quiz = app.current?.quiz;
@@ -154,7 +155,9 @@ export function outline(desk: Desk): DeskPart {
     syncTabStop(rows);
     find.update();
     foot.update();
-    hide.hidden = quiz.rounds.length === 0; // nothing to hide yet
+    // Nothing to hide yet, and the empty column says what comes here.
+    hide.hidden = quiz.rounds.length === 0;
+    none.hidden = !hide.hidden;
     // What was just selected comes into sight; the column stays where it is for everything else.
     const now = JSON.stringify(app.route);
     if (now !== shown) rows.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });

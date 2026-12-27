@@ -10,6 +10,7 @@ import { choiceAnswerSlide, optionLetter } from "@simeonts/quizzard-quiz-player/
 import { iconButton, labelButton } from "../dom/controls.ts";
 import { h } from "../dom/h.ts";
 import { icon } from "../dom/icons.ts";
+import { nameField } from "../dom/name-field.ts";
 import { type AnswerEditorContext, type AnswerUi, answerUi } from "../ui-registry.ts";
 
 /** The editor's state: the answer as it is now, and where its rows are drawn. */
@@ -34,15 +35,14 @@ function row(editor: ChoiceEditor, index: number): HTMLElement {
   correct.checked = editor.answer.correct.includes(option.id);
   correct.addEventListener("change", () => { report(editor, toggleCorrect(editor.answer, option.id)); });
   const tick = h("label", { class: "quiz-option-tick", title: t("choice.correct", { letter }) }, correct, h("span", { class: "quiz-option-mark" }, icon("check", 18)));
-  const text = h("input", { type: "text", class: "quiz-input", maxlength: String(OPTION_TEXT_MAX), autocomplete: "off", enterkeyhint: "next", "aria-label": t("choice.option", { letter }), placeholder: t("choice.option", { letter }) });
-  text.value = option.text;
-  text.addEventListener("input", () => { report(editor, setOptionText(editor.answer, option.id, text.value)); });
-  // Enter goes on to the next option; in the last one it adds one (none past the limit).
-  text.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || event.ctrlKey || event.metaKey) return;
-    event.preventDefault();
-    const next = textInputs(editor)[index + 1];
-    if (next) next.focus(); else editor.add.click();
+  const text = nameField({
+    look: "quiz-input quiz-option-text", value: option.text, max: OPTION_TEXT_MAX, label: t("choice.option", { letter }), placeholder: t("choice.option", { letter }), props: { enterkeyhint: "next", "data-option-text": "" },
+    onInput: (value) => { report(editor, setOptionText(editor.answer, option.id, value)); },
+    // Enter goes on to the next option; in the last one it adds one (none past the limit).
+    onEnter: () => {
+      const next = textInputs(editor)[index + 1];
+      if (next) next.focus(); else editor.add.click();
+    },
   });
   const remove = iconButton("x", t("choice.remove", { letter }), { class: "quiz-option-remove" });
   remove.disabled = !canRemoveOption(editor.answer);
@@ -51,7 +51,7 @@ function row(editor: ChoiceEditor, index: number): HTMLElement {
 }
 
 function textInputs(editor: ChoiceEditor): HTMLElement[] {
-  return [...editor.rows.querySelectorAll<HTMLElement>('input[type="text"]')];
+  return [...editor.rows.querySelectorAll<HTMLElement>("[data-option-text]")];
 }
 
 /** Removes an option; one that had text can be brought back with Undo — at its place, ticked as it was. */
@@ -101,7 +101,7 @@ function choiceEditor(context: AnswerEditorContext): HTMLElement {
     if (!canAddOption(editor.answer)) return;
     report(editor, addOption(editor.answer, context.ids));
     draw(editor);
-    [...editor.rows.querySelectorAll<HTMLElement>('input[type="text"]')].at(-1)?.focus();
+    textInputs(editor).at(-1)?.focus();
   });
   draw(editor);
   // The ticks' column has its name above it: what the circle is for is read, not guessed.

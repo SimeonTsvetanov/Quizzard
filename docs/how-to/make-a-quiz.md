@@ -21,7 +21,7 @@ In a window at least 1100 pixels wide, a quiz opens with everything side by side
 - **At the top**: the name of the quiz (select it to change it), its rounds, questions and minutes, **Preview**, **Play**, and the three dots (**More for this quiz**) with **Export to play**, the quiz file, **Print answers**, **Music for the quiz**, **Check the answers with AI** and, when the quiz has free files, **Credits**. **2 to finish** opens the first question that is not finished.
 - **At the left**: the rounds with their questions. Select a round for its settings, or a question to write it. The arrow at the end of a round opens and closes its questions. An orange dot marks what was begun and is not finished. Under the list are **Round**, which adds one, and **With AI**.
 - **In the middle**: the question or the round you selected. **Next question** at its foot goes on; on the last question of a round it is **Add question**.
-- **At the right**: the slide as the teams will see it, **Show answer**, and under it what is rarely set: time, points and a note to them, explanation, music, a picture, sound or video with the answer, and your own note. A row says its value; select it to change it.
+- **At the right**: the slide as the teams will see it, **Show answer**, and under it what is rarely set: time, points and a note to them, explanation, music, a picture, sound or video with the answer, and your own note. For a round: its opening slide, the time and points per question, a note to the points and the rules for the teams. A row says its value; select it to change it.
 
 Back leaves the quiz for **Your quizzes** at once, whatever you selected.
 
@@ -150,7 +150,7 @@ A quiz can have up to 20 rounds. The tiebreak questions are not rounds and are n
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/make-a-quiz/round-dark.png">
-  <img src="../images/make-a-quiz/round-light.png" alt="The round History with the eye button on and its settings open: time, points, and the two switches for answers and for moving on." width="390">
+  <img src="../images/make-a-quiz/round-light.png" alt="The round History with its questions shown and its settings open: time, points, and the two switches for answers and for moving on." width="390">
 </picture>
 
 ## Add a Golden pyramid or a Safe
@@ -292,7 +292,7 @@ A round with 13 questions or more has **Find a question** over them; on a comput
 
 On a computer, the eye over the list of rounds and questions hides its texts while other people look at your screen, and shows them again. The question you have open stays readable.
 
-On a phone and in a smaller window the questions of a round are blurred when you open the quiz, in case the players can see your screen. A line over them says *Questions are hidden — tap the eye to show*. To read them, select the eye button (**Show the questions**) in the round's header, beside the three dots; the line goes away. Select it again to blur them. A question you open is always readable in its editor.
+On a phone and in a smaller window the questions of a round are blurred when you open the quiz, in case the players can see your screen. A line over them says **Questions hidden — tap to show**. Select the line to read them, and again to blur them. A question you open is always readable in its editor.
 
 ## Add music
 

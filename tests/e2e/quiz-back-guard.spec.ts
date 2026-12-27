@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { putInLibrary } from "./support/quiz-db.ts";
-import { tool } from "./support/quiz-desk.ts";
+import { quizPage, tool } from "./support/quiz-desk.ts";
 
 // D-10, the rest (DECISIONS 2026-12-11, P3): the browser's or the phone's Back in the middle of a game asks like ✕ —
 // "Leave the game?", Cancel focused — and the page stays on the game while it asks; Cancel keeps playing, "Leave" or a
@@ -48,14 +48,14 @@ test("Back in the middle of a game asks first: Cancel plays on, a second Back le
   await page.goBack();
   await expect(ask(page)).toBeVisible();
   await page.goBack();
-  await expect(root(page).locator('[data-screen="quiz"]')).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
   await expect(page.locator(".qp-stage")).toHaveCount(0);
   // Leave from the question: the quiz, and Play goes on where the game was.
   await tool(page).locator("[data-play-quiz]").click();
   await expect(shown(page)).toHaveAttribute("data-view", view ?? "");
   await page.goBack();
   await ask(page).getByRole("button", { name: "Leave" }).click();
-  await expect(root(page).locator('[data-screen="quiz"]')).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
   await expect(page.locator(".qp-stage")).toHaveCount(0);
 });
 
@@ -71,7 +71,7 @@ test("Back closes the player's open menu first and the game stays; on the title 
   await page.locator('[data-dialog="menu"] [data-jump-index="0"]').click();
   await expect(shown(page)).toHaveAttribute("data-view", "title");
   await page.goBack();
-  await expect(root(page).locator('[data-screen="quiz"]')).toBeVisible();
+  await expect(quizPage(page)).toBeVisible();
   await expect(ask(page)).toHaveCount(0);
 });
 

@@ -134,7 +134,7 @@ export function openRoundMenu(app: App, options: RoundMenuOptions): void {
   const previewItem: SheetItem = { label: t("menu.previewRound"), icon: "eye", hook: "data-preview", isOff: preview === null, run: run(() => { preview?.(); }) };
   // The tiebreak is only previewed: it is never played from, and it stays last.
   if (isApart(round, app.env.registries.rounds)) {
-    const removal: SheetItem = { label: t("tiebreak.remove"), icon: "trash", hook: "data-delete", isDanger: true, run: run(options.remove) };
+    const removal: SheetItem = { label: t("tiebreak.remove"), icon: "trash", hook: "data-delete", isDanger: true, isAsking: true, run: run(options.remove) };
     openSheet({ host: app.host, title: t("tiebreak.section"), items: [previewItem, removal], closeLabel: t("menu.close"), ...beside(options) });
     return;
   }
@@ -146,7 +146,7 @@ export function openRoundMenu(app: App, options: RoundMenuOptions): void {
     ...steps(app, index, last, options.move),
     ...ends(app, index, last, options.move),
     { label: t("menu.duplicate"), icon: "copy", hook: "data-duplicate", run: run(options.duplicate) },
-    { label: t("menu.delete"), icon: "trash", hook: "data-delete", isDanger: true, run: run(options.remove) },
+    { label: t("menu.delete"), icon: "trash", hook: "data-delete", isDanger: true, isAsking: true, run: run(options.remove) },
   ];
   openSheet({ host: app.host, title: t("round.title", { n: index + 1, name: shownRoundName(app, quiz, round) }), items, closeLabel: t("menu.close"), ...beside(options) });
 }

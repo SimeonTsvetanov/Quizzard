@@ -363,8 +363,8 @@ test("in the quiz creator: Back closes the shell's layers without drawing the sc
   await expect(editor).toHaveCount(0);
   await expect(card).toBeFocused();
   // An alert of the tool through the shell: Back is Cancel, the round keeps its questions, the focus its button.
-  const more = root(page).locator('.quiz-round-tools [data-round-action="more"]');
-  await fromMenu(root(page).locator(".quiz-round-tools"), "data-delete");
+  const more = root(page).locator('.quiz-round-head [data-round-action="more"]');
+  await fromMenu(root(page).locator(".quiz-round-head"), "data-delete");
   await expect(alert(page)).toContainText("Delete “History”?");
   const before = await toolDepth();
   await page.goBack();

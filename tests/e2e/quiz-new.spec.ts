@@ -207,7 +207,8 @@ test("Bulgarian: the wizard asks in Bulgarian and the quiz is stored in it", asy
   await expect(heading(page)).toHaveText("Какъв да е първият рунд?");
   await expect(kinds(page).first()).toContainText("Обикновен");
   await kinds(page).first().click();
-  await expect(root(page).getByRole("button", { name: "Добави въпрос" })).toBeFocused();
+  await expect(addQuestion(page)).toBeFocused();
+  await expect(addQuestion(page)).toHaveAccessibleName("Добави въпрос");
   await expect.poll(() => shapes(page)).toEqual([["Нов куиз", "bg", [["standard", "Рунд 1", 0]]]]);
 });
 

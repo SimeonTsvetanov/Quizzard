@@ -24,6 +24,8 @@ export interface SheetItem {
   readonly isUsual?: boolean;
   /** The line loses something: red words. */
   readonly isDanger?: boolean;
+  /** Its action asks in a dialog of its own: the list closes first, so a "Cancel" there gives the focus back to what opened the list. */
+  readonly isAsking?: boolean;
   /** The second line is read whole (a choice explained in a sentence), not cut to one line. */
   readonly isWrapped?: boolean;
   /** Among the buttons under the list: the way on, drawn solid. */
@@ -74,6 +76,7 @@ export function sheetLine(item: SheetItem, close: () => void): HTMLLIElement {
   if (item.isOff === true) button.setAttribute("aria-disabled", "true");
   button.addEventListener("click", () => {
     if (item.isOff === true) return;
+    if (item.isAsking === true) close();
     if (item.run() !== "stay") close();
   });
   return h("li", {}, button);

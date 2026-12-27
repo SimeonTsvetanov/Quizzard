@@ -168,31 +168,30 @@ test("from 13 questions a round has “Find a question”: a number goes to it, 
 });
 
 for (const mode of ["list", "cards"] as const) {
-  test(`${mode}: while the questions are blurred a line says so and that the eye shows them; the eye keeps its name and state (A-01, B-07)`, async ({ page }) => {
+  test(`${mode}: while the questions are blurred a line says so; the whole line shows them, and hides them again (A-01, B-07)`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openQuizIn(page, "en", roundOf(5));
     await openRound(page);
     await root(page).locator(`[data-view-mode="${mode}"]`).click();
-    const note = root(page).locator("[data-hidden-note]");
-    const eye = root(page).locator("[data-round-action='peek']");
-    await expect(note).toBeVisible();
-    await expect(note).toHaveText("Questions are hidden — tap the eye to show");
-    await expect(eye).toHaveAccessibleName("Show the questions");
-    await expect(eye).toHaveAttribute("aria-pressed", "false");
-    await eye.click();
-    await expect(eye).toHaveAttribute("aria-pressed", "true");
-    await expect(note).toBeHidden();
-    await eye.click();
-    await expect(note).toBeVisible();
+    const line = root(page).locator("[data-round-action='peek']");
+    const hidden = root(page).locator("[data-questions-hidden]");
+    await expect(line).toHaveText("Questions hidden — tap to show");
+    expect((await line.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await line.click();
+    await expect(line).toHaveText("Questions shown — tap to hide");
+    await expect(hidden).toHaveCount(0);
+    await line.click();
+    await expect(line).toHaveText("Questions hidden — tap to show");
+    await expect(hidden).toHaveCount(1);
   });
 }
 
 test("the line of blurred questions in Bulgarian and German", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const [lang, words] of [["bg", "Въпросите са скрити — докоснете окото, за да ги видите"], ["de", "Die Fragen sind verborgen – tippe auf das Auge, um sie zu sehen"]] as const) {
+  for (const [lang, words] of [["bg", "Въпросите са скрити — докоснете, за да ги видите"], ["de", "Fragen verborgen – zum Anzeigen tippen"]] as const) {
     await openQuizIn(page, lang, roundOf(3));
     await openRound(page);
-    await expect(root(page).locator("[data-hidden-note]")).toHaveText(words);
+    await expect(root(page).locator("[data-round-action='peek']")).toHaveText(words);
   }
 });
 

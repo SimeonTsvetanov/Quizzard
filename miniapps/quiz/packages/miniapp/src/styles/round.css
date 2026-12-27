@@ -9,19 +9,13 @@
     gap: var(--space-3);
   }
 
-  /* Under the name: what the round holds, what is not finished, and — at the end — its own buttons. */
+  /* Under the name: what the round holds and what is not finished. */
   .quiz-round-line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-2);
-    min-height: var(--tap-target);
-  }
-
-  .quiz-round-tools {
-    display: flex;
-    flex: none;
-    margin-inline-start: auto;
+    min-height: var(--space-6);
   }
 
   /* "Questions" and how they are shown. */
@@ -93,26 +87,21 @@
     overflow-wrap: break-word;
   }
 
-  /* A round's name and its gist (round-settings.ts): side by side when both fit on one line, else the gist on a line
-     of its own under the name; the chevron stays at the end of the strip either way. */
+  /* A round's name and, under it from the same edge, its gist (round-settings.ts); the chevron stays at the end of the strip. */
   .quiz-settings-head {
     flex: 1;
     min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-2);
+    display: grid;
+    gap: 2px;
   }
 
-  /* "30 s · 1 point · note": never cut. Beside the name only when it fits there on one line, else on a line of its own
-     under it; where it wraps, it wraps between its parts, never inside one ("1 Min.", "· 10 Punkte": round-settings.ts
+  /* "30 s · 1 point · note": never cut; where it wraps, it wraps between its parts, never inside one ("1 Min.", "· 10 Punkte": round-settings.ts
      `gistLine` binds them with no-break spaces), so no line ends with a "·" (layout review 2026-12-09). */
   .quiz-settings-gist {
-    flex: 1 1 auto;
     min-width: 0;
     color: var(--color-text-secondary);
     font-size: var(--text-sm);
-    text-align: end;
+    font-weight: var(--weight-regular);
     overflow-wrap: break-word;
   }
 
@@ -384,25 +373,39 @@
     user-select: none;
   }
 
-  /* The line that says so, and that the eye shows them (Moni 2026-12-11, A-01, B-07): only while they are hidden. */
-  .quiz-hidden-note {
-    display: none;
+  /* The line that says so and changes it: one target, eye and words. */
+  .quiz-peek {
+    display: flex;
     align-items: center;
+    justify-self: start;
     gap: var(--space-2);
+    min-height: var(--tap-target);
     margin: 0;
+    padding: 0 var(--space-2) 0 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--text-md);
+    text-align: start;
+    cursor: pointer;
 
-    & svg {
-      flex: none;
-      color: var(--color-accent-text);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--color-text);
+      }
     }
 
-    [data-questions-hidden] & {
-      display: flex;
+    &:focus-visible {
+      outline: var(--focus-ring-width) solid var(--color-focus);
+      outline-offset: 1px;
     }
   }
 
-  .quiz-round-tools [aria-pressed="true"] {
-    background: var(--color-accent-tint);
+  .quiz-peek-mark {
+    display: grid;
+    flex: none;
     color: var(--color-accent-text);
   }
 }

@@ -1,7 +1,6 @@
-// A name that is edited in place (the quiz's, a round's): one line while it fits, growing to as many
-// lines as the name needs — a long name is never hidden in a one-line box (UX review S7). It is a
-// `<textarea>` that takes no line breaks: Enter ends the name (it is saved as it is typed), a pasted line break
-// becomes a space.
+// A line of text edited in place (the quiz's name, a round's, an option of an answer): one line while it fits, growing to
+// as many lines as the text needs — a long one is never hidden in a one-line box (UX review S7). It is a `<textarea>`
+// that takes no line breaks: Enter ends the text (it is saved as it is typed), a pasted line break becomes a space.
 import { h } from "./h.ts";
 
 /** A device with a touch screen and no mouse or touchpad: Enter there is the on-screen keyboard's "Done". */
@@ -21,7 +20,11 @@ export interface NameFieldOptions {
   readonly placeholder?: string;
   /** More attributes, e.g. `data-*` hooks. */
   readonly props?: Readonly<Record<string, string>>;
-  onInput(value: string): void;
+  /** Its look; a name's when left out. */
+  readonly look?: string;
+  /** What Enter does instead of ending the text, e.g. going on to the next field; not asked for Ctrl or ⌘ + Enter, which is the form's. */
+  readonly onEnter?: () => void;
+  readonly onInput: (value: string) => void;
 }
 
 /**
@@ -29,7 +32,7 @@ export interface NameFieldOptions {
  * the field where there is a keyboard — leaving it put the focus on the page itself, and the next Tab started from the
  * top (audit 2026-12-11, A-03) — and on a touch screen alone it closes the on-screen keyboard, as its "Done" says.
  */
-function takeOneLine(field: HTMLTextAreaElement, onInput: (value: string) => void, fit: () => void): void {
+function takeOneLine(field: HTMLTextAreaElement, { onInput, onEnter }: Pick<NameFieldOptions, "onInput" | "onEnter">, fit: () => void): void {
   field.addEventListener("input", () => {
     if (/[\r\n]/.test(field.value)) field.value = field.value.replace(/\s*[\r\n]+\s*/g, " ");
     fit();
@@ -37,8 +40,10 @@ function takeOneLine(field: HTMLTextAreaElement, onInput: (value: string) => voi
   });
   field.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.isComposing) return;
+    if (onEnter && (event.ctrlKey || event.metaKey)) return;
     event.preventDefault();
-    if (isTouchOnly()) field.blur();
+    if (onEnter) onEnter();
+    else if (isTouchOnly()) field.blur();
   });
 }
 
@@ -47,12 +52,11 @@ function takeOneLine(field: HTMLTextAreaElement, onInput: (value: string) => voi
  * @param options - the name, its limit, its label and the listener
  */
 export function nameField(options: NameFieldOptions): HTMLTextAreaElement {
-  const field = h("textarea", { class: "quiz-title-input", rows: "1", maxlength: String(options.max), autocomplete: "off", enterkeyhint: "done", "aria-label": options.label, ...(options.placeholder === undefined ? {} : { placeholder: options.placeholder }), ...options.props });
+  const field = h("textarea", { class: options.look ?? "quiz-title-input", rows: "1", maxlength: String(options.max), autocomplete: "off", enterkeyhint: "done", "aria-label": options.label, ...(options.placeholder === undefined ? {} : { placeholder: options.placeholder }), ...options.props });
   field.value = options.value;
-  const onInput = (value: string): void => { options.onInput(value); };
   // The browser sizes the field to its text by itself (base.css `field-sizing`), also when the text's size changes.
   if (typeof CSS !== "undefined" && CSS.supports("field-sizing", "content")) {
-    takeOneLine(field, onInput, () => undefined);
+    takeOneLine(field, options, () => undefined);
     return field;
   }
   const fit = (): void => {
@@ -60,7 +64,7 @@ export function nameField(options: NameFieldOptions): HTMLTextAreaElement {
     field.style.height = "auto";
     field.style.height = `${String(field.scrollHeight)}px`;
   };
-  takeOneLine(field, onInput, fit);
+  takeOneLine(field, options, fit);
   // Its height follows its width too (a turn of the phone, the pane next to it): measured once it is
   // on the page and again only when the width changed — never in answer to its own new height.
   let width = -1;

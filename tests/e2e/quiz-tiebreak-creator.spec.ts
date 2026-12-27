@@ -124,7 +124,7 @@ test("TB4-3: the tiebreak keeps its last question; its questions are not played 
   await expect(pane(page).locator(".quiz-qcard .quiz-fact--points, .quiz-qcard [data-slide-points]")).toHaveCount(0);
   await pane(page).locator(".quiz-qcard [data-more]").click();
   await expect(page.locator("[data-sheet] [data-preview]")).toBeVisible();
-  await expect(page.locator("[data-sheet] [data-delete]")).toHaveCount(0);
+  await expect(page.locator("[data-sheet] [data-delete]")).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator("[data-sheet] [data-duplicate]")).toBeEnabled();
   await expect(page.locator("[data-sheet] [data-play-from], [data-sheet] [data-move-round-menu]")).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -171,7 +171,7 @@ test("TB4-4: removed from its card at once with Undo; with written questions it 
   await pane(page).locator(".quiz-qcard-open").first().click();
   await root(page).locator("[data-prompt]").fill("In which year did the Berlin Wall fall?");
   await root(page).locator("[data-done]").click();
-  await fromMenu(pane(page).locator(".quiz-round-tools"), "data-delete");
+  await fromMenu(pane(page).locator(".quiz-round-head"), "data-delete");
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Remove the tiebreak questions?");
   await dialog.getByRole("button", { name: "Remove tiebreak questions" }).click();
