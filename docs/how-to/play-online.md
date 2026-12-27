@@ -70,7 +70,7 @@ The button **2 questions without an answer** under a question opens the first on
 
 The **Golden pyramid** has all its questions on one screen, and there the answers close when the time is up.
 
-You decide when the round ends, also where **Questions follow by themselves** is on: the game goes on from question to question, but stays on the last one after its time is up, so the teams can catch up. Your screen then says **Teams can still change their answers until you close the round**. When they are ready, select **Close the round**. Only the Golden pyramid ends by itself.
+You decide when the round ends, also where **Questions follow by themselves** is on: the game goes on from question to question, but stays on the last one after its time is up, so the teams can catch up. Your screen says **Teams can still change their answers until you close the round**. It says so too as soon as every team has answered the last question. When they are ready, select **Close the round**. Only the Golden pyramid ends by itself.
 
 When the round is over, the phone lists your answers. **The quizmaster has your answers** means that they are on the quizmaster's device. If the phone says instead that an answer did not reach the quizmaster, tell the quizmaster at once.
 

@@ -145,7 +145,7 @@ describe("the bar's main button at the end of an open round", () => {
     expect(button(game)).toBeNull();
   });
 
-  it("is Close the question while the time runs and every team has answered, as before; Close the round once it is up", async () => {
+  it("says what the press closes once every team has answered: the question, or on the last one the round, also with time left", async () => {
     const game = await onRound();
     game.phone(0).type("aq1", "one");
     game.settle();
@@ -153,9 +153,7 @@ describe("the bar's main button at the end of an open round", () => {
     game.next();
     game.phone(0).type("aq2", "two");
     game.settle();
-    expect(button(game)).toBe(closeQuestion);
-    game.timeUp();
-    expect(button(game)).toBe(closeRound);
+    expect([game.state.timer.status, button(game)]).toEqual(["running", closeRound]);
   });
 
   it("is Close the question as before where no earlier answers are open, and on a pyramid", async () => {

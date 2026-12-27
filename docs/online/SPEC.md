@@ -157,7 +157,7 @@ PLAN §1a, is useful or harmless alone, and ships before the room exists.
   rows and the points (the whole name in the title).
 - The QR code is always dark on a white plate, in the dark theme too.
 - "Online play is full for today" (O9) is the host's message, on the teams screen; no phone sees it.
-- A question closes early only by the host's button („Затвори въпроса“ once every team has answered); „Започни“
+- A question closes early only by the host's button („Затвори въпроса“ once every team has answered, „Затвори рунда“ on the last question of an open round); „Започни“
   is in the bar; the default teams go when a room opens; a removed team may join again as a new team; after the
   reveal the phone shows this question's points only; the marking keys are shown in the host's panel only;
   marking on one screen is seen by the room. The phone speaks in the formal plural, as the rest of the app.

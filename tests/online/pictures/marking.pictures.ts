@@ -36,7 +36,7 @@ test("H5a, H5c, H5b, H4a, H4b · marking in the game", async ({ browser, baseURL
   const { phones } = await startedRoom(page, new URL(baseURL ?? "").origin, MARK_TEAMS);
   try {
     await answerAndClose(page, phones, { q1: [open("Джордж Буш-младши"), open("джордж  буш-младши "), open("Бил Клинтън")] });
-    await answerAndClose(page, phones, { q2: [choice("a"), choice("b"), choice("a")] });
+    await answerAndClose(page, phones, { q2: [choice("a"), choice("b"), choice("a")] }, "Затвори рунда");
     await toMarking(page, "Кой американски президент обяви „войната срещу тероризма“?");
     await shootAll(page, "H5a");
 

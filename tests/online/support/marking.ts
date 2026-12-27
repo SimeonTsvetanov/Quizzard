@@ -118,9 +118,10 @@ export function give(seated: SeatedPhone, q: string, given: Given): void {
  * @param page - the host's page
  * @param phones - the phones, in seat order
  * @param answers - by question (the one the room asks first), each phone's answer in seat order
+ * @param button - what the bar's main button says then: on the last question of a round asked one by one, the round
  * @returns the questions the room asked the first phone on that screen
  */
-export async function answerAndClose(page: Page, phones: readonly SeatedPhone[], answers: Readonly<Record<string, readonly Given[]>>): Promise<readonly string[]> {
+export async function answerAndClose(page: Page, phones: readonly SeatedPhone[], answers: Readonly<Record<string, readonly Given[]>>, button: "Затвори въпроса" | "Затвори рунда" = "Затвори въпроса"): Promise<readonly string[]> {
   const [q] = Object.keys(answers);
   if (q === undefined) throw new Error("no question");
   const all = Promise.all(phones.map((seated) => asked(seated, q)));
@@ -133,7 +134,7 @@ export async function answerAndClose(page: Page, phones: readonly SeatedPhone[],
     });
   }
   const next = control(page, "next");
-  await expect(next).toHaveAccessibleName("Затвори въпроса");
+  await expect(next).toHaveAccessibleName(button);
   await next.click();
   return questions;
 }

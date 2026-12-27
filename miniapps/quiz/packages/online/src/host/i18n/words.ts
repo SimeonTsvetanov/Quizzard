@@ -43,7 +43,7 @@ export interface HostWords {
   readonly closeQuestion: string;
   /** The same button where it ends a round whose earlier answers are still open. */
   readonly closeRound: string;
-  /** Over the bar once the time of that round's last question is up: what the game waits for. */
+  /** Over the bar while the button says so: what the press ends. */
   readonly stillOpen: string;
   /** Leaving the lobby asks first. */
   readonly closeTitle: string;

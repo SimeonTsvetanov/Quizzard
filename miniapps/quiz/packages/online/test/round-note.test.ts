@@ -37,6 +37,15 @@ describe("the line over the bar at a round's end", () => {
     expect(note()).toBeNull();
   });
 
+  it("is said with time left too, once every team has answered the last question", async () => {
+    const { game, stop } = await onLast();
+    game.phone(0).type("aq1", "one");
+    game.settle();
+    expect(game.state.timer.leftMs).toBeGreaterThan(0);
+    expect(note()?.textContent).toBe(HOST_WORDS.en.stillOpen);
+    stop();
+  });
+
   it("is not drawn where the page has no host's bar", async () => {
     const { game } = await onLast();
     document.body.replaceChildren();

@@ -1,9 +1,9 @@
 // The line over the control bar at the end of an open round (docs/online/EARLIER-ANSWERS.md E3): the last question's time is
-// up, the teams still catch up, and the game waits for the host. In the host's window only, on the one bar that stands
+// up or every team has answered it, and the teams may still change every answer until the host closes the round. In the host's window only, on the one bar that stands
 // under the stage and under the panel alike, so nothing covers the question.
 import { type ExtensionHost, type SoloQuiz, h } from "@simeonts/quizzard-quiz-player/kit";
-import { waitsForHost } from "../game/round-wait.ts";
 import type { HostWords } from "../i18n/index.ts";
+import { offersRoundEnd } from "./face.ts";
 import { hostRoot } from "./parts.ts";
 
 /**
@@ -20,7 +20,7 @@ export function watchRoundEnd(host: ExtensionHost, quiz: SoloQuiz, words: HostWo
   const line = h("p", { class: "qp-bar-note", role: "status", "data-round-note": "" });
   bar.prepend(line);
   const follow = (): void => {
-    const text = waitsForHost(host.getState(), { quiz }) ? words.stillOpen : "";
+    const text = offersRoundEnd(host.getState(), { quiz }) ? words.stillOpen : "";
     if (line.textContent !== text) line.textContent = text;
   };
   const stop = host.onChange(follow);

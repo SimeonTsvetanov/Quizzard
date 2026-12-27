@@ -11,7 +11,7 @@ import { framesOf, recordSockets, roomSockets } from "./support/sockets.ts";
 // groups and a QR code of the join address (the modules online-core's encoder gives); Start waits for a team; three
 // stand-in phones arrive with names and heroes; a rename and a removal reach the room (the removed phone hears `bye
 // removed`); Start plays exactly the teams left. On the question a team's hero lights up once its phone answered,
-// never what it wrote; "Close the question" once all did locks the room's question and moves on. Then the room stops
+// never what it wrote; "Close the round" (its only question) once all did locks the room's question and moves on. Then the room stops
 // answering: the banner after a few seconds, and "Go on with points by hand" leaves a plain team game with the same
 // teams and points, and no socket is tried again.
 
@@ -32,7 +32,7 @@ function savedGame(page: Page): Promise<{ readonly teams: readonly string[]; rea
   }, GAME_KEY);
 }
 
-test("the host's room: lobby, rename and removal, Start, who has answered, Close the question, and points by hand", async ({ page, baseURL }) => {
+test("the host's room: lobby, rename and removal, Start, who has answered, Close the round, and points by hand", async ({ page, baseURL }) => {
   test.setTimeout(90_000);
   // The room's socket passes through the test, which can cut it and refuse every try after.
   const room: { cut: (() => void) | null; isCut: boolean; tries: number } = { cut: null, isCut: false, tries: 0 };
@@ -120,14 +120,15 @@ test("the host's room: lobby, rename and removal, Start, who has answered, Close
       await expect(team("Dogs")).not.toHaveAttribute("data-answered", "");
       await expect(row.locator(".qp-answered-count")).toContainText("1");
       await expect(row).not.toContainText("Seine");
-      await expect(control(page, "next")).not.toHaveAccessibleName("Close the question");
+      await expect(control(page, "next")).toHaveAccessibleName("Next");
       expect(await axeFindings(page)).toEqual([]);
     });
 
-    await test.step("Dogs answers: all have, and the main button reads Close the question", async () => {
+    await test.step("Dogs answers: all have, and the main button reads Close the round, as this is its only question", async () => {
       answer(dogs, "q1", "Thames");
       await expect(team("Dogs")).toHaveAttribute("data-answered", "");
-      await expect(control(page, "next")).toHaveAccessibleName("Close the question");
+      await expect(control(page, "next")).toHaveAccessibleName("Close the round");
+      await expect(page.locator("[data-round-note]")).toHaveText("Teams can still change their answers until you close the round.");
     });
 
     await test.step("a tap locks the question in the room and the game moves on", async () => {

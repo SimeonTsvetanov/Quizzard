@@ -58,7 +58,7 @@ test("three teams: a row each, a perfect match ticked, Next held, Undo, results 
   try {
     await test.step("the phones answer a written question (the same answer twice, written differently) and a tapped one", async () => {
       await answerAndClose(page, phones, { q1: [open(BUSH), open("джордж  буш-младши "), open("Бил Клинтън")] });
-      await answerAndClose(page, phones, { q2: [choice("a"), choice("b"), choice("a")] });
+      await answerAndClose(page, phones, { q2: [choice("a"), choice("b"), choice("a")] }, "Затвори рунда");
     });
 
     await test.step("the reveal of the written question: a row per team, the two perfect matches ticked, Next held by the third", async () => {
@@ -256,7 +256,7 @@ test("one team on a phone: the marking view on the reveal, never the answer pads
   try {
     await answerAndClose(page, phones, { q1: [open("Буш")] });
     await expect(stage(page).locator(SOLO_PARTS)).toHaveCount(0);
-    await answerAndClose(page, phones, { q2: [choice("a")] });
+    await answerAndClose(page, phones, { q2: [choice("a")] }, "Затвори рунда");
     await toMarking(page, PROMPT_Q1);
     await expect(stage(page).locator(SOLO_PARTS)).toHaveCount(0);
     await expect(marking(page).locator(".qp-mark-row")).toHaveCount(1);
@@ -282,7 +282,7 @@ test("one team on a phone: the marking view on the reveal, never the answer pads
 
     await test.step("a round with its answers together: no answer slides; its score screen marks what waits (v2), then the points", async () => {
       await answerAndClose(page, phones, { v1: [open("Рим")] });
-      await answerAndClose(page, phones, { v2: [open("Барселона")] });
+      await answerAndClose(page, phones, { v2: [open("Барселона")] }, "Затвори рунда");
       // v1 is a perfect match, ticked by the app: the score screen asks only for v2.
       await toMarking(page, PROMPT_V2);
       await expect(marking(page).locator(".qp-mark-step")).toHaveCount(2);
