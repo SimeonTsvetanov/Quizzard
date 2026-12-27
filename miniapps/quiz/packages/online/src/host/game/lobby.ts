@@ -7,8 +7,9 @@ import type { Online, OnlineAction } from "./model.ts";
 type Of<T extends OnlineAction["type"]> = Extract<OnlineAction, { type: T }>;
 
 /**
- * Returns the lobby with a phone's news: in (or renamed), away (kept), gone (out); never more than the room's seats,
- * and nothing more of a seat the host removed.
+ * Returns the lobby with a phone's news: in (or renamed) or away (its phone sleeps: it still has its seat, also when it
+ * joined while this end was away), gone (out); never more than the room's seats, and nothing more of a seat the host
+ * removed.
  * @param online - the online part, in the lobby
  * @param action - the room's news of one seat
  */
@@ -17,7 +18,7 @@ export function lobbySeat(online: Online, { seat, name, hero, state }: Of<"seat"
   if (state === "gone") return { ...online, lobby: others };
   if (online.removed?.includes(seat) === true) return online;
   const at = online.lobby.findIndex((entry) => entry.seat === seat);
-  if (at === -1 && (state === "away" || online.lobby.length >= MAX_SEATS)) return online;
+  if (at === -1 && online.lobby.length >= MAX_SEATS) return online;
   const lobby = at === -1 ? [...online.lobby, { seat, name, hero }] : online.lobby.map((entry, index) => (index === at ? { seat, name, hero } : entry));
   return { ...online, lobby };
 }

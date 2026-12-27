@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type OwnAnswer, PROTOCOL, type PhoneDown, type PhoneInput, type PhoneModel, type PhonePicture, type PhoneUp, type SheetPicture, type Show,
-  phoneAnswerView, phoneHandedIn, phoneLeftMs, phoneModel, phoneRound, phoneStart, phoneTakes,
+  phoneAnswerView, phoneHandedIn, phoneLateBefore, phoneLeftMs, phoneModel, phoneRound, phoneStart, phoneTakes,
 } from "../src/index.ts";
 import { omit, question, shown, text } from "./round-room.ts";
 
@@ -225,5 +225,120 @@ describe("'the quizmaster has your answers' comes from the receipt alone", () =>
     expect(phoneHandedIn(phone.model)?.state).toBe("waiting");
     phone.receipt([{ q: "q1", n: 2 }]);
     expect(phoneHandedIn(phone.model)?.state).toBe("held");
+  });
+});
+
+describe("a change the room had no place for (refused by size)", () => {
+  /** Question 2 of the round, with the change of question 1 refused: its older answer counts for now. */
+  function refused(): Phone {
+    const phone = on(2);
+    phone.type("q1", "short");
+    phone.saved("q1", 1);
+    phone.type("q1", "long");
+    phone.down({ t: "refused", q: "q1", n: 2, why: "size" });
+    return phone;
+  }
+
+  it("goes out again, as a new answer, once a lock has gathered the sheet — once", () => {
+    const phone = refused();
+    const count = phone.sent.length;
+    phone.picture(shown(2), { state: "locked" });
+    expect(phone.sent.slice(count)).toEqual([{ t: "answer", q: "q1", n: 3, given: text("long") }]);
+    phone.picture(shown(3));
+    expect(phone.sent).toHaveLength(count + 1);
+    phone.saved("q1", 3);
+    phone.picture({ at: "wait" }, shut([own("q1", "long", 3, true)]));
+    phone.receipt([{ q: "q1", n: 3 }]);
+    expect(phoneHandedIn(phone.model)).toMatchObject({ state: "held", late: [] });
+  });
+
+  it("also when the phone was away for the lock and comes back on the next question", () => {
+    const phone = refused();
+    phone.input({ type: "drop" });
+    phone.input({ type: "connect" });
+    const count = phone.sent.length;
+    phone.picture(shown(3), { n: 1 });
+    expect(phone.sent.slice(count)).toEqual([{ t: "answer", q: "q1", n: 3, given: text("long") }]);
+  });
+
+  it("came too late when the round ends first: 'held' names it, and the older answer is the one that counts", () => {
+    const phone = refused();
+    phone.picture({ at: "wait" }, shut([own("q1", "short", 1, true)]));
+    phone.receipt([{ q: "q1", n: 1 }]);
+    expect(phoneHandedIn(phone.model)).toEqual({ state: "held", sent: 1, have: 1, missing: [], late: ["q1"] });
+  });
+
+  it("is dropped for what the team types next, and when a newer change was on its way as it was refused", () => {
+    const phone = refused();
+    phone.type("q1", "newer");
+    phone.saved("q1", 3);
+    phone.type("q2", "a");
+    phone.type("q2", "b");
+    phone.down({ t: "refused", q: "q2", n: 4, why: "size" });
+    const count = phone.sent.length;
+    phone.picture(shown(2), { state: "locked" });
+    expect(phone.sent).toHaveLength(count);
+    phone.picture({ at: "wait" }, shut([own("q1", "newer", 3, true), own("q2", "b", 5, true)]));
+    expect(phoneHandedIn(phone.model)?.late).toEqual([]);
+  });
+
+  it("the refusal lost with the socket: the room's picture says that it holds the older answer", () => {
+    const phone = on(2);
+    phone.type("q1", "short");
+    phone.saved("q1", 1);
+    phone.type("q1", "long");
+    phone.type("q2", "two");
+    phone.input({ type: "drop" });
+    phone.input({ type: "connect" });
+    phone.picture({ at: "wait" }, { n: 3, ...shut([own("q1", "short", 1, true), own("q2", "two", 3, true)]) });
+    phone.receipt([{ q: "q1", n: 1 }, { q: "q2", n: 3 }]);
+    expect(phoneHandedIn(phone.model)).toMatchObject({ state: "held", late: ["q1"] });
+  });
+});
+
+describe("changes of a round before the one on show", () => {
+  /** Two changes typed offline in round s1; the phone is back when round s2 is on. */
+  function backInNextRound(): Phone {
+    const phone = on(2);
+    phone.type("q1", "one");
+    phone.saved("q1", 1);
+    phone.input({ type: "drop" });
+    phone.type("q1", "one!");
+    phone.type("q2", "two");
+    phone.input({ type: "connect" });
+    phone.picture(shown(1, { round: "s2", q: question(9) }), { n: 1 });
+    return phone;
+  }
+
+  it("are told with their question and what counts, and never sent into the new round", () => {
+    const phone = backInNextRound();
+    expect(phone.sent.filter((frame) => frame.t === "answer")).toHaveLength(1);
+    expect(phoneLateBefore(phone.model)).toEqual([
+      { question: question(1), given: text("one!"), counts: text("one") },
+      { question: question(2), given: text("two"), counts: null },
+    ]);
+  });
+
+  it("stay through the next rounds, the oldest first, until the page has shown them", () => {
+    const phone = backInNextRound();
+    phone.type("q9", "late");
+    phone.down({ t: "refused", q: "q9", n: 4, why: "late" });
+    phone.picture(shown(1, { round: "s3", q: question(20) }));
+    expect(phoneLateBefore(phone.model).map((late) => late.question.id)).toEqual(["q1", "q2", "q9"]);
+    phone.input({ type: "lateShown" });
+    expect(phoneLateBefore(phone.model)).toEqual([]);
+    expect(phone.model.past).toHaveLength(1);
+  });
+
+  it("what was shown as late at the round's end is not told again in the next; what came after it is", () => {
+    const phone = on(2);
+    phone.picture({ at: "wait" }, shut([]));
+    phone.type("q1", "a");
+    expect(phoneHandedIn(phone.model)?.late).toEqual(["q1"]);
+    phone.input({ type: "lateShown" });
+    expect(phoneHandedIn(phone.model)?.late).toEqual(["q1"]);
+    phone.type("q2", "b");
+    phone.picture(shown(1, { round: "s2", q: question(9) }));
+    expect(phoneLateBefore(phone.model).map((late) => late.question.id)).toEqual(["q2"]);
   });
 });

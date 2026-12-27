@@ -6,28 +6,44 @@
 import type { GameAction, GameState, Step } from "@simeonts/quizzard-quiz-player/kit";
 import { EMPTY_SHEET, type Online, type OnlineRules, TEAM_COLOURS, onlineOf, withOnline } from "./model.ts";
 import { isRevealHeld } from "./marking.ts";
-import { sheetQuestion, withSheetLeft } from "./round-sheet.ts";
-import { withRoundKept } from "./round-wait.ts";
+import { liveSheet, withSheetLeft, withSheetReopened } from "./round-sheet.ts";
+import { leavesRound, withRoundKept } from "./round-wait.ts";
 import { askedAt, settleOnline, unmarkedTeams } from "./settle.ts";
 
 /** The screen Start is pressed on (the player's `PLAYER_SCREENS.teams`), where the host opened the room. */
 const TEAMS_SCREEN = "teams";
 
+/** Whether a move walks the quiz: Next, Back, a jump, the timer's move on. "Start the game again" ends a question instead. */
+const isWalk = ({ type }: GameAction): boolean => type === "next" || type === "back" || type === "jump" || type === "tick";
+
 /**
- * Whether a move that changes the screen leaves a question the phones still answer: the room's frozen answers to it are
- * awaited and the screen it leaves asks it. Only the moves that walk the quiz wait (Next, Back, a jump, the timer's
- * move on); "Start the game again" ends the question instead. Moves between other screens never wait.
+ * Whether a walk that changes the screen leaves a question the phones still answer: the room's frozen answers to it are
+ * awaited and the screen it leaves asks it. Moves between other screens never wait.
  */
-function leavesOpen(before: GameState, online: Online, action: GameAction, rules: OnlineRules): boolean {
+function leavesOpen(before: GameState, online: Online, rules: OnlineRules): boolean {
   const q = online.open?.q;
-  const isWalk = action.type === "next" || action.type === "back" || action.type === "jump" || action.type === "tick";
-  return isWalk && q !== undefined && (online.phase === "open" || online.phase === "locking") && askedAt(before, before.index, rules).includes(q);
+  return q !== undefined && (online.phase === "open" || online.phase === "locking") && askedAt(before, before.index, rules).includes(q);
+}
+
+/**
+ * The walk held until the room's answers are in; `null` = it runs now. It waits when it leaves an open question, and when
+ * it leaves the round of a live sheet from a question closed before: the sheet's last question opens once more, for the
+ * lock that shuts it. A second press while one waits is not another move.
+ */
+function heldWalk(before: GameState, after: GameState, action: GameAction, rules: OnlineRules): GameState | null {
+  const online = onlineOf(before);
+  if (online === undefined || !isWalk(action) || after.index === before.index) return null;
+  const sheet = liveSheet(online);
+  const isLeaving = sheet !== undefined && leavesRound(after, sheet, rules);
+  if (leavesOpen(before, online, rules) || (sheet !== undefined && online.pending !== undefined)) return held(before, online, action, isLeaving);
+  const reopened = isLeaving && online.open === undefined ? withSheetReopened(online) : undefined;
+  return reopened === undefined ? null : held(before, reopened, action, true);
 }
 
 /**
  * The move that would leave the question kept for when the room's answers arrive — the first one pressed: Next, Back or
  * a jump as it was pressed, the timer's own move on as a "next"; the time is up meanwhile. A round's sheet is shut with
- * it unless the move goes to another question the sheet takes answers to.
+ * it when the move leaves the round's questions (`isLeaving`).
  */
 function held(state: GameState, online: Online, action: GameAction, isLeaving: boolean): GameState {
   const pending: GameAction = action.type === "tick" ? { type: "next" } : action;
@@ -102,8 +118,8 @@ export function moveOnline(state: GameState, online: Online, action: GameAction,
   // The refusal's nudge is the lobby's hint (views/lobby-model.ts): "Press Start first".
   if (leavesLobby(before, after, action)) return { ...before, soloNudge: (before.soloNudge ?? 0) + 1 };
   const isMoved = after.index !== before.index;
-  const now = onlineOf(before) ?? online;
-  if (isMoved && leavesOpen(before, now, action, rules)) return held(before, now, action, sheetQuestion(after, rules) === undefined);
+  const waiting = heldWalk(before, after, action, rules);
+  if (waiting !== null) return waiting;
   const isOn = action.type === "next" || action.type === "tick";
   if (isMoved && isOn && (unmarkedTeams(before, rules).length > 0 || isRevealHeld(before, rules))) return refused(before, action);
   return settleOnline(before, after, action, rules);

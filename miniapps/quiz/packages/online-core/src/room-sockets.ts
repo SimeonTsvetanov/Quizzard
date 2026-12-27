@@ -7,7 +7,7 @@ import { BAD_FRAMES_TO_CLOSE, FRAME_WINDOW_MS, HOST_FRAMES_PER_WINDOW, HOST_FRAM
 import { type HostUp, ONLINE_MARK, type PhoneUp, SPOKEN_VERSIONS } from "./protocol.ts";
 import type { Attachment, ConnectionId, RoomData, SocketRole } from "./room-data.ts";
 import { closeSocket, type Effects, putRoom, putSeat, seatToHost, withSocket } from "./room-write.ts";
-import { isSheetOpen, ungathered } from "./room-sheet.ts";
+import { isSheetKept, ungathered } from "./room-sheet.ts";
 import { heldAll, looseOf } from "./room-view.ts";
 
 /** A frame as its socket's role reads it. */
@@ -48,7 +48,7 @@ export function dropSocket(room: RoomData, conn: ConnectionId, effects: Effects)
   const seat = next.stored.seats[role.seat];
   if (seat === undefined || seat.gone) return next;
   // Of a round's sheet only what no lock has gathered yet is written: the room's row holds the rest.
-  const isSheet = isSheetOpen(row);
+  const isSheet = isSheetKept(row);
   const held = isSheet ? ungathered(row, seat.seat, role.held) : role.held.filter((each) => each.opening === row.opening);
   const newest = Math.max(0, ...held.map((each) => each.n));
   if ((isSheet || row.state === "open") && newest > seat.n) {

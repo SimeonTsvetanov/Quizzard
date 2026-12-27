@@ -20,7 +20,9 @@ export const TEAMS_SCREEN = "teams";
  * @param rules - the quiz (and the screen kinds)
  */
 export function offersRoundEnd(state: GameState, rules: Pick<MarkingRules, "quiz" | "kinds">): boolean {
-  if (state.curtain !== null || onlineOf(state)?.phase !== "open") return false;
+  const online = onlineOf(state);
+  // A press already made waits for the room; on a question closed before, the round's sheet is still open (phase "play").
+  if (online === undefined || state.curtain !== null || online.pending !== undefined || online.phase === "locking") return false;
   return (state.timer.status === "done" || answeredModel(state)?.isAll === true) && endsRound(state, rules);
 }
 
@@ -31,7 +33,7 @@ export function offersRoundEnd(state: GameState, rules: Pick<MarkingRules, "quiz
  */
 function closingFace(state: GameState, words: HostWords, marking: MarkingRules | undefined): ExtensionFace | null {
   if (marking !== undefined && offersRoundEnd(state, marking)) return { icon: "check", text: words.closeRound };
-  return answeredModel(state)?.isAll === true ? { icon: "check", text: words.closeQuestion } : null;
+  return onlineOf(state)?.phase === "open" && answeredModel(state)?.isAll === true ? { icon: "check", text: words.closeQuestion } : null;
 }
 
 /**
@@ -45,7 +47,7 @@ export function onlineFace(state: GameState, words: HostWords, marking?: Marking
   const online = onlineOf(state);
   if (online === undefined || state.curtain !== null) return null;
   if (online.phase === "lobby") return state.screens[state.index]?.screen === TEAMS_SCREEN ? { icon: "play", text: words.start, off: online.lobby.length === 0 } : null;
-  const closing = online.phase === "open" ? closingFace(state, words, marking) : null;
+  const closing = closingFace(state, words, marking);
   if (closing !== null) return closing;
   // The kicker is not read here: only how many rows wait.
   const model = marking === undefined ? null : gameMarking(state, marking, "");

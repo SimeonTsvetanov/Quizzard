@@ -164,6 +164,12 @@ export interface SheetPicture {
   readonly shut?: true;
   /** The seat's own answers to the round's questions that are not on the screen (those are in `own` and `ownMore`). */
   readonly own: readonly OwnAnswer[];
+  /**
+   * Once the sheet is shut, to a phone that came `back` (its page may know nothing of the round any more): the round's
+   * questions the show does not carry, for the list of the team's answers — the words cut, of a choice only the options
+   * the seat picked. Left out = none.
+   */
+  readonly questions?: readonly PhoneQuestion[];
 }
 
 /** The answers a lock froze for one question: the seats that answered (a cleared answer is none). */
@@ -245,7 +251,8 @@ export interface PhonePicture {
 /** The host's device → the room. `host` is the first frame after the upgrade; every other one is numbered (`n`). */
 export type HostUp =
   | { readonly t: "host"; readonly key: string }
-  | { readonly t: "show"; readonly n: number; readonly show: Show }
+  /** `over`: the round's sheet the room keeps is of a game started again, so the phones are not shown it any more. */
+  | { readonly t: "show"; readonly n: number; readonly show: Show; readonly over?: true }
   /** `last`: the host leaves the round's questions, so its sheet is shut (only with a show's `round`). */
   | { readonly t: "lock"; readonly n: number; readonly q: string; readonly last?: true }
   | { readonly t: "result"; readonly n: number; readonly to: Readonly<Record<Seat, Result>> }

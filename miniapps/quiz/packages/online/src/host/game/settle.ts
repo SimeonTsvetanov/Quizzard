@@ -47,6 +47,13 @@ export function askedAt(state: GameState, index: number, rules: Pick<OnlineRules
 }
 
 /**
+ * Whether a team's sheet has a question's answers in for good: made final, or — in a round whose points were typed by
+ * hand, where nothing is final — kept from the round's sheet (gathered.ts). A team that joins later does not open it again:
+ * the others' phones would show it empty, and call that "held".
+ */
+const isIn = (sheet: Solo, id: string): boolean => sheet.locked?.includes(id) === true || Object.hasOwn(sheet.answers, id);
+
+/**
  * Returns the question the screen on show asks of the phones: one that a team's sheet takes now (`takesAnswer`) and no
  * team's has made final — after the room froze it, every team's has. On a screen that asks a whole round at once (a
  * Golden pyramid's) it is the first such question. A question of the round's live sheet is open whatever its clock and
@@ -59,7 +66,7 @@ export function openQuestion(state: GameState, rules: OnlineRules): string | und
   if (online === undefined) return undefined;
   const again = sheetQuestion(state, rules);
   if (again !== undefined) return again;
-  const isFinal = (id: string): boolean => state.teams.some((team) => sheetOf(online, team.id).locked?.includes(id) === true);
+  const isFinal = (id: string): boolean => state.teams.some((team) => isIn(sheetOf(online, team.id), id));
   return askedAt(state, state.index, rules).find((id) => !isFinal(id) && state.teams.some((team) => takesAnswer(asTeam(state, team.id), id, rules.quiz, rules.kinds)));
 }
 
@@ -73,7 +80,7 @@ export function openQuestion(state: GameState, rules: OnlineRules): string | und
  * @param rules - the quiz and the screen kinds
  */
 export function opening(state: GameState, online: Pick<Online, "sheets">, q: string, rules: Pick<OnlineRules, "quiz" | "kinds">): OpenQuestion {
-  const isFinal = (id: string): boolean => state.teams.some((team) => online.sheets[team.id]?.locked?.includes(id) === true);
+  const isFinal = (id: string): boolean => state.teams.some((team) => isIn(sheetOf(online, team.id), id));
   const more = askedAt(state, state.index, rules).filter((id) => id !== q && !isFinal(id));
   return { q, answered: [], ...(more.length === 0 ? {} : { more }) };
 }
@@ -113,7 +120,7 @@ function withTeams(state: GameState, online: Online, isRestart: boolean): Online
   const sheets = Object.fromEntries(state.teams.map((team): [string, Solo] => [team.id, isRestart ? EMPTY_SHEET : sheetOf(online, team.id)]));
   const seats = Object.fromEntries(Object.entries(online.seats).filter(([teamId]) => ids.has(teamId)));
   const open = online.open === undefined ? undefined : { ...online.open, answered: online.open.answered.filter((id) => ids.has(id)) };
-  const kept = isRestart ? without(online, "open", "pending", "undo", "sheet") : online;
+  const kept = isRestart ? without(online, "open", "pending", "undo", "sheet", "sheetless") : online;
   return { ...kept, sheets, seats, ...withRemoved(online, ids), ...(open === undefined || isRestart ? {} : { open }) };
 }
 

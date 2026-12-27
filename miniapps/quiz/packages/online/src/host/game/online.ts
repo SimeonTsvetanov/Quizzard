@@ -32,11 +32,13 @@ function lobbyOf(state: GameState, online: Online, next: Online): GameState {
 }
 
 /**
- * A phone after Start: a seat the game does not know joins late — today's `addTeam`, an empty sheet, the seat (B7). A
- * seat whose team the host removed is not one: the room may list it until it has taken the removal.
+ * A phone after Start: a seat the game does not know joins late — today's `addTeam`, an empty sheet, the seat (B7). Also one
+ * that is `away`: it joined while this end was away, and its phone sleeps — the room holds its answers, and a seat no team
+ * has is taken out of the room (sync.ts). A seat whose team the host removed is not one: the room may list it until it has
+ * taken the removal; nor is one there is no place for (thirteen teams).
  */
 function lateSeat(state: GameState, online: Online, action: Of<"seat">, rules: OnlineRules): GameState {
-  if (action.state !== "in" || teamOfSeat(online, action.seat) !== undefined || online.removed?.includes(action.seat) === true) return state;
+  if (action.state === "gone" || teamOfSeat(online, action.seat) !== undefined || online.removed?.includes(action.seat) === true) return state;
   const added = rules.inner(state, { type: "addTeam", name: action.name, hero: action.hero }, rules.kinds, rules.quiz);
   const team = added.teams.at(-1);
   if (added === state || team === undefined) return state;
@@ -45,10 +47,15 @@ function lateSeat(state: GameState, online: Online, action: Of<"seat">, rules: O
   return withOnline(added, withUndoChecked(state, added, joined));
 }
 
-/** The host's link is on or away; the room's picture also says whether the rounds that begin now may keep a sheet. */
+/**
+ * The host's link is on or away; the room's picture also says whether the rounds that begin now may keep a sheet. A round
+ * being asked without one when that comes on (a page of a newer release) stays without to its end.
+ */
 function linked(state: GameState, online: Online, { link, earlier = online.earlier === true }: Of<"link">): GameState {
   if (online.link === link && (online.earlier === true) === earlier) return state;
-  return withOnline(state, { ...without(online, "earlier"), link, ...(earlier ? { earlier: true as const } : {}) });
+  const round = state.screens[state.index]?.roundId;
+  const isWithout = earlier && online.earlier !== true && online.open !== undefined && online.sheet === undefined && round !== undefined;
+  return withOnline(state, { ...without(online, "earlier"), link, ...(earlier ? { earlier: true as const } : {}), ...(isWithout ? { sheetless: round } : {}) });
 }
 
 /** A team answered the open question (its hero lights up); once. */

@@ -1,24 +1,15 @@
 // The promise of "the quizmaster has your answers", with the real host game (docs/online/EARLIER-ANSWERS.md A2, §3):
 // seeded random evenings of two rounds — teams typing on any question shown, clearing, joining late, dropping, reloading;
 // the host pressing Next and Back, his time running out, his link lost, his page reloaded with frames in flight. After
-// each round every phone reads "held", and what the host's game counts is what that phone was told is saved.
+// each round every phone reads "held", and what the host's game counts is what that phone was told is saved. Whole evenings
+// with jumps, restarts and typed points are round-evening.property.test.ts's.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { phoneHandedIn } from "@simeonts/quizzard-quiz-online-core";
+import { rngOf } from "./random.ts";
 import { RoundGame, type TeamPhone, written } from "./round-game.ts";
 
 const GAMES = 250;
 const SEED = 20_261_227;
-
-/** A small seeded random source (mulberry32). */
-function rngOf(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), state | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });

@@ -2,7 +2,7 @@
 // read from the game and compared with what it was last told — the show, the lock, each seat's result, the teams' names
 // — and only a difference becomes a frame. So a reconnection replays nothing, and a reload sends only what the room's
 // picture lacks. A game that stopped being online (by hand, closed) lets the room go.
-import { type HostSeat, receiptFrames, resultFrames } from "@simeonts/quizzard-quiz-online-core";
+import { HOST_FRAMES_PER_WINDOW, type HostSeat, receiptFrames, resultFrames } from "@simeonts/quizzard-quiz-online-core";
 import type { GameState } from "@simeonts/quizzard-quiz-player/kit";
 import { type Online, onlineOf } from "./game/model.ts";
 import { phoneQuestionOf } from "./game/phone-question.ts";
@@ -15,15 +15,19 @@ import { awaitLock, retryLock, stopLockWait } from "./lock-wait.ts";
 /**
  * The show: sent when it differs from what the room shows. The final screen also ends the room, once while it stays on
  * show; a show of anything else opens an ended room again (the room's rule), so reaching the final screen again — after
- * "Back to where I was", Back or a jump — ends it again. The phones meanwhile show what the stage shows.
+ * "Back to where I was", Back or a jump — ends it again. The phones meanwhile show what the stage shows. After "Start the
+ * game again" the show also says that the old game's sheet is over: no receipt of it will come, and a phone that reloads
+ * would wait for one.
  */
 function syncShow(live: Live, state: GameState): void {
   const show = showOf(state, live.options.quiz, { labels: live.options.labels });
   if (show === null) return;
   const key = shownKeyOf(show);
-  if (live.shown === null || !isSameShown(live.shown, key)) {
-    send(live, { t: "show", show });
+  const isOver = live.keepsSheet && live.sheet !== null && show.at !== "question" && onlineOf(state)?.sheet === undefined;
+  if (isOver || live.shown === null || !isSameShown(live.shown, key)) {
+    send(live, { t: "show", show, ...(isOver ? { over: true as const } : {}) });
     live.shown = key;
+    if (isOver) live.sheet = null;
   }
   if (show.at !== "end") live.ended = false;
   else if (!live.ended) {
@@ -70,9 +74,12 @@ export function retryShowAndLock(live: Live): void {
   if (live.model.link === "on") retryLock(live, () => { resend(live); });
 }
 
+/** The results the phones may have now ({@link resultsOf}), in the session's words. */
+const resultsNow = (live: Live, state: GameState): ReturnType<typeof resultsOf> => resultsOf(state, { quiz: live.options.quiz, labels: live.options.labels });
+
 /** Each seat's result, when it is new or changed; as few frames as the size limit allows. */
 function syncResults(live: Live, state: GameState): void {
-  for (const [q, bySeat] of resultsOf(state, { quiz: live.options.quiz, labels: live.options.labels })) {
+  for (const [q, bySeat] of resultsNow(live, state)) {
     const changed = Object.entries(bySeat).filter(([seat, result]) => live.results.get(`${q}/${seat}`) !== JSON.stringify(result));
     if (changed.length === 0) continue;
     for (const frame of resultFrames(Object.fromEntries(changed), live.model.n + 1)) send(live, { t: "result", to: frame.to });
@@ -80,11 +87,37 @@ function syncResults(live: Live, state: GameState): void {
   }
 }
 
-/** Each seat's receipt of the round just left, when it is new or changed: what this device holds of its answers. */
+/**
+ * Each seat's receipt of the round just left, when it is new or changed: what this device holds of its answers. A room of
+ * before the sheets reads no receipt, and would count it as a bad frame.
+ */
 function syncReceipts(live: Live, state: GameState): void {
+  if (!live.keepsSheet) return;
   const changed = Object.entries(receiptsOf(state)).filter(([seat, receipt]) => live.receipts.get(Number(seat)) !== JSON.stringify(receipt));
   for (const frame of receiptFrames(Object.fromEntries(changed), live.model.n + 1)) send(live, { t: "receipt", to: frame.to });
   for (const [seat, receipt] of changed) live.receipts.set(Number(seat), JSON.stringify(receipt));
+}
+
+/**
+ * How many `result` frames go out again after a reconnect, at most: half of what the room takes in its window. More at once
+ * could close the link (`rate`), and as each reconnect tells again, it would never stay open.
+ */
+const TOLD_AGAIN_FRAMES = HOST_FRAMES_PER_WINDOW / 2;
+
+/**
+ * Forgets what every seat was told, so the next sync tells it again: this end was away, and a phone that came in meanwhile
+ * has lost what was relayed to its old page or socket. Of the round's results the newest questions' come first, up to
+ * {@link TOLD_AGAIN_FRAMES} — a round of 50 questions whose right answers are a line each stays under it.
+ * @param live - the attached player's link
+ */
+export function forgetTold(live: Live): void {
+  live.receipts.clear();
+  let frames = 0;
+  const kept = [...resultsNow(live, live.host.getState())].reverse().filter(([, bySeat]) => {
+    frames += resultFrames(bySeat, 1).length;
+    return frames > TOLD_AGAIN_FRAMES;
+  });
+  for (const key of [...live.results.keys()]) if (!kept.some(([q]) => key.startsWith(`${q}/`))) live.results.delete(key);
 }
 
 /**

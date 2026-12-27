@@ -93,13 +93,14 @@ export function seatToHost(room: RoomData, seat: SeatRow, effects: Effects, stat
  * @param seat - the seat
  * @param effects - the step's effects
  * @param now - the room's clock
+ * @param why - `isBack`: the phone just came back ({@link phonePictureOf})
  */
-export function pictureToSeat(room: RoomData, seat: Seat, effects: Effects, now: number): void {
+export function pictureToSeat(room: RoomData, seat: Seat, effects: Effects, now: number, why: { readonly isBack?: boolean } = {}): void {
   const row = room.stored.room;
   const seatRow = room.stored.seats[seat];
   const to = seatConn(room, seat);
   if (row === null || seatRow === undefined || to === null) return;
-  toPhone(effects, to, { t: "picture", picture: phonePictureOf(room, row, seatRow, now) });
+  toPhone(effects, to, { t: "picture", picture: phonePictureOf(room, row, seatRow, now, why) });
 }
 
 /**

@@ -32,6 +32,8 @@ export class FakeRoom {
   reopens = false;
   /** Every lock reaches the room as a lock of a question it does not have open: acknowledged, never applied nor answered. */
   losesLocks = false;
+  /** A room of before the earlier answers: its picture does not say that it can keep a round's sheet. */
+  isBeforeSheets = false;
   /** Every frame the room sent a phone, with the phone's connection, in order. */
   readonly toPhones: { readonly to: string; readonly message: PhoneDown }[] = [];
   private readonly conns = new Map<string, FakeSocket>();
@@ -151,7 +153,7 @@ export class FakeRoom {
         break;
       }
       case "host":
-        if (socket !== undefined) this.queue.push(() => { if (socket.readyState === 1) socket.hear(wrapFrame(out.message)); });
+        if (socket !== undefined) this.queue.push(() => { if (socket.readyState === 1) socket.hear(this.isBeforeSheets ? wrapFrame(out.message).replace(',"sheet":true', "") : wrapFrame(out.message)); });
         break;
       case "close":
         if (socket !== undefined) this.queue.push(() => { if (socket.readyState === 1) socket.drop(1000); });

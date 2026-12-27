@@ -1,8 +1,9 @@
 // The sizes of a round's answer sheet (docs/online/EARLIER-ANSWERS.md §2.5; limits.ts): what a phone's attachment, its
 // picture, a show and the room's row hold in the worst case and in a real game, and the readers' bounds of the new fields.
+import type { Given } from "@simeonts/quizzard-quiz-core/play";
 import { describe, expect, it } from "vitest";
 import {
-  ANSWER_TEXT_MAX, ATTACHMENT_MAX_BYTES, EARLIER_MAX, EARLIER_SHOW_MAX_BYTES, type FrozenSet, HOST_FRAME_MAX_BYTES, MAX_SEATS, PHONE_DOWN_MAX_BYTES, PHONE_FRAME_MAX_BYTES, type PhoneQuestion,
+  ANSWER_TEXT_MAX, ATTACHMENT_MAX_BYTES, EARLIER_MAX, EARLIER_SHOW_MAX_BYTES, type FrozenSet, HOST_FRAME_MAX_BYTES, MAX_SEATS, PHONE_DOWN_MAX_BYTES, PHONE_FRAME_MAX_BYTES, type PhonePicture, type PhoneQuestion,
   ROUND_QUESTIONS_MAX, SHEET_MAX_BYTES, answerFault, readHostDown, readHostUp, readPhoneDown, receiptFrames, utf8Length, wrapFrame,
 } from "../src/index.ts";
 import { joinTeam } from "./room-shell.ts";
@@ -94,6 +95,45 @@ describe("the show and the phone's picture", () => {
     expect(Object.keys(big.owns())).toContain("q14");
     expect(Object.keys(big.frozen().at ?? {})).toHaveLength(1);
     expect(big.frozen().more).toHaveLength(13);
+  });
+});
+
+describe("the round's questions for a phone that reloads once it is over", () => {
+  /** A round of 50 choice questions, each answered and locked, its last lock shutting the sheet; the phone comes back. */
+  function reloadedAfter(prompt: string, answerOf: (no: number) => Given): PhonePicture {
+    const asked = (no: number): PhoneQuestion => ({ id: uuid(no), no, of: ROUND_QUESTIONS_MAX, text: prompt, type: "choice", options: Array.from({ length: 4 }, (_, index) => ({ id: uuid(100 * no + index), text: `Option ${String(index)}` })) });
+    const room = roundRoom();
+    for (let no = 1; no <= ROUND_QUESTIONS_MAX; no += 1) {
+      const earlier = Array.from({ length: Math.min(no - 1, 3) }, (_, index) => asked(no - 1 - index)).reverse();
+      room.shell.now += 5_000;
+      room.host({ t: "show", show: shown(1, { q: asked(no), ...(earlier.length === 0 ? {} : { earlier }) }) });
+      room.shell.frame("p1", { t: "answer", q: uuid(no), n: no, given: answerOf(no) });
+      room.host({ t: "lock", q: uuid(no), ...(no === ROUND_QUESTIONS_MAX ? { last: true as const } : {}) });
+      expect(room.picture().sheet?.questions).toBeUndefined();
+    }
+    expect(room.frozen()).not.toHaveProperty("asked");
+    room.host({ t: "show", show: { at: "wait" } });
+    expect(room.picture().sheet).not.toHaveProperty("questions");
+    room.shell.step({ type: "closed", conn: "p1" });
+    room.shell.step({ type: "opened", conn: "p2" });
+    room.shell.frame("p2", { t: "back", seat: room.seat, token: room.token, n: 0 });
+    const frame = room.shell.last("p2");
+    if (frame?.t !== "picture") throw new Error("no picture");
+    expect(utf8Length(wrapFrame(frame))).toBeLessThanOrEqual(PHONE_DOWN_MAX_BYTES);
+    expect(readPhoneDown(JSON.parse(JSON.stringify(frame)))).toEqual(frame);
+    return frame.picture;
+  }
+
+  it("all 50 come, of a choice the option picked, the words cut to a result's length — in a phone's frame", () => {
+    const { sheet } = reloadedAfter("x".repeat(300), (no) => ({ type: "choice", picked: [uuid(100 * no + 1)] }));
+    expect(sheet?.questions).toHaveLength(ROUND_QUESTIONS_MAX);
+    expect(sheet?.questions?.[4]).toEqual({ id: uuid(5), no: 5, of: ROUND_QUESTIONS_MAX, text: expect.stringMatching(/^x{100,200}/) as string, type: "choice", options: [{ id: uuid(501), text: "Option 1" }] });
+  });
+
+  it("long prompts of three-byte letters are cut shorter before a single answer is left out", () => {
+    const { sheet } = reloadedAfter("日".repeat(500), (no) => ({ type: "choice", picked: [0, 1, 2, 3].map((index) => uuid(100 * no + index)) }));
+    expect(sheet?.questions).toHaveLength(ROUND_QUESTIONS_MAX);
+    expect(sheet?.own).toHaveLength(ROUND_QUESTIONS_MAX);
   });
 });
 

@@ -79,6 +79,21 @@ describe("a round that goes on by itself, its answers open", () => {
     expect(game.screen).toBe("question aq1");
   });
 
+  it("does not end the round from a last question that is not asked (points typed by hand), and the button says what the press ends", async () => {
+    const game = await onRound([written("a", 2)]);
+    game.phone(0).type("aq1", "one");
+    // Typed while the move waits for the room's answers: question 2 is then not asked, and question 1's sheet stays open.
+    game.press({ type: "next" });
+    game.press({ type: "setScore", roundId: "a", teamId: game.teamId(0), value: 3 });
+    game.settle();
+    expect([game.screen, game.online.open, game.online.sheet?.shut]).toEqual(["question aq2", undefined, undefined]);
+    runOut(game);
+    expect([game.screen, game.online.sheet?.leaving, button(game)]).toEqual(["question aq2", undefined, HOST_WORDS.en.closeRound]);
+    game.next();
+    expect([game.screen, game.online.sheet?.shut]).toEqual(["answers", true]);
+    expect(game.counted(0)).toEqual({ aq1: "one" });
+  });
+
   it("gives the last question its time again when the host starts the timer once more", async () => {
     const game = await onRound([written("a", 1)]);
     runOut(game);

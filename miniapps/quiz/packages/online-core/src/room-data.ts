@@ -2,7 +2,7 @@
 // socket's attachment", §5 "Room"): the rows kept in SQLite, the attachments kept on each socket, the events the shell
 // hands in and the sends, closes and row writes `roomStep` hands back. Types and two small functions only.
 import type { Given } from "@simeonts/quizzard-quiz-core/play";
-import type { FrozenSet, HostDown, Lang, PhoneDown, RoomState, Seat, Show } from "./protocol.ts";
+import type { FrozenSet, HostDown, Lang, PhoneDown, PhoneQuestion, RoomState, Seat, Show } from "./protocol.ts";
 
 /** One socket, named by the shell (any text that stays the same for the socket's life). */
 export type ConnectionId = string;
@@ -23,7 +23,13 @@ export interface HeldAnswer {
  * The answers the host's `lock` froze: the seats that answered, never a cleared (`null`) answer — the open question's,
  * and in `more` the other questions' on show. A row written before `more` existed reads the same.
  */
-export type Frozen = FrozenSet;
+export interface Frozen extends FrozenSet {
+  /**
+   * In a round's sheet: its questions shown so far, their words cut — the list of a phone that reloads once the round is
+   * over (room-questions.ts). The room's own: never sent to the host.
+   */
+  readonly asked?: readonly PhoneQuestion[];
+}
 
 /** The room's one row in SQLite. Never a raw key, token, right answer, point or address. */
 export interface RoomRow {

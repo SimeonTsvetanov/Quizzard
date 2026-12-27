@@ -88,6 +88,8 @@ export interface Online {
   /** The rounds that begin now keep a sheet: the feature is on and the room can (its picture said so). */
   readonly earlier?: true;
   readonly sheet?: RoundSheet;
+  /** The round that was being asked without a sheet when {@link Online.earlier} came on: it ends the way it was begun. */
+  readonly sheetless?: string;
   /** How many sheets were begun: the next one's key. Kept by "Start the game again", so a key is never used twice. */
   readonly sheetNo?: number;
 }
@@ -167,7 +169,7 @@ export function withOnline(state: GameState, online: Online | undefined): GameSt
  * @param online - the online part
  * @param teamId - the team
  */
-export function sheetOf(online: Online, teamId: string): Solo {
+export function sheetOf(online: Pick<Online, "sheets">, teamId: string): Solo {
   return Object.hasOwn(online.sheets, teamId) ? (online.sheets[teamId] ?? EMPTY_SHEET) : EMPTY_SHEET;
 }
 
@@ -220,7 +222,7 @@ export function withSheet(state: GameState, online: Online, teamId: string, shee
  * @param online - the online part
  * @param keys - the keys to leave out
  */
-export function without(online: Online, ...keys: readonly ("open" | "pending" | "undo" | "removed" | "earlier" | "sheet")[]): Online {
+export function without(online: Online, ...keys: readonly ("open" | "pending" | "undo" | "removed" | "earlier" | "sheet" | "sheetless")[]): Online {
   const rest: { -readonly [K in keyof Online]: Online[K] } = { ...online };
   if (keys.includes("open")) delete rest.open;
   if (keys.includes("pending")) delete rest.pending;
@@ -231,5 +233,6 @@ export function without(online: Online, ...keys: readonly ("open" | "pending" | 
   if (keys.includes("removed")) delete rest.removed;
   if (keys.includes("earlier")) delete rest.earlier;
   if (keys.includes("sheet")) delete rest.sheet;
+  if (keys.includes("sheetless")) delete rest.sheetless;
   return rest;
 }

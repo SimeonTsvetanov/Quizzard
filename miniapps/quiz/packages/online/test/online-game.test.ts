@@ -54,13 +54,14 @@ describe("the lobby and Start", () => {
     expect(table.move(game, { type: "next" })).toBe(game);
   });
 
-  it("keeps the phones in the order they joined; a rename, away and gone", () => {
+  it("keeps the phones in the order they joined; a rename, away and gone; one that joined while the host was away and sleeps", () => {
     const table = tableOf(FILE);
     let game = table.apply(gameOf(FILE), { type: "opened", pin: "1", joinUrl: "u", lang: "en" });
     for (const [seat, name] of [[1, "Owls"], [2, "Cats"], [3, "Dogs"]] as const) game = table.apply(game, { type: "seat", seat, name, hero: "wizard", state: "in" });
     game = table.apply(game, { type: "seat", seat: 2, name: "Lions", hero: "banana-nerd", state: "in" });
     expect(table.apply(game, { type: "seat", seat: 3, name: "Dogs", hero: "wizard", state: "away" })).toEqual(game);
-    expect(table.apply(game, { type: "seat", seat: 9, name: "New", hero: "wizard", state: "away" })).toBe(game);
+    expect(onlineOf(table.apply(game, { type: "seat", seat: 9, name: "New", hero: "wizard", state: "away" }))?.lobby.at(-1)).toEqual({ seat: 9, name: "New", hero: "wizard" });
+    expect(table.apply(game, { type: "seat", seat: 9, name: "New", hero: "wizard", state: "gone" })).toEqual(game);
     game = table.apply(game, { type: "seat", seat: 1, name: "Owls", hero: "wizard", state: "gone" });
     expect(onlineOf(game)?.lobby).toEqual([{ seat: 2, name: "Lions", hero: "banana-nerd" }, { seat: 3, name: "Dogs", hero: "wizard" }]);
   });
@@ -113,7 +114,9 @@ describe("teams during the game", () => {
     expect(sheetIn(late, team?.id ?? "")).toEqual({ answers: {}, marks: {} });
     expect(late.scores["r1"]?.[team?.id ?? ""]).toBeUndefined();
     for (const state of ["in", "away", "gone"] as const) expect(table.apply(game, { type: "seat", seat: 1, name: "Owls", hero: "wizard", state })).toBe(game);
-    expect(table.apply(game, { type: "seat", seat: 7, name: "Away", hero: "wizard", state: "away" })).toBe(game);
+    // One that joined while the host was away, and whose phone sleeps, is a team as well; one that left is not.
+    expect(table.apply(game, { type: "seat", seat: 7, name: "Away", hero: "wizard", state: "away" }).teams.at(-1)?.name).toBe("Away");
+    expect(table.apply(game, { type: "seat", seat: 7, name: "Away", hero: "wizard", state: "gone" })).toBe(game);
   });
 
   it("a removed team loses its sheet, its seat and — as today's removeTeam — its points and bonus; a rename is today's", () => {

@@ -151,7 +151,7 @@ export function backSeat(room: RoomData, conn: ConnectionId, back: { readonly se
   }
   const carried = olderRole?.kind === "phone" ? olderRole : null;
   next = withSocket(next, conn, { ...attachment, role: { kind: "phone", seat: seat.seat, n: Math.max(seat.n, carried?.n ?? 0), held: carried?.held ?? [] } });
-  pictureToSeat(next, seat.seat, effects, now);
+  pictureToSeat(next, seat.seat, effects, now, { isBack: true });
   seatToHost(next, seat, effects, "in");
   return next;
 }

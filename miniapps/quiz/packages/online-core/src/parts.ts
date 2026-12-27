@@ -148,7 +148,7 @@ export const receipt: Check<Receipt> = where(
 );
 
 const ownAnswer = fields<OwnAnswer>({ q: id, given: nullable(given), final: flag, n: optional(count) });
-const sheetPicture = fields<SheetPicture>({ round: id, shut: optional(yes), own: list(ownAnswer, ROUND_QUESTIONS_MAX) });
+const sheetPicture = fields<SheetPicture>({ round: id, shut: optional(yes), own: list(ownAnswer, ROUND_QUESTIONS_MAX), questions: optional(list(phoneQuestion, ROUND_QUESTIONS_MAX, 1)) });
 
 const hostSeat = fields<HostSeat>({ seat, name, hero, state: oneOf(["in", "away"]) });
 

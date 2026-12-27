@@ -24,6 +24,7 @@ export { afterShow, type ShowMove, type ShowPlace } from "./room-show.ts";
 export { hostPictureOf, phonePictureOf } from "./room-view.ts";
 export * from "./phone-model.ts";
 export { earlierOn, questionsOn } from "./phone-answers.ts";
-export type { ConfirmedAnswer, HandedIn, LateChange, PhoneSheet } from "./phone-sheet.ts";
+export type { ConfirmedAnswer, HandedIn, LateChange, PhoneSheet, RefusedChange } from "./phone-sheet.ts";
+export type { LateAnswer, PhoneSheets } from "./phone-sheets.ts";
 export * from "./phone-round.ts";
 export * from "./host-model.ts";
